@@ -11,7 +11,6 @@
 #   publish-download-site.sh mac-restage <stable|nightly> <dir> <snapshot>   swap in the stapled dmgs of <dir>
 #   publish-download-site.sh mac-promote <stable|nightly> <pending>     list the staged macOS build in latest.json
 #   publish-download-site.sh mac-fail <stable|nightly>        Apple refused the staged macOS build
-#   publish-download-site.sh respin-check stable <version> <commit>   may <commit> replace the live <version>?
 #   publish-download-site.sh reconcile <stable|nightly>       re-merge the macOS build into latest.json
 #   publish-download-site.sh android <version> <version code> <signer cert sha256> <apk>
 #   publish-download-site.sh prune <desktop/<channel>|android> <current version>   (DRY_RUN=1: list only)
@@ -20,9 +19,7 @@
 # R2_SECRET_ACCESS_KEY (an R2 token limited to the bucket), optional PUBLIC_BASE and COUNTED_BASE
 # (the APIMes link that counts a download, then redirects to PUBLIC_BASE). desktop-mac reads
 # MAC_SIGNED=true for a Developer ID build, whose <dir>/notary.json lists its Apple notarization
-# submissions, and optional TAG (its GitHub release). RESPIN_FOLDER=<version>-respin.<run>.<attempt>
-# re-releases the live stable version from a newer main commit (docs/apimes/FORK.md, "Same-version
-# re-release"); that and listing its macOS build need gh, GH_TOKEN and GH_REPO. Needs bash, curl (7.75+ for --aws-sigv4), jq,
+# submissions, and optional TAG (its GitHub release). Needs bash, curl (7.75+ for --aws-sigv4), jq,
 # sha256sum and sort -V.
 #
 # macOS builds wait for Apple's notarization, which can take hours, so they are published on their
@@ -113,25 +110,9 @@ put() {
     -H "Content-Type: $(content_type "$key")" -H "Cache-Control: $cache" \
     --upload-file "$file" "$R2_ENDPOINT/$R2_BUCKET/$key" >/dev/null
   case "$key" in
-    desktop/*/staged/*.enc | desktop/*/stapled/*/*.dmg | desktop/*-stapled.*/*.dmg) return 0 ;;
+    desktop/*/staged/*.enc | desktop/*/stapled/*/*.dmg) return 0 ;;
     *) verify_public "$key" "$bytes" ;;
   esac
-}
-
-# put_new <local file> <key>: an immutable file of a re-release. A re-run finds the same bytes there;
-# different bytes under a published URL are never overwritten.
-put_new() {
-  local rc=0 have
-  put_if "$1" "$2" "$IMMUTABLE" '' || rc=$?
-  [ "$rc" = 3 ] || return "$rc"
-  have="$(mktemp)"
-  r2_get "$2" "$have" >/dev/null
-  if ! cmp -s "$1" "$have"; then
-    rm -f "$have"
-    log "::error::$2 already holds another build; start a new run (or re-run all jobs) for a new folder"
-    return 1
-  fi
-  rm -f "$have"
 }
 
 # r2_get <key> <out>: reads a key from the bucket itself (no edge cache) and prints its ETag.
@@ -206,51 +187,6 @@ version_newer() {
   [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]
 }
 
-# commit_newer <live commit> <new commit>: 0 when the new one is a later main commit (or the same one),
-# 1 when it is not, 2 when GitHub could not tell.
-commit_newer() {
-  local status
-  [ "$1" != "$2" ] || return 0
-  status="$(gh api "repos/$GH_REPO/compare/$1...$2" --jq .status)" || return 2
-  [ "$status" = ahead ] || return 1
-  status="$(gh api "repos/$GH_REPO/compare/$2...main" --jq .status)" || return 2
-  case "$status" in ahead | identical) ;; *) return 1 ;; esac
-}
-
-# may_replace <live commit> <new commit>: guards a build of the version that is already live.
-may_replace() {
-  [ "$1" != "$2" ] || return 0
-  if [ -z "${RESPIN_FOLDER:-}" ]; then
-    log "::error::this version is already published from $1; only a same-version re-release replaces it"
-    return 1
-  fi
-  commit_newer "$1" "$2" || { log "::error::$2 is not a main commit newer than the live $1"; return 1; }
-}
-
-# respin_check <channel> <version> <commit>: refuses a re-release before anything is changed.
-respin_check() {
-  local live
-  [ "$1" = stable ] || { log '::error::only stable versions are re-released'; return 1; }
-  live="$(read_json desktop/stable/latest.json)"
-  if [ "$(jq -r '.version // empty' <<<"$live")" != "$2" ]; then
-    log "::error::$2 is not the live stable version; release it normally"
-    return 1
-  fi
-  RESPIN_FOLDER="${RESPIN_FOLDER:-check}" may_replace "$(jq -r '.commit' <<<"$live")" "$3"
-}
-
-# build_folder <channel> <version>: the folder a build's files go to, its version's unless re-released.
-build_folder() {
-  local rest="${RESPIN_FOLDER:-}"
-  [ -n "$rest" ] || { printf '%s' "$2"; return 0; }
-  rest="${rest#"$2-respin."}"
-  if [ "$1" != stable ] || ! [[ "$2" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$rest" =~ ^[1-9][0-9]*\.[1-9][0-9]*$ ]]; then
-    log "::error::bad RESPIN_FOLDER '$RESPIN_FOLDER' for $1 $2"
-    return 1
-  fi
-  printf '%s' "$RESPIN_FOLDER"
-}
-
 # Bucket listing and deletes (S3 API), for pruning old versions.
 r2_list() {
   # r2_list <prefix> [delimiter]: one key or common prefix per line.
@@ -280,16 +216,12 @@ r2_delete() {
   s3 --fail -X DELETE "$R2_ENDPOINT/$R2_BUCKET/$1" >/dev/null
 }
 
-# Versions a desktop channel's manifests still name, and the re-release folders their files are in;
-# pruning leaves them whole.
+# Versions a desktop channel's manifests still name; pruning leaves them whole.
 referenced_versions() {
   local base="$1" name
   case "$base" in desktop/*) ;; *) return 0 ;; esac
   for name in latest.json latest-mac.json mac-pending.json; do
-    read_json "$base/$name" | jq -r '
-      .version // empty, .macVersion // empty,
-      (.files[]?.url // "" | capture("/desktop/[^/]+/(?<folder>[^/]+-respin[.][^/]+)/").folder
-        | sub("-stapled[.].*$"; ""))' 2>/dev/null || true
+    read_json "$base/$name" | jq -r '.version // empty, .macVersion // empty' 2>/dev/null || true
   done
 }
 
@@ -316,8 +248,7 @@ prune_versions() {
   referenced="$(referenced_versions "$base"; printf '%s\n' "$also_keep")"
   while IFS= read -r version; do
     [ -n "$version" ] && [ "$version" != "$current" ] || continue
-    # A re-release's stapled dmgs sit in <folder>-stapled.<sha256>; they live as long as the folder.
-    if grep -qxF -- "${version%%-stapled.*}" <<<"$referenced"; then continue; fi
+    if grep -qxF -- "$version" <<<"$referenced"; then continue; fi
     log "prune $base/$version/"
     while IFS= read -r key; do
       if [ -n "$key" ] && [ "${key##*/}" != integrity.json ]; then r2_delete "$key"; fi
@@ -335,10 +266,6 @@ json_string() {
 }
 
 now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
-
-put_versioned() {
-  if [ -n "${RESPIN_FOLDER:-}" ]; then put_new "$1" "$2"; else put "$1" "$2" "$IMMUTABLE"; fi
-}
 
 # upload_build <prefix> <dir> <files json out>: uploads <dir>/apimes-studio-*, SHA256SUMS.txt,
 # <dir>/updater/* and <dir>/runtime/* under <prefix>/ and writes the uploaded installers as a JSON array.
@@ -362,7 +289,7 @@ upload_build() {
         put "$sealed" "$prefix/staged/$name.enc" 'private, no-store'
         rm -f "$sealed"
       else
-        put_versioned "$file" "$prefix/$name"
+        put "$file" "$prefix/$name" "$IMMUTABLE"
       fi
       [ "$first" = 1 ] || printf ','
       first=0
@@ -373,26 +300,26 @@ upload_build() {
     printf ']\n'
   } >"$out"
   if [ -f "$dir/SHA256SUMS.txt" ]; then
-    put_versioned "$dir/SHA256SUMS.txt" "$prefix/SHA256SUMS.txt"
+    put "$dir/SHA256SUMS.txt" "$prefix/SHA256SUMS.txt" "$IMMUTABLE"
   fi
   # electron-updater's manifests, block maps and Mac zips (src/main/updater/apimes-update-feed.ts) sit
   # next to the installers they name.
   if [ -d "$dir/updater" ]; then
     for file in "$dir"/updater/*; do
-      [[ "$file" = *.yml ]] || put_versioned "$file" "$prefix/$(basename "$file")"
+      [[ "$file" = *.yml ]] || put "$file" "$prefix/$(basename "$file")" "$IMMUTABLE"
     done
     for file in "$dir"/updater/*.yml; do
       [ -f "$file" ] || continue
       counted="$(mktemp)"
       counted_manifest "$file" "$prefix" "$counted"
-      put_versioned "$counted" "$prefix/$(basename "$file")"
+      put "$counted" "$prefix/$(basename "$file")" "$IMMUTABLE"
       rm -f "$counted"
     done
   fi
   # The optional Bun AOT runtime and its checksums (src/main/apimes/updates/apimes-bun-aot-runtime.ts).
   if [ -d "$dir/runtime" ]; then
     for file in "$dir"/runtime/*; do
-      put_versioned "$file" "$prefix/runtime/$(basename "$file")"
+      put "$file" "$prefix/runtime/$(basename "$file")" "$IMMUTABLE"
     done
   fi
 }
@@ -422,6 +349,13 @@ publish_integrity() {
   update_json "$prefix/integrity.json" "$REVALIDATE" merge_integrity "$version" "[$(IFS=,; echo "${hashes[*]}")]"
 }
 
+# Only a retry of the same nightly can reuse a published version.
+check_duplicate() {
+  if [ "$1" = nightly ] && [ "$2" = "$3" ]; then return 0; fi
+  log "::error::this version is already published from $2"
+  return 1
+}
+
 # merge_latest <current latest.json> <out> <mac file or ""> <release file or "">: latest.json with
 # the release's Windows/Linux part (unless the current one is newer) and the macOS build's part.
 merge_latest() {
@@ -437,7 +371,7 @@ merge_latest() {
       log "latest.json already names $have, newer than $want; leaving it"
       release=null
     elif [ "$have" = "$want" ]; then
-      may_replace "$(jq -r .commit <<<"$current")" "$(jq -r .commit <<<"$release")" || return 1
+      check_duplicate "$(jq -r .channel <<<"$release")" "$(jq -r .commit <<<"$current")" "$(jq -r .commit <<<"$release")" || return 1
     fi
   fi
   [ "$release" != null ] || [ "$current" != null ] || return 10
@@ -455,16 +389,6 @@ merge_latest() {
       else . + {macSigned: false} end
     | if . == $current then halt_error(10) else . end' \
     >"$2" 2>/dev/null || return $?
-}
-
-# list_updater_manifest <channel> <folder> <version> <name>: a re-release's updater manifest replaces
-# the version folder's, the one clients read. Its urls name the re-release's own folder.
-list_updater_manifest() {
-  local manifest
-  manifest="$(mktemp)"
-  r2_get "desktop/$1/$2/$4" "$manifest" >/dev/null
-  put "$manifest" "desktop/$1/$3/$4" "$REVALIDATE"
-  rm -f "$manifest"
 }
 
 # Clients that predate macVersion pin latest.json's folder for macOS too, so that folder gets a copy
@@ -519,18 +443,13 @@ write_latest() {
 }
 
 publish_desktop() {
-  local channel="$1" version="$2" commit="$3" dir="$4" folder prefix files release offered live file
+  local channel="$1" version="$2" commit="$3" dir="$4" prefix files release offered live
   check_channel "$channel"
-  folder="$(build_folder "$channel" "$version")"
-  if [ -n "${RESPIN_FOLDER:-}" ]; then
-    respin_check "$channel" "$version" "$commit"
-  else
-    live="$(read_json "desktop/$channel/latest.json")"
-    if [ "$(jq -r '.version // empty' <<<"$live")" = "$version" ]; then
-      may_replace "$(jq -r .commit <<<"$live")" "$commit"
-    fi
+  live="$(read_json "desktop/$channel/latest.json")"
+  if [ "$(jq -r '.version // empty' <<<"$live")" = "$version" ]; then
+    check_duplicate "$channel" "$(jq -r .commit <<<"$live")" "$commit" || return 1
   fi
-  prefix="desktop/$channel/$folder"
+  prefix="desktop/$channel/$version"
   offered="$(referenced_versions "desktop/$channel")"
   files="$(mktemp)"
   upload_build "$prefix" "$dir" "$files"
@@ -538,13 +457,7 @@ publish_desktop() {
     log "::error::macOS files go through desktop-mac, not desktop"
     return 1
   fi
-  publish_integrity "desktop/$channel/$version" "$version" "$dir"
-  if [ "$folder" != "$version" ]; then
-    for file in "$dir"/updater/*.yml; do
-      [ -f "$file" ] || continue
-      list_updater_manifest "$channel" "$folder" "$version" "$(basename "$file")"
-    done
-  fi
+  publish_integrity "$prefix" "$version" "$dir"
   release="$(mktemp)"
   jq -c --arg c "$channel" --arg v "$version" --arg sha "$commit" --arg at "$(now_utc)" \
     '{channel: $c, version: $v, commit: $sha, publishedAt: $at, files: .}' "$files" >"$release"
@@ -557,10 +470,9 @@ publish_desktop() {
 # mac-pending.json records it with its notarization submissions. An unsigned build has nothing to
 # wait for and is promoted at once.
 publish_desktop_mac() {
-  local channel="$1" version="$2" commit="$3" dir="$4" folder prefix files pending submissions='[]' signed=false
+  local channel="$1" version="$2" commit="$3" dir="$4" prefix files pending submissions='[]' signed=false
   check_channel "$channel"
-  folder="$(build_folder "$channel" "$version")"
-  prefix="desktop/$channel/$folder"
+  prefix="desktop/$channel/$version"
   local current
   current="$(read_json "desktop/$channel/latest.json")"
   if ! jq -e --arg v "$version" --arg sha "$commit" '.version == $v and .commit == $sha' <<<"$current" >/dev/null || [ -z "$current" ]; then
@@ -580,7 +492,7 @@ publish_desktop_mac() {
     log "::error::desktop-mac takes only macOS files"
     return 1
   fi
-  publish_integrity "desktop/$channel/$version" "$version" "$dir"
+  publish_integrity "$prefix" "$version" "$dir"
   local source=null
   if [ "$signed" = true ]; then
     source="$(jq -nce --arg run "${GITHUB_RUN_ID:?}" --arg artifact "${MAC_ARTIFACT_ID:?}" \
@@ -590,27 +502,24 @@ publish_desktop_mac() {
       | {run:$run, artifact:$artifact, sha:$sha, digest:$digest}')"
   fi
   pending="$(mktemp)"
-  jq -c --argjson source "$source" --arg folder "${RESPIN_FOLDER:-}" --arg v "$version" --arg sha "$commit" --arg tag "${TAG:-}" --arg at "$(now_utc)" \
+  jq -c --argjson source "$source" --arg v "$version" --arg sha "$commit" --arg tag "${TAG:-}" --arg at "$(now_utc)" \
     --argjson signed "$signed" --argjson submissions "$submissions" \
     '{version: $v, commit: $sha, tag: $tag, stagedAt: $at, signed: $signed, submissions: $submissions, files: .}
-     | if $signed then . + {storage: "sealed-v1", source: $source} else . end
-     | if $folder != "" then . + {folder: $folder} else . end' \
+     | if $signed then . + {storage: "sealed-v1", source: $source} else . end' \
     "$files" >"$pending"
   put "$pending" "desktop/$channel/mac-pending.json" "$REVALIDATE"
   rm -f "$files" "$pending"
   if [ "$signed" = false ]; then promote_mac "$channel"; fi
 }
 
-# The staged build if it still waits for Apple (not yet promoted, not refused), else nothing. A
-# re-release has the listed version, so its commit tells whether it is the listed build.
+# The staged build if it still waits for Apple (not yet promoted, not refused), else nothing.
 mac_pending() {
   local channel="$1" pending promoted
   check_channel "$channel"
   pending="$(read_json "desktop/$channel/mac-pending.json")"
   [ -n "$pending" ] || return 0
-  promoted="$(read_json "desktop/$channel/latest-mac.json")"
-  jq -c --argjson promoted "${promoted:-null}" 'select(.failed != true and (.version != $promoted.version
-    or (.folder != null and .commit != $promoted.commit)))' <<<"$pending"
+  promoted="$(read_json "desktop/$channel/latest-mac.json" | jq -r '.version // empty')"
+  jq -c --arg promoted "$promoted" 'select(.failed != true and .version != $promoted)' <<<"$pending"
 }
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -623,20 +532,12 @@ mac_plan() {
     jq -ce --arg snapshot "$digest" '. + {snapshot: $snapshot}'
 }
 
-# A re-release's stapled dmgs stay at the version level, the only depth the counted link accepts.
-stapled_key() {
-  case "$1" in
-    *-respin.*) printf '%s-stapled.%s/%s' "$1" "$2" "$3" ;;
-    *) printf '%s/stapled/%s/%s' "$1" "$2" "$3" ;;
-  esac
-}
-
 fetch_mac() {
   local channel="$1" dir="$2" pending plan name prefix digest
   pending="$(mac_pending "$channel")"
   plan="$(mac_plan "$channel" "$pending")"
   [ "$(jq -er .snapshot <<<"$plan")" = "$3" ] || { log 'macOS staging changed'; return 1; }
-  prefix="desktop/$channel/$(jq -er '.folder // .version' <<<"$pending")"
+  prefix="desktop/$channel/$(jq -er .version <<<"$plan")"
   mkdir "$dir"
   while read -r name; do
     case "$(jq -r '.storage // "legacy"' <<<"$pending")" in
@@ -646,7 +547,7 @@ fetch_mac() {
         rm "$dir/$name.enc" ;;
       stapled-v1)
         digest="$(jq -er --arg n "$name" '.dmgs[] | select(.name == $n) | .sha256' <<<"$plan")"
-        r2_get "$(stapled_key "$prefix" "$digest" "$name")" "$dir/$name" >/dev/null ;;
+        r2_get "$prefix/stapled/$digest/$name" "$dir/$name" >/dev/null ;;
       legacy) r2_get "$prefix/$name" "$dir/$name" >/dev/null ;;
       *) return 1 ;;
     esac
@@ -664,7 +565,7 @@ restage_mac() {
   expected="$(mac_plan "$channel" "$pending")"
   [ -n "$etag" ] && [ "$(jq -r .snapshot <<<"$expected")" = "$3" ] &&
     [ "$(mac_pending "$channel")" = "$pending" ] || { log 'macOS staging changed'; return 1; }
-  prefix="desktop/$channel/$(jq -r '.folder // .version' <<<"$pending")"
+  prefix="desktop/$channel/$(jq -r .version <<<"$pending")"
   local dmgs=("$dir"/*.dmg)
   [ "${#dmgs[@]}" -eq 2 ]
   for file in "${dmgs[@]}"; do
@@ -675,7 +576,7 @@ restage_mac() {
     name="${file##*/}"
     local digest key
     digest="$(sha256sum "$file" | cut -d ' ' -f 1)"
-    key="$(stapled_key "$prefix" "$digest" "$name")"
+    key="$prefix/stapled/$digest/$name"
     put "$file" "$key" "$IMMUTABLE"
     pending="$(jq -c --arg n "$name" --argjson b "$(file_bytes "$file")" \
       --arg s "$digest" --arg url "$PUBLIC_BASE/$key" \
@@ -689,16 +590,11 @@ restage_mac() {
 
 merge_mac() {
   # <current latest-mac.json> <out> <pending json>
-  local have want rc=0
+  local have want
   want="$(jq -r .version <<<"$3")"
   if [ -s "$1" ]; then
     have="$(jq -r '.version // ""' "$1")"
-    if [ "$have" = "$want" ] && [ -n "$(jq -r '.folder // empty' <<<"$3")" ] &&
-      [ "$(jq -r .commit "$1")" != "$(jq -r .commit <<<"$3")" ]; then
-      commit_newer "$(jq -r .commit "$1")" "$(jq -r .commit <<<"$3")" || rc=$?
-      [ "$rc" != 1 ] || { log "latest-mac.json already names a newer build of $have"; return 10; }
-      [ "$rc" = 0 ] || return 1
-    elif [ "$have" = "$want" ] || version_newer "$have" "$want"; then
+    if [ "$have" = "$want" ] || version_newer "$have" "$want"; then
       log "latest-mac.json already names $have"
       return 10
     fi
@@ -707,7 +603,7 @@ merge_mac() {
 }
 
 promote_mac() {
-  local channel="$1" pending offered folder live rc=0
+  local channel="$1" pending offered
   check_channel "$channel"
   offered="$(referenced_versions "desktop/$channel")"
   pending="$(mac_pending "$channel")"
@@ -717,21 +613,6 @@ promote_mac() {
   fi
   if [ -n "$pending" ]; then
     log "promote macOS $(jq -r .version <<<"$pending")"
-    folder="$(jq -r '.folder // empty' <<<"$pending")"
-    if [ -n "$folder" ]; then
-      # Checked before the version folder's manifest changes, not only when latest-mac.json does.
-      live="$(mktemp)"
-      read_json "desktop/$channel/latest-mac.json" >"$live"
-      merge_mac "$live" /dev/null "$pending" || rc=$?
-      rm -f "$live"
-      if [ "$rc" = 10 ]; then
-        log '::warning::an older build cannot replace the listed macOS build; dropping it'
-        fail_mac "$channel"
-        return 0
-      fi
-      [ "$rc" = 0 ] || return 1
-      list_updater_manifest "$channel" "$folder" "$(jq -r .version <<<"$pending")" latest-mac.yml
-    fi
     update_json "desktop/$channel/latest-mac.json" "$REVALIDATE" merge_mac "$pending"
   fi
   write_latest "$channel"
@@ -783,10 +664,9 @@ case "${1:-}" in
   mac-restage) shift; [ "$#" -eq 3 ] || usage 'mac-restage <channel> <dir> <snapshot>'; restage_mac "$@" ;;
   mac-promote) shift; [ "$#" -eq 2 ] || usage 'mac-promote <channel> <pending>'; promote_mac "$@" ;;
   mac-fail) shift; [ "$#" -eq 1 ] || usage 'mac-fail <channel>'; fail_mac "$@" ;;
-  respin-check) shift; [ "$#" -eq 3 ] || usage 'respin-check stable <version> <commit>'; respin_check "$@" ;;
   reconcile) shift; [ "$#" -eq 1 ] || usage 'reconcile <channel>'; check_channel "$1"; write_latest "$1" ;;
   # Ops: prune one channel by hand, e.g. `DRY_RUN=1 ... prune desktop/nightly 0.0.0-nightly.78`.
   prune) shift; [ "$#" -eq 2 ] || usage 'prune <desktop/<channel>|android> <current version>'; prune_versions "$@" ;;
   android) shift; [ "$#" -eq 4 ] || usage 'android <version> <code> <cert sha256> <apk>'; publish_android "$@" ;;
-  *) usage 'publish-download-site.sh desktop | desktop-mac | mac-pending | mac-restage | mac-promote | mac-fail | respin-check | reconcile | prune | android' ;;
+  *) usage 'publish-download-site.sh desktop | desktop-mac | mac-pending | mac-restage | mac-promote | mac-fail | reconcile | prune | android' ;;
 esac
