@@ -1,5 +1,9 @@
 import { randomBytes, randomUUID } from 'node:crypto'
-import { desktopChannel, desktopEndpoint } from '../../../apimes/desktop-remote/desktop-links'
+import {
+  desktopChannel,
+  desktopEndpoint,
+  desktopLinks
+} from '../../../apimes/desktop-remote/desktop-links'
 import {
   clearRemoteRuntimeOneLink,
   setRemoteRuntimeOneLink
@@ -166,6 +170,9 @@ function relayOneLinkOffError(): RemoteRuntimeClientError {
 
 /** Explicit Connect (one host) or the OS or network coming back (all): dial now, not after a hold. */
 export function clearRelayDialHolds(environmentId?: string): void {
+  if (environmentId) {
+    desktopLinks.retry?.(environmentId)
+  }
   // A machine's relayed-WSL-host socket dials on a memory of its own; a Connect lifts its hold too.
   for (const [id, memory] of [...dialMemories, ...relayedDialMemories]) {
     if (environmentId === undefined || id === environmentId) {

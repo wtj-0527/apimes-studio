@@ -14,6 +14,7 @@ const REPORT_TIMEOUT_MS = 10_000
 export type RelayAccountActivityRow = { userId: string; hosts: number; phones: number }
 
 type ReportAnswer = {
+  max_desktop_links_per_account?: unknown
   max_paired_phones_per_account?: unknown
   blocked?: unknown
   blocked_reasons?: unknown
@@ -109,6 +110,10 @@ export async function reportRelayAccounts(deps: RelayAccountReportDeps): Promise
   }
   const blocked = strings(answer.blocked)
   deps.meter.apply({
+    maxDesktopLinksPerAccount:
+      typeof answer.max_desktop_links_per_account === 'number'
+        ? answer.max_desktop_links_per_account
+        : deps.meter.maxDesktopLinksPerAccount,
     maxPairedPhonesPerAccount:
       typeof answer.max_paired_phones_per_account === 'number'
         ? answer.max_paired_phones_per_account

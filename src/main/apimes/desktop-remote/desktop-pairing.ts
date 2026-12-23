@@ -104,6 +104,7 @@ export class DesktopService extends DesktopInvitations {
           id: g.grantId,
           name: g.name,
           environmentId: g.environmentId,
+          error: this.holds.get(g.grantId)?.error,
           route: this.routes.get(g.grantId)
         }))
       return result

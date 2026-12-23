@@ -464,9 +464,9 @@ export function createRelayServer(
   // APIMes Studio subscription: the accounts to block, the paired-phone limit per account, and the
   // minute report to APIMes that names both. Directors carry no phones.
   let stopAccountReport: (() => void) | null = null
-  const desktop = desktopRelay(config, relayJwks)
+  const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
+  const desktop = desktopRelay(config, relayJwks, accountMeter)
   if (config.role !== 'director') {
-    const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
     if (desktop) {
       accountMeter.observePhone = desktop.phone
     }

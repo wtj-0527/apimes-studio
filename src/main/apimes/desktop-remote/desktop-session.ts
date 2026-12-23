@@ -1,3 +1,4 @@
+import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
 import type { DesktopApi, Grant } from './desktop-api'
 import { DesktopControl } from './desktop-control'
 import { desktopOpener } from './desktop-client'
@@ -8,7 +9,10 @@ import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environment
 import { removeEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
 export class DesktopSession {
-  private holds = new Map<string, { until: number; count: number }>()
+  protected holds = new Map<
+    string,
+    { until: number; count: number; error?: DesktopControl['failure'] }
+  >()
   protected routes = new Map<string, DesktopRoute>()
   protected controls = new Map<string, DesktopControl>()
   protected polling = false
@@ -30,6 +34,13 @@ export class DesktopSession {
   private available(g: Grant) {
     return (this.holds.get(g.grantId)?.until ?? 0) <= performance.now()
   }
+  retry(environmentId: string) {
+    const grant = this.api.local.grants.find((g) => g.environmentId === environmentId)
+    const hold = grant && this.holds.get(grant.grantId)
+    if (hold?.error) {
+      hold.until = 0
+    }
+  }
   private offline(g: Grant) {
     const count = Math.min(5, (this.holds.get(g.grantId)?.count ?? 0) + 1)
     this.holds.set(g.grantId, {
@@ -47,6 +58,14 @@ export class DesktopSession {
     control.signal.addEventListener(
       'abort',
       () => {
+        if (control.failure) {
+          this.holds.set(g.grantId, {
+            // A manual device retry needs the host inside the 15s incoming lease window.
+            until: performance.now() + (g.environmentId ? 60_000 : 5_000),
+            count: 0,
+            error: control.failure
+          })
+        }
         this.controls.delete(g.grantId)
         this.routes.delete(g.grantId)
       },
@@ -57,7 +76,17 @@ export class DesktopSession {
     const g = this.api.local.grants.find(
       (g) => g.environmentId === id && g.hostPublicKeyB64 === key
     )
-    if (!g || !this.available(g) || this.stopped || this.suspended || !this.api.current()) {
+    if (!g || this.stopped || this.suspended || !this.api.current()) {
+      return
+    }
+    if (!this.available(g)) {
+      const reason = this.holds.get(g.grantId)?.error
+      if (reason) {
+        return () => ({
+          ok: false as const,
+          error: new RemoteRuntimeClientError('unavailable', reason)
+        })
+      }
       return
     }
     const control = new DesktopControl(
@@ -198,7 +227,7 @@ export class DesktopSession {
         g.hostPublicKeyB64 === key.publicKeyB64 &&
         g.hostKey === this.api.publicKey
     )
-    if (!hosts.length || hosts.some((g) => this.controls.has(g.grantId))) {
+    if (!hosts.some((g) => this.available(g)) || hosts.some((g) => this.controls.has(g.grantId))) {
       return
     }
     const { grantIds } = await this.api.call<{ grantIds: string[] }>('incoming', {

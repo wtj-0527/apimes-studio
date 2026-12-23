@@ -14,6 +14,7 @@ export type RelayAccountRefusal =
   | 'app_attestation_required'
 
 export type RelayAccountAnswer = {
+  maxDesktopLinksPerAccount?: number
   maxPairedPhonesPerAccount: number
   blocked: readonly string[]
   // Why each blocked account is blocked; missing = no subscription.
@@ -29,6 +30,11 @@ export type RelayAccountAnswer = {
 export class RelayAccountMeter {
   private bytes = new Map<string, number>()
   private blocked = new Map<string, RelayAccountRefusal>()
+  private maxDesktopLinks = 2
+  get maxDesktopLinksPerAccount(): number {
+    return this.maxDesktopLinks
+  }
+
   private maxPairedPhones: number
   private requireApp = false
   private exemptHosts: ReadonlySet<string> = new Set()
@@ -74,6 +80,10 @@ export class RelayAccountMeter {
 
   // Applies APIMes' answer and returns the accounts newly blocked (their phones must close).
   apply(answer: RelayAccountAnswer): string[] {
+    const limit = answer.maxDesktopLinksPerAccount
+    if (limit !== undefined && Number.isInteger(limit) && limit >= 1 && limit <= 10) {
+      this.maxDesktopLinks = limit
+    }
     if (Number.isInteger(answer.maxPairedPhonesPerAccount) && answer.maxPairedPhonesPerAccount >= 1) {
       this.maxPairedPhones = Math.min(100, answer.maxPairedPhonesPerAccount)
     }

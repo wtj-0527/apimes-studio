@@ -13,12 +13,16 @@ import { it, expect } from 'vitest'
 import { desktopRelay } from './desktop-relay.js'
 import { verifyDesktopLease } from './desktop-auth.js'
 import { DesktopBandwidth } from './desktop-bandwidth.js'
+import { RelayAccountMeter } from '../accounts/relay-account-meter.js'
 import type { RelayConfig } from '../config.js'
 
 const limits = { sessionMbps: 3, accountMbps: 4, nodeMbps: 80, sessions: 32 }
 const hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('base64url')
-async function credentials() {
-  const { privateKey, publicKey } = await generateKeyPair('ES256', { extractable: true })
+async function signingKeys() {
+  return generateKeyPair('ES256', { extractable: true })
+}
+async function credentials(keys = signingKeys()) {
+  const { privateKey, publicKey } = await keys
   const jwks = createLocalJWKSet({
     keys: [{ ...(await exportJWK(publicKey)), alg: 'ES256', kid: 'k' }]
   })
@@ -80,9 +84,12 @@ it('binds the Ed25519 proof to the challenge, ticket and side, then requires pos
 
 it.each([
   ['suspended', 4003],
-  ['revoked', 4004]
-] as const)('enforces one-time consume and disconnects on %s', async (kind, code) => {
-  const { claims, host, box, issuer, jwks, ticket, proof } = await credentials()
+  ['revoked', 4004],
+  ['account limit', 4005]
+] as const)('enforces desktop leases on %s', async (kind, code) => {
+  const keys = signingKeys()
+  const meter = new RelayAccountMeter()
+  const { claims, host, box, issuer, jwks, ticket, proof } = await credentials(keys)
   const spent = new Set<string>()
   let release!: () => void
   const watch = new Promise<void>((resolve) => {
@@ -128,14 +135,15 @@ it.each([
       publicUrl: url,
       accountReport: { url: `${url}/report`, secret: 'fixture' }
     } as RelayConfig,
-    jwks
+    jwks,
+    meter
   )!
   server.on('upgrade', (r, s, b) => relay.sockets.handleUpgrade(r, s, b, relay.admit))
-  async function open(token: string, isHost = false) {
+  async function open(token: string, isHost = false, sign = proof) {
     const ws = new WebSocket(url.replace('http', 'ws'))
     const [message] = await once(ws, 'message')
     ws.send(
-      JSON.stringify(proof(token, JSON.parse(String(message)).nonce, isHost ? host : undefined))
+      JSON.stringify(sign(token, JSON.parse(String(message)).nonce, isHost ? host : undefined))
     )
     if (isHost) {
       const [packet] = await once(ws, 'message')
@@ -161,6 +169,18 @@ it.each([
     const token = await ticket('device')
     const first = await open(token)
     expect(JSON.parse(String((await once(first, 'message'))[0])).type).toBe('leased')
+    if (kind === 'account limit') {
+      const second = await credentials(keys)
+      meter.apply({ maxDesktopLinksPerAccount: 1, maxPairedPhonesPerAccount: 3, blocked: [] })
+      const denied = await open(await second.ticket('device'), false, second.proof)
+      const [status, reason] = await once(denied, 'close')
+      expect(status).toBe(code)
+      expect(String(reason)).toBe('desktop_account_limit')
+      const peer = await open(await ticket('host'), true)
+      expect(JSON.parse(String((await once(peer, 'message'))[0])).type).toBe('leased')
+      expect(relay.take().counts.get('1')).toBe(1)
+      return
+    }
     const unrelated = await open(await ticket('host', '2'), true)
     expect((await once(unrelated, 'close'))[0]).toBe(1006)
     const paired = await open(await ticket('host'), true)

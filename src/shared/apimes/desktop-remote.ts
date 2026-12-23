@@ -31,7 +31,13 @@ export type DesktopView = {
   invite?: DesktopInvite
   state?: DesktopPairing['state']
   claim?: { id: string }
-  devices?: { id: string; environmentId?: string; name: string; route?: DesktopRoute }[]
+  devices?: {
+    id: string
+    environmentId?: string
+    name: string
+    route?: DesktopRoute
+    error?: 'desktop_account_limit'
+  }[]
 }
 
 export function desktopOffer(desktop: { id: string; grantId: string; hostPublicKeyB64: string }) {

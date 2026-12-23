@@ -24,6 +24,11 @@ export function useDesktopFailure(error?: string) {
       return t('desktopAccess.identity', 'Sign in to the same APIMes account on both computers.')
     case 'studio_plan_required':
       return t('desktopAccess.subscription', 'An active Studio subscription is required.')
+    case 'desktop_account_limit':
+      return t(
+        'desktopAccess.accountLimit',
+        'You’ve reached the limit for connected computers. Disconnect one first.'
+      )
     case 'peer_offline':
       return t('desktopAccess.offline', 'The other computer is offline. Turn it on and try again.')
     case 'rate_limited':
