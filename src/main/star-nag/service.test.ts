@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { setApimesUpstreamTestMode } from '../../shared/branding/apimes-fork-mode'
 import type { IpcMainInvokeEvent } from 'electron'
 import type { PersistedUIState } from '../../shared/orca-profiles/persisted-ui-state-types'
 import type { IpcHandleListener } from '../ipc/lazy-ipc-handle-group'
@@ -92,9 +93,13 @@ function createHarness(initialUI: Partial<PersistedUIState> = {}) {
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: minimal Store double for StarNagService.
   const store = storeDouble as unknown as Store
+  let spawned: (total: number) => void = () => {}
   const statsDouble = {
     getTotalAgentsSpawned: () => 0,
-    onAgentStarted: () => () => {}
+    onAgentStarted: (listener: typeof spawned) => {
+      spawned = listener
+      return () => {}
+    }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: minimal StatsCollector double for StarNagService.
   const stats = statsDouble as unknown as StatsCollector
@@ -112,8 +117,38 @@ function createHarness(initialUI: Partial<PersistedUIState> = {}) {
     }
     return await handler(makeEvent(senderId))
   }
-  return { invoke, getUI: () => ui }
+  return {
+    invoke,
+    getUI: () => ui,
+    reachThreshold: () => {
+      service.start()
+      spawned(5)
+      service.stop()
+    }
+  }
 }
+
+it('keeps threshold, clean runs and forced prompts silent in APIMes', async () => {
+  setApimesUpstreamTestMode(false)
+  try {
+    const win = makeWindow(1)
+    mocks.mainWin = win
+    mocks.windows = [win]
+    mocks.checkOrcaStarred.mockReset()
+    mocks.runStarNagDirectStarAttempt.mockReset()
+    const { invoke, getUI, reachThreshold } = createHarness({ starNagCleanAgentRuns: 2 })
+    reachThreshold()
+    await expect(invoke('star-nag:agentValueMoment', 1)).resolves.toEqual({ status: 'skipped' })
+    await invoke('star-nag:showAgentValueMoment', 1)
+    await invoke('star-nag:forceShow', 1)
+    expect(getUI().starNagCleanAgentRuns).toBe(2)
+    expect(win.webContents.send).not.toHaveBeenCalled()
+    expect(mocks.checkOrcaStarred).not.toHaveBeenCalled()
+    expect(mocks.runStarNagDirectStarAttempt).not.toHaveBeenCalled()
+  } finally {
+    setApimesUpstreamTestMode(true)
+  }
+})
 
 describe('StarNagService hide broadcasts', () => {
   beforeEach(() => {

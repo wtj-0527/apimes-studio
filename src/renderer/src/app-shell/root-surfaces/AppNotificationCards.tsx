@@ -1,3 +1,4 @@
+import { apimesShowsUpstreamCommunity } from '../../../../shared/branding/apimes-links'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import {
   effectiveAgentCliUpdateMode,
@@ -193,7 +194,7 @@ export function AppNotificationCards({
         <OverlayBoundary boundaryId="overlay.workspace-cleanup-run" resetKey={activeView}>
           <WorkspaceCleanupRunCard />
         </OverlayBoundary>
-        {mainWindow ? (
+        {mainWindow && apimesShowsUpstreamCommunity() ? (
           <OverlayBoundary boundaryId="overlay.star-nag" resetKey={activeView}>
             <StarNagCard />
           </OverlayBoundary>

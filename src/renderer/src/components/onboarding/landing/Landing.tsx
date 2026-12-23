@@ -84,8 +84,7 @@ function GitHubStarButton({
     await window.api.starNag.complete()
   }
 
-  // APIMes: the button stars Orca's GitHub repository, so it is hidden.
-  if (!apimesShowsUpstreamCommunity() || state === 'hidden' || (state === 'starred' && hasRepos)) {
+  if (state === 'hidden' || (state === 'starred' && hasRepos)) {
     return null
   }
 
@@ -304,7 +303,7 @@ export default function Landing(): React.JSX.Element {
         </div>
       </div>
 
-      {showGitHubSupportFooter && (
+      {showGitHubSupportFooter && apimesShowsUpstreamCommunity() && (
         <div className="row-start-3 flex min-w-0 max-w-full items-end justify-center pb-6 @max-xs:px-2">
           <GitHubStarButton hasRepos={repos.length > 0} state={starState} setState={setStarState} />
         </div>

@@ -1,3 +1,4 @@
+import { apimesShowsUpstreamCommunity } from '../../../../../shared/branding/apimes-links'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { ExternalLink, Loader2, Star } from 'lucide-react'
@@ -20,8 +21,12 @@ type SupportState =
   | 'starred'
   | 'already-starred'
 
+export function generalSupportHeaderAction(): React.JSX.Element | undefined {
+  return apimesShowsUpstreamCommunity() ? <GeneralSupportStarAction /> : undefined
+}
+
 /** The Updates group's quiet Star action, on the header's right edge. */
-export function GeneralSupportStarAction(): React.JSX.Element | null {
+function GeneralSupportStarAction(): React.JSX.Element | null {
   const t = useTranslate()
   const searchingForSupport = useAppStoreKey(
     'settingsSearchInputQuery',

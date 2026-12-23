@@ -157,6 +157,9 @@ export class StarNagService {
   }
 
   private broadcastShow(source: StarNagPromptSource, mode: StarNagPromptMode): boolean {
+    if (!apimesShowsUpstreamCommunity()) {
+      return false
+    }
     const win = mainWindow()
     if (!win || win.isDestroyed()) {
       this.promptVisible = false
@@ -201,7 +204,7 @@ export class StarNagService {
     senderId: number,
     count: number
   ): Promise<AgentValueMomentPreparation> {
-    if (!Number.isSafeInteger(count) || count < 1) {
+    if (!apimesShowsUpstreamCommunity() || !Number.isSafeInteger(count) || count < 1) {
       return { status: 'skipped' }
     }
     const primary = mainWindow()

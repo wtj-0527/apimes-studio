@@ -1,3 +1,4 @@
+import { apimesShowsUpstreamCommunity } from '../../../shared/branding/apimes-links'
 import { ModalBoundary, OverlayBoundary } from './root-surfaces/app-root-surface-boundaries'
 import { LazyBackgroundService } from './LazyBackgroundService'
 import { OnboardingLanguageLoading } from '../components/onboarding/OnboardingLanguageLoading'
@@ -289,11 +290,12 @@ export const AppRootSurfaces = memo(function AppRootSurfaces({
         </LazyBackgroundService>
         <McpStaleTerminalsStartupOffer />
       </OverlayBoundary>
-      {isSecondaryAppWindow() ? (
-        <SecondaryStarNagRunObserver />
-      ) : (
-        <StarNagAgentValueMomentObserver />
-      )}
+      {apimesShowsUpstreamCommunity() &&
+        (isSecondaryAppWindow() ? (
+          <SecondaryStarNagRunObserver />
+        ) : (
+          <StarNagAgentValueMomentObserver />
+        ))}
       <LanguagePackDiscoveryHost
         onboardingKnown={onboardingGate.onboarding !== null}
         onboardingVisible={onboardingGate.shouldRender}
