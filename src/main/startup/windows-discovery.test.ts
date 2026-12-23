@@ -40,8 +40,9 @@ function latest<T extends protocol.WorkerThreadChildRequest['type']>(type: T) {
   return message
 }
 const loginOutput = (value: string) =>
-  `__ORCA_LOGIN_SHELL_ENV_START__{"V":"${value}"}__ORCA_LOGIN_SHELL_ENV_END__`
-const pathOutput = (path: string) => `__ORCA_SHELL_PATH__${path}__ORCA_SHELL_PATH__`
+  `__APIMES_STUDIO_LOGIN_SHELL_ENV_START__{"V":"${value}"}__APIMES_STUDIO_LOGIN_SHELL_ENV_END__`
+const pathOutput = (path: string) =>
+  `__APIMES_STUDIO_SHELL_PATH__${path}__APIMES_STUDIO_SHELL_PATH__`
 function close(id: number, stdout = ''): void {
   if (stdout) {
     send({ type: 'stdout', id, chunk: Buffer.from(stdout) })
@@ -190,7 +191,7 @@ it('gates probes on selection alone and drops a late configuration', async () =>
   for (const { id, spec } of spawned) {
     expect(spec.program).toBe('C:\\new\\pwsh.exe')
     expect(spec.env?.APIMES_STUDIO_SHELL_PATH_PROBE).toBe('1')
-    const pathProbe = spec.args.join(' ').includes('__ORCA_SHELL_PATH__')
+    const pathProbe = spec.args.join(' ').includes('__APIMES_STUDIO_SHELL_PATH__')
     close(id, pathProbe ? pathOutput('new') : loginOutput('1'))
   }
   await path
