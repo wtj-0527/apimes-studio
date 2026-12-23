@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # APIMes fork layer: publish APIMes Studio installers to its download site, https://download.apimes.com
-# (Cloudflare R2 bucket apimes-studio-downloads with that custom domain). GitHub Releases are not a
-# download channel. Layout: src/shared/apimes/apimes-studio-downloads.ts. The site has no page: the
+# (Cloudflare R2 bucket apimes-studio-downloads with that custom domain). Nightly assets may redirect
+# to GitHub Releases. Layout: src/shared/apimes/apimes-studio-downloads.ts. The site has no page: the
 # APIMes home page reads latest.json and links the files (the bucket allows its origins via CORS).
 #
 # Usage:
@@ -19,7 +19,9 @@
 # R2_SECRET_ACCESS_KEY (an R2 token limited to the bucket), optional PUBLIC_BASE and COUNTED_BASE
 # (the APIMes link that counts a download, then redirects to PUBLIC_BASE). desktop-mac reads
 # MAC_SIGNED=true for a Developer ID build, whose <dir>/notary.json lists its Apple notarization
-# submissions, and optional TAG (its GitHub release). Needs bash, curl (7.75+ for --aws-sigv4), jq,
+# submissions, and optional TAG (its GitHub release). Nightly CI passes GH_TOKEN for gh uploads
+# and pruning. APIMES_NIGHTLY_GITHUB=true moves Windows/Linux and runtime payloads off R2.
+# Needs bash, curl (7.75+ for --aws-sigv4), jq,
 # sha256sum and sort -V.
 #
 # macOS builds wait for Apple's notarization, which can take hours, so they are published on their
@@ -31,8 +33,7 @@
 # other's part. Clients that predate macVersion pin latest.json's folder, so it also gets a copy of
 # the macOS build's latest-mac.yml.
 #
-# After each publish the channel keeps only its newest KEEP_VERSIONS versions (default 1) and the
-# versions the manifests above name, so the bucket stays well inside R2's free 10 GB. Older versions
+# Keep only referenced and just-published versions. Older versions
 # keep only their few-KB integrity.json, so APIMes can still tell an official copy of an old version
 # from a modified one.
 #
@@ -76,6 +77,7 @@ check_channel() {
 # so a copy of the manifest in another version's folder still names this version's files.
 counted_manifest() {
   local base="$COUNTED_BASE/$2"
+  if github_nightly "$2" && [[ "$1" != *-mac.yml ]]; then base="$NIGHTLY_URL"; fi
   sed -E "s#^([[:space:]]*-[[:space:]]+url:[[:space:]]+)([0-9A-Za-z][0-9A-Za-z._+-]*)[[:space:]]*\$#\1${base//#/\\#}/\2#" "$1" >"$3"
 }
 
@@ -100,6 +102,45 @@ s3() {
   curl -q --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 \
     --aws-sigv4 'aws:amz:auto:s3' --user "$R2_ACCESS_KEY_ID:$R2_SECRET_ACCESS_KEY" "$@"
 }
+
+NIGHTLY_URL=https://github.com/wtj-0527/apimes-studio/releases/download/apimes-nightly
+
+github_nightly() {
+  [[ "$1" == desktop/nightly/* && "${APIMES_NIGHTLY_GITHUB:-}" = true ]]
+}
+
+nightly_assets() {
+  local id
+  id="$(gh api repos/wtj-0527/apimes-studio/releases/tags/apimes-nightly --jq .id)"
+  gh api --paginate "repos/wtj-0527/apimes-studio/releases/$id/assets?per_page=100" | jq -se 'add | arrays'
+}
+
+# Never clobber a versioned URL on retry, even after a lost upload response.
+nightly_asset() (
+  local file="$1" key="$2" name version tmp digest redirects
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  name="${file##*/}"
+  version="${key#desktop/nightly/}"
+  version="${version%%/*}"
+  if [[ "$key" == */runtime/* ]]; then name="apimes-studio-$version-${name#apimes-studio-}"; fi
+  [[ "$name" == "apimes-studio-$version-"* ]] || { log "unexpected nightly asset $name"; return 1; }
+  digest="$(sha256sum "$file" | cut -d ' ' -f 1)"
+  if jq -e --arg n "$name" 'any(.[]; .name == $n)' <<<"$inventory" >/dev/null; then
+    jq -e --arg n "$name" --arg sha "sha256:$digest" --argjson size "$(file_bytes "$file")" \
+      'any(.[]; .name == $n and .digest == $sha and .size == $size)' <<<"$inventory" >/dev/null
+  else
+    if [ "$name" != "${file##*/}" ]; then cp "$file" "$tmp/$name"; file="$tmp/$name"; fi
+    gh release upload apimes-nightly "$file" >&2
+  fi
+  if github_nightly "$key"; then
+    redirects="$(curl -q --fail --silent --show-error --location --proto '=https' --retry 5 --retry-all-errors \
+      --output "$tmp/download" --write-out '%{num_redirects}' "$PUBLIC_BASE/$key")"
+    [ "$redirects" -gt 0 ] && [ "$(file_bytes "$tmp/download")" = "$(file_bytes "$file")" ] &&
+      [ "$(sha256sum "$tmp/download" | cut -d ' ' -f 1)" = "$digest" ] ||
+      { log "::error::nightly verification failed: $key"; return 1; }
+  fi
+)
 
 # put <local file> <key> <cache-control>
 put() {
@@ -216,44 +257,55 @@ r2_delete() {
   s3 --fail -X DELETE "$R2_ENDPOINT/$R2_BUCKET/$1" >/dev/null
 }
 
-# Versions a desktop channel's manifests still name; pruning leaves them whole.
 referenced_versions() {
-  local base="$1" name
-  case "$base" in desktop/*) ;; *) return 0 ;; esac
-  for name in latest.json latest-mac.json mac-pending.json; do
-    read_json "$base/$name" | jq -r '.version // empty, .macVersion // empty' 2>/dev/null || true
+  local base="$1" name names=()
+  case "$base" in
+    android) names=(latest.json) ;;
+    desktop/stable | desktop/nightly) names=(latest.json latest-mac.json mac-pending.json) ;;
+    *) return 1 ;;
+  esac
+  for name in "${names[@]}"; do
+    read_json "$base/$name" | jq -ers '
+      def valid: type == "string" and test("^[0-9][0-9A-Za-z.+-]*\\z");
+      select(length == 1) | .[0] | select(.version | valid)
+      | select((has("macVersion") | not) or (.macVersion | valid))
+      | .version, (.macVersion // empty)' || return 1
   done
 }
 
-# Keep the bucket inside R2's free storage (10 GB): under <channel prefix>/ only the newest
-# KEEP_VERSIONS versions stay whole (default 1: the one just published, which is never removed),
-# plus the versions latest.json, latest-mac.json and mac-pending.json name. An older version keeps
-# its integrity.json (the official build hashes the APIMes heartbeat checks installs against); its
-# installers, update manifests and checksums go. Each nightly is ~1.7 GB.
-# A third argument lists more versions to leave whole: the ones the manifests named before this
-# update. Clients that saw that offer download it later (a click, a retry), so it stays one more
-# release; the next publish removes it.
+# A concurrent desktop upload may not be listed yet. Mac promotion only retires its former offers.
+prunable() {
+  local version="$1"
+  [ "$version" != "$current" ] && ! grep -qxF -- "$version" <<<"$referenced" || return 1
+  [ "$candidates" = all ] || grep -qxF -- "$version" <<<"$candidates"
+}
+
 prune_versions() {
-  local base="$1" current="$2" also_keep="${3:-}" keep="${KEEP_VERSIONS:-1}" dir version key
-  [[ "$keep" =~ ^[1-9][0-9]*$ ]] || { log "::error::KEEP_VERSIONS must be a positive number"; return 1; }
-  local versions=()
+  local base="$1" current="$2" candidates="${3-all}" dir version key referenced assets name
+  [ -n "$candidates" ] || return 0
+  if ! referenced="$(referenced_versions "$base")"; then
+    log "skip pruning $base: incomplete manifests"
+    return 0
+  fi
+  if [ "$base" = desktop/nightly ] && [ -n "${GH_TOKEN:-}" ]; then
+    assets="$(nightly_assets)"
+    while IFS= read -r name; do
+      [[ "$name" =~ ^apimes-studio-([0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]+)-(windows|linux|macos|runtime)-[A-Za-z0-9._-]+$ ]] || continue
+      prunable "${BASH_REMATCH[1]}" || continue
+      log "prune apimes-nightly/$name"
+      if [ "${DRY_RUN:-}" != 1 ]; then gh release delete-asset apimes-nightly "$name" --yes; fi
+    done < <(jq -r '.[].name' <<<"$assets")
+  fi
   while IFS= read -r dir; do
     version="${dir#"$base/"}"
     version="${version%/}"
-    [[ "$version" =~ ^[0-9A-Za-z.+-]+$ ]] && versions+=("$version")
-  done < <(r2_list "$base/" /)
-  [ "${#versions[@]}" -gt "$keep" ] || return 0
-  local old referenced
-  old="$(printf '%s\n' "${versions[@]}" | sort -V | head -n "-$keep")"
-  referenced="$(referenced_versions "$base"; printf '%s\n' "$also_keep")"
-  while IFS= read -r version; do
-    [ -n "$version" ] && [ "$version" != "$current" ] || continue
-    if grep -qxF -- "$version" <<<"$referenced"; then continue; fi
+    [[ "$version" =~ ^[0-9][0-9A-Za-z.+-]*$ ]] && prunable "$version" || continue
     log "prune $base/$version/"
     while IFS= read -r key; do
-      [ -n "$key" ] && [ "${key##*/}" != integrity.json ] && r2_delete "$key"
+      [[ "$key" == "$base/$version/"* ]] && [ "${key##*/}" != integrity.json ] || continue
+      r2_delete "$key"
     done < <(r2_list "$base/$version/")
-  done <<<"$old"
+  done < <(r2_list "$base/" /)
 }
 
 json_string() {
@@ -271,6 +323,11 @@ now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 # <dir>/updater/* and <dir>/runtime/* under <prefix>/ and writes the uploaded installers as a JSON array.
 upload_build() {
   local prefix="$1" dir="$2" out="$3" first=1 name file counted
+  local inventory=""
+  if [[ "$prefix" == desktop/nightly/* ]]; then
+    if github_nightly "$prefix"; then : "${GH_TOKEN:?}"; fi
+    if [ -n "${GH_TOKEN:-}" ]; then inventory="$(nightly_assets)"; fi
+  fi
   shopt -s nullglob
   local files=("$dir"/apimes-studio-*)
   shopt -u nullglob
@@ -288,6 +345,9 @@ upload_build() {
         node "$here/mac-stage.mjs" seal "$file" "$sealed"
         put "$sealed" "$prefix/staged/$name.enc" 'private, no-store'
         rm -f "$sealed"
+      elif [[ "$prefix" == desktop/nightly/* && "$name" != *-macos-* ]]; then
+        if [ -n "$inventory" ]; then nightly_asset "$file" "$prefix/$name"; fi
+        if ! github_nightly "$prefix"; then put "$file" "$prefix/$name" "$IMMUTABLE"; fi
       else
         put "$file" "$prefix/$name" "$IMMUTABLE"
       fi
@@ -299,27 +359,39 @@ upload_build() {
     done
     printf ']\n'
   } >"$out"
-  if [ -f "$dir/SHA256SUMS.txt" ]; then
-    put "$dir/SHA256SUMS.txt" "$prefix/SHA256SUMS.txt" "$IMMUTABLE"
+  # The optional Bun AOT runtime and its checksums (src/main/apimes/updates/apimes-bun-aot-runtime.ts).
+  if [ -d "$dir/runtime" ]; then
+    for file in "$dir"/runtime/*; do
+      [ -f "$file" ] || continue
+      if github_nightly "$prefix"; then
+        nightly_asset "$file" "$prefix/runtime/${file##*/}"
+      else
+        put "$file" "$prefix/runtime/${file##*/}" "$IMMUTABLE"
+      fi
+    done
   fi
   # electron-updater's manifests, block maps and Mac zips (src/main/updater/apimes-update-feed.ts) sit
   # next to the installers they name.
   if [ -d "$dir/updater" ]; then
     for file in "$dir"/updater/*; do
-      [[ "$file" = *.yml ]] || put "$file" "$prefix/$(basename "$file")" "$IMMUTABLE"
+      [[ "$file" != *.yml ]] || continue
+      if github_nightly "$prefix" && [[ "$file" == *.blockmap && "${file##*/}" != *-macos-* ]]; then
+        nightly_asset "$file" "$prefix/${file##*/}"
+      else
+        put "$file" "$prefix/${file##*/}" "$IMMUTABLE"
+      fi
     done
+  fi
+  if [ -f "$dir/SHA256SUMS.txt" ]; then
+    put "$dir/SHA256SUMS.txt" "$prefix/SHA256SUMS.txt" "$IMMUTABLE"
+  fi
+  if [ -d "$dir/updater" ]; then
     for file in "$dir"/updater/*.yml; do
       [ -f "$file" ] || continue
       counted="$(mktemp)"
       counted_manifest "$file" "$prefix" "$counted"
       put "$counted" "$prefix/$(basename "$file")" "$IMMUTABLE"
       rm -f "$counted"
-    done
-  fi
-  # The optional Bun AOT runtime and its checksums (src/main/apimes/updates/apimes-bun-aot-runtime.ts).
-  if [ -d "$dir/runtime" ]; then
-    for file in "$dir"/runtime/*; do
-      put "$file" "$prefix/runtime/$(basename "$file")" "$IMMUTABLE"
     done
   fi
 }
@@ -443,14 +515,13 @@ write_latest() {
 }
 
 publish_desktop() {
-  local channel="$1" version="$2" commit="$3" dir="$4" prefix files release offered live
+  local channel="$1" version="$2" commit="$3" dir="$4" prefix files release live
   check_channel "$channel"
   live="$(read_json "desktop/$channel/latest.json")"
   if [ "$(jq -r '.version // empty' <<<"$live")" = "$version" ]; then
     check_duplicate "$(jq -r .commit <<<"$live")" "$commit" || return 1
   fi
   prefix="desktop/$channel/$version"
-  offered="$(referenced_versions "desktop/$channel")"
   files="$(mktemp)"
   upload_build "$prefix" "$dir" "$files"
   if jq -e --arg mark "$MAC_MARK" 'any(.[]; .name | contains($mark))' "$files" >/dev/null; then
@@ -463,7 +534,7 @@ publish_desktop() {
     '{channel: $c, version: $v, commit: $sha, publishedAt: $at, files: .}' "$files" >"$release"
   write_latest "$channel" "$release"
   rm -f "$files" "$release"
-  prune_versions "desktop/$channel" "$version" "$offered"
+  prune_versions "desktop/$channel" "$version"
 }
 
 # Stages a macOS build: its files go to its version folder (nothing names them yet) and
@@ -509,7 +580,11 @@ publish_desktop_mac() {
     "$files" >"$pending"
   put "$pending" "desktop/$channel/mac-pending.json" "$REVALIDATE"
   rm -f "$files" "$pending"
-  if [ "$signed" = false ]; then promote_mac "$channel"; fi
+  if [ "$signed" = false ]; then
+    promote_mac "$channel"
+  else
+    prune_versions "desktop/$channel" "$version"
+  fi
 }
 
 # The staged build if it still waits for Apple (not yet promoted, not refused), else nothing.
@@ -533,10 +608,15 @@ mac_plan() {
 }
 
 fetch_mac() {
-  local channel="$1" dir="$2" pending plan name prefix digest
+  local channel="$1" dir="$2" pending plan
   pending="$(mac_pending "$channel")"
   plan="$(mac_plan "$channel" "$pending")"
   [ "$(jq -er .snapshot <<<"$plan")" = "$3" ] || { log 'macOS staging changed'; return 1; }
+  download_mac "$channel" "$dir" "$pending" "$plan"
+}
+
+download_mac() {
+  local channel="$1" dir="$2" pending="$3" plan="$4" name prefix digest
   prefix="desktop/$channel/$(jq -er .version <<<"$plan")"
   mkdir "$dir"
   while read -r name; do
@@ -602,10 +682,39 @@ merge_mac() {
   jq -c --arg at "$(now_utc)" '{version, commit, tag, signed, publishedAt: $at, files}' <<<"$3" >"$2"
 }
 
+# Reconcile also reaches here after an interrupted promotion. Only stapled-v1 retries without staged/.
+cleanup_staged() (
+  local channel="$1" base="desktop/$1" tmp pending plan version name
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "$tmp"' EXIT
+  r2_get "$base/mac-pending.json" "$tmp/pending" >/dev/null || return 0
+  pending="$(jq -cse 'select(length == 1) | .[0] | select(.storage == "stapled-v1" and .failed != true)' "$tmp/pending")" || return 0
+  plan="$(mac_plan "$channel" "$pending")"
+  version="$(jq -er .version <<<"$plan")"
+  [ -n "$(r2_list "$base/$version/staged/")" ] || return 0
+  for name in latest-mac.json latest.json; do
+    r2_get "$base/$name" "$tmp/$name" >/dev/null || return 0
+  done
+  jq -es --argjson p "$pending" --arg mark "$MAC_MARK" '
+    length == 2 and .[0].version == $p.version and .[0].commit == $p.commit
+    and .[0].files == $p.files and .[1].macVersion == $p.version
+    and (.[1].version | type == "string" and test("^[0-9][0-9A-Za-z.+-]*\\z"))
+    and .[0].signed == true and .[1].macSigned == true
+    and ([.[1].files[] | select(.name | contains($mark))] == $p.files)
+  ' "$tmp/latest-mac.json" "$tmp/latest.json" >/dev/null || return 0
+  for name in latest-mac.json latest.json; do
+    verify_public "$base/$name" "$(file_bytes "$tmp/$name")"
+  done
+  download_mac "$channel" "$tmp/dmgs" "$pending" "$plan"
+  while read -r name; do
+    r2_delete "$base/$version/staged/$name.enc"
+  done < <(jq -r '.dmgs[].name' <<<"$plan")
+)
+
 promote_mac() {
   local channel="$1" pending offered
   check_channel "$channel"
-  offered="$(referenced_versions "desktop/$channel")"
+  offered="$(referenced_versions "desktop/$channel")" || offered=""
   pending="$(mac_pending "$channel")"
   if [ "$#" -eq 2 ]; then
     [ -n "$pending" ] && [ "$pending" = "$2" ] || return 1
@@ -616,7 +725,8 @@ promote_mac() {
     update_json "desktop/$channel/latest-mac.json" "$REVALIDATE" merge_mac "$pending"
   fi
   write_latest "$channel"
-  prune_versions "desktop/$channel" "$(read_json "desktop/$channel/latest.json" | jq -r '.version // "-"')" "$offered"
+  cleanup_staged "$channel"
+  prune_versions "desktop/$channel" "$(jq -r '.version // empty' <<<"$pending")" "$offered"
 }
 
 fail_mac() {
@@ -664,7 +774,7 @@ case "${1:-}" in
   mac-restage) shift; [ "$#" -eq 3 ] || usage 'mac-restage <channel> <dir> <snapshot>'; restage_mac "$@" ;;
   mac-promote) shift; [ "$#" -eq 2 ] || usage 'mac-promote <channel> <pending>'; promote_mac "$@" ;;
   mac-fail) shift; [ "$#" -eq 1 ] || usage 'mac-fail <channel>'; fail_mac "$@" ;;
-  reconcile) shift; [ "$#" -eq 1 ] || usage 'reconcile <channel>'; check_channel "$1"; write_latest "$1" ;;
+  reconcile) shift; [ "$#" -eq 1 ] || usage 'reconcile <channel>'; check_channel "$1"; write_latest "$1"; cleanup_staged "$1" ;;
   # Ops: prune one channel by hand, e.g. `DRY_RUN=1 ... prune desktop/nightly 0.0.0-nightly.78`.
   prune) shift; [ "$#" -eq 2 ] || usage 'prune <desktop/<channel>|android> <current version>'; prune_versions "$@" ;;
   android) shift; [ "$#" -eq 4 ] || usage 'android <version> <code> <cert sha256> <apk>'; publish_android "$@" ;;
