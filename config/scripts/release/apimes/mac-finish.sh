@@ -17,9 +17,17 @@ trap 'rm -rf "$dir"' EXIT
 jq -e '.storage == "stapled-v1" and .stapled == true' <<<"$pending" >/dev/null
 snapshot="$("$site" mac-plan "$channel" "$pending" | jq -er .snapshot)"
 "$site" mac-fetch "$channel" "$dir/dmgs" "$snapshot"
-"$site" mac-promote "$channel" "$pending"
 tag="$(jq -r '.tag // empty' <<<"$pending")"
 commit="$(jq -r .commit <<<"$pending")"
+if [ -n "$(jq -r '.folder // empty' <<<"$pending")" ]; then
+  # A re-release moved the tag, which a release's targetCommitish need not follow. Its dmgs are
+  # attached first: once it is listed, a re-run no longer finds it pending.
+  target="$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)"
+  if [[ "$target" == "$commit"* ]]; then gh release upload "$tag" "$dir/dmgs"/*.dmg --clobber; fi
+  "$site" mac-promote "$channel" "$pending"
+  exit
+fi
+"$site" mac-promote "$channel" "$pending"
 # Only the release built from this commit gets the dmgs (the rolling nightly moves on).
 target="$(gh release view "$tag" --json targetCommitish --jq .targetCommitish 2>/dev/null || true)"
 if [ -n "$tag" ] && [ -n "$target" ] && [[ "$target" == "$commit"* ]]; then
