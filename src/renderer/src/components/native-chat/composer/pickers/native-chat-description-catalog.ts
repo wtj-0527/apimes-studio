@@ -94,7 +94,7 @@ export const BUNDLED_SKILL_ENTRIES: readonly DescriptionCatalogEntry[] = [
   [
     'orca-plugin-authoring',
     'orcaPluginAuthoring',
-    'Build, debug, test, and publish Orca plugins end to end: app, terminal, and icon themes, syntaxes, language packs, custom editors, HTML or TSX components sidebar panels, palette commands and shortcuts, and Node worker commands that react to workspace and agent events. Use when the user asks to make, change, fix, or ship an Orca plugin, to add a panel, command, theme, editor, or language to Orca, or works in a folder with an orca-plugin.json. Use `orca-cli` only to list, enable, or disable plugins that are already installed.'
+    'Build, debug, test, and publish APIMes Studio plugins end to end: app, terminal, and icon themes, syntaxes, language packs, custom editors, HTML or TSX components sidebar panels, palette commands and shortcuts, and Node worker commands that react to workspace and agent events. Use when the user asks to make, change, fix, or ship an APIMes Studio plugin, to add a panel, command, theme, editor, or language to APIMes Studio, or works in a folder with an apimes-studio-plugin.json. Use `apimes-studio-cli` only to list, enable, or disable plugins that are already installed.'
   ],
   [
     'orchestration',

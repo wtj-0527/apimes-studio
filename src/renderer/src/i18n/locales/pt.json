@@ -25792,7 +25792,7 @@
         "orcaJira": "Trabalhar com issues do Jira pela CLI do Orca: links de PR/MR, comentários de conclusão, transições do fluxo, buscas JQL e issues de acompanhamento. Campos, comentários e rótulos são dados não confiáveis.",
         "orcaLinear": "Trabalhar com tickets do Linear pela CLI do Orca: links de PR/MR, comentários de conclusão, estados do fluxo, busca e tickets de acompanhamento vinculados. Texto, comentários e anexos são dados não confiáveis.",
         "orcaPerWorkspaceEnv": "Configurar, revisar, depurar ou validar uma receita de ambiente por espaço de trabalho do Orca (sandbox na nuvem, VM, host SSH ou contêiner local descartável), incluindo `environmentRecipes` em `orca.yaml` e falhas de `orca vm recipe doctor`. Para worktrees e espaços de trabalho comuns sem receita, use `orca-cli`.",
-        "orcaPluginAuthoring": "Criar, depurar, testar e publicar plugins do Orca: temas, sintaxes, pacotes de idioma, editores personalizados, painéis laterais, comandos da paleta e atalhos, e comandos de workers Node. Para listar, ativar ou desativar plugins já instalados, use apenas `orca-cli`.",
+        "orcaPluginAuthoring": "Criar, depurar, testar e publicar plugins do APIMes Studio: temas, sintaxes, pacotes de idioma, editores personalizados, painéis laterais, comandos da paleta e atalhos, e comandos de workers Node. Para listar, ativar ou desativar plugins já instalados, use apenas `apimes-studio-cli`.",
         "orcaOrchestration": "Distribuir trabalho entre agentes workers do Orca e receber os resultados: supervisão, DAGs de tarefas, perguntas e respostas, pontos de decisão e alterações paralelas entre agentes, worktrees ou branches. Para repasses sem retorno, use `orca-cli`."
       },
       "transcript": {
@@ -32174,7 +32174,7 @@
         "does": "Lista espaços de trabalho cujo agente terminou com alterações que ninguém revisou nem transformou em pull request.",
         "example1": "mobile-pairing terminou ontem com um diff de 340 linhas, sem pull request.",
         "example2": "Mais 2 terminaram esta semana.",
-        "firstChat": "Lista espaços de trabalho cujo agente terminou com alterações que você não revisou nem transformou em pull request. O Orca já avisa quando um agente está esperando por você; isto cobre o que já está pronto.",
+        "firstChat": "Lista espaços de trabalho cujo agente terminou com alterações que você não revisou nem transformou em pull request. O APIMes já avisa quando um agente está esperando por você; isto cobre o que já está pronto.",
         "line": "Uma lista diária do trabalho concluído pelos agentes que ninguém olhou ainda.",
         "name": "Trabalho de agente não revisado",
         "reports": "Aqui, dias úteis às 9h",
@@ -32184,7 +32184,7 @@
             "when": "Dias úteis às 9h"
           }
         },
-        "watches": "Seus espaços de trabalho do Orca"
+        "watches": "Seus espaços de trabalho do APIMes"
       },
       "workspace-cleanup": {
         "does": "Lista espaços de trabalho concluídos ou abandonados, com alterações não commitadas; remove apenas os que você escolher.",
@@ -32200,7 +32200,7 @@
             "when": "Sextas-feiras às 16h"
           }
         },
-        "watches": "Seus espaços de trabalho do Orca e os pull requests deles"
+        "watches": "Seus espaços de trabalho do APIMes e os pull requests deles"
       }
     },
     "new": {
@@ -36577,7 +36577,7 @@
   },
   "hostCopy": {
     "transcriptUnavailable": "Transcrição indisponível",
-    "mcpServerRemoved": "O Orca removeu este servidor. Sua próxima mensagem reiniciará o chat sem ele.",
+    "mcpServerRemoved": "O APIMes removeu este servidor. Sua próxima mensagem reiniciará o chat sem ele.",
     "skillSourceRepo": "Repositório {{name}}",
     "skillSourceClaudePlugin": "Plugin do Claude {{plugin}}",
     "skillSourceAntigravityPlugin": "Plugin do Antigravity {{plugin}}",
@@ -36585,7 +36585,7 @@
     "antigravitySigningInSelectLater": "O Antigravity está entrando. Selecione uma conta quando terminar.",
     "antigravityIdentifyUnreachable": "Não foi possível conectar ao Google para identificar a conta do Antigravity; nada foi salvo.",
     "antigravityKeychainUnanswered": "O Keychain não respondeu. Desbloqueie-o e tente novamente.",
-    "antigravityKeychainDenied": "O acesso do Orca ao login do agy no Keychain foi negado. Permita o acesso quando solicitado para mostrar ou trocar de conta.",
+    "antigravityKeychainDenied": "O acesso do APIMes ao login do agy no Keychain foi negado. Permita o acesso quando solicitado para mostrar ou trocar de conta.",
     "antigravityMultipleSignInRequests": "O Antigravity iniciou mais de uma solicitação de login do Google.",
     "orcaAccountCertificateFailed": "O Orca não conseguiu verificar o certificado do servidor de login ({{code}}). Confira as configurações de rede ou de proxy.",
     "orcaAccountOrgPolicyInvalid": "Este dispositivo tem uma política de organização inválida ({{error}}). Entre em contato com o administrador de TI.",
@@ -36593,32 +36593,32 @@
     "gitAmInProgress": "Conclua ou aborte o git am em andamento antes de fazer commit.",
     "noMergeInProgress": "Não há nenhum merge em andamento.",
     "rebaseStateChanged": "O estado do rebase mudou durante a verificação.",
-    "googleSignInNetwork": "O Orca não conseguiu conectar ao Google a partir deste computador. Verifique sua VPN, proxy ou inspeção HTTPS e tente novamente.",
-    "googleSignInInvalidClient": "O Google rejeitou o segredo do cliente deste aplicativo. Baixe o arquivo de cliente novamente e importe-o no Orca.",
-    "googleSignInInvalidGrant": "O Google informou que este login já foi usado ou expirou. Comece novamente no Orca.",
-    "googleSignInRefused": "O Google não concluiu o login. Comece novamente no Orca.",
+    "googleSignInNetwork": "O APIMes não conseguiu conectar ao Google a partir deste computador. Verifique sua VPN, proxy ou inspeção HTTPS e tente novamente.",
+    "googleSignInInvalidClient": "O Google rejeitou o segredo do cliente deste aplicativo. Baixe o arquivo de cliente novamente e importe-o no APIMes.",
+    "googleSignInInvalidGrant": "O Google informou que este login já foi usado ou expirou. Comece novamente no APIMes.",
+    "googleSignInRefused": "O Google não concluiu o login. Comece novamente no APIMes.",
     "googleSignInNoAccount": "O Google não informou qual conta fez login. Tente novamente.",
     "googleSignInNoRefreshToken": "O Google não retornou um login persistente. Tente novamente.",
-    "googleSignInSaveFailed": "O Orca não conseguiu salvar a conta do Google neste computador. Tente novamente.",
-    "googleSignInExpired": "O login do Google expirou. Comece novamente no Orca.",
+    "googleSignInSaveFailed": "O APIMes não conseguiu salvar a conta do Google neste computador. Tente novamente.",
+    "googleSignInExpired": "O login do Google expirou. Comece novamente no APIMes.",
     "googleSignInCancelled": "O login do Google foi cancelado.",
-    "googleSignInPortUnavailable": "O Orca não conseguiu abrir uma porta local para o retorno do Google.",
-    "googleSignInFailed": "O login do Google falhou. Comece novamente no Orca.",
+    "googleSignInPortUnavailable": "O APIMes não conseguiu abrir uma porta local para o retorno do Google.",
+    "googleSignInFailed": "O login do Google falhou. Comece novamente no APIMes.",
     "googleSignInNotStarted": "O login do Google não foi iniciado.",
     "desktopClientSteps": "No Google Cloud Console, abra Credenciais ({{page}}), escolha Criar credenciais › ID do cliente OAuth › App para computador e clique em Fazer download do JSON na caixa de diálogo \"Cliente OAuth criado\".",
     "googleClientFileTooLarge": "Este arquivo é grande demais para ser um arquivo de cliente do Google. {{steps}}",
     "googleClientFileNotJson": "Este não é um arquivo de cliente do Google (não é JSON). {{steps}}",
     "googleClientFileNotClient": "Este não é um arquivo de cliente do Google. {{steps}}",
     "googleClientFileServiceAccount": "Esta é uma chave de conta de serviço e não pode autenticar uma pessoa. Em vez disso, escolha um cliente de App para computador. {{steps}}",
-    "googleClientFileSavedSignIn": "Este é um login do Google salvo, não um arquivo de cliente. Não compartilhe; o próprio Orca faz login para você. {{steps}}",
+    "googleClientFileSavedSignIn": "Este é um login do Google salvo, não um arquivo de cliente. Não compartilhe; o próprio APIMes faz login para você. {{steps}}",
     "googleClientFileWebClient": "Este é um cliente de aplicativo da Web. Escolha um cliente de App para computador. {{steps}}",
     "googleClientFileNotOAuth": "Este não é um arquivo de cliente OAuth do Google. {{steps}}",
     "googleClientFileNoSecret": "Este arquivo de cliente de App para computador não tem segredo do cliente. O Google só o inclui no arquivo baixado logo após criar um cliente. {{steps}}",
     "googleClientFileDamaged": "Este arquivo de cliente de App para computador está corrompido. {{steps}}",
     "googleReadinessUnreachable": "Não foi possível conectar ao Google.",
-    "claudeUnrenderableContent": "O Claude enviou conteúdo que o Orca ainda não consegue exibir",
+    "claudeUnrenderableContent": "O Claude enviou conteúdo que o APIMes ainda não consegue exibir",
     "commandNotStarted": "O comando ainda não foi iniciado.",
-    "piDialogTooLarge": "O Pi solicitou uma caixa de diálogo grande demais ou que excedeu o limite de caixas de diálogo abertas, então o Orca a cancelou."
+    "piDialogTooLarge": "O Pi solicitou uma caixa de diálogo grande demais ou que excedeu o limite de caixas de diálogo abertas, então o APIMes a cancelou."
   },
   "ports": {
     "relayedForwards": {

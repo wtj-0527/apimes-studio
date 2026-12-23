@@ -8,11 +8,11 @@ import { GOOGLE_HOST_COPY } from './google-host-copy'
  */
 export const HOST_COPY = {
   transcriptUnavailable: 'Transcript unavailable',
-  mcpServerRemoved: 'Orca removed this server. Your next message restarts the chat without it.',
-  claudeUnrenderableContent: 'Claude sent content Orca cannot display yet',
+  mcpServerRemoved: 'APIMes removed this server. Your next message restarts the chat without it.',
+  claudeUnrenderableContent: 'Claude sent content APIMes cannot display yet',
   commandNotStarted: 'The command has not started yet.',
   piDialogTooLarge:
-    'Pi requested a dialog that was too large or exceeded the open dialog limit, so Orca cancelled it.',
+    'Pi requested a dialog that was too large or exceeded the open dialog limit, so APIMes cancelled it.',
   skillSourceRepo: 'Repo {{name}}',
   skillSourceClaudePlugin: 'Claude plugin {{plugin}}',
   skillSourceAntigravityPlugin: 'Antigravity plugin {{plugin}}',
@@ -61,12 +61,18 @@ export function hostCopyStatusRowCode(row: {
   tone?: string
   providerFrame?: unknown
 }): HostCopyStatusRowCode | null {
-  if (row.providerFrame !== undefined && row.text === HOST_COPY.claudeUnrenderableContent) {
+  if (
+    row.providerFrame !== undefined &&
+    (row.text === HOST_COPY.claudeUnrenderableContent ||
+      row.text === 'Claude sent content Orca cannot display yet')
+  ) {
     return 'claudeUnrenderableContent'
   }
   return row.tone === 'warning' &&
     row.providerFrame === undefined &&
-    row.text === HOST_COPY.piDialogTooLarge
+    (row.text === HOST_COPY.piDialogTooLarge ||
+      row.text ===
+        'Pi requested a dialog that was too large or exceeded the open dialog limit, so Orca cancelled it.')
     ? 'piDialogTooLarge'
     : null
 }

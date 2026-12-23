@@ -7,6 +7,7 @@ export function hostCopyMessageText(message: string, t: Translate = translate): 
   switch (message) {
     case HOST_COPY.transcriptUnavailable:
       return t('hostCopy.transcriptUnavailable', HOST_COPY.transcriptUnavailable)
+    case 'Orca removed this server. Your next message restarts the chat without it.':
     case HOST_COPY.mcpServerRemoved:
       return t('hostCopy.mcpServerRemoved', HOST_COPY.mcpServerRemoved)
     case HOST_COPY.commandNotStarted:
