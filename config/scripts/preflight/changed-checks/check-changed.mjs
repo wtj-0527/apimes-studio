@@ -158,15 +158,14 @@ function selectDirectTests(root, related, mobileOnly) {
   if (sources.length === 0) {
     return { files: [...direct], error: null }
   }
+  // For very large diffs, pass all tracked tests to the same exact import matcher.
+  const pattern = importerPattern(sources)
   const grep = spawnSync(
     'git',
     [
-      'grep',
-      '-l',
-      '-z',
-      '-E',
-      '-e',
-      importerPattern(sources),
+      ...(fitsCommandLine([pattern])
+        ? ['grep', '-l', '-z', '-E', '-e', pattern]
+        : ['ls-files', '-z']),
       '--',
       ...(mobileOnly
         ? [':(glob)mobile/**/*.test.*']

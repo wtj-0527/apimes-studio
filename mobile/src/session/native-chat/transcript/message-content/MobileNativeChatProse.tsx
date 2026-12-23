@@ -1,4 +1,4 @@
-import { ImageAttachmentContent } from './MobileNativeChatImageAttachment'
+import { ImageAttachment, ImageAttachmentContent } from './MobileNativeChatImageAttachment'
 import { useNativeChatProseText } from '../../preferences/native-chat-text-settings'
 import { mobileNativeChatMarkdownImageBlock } from './mobile-native-chat-markdown-image-block'
 import { useCallback } from 'react'
@@ -24,7 +24,6 @@ import {
   stripNativeChatAttachmentTokens
 } from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 import { MobileNativeChatMarkdownRowKeyContext } from '../viewport/mobile-native-chat-disclosure-store'
-import { ImageAttachment } from './MobileNativeChatImageAttachment'
 import { scaledType, stylesSheet } from '../messages/mobile-native-chat-message-styles'
 import { chatReadingSize } from '../../../../theme/chat-reading-size'
 import type { MobileNativeChatVisualRender } from '../../visual/mobile-native-chat-visual-context'

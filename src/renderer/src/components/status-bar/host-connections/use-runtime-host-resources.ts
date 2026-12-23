@@ -17,6 +17,19 @@ function callDiagnosticsMemory(environmentId: string, manual: boolean): Promise<
   )
 }
 
+function resourcePollingTimer(poll: () => void, interval: number) {
+  let timer: number | undefined
+  return {
+    start() {
+      timer ??= window.setInterval(poll, interval)
+    },
+    stop() {
+      window.clearInterval(timer)
+      timer = undefined
+    }
+  }
+}
+
 type State = { key: string | null; result: RuntimeHostResourceResult | null }
 
 export function useRuntimeHostResources(
@@ -58,10 +71,9 @@ export function useRuntimeHostResources(
         misses = result.status === 'unreachable' ? misses + 1 : 0
         // A server that needs an update stops being polled; Refresh still asks.
         if (result.status === 'update-required') {
-          window.clearInterval(timer)
-          timer = undefined
-        } else if (timer === undefined) {
-          timer = startTimer()
+          polling.stop()
+        } else {
+          polling.start()
         }
         setState((prev) =>
           // One slow answer keeps a shown sample; with nothing shown yet, the failure shows now.
@@ -80,13 +92,13 @@ export function useRuntimeHostResources(
       })
     }
     pollRef.current = poll
+    const polling = resourcePollingTimer(() => poll(), pollMs)
     poll()
-    const startTimer = () => window.setInterval(() => poll(), pollMs)
-    let timer: number | undefined = startTimer()
+    polling.start()
     return () => {
       cancelled = true
       pollRef.current = () => {}
-      window.clearInterval(timer)
+      polling.stop()
       setState({ key: null, result: null })
     }
   }, [sessionKey, pollMs])

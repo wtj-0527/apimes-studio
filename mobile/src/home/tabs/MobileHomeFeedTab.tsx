@@ -1,8 +1,9 @@
-import { css, type CSSAnimationProperties } from 'react-native-reanimated'
 import { Settings } from '../../components/icons/app-icons'
 import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Animated as ScrollAnimated, RefreshControl, StyleSheet, View } from 'react-native'
 import Animated, {
+  css,
+  type CSSAnimationProperties,
   FadeIn,
   ReduceMotion,
   withTiming,
