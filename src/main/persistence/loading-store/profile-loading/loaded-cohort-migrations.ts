@@ -18,11 +18,15 @@ import {
   EXISTING_PROFILE_ON_COHORT_KEYS,
   isTelemetryOnlyProfile,
   NEW_PROFILE_COHORT_SEEDS,
-  NEW_PROFILE_WORKTREE_CARD_NOTICES,
+  NEW_PROFILE_UI_SEEDS,
   ONE_SHOT_MIGRATION_MARKERS
 } from './new-profile-cohort-seeds'
 
-import { migrateAppRailSettings } from '../../../../shared/settings/app-rail-settings'
+const APP_RAIL_ROLLOUT_KEYS = [
+  'experimentalAppRail',
+  'experimentalActivityCenter',
+  'showPluginsButton'
+] as const
 
 type LoadedCohortMigrationOperationsRuntime = Pick<StoreRuntimeState, 'loadNeedsSave'>
 
@@ -152,7 +156,7 @@ export class LoadedCohortMigrationOperations {
       this.runtime.loadNeedsSave = true
       return {
         ...state,
-        ui: { ...state.ui, ...NEW_PROFILE_WORKTREE_CARD_NOTICES }
+        ui: { ...state.ui, ...NEW_PROFILE_UI_SEEDS }
       }
     }
     const saved = isRecord(savedProfile.settings) ? savedProfile.settings : undefined
@@ -172,7 +176,11 @@ export class LoadedCohortMigrationOperations {
     }
   }
 
-  migrateAppRailDefaults(state: PersistedState, savedProfile: unknown): PersistedState {
+  /** New profiles start with the rail, Activity Center and Plugins on. Keep missing choices off for existing profiles. */
+  keepAppRailAndActivityCenterOffForExistingProfiles(
+    state: PersistedState,
+    savedProfile: unknown
+  ): PersistedState {
     if (!isRecord(savedProfile) || isTelemetryOnlyProfile(savedProfile)) {
       return state
     }

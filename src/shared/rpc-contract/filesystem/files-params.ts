@@ -1,5 +1,5 @@
 import { peerRangeFields } from '../../apimes/p2p/p2p-diagnostics-contract'
-import { PATH_EXISTENCE_BATCH_MAX } from '../../file-access/path-existence-batch'
+import { PATH_EXISTENCE_BATCH_MAX, HOST_PATH_EXISTENCE_MAX_LENGTH } from '../../file-access/path-existence-batch'
 import { FILE_READ_DIR_MAX_PAGE_ENTRIES } from '../../file-listing/file-dir-page'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
@@ -10,6 +10,13 @@ import { FileOpen, WorktreeSelector } from './files-target-params'
 export const FilePathsExist = lazyZodSchema(() =>
   WorktreeSelector.extend({
     relativePaths: z.array(z.string()).max(PATH_EXISTENCE_BATCH_MAX)
+  })
+)
+
+export const HostPathsExist = lazyZodSchema(() =>
+  WorktreeSelector.extend({
+    paths: z.array(z.string().max(HOST_PATH_EXISTENCE_MAX_LENGTH)).max(PATH_EXISTENCE_BATCH_MAX),
+    filesOnly: z.boolean().optional()
   })
 )
 
@@ -49,6 +56,11 @@ export const ResolveTerminalPath = lazyZodSchema(() =>
       .unknown()
       .transform((v) => v === true)
       .optional(),
+    // Older hosts strip it and fall back to minting a grant, which callers still accept for existence checks.
+    existenceOnly: z
+      .unknown()
+      .transform((v) => v === true)
+      .optional(),
     nativeChatContext: z
       .object({
         tabId: z.string().min(1),
@@ -61,6 +73,7 @@ export const ResolveTerminalPath = lazyZodSchema(() =>
 // Why: only 'host'/'all' move the desktop; absent `navigation` (phones, older CLIs) opens like 'caller' (#33052).
 const FileOpenTarget = lazyZodSchema(() =>
   FileOpen.extend({
+    allowTaskFolderMembers: z.boolean().optional(),
     navigation: z.enum(RUNTIME_NAVIGATION_TARGETS).optional()
   })
 )

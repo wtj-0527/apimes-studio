@@ -1,7 +1,11 @@
-import { useCallback, useMemo, useRef, type ReactNode } from 'react'
-import { Animated, Platform } from 'react-native'
-import { NavBar } from '../../components/nav-bar/NavBar'
+import { useMemo } from 'react'
+import { Animated, Platform, Text } from 'react-native'
 import { HomeFleetSummary, HomeRouteButton, HomeScopeLine } from '../scope/HomeComputerChrome'
+import type { ReactNode } from 'react'
+import { NAV_BAR_HEIGHT, useNavBarScrollDivider } from '../../components/nav-bar/NavBar'
+import { NAV_BAR_BUTTON_SIZE, NAV_BAR_ICON_SIZE, NavBarButtonOnSheetContext } from '../../components/nav-bar/NavBarButton'
+import { layout, spacing, type } from '../../theme/mobile-theme'
+import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 
 export type MobileHomeTabTitleState = ReturnType<typeof useMobileHomeTabTitle>
 

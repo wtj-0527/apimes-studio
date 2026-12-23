@@ -7,7 +7,7 @@ import { cliCommandName } from '../branding/apimes-machine-names'
 import { orcaCliDisplayToolInput } from './orca-cli-display-command'
 
 // The published launcher names per platform, plus the dev build's.
-const APIMES_STUDIO_CLI_BASENAME = /^(?:orca(?:-dev|-ide)?|apimes)(?:\.cmd|\.exe)?$/i
+export const APIMES_STUDIO_CLI_BASENAME = /^(?:orca(?:-dev|-ide)?|apimes)(?:\.cmd|\.exe)?$/i
 const ENV_ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/
 const TIMEOUT_VALUE_FLAG = /^(?:-[sk]|--signal|--kill-after)$/
 

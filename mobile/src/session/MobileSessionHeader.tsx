@@ -2,18 +2,14 @@ import { useRef, useSyncExternalStore } from 'react'
 import { StyleSheet, View, type HostInstance } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { GestureDetector } from 'react-native-gesture-handler'
-import {
-  ChevronLeft,
-  ListChecks,
-  MoreHorizontal,
-  PanelLeftOpen
-} from '../components/icons/app-icons'
+import { ChevronLeft, MoreHorizontal, PanelLeftOpen } from '../components/icons/app-icons'
 import { RouteBadge } from '../components/host-connection/RouteBadge'
 import { useHostRouteStatus } from '../components/host-connection/use-host-route-status'
 import { useHostDisplay } from '../host-descriptors/use-host-display'
 import { useHostProfile } from '../host-catalog/use-host-profile'
 import { useHostClient } from '../transport/connection/host-client-hooks'
 import { MobileBotAvatar } from '../bots/MobileBotAvatar'
+import { ItemsIcon, ItemsNeedYouIcon } from '../components/icons/ItemsIcons'
 import { NavBar, NavBarRefreshLine } from '../components/nav-bar/NavBar'
 import { useRefreshHint } from '../query/refresh-hint'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
@@ -34,7 +30,6 @@ import type { MobileSessionSidebar } from './tabs/use-mobile-session-sidebar'
 import { mobileForkAccessibleName } from './fork/mobile-fork-marked-name'
 import { stylesSheet } from './mobile-session-styles'
 import { useThemedStyles } from '../theme/themed-styles'
-import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useHostSidebarReveal } from '../layout/host-sidebar-reveal'
 import type { MobileSessionController } from './use-mobile-session-controller'
@@ -55,7 +50,6 @@ export function MobileSessionHeader({
   connectionIssue: boolean
 }) {
   const styles = useThemedStyles(stylesSheet)
-  const colors = useMobileColors()
   const t = useMobileTranslation()
   const {
     hostId,
@@ -104,7 +98,12 @@ export function MobileSessionHeader({
   const keepsKeyboard = useKeyboardPersistingTaps('handled')
   // The clock only re-reads agent states; with no tabs there is nothing to age.
   const now = useNow(60_000, controller.visibleTabs.length > 0)
-  const tabs = useMobileSessionTabSummaries(controller, routeBot?.bot ?? null, now)
+  const tabs = useMobileSessionTabSummaries(
+    controller,
+    routeBot?.bot ?? null,
+    now,
+    controller.nativeChatController.nativeChatPreWorkAgent
+  )
   usePublishTabSummaries(summaries, tabs)
   const active = tabs.find((row) => row.tab.id === activeSessionTabId)
   const swipe = useMobileSessionTabSwipe(tabs, activeSessionTabId, controller.switchSessionTab)
@@ -177,7 +176,7 @@ export function MobileSessionHeader({
     <>
       {botItems ? (
         <NavBarButton
-          icon={ListChecks}
+          icon={botItems.needsYou > 0 ? ItemsNeedYouIcon : ItemsIcon}
           active={activePanel === 'items'}
           accessibilityLabel={
             botItems.needsYou > 0
@@ -186,7 +185,6 @@ export function MobileSessionHeader({
                 })
               : t('session.header.items', 'Items')
           }
-          badge={{ count: botItems.needsYou, color: colors.agentQuestion }}
           // Docked and open, it closes again as the sidebar row does.
           onPress={press(() =>
             activePanel === 'items' ? handlePanelTap('items') : openBotPanel({ tab: 'items' })

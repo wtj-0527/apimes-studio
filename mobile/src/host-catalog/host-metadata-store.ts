@@ -3,10 +3,10 @@ import { StoredHostProfileSchema, type HostProfile, type StoredHostProfile } fro
 import { classifyLegacyHostName } from './host-name-identity'
 import { appKey } from '../storage/app-storage-names'
 
-const STORAGE_KEY = appKey('hosts')
+export const STORED_HOST_PROFILES_STORAGE_KEY = appKey('hosts')
 
 export async function loadStoredHostProfiles(): Promise<StoredHostProfile[] | null> {
-  return parseStoredHostProfiles(await AsyncStorage.getItem(STORAGE_KEY))
+  return parseStoredHostProfiles(await AsyncStorage.getItem(STORED_HOST_PROFILES_STORAGE_KEY))
 }
 
 export async function readStoredHostProfilesForMutation(): Promise<StoredHostProfile[]> {
@@ -22,7 +22,7 @@ export async function readStoredHostProfilesForMutation(): Promise<StoredHostPro
 }
 
 export function writeStoredHostProfiles(hosts: readonly StoredHostProfile[]): Promise<void> {
-  return AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(hosts))
+  return AsyncStorage.setItem(STORED_HOST_PROFILES_STORAGE_KEY, JSON.stringify(hosts))
 }
 
 export function toStoredHostProfile(host: HostProfile): StoredHostProfile {
@@ -34,6 +34,7 @@ export function toStoredHostProfile(host: HostProfile): StoredHostProfile {
     lastKnownMachineName,
     lastKnownHostPlatform,
     lastKnownHostMachine,
+    lastKnownInstallationId,
     endpoint,
     publicKeyB64,
     lastConnected
@@ -46,13 +47,14 @@ export function toStoredHostProfile(host: HostProfile): StoredHostProfile {
     ...(lastKnownMachineName !== undefined ? { lastKnownMachineName } : {}),
     ...(lastKnownHostPlatform !== undefined ? { lastKnownHostPlatform } : {}),
     ...(lastKnownHostMachine !== undefined ? { lastKnownHostMachine } : {}),
+    ...(lastKnownInstallationId !== undefined ? { lastKnownInstallationId } : {}),
     endpoint,
     publicKeyB64,
     lastConnected
   }
 }
 
-function parseStoredHostProfiles(raw: string | null): StoredHostProfile[] | null {
+export function parseStoredHostProfiles(raw: string | null): StoredHostProfile[] | null {
   if (!raw) {
     return []
   }

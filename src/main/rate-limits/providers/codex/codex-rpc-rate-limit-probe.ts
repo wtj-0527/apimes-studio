@@ -10,7 +10,6 @@ import {
   sanitizeAgentFailureDetail
 } from '../../../../shared/source-control/ai/generation/commit-message-agent-output'
 import { withMacTailscaleDnsHint } from '../../../network/macos-tailscale-dns-diagnostic'
-import { redactString } from '../../../../shared/observability/redactor'
 import { mapCodexRpcRateLimits, type RpcRateLimitsResponse } from './codex-rpc-rate-limit-mapper'
 import {
   classifyCodexProbeContact,
@@ -319,8 +318,7 @@ function describeCodexRpcExit(
   }
   const reason =
     code !== null ? `exit code ${code}` : signal ? `signal ${signal}` : 'no exit status'
-  const excerpt = excerptAgentFailureOutput('', stderr) ?? ''
-  const detail = sanitizeAgentFailureDetail(redactString(excerpt))
+  const detail = sanitizeAgentFailureDetail(excerptAgentFailureOutput('', stderr))
   return detail
     ? `Codex RPC process exited (${reason}): ${detail}`
     : `Codex RPC process exited (${reason})`

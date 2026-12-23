@@ -6,6 +6,7 @@ import {
   type OrcadActivationRecord
 } from './orcad-activation-record'
 import { isSnapshotCaptureCommand } from './testing/orcad-snapshot-capture-command'
+import { APIMES_DAEMON_LAUNCH_SPAWNED_MARKER } from '../install/orcad-remote-pid-marker'
 import { sshCommandExitError } from '../../ssh/remote-exec/remote-exec-command'
 
 export const OLD = '0.1.0+aa01'
@@ -185,7 +186,7 @@ export class FakeOrcadHost {
     if (command.includes('__APIMES_DAEMON_BUILD_HASH__')) {
       return `__APIMES_DAEMON_BUILD_HASH__ ${BUILD_HASH}\n`
     }
-    if (command.includes('apimes-studio-runtime.json')) {
+    if (command.includes('apimes-studio-runtime.json') && !command.includes('nohup')) {
       return this.alive.size > 0 ? 'LIVE orcad.lock 1' : 'CLEAR'
     }
     if (command.includes('echo LIVE;') && version) {
@@ -210,7 +211,7 @@ export class FakeOrcadHost {
             this.data += MIGRATION
           }
         }
-        return '9999'
+        return `${APIMES_DAEMON_LAUNCH_SPAWNED_MARKER}\n9999`
       })
     }
     if (isReadinessRead(command) && version) {

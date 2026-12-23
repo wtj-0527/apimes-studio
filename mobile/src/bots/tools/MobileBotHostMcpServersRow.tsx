@@ -10,6 +10,7 @@ import {
 import { MobileSwitch } from '../../components/controls/MobileSwitch'
 import { ListRow } from '../../components/list/ListGroup'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
+import { formatList } from '../../i18n/list-format'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { botToolNameList } from '../../../../src/shared/bots/bot-tool-labels'
 import { mcpServersListRead } from '../../mcp-servers/mcp-server-operations'

@@ -8,6 +8,7 @@ import { redeclarePairedDesktopAccounts } from '../ipc/runtime-environments/conn
 import { broadcastOrcaProfileAuthStatusChanged } from '../ipc/profiles/orca-profile-auth-status-broadcast'
 import { scheduleTeamPolicyRefresh } from '../orca-profiles/cloud-auth/team-policy-refresh'
 import { setConnectorAccountRefresh } from '../connector-cloud/connector-account-refresh'
+import { demandBotSubsystemsIfSignedIn } from '../core-desktop/bot-subsystems-demand'
 
 export function createDesktopOrcaAccountService(
   openBrowser: (url: string) => Promise<void>
@@ -25,6 +26,7 @@ export function createDesktopOrcaAccountService(
         mainProcessConnectorCloud()?.accountChanged()
         // bots.list's connectorAccess follows the account's capabilities, with or without a connection.
         state.core.runtime?.notifyBotsChanged({ kinds: ['settings'] })
+        demandBotSubsystemsIfSignedIn()
         refreshSharedBotHosts()
         redeclarePairedDesktopAccounts()
         broadcastOrcaProfileAuthStatusChanged()
@@ -42,6 +44,8 @@ export function createDesktopOrcaAccountService(
         state.core.runtime?.notifyBotsChanged({ kinds: ['settings'] })
         refreshSharedBotHosts()
         redeclarePairedDesktopAccounts()
+        // A runtime RPC sign-out has no renderer caller to take the new status.
+        broadcastOrcaProfileAuthStatusChanged()
       }
     }
   })

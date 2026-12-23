@@ -37,6 +37,7 @@ export const TERMINAL_SETTINGS_STORAGE_KEYS = [
   appKey('nativeChatText'),
   /** Used or remaining on usage bars, so an open Accounts page follows Settings. */
   appKey('usagePercentageDisplay'),
+  'orca:fileExplorerCompactFolders',
   /** Dictation and chat sends from other pages, so an open terminal's History shows them. */
   appKey('terminal-input-history'),
   /** Predictive local echo mode and style, so an open terminal follows Settings. */
@@ -69,6 +70,7 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   appKey('newAgentSurface'),
   /** Whether usage bars show the percentage used or remaining. */
   appKey('usagePercentageDisplay'),
+  'orca:fileExplorerCompactFolders',
   /** Dictation and sent chat messages, for the terminal toolbar's History. */
   appKey('terminal-input-history'),
   /** Where the terminal toolbar's D-pad floats, and whether it's locked there. */
@@ -77,7 +79,8 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   appKey('terminalPredictiveEchoMode'),
   appKey('terminalPredictiveEchoStyle'),
   /** Explicit per-page Desktop site / Mobile view choices in the browser pane. */
-  appKey('browserViewModes')
+  appKey('browserViewModes'),
+  appKey('nativeChat:recentMentions')
 ] as const
 
 /**
@@ -90,12 +93,14 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   appKey('terminalFontStyle'),
   appKey('nativeChatText'),
   appKey('newAgentSurface'),
-  appKey('usagePercentageDisplay'),
+  appKey('usagePercentageDisplay',
+  'orca:fileExplorerCompactFolders'),
   appKey('terminal-input-history'),
   appKey('terminal-direction-pad'),
   appKey('terminalPredictiveEchoMode'),
   appKey('terminalPredictiveEchoStyle'),
   appKey('browserViewModes'),
+  'orca:nativeChat:recentMentions',
   CLOSED_BOT_GROUP_THREADS_PREFIX
 ] as const
 

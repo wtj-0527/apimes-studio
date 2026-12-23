@@ -10,6 +10,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { observeElementResize } from '@/lib/dom/shared-resize-observer'
 import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { BotItemStatusIcon } from '@/components/bots/items/BotItemStatusIcon'
 import { botItemStatusName } from '@/components/bots/items/bot-item-status-name'
 import { openBotItemInHome } from '@/components/bots/items/bot-item-open'
@@ -43,10 +44,7 @@ import { verbatim } from '../../../../../shared/branding/apimes-brand'
 
 function ChipPreview({ item }: { item: BotItemNoteItem }): React.JSX.Element {
   const t = useTranslate()
-  const bot = useBotForChat(
-    useNativeChatVisualOwner(),
-    useAppStore((state) => state.activeWorktreeId)
-  )
+  const bot = useBotForChat(useNativeChatVisualOwner(), useAppStoreKey('activeWorktreeId'))
   const live = useBotItemChipPreview(bot, item.uid)
   return (
     <span className="flex flex-col gap-0.5">
@@ -122,7 +120,7 @@ const CHIPS_SHOWN = 3
  *  Any other link's name cuts short as a chip does, whole on hover. */
 function LinkName({ link }: { link: BotItemNoteLineLink }): React.JSX.Element {
   const owner = useNativeChatVisualOwner()
-  const activeWorktreeId = useAppStore((state) => state.activeWorktreeId)
+  const activeWorktreeId = useAppStoreKey('activeWorktreeId')
   const worker = useNativeChatWorkers().find((each) => each.dispatchId === link.dispatchId)
   if (worker?.address) {
     const sender: AgentMessageSender = {

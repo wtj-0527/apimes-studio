@@ -38,15 +38,11 @@ import { AgentPickerModelRow } from '../../../../agent/AgentPickerModelRow'
 import { AgentPickerLegacyModelsToggle } from '../../../../agent/AgentPickerLegacyModelsToggle'
 import { useLegacyModelsExpanded } from '../../../../agent/use-legacy-models-expanded'
 import { useSetupModelHighlight } from '../../../../agent/use-setup-model-highlight'
-import { NativeChatModelNeedsCliUpdateRow } from './NativeChatModelNeedsCliUpdateRow'
 import { isApimesForkActive } from '../../../../../../../shared/branding/apimes-fork-mode'
-import {
-  apimesModelInitialSection,
-  apimesModelSection,
-  apimesModelTabbed
-} from './apimes/apimes-model-sections'
+import { apimesModelInitialSection, apimesModelSection, apimesModelTabbed } from './apimes/apimes-model-sections'
 import { ApimesModelSectionTabs } from './apimes/ApimesModelSectionTabs'
 import { ApimesModelSectionEmpty } from './apimes/ApimesModelSectionEmpty'
+import { NativeChatModelCliUpdatePrompt, resolveModelCliUpdatePrompt } from './NativeChatModelCliUpdatePrompt'
 
 type NativeChatModelComboboxProps = {
   choices: readonly SessionOptionSelectChoice[]
@@ -56,7 +52,7 @@ type NativeChatModelComboboxProps = {
   readOnlyReason: string | null
   /** A write is in flight; the rows take no pick until it settles, and the search stays usable. */
   busy: boolean
-  /** Called for a model other than the current one; the list stays as it is. */
+  /** Called for every pick, the current model too; the caller decides whether it writes. The list stays as it is. */
   onSelect: (value: string) => void
   /** The chat host's own CLI, too old for models on Orca's list. */
   cliUpdate?: SessionOptionsCliUpdate
@@ -137,10 +133,12 @@ export function NativeChatModelCombobox({
     query: searching ? query : '',
     expanded: legacyExpanded
   })
+  const listedModelIds = useMemo(() => new Set(choices.map((choice) => choice.value)), [choices])
   // A model the CLI already lists is pickable, whatever the list says it needs.
-  const needsUpdate = cliUpdate
-    ? cliUpdate.models.filter((model) => !choices.some((choice) => choice.value === model.id))
-    : []
+  const promptMatch = useMemo(
+    () => resolveModelCliUpdatePrompt(cliUpdate, listedModelIds, query),
+    [cliUpdate, listedModelIds, query]
+  )
   const duplicateDetails = nativeChatModelDuplicateNameDetails(
     [...(showGroup ? group.rows : []), ...sections.rows, ...(sections.legacy?.rows ?? [])],
     (choice) => nativeChatSessionChoiceLabel(choice, say)

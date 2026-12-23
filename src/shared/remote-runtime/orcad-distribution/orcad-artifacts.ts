@@ -282,6 +282,8 @@ export const APIMES_DAEMON_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: APIMES_DAEMON_PORT_SCAN_COMMAND_WORKER_ENTRY },
   // Forked so transcript parsing stays off the server's event loop.
   { filename: APIMES_DAEMON_SESSION_SCANNER_SERVICE_ENTRY },
+  // Forked so a stalled WSL UNC syscall can be killed without pinning libuv threads.
+  { filename: 'wsl-transcript-fs-process-entry.js' },
   // Session search queries run in a worker thread, also off the event loop.
   { filename: APIMES_DAEMON_SESSION_SEARCH_WORKER_ENTRY },
   // Account worker threads keep CLI probes and Claude setup off the event loop.

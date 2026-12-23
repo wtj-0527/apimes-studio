@@ -9,6 +9,7 @@ import {
 import { useActiveProjectSkillRuntime } from '@/hooks/skills/runtime/useActiveProjectSkillRuntime'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '../../../../store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import '../../../../../../shared/orca-profiles/constants'
 import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../../../../../shared/orca-profiles/orca-cloud-team-policy'
 import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
@@ -65,14 +66,12 @@ function BrowserUseSetupContent({
   onOpenComputerUse
 }: BrowserUseSetupProps): React.JSX.Element {
   const t = useTranslate()
-  const computerUseBlocked = useOrcaTeamFeatureBlocked(
-    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.computerUse
-  )
-  const searchQuery = useAppStore((s) => s.settingsSearchQuery)
-  const browserSessionProfiles = useAppStore((s) => s.browserSessionProfiles)
+  const computerUseBlocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.computerUse)
+  const searchQuery = useAppStoreKey('settingsSearchQuery')
+  const browserSessionProfiles = useAppStoreKey('browserSessionProfiles')
   const fetchBrowserSessionProfiles = appStoreActions.fetchBrowserSessionProfiles
-  const browserSessionImportState = useAppStore((s) => s.browserSessionImportState)
-  const settings = useAppStore((s) => s.settings)
+  const browserSessionImportState = useAppStoreKey('browserSessionImportState')
+  const settings = useAppStoreKey('settings')
   const updateSettings = appStoreActions.updateSettings
 
   const hostLabel = useAppStore((s) => selectExecutionHostDisplayLabel(s, hostId))

@@ -1,7 +1,9 @@
 import type { CardRequest } from '../../../shared/updater/update-card'
 import type { RemoteServerUpdaterSnapshot } from '../../../shared/remote-runtime/host-catalog/remote-server-update'
 import type {
+  InstallReadiness,
   LinuxPackageInstallInstructions,
+  QuitAndInstallAdmission,
   ReleaseBuildListResult,
   UpdateCheckOptions,
   UpdateStatus
@@ -17,7 +19,9 @@ export type UpdaterApi = {
   download: () => Promise<void>
   /** APIMes: stops the update download; `true` starts it over. */
   cancelDownload: (retry?: boolean) => Promise<void>
-  quitAndInstall: () => Promise<void>
+  quitAndInstall: () => Promise<QuitAndInstallAdmission>
+  /** Desktop-only. Read-only preview of a manual restart for `expectedVersion`. */
+  getInstallReadiness: (expectedVersion?: string) => Promise<InstallReadiness>
   dismissNudge: () => Promise<void>
   dismissAvailableUpdate: () => Promise<void>
   snoozeRequiredUpdate: () => Promise<void>

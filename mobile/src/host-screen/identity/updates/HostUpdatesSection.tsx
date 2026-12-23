@@ -18,8 +18,8 @@ import { useHostProtocolGates } from '../../../components/host-connection/host-p
 import { LIST_LEADING_INSET } from '../../../components/list/ListGroup'
 import { MobileBotTextButton } from '../../../bots/MobileBotTextButton'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
-import { useClipboardWriter } from '../../../platform/clipboard/clipboard'
 import { SettingsSection } from '../../../settings/settings-screen-frame'
+import { useMobileCopyFeedback } from '../../../platform/clipboard/use-mobile-copy-feedback'
 import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import { HostAgentCliUpdateRow } from './HostAgentCliUpdateRow'
 import {
@@ -29,11 +29,13 @@ import {
 import { useHostServerUpdates } from './HostServerUpdateRows'
 import { offeredOrcaVersion } from './host-orca-update-snapshot'
 import { HostStudioUpdateSection } from './HostStudioUpdateSection'
+import { recheckHostOrcaUpdate } from './host-orca-update'
 import { useHostOrcaUpdate } from './use-host-orca-update'
 import {
   checkHostAgentCliUpdates,
   forgetDoneHostAgentCliUpdates,
   runHostAgentCliUpdate,
+  subscribeHostAgentCliUpdateEvents,
   useHostAgentCliUpdates
 } from './host-agent-cli-updates'
 import { triggerError, triggerSelection } from '../../../platform/haptics/haptics'
@@ -54,9 +56,11 @@ export function HostUpdatesSection(props: {
   openUpdate?: boolean
 }) {
   const t = useMobileTranslation()
-  const clipboard = useClipboardWriter()
+  const colors = useMobileColors()
+  const { copyText, copiedText, copyAnnouncement } = useMobileCopyFeedback()
   // The host route already read status; reusing its gates keeps the last version across a drop.
-  const { desktopAppVersion, hostCapabilities, hostUpdateSupport } = useHostProtocolGates()
+  const { desktopAppVersion, hostCapabilities, hostPlatform, hostUpdateSupport } =
+    useHostProtocolGates()
   const cliUpdates = hostCapabilities.includes(AGENT_CLI_UPDATE_MOBILE_RUNTIME_CAPABILITY)
   const { hostId, client, online } = props
   const state = useHostAgentCliUpdates(hostId)
@@ -78,6 +82,13 @@ export function HostUpdatesSection(props: {
   useEffect(() => {
     forgetDoneHostAgentCliUpdates(hostId)
   }, [hostId])
+  // A check during an update answers from before it, so its end is read even under a pushed screen.
+  useEffect(() => {
+    if (!cliUpdates || !online || !client) {
+      return
+    }
+    return subscribeHostAgentCliUpdateEvents(hostId, client)
+  }, [cliUpdates, online, client, hostId])
   // Only while Edit computer is in front: a screen pushed over it must not re-check on a reconnect.
   useFocusEffect(
     useCallback(() => {
@@ -132,9 +143,8 @@ export function HostUpdatesSection(props: {
   }
   const startRun = (agent: AgentCliUpdateAgent) => runUpdates([agent])
   const copy = (command: string) => {
-    void clipboard.writeText(command).then(
-      () => props.showToast(t('host.updates.commandCopied', 'Command copied')),
-      () => props.showToast(t('host.updates.commandNotCopied', 'Couldn’t copy the command'))
+    void copyText(command, () =>
+      props.showToast(t('host.updates.commandNotCopied', 'Couldn’t copy the command'))
     )
   }
   const failureRow = rows.find((row) => row.agent === failureAgent)
@@ -166,10 +176,10 @@ export function HostUpdatesSection(props: {
       hostId={hostId}
       hostName={props.hostName}
       online={online}
-      installedVersion={installed ?? null}
-      capabilities={hostCapabilities}
-      support={orca.snapshot?.support ?? hostUpdateSupport}
-      {...(props.openUpdate ? { checkOnOpen: true } : {})}
+      onClose={closeSheet}
+      onDownload={() => void downloadHostOrcaUpdate(connections, hostId, props.hostName)}
+      onRecheck={() => void recheckHostOrcaUpdate(connections, hostId, props.hostName)}
+      onRestart={() => void restartHostOrcaUpdate(connections, hostId)}
     />
   )
 
@@ -184,6 +194,7 @@ export function HostUpdatesSection(props: {
   return (
     <>
       {studio}
+      {copyAnnouncement}
       <SettingsSection
         title={t('host.updates.title', 'Updates')}
         separatorInset={LIST_LEADING_INSET}
@@ -216,6 +227,7 @@ export function HostUpdatesSection(props: {
             online={online}
             onUpdate={() => startRun(row.agent)}
             onCopy={copy}
+            copiedCommand={copiedText}
             onOpenFailure={() => setFailureAgent(row.agent)}
           />
         ))}
@@ -227,6 +239,7 @@ export function HostUpdatesSection(props: {
         online={online}
         onClose={() => setFailureAgent(null)}
         onCopy={copy}
+        copiedCommand={copiedText}
         onTryAgain={(agent) => {
           setFailureAgent(null)
           startRun(agent)

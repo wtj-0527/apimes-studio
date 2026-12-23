@@ -38,7 +38,8 @@ beforeEach(() => {
         unwatchWorktree: async () => {
           counts.unwatch++
         },
-        onFsChanged: () => () => {}
+        onFsChanged: () => () => {},
+        onFileChanged: () => () => {}
       },
       runtimeEnvironments: {
         ...window.api?.runtimeEnvironments,

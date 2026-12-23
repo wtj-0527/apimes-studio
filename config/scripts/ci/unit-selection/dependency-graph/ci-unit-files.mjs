@@ -9,6 +9,7 @@ export const UNIT_INCLUDE = [
   'src/**/*.test.tsx',
   'config/scripts/**/*.test.ts',
   'config/scripts/**/*.test.mjs',
+  'config/oxlint-plugins/**/*.test.mjs',
   'tests/tools/**/*.test.mjs',
   'tests/e2e/**/*.unit.test.ts'
 ]
@@ -24,7 +25,8 @@ export const UNIT_SETUP_FILES = [
   'config/scripts/test-runtime/environment/vitest-process-worker-setup.ts',
   'config/scripts/test-runtime/environment/vitest-orcad-feature-readiness-reset.ts',
   // APIMes: run upstream suites with the APIMes brand/cloud layers in upstream mode.
-  'config/scripts/test-runtime/environment/vitest-apimes-upstream-mode.ts'
+  'config/scripts/test-runtime/environment/vitest-apimes-upstream-mode.ts',
+  'config/scripts/test-runtime/environment/vitest-headless-emulator-preload.ts'
 ]
 
 export const UNIT_EXCLUDE = [...defaultExclude, `${CROSS_VERSION_WIRE_DIR}**`]

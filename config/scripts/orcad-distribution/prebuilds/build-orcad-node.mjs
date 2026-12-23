@@ -12,7 +12,7 @@ import { orcadNodeRuntimeRelativePath } from '../../../../src/shared/remote-runt
 import { APIMES_DAEMON_PREBUILDS_DIR } from './build-orcad-prebuilds.mjs'
 import { findSlotProblems, readManifest } from './orcad-prebuild-slot-contents.mjs'
 import { ensurePinnedNodeExecutable } from './pinned-node-downloads.mjs'
-import { runProcessSync } from '@orca/process-host'
+import { runProcess, runProcessSync } from '@orca/process-host'
 import { currentTarget } from './server-build-target.mjs'
 
 const root = resolve(import.meta.dirname, '../../../..')
@@ -79,16 +79,14 @@ function ensurePrebuildSlot(target, isCurrent) {
   }
 }
 
-async function main() {
-  const target = argument('--target') ?? currentTarget()
+export async function buildOrcadNode({ target, outputDir, sharedJavaScript, env = process.env }) {
   if (!SERVER_TARGETS.includes(target)) {
     throw new Error(`Unsupported server target: ${target}`)
   }
-  const outputDir = resolve(argument('--out-dir') ?? join(root, 'out', 'orcad'))
   const isCurrent = target === currentTarget()
   ensurePrebuildSlot(target, isCurrent)
   const runtimePath = isCurrent ? await placeRuntime(outputDir, target) : null
-  const result = runProcessSync({
+  const result = await runProcess({
     program: process.execPath,
     args: [
       '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON',
@@ -96,7 +94,8 @@ async function main() {
     ],
     cwd: root,
     env: {
-      ...process.env,
+      ...env,
+      APIMES_DAEMON_TEMPLATE_JAVASCRIPT: sharedJavaScript ?? '',
       APIMES_DAEMON_BUILD_TARGET: target,
       APIMES_DAEMON_OUT_DIR: outputDir,
       APIMES_DAEMON_PREBUILDS_DIR: APIMES_DAEMON_PREBUILDS_DIR,
@@ -106,7 +105,7 @@ async function main() {
     timeoutMs: null
   })
   if (result.code !== 0) {
-    process.exit(result.code ?? 1)
+    throw new Error(`orcad ${target} package build failed with exit ${result.code ?? 'unknown'}`)
   }
   if (runtimePath && !existsSync(runtimePath)) {
     throw new Error(`build-orcad removed the runtime at ${runtimePath}`)
@@ -114,5 +113,8 @@ async function main() {
 }
 
 if (process.argv[1]?.endsWith('build-orcad-node.mjs')) {
-  await main()
+  await buildOrcadNode({
+    target: argument('--target') ?? currentTarget(),
+    outputDir: resolve(argument('--out-dir') ?? join(root, 'out', 'orcad'))
+  })
 }

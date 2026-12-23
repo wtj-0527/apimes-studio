@@ -3,7 +3,8 @@ import { APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME } from '../../shared/remote-run
 import { isBunCompiledExecutable } from '../../shared/runtime/bun-compiled-executable'
 import {
   installSiblingDir,
-  installSiblingRequire
+  installSiblingRequire,
+  APIMES_STUDIO_APP_RESOURCES_PATH_ENV
 } from '../../shared/runtime/install-sibling-require'
 
 export type WindowsNativeRegistryValue = {
@@ -110,12 +111,17 @@ export function windowsRegistryAppRoots(
   ]
 }
 
+function appResourcesPathFromEnv(): string | undefined {
+  const resources = process.env[APIMES_STUDIO_APP_RESOURCES_PATH_ENV]?.trim()
+  return resources && isAbsolute(resources) ? resources : undefined
+}
+
 function appRoots(): string[] {
-  // Electron only, so not on Node's Process type; the CLI runs under Electron as Node too.
+  // Electron only, so not on Node's Process type; desktop Bun AOT passes APIMES_STUDIO_APP_RESOURCES_PATH.
   const resources =
     'resourcesPath' in process && typeof process.resourcesPath === 'string'
       ? process.resourcesPath
-      : undefined
+      : appResourcesPathFromEnv()
   return windowsRegistryAppRoots(__dirname, resources)
 }
 
@@ -143,13 +149,13 @@ export function loadWindowsNativeRegistry(): WindowsNativeRegistryModule {
   if (registry) {
     return registry
   }
-  // Orcad's Node bundles define this, and a compiled Bun exe is only ever a standalone orcad. A slot
-  // always ships the binding, and a bare package lookup from it would walk up to a C:\node_modules
-  // another local user can create.
-  if (process.env.APIMES_STUDIO_DAEMON_SLOT_BUNDLE === '1' || isBunCompiledExecutable()) {
-    throw new Error(
-      `This orcad slot is missing ${APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME}; reinstall it`
-    )
+  // Orcad slots always ship the raw binding beside the binary; desktop Bun AOT passes
+  // APIMES_STUDIO_APP_RESOURCES_PATH so packaged @orca/windows-registry stays pinned inside the app.
+  if (
+    process.env.APIMES_STUDIO_DAEMON_SLOT_BUNDLE === '1' ||
+    (isBunCompiledExecutable() && !appResourcesPathFromEnv())
+  ) {
+    throw new Error(`This orcad slot is missing ${APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME}; reinstall it`)
   }
   // Non-Windows installs omit this optional dependency; resolve it only when called.
   if (!packaged) {

@@ -9,8 +9,10 @@ type SymlinkCleanupMarker = {
   contentsHash: string
 }
 
+export const GROK_SYMLINK_CLEANUP_MARKER_SUFFIX = '.apimes-studio-cleaned-symlink'
+
 function markerPath(configPath: string): string {
-  return `${configPath}.apimes-studio-cleaned-symlink`
+  return `${configPath}${GROK_SYMLINK_CLEANUP_MARKER_SUFFIX}`
 }
 
 function hash(contents: string): string {

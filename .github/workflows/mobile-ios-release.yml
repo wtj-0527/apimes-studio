@@ -70,6 +70,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          sparse-checkout: |
+            config
+            mobile
+            src/packages
+            src/shared
 
       - name: Isolate local release files
         if: env.LOCAL_IOS == 'true'
@@ -127,6 +133,8 @@ jobs:
           install: false
 
       - name: Install dependencies
+        id: ios-dependencies
+        background: true
         run: pnpm install --frozen-lockfile
 
       - name: Setup Ruby and fastlane
@@ -136,6 +144,17 @@ jobs:
           ruby-version: '3.3'
           bundler-cache: true
           working-directory: mobile
+
+      # Hash the checkout before Fastlane writes a per-release build number to app.json.
+      - name: Cache CocoaPods downloads
+        uses: actions/cache@v5
+        with:
+          path: ~/Library/Caches/CocoaPods
+          key: ios-cocoapods-v1-${{ hashFiles('mobile/pnpm-lock.yaml', 'mobile/app.json', 'mobile/plugins/**') }}
+          restore-keys: |
+            ios-cocoapods-v1-
+
+      - wait: ios-dependencies
 
       - name: Resolve release version and build number
         env:
@@ -169,13 +188,7 @@ jobs:
             bash fastlane/import_certificate.sh
           fi
 
-      - name: Cache CocoaPods downloads
-        if: env.LOCAL_IOS != 'true'
-        uses: actions/cache@v5
-        with:
-          path: ~/Library/Caches/CocoaPods
-          key: ios-cocoapods-v1-${{ hashFiles('mobile/pnpm-lock.yaml', 'mobile/app.json', 'mobile/plugins/**') }}
-          restore-keys: |
+-keys: |
             ios-cocoapods-v1-
 
       - name: Install CocoaPods
@@ -239,6 +252,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          sparse-checkout: mobile/fastlane
 
       - name: Setup Ruby and fastlane
         uses: ruby/setup-ruby@v1

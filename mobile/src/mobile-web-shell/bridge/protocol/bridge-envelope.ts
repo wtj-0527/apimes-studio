@@ -1,10 +1,10 @@
 import * as z from 'zod'
+import { salvagedOptional } from '../../../../../src/shared/validation/zod-salvage'
+import { BridgeInitHostSchema } from './bridge-init-host'
 import { BRIDGE_APP_INACTIVE_FRAME } from '../page-lifecycle/bridge-app-inactive'
 import { BRIDGE_APP_RESUMED_FRAME } from '../page-lifecycle/bridge-app-resumed'
 import { BRIDGE_CONNECTOR_RETURN_FRAME_FIELDS } from '../page-lifecycle/bridge-connector-return'
-import { salvagedOptional } from '../../../../../src/shared/validation/zod-salvage'
 import { SUPPORTED_UI_LOCALES } from '../../../../../src/shared/i18n/ui-locale'
-import { NODE_PLATFORM_NAMES } from '../../../transport/connection/mobile-runtime-host-platform'
 import { RpcEnvelopeFieldsSchema } from '../../../transport/rpc/rpc-envelope-fields'
 import { isRpcResponse } from '../../../../../src/shared/remote-runtime/rpc/rpc-response-shape'
 import type { RpcResponse } from '../../../transport/rpc/rpc-wire-types'
@@ -36,11 +36,12 @@ import {
   BRIDGE_MAX_PAGE_ROUTES,
   BRIDGE_MAX_REPLY_PARTS,
   BRIDGE_MAX_ROUTE_PATHNAME_CHARS,
-  BRIDGE_MAX_HOST_FIELD_CHARS,
   parseBridgeMessage,
   type BridgeDirection,
   type BridgeRead
 } from './bridge-caps'
+
+export { BridgeInitHostSchema, type BridgeInitHost } from './bridge-init-host'
 
 export const BRIDGE_BINARY_FORMATS = ['jpeg', 'png'] as const
 
@@ -147,6 +148,7 @@ const BridgeClientMessageSchema = z.discriminatedUnion('type', [
     botItemLinks: z.literal(true).optional().catch(undefined),
     // Pages that scope /h/[hostId]/group/[groupId] by executionHost say so; older pages would run on the paired desktop.
     relayedGroupRooms: z.literal(true).optional().catch(undefined),
+    workspacePeerRoutes: z.literal(true).optional().catch(undefined),
     // Pages that read `connectorReturn` frames say so; older pages never receive one.
     connectorReturnFrames: z.literal(true).optional().catch(undefined)
   }),

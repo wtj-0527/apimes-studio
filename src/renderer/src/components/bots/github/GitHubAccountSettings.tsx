@@ -10,6 +10,10 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { SettingsSubsectionHeader } from '@/components/settings/form-controls/SettingsFormControls'
+import {
+  SETTINGS_GROUP_BLOCK_CLASS,
+  SettingsGroupInsetList
+} from '@/components/settings/section-layout/SettingsGroup'
 import { useTranslate } from '@/i18n/use-translate'
 import { useHostBots } from '@/lib/bot-catalog'
 import { botGitHubCalls } from '@/lib/bot-connector-host-calls'
@@ -124,6 +128,7 @@ function GitHubLoginRow({
             service="GitHub"
             label={finishLabel}
             choices={connectorBrowserChoices('cloud', { hostId })}
+          keepViewForForeignHome
             size="sm"
             className="w-auto shrink-0"
             onOpened={followInstall}
@@ -250,10 +255,10 @@ export function GitHubAccountSettings({
   )
   if (view.status === 'failed') {
     return (
-      <section ref={section} className="space-y-3">
+      <section ref={section} className={SETTINGS_GROUP_BLOCK_CLASS}>
         {header}
         <div className="flex items-center gap-3">
-          <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+          <p className="min-w-0 flex-1 text-xs text-muted-foreground">
             {connect.status === 'linked'
               ? botGitHubErrorMessage('github_refresh', hostName)
               : botGitHubErrorMessage(view.error, hostName)}
@@ -288,11 +293,14 @@ export function GitHubAccountSettings({
     })
   const installed = logins.some((login) => login.installations.length > 0)
   return (
-    <section ref={section} className="space-y-3">
+    <section ref={section} className={SETTINGS_GROUP_BLOCK_CLASS}>
       {header}
       {ghHost ? <GhSignedOutLine host={ghHost} /> : null}
       {logins.length > 0 ? (
-        <div className="divide-y divide-border rounded-md border border-border">
+        <SettingsGroupInsetList
+          rowCount={logins.length}
+          label={t('bots.github.account.title', 'GitHub')}
+        >
           {logins.map((login) => (
             <GitHubLoginRow
               key={login.userId}
@@ -306,9 +314,9 @@ export function GitHubAccountSettings({
               installUrl={installUrl}
             />
           ))}
-        </div>
+        </SettingsGroupInsetList>
       ) : (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {isPairedWebClientWindow()
             ? t(
                 'bots.github.account.linkFromApp',
@@ -352,7 +360,7 @@ export function GitHubAccountSettings({
       ) : null}
       {connect.status === 'failed' ? (
         <div className="flex flex-wrap items-center gap-2">
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-xs text-destructive">
             {botGitHubErrorMessage(connect.error, hostName)}
           </p>
           {canSignIn ? (

@@ -1,5 +1,6 @@
 import { Easing } from 'react-native-reanimated'
 import { EASE_OUT } from '../../components/motion/sheet-motion-values'
+import type { HomeDestinationId } from './home-tab-order'
 
 export type HomeTabId = 'feed' | 'bots' | 'agents' | 'automations' | 'computers'
 

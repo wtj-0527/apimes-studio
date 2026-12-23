@@ -79,6 +79,12 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
         .object({ version: z.string(), minimumMacosVersion: z.string() })
         .optional()
         .catch(undefined),
+      // Older hosts omit the code; a malformed one keeps the English message instead of failing the read.
+      messageCode: z.string().optional().catch(undefined),
+      messageParams: z
+        .record(z.string(), z.union([z.string(), z.number()]))
+        .optional()
+        .catch(undefined),
       installing: z.boolean().optional().catch(undefined),
       failurePhase: z.enum(['download', 'install']).optional().catch(undefined),
       delayedUpdate: DelayedUpdateSchema.optional().catch(undefined),
@@ -89,7 +95,7 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
     ctx.addIssue({ code: 'custom' })
     return z.NEVER
   }
-  const { version, percent, message, installing, failurePhase, delayedUpdate, changelog } =
+  const { version, percent, message, messageCode, messageParams, installing, failurePhase, delayedUpdate, changelog } =
     fields.data
   const policy = {
     ...(raw.installOnQuit === true ? { installOnQuit: true as const } : {}),
@@ -140,6 +146,8 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
         ...(raw.installOnQuit ? { installOnQuit: true } : {}),
         ...(raw.retryAction === 'install' ? { retryAction: 'install' } : {}),
         ...(raw.retryable === false ? { retryable: false } : {}),
+        ...(messageCode ? { messageCode } : {}),
+        ...(messageParams ? { messageParams } : {}),
         ...(failurePhase ? { failurePhase } : {}),
         ...(version ? { version } : {})
       }
@@ -165,7 +173,8 @@ const SupportSchema = z
       support.reason === 'updates-disabled-by-policy' ||
       support.reason === 'disabled-by-host-policy'
         ? support.reason
-        : 'updater-unavailable'
+        : 'updater-unavailable',
+    ...(support.manualOnly === true ? { manualOnly: true as const } : {})
   }))
 
 const SnapshotSchema = z

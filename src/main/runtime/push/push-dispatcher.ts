@@ -4,6 +4,7 @@ import {
   mobilePushAlertContent
 } from '../../../shared/notifications/mobile-push-alert'
 import type { MobileNotificationEvent } from './notifications/runtime-mobile-notification-controller'
+import { isAgentSessionQuestionAttentionKey } from '../../../shared/agent-session/view/agent-session-attention'
 import {
   PushBurstSlots,
   pushBurstHolder,
@@ -186,7 +187,8 @@ export class PushDispatcher {
           kind: 'dismiss',
           expiresAt: Date.now() + 300_000,
           notificationId:
-            this.deliveryMode === 'redacted'
+            this.deliveryMode === 'redacted' ||
+            isAgentSessionQuestionAttentionKey(target.notificationId)
               ? redactedMobilePushNotificationId(target.notificationId)
               : target.notificationId,
           notificationSeq: target.notificationSeq,
@@ -223,7 +225,12 @@ export class PushDispatcher {
     }
     return {
       targets,
-      notification: buildMobilePushNotificationPayload(this.deliveryMode, event, content)
+      // Question previews cannot be recalled while gateway delivery is disabled.
+      notification: buildMobilePushNotificationPayload(
+        isAgentSessionQuestionAttentionKey(event.notificationId) ? 'redacted' : this.deliveryMode,
+        event,
+        content
+      )
     }
   }
 
@@ -274,9 +281,13 @@ export class PushDispatcher {
       this.outcomes.record(result.reason)
       // Retry transport misses once; an identical refused payload will be refused again.
       if (attempt === 0 && result.reason === 'unreachable') {
-        this.scheduleRetry(() => {
-          void this.deliver(targets, notification, attempt + 1)
-        }, PUSH_RETRY_DELAY_MS)
+        // Inside this delivery, so a mirroring host's coverage ask waits for the retry's outcome.
+        return await new Promise((resolve) => {
+          this.scheduleRetry(
+            () => resolve(this.deliver(targets, notification, attempt + 1)),
+            PUSH_RETRY_DELAY_MS
+          )
+        })
       }
     } catch (error) {
       console.warn('[push] Push send failed:', error)

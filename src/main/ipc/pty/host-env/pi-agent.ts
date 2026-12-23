@@ -5,11 +5,11 @@ import {
 } from '../../../../shared/agent-launch/catalog/pi-agent-kind'
 import { readSessionShellStartupEnvVar } from '../../../pty/shell-startup/shell-startup-env'
 import { getAgentLaunchExecutableName } from '../../../../shared/agent-launch/startup/agent-command-line-intent'
+import { AGENT_HOOK_RUNTIME_ENV_KEYS, APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS } from './spawn-env-keys'
 import {
-  AGENT_HOOK_RUNTIME_ENV_KEYS,
-  APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS
-} from './spawn-env-keys'
-import { PARENT_AGENT_SESSION_STAMP_ENV_KEYS } from '../../../../shared/agent-launch/startup/parent-agent-session-env'
+  APIMES_STUDIO_HOST_CREDENTIAL_ENV_KEYS,
+  PARENT_AGENT_SESSION_STAMP_ENV_KEYS
+} from '../../../../shared/agent-launch/startup/parent-agent-session-env'
 
 export function readEnvWithProcessFallback(
   baseEnv: Record<string, string>,
@@ -152,6 +152,7 @@ export function getInheritedAgentSessionStampEnvKeysToDelete(
   // Explicit nested-agent stamps survive; structured-session caller keys never belong to terminal panes.
   return [
     ...PARENT_AGENT_SESSION_STAMP_ENV_KEYS.filter((key) => env[key] === undefined),
+    ...APIMES_STUDIO_HOST_CREDENTIAL_ENV_KEYS.filter((key) => env[key] === undefined),
     ...APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS,
     // A pane is never a Claude background job; an inherited job dir would silence its agent hooks.
     'CLAUDE_JOB_DIR'

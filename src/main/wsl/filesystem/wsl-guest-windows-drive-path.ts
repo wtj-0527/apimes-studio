@@ -58,6 +58,10 @@ export function isWslHostOrcadProcess(
   )
 }
 
+export async function isWslHostOrcadProcessAsync(): Promise<boolean> {
+  return process.env[APIMES_DAEMON_WSL_HOST_ENV] === '1' && (await isWslGuestProcessAsync())
+}
+
 /** Decode /proc/mounts octal escapes, including whitespace and backslashes. */
 function decodeMountField(field: string): string {
   return field.replace(/\\([0-7]{3})/g, (_match, octal: string) =>
@@ -113,7 +117,7 @@ export async function readGuestWindowsDriveMountsAsync(): Promise<readonly strin
     return cachedGuestMounts
   }
   let mounts: string[] = []
-  if (process.env[APIMES_DAEMON_WSL_HOST_ENV] === '1' && (await isWslGuestProcessAsync())) {
+  if (await isWslHostOrcadProcessAsync()) {
     try {
       mounts = parseWindowsDriveMountPoints(await readFile('/proc/mounts', 'utf8'))
     } catch {

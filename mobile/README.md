@@ -173,14 +173,14 @@ Run these checks before committing mobile terminal changes:
 
 ```bash
 cd mobile
-pnpm exec tsc --noEmit
+pnpm typecheck
 pnpm run check:tests-typecheck
 pnpm lint
 cd ..
 pnpm typecheck:node
 ```
 
-`tsc --noEmit` reads `tsconfig.json`, which excludes test files so Metro never bundles them.
+`pnpm typecheck` reads `tsconfig.json`, which excludes test files so Metro never bundles them.
 `tsconfig.test.json` puts them back, and `pnpm run typecheck:tests` shows their errors in full.
 `check:tests-typecheck` is the gate over it: a ratchet against `tests-typecheck-baseline.txt`, the
 127 test files that do not typecheck yet. It fails when a file that checks today stops checking,
@@ -316,6 +316,21 @@ profiles, logs, archive and DerivedData. An `always()` step restores that home's
 deletes the keychain and removes the temporary tree even after failure or cancellation.
 After power loss or a forced runner shutdown, inspect that run's `_work/_temp/ios-release.*`
 directory before disposing of the runner. No cleanup step can run on a stopped host.
+
+## Crash Reports
+
+The app saves a report when its JS dies (`src/diagnostics/crash`), when a screen's error boundary or a desktop-served page faults, and when native code crashes (`modules/orca-crash-capture`). The user is asked about each crash, once for one that repeats on the same build; **Send report** posts the text to `orca.dev/v1/feedback` as a `crash`, which lands in the crashes Slack channel.
+
+Frames in a report name minified scripts. To read them, run from the repository root (the script lives in the root package, not `mobile/`):
+
+```bash
+pnpm mobile:symbolicate report.txt                 # downloads the maps for the report's build with gh
+pnpm mobile:symbolicate report.txt --maps <dir>    # or use maps already on disk
+```
+
+Maps are release assets: `orca-mobile-page-sourcemaps-v<desktop>.zip` on the desktop release for page crashes (the report's `Desktop version` and `Page build`), and `orca-mobile-<platform>-sourcemaps-<version>-<build>.zip` on the `android-v*` or `mobile-ios-symbols-v*` release for the app's own JS. The Android zip also holds R8's `mapping.txt` for Kotlin frames (`retrace mapping.txt`), the iOS zip the dSYMs for native frames (`atos`).
+
+To force a crash on any build, tap the version line in **Settings → About** seven times.
 
 ## Protocol Version Compatibility
 

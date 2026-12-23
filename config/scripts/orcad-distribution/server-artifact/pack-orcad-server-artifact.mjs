@@ -191,6 +191,10 @@ if command -v readlink >/dev/null 2>&1 && resolved=$(readlink -f -- "$self" 2>/d
   self=$resolved
 fi
 root=$(CDPATH= cd -- "$(dirname -- "$self")/.." && pwd -P)
+if [ -n "\${NODE_OPTIONS:-}" ] || [ -n "\${BUN_OPTIONS:-}" ]; then
+  APIMES_STUDIO_OS_CA_POLICY_SET=1
+  export APIMES_STUDIO_OS_CA_POLICY_SET
+fi
 unset APIMES_STUDIO_APP_EXECUTABLE APIMES_STUDIO_SERVE_RUNTIME BUN_OPTIONS BUN_BE_BUN NODE_OPTIONS NODE_REPL_EXTERNAL_MODULE ELECTRON_RUN_AS_NODE
 if [ -f "$root/${SLOT_DIR}/.aot" ] && [ "$(cat "$root/${SLOT_DIR}/.aot" 2>/dev/null)" = "1" ]; then
   exec "$root/${SLOT_DIR}/apimes-studiod" --orca-internal-child cli "$@"

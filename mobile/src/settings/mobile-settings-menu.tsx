@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import type { AppIcon } from '../components/icons/app-icons'
 import { ArrowUpRight } from '../components/icons/app-icons'
 import { LIST_LEADING_INSET, ListRow } from '../components/list/ListGroup'
@@ -18,17 +17,14 @@ export type MobileSettingsMenuItem = {
 
 export function MobileSettingsSection({
   items,
-  children,
   first = false
 }: {
   items: MobileSettingsMenuItem[]
-  children?: ReactNode
   first?: boolean
 }) {
   const colors = useMobileColors()
   return (
     <SettingsSection first={first} separatorInset={LIST_LEADING_INSET}>
-      {children}
       {items.map(({ id, label, icon: Icon, onPress, value, external }) => (
         <ListRow
           key={id}

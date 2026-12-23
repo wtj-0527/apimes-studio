@@ -3,6 +3,13 @@
 /** Alias for `APIMES_STUDIO_PANE_KEY`. */
 export const APIMES_STUDIO_SCRUB_SAFE_PANE_ENV = 'APIMES_STUDIO_AGENT_PANE' as const
 
+/** The caller's pane key. The alias wins: Hermes tool shells carry the session's alias but the gateway's stale `APIMES_STUDIO_PANE_KEY`. */
+export function readCallerPaneKey(
+  env: Readonly<Record<string, string | undefined>>
+): string | undefined {
+  return env[APIMES_STUDIO_SCRUB_SAFE_PANE_ENV] || env.APIMES_STUDIO_PANE_KEY || undefined
+}
+
 /** Alias for `APIMES_STUDIO_AGENT_LAUNCH_TOKEN`. */
 export const APIMES_STUDIO_SCRUB_SAFE_LAUNCH_ENV = 'APIMES_STUDIO_AGENT_LAUNCH' as const
 

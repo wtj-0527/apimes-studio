@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite'
+import SyncDatabase from '../../../sqlite/sync-database'
 import { browserCookieImportFailure } from '../../../../shared/browser/cookies/browser-cookie-import-failure-copy'
 import { copyFile, mkdtemp } from 'node:fs/promises'
 import { removeTree } from '../../../../shared/file-write/windows-transient-lock-removal'
@@ -22,6 +22,7 @@ import type { DetectedBrowser } from './browser-cookie-source-profiles'
 import { diag } from '../browser-cookie-import-diagnostics'
 import { isMacPrivacyDenial } from './browser-cookie-macos-privacy-denial'
 import { orcaNamePrefix } from '../../../../shared/branding/apimes-machine-names'
+import { errnoCode } from './firefox-profiles-ini'
 
 type FirefoxRow = Record<string, unknown> & {
   name: string | null
@@ -79,7 +80,12 @@ export async function importCookiesFromFirefox(
   } catch (err) {
     // A lock outlasting the retries only orphans the temp dir.
     await removeTree(tmpDir).catch(() => {})
-    const code = isMacPrivacyDenial(err) ? 'macFullDiskAccess' : 'databaseCopyFailed'
+    const errCode = errnoCode(err)
+    const code = isMacPrivacyDenial(err)
+      ? 'macFullDiskAccess'
+      : errCode === 'ENOENT' || errCode === 'ENOTDIR'
+        ? 'databaseNotFound'
+        : 'databaseCopyFailed'
     return browserCookieImportFailure(code, { browser: 'Firefox' })
   }
 
@@ -87,7 +93,10 @@ export async function importCookiesFromFirefox(
     let firefoxColumns: Set<string>
     let rows: FirefoxRow[]
     try {
-      const db = new DatabaseSync(tmpCookiesPath, { readOnly: true })
+      const db = new SyncDatabase(tmpCookiesPath, {
+        foreignReadOnly: true,
+        timeout: 250
+      })
       try {
         // Older Firefox schemas lack the server-declared partition column.
         firefoxColumns = new Set(
