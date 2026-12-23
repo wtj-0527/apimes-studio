@@ -787,6 +787,7 @@ jobs:
       (needs.unit_plan.result == 'skipped' && needs.code_paths.outputs.unit_shards != ''))
     uses: ./.github/workflows/unit-tests.yml
     with:
+      collect_all_shards: ${{ contains(github.event.pull_request.labels.*.name, 'allow-runtime-launcher-protocol-bump') }}
       node_versions: '["24"]'
       runner: ${{ vars.APIMES_STUDIO_LINUX_RUNS_ON || 'ubuntu-24.04-arm' }}
       module_cache: shared

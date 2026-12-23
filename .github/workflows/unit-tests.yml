@@ -3,6 +3,10 @@ name: Unit tests
 on:
   workflow_call:
     inputs:
+      collect_all_shards:
+        description: Let all shards finish for an upstream sync.
+        type: boolean
+        default: false
       node_versions:
         description: JSON array of Node.js major versions to test.
         required: true
@@ -71,8 +75,7 @@ jobs:
         /src/shared/node-runtime/
         /src/shared/remote-runtime/orcad-distribution/
     strategy:
-      # One red shard already fails the PR; scheduled compatibility runs keep every failure.
-      fail-fast: ${{ github.event_name == 'pull_request' }}
+      fail-fast: ${{ github.event_name == 'pull_request' && !inputs.collect_all_shards }}
       matrix:
         node: ${{ fromJSON(inputs.node_versions) }}
         shard: ${{ fromJSON(inputs.shards) }}
