@@ -36047,8 +36047,6 @@
       "subscribe": "Abonnieren"
     },
     "feedback": {
-      "appVersion": "App-Version",
-      "osVersion": "Systemversion",
       "privateEnvironment": "Private Umgebungsdaten",
       "issueType": "Art der Meldung",
       "publicGitHub": "Öffentlich auf GitHub",
@@ -36057,9 +36055,9 @@
       "privateHint": "Nur du und das APIMes-Team sehen es. Für Zahlungen, Konten und Protokolle. Antworten unter Tickets auf apimes.com.",
       "publicHint": "Für alle sichtbar. Für Ideen und öffentliche Probleme. GitHub-Konto erforderlich.",
       "submitTicket": "Ticket senden",
-      "submitPublic": "Weiter zu GitHub",
-      "warning": "Der Inhalt wird öffentlich. Entferne sensible Daten. Kopiere Screenshots hier und füge sie auf GitHub erneut hinzu.",
-      "longText": "Zu lang für einen Link. Der gesamte Text wird zum Einfügen auf GitHub kopiert.",
+      "submitPublic": "Auf GitHub ausfüllen",
+      "warning": "Der Beitrag wird öffentlich. Entfernen Sie vor dem Veröffentlichen vertrauliche Daten.",
+      "autoInclude": "Automatisch enthalten: APIMes Studio {{version}} · {{os}}",
       "feature": "Funktionswunsch",
       "bug": "Fehlerbericht",
       "question": "Frage"

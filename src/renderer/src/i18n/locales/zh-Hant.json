@@ -9278,7 +9278,7 @@
           "26108d3699": "加入 Discord",
           "d245c4ef6c": "GitHub 議題",
           "9b33530b3d": "其他聯絡我們的方式",
-          "a828fa4aee": "分享什麼是有效的、什麼是有問題的，或者 Orca 接下來應該做什麼。",
+          "a828fa4aee": "告訴我們哪裡好用、哪裡有問題，或希望增加什麼功能",
           "0eb643f07f": "傳送回饋",
           "60b721e857": "送出回饋失敗，請再試一次。",
           "7a46c228b8": "感謝你的回饋。",
@@ -36163,8 +36163,6 @@
       "notInstalled": "未安裝"
     },
     "feedback": {
-      "appVersion": "應用程式版本",
-      "osVersion": "系統版本",
       "privateEnvironment": "私人環境資訊",
       "issueType": "議題類型",
       "accountNote": "未登入時會複製意見並開啟支援單頁面。",
@@ -36178,9 +36176,9 @@
       "privateHint": "僅您和 APIMes 團隊可見，適合付款、帳號和附有記錄的問題。請在 apimes.com 支援單查看回覆。",
       "publicHint": "所有人可見，適合功能建議和公開問題，需要 GitHub 帳號。",
       "submitTicket": "提交支援單",
-      "submitPublic": "前往 GitHub 提交",
-      "warning": "內容將公開，請先移除敏感資訊。截圖無法轉移，請在此複製後到 GitHub 重新加入。",
-      "longText": "內容太長，無法放入連結。將複製全文，請到 GitHub 貼上。",
+      "submitPublic": "前往 GitHub 填寫",
+      "warning": "內容將公開，請在發布前移除敏感資訊。",
+      "autoInclude": "會自動附上：APIMes Studio {{version}} · {{os}}",
       "feature": "功能建議",
       "bug": "回報錯誤",
       "question": "提問"

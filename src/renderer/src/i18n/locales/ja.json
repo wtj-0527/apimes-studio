@@ -36036,8 +36036,6 @@
       "subscribe": "登録する"
     },
     "feedback": {
-      "appVersion": "アプリのバージョン",
-      "osVersion": "OS バージョン",
       "privateEnvironment": "非公開の環境情報",
       "issueType": "課題の種類",
       "publicGitHub": "GitHub で公開",
@@ -36046,9 +36044,9 @@
       "privateHint": "閲覧できるのはご本人と APIMes チームのみです。支払い、アカウント、ログ付きの問題に適しています。返信は apimes.com のチケットで確認できます。",
       "publicHint": "誰でも閲覧できます。機能提案や公開できる問題向けです。GitHub アカウントが必要です。",
       "submitTicket": "チケットを送信",
-      "submitPublic": "GitHub に進む",
-      "warning": "内容は公開されます。機密情報を削除してください。画像はここでコピーし、GitHub で再度追加してください。",
-      "longText": "リンクに収まらないため全文をコピーします。GitHub で貼り付けてください。",
+      "submitPublic": "GitHub で入力",
+      "warning": "内容は公開されます。投稿前に機密情報を削除してください。",
+      "autoInclude": "自動で追加される情報：APIMes Studio {{version}} · {{os}}",
       "feature": "機能提案",
       "bug": "不具合報告",
       "question": "質問"

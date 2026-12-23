@@ -1,3 +1,4 @@
+import { currentDeviceOs } from '../../apimes/apimes/apimes-device-os'
 import os from 'node:os'
 import { app, ipcMain } from 'electron'
 import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
@@ -228,7 +229,9 @@ export async function submitFeedback(
 export function registerFeedbackHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
   if (ipc === ipcMain) {
     ipcMain.removeHandler('feedback:submit')
+    ipcMain.removeHandler('feedback:systemVersion')
   }
+  ipc.handle('feedback:systemVersion', () => currentDeviceOs(true))
   ipc.handle('feedback:submit', (_event, args: FeedbackSubmitArgs) => {
     // Validate before typed-array normalization can expand hostile renderer input.
     if (args.images !== undefined) {

@@ -1,8 +1,21 @@
 name: Retry unassigned APIMes Mac builds
 on:
   workflow_run:
-    workflows: [APIMes Studio Release]
+    workflows:
+      - APIMes Studio Release
+      - Claude macOS Keychain
+      - Computer-use macOS native
+      - Headless Node server
+      - Journal file lock
+      - Performance contracts
+      - Pi extension provider verification
+      - Pi owner runtime verification
+      - Rust native checks
+      - Coding Plan credential contract
     types: [completed]
+  # Recover missed completion events, including empty startup failures.
+  schedule:
+    - cron: '7,27,47 * * * *'
 permissions:
   contents: read
   checks: read
@@ -19,8 +32,7 @@ jobs:
       contains(fromJSON('["failure","cancelled"]'), github.event.workflow_run.conclusion)
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    steps:
-      # Only execute the default branch's policy, never the triggering checkout.
+    steps: &retry-steps # Only execute the default branch's policy, never the triggering checkout.
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -28,3 +40,19 @@ jobs:
       - run: node config/scripts/release/apimes/mac-queue.mjs --retry
         env:
           GH_TOKEN: ${{ github.token }}
+
+  retry-pr:
+    if: >-
+      github.repository == 'wtj-0527/apimes-studio' &&
+      (github.event_name == 'schedule' ||
+       (github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        contains(fromJSON('["failure","cancelled","startup_failure"]'), github.event.workflow_run.conclusion)))
+    permissions:
+      contents: read
+      checks: read
+      pull-requests: read
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *retry-steps
