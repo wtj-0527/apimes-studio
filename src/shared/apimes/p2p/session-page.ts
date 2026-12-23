@@ -1,9 +1,11 @@
 import { P2P_DIAGNOSTICS_STUN_URLS } from './p2p-diagnostics-contract'
 
 // The WebViews handle ciphertext only. Both peers use ordered, reliable SCTP.
-export const SESSION_PAGE = `(() => {
+export function sessionPage(desktop = false) {
+  return `(() => {
  const pc = new RTCPeerConnection({iceServers:[{urls:${JSON.stringify(P2P_DIAGNOSTICS_STUN_URLS)}}]})
  const dc = pc.createDataChannel('paired-v1',{negotiated:true,id:0,ordered:true})
+ ${desktop ? "const stats = globalThis.observeChannel?.('session',pc); stats?.attach(dc)" : ''}
  const pending = []
  let size = 0, wake, stopped = false, partial = '', queued = 0
  function emit(value) {
@@ -49,7 +51,9 @@ export const SESSION_PAGE = `(() => {
      while(frames.length && dc.bufferedAmount<262144){
        const frame=frames[0]
        const end=Math.min(frame.offset+16384,frame.data.length)
-       dc.send((end===frame.data.length?'.':'+')+frame.data.slice(frame.offset,end))
+       const chunk=(end===frame.data.length?'.':'+')+frame.data.slice(frame.offset,end)
+       dc.send(chunk)
+       ${desktop ? 'stats?.sent(chunk)' : ''}
        frame.offset=end
        if(end===frame.data.length){
          queued-=frame.data.length
@@ -73,6 +77,9 @@ export const SESSION_PAGE = `(() => {
      pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve()}
      setTimeout(resolve,5000)
    })
+   ${desktop ? "stats?.gathered(pc.iceGatheringState==='complete')" : ''}
    return pc.localDescription.sdp
  }
 })()`
+}
+export const SESSION_PAGE = sessionPage()

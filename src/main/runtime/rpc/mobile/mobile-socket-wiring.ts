@@ -1,5 +1,6 @@
 import {
-  signalingOwners,
+  registerSignaling,
+  unregisterSignaling,
   type SessionSocket,
   type MobileSocketTransportMetadata
 } from './peer-session'
@@ -239,7 +240,7 @@ export class MobileSocketWiring {
           transport: metadata
         }
         this.authenticatedSockets.set(ws, socket)
-        signalingOwners.set(connectionId, this)
+        registerSignaling(socket, this, this.options.deviceRegistry)
         transport.setClientId(ws, device.deviceId)
         // Share devices keep no registry row to update.
         let firstPairedDevice: ReturnType<DeviceRegistry['updateLastSeenDeferred']> = null
@@ -310,7 +311,7 @@ export class MobileSocketWiring {
   private handleClose(ws: SessionSocket): void {
     const socket = this.authenticatedSockets.get(ws) ?? null
     if (socket) {
-      signalingOwners.delete(socket.connectionId)
+      unregisterSignaling(socket.connectionId)
     }
     this.authenticatedSockets.delete(ws)
     this.channels.get(ws)?.destroy()
