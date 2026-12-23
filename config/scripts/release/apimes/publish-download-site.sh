@@ -145,6 +145,26 @@ put_if() {
   esac
 }
 
+# A lost PUT response can turn a successful create into a 412 on retry.
+put_immutable() {
+  local rc=0
+  put_if "$1" "$2" "$3" '' || rc=$?
+  [ "$rc" = 3 ] || return "$rc"
+  verify_existing "$1" "$2"
+}
+
+verify_existing() {
+  local have
+  have="$(mktemp)"
+  if ! r2_get "$2" "$have" >/dev/null || ! cmp -s "$1" "$have"; then
+    rm -f "$have"
+    log "::error::$2 does not match the original upload"
+    return 1
+  fi
+  rm -f "$have"
+  verify_public "$2" "$(file_bytes "$1")"
+}
+
 # update_json <key> <cache-control> <merge function> [args]: read, merge, conditionally write, until
 # no other writer interleaves. The function is called as <fn> <current file, empty if missing> <out>
 # [args] and returns 0 to write <out> or 10 when nothing needs writing.
@@ -267,10 +287,10 @@ json_string() {
 
 now_utc() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
-# upload_build <prefix> <dir> <files json out>: uploads <dir>/apimes-studio-*, SHA256SUMS.txt,
+# upload_build <prefix> <dir> <files json out> <writer> [seal]: uploads <dir>/apimes-studio-*, SHA256SUMS.txt,
 # <dir>/updater/* and <dir>/runtime/* under <prefix>/ and writes the uploaded installers as a JSON array.
 upload_build() {
-  local prefix="$1" dir="$2" out="$3" first=1 name file counted
+  local prefix="$1" dir="$2" out="$3" first=1 name file counted upload="$4"
   shopt -s nullglob
   local files=("$dir"/apimes-studio-*)
   shopt -u nullglob
@@ -282,14 +302,14 @@ upload_build() {
     printf '['
     for file in "${files[@]}"; do
       name="$(basename "$file")"
-      if [ "${4:-}" = true ] && [[ "$name" = *.dmg ]]; then
+      if [ "${5:-}" = true ] && [[ "$name" = *.dmg ]]; then
         local sealed
         sealed="$(mktemp)"
         node "$here/mac-stage.mjs" seal "$file" "$sealed"
         put "$sealed" "$prefix/staged/$name.enc" 'private, no-store'
         rm -f "$sealed"
       else
-        put "$file" "$prefix/$name" "$IMMUTABLE"
+        "$upload" "$file" "$prefix/$name" "$IMMUTABLE"
       fi
       [ "$first" = 1 ] || printf ','
       first=0
@@ -300,26 +320,26 @@ upload_build() {
     printf ']\n'
   } >"$out"
   if [ -f "$dir/SHA256SUMS.txt" ]; then
-    put "$dir/SHA256SUMS.txt" "$prefix/SHA256SUMS.txt" "$IMMUTABLE"
+    "$upload" "$dir/SHA256SUMS.txt" "$prefix/SHA256SUMS.txt" "$IMMUTABLE"
   fi
   # electron-updater's manifests, block maps and Mac zips (src/main/updater/apimes-update-feed.ts) sit
   # next to the installers they name.
   if [ -d "$dir/updater" ]; then
     for file in "$dir"/updater/*; do
-      [[ "$file" = *.yml ]] || put "$file" "$prefix/$(basename "$file")" "$IMMUTABLE"
+      [[ "$file" = *.yml ]] || "$upload" "$file" "$prefix/$(basename "$file")" "$IMMUTABLE"
     done
     for file in "$dir"/updater/*.yml; do
       [ -f "$file" ] || continue
       counted="$(mktemp)"
       counted_manifest "$file" "$prefix" "$counted"
-      put "$counted" "$prefix/$(basename "$file")" "$IMMUTABLE"
+      "$upload" "$counted" "$prefix/$(basename "$file")" "$IMMUTABLE"
       rm -f "$counted"
     done
   fi
   # The optional Bun AOT runtime and its checksums (src/main/apimes/updates/apimes-bun-aot-runtime.ts).
   if [ -d "$dir/runtime" ]; then
     for file in "$dir"/runtime/*; do
-      put "$file" "$prefix/runtime/$(basename "$file")" "$IMMUTABLE"
+      "$upload" "$file" "$prefix/runtime/$(basename "$file")" "$IMMUTABLE"
     done
   fi
 }
@@ -349,10 +369,10 @@ publish_integrity() {
   update_json "$prefix/integrity.json" "$REVALIDATE" merge_integrity "$version" "[$(IFS=,; echo "${hashes[*]}")]"
 }
 
-# Only a retry of the same nightly can reuse a published version.
+# Both channels allow retries of the same commit only. File equality is checked before publication.
 check_duplicate() {
-  if [ "$1" = nightly ] && [ "$2" = "$3" ]; then return 0; fi
-  log "::error::this version is already published from $2"
+  [ "$1" != "$2" ] || return 0
+  log "::error::this version is already published from $1"
   return 1
 }
 
@@ -371,7 +391,8 @@ merge_latest() {
       log "latest.json already names $have, newer than $want; leaving it"
       release=null
     elif [ "$have" = "$want" ]; then
-      check_duplicate "$(jq -r .channel <<<"$release")" "$(jq -r .commit <<<"$current")" "$(jq -r .commit <<<"$release")" || return 1
+      check_duplicate "$(jq -r .commit <<<"$current")" "$(jq -r .commit <<<"$release")" || return 1
+      release=null
     fi
   fi
   [ "$release" != null ] || [ "$current" != null ] || return 10
@@ -445,17 +466,51 @@ write_latest() {
 publish_desktop() {
   local channel="$1" version="$2" commit="$3" dir="$4" prefix files release offered live
   check_channel "$channel"
+  local writer=put_immutable record previous
+  prefix="desktop/$channel/$version"
   live="$(read_json "desktop/$channel/latest.json")"
   if [ "$(jq -r '.version // empty' <<<"$live")" = "$version" ]; then
-    check_duplicate "$channel" "$(jq -r .commit <<<"$live")" "$commit" || return 1
+    check_duplicate "$(jq -r .commit <<<"$live")" "$commit" || return 1
+    writer=verify_existing
   fi
-  prefix="desktop/$channel/$version"
+  # Bind a partial upload to its commit and complete input set before writing the first installer.
+  record="$(mktemp)"
+  (
+    cd "$dir"
+    export LC_ALL=C
+    shopt -s nullglob
+    echo "# commit $commit"
+    inputs=(apimes-studio-*)
+    [ "${#inputs[@]}" -gt 0 ] || exit 1
+    inputs+=(updater/* runtime/* integrity/asar-*.sha256)
+    if [ -f SHA256SUMS.txt ]; then inputs+=(SHA256SUMS.txt); fi
+    sha256sum "${inputs[@]}"
+  ) >"$record"
+  if [ "$writer" = put_immutable ]; then
+    put_immutable "$record" "$prefix/desktop-files.sha256" "$IMMUTABLE"
+  else
+    # Older releases have no inventory. Still compare every supplied file with the original.
+    previous="$(read_json "$prefix/desktop-files.sha256")"
+    if [ -n "$previous" ] && [ "$previous" != "$(cat "$record")" ]; then
+      log "::error::the files for $version changed"
+      rm -f "$record"
+      return 1
+    fi
+  fi
+  rm -f "$record"
   offered="$(referenced_versions "desktop/$channel")"
   files="$(mktemp)"
-  upload_build "$prefix" "$dir" "$files"
+  upload_build "$prefix" "$dir" "$files" "$writer"
   if jq -e --arg mark "$MAC_MARK" 'any(.[]; .name | contains($mark))' "$files" >/dev/null; then
     log "::error::macOS files go through desktop-mac, not desktop"
     return 1
+  fi
+  if [ "$writer" = verify_existing ]; then
+    jq -e --arg mark "$MAC_MARK" --slurpfile uploaded "$files" '
+      [.files[] | select(.name | contains($mark) | not)] | sort_by(.name) == ($uploaded[0] | sort_by(.name))
+    ' <<<"$live" >/dev/null
+    rm -f "$files"
+    return 0
   fi
   publish_integrity "$prefix" "$version" "$dir"
   release="$(mktemp)"
@@ -487,7 +542,7 @@ publish_desktop_mac() {
       { log "::error::$dir/notary.json lists no notarization submissions"; return 1; }
   fi
   files="$(mktemp)"
-  upload_build "$prefix" "$dir" "$files" "$signed"
+  upload_build "$prefix" "$dir" "$files" put "$signed"
   if ! jq -e --arg mark "$MAC_MARK" 'all(.[]; .name | contains($mark))' "$files" >/dev/null; then
     log "::error::desktop-mac takes only macOS files"
     return 1

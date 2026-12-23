@@ -10,13 +10,14 @@ export PATH="$TMPDIR:$PATH"
 cat >curl <<'CURL'
 #!/usr/bin/env bash
 set -eu
-headers='' upload='' sig=''
+headers='' upload='' sig='' condition=''
 while [ "$#" -gt 1 ]; do
   case "$1" in
     --dump-header) headers="$2" ;;
     --output) output="$2" ;;
     --aws-sigv4) sig="$2" ;;
     --upload-file) upload="$2" ;;
+    -H) case "$2" in If-*) condition="$2" ;; esac ;;
     --head) head=true ;;
     --location) exit 1 ;;
   esac
@@ -31,11 +32,18 @@ fi
 [ "$sig" = aws:amz:auto:s3 ] && [[ "$1" == https://offline.invalid/test/* ]] || exit 1
 file="${1#https://offline.invalid/test/}"
 if [ -n "$upload" ]; then
+  if [ "$condition" = 'If-None-Match: *' ] && [ -f "$file" ]; then echo 412; exit; fi
+  if [ -f fail-upload ] && [ "$file" = "$(cat fail-upload)" ]; then echo 500; exit; fi
   mkdir -p "$(dirname "$file")"
   if [[ "$file" == */latest-mac.yml ]]; then
     test -s "$(dirname "$file")/update-macos-arm64.zip"
   fi
   cp "$upload" "$file"
+  if [ -f lost-response ] && [ "$file" = "$(cat lost-response)" ]; then
+    rm lost-response
+    echo 412
+    exit
+  fi
   echo 200
 elif [ -f "$file" ]; then
   echo 'ETag: "test"' >"$headers"
@@ -142,15 +150,31 @@ cmp "accepted/$arm" "verified/$arm"
 cmp "accepted/$intel" "verified/$intel"
 cmp "dist/$arm" "$base/$arm"
 
-# Reject a duplicate stable release before any published bytes change.
-mkdir -p desktop/stable/0.0.3 candidate
-echo '{"channel":"stable","version":"0.0.3","commit":"aaaaaaaaaaaa","files":[]}' >desktop/stable/latest.json
-exe=apimes-studio-0.0.3-windows-x64-setup.exe
-echo original >"desktop/stable/0.0.3/$exe"
-echo replacement >"candidate/$exe"
-cp -R desktop/stable before
-for commit in aaaaaaaaaaaa bbbbbbbbbbbb; do
-  reject "$site" desktop stable 0.0.3 "$commit" candidate
-  diff -r before desktop/stable
+# A lost response can make the next conditional write see the upload that just succeeded.
+for channel in stable nightly; do
+  v=0.0.4
+  if [ "$channel" = nightly ]; then v=$v-nightly.300; fi
+  exe=apimes-studio-$v-windows-x64-setup.exe
+  mkdir -p "$channel/updater"
+  echo original >"$channel/$exe"
+  echo "version: $v" >"$channel/updater/latest.yml"
+  echo "desktop/$channel/$v/latest.yml" >fail-upload
+  reject "$site" desktop "$channel" "$v" aaaaaaaaaaaa "$channel"
+  cmp "$channel/$exe" "desktop/$channel/$v/$exe"
+  rm fail-upload
+  reject "$site" desktop "$channel" "$v" bbbbbbbbbbbb "$channel"
+  echo changed >"$channel/updater/latest.yml"
+  reject "$site" desktop "$channel" "$v" aaaaaaaaaaaa "$channel"
+  [ ! -e "desktop/$channel/$v/latest.yml" ]
+  echo "version: $v" >"$channel/updater/latest.yml"
+  echo "desktop/$channel/latest.json" >lost-response
+  "$site" desktop "$channel" "$v" aaaaaaaaaaaa "$channel"
+  [ ! -e lost-response ]
+  cp -R "desktop/$channel" "before-$channel"
+  "$site" desktop "$channel" "$v" aaaaaaaaaaaa "$channel"
+  reject "$site" desktop "$channel" "$v" bbbbbbbbbbbb "$channel"
+  echo modified >"$channel/$exe"
+  reject "$site" desktop "$channel" "$v" aaaaaaaaaaaa "$channel"
+  diff -r "before-$channel" "desktop/$channel"
 done
 echo 'mac staging: ok'
