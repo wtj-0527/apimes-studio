@@ -8,6 +8,7 @@
 // updates. Off with DO_NOT_TRACK=1 or APIMES_STUDIO_NO_HEARTBEAT=1,
 // and in development builds.
 
+import { desktopStats, type DesktopStats } from '../desktop-remote/desktop-stats'
 import { phoneStats, type PhoneStats } from '../p2p/phone-stats'
 import {
   parseUpdateRequired,
@@ -38,6 +39,7 @@ export type HeartbeatAnswer = { status: number; body: unknown }
 
 export type HeartbeatDeps = {
   stats?: PhoneStats
+  desktop?: DesktopStats
   installId: () => string | null | undefined
   apimesKey: () => string | null
   baseUrl: () => string
@@ -93,18 +95,35 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
     try {
       const base = { install_id: installId, ...(await deps.info()) }
       const stats = deps.stats ?? phoneStats
-      let body = JSON.stringify(base)
+      let payload = base
+      let body = JSON.stringify(payload)
       let batch: string | undefined
       try {
         const snapshot = stats.snapshot()
-        const full = JSON.stringify({ ...base, ...snapshot })
+        const combined = { ...base, ...snapshot }
+        const full = JSON.stringify(combined)
         // Older servers reject the entire beat above 2 KiB.
         if (Buffer.byteLength(full) <= 2048) {
           body = full
+          payload = combined
           batch = snapshot.p2p?.batch_id
         }
       } catch {
         /* Keep sending the base heartbeat. */
+      }
+      const desktop = deps.desktop ?? desktopStats
+      let desktopBatch: string | undefined
+      try {
+        const desktop_links = desktop.snapshot()
+        if (desktop_links) {
+          const full = JSON.stringify({ ...payload, desktop_links })
+          if (Buffer.byteLength(full) <= 2048) {
+            body = full
+            desktopBatch = desktop_links.batch_id
+          }
+        }
+      } catch {
+        /* Preserve the phone batch and base heartbeat. */
       }
       const headers: Record<string, string> = { 'content-type': 'application/json' }
       const key = deps.apimesKey()
@@ -115,6 +134,9 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
       if (answer.status >= 200 && answer.status < 300) {
         if (batch) {
           stats.acknowledge(batch)
+        }
+        if (desktopBatch) {
+          desktop.acknowledge(desktopBatch)
         }
         interval = nextBeatMs(answer.body)
         backoff = 0

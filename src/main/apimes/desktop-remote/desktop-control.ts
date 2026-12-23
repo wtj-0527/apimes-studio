@@ -9,6 +9,11 @@ type Lease = { serverNow: number; ticket: string; planExpiresAt: number; expires
 export class DesktopControl {
   readonly lifetime = new AbortController()
   readonly signal = this.lifetime.signal
+  networkFailure = false
+  private disconnected = () => {
+    this.networkFailure = !this.signal.aborted && performance.now() < this.deadline
+    this.close()
+  }
   private deadline = 0
   private timer?: NodeJS.Timeout
   private renewal?: NodeJS.Timeout
@@ -165,7 +170,7 @@ export class DesktopControl {
     const signaling = this.lane(0),
       data = this.lane(1)
     return new Promise<{ signaling: PeerSocket; data: PeerSocket }>((resolve, reject) => {
-      const timeout = setTimeout(this.close, 25000)
+      const timeout = setTimeout(this.disconnected, 25000)
       this.signal.addEventListener(
         'abort',
         () => {
@@ -174,8 +179,10 @@ export class DesktopControl {
         },
         { once: true }
       )
-      ws.on('error', this.close)
+      ws.on('error', this.disconnected)
       ws.on('close', (code) => {
+        this.networkFailure =
+          code !== 4004 && !this.signal.aborted && performance.now() < this.deadline
         this.close()
         if (code === 4003) {
           this.offline?.()
@@ -190,7 +197,7 @@ export class DesktopControl {
           if (!this.live()) {
             return this.close()
           }
-          this.ping = setTimeout(this.close, 5000)
+          this.ping = setTimeout(this.disconnected, 5000)
           ws.ping()
         }, 5000)
       }
