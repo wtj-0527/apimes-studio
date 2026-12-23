@@ -14,7 +14,10 @@ const { copyAgentCliUpdateCommand, openAppHttpLink } = vi.hoisted(() => ({
   openAppHttpLink: vi.fn()
 }))
 vi.mock('@/components/status-bar/updates/AgentCliUpdateList', () => ({ copyAgentCliUpdateCommand }))
-vi.mock('@/lib/browser/navigation/app-http-link-open', () => ({ openAppHttpLink }))
+vi.mock(import('@/lib/browser/navigation/app-http-link-open'), async (load) => ({
+  ...(await load()),
+  openAppHttpLink
+}))
 
 const CODEX: SessionOptionSelectChoice[] = [{ value: 'gpt-6.1-sol', label: 'GPT-6.1-Sol' }]
 const CLAUDE: SessionOptionSelectChoice[] = [{ value: 'claude-sonnet-5', label: 'Sonnet 5' }]

@@ -173,7 +173,8 @@ export function NativeChatModelCombobox({
           current={current}
           disabled={readOnly}
           onSelect={() => {
-            if (!current && !busy && !readOnly) {
+            // Only the option descriptor knows whether the current model was explicitly selected.
+            if (!busy && !readOnly) {
               onSelect(choice.value)
             }
           }}
