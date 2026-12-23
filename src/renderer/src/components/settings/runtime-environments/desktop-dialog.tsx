@@ -136,9 +136,11 @@ export function DesktopDialog({
           now={now}
           run={run}
           another={() => {
-            if (view.invite && view.invite.expiresAt > Date.now())
+            if (view.invite && view.invite.expiresAt > Date.now()) {
               setView({ enabled: true, invite: view.invite })
-            else void run({ action: 'create' })
+            } else {
+              void run({ action: 'create' })
+            }
           }}
           close={close}
           copied={(value) => {

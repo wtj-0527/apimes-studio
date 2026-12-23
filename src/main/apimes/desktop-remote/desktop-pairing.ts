@@ -29,8 +29,12 @@ async function registerHost(g: Grant) {
   } catch (error) {
     const code =
       error instanceof RuntimeEnvironmentStoreError ? error.pairingFailure?.errorCode : undefined
-    if (code === 'nameTaken') throw new Error('name_taken')
-    if (code?.startsWith('alreadyPaired')) throw new Error('duplicate')
+    if (code === 'nameTaken') {
+      throw new Error('name_taken')
+    }
+    if (code?.startsWith('alreadyPaired')) {
+      throw new Error('duplicate')
+    }
     throw error
   }
 }

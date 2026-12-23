@@ -107,12 +107,13 @@ export function resolveRemoteBrowserStreamFailure(
   phase: 'opening' | 'restart' = 'restart'
 ): RemoteBrowserStreamFailure {
   const code = readErrorCode(error)
-  if (code === 'desktop_video_congested')
+  if (code === 'desktop_video_congested') {
     return {
       message: translate('desktopAccess.video', 'Relay bandwidth is too low to display the page.'),
       shouldRetry: false,
       logRawError: false
     }
+  }
   if (code === BROWSER_UNAVAILABLE_ERROR_CODE || code === 'browser_timeout') {
     const detail = error instanceof RuntimeRpcCallError ? error.response.error : error
     const data = detail && typeof detail === 'object' && 'data' in detail ? detail.data : null
