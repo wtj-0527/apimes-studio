@@ -280,12 +280,42 @@ is private, so the app never asks GitHub.
 ## iOS Release
 
 iOS ships as `com.apimes.studio` through App Store Connect. `.github/workflows/mobile-ios-release.yml`
-runs on GitHub's `xcode-27` image: it resolves the next build number, prebuilds, archives with the
+defaults to GitHub's `xcode-27` image (Xcode 27.1) for manual runs and always uses it for tags.
+The workflow resolves the next build number, prebuilds, archives with the
 distribution certificate and uploads to TestFlight. The internal group `APIMes 内部测试` sees every
 upload; the build goes to the `APIMes Testers` external group only when the run sets
 `distribute_external` (after internal testing). The full process is in `docs/apimes/RELEASING.md`. Secrets: `ASC_KEY_ID`,
 `ASC_ISSUER_ID`, `ASC_API_KEY_P8` (base64 App Store Connect API key, App Manager role),
 `IOS_DIST_CERT_P12` (base64 Apple Distribution certificate), `IOS_DIST_CERT_PASSWORD` and `APPLE_TEAM_ID`.
+
+### One-off Mac fallback
+
+When GitHub cannot allocate an Xcode runner, use **Mobile iOS Release → Run workflow** on
+`main` with **machine** set to `apimes-ios-release`. External distribution stays on Ubuntu.
+Fork pull requests have no trigger here. A label alone cannot protect a public repository's
+runner from other workflows. This repository belongs to a personal account, so organization
+runner groups with selected workflows are unavailable. Run the runner in an isolated,
+disposable macOS environment without personal data, credentials or shared home directories.
+Never expose a personal session to unrestricted jobs.
+
+Use a fresh runner directory and an up-to-date ARM64 runner configured with
+`--ephemeral --no-default-labels --labels apimes-ios-release`. It accepts one job and deregisters.
+Remove that disposable directory (including checkout, build products and runner logs) afterwards.
+The runner needs the release secrets above, Node 24 and pnpm 12.18.0 in `~/.local/bin` or PATH,
+Homebrew Ruby 4.0.10 and Bundler in `/opt/homebrew/bin`, and a provisioned, licensed
+`/Applications/Xcode.app` with Xcode and iOS SDK 27.3. The job checks versions and sets
+`DEVELOPER_DIR` only for the job. Expo 58 bundles React Native 0.88.1 (minimum Xcode 16.1).
+The reserved-region module checks for UIKit 9127.0.85 or newer and iOS 27.1 at runtime.
+Its APIs type-check against 27.3. Archive, signing and upload still need a real release run.
+
+[ruby/setup-ruby](https://github.com/ruby/setup-ruby#using-self-hosted-runners) expects a
+matching image and writable fixed tool cache for prebuilt Ruby 3.3. The local job instead uses
+the installed Ruby with frozen `Gemfile.lock` and private gem directories. A fresh temporary
+home holds the signing keychain, decoded certificate, Transporter key, downloaded and installed
+profiles, logs, archive and DerivedData. An `always()` step restores that home's search list,
+deletes the keychain and removes the temporary tree even after failure or cancellation.
+After power loss or a forced runner shutdown, inspect that run's `_work/_temp/ios-release.*`
+directory before disposing of the runner. No cleanup step can run on a stopped host.
 
 ## Protocol Version Compatibility
 

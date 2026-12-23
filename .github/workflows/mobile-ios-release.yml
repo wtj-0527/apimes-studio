@@ -7,6 +7,13 @@ on:
       - 'mobile-ios-v*'
   workflow_dispatch:
     inputs:
+      machine:
+        description: '构建机器（本机仅限 main，需提前准备一次性 runner）'
+        type: choice
+        default: xcode-27
+        options:
+          - xcode-27
+          - apimes-ios-release
       bump_patch_version:
         description: '勾选：自动改用下一个可用的修订版本号（跳过 App Store 已关闭的版本）。通常不勾，版本号以 mobile/app.json 的 expo.ios.version 为准'
         required: false
@@ -38,16 +45,19 @@ concurrency:
 jobs:
   ios-build:
     # APIMes fork layer (docs/apimes/FORK.md): APIMes Studio's App Store app, signed with its own Apple team.
-    if: github.repository == 'wtj-0527/apimes-studio'
-    # GitHub-hosted image (actions/runner-images "Xcode 27", default Xcode 27.1).
-    # Xcode 27.1's iOS SDK enables iPhone Duo resizing; Expo SDK 55 requires Swift 6 syntax.
-    runs-on: xcode-27
+    if: >-
+      github.repository == 'wtj-0527/apimes-studio' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' &&
+        (inputs.machine != 'apimes-ios-release' || github.ref == 'refs/heads/main')))
+    runs-on: ${{ github.event_name == 'workflow_dispatch' && inputs.machine == 'apimes-ios-release' && 'apimes-ios-release' || 'xcode-27' }}
     # Archive + upload is ~30–40m when healthy; 90m leaves margin for setup.
     timeout-minutes: 90
 
     env:
       # Freeze Gemfile.lock in both jobs; installs ~25min apart must not resolve different fastlane versions.
       BUNDLE_FROZEN: 'true'
+      LOCAL_IOS: ${{ github.event_name == 'workflow_dispatch' && inputs.machine == 'apimes-ios-release' }}
 
     outputs:
       release_version: ${{ steps.release_metadata.outputs.version }}
@@ -61,19 +71,57 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Isolate local release files
+        if: env.LOCAL_IOS == 'true'
+        run: |
+          set -eu
+          root=$(mktemp -d "$RUNNER_TEMP/ios-release.XXXXXXXX")
+          {
+            echo "IOS_RELEASE_ROOT=$root"
+            echo "HOME=$root"
+            echo "CFFIXED_USER_HOME=$root"
+            echo "TMPDIR=$root/tmp"
+            echo "GEM_HOME=$root/gems"
+            echo "BUNDLE_PATH=$root/bundle"
+            echo "GYM_DERIVED_DATA_PATH=$root/DerivedData"
+            echo "SIGH_OUTPUT_PATH=$root/profiles"
+            echo "GYM_BUILD_PATH=$root/Archives"
+            echo "GYM_BUILDLOG_PATH=$root/logs"
+            echo "DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer"
+            echo "FASTLANE_OPT_OUT_USAGE=1"
+          } >> "$GITHUB_ENV"
+          mkdir -p "$root/tmp" "$root/Library/Keychains" "$root/Library/Preferences"
+          echo /opt/homebrew/bin >> "$GITHUB_PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Verify local toolchain
+        if: env.LOCAL_IOS == 'true'
+        run: |
+          set -euo pipefail
+          test "$HOME" = "$IOS_RELEASE_ROOT"
+          xcodebuild -version | grep -Fx 'Xcode 27.3'
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = 27.3
+          node -e 'process.exit(Number(process.versions.node.split(".")[0] !== "24"))'
+          test "$(pnpm --version)" = 12.18.0
+          ruby -e 'abort RUBY_VERSION unless RUBY_VERSION == "4.0.10"'
+          bundle install
+
       - name: Select Xcode
+        if: env.LOCAL_IOS != 'true'
         uses: maxim-lobanov/setup-xcode@v1
         with:
           # iOS 27.1 SDK: iPhone Duo resizing and reserved (fold/camera) regions.
           xcode-version: '27.1'
 
       - name: Setup Node.js
+        if: env.LOCAL_IOS != 'true'
         uses: actions/setup-node@v6
         with:
           node-version: 24
           package-manager-cache: false
 
       - name: Setup pnpm
+        if: env.LOCAL_IOS != 'true'
         uses: pnpm/setup@v2
         with:
           install: false
@@ -82,6 +130,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Setup Ruby and fastlane
+        if: env.LOCAL_IOS != 'true'
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
@@ -116,27 +165,12 @@ jobs:
           IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
           IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
         run: |
-          set -euo pipefail
-          KEYCHAIN_PATH="$RUNNER_TEMP/apimes-signing.keychain-db"
-          # Random per-run keychain password; never persisted.
-          KEYCHAIN_PASSWORD="$(openssl rand -base64 24)"
-          CERT_PATH="$RUNNER_TEMP/apimes-dist-cert.p12"
-
-          echo "$IOS_DIST_CERT_P12" | base64 --decode > "$CERT_PATH"
-
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security import "$CERT_PATH" -P "$IOS_DIST_CERT_PASSWORD" \
-            -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-          # Allow codesign/xcodebuild to use the key without an interactive prompt.
-          security set-key-partition-list -S apple-tool:,apple: \
-            -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH" >/dev/null
-          # Put our keychain in the search list so xcodebuild can find the identity.
-          security list-keychains -d user -s "$KEYCHAIN_PATH" login.keychain-db
-          rm -f "$CERT_PATH"
+          if [ "$LOCAL_IOS" != true ]; then
+            bash fastlane/import_certificate.sh
+          fi
 
       - name: Cache CocoaPods downloads
+        if: env.LOCAL_IOS != 'true'
         uses: actions/cache@v5
         with:
           path: ~/Library/Caches/CocoaPods
@@ -150,6 +184,14 @@ jobs:
 
       - wait: import-cert
 
+      # Keep local signing synchronous so cancellation cannot race cleanup.
+      - name: Import local signing identity
+        if: env.LOCAL_IOS == 'true'
+        env:
+          IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+        run: bash fastlane/import_certificate.sh
+
       - name: Build and upload to TestFlight
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -162,6 +204,10 @@ jobs:
           # Metro's release transform of the 3.6 MB Mermaid module needs >2 GB heap; the runner's default cap sits at that edge.
           NODE_OPTIONS: --max-old-space-size=4096
         run: bundle exec fastlane ios build_and_upload
+
+      - name: Restore local keychain search list and remove release files
+        if: always() && env.LOCAL_IOS == 'true' && env.IOS_RELEASE_ROOT != ''
+        run: bash fastlane/cleanup_release.sh
 
       - name: Upload .ipa artifact
         if: always()
