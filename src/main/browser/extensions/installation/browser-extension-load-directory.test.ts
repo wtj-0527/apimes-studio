@@ -207,6 +207,36 @@ describe('extension load directories', () => {
     ).rejects.toThrow('uses a name Orca reserves')
   })
 
+  it('removes only the old injected content script and keeps it out of wildcard resources', async () => {
+    const directory = join(mocks.userData, 'browser-extensions', 'legacy-content', '1.0')
+    const legacy = 'orca-content-script-api.js'
+    const original = {
+      manifest_version: 3,
+      key: STORE_KEY,
+      content_scripts: [{ js: ['bg.js'] }],
+      web_accessible_resources: [{ resources: ['*'], matches: ['<all_urls>'] }]
+    }
+    writeExtension(directory, { ...original, content_scripts: [{ js: [legacy, 'bg.js'] }] })
+    writeFileSync(join(directory, 'apimes-studio-original-manifest.json'), JSON.stringify(original))
+    const script = join(directory, legacy)
+    writeFileSync(
+      script,
+      'globalThis.__orcaContentScriptApi = true; const relay = "orcaContentScriptRelay"'
+    )
+    const extension = { source: 'webstore', path: directory } as const
+    await prepareBrowserExtensionDirectory(extension)
+    expect(existsSync(script)).toBe(false)
+    expect(readJson(join(directory, 'manifest.json'))).toMatchObject({
+      content_scripts: [{ js: ['apimes-content-script-api.js', 'bg.js'] }],
+      web_accessible_resources: [{ resources: expect.not.arrayContaining([legacy]) }]
+    })
+
+    writeExtension(directory, { ...original, content_scripts: [{ js: [legacy, 'bg.js'] }] })
+    writeFileSync(script, WORKER)
+    await prepareBrowserExtensionDirectory(extension, { refresh: true })
+    expect(readFileSync(script, 'utf8')).toBe(WORKER)
+  })
+
   it('never lists the worker token as web-accessible, in any spelling', async () => {
     const directory = join(mocks.userData, 'browser-extensions', 'store-war', '1.0')
     const resources = [

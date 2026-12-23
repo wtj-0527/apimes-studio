@@ -1,3 +1,4 @@
+import { rendererOutput } from './config/build-plugins/apimes-renderer-output'
 import { markdownParserAliases } from './config/build-plugins/markdown-parser-exports'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
@@ -292,7 +293,7 @@ export const electronViteConfig: UserConfig = {
       format: 'es',
       plugins: () => [createInlinedWasmAssetsPlugin(), createPierreDiffsShikiStubPlugin()],
       rollupOptions: {
-        output: { charset: 'ascii' }
+        output: rendererOutput
       }
     },
     build: {
@@ -309,7 +310,7 @@ export const electronViteConfig: UserConfig = {
         // Shared chunks must not import HTML entries that mount another React root.
         preserveEntrySignatures: 'strict',
         onwarn: ignoreIneffectiveDynamicImport,
-        output: { charset: 'ascii' },
+        output: rendererOutput,
         input: {
           index: resolve('src/renderer/index.html'),
           popout: resolve('src/renderer/popout.html'),

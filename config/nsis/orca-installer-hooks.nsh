@@ -117,7 +117,71 @@
   Pop $R0
 !macroend
 
+; A failed rename must leave the old link usable and never assign our AUMI to another app.
+!macro APIMES_INSTALL_SHORTCUT NEW DIR
+  StrCpy $R6 "${DIR}\${PRODUCT_FILENAME}.lnk"
+  !insertmacro APIMES_STUDIO_REPAIR_MOVED_SHORTCUT $R6
+  !insertmacro APIMES_STUDIO_REPAIR_MOVED_SHORTCUT ${NEW}
+  !insertmacro APIMES_STUDIO_READ_SHORTCUT_TARGET $R6 $R4
+  StrCpy $R7 $R4
+  ${if} ${FileExists} "${NEW}"
+    !insertmacro APIMES_STUDIO_READ_SHORTCUT_TARGET ${NEW} $R4
+    ${if} $R4 == $appExe
+      ${if} $R7 == $appExe
+        Delete "$R6"
+      ${endIf}
+    ${else}
+      StrCpy ${NEW} $R6
+      ${if} ${FileExists} "$R6"
+      ${andIf} $R7 != $appExe
+        StrCpy ${NEW} ""
+      ${endIf}
+    ${endIf}
+  ${elseIf} $R7 == $appExe
+    ClearErrors
+    Rename "$R6" "${NEW}"
+    ${if} ${Errors}
+      StrCpy ${NEW} $R6
+    ${endIf}
+  ${endIf}
+  ${if} ${NEW} != ""
+    ${if} ${FileExists} "${NEW}"
+      WinShell::SetLnkAUMI "${NEW}" "${APP_ID}"
+    ${elseIf} $keepShortcuts == "false"
+      !insertmacro APIMES_STUDIO_REWRITE_SHORTCUT ${NEW}
+    ${endIf}
+  ${endIf}
+  ClearErrors
+!macroend
+
+!macro customInstallShortcuts
+  !insertmacro APIMES_INSTALL_SHORTCUT $newStartMenuLink $SMPROGRAMS
+  ${ifNot} ${isNoDesktopShortcut}
+    !insertmacro APIMES_INSTALL_SHORTCUT $newDesktopLink $DESKTOP
+  ${endIf}
+!macroend
+
+!macro APIMES_REMOVE_SHORTCUT LINK
+  StrCpy $R5 "${LINK}"
+  ${if} ${FileExists} "$R5"
+    !insertmacro APIMES_STUDIO_READ_SHORTCUT_TARGET $R5 $R4
+    ${if} $R4 == "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+      WinShell::UninstShortcut "$R5"
+      Delete "$R5"
+    ${endIf}
+  ${endIf}
+  ClearErrors
+!macroend
+
+!macro customRemoveShortcuts
+  !insertmacro APIMES_REMOVE_SHORTCUT "$newStartMenuLink"
+  !insertmacro APIMES_REMOVE_SHORTCUT "$newDesktopLink"
+  !insertmacro APIMES_REMOVE_SHORTCUT "$SMPROGRAMS\${PRODUCT_FILENAME}.lnk"
+  !insertmacro APIMES_REMOVE_SHORTCUT "$DESKTOP\${PRODUCT_FILENAME}.lnk"
+!macroend
+
 !macro customInstall
+  WriteRegStr SHELL_CONTEXT "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}" "FriendlyAppName" "${SHORTCUT_NAME}"
   !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_PROGID "${MARKDOWN_PROGID}" "Markdown Document"
   !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_PROGID "${TABULAR_PROGID}" "Tabular Document"
   !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_OPEN_WITH ".md" "${MARKDOWN_PROGID}"
@@ -125,9 +189,15 @@
   !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_OPEN_WITH ".mdx" "${MARKDOWN_PROGID}"
   !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_OPEN_WITH ".csv" "${TABULAR_PROGID}"
   !insertmacro APIMES_STUDIO_REGISTER_DOCUMENT_OPEN_WITH ".tsv" "${TABULAR_PROGID}"
-  !insertmacro APIMES_STUDIO_REPAIR_MOVED_SHORTCUT "$newStartMenuLink"
-  !insertmacro APIMES_STUDIO_REPAIR_MOVED_SHORTCUT "$newDesktopLink"
+  ${if} $installMode == "all"
+    SetShellVarContext current
+  ${endIf}
+  !insertmacro APIMES_STUDIO_REPAIR_MOVED_SHORTCUT "$QUICKLAUNCH\User Pinned\TaskBar\${PRODUCT_FILENAME}.lnk"
   !insertmacro APIMES_STUDIO_REPAIR_MOVED_SHORTCUT "$QUICKLAUNCH\User Pinned\TaskBar\${SHORTCUT_NAME}.lnk"
+  ${if} $installMode == "all"
+    SetShellVarContext all
+  ${endIf}
+  ClearErrors
   ; Why: Explorer caches the association list until told otherwise.
   System::Call "shell32::SHChangeNotify(i,i,i,i) (0x08000000, 0x1000, 0, 0)"
   !ifndef BUILD_UNINSTALLER
@@ -156,6 +226,7 @@
 ; src/main/daemon/executable-host/windows/daemon-host-relocation.ts;
 ; see docs/reference/windows-daemon-host-relocation.md.
 !macro customUnInstall
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}" "FriendlyAppName"
   ${ifNot} ${isUpdated}
     Push $0
     Push $1

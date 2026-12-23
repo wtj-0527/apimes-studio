@@ -13,3 +13,68 @@ index 9718c8a..b572a43 100644
      const appRunContent = generateAppRunScript(finalConfig);
      await fs.writeFile(path.join(stageDir, AppImageTarget_1.APP_RUN_ENTRYPOINT), appRunContent, { mode: 0o755 });
  }
+diff --git a/out/appInfo.js b/out/appInfo.js
+--- a/out/appInfo.js
++++ b/out/appInfo.js
+@@ -53,4 +53,5 @@
+         }
+         this.productName = info.config.productName || info.metadata.productName || info.metadata.name;
++        this.displayName = info.metadata.displayName || this.productName;
+         this.sanitizedProductName = (0, filename_1.sanitizeFileName)(this.productName, normalizeNfd);
+         const executableName = (_a = platformSpecificOptions === null || platformSpecificOptions === void 0 ? void 0 : platformSpecificOptions.executableName) !== null && _a !== void 0 ? _a : info.config.executableName;
+diff --git a/out/winPackager.js b/out/winPackager.js
+--- a/out/winPackager.js
++++ b/out/winPackager.js
+@@ -137,6 +137,6 @@
+         const files = [];
+         const versionStrings = {
+-            FileDescription: appInfo.productName,
+-            ProductName: appInfo.productName,
++            FileDescription: appInfo.displayName,
++            ProductName: appInfo.displayName,
+             LegalCopyright: appInfo.copyright,
+         };
+diff --git a/out/targets/nsis/NsisTarget.js b/out/targets/nsis/NsisTarget.js
+--- a/out/targets/nsis/NsisTarget.js
++++ b/out/targets/nsis/NsisTarget.js
+@@ -162,5 +162,5 @@
+             // Windows bug - entry in Software\Microsoft\Windows\CurrentVersion\Uninstall cannot have \ symbols (dir)
+             UNINSTALL_APP_KEY: uninstallAppKey,
+-            PRODUCT_NAME: appInfo.productName,
++            PRODUCT_NAME: appInfo.displayName,
+             PRODUCT_FILENAME: appInfo.productFilename,
+             APP_FILENAME: (0, targetUtil_1.getWindowsInstallationDirName)(appInfo, !oneClick || isPerMachine),
+@@ -386,8 +386,8 @@
+         const appInfo = this.packager.appInfo;
+         const versionKey = [
+-            `/LANG=${localeId} ProductName "${(0, nsisScriptGenerator_1.nsisEscapeString)(appInfo.productName)}"`,
++            `/LANG=${localeId} ProductName "${(0, nsisScriptGenerator_1.nsisEscapeString)(appInfo.displayName)}"`,
+             `/LANG=${localeId} ProductVersion "${(0, nsisScriptGenerator_1.nsisEscapeString)(appInfo.version)}"`,
+             `/LANG=${localeId} LegalCopyright "${(0, nsisScriptGenerator_1.nsisEscapeString)(appInfo.copyright)}"`,
+-            `/LANG=${localeId} FileDescription "${(0, nsisScriptGenerator_1.nsisEscapeString)(appInfo.description)}"`,
++            `/LANG=${localeId} FileDescription "${(0, nsisScriptGenerator_1.nsisEscapeString)(appInfo.displayName)}"`,
+             `/LANG=${localeId} FileVersion "${(0, nsisScriptGenerator_1.nsisEscapeString)(appInfo.buildVersion)}"`,
+         ];
+diff --git a/templates/nsis/installSection.nsh b/templates/nsis/installSection.nsh
+--- a/templates/nsis/installSection.nsh
++++ b/templates/nsis/installSection.nsh
+@@ -67,3 +67,7 @@
+ !insertmacro registryAddInstallInfo
++!ifmacrodef customInstallShortcuts
++  !insertmacro customInstallShortcuts
++!else
+ !insertmacro addStartMenuLink $keepShortcuts
+ !insertmacro addDesktopLink $keepShortcuts
++!endif
+diff --git a/templates/nsis/uninstaller.nsh b/templates/nsis/uninstaller.nsh
+--- a/templates/nsis/uninstaller.nsh
++++ b/templates/nsis/uninstaller.nsh
+@@ -193,1 +193,4 @@
++    !ifmacrodef customRemoveShortcuts
++      !insertmacro customRemoveShortcuts
++    !else
+     !ifndef DO_NOT_CREATE_DESKTOP_SHORTCUT
+@@ -205,2 +208,3 @@
+       ${endIf}
++    !endif
+     !endif
