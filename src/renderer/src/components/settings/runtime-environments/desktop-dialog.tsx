@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DialogFooter } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
-import { desktopRequest } from './desktop-access'
+import { desktopRequest, useDesktopAccess } from './desktop-access'
 import { useDesktopFailure } from './desktop-failure'
 import { RenewStudio } from './desktop-renew'
 
@@ -22,7 +22,15 @@ export function DesktopConnect({
   const t = useTranslate()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
-  const failure = useDesktopFailure(error)
+  const [savedId, setSavedId] = useState<string>()
+  const access = useDesktopAccess()
+  const saved = savedId ? access.devices?.find((d) => d.environmentId === savedId) : undefined
+  const failure = useDesktopFailure(saved?.error ?? error)
+  useEffect(() => {
+    if (saved?.route && !busy) {
+      close()
+    }
+  }, [saved?.route, busy, close])
   const active = useRef(true)
   useEffect(() => {
     active.current = true
@@ -30,6 +38,27 @@ export function DesktopConnect({
       active.current = false
     }
   }, [])
+  async function claim() {
+    let r = await desktopRequest({ action: 'claim', code: value.trim() })
+    while (!r.error && r.state === 'pending' && r.claim) {
+      const id = r.claim.id
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      if (!active.current) {
+        void desktopRequest({ action: 'revoke', id })
+        return
+      }
+      r = await desktopRequest({ action: 'status', id })
+    }
+    if (!active.current) {
+      return
+    }
+    if (!r.environmentId) {
+      setError(r.error ?? r.state ?? 'network')
+      return
+    }
+    setSavedId(r.environmentId)
+    return r.environmentId
+  }
   async function submit() {
     if (!value.trim() || busy) {
       return
@@ -37,24 +66,11 @@ export function DesktopConnect({
     setBusy(true)
     setError(undefined)
     try {
-      let r = await desktopRequest({ action: 'claim', code: value.trim() })
-      while (!r.error && r.state === 'pending' && r.claim) {
-        const id = r.claim.id
-        await new Promise((resolve) => setTimeout(resolve, 1500))
-        if (!active.current) {
-          void desktopRequest({ action: 'revoke', id })
-          return
-        }
-        r = await desktopRequest({ action: 'status', id })
-      }
-      if (!active.current) {
+      const id = savedId ?? (await claim())
+      if (!id) {
         return
       }
-      if (!r.environmentId) {
-        setError(r.error ?? r.state ?? 'network')
-        return
-      }
-      if (await connect(r.environmentId)) {
+      if (await connect(id)) {
         if (active.current) {
           close()
         }
@@ -84,6 +100,7 @@ export function DesktopConnect({
           value={value}
           disabled={busy}
           onChange={(e) => {
+            setSavedId(undefined)
             setError(undefined)
             onChange(e.target.value)
           }}

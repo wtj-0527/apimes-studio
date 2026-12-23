@@ -48,6 +48,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
       return opening
     }
   }
+  desktopLinks.retry = (id) => service?.retry(id)
   desktopLinks.open = (...args) => service?.connect(...args)
   desktopLinks.remove = (id) => service?.removed(id)
   const stop = onTeamCapabilitiesInvalidated(refresh)
@@ -91,6 +92,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
   )
   const dispose = () => {
     app.off('will-quit', dispose)
+    delete desktopLinks.retry
     delete desktopLinks.open
     delete desktopLinks.remove
     delete desktopLinks.shutdown

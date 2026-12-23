@@ -1,3 +1,4 @@
+import { refreshDesktopAccess } from '../desktop-access'
 import { DESKTOP_ENDPOINT } from '../../../../../../shared/apimes/desktop-remote'
 import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import { toast } from 'sonner'
@@ -64,6 +65,12 @@ export function useRuntimeEnvironmentConnectionActions({
       }
       return true
     } catch (error) {
+      if (environment.endpoints.some((e) => e.endpoint.startsWith(DESKTOP_ENDPOINT))) {
+        const view = await refreshDesktopAccess()
+        if (view.devices?.some((d) => d.environmentId === environment.id && d.error)) {
+          return false
+        }
+      }
       console.error('Server connection action failed', error)
       const message = t(
         'auto.components.settings.serverList.actionFailed',

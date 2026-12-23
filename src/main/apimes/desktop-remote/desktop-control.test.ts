@@ -5,7 +5,9 @@ import { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import { DesktopControl } from './desktop-control'
 import { getOrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
 
-it('cuts the live peer on loss of the lease channel without relying on an ICE close event', async () => {
+it.each([4005, 4003, 4004, 1006])('handles desktop close %i', async (code) => {
+  let revoked = false
+  let offline = false
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
   try {
     await once(server, 'listening')
@@ -48,15 +50,35 @@ it('cuts the live peer on loss of the lease channel without relying on an ICE cl
         hostKey: 'key',
         deviceKey: 'key',
         name: 'test'
+      },
+      undefined,
+      () => {
+        revoked = true
+      },
+      () => {
+        offline = true
       }
     )
     server.once('connection', (s) => {
       s.once('message', () => {
+        if (code !== 1006) {
+          s.close(code)
+          return
+        }
         s.send(JSON.stringify({ type: 'leased', nonce: 'second' }))
         s.send(JSON.stringify({ type: 'ready' }))
       })
       s.send(JSON.stringify({ type: 'challenge', nonce: 'first' }))
     })
+    if (code !== 1006) {
+      await expect(control.open()).rejects.toThrow(
+        code === 4005 ? 'desktop_account_limit' : 'closed'
+      )
+      expect(control.networkFailure).toBe(code === 4003)
+      expect(revoked).toBe(code === 4004)
+      expect(offline).toBe(code === 4003)
+      return
+    }
     const { data } = await control.open()
     const peer = new PeerSocket({
       encode: () => '',
@@ -72,6 +94,7 @@ it('cuts the live peer on loss of the lease channel without relying on an ICE cl
       s.terminate()
     }
     await closed
+    expect(control.networkFailure).toBe(true)
     expect(peer.readyState).toBe(3)
     expect(data.readyState).toBe(3)
     expect(() => peer.send('late write')).toThrow()

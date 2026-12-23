@@ -116,6 +116,40 @@ function setup(wrong = false) {
   } as unknown as DesktopApi
   return { local, api, state: () => state }
 }
+it('holds only the full desktop grant until expiry or explicit retry and clears its error on recovery', async () => {
+  const { api, local } = setup()
+  local.grants.push(grant)
+  const session = new DesktopService(api, server)
+  service = session
+  const dial = () => {
+    session.connect('desk', hostPublicKeyB64, [])
+    return session['controls'].get(grant.grantId)
+  }
+  const refuse = () => {
+    const control = dial()!
+    control.failure = 'desktop_account_limit'
+    control.close()
+  }
+  refuse()
+  expect((await session.command({ action: 'list' })).devices).toMatchObject([
+    { environmentId: 'desk', error: 'desktop_account_limit' }
+  ])
+  session.retry('other')
+  vi.advanceTimersByTime(59_999)
+  expect(dial()).toBeUndefined()
+  vi.advanceTimersByTime(1)
+  refuse()
+  expect(dial()).toBeUndefined()
+  session.retry('desk')
+  expect(dial()).toBeDefined()
+  session['connected'](grant.grantId, 'relay')
+  const result = await session.command({ action: 'list' })
+  expect(result.devices?.[0]?.route).toBe('relay')
+  expect(result.devices?.[0]?.error).toBeUndefined()
+  expect(local.grants).toEqual([grant])
+  expect(local.revocations).toEqual([])
+})
+
 it('approves the bound claim in the main process without an open dialog, rotates once and rejects renderer decisions', async () => {
   const { api, local, state } = setup()
   service = new DesktopService(api, server)
