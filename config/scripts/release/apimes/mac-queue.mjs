@@ -25,7 +25,6 @@ export const prWorkflows = [
 
 const prWindowHours = 4
 const releaseWindowHours = 6
-const notarizePath = '.github/workflows/apimes-mac-notarize.yml'
 const releasePath = '.github/workflows/apimes-release.yml'
 
 function candidate(run, repository) {
@@ -39,8 +38,7 @@ function candidate(run, repository) {
 }
 
 export function planRetry(run, history, notes, now) {
-  const notarize = run.path === notarizePath
-  const release = notarize || run.path === releasePath
+  const release = run.path === releasePath
   const attempts = release ? 4 : 7
   const hours = release ? releaseWindowHours : prWindowHours
   const age = now - Date.parse(run.created_at)
@@ -81,16 +79,7 @@ export function planRetry(run, history, notes, now) {
   ) {
     return { stop: 'No confirmed Mac capacity cancellation.' }
   }
-  if (notarize) {
-    const promotion = (job) => /^promote-stapled( |$)/.test(job.name)
-    if (
-      !cancelled.every((job) => /^staple( |$)/.test(job.name)) ||
-      !current.some(promotion) ||
-      jobs.some((job) => promotion(job) && job.conclusion !== 'skipped')
-    ) {
-      return { stop: 'Cannot confirm only stapling was interrupted before promotion.' }
-    }
-  } else if (release) {
+  if (release) {
     const published = jobs.some((job) => job.name === 'publish' && job.conclusion === 'success')
     if (published) {
       if (cancelled.length !== 1 || cancelled[0].name !== 'macos') {
@@ -164,13 +153,72 @@ function retryPr(event, repository, api) {
   report(`Requested ${plan.target} for PR #${prs[0].number}.`)
 }
 
+export function nextNotarizationHop(run, hop, continuation, api) {
+  if (!Number.isInteger(hop) || hop < 0 || hop >= 72) {
+    return
+  }
+  if (continuation === 'capacity') {
+    const { jobs, total_count } = jobHistory(run, api)
+    const promotion = jobs.filter((job) => /^promote-stapled( |$)/.test(job.name))
+    const staples = jobs.filter(
+      (job) => /^staple( |$)/.test(job.name) && job.run_attempt === run.run_attempt
+    )
+    if (
+      jobs.length !== total_count ||
+      !promotion.some((job) => job.run_attempt === run.run_attempt) ||
+      promotion.some((job) => job.conclusion !== 'skipped') ||
+      !staples.some((job) => job.conclusion === 'cancelled') ||
+      !staples.every(
+        (job) =>
+          job.conclusion === 'success' ||
+          (job.conclusion === 'cancelled' &&
+            job.labels?.some((label) => /^macos-/i.test(label)) &&
+            unassigned(job, run.run_attempt, JSON.parse(api(`check-runs/${job.id}/annotations`))))
+      )
+    ) {
+      return
+    }
+  } else if (continuation !== 'poll') {
+    return
+  }
+  const [latest] = JSON.parse(
+    api('actions/workflows/apimes-mac-notarize.yml/runs?branch=main&per_page=1')
+  ).workflow_runs
+  if (
+    latest?.id === run.id &&
+    latest.run_attempt === run.run_attempt &&
+    latest.status === 'in_progress'
+  ) {
+    return hop + 1
+  }
+}
+
+const api = (path, ...args) =>
+  execFileSync('gh', ['api', `repos/${process.env.GITHUB_REPOSITORY}/${path}`, ...args], {
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024
+  })
+if (process.argv[2] === '--continue-notarization') {
+  const run = {
+    id: Number(process.env.GITHUB_RUN_ID),
+    run_attempt: Number(process.env.GITHUB_RUN_ATTEMPT)
+  }
+  const hop = nextNotarizationHop(run, Number(process.env.HOP), process.env.CONTINUATION, api)
+  if (hop) {
+    api(
+      'actions/workflows/apimes-mac-notarize.yml/dispatches',
+      '-f',
+      'ref=main',
+      '-f',
+      `inputs[hop]=${hop}`
+    )
+  } else {
+    console.log('No further notarization check requested.')
+  }
+}
+
 if (process.argv[2] === '--retry') {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).workflow_run
-  const api = (path, ...args) =>
-    execFileSync('gh', ['api', `repos/${process.env.GITHUB_REPOSITORY}/${path}`, ...args], {
-      encoding: 'utf8',
-      maxBuffer: 32 * 1024 * 1024
-    })
   const repository = process.env.GITHUB_REPOSITORY
   if (process.env.GITHUB_EVENT_NAME === 'schedule') {
     const since = new Date(Date.now() - prWindowHours * 3600000).toISOString()
@@ -212,27 +260,11 @@ export function releaseRetry(event, api) {
   const path = `actions/runs/${event.id}`
   const run = JSON.parse(api(path))
   if (
-    (run.path === releasePath || run.path === notarizePath) &&
+    run.path === releasePath &&
     run.status === 'completed' &&
     run.run_attempt === event.run_attempt &&
     run.head_sha === event.head_sha
   ) {
-    if (run.path === notarizePath) {
-      if (run.head_branch !== 'main' || !['schedule', 'workflow_dispatch'].includes(run.event)) {
-        return
-      }
-      const plan = loadRetryPlan(run, api)
-      if (!plan.target) {
-        return plan
-      }
-      // Each new staging dispatches a check. Include scheduled checks and queued runs too.
-      const latest = JSON.parse(
-        api(`actions/workflows/${run.workflow_id}/runs?branch=main&per_page=1`)
-      )
-      return sameAttempt(latest.workflow_runs[0], run)
-        ? plan
-        : { stop: 'A newer notarization check or attempt took over.' }
-    }
     if (run.event !== 'push' || run.head_branch !== 'main') {
       return loadRetryPlan(run, api)
     }
