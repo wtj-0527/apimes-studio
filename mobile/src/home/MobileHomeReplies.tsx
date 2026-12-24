@@ -59,7 +59,7 @@ export function MobileHomeReplies(props: {
     return (
       <MobileHomeFeedAskRow
         key={key}
-        title={named.has(key) ? bot.title + ' · ' + bot.hostLabel : bot.title}
+        title={named.has(key) ? `${bot.title} · ${bot.hostLabel}` : bot.title}
         leading={
           bot.kind === 'group' ? (
             <MobileBotFaceStack faces={bot.faces} slot={LIST_LEADING_SLOT} />

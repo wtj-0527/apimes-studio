@@ -156,7 +156,7 @@ describe('Home bot dots by host-qualified home', () => {
     expect(
       Object.fromEntries(
         bots.map((bot) => [
-          bot.pairedHostId + ':' + (bot.executionHost === SERVER ? 'relay' : 'local'),
+          `${bot.pairedHostId}:${bot.executionHost === SERVER ? 'relay' : 'local'}`,
           botFaceState(bot, askingKeys)
         ])
       )

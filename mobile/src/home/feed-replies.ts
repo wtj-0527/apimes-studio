@@ -56,8 +56,7 @@ export function feedReplies(
         replies.set(owner.key, { key: owner.key, bot: owner, chat: agent })
       }
     } else {
-      const key =
-        'agent:' + identity(hostBotsKey(agent.hostId, executionHost?.id), agent.entry.agent.paneKey)
+      const key = `agent:${identity(hostBotsKey(agent.hostId, executionHost?.id), agent.entry.agent.paneKey)}`
       replies.set(key, { key, agent })
     }
   }
