@@ -79,6 +79,7 @@ export function RuntimeEnvironmentsPane({
     disconnectingId,
     switchError,
     setSwitchError,
+    connectPairedComputer,
     connectEnvironment,
     disconnectEnvironment,
     switchToValue
@@ -244,14 +245,7 @@ export function RuntimeEnvironmentsPane({
       <EphemeralVmRuntimesSection />
 
       <RuntimeAddServerDialog
-        connect={
-          desktop.enabled
-            ? async (id, signal) => {
-                const row = (await window.api.runtimeEnvironments.list()).find((e) => e.id === id)
-                return row && !signal.aborted ? connectEnvironment(row, signal) : false
-              }
-            : undefined
-        }
+        connect={desktop.enabled ? connectPairedComputer : undefined}
         open={dialog === 'add'}
         name={name}
         accessLink={pairingCode}

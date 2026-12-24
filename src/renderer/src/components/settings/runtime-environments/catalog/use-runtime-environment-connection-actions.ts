@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import { refreshDesktopAccess } from '../desktop-access'
 import { DESKTOP_ENDPOINT } from '../../../../../../shared/apimes/desktop-remote'
 import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
@@ -186,6 +187,19 @@ export function useRuntimeEnvironmentConnectionActions({
     disconnectingId,
     switchError,
     setSwitchError,
+    connectPairedComputer: async (id: string, signal: AbortSignal) => {
+      const environments = await window.api.runtimeEnvironments.list()
+      const row = environments.find((e) => e.id === id)
+      if (!row || signal.aborted) {
+        return false
+      }
+      appStoreActions.setRuntimeEnvironments(environments)
+      const connected = await connectEnvironment(row, signal)
+      if (connected) {
+        await refreshDesktopAccess()
+      }
+      return connected
+    },
     connectEnvironment,
     disconnectEnvironment,
     switchToValue
