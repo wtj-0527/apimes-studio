@@ -1,7 +1,4 @@
-"""APIMes fork layer: draws APIMes Studio's bundled pets (resources/apimes-pets) as pixel art.
-
-Momo is the APIMes cat (black, purple headphones, gold hex pendant), Lumi her white twin and Hexo
-a hexagon robot. Each is a 48x56 canvas scaled 5x, 32 frames at 90 ms (bob, blink, tail, glow).
+"""Legacy Lumi and Hexo pixel art.
 Run with Pillow: python3 docs/apimes/pets/generate-apimes-pets.py [out dir]
 """
 import math
@@ -149,7 +146,6 @@ if __name__ == '__main__':
     import sys
     OUT = sys.argv[1] if len(sys.argv) > 1 else 'resources/apimes-pets'
     sets = {
-        'apimes-momo': lambda t, **k: cat_frame(t, BLACK, **k),
         'apimes-lumi': lambda t, **k: cat_frame(t, WHITE, **k),
         'apimes-hexo': robot_frame,
     }

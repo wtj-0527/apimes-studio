@@ -1,3 +1,4 @@
+import { agentVerdictDisplayMark } from '../../../../shared/agent-status/lifecycle/agent-main-agent-verdict'
 import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
 import { isAgentStatusFresh } from '../../../../shared/agent-status/contracts/agent-status-freshness'
 import {
@@ -5,9 +6,14 @@ import {
   isAgentTurnUnacknowledged
 } from '@/attention/agent-attention-acknowledgement'
 
-export type PetAgentBaseAnimation = 'idle' | 'running' | 'waiting' | 'review'
+export type PetAgentBaseAnimation = 'idle' | 'running' | 'waiting' | 'review' | 'failed'
 
-export type PetAnimationName = PetAgentBaseAnimation | 'jumping' | 'running-right' | 'running-left'
+export type PetAnimationName =
+  | PetAgentBaseAnimation
+  | 'waving'
+  | 'jumping'
+  | 'running-right'
+  | 'running-left'
 
 export type PetDragAnimation = 'running-right' | 'running-left' | null
 
@@ -26,6 +32,7 @@ export function nextPetDragAnimation(
 }
 
 export type PetAgentBaseAnimationInput = {
+  showFailures?: boolean
   entries: Iterable<AgentStatusEntry>
   acknowledgedAgentsByPaneKey: Record<string, number>
   now: number
@@ -39,11 +46,13 @@ export type PetAnimationInput = PetAgentBaseAnimationInput & {
 }
 
 export function selectPetAgentBaseAnimation({
+  showFailures = true,
   entries,
   acknowledgedAgentsByPaneKey,
   now,
   staleAfterMs
 }: PetAgentBaseAnimationInput): PetAgentBaseAnimation {
+  let hasFailed = false
   let hasWorking = false
   let hasDone = false
 
@@ -54,20 +63,28 @@ export function selectPetAgentBaseAnimation({
     if (entry.state === 'blocked' || entry.state === 'waiting') {
       return 'waiting'
     }
-    if (entry.state === 'working' && entry.workingMode !== 'monitoring') {
-      hasWorking = true
-    } else if (
-      entry.state === 'done' &&
-      // Same unread rule as the dashboard and Dock, so a viewed completion stops the review row.
+    const failed = showFailures && agentVerdictDisplayMark(entry) === 'failed'
+    if (
+      (failed || entry.state === 'done') &&
       isAgentTurnUnacknowledged(
         acknowledgedAgentsByPaneKey[entry.paneKey] ?? 0,
         agentAttentionTurnAt(entry)
       )
     ) {
-      hasDone = true
+      if (failed) {
+        hasFailed = true
+      } else {
+        hasDone = true
+      }
+    }
+    if (entry.state === 'working' && entry.workingMode !== 'monitoring') {
+      hasWorking = true
     }
   }
 
+  if (hasFailed) {
+    return 'failed'
+  }
   if (hasWorking) {
     return 'running'
   }
@@ -100,6 +117,7 @@ export function resolvePetAnimationName(
 }
 
 export function selectPetAnimationName({
+  showFailures = true,
   entries,
   acknowledgedAgentsByPaneKey,
   dragging,
@@ -109,6 +127,7 @@ export function selectPetAnimationName({
   staleAfterMs
 }: PetAnimationInput): PetAnimationName {
   const base = selectPetAgentBaseAnimation({
+    showFailures,
     entries,
     acknowledgedAgentsByPaneKey,
     now,
@@ -126,7 +145,8 @@ export type PetBaseAnimationStoreSlice = {
 // Narrow scalar selector: avoids array copies and skips re-renders when unrelated panes update.
 export function createPetBaseAnimationSelector(
   readEpochNow: (epoch: number) => number,
-  staleAfterMs: number
+  staleAfterMs: number,
+  showFailures = true
 ): (state: PetBaseAnimationStoreSlice) => PetAgentBaseAnimation {
   let prevStatuses: ReadonlyMap<string, AgentStatusEntry> | null = null
   let prevAcks: Record<string, number> | null = null
@@ -140,7 +160,7 @@ export function createPetBaseAnimationSelector(
       if (state.acknowledgedAgentsByPaneKey === prevAcks) {
         return cached
       }
-      if (cached === 'waiting' || cached === 'running') {
+      if (cached === 'waiting' || (!showFailures && cached === 'running')) {
         prevAcks = state.acknowledgedAgentsByPaneKey
         return cached
       }
@@ -149,6 +169,7 @@ export function createPetBaseAnimationSelector(
     prevAcks = state.acknowledgedAgentsByPaneKey
     prevEpoch = state.agentStatusEpoch
     cached = selectPetAgentBaseAnimation({
+      showFailures,
       entries: state.agentStatusByPaneKey.values(),
       acknowledgedAgentsByPaneKey: state.acknowledgedAgentsByPaneKey,
       now: readEpochNow(state.agentStatusEpoch),

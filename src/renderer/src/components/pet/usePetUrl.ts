@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CustomPet } from '../../../../shared/pets/pet-types'
 import { applyCodexSpriteTimingDefaults } from '../../../../shared/pets/codex-pet-sprite-defaults'
+import { bundledPetSprite } from './apimes-bundled-pets'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { BUNDLED_PET, findBundledPet, isBundledPetId } from './pet-models'
 import {
@@ -90,7 +91,7 @@ export function usePetUrl(): ResolvedPet {
 
   if (bundled) {
     const pet = findBundledPet(petId) ?? BUNDLED_PET
-    return { url: pet.url, ready: true, sprite: null, detected: null }
+    return { url: pet.url, ready: true, sprite: bundledPetSprite(pet.url), detected: null }
   }
   if (customMeta && customUrl) {
     // Invalid dimensions/fps break frame math; fall through to detection.
@@ -114,5 +115,10 @@ export function usePetUrl(): ResolvedPet {
     }
     return { url: customUrl, ready: true, sprite: null, detected: null }
   }
-  return { url: BUNDLED_PET.url, ready: false, sprite: null, detected: null }
+  return {
+    url: BUNDLED_PET.url,
+    ready: false,
+    sprite: bundledPetSprite(BUNDLED_PET.url),
+    detected: null
+  }
 }
