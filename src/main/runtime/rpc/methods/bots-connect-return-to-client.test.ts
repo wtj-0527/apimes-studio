@@ -33,6 +33,7 @@ const context = {
   caller: { kind: 'mobile' },
   runtime: {
     bots: { assertEnabled: () => {} },
+    notifyConnectorStatusChanged: () => {},
     getConnectorCloud: () =>
       Object.assign(new ConnectorAccountTransport(fake.origin, fake.mintFor('ada'), fake.fetch), {
         plan: { claimingTrial: <T>(run: () => Promise<T>) => run() }

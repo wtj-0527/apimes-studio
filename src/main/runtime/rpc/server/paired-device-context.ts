@@ -3,6 +3,7 @@ export type PairedDeviceContext = Pick<
   RpcDispatchStreamingOptions,
   | 'updateClientCapabilities'
   | 'deviceSelf'
+  | 'renewPhonePass'
   | 'mobileRelayHosts'
   | 'peerDesktops'
   | 'delegatedMobileDevices'

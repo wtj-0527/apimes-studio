@@ -274,7 +274,10 @@ for (const [crateName, binName, required] of [
   ['apimes-studio-terminal-host', 'apimes-studio-terminal-host', true],
   ['apimes-studio-sidecar', 'apimes-studio-sidecar', true],
   ['journal-file-lock', 'journal-file-lock', true],
-  ['provider-exec', 'apimes-studio-provider-exec', !isWindowsTarget]
+  ['provider-exec', 'apimes-studio-provider-exec', !isWindowsTarget],
+  ...(targetPlatform === 'darwin'
+    ? [['process-query-macos', 'apimes-studio-process-query', true]]
+    : [])
 ]) {
   let source = resolveRustBinary(crateName, binName)
   if (!source && crateName === 'journal-file-lock' && isHostTarget) {
@@ -284,6 +287,20 @@ for (const [crateName, binName, required] of [
       { cwd: ROOT, stdio: 'inherit' }
     )
     if (buildLock.status === 0) {
+      source = resolveRustBinary(crateName, binName)
+    }
+  }
+  if (!source && crateName === 'process-query-macos' && process.platform === 'darwin') {
+    const buildQuery = spawnSync(
+      process.execPath,
+      [
+        join(ROOT, 'config/scripts/native-build/macos/build-process-query-macos.mjs'),
+        '--target',
+        `darwin-${targetArch}`
+      ],
+      { cwd: ROOT, stdio: 'inherit' }
+    )
+    if (buildQuery.status === 0) {
       source = resolveRustBinary(crateName, binName)
     }
   }

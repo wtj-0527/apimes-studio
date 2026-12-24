@@ -5,6 +5,7 @@ import type { Bot } from '../../shared/bot-types'
 import type { ConnectorReplyJournal } from '../connector-cloud/connector-reply-outbox'
 import { dropStaleBindingReplies } from '../local-connectors/disconnect-replies'
 import type { ConversationEvent } from '../external-conversations/external-conversation-events'
+import { notifyLocalLeaveLineTaken } from '../external-conversations/external-conversation-leave-lines'
 import {
   isLocalDirectDeliveryId,
   localOwnedTurnReplyProse,
@@ -275,6 +276,7 @@ async function drainAnswer(
     }
     await ack()
     clearAcks()
+    notifyLocalLeaveLineTaken('telegram', externalId, fill.turnStartedAt)
     return 'done'
   } catch (error) {
     console.warn('[telegram-bridge] reply delivery failed', error)

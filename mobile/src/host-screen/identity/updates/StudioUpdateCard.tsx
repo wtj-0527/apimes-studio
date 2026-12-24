@@ -1,3 +1,4 @@
+import { UpdateDownloadLine } from './UpdateDownloadLine'
 import type { RemoteServerUpdaterSnapshot } from '../../../../../src/shared/remote-runtime/host-catalog/remote-server-update'
 import { sendStudioAction } from './studio-update-action'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -265,12 +266,15 @@ export function StudioUpdateCard({
               ? {
                   value: `${percent}%`,
                   detail: (
-                    <DownloadProgressBar
-                      feed={feed}
-                      receivedBytes={percent}
-                      totalBytes={100}
-                      accessibilityLabel={title}
-                    />
+                    <>
+                      <DownloadProgressBar
+                        feed={feed}
+                        receivedBytes={percent}
+                        totalBytes={100}
+                        accessibilityLabel={title}
+                      />
+                      <UpdateDownloadLine download={s} />
+                    </>
                   )
                 }
               : {})}

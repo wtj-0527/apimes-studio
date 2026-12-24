@@ -35,10 +35,7 @@ import type { BotGroupSession } from './BotGroupSessionReader'
 import type { NativeChatTurnStatus } from '../../../../shared/native-chat/transcript/turns/native-chat-turn-status'
 
 import { BotGroupTranscriptOwner, type useBotGroupFileContexts } from './BotGroupTranscriptOwner'
-import {
-  useNativeChatExplicitFileOpener,
-  useNativeChatFileLinkClick
-} from '../native-chat/links/actions/use-native-chat-file-link-click'
+import * as links from '../native-chat/links/actions/use-native-chat-file-link-click'
 import { useRecheckNativeChatFileLinksWhenSettled } from '../native-chat/links/actions/use-native-chat-file-link-existence'
 import { NativeChatLinkProviders } from '../native-chat/links/actions/NativeChatLinkProviders'
 import { NativeChatBotAnswerContext } from '../native-chat/messages/rows/native-chat-bot-answer-context'
@@ -49,6 +46,7 @@ import type { BotGroupRoomLinks } from './use-bot-group-room-links'
 import { type BotGroupTranscriptRows, useBotGroupTranscriptRows } from './bot-group-transcript-rows'
 import { botCodedText } from '../../../../shared/bots/bot-failure-copy'
 import { isQuietBotGroupWake } from '../../../../shared/bots/bot-group-quiet-wake'
+import { BotGroupLimitLine } from './BotGroupLimitLine'
 import { BotGroupPeerRequestLine } from './BotGroupPeerRequestLine'
 const noItems: never[] = []
 
@@ -270,13 +268,13 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
   const projectRows = useMemo(() => createBotGroupTurnSlots(), [])
   const rows = useMemo(() => projectRows(slots), [projectRows, slots])
   useRecheckNativeChatFileLinksWhenSettled(files?.existence ?? null, working)
-  const openFileLink = useNativeChatFileLinkClick(
+  const openFileLink = links.useNativeChatFileLinkClick(
     files?.fileLinkContext ?? null,
     roomLinks.request,
     roomLinks.rootRef,
     { transcript: true }
   )
-  const openFile = useNativeChatExplicitFileOpener(files?.fileLinkContext ?? null)
+  const openFile = links.useNativeChatExplicitFileOpener(files?.fileLinkContext ?? null)
   // A member's file paths resolve in its own folder; web links open from the room's tab.
   const onLinkClick = useCallback<CommentMarkdownLinkClickHandler>(
     (event, href) =>
@@ -342,7 +340,6 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
       isVisible={isVisible}
     >
       {line ? <BotGroupPeerRequestLine message={line} /> : null}
-      {/* File links open on the member's host; room links go to the room. */}
       <NativeChatLinkProviders links={{ onLinkClick, openFile }}>
         <section
           data-group-turn={turn.operationId}
@@ -403,6 +400,7 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
               <NativeChatTranscriptRowStack slots={rows} context={context} />
             </NativeChatReplyBotContext>
           </NativeChatBotAnswerContext>
+          <BotGroupLimitLine hostId={hostId} sessionId={turn.sessionId} items={items} />
         </section>
       </NativeChatLinkProviders>
     </BotGroupTranscriptOwner>

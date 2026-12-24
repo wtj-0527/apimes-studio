@@ -4,7 +4,7 @@ import { provisionDroppingRefusedRelayPhone } from './pairing/refused-relay-phon
 
 type RelayProviderHost = {
   setMobileRelayPairingProvider(provider: MobileRelayPairingProvider | null): void
-  revokeMobileDevice(deviceId: string): Promise<boolean>
+  revokeMobileDevice(deviceId: string): Promise<{ revoked: boolean }>
 }
 
 export type DesktopRelayServiceInstallerOptions = {
@@ -38,7 +38,7 @@ function pairingProviderFor(
       provisionDroppingRefusedRelayPhone(
         context,
         () => service.provisionRelay(context, params),
-        (deviceId) => host.revokeMobileDevice(deviceId)
+        async (deviceId) => (await host.revokeMobileDevice(deviceId)).revoked
       )
   }
 }

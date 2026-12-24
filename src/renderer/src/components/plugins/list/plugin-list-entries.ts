@@ -1,18 +1,9 @@
 import type { PluginHostListEntry } from '../../../../../shared/plugins/plugin-list-entry'
-import type {
-  PluginMarketplaceHostListing,
-  PluginMarketplaceHostSourceState
-} from '../../../../../preload/api/plugins/plugin-host-api'
+import type * as api from '../../../../../preload/api/plugins/plugin-host-api'
 import { satisfiesOrcaEngineRange } from '../../../../../shared/plugins/manifest/plugin-manifest'
-import {
-  pluginCatalogReleaseTypes,
-  type PluginCatalogType
-} from '../../../../../shared/plugins/catalog/plugin-catalog-release'
+import * as releases from '../../../../../shared/plugins/catalog/plugin-catalog-release'
 import { compareAppVersions } from '../../../../../shared/app-lifecycle/identity/app-version'
-import {
-  gitRepositoryOwnerLabel,
-  splitQualifiedPluginKey
-} from '../../../../../shared/plugins/catalog/plugin-marketplace'
+import * as marketplace from '../../../../../shared/plugins/catalog/plugin-marketplace'
 import { isPublicCatalogListing } from './plugin-public-catalog'
 import { ownCatalogListing } from './plugin-own-catalog-listing'
 import { pluginDisplayNameFromKey } from './plugin-display-name'
@@ -22,6 +13,8 @@ import { withDisambiguatedPluginNames } from '../presentation/plugin-name-disamb
 import { pluginCatalogDisplayName } from '../presentation/apimes-plugin-catalog-name'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import type { Translate } from '../../../i18n/use-translate'
+import { pluginCategoryLabel } from './plugin-category-label'
+import { pluginFilterKinds } from './plugin-list-filter'
 
 /** One plugin as the list and detail page show it, whether installed, listed, or both. */
 export type PluginListEntry = {
@@ -34,7 +27,7 @@ export type PluginListEntry = {
   official: boolean
   categories: readonly string[]
   /** What the catalog says this release contributes; empty when unknown. */
-  types: readonly PluginCatalogType[]
+  types: readonly releases.PluginCatalogType[]
   /** Oldest Orca the catalog release supports, e.g. "1.6.0". */
   minimumOrca: string | null
   /** A newer catalog version than the installed one that this Orca can run, if any. */
@@ -48,7 +41,7 @@ export type PluginListEntry = {
   /** What automatic updates did: the version installed unasked, or an update held for review. */
   autoUpdate: PluginEntryAutoUpdate
   installed: PluginHostListEntry | null
-  listing: PluginMarketplaceHostListing | null
+  listing: api.PluginMarketplaceHostListing | null
   /** Where trust comes from: the catalog's Git address, never the manifest's text. */
   verifiedSource: PluginVerifiedSource
   /** Other catalogs listing this installed plugin; none of them can update or replace it. */
@@ -89,11 +82,11 @@ function installedVerifiedSource(
   }
   const from = plugin.source?.marketplace
   return from
-    ? { kind: 'catalog', catalog, owner: gitRepositoryOwnerLabel(from.reference) }
+    ? { kind: 'catalog', catalog, owner: marketplace.gitRepositoryOwnerLabel(from.reference) }
     : { kind: 'unverified' }
 }
 
-function listingCatalogName(listing: PluginMarketplaceHostListing): string {
+function listingCatalogName(listing: api.PluginMarketplaceHostListing): string {
   return pluginCatalogDisplayName(listing.marketplaceName, listing.marketplaceUrl)
 }
 
@@ -123,7 +116,7 @@ function entryAutoUpdate(
 }
 
 // Why: v2 catalogs flatten release fields onto the listing; the raw record covers older hosts.
-function catalogVersion(listing: PluginMarketplaceHostListing): string | null {
+function catalogVersion(listing: api.PluginMarketplaceHostListing): string | null {
   return listing.version ?? listing.release?.version ?? null
 }
 
@@ -139,7 +132,7 @@ export function needsNewerOrca(
 
 function newerCatalogVersion(
   plugin: PluginHostListEntry,
-  listing: PluginMarketplaceHostListing | null,
+  listing: api.PluginMarketplaceHostListing | null,
   orcaVersion: string | null
 ): string | null {
   const version = listing ? catalogVersion(listing) : null
@@ -155,7 +148,7 @@ function newerCatalogVersion(
 
 function reinstallCatalogVersion(
   plugin: PluginHostListEntry,
-  listing: PluginMarketplaceHostListing | null,
+  listing: api.PluginMarketplaceHostListing | null,
   orcaVersion: string | null
 ): string | null {
   const release = listing?.release
@@ -171,7 +164,7 @@ function reinstallCatalogVersion(
 
 export function pluginListEntryFromInstalled(
   plugin: PluginHostListEntry,
-  listing: PluginMarketplaceHostListing | null = null,
+  listing: api.PluginMarketplaceHostListing | null = null,
   {
     catalogIds = [],
     orcaVersion = null,
@@ -191,7 +184,9 @@ export function pluginListEntryFromInstalled(
     description: listingText(plugin.description ?? listing?.description),
     official: plugin.official,
     categories: listing?.categories ?? [],
-    types: listing?.release ? pluginCatalogReleaseTypes(listing.release) : (plugin.types ?? []),
+    types: listing?.release
+      ? releases.pluginCatalogReleaseTypes(listing.release)
+      : (plugin.types ?? []),
     minimumOrca: listing?.release?.minimumOrca ?? null,
     updateVersion,
     reinstallVersion: updateVersion ? null : reinstallCatalogVersion(plugin, listing, orcaVersion),
@@ -206,7 +201,7 @@ export function pluginListEntryFromInstalled(
 }
 
 export function pluginListEntryFromListing(
-  listing: PluginMarketplaceHostListing,
+  listing: api.PluginMarketplaceHostListing,
   catalogIds: readonly string[] = [listing.marketplaceSourceId],
   catalogUrl: string | null = null
 ): PluginListEntry {
@@ -218,12 +213,14 @@ export function pluginListEntryFromListing(
       pluginDisplayNameFromKey(listing.pluginKey),
     // Why the key: it is what an install records, and a catalog's owner is not every entry's author.
     publisher:
-      splitQualifiedPluginKey(listing.pluginKey)?.publisher || listing.marketplaceOwner || null,
+      marketplace.splitQualifiedPluginKey(listing.pluginKey)?.publisher ||
+      listing.marketplaceOwner ||
+      null,
     version: catalogVersion(listing),
     description: listingText(listing.description),
     official: listing.official,
     categories: listing.categories,
-    types: listing.release ? pluginCatalogReleaseTypes(listing.release) : [],
+    types: listing.release ? releases.pluginCatalogReleaseTypes(listing.release) : [],
     minimumOrca: listing.release?.minimumOrca ?? null,
     updateVersion: null,
     catalogIds,
@@ -236,7 +233,7 @@ export function pluginListEntryFromListing(
       : {
           kind: 'catalog',
           catalog: listingCatalogName(listing) || null,
-          owner: catalogUrl ? gitRepositoryOwnerLabel(catalogUrl) : null
+          owner: catalogUrl ? marketplace.gitRepositoryOwnerLabel(catalogUrl) : null
         },
     alsoListedBy: []
   }
@@ -248,19 +245,19 @@ export function pluginListEntryFromListing(
  */
 export function buildPluginListEntries(
   installed: readonly PluginHostListEntry[],
-  listings: readonly PluginMarketplaceHostListing[],
+  listings: readonly api.PluginMarketplaceHostListing[],
   {
     sources = [],
     orcaVersion = null,
     autoUpdates = null
   }: {
-    sources?: readonly PluginMarketplaceHostSourceState[]
+    sources?: readonly api.PluginMarketplaceHostSourceState[]
     orcaVersion?: string | null
     autoUpdates?: PluginAutoUpdateState | null
   } = {},
   t?: Translate
 ): { installed: PluginListEntry[]; available: PluginListEntry[] } {
-  const listingsByKey = new Map<string, PluginMarketplaceHostListing[]>()
+  const listingsByKey = new Map<string, api.PluginMarketplaceHostListing[]>()
   for (const listing of listings) {
     listingsByKey.set(listing.pluginKey, [...(listingsByKey.get(listing.pluginKey) ?? []), listing])
   }
@@ -268,7 +265,7 @@ export function buildPluginListEntries(
   const catalogIdsOf = (pluginKey: string): string[] =>
     (listingsByKey.get(pluginKey) ?? []).map((listing) => listing.marketplaceSourceId)
   const installedKeys = new Set(installed.map((plugin) => plugin.pluginKey))
-  const installedCatalogs = new Map<string, PluginMarketplaceHostSourceState | undefined>()
+  const installedCatalogs = new Map<string, api.PluginMarketplaceHostSourceState | undefined>()
   return withDisambiguatedPluginNames(
     {
       installed: installed.map((plugin) => {
@@ -325,18 +322,26 @@ export function buildPluginListEntries(
 }
 
 /** Search across what a user can see or would type: name, key, publisher, description, categories. */
-export function matchesPluginSearch(entry: PluginListEntry, search: string): boolean {
+export function matchesPluginSearch(
+  entry: PluginListEntry,
+  search: string,
+  t?: Translate
+): boolean {
   const query = search.trim().toLowerCase()
   if (!query) {
     return true
   }
-  return [
-    entry.name,
-    entry.pluginKey,
-    entry.publisher ?? '',
-    entry.description ?? '',
-    entry.originalDescription ?? '',
-    entry.listing?.marketplaceName ?? '',
-    ...entry.categories
-  ].some((value) => value.toLowerCase().includes(query))
+  const matches = (value: string): boolean => value.toLowerCase().includes(query)
+  return (
+    [
+      entry.name,
+      entry.pluginKey,
+      entry.publisher ?? '',
+      entry.description ?? '',
+      entry.originalDescription ?? '',
+      entry.listing?.marketplaceName ?? '',
+      ...entry.categories
+    ].some(matches) ||
+    [...pluginFilterKinds(entry)].some((kind) => matches(pluginCategoryLabel(kind, t)))
+  )
 }

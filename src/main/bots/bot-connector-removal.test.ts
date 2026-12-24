@@ -62,6 +62,7 @@ function host(github: { account: { userId: string; login: string } | null }) {
   const context = {
     caller: { kind: 'desktop' },
     runtime: {
+      notifyConnectorStatusChanged: () => {},
       bots: {
         assertEnabled: () => {},
         list: () => [...bots.values()],

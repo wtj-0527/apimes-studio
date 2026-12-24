@@ -541,3 +541,24 @@ it('keeps older cards read only and receives settings and team restrictions on a
   future.host.card = { ...host.card, preferences: { mode: 'future' } }
   expect((await readSnapshot(future.rpc, 1000)).card?.preferences).toBeUndefined()
 })
+
+it('reads percent-only hosts and preserves optional download counters from newer hosts', async () => {
+  const { host, rpc } = computer('download-fields')
+  const legacy = { state: 'downloading', version: '2.0.0', percent: 40 }
+  host.status = legacy
+  expect((await readSnapshot(rpc, 1000)).status).toMatchObject(legacy)
+  const current = {
+    ...legacy,
+    transferred: 400,
+    total: 1000,
+    bytesPerSecond: 20,
+    futureField: true
+  }
+  host.status = current
+  expect((await readSnapshot(rpc, 1000)).status).toMatchObject({
+    percent: 40,
+    transferred: 400,
+    total: 1000,
+    bytesPerSecond: 20
+  })
+})

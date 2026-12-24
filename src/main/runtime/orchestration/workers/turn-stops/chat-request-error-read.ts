@@ -132,7 +132,7 @@ export function lastReportWasSameFailure(
       return false
     }
     const sent = workerMailCutoff(db, dispatch.id)
-    if (sent?.id !== report.id || sent.sequence !== report.sequence) {
+    if (!sent || sent.id !== report.id || sent.sequence !== report.sequence) {
       return false
     }
     cutoff = report.sequence

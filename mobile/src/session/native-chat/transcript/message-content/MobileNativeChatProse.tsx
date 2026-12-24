@@ -18,6 +18,7 @@ import {
   type NativeChatMessage
 } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { isAgentSessionHostStatusPresentation } from '../../../../../../src/shared/agent-session/view/agent-session-host-status-rows'
+import { withoutPendingCodexAutomationCard } from '../../../../../../src/shared/agent-session/view/messages/codex-automation-cards'
 import { withoutPendingNativeChatVisualDirectiveTail } from '../../../../../../src/shared/native-chat/visuals/native-chat-visual-directive'
 import {
   botChatFilePath,
@@ -159,16 +160,18 @@ export function Prose({
         />
       ) : null
     }
+    const shownText = growing || revealing ? withoutPendingCodexAutomationCard(text) : text
     return (
       <MobileNativeChatMarkdownRowKeyContext.Provider value={rowKey}>
         <MobileNativeChatMarkdown
           content={
             renderVisual && (growing || revealing)
-              ? withoutPendingNativeChatVisualDirectiveTail(text)
-              : text
+              ? withoutPendingNativeChatVisualDirectiveTail(shownText)
+              : shownText
           }
           growing={growing || revealing}
           streaming={growing || revealing}
+          fadeWords
           renderVisual={renderVisual}
           tone="reply"
           // Where text selection is inline, long-press opens the message's menu instead, so it can't select.

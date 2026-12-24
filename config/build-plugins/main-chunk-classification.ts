@@ -80,7 +80,9 @@ export function classifyMainBuildModule(
   }
   if (
     normalizedId.includes('/node_modules/zod/') ||
-    normalizedId.endsWith('/src/shared/schema/lazy-zod-schema.ts')
+    normalizedId.endsWith('/src/shared/schema/lazy-zod-schema.ts') ||
+    // Bot proposals need only this schema, not the CLI lock and process-query stack.
+    normalizedId.endsWith('/src/shared/remote-runtime/host-status/runtime-host-descriptor.ts')
   ) {
     return `${UNPACKED_CHUNK_PREFIX}zod`
   }
@@ -134,6 +136,13 @@ export function classifyMainBuildModule(
     return `${UNPACKED_CHUNK_PREFIX}daemon-zodfree-shared`
   }
   if (sets.zodFreeWorkerIds.has(id) && (sets.cliIds.has(id) || sets.unpackedWorkerIds.has(id))) {
+    // Keep secure storage and journal helpers off the profile writer's backup chunk.
+    if (normalizedId.endsWith('/src/shared/secure-storage/secure-file.ts')) {
+      return `${UNPACKED_CHUNK_PREFIX}daemon-zodfree-shared`
+    }
+    if (sets.zodIsolatedStaticIds.has(id)) {
+      return `${UNPACKED_CHUNK_PREFIX}scanner-zodfree-shared`
+    }
     return `${UNPACKED_CHUNK_PREFIX}worker-zodfree`
   }
   if (
@@ -143,6 +152,10 @@ export function classifyMainBuildModule(
         !sets.daemonIds.has(id) &&
         !sets.zodIsolatedWorkerIds.has(id)))
   ) {
+    // SQLite readers share URL helpers with the CLI, but need no CLI startup code.
+    if (sets.foreignReaderIds.has(id) || sets.zodIsolatedStaticIds.has(id)) {
+      return `${UNPACKED_CHUNK_PREFIX}workers-zod-light-startup`
+    }
     return `${UNPACKED_CHUNK_PREFIX}cli-zod-light`
   }
   if (sets.zodLightWorkerIds.has(id)) {

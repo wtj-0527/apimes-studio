@@ -1,4 +1,4 @@
-import { Gauge, Moon } from 'lucide-react-native'
+import { Gauge, Moon } from '../components/icons/app-icons'
 import type { ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { WorkingRing } from '../agents/presentation/AgentStateDot'

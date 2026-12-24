@@ -64,8 +64,9 @@ function formatPairingDevices({ devices }: PairingListDevicesResult): string {
     return 'No paired devices or access links.'
   }
   return devices
-    .map(({ deviceId, name, scope, pairedAt, lastSeenAt }) => {
-      const kind = scope === 'mobile' ? 'Mobile' : 'Remote Orca'
+    .map(({ deviceId, name, scope, pairedAt, lastSeenAt, signedIn }) => {
+      const mobile = signedIn ? 'Mobile, signed in to APIMes Studio' : 'Mobile'
+      const kind = scope === 'mobile' ? mobile : 'Remote APIMes Studio'
       const label = escapeTerminalControlCharacters(name, true)
       const id = escapeTerminalControlCharacters(deviceId, true)
       const created = new Date(pairedAt).toJSON() ?? 'Unknown'

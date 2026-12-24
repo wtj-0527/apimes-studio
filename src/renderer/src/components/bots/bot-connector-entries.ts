@@ -172,7 +172,8 @@ export function botConnectorEntries(
   }: BotConnectorSources,
   t: Translate = translate
 ): BotConnectorEntry[] {
-  const entries = sharedBotConnectorEntries(bot, {
+  return sharedBotConnectorEntries(bot, {
+    imessage,
     slack: (teamId) => {
       const face = slackCardFace(slack, teamId, null)
       return {
@@ -218,16 +219,6 @@ export function botConnectorEntries(
       titleSeparator: botConnectorTitleSeparator()
     }
   })
-  if (imessage) {
-    entries.push({
-      kind: 'imessage',
-      key: 'imessage',
-      imessage,
-      needsOwner: imessage.status !== 'connected' && imessage.status !== 'paused',
-      title: { service: t('bots.imessage.name', 'iMessage'), name: null }
-    })
-  }
-  return entries
 }
 
 export function readBotConnectorsNeedingOwner(bot: Bot): BotConnectorEntry[] {

@@ -84,6 +84,8 @@ export type TeamUpdateRestart = { deadlineAt: number } & (
   | { phase: 'countdown'; countdownEndsAt: number }
 )
 
+export type UpdateDownload = { transferred?: number; total?: number; bytesPerSecond?: number }
+
 export type UpdateStatus = (
   | { state: 'idle' }
   | { state: 'checking'; userInitiated?: boolean }
@@ -107,7 +109,12 @@ export type UpdateStatus = (
       /** Optional so older paired clients keep rendering "up to date". */
       unsupportedSystemUpdate?: UnsupportedSystemUpdate
     }
-  | { state: 'downloading'; percent: number; version: string; activeNudgeId?: string }
+  | ({
+      state: 'downloading'
+      percent: number
+      version: string
+      activeNudgeId?: string
+    } & UpdateDownload)
   | {
       state: 'downloaded'
       version: string

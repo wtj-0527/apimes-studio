@@ -15,14 +15,13 @@ import * as cohorts from './new-profile-cohort-seeds'
 
 import { migrateAppRailSettings } from '../../../../shared/settings/app-rail-settings'
 
-type LoadedCohortMigrationOperationsRuntime = Pick<StoreRuntimeState, 'loadNeedsSave'>
-
 export class LoadedCohortMigrationOperations {
-  constructor(private readonly runtime: LoadedCohortMigrationOperationsRuntime) {}
+  constructor(private readonly runtime: Pick<StoreRuntimeState, 'loadNeedsSave'>) {}
 
   /** Freezes each rollout's new-or-existing cohort on first load, before a save makes a fresh install look existing. */
   migrateCohortSeeds(state: PersistedState, fileExistedOnLoad: boolean): PersistedState {
     const existingProfile = fileExistedOnLoad && !cohorts.isTelemetryOnlyProfile(state)
+    state = cohorts.withSidebarSectionsIntro(state, existingProfile, this.runtime)
     for (const key of [
       'tabSwitchKeybindingSeed',
       'searchKeybindingSeed',

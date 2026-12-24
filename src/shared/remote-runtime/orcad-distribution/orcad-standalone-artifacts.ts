@@ -3,7 +3,7 @@
 
 /** Native executable binaries across POSIX and Windows (`.exe`) for format/arch verification. */
 export function isOrcadNativeBinaryArtifact(filename: string): boolean {
-  return /(?:^|\/)(?:(?:apimes-studiod|rg|spawn-helper|apimes-studio-provider-exec|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar)|(?:apimes-studiod|rg|orca|apimes-studio-terminal-host|apimes-studio-sidecar|journal-file-lock)\.exe)$/.test(
+  return /(?:^|\/)(?:(?:apimes-studiod|rg|spawn-helper|apimes-studio-provider-exec|apimes-studio-process-query|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar)|(?:apimes-studiod|rg|orca|apimes-studio-terminal-host|apimes-studio-sidecar|journal-file-lock)\.exe)$/.test(
     filename
   )
 }
@@ -89,6 +89,9 @@ export function orcadStandaloneTargetNativeArtifacts(target: string): string[] {
     )
   } else {
     files.push('bin/apimes-studio-provider-exec')
+    if (target.startsWith('darwin-')) {
+      files.push('bin/apimes-studio-process-query')
+    }
   }
   return files
 }

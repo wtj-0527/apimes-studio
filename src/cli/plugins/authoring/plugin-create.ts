@@ -5,6 +5,7 @@ import {
   PLUGIN_MANIFEST_FILENAME,
   parsePluginManifest
 } from '../../../shared/plugins/manifest/plugin-manifest'
+import { foldLatinAccents } from '../../../shared/text/latin-accent-folding'
 import { pluginDisplayNameFromId } from './plugin-display-name'
 import { PLUGIN_TEMPLATE_NAMES, type PluginTemplateName } from './plugin-template-names'
 import { pluginTemplateKey } from './plugin-template-files'
@@ -24,7 +25,7 @@ export class PluginCreateError extends Error {}
 
 /** A manifest id from a folder name: lowercase words joined by `-`. */
 export function pluginIdFromFolder(folder: string): string {
-  return basename(folder)
+  return foldLatinAccents(basename(folder))
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')

@@ -179,8 +179,8 @@ describe('bot preamble size, placement and safety budget', () => {
           `${agent} static block with Slack question cards on (${block.length} chars / ~${Math.round(block.length / 4)} tok)`
         ).toBeLessThanOrEqual(MAX_STATIC_CHARS + WINDOWS_SANDBOX_HEADROOM)
         expect(block).not.toBe(offBlocks.get(agent))
-        expect(block).toContain('Orca posts a question card there itself')
-        expect(block).toContain('other items stay in Orca')
+        expect(block).toContain('APIMes Studio posts a question card there itself')
+        expect(block).toContain('other items stay in APIMes Studio')
       }
     } finally {
       installBotItemSlackQuestionCardsReader(() => BOT_ITEM_QUESTION_ORIGIN_CARD_ENABLED)

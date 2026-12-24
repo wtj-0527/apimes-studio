@@ -181,8 +181,8 @@ export async function createOrcadRemoteUpdaterController(
         downloadRelease: options.downloadRelease,
         collectTerminalCensus: options.collectTerminalCensus,
         gcUnpinnedSlots: gcSlots,
-        onPercent: (percent) => {
-          status = { state: 'downloading', percent, version: release.version }
+        onPercent: (percent, download) => {
+          status = { state: 'downloading', ...download, percent, version: release.version }
         }
       })
       signal.throwIfAborted()

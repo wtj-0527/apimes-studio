@@ -42,9 +42,8 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
     prepareDroppedPaths: async () => {
       throw new Error('Preparing dropped file paths is not supported in the web client')
     },
-    // Browser files have no local path to convert; they attach as they are.
-    storeCopiedChatImage: async () => {
-      throw new Error('Local clipboard paths are unavailable in the web client')
+    storeLocalChatImage: async () => {
+      throw new Error('Local image paths are not supported in the web client')
     },
     saveConvertedImage: async () => {
       throw new Error('Converted images are not saved in the web client')

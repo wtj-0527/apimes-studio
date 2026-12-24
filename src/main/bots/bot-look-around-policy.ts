@@ -5,19 +5,7 @@ import { applyApimesAgentBrand } from '../../shared/branding/apimes-brand'
 import { cliCommandName } from '../../shared/branding/apimes-machine-names'
 import { CLI_BOOLEAN_FLAGS, CLI_GLOBAL_VALUE_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { availableChatAppCommands } from '../../shared/connectors/chat-app-registry'
-import {
-  BOT_CLI_PREFIX,
-  chainParts,
-  characterRefusal,
-  type LookAroundShell,
-  powerShellWordRefusal,
-  shellSyntaxRefusal,
-  TRAILING_REDIRECT,
-  trimBlanks,
-  unwrapShell,
-  windowsLauncherWordRefusal,
-  words
-} from './bot-look-around-shell-syntax'
+import * as syntax from './bot-look-around-shell-syntax'
 
 export type { LookAroundShell } from './bot-look-around-shell-syntax'
 
@@ -143,24 +131,55 @@ function cliPositionalWords(args: readonly string[]): string[] {
   return positional
 }
 
+function readCommands(program: string): readonly (readonly string[])[] | undefined {
+  return Object.hasOwn(READ_COMMANDS, program) ? READ_COMMANDS[program] : undefined
+}
+
+const BARE_PROGRAM = /^[A-Za-z][A-Za-z0-9._-]*$/
+/** Stops before any attached value, which may be a path or a credential. */
+const LEADING_FLAG = /^(?:--[A-Za-z0-9-]*|-[A-Za-z0-9])/
+
+/** The words after the program that read as subcommands, at most three. */
+function subcommandWords(rest: readonly string[]): string[] {
+  const end = rest.findIndex((word) => !/^[a-z][a-z-]*$/.test(word))
+  return rest.slice(0, Math.min(3, end === -1 ? 3 : end))
+}
+
+function disallowedCommandRefusal(program: string, rest: readonly string[]): string {
+  const flag = readCommands(program) && LEADING_FLAG.exec(rest[0] ?? '')?.[0]
+  return notARead(
+    flag
+      ? `"${program}" takes its subcommand first ("${flag}" isn't allowed before it)`
+      : `"${[program, ...subcommandWords(rest)].join(' ')}" isn't a read`
+  )
+}
+
+/** Refuses a part that isn't plain words: by its command when no quoting could make that a read,
+ *  else by its shell syntax. */
+function unparsedCommandRefusal(command: string): string {
+  // The program and the three words `subcommandWords` may take.
+  const [program, ...rest] = command.split(/[ \t]+/, 4)
+  const sub = subcommandWords(rest)
+  const couldBeRead =
+    !LEADING_FLAG.test(rest[0] ?? '') &&
+    readCommands(program)?.some((path) =>
+      path.every((word, index) => index >= sub.length || sub[index] === word)
+    )
+  return BARE_PROGRAM.test(program) && !couldBeRead
+    ? disallowedCommandRefusal(program, rest)
+    : syntax.shellSyntaxRefusal(command)
+}
+
 /** Why one part of a chain is not a read the run may make, or null when it is. */
-function partRefusal(part: string, shell: LookAroundShell): string | null {
-  const read = part.replace(TRAILING_REDIRECT[shell], '')
+function partRefusal(part: string, shell: syntax.LookAroundShell): string | null {
+  const read = part.replace(syntax.TRAILING_REDIRECT[shell], '')
   const inner =
-    shell === 'bash' && read.startsWith(BOT_CLI_PREFIX)
-      ? `orca ${read.slice(BOT_CLI_PREFIX.length)}`
+    shell === 'bash' && read.startsWith(syntax.BOT_CLI_PREFIX)
+      ? `orca ${read.slice(syntax.BOT_CLI_PREFIX.length)}`
       : read
-  const parsed = words(inner)
+  const parsed = syntax.words(inner)
   if (!parsed) {
-    return shellSyntaxRefusal(inner)
-  }
-  const wordRefusal =
-    (shell === 'powershell' ? powerShellWordRefusal(parsed) : null) ??
-    (shell === 'powershell' || process.platform === 'win32'
-      ? windowsLauncherWordRefusal(parsed)
-      : null)
-  if (wordRefusal !== null) {
-    return wordRefusal
+    return unparsedCommandRefusal(inner)
   }
   if (parsed.length === 0) {
     return notARead('an empty command runs nothing')
@@ -171,12 +190,19 @@ function partRefusal(part: string, shell: LookAroundShell): string | null {
   const program = typed === cliCommandName('orca') ? 'orca' : typed
   // A bare name, so PATH picks the real program, not `./gh` or `node_modules/.bin/git`; an
   // environment assignment (`FOO=1 gh`) is no name at all.
-  const allowed = Object.hasOwn(READ_COMMANDS, program) ? READ_COMMANDS[program] : undefined
-  const path = allowed?.find((candidate) => candidate.every((word, index) => rest[index] === word))
+  const path = readCommands(program)?.find((candidate) =>
+    candidate.every((word, index) => rest[index] === word)
+  )
   if (!path) {
-    const end = rest.findIndex((word) => !/^[a-z][a-z-]*$/.test(word))
-    const subcommand = rest.slice(0, Math.min(3, end === -1 ? 3 : end))
-    return notARead(`"${[program, ...subcommand].join(' ')}" isn't a read`)
+    return disallowedCommandRefusal(program, rest)
+  }
+  const wordRefusal =
+    (shell === 'powershell' ? syntax.powerShellWordRefusal(parsed) : null) ??
+    (shell === 'powershell' || process.platform === 'win32'
+      ? syntax.windowsLauncherWordRefusal(parsed)
+      : null)
+  if (wordRefusal !== null) {
+    return wordRefusal
   }
   const name = [program, ...path].join(' ')
   const args = rest.slice(path.length)
@@ -185,8 +211,8 @@ function partRefusal(part: string, shell: LookAroundShell): string | null {
     const label = refused.startsWith('--') ? refused.split('=', 1)[0] : refused
     return notARead(`"${label}" makes "${name}" more than a read`)
   }
-  if (name === 'orca bot chats' && cliPositionalWords(args).includes('open')) {
-    return notARead('"orca bot chats open" changes which tabs are open')
+  if (name === 'orca bot chats' && cliPositionalWords(args).some((w) => /^(open|close)$/.test(w))) {
+    return notARead('"orca bot chats open" or "close" changes which tabs are open')
   }
   if (program === 'gh' && !ghStaysOnGitHub(args)) {
     return notARead(`"${name}" may only read github.com, without --web`)
@@ -204,14 +230,14 @@ const SELECTOR_FLAG = new RegExp(`--(?:${CLI_GLOBAL_VALUE_FLAGS.join('|')})(?![A
  *  held to the same rules, and one refused part refuses the whole command. */
 export function lookAroundCommandRefusal(
   command: string,
-  shell: LookAroundShell = 'bash'
+  shell: syntax.LookAroundShell = 'bash'
 ): string | null {
-  const unwrapped = shell === 'bash' ? unwrapShell(command) : trimBlanks(command)
-  const characters = characterRefusal(unwrapped)
+  const unwrapped = shell === 'bash' ? syntax.unwrapShell(command) : syntax.trimBlanks(command)
+  const characters = syntax.characterRefusal(unwrapped)
   if (characters !== null) {
     return characters
   }
-  const parts = chainParts(unwrapped)
+  const parts = syntax.chainParts(unwrapped)
   for (const part of parts) {
     const refusal = partRefusal(part, shell)
     if (refusal !== null) {
@@ -233,7 +259,7 @@ export function lookAroundCommandRefusal(
 /** Whether a shell command is reads the run may make. */
 export function lookAroundCommandAllowed(
   command: string,
-  shell: LookAroundShell = 'bash'
+  shell: syntax.LookAroundShell = 'bash'
 ): boolean {
   return lookAroundCommandRefusal(command, shell) === null
 }
@@ -249,7 +275,7 @@ const READ_TOOLS: ReadonlySet<string> = new Set([
 ])
 
 /** Claude's shell tools; PowerShell is Claude Code's shell on Windows. */
-const SHELL_TOOLS: ReadonlyMap<string, LookAroundShell> = new Map([
+const SHELL_TOOLS: ReadonlyMap<string, syntax.LookAroundShell> = new Map([
   ['Bash', 'bash'],
   ['PowerShell', 'powershell']
 ])
@@ -260,7 +286,7 @@ export type LookAroundToolDecision = { decision: 'allow' } | { decision: 'deny';
  *  or Git Bash, so a command must pass both. */
 export function codexCommandShells(
   platform: NodeJS.Platform = process.platform
-): readonly LookAroundShell[] {
+): readonly syntax.LookAroundShell[] {
   return platform === 'win32' ? ['powershell', 'bash'] : ['bash']
 }
 
@@ -268,7 +294,7 @@ export function codexCommandShells(
  *  must be reads in every shell it may run in. */
 export function lookAroundShellDecision(
   command: unknown,
-  shells: readonly LookAroundShell[]
+  shells: readonly syntax.LookAroundShell[]
 ): LookAroundToolDecision {
   for (const shell of shells) {
     const refusal =

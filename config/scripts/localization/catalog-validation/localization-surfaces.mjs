@@ -60,6 +60,7 @@ export const LOCALIZATION_SURFACES = {
     localesDir: path.join('src', 'renderer', 'src', 'i18n', 'locales'),
     sourceRoots: [
       path.join('src', 'shared', 'updater', 'update-card.ts'),
+      path.join('src', 'shared', 'updater', 'update-download.ts'),
       path.join('src', 'renderer', 'src'),
       path.join('src', 'main'),
       // Shared copy the desktop draws (the phone draws it too).
@@ -67,6 +68,8 @@ export const LOCALIZATION_SURFACES = {
       path.join('src', 'shared', 'bots', 'bot-first-look-words.ts'),
       path.join('src', 'shared', 'bots', 'bot-failure-copy.ts'),
       path.join('src', 'shared', 'bots', 'bot-usage-limit-stop.ts'),
+      path.join('src', 'shared', 'bots', 'bot-group-limit-line.ts'),
+      path.join('src', 'shared', 'bots', 'bot-item-comment-wait.ts'),
       path.join('src', 'shared', 'connectors', 'connector-message-asker-view.ts'),
       path.join('src', 'shared', 'bots', 'bot-item-status-name.ts'),
       path.join('src', 'shared', 'bots', 'bot-look-around-every-label.ts'),
@@ -126,6 +129,7 @@ export const LOCALIZATION_SURFACES = {
     localesDir: path.join('mobile', 'src', 'i18n', 'locales'),
     sourceRoots: [
       path.join('src', 'shared', 'updater', 'update-card.ts'),
+      path.join('src', 'shared', 'updater', 'update-download.ts'),
       path.join('mobile', 'app'),
       path.join('mobile', 'src'),
       path.join('mobile', 'web-entry'),
@@ -134,7 +138,9 @@ export const LOCALIZATION_SURFACES = {
       path.join('src', 'shared', 'bots', 'bot-sidebar-tree.ts'),
       path.join('src', 'shared', 'bots', 'bot-chat-tree-view.ts'),
       path.join('src', 'shared', 'bots', 'bot-row-line.ts'),
+      path.join('src', 'shared', 'bots', 'bot-item-comment-wait.ts'),
       path.join('src', 'shared', 'bots', 'bot-usage-limit-stop.ts'),
+      path.join('src', 'shared', 'bots', 'bot-group-limit-line.ts'),
       path.join('src', 'shared', 'bots', 'bot-item-note-lines.ts'),
       path.join('src', 'shared', 'bots', 'bot-first-look-words.ts'),
       path.join('src', 'shared', 'bots', 'bot-failure-copy.ts'),

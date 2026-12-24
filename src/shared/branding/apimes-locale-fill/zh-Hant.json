@@ -1,27 +1,4 @@
 {
-  "accounts": {
-    "mistralVibe": {
-      "description": "使用與 vibe CLI 相同的登入帳號顯示每月 Vibe Code 預算。",
-      "disabled": "用量追蹤已關閉。請啟用 Mistral Vibe 及其狀態列項目以查看用量。",
-      "docs": "Vibe CLI 文件",
-      "loading": "載入中…",
-      "monthlyTitle": "本月已用預算",
-      "notSignedIn": "尚未登入 Mistral Vibe",
-      "refresh": "重新整理用量",
-      "resets": "{{when}} 重置",
-      "searchDescription": "透過 vibe CLI 登入或 MISTRAL_API_KEY 取得的 Vibe Code 每月預算。",
-      "searchTitle": "Mistral Vibe 用量",
-      "signInHint": "在主機上執行 vibe 並登入，或設定 MISTRAL_API_KEY，然後重新整理用量。",
-      "signedIn": "已登入",
-      "source": {
-        "dotenv": "來自 Vibe .env 檔案的 API 金鑰",
-        "env": "來自 MISTRAL_API_KEY 的 API 金鑰",
-        "keyring": "Vibe 儲存在系統鑰匙圈中的 API 金鑰",
-        "oidc": "透過瀏覽器登入 Vibe"
-      },
-      "title": "Mistral Vibe"
-    }
-  },
   "apimes": {
     "apimes": {
       "buyPlan": "購買 Token Plan",
@@ -61,44 +38,7 @@
       "subscribe": "訂閱"
     }
   },
-  "auto": {
-    "components": {
-      "settings": {
-        "appearance": {
-          "search": {
-            "mistral": "mistral",
-            "mistralVibeUsage": "Mistral Vibe 用量",
-            "mistralVibeUsageDescription": "在狀態列顯示 Mistral Vibe 的每月預算。",
-            "vibe": "vibe"
-          }
-        }
-      },
-      "status": {
-        "bar": {
-          "StatusBar": {
-            "mistralVibeUsageMenu": "Mistral Vibe 用量"
-          },
-          "tooltip": {
-            "mistralVibe": {
-              "refresh": {
-                "label": "執行 Vibe 以重新整理",
-                "message": "在執行 APIMes Studio 的電腦上開啟終端機，執行 vibe，等候啟動後再重新整理用量。"
-              }
-            }
-          }
-        }
-      }
-    }
-  },
   "bots": {
-    "avatar": {
-      "generate": {
-        "discard": "捨棄",
-        "readyFor": "{{name}} 的新圖片已就緒",
-        "tryAgain": "重試",
-        "unsaved": "新圖片尚未儲存：{{description}}"
-      }
-    },
     "github": {
       "account": {
         "descriptionOnHostPluralV2": "{{host}} 的 Bot 在 GitHub 上以這些帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
@@ -170,30 +110,6 @@
         "unlinkNote": "此處的所有 bot 都會移出 {{place}}，並清除它們在那裡的 Linear 人員。沒有剩餘 Linear 工作區的 bot 會失去 Linear 喚醒。",
         "unlinkTitle": "取消連結 {{place}}？"
       }
-    },
-    "options": {
-      "manualSortSwitchDescription": "手動排序會將機器人保留在拖放的位置。"
-    }
-  },
-  "checksPanel": {
-    "summaryOnly": {
-      "viewOnProvider": "在 {{provider}} 上查看詳細的檢查結果和留言。"
-    }
-  },
-  "components": {
-    "native-chat": {
-      "groupMember": {
-        "sendInRoom": "在群組聊天中傳送訊息。"
-      },
-      "notes": {
-        "copyToRecover": "複製筆記並貼到安全的位置，然後選擇「捨棄」以關閉。"
-      },
-      "notices": {
-        "dshSandboxKept": "儲存此聊天時已啟用 DeepSeek Harness 沙箱，指令和檔案變更會先在沙箱中執行。開啟完整存取權後，APIMes Studio 會自動核准在沙箱外執行的要求。如需停用沙箱，請建立新聊天。"
-      },
-      "resumeInNewChat": {
-        "workerTaskOpen": "此終端機仍有未完成的工作代理程式任務。請在任務結束後重試。"
-      }
     }
   },
   "connectors": {
@@ -202,11 +118,6 @@
     }
   },
   "settings": {
-    "appearance": {
-      "statusBar": {
-        "mistralVibeToggleDescription": "Vibe CLI 的每月預算。"
-      }
-    },
     "integrations": {
       "githubBotsOpen": "在 設定 › Bots 中設定",
       "githubBotsPointer": "Bot 在 GitHub 上用的是另一個帳號授權。"
