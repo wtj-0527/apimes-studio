@@ -11432,10 +11432,7 @@
           "5f539ff331": "Eşleştirilmiş Cihazlar"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
-          "installIntro": "Orca Mobile'ı",
-          "installOutro": " üzerinden yükleyin, ardından aşağıdan eşleştirin.",
-          "androidApkLabel": "Android APK",
+          "installInstructions": "Orca Mobile uygulamasını <ios>App Store</ios> veya <android>Android APK</android> üzerinden yükleyin, ardından aşağıdan eşleştirin.",
           "e7a3ae8c4e": "Mobil",
           "174f4a3c6d": "Terminalleri ve ajanları telefonunuzdan kontrol edin.",
           "682293cadf": "Sol kenar çubuğunun üst kısmında Orca Mobile düğmesini gösterin.",

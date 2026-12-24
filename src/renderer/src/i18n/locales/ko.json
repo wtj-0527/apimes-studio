@@ -10275,14 +10275,11 @@
           "5f539ff331": "페어링된 기기"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "앱스토어",
           "e7a3ae8c4e": "모바일",
           "174f4a3c6d": "휴대폰에서 터미널과 에이전트를 제어하세요.",
           "682293cadf": "왼쪽 사이드바 상단에 Orca Mobile 버튼을 표시합니다.",
           "d4f2b65f30": "사이드바에 Orca Mobile 바로가기를 표시합니다.",
-          "installIntro": "Orca Mobile은",
-          "installOutro": "에서 설치한 뒤 아래에서 페어링하세요.",
-          "androidApkLabel": "Android APK",
+          "installInstructions": "<ios>App Store</ios> 또는 <android>Android APK</android>로 Orca Mobile을 설치한 후 아래에서 페어링하세요.",
           "49089c92b3": "Orca Mobile 버튼 표시"
         },
         "NotificationsPane": {

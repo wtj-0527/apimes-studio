@@ -10319,14 +10319,11 @@
           "5f539ff331": "ペアリングされたデバイス"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "アプリストア",
           "e7a3ae8c4e": "モバイル",
           "174f4a3c6d": "スマートフォンからターミナルと Agent を操作します。",
           "682293cadf": "左サイドバー上部に Orca Mobile ボタンを表示します。",
           "d4f2b65f30": "サイドバーに Orca Mobile ショートカットを表示します。",
-          "installIntro": "Orca Mobile は",
-          "installOutro": "からインストールし、以下でペアリングしてください。",
-          "androidApkLabel": "Android APK",
+          "installInstructions": "<ios>App Store</ios> または <android>Android APK</android> から Orca Mobile をインストールし、以下でペアリングしてください。",
           "49089c92b3": "Orca Mobile ボタンを表示"
         },
         "NotificationsPane": {

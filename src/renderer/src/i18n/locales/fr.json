@@ -11212,10 +11212,7 @@
           "5f539ff331": "Appareils appairés"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
-          "installIntro": "Installez Orca Mobile depuis",
-          "installOutro": ", puis appairez ci-dessous.",
-          "androidApkLabel": "APK Android",
+          "installInstructions": "Installez Orca Mobile depuis l’<ios>App Store</ios> ou avec l’<android>APK Android</android>, puis associez votre appareil ci-dessous.",
           "e7a3ae8c4e": "Mobile",
           "174f4a3c6d": "Contrôlez les terminaux et les agents depuis votre téléphone.",
           "682293cadf": "Afficher le bouton Orca Mobile en haut de la barre latérale gauche.",

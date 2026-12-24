@@ -10518,14 +10518,11 @@
           "5f539ff331": "Dispositivos emparejados"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
           "e7a3ae8c4e": "Móvil",
           "174f4a3c6d": "Controla terminales y agentes desde tu teléfono.",
           "682293cadf": "Mostrar el botón de Orca Mobile en la parte superior de la barra lateral izquierda.",
           "d4f2b65f30": "Mostrar el acceso directo de Orca Mobile en la barra lateral.",
-          "installIntro": "Instala Orca Mobile desde la",
-          "installOutro": ", luego empareja a continuación.",
-          "androidApkLabel": "Android APK",
+          "installInstructions": "Instala Orca Mobile desde la <ios>App Store</ios> o con el <android>APK de Android</android> y vincula tu dispositivo a continuación.",
           "49089c92b3": "Mostrar botón de Orca Mobile"
         },
         "NotificationsPane": {

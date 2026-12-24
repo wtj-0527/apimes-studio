@@ -11039,7 +11039,7 @@
           "e119f0d66b": "Automation",
           "7ca17b62c8": "macOS attributes agent and terminal access to Orca. Grant access and restart Orca to reduce prompts when reading other apps’ data.",
           "c566bca278": "Full Disk Access",
-          "9f35980756": "Keystroke injection, window control, and UI automation tools.",
+          "9f35980756": "Allow automation tools to simulate keystrokes, control windows, and interact with the user interface.",
           "5b2f22ca2d": "Accessibility",
           "0639db5496": "Screenshot, visual automation, and UI inspection tools.",
           "550cfa3750": "Webcam capture and camera-driven local test apps.",
@@ -11499,10 +11499,7 @@
           "5f539ff331": "Paired devices"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
-          "installIntro": "Install Orca Mobile from the",
-          "installOutro": ", then pair below.",
-          "androidApkLabel": "Android APK",
+          "installInstructions": "Install Orca Mobile on your phone from the <ios>App Store</ios> or via the <android>Android APK</android>, then pair below.",
           "e7a3ae8c4e": "Mobile",
           "174f4a3c6d": "Control terminals and agents from your phone.",
           "682293cadf": "Show the Orca Mobile button at the top of the left sidebar.",

@@ -111,7 +111,7 @@ const PERMISSIONS: PermissionDefinition[] = [
     get description() {
       return translate(
         'auto.components.settings.DeveloperPermissionsPane.9f35980756',
-        'Keystroke injection, window control, and UI automation tools.'
+        'Allow automation tools to simulate keystrokes, control windows, and interact with the user interface.'
       )
     },
     get actionLabel() {

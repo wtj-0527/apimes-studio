@@ -11237,10 +11237,7 @@
           "283bebb198": "Configurações MCP"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
-          "installIntro": "Instale o Orca Mobile pela",
-          "installOutro": ", depois pareie abaixo.",
-          "androidApkLabel": "APK do Android",
+          "installInstructions": "Instale o Orca Mobile pela <ios>App Store</ios> ou com o <android>APK do Android</android> e faça o pareamento abaixo.",
           "e7a3ae8c4e": "Mobile",
           "174f4a3c6d": "Controle terminais e agentes a partir do seu celular.",
           "682293cadf": "Mostra o botão do Orca Mobile no topo da barra lateral esquerda.",

@@ -11000,7 +11000,7 @@
           "e119f0d66b": "自動化",
           "7ca17b62c8": "macOS 會將代理程式與終端機的存取歸於 Orca。授予存取權並重新啟動 Orca，可減少讀取其他應用程式資料時的提示。",
           "c566bca278": "完全取用磁碟",
-          "9f35980756": "擊鍵注入、視窗控制和 UI 自動化工具。",
+          "9f35980756": "允許自動化工具模擬按鍵、控制視窗和操作介面。",
           "5b2f22ca2d": "輔助使用",
           "0639db5496": "螢幕截圖、視覺自動化和 UI 檢查工具。",
           "550cfa3750": "網路攝影機影像擷取，以及使用攝影機的本機測試應用程式。",
@@ -11460,10 +11460,7 @@
           "5f539ff331": "配對裝置"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "App Store",
-          "installIntro": "安裝 Orca Mobile，請前往",
-          "installOutro": "，然後在下方配對。",
-          "androidApkLabel": "Android APK",
+          "installInstructions": "先在手機上安裝 Orca Mobile：<ios>App Store</ios> 或 <android>Android APK</android>，然後在下方配對。",
           "e7a3ae8c4e": "行動版",
           "174f4a3c6d": "透過手機控制終端機和代理程式。",
           "682293cadf": "在左側邊欄頂部顯示 Orca Mobile 按鈕。",
