@@ -91,13 +91,13 @@ export function createNativeFileSharer(
       const request = fileShareParamsSchema.parse(params)
       if (hostId && 'target' in request && request.target) {
         const { downloadKey } = await import('../downloads/download-file')
-        const { cancelDownload, downloadProgress } = await import('../downloads/downloads')
+        const { cancelDownload, downloadStatus } = await import('../downloads/downloads')
         const key = downloadKey(hostId, request.target)
         if (request.action === 'cancel') {
           cancelDownload(key)
           return {}
         }
-        const sample = downloadProgress(key)
+        const sample = downloadStatus(key)
         return sample ? { progress: sample } : {}
       }
       if (request.action === 'progress') {
@@ -109,7 +109,13 @@ export function createNativeFileSharer(
         return progress ? { progress } : {}
       }
       if (request.action === 'openSaved') {
-        await openSaved(savedFiles.get(savedFileKey(request)))
+        if (hostId) {
+          const { downloadKey } = await import('../downloads/download-file')
+          const { savedDownload } = await import('../downloads/download-results')
+          await openSaved(savedDownload(downloadKey(hostId, request)))
+        } else {
+          await openSaved(savedFiles.get(savedFileKey(request)))
+        }
         return {}
       }
       progress = undefined
@@ -121,10 +127,7 @@ export function createNativeFileSharer(
           }
           const job = enqueue(hostId, request)
           queued = job.key
-          const saved = await job.promise
-          if (saved && 'attachmentPath' in request) {
-            savedFiles.set(savedFileKey(request), saved)
-          }
+          await job.promise
         } else {
           queued = undefined
           await handoff.open(request)

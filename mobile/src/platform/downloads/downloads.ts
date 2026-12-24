@@ -1,4 +1,6 @@
-import { AppState, Alert } from 'react-native'
+import { publish } from './download-events'
+import { rememberDownload, forgetDownloads, downloadSample } from './download-results'
+import { AppState, Alert, Platform } from 'react-native'
 import { runTransfer } from './run-transfer'
 import { backgroundClient } from './background-client'
 import { attachJob, finish, hasLease, schedule } from './android-jobs'
@@ -9,7 +11,14 @@ import type { RpcClientContextValue } from '../../transport/connection/rpc-clien
 import { pairedPeerFingerprint } from '../../transport/encryption/paired-peer-fingerprint'
 import type { HostFileRequest } from '../host-file-handoff/native-host-file-handoff'
 import type { SavedAndroidAttachment } from '../file-sharing/save-android-attachment'
-import { downloadKey, downloadRecord, persist, restore, type DownloadRecord } from './download-file'
+import {
+  downloadKey,
+  downloadRecord,
+  persist,
+  restore,
+  restoredProgress,
+  type DownloadRecord
+} from './download-file'
 import { DownloadQueue } from './download-state'
 import { onDownloadHostRemoved } from './host-removal'
 
@@ -26,21 +35,6 @@ export type Task = DownloadRecord & {
 }
 let context: RpcClientContextValue | undefined
 let initialized = false
-const subscribers = new Set<() => void>()
-let revision = 0
-export const snapshot = () => revision
-export function subscribe(fn: () => void) {
-  subscribers.add(fn)
-  return () => {
-    subscribers.delete(fn)
-  }
-}
-function publish() {
-  revision++
-  for (const fn of subscribers) {
-    fn()
-  }
-}
 const queue = new DownloadQueue<Task>(publish, (task, error) => {
   if (!task.promise) {
     Alert.alert(
@@ -65,6 +59,7 @@ const queue = new DownloadQueue<Task>(publish, (task, error) => {
   }
   selectOwner()
 })
+export const downloadCount = () => queue.tasks.length
 export const currentDownload = () => queue.tasks[0]
 function discard(task: Task) {
   queue.remove(task)
@@ -88,6 +83,12 @@ export function cancelDownload(key: string) {
     cancel(task)
   }
 }
+export function downloadStatus(key: string) {
+  return downloadSample(
+    key,
+    queue.tasks.find((t) => t.key === key)
+  )
+}
 export function downloadProgress(key: string) {
   return queue.tasks.find((t) => t.key === key)?.progress
 }
@@ -110,9 +111,10 @@ function initialize() {
   }
   initialized = true
   for (const record of records) {
-    queue.add({ ...record, paused: true })
+    queue.add({ ...record, progress: restoredProgress(record), paused: Platform.OS !== 'ios' })
   }
   onDownloadHostRemoved((id) => {
+    forgetDownloads(id)
     for (const task of queue.tasks.filter((item) => item.hostId === id)) {
       cancel(task)
     }
@@ -140,6 +142,7 @@ export function enqueue(hostId: string, request: HostFileRequest) {
   })
   target.paused = false
   target.fallback = false
+  publish()
   schedule(target)
   selectOwner()
   return { key, promise: target.promise }
@@ -161,6 +164,7 @@ function selectOwner() {
   }
   if (context && AppState.currentState === 'active') {
     task.fallback = false
+    schedule(task)
     queue.handoff(foreground)
     return
   }
@@ -169,7 +173,7 @@ function selectOwner() {
     queue.handoff(background)
     return
   }
-  task.fallback = true
+  task.fallback = !task.waiting
   queue.handoff()
   publish()
 }
@@ -181,7 +185,9 @@ export function mountDownloads(ctx: RpcClientContextValue) {
     selectOwner()
     publish()
   })
+  const focus = Platform.OS === 'android' ? AppState.addEventListener('focus', selectOwner) : null
   return () => {
+    focus?.remove()
     sub.remove()
     context = undefined
     selectOwner()
@@ -210,6 +216,7 @@ function complete(task: Task, saved: Result) {
   if (!queue.tasks.includes(task)) {
     return
   }
+  rememberDownload(task, saved)
   finish(task.id, 'done', saved)
   if (task.changed && AppState.currentState !== 'active') {
     const listener = AppState.addEventListener('change', (state) => {
@@ -282,6 +289,7 @@ export async function runAndroidJob(id: string) {
     if (reason === 'start') {
       task.paused = false
     }
+    task.waiting = reason === 'network'
     task.fallback = reason === 'paused'
     selectOwner()
     publish()

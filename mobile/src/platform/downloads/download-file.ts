@@ -61,6 +61,22 @@ export function persist(record: DownloadRecord) {
     throw error
   }
 }
+export function restoredProgress(record: DownloadRecord) {
+  try {
+    const [total] = JSON.parse(new File(record.dir, 'source').textSync())
+    const part = new File(record.dir, 'part')
+    const bytes = part.exists
+      ? part.size
+      : new File(new Directory(record.dir, 'ready'), record.name).size
+    if (Number.isSafeInteger(total) && bytes >= 0 && bytes <= total) {
+      return { bytes, total }
+    }
+  } catch {
+    /* The first range may not have arrived. */
+  }
+  return undefined
+}
+
 export function restore() {
   const base = root()
   const records: DownloadRecord[] = []

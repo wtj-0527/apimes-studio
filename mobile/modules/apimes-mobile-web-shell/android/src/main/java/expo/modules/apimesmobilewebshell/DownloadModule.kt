@@ -68,6 +68,7 @@ private fun Context.post(id: String, notification: Notification) {
 }
 
 private class Lease(val app: Context, val id: String, val finish: () -> Unit) {
+  val token = java.util.UUID.randomUUID().toString()
   @Volatile var attached = false
   private var listener: ReactInstanceEventListener? = null
 
@@ -102,8 +103,11 @@ private class Lease(val app: Context, val id: String, val finish: () -> Unit) {
       app.host()?.currentReactContext?.emitDeviceEvent("ApimesDownloadStop", Arguments.createMap().apply {
         putString(KEY, id)
         putString("reason", reason)
+        putString("lease", token)
       })
-      if (reason == "paused" && app.label(id) != null) {
+      if (reason == "network" && app.label(id) != null) {
+        app.post(id, app.notification(id, 0, app.prefs().getString("waiting", "Waiting for connection")))
+      } else if (reason == "paused" && app.label(id) != null) {
         app.post(id, app.notification(id, 0, app.prefs().getString("paused", "Resume in the app")))
       } else app.notifications().cancel(number(id))
     }
@@ -123,8 +127,10 @@ class DownloadJob : JobService() {
   override fun onStopJob(params: JobParameters): Boolean {
     val id = params.extras.getString(KEY) ?: return false
     val user = Build.VERSION.SDK_INT >= 31 && params.stopReason == JobParameters.STOP_REASON_USER
-    running[id]?.stop(if (user) "user" else "paused", false)
-    return false
+    val retry = !user && label(id) != null && prefs().getBoolean("enabled", true) &&
+      (Build.VERSION.SDK_INT < 31 || params.stopReason != JobParameters.STOP_REASON_CANCELLED_BY_APP)
+    running[id]?.stop(if (retry) "network" else if (user) "user" else "paused", false)
+    return retry
   }
 }
 
@@ -168,10 +174,10 @@ class DownloadModule : Module() {
       if (!value) main.post { running.values.toList().forEach { it.stop("paused") } }
       Unit
     }
-    Function("schedule") { id: String, name: String, cancel: String, paused: String ->
+    Function("schedule") { id: String, name: String, cancel: String, paused: String, waiting: String ->
       val activity = appContext.currentActivity ?: return@Function false
       if (!activity.hasWindowFocus()) return@Function false
-      activity.prefs().edit().putString(id, name).putString("cancel", cancel).putString("paused", paused).apply()
+      activity.prefs().edit().putString(id, name).putString("cancel", cancel).putString("paused", paused).putString("waiting", waiting).apply()
       if (Build.VERSION.SDK_INT >= 34) {
         val job = JobInfo.Builder(number(id), ComponentName(activity, DownloadJob::class.java))
           .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setUserInitiated(true)
@@ -186,7 +192,7 @@ class DownloadModule : Module() {
       }
     }
     Function("attach") { id: String ->
-      running[id]?.let { it.attached = true; true } ?: false
+      running[id]?.let { it.attached = true; it.token }
     }
     Function("progress") { id: String, percent: Int ->
       running[id]?.app?.let { it.post(id, it.notification(id, percent.coerceIn(0, 99))) }

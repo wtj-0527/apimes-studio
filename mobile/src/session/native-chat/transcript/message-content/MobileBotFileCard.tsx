@@ -1,6 +1,6 @@
 import { createElement, useContext, useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { Check, Download, RotateCw, X } from '../../../../components/icons/app-icons'
+import { Check, Download, Play, RotateCw, X } from '../../../../components/icons/app-icons'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import type { SupportedUiLocale } from '../../../../../../src/shared/i18n/ui-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../../../i18n/use-mobile-translation'
@@ -26,8 +26,9 @@ import {
   chatFileTypeLabel,
   splitChatFileName
 } from '../../../../../../src/shared/native-chat/attachments/chat-file-name'
-import { pressedStyle, radii, spacing, typography } from '../../../../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
+import { pressedStyle } from '../../../../theme/mobile-theme'
+import { useThemedStyles } from '../../../../theme/themed-styles'
+import { stylesSheet } from './mobile-bot-file-card-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 
 /** A file a bot sent to this chat, as desktop draws it: type icon, name, size and one action. */
@@ -38,7 +39,7 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
   const locale = useMobileUiLocale()
   const sharer = useFileSharer()
   const client = useContext(MobileBotCardHostContext)?.client ?? null
-  const state = useMobileBotFileState(path)
+  const state = useMobileBotFileState(path, sharer)
   const [size, setSize] = useState<number | null>(null)
   // Why the saved file didn't open (no app for its type); the file stays saved.
   const [openNote, setOpenNote] = useState<string | null>(null)
@@ -52,6 +53,7 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
   const name = chatFileBaseName(path)
   const { stem, extension } = splitChatFileName(name)
   const running = state.status === 'running'
+  const paused = running && state.phase === 'paused'
   const failed = state.status === 'failed'
   const percent = running ? (state.progress?.percent ?? 0) : 0
   const start = sharer
@@ -73,22 +75,25 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
           )
         }
       : null
-  const action = running
-    ? {
-        Icon: X,
-        label: t('chat.botFile.cancel', 'Cancel download'),
-        run: () => cancelMobileBotFileDownload(path)
-      }
-    : state.status === 'done' || !start
-      ? null
-      : {
-          Icon: failed ? RotateCw : Download,
-          label: failed
-            ? t('chat.botFile.retry', 'Retry download')
-            : t('chat.botFile.download', 'Download'),
-          run: start
+  const action =
+    running && !paused
+      ? {
+          Icon: X,
+          label: t('chat.botFile.cancel', 'Cancel download'),
+          run: () => cancelMobileBotFileDownload(path, sharer)
         }
-  const primary = running ? null : state.status === 'done' ? open : start
+      : state.status === 'done' || !start
+        ? null
+        : {
+            Icon: paused ? Play : failed ? RotateCw : Download,
+            label: paused
+              ? t('downloads.resume', 'Resume')
+              : failed
+                ? t('chat.botFile.retry', 'Retry download')
+                : t('chat.botFile.download', 'Download'),
+            run: start
+          }
+  const primary = running && !paused ? null : state.status === 'done' ? open : start
   const openLabel = /\.apk$/i.test(name)
     ? t('chat.botFile.openFolder', 'Open folder')
     : t('chat.botFile.open', 'Open')
@@ -96,7 +101,7 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
     <View
       testID="bot-file-card"
       style={[styles.card, failed && { borderColor: colors.statusRed }]}
-      accessibilityState={{ busy: running }}
+      accessibilityState={{ busy: running && !paused }}
     >
       <Pressable
         style={({ pressed }) => [styles.body, pressed && primary && pressedStyle]}
@@ -178,7 +183,20 @@ function mobileBotFileMeta(
   const described = size === null ? type : `${type} · ${bytes(size)}`
   switch (state.status) {
     case 'running': {
+      if (state.phase === 'paused') {
+        return t('downloads.paused', 'Paused')
+      }
+      if (state.phase === 'waiting') {
+        return t('downloads.waiting', 'Waiting for connection')
+      }
+      if (state.phase === 'changed') {
+        return t('downloads.changed', 'File changed. Restarted from the beginning.')
+      }
       const progress = state.progress
+      if (progress?.total && !progress.speed) {
+        const amount = formatDownloadAmount(progress.bytes, progress.total)
+        return `${amount.bytes} / ${amount.total} · ${progress.percent}%`
+      }
       return progress && progress.total > 0
         ? t('chat.botFile.progress', '{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s', {
             percent: progress.percent,
@@ -199,93 +217,3 @@ function mobileBotFileMeta(
       return needsUpdate ? t('chat.botFile.needsUpdate', 'Update the app to save files') : described
   }
 }
-
-const ICON_SIZE = 36
-
-const stylesSheet = themedStyleSheet((colors) => ({
-  card: {
-    width: '100%',
-    maxWidth: 360,
-    minHeight: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: radii.surface,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    overflow: 'hidden'
-  },
-  body: {
-    flex: 1,
-    minWidth: 0,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: spacing.md,
-    paddingLeft: spacing.md
-  },
-  icon: {
-    width: ICON_SIZE,
-    height: ICON_SIZE,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.composerControl
-  },
-  text: {
-    flex: 1,
-    minWidth: 0
-  },
-  nameRow: {
-    flexDirection: 'row',
-    minWidth: 0
-  },
-  name: {
-    color: colors.textPrimary,
-    fontSize: typography.bodySize,
-    fontWeight: '500'
-  },
-  stem: {
-    flexShrink: 1
-  },
-  meta: {
-    color: colors.textMuted,
-    fontSize: typography.metaSize,
-    marginTop: 2,
-    fontVariant: ['tabular-nums']
-  },
-  // 44pt: the phone's touch target, the card's height less its border.
-  action: {
-    width: 44,
-    height: 44,
-    marginRight: spacing.xs,
-    borderRadius: radii.control,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  openAction: {
-    minWidth: 44,
-    height: 44,
-    marginRight: spacing.xs,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.control,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  openText: {
-    color: colors.textPrimary,
-    fontSize: typography.bodySize,
-    fontWeight: '500'
-  },
-  track: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: 2,
-    backgroundColor: colors.separator
-  },
-  fill: {
-    height: 2,
-    backgroundColor: colors.textSecondary
-  }
-}))

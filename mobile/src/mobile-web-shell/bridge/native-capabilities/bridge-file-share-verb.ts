@@ -13,7 +13,11 @@ export type BridgeFileOpenSavedParams = Omit<z.infer<typeof fileOpenSavedParamsS
 
 export const fileShareResultSchema = z.strictObject({
   progress: z
-    .strictObject({ bytes: z.number().int().nonnegative(), total: z.number().int().nonnegative() })
+    .strictObject({
+      bytes: z.number().int().nonnegative(),
+      total: z.number().int().nonnegative(),
+      state: z.enum(['running', 'waiting', 'paused', 'changed', 'done']).optional()
+    })
     .optional()
 })
 

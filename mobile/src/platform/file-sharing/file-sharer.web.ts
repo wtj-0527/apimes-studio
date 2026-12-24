@@ -51,6 +51,7 @@ export function useFileSharer(): FileSharer | null {
       }
     }
     return {
+      status: (path) => verbs.fileShareProgress(paramsFor(path)),
       progress: (target) =>
         verbs.fileShareProgress(paramsFor(target)).catch(() => verbs.fileShareProgress()),
       share: async (file) => {

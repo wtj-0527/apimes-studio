@@ -1,5 +1,8 @@
-import { useSyncExternalStore } from 'react'
-import { probeAttachmentSize } from '../../../../src/shared/attachment-text/download-progress'
+import { useEffect, useSyncExternalStore } from 'react'
+import {
+  createDownloadMeter,
+  probeAttachmentSize
+} from '../../../../src/shared/attachment-text/download-progress'
 import type { FileSharer } from '../../platform/file-sharing/file-sharer-contract'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { attachmentDownload, type DownloadState } from './attachment-download'
@@ -22,25 +25,85 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-export function useMobileBotFileState(path: string): MobileBotFileState {
+function publish(path: string, state: MobileBotFileState) {
+  if (state.status === 'idle') {
+    states.delete(path)
+  } else {
+    states.set(path, state)
+  }
+  for (const listener of listeners) {
+    listener()
+  }
+}
+
+export function useMobileBotFileState(
+  path: string,
+  sharer?: FileSharer | null
+): MobileBotFileState {
+  useEffect(() => {
+    const status = sharer?.status
+    if (!status || jobs.has(path)) {
+      return
+    }
+    let disposed = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const meter = createDownloadMeter(Date.now)
+    async function refresh() {
+      const sample = await status!(path)
+      if (disposed || jobs.has(path)) {
+        return
+      }
+      if (!sample?.state) {
+        if (states.get(path)?.status === 'running') {
+          publish(path, IDLE)
+        }
+        return
+      }
+      if (sample.state === 'done') {
+        publish(path, { status: 'done' })
+        return
+      }
+      publish(path, {
+        status: 'running',
+        phase: sample.state,
+        progress: meter(sample.bytes, sample.total)
+      })
+      timer = setTimeout(
+        () => {
+          void refresh().catch(() => {})
+        },
+        sample.state === 'paused' ? 1500 : 500
+      )
+    }
+    void refresh().catch(() => {})
+    return () => {
+      disposed = true
+      clearTimeout(timer)
+    }
+  }, [path, sharer])
   return useSyncExternalStore(subscribe, () => states.get(path) ?? IDLE)
 }
 
 export function startMobileBotFileDownload(sharer: FileSharer, path: string): void {
-  let job = jobs.get(path)
-  if (!job) {
-    job = attachmentDownload(sharer, path, (state) => {
-      if (state.status === 'running' || state.status === 'failed') {
-        states.set(path, state)
-      } else if (state.status === 'done') {
-        states.set(path, { status: 'done' })
-      } else {
-        states.delete(path)
-      }
-      listeners.forEach((listener) => listener())
-    })
-    jobs.set(path, job)
+  const previous = states.get(path)
+  if (jobs.has(path) && !(previous?.status === 'running' && previous.phase === 'paused')) {
+    return
   }
+  jobs.get(path)?.detach()
+  const job = attachmentDownload(sharer, path, (state) => {
+    if (state.status !== 'running') {
+      jobs.delete(path)
+    }
+    publish(
+      path,
+      state.status === 'running' || state.status === 'failed'
+        ? state
+        : state.status === 'done'
+          ? { status: 'done' }
+          : IDLE
+    )
+  })
+  jobs.set(path, job)
   void job.start()
 }
 
@@ -49,8 +112,14 @@ export function openMobileBotFile(sharer: FileSharer, path: string): Promise<voi
   return sharer.open ? sharer.open({ attachmentPath: path }) : Promise.resolve()
 }
 
-export function cancelMobileBotFileDownload(path: string): void {
-  jobs.get(path)?.cancel()
+export function cancelMobileBotFileDownload(path: string, sharer?: FileSharer | null): void {
+  const job = jobs.get(path)
+  if (job) {
+    job.cancel()
+    return
+  }
+  sharer?.cancel(path)
+  publish(path, IDLE)
 }
 
 /** The file's size from a one-byte read, once per file; null when the host can't say. */

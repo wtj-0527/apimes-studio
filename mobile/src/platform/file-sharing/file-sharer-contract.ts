@@ -1,7 +1,12 @@
 // cancel stops a download the user walked away from, so no share sheet opens over the next screen.
-export type FileProgress = { bytes: number; total: number }
+export type FileProgress = {
+  bytes: number
+  total: number
+  state?: 'running' | 'waiting' | 'paused' | 'changed' | 'done'
+}
 export type DownloadTarget = string | { worktreeId: string; relativePath: string }
 export type FileSharer = {
+  status?: (path: string) => Promise<FileProgress | undefined>
   progress: (target?: DownloadTarget) => Promise<FileProgress | undefined>
   share: (
     file: { worktreeId: string; relativePath: string; save?: true } | { attachmentPath: string }

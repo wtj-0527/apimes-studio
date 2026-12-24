@@ -7,15 +7,15 @@ import type { DownloadRecord } from './download-file'
 type JobModule = {
   enabled: () => boolean
   configure: (enabled: boolean) => void
-  schedule: (id: string, name: string, cancel: string, paused: string) => boolean
-  attach: (id: string) => boolean
+  schedule: (id: string, name: string, cancel: string, paused: string, waiting: string) => boolean
+  attach: (id: string) => string | null
   progress: (id: string, percent: number) => boolean
   finish: (id: string, message: string | null, uri: string | null, mime: string | null) => void
 }
 export const androidJobs =
   Platform.OS === 'android' ? requireOptionalNativeModule<JobModule>('ApimesDownload') : null
 const scheduled = new Set<string>()
-const leases = new Map<string, () => void>()
+const leases = new Map<string, { token: string; release: () => void }>()
 export const hasLease = (id: string) => leases.has(id)
 export function schedule(task: DownloadRecord) {
   if (!androidJobs || AppState.currentState !== 'active' || scheduled.has(task.id)) {
@@ -28,7 +28,8 @@ export function schedule(task: DownloadRecord) {
         task.id,
         task.name,
         translate('downloads.cancel', 'Cancel'),
-        translate('downloads.return', 'Resume in the app')
+        translate('downloads.return', 'Resume in the app'),
+        translate('downloads.waiting', 'Waiting for connection')
       )
     ) {
       scheduled.add(task.id)
@@ -45,7 +46,7 @@ export function finish(
   const resolve = leases.get(id)
   leases.delete(id)
   scheduled.delete(id)
-  resolve?.()
+  resolve?.release()
   const message =
     state === 'done'
       ? translate('downloads.done', 'Download complete')
@@ -62,25 +63,37 @@ export function finish(
 }
 export function attachJob(
   id: string,
-  onChange: (reason: 'start' | 'paused' | 'user' | 'cancel') => void
+  onChange: (reason: 'start' | 'network' | 'paused' | 'user' | 'cancel') => void
 ) {
-  if (!androidJobs?.attach(id) || leases.has(id)) {
+  const token = androidJobs?.attach(id)
+  const old = leases.get(id)
+  if (!token || old?.token === token) {
     return Promise.resolve()
+  }
+  if (old) {
+    old.release()
+    leases.delete(id)
+    onChange('network')
   }
   scheduled.add(id)
   return new Promise<void>((resolve) => {
     const sub = DeviceEventEmitter.addListener('ApimesDownloadStop', (e) => {
-      if (e.downloadId !== id) {
+      if (e.downloadId !== id || e.lease !== token) {
         return
       }
-      leases.get(id)?.()
+      leases.get(id)?.release()
       leases.delete(id)
-      scheduled.delete(id)
+      if (e.reason !== 'network') {
+        scheduled.delete(id)
+      }
       onChange(e.reason)
     })
-    leases.set(id, () => {
-      sub.remove()
-      resolve()
+    leases.set(id, {
+      token,
+      release: () => {
+        sub.remove()
+        resolve()
+      }
     })
     onChange('start')
   })

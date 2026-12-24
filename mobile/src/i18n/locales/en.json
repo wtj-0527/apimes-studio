@@ -10742,7 +10742,6 @@
     }
   },
   "downloads": {
-    "restricted": "If paused by the system, return to the app to resume.",
     "changed": "File changed. Restarted from the beginning.",
     "waiting": "Waiting for connection",
     "resume": "Resume",
@@ -10751,6 +10750,8 @@
     "done": "Download complete",
     "failed": "Download failed. Check free space and try again.",
     "limit": "This file exceeds the download limit.",
-    "background": "Background downloads"
+    "background": "Background downloads",
+    "paused": "Paused",
+    "queued": "{{remaining}} more waiting"
   }
 }

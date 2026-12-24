@@ -76,7 +76,7 @@ export type NativeVerbs = {
   shareFile: (params: BridgeFileShareParams) => Promise<void>
   fileShareProgress: (
     target?: BridgeFileShareParams
-  ) => Promise<{ bytes: number; total: number } | undefined>
+  ) => Promise<z.infer<typeof fileShareResultSchema>['progress']>
   cancelFileShare: (target?: BridgeFileShareParams) => Promise<void>
   openSavedFile: (params: BridgeFileOpenSavedParams) => Promise<void>
   canActOnImages: boolean

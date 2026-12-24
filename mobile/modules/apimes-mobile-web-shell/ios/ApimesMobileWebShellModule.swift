@@ -70,6 +70,19 @@ public class ApimesMobileWebShellModule: Module {
       try self.presentQuickLook(url, kind: .office)
     }.runOnQueue(.main)
 
+    AsyncFunction("shareDownload") { (url: URL, promise: Promise) in
+      guard let presenter = self.appContext?.utilities?.currentViewController() else {
+        throw ImagePresenterUnavailableException()
+      }
+      presentImageShareSheet(url: url, from: presenter) { completed, error in
+        if let error {
+          promise.reject("native_verb_failed", error.localizedDescription)
+        } else {
+          promise.resolve(completed)
+        }
+      }
+    }.runOnQueue(.main)
+
     AsyncFunction("shareImage") { (url: URL, _: String) in
       guard let presenter = self.appContext?.utilities?.currentViewController() else {
         throw ImagePresenterUnavailableException()

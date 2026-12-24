@@ -11,6 +11,7 @@ import { nativeChatAttachmentPreviewKind } from '../../../../src/shared/native-c
 import { isOfficeDocumentMime, mobileFileMediaMime } from '../media/mobile-file-media'
 import {
   FileShareCancelledError,
+  type FileProgress,
   type FileSharer
 } from '../../platform/file-sharing/file-sharer-contract'
 
@@ -29,7 +30,11 @@ export function attachmentKind(path: string) {
 }
 
 export type DownloadState =
-  | { status: 'running'; progress?: ReturnType<typeof measureProgress> }
+  | {
+      status: 'running'
+      phase?: FileProgress['state']
+      progress?: ReturnType<typeof measureProgress>
+    }
   | { status: 'failed'; error: unknown }
   | { status: 'cancelled' | 'done' }
 
@@ -69,7 +74,7 @@ export function attachmentDownload(
       }
       const progress = readout(sample.bytes, sample.total)
       if (progress) {
-        update({ status: 'running', progress })
+        update({ status: 'running', phase: sample.state, progress })
       }
     }
     const schedule = () => {

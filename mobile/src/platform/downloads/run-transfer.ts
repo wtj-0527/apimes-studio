@@ -6,7 +6,7 @@ import { pairedPeerFingerprint } from '../../transport/encryption/paired-peer-fi
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { createDownloadScreenLock } from '../file-sharing/download-screen-lock'
 import { saveAndroidAttachment } from '../file-sharing/save-android-attachment'
-import { shareFile } from '../../../modules/apimes-mobile-web-shell/src/index'
+import { shareDownload } from '../../../modules/apimes-mobile-web-shell/src/index'
 import { transfer } from './download-file'
 import { androidJobs, hasLease } from './android-jobs'
 import type { Task } from './downloads'
@@ -129,8 +129,9 @@ export async function runTransfer(
       return
     }
     const saved = Platform.OS === 'android' ? await saveAndroidAttachment(file, true) : undefined
-    if (Platform.OS !== 'android') {
-      await shareFile(file.uri, file.type || 'application/octet-stream')
+    if (Platform.OS === 'ios' && !(await shareDownload(file.uri))) {
+      cancel(task)
+      return
     }
     complete(saved)
     return
