@@ -26,12 +26,7 @@ import {
   posixProcessAliveShellFunction,
   posixProcessArgsShellFunction
 } from './orcad-remote-host-support'
-import {
-  APIMES_DAEMON_LAUNCH_SPAWNED_MARKER,
-  posixSlotProcessScanShellFunction,
-  posixWaitForSlotExecCommand,
-  writeOrcadPidAtomicallyCommand
-} from './orcad-remote-pid-marker'
+import * as pidMarker from './orcad-remote-pid-marker'
 import { buildCompactSlotLaunchGuard } from './orcad-cross-ns-probe'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { selectOrcadSlotRuntimeCommand } from './orcad-remote-runtime'
@@ -115,19 +110,20 @@ export function orcadLaunchCommand(
     dirVar: 'apimes_studio_sd'
   })
   return [
-    `apimes_studio_sd=${quotePosixShell(spec.remoteInstallDir.replace(/\/+$/, '') || '/')}; apimes_studio_ud=${quotePosixShell(spec.userDataDir.replace(/\/+$/, '') || '/')}; apimes_studio_pid="$apimes_studio_sd/${APIMES_DAEMON_PID_FILENAME}"; apimes_studio_pick_rt() { ${selectRt}; };`,
+    `apimes_studio_sd=${quotePosixShell(spec.remoteInstallDir.replace(/\/+$/, '') || '/')}; apimes_studio_ud=${quotePosixShell(spec.userDataDir.replace(/\/+$/, '') || '/')}; apimes_studio_pid="$apimes_studio_sd/${APIMES_DAEMON_PID_FILENAME}"; apimes_studio_pick_rt() { ${selectRt}; }; apimes_studio_launch_fail() { printf '%s\\n' "$1" >&2; exit 1; };`,
     buildCompactSlotLaunchGuard(host, spec),
-    `apimes_studio_wait_exec() { ${posixWaitForSlotExecCommand('"$1"')} }; { chmod 700 ${privateDirs.join(' ')} 2>/dev/null || :; } && cd ${dir} && apimes_studio_pick_rt &&`,
+    `apimes_studio_wait_exec() { ${pidMarker.posixWaitForSlotExecCommand('"$1"')} }; { chmod 700 ${privateDirs.join(' ')} 2>/dev/null || :; } && cd ${dir} && apimes_studio_pick_rt &&`,
     `if [ -x ${standalone} ]; then apimes_studio_launch_entry=; apimes_studio_launch_v8_flags=; else apimes_studio_launch_entry=${entry}; apimes_studio_launch_v8_flags=${quotePosixShell(APIMES_DAEMON_RUNTIME_V8_FLAGS)}; fi &&`,
     '{ apimes_studio_lock_claim "$apimes_studio_ldir" || apimes_studio_guard_abort M3; } &&',
     // Atomically stage and replace boot ownership markers before truncating readiness or spawning, restoring original data-root marker on failure.
     '{ if [ -n "$apimes_studio_lboot" ]; then apimes_studio_dbt="$apimes_studio_data_boot.tmp.$$"; apimes_studio_pbt="$apimes_studio_pid-boot.tmp.$$"; apimes_studio_dbb="$apimes_studio_data_boot.bak.$$"; ' +
-      'mkdir -p "$apimes_studio_ud" 2>/dev/null && [ ! -d "$apimes_studio_data_boot" ] && [ ! -d "$apimes_studio_pid-boot" ] && { [ ! -e "$apimes_studio_data_boot" ] || ln "$apimes_studio_data_boot" "$apimes_studio_dbb" 2>/dev/null || cp -p "$apimes_studio_data_boot" "$apimes_studio_dbb" 2>/dev/null; } && ' +
-      'printf "%s\\n" "$apimes_studio_lboot" > "$apimes_studio_dbt" 2>/dev/null && printf "%s\\n%s\\n%s\\n" "$apimes_studio_lboot" "$apimes_studio_lmid" "${apimes_studio_flk:+pre:$apimes_studio_flk}" > "$apimes_studio_pbt" 2>/dev/null && ' +
-      'command mv -f "$apimes_studio_dbt" "$apimes_studio_data_boot" 2>/dev/null && ' +
-      '{ { command mv -f "$apimes_studio_pbt" "$apimes_studio_pid-boot" 2>/dev/null && { rm -f "$apimes_studio_dbb" 2>/dev/null || :; }; } || { if [ -e "$apimes_studio_dbb" ]; then command mv -f "$apimes_studio_dbb" "$apimes_studio_data_boot" 2>/dev/null; else rm -f "$apimes_studio_data_boot" 2>/dev/null; fi; false; }; }; ' +
-      'else rm -f "$apimes_studio_pid-boot" "$apimes_studio_data_boot" 2>/dev/null; fi; } &&',
-    `: > ${readiness} && chmod 600 ${readiness} && { chmod 600 ${pidFile} ${log} 2>/dev/null || :; } && rm -f ${quotePosixShell(APIMES_DAEMON_STOP_REQUEST_FILENAME)} || exit 1;`,
+      'apimes_studio_we=$( { mkdir -p "$apimes_studio_ud" && { [ ! -d "$apimes_studio_data_boot" ] || { echo "$apimes_studio_data_boot is a directory"; false; }; } && { [ ! -d "$apimes_studio_pid-boot" ] || { echo "$apimes_studio_pid-boot is a directory"; false; }; } && { [ ! -e "$apimes_studio_data_boot" ] || ln "$apimes_studio_data_boot" "$apimes_studio_dbb" || cp -p "$apimes_studio_data_boot" "$apimes_studio_dbb"; } && ' +
+      'printf "%s\\n" "$apimes_studio_lboot" > "$apimes_studio_dbt" && printf "%s\\n%s\\n%s\\n" "$apimes_studio_lboot" "$apimes_studio_lmid" "${apimes_studio_flk:+pre:$apimes_studio_flk}" > "$apimes_studio_pbt" && ' +
+      'command mv -f "$apimes_studio_dbt" "$apimes_studio_data_boot" && ' +
+      '{ { command mv -f "$apimes_studio_pbt" "$apimes_studio_pid-boot" && { rm -f "$apimes_studio_dbb" || :; }; } || { if [ -e "$apimes_studio_dbb" ]; then command mv -f "$apimes_studio_dbb" "$apimes_studio_data_boot"; else rm -f "$apimes_studio_data_boot"; fi; false; }; }; } 2>&1 ); ' +
+      'else apimes_studio_we=$(rm -f "$apimes_studio_pid-boot" "$apimes_studio_data_boot" 2>&1); fi || ' +
+      'apimes_studio_launch_fail "could not write launch markers under $apimes_studio_ud or $apimes_studio_sd: ${apimes_studio_we:-unknown error}"; } &&',
+    `{ apimes_studio_we=$( { : > ${readiness}; } 2>&1 ) || apimes_studio_launch_fail "could not write $apimes_studio_sd/${APIMES_DAEMON_READINESS_FILENAME}: \${apimes_studio_we:-unknown error}"; } && chmod 600 ${readiness} && { chmod 600 ${pidFile} ${log} 2>/dev/null || :; } && rm -f ${quotePosixShell(APIMES_DAEMON_STOP_REQUEST_FILENAME)} || exit 1;`,
     // Record the launching machine right before spawning; absent boot_id on macOS leaves it empty.
     `{ ${APIMES_DAEMON_LAUNCH_MACHINE_COMMAND};}>"$apimes_studio_pid${APIMES_DAEMON_PID_MACHINE_FILENAME.slice(APIMES_DAEMON_PID_FILENAME.length)}" 2>/dev/null;`,
     ...(recordSession ? [captureOrcadLaunchSshSessionCommand()] : []),
@@ -145,8 +141,8 @@ export function orcadLaunchCommand(
           // exec keeps $! equal to runtime PID; in-place launcher loading also preserves older clients’ argv checks.
           'exec nohup "$apimes_studio_runtime" $apimes_studio_runtime_flags $apimes_studio_launch_v8_flags ${apimes_studio_launch_entry:+"$apimes_studio_launch_entry"}',
           `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)};`,
-          `} > ${readiness} 2>> ${log} < /dev/null & apimes_studio_bg=$!; printf "%s\\n%s\\n" ${APIMES_DAEMON_LAUNCH_SPAWNED_MARKER} "$apimes_studio_bg";`,
-          `if ${writeOrcadPidAtomicallyCommand('"$apimes_studio_bg"', '$apimes_studio_pid')}; then {`,
+          `} > ${readiness} 2>> ${log} < /dev/null & apimes_studio_bg=$!; printf "%s\\n%s\\n" ${pidMarker.APIMES_DAEMON_LAUNCH_SPAWNED_MARKER} "$apimes_studio_bg";`,
+          `if ${pidMarker.writeOrcadPidAtomicallyCommand('"$apimes_studio_bg"', '$apimes_studio_pid')}; then {`,
           'apimes_studio_wait_exec "$apimes_studio_bg";',
           ...(recordSession
             ? [`${writeOrcadLaunchSshSessionCommand(host, spec.userDataDir)} &&`]
@@ -183,14 +179,14 @@ function setsidLaunchTail(
       'exec 9>&- && umask "$2" && shift 7 && ' +
       `${PRESERVE_STRIPPED_BUN_CA_POLICY_SH} && unset BUN_BE_BUN BUN_OPTIONS && exec "$@"' apimes-studiod-launch "$apimes_studio_spid"`,
     '"$apimes_studio_login_umask" "$apimes_studio_ticket" "$apimes_studio_lboot" "$apimes_studio_lmid" "$apimes_studio_flk" "$apimes_studio_pid-boot" "$apimes_studio_runtime" $apimes_studio_runtime_flags $apimes_studio_launch_v8_flags ${apimes_studio_launch_entry:+"$apimes_studio_launch_entry"}',
-    `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)} > ${readiness} 2>> ${log} < /dev/null && { printf "%s\\n" ${APIMES_DAEMON_LAUNCH_SPAWNED_MARKER};`,
+    `--json --bind ${quotePosixShell(spec.bindHost)} --port ${String(spec.port)} > ${readiness} 2>> ${log} < /dev/null && { printf "%s\\n" ${pidMarker.APIMES_DAEMON_LAUNCH_SPAWNED_MARKER};`,
     'apimes_studio_send=$(($(date +%s) + 5)); while [ ! -s "$apimes_studio_spid" ] && [ "$(date +%s)" -lt "$apimes_studio_send" ]; do apimes_studio_wstep; done; ' +
       'if [ ! -s "$apimes_studio_spid" ]; then rm -f "$apimes_studio_ticket" 2>/dev/null; sleep 0.05 2>/dev/null || :; ' +
       'apimes_studio_bg=$(cat "$apimes_studio_spid" 2>/dev/null); rm -f "$apimes_studio_spid" 2>/dev/null; ' +
-      `case "$apimes_studio_bg" in "" | *[!0-9]* ) ;; * ) printf "%s\\n%s\\n" ${APIMES_DAEMON_LAUNCH_SPAWNED_MARKER} "$apimes_studio_bg"; apimes_studio_wait_exec "$apimes_studio_bg" ;; esac; false; ` +
+      `case "$apimes_studio_bg" in "" | *[!0-9]* ) ;; * ) printf "%s\\n%s\\n" ${pidMarker.APIMES_DAEMON_LAUNCH_SPAWNED_MARKER} "$apimes_studio_bg"; apimes_studio_wait_exec "$apimes_studio_bg" ;; esac; false; ` +
       'else apimes_studio_bg=$(cat "$apimes_studio_spid" 2>/dev/null); rm -f "$apimes_studio_spid" 2>/dev/null; ' +
       `case "$apimes_studio_bg" in "" | *[!0-9]* ) rm -f "$apimes_studio_ticket" 2>/dev/null; false;; ` +
-      `* ) printf "%s\\n%s\\n" ${APIMES_DAEMON_LAUNCH_SPAWNED_MARKER} "$apimes_studio_bg"; if ${writeOrcadPidAtomicallyCommand('"$apimes_studio_bg"', '$apimes_studio_pid')}; then apimes_studio_wait_exec "$apimes_studio_bg" && { rm -f "$apimes_studio_ticket" 2>/dev/null; cat ${pidFile}; }; ` +
+      `* ) printf "%s\\n%s\\n" ${pidMarker.APIMES_DAEMON_LAUNCH_SPAWNED_MARKER} "$apimes_studio_bg"; if ${pidMarker.writeOrcadPidAtomicallyCommand('"$apimes_studio_bg"', '$apimes_studio_pid')}; then apimes_studio_wait_exec "$apimes_studio_bg" && { rm -f "$apimes_studio_ticket" 2>/dev/null; cat ${pidFile}; }; ` +
       'else apimes_studio_wait_exec "$apimes_studio_bg"; rm -f "$apimes_studio_ticket" 2>/dev/null; false; fi;; esac; fi; }'
   ]
 }
@@ -201,14 +197,14 @@ function launchEnvAssignment([name, value, mode]: OrcadLaunchEnvEntry): string {
   }
   // Inside "${NAME:-default}" quotes are literal, so only quote-free defaults are expressible.
   if (!/^[A-Za-z0-9._=:,/-]+$/.test(value)) {
-    throw new Error(`orcad_launch_env_default_invalid:${name}`)
+    throw new Error(`apimes_studio_launch_env_default_invalid:${name}`)
   }
   return `${assertEnvName(name)}="\${${name}:-${value}}"`
 }
 
 function assertEnvName(name: string): string {
   if (!/^[A-Z_][A-Z0-9_]*$/.test(name)) {
-    throw new Error(`orcad_launch_env_name_invalid:${name}`)
+    throw new Error(`apimes_studio_launch_env_name_invalid:${name}`)
   }
   return name
 }
@@ -259,7 +255,7 @@ export function orcadLivenessProbeCommand(
     'apimes_studio_reused() { { [ "$1" = "$$" ] || [ "$1" = "$PPID" ]; } && return 0; ' +
       'args=$(apimes_studio_args "$1") && [ -n "$args" ] && ' +
       'case "$args" in *"$apimes_studio_launcher"* | *"$apimes_studio_server"* | *"$apimes_studio_standalone --json"*) return 1;; *) return 0;; esac; };',
-    posixSlotProcessScanShellFunction(),
+    pidMarker.posixSlotProcessScanShellFunction(),
     `pid=$(cat ${pidFile} 2>/dev/null);`,
     'case "$pid" in',
     `"" ) if [ -e ${pidFile} ] || [ -e ${readiness} ]; then apimes_studio_unnamed; else echo ${APIMES_DAEMON_NEVER_LAUNCHED}; fi;;`,

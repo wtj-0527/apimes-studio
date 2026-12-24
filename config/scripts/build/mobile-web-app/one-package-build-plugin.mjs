@@ -1,4 +1,5 @@
 import { realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -117,6 +118,16 @@ async function viaDependency(build, via, dependency) {
 export const packageBuildPlugin = {
   name: PACKAGE_BUILD_PLUGIN_NAME,
   setup(build) {
+    // An esbuild alias keeps one copy of Reanimated with the same module type in either import order.
+    // Resolve up front so gesture-handler's try/catch can't hide a moved target on upgrade.
+    const mobileRequire = createRequire(join(mobileDir, 'package.json'))
+    build.initialOptions.alias = {
+      ...build.initialOptions.alias,
+      'react-native-reanimated/src/createAnimatedComponent/AnimatedComponent':
+        mobileRequire.resolve(
+          'react-native-reanimated/lib/module/createAnimatedComponent/AnimatedComponent.js'
+        )
+    }
     const filter = new RegExp(
       `^(?:${PACKAGE_BUILD_REDIRECTS.map(({ from }) => escapeRegExp(from)).join('|')})$`
     )

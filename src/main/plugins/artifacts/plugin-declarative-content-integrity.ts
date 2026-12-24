@@ -4,6 +4,7 @@ import {
   PLUGIN_MANIFEST_FILENAME,
   type PluginManifest
 } from '../../../shared/plugins/manifest/plugin-manifest'
+import { declaredPluginPaths } from './plugin-artifact-validation'
 import { hashPluginTree, type PluginTreeHashResult } from './plugin-content-hash'
 import { pluginTreeHashMatches } from './plugin-content-integrity'
 import type { ValidDiscoveredPlugin } from '../discovery/plugin-discovery'
@@ -26,6 +27,7 @@ export function hashDeclarativePluginContent(
   ]
   return hashPluginTree(rootDir, {
     devFolder: true,
+    manifestPaths: declaredPluginPaths(manifest),
     only: new Set(bound.map((path) => path.replaceAll('\\', '/').toLowerCase()))
   })
 }

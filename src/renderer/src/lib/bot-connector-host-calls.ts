@@ -45,6 +45,8 @@ import { CONNECT_UPDATE_HOST } from '@/components/bots/bot-host-copy'
 import { botHostTarget } from './bot-hosts'
 import { BOTS_SLACK_SCOPED_REMOVE_RUNTIME_CAPABILITY } from '../../../shared/bot-runtime-capabilities'
 
+type SlackSetUpArgs = { botId: string; teamId: string; viaOrca?: true }
+
 /** A trip's end: the linked account, or null when it ends at "Open Orca" and its deep link redeems. */
 export type ConnectorTripResult = slack.BotSlackResult<ConnectorConnectRedeem | null>
 export type ConnectorTripWait =
@@ -102,14 +104,14 @@ export function botSlackCalls(hostId: ExecutionHostId) {
     /** Without a team, the bot's first workspace; `teams` lists every one, from a newer cloud. */
     state: (args: { botId: string; teamId?: string }) =>
       call<slack.ConnectorBotSlackStateResponse>(hostId, 'bots.slack.state', args),
-    setUpApp: (args: { botId: string; teamId: string }) =>
-      call<slack.ConnectorBotSlackAppResponse>(hostId, 'bots.slack.setUpApp', args),
-    setUpAppForAccount: (args: { botId: string; teamId: string; expectedAccountId: string }) =>
-      callRuntimeRpc<slack.BotSlackResult<slack.ConnectorBotSlackAppResponse>>(
+    setUpApp: (args: SlackSetUpArgs) =>
+      call<slack.ConnectorBotSlackViaOrcaResponse>(hostId, 'bots.slack.setUpApp', args),
+    setUpAppForAccount: (args: SlackSetUpArgs & { expectedAccountId: string }) =>
+      callRuntimeRpc<slack.BotSlackResult<slack.ConnectorBotSlackViaOrcaResponse>>(
         botHostTarget(hostId),
         BOT_SLACK_SET_UP_APP_FOR_ACCOUNT_METHOD,
         args
-      ).catch((error: unknown): slack.BotSlackResult<slack.ConnectorBotSlackAppResponse> => ({
+      ).catch((error: unknown): slack.BotSlackResult<slack.ConnectorBotSlackViaOrcaResponse> => ({
         ok: false,
         error:
           error instanceof RuntimeRpcCallError &&

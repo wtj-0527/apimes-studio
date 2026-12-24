@@ -1,5 +1,9 @@
+import { parseGitdirMarkerPayload } from '../../../shared/git/metadata/gitdir-marker-payload'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
-import type { RemoveLocalWorktreeMarkerOptions } from './local-worktree-filesystem'
+import type {
+  CheckoutMarkerState,
+  RemoveLocalWorktreeMarkerOptions
+} from './local-worktree-filesystem'
 
 const PARSE_ORCA_GITDIR_LINE = [
   'apimes_studio_line=$(LC_ALL=C head -n 1 ./.git)',
@@ -108,4 +112,101 @@ export function buildWslMarkerLastScript(
   ]
     .filter(Boolean)
     .join(' ')
+}
+
+const VERIFY_ADMIN_BACKLINK = [
+  'apimes_studio_file="$apimes_studio_admin/gitdir" &&',
+  '[ -f "$apimes_studio_file" ] && [ ! -L "$apimes_studio_file" ] && [ "$(stat -c "%s" -- "$apimes_studio_file")" -le 4096 ] &&',
+  'apimes_studio_back=$(head -n 1 -- "$apimes_studio_file") &&',
+  'case "$apimes_studio_back" in /*) ;; *) apimes_studio_back="$apimes_studio_admin/$apimes_studio_back" ;; esac &&',
+  '[ "${apimes_studio_back##*/}" = .git ] &&',
+  '[ "${apimes_studio_git%/*}" -ef "${apimes_studio_back%/*}" ] &&'
+]
+
+// An archive hook can restore a git-annex symlink. Only this checkout's own admin directory qualifies.
+export const wslArchiveSymlinkMarker = [
+  "'symbolic link#'*)",
+  'apimes_studio_admin=$(CDPATH= cd -P -- "$apimes_studio_git" && pwd -P) &&',
+  'apimes_studio_id=$(stat -c "%d:%i" -- "$apimes_studio_admin") &&',
+  ...VERIFY_ADMIN_BACKLINK,
+  '[ "$(LC_ALL=C stat -c "%F#%d:%i#%i" -- "$apimes_studio_git")" = "$apimes_studio_meta" ] &&',
+  '[ "$(stat -Lc "%d:%i" -- "$apimes_studio_git")" = "$apimes_studio_id" ] &&',
+  'printf "file:symlink:%s\\ngitdir: %s\\n" "$apimes_studio_id" "$apimes_studio_admin" || printf "other\\n" ;;'
+].join(' ')
+
+export function wslAdminIdentityScript(target: string, gitdir: string): string {
+  return [
+    `CDPATH= cd -P -- ${target}`,
+    `apimes_studio_admin=$(CDPATH= cd -P -- ${quotePosixShell(gitdir)} && pwd -P)`,
+    'apimes_studio_id=$(stat -c "%d:%i" -- "$apimes_studio_admin")',
+    'printf "%s#symlink:%s\\n" "$apimes_studio_admin" "$apimes_studio_id"'
+  ].join(' && ')
+}
+
+export const WSL_MARKER_READ_EXIT_1 = 7
+export const WSL_MARKER_READ_EXIT_OTHER = 8
+
+export function parseWslCheckoutMarkerOutput(stdout: string): CheckoutMarkerState {
+  const newline = stdout.indexOf('\n')
+  const header = (newline === -1 ? stdout : stdout.slice(0, newline)).replace(/\r$/, '')
+  if (header === 'absent') {
+    return { kind: 'absent' }
+  }
+  if (!header.startsWith('file:')) {
+    return { kind: 'other' }
+  }
+  const ino = header.slice('file:'.length).trim()
+  const rest = newline === -1 ? '' : stdout.slice(newline + 1)
+  const gitdir = parseGitdirMarkerPayload(rest)
+  return ino && gitdir ? { kind: 'file', identity: `${gitdir}#${ino}` } : { kind: 'other' }
+}
+
+export function wslCheckoutMarkerReadBody(recognizeAnnexLink = false): string {
+  return [
+    'apimes_studio_meta=$(LC_ALL=C stat -c \'%F#%d:%i#%i\' -- "$apimes_studio_git") &&',
+    'case "$apimes_studio_meta" in',
+    ...(recognizeAnnexLink ? [wslArchiveSymlinkMarker] : []),
+    "'regular file#'*|'regular empty file#'*)",
+    'apimes_studio_rest=${apimes_studio_meta#*#};',
+    'apimes_studio_id=${apimes_studio_rest%#*};',
+    'apimes_studio_ino=${apimes_studio_rest#*#};',
+    'apimes_studio_line=$(LC_ALL=C head -n 1 -- "$apimes_studio_git") &&',
+    'apimes_studio_after=$(LC_ALL=C stat -c \'%F#%d:%i\' -- "$apimes_studio_git") &&',
+    'case "$apimes_studio_after" in',
+    '\'regular file#\'*|\'regular empty file#\'*) [ "${apimes_studio_after#*#}" = "$apimes_studio_id" ] && printf \'file:%s\\n%s\\n\' "$apimes_studio_ino" "$apimes_studio_line" || printf \'other\\n\' ;;',
+    "*) printf 'other\\n' ;;",
+    'esac ;;',
+    "*) printf 'other\\n' ;;",
+    'esac'
+  ].join(' ')
+}
+
+export function wslUnlockedWorktreeScript(
+  repo: string,
+  checkout: string,
+  gitdir: string,
+  common?: string,
+  options?: { includeMarker?: boolean; recognizeAnnexLink?: boolean }
+): string {
+  const unlockedBranch = options?.includeMarker
+    ? [
+        "printf 'unlocked\\n';",
+        `{ ${wslCheckoutMarkerReadBody(options.recognizeAnnexLink)}; } || { apimes_studio_rc=$?; [ "$apimes_studio_rc" -eq 1 ] && exit ${WSL_MARKER_READ_EXIT_1}; exit ${WSL_MARKER_READ_EXIT_OTHER}; }`
+      ].join(' ')
+    : 'printf unlocked'
+  return [
+    `apimes_studio_worktrees=${common ?? `${repo}/.git`}/worktrees;`,
+    // Resolve bare, linked and separate Git directories inside the same WSL invocation.
+    'if [ ! -d "$apimes_studio_worktrees" ]; then',
+    `CDPATH= cd -P -- ${repo} &&`,
+    'apimes_studio_common=$(unset GIT_DIR GIT_COMMON_DIR GIT_WORK_TREE; git rev-parse --git-common-dir) || { printf resolve-common; exit 0; };',
+    '[ -n "$apimes_studio_common" ] &&',
+    'apimes_studio_worktrees=$(CDPATH= cd -P -- "$apimes_studio_common/worktrees" && pwd -P) || exit 1; fi;',
+    `apimes_studio_git=${checkout}/.git &&`,
+    `apimes_studio_admin=$(CDPATH= cd -P -- ${checkout} && CDPATH= cd -P -- ${quotePosixShell(gitdir)} && pwd -P) &&`,
+    '[ "${apimes_studio_admin%/*}" -ef "$apimes_studio_worktrees" ] &&',
+    ...VERIFY_ADMIN_BACKLINK,
+    'if apimes_studio_lock=$(LC_ALL=C stat -c %F -- "$apimes_studio_admin/locked" 2>&1); then printf locked; exit 0; fi || exit 1;',
+    `case "$apimes_studio_lock" in *': No such file or directory') ${unlockedBranch} ;; *) exit 1 ;; esac`
+  ].join(' ')
 }

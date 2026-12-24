@@ -13,7 +13,11 @@ import {
   createWslUncProjectsFsFixture
 } from './session-file-resolver-claude-wsl-probe.test-fixture'
 
-const fixture = vi.hoisted(() => ({ localProjectsRoot: '', failLstat: null }))
+const fixture = vi.hoisted(() => {
+  // Load the resolver against this probe's gated filesystem, even after another resolver test.
+  vi.resetModules()
+  return { localProjectsRoot: '', failLstat: null }
+})
 
 vi.mock('../transcript-filesystem/wsl-transcript-fs-access', async () => {
   const { createWslUncProjectsFsMock } =

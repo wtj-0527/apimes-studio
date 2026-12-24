@@ -1,22 +1,9 @@
+import { slackRows } from './bot-slack-setup-teams'
 import type { IMessageCard } from '../connector-imessage-contract'
 // A bot's connectors as one list: each Slack workspace, Linear workspace and GitHub org it is in,
 // Google, Webhooks, the apps it signed in to through Composio, and the apps it has as tools. The
 // desktop and the phone both list these rows, each from what its own reads say of every service.
-import {
-  botDiscordServers,
-  botLarkApps,
-  botLarkServiceName,
-  botLinearWorkspaces,
-  botMembersFrom,
-  botSlackApps,
-  botTelegramBots,
-  botTelegramHandle,
-  type Bot,
-  type BotDiscordServer,
-  type BotLarkApp,
-  type BotLinear,
-  type BotTelegramLink
-} from '../bot-types'
+import * as bots from '../bot-types'
 import type { BotOwnTool, BotToolProblem } from '../bot-tools'
 import { COMPOSIO_SESSION_MCP_URL, type ComposioConnection } from '../composio/composio-apps'
 import { composioAppName } from '../composio/composio-curated-apps'
@@ -58,11 +45,11 @@ type UntitledEntry<Connection, Tool extends AppTool> = { key: string; needsOwner
       /** None: its app was removed, but its Slack people remain. */ teamId?: string
       /** Its app is installed but needs Slack's update, not a sign-in. */ updateNeeded?: true
     }
-  | { kind: 'linear'; linear: BotLinear }
-  | { kind: 'discord'; discord: BotDiscordServer }
+  | { kind: 'linear'; linear: bots.BotLinear }
+  | { kind: 'discord'; discord: bots.BotDiscordServer }
   | { kind: 'imessage'; imessage: IMessageCard }
-  | { kind: 'telegram'; telegram: BotTelegramLink }
-  | { kind: 'lark'; lark: BotLarkApp }
+  | { kind: 'telegram'; telegram: bots.BotTelegramLink }
+  | { kind: 'lark'; lark: bots.BotLarkApp }
   | {
       kind: 'github'
       /** None: GitHub as a whole, until it is linked and installed. */ installation?: ConnectorGitHubInstallation
@@ -89,10 +76,12 @@ export type BotConnectorFacts<Connection extends ComposioSignIn, Tool extends Ap
     needsOwner: boolean
     updateNeeded: boolean
   }
-  linearNeedsOwner: (workspace: BotLinear) => boolean
-  discordNeedsOwner?: (server: BotDiscordServer) => boolean
-  telegramNeedsOwner?: (tg: BotTelegramLink) => boolean
-  larkNeedsOwner?: (app: BotLarkApp) => boolean
+  linearNeedsOwner: (workspace: bots.BotLinear) => boolean
+  discordNeedsOwner?: (server: bots.BotDiscordServer) => boolean
+  telegramNeedsOwner?: (tg: bots.BotTelegramLink) => boolean
+  larkNeedsOwner?: (app: bots.BotLarkApp) => boolean
+  /** iMessage's card when it answers for this bot; the bot's own record doesn't say. */
+  imessage?: IMessageCard | null
   github: {
     pending?: boolean
     /** The orgs Orca is installed in where the host is linked; none until read. */
@@ -117,9 +106,10 @@ export type BotConnectorFacts<Connection extends ComposioSignIn, Tool extends Ap
 }
 
 type ConnectorBot = Pick<
-  Bot,
+  bots.Bot,
   | 'slack'
   | 'slackApps'
+  | 'slackPending'
   | 'linear'
   | 'linearWorkspaces'
   | 'discordServers'
@@ -176,7 +166,7 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
   bot: ConnectorBot,
   facts: BotConnectorFacts<Connection, Tool>
 ): BotConnectorEntry<Connection, Tool>[] {
-  const { words } = facts
+  const { words, imessage } = facts
   const entries: UntitledEntry<Connection, Tool>[] = []
   const parts: BotConnectorTitleParts[] = []
   const add = (
@@ -186,14 +176,14 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
     entries.push(entry)
     parts.push({ key: entry.key, ...title })
   }
-  const slackApps = botSlackApps(bot)
-  for (const app of slackApps) {
-    const face = facts.slack(app.teamId)
+  const slack = slackRows(bot)
+  for (const teamId of slack.teamIds) {
+    const face = facts.slack(teamId)
     add(
       {
         kind: 'slack',
-        key: `slack:${app.teamId}`,
-        teamId: app.teamId,
+        key: `slack:${teamId}`,
+        teamId,
         needsOwner: face.needsOwner,
         ...(face.updateNeeded ? { updateNeeded: true as const } : {})
       },
@@ -201,10 +191,10 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
     )
   }
   // People added in Slack stay listed even after the app is removed, so they can be removed too.
-  if (slackApps.length === 0 && botMembersFrom(bot.members, 'slack').length > 0) {
+  if (slack.peopleOnly) {
     add({ kind: 'slack', key: 'slack', needsOwner: false }, { service: 'Slack' })
   }
-  for (const workspace of botLinearWorkspaces(bot)) {
+  for (const workspace of bots.botLinearWorkspaces(bot)) {
     add(
       {
         kind: 'linear',
@@ -215,7 +205,7 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
       { service: 'Linear', place: workspace.workspaceName }
     )
   }
-  for (const server of botDiscordServers(bot)) {
+  for (const server of bots.botDiscordServers(bot)) {
     add(
       {
         kind: 'discord',
@@ -226,7 +216,7 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
       { service: 'Discord', place: server.guildName }
     )
   }
-  for (const tg of botTelegramBots(bot)) {
+  for (const tg of bots.botTelegramBots(bot)) {
     add(
       {
         kind: 'telegram',
@@ -234,10 +224,10 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
         telegram: tg,
         needsOwner: facts.telegramNeedsOwner?.(tg) ?? false
       },
-      { service: 'Telegram', place: botTelegramHandle(tg) }
+      { service: 'Telegram', place: bots.botTelegramHandle(tg) }
     )
   }
-  for (const app of botLarkApps(bot)) {
+  for (const app of bots.botLarkApps(bot)) {
     add(
       {
         kind: 'lark',
@@ -246,7 +236,7 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
         needsOwner: facts.larkNeedsOwner?.(app) ?? false
       },
       {
-        service: botLarkServiceName(app),
+        service: bots.botLarkServiceName(app),
         place: app.tenantName ?? null,
         hints: [app.botName, app.appId]
       }
@@ -335,6 +325,10 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
         hints: [botToolSubtitle(app.tool)]
       }
     )
+  }
+  if (imessage) {
+    const needsOwner = imessage.status !== 'connected' && imessage.status !== 'paused'
+    add({ kind: 'imessage', key: 'imessage', imessage, needsOwner }, { service: 'iMessage' })
   }
   const titles = botConnectorTitles(parts, words.titleSeparator)
   return entries.map((entry) => ({ ...entry, title: titles.get(entry.key)! }))

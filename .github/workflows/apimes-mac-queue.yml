@@ -3,6 +3,7 @@ on:
   workflow_run:
     workflows:
       - APIMes Studio Release
+      - Bun AOT macOS runtime
       - Claude macOS Keychain
       - Computer-use macOS native
       - Headless Node server

@@ -1,3 +1,4 @@
+import { rememberPlugin } from '../../agent-hooks/installation/managed-agent-hook-status-report'
 import { materializeOmpFreshConfig } from '../../../shared/agent-launch/startup/omp-fresh-config'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
@@ -26,7 +27,7 @@ const PI_AGENT_SUBDIR = 'agent'
 export const APIMES_STUDIO_MANAGED_EXTENSION_MARKER = orcaFileName('@orca-managed-pi-extension')
 const OMP_MANAGED_STATUS_EXTENSION_DIR = 'omp-managed-status-extension'
 
-type ManagedExtensionWriteResult = 'written' | 'skipped-user-owned' | 'failed'
+type ReportError = (error: unknown) => void
 
 type PiManagedExtensionEnv = {
   extensionDir?: string
@@ -87,65 +88,103 @@ export class PiTitlebarExtensionService {
     safeRemoveOverlay(overlayDir, this.getOverlayRoot(kind))
   }
 
-  private writeManagedExtension(path: string, source: string): ManagedExtensionWriteResult {
+  private readExtension(path: string) {
+    try {
+      return readFileSync(path, 'utf8')
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+        return undefined
+      }
+      throw error
+    }
+  }
+
+  private pathExists = existsSync
+
+  private writeManagedExtension(path: string, source: string, report?: ReportError) {
     let installed: string | undefined
     try {
-      installed = readFileSync(path, 'utf8')
-    } catch {
-      installed = undefined
+      installed = this.readExtension(path)
+    } catch (error) {
+      if (report) {
+        report(error)
+        return 'failed'
+      }
     }
     if (installed === source) {
       return 'written'
     }
     if (installed !== undefined && !installed.includes(APIMES_STUDIO_MANAGED_EXTENSION_MARKER)) {
+      report?.(Object.assign(new Error('Extension already exists'), { code: 'EEXIST', path }))
       return 'skipped-user-owned'
     }
 
     try {
       writeFileSync(path, source)
       return 'written'
-    } catch {
+    } catch (error) {
+      report?.(error)
       return 'failed'
     }
   }
 
-  private writeOmpFallbackStatusExtension(source: string): string | undefined {
-    const fallbackDir = join(
-      getAppEnvironment().getPath('userData'),
-      OMP_MANAGED_STATUS_EXTENSION_DIR
-    )
+  private ompFallbackDir() {
+    return join(getAppEnvironment().getPath('userData'), OMP_MANAGED_STATUS_EXTENSION_DIR)
+  }
+
+  private writeOmpFallbackStatusExtension(source: string, report?: ReportError, dir?: string) {
+    const fallbackDir = dir ?? this.ompFallbackDir()
     try {
       mkdirSync(fallbackDir, { recursive: true })
-    } catch {
+    } catch (error) {
+      report?.(error)
       return undefined
     }
 
-    const fallbackPath = join(fallbackDir, APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE)
-    return this.writeManagedExtension(fallbackPath, source) === 'written' ? fallbackPath : undefined
+    const path = join(fallbackDir, APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE)
+    return this.writeManagedExtension(path, source, report) === 'written' ? path : undefined
   }
 
   /** Refreshes Orca-owned extension files in a Pi agent dir; user-owned files with these names stay. */
-  installManagedExtensions(sourceAgentDir: string, kind: PiAgentKind): PiManagedExtensionEnv {
+  installManagedExtensions(
+    sourceAgentDir: string,
+    kind: PiAgentKind,
+    options?: { includeStatusExtension?: boolean; report?: ReportError }
+  ): PiManagedExtensionEnv {
+    const includeStatusExtension = options?.includeStatusExtension !== false
+    if (kind === 'prime-agent' && !includeStatusExtension) {
+      return { sourceAgentDir }
+    }
     const extensionsDir = join(sourceAgentDir, 'extensions')
     try {
       mkdirSync(extensionsDir, { recursive: true })
-    } catch {
+    } catch (error) {
+      options?.report?.(error)
       return { sourceAgentDir }
     }
 
     if (kind !== 'prime-agent') {
       this.writeManagedExtension(
         join(extensionsDir, APIMES_STUDIO_PI_EXTENSION_FILE),
-        withOrcaManagedExtensionMarker(getPiTitlebarExtensionSource(kind))
+        withOrcaManagedExtensionMarker(getPiTitlebarExtensionSource(kind)),
+        options?.report
       )
       this.writeManagedExtension(
         join(extensionsDir, APIMES_STUDIO_PI_PREFILL_EXTENSION_FILE),
-        withOrcaManagedExtensionMarker(getPiPrefillExtensionSource(kind))
+        withOrcaManagedExtensionMarker(getPiPrefillExtensionSource(kind)),
+        options?.report
       )
+    }
+    if (!includeStatusExtension) {
+      return {
+        extensionDir: extensionsDir,
+        sourceAgentDir
+      }
     }
     const statusExtensionPath = join(extensionsDir, APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE)
     const statusSource = withOrcaManagedExtensionMarker(getPiAgentStatusExtensionSource(kind))
-    const statusResult = this.writeManagedExtension(statusExtensionPath, statusSource)
+    const report = options?.report
+    const statusResult = this.writeManagedExtension(statusExtensionPath, statusSource, report)
 
     return {
       extensionDir: extensionsDir,
@@ -153,28 +192,92 @@ export class PiTitlebarExtensionService {
       statusExtensionPath:
         statusResult === 'written'
           ? statusExtensionPath
-          : kind === 'omp'
+          : kind === 'omp' && !options?.report
             ? this.writeOmpFallbackStatusExtension(statusSource)
             : undefined
     }
   }
 
+  private ompStatusPath(dir?: string): Record<string, string> {
+    const path = join(dir ?? this.ompFallbackDir(), APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE)
+    try {
+      const file = this.readExtension(path)
+      if (file === undefined || file.includes(APIMES_STUDIO_MANAGED_EXTENSION_MARKER)) {
+        return { APIMES_STUDIO_OMP_STATUS_EXTENSION: path }
+      }
+    } catch {
+      // An unreadable file cannot be treated as ours.
+    }
+    return dir ? this.ompStatusPath() : {}
+  }
+
+  private buildOmpFallbackStatusEnv(report?: ReportError, dir?: string): Record<string, string> {
+    const source = withOrcaManagedExtensionMarker(getPiAgentStatusExtensionSource('omp'))
+    const path = this.writeOmpFallbackStatusExtension(source, report, dir)
+    return path ? { APIMES_STUDIO_OMP_STATUS_EXTENSION: path } : {}
+  }
+
   buildFreshOmpEnv(): Record<string, string> {
     return {
-      APIMES_STUDIO_OMP_FRESH_CONFIG: materializeOmpFreshConfig(
-        join(getAppEnvironment().getPath('userData'), OMP_MANAGED_STATUS_EXTENSION_DIR)
-      )
+      APIMES_STUDIO_OMP_FRESH_CONFIG: materializeOmpFreshConfig(this.ompFallbackDir())
     }
+  }
+
+  rememberOmpFallback(ptyId: string, path?: string) {
+    const fallback = this.ompFallbackDir()
+    rememberPlugin(ptyId, 'omp', fallback, (report) => {
+      this.buildOmpFallbackStatusEnv(report, fallback)
+      if (path && this.pathExists(path)) {
+        report(Object.assign(new Error('Extension already exists'), { code: 'EEXIST', path }))
+      }
+    })
   }
 
   buildPtyEnv(
     ptyId: string,
     existingAgentDir: string | undefined,
     kind: PiAgentKind,
-    options?: { materializeDefaultHome?: boolean; configDirName?: string; cliOnPath?: boolean }
+    options?: {
+      waiting?: boolean
+      materializeDefaultHome?: boolean
+      configDirName?: string
+      cliOnPath?: boolean
+      bareWslShell?: boolean
+      includeStatusExtension?: boolean
+    }
   ): Record<string, string> {
+    const includeStatusExtension = options?.includeStatusExtension !== false
     const freshConfigEnv = kind === 'omp' ? this.buildFreshOmpEnv() : {}
+    // WSL can load the userData fallback without installing status in a deselected host home.
+    if (kind === 'omp' && options?.bareWslShell && !includeStatusExtension) {
+      Object.assign(freshConfigEnv, this.buildOmpFallbackStatusEnv())
+    }
     const sourceAgentDir = existingAgentDir || getDefaultPiAgentDir(kind, options?.configDirName)
+    if (options?.waiting && kind !== 'prime-agent') {
+      const home = options.cliOnPath && this.pathExists(sourceAgentDir)
+      const extensions = home ? join(sourceAgentDir, 'extensions') : undefined
+      const status: Record<string, string> = kind === 'omp' ? this.ompStatusPath(extensions) : {}
+      const path = extensions && join(extensions, APIMES_STUDIO_PI_AGENT_STATUS_EXTENSION_FILE)
+      if (kind === 'omp' && (!path || status.APIMES_STUDIO_OMP_STATUS_EXTENSION !== path)) {
+        this.rememberOmpFallback(ptyId, path)
+      } else if (home) {
+        rememberPlugin(ptyId, kind, sourceAgentDir, (report) => {
+          if (!this.pathExists(sourceAgentDir)) {
+            return 'missing'
+          }
+          this.installManagedExtensions(sourceAgentDir, kind, { report })
+          return undefined
+        })
+      }
+      if (kind === 'pi') {
+        return home ? { APIMES_STUDIO_PI_SOURCE_AGENT_DIR: sourceAgentDir } : {}
+      }
+      return {
+        ...freshConfigEnv,
+        ...(home ? { APIMES_STUDIO_OMP_SOURCE_AGENT_DIR: sourceAgentDir } : {}),
+        ...status
+      }
+    }
     if (kind !== 'prime-agent') {
       try {
         this.safeRemoveOverlay(this.getPtyOverlayDir(ptyId, kind), kind)
@@ -186,22 +289,23 @@ export class PiTitlebarExtensionService {
 
     // Bare shells must not recreate deleted agent homes (#10196) or write into one whose CLI is gone (#43445).
     const materializeDefaultHome = options?.materializeDefaultHome !== false
-    if (!materializeDefaultHome && (options?.cliOnPath === false || !existsSync(sourceAgentDir))) {
-      if (kind === 'omp') {
-        const statusSource = withOrcaManagedExtensionMarker(getPiAgentStatusExtensionSource(kind))
-        const statusExtensionPath = this.writeOmpFallbackStatusExtension(statusSource)
-        return statusExtensionPath
-          ? { ...freshConfigEnv, APIMES_STUDIO_OMP_STATUS_EXTENSION: statusExtensionPath }
-          : freshConfigEnv
+    if (
+      !materializeDefaultHome &&
+      (options?.cliOnPath === false || !this.pathExists(sourceAgentDir))
+    ) {
+      if (kind === 'omp' && includeStatusExtension) {
+        return { ...freshConfigEnv, ...this.buildOmpFallbackStatusEnv() }
       }
-      return {}
+      return freshConfigEnv
     }
 
     if (kind === 'omp') {
       migrateLegacyOmpOverlayState(sourceAgentDir, this.getSourceOverlayDir(sourceAgentDir, 'omp'))
     }
 
-    const installed = this.installManagedExtensions(sourceAgentDir, kind)
+    const installed = this.installManagedExtensions(sourceAgentDir, kind, {
+      includeStatusExtension
+    })
     const env: Record<string, string> = { ...freshConfigEnv }
     if (kind === 'omp') {
       env.APIMES_STUDIO_OMP_SOURCE_AGENT_DIR = installed.sourceAgentDir

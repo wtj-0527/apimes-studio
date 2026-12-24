@@ -1,6 +1,6 @@
 import { Plus } from '../../components/icons/app-icons'
 import type { Translate } from '../../i18n/mobile-i18n'
-import { HomeBotIcon } from '../tabs/home-tab-icons'
+import { MobileBotFaceIcon } from '../../components/icons/MobileBotFaceIcon'
 
 export function feedStartActions(
   t: Translate,
@@ -22,7 +22,7 @@ export function feedStartActions(
       ? {
           key: 'bot',
           title: t('home.search.newBot', 'New bot'),
-          icon: HomeBotIcon,
+          icon: MobileBotFaceIcon,
           onPress: props.onNewBot
         }
       : null

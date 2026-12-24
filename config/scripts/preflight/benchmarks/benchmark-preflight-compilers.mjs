@@ -56,7 +56,7 @@ const report = {
 }
 const save = () =>
   writeFileSync(path.join(output, `${reportName}.json`), `${JSON.stringify(report, null, 2)}\n`)
-const commandTimeout = process.platform === 'win32' ? 900_000 : 240_000
+const commandTimeout = process.platform === 'win32' ? 30 * 60_000 : 240_000
 const command = (program, args, label, { commandEnv = env, timeoutMs = commandTimeout } = {}) =>
   measurePreflightCommand({
     program,
@@ -255,7 +255,7 @@ for (const { config } of parityProjects) {
       save()
       if (result.timedOut) {
         throw new Error(
-          `Diagnostic probe timed out after ${Math.round(result.durationMs)}ms: ${arm} ${config}`
+          `Compiler probe timed out after ${Math.round(result.durationMs)} ms: ${arm} ${config}`
         )
       }
       if (

@@ -271,3 +271,55 @@ it.each(['renameSync', 'unlinkSync'] as const)(
     expect(readdirSync(base)).toEqual(['version'])
   }
 )
+
+it('keeps the last pre-migration databases through the 0.0.5 rollout', async () => {
+  const { OrchestrationDb } = await import('../runtime/orchestration/db/orchestration-db')
+  const { migrateJournalDomainSchema } =
+    await import('../native-chat/agent-session-journal/database/journal-domain-migrations')
+  root = temp()
+  const base = join(root, 'upgrade-backups')
+  const archived = join(base, 'from-pre-0.0.5')
+  const orchestration = 'orchestration.db'
+  const journal = 'agent-session-domain.db'
+  function migrate() {
+    new OrchestrationDb(join(root, orchestration)).close()
+    const db = new Database(join(root, journal))
+    try {
+      migrateJournalDomainSchema(db)
+    } finally {
+      db.close()
+    }
+  }
+  const additions = [
+    [orchestration, 'bot_conversation_acts_for', 'automation_id'],
+    [journal, 'journal_chat_state', 'queue_lost_held_json']
+  ] as const
+  migrate()
+  await retryUpgradeBackup(root, '0.0.4')
+  for (const [file, table, column] of additions) {
+    const db = new Database(join(root, file))
+    db.exec(`ALTER TABLE ${table} DROP COLUMN ${column}`)
+    db.close()
+  }
+  await retryUpgradeBackup(root, '0.0.5-test.1')
+  migrate()
+  await retryUpgradeBackup(root, '0.0.5')
+  const completed = Math.ceil(statSync(join(archived, 'manifest.json')).mtimeMs)
+  await cleanupUpgradeBackup(root, completed + 1000)
+  expect(existsSync(join(base, 'from-pre-0.0.4'))).toBe(false)
+  for (const [file, table, column] of additions) {
+    for (const dir of [archived, root]) {
+      const db = new Database(join(dir, file), { readonly: true, fileMustExist: true })
+      try {
+        const present = db
+          .prepare('SELECT 1 FROM pragma_table_info(?) WHERE name=?')
+          .get(table, column)
+        expect(Boolean(present)).toBe(dir === root)
+      } finally {
+        db.close()
+      }
+    }
+  }
+  await cleanupUpgradeBackup(root, completed + 31 * 86400000)
+  expect(existsSync(archived)).toBe(false)
+})

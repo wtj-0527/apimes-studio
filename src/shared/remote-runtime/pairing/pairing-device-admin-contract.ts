@@ -15,6 +15,8 @@ export type PairingDeviceSummary = {
   scope: DeviceScope
   pairedAt: number
   lastSeenAt: number | null
+  /** A phone signed in to this host's APIMes Studio account: revoking it signs it out of APIMes Studio too. */
+  signedIn?: true
 }
 
 export type PairingListDevicesResult = { devices: PairingDeviceSummary[] }

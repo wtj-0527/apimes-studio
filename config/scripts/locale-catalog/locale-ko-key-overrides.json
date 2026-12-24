@@ -1,6 +1,6 @@
 {
   "auto.App.03a14f6b5b": {
-    "ko": "페이지를 다시 시도하거나 다른 Orca 화면으로 이동하세요."
+    "ko": "페이지를 다시 시도하거나 다른 APIMes Studio 화면으로 이동하세요."
   },
   "auto.App.8d1e160ed1": {
     "ko": "사이드바를 다시 시도하거나 탭을 전환해 이 화면을 다시 불러오세요."
@@ -3078,7 +3078,7 @@
     "ko": "환경 변수를 설정하세요."
   },
   "auto.components.settings.token.source.control.integration.cards.b8a10b07c1": {
-    "ko": ". Orca가 Git 원격에서 API 기본 URL을 추론할 수 없는 경우에만"
+    "ko": ". Azure DevOps Server를 직접 호스팅하거나 Orca가 Git 원격 저장소에서 API 기본 URL을 알아낼 수 없는 경우"
   },
   "auto.components.settings.token.source.control.integration.cards.ea204f5e03": {
     "ko": "{{value0}} · PR 및 빌드 상태"
@@ -4331,12 +4331,6 @@
   "auto.components.settings.AccountsPane.codexConfigSyncUnreadableSource": {
     "ko": "{{value0}} 파일을 읽을 수 없어 Codex가 마지막으로 동기화된 설정을 계속 사용하고 있습니다. 해당 파일의 권한을 확인하세요."
   },
-  "auto.components.settings.AccountsPane.d5267cce63": {
-    "ko": "). auth 쿠키로 워크스페이스 탐색은 계속 가능하지만, 사용량 조회에는 auth만으로 충분하지 않습니다. OpenCode Go 인증은 웹 기반이며 Windows와 WSL 터미널에서 공유됩니다."
-  },
-  "auto.components.settings.AccountsPane.37b4b4a3f7": {
-    "ko": "auth=…; __Host-console_session=…"
-  },
   "auto.components.settings.AccountsPane.codexLoginLinkOpen": {
     "ko": "열기"
   },
@@ -5104,9 +5098,6 @@
   },
   "auto.components.skills.SkillFreshnessStatusPill.needsAttention": {
     "ko": "스킬 검토"
-  },
-  "auto.components.settings.MobilePane.2e3dd0bc29": {
-    "ko": "기기의 연결 권한을 해제했습니다."
   },
   "auto.components.settings.MobilePane.5e2c7a1f84": {
     "ko": "레이아웃 재배치를 방지하려면 휴대폰 크기를 유지하거나 데스크톱 크기로 복원하세요. 나중에 배너의 복원 또는 모두 복원으로 크기를 조절할 수 있습니다."

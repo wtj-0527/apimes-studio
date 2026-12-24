@@ -1,16 +1,10 @@
+import { upgradeFiles, upgradeVersion } from './upgrade-backup-version'
 import { createHash } from 'node:crypto'
 import fs, { lstatSync, readdirSync, readFileSync, rmdirSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { checkUpgradeDatabases } from './upgrade-database-checks'
 import { isRecord } from './profile-state/documents/profile-state-document-validation'
-import {
-  directory,
-  isSnapshotPath,
-  removalPrefix,
-  snapshotName,
-  upgradeVersion,
-  withUpgradeLock
-} from './pre-upgrade-backup'
+import { directory, isSnapshotPath, withUpgradeLock } from './pre-upgrade-backup'
 
 const retention = 30 * 24 * 60 * 60_000
 
@@ -59,24 +53,31 @@ function inspectTree(dir: string, files: string[], partial: boolean) {
   return { entries, dirs }
 }
 
-async function collect(root: string, base: string, now: number) {
+async function collect(
+  root: string,
+  base: string,
+  now: number,
+  release: string,
+  superseded = false
+) {
+  const { removalPrefix, snapshotName, markerName, skippedName, source } = upgradeFiles(release)
   const names = readdirSync(base)
   const pending = names.filter((name) => name.startsWith(removalPrefix))
   const published = names.includes(snapshotName)
   if (!published && !pending.length) {
-    return
+    return false
   }
   requireSafe(
     pending.length === (published ? 0 : 1) &&
       !names.some((name) => name.startsWith('.pending-') && !pending.includes(name))
   )
-  requireSafe(!lstatSync(join(root, 'upgrade-0.0.4-skipped'), { throwIfNoEntry: false }))
-  const marker = join(base, 'version')
+  requireSafe(!lstatSync(join(root, skippedName), { throwIfNoEntry: false }))
+  const marker = join(base, markerName)
   const markerStat = regular(marker)
   requireSafe(markerStat.size < 256)
   const versionTime = markerStat.mtimeMs
   const version = readFileSync(marker, 'utf8')
-  requireSafe(upgradeVersion.test(version))
+  requireSafe(upgradeVersion.test(version) && upgradeFiles(version).source === source)
   const dir = join(base, pending[0] ?? snapshotName)
   const stat = lstatSync(dir, { bigint: true })
   requireSafe(stat.isDirectory())
@@ -86,7 +87,7 @@ async function collect(root: string, base: string, now: number) {
       pending[0]?.startsWith(prefix) && /^[a-f0-9]{64}$/.test(pending[0].slice(prefix.length))
     )
     rmdirSync(dir)
-    return
+    return false
   }
   const manifest = join(dir, 'manifest.json')
   const manifestStat = regular(manifest)
@@ -96,7 +97,7 @@ async function collect(root: string, base: string, now: number) {
   const data: unknown = JSON.parse(raw)
   requireSafe(
     isRecord(data) &&
-      data.source === 'pre-0.0.4' &&
+      data.source === source &&
       data.target === version &&
       Array.isArray(data.files) &&
       data.files.length > 0
@@ -116,8 +117,12 @@ async function collect(root: string, base: string, now: number) {
   )
   const since = Math.max(completed, manifestTime, versionTime)
   requireSafe(Number.isSafeInteger(now) && since <= now)
-  if (now - since < retention) {
-    return
+  if (!superseded && now - since < retention) {
+    if (published && release === '0.0.5' && names.includes(upgradeFiles('0.0.4').snapshotName)) {
+      inspectTree(dir, files, false)
+      return true
+    }
+    return false
   }
   const removing = join(base, `${prefix}${createHash('sha256').update(raw).digest('hex')}`)
   requireSafe(published || removing === dir)
@@ -141,6 +146,7 @@ async function collect(root: string, base: string, now: number) {
   }
   fs.unlinkSync(join(removing, 'manifest.json'))
   rmdirSync(removing)
+  return false
 }
 
 export async function cleanupUpgradeBackup(root: string, now = Date.now()) {
@@ -151,5 +157,8 @@ export async function cleanupUpgradeBackup(root: string, now = Date.now()) {
     return
   }
   requireSafe(stat.isDirectory())
-  await withUpgradeLock(root, () => collect(root, base, now))
+  await withUpgradeLock(root, async () => {
+    const replaced = await collect(root, base, now, '0.0.5')
+    await collect(root, base, now, '0.0.4', replaced)
+  })
 }

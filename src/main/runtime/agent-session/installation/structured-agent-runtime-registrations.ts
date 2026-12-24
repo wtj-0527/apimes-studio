@@ -1,5 +1,6 @@
 import * as apimesRoute from '../../../apimes/apimes/apimes-session-launch-route'
 import { registerAcpRelayAgent } from '../../../acp/process/acp-relay-work-markers'
+import { freshCatalogListsModel } from '../model-catalog/fresh-model-listing'
 import { withSupportedCodexCli } from '../../../codex/structured/launch/codex-cli-installation-error'
 import { codexStructuredLaunchPart } from '../../../codex/structured/launch/codex-structured-launch-resolution'
 import { claudeStructuredLaunchPart } from '../../../claude/structured/launch/claude-structured-launch-resolution'
@@ -15,15 +16,8 @@ import { agentModelCatalogStore } from '../../../native-chat/agent-model-catalog
 import { agentSessionAttachmentStoreRoot } from '../../../native-chat/agent-session-attachments/agent-session-attachment-references'
 import { journalSqlReads } from '../../../native-chat/agent-session-journal/journal-sql-reads'
 import { createStructuredClaudeRuntimeAdapter } from './structured-claude-runtime-adapter'
-import {
-  acpConversationTitleSyncDeps,
-  nameChatFromClaudeRename
-} from '../naming/claude-user-rename'
-import {
-  acpAtRestCommandCatalog,
-  claudeAtRestDiscovery,
-  codexAtRestSkillRoots
-} from './structured-agent-at-rest-discovery'
+import * as rename from '../naming/claude-user-rename'
+import * as discovery from './structured-agent-at-rest-discovery'
 import type { AcpLaunchSpec } from '../../../acp/launch/acp-launch-contract'
 import { acpStructuredAgentDefinition } from '../../../acp/session/acp-structured-agent-definitions'
 import type { SavedProviderTurnReads } from '../../../native-chat/agent-session-journal/journal-provider-turn-saved'
@@ -84,7 +78,7 @@ function createCodexAdapter(context: StructuredAgentAdapterContext): StructuredA
       ...(deps.prepareCodexCatalogProbeHome
         ? { prepareHome: deps.prepareCodexCatalogProbeHome }
         : {}),
-      skillRoots: codexAtRestSkillRoots(deps)
+      skillRoots: discovery.codexAtRestSkillRoots(deps)
     }),
     resolveLaunch: withSupportedCodexCli(
       composeStructuredLaunch(
@@ -187,13 +181,13 @@ function createClaudeAdapter(
     ...(overlay ? { resolveClaudeLaunchEnv: overlay } : {}),
     resolveClaudeInheritedEnv: context.environment.resolveBaseEnvironment,
     atRestCommandProbe: createClaudeCommandCatalogProbe(claudeListingDeps(context)),
-    atRestDiscovery: claudeAtRestDiscovery(deps),
+    atRestDiscovery: discovery.claudeAtRestDiscovery(deps),
     onLifecycleEvent: context.deliverLifecycle,
     logger: deps.logger,
     onChildWorkEvidence: (sessionId, evidence, producer) =>
       host()?.publishChildWorkEvidence(sessionId, evidence, producer),
     onDispatchSettledLate: followUps.onDispatchSettledLate,
-    onUserRenamed: nameChatFromClaudeRename({
+    onUserRenamed: rename.nameChatFromClaudeRename({
       naming: deps.conversationNaming,
       logger: deps.logger
     }),
@@ -233,7 +227,7 @@ function createAcpAdapter(
         ...deps.acpLaunchCommand,
         dataDirectory: deps.stateDirectory
       },
-      ...acpAtRestCommandCatalog(spec, context),
+      ...discovery.acpAtRestCommandCatalog(spec, context),
       resolveLaunch: composeStructuredLaunch(definition, sources, part),
       readLaunch: composeStructuredLaunchRead(definition, sources, part),
       dataDirectory: deps.stateDirectory,
@@ -262,6 +256,12 @@ function createAcpAdapter(
         }
       },
       ...(deps.readProcessStartTime ? { readProcessStartTime: deps.readProcessStartTime } : {}),
+      freshlyListsModel: (sessionId, model) =>
+        freshCatalogListsModel(context.host()?.deps.modelCatalog, {
+          agent: spec.agent,
+          sessionId,
+          model
+        }),
       hasActiveWorkerDispatch: deps.hasActiveWorkerDispatch,
       ...optionalBackgroundCompaction(deps.nativeChatBackgroundCompaction),
       onDispatchSettledLate: followUps.onDispatchSettledLate,
@@ -272,7 +272,7 @@ function createAcpAdapter(
         })
       },
       logger: deps.logger,
-      ...acpConversationTitleSyncDeps({
+      ...rename.acpConversationTitleSyncDeps({
         source: spec.agent,
         store: context.store,
         naming: deps.conversationNaming,

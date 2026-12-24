@@ -316,6 +316,8 @@ Static follow-up only for Ensemble (profile and private launcher), Usage Insight
 
 ## Syncing upstream
 
+- [ ] 每次同步前先交中文清单供审批，完成后按实际合入内容更新。逐项附上游 PR 号或提交，列出各平台新功能、分组的主要修复及其余数量、界面和默认行为的前后变化，以及未采用、关闭或改用本家实现的内容与原因。
+
 - [ ] Keep the trusted-worker check in `plugin-worker-spawn-spec.ts`, profile bot root lookup, pre-import `apimes-plugin-files.ts` binding and its tests. Recheck exact runtime and launcher paths, read-only flags, socket fields and the Mac metadata exception in `audit-brand.mjs` and `audit-runtime-names.mjs`.
 - [ ] Preserve the plugin CLI exception above. Keep the first-line marker in the compatibility modules and their tests so `apimes_rename.py` skips them. Check worker startup (Node and Bun), the Windows launcher, CLI argument and output adapters, and the file-specific environment exceptions in `audit-runtime-names.mjs`. Recheck the private paths and address round trip after merging upstream changes.
 

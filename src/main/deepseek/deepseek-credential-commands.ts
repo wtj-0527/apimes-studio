@@ -54,7 +54,6 @@ export async function saveDeepSeekApiKeyCredential(
   if (typeof key !== 'string') {
     throw new Error('DeepSeek API key must be a string')
   }
-  await assertDeepSeekApiKeyOpensHere()
   await saveDeepSeekApiKey(key)
   // APIMes: DSH chats launch with the saved key (apimes-dsh-own-key.ts).
   await refreshDshOwnKey()
