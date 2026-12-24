@@ -1,3 +1,4 @@
+import { apimesCloudAccountAvailable } from '../../../../../shared/branding/apimes-cloud'
 import { useSupportedGroupHookSettings } from '@/components/settings/repository/hooks/use-supported-group-hook-settings'
 import { getProjectGroupingSettings } from '../../../../../shared/project/grouping/project-grouping-settings'
 import { useUserManagedRepos } from '@/store/repos/user-managed-repos'
@@ -163,13 +164,15 @@ export function useSettingsStoreModel() {
     () => fontSuggestions.filter((font) => font !== DEFAULT_APP_FONT_FAMILY),
     [fontSuggestions]
   )
-  const [activeSectionId, setActiveSectionId] = useState('general')
+  const [activeSectionId, setActiveSectionId] = useState(() =>
+    showDesktopOnlySettings && !settingsNavigationTarget && apimesCloudAccountAvailable()
+      ? 'orca-account'
+      : 'general'
+  )
   const [generalSubPage, setGeneralSubPage] = useState<GeneralSubPage | null>(null)
   const [mcpServerSubPage, setMcpServerSubPage] = useState<McpServerSubPage | null>(null)
   const [projectSubPage, setProjectSubPage] = useState<ProjectSettingsSubpage | null>(null)
-  const [mountedSectionIds, setMountedSectionIds] = useState<Set<string>>(
-    getInitialMountedSectionIds
-  )
+  const [mountedSectionIds, setMountedSectionIds] = useState(getInitialMountedSectionIds)
   const [pendingNavRequestTick, setPendingNavRequestTick] = useState(0)
   const [highlightedSettingsTarget, setHighlightedSettingsTarget] = useState<{ id: string } | null>(
     null

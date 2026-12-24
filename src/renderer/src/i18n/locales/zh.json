@@ -8236,7 +8236,7 @@
           "80611a8b10": "搜索",
           "0c3395fd32": "搜索工作树和浏览器标签页",
           "c86d83b5c3": "新功能",
-          "1b5c41caee": "Orca 手机端",
+          "1b5c41caee": "Orca Mobile",
           "f323383e9a": "自动化",
           "e7ad3c540d": "打开 Jira 任务",
           "c39ab10000": "打开 Linear 任务",
@@ -9681,7 +9681,7 @@
           "3a5d06686d": "状态栏",
           "7be0027489": "显示自动化按钮",
           "8063dd3b6b": "在标题栏显示应用名称",
-          "d2b4ddbea0": "显示 Orca 手机端按钮",
+          "d2b4ddbea0": "显示 Orca Mobile 按钮",
           "657a7230a2": "界面字体",
           "95a5581f66": "关闭时最小化到托盘",
           "e90c5d745a": "窗口和侧边栏"
@@ -9903,7 +9903,7 @@
           "e119f0d66b": "自动化",
           "7ca17b62c8": "macOS 将智能体和终端的访问归于 Orca。授予访问权限并重启 Orca，可减少读取其他应用数据时的提示。",
           "c566bca278": "完全磁盘访问权限",
-          "9f35980756": "击键注入、窗口控制和 UI 自动化工具",
+          "9f35980756": "允许自动化工具模拟按键、控制窗口和操作界面。",
           "5b2f22ca2d": "辅助功能",
           "0639db5496": "屏幕截图、视觉自动化和 UI 检查工具",
           "550cfa3750": "网络摄像头捕获和摄像头驱动的本地测试应用程序",
@@ -10295,7 +10295,7 @@
           "b2c384cfd6": "没有找到接口"
         },
         "MobilePane": {
-          "dd3cd78d04": "使用 Orca 手机端 扫描",
+          "dd3cd78d04": "使用 Orca Mobile 扫描",
           "ee56f1c7e4": "离开移动端后的终端尺寸",
           "3939fd062c": "撤销设备会立即断开连接",
           "254a6d09e4": "配对",
@@ -10324,15 +10324,12 @@
           "5f539ff331": "配对设备"
         },
         "MobileSettingsPane": {
-          "b5a2ed83ff": "Apple Store",
           "e7a3ae8c4e": "移动端",
           "174f4a3c6d": "用手机控制终端和智能体",
-          "682293cadf": "在左侧边栏顶部显示 Orca 手机端按钮",
-          "d4f2b65f30": "在边栏中显示 Orca 手机端 快捷入口",
-          "installIntro": "从",
-          "installOutro": " 安装 Orca Mobile，然后在下方配对",
-          "androidApkLabel": "Android APK",
-          "49089c92b3": "显示 Orca 手机端按钮"
+          "682293cadf": "在左侧边栏顶部显示 Orca Mobile 按钮",
+          "d4f2b65f30": "在边栏中显示 Orca Mobile 快捷入口",
+          "installInstructions": "先在手机上安装 Orca Mobile：<ios>App Store</ios> 或 <android>Android APK</android>，然后在下方配对。",
+          "49089c92b3": "显示 Orca Mobile 按钮"
         },
         "NotificationsPane": {
           "2772d2f257": "当触发工作树已经可见时跳过通知",
@@ -11655,7 +11652,7 @@
             "5bff6a2ef0": "侧边栏",
             "5e5b8878bf": "手机",
             "74618577c7": "移动端",
-            "682293cadf": "在左侧边栏顶部显示 Orca 手机端按钮",
+            "682293cadf": "在左侧边栏顶部显示 Orca Mobile 按钮",
             "4c920ab2d1": "日程",
             "58f4e22fa2": "自动化",
             "b186f3cefb": "自动化",
@@ -11793,7 +11790,7 @@
             "matchTerminal": "匹配终端",
             "37e6b58b0e": "用户界面缩放",
             "931c53cd16": "Claude 使用情况",
-            "1b404ee6ad": "显示 Orca 手机端按钮",
+            "1b404ee6ad": "显示 Orca Mobile 按钮",
             "183e6b8ef9": "Z代码使用",
             "d408ece868": "关闭时最小化到托盘",
             "585be839e9": "Gemini 使用情况",
@@ -14424,7 +14421,7 @@
           "titleV2": "文件与 URL 链接点击",
           "descriptionV3": "选择终端和聊天中的链接与文件路径的打开方式。",
           "plainClickLabel": "单击",
-          "plainClickDescriptionV2": "选择点击时的操作。Cmd/Ctrl+点击始终直接打开链接。",
+          "plainClickDescriptionV2": "选择点击时的操作。Cmd/Ctrl+点击始终直接打开链接。聊天中的 Markdown 文件默认在应用内打开。",
           "plainClickAriaLabelV2": "单击链接行为",
           "middleClickLabel": "中键单击",
           "middleClickDescription": "选择鼠标滚轮单击检测到的终端网址时执行的操作",
@@ -14503,18 +14500,22 @@
           "signInAgain": "重新登录",
           "signIn": "登录 Orca",
           "title": "Orca 账户",
-          "description": "即时分享工作，并随时通过 Orca Mobile 访问桌面",
+          "description": "即时分享工作，随时用手机访问这台电脑。",
           "searchDescription": "登录或退出产物和 Orca Relay 使用的账户",
           "managed": "你的团队管理着部分 Orca 设置",
           "deviceReportNamedViewers": "{{teams}} 的所有者和管理员可以查看此设备的报告",
           "deviceReportViewers": "团队所有者和管理员可以查看此设备的报告",
           "reportingDetails": "设备报告详情",
           "reportingDisclosure": "“设备”视图会显示你的 Orca 版本、发布渠道、设备名称、平台、更新状态、Orca 无法安装的必需插件，以及设备上次报告的时间",
+          "featuresTitle": "账户功能",
+          "requiresPlan": "需 Studio 订阅",
+          "computerTitle": "电脑互连",
+          "computerDescription": "在这台电脑上连接并使用您的其他电脑，不在同一网络也可以。",
           "benefitsTitle": "账户已包含",
           "artifactsTitle": "产物分享",
           "artifactsDescription": "发布 HTML 和 Markdown 文件，然后在 Orca 中管理所有分享链接",
           "relayTitle": "Orca Relay",
-          "relayDescription": "通过蜂窝网络或任意 Wi-Fi 将 Orca Mobile 连接到此桌面",
+          "relayDescription": "通过蜂窝网络或任意 Wi-Fi，用手机连接这台电脑。",
           "skillsTitle": "技能分享",
           "skillsDescription": "通过不公开列出的链接共享技能，并在其他设备上安装。",
           "keywordAccount": "账户",
@@ -17826,8 +17827,8 @@
           "f9cbf4bb53": "撤销设备",
           "34f878d04f": "撤销 {{value0}}",
           "94829abdb1": "配对",
-          "266c18c105": "打开 Orca 手机端 从上次中断的地方继续，或配对其他设备",
-          "5410d55d79": "Orca 手机端",
+          "266c18c105": "打开 Orca Mobile，继续上次的工作或配对其他设备。",
+          "5410d55d79": "Orca Mobile",
           "10d27b4cba": "开始使用",
           "da1d5e5ed0": "可用于",
           "ec0607bf66": "支持的手机平台",
@@ -17867,7 +17868,7 @@
         },
         "MobilePageToolbar": {
           "ad2284a9e2": "关闭 · Esc",
-          "9883b58693": "关闭 Orca 手机",
+          "9883b58693": "关闭 Orca Mobile",
           "fb5f28330e": "在侧边栏中显示",
           "c669abcf8f": "从侧边栏隐藏",
           "e1c7b4a92d": "在设置 > 移动端中配置",
@@ -17876,7 +17877,7 @@
         "PhoneCarousel": {
           "96d651cb87": "终端会话",
           "93217b41c1": "工作树列表",
-          "89c7713645": "Orca 手机主屏幕"
+          "89c7713645": "Orca Mobile 主屏幕"
         },
         "mobile": {
           "platform": {
@@ -21447,7 +21448,7 @@
         "8d2e4f7a1b": "产物分享",
         "2c9a5b6e8d": "发布 HTML 和 Markdown 文件，并在 Orca 中管理所有分享链接",
         "6e3f1a9c5b": "Orca Relay",
-        "4b7d2e8f1a": "通过蜂窝网络或任意 Wi-Fi 将 Orca Mobile 连接到此桌面",
+        "4b7d2e8f1a": "通过蜂窝网络或任意 Wi-Fi，用手机连接这台电脑。",
         "9a4c6b2d7e": "技能分享",
         "3d8e5f1b9c": "通过非公开链接分享技能，并在你使用的任何计算机上安装",
         "c5b3e8a17d": "登录 Orca"
@@ -24350,6 +24351,8 @@
         "seconds": "{{seconds}} 秒"
       },
       "botFile": {
+        "readOnly": "只读附件",
+        "systemOpen": "用系统程序打开",
         "open": "打开",
         "download": "下载",
         "retry": "重试下载",

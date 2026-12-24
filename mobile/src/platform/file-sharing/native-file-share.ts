@@ -1,11 +1,26 @@
-import { Alert, Platform } from 'react-native'
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
+import { createDownloadScreenLock } from './download-screen-lock'
+import { Platform, ToastAndroid } from 'react-native'
 import { translate } from '../../i18n/mobile-i18n'
-import { saveAndroidAttachment, type SavedAndroidAttachment } from './save-android-attachment'
-import { openSavedFile, shareFile } from '../../../modules/apimes-mobile-web-shell/src/index'
+import {
+  androidSaveFolderName,
+  saveAndroidAttachment,
+  type SavedAndroidAttachment
+} from './save-android-attachment'
+import {
+  openSavedFolder,
+  openSavedFile,
+  shareFile
+} from '../../../modules/apimes-mobile-web-shell/src/index'
 import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
 import { fileShareParamsSchema } from '../../mobile-web-shell/bridge/native-capabilities/bridge-native-verbs'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { createNativeHostFileHandoff } from '../host-file-handoff/native-host-file-handoff'
+
+const holdDownload = createDownloadScreenLock({
+  activate: activateKeepAwakeAsync,
+  deactivate: deactivateKeepAwake
+})
 
 // Android's share intent needs a type; iOS reads it from the file's extension.
 const UNKNOWN_FILE_MIME = 'application/octet-stream'
@@ -21,14 +36,19 @@ async function openSaved(saved: SavedAndroidAttachment | undefined): Promise<voi
   if (!saved) {
     throw new BridgeNativeVerbRefusedError('native_file_not_saved', 'this file was not saved here')
   }
-  // Older desktop pages replace unfamiliar bridge errors with a generic failure.
   if (
     /\.apk$/i.test(saved.name) ||
     saved.mime.toLowerCase() === 'application/vnd.android.package-archive'
   ) {
-    Alert.alert(
-      translate('chat.botFile.apkSaved', 'APK saved. Open your file manager to install it.')
-    )
+    if (!(await openSavedFolder(saved.uri, saved.folderUri ?? null))) {
+      const folder = saved.folderUri
+        ? (androidSaveFolderName(saved.folderUri) ?? saved.folderUri)
+        : 'Download/APIMes'
+      ToastAndroid.show(
+        translate('chat.botFile.apkSaved', 'APK saved in {{folder}}', { folder }),
+        ToastAndroid.LONG
+      )
+    }
     return
   }
   await openSavedFile(saved.uri, saved.name, saved.mime)
@@ -45,6 +65,7 @@ export function createNativeFileSharer(
     noun: 'file',
     outdatedHostCode: 'native_file_host_outdated',
     allowEmpty: true,
+    holdDownload,
     readClient,
     isFocused,
     // The image share's native code takes any file: iOS hands the URL to the activity sheet, Android sends the content URI.

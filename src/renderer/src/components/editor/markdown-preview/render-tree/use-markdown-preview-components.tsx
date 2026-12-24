@@ -1,4 +1,5 @@
 import React, { useContext, useMemo } from 'react'
+import { BotMarkdownLink } from '@/components/native-chat/media/files/BotMarkdownLink'
 import type { Components } from 'react-markdown'
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
 import CodeBlockCopyButton from './CodeBlockCopyButton'
@@ -188,9 +189,11 @@ const annotatedBlockComponents = {
 export function useMarkdownPreviewComponents({
   foundation,
   viewport,
+  attachmentOnly,
   filePath,
   onOpenDocument
 }: {
+  attachmentOnly?: boolean
   foundation: MarkdownPreviewFoundation
   viewport: Pick<MarkdownPreviewViewport, 'scrollToAnchor'>
   filePath: string
@@ -249,6 +252,15 @@ export function useMarkdownPreviewComponents({
   )
 
   const components = useMemo<Components>(() => {
+    // A detached attachment grants no access to files referenced by its contents.
+    if (attachmentOnly) {
+      return {
+        ...annotatedBlockComponents,
+        pre: ({ children }) => <pre>{children}</pre>,
+        a: BotMarkdownLink,
+        img: ({ alt }) => <span>{alt}</span>
+      }
+    }
     const linkContext = {
       isMac,
       sourceOwner,
@@ -365,6 +377,7 @@ export function useMarkdownPreviewComponents({
       }
     }
   }, [
+    attachmentOnly,
     filePath,
     activateMarkdownLink,
     expandMermaidDiagram,

@@ -80,6 +80,7 @@ function rebrandCopy(text: string, productName: string): string {
   }
   return machineNames(
     UPSTREAM_ACCOUNT_NAMES.reduce((copy, [pattern, name]) => copy.replace(pattern, name), text)
+      .replace(/\bOrca Mobile\b/g, APIMES_MOBILE_APP_NAME)
       .replace(UPSTREAM_BRAND, productName)
       .replace(UPSTREAM_SITE, 'www.apimes.com')
   )

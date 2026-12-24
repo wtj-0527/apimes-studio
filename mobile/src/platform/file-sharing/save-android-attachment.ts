@@ -81,21 +81,21 @@ function mimeOf(file: File): string {
 }
 
 /** Where a save landed, for opening it later. */
-export type SavedAndroidAttachment = { uri: string; name: string; mime: string }
+export type SavedAndroidAttachment = { uri: string; name: string; mime: string; folderUri?: string }
 
 /** Saves into the folder picked in Settings while its grant works, else into Download/APIMes. */
 export async function saveAndroidAttachment(file: File): Promise<SavedAndroidAttachment> {
   try {
     const mime = mimeOf(file)
-    const { target } = await fileInRememberedFolder(file)
-    if (target) {
+    const { target, uri } = await fileInRememberedFolder(file)
+    if (target && uri) {
       try {
         await copyInto(file, target)
       } catch (error) {
         discardUnreturnedMediaFile(target)
         throw error
       }
-      return { uri: target.uri, name: file.name, mime }
+      return { folderUri: uri, uri: target.uri, name: file.name, mime }
     }
     await ensureLegacyStorageAccess()
     return { uri: await saveToDownloads(file.uri, file.name, mime), name: file.name, mime }

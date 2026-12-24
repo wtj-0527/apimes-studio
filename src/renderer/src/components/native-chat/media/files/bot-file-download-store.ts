@@ -38,8 +38,12 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-export function useBotFileDownloadState(path: string): BotFileDownloadState {
-  return useSyncExternalStore(subscribe, () => states.get(path) ?? IDLE)
+export function useBotFileDownloadState(
+  path: string,
+  target: RuntimeClientTarget | null
+): BotFileDownloadState {
+  const key = JSON.stringify([path, target])
+  return useSyncExternalStore(subscribe, () => states.get(key) ?? IDLE)
 }
 
 /** The file's size from a one-byte read, once per file and host; null when the host can't say. */
@@ -79,27 +83,29 @@ function failure(error: unknown): { reason: string; detail: string } {
       }
 }
 
-export function cancelBotFileDownload(path: string): void {
-  const job = jobs.get(path)
+export function cancelBotFileDownload(path: string, target: RuntimeClientTarget | null): void {
+  const key = JSON.stringify([path, target])
+  const job = jobs.get(key)
   if (job) {
     job.abort()
-    jobs.delete(path)
+    jobs.delete(key)
     // Back to how the card was before the download, with nothing to say about it.
-    publish(path, IDLE)
+    publish(key, IDLE)
   }
 }
 
 /** Saves the file straight to Downloads, publishing progress for its card. */
 export function startBotFileDownload(path: string, target: RuntimeClientTarget | null): void {
-  if (jobs.has(path)) {
+  const key = JSON.stringify([path, target])
+  if (jobs.has(key)) {
     return
   }
   const controller = new AbortController()
-  jobs.set(path, controller)
+  jobs.set(key, controller)
   const read = createChatAttachmentReader(target)
   // Throttled, so a fast local read neither re-renders per 384 KiB range nor flickers its figures.
   const readout = createDownloadReadout(() => performance.now())
-  const live = (): boolean => jobs.get(path) === controller
+  const live = (): boolean => jobs.get(key) === controller
   async function* chunks(): AsyncGenerator<string> {
     for await (const part of attachmentBase64Ranges(
       (request) => read({ ...request, download: true }),
@@ -111,7 +117,7 @@ export function startBotFileDownload(path: string, target: RuntimeClientTarget |
       yield part.base64
       const progress = readout(part.offset, part.size)
       if (live() && progress) {
-        publish(path, {
+        publish(key, {
           status: 'running',
           bytes: progress.bytes,
           total: progress.total,
@@ -120,7 +126,7 @@ export function startBotFileDownload(path: string, target: RuntimeClientTarget |
       }
     }
   }
-  publish(path, { status: 'running', bytes: 0, total: 0, speed: 0 })
+  publish(key, { status: 'running', bytes: 0, total: 0, speed: 0 })
   void saveNativeChatAttachment(
     chatFileBaseName(path),
     chunks(),
@@ -132,14 +138,14 @@ export function startBotFileDownload(path: string, target: RuntimeClientTarget |
   ).then(
     (savedPath) => {
       if (live()) {
-        jobs.delete(path)
-        publish(path, { status: 'done', savedPath })
+        jobs.delete(key)
+        publish(key, { status: 'done', savedPath })
       }
     },
     (error: unknown) => {
       if (live()) {
-        jobs.delete(path)
-        publish(path, { status: 'failed', ...failure(error) })
+        jobs.delete(key)
+        publish(key, { status: 'failed', ...failure(error) })
       }
     }
   )

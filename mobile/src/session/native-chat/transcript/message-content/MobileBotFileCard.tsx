@@ -89,7 +89,9 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
           run: start
         }
   const primary = running ? null : state.status === 'done' ? open : start
-  const openLabel = t('chat.botFile.open', 'Open')
+  const openLabel = /\.apk$/i.test(name)
+    ? t('chat.botFile.openFolder', 'Open folder')
+    : t('chat.botFile.open', 'Open')
   return (
     <View
       testID="bot-file-card"

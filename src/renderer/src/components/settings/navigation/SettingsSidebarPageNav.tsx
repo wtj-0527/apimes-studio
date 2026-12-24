@@ -81,8 +81,9 @@ function SettingsSidebarRowContent({
 
 export function SettingsSidebarPageItem({
   page,
+  searchOptionId,
   ...nav
-}: RowNavProps & { page: SettingsSidebarPage }): React.JSX.Element {
+}: RowNavProps & { page: SettingsSidebarPage; searchOptionId?: string }): React.JSX.Element {
   const isActive = [...page.members, ...page.children].some(
     (section) => section.id === nav.activeSectionId
   )
@@ -91,6 +92,9 @@ export function SettingsSidebarPageItem({
     <button
       aria-current={isActive ? 'page' : undefined}
       data-current={isActive ? 'true' : undefined}
+      {...(searchOptionId
+        ? { id: searchOptionId, role: 'option', 'aria-selected': isActive, tabIndex: -1 }
+        : {})}
       onPointerEnter={preload}
       onFocus={preload}
       onClick={() => nav.onSelectSection(page.members[0].id)}
