@@ -107,3 +107,14 @@ it('covers PR workflows with Mac runners, including matrices and local reusable 
   const names = workflows.get('.github/workflows/apimes-mac-queue.yml').on.workflow_run.workflows
   expect(names).toEqual(expect.arrayContaining(paths.map((path) => workflows.get(path).name)))
 })
+it('only clears a PR failure when its own job recovers', () => {
+  const retry = { ...run, run_attempt: 2 }
+  const mac = { ...job, name: 'mac', run_attempt: 2 }
+  const failed = { name: 'tests', labels: ['windows-2022'], run_attempt: 1, conclusion: 'failure' }
+  const passed = { ...failed, run_attempt: 2, conclusion: 'success' }
+  const target = (...rows) => planRetry(retry, history(mac, failed, ...rows), capacity, now).target
+  expect(target(passed)).toBe('actions/jobs/158454722156/rerun')
+  expect(target({ ...passed, labels: ['ubuntu-latest'] })).toBeUndefined()
+  expect(target({ ...failed, conclusion: 'success' }, passed)).toBeUndefined()
+  expect(target({ ...passed, conclusion: 'failure' })).toBeUndefined()
+})
