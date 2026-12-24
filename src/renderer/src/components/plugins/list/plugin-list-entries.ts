@@ -20,6 +20,7 @@ import { sanitizePluginDisplayText } from '../../../../../shared/plugins/manifes
 import type { PluginAutoUpdateState } from '../../../../../shared/plugins/catalog/plugin-update-policy'
 import { withDisambiguatedPluginNames } from '../presentation/plugin-name-disambiguation'
 import { pluginCatalogDisplayName } from '../presentation/apimes-plugin-catalog-name'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import type { Translate } from '../../../i18n/use-translate'
 
 /** One plugin as the list and detail page show it, whether installed, listed, or both. */
@@ -29,6 +30,7 @@ export type PluginListEntry = {
   publisher: string | null
   version: string | null
   description: string | null
+  originalDescription?: string
   official: boolean
   categories: readonly string[]
   /** What the catalog says this release contributes; empty when unknown. */
@@ -318,7 +320,7 @@ export function buildPluginListEntries(
           installCountEligible: isPublicCatalogListing(candidates[0], catalogById)
         }))
     },
-    t
+    isApimesForkActive() ? undefined : t
   )
 }
 
@@ -333,6 +335,7 @@ export function matchesPluginSearch(entry: PluginListEntry, search: string): boo
     entry.pluginKey,
     entry.publisher ?? '',
     entry.description ?? '',
+    entry.originalDescription ?? '',
     entry.listing?.marketplaceName ?? '',
     ...entry.categories
   ].some((value) => value.toLowerCase().includes(query))

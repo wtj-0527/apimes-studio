@@ -1,5 +1,7 @@
 import { useCallback } from 'react'
-import { useTranslate } from '@/i18n/use-translate'
+import { pluginCompatibilityCopy } from '../presentation/apimes-plugin-compatibility'
+import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { useMobilePageEscape } from '@/components/mobile/use-mobile-page-escape'
 import { RailPage, RailPageScroll } from '@/components/rail-page/RailPage'
 import { RailPageHeader } from '@/components/rail-page/RailPageHeader'
@@ -26,6 +28,7 @@ export function PluginsSectionFrame({
   children: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const { subtitle } = pluginCompatibilityCopy(useIntlLocale())
   const presentation = getPluginsSectionPresentation(t)
   // Null on the rail page, which has no Settings host picker.
   const pickedHost = usePickedSettingsHostName()
@@ -50,7 +53,9 @@ export function PluginsSectionFrame({
         id="plugins"
         {...presentation}
         description={
-          <PluginsSectionDescription text={localOnlyNotice ?? presentation.description} />
+          <PluginsSectionDescription
+            text={localOnlyNotice ?? (isApimesForkActive() ? subtitle : presentation.description)}
+          />
         }
         hideHeader={pageOpen}
         fullWidthDescriptionOnNarrow
@@ -82,7 +87,12 @@ export function PluginsSectionFrame({
         />
       )}
       <RailPageScroll as="section" className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
-        <div className="rail-page-row-gutter flex flex-col gap-6 py-6">{children}</div>
+        <div className="rail-page-row-gutter flex flex-col gap-6 py-6">
+          {!pageOpen && isApimesForkActive() ? (
+            <p className="text-sm leading-5 text-muted-foreground">{subtitle}</p>
+          ) : null}
+          {children}
+        </div>
       </RailPageScroll>
     </RailPage>
   )

@@ -7,6 +7,7 @@
 //
 // Opens Settings → Plugins and each named official plugin's page, then lists every line that still
 // says Orca, ORCA or APIMES. Third-party catalogs' own text is theirs, so name official plugins only.
+import { pluginCompatibilityLabels } from './brand-copy-policy.mjs'
 import { chromium } from 'playwright-core'
 
 function parseArgs(argv) {
@@ -40,7 +41,7 @@ function staleLines(text) {
   return text
     .split('\n')
     .map((line) => line.trim())
-    .filter((line) => UPSTREAM_NAME.test(line))
+    .filter((line) => UPSTREAM_NAME.test(line) && !pluginCompatibilityLabels.has(line))
 }
 
 async function rendererPage(browser) {

@@ -1,3 +1,5 @@
+import { inAppMail, stale, unapprovedPluginCopy } from './brand-copy-policy.mjs'
+export { stale } from './brand-copy-policy.mjs'
 import { runtimeNameFindings } from './audit-runtime-names.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync } from 'node:fs'
@@ -25,15 +27,6 @@ const { senderAddressName } =
   await import('../../../src/shared/orchestration/mailbox/sender-address-name.ts')
 const senderShown = (value) => senderAddressName(value) ?? ''
 
-export function stale(text, identity = false) {
-  if (identity && /orca/i.test(text)) {
-    return true
-  }
-  return /(?<![\w./-])orca(?![\w/-]|\.d\.ts\b)|@orca-(?:bots|ide)\b|github\.com\/stablyai\/orca\/issues(?!\/\d)|\borca\.dev\b|\borca-(?:plugin|catalog)\.json\b/i.test(
-    text.replace('export default function activate(orca)', '')
-  )
-}
-
 export function translation(key, value) {
   let result = brand.process(value, key)
   // language-dropdown-groups removes the marketplace action in the fork.
@@ -51,21 +44,6 @@ export function translation(key, value) {
     result = result.replace('orca-catalog.json', '')
   }
   return result
-}
-
-// Calls that write their mail in the app's name (appMailInOwnName) before it is stored or relayed.
-const BRANDED_MAIL_SINKS = /^(appMailInOwnName|escalateWorkerFailure|relayWorkerMail|sendNotice)$/
-
-function inAppMail(node) {
-  for (let at = node.parent; at; at = at.parent) {
-    if (
-      ts.isCallExpression(at) &&
-      BRANDED_MAIL_SINKS.test(at.expression.getText().split('.').pop())
-    ) {
-      return true
-    }
-  }
-  return false
 }
 
 function communityGuarded(node) {
@@ -276,6 +254,9 @@ export function outputs(file, source, check) {
     }
     if (ts.isStringLiteralLike(node) || ts.isTemplateExpression(node)) {
       const value = string(node)
+      if (unapprovedPluginCopy(file, value)) {
+        emit(node, undefined, true)
+      }
       if (
         !legacyConstant(file, node) &&
         (/(?:orca[/\\]bundle-coordination|orca-(?:checkout-identity|port-scan-|history-(?:cleanup-stamp|settled-conflicts)|shell-(?:ready|start|exit)|appimage-stable-launcher|serve-bare-orca-dispatcher)|ORCA-SYSTEM-SSH-OK|orca checkpoint ref=|Orca-Checkpoint-Lfs-Filters:|# Orca managed WSL CLI|:orca_(?:setup_script|msys_restored)|__orca_(?:has_feature|wsl_exit)|__ORCAD_(?:RECORD_|BUILD_HASH|FENCE_LOST|RUNTIME|ENTRY|READINESS|LIVENESS|LOG_TAIL)|__ORCA_(?:WSL_|NODE_VERSION|NPM_VERSION|REMOTE_PLATFORM|SHELL_PATH|HOST_PROXY_ENV|DIRECTORY_|LOGIN_SHELL_ENV)|\$\{?_*orca_\w+|native\/orca-terminal-host\/(?:\.build|target))/.test(

@@ -1,10 +1,17 @@
+import {
+  usePluginDescriptions,
+  pluginDescription
+} from '../presentation/apimes-plugin-descriptions'
+import { Badge } from '../../ui/badge'
+import {
+  pluginCompatibilityCopy,
+  isCompatibleCatalogPlugin
+} from '../presentation/apimes-plugin-compatibility'
 import { SettingsBackButton } from '@/components/settings/navigation/SettingsBackButton'
 import { pluginBlockCopy } from '../presentation/plugin-block-copy'
-import { pluginDisplayText } from '../../../../../shared/plugins/plugin-display-text'
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { BadgeCheck } from 'lucide-react'
-import { translate } from '@/i18n/i18n'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { pluginOfficialLabel } from '../presentation/plugin-official-label'
 import { Button } from '../../ui/button'
 import {
@@ -40,7 +47,7 @@ import {
 import { PluginAuthorByline, PluginMoreFromAuthor } from './PluginAuthor'
 import { PluginPageIcon } from './PluginPageIcon'
 import { PluginAccessBadge } from './PluginAccessBadge'
-import { pluginCatalogDisplayName } from '../presentation/apimes-plugin-catalog-name'
+import { sourceLabel } from '../presentation/apimes-plugin-catalog-name'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { verbatim } from '../../../../../shared/branding/apimes-brand'
 
@@ -67,24 +74,6 @@ type PluginDetailPageProps = {
   /** Every displayed plugin, to find matching publisher declarations. */
   entries: Parameters<typeof pluginsBySamePublisher>[1]
   onOpenPlugin: (pluginKey: string) => void
-}
-
-function sourceLabel(entry: PluginListEntry, t: Translate = translate): string | null {
-  const source = entry.installed?.source
-  if (entry.installed?.bundled || source?.kind === 'bundled') {
-    return t('auto.components.settings.PluginDetailPage.bundled', 'Bundled with Orca')
-  }
-  if (source?.kind === 'local-path') {
-    return t('auto.components.settings.PluginDetailPage.localFolder', 'Local folder')
-  }
-  if (source?.kind === 'git') {
-    return t('auto.components.settings.PluginDetailPage.gitUrl', 'Git URL')
-  }
-  // Why: the verified-source chip already names a community catalog.
-  const listing = entry.listing
-  return entry.verifiedSource.kind === 'catalog' || !listing
-    ? null
-    : pluginCatalogDisplayName(listing.marketplaceName, listing.marketplaceUrl, t)
 }
 
 /** One plugin's page: what it adds, what it can reach, where it came from, and its logs. */
@@ -119,7 +108,7 @@ export function PluginDetailPage({
   // Why: a fetched manifest names the plugin exactly; older catalogs only give its key.
   const name = entry.nameShowsPublisher
     ? entry.name
-    : pluginDisplayText(plugin?.name ?? preview?.manifest.name ?? entry.name, entry.official, t)
+    : (plugin?.name ?? preview?.manifest.name ?? entry.name)
   const publisherNotice = pluginPublisherNotice({
     official: entry.official,
     managedByTeams: pluginEntryManagingTeams(entry),
@@ -160,10 +149,14 @@ export function PluginDetailPage({
       )
     : null
   const version = plugin?.version ?? preview?.manifest.version ?? entry.version
-  const description = pluginDisplayText(
-    plugin?.description ?? preview?.manifest.description ?? entry.description ?? '',
-    entry.official,
-    t
+  const description = pluginDescription(
+    usePluginDescriptions(),
+    entry.pluginKey,
+    plugin?.description ??
+      preview?.manifest.description ??
+      entry.originalDescription ??
+      entry.description ??
+      ''
   )
 
   let alert: React.ReactNode = null
@@ -317,6 +310,13 @@ export function PluginDetailPage({
           <div className="mt-2 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1.5">
             {action.consentTrust ? <PluginAccessBadge trust={action.consentTrust} /> : null}
             <PluginChips entry={entry} />
+            {!tooNew &&
+            !model.disarmed &&
+            (plugin || preview) &&
+            !model.previewFailed &&
+            isCompatibleCatalogPlugin(entry, orcaVersion) ? (
+              <Badge variant="hostContext">{pluginCompatibilityCopy(intlLocale).badge}</Badge>
+            ) : null}
             {controls && controls.kind !== 'review' ? controls.status : null}
             {action.status}
           </div>
