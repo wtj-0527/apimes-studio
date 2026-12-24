@@ -1,4 +1,5 @@
 // @orca-isolated-worker -- Suite hooks own the temporary SQL worker bundle.
+import { storeCopiedChatImage } from './store-copied-chat-image'
 import { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -200,5 +201,40 @@ it('skips custody writer IPC across idle 6-hour sweeps and admits once when work
     expect(writerSweepOps.filter((kind) => kind === 'legacy-custody-gate')).toHaveLength(1)
     expect(writerSweepOps.filter((kind) => kind === 'legacy-custody-end')).toHaveLength(1)
     expect(await readdir(store.rootDir)).toEqual([])
+  })
+})
+
+it('keeps a claimed clipboard file after its source disappears and draft retention expires', async () => {
+  await withSweep(async (database, store) => {
+    const source = join(dirname(store.rootDir), 'clipboard.png')
+    const bytes = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64'
+    )
+    await writeFile(source, bytes)
+    const path = await storeCopiedChatImage(store, source)
+    await rm(source)
+    await database.effects([
+      {
+        kind: 'claim',
+        claim: {
+          sessionId: 'chat',
+          required: true,
+          body: { kind: 'message', role: 'user', blocks: [{ type: 'image-ref', path }] },
+          now: NOW
+        }
+      }
+    ])
+    await utimes(dirname(path), new Date(0), new Date(0))
+    await sweepAgentSessionAttachments(
+      store,
+      structuredAgentSessionAttachmentSweepFacts(database),
+      NOW
+    )
+    const reopened = new AgentSessionAttachmentStore(store.rootDir, { hasSession: () => true })
+    expect(await reopened.readPreview(path)).toMatchObject({
+      mimeType: 'image/png',
+      content: bytes.toString('base64')
+    })
   })
 })

@@ -123,7 +123,20 @@ export async function attachNativeChatLocalAttachmentPaths(args: {
           releaseBrowserAttachmentFiles([entry.path])
           continue
         }
-        readable.push(entry)
+        // Clipboard file URLs (including macOS Universal Clipboard) can vanish before a queued send.
+        if (
+          options?.copiedFiles &&
+          owner.kind === 'local' &&
+          owner.structuredSessionId &&
+          !browserFile &&
+          !stats.isDirectory &&
+          isAgentInlineImagePath(entry.path)
+        ) {
+          const path = await window.api.fs.storeCopiedChatImage(entry.path)
+          readable.push({ ...entry, path })
+        } else {
+          readable.push(entry)
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err ?? '')
         const kind = /\bENOENT\b|no such file/i.test(msg) ? 'missing' : 'permission-denied'

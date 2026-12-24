@@ -21,6 +21,7 @@ const FILESYSTEM_READ_CHANNELS = [
   'fs:resolveSymlinkedFiles',
   'fs:pathsExist',
   'fs:pathExists',
+  'fs:storeCopiedChatImage',
   'fs:saveConvertedImage',
   'fs:discardConvertedImages'
 ] as const

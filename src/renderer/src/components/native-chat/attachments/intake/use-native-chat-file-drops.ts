@@ -39,13 +39,17 @@ export function useNativeChatFileDrops(args: Args) {
   // A paste's files keep this destination, which a later retarget or deletion cancels.
   const captureCopiedFiles = useCallback(
     (options?: NativeChatAttachmentFocusOptions) =>
-      captureReservedAttachments(() => destinationRef.current === destinationKey, options),
+      captureReservedAttachments(() => destinationRef.current === destinationKey, {
+        ...options,
+        copiedFiles: true
+      }),
     [captureReservedAttachments, destinationKey]
   )
   return {
     ...useNativeChatFileAttachmentActions(external.captureExternalDrop),
-    attachExternalPaths: external.attachExternalPaths,
-    captureExternalPaths: external.captureExternalDrop,
+    attachExternalPaths: (paths: string[], options?: NativeChatAttachmentFocusOptions) =>
+      external.attachExternalPaths(paths, { ...options, copiedFiles: true }),
+    captureExternalPaths: () => external.captureExternalDrop(undefined, { copiedFiles: true }),
     captureCopiedFiles,
     resolveAttachmentOwner: external.resolveAttachmentOwner
   }
