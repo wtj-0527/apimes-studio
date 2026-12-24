@@ -82,3 +82,43 @@ upload_release() {
     set -- "${pending[@]}"
   done
 }
+
+publish_stable_release() {
+  local tag="$1" sha="$2" title="$3" notes="$4" matches state target ref inventory
+  shift 4
+  # The tag endpoint omits drafts. Look across all pages before choosing a release.
+  matches="$(upload_gh api --paginate "repos/$GH_REPO/releases?per_page=100" |
+    jq -se --arg tag "$tag" 'add | arrays | map(select(.tag_name == $tag))')" || return 1
+  state="$(jq -er --arg tag "$tag" '
+    if length == 0 then "missing"
+    elif length > 1 then error("Multiple releases found for " + $tag)
+    elif .[0].draft == true then "draft"
+    elif .[0].draft == false then "published"
+    else error("Unknown release state for " + $tag) end' <<<"$matches")" || return 1
+
+  # A dispatch may not have a tag until publication. A tag push already has one.
+  ref="$(upload_gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" |
+    jq -er --arg ref "refs/tags/$tag" 'map(select(.ref == $ref)) | length')" || return 1
+  if [[ "$state" == draft ]]; then
+    target="$(jq -r '.[0].target_commitish' <<<"$matches")"
+    if [[ "$target" != "$sha" ]]; then
+      echo "Draft $tag targets $target, expected $sha" >&2
+      return 1
+    fi
+  fi
+  if [[ "$ref" != 0 || "$state" == published ]]; then
+    target="$(upload_gh api "repos/$GH_REPO/commits/refs/tags/$tag" --jq .sha)" || return 1
+    if [[ "$target" != "$sha" ]]; then
+      echo "Tag $tag targets $target, expected $sha" >&2
+      return 1
+    fi
+  fi
+  if [[ "$state" == missing ]]; then
+    upload_gh release create "$tag" --draft --target "$sha" --title "$title" --notes-file "$notes" || return 1
+  fi
+  inventory="$(release_assets "$tag")" || return 1
+  upload_release "$tag" immutable "$inventory" "$@" || return 1
+  if [[ "$state" != published ]]; then
+    upload_gh release edit "$tag" --draft=false
+  fi
+}

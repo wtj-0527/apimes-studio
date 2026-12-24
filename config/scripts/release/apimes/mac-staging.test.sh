@@ -112,7 +112,17 @@ set -eu
 case "$2" in
   repos/*/releases/tags/apimes-nightly) echo 42 ;;
   repos/*/releases/assets/77) cat starter.json ;;
+  repos/*/git/matching-refs/tags/stable)
+    if [ -e stable-tag ]; then echo '[{"ref":"refs/tags/stable"}]'; else echo '[]'; fi ;;
+  repos/*/commits/refs/tags/stable) cat stable-tag ;;
+  create)
+    jq -cn --arg tag "$3" --arg sha "$6" '{tag_name:$tag,target_commitish:$sha,draft:true}' >>releases ;;
   --paginate)
+    if [[ "$3" == */releases\?per_page=100 ]]; then
+      echo '[{"tag_name":"unrelated"}]'
+      jq -s . releases
+      exit 0
+    fi
     if [ -f starter.json ]; then jq -s . starter.json; exit 0; fi
     for asset in assets/*; do
       [ -f "$asset" ] || continue
@@ -132,6 +142,13 @@ case "$2" in
     [ "${DENY:-}" != tag ] || exit 1
     echo "$6" >tag ;;
   edit)
+    if [ "$3" = stable ]; then
+      [ "$4" = --draft=false ] && [ ! -e stable-tag ] || exit 1
+      jq -r .target_commitish releases >stable-tag
+      jq -c '.draft=false | .target_commitish="main"' releases >edited
+      mv edited releases
+      exit 0
+    fi
     if [ "$4" = --target ]; then
       [ "${DENY:-}" != target ] || exit 1
       echo "$5" >target
@@ -141,6 +158,10 @@ case "$2" in
       cp "$8" published-notes
     fi ;;
   upload)
+    if [ "$3" = stable ]; then
+      [ ! -e "assets/$4" ] || exit 1
+      if [ "${DENY:-}" = interrupt ]; then cp "$4" assets/; exit 1; fi
+    fi
     [ "${DENY:-}" != upload ] || exit 1
     shift 3
     if [ -n "${FAULT:-}" ]; then
@@ -208,6 +229,33 @@ reject retry_asset denied
 reject retry_asset exhausted
 [ "$(wc -l <attempts)" -eq 3 ]
 unset -f sleep
+(
+  mkdir stable-run
+  cd stable-run
+  mkdir assets
+  : >releases
+  echo first >one
+  echo second >two
+  stable() { publish_stable_release stable "$1" title notes one two; }
+  DENY=interrupt reject stable commit
+  jq -se 'length == 1 and .[0].draft' releases >/dev/null
+  cmp one assets/one
+  reject stable wrong
+  [ ! -e assets/two ] && [ ! -e stable-tag ] || exit 1
+  stable commit
+  jq -se 'length == 1 and (.[0].draft | not)' releases >/dev/null
+  cmp two assets/two
+  rm assets/two
+  reject stable wrong
+  [ ! -e assets/two ]
+  stable commit
+  cmp two assets/two
+  rm assets/two
+  echo '{"tag_name":"stable","target_commitish":"commit","draft":true}' >>releases
+  reject stable commit
+  [ ! -e assets/two ]
+  cmp one assets/one
+)
 DENY=tag refresh 230 >warning
 grep -q '^::warning::' warning
 test ! -e tag

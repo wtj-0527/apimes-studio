@@ -810,10 +810,8 @@ jobs:
               SHA256SUMS.txt ../server/apimes-studio-server-linux-{x64,arm64}.tar.gz ../server/apimes-studio-server-sha256sums.txt
           else
             source ../config/scripts/release/apimes/release-upload.sh
-            gh release create "$TAG" --draft --target "$SHA" --title "$title" --notes-file notes.md
-            upload_release "$TAG" immutable '[]' apimes-studio-* SHA256SUMS.txt \
+            publish_stable_release "$TAG" "$SHA" "$title" notes.md apimes-studio-* SHA256SUMS.txt \
               ../server/apimes-studio-server-linux-{x64,arm64}.tar.gz ../server/apimes-studio-server-sha256sums.txt
-            gh release edit "$TAG" --draft=false
           fi
 
       - name: Publish to download.apimes.com
