@@ -5,6 +5,7 @@ import android.app.DownloadManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
 import android.net.Uri
@@ -143,32 +144,84 @@ private fun savedFolder(context: Context, file: Uri, tree: Uri?): Uri? {
     }
     if (actual?.trimEnd('/') != path) return null
   }
+  return downloadFolder()
+}
+
+private fun downloadFolder(): Uri {
+  val path = "${Environment.DIRECTORY_DOWNLOADS}/$DOWNLOAD_SUBFOLDER"
   return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$path")
 }
 
-// A wildcard viewer may accept a directory intent and then display an empty document.
+private val fileManagers = listOf(
+  "com.android.filemanager",
+  "com.android.fileexplorer",
+  "com.mi.android.globalFileexplorer",
+  "com.android.globalFileexplorer",
+  "com.coloros.filemanager",
+  "com.oneplus.filemanager",
+  "com.huawei.hidisk",
+  "com.huawei.filemanager",
+  "com.hihonor.filemanager",
+  "com.sec.android.app.myfiles",
+)
+
+private fun Activity.tryLaunch(intent: Intent): Boolean = try {
+  startActivity(intent)
+  true
+} catch (_: RuntimeException) {
+  false
+}
+
 @Suppress("DEPRECATION")
-private fun launchSystemFiles(activity: Activity, intent: Intent): Boolean {
+private fun Activity.systemHandlers(intent: Intent): List<Intent> {
   val flags = PackageManager.MATCH_DEFAULT_ONLY or
     PackageManager.MATCH_SYSTEM_ONLY or PackageManager.GET_RESOLVED_FILTER
-  val targets = try {
-    activity.packageManager.queryIntentActivities(intent, flags)
-  } catch (_: RuntimeException) {
-    return false
-  }
-  for (target in targets) {
-    if (!target.activityInfo.exported) continue
-    if (intent.type != null &&
-      target.filter?.typesIterator()?.asSequence()?.contains(intent.type) != true
-    ) continue
-    try {
-      activity.startActivity(Intent(intent).setClassName(target.activityInfo.packageName, target.activityInfo.name))
-      return true
-    } catch (_: RuntimeException) {
-      // Some system file managers advertise a private activity.
+  return try {
+    packageManager.queryIntentActivities(intent, flags).mapNotNull { target ->
+      val info = target.activityInfo
+      if (!info.exported || (info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) == 0) return@mapNotNull null
+      // Wildcard viewers can accept a directory and show an empty document.
+      if (intent.type != null && target.filter?.typesIterator()?.asSequence()?.contains(intent.type) != true) {
+        return@mapNotNull null
+      }
+      Intent(intent).setClassName(info.packageName, info.name)
     }
+  } catch (_: RuntimeException) {
+    emptyList()
   }
-  return false
+}
+
+private fun Activity.launchFolder(folder: Uri, grantRead: Boolean): Boolean {
+  val view = Intent(Intent.ACTION_VIEW).apply {
+    setDataAndType(folder, DocumentsContract.Document.MIME_TYPE_DIR)
+    if (grantRead) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+  }
+  val (documents, managers) = systemHandlers(view).partition {
+    it.component?.packageName in listOf("com.android.documentsui", "com.google.android.documentsui")
+  }
+  if (managers.sortedByDescending { it.component?.packageName in fileManagers }.any { tryLaunch(it) }) return true
+  for (pkg in fileManagers) {
+    val home = try {
+      packageManager.getLaunchIntentForPackage(pkg)
+    } catch (_: RuntimeException) {
+      null
+    } ?: continue
+    if (systemHandlers(home).any { tryLaunch(it) }) return true
+  }
+  return documents.any { tryLaunch(it) } ||
+    systemHandlers(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)).any { tryLaunch(it) }
+}
+
+class DownloadFolderActivity : Activity() {
+  override fun onCreate(state: android.os.Bundle?) {
+    super.onCreate(state)
+    val tree = intent.getStringExtra("savedUri")?.let { Uri.parse(it) }?.takeIf { DocumentsContract.isTreeUri(it) }
+    val folder = tree?.let {
+      DocumentsContract.buildDocumentUriUsingTree(it, DocumentsContract.getTreeDocumentId(it))
+    }
+    launchFolder(folder ?: downloadFolder(), folder != null)
+    finish()
+  }
 }
 
 internal fun openSavedFolder(activity: Activity, file: Uri, tree: Uri?): Boolean {
@@ -177,10 +230,5 @@ internal fun openSavedFolder(activity: Activity, file: Uri, tree: Uri?): Boolean
   } catch (_: Exception) {
     null
   } ?: throw CodedException("native_file_not_saved", "Saved file is no longer available", null)
-  val view = Intent(Intent.ACTION_VIEW).apply {
-    setDataAndType(folder, DocumentsContract.Document.MIME_TYPE_DIR)
-    if (tree != null) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-  }
-  return launchSystemFiles(activity, view) ||
-    launchSystemFiles(activity, Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
+  return activity.launchFolder(folder, tree != null)
 }

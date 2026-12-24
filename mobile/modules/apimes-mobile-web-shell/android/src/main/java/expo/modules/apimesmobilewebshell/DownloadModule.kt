@@ -41,9 +41,7 @@ private fun Context.notification(id: String, percent: Int, message: String? = nu
       addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }.takeIf { it.resolveActivity(packageManager) != null }
   } else null
-  val downloads = if (uri != null) Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).takeIf {
-    it.resolveActivity(packageManager) != null
-  } else null
+  val downloads = if (uri != null) Intent(this, DownloadFolderActivity::class.java).putExtra("savedUri", uri) else null
   val target = open ?: downloads ?: packageManager.getLaunchIntentForPackage(packageName)
   val builder = NotificationCompat.Builder(this, CHANNEL)
     .setSmallIcon(if (message == null) android.R.drawable.stat_sys_download else android.R.drawable.stat_sys_download_done)
