@@ -23,7 +23,7 @@ export type DesktopCommand =
   | { action: 'cancelMeasure'; token: string }
   | { action: 'list' | 'create' }
   | { action: 'claim'; code: string }
-  | { action: 'status' | 'revoke'; id: string }
+  | { action: 'status' | 'revoke' | 'finishFirst'; id: string }
 export type DesktopView = {
   enabled: boolean
   probe?: ProbeResult

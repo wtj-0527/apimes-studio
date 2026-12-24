@@ -24,6 +24,20 @@
     "again": "Retest",
     "test": "Test speed"
   },
+  "desktopPlugins": {
+    "unavailable": "This source is unavailable on this computer.",
+    "local": "Local folders and development plugins can’t be installed here.",
+    "mismatch": "The source doesn’t match the other computer’s copy. Nothing was installed.",
+    "failed": "Installation failed. Check the connection and try again.",
+    "changed": "Only version {{version}} is available from the catalog.",
+    "installVersion": "Install {{version}} locally",
+    "install": "Install locally",
+    "title": "Plugins on other computers",
+    "note": "Install from the original source. Plugin data, settings and sign-ins stay on the other computer.",
+    "update": "Update the other computer to view its plugins.",
+    "offline": "This computer is offline.",
+    "readFailed": "Couldn’t read plugins from this computer."
+  },
   "desktopAccess": {
     "connecting": "Connecting…",
     "shared": "Shared",

@@ -2,6 +2,7 @@ import type { AuthenticatedRuntimeChannelOpener } from '../../../shared/remote-r
 import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
 import { DESKTOP_ENDPOINT } from '../../../shared/apimes/desktop-remote'
 export const desktopLinks: {
+  pairing?: (environmentId: string) => boolean
   retry?: (environmentId: string) => void
   shutdown?: () => void
   remove?: (environmentId: string) => void

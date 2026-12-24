@@ -12,7 +12,7 @@ import { RuntimeHostAccessForm } from '../../../runtime-access/RuntimeHostAccess
 import type { RuntimeHostAccessFailure } from '../../../runtime-access/RuntimeHostAccessFailureAlert'
 
 type RuntimeAddServerDialogProps = {
-  connect?: (id: string) => Promise<boolean>
+  connect?: (id: string, signal: AbortSignal) => Promise<boolean>
   open: boolean
   name: string
   accessLink: string
@@ -69,13 +69,15 @@ export function RuntimeAddServerDialog({
                 )}
           </DialogDescription>
         </DialogHeader>
-        {simple && connect ? (
-          <DesktopConnect
-            value={accessLink}
-            onChange={onAccessLinkChange}
-            connect={connect}
-            close={onClose}
-          />
+        {simple ? (
+          open ? (
+            <DesktopConnect
+              value={accessLink}
+              onChange={onAccessLinkChange}
+              connect={connect}
+              close={onClose}
+            />
+          ) : null
         ) : (
           <RuntimeHostAccessForm
             name={name}

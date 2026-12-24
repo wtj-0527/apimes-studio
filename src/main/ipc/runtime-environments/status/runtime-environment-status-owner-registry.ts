@@ -1,3 +1,4 @@
+import { desktopLinks } from '../../../apimes/desktop-remote/desktop-links'
 import type { PairedRuntimeConnection } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import { resolveEnvironment } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'
 import {
@@ -67,7 +68,7 @@ export function createRuntimeEnvironmentStatusOwnerRegistry({
             pairedConnection,
             'status.get',
             undefined,
-            15_000,
+            desktopLinks.pairing?.(environment.id) ? 45_000 : 15_000,
             undefined,
             signal
           ),

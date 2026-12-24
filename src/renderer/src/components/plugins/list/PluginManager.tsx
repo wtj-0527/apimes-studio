@@ -1,5 +1,6 @@
+import type { PluginManagerProps } from './plugin-manager-props'
+import { DesktopPlugins, useComputerPlugins } from './DesktopPlugins'
 import { useCallback, useState } from 'react'
-import type { PluginHostListEntry } from '../../../../../shared/plugins/plugin-list-entry'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { Button } from '../../ui/button'
@@ -42,8 +43,7 @@ import {
   type PluginListFilter
 } from './plugin-list-filter'
 import { PluginDetailPage } from '../page/PluginDetailPage'
-import { useOrcaVersion, type PluginPageNavigation } from '../state/use-plugin-page-navigation'
-import type { PluginLogsState } from '../state/use-plugin-logs'
+import { useOrcaVersion } from '../state/use-plugin-page-navigation'
 
 function resultCountLabel(count: number, t: Translate = translate): string {
   return count === 1
@@ -51,28 +51,6 @@ function resultCountLabel(count: number, t: Translate = translate): string {
     : t('auto.components.settings.PluginManager.resultCount', '{{value0}} plugins match', {
         value0: count
       })
-}
-
-type PluginManagerProps = {
-  plugins: readonly PluginHostListEntry[]
-  pluginsLoading: boolean
-  pluginsError: string | null
-  busyPluginKeys: ReadonlySet<string>
-  handlers: Omit<InstalledRowHandlers, 'onOpen' | 'onViewLogs' | 'onCheckUpdate'>
-  onRefreshInstalled: () => Promise<void>
-  /** Reloads after an install or update and opens review for any that now need it. */
-  onInstalled: (pluginKeys: string | readonly string[]) => Promise<void>
-  logsByPlugin: Readonly<Record<string, PluginLogsState>>
-  onShowLogs: (pluginKey: string) => void
-  onOpenShortcuts: () => void
-  page: PluginPageNavigation
-  sourcesOpen: boolean
-  setSourcesOpen: (open: boolean) => void
-  onConsent: (
-    pluginKey: string,
-    reviewedFingerprint: string,
-    decision: 'approve' | 'keep-disabled'
-  ) => Promise<void>
 }
 
 export function PluginManager({
@@ -92,6 +70,7 @@ export function PluginManager({
   onConsent
 }: PluginManagerProps): React.JSX.Element {
   const t = useTranslate()
+  const computers = useComputerPlugins()
   const [search, setSearch] = useState('')
   const [chosenTab, setTab] = useState<PluginCatalogFilter>('all')
   const [listFilter, setListFilter] = useState<PluginListFilter>(NO_PLUGIN_LIST_FILTER)
@@ -350,6 +329,20 @@ export function PluginManager({
           />
         }
       >
+        {filter === 'all' &&
+        installedReady &&
+        !narrowed &&
+        !browse.highlight &&
+        !catalog.loading ? (
+          <DesktopPlugins
+            computers={computers}
+            installed={plugins}
+            listings={catalog.listings}
+            sources={catalog.sources}
+            install={install}
+            onInstalled={onInstalled}
+          />
+        ) : null}
         {catalog.error && catalog.sources.length > 0 ? (
           <CatalogNotice
             tone="error"

@@ -48,6 +48,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
       return opening
     }
   }
+  desktopLinks.pairing = (id) => service?.pairing(id) ?? false
   desktopLinks.retry = (id) => service?.retry(id)
   desktopLinks.open = (...args) => service?.connect(...args)
   desktopLinks.remove = (id) => service?.removed(id)
@@ -92,6 +93,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
   )
   const dispose = () => {
     app.off('will-quit', dispose)
+    delete desktopLinks.pairing
     delete desktopLinks.retry
     delete desktopLinks.open
     delete desktopLinks.remove

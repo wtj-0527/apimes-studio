@@ -167,7 +167,7 @@ it('lets a manual retry rendezvous after both sides hit 4005 without redialing o
   let full = true
   let incomingUntil = 0
   const hostLeases: number[] = []
-  const retried = Promise.withResolvers<void>()
+  const deviceWaiting = Promise.withResolvers<void>()
   const waiting = new Map<string, WebSocket>()
   relay.on('connection', (ws) => {
     ws.once('message', (raw) => {
@@ -175,7 +175,9 @@ it('lets a manual retry rendezvous after both sides hit 4005 without redialing o
         return ws.close(4005)
       }
       waiting.set(JSON.parse(String(raw)).ticket, ws)
-      retried.resolve()
+      if (waiting.has('device')) {
+        deviceWaiting.resolve()
+      }
       if (waiting.size === 2) {
         for (const socket of waiting.values()) {
           socket.send(JSON.stringify({ type: 'leased', nonce: 'next' }))
@@ -234,8 +236,7 @@ it('lets a manual retry rendezvous after both sides hit 4005 without redialing o
     full = false
     client.retry('desk')
     const retry = dial()
-    // Finish the real WebSocket handshake before advancing past its five-second timeout.
-    await retried.promise
+    await deviceWaiting.promise
     await vi.advanceTimersByTimeAsync(4_000)
     expect(hostLeases).toEqual([0])
     await vi.advanceTimersByTimeAsync(2_000)
@@ -391,3 +392,57 @@ it('reports remote queue congestion separately from an unavailable peer', async 
     controller.abort()
   }
 })
+
+it.each([1000, 5000, 15000])(
+  'keeps a single first control until a host is ready after %i ms',
+  async (readyAt) => {
+    const { api, local } = setup()
+    const relay = new WebSocketServer({ host: '127.0.0.1', port: 0 })
+    await once(relay, 'listening')
+    try {
+      const address = relay.address()
+      if (!address || typeof address === 'string') {
+        throw new Error('no listener')
+      }
+      relay.on('connection', (ws) => {
+        ws.once('message', () => {
+          ws.send(JSON.stringify({ type: 'leased', nonce: 'next' }))
+          ws.send(JSON.stringify({ type: 'ready' }))
+        })
+        ws.send(JSON.stringify({ type: 'challenge', nonce: 'first' }))
+      })
+      local.grants.push(grant)
+      Object.assign(api, {
+        config: { relayDirectorUrl: `http://127.0.0.1:${address.port}` },
+        sign: () => new Uint8Array(64),
+        call: async (action: string) => {
+          if (action !== 'lease') {
+            throw new Error('unexpected')
+          }
+          if (performance.now() < readyAt) {
+            throw new Error('peer_offline')
+          }
+          return { ticket: 'fixture', serverNow: 0, planExpiresAt: 30000, expiresAt: 30000 }
+        }
+      })
+      service = new DesktopService(api, server)
+      service['startFirst'](grant)
+      expect(service.pairing('desk')).toBe(true)
+      service.connect('desk', hostPublicKeyB64, [])
+      const control = service['controls'].get('claim')!
+      const opened = control.open()
+      await vi.advanceTimersByTimeAsync(readyAt === 1000 ? 2000 : readyAt === 5000 ? 6000 : 30000)
+      await expect(opened).resolves.toHaveProperty('data')
+      expect(service['controls'].get('claim')).toBe(control)
+      expect(relay.clients.size).toBe(1)
+      service['connected'](grant.grantId, 'relay')
+      expect(service.pairing('desk')).toBe(false)
+    } finally {
+      service?.stop()
+      for (const ws of relay.clients) {
+        ws.terminate()
+      }
+      relay.close()
+    }
+  }
+)

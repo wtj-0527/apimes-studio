@@ -1,4 +1,5 @@
 import type { RunProbe } from './desktop-probe'
+import type { FirstConnection } from './first-connection'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import WebSocket from 'ws'
 import { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
@@ -39,7 +40,8 @@ export class DesktopControl {
     readonly grant: Grant,
     private host?: E2EEKeypair,
     private revoked?: () => void,
-    private offline?: () => void
+    private offline?: () => void,
+    private first?: FirstConnection
   ) {}
   bindPeer(peer: PeerSocket) {
     if (!this.live()) {
@@ -54,21 +56,18 @@ export class DesktopControl {
       return
     }
     this.lifetime.abort()
-    clearTimeout(this.timer)
-    clearTimeout(this.renewal)
-    clearTimeout(this.ping)
-    clearTimeout(this.drain)
-    this.ws?.terminate()
-    for (const lane of this.lanes) {
-      lane.close()
+    for (const timer of [this.timer, this.renewal, this.ping, this.drain]) {
+      clearTimeout(timer)
     }
+    this.ws?.terminate()
+    this.lanes.forEach((lane) => lane.close())
   }
   private lease = async () => {
     const start = performance.now()
     const l = await this.api
       .call('lease', { grantId: this.grant.grantId, revision: 1 })
       .catch((error) => {
-        if (error instanceof Error && error.message === 'peer_offline') {
+        if (error instanceof Error && error.message === 'peer_offline' && !this.signal.aborted) {
           this.offline?.()
         }
         if (error instanceof Error && error.message === 'revoked') {
@@ -153,7 +152,7 @@ export class DesktopControl {
     return socket
   }
   async open() {
-    const ticket = await this.lease()
+    const ticket = await (this.first?.acquire(this.lease, this.signal) ?? this.lease())
     const url = new URL('/v1/desktop', this.api.config.relayDirectorUrl)
     const origin = url.origin
     await ensureServerClock(origin)

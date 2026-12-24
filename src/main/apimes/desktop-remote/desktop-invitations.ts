@@ -182,6 +182,7 @@ export class DesktopInvitations extends DesktopSession {
       local.inviteId = next?.inviteId
       await this.api.save()
       committed = true
+      this.checkIncoming()
     } finally {
       if (!committed) {
         if (approve) {
