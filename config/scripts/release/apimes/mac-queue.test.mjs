@@ -11,8 +11,18 @@ const workflow = (name) => parse(readFileSync(`.github/workflows/${name}.yml`, '
 const release = workflow('apimes-release').jobs
 const template = workflow('node-server-tests').jobs
 it('keeps both releases independent of the arm queue and stages only after publication', () => {
+  for (const name of ['linux', 'windows', 'server', 'macos']) {
+    expect(release[name].needs).toEqual(['meta', 'template'])
+  }
+  expect(release.macos.if).toContain(
+    "!cancelled() && needs.meta.result == 'success' && needs.template.result == 'success'"
+  )
+  expect(release.macos.if).not.toContain('publish')
   expect(release.publish.needs).toEqual(['meta', 'linux', 'windows', 'server', 'template'])
   expect(release['macos-stage'].needs).toEqual(['meta', 'macos', 'publish'])
+  expect(release['macos-stage'].if).toBe(
+    "!inputs.test_package && !cancelled() && needs.macos.result == 'success' && needs.publish.result == 'success' && needs.publish.outputs.superseded != 'true'"
+  )
   expect(template.persistence.strategy.matrix.os).toContain('inputs.apimes_version')
   expect(
     release.macos.steps.some((step) => step.run?.includes('pnpm test:node-server --artifact'))
@@ -68,6 +78,12 @@ it('recovers release 51355310718 without replaying a successful publish', async 
   const retryJob = { ...job, run_attempt: 2 }
   expect(target([retryJob, publish], retry)).toBe('actions/jobs/158661280118/rerun')
   expect(target([retryJob, published, { ...publish, run_attempt: 2 }], retry)).toBeUndefined()
+  // Mac capacity can be exhausted before the other platforms finish.
+  expect(target([mac, published])).toBe('actions/jobs/2/rerun')
+  expect(target([mac, { ...publish, conclusion: 'failure' }])).toBeUndefined()
+  for (const name of ['windows', 'linux']) {
+    expect(target([mac, { name, run_attempt: 1, conclusion: 'failure' }, publish])).toBeUndefined()
+  }
   expect(target([job, published])).toBeUndefined()
   expect(target([mac, published], run, now + 5 * 3600000)).toBe('actions/jobs/2/rerun')
   expect(target([mac, job, published])).toBeUndefined()

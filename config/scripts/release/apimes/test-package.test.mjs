@@ -57,7 +57,7 @@ it('leaves test packages no release, tag, staging, or asynchronous notarization 
     expect(artifacts[0].with.path).not.toMatch(/updater|integrity|runtime|notary/)
   }
   expect(release.jobs.macos.if).toContain(
-    "inputs.test_package || (needs.publish.result == 'success'"
+    "inputs.test_package || needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''"
   )
   const notarize = release.jobs.macos.steps.find(
     (step) => step.run?.includes('notarytool submit') && !releaseOnly(step.if)

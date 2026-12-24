@@ -396,14 +396,12 @@ jobs:
           compression-level: 0
 
   macos:
-    needs: [meta, template, publish]
+    needs: [meta, template]
     # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set) are Linux-only: hosted
     # Windows/macOS minutes are billed. Versioned releases always build every system.
     if: >-
       !cancelled() && needs.meta.result == 'success' && needs.template.result == 'success' &&
-      needs.publish.outputs.superseded != 'true' &&
-      (inputs.test_package || (needs.publish.result == 'success' &&
-      (needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == '')))
+      (inputs.test_package || needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == '')
     runs-on: macos-15
     timeout-minutes: 120
     outputs:
@@ -637,7 +635,7 @@ jobs:
             xcrun stapler validate "$dmg"
           done
 
-      # Only published builds enter the scheduled notarization and listing workflow.
+      # Apple may process these before publication. Only macos-stage registers them for follow-up.
       - name: Submit dmgs for notarization
         if: ${{ !inputs.test_package && steps.signing.outputs.signed == 'true' }}
         env:
@@ -832,7 +830,9 @@ jobs:
   # submissions it waits for in desktop/<channel>/mac-pending.json. An unsigned build is listed at
   # once. Runs on Linux: publish-download-site.sh needs GNU tools.
   macos-stage:
-    if: ${{ !inputs.test_package }}
+    if: >-
+      !inputs.test_package && !cancelled() && needs.macos.result == 'success' &&
+      needs.publish.result == 'success' && needs.publish.outputs.superseded != 'true'
     needs: [meta, macos, publish]
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 30
