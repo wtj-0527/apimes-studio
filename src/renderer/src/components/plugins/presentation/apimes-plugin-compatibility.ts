@@ -1,4 +1,3 @@
-import { knownIncompatiblePlugins } from './descriptions/known-incompatible-plugins'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import {
   normalizeSupportedUiLocale,
@@ -69,7 +68,6 @@ export function isCompatibleCatalogPlugin(entry: PluginListEntry, version: strin
     !installed?.blockedByKillList &&
     !installed?.error &&
     (!installed || entry.installCountEligible) &&
-    !knownIncompatiblePlugins.has(entry.pluginKey) &&
     supportsPluginPlatform(entry.pluginKey)
   )
 }

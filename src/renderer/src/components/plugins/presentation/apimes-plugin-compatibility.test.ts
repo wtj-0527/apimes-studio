@@ -7,19 +7,19 @@ import { COMMUNITY_MARKETPLACE_GIT_SOURCE } from '../../../../../shared/plugins/
 import { pluginListEntryFromListing } from '../list/plugin-list-entries'
 import { isCompatibleCatalogPlugin } from './apimes-plugin-compatibility'
 
-it('distinguishes runtime incompatibility from installability by exact publisher and plugin ID', () => {
+it('checks the catalog URL even when a third party claims the same publisher and catalog name', () => {
   const upstream = !isApimesForkActive()
   setApimesUpstreamTestMode(false)
   try {
-    const compatible = (pluginKey: string): boolean =>
+    const compatible = (marketplaceUrl: string): boolean =>
       isCompatibleCatalogPlugin(
         pluginListEntryFromListing({
-          pluginKey,
+          pluginKey: 'example.demo',
           marketplaceSourceId: 'community',
           marketplaceName: 'Community',
           marketplaceOwner: 'stablyai',
           marketplaceCommit: 'c',
-          marketplaceUrl: COMMUNITY_MARKETPLACE_GIT_SOURCE.url,
+          marketplaceUrl,
           source: { kind: 'git', url: 'https://github.com/example/plugin.git', ref: 'main' },
           categories: [],
           official: false,
@@ -35,11 +35,8 @@ it('distinguishes runtime incompatibility from installability by exact publisher
         }),
         '1.4.319'
       )
-    expect(compatible('ellebam.context-meter')).toBe(false)
-    expect(compatible('joneszeng.orchestra')).toBe(false)
-    expect(compatible('rolottr.auto-collapse')).toBe(false)
-    expect(compatible('other.context-meter')).toBe(true)
-    expect(compatible('mswdev.fleet-monitor')).toBe(true)
+    expect(compatible(COMMUNITY_MARKETPLACE_GIT_SOURCE.url)).toBe(true)
+    expect(compatible('https://github.com/example/orca-community-plugins.git')).toBe(false)
   } finally {
     setApimesUpstreamTestMode(upstream)
   }
