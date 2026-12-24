@@ -118,7 +118,7 @@ jobs:
   supersede:
     needs: meta
     if: >-
-      !inputs.test_package && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      !inputs.test_package && success() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
       needs.meta.outputs.admit == 'true' && github.repository == 'wtj-0527/apimes-studio'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -145,7 +145,8 @@ jobs:
     needs: [meta, supersede]
     if: >-
       !cancelled() && needs.meta.result == 'success' &&
-      (github.event_name != 'push' || github.ref != 'refs/heads/main' || needs.supersede.outputs.current == 'true')
+      (github.event_name != 'push' || github.ref != 'refs/heads/main' ||
+       (needs.supersede.result == 'success' && needs.supersede.outputs.current == 'true'))
     uses: ./.github/workflows/node-server-tests.yml
     with:
       ref: ${{ github.sha }}
@@ -154,6 +155,8 @@ jobs:
 
   server:
     needs: [meta, template]
+    if: >-
+      !cancelled() && needs.meta.result == 'success' && needs.template.result == 'success'
     uses: ./.github/workflows/orca-server-artifact.yml
     with:
       ref: ${{ github.sha }}
@@ -162,6 +165,8 @@ jobs:
 
   linux:
     needs: [meta, template]
+    if: >-
+      !cancelled() && needs.meta.result == 'success' && needs.template.result == 'success'
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 90
     steps:
@@ -282,7 +287,9 @@ jobs:
     needs: [meta, template]
     # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set) are Linux-only: hosted
     # Windows/macOS minutes are billed. Versioned releases always build every system.
-    if: inputs.test_package || needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
+    if: >-
+      !cancelled() && needs.meta.result == 'success' && needs.template.result == 'success' &&
+      (inputs.test_package || needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == '')
     runs-on: windows-2022
     timeout-minutes: 90
     defaults:

@@ -82,3 +82,19 @@ it('leaves test packages no release, tag, staging, or asynchronous notarization 
   )
   expect(archives.with['retention-days']).toBe(7)
 })
+
+it('requires explicit status checks downstream of conditional release jobs', () => {
+  function hasConditionalAncestor(job) {
+    return [job.needs ?? []].flat().some((name) => {
+      const parent = release.jobs[name]
+      return parent.if !== undefined || hasConditionalAncestor(parent)
+    })
+  }
+
+  for (const [name, job] of Object.entries(release.jobs)) {
+    if (hasConditionalAncestor(job)) {
+      const expression = (job.if ?? '').replace(/'(?:[^']|'')*'/g, '')
+      expect(expression, name).toMatch(/\b(?:always|cancelled|failure|success)\s*\(\s*\)/i)
+    }
+  }
+})
