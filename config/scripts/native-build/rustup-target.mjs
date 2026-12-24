@@ -19,5 +19,15 @@ export function ensureRustupTarget(target, { cwd, spawn = spawnSync } = {}) {
   ) {
     return true
   }
-  return spawn('rustup', ['target', 'add', target], { cwd, stdio: 'inherit' }).status === 0
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const result = spawn('rustup', ['target', 'add', target], { cwd, stdio: 'inherit' })
+    if (result.status === 0) {
+      return true
+    }
+    if (result.error || result.signal || attempt === 3) {
+      break
+    }
+    console.warn(`rustup target add ${target} failed (attempt ${attempt}/3), retrying`)
+  }
+  return false
 }

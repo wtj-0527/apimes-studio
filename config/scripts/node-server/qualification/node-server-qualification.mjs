@@ -72,6 +72,7 @@ export function nodeServerQualification(changedFiles, scope, { fullQualification
       (/(?:^|[/.-])(?:remote|ssh)(?:[/.-]|$)/i.test(file) &&
         PLATFORM_FAMILIES.some(({ pattern }) => pattern.test(file))) ||
       file === 'src/shared/node-runtime/node-runtime-pin.ts' ||
+      file === 'config/scripts/native-build/rustup-target.mjs' ||
       file === '.github/workflows/node-server-tests.yml' ||
       file.startsWith('config/scripts/node-server-') ||
       file.startsWith('config/scripts/ci/unit-selection/node-server-') ||
