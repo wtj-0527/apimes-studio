@@ -135,6 +135,7 @@ describe('saveAndroidAttachment', () => {
   it('keeps saving to a folder picked before while its grant works, then falls back to Download/APIMes', async () => {
     await pickAndroidSaveFolder()
     await expect(saveAndroidAttachment(download('a.csv'))).resolves.toMatchObject({
+      folderUri: 'content://tree/Download',
       uri: 'content://tree/Download/a.csv'
     })
     expect(written.get('content://tree/Download/a.csv')).toEqual([1, 2, 3])

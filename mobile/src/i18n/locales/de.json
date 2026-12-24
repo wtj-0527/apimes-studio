@@ -1719,7 +1719,8 @@
     },
     "botFile": {
       "open": "Öffnen",
-      "apkSaved": "APK gespeichert. Öffne den Dateimanager, um sie zu installieren.",
+      "openFolder": "Ordner öffnen",
+      "apkSaved": "APK in {{folder}} gespeichert",
       "noAppToOpen": "Keine App kann diesen Dateityp öffnen",
       "openNeedsDownload": "Lade die Datei erneut herunter, um sie zu öffnen",
       "openNeedsUpdate": "Aktualisiere die App, um Dateien zu öffnen",

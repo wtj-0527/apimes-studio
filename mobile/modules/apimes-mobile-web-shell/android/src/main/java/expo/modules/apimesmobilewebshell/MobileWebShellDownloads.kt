@@ -1,13 +1,16 @@
 package expo.modules.apimesmobilewebshell
 
 import android.app.Activity
+import android.app.DownloadManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import expo.modules.kotlin.exception.CodedException
@@ -100,4 +103,67 @@ internal fun openSavedFile(activity: Activity, uri: Uri, name: String, mime: Str
     throw CodedException("native_open_no_app", "No installed app opens ${view.type}", null)
   }
   activity.startActivity(Intent.createChooser(view, null))
+}
+
+private fun savedFolder(context: Context, file: Uri, tree: Uri?): Uri? {
+  val resolver = context.contentResolver
+  resolver.openFileDescriptor(file, "r")?.use { } ?: return null
+  if (tree != null) {
+    val parent = DocumentsContract.getTreeDocumentId(tree)
+    val id = DocumentsContract.getDocumentId(file)
+    val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
+    val found = resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)?.use {
+      while (it.moveToNext()) if (it.getString(0) == id) return@use true
+      false
+    }
+    if (found != true || file.authority != tree.authority) return null
+    return DocumentsContract.buildDocumentUriUsingTree(tree, parent)
+  }
+  val path = "${Environment.DIRECTORY_DOWNLOADS}/$DOWNLOAD_SUBFOLDER"
+  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+    val actual = resolver.query(file, arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)?.use {
+      if (it.moveToFirst()) it.getString(0) else null
+    }
+    if (actual?.trimEnd('/') != path) return null
+  }
+  return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$path")
+}
+
+// A wildcard viewer may accept a directory intent and then display an empty document.
+@Suppress("DEPRECATION")
+private fun launchSystemFiles(activity: Activity, intent: Intent): Boolean {
+  val flags = PackageManager.MATCH_DEFAULT_ONLY or
+    PackageManager.MATCH_SYSTEM_ONLY or PackageManager.GET_RESOLVED_FILTER
+  val targets = try {
+    activity.packageManager.queryIntentActivities(intent, flags)
+  } catch (_: RuntimeException) {
+    return false
+  }
+  for (target in targets) {
+    if (!target.activityInfo.exported) continue
+    if (intent.type != null &&
+      target.filter?.typesIterator()?.asSequence()?.contains(intent.type) != true
+    ) continue
+    try {
+      activity.startActivity(Intent(intent).setClassName(target.activityInfo.packageName, target.activityInfo.name))
+      return true
+    } catch (_: RuntimeException) {
+      // Some system file managers advertise a private activity.
+    }
+  }
+  return false
+}
+
+internal fun openSavedFolder(activity: Activity, file: Uri, tree: Uri?): Boolean {
+  val folder = try {
+    savedFolder(activity, file, tree)
+  } catch (_: Exception) {
+    null
+  } ?: throw CodedException("native_file_not_saved", "Saved file is no longer available", null)
+  val view = Intent(Intent.ACTION_VIEW).apply {
+    setDataAndType(folder, DocumentsContract.Document.MIME_TYPE_DIR)
+    if (tree != null) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+  }
+  return launchSystemFiles(activity, view) ||
+    launchSystemFiles(activity, Intent(DownloadManager.ACTION_VIEW_DOWNLOADS))
 }
