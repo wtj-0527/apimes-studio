@@ -302,7 +302,8 @@ jobs:
         uses: actions/checkout@v6
         with:
           sparse-checkout: |
-            mobile/fastlane
+            mobile/scripts
+            config/scripts/release/apimes
             config/scripts/release/publication
 
       # Retrying only this job skips the build guard and may reuse an older APK.
