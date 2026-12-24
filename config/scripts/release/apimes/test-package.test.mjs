@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { posix } from 'node:path'
 import { parse } from 'yaml'
 import { expect, it } from 'vitest'
 
@@ -95,6 +96,55 @@ it('requires explicit status checks downstream of conditional release jobs', () 
     if (hasConditionalAncestor(job)) {
       const expression = (job.if ?? '').replace(/'(?:[^']|'')*'/g, '')
       expect(expression, name).toMatch(/\b(?:always|cancelled|failure|success)\s*\(\s*\)/i)
+    }
+  }
+})
+
+it('checks out release scripts and their relative imports before publication', () => {
+  for (const name of [
+    'mobile-android-release',
+    'mobile-ios-release',
+    'mobile-ios-published',
+    'apimes-release',
+    'apimes-mac-notarize',
+    'apimes-mac-queue',
+    'release-windows-azure-twin'
+  ]) {
+    for (const [id, job] of Object.entries(workflow(name).jobs)) {
+      const checkout = job.steps?.find((step) => step.with?.['sparse-checkout'])?.with
+      if (!checkout) {
+        continue
+      }
+      const cone = checkout['sparse-checkout-cone-mode'] !== false
+      const paths = checkout['sparse-checkout']
+        .trim()
+        .split(/\s+/)
+        .map((path) => path.replace(/^\/|\/$/g, ''))
+      const files = new Set()
+      for (const step of job.steps) {
+        const cwd = step['working-directory'] ?? job.defaults?.run?.['working-directory'] ?? '.'
+        const scripts = /(?:\$GITHUB_WORKSPACE\/)?[\w./-]+\.(?:[cm]?[jt]s|sh|ps1)\b/g
+        const commands = (step.run ?? '').replace(/^\s*#.*$/gm, '')
+        for (const [script] of commands.matchAll(scripts)) {
+          const path = script.replace(/^\$GITHUB_WORKSPACE/, '/')
+          files.add(posix.resolve('/', cwd, path).slice(1))
+        }
+      }
+
+      for (const file of files) {
+        // Cone mode also checks out files directly inside each ancestor directory.
+        const included = paths.some(
+          (path) =>
+            file === path ||
+            file.startsWith(`${path}/`) ||
+            (cone && (posix.dirname(file) === '.' || path.startsWith(`${posix.dirname(file)}/`)))
+        )
+        expect(included, `${name}/${id} needs ${file}`).toBe(true)
+        const imports = /\b(?:from\s*|(?:import|require)\s*\(?\s*)['"](\.[^'"]+)['"]/g
+        for (const [, dependency] of readFileSync(file, 'utf8').matchAll(imports)) {
+          files.add(posix.join(posix.dirname(file), dependency))
+        }
+      }
     }
   }
 })
