@@ -12,7 +12,7 @@ export function environment(
     updatedAt: 1,
     lastUsedAt: null,
     runtimeId: null,
-    endpoints: [{ id: `${id}-ws`, kind: 'websocket', label: 'WebSocket', endpoint: address }],
+    endpoints: [{ id: `${id}-ws`, kind: 'websocket', label: name, endpoint: address }],
     preferredEndpointId: `${id}-ws`
   }
 }

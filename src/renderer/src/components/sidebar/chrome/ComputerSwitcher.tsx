@@ -31,7 +31,7 @@ import { useComputerDevices } from '../../settings/runtime-environments/use-comp
 import { RuntimeEnvironmentSwitchDialog } from '../../settings/runtime-environments/catalog/runtime-environment-dialogs'
 import { useSwitchDefault } from '../../settings/runtime-environments/catalog/use-runtime-environment-connection-actions'
 import { LOCAL_RUNTIME_VALUE } from '../../settings/runtime-environments/catalog/runtime-environment-selection'
-import { useSidebarHostScopeOptions } from '../worktree-list/controls/use-sidebar-host-scope-options'
+import { SidebarHostOptions } from '../worktree-list/listing/SavedHostScopeWidenGate'
 import type { SidebarHostOption } from '../worktree-list/controls/sidebar-host-options'
 import {
   computerHosts,
@@ -41,7 +41,19 @@ import {
 } from './computer-selection'
 
 export function ComputerSwitcher({ compact = false }: { compact?: boolean }) {
-  const { hostOptions } = useSidebarHostScopeOptions()
+  return (
+    <SidebarHostOptions>
+      {(hosts) => <ComputerPicker compact={compact} hostOptions={hosts} />}
+    </SidebarHostOptions>
+  )
+}
+function ComputerPicker({
+  compact,
+  hostOptions
+}: {
+  compact: boolean
+  hostOptions: SidebarHostOption[]
+}) {
   const repos = useAppStoreKey('repos')
   const environments = useAppStoreKey('runtimeEnvironments')
   const hosts = useMemo(
@@ -51,19 +63,31 @@ export function ComputerSwitcher({ compact = false }: { compact?: boolean }) {
   if (isWebClientLocation() || hosts.length < 2) {
     return null
   }
-  return <ComputerMenu hosts={hosts} compact={compact} />
+  const current = hostOptions.find((h) => h.kind === 'runtime' && h.presence === 'active')
+  return (
+    <ComputerMenu
+      active={current ? computerDefaultValue(current) : LOCAL_RUNTIME_VALUE}
+      hosts={hosts}
+      compact={compact}
+    />
+  )
 }
 
-function ComputerMenu({ hosts, compact }: { hosts: SidebarHostOption[]; compact: boolean }) {
+function ComputerMenu({
+  hosts,
+  compact,
+  active
+}: {
+  active: string | null
+  hosts: SidebarHostOption[]
+  compact: boolean
+}) {
   const t = useTranslate()
   const devices = useComputerDevices()
   const localName = useThisComputerName()
   const projects = useAppStoreKey('visibleWorkspaceHostIds')
   const bots = useAppStoreKey('botsVisibleHostIds')
-  const active = useAppStoreKey(
-    'settings',
-    (s) => s?.activeRuntimeEnvironmentId ?? LOCAL_RUNTIME_VALUE
-  )
+
   const selected = computerSelection(hosts, projects, bots)
   const [network, setNetwork] = useState(false)
   const [pending, setPending] = useState<string | null>(null)

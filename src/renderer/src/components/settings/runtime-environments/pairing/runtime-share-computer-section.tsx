@@ -1,10 +1,9 @@
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DesktopPanel } from '../desktop-panel'
-import { Laptop } from 'lucide-react'
+import { Laptop, Star } from 'lucide-react'
 import { computerVersion, newerTarget } from '../computer-display'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { Star } from 'lucide-react'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import type { RuntimeAccessGrant } from '../../../../../../shared/remote-runtime/host-catalog/runtime-access-grants'
@@ -235,7 +234,10 @@ export function RuntimeShareComputerSection({
               onClick={(e) => onMakeDefault(e.currentTarget)}
             >
               <Star />
-              {t('computers.makeDefault', 'Set as default (create new projects here)')}
+              {t(
+                'auto.components.settings.serverList.makeLocalDefault',
+                'Set as default (create new projects here)'
+              )}
             </Button>
           ) : null}
           <DialogTrigger asChild>

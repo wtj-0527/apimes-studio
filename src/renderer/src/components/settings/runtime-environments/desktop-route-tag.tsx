@@ -5,7 +5,7 @@ import type { DesktopRoute } from '../../../../../shared/apimes/desktop-remote'
 export function DesktopRouteLabel({ route }: { route: DesktopRoute }) {
   const t = useTranslate()
   if (route === 'peer') {
-    return <>P2P</>
+    return <>{t('computers.peer', 'P2P')}</>
   }
   if (route !== 'relay') {
     return <>{t('desktopAccess.direct', 'Direct')}</>

@@ -7,7 +7,8 @@
     "online": "Online",
     "offline": "Offline",
     "new": "Create new projects on",
-    "makeDefault": "Set as default (create new projects here)",
+    "peer": "P2P",
+    "result": "{{speed}} Mbps · {{latency}} ms",
     "release": "Stable {{version}}",
     "preview": "Preview {{version}} ({{build}})",
     "update": "Update available to {{version}}",
@@ -16251,7 +16252,7 @@
           "protocol": "Protocol",
           "capabilities": "Capabilities",
           "updateMenu": "Update…",
-          "makeDefault": "Open new projects here",
+          "makeDefault": "Set as default (create new projects here)",
           "sshAccessLinked": "SSH route…",
           "sshAccess": "Connect through SSH…",
           "remove": "Remove…",
@@ -16312,7 +16313,7 @@
           "sharedLinks_other": "Shared · {{count}} links",
           "add": "Add",
           "noServers": "No servers",
-          "makeLocalDefault": "Open new projects on this computer",
+          "makeLocalDefault": "Set as default (create new projects here)",
           "updateArrow": "→ {{version}}"
         },
         "sshBulkRemove": {

@@ -6,13 +6,28 @@ import {
   type ExecutionHostId
 } from '../../../../../../shared/execution-host/execution-host'
 import { widenSavedExecutionHostIds } from '../../../../../../shared/execution-host/managed-orcad-execution-host'
+import type { SidebarHostOption } from '../controls/sidebar-host-options'
 import { useSidebarHostScopeOptions } from '../controls/use-sidebar-host-scope-options'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 
-/** Merged SSH rows represent two owner IDs; widen saved filters so selecting the row includes both. */
-export function SavedHostScopeWidenGate(): null {
+export function SidebarHostOptions({
+  children
+}: {
+  children: (hosts: SidebarHostOption[]) => React.ReactNode
+}) {
   const { hostOptions } = useSidebarHostScopeOptions()
+  return children(hostOptions)
+}
+
+export function SavedHostScopeWidenGate() {
+  return (
+    <SidebarHostOptions>{(hosts) => <WidenSavedFilters hostOptions={hosts} />}</SidebarHostOptions>
+  )
+}
+
+/** Merged SSH rows represent two owner IDs; widen saved filters so selecting the row includes both. */
+function WidenSavedFilters({ hostOptions }: { hostOptions: SidebarHostOption[] }): null {
   const visibleWorkspaceHostIds = useAppStoreKey('visibleWorkspaceHostIds')
   const workspaceHostScope = useAppStoreKey('workspaceHostScope')
   const agentsVisibleHostIds = useAppStoreKey('agentsVisibleHostIds')

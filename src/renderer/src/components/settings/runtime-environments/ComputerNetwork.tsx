@@ -129,7 +129,10 @@ export function ComputerNetwork({ devices, onClose }: { devices: Device[]; onClo
                                 t('computers.relayFailed', 'Relay test failed')
                               )
                             ) : result ? (
-                              `${result.mbps.toFixed(2)} Mbps · ${result.ms} ms`
+                              t('computers.result', '{{speed}} Mbps · {{latency}} ms', {
+                                speed: result.mbps.toFixed(2),
+                                latency: result.ms
+                              })
                             ) : (
                               '—'
                             )}

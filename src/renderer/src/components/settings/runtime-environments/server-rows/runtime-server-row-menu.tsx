@@ -85,7 +85,10 @@ export function RuntimeServerRowMenuItems({
       {showMakeDefault ? (
         <DropdownMenuItem disabled={isBusy} onSelect={onMakeDefault}>
           <Star />
-          {t('computers.makeDefault', 'Set as default (create new projects here)')}
+          {t(
+            'auto.components.settings.serverList.makeDefault',
+            'Set as default (create new projects here)'
+          )}
         </DropdownMenuItem>
       ) : null}
       <DropdownMenuSeparator />

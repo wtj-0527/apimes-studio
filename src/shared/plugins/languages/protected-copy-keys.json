@@ -2048,6 +2048,8 @@
     "components.workspace.delete.unsavedEdits.discarded",
     "components.workspace.delete.unsavedEdits.line",
     "components.workspace.delete.unsavedEdits.moreFiles",
+    "computers.preview",
+    "computers.release",
     "desktopAccess.accountLimit",
     "desktopAccess.cancel",
     "desktopAccess.confirm",
