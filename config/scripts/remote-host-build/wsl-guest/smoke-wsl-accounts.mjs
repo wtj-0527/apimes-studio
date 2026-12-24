@@ -1,3 +1,4 @@
+import '../../branding/register-product-ts.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -7,6 +8,8 @@ import {
   WSL_CLAUDE_PROFILE_HELPER_FILENAME,
   WSL_CODEX_CONFIG_SYNC_HELPER_FILENAME
 } from '../../../../src/shared/remote-runtime/orcad-distribution/remote-bundle-artifacts.ts'
+
+const { orcaShareDirName } = await import('../../../../src/shared/branding/apimes-machine-names.ts')
 
 const home = mkdtempSync(join(tmpdir(), 'wsl-accounts-'))
 function run(file, ...args) {
@@ -20,7 +23,12 @@ function run(file, ...args) {
 
 try {
   mkdirSync(join(home, '.claude'))
-  const profile = join(home, '.local/share/orca/claude-profiles/test-account/home')
+  const profile = join(
+    home,
+    '.local/share',
+    orcaShareDirName(),
+    'claude-profiles/test-account/home'
+  )
   for (const theme of ['dark', 'light']) {
     writeFileSync(join(home, '.claude/settings.json'), JSON.stringify({ theme }))
     run(WSL_CLAUDE_PROFILE_HELPER_FILENAME, home, 'Ubuntu', 'test-account')

@@ -48,9 +48,10 @@ describe('bot agent text', () => {
   it('lets a look-around read through a bare apimes command', () => {
     expect(lookAroundCommandRefusal('apimes bot list')).toBeNull()
     expect(lookAroundCommandRefusal('apimes bot item show 3 --json')).toBeNull()
-    expect(lookAroundCommandRefusal('apimes bot chats open x')).toBe(
-      'Looking around can only read: "apimes bot chats open" changes which tabs are open. Suggest this as a next step instead.'
-    )
+    const changesTabs =
+      'Looking around can only read: "apimes bot chats open" or "close" changes which tabs are open. Suggest this as a next step instead.'
+    expect(lookAroundCommandRefusal('apimes bot chats open x')).toBe(changesTabs)
+    expect(lookAroundCommandRefusal('apimes bot chats close x')).toBe(changesTabs)
     expect(lookAroundCommandRefusal('apimes worktree rm x')).toMatch(
       /^Looking around can only read/
     )

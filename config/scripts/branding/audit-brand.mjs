@@ -2,24 +2,12 @@ import { isWorkerMetadataProbe, runtimeNameFindings } from './audit-runtime-name
 import { inAppMail, stale, unapprovedPluginCopy } from './brand-copy-policy.mjs'
 export { stale } from './brand-copy-policy.mjs'
 import { execFileSync } from 'node:child_process'
-import { existsSync, lstatSync, readFileSync } from 'node:fs'
-import { registerHooks } from 'node:module'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { lstatSync, readFileSync } from 'node:fs'
+import './register-product-ts.mjs'
+import { pathToFileURL } from 'node:url'
 import ts from 'typescript-api'
 import { legacyConstant, allowedLegacyReference } from './legacy-machine-uses.mjs'
 
-// The product's TS sources import each other without extensions.
-registerHooks({
-  resolve(name, context, next) {
-    if (/^\.\.?\//.test(name) && context.parentURL?.endsWith('.ts')) {
-      const path = fileURLToPath(new URL(name, context.parentURL))
-      if (!existsSync(path) && existsSync(`${path}.ts`)) {
-        return next(`${name}.ts`, context)
-      }
-    }
-    return next(name, context)
-  }
-})
 const { APIMES_BRAND_POST_PROCESSOR: brand } =
   await import('../../../src/shared/branding/apimes-brand.ts')
 // Mail senders reach the chat through the same name the chat shows for them.
