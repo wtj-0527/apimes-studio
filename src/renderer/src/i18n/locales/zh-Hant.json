@@ -36108,6 +36108,8 @@
     "startAndRetry": "啟動並重試"
   },
   "studioUpdate": {
+    "remaining": "剩餘約 {{time}}",
+    "underMinute": "不到 1 分鐘",
     "noImpact": "重新啟動不會中斷正在執行的工作階段和終端機。",
     "held": "重新啟動已暫停，請確認受影響的工作階段和終端機。",
     "delayed": "{{version}} 將於 {{date}} 可用",

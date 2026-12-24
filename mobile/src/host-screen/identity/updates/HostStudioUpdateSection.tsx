@@ -1,3 +1,4 @@
+import { UpdateDownloadLine } from './UpdateDownloadLine'
 import { updateHostStudio } from './host-studio-install'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ActivityIndicator, View } from 'react-native'
@@ -326,6 +327,7 @@ function statusRows(input: {
                 totalBytes={100}
                 accessibilityLabel={t('apimes.hostUpdate.downloadingNoVersion', 'Downloading')}
               />
+              {view.download && <UpdateDownloadLine download={view.download} />}
             </View>
           }
         />

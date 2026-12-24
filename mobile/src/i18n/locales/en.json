@@ -10416,6 +10416,8 @@
     }
   },
   "studioUpdate": {
+    "remaining": "About {{time}} left",
+    "underMinute": "Less than 1 min left",
     "noImpact": "Restarting will not interrupt running sessions or terminals.",
     "impact": "Restarting is expected to interrupt {{chats}} sessions and {{terminals}} terminals.",
     "unknown": "Could not determine which sessions and terminals will be interrupted.",

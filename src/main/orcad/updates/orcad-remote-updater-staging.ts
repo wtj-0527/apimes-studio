@@ -1,3 +1,4 @@
+import type { UpdateDownload } from '../../../shared/updater/update-status-types'
 import { readFile, rm } from 'node:fs/promises'
 import { isAbsolute, join, relative, sep } from 'node:path'
 import { compareAppVersions } from '../../../shared/app-lifecycle/identity/app-version'
@@ -203,7 +204,7 @@ export async function stageAndPreflightOrcadRelease(options: {
   readBuildHash?: typeof readRemoteOrcadBuildHash
   collectTerminalCensus?: () => Promise<OrcadTerminalCensus>
   gcUnpinnedSlots?: typeof gcStandaloneOrcadSlots
-  onPercent: (percent: number) => void
+  onPercent: (percent: number, download?: UpdateDownload) => void
 }): Promise<StagedOrcadCandidate> {
   const { signal } = options
   if (!(await probeOrcadRemoteStoreWritable(options.userDataPath, signal))) {
@@ -224,7 +225,7 @@ export async function stageAndPreflightOrcadRelease(options: {
       userDataPath: options.userDataPath,
       release: options.release,
       signal,
-      onProgress: (percent) => options.onPercent(Math.min(90, percent))
+      onProgress: (percent, download) => options.onPercent(Math.min(90, percent), download)
     })
     stagingDir = extracted.stagingDir
     if (compareAppVersions(extracted.appVersion, options.release.version) !== 0) {

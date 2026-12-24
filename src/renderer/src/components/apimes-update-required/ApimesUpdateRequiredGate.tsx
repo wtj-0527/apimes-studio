@@ -1,3 +1,4 @@
+import { UpdateDownloadLine } from '../maintenance/update-card/UpdateDownloadLine'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -30,12 +31,15 @@ function UpdateAction({ status }: { status: UpdateStatus }): React.JSX.Element |
   }
   if (status.state === 'downloading') {
     return (
-      <Button className="w-full" disabled>
-        <Loader2 className="size-4 animate-spin" />
-        {t('apimes.updateRequired.downloading', 'Downloading {{percent}}%', {
-          percent: Math.round(status.percent)
-        })}
-      </Button>
+      <>
+        <Button className="w-full" disabled>
+          <Loader2 className="size-4 animate-spin" />
+          {t('apimes.updateRequired.downloading', 'Downloading {{percent}}%', {
+            percent: Math.round(status.percent)
+          })}
+        </Button>
+        <UpdateDownloadLine download={status} />
+      </>
     )
   }
   if (status.state === 'downloaded') {

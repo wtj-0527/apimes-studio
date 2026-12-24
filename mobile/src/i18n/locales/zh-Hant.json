@@ -10366,6 +10366,8 @@
     }
   },
   "studioUpdate": {
+    "remaining": "剩餘約 {{time}}",
+    "underMinute": "不到 1 分鐘",
     "impact": "重新啟動預計會中斷 {{chats}} 個工作階段和 {{terminals}} 個終端機。",
     "unknown": "無法確認重新啟動會中斷哪些工作階段和終端機。",
     "restart": "更新並重新啟動",

@@ -1,3 +1,4 @@
+import { UpdateDownloadLine } from '../../maintenance/update-card/UpdateDownloadLine'
 import { updateRestartLabel } from '../../../../../shared/updater/update-card'
 import type React from 'react'
 import { useState } from 'react'
@@ -241,6 +242,7 @@ export function UpdateStatusRow({
               </>
             ) : null}
           </div>
+          {status.state === 'downloading' && <UpdateDownloadLine download={status} settings />}
         </div>
         {hasAction ? (
           <div
