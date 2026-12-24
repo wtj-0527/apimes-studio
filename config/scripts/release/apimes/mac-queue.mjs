@@ -37,6 +37,34 @@ function candidate(run, repository) {
   )
 }
 
+function latestJobs({ jobs, total_count }, attempt) {
+  if (
+    jobs.length !== total_count ||
+    jobs.some(
+      ({ run_attempt }) =>
+        !Number.isInteger(run_attempt) || run_attempt < 1 || run_attempt > attempt
+    )
+  ) {
+    return
+  }
+  const groups = new Map()
+  for (const job of jobs) {
+    const key = job.name ? JSON.stringify([job.name, [...(job.labels ?? [])].sort()]) : job
+    const group = groups.get(key) ?? []
+    group.push(job)
+    groups.set(key, group)
+  }
+  return [...groups.values()].flatMap((group) => {
+    const attempts = group.map((job) => job.run_attempt)
+    // A partial rerun cannot identify which identical sibling it replaced.
+    if (new Set(attempts).size !== group.length) {
+      return group
+    }
+    const latest = Math.max(...attempts)
+    return group.filter((job) => job.run_attempt === latest)
+  })
+}
+
 export function planRetry(run, history, notes, now) {
   const release = run.path === releasePath
   const attempts = release ? 4 : 7
@@ -47,13 +75,8 @@ export function planRetry(run, history, notes, now) {
       stop: `Retry limit reached (${attempts} attempts or ${hours} hours). Check the workflow and runner availability before retrying manually.`
     }
   }
-  const { jobs, total_count } = history
-  if (
-    jobs.length !== total_count ||
-    jobs.some(
-      (job) => !job.run_attempt || !['success', 'skipped', 'cancelled'].includes(job.conclusion)
-    )
-  ) {
+  const jobs = latestJobs(history, run.run_attempt)
+  if (!jobs || jobs.some((job) => !['success', 'skipped', 'cancelled'].includes(job.conclusion))) {
     return { stop: 'Incomplete history or a real failure. Leaving this run unchanged.' }
   }
   const startup = run.conclusion === 'startup_failure'
@@ -80,12 +103,14 @@ export function planRetry(run, history, notes, now) {
     return { stop: 'No confirmed Mac capacity cancellation.' }
   }
   if (release) {
-    const published = jobs.some((job) => job.name === 'publish' && job.conclusion === 'success')
+    const published = history.jobs.some(
+      (job) => job.name === 'publish' && job.conclusion === 'success'
+    )
     if (published) {
       if (cancelled.length !== 1 || cancelled[0].name !== 'macos') {
         return { stop: 'Only macos can be retried after publication.' }
       }
-    } else if (!current.some((job) => job.name === 'publish' && job.conclusion === 'skipped')) {
+    } else if (!jobs.some((job) => job.name === 'publish' && job.conclusion === 'skipped')) {
       return { stop: 'Cannot confirm publication was skipped.' }
     }
   }
@@ -158,13 +183,17 @@ export function nextNotarizationHop(run, hop, continuation, api) {
     return
   }
   if (continuation === 'capacity') {
-    const { jobs, total_count } = jobHistory(run, api)
+    const history = jobHistory(run, api)
+    const jobs = latestJobs(history, run.run_attempt)
+    if (!jobs) {
+      return
+    }
     const promotion = jobs.filter((job) => /^promote-stapled( |$)/.test(job.name))
-    const staples = jobs.filter(
-      (job) => /^staple( |$)/.test(job.name) && job.run_attempt === run.run_attempt
-    )
+    const staples = jobs.filter((job) => /^staple( |$)/.test(job.name))
     if (
-      jobs.length !== total_count ||
+      history.jobs.some(
+        (job) => /^promote-stapled( |$)/.test(job.name) && job.conclusion === 'success'
+      ) ||
       !promotion.some((job) => job.run_attempt === run.run_attempt) ||
       promotion.some((job) => job.conclusion !== 'skipped') ||
       !staples.some((job) => job.conclusion === 'cancelled') ||
