@@ -15,7 +15,10 @@ const permitted = new Map([
   ],
   [
     'src/main/plugins/workers/child-runtime/apimes-plugin-exec.ts',
-    ['const launcher = process.env.ORCA_CLI_COMMAND']
+    [
+      'const launcher = process.env.ORCA_CLI_COMMAND',
+      'bindPluginFiles(profile, bots, launcher, process.env.ORCA_APP_RESOURCES_PATH)'
+    ]
   ],
   [
     'src/main/codex/configuration/homes/codex-real-home-path.ts',
@@ -141,4 +144,11 @@ export function runtimeNameFindings(file, source) {
     }
   }
   return found
+}
+
+export function isWorkerMetadataProbe(file, node) {
+  return (
+    file === 'src/main/plugins/workers/child-runtime/apimes-plugin-files.ts' &&
+    node.getText() === "join(home, 'Library', 'Application Support', 'orca')"
+  )
 }

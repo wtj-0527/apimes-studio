@@ -1,4 +1,4 @@
-import { runtimeNameFindings } from './audit-runtime-names.mjs'
+import { isWorkerMetadataProbe, runtimeNameFindings } from './audit-runtime-names.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
@@ -447,7 +447,7 @@ export function outputs(file, source, check) {
             (string(arg) === 'Orca' && string(args[i + 1]) === 'install.lock') ||
             (string(arg) === 'orca' && i > 0 && string(args[i - 1]) === 'Application Support')
         )
-        if (oldRoot) {
+        if (oldRoot && !isWorkerMetadataProbe(file, node)) {
           emit(oldRoot, undefined, true)
         }
       }

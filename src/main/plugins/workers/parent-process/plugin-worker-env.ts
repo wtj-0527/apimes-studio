@@ -1,3 +1,6 @@
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { profileStateRoot } from '../../../bots/profile-state-root'
 import type { ChildProcess, ForkOptions, Serializable, SpawnOptions } from 'node:child_process'
 import {
   decodeStructuredValue,
@@ -147,7 +150,20 @@ export function preparePluginCli(
   log: PluginWorkerLogSink
 ): Promise<void> | undefined {
   if (env.APIMES_STUDIO_USER_DATA_PATH && hasAppEnvironment() && isApimesForkActive()) {
-    return addPluginCli(env, getAppEnvironment(), log)
+    const app = getAppEnvironment()
+    // The worker consumes this path before importing plugin code, even if CLI setup fails.
+    try {
+      const state = profileStateRoot({
+        userData: env.APIMES_STUDIO_USER_DATA_PATH,
+        appData: app.getPath('appData'),
+        home: homedir(),
+        xdgDataHome: process.env.XDG_DATA_HOME
+      })
+      env.APIMES_STUDIO_PLUGIN_BOTS_PATH = join(state, 'bots')
+    } catch {
+      log('warn', 'Plugin bot directory lookup unavailable')
+    }
+    return addPluginCli(env, app, log)
   }
   return undefined
 }

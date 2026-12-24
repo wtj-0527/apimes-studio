@@ -1,3 +1,4 @@
+import { pluginExecutionProfile } from '../../../../shared/plugins/contributions/plugin-execution-profile'
 import type { PluginCapabilityKind } from '../../../../shared/plugins/capabilities/plugin-capabilities'
 import type { ValidDiscoveredPlugin } from '../../discovery/plugin-discovery'
 import type { PluginWorkerSpawnSpec } from '../worker-supervision/plugin-worker-startup'
@@ -7,7 +8,7 @@ export function buildPluginWorkerSpawnSpec(
   plugin: ValidDiscoveredPlugin,
   grantedCapabilities: readonly PluginCapabilityKind[]
 ): PluginWorkerSpawnSpec {
-  if (!plugin.manifest.main) {
+  if (!plugin.manifest.main || pluginExecutionProfile(plugin.manifest) !== 'trusted-worker') {
     throw new Error(`plugin ${plugin.pluginKey} has no worker entry`)
   }
   return {

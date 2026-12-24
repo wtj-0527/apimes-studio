@@ -270,14 +270,20 @@ Approved exception for Orca plugins, 2026-12-24. Only the trusted worker process
 
 `apimes-plugin-cli.ts` publishes the launcher once per profile per host process. Linux uses `linux-orca-cli-shim/{orca,orca-ide}`. Windows uses a private copy of the native launcher with a profile configuration, preserving argv and stdin. Windows development requires the native CLI launcher build. The worker entry installs `apimes-plugin-exec.ts` before loading a plugin. Node execFile and spawn calls (including synchronous variants) naming the upstream CLI resolve to this launcher even when a second app exists. A saved absolute path to the current application CLI also uses the private launcher. Bare `apimes` and paths to other installations keep their original behavior. If preparation fails the worker logs a warning and starts with its original environment. The private launcher pins the profile and selects `--apimes-plugin-cli` on this installation's CLI. Only this invocation maps JSON address fields, system senders and bot home paths and accepts them back in selectors. Ordinary CLI output, stored addresses and mail text stay unchanged.
 
-No fake application bundle, runtime metadata, database links or home aliases are created. Workers are already trusted to run local code. This adapter cannot isolate arbitrary shell scripts, subprocesses with their own PATH, binaries invoked under other names or plugins that read another installation's files directly.
+Before plugin import, `apimes-plugin-files.ts` wraps Node `fs` and `fs/promises` in the trusted worker. It maps three sets of string paths for reads only.
+
+- The exact `orca-runtime.json` file under the default upstream data location or active profile resolves to this profile's `apimes-studio-runtime.json`. The worker reads the live file directly. The adapter never copies or logs the token.
+- Existence, access, stat, lstat and realpath probes of known CLI installation paths resolve to the private launcher.
+- Reads under `~/.orca/bots` resolve to the active profile's bot directory. Parent traversal, write access, writable open flags, deletion and rename receive no redirection.
+
+No disk aliases are created. This is a compatibility aid for workers already trusted to run local code. Native modules, file URLs, Buffer paths, subprocesses doing their own file lookups and shell scripts explicitly invoking a different installation remain outside it.
 
 ### Catalog sample, 2026-12-24
 
-Read [official manifests](https://github.com/stablyai/orca-plugins) (7, none with a worker entry) and [community metadata](https://github.com/stablyai/orca-community-plugins) (1,465 entries, 1,121 trusted workers). Sampled worker entry points and selected local imports from pinned mirror commits for the top 35 trusted workers by [reported installs](https://orca.dev/plugins/stats.json). Source reads were bounded to 12 dependencies per worker and individual file size limits. These are lower bounds, with overlapping categories. No third-party code was executed.
+Read [official manifests](https://github.com/stablyai/orca-plugins) (7, none with a worker entry) and [community metadata](https://github.com/stablyai/orca-community-plugins) (1,465 entries, 1,121 trusted workers). Sampled worker entry points and selected local imports from pinned mirror commits for the top 35 trusted workers by [reported installs](https://orca.dev/plugins/stats.json). Source reads were bounded to 12 dependencies per worker and individual file size limits. These are lower bounds, with overlapping categories. The initial catalog survey used static source inspection only.
 
 - 16 CLI users, 10 reading upstream environment variables, 7 referencing profile or bot data locations, 9 mentioning the Mac app path. Excludes repository-local settings and launcher probes from the data count.
-- Profile or bot data paths occur in Regia, Ensemble, Bot Inbox, Orchestra, Usage Insights, Token Pulse and Auto Collapse. Orchestra and Auto Collapse read `orca-runtime.json` directly. Regia and Bot Inbox also read avatar files in `~/.orca/bots`. Regia reads bundled artwork and paired-server storage directly. Context Meter checks fixed CLI paths for existence and can skip the CLI entirely.
+- Profile or bot data paths occur in Regia, Ensemble, Bot Inbox, Orchestra, Usage Insights, Token Pulse and Auto Collapse. Orchestra and Auto Collapse read `orca-runtime.json` directly. Regia and Bot Inbox also read avatar files in `~/.orca/bots`. Regia reads bundled artwork and paired-server storage directly. Context Meter checks fixed CLI paths for existence before calling the CLI.
 - The Mac bundle path appears in Fleet Monitor, Regia, Bot Inbox, Bot World, Agent Inbox, Agent Board, Token Pulse, Office Tycoon and Context Meter. The environment readers are Git Control, Regia, Ensemble, Bot Inbox, Agent Monitor Mimamori, Orchestra, Usage Insights, Agent Inbox, Token Pulse and Git Graph. Test-only `ORCA_PLUGIN_TEST_ROOT`, development fallback `ORCA_DEV_REPO_ROOT` and Git Control's own `ORCA_GIT_TODO` are intentionally unset.
 
 | CLI users                               | Observed command families and examples                                                                                                                                  |
@@ -293,8 +299,20 @@ Read [official manifests](https://github.com/stablyai/orca-plugins) (7, none wit
 | Context Meter                           | worktree ps                                                                                                                                                             |
 | Git Graph, Simple Todo                  | plugin list/open, environment/repo/worktree list, worktree ps/activate, terminal list/send/switch                                                                       |
 
+### Worker read checks, 2026-12-24
+
+A macOS development host with a temporary home and synthetic profile ran the following reviewed source fragments in a dedicated worker. These checks excluded plugin UI and mutations.
+
+- Context Meter 0.2.0 reached the CLI through its fixed-path check. The local agent and paired host queries returned arrays. No live terminal was seeded.
+- Orchestra 0.3.0 matched the parent PID and rejected an unrelated PID. Its socket client read capabilities, runs, tasks, gates and workers, including the fixture dispatch ID. Socket responses preserve `apimes_session_id`. Passing the returned coordinator handle back to `orchestration.runCurrent` identified a chat caller and correctly returned `session_caller_chat_not_declarable`. A plugin cannot claim that chat identity. Orchestra's terminal focus parser only understands terminal handles.
+- Auto Collapse 1.0.0 used its default data path and read `ui.get` (grouping and collapsed groups), `worktree.ps` (worktrees) and `projectHostSetup.list` (setups).
+- Separate worker probes read bot metadata and uploaded avatars and verified that attempted writes did not change the fixture. Regia and Bot Inbox can use these paths. Bundled artwork in Orca.app and Regia's paired-server Local Storage remain outside the mapping.
+
+Static follow-up only for Ensemble (profile and private launcher), Usage Insights (profile-relative Claude and Codex account homes), Token Pulse (legacy Codex runtime home under the profile, newer active and host layouts may differ) and Bot Inbox (profile orchestration database and uploaded avatars). Windows and Linux were not exercised on real machines.
+
 ## Syncing upstream
 
+- [ ] Keep the trusted-worker check in `plugin-worker-spawn-spec.ts`, profile bot root lookup, pre-import `apimes-plugin-files.ts` binding and its tests. Recheck exact runtime and launcher paths, read-only flags, socket fields and the Mac metadata exception in `audit-brand.mjs` and `audit-runtime-names.mjs`.
 - [ ] Preserve the plugin CLI exception above. Keep the first-line marker in the compatibility modules and their tests so `apimes_rename.py` skips them. Check worker startup (Node and Bun), the Windows launcher, CLI argument and output adapters, and the file-specific environment exceptions in `audit-runtime-names.mjs`. Recheck the private paths and address round trip after merging upstream changes.
 
 The fork renames Orca's environment variables (`ORCA_*` → `APIMES_STUDIO_*`, `ORCAD_*` → `APIMES_DAEMON_*`) and some on-disk names everywhere, so a plain merge conflicts wherever upstream touched a renamed line. `docs/apimes/upstream-sync/` replays that rename (R) instead of resolving by hand:

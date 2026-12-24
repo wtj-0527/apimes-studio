@@ -1,5 +1,6 @@
 // apimes-rename: keep plugin CLI protocol
 import { installWorkerExecutableResolution } from '@orca/process-host/worker-executable-resolution'
+import { bindPluginFiles } from './apimes-plugin-files'
 import { win32, posix } from 'node:path'
 
 export function pluginExecutable(
@@ -28,6 +29,12 @@ export function pluginExecutable(
 // Some workers try an installed app's absolute path before consulting PATH.
 export function bindPluginCli(): void {
   const launcher = process.env.ORCA_CLI_COMMAND
+  const bots = process.env.APIMES_STUDIO_PLUGIN_BOTS_PATH
+  const profile = process.env.APIMES_STUDIO_USER_DATA_PATH
+  delete process.env.APIMES_STUDIO_PLUGIN_BOTS_PATH
+  if (profile && bots) {
+    bindPluginFiles(profile, bots, launcher, process.env.ORCA_APP_RESOURCES_PATH)
+  }
   if (!launcher) {
     return
   }
