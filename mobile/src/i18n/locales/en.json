@@ -982,6 +982,11 @@
     }
   },
   "home": {
+    "replies": {
+      "heading": "Needs you",
+      "seeAll": "See all",
+      "addComputer": "Add computer"
+    },
     "appUpdateCard": {
       "title": "APIMes {{version}} is available",
       "updateAccessibilityLabel": "APIMes {{version}} is available, tap to update",
@@ -1035,6 +1040,7 @@
     "tabs": {
       "automations": "Automations",
       "feed": "Feed",
+      "navigationSessions": "Agents",
       "agents": "Agents",
       "bots": "Bots",
       "sessions": "Sessions",
@@ -1122,7 +1128,6 @@
     },
     "fleet": {
       "summary": "{{online}} of {{count}} computers online",
-      "routes": "Routes",
       "showAll": "All computers",
       "all": "All"
     },
@@ -7816,7 +7821,7 @@
       "filter": {
         "needsYou": "Needs you only",
         "label": "Filter items",
-        "clear": "Clear filter",
+        "clear": "View all items",
         "clearAll": "Clear filters",
         "owner": "Owner"
       },
@@ -7965,7 +7970,7 @@
       },
       "empty": {
         "title": "No items yet",
-        "needsYou": "Nothing needs you.",
+        "needsYou": "No items need your attention",
         "allClear": "Nothing needs you",
         "filtered": "No items match.",
         "work": "{{bot}}’s tasks and questions will appear here.",

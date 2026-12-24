@@ -45,7 +45,6 @@ import { useHomeStoredCountsRestore } from './use-home-stored-counts-restore'
 import { useHomeUnreachableHosts } from './use-home-unreachable-hosts'
 import { useMobileHomeHostConnections } from './use-mobile-home-host-connections'
 import { useHomeAgentRefetch } from './use-home-agent-refetch'
-import { useHomeActiveAgents } from './use-home-active-agents'
 import { homeWslHostRowsQuery, homeWslHostsQuery } from './home-wsl-host-queries'
 import { useHomeWorktreeInfo } from './use-home-wsl-agents'
 
@@ -255,13 +254,6 @@ export function useMobileHomeData() {
   const hostsConnecting = hosts.some(
     (host) => hostStates[host.id] !== 'connected' && !unreachableHosts.has(host.id)
   )
-  const { activeAgents, activePending } = useHomeActiveAgents(
-    agentList,
-    autoConnectHostIds,
-    hostAttempts,
-    unreachableHosts,
-    hostCatalogLoaded
-  )
   const bots = useHomeBots({
     homeHosts,
     hosts: sortedHosts,
@@ -281,8 +273,6 @@ export function useMobileHomeData() {
     activityNeedsYou,
     accountsByHost,
     applyAgentActivity: agentActivity.apply,
-    activeAgents,
-    activePending,
     bots,
     agentList,
     agentsNeedingYou,
