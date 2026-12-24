@@ -25594,7 +25594,6 @@
         "sendInRoom": "Send messages in the group chat."
       },
       "botFile": {
-        "readOnly": "Read-only attachment",
         "systemOpen": "Open with system app",
         "open": "Open",
         "download": "Download",

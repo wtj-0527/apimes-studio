@@ -2,7 +2,6 @@ import type { MarkdownDocument } from '../../../../../../shared/file-listing/fil
 import type { EditorFileOperationProvenance } from '@/lib/editor/file-operations/editor-file-operation-provenance'
 
 export type MarkdownPreviewProps = {
-  attachmentOnly?: boolean
   content: string
   filePath: string
   sourceFileId?: string | null
