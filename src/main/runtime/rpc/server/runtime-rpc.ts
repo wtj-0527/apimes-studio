@@ -20,6 +20,10 @@ export type RuntimeRpcClientActivity = {
 export class OrcaRuntimeRpcServer extends RuntimeRpcMobilePairing {
   private readonly stopFollowingSharing: () => void
 
+  async publishedComputerName() {
+    await this.runtime.machineNameReady()
+    return this.runtime.readMachineName().slice(0, 64)
+  }
   constructor(options: OrcaRuntimeRpcServerOptions) {
     super(options)
     // Its share device store owns teammates' devices; the share list and connector reach them here.

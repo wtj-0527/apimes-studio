@@ -1,3 +1,4 @@
+import { removeHostDownloads } from '../platform/downloads/host-removal'
 import type { MobileRelayEndpoint } from '../../../src/shared/remote-runtime/relay/mobile-relay-credential-contract'
 import { HostProfileSchema } from './host-profile'
 import type { HostCatalogEntry, HostProfile, StoredHostProfile } from './host-profile'
@@ -200,6 +201,12 @@ export async function savePairedHost(
     }
     throw error
   }
+  if (updatedExistingHost) {
+    removeHostDownloads(stored.id)
+  }
+  for (const id of duplicateHostIds) {
+    removeHostDownloads(id)
+  }
   if (!tokenCommittedBeforeMetadata) {
     // Surface token-write failure in the catalog so recovery can retain the host.
     await commitDeviceToken(stored.id, validated.deviceToken)
@@ -250,6 +257,7 @@ export async function removeHost(hostId: string): Promise<void> {
     }
     throw error
   }
+  removeHostDownloads(hostId)
   tokenCache.delete(hostId)
   evictHostDeviceKeyCache(hostId)
   try {

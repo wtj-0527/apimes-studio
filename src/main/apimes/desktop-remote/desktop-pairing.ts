@@ -1,8 +1,8 @@
+import { DesktopMeasurement } from './desktop-measurement'
 import { DesktopInvitations, matchesGrant } from './desktop-invitations'
 import { RuntimeEnvironmentStoreError } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { randomUUID } from 'node:crypto'
-import { hostname } from 'node:os'
 import type { Grant } from './desktop-api'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
@@ -37,6 +37,7 @@ async function registerHost(g: Grant) {
   }
 }
 export const errors = new Set([
+  'desktop_account_limit',
   'duplicate',
   'invalid_token',
   'account_inactive',
@@ -88,9 +89,14 @@ export class DesktopService extends DesktopInvitations {
     }
     local.grants.push(g)
     await this.api.save()
+    if (this.epoch !== epoch || !this.api.current() || !this.claims.has(grantId)) {
+      throw new Error('forbidden')
+    }
+    this.startFirst(g)
     publishRuntimeEnvironmentCatalogChanged()
     return g.environmentId
   }
+  private measurement = new DesktopMeasurement()
   async command(cmd: DesktopCommand): Promise<DesktopView> {
     const api = this.api,
       local = api.local
@@ -111,6 +117,23 @@ export class DesktopService extends DesktopInvitations {
     }
     if (this.stopped || this.suspended || !api.current()) {
       throw new Error('forbidden')
+    }
+    if (cmd.action === 'cancelMeasure') {
+      this.measurement.cancel(cmd.token)
+      return result
+    }
+    if (cmd.action === 'measure') {
+      result.probe = await this.measurement.run(this.controls.get(cmd.id), cmd.route, cmd.token)
+      return result
+    }
+    if (cmd.action === 'finishFirst') {
+      const attempt = this.first.get(cmd.id)
+      const reason = this.holds.get(cmd.id)?.error ?? attempt?.error
+      attempt?.stop()
+      if (reason && errors.has(reason)) {
+        result.error = reason
+      }
+      return result
     }
     if (cmd.action === 'create') {
       result.invite = await this.offer()
@@ -140,7 +163,7 @@ export class DesktopService extends DesktopInvitations {
         try {
           p = await api.call<DesktopPairing>(
             'claim',
-            { code: cmd.code, name: hostname().slice(0, 64) },
+            { code: cmd.code, name: await this.server.publishedComputerName() },
             operation
           )
         } catch (e) {
@@ -186,6 +209,7 @@ export class DesktopService extends DesktopInvitations {
         }
         try {
           result.environmentId = await this.saveGrant(p)
+          result.claim = { id: p.claimId }
         } catch (e) {
           await this.command({ action: 'revoke', id: p.claimId })
           throw e

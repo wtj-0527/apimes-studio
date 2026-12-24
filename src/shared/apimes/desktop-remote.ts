@@ -19,11 +19,14 @@ export type DesktopPairing = {
   nextInvite?: DesktopInvite
 }
 export type DesktopCommand =
+  | { action: 'measure'; id: string; route: 'peer' | 'relay'; token: string }
+  | { action: 'cancelMeasure'; token: string }
   | { action: 'list' | 'create' }
   | { action: 'claim'; code: string }
-  | { action: 'status' | 'revoke'; id: string }
+  | { action: 'status' | 'revoke' | 'finishFirst'; id: string }
 export type DesktopView = {
   enabled: boolean
+  probe?: ProbeResult
   error?: string
   trial?: boolean
   account?: string
@@ -50,3 +53,5 @@ export function desktopOffer(desktop: { id: string; grantId: string; hostPublicK
     pairedDeviceId: `desktop:${desktop.grantId}`
   } as const
 }
+
+export type ProbeResult = { ms: number; mbps: number } | 'upgrade' | 'failed' | 'busy'

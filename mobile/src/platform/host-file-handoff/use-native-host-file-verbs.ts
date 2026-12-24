@@ -7,10 +7,14 @@ import {
 } from '../document-viewing/native-document-view'
 import { useNativeHostFileHandoff } from './native-host-file-handoff'
 
-function createNativeHostFileVerbs(readClient: () => RpcClient | null, isFocused: () => boolean) {
+function createNativeHostFileVerbs(
+  readClient: () => RpcClient | null,
+  isFocused: () => boolean,
+  hostId: string
+) {
   const pdf = createNativePdfViewer(readClient, isFocused)
   const document = createNativeDocumentViewer(readClient, isFocused)
-  const share = createNativeFileSharer(readClient, isFocused)
+  const share = createNativeFileSharer(readClient, isFocused, hostId)
   return {
     serve: (verb: BridgeHostFileVerb, params: unknown): Promise<unknown> =>
       verb === 'native.pdf.view'

@@ -24,7 +24,7 @@ type PluginCompactCardProps = {
   chips?: React.ReactNode
   metaDetail?: string
   action: React.ReactNode
-  onOpen: () => void
+  onOpen?: () => void
   onIntent?: () => void
   onIntentEnd?: () => void
 }
@@ -121,17 +121,21 @@ export function PluginCompactCard({
       <div className="flex min-w-0 flex-1 basis-28 flex-col gap-0.5">
         <div className="flex min-w-0 items-center gap-1.5">
           <h4 className="min-w-0 truncate text-sm font-medium">
-            <button
-              type="button"
-              data-plugin-row-name=""
-              aria-label={[rank ? `#${rank}` : null, entry.name, publisher, statusText]
-                .filter(Boolean)
-                .join(', ')}
-              className="text-left outline-none after:absolute after:inset-0 after:content-['']"
-              onClick={onOpen}
-            >
-              {entry.name}
-            </button>
+            {onOpen ? (
+              <button
+                type="button"
+                data-plugin-row-name=""
+                aria-label={[rank ? `#${rank}` : null, entry.name, publisher, statusText]
+                  .filter(Boolean)
+                  .join(', ')}
+                className="text-left outline-none after:absolute after:inset-0 after:content-['']"
+                onClick={onOpen}
+              >
+                {entry.name}
+              </button>
+            ) : (
+              entry.name
+            )}
           </h4>
           {entry.official ? (
             <BadgeCheck

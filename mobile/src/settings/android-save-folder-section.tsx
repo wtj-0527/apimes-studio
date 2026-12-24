@@ -1,3 +1,5 @@
+import { MobileSwitch } from '../components/controls/MobileSwitch'
+import { androidJobs } from '../platform/downloads/android-jobs'
 import { useEffect, useState } from 'react'
 import { ListRow } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -12,6 +14,8 @@ import { SettingsSection } from './settings-screen-frame'
 /** Android only: where chat files save, Download/APIMes unless the user picked a SAF folder. */
 export function AndroidSaveFolderSection() {
   const t = useMobileTranslation()
+  const [enabled, setEnabled] = useState(() => androidJobs?.enabled() ?? false)
+  const label = t('downloads.background', 'Background downloads')
   // undefined while the stored folder loads, so the row doesn't flash the default.
   const [folder, setFolder] = useState<string | null | undefined>(undefined)
   useEffect(() => {
@@ -45,6 +49,21 @@ export function AndroidSaveFolderSection() {
         'Files you download from chat save here, in Download/APIMes unless you choose another folder.'
       )}
     >
+      {androidJobs ? (
+        <ListRow
+          title={label}
+          accessory={
+            <MobileSwitch
+              accessibilityLabel={label}
+              value={enabled}
+              onValueChange={(value) => {
+                androidJobs?.configure(value)
+                setEnabled(value)
+              }}
+            />
+          }
+        />
+      ) : null}
       <ListRow
         key="folder"
         title={t('settings.saveFolder.folder', 'Save folder')}

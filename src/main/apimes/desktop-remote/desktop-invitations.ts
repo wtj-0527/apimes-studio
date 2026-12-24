@@ -1,4 +1,3 @@
-import { hostname } from 'node:os'
 import { DesktopSession } from './desktop-session'
 import { serverNow } from '../../network/server-clock'
 import { digest, type Grant } from './desktop-api'
@@ -53,7 +52,7 @@ export class DesktopInvitations extends DesktopSession {
       throw new Error('unavailable')
     }
     const invite = await this.api.call<DesktopInvite>('create', {
-      name: hostname().slice(0, 64),
+      name: await this.server.publishedComputerName(),
       hostId: digest(hostPublicKeyB64).slice(0, 16),
       hostPublicKeyB64
     })
@@ -183,6 +182,7 @@ export class DesktopInvitations extends DesktopSession {
       local.inviteId = next?.inviteId
       await this.api.save()
       committed = true
+      this.checkIncoming()
     } finally {
       if (!committed) {
         if (approve) {

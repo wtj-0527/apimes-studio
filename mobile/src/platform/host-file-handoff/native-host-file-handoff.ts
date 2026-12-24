@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { AppState, Platform } from 'react-native'
 import { File as FsFile } from 'expo-file-system'
 import { useFocusEffect, useNavigation } from 'expo-router'
-import { getRuntimePathBasename } from '../../../../src/shared/file-access/cross-platform-path'
+import { safeStageBasename } from './safe-stage-basename'
 import { attachmentBase64Ranges } from '../../../../src/shared/agent-session/agent-session-attachment-paged-read'
 import {
   createMobileChatAttachmentReader,
@@ -79,21 +79,6 @@ async function downloadChatAttachment(
 
 function filePresentationUri(file: FsFile): string {
   return Platform.OS === 'android' ? file.contentUri : file.uri
-}
-
-function safeStageBasename(relativePath: string): string {
-  const basename = getRuntimePathBasename(relativePath)
-  if (
-    !basename ||
-    basename === '.' ||
-    basename === '..' ||
-    basename.includes('/') ||
-    basename.includes('\\') ||
-    basename.includes('\0')
-  ) {
-    throw new BridgeNativeVerbRefusedError('native_verb_params', 'invalid file name')
-  }
-  return basename
 }
 
 function cacheFileSink(file: FsFile): MobileMediaSink {
@@ -292,7 +277,7 @@ function isAppForeground(): boolean {
 export function useNativeHostFileHandoff<Handoff extends { dispose: () => void }>(
   hostId: string,
   sessionId: string | null,
-  create: (readClient: () => RpcClient | null, isFocused: () => boolean) => Handoff
+  create: (readClient: () => RpcClient | null, isFocused: () => boolean, hostId: string) => Handoff
 ): Handoff {
   const { client } = useHostClient(hostId)
   const navigation = useNavigation()
@@ -306,10 +291,11 @@ export function useNativeHostFileHandoff<Handoff extends { dispose: () => void }
       recomputeOn([sessionId], () =>
         create(
           () => clientRef.current,
-          () => navigation.isFocused() && isAppForeground()
+          () => navigation.isFocused() && isAppForeground(),
+          hostId
         )
       ),
-    [create, navigation, sessionId]
+    [create, navigation, sessionId, hostId]
   )
   useFocusEffect(useCallback(() => () => handoff.dispose(), [handoff]))
   useEffect(() => {

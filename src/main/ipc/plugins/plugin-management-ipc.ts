@@ -1,3 +1,4 @@
+import { shareableRepository } from '../../../shared/apimes/desktop-plugin-source'
 import { ipcMain } from 'electron'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
@@ -15,6 +16,7 @@ import { clearPluginFrameStorage } from '../../plugins/panels/guest-isolation/pl
 import { isQualifiedPluginKey } from '../../../shared/plugins/frames/plugin-tab-key'
 import {
   isAllowedPluginGitUrl,
+  PLUGIN_CONTENT_HASH_PATTERN,
   PLUGIN_COMMIT_PATTERN
 } from '../../../shared/plugins/installation/plugin-install-lockfile'
 import { resolvePluginGitSource } from '../../plugins/installation/plugin-git-ref-resolution'
@@ -39,7 +41,9 @@ const installArgsSchema = lazyZodSchema(() =>
       // Why: installs must stay reproducible even when callers bypass renderer validation.
       ref: z.string().trim().min(1),
       /** The commit the dialog showed; install fails if the ref moved since. */
-      expectedCommit: z.string().regex(PLUGIN_COMMIT_PATTERN).optional()
+      expectedCommit: z.string().regex(PLUGIN_COMMIT_PATTERN).optional(),
+      expectedPluginKey: z.string().refine(isQualifiedPluginKey).optional(),
+      expectedContentHash: z.string().regex(PLUGIN_CONTENT_HASH_PATTERN).optional()
     })
   ])
 )
@@ -93,6 +97,16 @@ export function registerPluginManagementHandlers(
     assertTeamAllowsUncatalogedPlugin()
     await pluginService.whenReady()
     const parsed = parsePluginInstallArgs(args)
+    if (parsed.kind === 'git' && (parsed.expectedPluginKey || parsed.expectedContentHash)) {
+      if (
+        !pluginService.options.isPluginSystemEnabled() ||
+        !shareableRepository(parsed.url) ||
+        !parsed.expectedCommit ||
+        parsed.expectedCommit !== parsed.ref
+      ) {
+        return { ok: false, error: 'desktop_plugin_unavailable' }
+      }
+    }
     const pluginsDir = getUserPluginsDir(pluginService.options.userDataPath)
     const hostVersion = pluginService.options.hostVersion
     const blockedPluginReason = (pluginKey: string): string | null => {
@@ -109,6 +123,8 @@ export function registerPluginManagementHandlers(
           })
         : await installPluginFromGit({
             pluginsDir,
+            expectedPluginKey: parsed.expectedPluginKey,
+            expectedContentHash: parsed.expectedContentHash,
             url: parsed.url,
             ref: parsed.ref,
             ...(parsed.expectedCommit ? { expectedCommit: parsed.expectedCommit } : {}),

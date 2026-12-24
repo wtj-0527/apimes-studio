@@ -1,14 +1,21 @@
 // The Items page's bar: Back (Close, docked), the bot's name and "agent · computer", the Needs you only
 // toggle (on Items) and the gear for settings, then the tabs with Items' Needs you count.
-import type { Animated } from 'react-native'
-import { ChevronLeft, ListFilter, Settings, X } from '../components/icons/app-icons'
+import { Pressable, Text, type Animated } from 'react-native'
+import {
+  ChevronLeft,
+  Check,
+  MessageCircleQuestion,
+  Settings,
+  X
+} from '../components/icons/app-icons'
 import { MobileSegmentedControl } from '../components/controls/MobileSegmentedControl'
 import { NavBar } from '../components/nav-bar/NavBar'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { triggerSelection } from '../platform/haptics/haptics'
-import { layout, spacing } from '../theme/mobile-theme'
+import { layout, spacing, radii, type, pressedStyle } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { MobileBotNeedsYouCount } from './MobileBotRowBadges'
 
 export type PanelTab = 'items' | 'chats' | 'files'
@@ -29,7 +36,11 @@ export function MobileBotPanelHeader(props: {
 }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const { needsYou } = props
+  const colors = useMobileColors()
+  const { needsYou, needsYouOnly } = props
+  const FilterIcon = needsYouOnly ? Check : MessageCircleQuestion
+  const label = t('bots.items.filter.needsYou', 'Needs you only')
+  const tint = needsYouOnly ? colors.bgBase : colors.textPrimary
   const segments = [
     {
       value: 'items' as const,
@@ -48,6 +59,7 @@ export function MobileBotPanelHeader(props: {
   ]
   return (
     <NavBar
+      startAligned
       leading={
         props.docked ? (
           <NavBarButton
@@ -71,15 +83,26 @@ export function MobileBotPanelHeader(props: {
       trailing={
         <>
           {props.tab === 'items' ? (
-            <NavBarButton
-              icon={ListFilter}
-              accessibilityLabel={t('bots.items.filter.needsYou', 'Needs you only')}
-              active={props.needsYouOnly}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: needsYouOnly }}
+              accessibilityLabel={label}
+              hitSlop={spacing.xs}
+              style={({ pressed }) => [
+                styles.filter,
+                needsYouOnly && styles.selected,
+                pressed && pressedStyle
+              ]}
               onPress={() => {
                 triggerSelection()
                 props.onNeedsYouOnly()
               }}
-            />
+            >
+              <FilterIcon size={16} color={tint} />
+              <Text numberOfLines={1} style={[styles.label, { color: tint }]}>
+                {label}
+              </Text>
+            </Pressable>
           ) : null}
           <NavBarButton
             icon={Settings}
@@ -105,6 +128,18 @@ export function MobileBotPanelHeader(props: {
 }
 
 const stylesSheet = themedStyleSheet((colors) => ({
+  filter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    minHeight: 36,
+    borderRadius: radii.pill,
+    backgroundColor: colors.translucentFill,
+    flexShrink: 1
+  },
+  selected: { backgroundColor: colors.surfaceBright },
+  label: { ...type.buttonCompact, flexShrink: 1 },
   bar: { backgroundColor: colors.sheetSurface },
   // NavBar's accessory slot already pads bottom by spacing.sm.
   segmented: { marginHorizontal: layout.groupInset, marginTop: spacing.sm }

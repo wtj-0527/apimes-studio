@@ -1,3 +1,4 @@
+import { LIST_LEADING_SLOT, LIST_ROW_PADDING } from '../components/list/ListGroup'
 import { useEffect, useState } from 'react'
 import { TRIAL_WARNING_MS } from '../../../src/shared/bots/connector-access'
 import { useHostDescriptor } from '../host-descriptors/host-descriptor-store'
@@ -21,7 +22,7 @@ import {
 } from '../worktree/catalog/home-worktree-info'
 import { homeListStylesSheet as stylesSheet } from './home-list-styles'
 import { useThemedStyles } from '../theme/themed-styles'
-import { RouteBadge } from '../components/host-connection/RouteBadge'
+import { RouteBadge, routeStatusLabel } from '../components/host-connection/RouteBadge'
 import { currentPath } from '../transport/connection/connection-route-status'
 
 const routeLine = { flexDirection: 'row', alignItems: 'center', minWidth: 0 } as const
@@ -70,6 +71,7 @@ function worktreeSummaries(info: HostWorktreeInfo | undefined, t: Translate) {
 }
 
 export function MobileHomeDesktopRow(props: {
+  feed?: boolean
   host: HostProfile | HostCatalogEntry
   credentialStatus?: HostCatalogEntry['credentialStatus']
   state: ConnectionState
@@ -199,15 +201,29 @@ export function MobileHomeDesktopRow(props: {
       onLongPress={props.onLongPress}
       delayLongPress={400}
     >
-      <View style={styles.status}>
-        <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
-      </View>
-      <View style={styles.text}>
+      {props.feed ? (
+        <View style={{ alignSelf: 'center', alignItems: 'center', width: LIST_LEADING_SLOT }}>
+          <MachineGlyph
+            kind={descriptor?.machine?.kind ?? props.host.lastKnownHostMachine?.kind ?? null}
+            size={21}
+            color={connected ? colors.textPrimary : dotColor}
+          />
+        </View>
+      ) : (
+        <View style={styles.status}>
+          <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
+        </View>
+      )}
+      <View style={[styles.text, props.feed && { paddingRight: LIST_ROW_PADDING }]}>
         <Text style={styles.title} numberOfLines={1}>
           {display.title}
         </Text>
         {/* Route, then state and machine on one line keeps a desktop to two lines. */}
-        {connected ? (
+        {connected && props.feed ? (
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {statusLabel} · {routeStatusLabel(currentPath('connected', props.path), t)}
+          </Text>
+        ) : connected ? (
           <View style={routeLine}>
             <RouteBadge status={currentPath('connected', props.path)} />
             <Text style={[styles.subtitle, routeLineText]} numberOfLines={1}>
@@ -227,10 +243,12 @@ export function MobileHomeDesktopRow(props: {
           </Text>
         ))}
       </View>
-      <View style={styles.trailing}>
-        <CountBadge count={needsYou} />
-        <ChevronRight size={15} color={colors.textMuted} strokeWidth={2.2} />
-      </View>
+      {!props.feed ? (
+        <View style={styles.trailing}>
+          <CountBadge count={needsYou} />
+          <ChevronRight size={15} color={colors.textMuted} strokeWidth={2.2} />
+        </View>
+      ) : null}
     </Pressable>
   )
 }

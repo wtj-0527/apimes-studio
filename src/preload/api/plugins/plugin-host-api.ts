@@ -55,7 +55,14 @@ export type PluginHostLogLine = {
 
 export type PluginHostInstallSource =
   | { kind: 'local-path'; path: string }
-  | { kind: 'git'; url: string; ref: string; expectedCommit?: string }
+  | {
+      kind: 'git'
+      url: string
+      ref: string
+      expectedCommit?: string
+      expectedPluginKey?: string
+      expectedContentHash?: string
+    }
 
 export type PluginHostInstallResult =
   | {

@@ -1,7 +1,6 @@
 import {
   ArrowUpCircle,
   Info,
-  Monitor,
   RefreshCw,
   Server,
   ServerOff,
@@ -23,7 +22,6 @@ type RuntimeServerRowMenuProps = {
   showConnect: boolean
   showDisconnect: boolean
   showMakeDefault: boolean
-  showMakeLocalDefault?: boolean
   /** null hides the item; otherwise whether the route is already linked. */
   sshAccessLinked: boolean | null
   detailsExpanded: boolean
@@ -36,7 +34,6 @@ type RuntimeServerRowMenuProps = {
   onConnect: () => void
   onDisconnect: () => void
   onMakeDefault: () => void
-  onMakeLocalDefault?: () => void
   onCheckForUpdates?: (options: UpdateCheckOptions) => void
   onSshAccess: () => void
   onToggleDetails: () => void
@@ -49,7 +46,6 @@ export function RuntimeServerRowMenuItems({
   showConnect,
   showDisconnect,
   showMakeDefault,
-  showMakeLocalDefault = false,
   sshAccessLinked,
   detailsExpanded,
   actionBusy,
@@ -60,7 +56,6 @@ export function RuntimeServerRowMenuItems({
   onConnect,
   onDisconnect,
   onMakeDefault,
-  onMakeLocalDefault,
   onCheckForUpdates,
   onSshAccess,
   onToggleDetails,
@@ -90,15 +85,9 @@ export function RuntimeServerRowMenuItems({
       {showMakeDefault ? (
         <DropdownMenuItem disabled={isBusy} onSelect={onMakeDefault}>
           <Star />
-          {t('auto.components.settings.serverList.makeDefault', 'Open new projects here')}
-        </DropdownMenuItem>
-      ) : null}
-      {showMakeLocalDefault ? (
-        <DropdownMenuItem disabled={isBusy} onSelect={onMakeLocalDefault}>
-          <Monitor />
           {t(
-            'auto.components.settings.serverList.makeLocalDefault',
-            'Open new projects on this computer'
+            'auto.components.settings.serverList.makeDefault',
+            'Set as default (create new projects here)'
           )}
         </DropdownMenuItem>
       ) : null}

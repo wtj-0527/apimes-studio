@@ -4,6 +4,7 @@
 // Select there starts multi-select, where taps check rows and a floating bar moves them all at once.
 import { useMemo, useState, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
+import { MessageCircleQuestion } from '../../components/icons/app-icons'
 import { MobileBotItemsEmpty } from './MobileBotItemsEmpty'
 import {
   BOT_ITEM_GROUP_IDS,
@@ -22,7 +23,6 @@ import { botItemWalkOf, type BotItemWalk } from '../../../../src/shared/bots/bot
 import { botItemGroupName } from '../../../../src/shared/bots/bot-item-status-name'
 import {
   MobileLoadErrorState,
-  MobileNoMatchState,
   MobileOfflineState,
   MobileStateView
 } from '../../components/feedback/MobileStateView'
@@ -179,6 +179,7 @@ export function MobileBotItemsTab({
     staleDays === null
       ? ''
       : t('bots.items.stale.reason', 'No activity for {{count}} days.', { count: staleDays })
+  const noMatches = filtered && asks.length === 0 && visibleGroups.needs_you.length === 0
   let body: ReactNode
   if (all.length === 0 && !filtered) {
     body = (
@@ -192,15 +193,12 @@ export function MobileBotItemsTab({
     )
   } else if (shown.length === 0 && asks.length > 0) {
     body = asksOnly
-  } else if (
-    shown.length === 0 ||
-    (filtered && asks.length === 0 && visibleGroups.needs_you.length === 0)
-  ) {
+  } else if (shown.length === 0 || noMatches) {
     body = (
-      <MobileNoMatchState
-        message={t('bots.items.empty.needsYou', 'Nothing needs you.')}
-        onClear={onClearFilter}
-        clearLabel={t('bots.items.filter.clear', 'Clear filter')}
+      <MobileStateView
+        icon={MessageCircleQuestion}
+        title={t('bots.items.empty.needsYou', 'No items need your attention')}
+        action={{ onPress: onClearFilter, label: t('bots.items.filter.clear', 'View all items') }}
       />
     )
   } else {
@@ -288,7 +286,7 @@ export function MobileBotItemsTab({
         style={
           failed || !online
             ? styles.dimmed
-            : all.length === 0 && !filtered && !asks.length
+            : (all.length === 0 && !filtered && !asks.length) || noMatches
               ? styles.fill
               : undefined
         }

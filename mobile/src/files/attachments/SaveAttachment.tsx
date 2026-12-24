@@ -2,8 +2,7 @@ import {
   FileShareCancelledError,
   FileShareRefusedError
 } from '../../platform/file-sharing/file-sharer-contract'
-import { useCallback, useRef, useState } from 'react'
-import { useFocusEffect } from 'expo-router'
+import { useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { MobileStateButton } from '../../components/feedback/MobileStateView'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -18,7 +17,6 @@ export function SaveAttachment({ path }: { path: string }) {
   const pending = useRef<(() => void) | null>(null)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  useFocusEffect(useCallback(() => () => pending.current?.(), []))
   if (!sharer) {
     return null
   }
@@ -28,7 +26,7 @@ export function SaveAttachment({ path }: { path: string }) {
     }
     const cancel = () => {
       pending.current = null
-      sharer.cancel()
+      sharer.cancel(path)
       setSaving(false)
     }
     pending.current = cancel

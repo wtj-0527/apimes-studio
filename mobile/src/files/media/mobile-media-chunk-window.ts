@@ -1,4 +1,5 @@
 type ChunkWindowOptions = {
+  start?: number
   size: number
   signal: AbortSignal
   /** Resolves with 1..length bytes read at offset. */
@@ -10,14 +11,17 @@ type ChunkWindowOptions = {
 }
 
 /**
- * Reads [0, size) with up to `window` chunk requests in flight and hands the bytes over in file
+ * Reads [start, size) with up to `window` chunk requests in flight and hands the bytes over in file
  * order, so throughput tracks bandwidth instead of one chunk per round trip.
  */
 export async function readChunksInWindow(options: ChunkWindowOptions): Promise<void> {
   const { size, signal, chunkBytes, window } = options
   const inFlight = new Map<number, Promise<Uint8Array[]>>()
-  let nextStart = 0
-  let delivered = 0
+  let nextStart = options.start ?? 0
+  if (!Number.isSafeInteger(nextStart) || nextStart < 0 || nextStart > size) {
+    throw new RangeError('Invalid download offset')
+  }
+  let delivered = nextStart
 
   const readRange = async (offset: number, length: number): Promise<Uint8Array[]> => {
     const pieces: Uint8Array[] = []

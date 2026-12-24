@@ -3,13 +3,18 @@ import Photos
 import UIKit
 
 /// Presents the system share sheet for one image file; its Save Image row needs NSPhotoLibraryAddUsageDescription.
-func presentImageShareSheet(url: URL, from presenter: UIViewController) {
+func presentImageShareSheet(url: URL, from presenter: UIViewController, completion: ((Bool, Error?) -> Void)? = nil) {
   let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
   // iPad shows the sheet as a popover, which needs an anchor; centre it with no arrow.
   if let popover = controller.popoverPresentationController {
     popover.sourceView = presenter.view
     popover.sourceRect = CGRect(x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 0, height: 0)
     popover.permittedArrowDirections = []
+  }
+  if let completion {
+    controller.completionWithItemsHandler = { _, completed, _, error in
+      completion(completed, error)
+    }
   }
   presenter.present(controller, animated: true)
 }

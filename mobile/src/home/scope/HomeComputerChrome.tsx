@@ -1,3 +1,4 @@
+import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { createContext, memo, useContext, useMemo, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { ROUTE_ICONS } from '../../components/host-connection/RouteBadge'
@@ -74,26 +75,18 @@ export function HomeFleetSummary() {
 export function HomeRouteButton() {
   const chrome = useHomeComputerChrome()
   const openNetwork = useOpenHomeNetwork()
-  const styles = useThemedStyles(stylesSheet)
-  const colors = useMobileColors()
   const t = useMobileTranslation()
   if (!chrome || !openNetwork || chrome.hosts.length === 0) {
     return null
   }
   const scoped = chrome.scope.hostId
   const Icon = ROUTE_ICONS[scoped ? (chrome.routes[scoped] ?? 'unknown') : 'direct']
-  const label = t('home.fleet.routes', 'Routes')
   return (
-    <Pressable
-      accessibilityRole="button"
+    <NavBarButton
+      icon={Icon}
       accessibilityLabel={t('apimes.network.routesTitle', 'Connection routes')}
       onPress={() => openNetwork(scoped)}
-      hitSlop={spacing.xs}
-      style={({ pressed }) => [styles.routeButton, pressed && pressedStyle]}
-    >
-      <Icon size={15} color={colors.textPrimary} />
-      <Text style={styles.routeButtonText}>{label}</Text>
-    </Pressable>
+    />
   )
 }
 
@@ -238,16 +231,6 @@ export function HomeScopeLine({ children }: { children?: ReactNode }) {
 const stylesSheet = themedStyleSheet((colors) => ({
   summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
   summaryText: { ...type.rowTitle, fontWeight: '600', color: colors.textPrimary, flexShrink: 1 },
-  routeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    height: 30,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.pill,
-    backgroundColor: colors.translucentFill
-  },
-  routeButtonText: { ...type.buttonCompact, fontWeight: '500', color: colors.textPrimary },
   scopeLine: { paddingTop: spacing.xs, paddingBottom: spacing.md },
   strip: { gap: spacing.sm, paddingHorizontal: layout.screenInset },
   chip: {

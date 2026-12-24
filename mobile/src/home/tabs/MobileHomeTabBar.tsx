@@ -35,7 +35,7 @@ export function MobileHomeTabBar(props: {
   const labels: Record<HomeTabId, string> = {
     feed: t('home.tabs.feed', 'Feed'),
     bots: t('home.tabs.bots', 'Bots'),
-    agents: t('home.tabs.agents', 'Agents'),
+    agents: t('home.tabs.navigationSessions', 'Agents'),
     automations: t('home.tabs.automations', 'Automations'),
     computers: t('home.tabs.computers', 'Computers')
   }

@@ -1,3 +1,4 @@
+import { ComputerSwitcher } from './ComputerSwitcher'
 import React from 'react'
 import { BookOpen, CalendarClock, EyeOff, Files, Search, Smartphone } from 'lucide-react'
 import { useAppStore } from '@/store/index'
@@ -66,10 +67,20 @@ const LazySidebarTaskNavButton = lazyWithRetry(
   { reloadKey: 'sidebar-task-nav-button' }
 )
 
+export function ScopedComputerSwitcher() {
+  return (
+    <div className="shrink-0 px-2 pt-2 pb-1 empty:hidden">
+      <ComputerSwitcher />
+    </div>
+  )
+}
+
 const SidebarNav = React.memo(function SidebarNav({
+  hideSwitcher = false,
   searchAccessory,
   projectScoped = false
 }: {
+  hideSwitcher?: boolean
   searchAccessory?: React.ReactNode
   projectScoped?: boolean
 }) {
@@ -134,6 +145,7 @@ const SidebarNav = React.memo(function SidebarNav({
       className="flex flex-col gap-0.5 px-2 pt-2 pb-1"
       data-contextual-tour-target="sidebar-navigation"
     >
+      {hideSwitcher ? null : <ComputerSwitcher />}
       <div className="flex min-w-0 items-center gap-1">
         <button
           type="button"

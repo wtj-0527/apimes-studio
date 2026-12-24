@@ -8,7 +8,23 @@ import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-envir
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
 import { removeEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
+import { FirstConnection, offlineDelay } from './first-connection'
+
 export class DesktopSession {
+  protected first = new Map<string, FirstConnection>()
+  protected startFirst(g: Grant) {
+    const id = g.grantId
+    this.first.set(
+      id,
+      new FirstConnection(
+        () => {
+          this.first.delete(id)
+          this.controls.get(id)?.close()
+        },
+        () => this.api.current()
+      )
+    )
+  }
   protected holds = new Map<
     string,
     { until: number; count: number; error?: DesktopControl['failure'] }
@@ -34,6 +50,14 @@ export class DesktopSession {
   private available(g: Grant) {
     return (this.holds.get(g.grantId)?.until ?? 0) <= performance.now()
   }
+  pairing(environmentId: string) {
+    return (
+      this.first.size > 0 &&
+      this.api.local.grants.some(
+        (g) => g.environmentId === environmentId && this.first.has(g.grantId)
+      )
+    )
+  }
   retry(environmentId: string) {
     const grant = this.api.local.grants.find((g) => g.environmentId === environmentId)
     const hold = grant && this.holds.get(grant.grantId)
@@ -44,12 +68,14 @@ export class DesktopSession {
   private offline(g: Grant) {
     const count = Math.min(5, (this.holds.get(g.grantId)?.count ?? 0) + 1)
     this.holds.set(g.grantId, {
-      until: performance.now() + Math.min(30000, 1000 * 2 ** count),
+      until: performance.now() + offlineDelay(count),
       count
     })
   }
   private connected(id: string, route: DesktopRoute) {
     this.holds.delete(id)
+    this.first.get(id)?.finish()
+    this.first.delete(id)
     this.routes.set(id, route)
   }
   protected track(g: Grant, control: DesktopControl) {
@@ -89,12 +115,19 @@ export class DesktopSession {
       }
       return
     }
+    const first = this.first.get(g.grantId)
     const control = new DesktopControl(
       this.api,
       g,
       undefined,
-      () => void this.forget(g).catch(() => this.suspend()),
-      () => this.offline(g)
+      () => {
+        if (first) {
+          first.error = 'revoked'
+        }
+        void this.forget(g).catch(() => this.suspend())
+      },
+      () => this.offline(g),
+      first
     )
     this.track(g, control)
     return desktopOpener(control, caps, (r) => this.connected(g.grantId, r))
@@ -104,6 +137,9 @@ export class DesktopSession {
   suspend = () => {
     this.invalidate()
     this.suspended = true
+    for (const attempt of this.first.values()) {
+      attempt.stop()
+    }
     for (const c of this.controls.values()) {
       c.close()
     }
@@ -205,7 +241,11 @@ export class DesktopSession {
       this.drain()
       this.pollInvite()
     }
-    if (!this.polling && !this.suspended && this.api.current()) {
+    this.checkIncoming()
+    setTimeout(this.poll, 2000).unref()
+  }
+  protected checkIncoming() {
+    if (!this.polling && !this.stopped && !this.suspended && this.api.current()) {
       this.polling = true
       void this.incoming()
         .catch(() => {})
@@ -213,7 +253,6 @@ export class DesktopSession {
           this.polling = false
         })
     }
-    setTimeout(this.poll, 2000).unref()
   }
   protected async incoming() {
     const key = this.server.getE2EEKeypair()

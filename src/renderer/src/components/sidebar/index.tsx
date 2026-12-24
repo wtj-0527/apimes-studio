@@ -3,7 +3,7 @@ import { useAppStore } from '@/store/index'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import SidebarHeader from './chrome/SidebarHeader'
-import SidebarNav from './chrome/SidebarNav'
+import SidebarNav, { ScopedComputerSwitcher } from './chrome/SidebarNav'
 import { ScopedWindowSidebarHost } from './chrome/TabWindowSidebarHost'
 import { SidebarResizeSeam } from './chrome/SidebarResizeSeam'
 export { WORKTREE_SIDEBAR_RESIZE_HANDLE_CLASS_NAME } from './chrome/SidebarResizeSeam'
@@ -317,6 +317,7 @@ function Sidebar({
             <>
               <SidebarSectionDragArea sidebarStyle={leftSidebarStyle}>
                 <SidebarContentViewport>
+                  {sidebarOpen && (projectScoped || botScoped) ? <ScopedComputerSwitcher /> : null}
                   {botScoped ? (
                     <SidebarBotsSection.WithFallback
                       fallback={<SidebarLoadingStatus section="bots" />}
@@ -344,6 +345,7 @@ function Sidebar({
                     <>
                       {!rowsMounted || (activityInbox && sidebarBody === 'agents') ? null : (
                         <SidebarNav
+                          hideSwitcher={hiddenByRailPage}
                           searchAccessory={
                             bellBySearch ? (
                               <SidebarHeader

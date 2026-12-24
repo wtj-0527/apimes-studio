@@ -76,6 +76,8 @@ export function useNavBarScrollDivider() {
 type NavBarProps = {
   /** Usually the back button; a side-panel or close button where a screen has no back. */
   leading?: ReactNode
+  /** Give a leading title the space left by the actions, including a labelled filter. */
+  startAligned?: boolean
   title?: string
   /** The title is a file name: a long one is cut in the middle so its extension stays. */
   fileTitle?: boolean
@@ -101,6 +103,7 @@ type NavBarProps = {
 // The one top bar: leading button, a centred compact title, and up to two trailing buttons.
 export function NavBar({
   leading,
+  startAligned = false,
   title,
   fileTitle = false,
   titleLeading,
@@ -126,8 +129,12 @@ export function NavBar({
         ]}
       >
         <View style={styles.bar}>
-          <View style={[styles.side, styles.leading]}>{leading}</View>
-          <View style={styles.center}>
+          {startAligned && !leading ? null : (
+            <View style={[startAligned ? styles.fitSide : styles.side, styles.leading]}>
+              {leading}
+            </View>
+          )}
+          <View style={startAligned ? styles.start : styles.center}>
             {center ?? (
               <>
                 {title !== undefined && titleLeading ? (
@@ -160,7 +167,9 @@ export function NavBar({
               </>
             )}
           </View>
-          <View style={[styles.side, styles.trailing]}>{trailing}</View>
+          <View style={[startAligned ? styles.fitSide : styles.side, styles.trailing]}>
+            {trailing}
+          </View>
         </View>
         {accessory !== undefined && accessory !== null ? (
           <View style={styles.accessory}>{accessory}</View>
@@ -322,8 +331,14 @@ const stylesSheet = themedStyleSheet((colors) => ({
     width: '100%',
     opacity: 0.45
   },
-  // Equal sides keep the title centred whatever the buttons on either side; the floor fits two
-  // buttons, so a long title truncates instead of covering them.
+  fitSide: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: '60%' },
+  start: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'flex-start',
+    paddingLeft: layout.screenInset - BAR_INSET
+  },
+  // Equal sides reserve room for two buttons while keeping the title centred.
   side: {
     flex: 1,
     flexBasis: 0,

@@ -113,6 +113,8 @@ export async function installPluginFromGit(input: {
   ref: string
   /** Commit the user was shown before installing; a ref that moved since fails. */
   expectedCommit?: string
+  expectedPluginKey?: string
+  expectedContentHash?: string
   hostVersion: string
   blockedPluginReason?: (pluginKey: string) => string | null
 }): Promise<PluginInstallResult> {
@@ -120,6 +122,12 @@ export async function installPluginFromGit(input: {
     return { ok: false, error: 'plugin Git URL must use HTTPS or SSH' }
   }
   return serializePluginMutation(input.pluginsDir, async () => {
+    if (
+      input.expectedPluginKey &&
+      (await readPluginLockfile(input.pluginsDir)).plugins[input.expectedPluginKey]
+    ) {
+      return { ok: false, error: 'plugin is already installed' }
+    }
     // Why reuse: an install from before derived publishers keeps the key its data is stored under.
     const reinstall = await installedPublisherFor(
       input.pluginsDir,
@@ -152,6 +160,8 @@ export async function installPluginFromGit(input: {
         hostVersion: input.hostVersion,
         source: { kind: 'git', url: input.url, ref },
         resolvedCommit,
+        expectedPluginKey: input.expectedPluginKey,
+        expectedContentHash: input.expectedContentHash,
         identity: { publisher },
         blockedPluginReason: input.blockedPluginReason
       })

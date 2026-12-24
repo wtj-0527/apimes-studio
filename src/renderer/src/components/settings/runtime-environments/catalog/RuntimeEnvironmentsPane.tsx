@@ -79,6 +79,7 @@ export function RuntimeEnvironmentsPane({
     disconnectingId,
     switchError,
     setSwitchError,
+    connectPairedComputer,
     connectEnvironment,
     disconnectEnvironment,
     switchToValue
@@ -178,6 +179,11 @@ export function RuntimeEnvironmentsPane({
     >
       {canGeneratePairingUrl ? (
         <RuntimeShareComputerSection
+          onMakeDefault={
+            allowLocalRuntime && activeValue !== LOCAL_RUNTIME_VALUE
+              ? (trigger) => requestSwitch(LOCAL_RUNTIME_VALUE, trigger)
+              : undefined
+          }
           isDefault={activeValue === LOCAL_RUNTIME_VALUE && environments.length > 0}
         />
       ) : null}
@@ -202,9 +208,6 @@ export function RuntimeEnvironmentsPane({
           onRemove={removeEnvironment}
           onSwitchLocal={allowLocalRuntime ? () => switchToValue(LOCAL_RUNTIME_VALUE) : undefined}
           onMakeDefault={(environment, trigger) => requestSwitch(environment.id, trigger)}
-          onMakeLocalDefault={
-            allowLocalRuntime ? (trigger) => requestSwitch(LOCAL_RUNTIME_VALUE, trigger) : undefined
-          }
           onCheckForUpdates={(options, trigger) =>
             openRemoteServerUpdateDialog(
               () => (trigger?.isConnected ? trigger : addButtonRef.current),
@@ -242,14 +245,7 @@ export function RuntimeEnvironmentsPane({
       <EphemeralVmRuntimesSection />
 
       <RuntimeAddServerDialog
-        connect={
-          desktop.enabled
-            ? async (id) => {
-                const row = (await window.api.runtimeEnvironments.list()).find((e) => e.id === id)
-                return row ? connectEnvironment(row) : false
-              }
-            : undefined
-        }
+        connect={desktop.enabled ? connectPairedComputer : undefined}
         open={dialog === 'add'}
         name={name}
         accessLink={pairingCode}

@@ -42,13 +42,17 @@ export function ServerRowTag({ children }: { children: React.ReactNode }): React
   return <span className="shrink-0 text-xs text-muted-foreground">{children}</span>
 }
 
+export function ServerStatusDot({ tone }: { tone: ServerRowStatusTone }) {
+  return <span className={cn('size-2 shrink-0 rounded-full', STATUS_DOT_CLASS[tone])} />
+}
+
 export function ServerRowStatusLabel({ status }: { status: ServerRowStatus }): React.JSX.Element {
   return (
     <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
       {status.busy ? (
         <LoadingSpinner className="size-3 shrink-0" />
       ) : (
-        <span className={cn('size-2 shrink-0 rounded-full', STATUS_DOT_CLASS[status.tone])} />
+        <ServerStatusDot tone={status.tone} />
       )}
       <span className={cn('truncate', STATUS_LABEL_CLASS[status.tone])}>{status.label}</span>
     </span>

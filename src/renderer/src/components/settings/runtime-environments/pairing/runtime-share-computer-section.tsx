@@ -1,7 +1,9 @@
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { DesktopPanel } from '../desktop-panel'
-import { Laptop } from 'lucide-react'
+import { Laptop, Star } from 'lucide-react'
+import { computerVersion, newerTarget } from '../computer-display'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import type { RuntimeAccessGrant } from '../../../../../../shared/remote-runtime/host-catalog/runtime-access-grants'
@@ -23,9 +25,11 @@ import { runtimePairingLinkCache } from './runtime-pairing-link-state'
 
 /** Desktop only: this computer's row, named as others see it, with Share or Manage on the right. */
 export function RuntimeShareComputerSection({
+  onMakeDefault,
   isDefault = false
 }: {
   /** Tag only when remote servers are listed; alone, this computer is the default by elimination. */
+  onMakeDefault?: (trigger: HTMLButtonElement) => void
   isDefault?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -36,6 +40,18 @@ export function RuntimeShareComputerSection({
   const mountedRef = useMountedRef()
   const accessGrantRequest = useRef(0)
   const publishedMachineName = useThisComputerName()
+  const [version, setVersion] = useState<string>()
+  useEffect(() => {
+    void window.api.updater
+      .getVersion()
+      .then(setVersion)
+      .catch(() => {})
+  }, [])
+  const update = useAppStoreKey('updateStatus')
+  const target = newerTarget(
+    version,
+    update.state === 'available' && !update.externallyManaged ? update.version : null
+  )
 
   const loadRuntimeAccessGrants = useCallback(async () => {
     const request = ++accessGrantRequest.current
@@ -161,9 +177,9 @@ export function RuntimeShareComputerSection({
         <h3 className="border-x border-transparent px-4 text-xs font-medium text-muted-foreground">
           {t('auto.components.settings.serverList.thisComputer', 'This computer')}
         </h3>
-        <div className="flex min-h-12 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2">
+        <div className="flex min-h-12 flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-2">
           <Laptop aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-32">
             <div className="flex min-w-0 items-center gap-1.5">
               <span className="min-w-0 truncate text-sm font-medium">
                 {publishedMachineName ??
@@ -175,6 +191,23 @@ export function RuntimeShareComputerSection({
                 </ServerRowTag>
               ) : null}
             </div>
+            {version ? (
+              <p className="truncate text-xs text-muted-foreground">
+                {computerVersion(version, t)}
+                {target ? (
+                  <span className="ms-2 text-status-warning-text">
+                    {t(
+                      'computers.localUpdate',
+                      'This computer ({{name}}) can update to {{version}}',
+                      {
+                        name: publishedMachineName ?? t('computers.local', 'Local'),
+                        version: target
+                      }
+                    )}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
             {/* Loading and a failed grant list show no state; the dialog offers Retry. */}
             {activeLinkCount === null ? null : (
               <div className="truncate text-xs text-muted-foreground">
@@ -193,6 +226,20 @@ export function RuntimeShareComputerSection({
               </div>
             )}
           </div>
+          {onMakeDefault ? (
+            <Button
+              size="xs"
+              variant="ghost"
+              className="max-w-full h-auto whitespace-normal"
+              onClick={(e) => onMakeDefault(e.currentTarget)}
+            >
+              <Star />
+              {t(
+                'auto.components.settings.serverList.makeLocalDefault',
+                'Set as default (create new projects here)'
+              )}
+            </Button>
+          ) : null}
           <DialogTrigger asChild>
             <Button type="button" variant="outline" size="xs" className="shrink-0">
               {!desktop.enabled && activeLinkCount

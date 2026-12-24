@@ -15,8 +15,25 @@ import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import expo.modules.kotlin.exception.CodedException
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+
+private fun InputStream.copyDownload(target: OutputStream, source: Uri) {
+  val file = source.path?.takeIf { source.scheme == "file" }?.let { File(it) }
+  val expected = file?.length()
+  val bytes = ByteArray(256 * 1024)
+  var written = 0L
+  while (true) {
+    if (file != null && !file.exists()) throw IllegalStateException("Download cancelled")
+    val count = read(bytes)
+    if (count < 0) break
+    target.write(bytes, 0, count)
+    written += count
+  }
+  if (expected != null && written != expected) throw IllegalStateException("Incomplete download")
+}
 
 private const val DOWNLOAD_SUBFOLDER = "APIMes"
 private const val UNKNOWN_MIME = "application/octet-stream"
@@ -39,7 +56,7 @@ internal fun saveFileToDownloads(context: Context, source: Uri, name: String, mi
       val input = resolver.openInputStream(source) ?: throw IllegalStateException("the downloaded file is gone")
       input.use { from ->
         val output = resolver.openOutputStream(target) ?: throw IllegalStateException("the Downloads entry is not writable")
-        output.use { from.copyTo(it) }
+        output.use { from.copyDownload(it, source) }
       }
       resolver.update(target, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
     } catch (error: Exception) {
@@ -56,7 +73,7 @@ internal fun saveFileToDownloads(context: Context, source: Uri, name: String, mi
   val target = uniqueFile(folder, name)
   try {
     val input = resolver.openInputStream(source) ?: throw IllegalStateException("the downloaded file is gone")
-    input.use { from -> target.outputStream().use { from.copyTo(it) } }
+    input.use { from -> target.outputStream().use { from.copyDownload(it, source) } }
   } catch (error: Exception) {
     target.delete()
     throw CodedException("native_verb_failed", "Could not save the file to Downloads", error)

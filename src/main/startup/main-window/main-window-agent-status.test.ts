@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BrowserWindow } from 'electron'
 
 const electron = vi.hoisted((): { focused: unknown } => ({ focused: null }))
@@ -66,10 +66,16 @@ function open(kind: AppWindowKind, windowKey?: string): FakeWindow {
 }
 
 describe('closed-main agent status effect delegation (D10 / F4)', () => {
-  beforeEach(() => {
+  function resetWindowState() {
     electron.focused = null
     resetAppWindowRegistryForTests()
     resetClosedMainEffectDelegateForTests()
+    setWindowOwnershipReader(null)
+  }
+
+  afterEach(resetWindowState)
+  beforeEach(() => {
+    resetWindowState()
     setWindowOwnershipReader({
       ownerOf: () => MAIN_WINDOW_KEY,
       claimsSnapshot: () => ({ claims: [], ownerByWorkspace: {} }),

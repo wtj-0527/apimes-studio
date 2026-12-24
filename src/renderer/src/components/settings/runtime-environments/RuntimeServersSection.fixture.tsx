@@ -1,3 +1,10 @@
+import {
+  stubActiveLinks,
+  environment,
+  updates,
+  computers,
+  computerUpdates
+} from './computer-fixture-data'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeEnvironmentStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
@@ -16,50 +23,11 @@ import type { RuntimeHostDetails } from './catalog/runtime-environment-host-deta
 
 const LONG_NAME = 'shared-build-server-for-the-integration-test-farm-west-rack-07'
 
-function environment(id: string, name: string, address: string): PublicKnownRuntimeEnvironment {
-  return {
-    id,
-    name,
-    createdAt: 1,
-    updatedAt: 1,
-    lastUsedAt: null,
-    runtimeId: null,
-    endpoints: [{ id: `${id}-ws`, kind: 'websocket', label: 'WebSocket', endpoint: address }],
-    preferredEndpointId: `${id}-ws`
-  }
-}
-
 const servers = [
   environment('dev-box', 'dev-box', 'ws://192.0.2.12:6768'),
   environment('gpu-runner', 'gpu-runner', 'ws://192.0.2.13:6768'),
   environment('home-desktop', 'home-desktop', 'ws://192.0.2.14:6768')
 ]
-
-function update(
-  server: PublicKnownRuntimeEnvironment,
-  phase: RemoteServerUpdateEntry['phase']
-): RemoteServerUpdateEntry {
-  return {
-    environmentId: server.id,
-    name: server.name,
-    phase,
-    currentVersion: '1.8.0',
-    targetVersion: '1.9.0',
-    progress: phase === 'downloading' ? 0.4 : null,
-    runtimeId: null,
-    liveTabCount: 0,
-    liveLeafCount: 0,
-    support: null,
-    error: null
-  }
-}
-
-function updates(
-  list: PublicKnownRuntimeEnvironment[],
-  phases: RemoteServerUpdateEntry['phase'][]
-): Map<string, RemoteServerUpdateEntry> {
-  return new Map(list.map((server, index) => [server.id, update(server, phases[index])]))
-}
 
 const managedCatalog: ManagedServerCatalog = {
   api: undefined,
@@ -77,38 +45,6 @@ const connected: RuntimeHostDetails = {
   runtimeStatus: null,
   compatibility: { kind: 'ok', clientProtocolVersion: 1, serverProtocolVersion: 1 },
   error: null
-}
-
-function stubActiveLinks(count: number | null): () => void {
-  return () => {
-    let activeCount = count
-    window.api.mobile.onDevicesChanged = (callback) => {
-      const listener = (event: Event): void => {
-        if (
-          event instanceof CustomEvent &&
-          (typeof event.detail === 'number' || event.detail === null)
-        ) {
-          activeCount = event.detail
-          callback()
-        }
-      }
-      window.addEventListener('fixture-runtime-grants-change', listener)
-      return () => window.removeEventListener('fixture-runtime-grants-change', listener)
-    }
-    window.api.mobile.listRuntimeAccessGrants = async () => {
-      if (activeCount === null) {
-        throw new Error('Fixture grant count unavailable')
-      }
-      return {
-        grants: Array.from({ length: activeCount }, (_, index) => ({
-          deviceId: `device-${index}`,
-          name: `Device ${index + 1}`,
-          createdAt: 1,
-          lastSeenAt: null
-        }))
-      }
-    }
-  }
 }
 
 const NO_DETAILS: Record<string, RuntimeHostDetails> = {}
@@ -133,12 +69,22 @@ function Section({
     <SettingsSection
       id="servers"
       forceVisible
-      title="Remote Orca servers"
-      description={web ? 'Connect to a saved Orca server.' : 'Work on another machine from here.'}
+      title={environments === computers ? '远程主机' : 'Remote servers'}
+      description={
+        environments === computers
+          ? ''
+          : web
+            ? 'Connect to a saved server.'
+            : 'Work on another machine from here.'
+      }
       fullWidthDescriptionOnNarrow
     >
       <div className="space-y-6">
-        {web ? null : <RuntimeShareComputerSection />}
+        {web ? null : (
+          <RuntimeShareComputerSection
+            onMakeDefault={environments === computers ? () => {} : undefined}
+          />
+        )}
         <div className="space-y-2">
           <RuntimeServerListHeader />
           <RuntimeServerList
@@ -159,7 +105,6 @@ function Section({
             onDisconnect={() => {}}
             onRemove={async () => true}
             onMakeDefault={() => {}}
-            onMakeLocalDefault={web ? undefined : () => {}}
             onCheckForUpdates={() => {}}
             onRecheck={() => {}}
             rechecking={false}
@@ -411,4 +356,39 @@ export const defaultServerMenu = defineFixture({
 export const failedUpdateMenu = defineFixture({
   ...sectionFixture({ phases: ['failed', 'current', 'current'] }),
   interact: openMenu('button[aria-label="More actions for dev-box"]')
+})
+
+export const computerVersions = defineFixture({
+  width: 760,
+  store: {
+    settings: { ...getDefaultSettings('/tmp'), machineName: '枫叶笔记本', uiLanguage: 'zh' },
+    runtimeEnvironments: computers,
+    runtimeEnvironmentCatalogHydrated: true,
+    remoteServerUpdates: computerUpdates,
+    updateStatus: { state: 'available', version: '0.0.4', changelog: null }
+  },
+  setup() {
+    stubActiveLinks(0)()
+    window.api.updater.getVersion = async () => '0.0.4-nightly.309'
+    window.api.runtimeEnvironments.desktopRemote = async () => ({
+      enabled: true,
+      devices: computers.map((e) => ({
+        name: e.name,
+        id: e.id,
+        environmentId: e.id,
+        route: e.id === 'amber' ? 'peer' : 'direct'
+      }))
+    })
+  },
+  render: () => (
+    <RuntimeServersPageProvider>
+      <Section environments={computers} remoteServerUpdates={computerUpdates} activeId="amber" />
+    </RuntimeServersPageProvider>
+  ),
+  async interact(frame) {
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    frame
+      .querySelector<HTMLButtonElement>('button[aria-expanded=false]:not([aria-haspopup])')
+      ?.click()
+  }
 })

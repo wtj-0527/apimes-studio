@@ -11,6 +11,7 @@ import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-
 import {
   FileShareCancelledError,
   FileShareRefusedError,
+  type DownloadTarget,
   type FileSharer
 } from './file-sharer-contract'
 
@@ -38,8 +39,21 @@ export function useFileSharer(): FileSharer | null {
     if (!verbs.canShareFiles) {
       return null
     }
+    function paramsFor(target?: DownloadTarget) {
+      if (!target) {
+        return undefined
+      }
+      return {
+        ...(typeof target === 'string'
+          ? { attachmentPath: target }
+          : { ...target, save: true as const }),
+        executionHost
+      }
+    }
     return {
-      progress: verbs.fileShareProgress,
+      status: (path) => verbs.fileShareProgress(paramsFor(path)),
+      progress: (target) =>
+        verbs.fileShareProgress(paramsFor(target)).catch(() => verbs.fileShareProgress()),
       share: async (file) => {
         const params = {
           ...file,
@@ -64,10 +78,12 @@ export function useFileSharer(): FileSharer | null {
           }
           if (error instanceof NativeVerbError && error.reason === 'native_media_too_large') {
             throw new FileShareRefusedError(
-              translate(
-                'files.fileExplorerRowActions.shareTooLarge',
-                'Files larger than 256 MB can’t be shared from the phone'
-              )
+              'attachmentPath' in file || file.save
+                ? translate('downloads.limit', 'This file exceeds the download limit.')
+                : translate(
+                    'files.fileExplorerRowActions.shareTooLarge',
+                    'Files larger than 256 MB can’t be shared from the phone'
+                  )
             )
           }
           if (error instanceof NativeVerbError && error.reason === 'native_file_host_outdated') {
@@ -81,8 +97,15 @@ export function useFileSharer(): FileSharer | null {
           throw error
         }
       },
-      cancel: () => {
-        void verbs.cancelFileShare().catch(() => {})
+      cancel: (target) => {
+        void verbs
+          .cancelFileShare(paramsFor(target))
+          .catch((error: unknown) => {
+            if (error instanceof NativeVerbError && error.reason === 'native_verb_params') {
+              return verbs.cancelFileShare()
+            }
+          })
+          .catch(() => {})
       },
       // Saves land in a folder on Android; iOS hands the file to the share sheet instead.
       open:

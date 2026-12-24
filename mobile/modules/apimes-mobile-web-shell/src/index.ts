@@ -110,8 +110,14 @@ export function openSavedFile(uri: string, name: string, mime: string): Promise<
 }
 
 type ImageModule = {
+  shareDownload: (uri: string) => Promise<boolean>
   shareImage: (uri: string, mime: string) => Promise<void>
   saveImageToPhotos: (uri: string, mime: string) => Promise<void>
+}
+
+// iOS must keep the staged URL readable until the chosen activity finishes.
+export function shareDownload(uri: string): Promise<boolean> {
+  return requireNativeModule<ImageModule>('ApimesMobileWebShell').shareDownload(uri)
 }
 
 // The system share sheet for any file (named for its first use, images). iOS takes a file:// URI;

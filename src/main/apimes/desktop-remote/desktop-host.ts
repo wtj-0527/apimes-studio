@@ -1,3 +1,4 @@
+import { serveProbe } from './desktop-probe'
 import { networkInterfaces } from 'node:os'
 import { desktopRelays, relaySockets, desktopVideoSenders } from './desktop-video'
 import { answerPeer } from '../../host/electron-peer-session'
@@ -118,15 +119,19 @@ export async function serveDesktop(
   })
   signal.addEventListener('abort', () => channel.destroy(), { once: true })
   signaling.onmessage = (e) => channel.handleRawMessage(e.data)
+  const probe = serveProbe(signal, control.probeBusy)
   channel.onMessage((raw, reply, sendBinary) => {
     if (!live()) {
       return close()
     }
     try {
+      const msg = JSON.parse(raw)
       if (selected) {
+        if (msg.method === 'probe') {
+          return probe(msg, reply)
+        }
         return close()
       }
-      const msg = JSON.parse(raw)
       if (msg.method === 'relay') {
         selected = 'relay'
         attach(data, 'relay')
@@ -137,7 +142,11 @@ export async function serveDesktop(
         return
       }
       if (msg.method === 'addresses') {
-        reply(JSON.stringify(addresses(server)))
+        reply(
+          JSON.stringify(
+            msg.probe === 1 ? { addresses: addresses(server), probe: 1 } : addresses(server)
+          )
+        )
         return
       }
       if (msg.method === 'direct') {

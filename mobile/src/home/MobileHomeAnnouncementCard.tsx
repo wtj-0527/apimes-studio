@@ -3,8 +3,8 @@ import { Megaphone, X } from '../components/icons/app-icons'
 import { Pressable, Text, View } from 'react-native'
 import { MobileMarkdown } from '../components/markdown/MobileMarkdown'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { radii, spacing } from '../theme/mobile-theme'
-import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { homeCardStyles } from './home-card-styles'
+import { useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { useHomeAnnouncements } from './use-home-announcements'
@@ -14,7 +14,7 @@ import { useHomeAnnouncements } from './use-home-announcements'
 export function MobileHomeAnnouncementCard(props: { client: RpcClient | null; active: boolean }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
-  const styles = useThemedStyles(stylesSheet)
+  const styles = useThemedStyles(homeCardStyles)
   const { unread, markRead } = useHomeAnnouncements(props.client, props.active)
   const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set())
   const shown = unread.filter((item) => !hidden.has(item.id))
@@ -59,36 +59,3 @@ export function MobileHomeAnnouncementCard(props: { client: RpcClient | null; ac
     </View>
   )
 }
-
-const stylesSheet = themedStyleSheet((colors) => ({
-  card: {
-    marginTop: spacing.lg,
-    borderRadius: radii.surface,
-    backgroundColor: colors.sheetGroup,
-    overflow: 'hidden',
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-    gap: spacing.sm
-  },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  title: { flex: 1, minWidth: 0, color: colors.textPrimary, fontSize: 15, fontWeight: '600' },
-  iconButton: {
-    width: 32,
-    height: 32,
-    borderRadius: radii.control,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  body: { maxHeight: 220, overflow: 'hidden' },
-  footer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  more: { color: colors.textMuted, fontSize: 13 },
-  button: {
-    minHeight: 32,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.control,
-    backgroundColor: colors.translucentFill
-  },
-  buttonLabel: { color: colors.accentBlue, fontSize: 15, fontWeight: '600' },
-  pressed: { backgroundColor: colors.translucentFill }
-}))

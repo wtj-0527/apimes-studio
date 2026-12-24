@@ -62,8 +62,9 @@ it.each([-3636, 3636])(
     const host = actor(),
       guest = actor()
     const hostPublicKeyB64 = Buffer.alloc(32, 1).toString('base64')
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The fixture has no incoming calls, only local host key reads.
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The fixture has no incoming calls, only local identity reads.
     const server = {
+      publishedComputerName: async () => 'Studio',
       getE2EEPublicKey: () => hostPublicKeyB64,
       getE2EEKeypair: () => null
     } as OrcaRuntimeRpcServer

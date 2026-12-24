@@ -1,3 +1,4 @@
+import { appStoreActions } from '@/store/actions'
 import { refreshDesktopAccess } from '../desktop-access'
 import { DESKTOP_ENDPOINT } from '../../../../../../shared/apimes/desktop-remote'
 import { useState, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
@@ -11,7 +12,7 @@ import { describeRuntimeCompatBlock } from '@/runtime/hosts/display/runtime-host
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeStatus } from '../../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { evaluateHostDetails, type RuntimeHostDetails } from './runtime-environment-host-details'
-import { LOCAL_RUNTIME_VALUE, NO_RUNTIME_VALUE } from './runtime-environment-selection'
+import { defaultEnvironmentId, NO_RUNTIME_VALUE } from './runtime-environment-selection'
 import { refreshRuntimeSidebar } from '@/hooks/ipc-events/workspace-catalog/runtime-sidebar-refresh'
 
 type RuntimeEnvironmentConnectionActionParams = {
@@ -89,7 +90,8 @@ export function useRuntimeEnvironmentConnectionActions({
   }
 
   const connectEnvironment = async (
-    environment: PublicKnownRuntimeEnvironment
+    environment: PublicKnownRuntimeEnvironment,
+    pairing?: AbortSignal
   ): Promise<boolean> => {
     setConnectingId(environment.id)
     setSwitchError(null)
@@ -100,6 +102,9 @@ export function useRuntimeEnvironmentConnectionActions({
           ? 45000
           : 15_000
       })
+      if (pairing?.aborted) {
+        return false
+      }
       const runtimeStatus = unwrapRuntimeRpcResult<RuntimeStatus>(response)
       const compatibility = evaluateHostDetails(runtimeStatus)
       // Connect verifies reachability; only a row's default action changes the default host.
@@ -136,6 +141,9 @@ export function useRuntimeEnvironmentConnectionActions({
       }
       return true
     } catch (error) {
+      if (pairing) {
+        return false
+      }
       console.error('Server connection action failed', error)
       const message = t(
         'auto.components.settings.serverList.connectionFailed',
@@ -165,6 +173,51 @@ export function useRuntimeEnvironmentConnectionActions({
     }
   }
 
+  const switchToValue = useSwitchDefault({
+    allowLocalRuntime,
+    mountedRef,
+    setActiveRuntimeEnvironmentPreference,
+    getEnvironmentLabel,
+    setSwitchingValue,
+    setSwitchError
+  })
+  return {
+    connectingId,
+    switchingValue,
+    disconnectingId,
+    switchError,
+    setSwitchError,
+    connectPairedComputer: async (id: string, signal: AbortSignal) => {
+      const environments = await window.api.runtimeEnvironments.list()
+      const row = environments.find((e) => e.id === id)
+      if (!row || signal.aborted) {
+        return false
+      }
+      appStoreActions.setRuntimeEnvironments(environments)
+      const connected = await connectEnvironment(row, signal)
+      if (connected) {
+        await refreshDesktopAccess()
+      }
+      return connected
+    },
+    connectEnvironment,
+    disconnectEnvironment,
+    switchToValue
+  }
+}
+
+export function useSwitchDefault({
+  allowLocalRuntime,
+  mountedRef,
+  setActiveRuntimeEnvironmentPreference,
+  getEnvironmentLabel,
+  setSwitchingValue,
+  setSwitchError
+}: Omit<RuntimeEnvironmentConnectionActionParams, 'setDetailsByEnvironmentId'> & {
+  setSwitchingValue: (value: string | null) => void
+  setSwitchError: (error: string | null) => void
+}) {
+  const t = useTranslate()
   const switchToValue = async (value: string): Promise<boolean> => {
     if (value === NO_RUNTIME_VALUE) {
       return false
@@ -173,7 +226,7 @@ export function useRuntimeEnvironmentConnectionActions({
     setSwitchError(null)
     try {
       const switched = await setActiveRuntimeEnvironmentPreference(
-        allowLocalRuntime && value === LOCAL_RUNTIME_VALUE ? null : value
+        defaultEnvironmentId(value, allowLocalRuntime)
       )
       if (switched) {
         if (mountedRef.current) {
@@ -214,14 +267,5 @@ export function useRuntimeEnvironmentConnectionActions({
     }
   }
 
-  return {
-    connectingId,
-    switchingValue,
-    disconnectingId,
-    switchError,
-    setSwitchError,
-    connectEnvironment,
-    disconnectEnvironment,
-    switchToValue
-  }
+  return switchToValue
 }

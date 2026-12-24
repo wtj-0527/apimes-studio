@@ -133,3 +133,25 @@ describe('plugin install trust', () => {
     })
   })
 })
+
+it.each(['team.different', 'team.notes'])(
+  'refuses a mismatched desktop plugin key or content before publishing %s',
+  async (expectedPluginKey) => {
+    const { installStagedPluginTree } = await import('./plugin-install-staging')
+    const stagingDir = await tempRoot('desktop-staging-')
+    const pluginsDir = await tempRoot('desktop-plugins-')
+    await writePlugin(stagingDir, 'team', 'notes')
+    const result = await installStagedPluginTree({
+      stagingDir,
+      pluginsDir,
+      hostVersion: '1.5.0',
+      identity: { publisher: 'team' },
+      resolvedCommit: 'a'.repeat(40),
+      source: { kind: 'git', url: 'https://example.com/team/notes', ref: 'main' },
+      expectedPluginKey,
+      expectedContentHash: expectedPluginKey === 'team.notes' ? 'b'.repeat(64) : undefined
+    })
+    expect(result).toEqual({ ok: false, error: 'desktop_plugin_mismatch' })
+    await expect(readPluginLockfile(pluginsDir)).resolves.toEqual({ version: 1, plugins: {} })
+  }
+)
