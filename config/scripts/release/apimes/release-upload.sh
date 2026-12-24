@@ -23,6 +23,15 @@ transient_upload() {
   fi
 }
 
+delete_release_asset() {
+  local error
+  if ! error="$(upload_gh api --method DELETE "$1" 2>&1 >/dev/null)"; then
+    [[ "$error" =~ HTTP(/[0-9.]+)?[[:space:]]404([^0-9]|$) ]] && return 0
+    echo "$error" >&2
+    return 1
+  fi
+}
+
 # The inventory can predate a completed upload. Recheck the exact ID under the writer lock.
 resolve_incomplete_asset() {
   local asset="$1" id endpoint current
@@ -35,7 +44,7 @@ resolve_incomplete_asset() {
     echo "$current"
   else
     echo "Removing incomplete release asset $id" >&2
-    upload_gh api --method DELETE "$endpoint" >/dev/null || return 1
+    delete_release_asset "$endpoint"
   fi
 }
 
