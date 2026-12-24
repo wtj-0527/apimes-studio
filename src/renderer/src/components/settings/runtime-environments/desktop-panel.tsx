@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogFooter
 } from '@/components/ui/dialog'
+import { useCopyConfirmation } from '@/hooks/clipboard/use-copy-confirmation'
 import { useTranslate } from '@/i18n/use-translate'
 import { desktopRequest } from './desktop-access'
 import { useDesktopFailure } from './desktop-failure'
@@ -26,6 +27,7 @@ export function DesktopPanel({
   const t = useTranslate()
   const [started, start] = useState(!access.trial)
   const [view, setView] = useState<DesktopView>()
+  const { beginCopy, message, statusRegion } = useCopyConfirmation()
   const [copied, setCopied] = useState('')
   const [remove, setRemove] = useState('')
   const [failed, setFailed] = useState(false)
@@ -58,13 +60,17 @@ export function DesktopPanel({
       stop()
     }
   }, [started, access.error])
-  useEffect(() => {
-    if (!copied) {
-      return
+  async function copyPairingCode(value: string) {
+    const confirm = beginCopy()
+    try {
+      await window.api.ui.writeClipboardText(value)
+      setCopied(value)
+      setFailed(false)
+      confirm(t('auto.components.editor.CheckRunCopyButton.copied', 'Copied'))
+    } catch {
+      setFailed(true)
     }
-    const timer = setTimeout(() => setCopied(''), 2000)
-    return () => clearTimeout(timer)
-  }, [copied])
+  }
   const removeLabel = t('desktopAccess.remove', 'Remove')
   return (
     <>
@@ -93,25 +99,18 @@ export function DesktopPanel({
               'auto.components.settings.MobilePane.copyPairingCode',
               'Copy pairing code'
             )}
-            onClick={() =>
-              void navigator.clipboard
-                .writeText(code)
-                .then(() => {
-                  setCopied(code)
-                  setFailed(false)
-                })
-                .catch(() => setFailed(true))
-            }
+            onClick={() => void copyPairingCode(code)}
           >
             <span className="min-w-0 flex-1 py-1 text-left font-mono text-xs leading-tight">
               {code}
             </span>
-            {copied === code ? (
+            {message && copied === code ? (
               <Check className="size-3.5 shrink-0 text-status-success" />
             ) : (
               <Copy className="size-3.5 shrink-0" />
             )}
           </Button>
+          {statusRegion}
           <p className="text-xs text-muted-foreground">
             {t(
               'desktopAccess.refresh',

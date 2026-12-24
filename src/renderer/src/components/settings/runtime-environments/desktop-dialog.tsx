@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DialogFooter } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
-import { desktopRequest, useDesktopAccess } from './desktop-access'
+import { desktopRequest, normalizeDesktopPairingInput, useDesktopAccess } from './desktop-access'
 import { useDesktopFailure } from './desktop-failure'
 import { RenewStudio } from './desktop-renew'
 
@@ -92,6 +92,7 @@ export function DesktopConnect({
     >
       <div className="space-y-2">
         <Input
+          variant="code"
           autoFocus
           autoComplete="off"
           spellCheck={false}
@@ -102,7 +103,7 @@ export function DesktopConnect({
           onChange={(e) => {
             setSavedId(undefined)
             setError(undefined)
-            onChange(e.target.value)
+            onChange(normalizeDesktopPairingInput(e.target.value))
           }}
         />
         {error === 'studio_plan_required' ? (

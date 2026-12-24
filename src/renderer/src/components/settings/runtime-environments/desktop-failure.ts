@@ -15,8 +15,12 @@ export function useDesktopFailure(error?: string) {
       return t('desktopAccess.duplicate', 'This computer has already been added.')
     case 'expired':
     case 'revoked':
-    case 'invite_invalid':
       return t('desktopAccess.expired', 'This pairing code is invalid or expired. Copy a new one.')
+    case 'invite_invalid':
+      return t(
+        'desktopAccess.inviteInvalid',
+        'This pairing code is invalid or expired. Copy it again and make sure both computers are signed in to the same account.'
+      )
     case 'invalid_token':
     case 'account_inactive':
     case 'invalid_proof':

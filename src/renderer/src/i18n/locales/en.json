@@ -12,6 +12,7 @@
     "denied": "Ask the other computer for a new pairing code.",
     "duplicate": "This computer has already been added.",
     "expired": "This pairing code is invalid or expired. Copy a new one.",
+    "inviteInvalid": "This pairing code is invalid or expired. Copy it again and make sure both computers are signed in to the same account.",
     "identity": "Sign in to the same APIMes account on both computers.",
     "subscription": "An active Studio subscription is required.",
     "accountLimit": "You’ve reached the limit for connected computers. Disconnect one first.",
