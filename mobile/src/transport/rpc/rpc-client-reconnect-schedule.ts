@@ -13,6 +13,7 @@ const NETWORK_FIRST_RETRY_DELAY_MS = 2_000
 const DIRECT_RESUME_IMMEDIATE_REDIAL_WINDOW_MS = 5_000
 
 type ReconnectScheduleOptions = {
+  downloadSignal?: AbortSignal
   tailnetEndpoint: boolean
   previouslyConnected?: boolean
   openConnection: () => void
@@ -71,9 +72,12 @@ export class RpcClientReconnectSchedule {
     return true
   }
 
+  private backgroundPaused() {
+    return isAppInBackground() && this.options.downloadSignal?.aborted !== false
+  }
   schedule(): void {
     // Pause background reconnects without burning retry attempts or spinning timers; app-resume redials immediately.
-    if (isAppInBackground()) {
+    if (this.backgroundPaused()) {
       this.clearBackoff()
       return
     }
@@ -222,7 +226,7 @@ export class RpcClientReconnectSchedule {
   private armBackoff(delayMs: number): void {
     this.timer = setTimeout(() => {
       this.timer = null
-      if (isAppInBackground()) {
+      if (this.backgroundPaused()) {
         // Stay parked without spinning a background timer until app-resume calls redialNow().
         return
       }

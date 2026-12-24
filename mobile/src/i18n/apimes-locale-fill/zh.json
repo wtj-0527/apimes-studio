@@ -1,5 +1,7 @@
 {
   "downloads": {
+    "restricted": "如系统暂停下载，回到应用后继续",
+    "background": "后台下载",
     "limit": "文件超过下载限制。",
     "changed": "文件已变化，已从头下载",
     "waiting": "等待连接",

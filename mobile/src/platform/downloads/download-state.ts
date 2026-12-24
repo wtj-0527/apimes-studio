@@ -10,6 +10,20 @@ export function resumeOffset(size: number, stamp: string, previous: string | nul
     : 0
 }
 
+export function checkedOffset(
+  size: number,
+  stamp: string,
+  previous: string | null,
+  length: number,
+  free: number
+) {
+  const offset = resumeOffset(size, stamp, previous, length)
+  if (free < size - offset) {
+    throw new Error('ENOSPC')
+  }
+  return offset
+}
+
 export class DownloadQueue<T extends { id: string; key: string }> {
   readonly tasks: T[] = []
   private active?: { task: T; controller: AbortController }
@@ -66,4 +80,13 @@ export class DownloadQueue<T extends { id: string; key: string }> {
         this.pump()
       })
   }
+}
+
+export function verifyDownloadHost(
+  expected: string,
+  current: string | undefined,
+  stored: string | null,
+  paired: string
+) {
+  return expected === current && !!stored && stored === paired
 }

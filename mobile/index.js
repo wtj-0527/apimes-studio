@@ -6,7 +6,14 @@ import { loadPairedE2EENativeBindings } from './src/transport/encryption/paired-
 import { providePairedE2EENativeBindings } from './src/transport/encryption/paired-e2ee-native-codec'
 // Installs the fatal-error handler as it loads, so a crash while the router's modules load is saved too.
 import './src/diagnostics/crash/mobile-crash-capture'
+import { AppRegistry, Platform } from 'react-native'
 import 'expo-router/entry'
+if (Platform.OS === 'android') {
+  AppRegistry.registerHeadlessTask('ApimesDownload', () => async ({ downloadId }) => {
+    const { runAndroidJob } = await import('./src/platform/downloads/downloads')
+    await runAndroidJob(downloadId)
+  })
+}
 
 // Why here: only the app entry may load native modules; tests and desktop code reach the transport.
 providePairedE2EENativeBindings(loadPairedE2EENativeBindings)

@@ -23,7 +23,7 @@ import {
 } from '../host-file-handoff/native-host-file-handoff'
 import { safeStageBasename } from '../host-file-handoff/safe-stage-basename'
 import { randomV4Uuid } from '../random-v4-uuid'
-import { EXPIRES_AFTER, MAX_DOWNLOAD, resumeOffset } from './download-state'
+import { EXPIRES_AFTER, MAX_DOWNLOAD, checkedOffset } from './download-state'
 
 export function downloadKey(hostId: string, r: HostFileRequest) {
   return JSON.stringify([
@@ -52,7 +52,14 @@ export type DownloadRecord = ReturnType<typeof downloadRecord>
 export function persist(record: DownloadRecord) {
   const { dir, hostId, peer, request, created } = record
   dir.create({ intermediates: true })
-  new File(dir, 'request.json').writeSync(JSON.stringify({ hostId, peer, request, created }))
+  try {
+    new File(dir, 'request.json').writeSync(
+      JSON.stringify({ hostId, peer, request: { ...request, action: 'open' }, created })
+    )
+  } catch (error) {
+    dir.delete()
+    throw error
+  }
 }
 export function restore() {
   const base = root()
@@ -81,7 +88,11 @@ export function restore() {
     } catch {
       /* Incomplete journal entry. */
     }
-    dir.delete()
+    try {
+      dir.delete()
+    } catch {
+      /* Retry the sweep at next launch. */
+    }
   }
   return records.sort((a, b) => a.created - b.created)
 }
@@ -109,19 +120,16 @@ export async function transfer(
     const stamp = JSON.stringify([size, identity])
     const previous = marker.exists ? marker.textSync() : null
     if (ready.exists) {
-      ready.moveSync(part)
+      new File(output, name).moveSync(part)
     }
     const length = part.exists ? part.size : 0
-    written = resumeOffset(size, stamp, previous, length)
+    written = checkedOffset(size, stamp, previous, length, Paths.availableDiskSpace)
     if (!written) {
       part.create({ overwrite: true })
       marker.writeSync(stamp)
       if (previous !== null && previous !== stamp) {
         changed()
       }
-    }
-    if (Paths.availableDiskSpace < size - written) {
-      throw new Error('ENOSPC')
     }
     handle = part.open(FileMode.ReadWrite)
     handle.offset = written

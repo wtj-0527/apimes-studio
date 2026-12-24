@@ -1,39 +1,25 @@
-import { AppState, Platform, Alert } from 'react-native'
-import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
+import { AppState, Alert } from 'react-native'
+import { runTransfer } from './run-transfer'
+import { backgroundClient } from './background-client'
+import { attachJob, finish, hasLease, schedule } from './android-jobs'
 import { loadHostCatalog, peekHosts } from '../../host-catalog/host-store'
 import { translate } from '../../i18n/mobile-i18n'
 import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
 import type { RpcClientContextValue } from '../../transport/connection/rpc-client-context-contract'
 import { pairedPeerFingerprint } from '../../transport/encryption/paired-peer-fingerprint'
-import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { HostFileRequest } from '../host-file-handoff/native-host-file-handoff'
-import { createDownloadScreenLock } from '../file-sharing/download-screen-lock'
-import {
-  saveAndroidAttachment,
-  type SavedAndroidAttachment
-} from '../file-sharing/save-android-attachment'
-import { shareFile } from '../../../modules/apimes-mobile-web-shell/src/index'
-import {
-  downloadKey,
-  downloadRecord,
-  persist,
-  restore,
-  transfer,
-  type DownloadRecord
-} from './download-file'
+import type { SavedAndroidAttachment } from '../file-sharing/save-android-attachment'
+import { downloadKey, downloadRecord, persist, restore, type DownloadRecord } from './download-file'
 import { DownloadQueue } from './download-state'
 import { onDownloadHostRemoved } from './host-removal'
 
-const hold = createDownloadScreenLock({
-  activate: activateKeepAwakeAsync,
-  deactivate: deactivateKeepAwake
-})
 type Result = SavedAndroidAttachment | undefined
-type Task = DownloadRecord & {
+export type Task = DownloadRecord & {
   progress?: { bytes: number; total: number }
   waiting?: boolean
   changed?: boolean
   paused?: boolean
+  fallback?: boolean
   resolve?: (result: Result) => void
   reject?: (error: unknown) => void
   promise?: Promise<Result>
@@ -62,8 +48,21 @@ const queue = new DownloadQueue<Task>(publish, (task, error) => {
       translate('downloads.failed', 'Download failed. Check free space and try again.')
     )
   }
+  finish(task.id, 'failed')
   task.reject?.(error)
-  discard(task)
+  if (task.progress?.bytes && !(error instanceof BridgeNativeVerbRefusedError)) {
+    task.promise = undefined
+    task.reject = undefined
+    task.resolve = undefined
+    task.paused = true
+    task.waiting = false
+    task.fallback = false
+    queue.handoff()
+    queue.remove(task)
+    queue.add(task)
+  } else {
+    discard(task)
+  }
   selectOwner()
 })
 export const currentDownload = () => queue.tasks[0]
@@ -78,6 +77,7 @@ function discard(task: Task) {
   }
 }
 function cancel(task: Task) {
+  finish(task.id, 'cancel')
   task.reject?.(new BridgeNativeVerbRefusedError('native_save_cancelled', 'Download cancelled'))
   discard(task)
   selectOwner()
@@ -96,6 +96,18 @@ function initialize() {
     return
   }
   const records = restore()
+  if (records.length) {
+    void loadHostCatalog()
+      .then((hosts) => {
+        for (const task of queue.tasks.slice()) {
+          const host = hosts.find((h) => h.id === task.hostId)
+          if (!host) {
+            cancel(task)
+          }
+        }
+      })
+      .catch(() => {})
+  }
   initialized = true
   for (const record of records) {
     queue.add({ ...record, paused: true })
@@ -127,6 +139,8 @@ export function enqueue(hostId: string, request: HostFileRequest) {
     target.reject = reject
   })
   target.paused = false
+  target.fallback = false
+  schedule(target)
   selectOwner()
   return { key, promise: target.promise }
 }
@@ -134,125 +148,142 @@ export function resumeDownload() {
   const task = currentDownload()
   if (task) {
     task.paused = false
+    schedule(task)
   }
   selectOwner()
   publish()
 }
 function selectOwner() {
-  queue.handoff(
-    context && AppState.currentState === 'active' && !currentDownload()?.paused
-      ? foreground
-      : undefined
-  )
+  const task = currentDownload()
+  if (!task || task.paused) {
+    queue.handoff()
+    return
+  }
+  if (context && AppState.currentState === 'active') {
+    task.fallback = false
+    queue.handoff(foreground)
+    return
+  }
+  if (hasLease(task.id)) {
+    task.fallback = false
+    queue.handoff(background)
+    return
+  }
+  task.fallback = true
+  queue.handoff()
+  publish()
 }
 export function mountDownloads(ctx: RpcClientContextValue) {
   initialize()
   context = ctx
   selectOwner()
-  const sub = AppState.addEventListener('change', selectOwner)
+  const sub = AppState.addEventListener('change', () => {
+    selectOwner()
+    publish()
+  })
   return () => {
     sub.remove()
     context = undefined
     selectOwner()
   }
 }
-function delay(ms: number, signal: AbortSignal) {
-  return new Promise<void>((resolve) => {
-    const done = () => {
-      clearTimeout(timer)
-      signal.removeEventListener('abort', done)
-      resolve()
-    }
-    const timer = setTimeout(done, ms)
-    signal.addEventListener('abort', done, { once: true })
-  })
-}
 async function foreground(task: Task, signal: AbortSignal) {
   const ctx = context!
   const token = {}
   ctx.acquire(task.hostId, token)
   try {
-    await runTransfer(task, signal, () => ctx.getExistingClient(task.hostId))
+    await runTransfer(
+      task,
+      signal,
+      () => ctx.getExistingClient(task.hostId),
+      false,
+      publish,
+      cancel,
+      (saved) => complete(task, saved)
+    )
   } finally {
     ctx.release(task.hostId, token)
   }
 }
-async function runTransfer(task: Task, signal: AbortSignal, read: () => RpcClient | null) {
-  let retry = 0
-  while (!signal.aborted) {
-    const hosts = await loadHostCatalog().catch(() => null)
-    signal.throwIfAborted()
-    const host = hosts?.find((h) => h.id === task.hostId)
-    if (hosts && (!host || pairedPeerFingerprint(host.publicKeyB64) !== task.peer)) {
+
+function complete(task: Task, saved: Result) {
+  if (!queue.tasks.includes(task)) {
+    return
+  }
+  finish(task.id, 'done', saved)
+  if (task.changed && AppState.currentState !== 'active') {
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        listener.remove()
+        Alert.alert(
+          task.name,
+          translate('downloads.changed', 'File changed. Restarted from the beginning.')
+        )
+      }
+    })
+  }
+  task.resolve?.(saved)
+  discard(task)
+  selectOwner()
+}
+function fallback(task: Task) {
+  task.fallback = true
+  finish(task.id, 'paused')
+  selectOwner()
+  publish()
+}
+async function background(task: Task, signal: AbortSignal) {
+  try {
+    const session = await backgroundClient(
+      task,
+      signal,
+      context?.getExistingClient(task.hostId) ?? null,
+      () => fallback(task)
+    )
+    if (!session) {
+      return
+    }
+    try {
+      await runTransfer(
+        task,
+        signal,
+        () => session.client,
+        true,
+        publish,
+        cancel,
+        (saved) => complete(task, saved)
+      )
+    } finally {
+      session.close()
+    }
+  } catch {
+    // A failed headless attempt leaves the verified prefix for foreground recovery.
+  } finally {
+    if (!signal.aborted && currentDownload() === task) {
+      fallback(task)
+    }
+  }
+}
+export async function runAndroidJob(id: string) {
+  initialize()
+  const task = queue.tasks.find((item) => item.id === id)
+  if (!task) {
+    finish(id, 'cancel')
+    return
+  }
+  await attachJob(id, (reason) => {
+    if (reason === 'cancel') {
       cancel(task)
       return
     }
-    const client = read()
-    if (!host?.profile || client?.getState() !== 'connected') {
-      task.waiting = true
-      publish()
-      await delay(1500, signal)
-      continue
+    if (reason === 'user') {
+      task.paused = true
     }
-    task.waiting = false
-    publish()
-    const generation = client.getGeneration?.()
-    const release = hold(signal)
-    let file
-    try {
-      file = await transfer(
-        task,
-        client,
-        signal,
-        (bytes, total) => {
-          const last = task.progress
-          task.progress = { bytes, total }
-          if (
-            !last ||
-            Math.floor((last.bytes * 100) / total) !== Math.floor((bytes * 100) / total)
-          ) {
-            publish()
-          }
-        },
-        () => {
-          task.changed = true
-          publish()
-        }
-      )
-    } catch (error) {
-      signal.throwIfAborted()
-      if (
-        error instanceof BridgeNativeVerbRefusedError ||
-        /ENOSPC|disk write|no space/i.test(String(error))
-      ) {
-        throw error
-      }
-      if (
-        client.getState() === 'connected' &&
-        generation === client.getGeneration?.() &&
-        ++retry > 2
-      ) {
-        throw error
-      }
-      task.waiting = true
-      publish()
-      await delay(2000 * Math.max(1, retry), signal)
-      continue
-    } finally {
-      release()
+    if (reason === 'start') {
+      task.paused = false
     }
-    signal.throwIfAborted()
-    if (AppState.currentState !== 'active') {
-      queue.handoff()
-      return
-    }
-    const saved = Platform.OS === 'android' ? await saveAndroidAttachment(file) : undefined
-    if (Platform.OS !== 'android') {
-      await shareFile(file.uri, file.type || 'application/octet-stream')
-    }
-    task.resolve?.(saved)
-    discard(task)
+    task.fallback = reason === 'paused'
     selectOwner()
-    return
-  }
+    publish()
+  })
 }

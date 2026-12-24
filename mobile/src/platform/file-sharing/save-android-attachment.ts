@@ -84,13 +84,16 @@ function mimeOf(file: File): string {
 export type SavedAndroidAttachment = { uri: string; name: string; mime: string; folderUri?: string }
 
 /** Saves into the folder picked in Settings while its grant works, else into Download/APIMes. */
-export async function saveAndroidAttachment(file: File): Promise<SavedAndroidAttachment> {
+export async function saveAndroidAttachment(
+  file: File,
+  retainSource = false
+): Promise<SavedAndroidAttachment> {
   try {
     const mime = mimeOf(file)
     const { target, uri } = await fileInRememberedFolder(file)
     if (target && uri) {
       try {
-        await copyInto(file, target)
+        await copyInto(file, target, retainSource)
       } catch (error) {
         discardUnreturnedMediaFile(target)
         throw error
@@ -100,7 +103,9 @@ export async function saveAndroidAttachment(file: File): Promise<SavedAndroidAtt
     await ensureLegacyStorageAccess()
     return { uri: await saveToDownloads(file.uri, file.name, mime), name: file.name, mime }
   } finally {
-    discardUnreturnedMediaFile(file)
+    if (!retainSource) {
+      discardUnreturnedMediaFile(file)
+    }
   }
 }
 
@@ -118,13 +123,16 @@ async function ensureLegacyStorageAccess(): Promise<void> {
   }
 }
 
-async function copyInto(file: File, target: File): Promise<void> {
+async function copyInto(file: File, target: File, checkSource: boolean): Promise<void> {
   const source = file.open(FileMode.ReadOnly)
   try {
     const output = target.open(FileMode.WriteOnly)
     try {
       let remaining = file.size
       while (remaining > 0) {
+        if (checkSource && !file.exists) {
+          throw new Error('Download cancelled')
+        }
         const bytes = await source.readBytes(Math.min(remaining, 256 * 1024))
         if (!bytes.length) {
           throw new Error('Incomplete attachment')

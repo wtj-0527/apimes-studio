@@ -50,7 +50,8 @@ export function startMobileEndpointLifecycle(
   logical: StableLogicalRpcClient,
   initialHost: HostProfile,
   onLog: ConnectionLogSink,
-  allowDirect = true
+  allowDirect = true,
+  downloadSignal?: AbortSignal
 ): EndpointLifecycle {
   let stopped = false
   let foreground = true
@@ -61,7 +62,7 @@ export function startMobileEndpointLifecycle(
     client: logical,
     hostId: initialHost.id,
     saved: initialHost,
-    openDirect: (endpoint) => openHostDirect(initialHost, endpoint, onLog),
+    openDirect: (endpoint) => openHostDirect(initialHost, endpoint, onLog, downloadSignal),
     isForeground: () => foreground && allowDirect,
     onRelay: () => logical.getActivePath() === 'relay',
     now: Date.now
@@ -82,7 +83,8 @@ export function startMobileEndpointLifecycle(
       directEndpoints,
       relay,
       onLog,
-      allowDirect
+      allowDirect,
+      downloadSignal
     )
     owner.stop()
     owner = supervisor
@@ -101,7 +103,8 @@ export function startMobileEndpointLifecycle(
       directEndpoints,
       initialHost.relay,
       onLog,
-      allowDirect
+      allowDirect,
+      downloadSignal
     )
     void owner.start()
   } else {
@@ -150,9 +153,15 @@ export function startMobileEndpointLifecycle(
   }
 }
 
-export function openHostDirect(host: HostProfile, endpoint: string, onLog: ConnectionLogSink) {
+export function openHostDirect(
+  host: HostProfile,
+  endpoint: string,
+  onLog: ConnectionLogSink,
+  downloadSignal?: AbortSignal
+) {
   return connect(endpoint, host.deviceToken, host.publicKeyB64, {
     onLog,
+    downloadSignal,
     hostId: host.id,
     prepareDeviceKeyAuth: (allowDeviceKey) =>
       prepareMobileDeviceKeyAuthSession({
@@ -169,10 +178,11 @@ function createSupervisor(
   directEndpoints: HostDirectEndpointFollower,
   relay: MobileRelayEndpoint,
   onLog: ConnectionLogSink,
-  allowDirect: boolean
+  allowDirect: boolean,
+  downloadSignal?: AbortSignal
 ): MobileEndpointSupervisor {
   return new MobileEndpointSupervisor(logical, host.id, relay, {
-    openDirect: () => openHostDirect(host, directEndpoints.directEndpoint(), onLog),
+    openDirect: () => openHostDirect(host, directEndpoints.directEndpoint(), onLog, downloadSignal),
     // Getters: each return probe reads the saved endpoint, which follows a moved desktop.
     get directPath() {
       return directPathForEndpoint(directEndpoints.directEndpoint())

@@ -24,6 +24,11 @@ import { readvertiseOnPageChange } from './mobile-runtime-capability-negotiation
 import { watchHostDeviceKeyMigration } from '../../pairing/mobile-host-device-key-migration'
 import { prepareMobileDeviceKeyAuthSession } from '../encryption/mobile-device-key-auth-session'
 
+const parkers = new WeakMap<RpcClient, () => void>()
+export function parkForDownload(client: RpcClient) {
+  parkers.get(client)?.()
+}
+
 export function openHostLogicalClient(
   host: HostProfile,
   onLog: ConnectionLogSink,
@@ -57,9 +62,20 @@ export function openHostLogicalClient(
 
   setHostReachesOffLan(host.id, host.relay !== undefined || isTailscaleEndpoint(host.endpoint))
   setHostUsesRelay(host.id, host.relay !== undefined)
-  const endpointLifecycle = managed
-    ? startHostRoutes(logical, host, onLog)
-    : startMobileEndpointLifecycle(logical, host, onLog)
+  const start = () =>
+    managed
+      ? startHostRoutes(logical, host, onLog)
+      : startMobileEndpointLifecycle(logical, host, onLog)
+  let endpointLifecycle = start()
+  let parked = false
+  parkers.set(logical, () => {
+    if (parked || AppState.currentState === 'active') {
+      return
+    }
+    parked = true
+    endpointLifecycle.stop()
+    logical.suspendActiveSession()
+  })
   let wasBackgrounded = AppState.currentState === 'background'
   endpointLifecycle.setForeground(AppState.currentState === 'active', false)
   const appStateSubscription = AppState.addEventListener('change', (state) => {
@@ -68,6 +84,13 @@ export function openHostLogicalClient(
     }
     const active = state === 'active'
     const fromBackground = active && wasBackgrounded
+    if (active && parked) {
+      parked = false
+      endpointLifecycle = start()
+    }
+    if (parked) {
+      return
+    }
     if (active) {
       wasBackgrounded = false
     }
@@ -90,6 +113,7 @@ export function openHostLogicalClient(
   })
   const closeLogical = logical.close
   logical.close = () => {
+    parkers.delete(logical)
     stopRevocationWipe()
     stopDeviceKeyMigration()
     stopPageCapabilities()

@@ -1,5 +1,7 @@
 {
   "downloads": {
+    "restricted": "若系統暫停下載，回到應用程式後繼續",
+    "background": "背景下載",
     "limit": "檔案超過下載限制。",
     "changed": "檔案已變更，已重新下載",
     "waiting": "等待連線",

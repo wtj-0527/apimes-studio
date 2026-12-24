@@ -99,7 +99,11 @@ export function useFileSharer(): FileSharer | null {
       cancel: (target) => {
         void verbs
           .cancelFileShare(paramsFor(target))
-          .catch(() => verbs.cancelFileShare())
+          .catch((error: unknown) => {
+            if (error instanceof NativeVerbError && error.reason === 'native_verb_params') {
+              return verbs.cancelFileShare()
+            }
+          })
           .catch(() => {})
       },
       // Saves land in a folder on Android; iOS hands the file to the share sheet instead.

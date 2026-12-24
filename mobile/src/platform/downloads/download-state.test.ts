@@ -1,5 +1,7 @@
-import { expect, it } from 'vitest'
-import { DownloadQueue, resumeOffset } from './download-state'
+import { expect, it, vi } from 'vitest'
+import { RpcClientReconnectSchedule } from '../../transport/rpc/rpc-client-reconnect-schedule'
+import { recordSocketDeadlineAppState } from '../../transport/connection/socket-deadline-clock'
+import { DownloadQueue, resumeOffset, checkedOffset, verifyDownloadHost } from './download-state'
 import { readChunksInWindow } from '../../files/media/mobile-media-chunk-window'
 import { attachmentBase64Ranges } from '../../../../src/shared/agent-session/agent-session-attachment-paged-read'
 
@@ -27,7 +29,7 @@ it('waits for the previous writer to close before handoff and drops duplicate or
   const log: string[] = []
   const queue = new DownloadQueue<{ id: string; key: string }>(
     () => {},
-    (error) => {
+    (_task, error) => {
       throw error
     }
   )
@@ -88,4 +90,48 @@ it('re-probes after a broken connection and pins the remaining range to the same
   await run()
   expect(requests).toEqual([0, 0, 262143, 0, 262143])
   expect(disk).toBe(262146)
+})
+
+it('checks free space for the suffix only when the persisted identity still matches', () => {
+  const identity = JSON.stringify([1000, 12345, 12346])
+  expect(checkedOffset(1000, identity, '[1000,12345,12346]', 900, 100)).toBe(900)
+  expect(() => checkedOffset(1000, identity, '[1000,12345,12346]', 900, 99)).toThrow('ENOSPC')
+  expect(() => checkedOffset(1000, identity, '[1000,12345,12344]', 900, 100)).toThrow('ENOSPC')
+})
+it('does not use cached authorization if secure storage is locked or the pairing is gone or replaced', () => {
+  expect(verifyDownloadHost('a', 'a', null, 'old')).toBe(false)
+  expect(verifyDownloadHost('a', undefined, 'old', 'old')).toBe(false)
+  expect(verifyDownloadHost('a', 'b', 'old', 'old')).toBe(false)
+  expect(verifyDownloadHost('a', 'a', 'new', 'old')).toBe(false)
+})
+it('only an active download may reconnect beyond background grace', () => {
+  vi.useFakeTimers()
+  const lease = new AbortController()
+  const dials: string[] = []
+  function reconnect(name: string, downloadSignal?: AbortSignal) {
+    return new RpcClientReconnectSchedule({
+      tailnetEndpoint: false,
+      downloadSignal,
+      openConnection: () => {
+        dials.push(name)
+      },
+      emitLog: () => {},
+      rejectConnectWaiters: () => {}
+    })
+  }
+  try {
+    recordSocketDeadlineAppState('background')
+    vi.advanceTimersByTime(35000)
+    reconnect('ordinary').schedule()
+    const transfer = reconnect('download', lease.signal)
+    transfer.schedule()
+    vi.advanceTimersByTime(2000)
+    transfer.schedule()
+    lease.abort()
+    vi.advanceTimersByTime(60000)
+    expect(dials).toEqual(['download'])
+  } finally {
+    recordSocketDeadlineAppState('active')
+    vi.useRealTimers()
+  }
 })

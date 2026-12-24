@@ -1,5 +1,6 @@
+import { recomputeOn } from '../../hooks/recompute-on'
 import { useEffect, useSyncExternalStore } from 'react'
-import { View, Text, Pressable } from 'react-native'
+import { View, Text, Pressable, Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -19,8 +20,21 @@ export function DownloadStatus() {
   const insets = useSafeAreaInsets()
   const t = useMobileTranslation()
   useEffect(() => mountDownloads(ctx), [ctx])
-  useSyncExternalStore(subscribe, snapshot)
-  const task = currentDownload()
+  const version = useSyncExternalStore(subscribe, snapshot)
+  const task = recomputeOn([version], () => {
+    const current = currentDownload()
+    return current
+      ? {
+          name: current.name,
+          key: current.key,
+          progress: current.progress,
+          paused: current.paused,
+          changed: current.changed,
+          waiting: current.waiting,
+          fallback: current.fallback
+        }
+      : null
+  })
   if (!task) {
     return null
   }
@@ -41,11 +55,19 @@ export function DownloadStatus() {
     >
       <Text numberOfLines={2} style={{ flex: 1, color: colors.textPrimary }}>
         {task.name} · {percent}%
-        {task.changed
-          ? ' · ' + t('downloads.changed', 'File changed. Restarted from the beginning.')
-          : task.waiting
-            ? ' · ' + t('downloads.waiting', 'Waiting for connection')
-            : ''}
+        {task.fallback ||
+        (!task.paused &&
+          Platform.OS === 'android' &&
+          Number(Platform.Version) < 34 &&
+          !task.changed &&
+          !task.waiting)
+          ? ' · ' +
+            t('downloads.restricted', 'If paused by the system, return to the app to resume.')
+          : task.changed
+            ? ' · ' + t('downloads.changed', 'File changed. Restarted from the beginning.')
+            : task.waiting
+              ? ' · ' + t('downloads.waiting', 'Waiting for connection')
+              : ''}
       </Text>
       {task.paused ? (
         <Pressable style={{ padding: 12 }} onPress={resumeDownload}>
