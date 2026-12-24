@@ -62,10 +62,12 @@ export function BotMarkdownPreview({
         aria-describedby={undefined}
         className="flex h-[88vh] min-h-0 w-[calc(100vw-2rem)] max-w-6xl flex-col overflow-hidden sm:max-w-6xl"
       >
-        <DialogTitle className="flex gap-2 pr-6">
-          <span className="truncate">{chatFileBaseName(path)}</span>
-          <span className="shrink-0 text-xs text-muted-foreground">
-            {t('components.native-chat.botFile.readOnly', 'Read-only attachment')}
+        <DialogTitle>
+          <span className="flex items-center gap-2 pr-6">
+            <span className="truncate">{chatFileBaseName(path)}</span>
+            <span className="shrink-0 text-xs text-muted-foreground">
+              {t('components.native-chat.botFile.readOnly', 'Read-only attachment')}
+            </span>
           </span>
         </DialogTitle>
         <div className="min-h-0 flex-1">
