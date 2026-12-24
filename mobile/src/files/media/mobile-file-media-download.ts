@@ -71,6 +71,7 @@ export type MobileMediaStat = {
 
 export type MobileMediaDownloadOptions = {
   /** A file being shared may be empty; a preview has nothing to play then. */
+  resume?: (stat: MobileMediaStat) => number
   allowEmpty?: boolean
   /** Error text shown when the file is empty or a directory (defaults to media wording). */
   emptyMessage?: string
@@ -256,6 +257,7 @@ export async function downloadMobileFileMedia(
       throw new Error('Media sink is unavailable')
     }
     await readChunksInWindow({
+      start: download.resume?.({ size: stat.size, mtime: stat.mtime, ctime: stat.ctime }),
       size: stat.size,
       signal,
       chunkBytes: MOBILE_MEDIA_CHUNK_BYTES,

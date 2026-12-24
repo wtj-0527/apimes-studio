@@ -16,3 +16,30 @@ export const fileShareResultSchema = z.strictObject({
     .strictObject({ bytes: z.number().int().nonnegative(), total: z.number().int().nonnegative() })
     .optional()
 })
+
+// As native.pdf.view, for any file: the shell downloads it and opens the system share sheet. Cancel abandons a download the user walked away from.
+const downloadTarget = z
+  .union([
+    fileOpenSavedParamsSchema.extend({ action: z.literal('open') }),
+    z.strictObject({
+      action: z.literal('open'),
+      worktreeId: z.string().min(1),
+      relativePath: z.string().min(1),
+      executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional(),
+      save: z.literal(true)
+    })
+  ])
+  .optional()
+export const fileShareParamsSchema = z.union([
+  z.strictObject({ action: z.literal('progress'), target: downloadTarget }),
+  fileOpenSavedParamsSchema.extend({ action: z.literal('open') }),
+  z.strictObject({
+    action: z.literal('open'),
+    worktreeId: z.string().min(1),
+    relativePath: z.string().min(1),
+    executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional(),
+    save: z.literal(true).optional()
+  }),
+  z.strictObject({ action: z.literal('cancel'), target: downloadTarget }),
+  fileOpenSavedParamsSchema
+])

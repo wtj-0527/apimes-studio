@@ -57,8 +57,10 @@ async function openSaved(saved: SavedAndroidAttachment | undefined): Promise<voi
 // Serves native.file.share: the system share sheet (Save to Files on iOS) for any workspace file up to the download cap.
 export function createNativeFileSharer(
   readClient: () => RpcClient | null,
-  isFocused: () => boolean
+  isFocused: () => boolean,
+  hostId?: string
 ) {
+  let queued: string | undefined
   let progress: { bytes: number; total: number } | undefined
   const handoff = createNativeHostFileHandoff({
     folder: 'apimes-studio-file-share',
@@ -87,7 +89,23 @@ export function createNativeFileSharer(
   return {
     serve: async (params: unknown): Promise<{ progress?: { bytes: number; total: number } }> => {
       const request = fileShareParamsSchema.parse(params)
+      if (hostId && 'target' in request && request.target) {
+        const { downloadKey } = await import('../downloads/download-file')
+        const { cancelDownload, downloadProgress } = await import('../downloads/downloads')
+        const key = downloadKey(hostId, request.target)
+        if (request.action === 'cancel') {
+          cancelDownload(key)
+          return {}
+        }
+        const sample = downloadProgress(key)
+        return sample ? { progress: sample } : {}
+      }
       if (request.action === 'progress') {
+        if (queued) {
+          const { downloadProgress } = await import('../downloads/downloads')
+          const sample = downloadProgress(queued)
+          return sample ? { progress: sample } : {}
+        }
         return progress ? { progress } : {}
       }
       if (request.action === 'openSaved') {
@@ -96,7 +114,24 @@ export function createNativeFileSharer(
       }
       progress = undefined
       if (request.action === 'open') {
-        await handoff.open(request)
+        if (hostId && ('attachmentPath' in request || request.save)) {
+          const { enqueue } = await import('../downloads/downloads')
+          if (!isFocused()) {
+            throw new BridgeNativeVerbRefusedError('native_save_cancelled', 'Page inactive')
+          }
+          const job = enqueue(hostId, request)
+          queued = job.key
+          const saved = await job.promise
+          if (saved && 'attachmentPath' in request) {
+            savedFiles.set(savedFileKey(request), saved)
+          }
+        } else {
+          queued = undefined
+          await handoff.open(request)
+        }
+      } else if (queued) {
+        const { cancelDownload } = await import('../downloads/downloads')
+        cancelDownload(queued)
       } else {
         handoff.cancel()
       }

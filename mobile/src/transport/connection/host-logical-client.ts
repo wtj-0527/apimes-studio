@@ -1,3 +1,4 @@
+import { removeHostDownloads } from '../../platform/downloads/host-removal'
 import { isApimesForkActive } from '../../../../src/shared/branding/apimes-fork-mode'
 import { startHostRoutes } from './host-route-controller'
 import { AppState, Platform } from 'react-native'
@@ -82,6 +83,7 @@ export function openHostLogicalClient(
     setKeptBotsRevoked(host.id, revoked)
     setHostPairingRefused(host.id, revoked)
     if (revoked) {
+      removeHostDownloads(host.id)
       void clearPersistedHostInstallation(host.id)
       void store.wipeHost(host.id, ['cache']).catch(() => undefined)
     }

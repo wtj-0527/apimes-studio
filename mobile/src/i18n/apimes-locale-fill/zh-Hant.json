@@ -1,4 +1,14 @@
 {
+  "downloads": {
+    "limit": "檔案超過下載限制。",
+    "changed": "檔案已變更，已重新下載",
+    "waiting": "等待連線",
+    "resume": "繼續下載",
+    "failed": "下載失敗，請檢查剩餘空間後重試。",
+    "return": "回到應用程式後繼續",
+    "done": "下載完成",
+    "cancel": "取消"
+  },
   "apimes": {
     "download": {
       "openDownloadPage": "開啟下載頁面"

@@ -1,4 +1,14 @@
 {
+  "downloads": {
+    "limit": "文件超过下载限制。",
+    "changed": "文件已变化，已从头下载",
+    "waiting": "等待连接",
+    "resume": "继续下载",
+    "failed": "下载失败，请检查剩余空间后重试。",
+    "return": "回到应用后继续",
+    "done": "下载完成",
+    "cancel": "取消"
+  },
   "app": {
     "pairScan": {
       "reviewCodeFailed": "无法验证审核码，请检查网络后重试",

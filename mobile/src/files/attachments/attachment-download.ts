@@ -48,7 +48,7 @@ export function attachmentDownload(
     }
     active.abort()
     active = null
-    sharer.cancel()
+    sharer.cancel(target)
     update({ status: 'cancelled' })
   }
   async function start() {
@@ -63,7 +63,7 @@ export function attachmentDownload(
     readout(0, 0)
     let timer: ReturnType<typeof setTimeout>
     const poll = async () => {
-      const sample = await sharer.progress().catch(() => undefined)
+      const sample = await sharer.progress(target).catch(() => undefined)
       if (controller.signal.aborted || !sample) {
         return
       }
@@ -105,5 +105,12 @@ export function attachmentDownload(
       }
     }
   }
-  return { start, cancel }
+  return {
+    start,
+    cancel,
+    detach: () => {
+      active?.abort()
+      active = null
+    }
+  }
 }

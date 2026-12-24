@@ -1,3 +1,4 @@
+import { removeHostDownloads } from '../platform/downloads/host-removal'
 import type { MobileRelayEndpoint } from '../../../src/shared/remote-runtime/relay/mobile-relay-credential-contract'
 import { HostProfileSchema } from './host-profile'
 import type { HostCatalogEntry, HostProfile, StoredHostProfile } from './host-profile'
@@ -250,6 +251,7 @@ export async function removeHost(hostId: string): Promise<void> {
     }
     throw error
   }
+  removeHostDownloads(hostId)
   tokenCache.delete(hostId)
   evictHostDeviceKeyCache(hostId)
   try {
