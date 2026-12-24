@@ -2,10 +2,7 @@ import { MobileSlackMirrorItem } from '../slack-mirror/MobileSlackMirrorItem'
 import { getNativeChatAgentProfile } from '../../../../../src/shared/native-chat/input/commands/native-chat-agent-profiles'
 import { recordMobileNativeChatSkillPick } from './drafts/mobile-native-chat-draft-store'
 import { useMobileNativeChatComposerDictation } from './dictation/use-mobile-native-chat-composer-dictation'
-import {
-  pruneMobileNativeChatDraftSkills,
-  useMobileComposerFocus
-} from './drafts/mobile-native-chat-draft-inputs'
+import * as draftInputs from './drafts/mobile-native-chat-draft-inputs'
 import { MobileNativeChatComposerAllocation } from './field/MobileNativeChatComposerAllocation'
 import { useComposerReply } from './quotes/use-composer-reply'
 import { useRef } from 'react'
@@ -26,6 +23,7 @@ import { useMobileNativeChatMentionBots } from './menus/use-mobile-native-chat-m
 import { shownDictationPreview } from './menus/mobile-native-chat-bot-mention-display'
 import { mobileNativeChatComposerStylesSheet as stylesSheet } from './field/mobile-native-chat-composer-styles'
 import { composerInputStylesSheet as inputStylesSheet } from '../../../components/composer-input/composer-input-styles'
+import { InputFocusBackdrop } from '../../../components/composer-input/InputFocusBackdrop'
 import { MobileNativeChatComposerSendSlot } from './delivery/MobileNativeChatComposerSendSlot'
 import { useMobileNativeChatComposerSend } from './delivery/use-mobile-native-chat-composer-send'
 import { useMobileNativeChatHiddenCharacters } from './hidden-characters/use-mobile-native-chat-hidden-characters'
@@ -110,7 +108,7 @@ export function MobileNativeChatComposer({
   const groupRef = useRef<HostInstance>(null)
   // This composer's ✕, which its own held mic may be released over.
   const cancelRef = useRef<HostInstance>(null)
-  const { focused, fieldFocusProps } = useMobileComposerFocus(draftScopeKey)
+  const { focused, fieldFocusProps } = draftInputs.useMobileComposerFocus(draftScopeKey)
   const pickerState = useMobileNativeChatPickerPresentation(
     sessionOptions?.controller.optionPickerRequest
   )
@@ -137,7 +135,7 @@ export function MobileNativeChatComposer({
     value,
     onChangeText: (text) => {
       if (editSession && draftScopeKey) {
-        pruneMobileNativeChatDraftSkills(
+        draftInputs.pruneMobileNativeChatDraftSkills(
           draftScopeKey,
           text,
           getNativeChatAgentProfile(agent)?.skillPrefix ?? '/'
@@ -176,6 +174,7 @@ export function MobileNativeChatComposer({
     focusField: () => fieldRef.current?.focus()
   })
   const suggestions = readOnly ? [] : menu.rows
+  const editable = !readOnly && !editSession?.locked
   const dictation = useMobileNativeChatComposerDictation({
     draftScopeKey,
     value,
@@ -315,6 +314,7 @@ export function MobileNativeChatComposer({
               onRemoveImage={onRemoveAttachment}
             />
             <Animated.View style={[collapse.field, collapse.fade]}>
+              {collapsed && editable ? <InputFocusBackdrop inputRef={fieldRef} /> : null}
               <MobileNativeChatComposerPromptSuggestionSurface
                 ref={fieldRef}
                 {...{ collapsed, fieldPlaceholder, mentionBots, draftScopeKey }}
@@ -348,7 +348,7 @@ export function MobileNativeChatComposer({
                   dictation.readSelection(menu.dictationAnchor(e))
                   menu.onSelectionChange(e.nativeEvent.selection)
                 }}
-                editable={!readOnly && !editSession?.locked}
+                editable={editable}
               />
             </Animated.View>
             <View

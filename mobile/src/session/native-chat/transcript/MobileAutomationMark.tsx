@@ -11,8 +11,8 @@ import {
   MobileConnectorSourceIcon,
   MobileGoogleMark
 } from '../../../bots/MobileConnectorSourceIcon'
-import { EVENT_GLYPH_SIZE } from './messages/MobileNativeChatEventRow'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
+import { NOTIFICATION_MARK } from './kit/MobileNativeChatNotificationRow'
 
 // Connectors draw their own logo; the rest a plain mark.
 const PLAIN: Record<AutomationRowMark, AppIcon | null> = {
@@ -27,7 +27,7 @@ const PLAIN: Record<AutomationRowMark, AppIcon | null> = {
   event: Zap
 }
 
-/** An automation row's mark: the connector that starts it, else a plain mark. */
+/** An automation row's mark in the glyph slot: the connector that starts it, else a plain mark. */
 export function MobileAutomationMark({
   mark
 }: {
@@ -36,10 +36,10 @@ export function MobileAutomationMark({
   const colors = useMobileColors()
   const Icon = PLAIN[mark]
   return Icon ? (
-    <Icon size={EVENT_GLYPH_SIZE} color={colors.textMuted} strokeWidth={2} />
+    <Icon size={NOTIFICATION_MARK} color={colors.textMuted} strokeWidth={2} />
   ) : mark === 'google' ? (
-    <MobileGoogleMark />
+    <MobileGoogleMark size={NOTIFICATION_MARK - 2} />
   ) : mark === 'github' || mark === 'slack' || mark === 'linear' ? (
-    <MobileConnectorSourceIcon source={mark} />
+    <MobileConnectorSourceIcon source={mark} size={NOTIFICATION_MARK - 2} />
   ) : null
 }

@@ -7,7 +7,7 @@ import { useSharedNowSnapshot } from '../../hooks/use-now'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/execution-host'
 import { mobileBotAvatarSource } from '../../bots/host-bot-row-facts'
 import { MobileBotFaceStack } from '../../bots/MobileBotFaceStack'
-import { MobileBotRowView } from '../../bots/MobileBotHomeRow'
+import { MobileBotRowView } from '../../bots/MobileBotRowView'
 import {
   MobileBotNeedsYouCount,
   MobileBotRowAvatar,
@@ -82,7 +82,6 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
           </>
         )
       }
-      avatarDimmed={row.offline}
       title={row.title}
       unread={row.unread}
       preview={
@@ -91,9 +90,9 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
           ? [row.hostLabel, limitText ?? row.preview].filter(Boolean).join(' · ')
           : (limitText ?? row.preview)
       }
-      asking={limitText === null && row.kind === 'bot' && row.asking}
+      strong={row.unread || (limitText === null && row.kind === 'bot' && row.asking)}
       age={row.age}
-      dimmed={row.kind === 'bot' && row.bot.paused}
+      dimmed={row.offline || (row.kind === 'bot' && row.bot.paused)}
       divider={props.divider}
       onPress={() => props.onOpen(row, previewPaneKey)}
       titleMark={

@@ -4,12 +4,8 @@ import { dirname } from 'node:path'
 import { release } from 'node:os'
 import process from 'node:process'
 import { hasReachedAppVersion } from '../../shared/app-lifecycle/identity/app-version'
-import {
-  getReleaseRepoForChannel,
-  getVersionChannel,
-  MAIN_RELEASE_REPO,
-  normalizeTagToVersion
-} from '../../shared/updater/release-channel'
+import { bunAotSqliteLibraryPath } from '../../shared/runtime/bun-aot-sqlite-library'
+import * as releaseChannel from '../../shared/updater/release-channel'
 import {
   bunAotCliEnabledMarkerPath,
   createBunAotCliMarkerSync as createCliMarkerSync,
@@ -18,10 +14,7 @@ import {
   type BunAotCliRevokeScope
 } from './bun-aot-runtime-cli-marker'
 import { mainSessionFetch } from '../network/main-session-fetch'
-import {
-  apimesBunAotRuntimeUrl,
-  apimesBunAotTargetPublished
-} from '../apimes/updates/apimes-bun-aot-runtime'
+import * as runtimeAssets from '../apimes/updates/apimes-bun-aot-runtime'
 import {
   BunAotDownloadError,
   DEFAULT_READ_IDLE_TIMEOUT_MS,
@@ -77,7 +70,7 @@ export function resolveBunAotTarget(
   if (arch !== 'arm64' && arch !== 'x64') {
     return null
   }
-  if (!apimesBunAotTargetPublished(platform, arch)) {
+  if (!runtimeAssets.apimesBunAotTargetPublished(platform, arch)) {
     return null
   }
   if (platform === 'darwin' && !hasReachedAppVersion(osRelease, MIN_DARWIN_RELEASE)) {
@@ -86,7 +79,10 @@ export function resolveBunAotTarget(
   return { platform, arch }
 }
 
-async function isUsableBinaryFile(filePath: string, platform: NodeJS.Platform): Promise<boolean> {
+export async function isUsableBunAotBinary(
+  filePath: string,
+  platform: NodeJS.Platform = process.platform
+): Promise<boolean> {
   try {
     const info = await stat(filePath)
     if (!info.isFile()) {
@@ -94,6 +90,9 @@ async function isUsableBinaryFile(filePath: string, platform: NodeJS.Platform): 
     }
     if (platform !== 'win32') {
       await access(filePath, fsConstants.X_OK)
+    }
+    if (platform === 'darwin') {
+      await access(bunAotSqliteLibraryPath(filePath))
     }
     return true
   } catch {
@@ -106,7 +105,7 @@ export async function isUsableBundledBunAotBinary(
   platform: NodeJS.Platform = process.platform
 ): Promise<boolean> {
   const bundledPath = bunAotRuntimeBundledPath(resourcesPath, platform)
-  return bundledPath !== null && isUsableBinaryFile(bundledPath, platform)
+  return bundledPath !== null && isUsableBunAotBinary(bundledPath, platform)
 }
 
 export async function resolveAvailableBunAotBinary(options: {
@@ -117,12 +116,12 @@ export async function resolveAvailableBunAotBinary(options: {
 }): Promise<{ path: string; bundled: boolean } | null> {
   const platform = options.platform ?? process.platform
   const bundledPath = bunAotRuntimeBundledPath(options.resourcesPath, platform)
-  if (bundledPath && (await isUsableBinaryFile(bundledPath, platform))) {
+  if (bundledPath && (await isUsableBunAotBinary(bundledPath, platform))) {
     return { path: bundledPath, bundled: true }
   }
   const installPath = bunAotRuntimeInstallPath(options.userDataPath, options.appVersion, platform)
   await migrateBunRuntime(installPath)
-  return (await isUsableBinaryFile(installPath, platform))
+  return (await isUsableBunAotBinary(installPath, platform))
     ? { path: installPath, bundled: false }
     : null
 }
@@ -158,18 +157,20 @@ export function bunAotRuntimeDownloadUrl(
   if (override) {
     return override
   }
-  const apimesUrl = apimesBunAotRuntimeUrl(appVersion, platform, arch)
+  const apimesUrl = runtimeAssets.apimesBunAotRuntimeUrl(appVersion, platform, arch)
   if (apimesUrl) {
     return apimesUrl
   }
-  const channel = getVersionChannel(appVersion)
-  const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
-  const normalizedVersion = normalizeTagToVersion(appVersion)
+  const channel = releaseChannel.getVersionChannel(appVersion)
+  const repo = channel
+    ? releaseChannel.getReleaseRepoForChannel(channel)
+    : releaseChannel.MAIN_RELEASE_REPO
+  const normalizedVersion = releaseChannel.normalizeTagToVersion(appVersion)
   const exeSuffix = platform === 'win32' ? '.exe' : ''
   return `https://github.com/${repo}/releases/download/v${normalizedVersion}/${legacyMachine.runtime}-${platform}-${arch}${exeSuffix}`
 }
 
-export async function downloadAndVerifyBunAotBinary(options: {
+type BunAotFileDownload = {
   url: string
   installPath: string
   signal: AbortSignal
@@ -177,7 +178,27 @@ export async function downloadAndVerifyBunAotBinary(options: {
   onVerifying: (downloadedBytes: number, totalBytes: number | null) => void
   readIdleTimeoutMs?: number
   retryDelayMs?: number
-}): Promise<{ downloadedBytes: number; totalBytes: number }> {
+}
+
+export async function downloadAndVerifyBunAotBinary(
+  options: BunAotFileDownload & { platform: SupportedBunAotPlatform }
+): Promise<{ downloadedBytes: number; totalBytes: number }> {
+  if (options.platform === 'darwin') {
+    // First, so an installed binary always has its library.
+    await downloadAndVerifyFile({
+      ...options,
+      url: bunAotSqliteLibraryPath(options.url),
+      installPath: bunAotSqliteLibraryPath(options.installPath),
+      onProgress: () => options.onProgress(0, null),
+      onVerifying: () => {}
+    })
+  }
+  return downloadAndVerifyFile(options)
+}
+
+async function downloadAndVerifyFile(
+  options: BunAotFileDownload
+): Promise<{ downloadedBytes: number; totalBytes: number }> {
   const { url, installPath, signal, onProgress, onVerifying } = options
   const tmpPath = `${installPath}.download.tmp`
 

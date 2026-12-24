@@ -78,6 +78,26 @@ export async function prepareUpgradeBackup(root: string, serve: boolean): Promis
       return true
     } catch (error) {
       console.warn('[upgrade] Backup failed', error)
+      if (app.getVersion().startsWith('0.0.5')) {
+        if (!interactive) {
+          return false
+        }
+        const { response } = await dialog.showMessageBox({
+          type: 'warning',
+          message: explain(error),
+          buttons: [
+            translateMain('startupFailure.backupRetry', 'Retry'),
+            translateMain('startupFailure.backupExit', 'Quit')
+          ],
+          defaultId: 0,
+          cancelId: 1,
+          noLink: true
+        })
+        if (response === 0) {
+          continue
+        }
+        return false
+      }
       if (interactive) {
         const choice = await dialog.showMessageBox({
           type: 'warning',

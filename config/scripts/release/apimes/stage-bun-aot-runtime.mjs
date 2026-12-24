@@ -36,9 +36,12 @@ if (binaries.length === 0) {
 mkdirSync(outDir, { recursive: true })
 for (const name of binaries) {
   const staged = name.replace(/^orca-runtime-/, 'apimes-studio-runtime-')
-  const target = join(outDir, staged)
-  copyFileSync(join(buildDir, name), target)
-  const sha256 = createHash('sha256').update(readFileSync(target)).digest('hex')
-  writeFileSync(`${target}.sha256`, `${sha256}  ${staged}\n`)
-  console.log(`${staged} ${sha256}`)
+  const companion = name.includes('-darwin-') ? ['.libsqlite3.dylib'] : []
+  for (const suffix of [...companion, '']) {
+    const target = join(outDir, staged + suffix)
+    copyFileSync(join(buildDir, name + suffix), target)
+    const sha256 = createHash('sha256').update(readFileSync(target)).digest('hex')
+    writeFileSync(`${target}.sha256`, `${sha256}  ${staged}${suffix}\n`)
+    console.log(`${staged}${suffix} ${sha256}`)
+  }
 }

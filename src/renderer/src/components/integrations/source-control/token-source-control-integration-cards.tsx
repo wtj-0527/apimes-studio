@@ -123,7 +123,7 @@ export function AzureDevOpsIntegrationCard({
                 </span>{' '}
                 {t(
                   'auto.components.settings.token.source.control.integration.cards.7bd345e3f6',
-                  'only when Orca cannot derive the API base URL from the git remote.'
+                  'for self-hosted Azure DevOps Server or when APIMes Studio cannot derive the API base URL from the git remote.'
                 )}
               </>
             ) : (
@@ -159,6 +159,15 @@ export function AzureDevOpsIntegrationCard({
               )}
             </Button>
           </div>
+        </IntegrationCardDetails>
+      ) : configured && !statuses.azureDevOpsBaseUrl && !unreachableNote ? (
+        <IntegrationCardDetails>
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'settings.integrations.azureDevOps.selfHostedBaseUrlHint',
+              'For self-hosted Azure DevOps Server, also set APIMES_STUDIO_AZURE_DEVOPS_API_BASE_URL.'
+            )}
+          </p>
         </IntegrationCardDetails>
       ) : null}
     </IntegrationCardShell>

@@ -1,6 +1,9 @@
 import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 import { app, ipcMain, type IpcMainEvent, type UtilityProcess, type WebContents } from 'electron'
-import type { BackendPortRpc } from '../../shared/backend/backend-port-rpc'
+import type {
+  BackendPortRpc,
+  BackendPortRpcCallOptions
+} from '../../shared/backend/backend-port-rpc'
 import {
   BACKEND_PORT_REQUEST,
   BACKEND_STALL_REPORT,
@@ -127,7 +130,7 @@ export class BackendSupervisor {
     method: string,
     params: unknown,
     signal?: AbortSignal,
-    options?: { idleExempt?: boolean }
+    options?: BackendPortRpcCallOptions
   ): Promise<unknown> => this.invokeControl(method, params, signal, false, options)
   callControl = (method: string, params: unknown, signal?: AbortSignal): Promise<unknown> =>
     this.invokeControl(method, params, signal, true)
@@ -136,7 +139,7 @@ export class BackendSupervisor {
     params: unknown,
     signal: AbortSignal | undefined,
     ensureStart: boolean,
-    options?: { idleExempt?: boolean }
+    options?: BackendPortRpcCallOptions
   ): Promise<unknown> {
     this.idleStop.clear()
     this.activeControlCalls += 1

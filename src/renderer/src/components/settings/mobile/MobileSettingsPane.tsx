@@ -88,7 +88,7 @@ export function MobileSettingsPane({
         <SearchableSetting
           title={t(
             'auto.components.settings.MobileSettingsPane.49089c92b3',
-            'Show Orca Mobile button'
+            'Show APIMes Studio Mobile button'
           )}
           description={t(
             'auto.components.settings.MobileSettingsPane.682293cadf',
@@ -100,7 +100,7 @@ export function MobileSettingsPane({
           <SettingsSwitchRow
             label={t(
               'auto.components.settings.MobileSettingsPane.49089c92b3',
-              'Show Orca Mobile button'
+              'Show APIMes Studio Mobile button'
             )}
             description={t(
               'auto.components.settings.MobileSettingsPane.d4f2b65f30',

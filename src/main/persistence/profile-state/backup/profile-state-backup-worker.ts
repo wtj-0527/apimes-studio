@@ -1,3 +1,4 @@
+import { upgradeVersion } from '../../upgrade-backup-version'
 import { existsSync } from 'node:fs'
 import { access, rm } from 'node:fs/promises'
 import { profileStateBackupTemporaryPath } from './profile-state-backup-temporary-files'
@@ -47,7 +48,7 @@ export async function runProfileStateBackupWorker(
 }
 
 export function backupBeforeUpgrade(root: string, version: string): Promise<void> {
-  return /^0\.0\.4(?:-[\w.-]+)?$/.test(version)
+  return upgradeVersion.test(version)
     ? runBackupJob({ kind: 'upgrade', root, version }, {})
     : Promise.resolve()
 }

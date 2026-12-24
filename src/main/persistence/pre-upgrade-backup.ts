@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   openSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   statfsSync,
@@ -17,6 +18,7 @@ import {
 import { dirname, join, relative } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { lock } from '../../shared/filesystem/file-lock'
+import { upgradeFiles, upgradeVersion } from './upgrade-backup-version'
 import Database from '../sqlite/sync-database'
 
 export const dbName = /\.(?:db|sqlite3?)$/i
@@ -34,8 +36,6 @@ const roots = new Set([
   'profile-move-intents'
 ])
 export const directory = 'upgrade-backups'
-export const snapshotName = 'from-pre-0.0.4'
-export const removalPrefix = '.pending-remove-pre-0.0.4-'
 
 export async function withUpgradeLock(root: string, run: () => void | Promise<void>) {
   // Synchronous SQLite work can delay heartbeats until the ten-minute worker timeout.
@@ -52,7 +52,19 @@ export async function withUpgradeLock(root: string, run: () => void | Promise<vo
   }
 }
 
-export const upgradeVersion = /^0\.0\.4(?:-[\w.-]+)?$/
+function complete(marker: string, version: string) {
+  const stat = lstatSync(marker, { throwIfNoEntry: false })
+  if (!stat) {
+    return false
+  }
+  if (stat.isFile() && stat.nlink === 1 && stat.size < 256) {
+    const saved = readFileSync(marker, 'utf8')
+    if (upgradeVersion.test(saved) && upgradeFiles(saved).source === upgradeFiles(version).source) {
+      return true
+    }
+  }
+  throw new Error('Invalid upgrade version marker')
+}
 
 export function isSnapshotPath(parts: string[]) {
   const file = parts.at(-1)!
@@ -198,8 +210,9 @@ export function backupBeforeUpgrade(root: string, version: string) {
   if (!upgradeVersion.test(version)) {
     return
   }
-  const skipped = join(root, 'upgrade-0.0.4-skipped')
-  if (existsSync(skipped) && lstatSync(skipped).isFile()) {
+  const { source, markerName, skippedName, snapshotName, removalPrefix } = upgradeFiles(version)
+  const skipped = join(root, skippedName)
+  if (version.startsWith('0.0.4') && existsSync(skipped) && lstatSync(skipped).isFile()) {
     return
   }
   const base = join(root, directory)
@@ -208,16 +221,19 @@ export function backupBeforeUpgrade(root: string, version: string) {
     throw new Error('Invalid upgrade backup directory')
   }
   chmodSync(base, 0o700)
-  const marker = join(base, 'version')
-  if (existsSync(marker) && lstatSync(marker).isFile()) {
+  const marker = join(base, markerName)
+  if (complete(marker, version)) {
     return
   }
   // Never reconstruct authorization to remove an existing snapshot after marker loss.
   if (readdirSync(base).some((name) => name === snapshotName || name.startsWith(removalPrefix))) {
+    if (version.startsWith('0.0.5')) {
+      throw new Error('Missing backup version, retaining existing data')
+    }
     console.warn('[upgrade] Missing backup version, retaining existing data')
     return
   }
-  snapshot(root, base, 'pre-0.0.4', version)
+  snapshot(root, base, source, version)
   const temp = mkdtempSync(join(base, '.version-'))
   try {
     writeFileSync(join(temp, 'version'), version, { mode: 0o600, flush: true })
@@ -234,7 +250,7 @@ export async function retryUpgradeBackup(root: string, version: string) {
   const base = join(root, directory)
   if (
     lstatSync(base, { throwIfNoEntry: false })?.isDirectory() &&
-    lstatSync(join(base, 'version'), { throwIfNoEntry: false })?.isFile()
+    complete(join(base, upgradeFiles(version).markerName), version)
   ) {
     return
   }

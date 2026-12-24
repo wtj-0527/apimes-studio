@@ -7,6 +7,7 @@ import i18next, {
   type TOptions
 } from 'i18next'
 import { withEnglishPluralDefault } from './i18n-plural-family'
+import { installKoreanParticles } from './korean-particles'
 import { isPseudoLocalizationLocale, pseudoLocalizeString } from './pseudo-localization'
 import { DEFAULT_UI_LOCALE } from './ui-locale'
 import { APIMES_BRAND_POST_PROCESSOR } from '../branding/apimes-brand'
@@ -73,6 +74,7 @@ export function createOrcaI18n(options: {
     postProcess: [APIMES_COPY_OVERRIDE_POST_PROCESSOR.name, APIMES_BRAND_POST_PROCESSOR.name],
     ...options.initOptions
   })
+  installKoreanParticles(i18n)
 
   // APIMes fork layer: Chinese copy for keys upstream has not translated yet, loaded with the catalog.
   installApimesLocaleFill(i18n, {

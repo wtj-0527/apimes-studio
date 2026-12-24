@@ -38,11 +38,14 @@ export type MobileNativeChatEventBadge = WorkerActivityBadge | 'running' | 'fail
 export function MobileNativeChatEventIcon({
   children,
   badge,
-  staticWorkingBadge = false
+  staticWorkingBadge = false,
+  top = false
 }: {
   children: ReactNode
   badge?: MobileNativeChatEventBadge | null
   staticWorkingBadge?: boolean
+  /** At the top right, where a count badge holds the bottom. */
+  top?: boolean
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
@@ -50,7 +53,11 @@ export function MobileNativeChatEventIcon({
     <View style={styles.mark}>
       {children}
       {badge ? (
-        <View style={styles.badge} testID={`event-badge-${badge}`} aria-hidden>
+        <View
+          style={[styles.badge, top && styles.badgeTop]}
+          testID={`event-badge-${badge}`}
+          aria-hidden
+        >
           {badge === 'running' || badge === 'working' ? (
             staticWorkingBadge ? (
               <View style={styles.workingDot} />
@@ -322,6 +329,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     justifyContent: 'center',
     backgroundColor: colors.chatCanvas
   },
+  badgeTop: { bottom: undefined, top: -4 },
   idle: {
     width: BADGE_SPINNER_SIZE,
     height: BADGE_SPINNER_SIZE,

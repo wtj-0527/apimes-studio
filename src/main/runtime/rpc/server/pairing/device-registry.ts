@@ -2,12 +2,7 @@
 import type { DeviceScope } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { mintTokenDevice } from './device-credential'
 import { planDeviceKeyFork } from './device-key-fork'
-import {
-  isExchangeSignIn,
-  planForkedTicketRetirement,
-  planTicketExchange,
-  promoteExchangedTicket
-} from './pairing-ticket-exchange'
+import * as tickets from './pairing-ticket-exchange'
 import { planIdleEphemeralPrune } from './ephemeral-device-rows'
 import { DesktopRegistry } from './desktop-registry'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
@@ -20,11 +15,7 @@ import {
 } from './delegated-mobile-devices'
 import type { RuntimeDeviceGrant } from '../../callers/rpc-method-permission'
 import { validGrants } from './device-registry-row-validation'
-import {
-  reusablePairingOffer,
-  withoutExpiredUnboundOffers,
-  withoutStaleUnreusableUnboundOffers
-} from './pairing-offer-expiry'
+import * as offers from './pairing-offer-expiry'
 import { sameOrcaAccount } from './paired-device-typist'
 import {
   mobilePairingConnectionModeOf,
@@ -65,6 +56,9 @@ export class DeviceRegistry extends DesktopRegistry {
     // Credentials become valid only after durable persistence.
     this.devices = this.save(nextDevices)
     this.sessionTokens.set(entry.deviceId, entry.token)
+    if (options.accountPhone) {
+      this.separateOfferIds.add(entry.deviceId)
+    }
     return { ...(this.getDevice(entry.deviceId) ?? entry), token: entry.token }
   }
 
@@ -79,7 +73,7 @@ export class DeviceRegistry extends DesktopRegistry {
     // Never show a QR for an offer an admin removed on disk.
     this.adoptExternalEdits({ fresh: true })
     // Relay-bound rows leave through the caller's discard, which queues the cloud revoke first.
-    const live = withoutExpiredUnboundOffers(this.devices, this.seenDeviceIds)
+    const live = offers.withoutExpiredUnboundOffers(this.devices, this.seenDeviceIds)
     if (live !== this.devices) {
       this.saveOrLog({}, 'prune expired pairing offers', this.devices, live)
     }
@@ -97,7 +91,7 @@ export class DeviceRegistry extends DesktopRegistry {
       const offered = widen ? this.setPairingReach(existing, 'network') : existing
       return offered ?? this.addDevice(name, scope, pairingReach, grants, options)
     }
-    const retained = withoutStaleUnreusableUnboundOffers(
+    const retained = offers.withoutStaleUnreusableUnboundOffers(
       this.devices,
       scope,
       this.seenDeviceIds,
@@ -185,7 +179,7 @@ export class DeviceRegistry extends DesktopRegistry {
     createdByDeviceId?: string
   ): TokenDeviceEntry | null {
     this.adoptExternalEdits({ fresh: true })
-    return reusablePairingOffer(
+    return offers.reusablePairingOffer(
       this.pendingOffersWithSessionTokens(this.listPendingDevices(scope)),
       validGrants(grants, scope) ?? [],
       offerTtlMs,
@@ -247,19 +241,21 @@ export class DeviceRegistry extends DesktopRegistry {
   validateToken(token: string): DeviceEntry | null {
     this.adoptExternalEdits()
     const device = findTokenDevice(this.devices, token, this.seenDeviceIds)
-    return device && isExchangeSignIn(device, token) ? this.retirePairingToken(device) : device
+    return device && tickets.isExchangeSignIn(device, token)
+      ? this.retirePairingToken(device)
+      : device
   }
 
   /** Durable before the reply, so a client that stores the replacement can always sign in with it. */
   exchangePairingTicket(deviceId: string, presentedToken: string, exchangeToken: string): void {
     this.adoptExternalEdits()
-    const next = planTicketExchange(this.devices, deviceId, presentedToken, exchangeToken)
+    const next = tickets.planTicketExchange(this.devices, deviceId, presentedToken, exchangeToken)
     this.devices = this.save(next, { durable: true })
   }
 
   /** After an authenticated key sign-in; a failed write is retried on the next one. */
   retireForkedTicket(signedInDeviceId: string): void {
-    const next = planForkedTicketRetirement(this.devices, signedInDeviceId)
+    const next = tickets.planForkedTicketRetirement(this.devices, signedInDeviceId)
     if (next) {
       this.saveOrLog(
         { durable: true },
@@ -272,7 +268,7 @@ export class DeviceRegistry extends DesktopRegistry {
 
   /** First sign-in with the replacement; a failed write keeps both tokens and retries next sign-in. */
   private retirePairingToken(device: DeviceEntry): DeviceEntry {
-    const promoted = promoteExchangedTicket(device)
+    const promoted = tickets.promoteExchangedTicket(device)
     try {
       this.devices = this.save(
         this.devices.map((d) => (d === device ? promoted : d)),

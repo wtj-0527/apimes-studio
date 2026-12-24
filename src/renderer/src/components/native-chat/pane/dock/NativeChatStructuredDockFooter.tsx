@@ -1,5 +1,4 @@
 import type { RefObject } from 'react'
-import { BotServerOutageCard } from '@/components/bots/BotServerOutageCard'
 import { structuredAgentSessionDraftScopeKey } from '@/components/native-chat/drafts/native-chat-draft-scope'
 import { NativeChatComposer } from '../../composer/NativeChatComposer'
 import type { NativeChatComposerHandle } from '../../composer/native-chat-composer-types'
@@ -12,14 +11,12 @@ import type { NativeChatHostSetup } from '../../host-access/native-chat-host-set
 type ComposerProps = Parameters<typeof NativeChatComposer>[0]
 
 /** Bottom of a structured chat's dock: standalone joined card (when no joinable surface is shown),
- *  bot server outage recovery, agent install slot, and the chat composer. */
+ *  agent install slot, and the chat composer. */
 export function NativeChatStructuredDockFooter({
   pane,
   paneKey,
   composerRef,
   composerShown,
-  botServerDown,
-  hostOutage,
   install,
   setupFailedInCard,
   composerStopControls,
@@ -33,8 +30,6 @@ export function NativeChatStructuredDockFooter({
   paneKey: string
   composerRef: RefObject<NativeChatComposerHandle | null>
   composerShown: boolean
-  botServerDown: boolean
-  hostOutage: Parameters<typeof BotServerOutageCard>[0]['outage'] | null
   install: Parameters<typeof NativeChatInstallSlot>[0]['install'] & {
     unavailableHint?: string
   }
@@ -50,9 +45,6 @@ export function NativeChatStructuredDockFooter({
   return (
     <>
       <NativeChatDockStandaloneJoinedCardSlot />
-      {botServerDown && hostOutage ? (
-        <BotServerOutageCard key={hostOutage.environmentId} outage={hostOutage} />
-      ) : null}
       {composerShown && <NativeChatInstallSlot install={install} inCard={setupFailedInCard} />}
       {composerShown ? (
         <ApimesModelPickerSetupContext.Provider value={setup ?? null}>

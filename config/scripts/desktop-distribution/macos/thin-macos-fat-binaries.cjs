@@ -11,16 +11,18 @@ const LIPO_ARCH_BY_ELECTRON_ARCH = {
 // Intentionally excludes serve-sim's PLATFORM_IOSSIMULATOR binaries (libSimCameraInjector.dylib,
 // serve-sim-duo-hid, serve-sim-ax-settings) so Rosetta x86_64 iOS Simulators on Apple Silicon keep working.
 const MACOS_HOST_FAT_RESOURCE_BINARIES = [
+  join('..', 'MacOS', 'apimes-studio-notification-status'),
+  join('..', 'MacOS', 'apimes-studio-keyboard-layout'),
+  join('..', 'MacOS', 'apimes-studio-process-footprint'),
+  join('..', 'MacOS', 'apimes-studio-socket-owner'),
+  join('APIMes Studio Menu Bar.app', 'Contents', 'MacOS', 'apimes-studio-menu-bar'),
   join('APIMes Studio Computer Use.app', 'Contents', 'MacOS', 'apimes-studio-computer-use-macos'),
   join('node_modules', 'serve-sim', 'dist', 'native', 'serve-sim-native.node'),
   join('node_modules', 'serve-sim', 'dist', 'simduo', 'serve-sim-duo-render'),
   join('node_modules', 'serve-sim', 'dist', 'simcam', 'serve-sim-camera-helper')
 ]
 
-/**
- * Strips the unreachable foreign CPU slice from host-macOS universal Mach-O binaries
- * in `resourcesDir` before macOS codesigning.
- */
+/** Strip foreign host slices before signing the app and its helpers. */
 function thinMacFatResourceBinaries(resourcesDir, arch) {
   const lipoArch = LIPO_ARCH_BY_ELECTRON_ARCH[arch]
   if (!lipoArch) {

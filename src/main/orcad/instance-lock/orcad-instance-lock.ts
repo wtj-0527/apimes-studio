@@ -5,14 +5,7 @@ import { linkSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { hostname, userInfo } from 'node:os'
 import { join } from 'node:path'
 import process from 'node:process'
-import {
-  compareOrcadProcessIdentity,
-  readOrcadProcessIncarnation,
-  readOrcadProcessName,
-  readOrcadProcessStartedAtMs,
-  type OrcadProcessIdentityVerdict,
-  type OrcadProcessIncarnation
-} from './orcad-process-start-time'
+import * as processStart from './orcad-process-start-time'
 import {
   assertOrcadDataRootIsPrivate,
   OrcadInstanceLockError,
@@ -38,7 +31,7 @@ import {
 } from './orcad-lock-clone-machine'
 import {
   MAX_ORCAD_LOCK_BYTES,
-  readBoundedLockFile,
+  readLockEntry,
   reclaimAndPublish,
   unlinkQuietly,
   type OrcadLockRecoveryOwner
@@ -70,11 +63,11 @@ export type OrcadInstanceLockHooks = OrcadDataRootPrivacyHooks &
     /** EPERM still proves the process exists. */
     processIsAlive?: (pid: number) => boolean
     startedAtMs?: (pid: number) => number | null
-    incarnation?: (pid: number) => OrcadProcessIncarnation | null
+    incarnation?: (pid: number) => processStart.OrcadProcessIncarnation | null
     ownerUid?: (pid: number) => number | null
     processName?: (pid: number) => string | null
     /** Only differs can reject a live PID’s identity. */
-    holderIdentity?: (record: OrcadLockRecord) => OrcadProcessIdentityVerdict
+    holderIdentity?: (record: OrcadLockRecord) => processStart.OrcadProcessIdentityVerdict
     /** Desktop callers must first hold Electron’s single-instance lock to reclaim desktop records. */
     role?: 'orcad' | 'desktop'
     /** Tighten and verify data-root permissions; defaults to on for the orcad role only. */
@@ -104,12 +97,12 @@ export function acquireOrcadInstanceLock(
 ): OrcadInstanceLock {
   const identity = (hooks.identity ?? defaultIdentity)()
   const isAlive = hooks.processIsAlive ?? isProcessAlive
-  const readStartedAt = hooks.startedAtMs ?? readOrcadProcessStartedAtMs
-  const readIncarnation = hooks.incarnation ?? readOrcadProcessIncarnation
+  const readStartedAt = hooks.startedAtMs ?? processStart.readOrcadProcessStartedAtMs
+  const readIncarnation = hooks.incarnation ?? processStart.readOrcadProcessIncarnation
   const holderIdentity =
     hooks.holderIdentity ??
     ((holder: OrcadLockRecord) =>
-      compareOrcadProcessIdentity(holder.pid, holder, {
+      processStart.compareOrcadProcessIdentity(holder.pid, holder, {
         startedAtMs: readStartedAt,
         incarnation: readIncarnation,
         ownerUid: hooks.ownerUid,
@@ -185,8 +178,28 @@ export function acquireOrcadInstanceLock(
         : undefined,
       onExclusivityLost: hooks.onExclusivityLost ?? (() => {})
     })
-  if (publish()) {
-    return lockFor()
+  let existingContents: string | null = null
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (publish()) {
+      return lockFor()
+    }
+    const entry = readLockEntry(lockPath)
+    if (entry.state === 'present') {
+      existingContents = entry.record
+      break
+    }
+    if (entry.state === 'unreadable') {
+      throw new OrcadInstanceLockError(
+        'orcad_instance_lock_unreadable',
+        `The orcad instance lock at ${lockPath} is unreadable or larger than ${MAX_ORCAD_LOCK_BYTES} bytes. Refusing to reclaim it without proof that its holder has exited. Stop orcad and remove the stale lock manually.`
+      )
+    }
+  }
+  if (existingContents === null) {
+    throw new OrcadInstanceLockError(
+      'orcad_instance_lock_held',
+      `The orcad instance lock at ${lockPath} changed hands during acquisition. Retry.`
+    )
   }
 
   const dataRootIsLocal = (): boolean =>
@@ -219,17 +232,6 @@ export function acquireOrcadInstanceLock(
           namespaceEnded(owner, 'recovery-owner'))
       )
     }
-  }
-
-  const existingContents = readBoundedLockFile(lockPath)
-  if (existingContents === null) {
-    // Unreadable records cannot prove their holder exited.
-    throw new OrcadInstanceLockError(
-      'orcad_instance_lock_unreadable',
-      `The orcad instance lock at ${lockPath} is unreadable or larger than ` +
-        `${MAX_ORCAD_LOCK_BYTES} bytes. Refusing to reclaim it without proof that its holder ` +
-        'has exited. Stop orcad and remove the stale lock manually.'
-    )
   }
   const existing = parseOrcadInstanceLockRecord(existingContents)
   if (!existing) {
@@ -281,7 +283,11 @@ export function acquireOrcadInstanceLock(
   const staleDesktopRecord = hooks.role === 'desktop' && existing.role === 'desktop'
   const verdict = staleDesktopRecord || !isAlive(existing.pid) ? null : holderIdentity(existing)
   if (verdict === 'unproven' && !existing.bootId) {
-    throw possiblyReusedPidError(lockPath, existing, hooks.processName ?? readOrcadProcessName)
+    throw possiblyReusedPidError(
+      lockPath,
+      existing,
+      hooks.processName ?? processStart.readOrcadProcessName
+    )
   }
   if (verdict !== null && verdict !== 'differs') {
     throw new OrcadInstanceLockError(

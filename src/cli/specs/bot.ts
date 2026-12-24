@@ -1,12 +1,12 @@
-import * as reply from '../../shared/connector-action-contract'
+import * as reply from '../../shared/connectors/connector-action-metadata'
 import type { CommandSpec } from '../discovery/command-spec'
 import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-boundary'
 import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
 import { orcaHomeDirName } from '../../shared/branding/apimes-machine-names'
+import { BOT_CHATS_CLOSE_COMMAND_SPEC } from './bot-chats-close'
 
-const BOT_NOTES = [
-  `A bot lives on the computer that runs the command, in ~/${orcaHomeDirName()}/bots/<name>.`
-]
+const botHome = `~/${orcaHomeDirName()}/bots/<name>`
+const BOT_NOTE = `A bot lives on the computer that runs the command, in ${botHome}.`
 
 export const BOT_COMMAND_SPECS: CommandSpec[] = [
   {
@@ -47,7 +47,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca bot list [--json]',
     allowedFlags: [...GLOBAL_FLAGS],
     notes: [
-      ...BOT_NOTES,
+      BOT_NOTE,
       "What each is for is the first paragraph of its SOUL.md. `orca orchestration send --to bot:<name>` mails that bot's Chat.",
       "It also lists paired servers' bots (`--on <server>`) and, on a paired server, its connected paired computers with the bots each lets this Orca ask (`--on-client <computer>`)."
     ]
@@ -74,7 +74,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca bot chats [--bot <name>] [--all] [--json]',
     allowedFlags: [...GLOBAL_FLAGS, 'bot', 'all'],
     notes: [
-      ...BOT_NOTES,
+      BOT_NOTE,
       "Run from a bot's chat it lists that bot's own chats, this one marked; --bot lists another bot's. Each row starts with the chat's id, the only thing --chat takes; the title only helps match your owner's words.",
       'Closed chats, such as earlier Home Chats and chats Orca closed once finished or quiet, take no mail and are hidden; --all shows them too.',
       '`orca orchestration send --to bot:<name> --chat <id> --type question|handoff` mails that chat instead of the Home Chat, and its answer comes back to you the same way. Your own other chats take mail too, --chat new starts a new one titled from --subject, and with no --chat it lands in the Home Chat; only the chat you send from is refused.'
@@ -87,6 +87,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     usage: 'orca bot asks [--json]',
     allowedFlags: [...GLOBAL_FLAGS]
   },
+  BOT_CHATS_CLOSE_COMMAND_SPEC,
   {
     path: ['bot', 'chats', 'open'],
     summary: "Open one of a bot's chats in its tab bar, by the id `orca bot chats` prints",
@@ -94,7 +95,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
     allowedFlags: [...GLOBAL_FLAGS, 'bot', 'chat', 'focus'],
     positionalArgs: ['chat'],
     notes: [
-      ...BOT_NOTES,
+      BOT_NOTE,
       "Gives a chat its tab in the bot's home again, with its history. That works for a running chat that is not shown (an Orca restart can drop its tab) and for most closed chats, such as a task chat Orca closed once its task finished. --focus also makes it the active tab in the host's Orca window.",
       'The id may carry its chat: prefix. `orca bot chats --all` lists closed chats with their ids.'
     ],
@@ -160,7 +161,7 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
       `--choice puts a button under your --text in the Slack thread that woke you (up to ${reply.CONNECTOR_REPLY_MAX_CHOICES}, each up to ${reply.CONNECTOR_REPLY_CHOICE_MAX_CHARS} characters). Repeat it for each option. When someone who can ask you presses one, it comes back to you as their next message in the thread, with the label as its text; the first press is the answer and the buttons close. GitHub and Linear take no buttons.`,
       '--card-file <path|-> posts a JSON card (fields, table, charts, image, links) alone in the Slack thread that woke you; - reads stdin. GitHub and Linear take no cards: reply with --text.',
       'In a Slack thread, Orca manages the reactions on the message that woke you, so never add 👀 or ✅ yourself. Use `--react` only when a reaction such as 👍 is your whole response, and then make your final message only NO_REPLY.',
-      '--leave-thread stops Orca waking you in the Slack thread that woke you, until someone @mentions you there. Only you and only that thread; Orca posts the confirmation. Use it alone, when the person asking wants you to leave.',
+      '--leave-thread stops APIMes Studio waking you in the thread that woke you, until someone @mentions you there (or replies directly to you on Telegram). Only you and only that thread; APIMes Studio posts the confirmation. Use it alone, when the person asking wants you to leave.',
       TEXT_FILE,
       `In Slack: ${SLACK_MENTION} ${SLACK_MARKDOWN}`
     ]

@@ -197,23 +197,19 @@ it('refuses a temporary root linked into the external Gemini directory before la
   expect(runner).not.toHaveBeenCalled()
 })
 
-it('shares a cold probe and lets one waiter leave without cancelling the other', async ({
-  onTestFinished
-}) => {
-  // Binary and home checks can finish in either order. Abort only after both callers have joined.
+it('shares a cold probe and lets one waiter leave without cancelling the other', async () => {
   const joined = Promise.withResolvers<void>()
-  const { wait } = PromiseSettlementWaiters.prototype
-  const spy = vi.spyOn(PromiseSettlementWaiters.prototype, 'wait').mockImplementation(function (
+  const wait = PromiseSettlementWaiters.prototype.wait
+  using _join = vi.spyOn(PromiseSettlementWaiters.prototype, 'wait').mockImplementation(function (
     this: PromiseSettlementWaiters<unknown>,
     options
   ) {
-    const result = wait.call(this, options)
+    const pending = wait.call(this, options)
     if (this.waiterCount === 2) {
       joined.resolve()
     }
-    return result
+    return pending
   })
-  onTestFinished(() => spy.mockRestore())
   const controller = new AbortController()
   const homes = new Set<string>()
   runner.mockImplementation(async ({ args, cwd, signal }) => {
