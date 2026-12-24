@@ -273,7 +273,8 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
   const openFileLink = useNativeChatFileLinkClick(
     files?.fileLinkContext ?? null,
     roomLinks.request,
-    roomLinks.rootRef
+    roomLinks.rootRef,
+    { transcript: true }
   )
   const openFile = useNativeChatExplicitFileOpener(files?.fileLinkContext ?? null)
   // A member's file paths resolve in its own folder; web links open from the room's tab.

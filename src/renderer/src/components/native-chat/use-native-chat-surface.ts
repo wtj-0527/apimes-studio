@@ -101,7 +101,7 @@ export function useNativeChatSurface({
   const findKey = JSON.stringify([tabId, sessionId])
   const find = useNativeChatFind(active, rootRef, composerRef, transcriptRef, findKey)
   const { onLinkClick, openFile, linkActionRequest, requestLinkActions, closeLinkActions } =
-    useNativeChatLinkActions(fileLinkContext, rootRef, { sessionId, isVisible })
+    useNativeChatLinkActions(fileLinkContext, rootRef, { sessionId, isVisible, transcript: true })
   const rootInput = useNativeChatRootInputRouting({
     tabId,
     rootRef,
