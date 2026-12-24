@@ -57,6 +57,7 @@ fi
 [ "$sig" = aws:amz:auto:s3 ] && [[ "$1" == https://offline.invalid/test/* ]] || exit 1
 file="${1#https://offline.invalid/test/}"
 if [ "${delete:-}" = true ]; then
+  [ "$file" != "${FAIL_DELETE:-}" ] || exit 22
   rm -f "$file"
 elif [ "$file" = "${FAIL_GET:-}" ]; then
   echo 503
@@ -124,10 +125,12 @@ case "$2" in
       exit 0
     fi
     if [ -f starter.json ]; then jq -s . starter.json; exit 0; fi
+    if [ -f stale.json ]; then jq -s . stale.json; fi
     for asset in assets/*; do
       [ -f "$asset" ] || continue
       jq -n --arg name "${asset##*/}" --arg sha "$(shasum -a 256 "$asset" | cut -d ' ' -f 1)" \
-        --argjson size "$(wc -c <"$asset")" '{name:$name,state:"uploaded",digest:("sha256:"+$sha),size:$size}'
+        --argjson id "$(ls -i "$asset" | awk '{print $1}')" \
+        --argjson size "$(wc -c <"$asset")" '{id:$id,name:$name,state:"uploaded",digest:("sha256:"+$sha),size:$size}'
     done | jq -s . ;;
   view)
     if [ "$5" = databaseId ]; then echo 42; exit 0; fi
@@ -135,8 +138,14 @@ case "$2" in
       '{name:$name, targetCommitish:"stale", assets:[$ARGS.positional[] | {name:ltrimstr("assets/")}]}' assets/* ;;
   --method)
     if [ "$3" = DELETE ]; then
-      [[ "$4" == repos/*/releases/assets/77 ]] || exit 1
-      rm starter.json assets/installer
+      [[ "$4" == repos/*/releases/assets/* ]] || exit 1
+      case "${4##*/}" in
+        77) rm starter.json assets/installer ;;
+        934560728) rm stale.json ;;
+        78) touch gone; echo 'gh: Not Found (HTTP 404)' >&2; exit 1 ;;
+        79) echo 'gh: Service Unavailable (HTTP 503)' >&2; exit 1 ;;
+        *) rm "$(find assets -inum "${4##*/}")" ;;
+      esac
       exit 0
     fi
     [ "${DENY:-}" != tag ] || exit 1
@@ -184,7 +193,6 @@ case "$2" in
     for file in "$@"; do
       if [ "$file" != --clobber ]; then cp "$file" assets/; fi
     done ;;
-  delete-asset) rm "assets/$4" ;;
   repos/wtj-0527/apimes-studio/actions/runs/50006190250) cat run.json ;;
   repos/wtj-0527/apimes-studio/actions/artifacts/17095826474) cat artifact.json ;;
   *) exit 1 ;;
@@ -428,7 +436,15 @@ cmp before.json desktop/nightly/latest.json
 [ ! -e "desktop/nightly/$v/stable.yml" ]
 test -s "assets/$old"
 test -s desktop/nightly/0.0.6-nightly.300/latest.yml
-"$site" desktop nightly "$v" aaaaaaaaaaaa github
+cat >stale.json <<'JSON'
+{"id":934560728,"name":"apimes-studio-0.0.5-nightly.315-windows-x64-setup.exe","state":"starter"}
+{"id":78,"name":"apimes-studio-0.0.5-nightly.316-linux-x64.deb","state":"uploaded"}
+{"id":79,"name":"apimes-studio-0.0.5-nightly.317-linux-x64.deb","state":"uploaded"}
+JSON
+"$site" desktop nightly "$v" aaaaaaaaaaaa github 2>publish.log
+[ ! -e stale.json ] && [ -e gone ] || exit 1
+grep -q '::warning::.*asset 79' publish.log
+if grep -q '::warning::.*asset 78' publish.log; then exit 1; fi
 cmp "$image" "assets/$intel"
 [ ! -e "assets/$old" ]
 [ ! -e "desktop/nightly/$v/$exe" ]
@@ -454,7 +470,10 @@ test -s assets/apimes-studio-9.0.0-nightly.42-linux-amd64.deb
 "$site" prune desktop/nightly 0.0.6-nightly.300
 [ ! -e desktop/nightly/9.0.0/app ]
 [ ! -e assets/apimes-studio-9.0.0-nightly.42-linux-amd64.deb ]
-"$site" android 0.0.3 300 cert "dist/$arm"
+FAIL_DELETE=android/0.0.81/app.apk "$site" android 0.0.3 300 cert "dist/$arm" 2>android.log
+grep -q '::warning::.*android/0.0.81/app.apk' android.log
+test -s android/0.0.81/app.apk
+"$site" prune android 0.0.3
 [ ! -e android/0.0.81/app.apk ]
 test -s android/0.0.3/apimes-studio-android-0.0.3.apk
 echo 'mac staging: ok'

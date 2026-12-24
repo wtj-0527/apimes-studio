@@ -112,7 +112,7 @@ github_nightly() {
 
 nightly_assets() {
   local id
-  id="$(gh api repos/wtj-0527/apimes-studio/releases/tags/apimes-nightly --jq .id)"
+  id="$(gh api repos/wtj-0527/apimes-studio/releases/tags/apimes-nightly --jq .id)" || return 1
   gh api --paginate "repos/wtj-0527/apimes-studio/releases/$id/assets?per_page=100" | jq -se 'add | arrays'
 }
 
@@ -248,12 +248,15 @@ version_newer() {
 r2_list() {
   # r2_list <prefix> [delimiter]: one key or common prefix per line.
   local prefix="$1" delimiter="${2:-}" token="" page args
-  page="$(mktemp)"
+  page="$(mktemp)" || return 1
   while :; do
     args=(--data-urlencode list-type=2 --data-urlencode max-keys=1000 --data-urlencode "prefix=$prefix")
     [ -n "$delimiter" ] && args+=(--data-urlencode "delimiter=$delimiter")
     [ -n "$token" ] && args+=(--data-urlencode "continuation-token=$token")
-    s3 --fail -G "${args[@]}" "$R2_ENDPOINT/$R2_BUCKET" >"$page"
+    s3 --fail -G "${args[@]}" "$R2_ENDPOINT/$R2_BUCKET" >"$page" || {
+      rm -f "$page"
+      return 1
+    }
     if [ -n "$delimiter" ]; then
       grep -o '<Prefix>[^<]*</Prefix>' "$page" | sed 's/<[^>]*>//g' | grep -vx "$prefix" || true
     else
@@ -297,31 +300,46 @@ prunable() {
 }
 
 prune_versions() {
-  local base="$1" current="$2" candidates="${3-all}" dir version key referenced assets name
+  local base="$1" current="$2" candidates="${3-all}" dir version key referenced assets id name dirs keys
   [ -n "$candidates" ] || return 0
   if ! referenced="$(referenced_versions "$base")"; then
-    log "skip pruning $base: incomplete manifests"
+    log "::warning::skip pruning $base: incomplete manifests"
     return 0
   fi
   if [ "$base" = desktop/nightly ] && [ -n "${GH_TOKEN:-}" ]; then
-    assets="$(nightly_assets)"
-    while IFS= read -r name; do
+    if ! assets="$(nightly_assets | jq -r '.[] | [(.id | numbers), .name] | @tsv')"; then
+      log "::warning::could not list apimes-nightly assets"
+      assets=""
+    fi
+    while IFS=$'\t' read -r id name; do
+      [[ "$id" =~ ^[0-9]+$ ]] || continue
       [[ "$name" =~ ^apimes-studio-([0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]+)-(windows|linux|macos|runtime)-[A-Za-z0-9._-]+$ ]] || continue
       prunable "${BASH_REMATCH[1]}" || continue
       log "prune apimes-nightly/$name"
-      if [ "${DRY_RUN:-}" != 1 ]; then gh release delete-asset apimes-nightly "$name" --yes; fi
-    done < <(jq -r '.[].name' <<<"$assets")
+      if [ "${DRY_RUN:-}" != 1 ]; then
+        delete_release_asset "repos/wtj-0527/apimes-studio/releases/assets/$id" ||
+          log "::warning::could not prune apimes-nightly/$name (asset $id)"
+      fi
+    done <<<"$assets"
+  fi
+  if ! dirs="$(r2_list "$base/" /)"; then
+    log "::warning::could not list $base/"
+    return 0
   fi
   while IFS= read -r dir; do
     version="${dir#"$base/"}"
     version="${version%/}"
     [[ "$version" =~ ^[0-9][0-9A-Za-z.+-]*$ ]] && prunable "$version" || continue
     log "prune $base/$version/"
+    if ! keys="$(r2_list "$base/$version/")"; then
+      log "::warning::could not list $base/$version/"
+      continue
+    fi
     while IFS= read -r key; do
       [[ "$key" == "$base/$version/"* ]] && [ "${key##*/}" != integrity.json ] || continue
-      r2_delete "$key"
-    done < <(r2_list "$base/$version/")
-  done < <(r2_list "$base/" /)
+      r2_delete "$key" || log "::warning::could not prune $key"
+    done <<<"$keys"
+  done <<<"$dirs"
 }
 
 json_string() {
@@ -700,14 +718,18 @@ merge_mac() {
 
 # Reconcile also reaches here after an interrupted promotion. Only stapled-v1 retries without staged/.
 cleanup_staged() (
-  local channel="$1" base="desktop/$1" tmp pending plan version name
+  local channel="$1" base="desktop/$1" tmp pending plan version name staged
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
   r2_get "$base/mac-pending.json" "$tmp/pending" >/dev/null || return 0
   pending="$(jq -cse 'select(length == 1) | .[0] | select(.storage == "stapled-v1" and .failed != true)' "$tmp/pending")" || return 0
   plan="$(mac_plan "$channel" "$pending")"
   version="$(jq -er .version <<<"$plan")"
-  [ -n "$(r2_list "$base/$version/staged/")" ] || return 0
+  if ! staged="$(r2_list "$base/$version/staged/")"; then
+    log "::warning::could not list $base/$version/staged/"
+    return 0
+  fi
+  [ -n "$staged" ] || return 0
   for name in latest-mac.json latest.json; do
     r2_get "$base/$name" "$tmp/$name" >/dev/null || return 0
   done
@@ -723,7 +745,7 @@ cleanup_staged() (
   done
   download_mac "$channel" "$tmp/dmgs" "$pending" "$plan"
   while read -r name; do
-    r2_delete "$base/$version/staged/$name.enc"
+    r2_delete "$base/$version/staged/$name.enc" || log "::warning::could not prune staged $name"
   done < <(jq -r '.dmgs[].name' <<<"$plan")
 )
 
