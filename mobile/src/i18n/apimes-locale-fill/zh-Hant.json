@@ -32,22 +32,6 @@
       "reviewHostUnavailable": "審核電腦暫未就緒，請一分鐘後再試"
     }
   },
-  "auto": {
-    "components": {
-      "status": {
-        "bar": {
-          "tooltip": {
-            "mistralVibe": {
-              "refresh": {
-                "label": "執行 Vibe 以重新整理",
-                "message": "在執行 APIMes Studio 的電腦上開啟終端機，執行 vibe，等候啟動後再重新整理用量。"
-              }
-            }
-          }
-        }
-      }
-    }
-  },
   "bots": {
     "github": {
       "account": {
@@ -66,15 +50,64 @@
         "title": "它負責的儲存庫",
         "tooMany": "最多選 {{max}} 個儲存庫，或者全部勾選。"
       }
+    },
+    "settings": {
+      "backToChat": "返回聊天"
     }
   },
   "chat": {
-    "hostStatus": {
-      "dshSandboxKept": "儲存此聊天時已啟用 DeepSeek Harness 沙箱，指令和檔案變更會先在沙箱中執行。開啟完整存取權後，APIMes Studio 會自動核准在沙箱外執行的要求。如需停用沙箱，請建立新聊天。"
+    "agentMessage": {
+      "row": {
+        "namesAndMore": "{{names}} 等，另有 {{count}} 位",
+        "notTakenYet": "尚未接手"
+      }
     },
-    "offlineQueue": {
-      "member": "將這則訊息傳送到群組聊天。",
-      "unsent": "未傳送"
+    "automation": {
+      "created": "已建立",
+      "didNotStart": "{{name}} 未啟動",
+      "ran": "已執行",
+      "updated": "已更新",
+      "waitingUntil": "等待至 {{time}}"
+    },
+    "botCards": {
+      "request": {
+        "couldNotReach": "無法聯絡 {{name}}",
+        "waiting": "等待回覆"
+      },
+      "tool": {
+        "cantReach": "無法連線至 {{tool}}",
+        "finishInBrowser": "完成 {{tool}} 登入",
+        "finishing": "正在完成 {{tool}} 登入…",
+        "needsSignIn": "{{tool}} 需要登入",
+        "signInAgain": "重新登入 {{tool}}",
+        "unsupported": "暫不支援 {{tool}}",
+        "updateNeeded": "請更新 APIMes Studio 後再使用 {{tool}}"
+      }
+    },
+    "botNotice": {
+      "settings": "設定"
+    },
+    "lookAroundOff": {
+      "meta_other": "最近 {{count}} 次巡視失敗",
+      "title": "已關閉巡視"
+    },
+    "notice": {
+      "opensDetails": "顯示完整通知"
+    },
+    "sessionDivider": {
+      "carriedOver": "已帶入",
+      "earlierMessages": "先前的訊息",
+      "historyNotCarried": "未帶入先前的訊息",
+      "newAgentSession": "新增 {{agent}} 工作階段",
+      "newSession": "新增代理程式工作階段",
+      "notCarriedOver": "未帶入"
+    },
+    "tidyUpOff": {
+      "meta_other": "最近 {{count}} 次整理失敗",
+      "title": "已關閉整理"
+    },
+    "turnStatus": {
+      "waitingForYou": "等你回覆"
     }
   },
   "diagnostics": {
@@ -97,20 +130,6 @@
       "sampleTests": "✓ 12 項測試通過",
       "terminalCaption": "和電腦上的終端機畫面完全一樣，可以按鍵操作。",
       "terminalTitle": "終端機"
-    }
-  },
-  "session": {
-    "nativeChatView": {
-      "sendInRoom": "在群組聊天中傳送訊息。"
-    },
-    "terminalChatContinuation": {
-      "workerTaskOpen": "此終端機仍有未完成的工作代理程式任務。請在任務結束後重試。"
-    }
-  },
-  "worktree": {
-    "serverHostHealth": {
-      "openOnComputer": "在電腦上開啟",
-      "startOnComputer": "在電腦上啟動"
     }
   }
 }

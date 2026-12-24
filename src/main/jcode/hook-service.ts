@@ -25,7 +25,7 @@ import {
   applyJcodeManagedHooks,
   parseJcodeHooksTable,
   removeJcodeManagedHooks,
-  type JcodeHooksTable
+  type JcodeHooksResult
 } from './hook-config'
 import {
   getJcodeConfigPath,
@@ -102,12 +102,13 @@ export class JcodeHookService {
     const configPath = getJcodeConfigPath()
     const scriptPath = getJcodeManagedScriptPath()
     const table = readJcodeHooksTable(configPath)
-    if (table === null) {
+    if (typeof table === 'string') {
       return {
         agent: 'jcode',
         state: 'error',
         configPath,
         managedHooksPresent: false,
+        failureKind: table,
         detail: 'Could not parse jcode config.toml [hooks] table'
       }
     }
@@ -160,19 +161,20 @@ export class JcodeHookService {
       }
       detail = parts.join('; ')
     }
-    return { agent: 'jcode', state, configPath, managedHooksPresent, detail }
+    return { agent: 'jcode', state, configPath, managedHooksPresent, hasManagedEntries, detail }
   }
 
   install(): AgentHookInstallStatus {
     const configPath = getJcodeConfigPath()
     const scriptPath = getJcodeManagedScriptPath()
     const table = readJcodeHooksTable(configPath)
-    if (table === null) {
+    if (typeof table === 'string') {
       return {
         agent: 'jcode',
         state: 'error',
         configPath,
         managedHooksPresent: false,
+        failureKind: table,
         detail: 'Could not parse jcode config.toml [hooks] table'
       }
     }
@@ -202,7 +204,7 @@ export class JcodeHookService {
       const body = await readTextFileRemote(sftp, remoteConfigPath)
       const content = body === null ? '' : body
       const parsed = parseJcodeHooksTable(content)
-      if (parsed === null) {
+      if (typeof parsed === 'string') {
         return {
           agent: 'jcode',
           state: 'error',
@@ -254,14 +256,14 @@ export class JcodeHookService {
 
 export const jcodeHookService = new JcodeHookService()
 
-function readJcodeHooksTable(configPath: string): JcodeHooksTable | null {
+function readJcodeHooksTable(configPath: string): JcodeHooksResult {
   if (!existsSync(configPath)) {
     return {}
   }
   try {
     return parseJcodeHooksTable(readFileSync(configPath, 'utf-8'))
   } catch {
-    return null
+    return 'read'
   }
 }
 

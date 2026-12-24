@@ -73,7 +73,7 @@ describe('the "Open Orca" fallback of Sign in with Slack', () => {
     mocks.redeem.mockResolvedValue({ ok: false, error: 'wrong_account' })
     await openConnectorLink('slack')
     expect(mocks.error).toHaveBeenCalledWith(
-      'This sign-in was started from another Orca account. Sign in with Slack again from this one.'
+      'This sign-in was started from another APIMes Studio account. Sign in with Slack again from this one.'
     )
   })
 

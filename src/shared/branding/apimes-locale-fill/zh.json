@@ -1,24 +1,6 @@
 {
   "accounts": {
     "mistralVibe": {
-      "description": "使用与 vibe CLI 相同的登录账号显示每月 Vibe Code 预算。",
-      "disabled": "用量跟踪已关闭。请启用 Mistral Vibe 及其状态栏项目以查看用量。",
-      "docs": "Vibe CLI 文档",
-      "loading": "正在加载…",
-      "monthlyTitle": "本月已用预算",
-      "notSignedIn": "尚未登录 Mistral Vibe",
-      "refresh": "刷新用量",
-      "resets": "{{when}} 重置",
-      "searchDescription": "通过 vibe CLI 登录或 MISTRAL_API_KEY 获取的 Vibe Code 每月预算。",
-      "searchTitle": "Mistral Vibe 用量",
-      "signInHint": "在主机上运行 vibe 并登录，或设置 MISTRAL_API_KEY，然后刷新用量。",
-      "signedIn": "已登录",
-      "source": {
-        "dotenv": "来自 Vibe .env 文件的 API 密钥",
-        "env": "来自 MISTRAL_API_KEY 的 API 密钥",
-        "keyring": "Vibe 保存在系统密钥环中的 API 密钥",
-        "oidc": "通过浏览器登录 Vibe"
-      },
       "title": "Mistral Vibe"
     }
   },
@@ -28,25 +10,39 @@
         "appearance": {
           "search": {
             "mistral": "mistral",
-            "mistralVibeUsage": "Mistral Vibe 用量",
-            "mistralVibeUsageDescription": "在状态栏显示 Mistral Vibe 的每月预算。",
             "vibe": "vibe"
           }
         }
       },
       "status": {
         "bar": {
-          "StatusBar": {
-            "mistralVibeUsageMenu": "Mistral Vibe 用量"
-          },
           "tooltip": {
-            "mistralVibe": {
-              "refresh": {
-                "label": "运行 Vibe 以刷新",
-                "message": "在运行 APIMes Studio 的电脑上打开终端，运行 vibe，等它启动后再刷新用量。"
+            "copilot": {
+              "cached": {
+                "label": "缓存用量"
               }
             }
           }
+        }
+      },
+      "worktree": {
+        "creation": {
+          "WorktreeCreationPanel": {
+            "openInTerminal": "正在终端中打开 {{agent}}",
+            "queueInChat": "等待时可以将消息加入队列。",
+            "switchToChat": "切换到聊天"
+          }
+        }
+      }
+    },
+    "lib": {
+      "rateLimits": {
+        "errors": {
+          "copilotCachedGhMismatch": "显示 @{{copilotLogin}} 的 Copilot CLI 缓存用量。GitHub CLI 当前登录为 @{{ghLogin}}。",
+          "copilotCachedGhMissing": "显示 Copilot CLI 的缓存用量。请安装 GitHub CLI 并登录以刷新。",
+          "copilotCachedGhSignedOut": "显示 Copilot CLI 的缓存用量。请通过 `gh auth login` 登录以刷新。",
+          "copilotCachedRefreshFailed": "GitHub CLI 无法刷新 Copilot CLI 的缓存用量。",
+          "copilotCachedWslGhSetup": "显示来自 WSL（{{distro}}）的 Copilot CLI 缓存用量。请在 Windows 的 GitHub CLI 中以 @{{login}} 登录以刷新。"
         }
       }
     }
@@ -54,6 +50,7 @@
   "bots": {
     "avatar": {
       "generate": {
+        "checking": "正在检查…",
         "discard": "放弃",
         "readyFor": "{{name}} 的新图片已就绪",
         "tryAgain": "重试",
@@ -111,45 +108,90 @@
         "reviewPrompt": "有人评审了这个拉取请求。逐条处理评审意见。",
         "title": "自动接手"
       }
-    },
-    "options": {
-      "manualSortSwitchDescription": "手动排序会将机器人留在拖放的位置。"
-    }
-  },
-  "checksPanel": {
-    "summaryOnly": {
-      "viewOnProvider": "在 {{provider}} 上查看详细检查结果和评论。"
     }
   },
   "components": {
     "native-chat": {
-      "groupMember": {
-        "sendInRoom": "在群聊中发送消息。"
-      },
-      "notes": {
-        "copyToRecover": "复制笔记并粘贴到安全的位置，然后选择“放弃”以关闭。"
-      },
       "notices": {
         "dshSandboxKept": "保存此聊天时已启用 DeepSeek Harness 沙箱，命令和文件更改会先在沙箱中执行。开启完全访问权限后，APIMes Studio 会自动批准在沙箱外运行的请求。如需停用沙箱，请新建聊天。"
       },
-      "resumeInNewChat": {
-        "workerTaskOpen": "此终端仍有未完成的工作智能体任务。请在任务结束后重试。"
+      "piGoal": {
+        "label": "目标",
+        "objectiveLabel": "目标",
+        "status": {
+          "active": "进行中",
+          "budgetLimited": "已达到预算上限",
+          "cleared": "已清除",
+          "complete": "已达成",
+          "continuation": "继续中",
+          "paused": "已暂停",
+          "resumed": "已恢复"
+        },
+        "statusLabel": "状态",
+        "tokenUsage": "{{used}} / {{budget}} 个令牌",
+        "usageLabel": "用量"
       }
+    },
+    "terminalPane": {
+      "copyPreviousDraft": "复制上一份聊天草稿",
+      "draftChanged": "窗格或草稿已更改。请重新打开菜单后重试。",
+      "draftCopied": "已复制草稿文本和文件引用",
+      "draftCopyFailed": "无法复制草稿",
+      "draftRestored": "已在聊天中恢复未发送的草稿",
+      "restoreDraft": "恢复上一份聊天草稿"
     }
   },
   "settings": {
-    "appearance": {
-      "statusBar": {
-        "mistralVibeToggleDescription": "Vibe CLI 的每月预算。"
-      }
-    },
     "integrations": {
+      "azureDevOps": {
+        "selfHostedBaseUrlHint": "使用自托管 Azure DevOps Server 时，还需设置 APIMES_STUDIO_AZURE_DEVOPS_API_BASE_URL。"
+      },
       "githubBotsOpen": "在 设置 › Bots 中设置",
       "githubBotsPointer": "Bot 在 GitHub 上用的是另一个账号授权。"
     },
     "navigation": {
       "browse": "浏览设置",
       "skip": "跳至设置内容"
+    },
+    "sidebarSections": {
+      "botsUnavailable": "助手已关闭。",
+      "customize": "自定义侧边栏",
+      "description": "至少保留一个可见分区。",
+      "hide": "隐藏此分区",
+      "intro": {
+        "body": "只显示常用分区，可选项目、助手和新增的讨论串视图。",
+        "failed": "无法保存侧边栏设置，请重试。",
+        "keptDescription": "你随时可以在“设置 › 外观”中更改。",
+        "keptTitle": "已保存侧边栏分区",
+        "laterDescription": "你随时可以在“设置 › 外观”中显示或隐藏分区。",
+        "laterTitle": "侧边栏保持原样",
+        "notNow": "暂不",
+        "preview": "试一下",
+        "previewBody": "侧边栏会随选择即时更新。返回即可撤销更改。",
+        "previewTitle": "选择分区",
+        "title": "自定义你的侧边栏"
+      },
+      "open": "侧边栏设置",
+      "title": "侧边栏分区"
+    }
+  },
+  "sidebar": {
+    "revealCurrent": {
+      "projectsHidden": "显示项目以查看此工作区"
+    }
+  },
+  "sourceControl": {
+    "createReviewFailure": {
+      "authRequiredAzureDevOps": "Azure DevOps 尚未认证。请在此环境中设置 APIMES_STUDIO_AZURE_DEVOPS_TOKEN（自托管服务器还需设置 APIMES_STUDIO_AZURE_DEVOPS_API_BASE_URL）。",
+      "signInHintAzureDevOps": "设置 APIMES_STUDIO_AZURE_DEVOPS_TOKEN（自托管服务器还需设置 APIMES_STUDIO_AZURE_DEVOPS_API_BASE_URL）"
+    }
+  },
+  "terminal": {
+    "paneMove": {
+      "draftsUnavailable": "请等 APIMes Studio 加载已保存的聊天草稿后再移动此窗格。",
+      "pending": "正在移动窗格，输入已暂停。",
+      "toTabFailed": "无法将窗格移入此标签页。",
+      "unconfirmed": "APIMes Studio 无法确认窗格是否已移动。请先检查标签页再重试。"
     }
   }
 }

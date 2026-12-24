@@ -13,6 +13,7 @@ function unassigned(job, attempt, notes) {
 }
 
 export const prWorkflows = [
+  'bun-aot-macos-runtime',
   'claude-keychain',
   'computer-macos-native',
   'node-server-tests',

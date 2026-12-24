@@ -3,6 +3,7 @@ import {
   resolvePluralFamilyKey,
   withEnglishPluralDefault
 } from '../../../src/shared/i18n/i18n-plural-family'
+import { installKoreanParticles } from '../../../src/shared/i18n/korean-particles'
 import { pseudoLocalizeString } from '../../../src/shared/i18n/pseudo-localization'
 import { DEFAULT_UI_LOCALE, type SupportedUiLocale } from '../../../src/shared/i18n/ui-locale'
 import enRuntimeRequired from './en-runtime-required.json'
@@ -33,6 +34,7 @@ void mobileI18n.init({
 })
 // APIMes fork layer: Chinese copy for keys upstream has not translated yet (small, bundled, synchronous).
 installApimesLocaleFill(mobileI18n, { zh: () => apimesFillZh, 'zh-Hant': () => apimesFillZhHant })
+installKoreanParticles(mobileI18n)
 
 let activeLocale: SupportedUiLocale = DEFAULT_UI_LOCALE
 let pseudoLocalization = false

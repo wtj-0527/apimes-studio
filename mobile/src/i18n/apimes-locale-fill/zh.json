@@ -11,13 +11,23 @@
       "status": {
         "bar": {
           "tooltip": {
-            "mistralVibe": {
-              "refresh": {
-                "label": "运行 Vibe 以刷新",
-                "message": "在运行 APIMes Studio 的电脑上打开终端，运行 vibe，等它启动后再刷新用量。"
+            "copilot": {
+              "cached": {
+                "label": "缓存用量"
               }
             }
           }
+        }
+      }
+    },
+    "lib": {
+      "rateLimits": {
+        "errors": {
+          "copilotCachedGhMismatch": "显示 @{{copilotLogin}} 的 Copilot CLI 缓存用量。GitHub CLI 当前登录为 @{{ghLogin}}。",
+          "copilotCachedGhMissing": "显示 Copilot CLI 的缓存用量。请安装 GitHub CLI 并登录以刷新。",
+          "copilotCachedGhSignedOut": "显示 Copilot CLI 的缓存用量。请通过 `gh auth login` 登录以刷新。",
+          "copilotCachedRefreshFailed": "GitHub CLI 无法刷新 Copilot CLI 的缓存用量。",
+          "copilotCachedWslGhSetup": "显示来自 WSL（{{distro}}）的 Copilot CLI 缓存用量。请在 Windows 的 GitHub CLI 中以 @{{login}} 登录以刷新。"
         }
       }
     }
@@ -40,15 +50,83 @@
         "title": "它负责的仓库",
         "tooMany": "最多选 {{max}} 个仓库，或者全部勾选。"
       }
+    },
+    "settings": {
+      "backToChat": "返回聊天"
     }
   },
   "chat": {
+    "agentMessage": {
+      "row": {
+        "namesAndMore": "{{names}} 等，另有 {{count}} 位",
+        "notTakenYet": "尚未接手"
+      }
+    },
+    "automation": {
+      "created": "已创建",
+      "didNotStart": "{{name}} 未启动",
+      "ran": "已运行",
+      "updated": "已更新",
+      "waitingUntil": "等待至 {{time}}"
+    },
+    "botCards": {
+      "request": {
+        "couldNotReach": "无法联系 {{name}}",
+        "waiting": "等待回复"
+      },
+      "tool": {
+        "cantReach": "无法连接 {{tool}}",
+        "finishInBrowser": "完成 {{tool}} 登录",
+        "finishing": "正在完成 {{tool}} 登录…",
+        "needsSignIn": "{{tool}} 需要登录",
+        "signInAgain": "重新登录 {{tool}}",
+        "unsupported": "暂不支持 {{tool}}",
+        "updateNeeded": "请更新 APIMes Studio 后再使用 {{tool}}"
+      }
+    },
+    "botNotice": {
+      "settings": "设置"
+    },
     "hostStatus": {
       "dshSandboxKept": "保存此聊天时已启用 DeepSeek Harness 沙箱，命令和文件更改会先在沙箱中执行。开启完全访问权限后，APIMes Studio 会自动批准在沙箱外运行的请求。如需停用沙箱，请新建聊天。"
     },
-    "offlineQueue": {
-      "member": "将此消息发送到群聊。",
-      "unsent": "未发送"
+    "lookAroundOff": {
+      "meta_other": "最近 {{count}} 次巡视失败",
+      "title": "已关闭巡视"
+    },
+    "notice": {
+      "opensDetails": "显示完整通知"
+    },
+    "piGoal": {
+      "label": "目标",
+      "objectiveLabel": "目标",
+      "status": {
+        "active": "进行中",
+        "budgetLimited": "已达到预算上限",
+        "cleared": "已清除",
+        "complete": "已达成",
+        "continuation": "继续中",
+        "paused": "已暂停",
+        "resumed": "已恢复"
+      },
+      "statusLabel": "状态",
+      "tokenUsage": "{{used}} / {{budget}} 个令牌",
+      "usageLabel": "用量"
+    },
+    "sessionDivider": {
+      "carriedOver": "已带入",
+      "earlierMessages": "之前的消息",
+      "historyNotCarried": "未带入之前的消息",
+      "newAgentSession": "新建 {{agent}} 会话",
+      "newSession": "新建智能体会话",
+      "notCarriedOver": "未带入"
+    },
+    "tidyUpOff": {
+      "meta_other": "最近 {{count}} 次整理失败",
+      "title": "已关闭整理"
+    },
+    "turnStatus": {
+      "waitingForYou": "等你回复"
     }
   },
   "onboarding": {
@@ -61,20 +139,6 @@
       "sampleTests": "✓ 12 项测试通过",
       "terminalCaption": "和电脑上的终端画面完全一样，可以按键操作。",
       "terminalTitle": "终端"
-    }
-  },
-  "session": {
-    "nativeChatView": {
-      "sendInRoom": "在群聊中发送消息。"
-    },
-    "terminalChatContinuation": {
-      "workerTaskOpen": "此终端仍有未完成的工作智能体任务。请在任务结束后重试。"
-    }
-  },
-  "worktree": {
-    "serverHostHealth": {
-      "openOnComputer": "在电脑上打开",
-      "startOnComputer": "在电脑上启动"
     }
   }
 }
