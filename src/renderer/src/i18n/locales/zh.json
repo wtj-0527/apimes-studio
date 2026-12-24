@@ -24351,7 +24351,6 @@
         "seconds": "{{seconds}} 秒"
       },
       "botFile": {
-        "readOnly": "只读附件",
         "systemOpen": "用系统程序打开",
         "open": "打开",
         "download": "下载",

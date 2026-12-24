@@ -22,7 +22,6 @@ import { formatNativeChatQuote } from '../../../../../../shared/native-chat/inpu
 const EMPTY_MARKDOWN_DOCUMENTS: MarkdownDocument[] = []
 
 export default function MarkdownPreview({
-  attachmentOnly = false,
   content,
   filePath,
   sourceFileId = null,
@@ -49,7 +48,6 @@ export default function MarkdownPreview({
     showTableOfContents,
     markdownDocuments,
     markdownAnnotationsEnabled,
-    attachmentOnly,
     largePreview: incomingLargePreview
   })
   const { rootRef } = foundation
@@ -90,7 +88,6 @@ export default function MarkdownPreview({
   const { components, previewImageContext } = useMarkdownPreviewComponents({
     foundation,
     viewport,
-    attachmentOnly,
     filePath,
     onOpenDocument
   })
