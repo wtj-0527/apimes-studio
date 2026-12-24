@@ -11,7 +11,7 @@ import { describeRuntimeCompatBlock } from '@/runtime/hosts/display/runtime-host
 import type { PublicKnownRuntimeEnvironment } from '../../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeStatus } from '../../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import { evaluateHostDetails, type RuntimeHostDetails } from './runtime-environment-host-details'
-import { LOCAL_RUNTIME_VALUE, NO_RUNTIME_VALUE } from './runtime-environment-selection'
+import { defaultEnvironmentId, NO_RUNTIME_VALUE } from './runtime-environment-selection'
 import { refreshRuntimeSidebar } from '@/hooks/ipc-events/workspace-catalog/runtime-sidebar-refresh'
 
 type RuntimeEnvironmentConnectionActionParams = {
@@ -165,6 +165,38 @@ export function useRuntimeEnvironmentConnectionActions({
     }
   }
 
+  const switchToValue = useSwitchDefault({
+    allowLocalRuntime,
+    mountedRef,
+    setActiveRuntimeEnvironmentPreference,
+    getEnvironmentLabel,
+    setSwitchingValue,
+    setSwitchError
+  })
+  return {
+    connectingId,
+    switchingValue,
+    disconnectingId,
+    switchError,
+    setSwitchError,
+    connectEnvironment,
+    disconnectEnvironment,
+    switchToValue
+  }
+}
+
+export function useSwitchDefault({
+  allowLocalRuntime,
+  mountedRef,
+  setActiveRuntimeEnvironmentPreference,
+  getEnvironmentLabel,
+  setSwitchingValue,
+  setSwitchError
+}: Omit<RuntimeEnvironmentConnectionActionParams, 'setDetailsByEnvironmentId'> & {
+  setSwitchingValue: (value: string | null) => void
+  setSwitchError: (error: string | null) => void
+}) {
+  const t = useTranslate()
   const switchToValue = async (value: string): Promise<boolean> => {
     if (value === NO_RUNTIME_VALUE) {
       return false
@@ -173,7 +205,7 @@ export function useRuntimeEnvironmentConnectionActions({
     setSwitchError(null)
     try {
       const switched = await setActiveRuntimeEnvironmentPreference(
-        allowLocalRuntime && value === LOCAL_RUNTIME_VALUE ? null : value
+        defaultEnvironmentId(value, allowLocalRuntime)
       )
       if (switched) {
         if (mountedRef.current) {
@@ -214,14 +246,5 @@ export function useRuntimeEnvironmentConnectionActions({
     }
   }
 
-  return {
-    connectingId,
-    switchingValue,
-    disconnectingId,
-    switchError,
-    setSwitchError,
-    connectEnvironment,
-    disconnectEnvironment,
-    switchToValue
-  }
+  return switchToValue
 }

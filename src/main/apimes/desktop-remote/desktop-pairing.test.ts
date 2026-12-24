@@ -1,3 +1,4 @@
+import { probeClient, serveProbe } from './desktop-probe'
 // @orca-isolated-worker
 import { afterEach, expect, it, vi } from 'vitest'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -37,8 +38,9 @@ vi.mock('../../orca-profiles/cloud-auth/profile-cloud-auth-config', () => ({
 const hostPublicKeyB64 = Buffer.alloc(32, 1).toString('base64')
 const hostKey = Buffer.alloc(32, 2).toString('base64url')
 const deviceKey = Buffer.alloc(32, 3).toString('base64url')
-// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: No incoming grants are offered, so only the two key accessors run.
+// oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: The pairing fixture supplies machine identity and key accessors.
 const server = {
+  publishedComputerName: async () => 'Studio',
   getE2EEPublicKey: () => hostPublicKeyB64,
   getE2EEKeypair: () => ({ publicKeyB64: hostPublicKeyB64 })
 } as OrcaRuntimeRpcServer
@@ -165,6 +167,7 @@ it('lets a manual retry rendezvous after both sides hit 4005 without redialing o
   let full = true
   let incomingUntil = 0
   const hostLeases: number[] = []
+  const retried = Promise.withResolvers<void>()
   const waiting = new Map<string, WebSocket>()
   relay.on('connection', (ws) => {
     ws.once('message', (raw) => {
@@ -172,6 +175,7 @@ it('lets a manual retry rendezvous after both sides hit 4005 without redialing o
         return ws.close(4005)
       }
       waiting.set(JSON.parse(String(raw)).ticket, ws)
+      retried.resolve()
       if (waiting.size === 2) {
         for (const socket of waiting.values()) {
           socket.send(JSON.stringify({ type: 'leased', nonce: 'next' }))
@@ -230,6 +234,8 @@ it('lets a manual retry rendezvous after both sides hit 4005 without redialing o
     full = false
     client.retry('desk')
     const retry = dial()
+    // Finish the real WebSocket handshake before advancing past its five-second timeout.
+    await retried.promise
     await vi.advanceTimersByTimeAsync(4_000)
     expect(hostLeases).toEqual([0])
     await vi.advanceTimersByTimeAsync(2_000)
@@ -352,4 +358,23 @@ it('forbids nested hosts and pairing everywhere, bulk transfer and previews only
     expect(deniedDesktopRequest('mobile', request, ws)).toBe(false)
   }
   expect(deniedDesktopRequest(id, { method: 'files.writeText' }, ws)).toBe(false)
+})
+
+it('measures the bounded relay payload without negotiating another transport', async () => {
+  const signal = new AbortController()
+  const serve = serveProbe(signal.signal, () => false)
+  let bytes = 0
+  const client = probeClient((message) => {
+    serve(JSON.parse(message), (value) => {
+      bytes += value.length - value.indexOf(':') - 1
+      client.receive(value)
+    })
+  })
+  try {
+    const result = await client.run('relay', signal.signal)
+    expect(bytes).toBe(524293)
+    expect(result).toMatchObject({ ms: expect.any(Number), mbps: expect.any(Number) })
+  } finally {
+    signal.abort()
+  }
 })

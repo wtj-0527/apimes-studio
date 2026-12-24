@@ -1,3 +1,4 @@
+import { ComputerSwitcher } from '../sidebar/chrome/ComputerSwitcher'
 import { appStoreActions } from '@/store/actions'
 import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -69,10 +70,7 @@ export function AppRail({
   const { workspacesActive, activityActive, listShowsWorkspaces, activityInbox } =
     decodeRailListState(railListState)
   const settingsActive = useAppStoreKey('activeView', (activeView) => activeView === 'settings')
-  const skillsPageAvailable = useAppStoreKey(
-    'settings',
-    (settings) => settings?.skillsPageAvailable === true
-  )
+  const skillsPageAvailable = useAppStoreKey('settings', (s) => s?.skillsPageAvailable === true)
   const workspaceBoardAvailable = useAppStoreKey('settings', isWorkspaceBoardAvailable)
   const autoHide = useAppStore(selectAppRailAutoHide)
   const shownDestinationsKey = useAppStore(selectShownRailDestinationsKey)
@@ -342,6 +340,7 @@ export function AppRail({
       label={navigationLabel}
       style={style}
     >
+      {!listVisible ? <ComputerSwitcher compact /> : null}
       {/* Why pb-1: the account button lines up with the list footer icons and its focus ring stays unclipped. */}
       <div
         ref={attachToolbar}

@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { useCopyConfirmation } from '@/hooks/clipboard/use-copy-confirmation'
 import { useTranslate } from '@/i18n/use-translate'
+import { computerName } from './computer-display'
 import { desktopRequest } from './desktop-access'
 import { useDesktopFailure } from './desktop-failure'
 import { RenewStudio } from './desktop-renew'
@@ -133,7 +134,7 @@ export function DesktopPanel({
           </h4>
           {devices.map((d) => (
             <div key={d.id} className="flex items-center justify-between gap-2 text-sm">
-              <span className="min-w-0 wrap-anywhere">{d.name}</span>
+              <span className="min-w-0 wrap-anywhere">{computerName(d.name)}</span>
               <Button size="xs" variant="outline" onClick={() => setRemove(d.id)}>
                 {removeLabel}
               </Button>
@@ -148,7 +149,7 @@ export function DesktopPanel({
               <DialogTitle>{t('desktopAccess.removeTitle', 'Remove computer?')}</DialogTitle>
               <DialogDescription className="wrap-anywhere">
                 {t('desktopAccess.confirm', 'All connections to {{name}} will close immediately.', {
-                  name: device.name
+                  name: computerName(device.name)
                 })}
               </DialogDescription>
             </DialogHeader>

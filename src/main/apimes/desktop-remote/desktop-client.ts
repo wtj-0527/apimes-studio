@@ -1,3 +1,4 @@
+import { bindSignaling } from './desktop-probe'
 import { desktopStats, type DesktopStats } from './desktop-stats'
 import type WebSocket from 'ws'
 import { openSealedFrame } from '../../../shared/remote-runtime/remote-runtime-sealed-frame'
@@ -70,14 +71,21 @@ async function dial(
   const signalHandshake = await authenticate(control, signaling, [], true)
   const c = signalHandshake.channel
   const request = async (method: string, offerSdp?: string) => {
-    const frame = await exchange(signaling, c.sealText(JSON.stringify({ method, offerSdp })))
+    const frame = await exchange(
+      signaling,
+      c.sealText(
+        JSON.stringify({ method, offerSdp, probe: method === 'addresses' ? 1 : undefined })
+      )
+    )
     const plain = c.openText(frame)
     if (!plain) {
       throw new Error('signal')
     }
     return JSON.parse(plain)
   }
-  const addresses = await request('addresses')
+  const discovery = await request('addresses')
+  const supportsProbe = discovery?.probe === 1
+  const addresses = supportsProbe ? discovery.addresses : discovery
   if (!Array.isArray(addresses) || addresses.length > 6) {
     throw new Error('addresses')
   }
@@ -156,7 +164,15 @@ async function dial(
     await request('relay')
   }
   const handshake = first?.handshake ?? (await authenticate(control, selected, caps))
-  return { selected, route, channel: handshake.channel, handshake, signaling, signalHandshake }
+  return {
+    selected,
+    route,
+    channel: handshake.channel,
+    handshake,
+    signaling,
+    signalHandshake,
+    supportsProbe
+  }
 }
 const failedPeers = new Map<string, number>()
 export function desktopOpener(
@@ -195,18 +211,7 @@ export function desktopOpener(
         stats.authenticated(result.route)
         transport = result
         const { selected, route, handshake } = result
-        if (route === 'relay') {
-          result.signaling.onmessage = (e) => {
-            if (!control.live() || typeof e.data === 'string') {
-              return control.close()
-            }
-            const frame = openSealedFrame(result.signalHandshake, e.data)
-            if (frame.kind !== 'binary') {
-              return control.close()
-            }
-            events.onBinary(frame.bytes)
-          }
-        }
+        bindSignaling(control, result, events.onBinary)
         selected.onclose = () => {
           if (route === 'peer' && control.live()) {
             stats.finish(true)

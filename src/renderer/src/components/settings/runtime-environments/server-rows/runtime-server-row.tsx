@@ -1,7 +1,6 @@
-import { DESKTOP_ENDPOINT } from '../../../../../../shared/apimes/desktop-remote'
 import { useDesktopFailure } from '../desktop-failure'
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
-import { DesktopRouteTag } from '../desktop-route-tag'
+import { useComputerRow } from './computer-row'
 import { RuntimeEnvironmentRemoveDialog } from '../catalog/runtime-environment-dialogs'
 import { useRef, useState } from 'react'
 import {
@@ -13,9 +12,8 @@ import type { ManagedOrcadPreloadApi } from '../../../../../../preload/api/runti
 import type { RemoteServerUpdateEntry } from '../../../../../../shared/remote-runtime/host-updates/remote-server-update-coordinator'
 import type { UpdateCheckOptions } from '../../../../../../shared/updater/update-status-types'
 import { getRuntimeServerProblemLine, getRuntimeServerRoute } from './runtime-server-row-meta'
-import { renderRuntimeServerRowInfo } from './runtime-server-row-info'
+import { ServerProblemInfo, renderRuntimeServerRowInfo } from './runtime-server-row-info'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { cn } from '@/lib/class-names'
 import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import { Button } from '../../../ui/button'
 import type { RuntimeHostDetails } from '../catalog/runtime-environment-host-details'
@@ -29,13 +27,7 @@ import { RuntimeRepairDialog } from '../../../runtime-access/RuntimeRepairDialog
 import { RuntimeServerRowDetails } from './runtime-server-row-details'
 import { RuntimeServerRowMenuItems } from './runtime-server-row-menu'
 import { useRuntimeServerRowState } from './runtime-server-row-state'
-import {
-  ServerListRow,
-  ServerRowDetailsToggle,
-  ServerRowTag,
-  isHealthyServerRowStatus,
-  type ServerRowStatus
-} from '../../host-rows/ServerListRow'
+import { ServerListRow, ServerRowTag, type ServerRowStatus } from '../../host-rows/ServerListRow'
 import { RuntimeSshAccessControl } from '../ssh-access/RuntimeSshAccessControl'
 import { RuntimeSshAccessDialog } from '../ssh-access/runtime-ssh-access-dialog'
 import {
@@ -80,8 +72,6 @@ type RuntimeServerRowProps = {
     environment: PublicKnownRuntimeEnvironment,
     trigger: HTMLButtonElement | null
   ) => void
-  /** Desktop only: send new projects back to this computer from the default server's menu. */
-  onMakeLocalDefault?: (trigger: HTMLButtonElement | null) => void
   onCheckForUpdates?: (options: UpdateCheckOptions, trigger: HTMLButtonElement | null) => void
   onChanged?: () => void
   /** Re-reads SSH hosts; the route dialog lists them. */
@@ -111,7 +101,6 @@ export function RuntimeServerRow({
   onSwitchLocal,
   onRemove,
   onMakeDefault,
-  onMakeLocalDefault,
   onCheckForUpdates,
   onChanged,
   onRefreshSshTargets,
@@ -177,17 +166,25 @@ export function RuntimeServerRow({
     environment.endpoints.find((entry) => entry.id === environment.preferredEndpointId)?.endpoint ??
     environment.endpoints[0]?.endpoint ??
     null
+  const computer = useComputerRow(
+    environment,
+    endpoint,
+    remoteUpdate,
+    row.descriptorStatus,
+    expanded,
+    setExpanded,
+    status.label
+  )
+  const { paired } = computer
   const sshRoute = getRuntimeServerRoute(environment, sshTargets, t)
-  const address = endpoint?.startsWith(DESKTOP_ENDPOINT)
-    ? null
-    : formatRuntimeEndpointAddress(endpoint ?? undefined)
+  const address = paired ? null : formatRuntimeEndpointAddress(endpoint ?? undefined)
   const problemLine = desktopFailure
     ? { text: desktopFailure, destructive: true }
     : getRuntimeServerProblemLine(
         {
           environment,
           row,
-          remoteUpdate,
+          remoteUpdate: paired && remoteUpdate?.phase === 'manual' ? undefined : remoteUpdate,
           managedStatusError:
             row.connectionState === 'disconnected' ? null : (managed?.statusError ?? null),
           managedSummary: managed ? getManagedServerSummary(managed, t) : null,
@@ -207,28 +204,15 @@ export function RuntimeServerRow({
     t
   )
 
-  // Narrow rows that already spell out the status leave the full problem to Details.
-  const problemYieldsToStatus = !isHealthyServerRowStatus(status)
   const meta = problemLine ? (
-    <>
-      <span
-        className={cn(
-          // Shrinks first so the status label before it stays readable.
-          'min-w-0 shrink-100 truncate',
-          problemLine.destructive && 'text-destructive',
-          problemYieldsToStatus && '@max-xs/server-row:hidden'
-        )}
-      >
-        {problemLine.text}
-      </span>
-      <span
-        aria-hidden
-        className={cn('shrink-0', problemYieldsToStatus && '@max-xs/server-row:hidden')}
-      >
-        ·
-      </span>
-      <ServerRowDetailsToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} />
-    </>
+    <ServerProblemInfo
+      problemLine={problemLine}
+      status={status}
+      expanded={expanded}
+      setExpanded={setExpanded}
+    />
+  ) : paired ? (
+    computer.computerMeta
   ) : (
     renderRuntimeServerRowInfo(
       {
@@ -288,16 +272,17 @@ export function RuntimeServerRow({
           />
         ) : null}
         {managed ? <ManagedServerConfirmations lifecycle={managed} /> : null}
-        {expanded ? (
+        {expanded && paired ? (
+          computer.computerDetails(problemLine?.text)
+        ) : expanded ? (
           <RuntimeServerRowDetails
-            endpoint={endpoint?.startsWith(DESKTOP_ENDPOINT) ? null : endpoint}
+            endpoint={endpoint}
             details={row.effectiveDetails}
             remoteUpdate={remoteUpdate}
             problem={desktopFailure || (row.problem ?? problemLine?.text ?? null)}
             sshRoute={sshRoute}
             unreachable={row.probeFailed}
           >
-            <DesktopRouteTag environmentId={environment.id} />
             {managed ? <ManagedServerDetailLines lifecycle={managed} /> : null}
           </RuntimeServerRowDetails>
         ) : null}
@@ -312,9 +297,11 @@ export function RuntimeServerRow({
           deployment
             ? (sshTargets.find((target) => target.id === deployment.sshTargetId)?.label ??
               environment.name)
-            : row.title
+            : paired
+              ? computer.computerTitle
+              : row.title
         }
-        descriptor={row.hostDescriptorText}
+        descriptor={paired ? null : row.hostDescriptorText}
         layout="inline-status"
         chips={
           <>
@@ -343,7 +330,6 @@ export function RuntimeServerRow({
             showConnect={!row.isReachable && canConnect && primary !== 'connect'}
             showDisconnect={row.isReachable}
             showMakeDefault={Boolean(onMakeDefault) && !isActive}
-            showMakeLocalDefault={Boolean(onMakeLocalDefault) && isActive}
             sshAccessLinked={showSshAccess ? Boolean(sshAccess) : null}
             detailsExpanded={expanded}
             actionBusy={actionBusy}
@@ -354,7 +340,6 @@ export function RuntimeServerRow({
             onConnect={() => onConnect(environment)}
             onDisconnect={() => onDisconnect(environment)}
             onMakeDefault={() => onMakeDefault?.(environment, menuTriggerRef.current)}
-            onMakeLocalDefault={() => onMakeLocalDefault?.(menuTriggerRef.current)}
             onCheckForUpdates={
               onCheckForUpdates
                 ? (options) => onCheckForUpdates(options, menuTriggerRef.current)

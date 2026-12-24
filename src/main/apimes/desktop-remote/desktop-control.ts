@@ -1,3 +1,4 @@
+import type { RunProbe } from './desktop-probe'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import WebSocket from 'ws'
 import { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
@@ -7,6 +8,7 @@ import type { DesktopApi, Grant } from './desktop-api'
 
 type Lease = { serverNow: number; ticket: string; planExpiresAt: number; expiresAt: number }
 export class DesktopControl {
+  probe?: RunProbe
   readonly lifetime = new AbortController()
   readonly signal = this.lifetime.signal
   failure?: 'desktop_account_limit'

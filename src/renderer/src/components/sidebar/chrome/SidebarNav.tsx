@@ -1,3 +1,4 @@
+import { ComputerSwitcher } from './ComputerSwitcher'
 import React from 'react'
 import { BookOpen, CalendarClock, EyeOff, Files, Search, Smartphone } from 'lucide-react'
 import { useAppStore } from '@/store/index'
@@ -132,6 +133,7 @@ const SidebarNav = React.memo(function SidebarNav({
       className="flex flex-col gap-0.5 px-2 pt-2 pb-1"
       data-contextual-tour-target="sidebar-navigation"
     >
+      {!projectScoped ? <ComputerSwitcher /> : null}
       <button
         type="button"
         onClick={() => openModal('worktree-palette')}

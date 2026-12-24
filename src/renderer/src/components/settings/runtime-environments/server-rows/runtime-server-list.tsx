@@ -53,7 +53,6 @@ type RuntimeServerListProps = {
     environment: PublicKnownRuntimeEnvironment,
     trigger: HTMLButtonElement | null
   ) => void
-  onMakeLocalDefault?: (trigger: HTMLButtonElement | null) => void
   onCheckForUpdates: (options: UpdateCheckOptions, trigger: HTMLButtonElement | null) => void
   onRecheck: () => void
   rechecking: boolean
@@ -77,7 +76,6 @@ export function RuntimeServerList({
   onSwitchLocal,
   onRemove,
   onMakeDefault,
-  onMakeLocalDefault,
   onCheckForUpdates,
   onRecheck,
   rechecking,
@@ -126,7 +124,6 @@ export function RuntimeServerList({
           onSwitchLocal,
           onRemove,
           onMakeDefault,
-          onMakeLocalDefault,
           onCheckForUpdates,
           onRefreshSshTargets: () => void reload().catch(() => {}),
           onRecheck,

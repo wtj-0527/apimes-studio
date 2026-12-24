@@ -1,8 +1,8 @@
+import { DesktopMeasurement } from './desktop-measurement'
 import { DesktopInvitations, matchesGrant } from './desktop-invitations'
 import { RuntimeEnvironmentStoreError } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { randomUUID } from 'node:crypto'
-import { hostname } from 'node:os'
 import type { Grant } from './desktop-api'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
@@ -91,6 +91,7 @@ export class DesktopService extends DesktopInvitations {
     publishRuntimeEnvironmentCatalogChanged()
     return g.environmentId
   }
+  private measurement = new DesktopMeasurement()
   async command(cmd: DesktopCommand): Promise<DesktopView> {
     const api = this.api,
       local = api.local
@@ -111,6 +112,14 @@ export class DesktopService extends DesktopInvitations {
     }
     if (this.stopped || this.suspended || !api.current()) {
       throw new Error('forbidden')
+    }
+    if (cmd.action === 'cancelMeasure') {
+      this.measurement.cancel(cmd.token)
+      return result
+    }
+    if (cmd.action === 'measure') {
+      result.probe = await this.measurement.run(this.controls.get(cmd.id), cmd.route, cmd.token)
+      return result
     }
     if (cmd.action === 'create') {
       result.invite = await this.offer()
@@ -140,7 +149,7 @@ export class DesktopService extends DesktopInvitations {
         try {
           p = await api.call<DesktopPairing>(
             'claim',
-            { code: cmd.code, name: hostname().slice(0, 64) },
+            { code: cmd.code, name: await this.server.publishedComputerName() },
             operation
           )
         } catch (e) {

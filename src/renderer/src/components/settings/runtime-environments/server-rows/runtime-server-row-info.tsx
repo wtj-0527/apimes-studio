@@ -1,3 +1,9 @@
+import { cn } from '@/lib/class-names'
+import {
+  ServerRowDetailsToggle,
+  isHealthyServerRowStatus,
+  type ServerRowStatus
+} from '../../host-rows/ServerListRow'
 import type React from 'react'
 import type { RemoteServerUpdateEntry } from '../../../../../../shared/remote-runtime/host-updates/remote-server-update-coordinator'
 import type { Translate } from '@/i18n/use-translate'
@@ -84,5 +90,41 @@ export function renderRuntimeServerRowInfo(
         </>
       ) : null}
     </span>
+  )
+}
+
+export function ServerProblemInfo({
+  problemLine,
+  status,
+  expanded,
+  setExpanded
+}: {
+  problemLine: { text: string; destructive: boolean }
+  status: ServerRowStatus
+  expanded: boolean
+  setExpanded: React.Dispatch<React.SetStateAction<boolean>>
+}) {
+  // Narrow rows that already spell out the status leave the full problem to Details.
+  const problemYieldsToStatus = !isHealthyServerRowStatus(status)
+  return (
+    <>
+      <span
+        className={cn(
+          // Shrinks first so the status label before it stays readable.
+          'min-w-0 shrink-100 truncate',
+          problemLine.destructive && 'text-destructive',
+          problemYieldsToStatus && '@max-xs/server-row:hidden'
+        )}
+      >
+        {problemLine.text}
+      </span>
+      <span
+        aria-hidden
+        className={cn('shrink-0', problemYieldsToStatus && '@max-xs/server-row:hidden')}
+      >
+        ·
+      </span>
+      <ServerRowDetailsToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} />
+    </>
   )
 }
