@@ -1,4 +1,5 @@
 import React, { useContext, useMemo } from 'react'
+import { BotMarkdownLink } from '@/components/native-chat/media/files/BotMarkdownLink'
 import type { Components } from 'react-markdown'
 import type { MarkdownDocument } from '../../../../../../shared/file-listing/file-document'
 import CodeBlockCopyButton from './CodeBlockCopyButton'
@@ -256,7 +257,7 @@ export function useMarkdownPreviewComponents({
       return {
         ...annotatedBlockComponents,
         pre: ({ children }) => <pre>{children}</pre>,
-        a: ({ children }) => <span>{children}</span>,
+        a: BotMarkdownLink,
         img: ({ alt }) => <span>{alt}</span>
       }
     }
