@@ -1,7 +1,7 @@
 // APIMes fork layer (see docs/apimes/FORK.md): APIMes is the only AI provider in APIMes. Signing in writes
 // the Token Plan key into Claude Code's and Codex's launch settings (Settings > Agents), so every
 // agent APIMes starts runs on APIMes; signing out removes it again.
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ExternalLink, KeyRound, Loader2, LogOut, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -16,17 +16,11 @@ import { isApimesForkActive } from '../../../../../../shared/branding/apimes-for
 import {
   APIMES_PURCHASE_URL,
   APIMES_USAGE_POLL_MS,
-  type ApimesDeviceCode,
   type ApimesStatus,
   type ApimesUsage
 } from '../../../../../../shared/apimes/apimes/apimes-agent-routing'
-import {
-  runDeviceLogin,
-  openApimesSignInPage
-} from '@/components/provider-accounts/apimes-device-login'
+import { useApimesLogin } from '@/components/provider-accounts/use-apimes-login'
 import logo from '../../../../../../../resources/logo.svg'
-
-type Login = { code: ApimesDeviceCode; startedAt: number }
 
 function messageOf(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error)
@@ -40,11 +34,9 @@ export function ApimesAccountsSection(): React.JSX.Element {
   const [status, setStatus] = useState<ApimesStatus | null>(null)
   const [usage, setUsage] = useState<ApimesUsage | null>(null)
   const [usageLoading, setUsageLoading] = useState(false)
-  const [login, setLogin] = useState<Login | null>(null)
   const [keyDraft, setKeyDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const loginAbort = useRef<AbortController | null>(null)
 
   const refreshUsage = useCallback((): Promise<void> => {
     setUsageLoading(true)
@@ -72,7 +64,6 @@ export function ApimesAccountsSection(): React.JSX.Element {
     )
     return () => {
       cancelled = true
-      loginAbort.current?.abort()
     }
   }, [])
 
@@ -92,42 +83,12 @@ export function ApimesAccountsSection(): React.JSX.Element {
 
   const connected = (next: ApimesStatus): void => {
     setStatus(next)
-    setLogin(null)
     setKeyDraft('')
     setError(null)
     // The usage poll effect fetches at once for the newly signed-in key.
   }
 
-  const signIn = (): void => {
-    loginAbort.current?.abort()
-    const abort = new AbortController()
-    loginAbort.current = abort
-    setError(null)
-    setBusy(true)
-    void runDeviceLogin(abort.signal, t, (code) => setLogin({ code, startedAt: Date.now() }))
-      .then(
-        (next) => next && connected(next),
-        (caught: unknown) => {
-          if (!abort.signal.aborted) {
-            setError(messageOf(caught))
-            setLogin(null)
-          }
-        }
-      )
-      .finally(() => {
-        if (loginAbort.current === abort) {
-          loginAbort.current = null
-          setBusy(false)
-        }
-      })
-  }
-
-  const cancelSignIn = (): void => {
-    loginAbort.current?.abort()
-    loginAbort.current = null
-    setLogin(null)
-    setBusy(false)
-  }
+  const login = useApimesLogin(connected, messageOf)
 
   const settle = (request: Promise<void>): void => {
     setBusy(true)
@@ -213,6 +174,8 @@ export function ApimesAccountsSection(): React.JSX.Element {
                   </p>
                 )}
               </>
+            ) : login.feedback ? (
+              login.feedback
             ) : (
               <>
                 <p className="text-xs font-medium">
@@ -248,41 +211,22 @@ export function ApimesAccountsSection(): React.JSX.Element {
                 {t('apimes.apimes.signOut', 'Sign out')}
               </Button>
             </div>
-          ) : status ? (
-            <Button size="xs" className="shrink-0" disabled={busy} onClick={signIn}>
-              {busy && login ? <Loader2 className="size-3 animate-spin" /> : null}
+          ) : status && !login.feedback ? (
+            <Button
+              size="xs"
+              className="shrink-0"
+              disabled={busy}
+              onClick={() => {
+                setError(null)
+                login.start()
+              }}
+            >
               {t('apimes.apimes.signIn', 'Sign in with APIMes')}
             </Button>
           ) : null}
         </div>
 
-        {login ? (
-          <div className="space-y-2 border-t py-3">
-            <p className="text-xs text-muted-foreground">
-              {t(
-                'apimes.apimes.confirmCode',
-                'Confirm this code on the APIMes page. Waiting for approval…'
-              )}
-            </p>
-            <div className="flex items-center gap-3">
-              <span className="rounded-md border px-3 py-1 font-mono text-lg tracking-widest">
-                {login.code.userCode}
-              </span>
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={() => openApimesSignInPage(login.code.verificationUriComplete)}
-              >
-                {t('apimes.apimes.openPage', 'Open the page again')}
-              </Button>
-              <Button variant="ghost" size="xs" onClick={cancelSignIn}>
-                {t('apimes.apimes.cancel', 'Cancel')}
-              </Button>
-            </div>
-          </div>
-        ) : null}
-
-        {status && !status.connected && !login ? (
+        {status && !status.connected && !login.feedback ? (
           <div className="flex items-center gap-2 border-t py-3">
             <KeyRound className="size-4 shrink-0 text-muted-foreground" />
             <Input

@@ -27,7 +27,11 @@ export function ApimesLoginReminder({
     <div className="flex min-w-0 items-center">
       <Popover
         open={Boolean(login.feedback)}
-        onOpenChange={(open) => (open ? login.start() : login.cancel())}
+        onOpenChange={(open) => {
+          if (open) {
+            login.start()
+          }
+        }}
       >
         <PopoverTrigger asChild>
           <button
@@ -41,13 +45,25 @@ export function ApimesLoginReminder({
             </span>
           </button>
         </PopoverTrigger>
-        <PopoverContent side="top" align="start" className="w-80">
-          {login.feedback}
+        <PopoverContent
+          side="top"
+          align="start"
+          className="w-80"
+          onEscapeKeyDown={login.cancel}
+          onInteractOutside={(event) => event.preventDefault()}
+        >
+          <div className="space-y-3 p-3">
+            <h2 className="text-sm font-medium">
+              {t('apimes.apimes.statusBar.signIn', 'Sign in to APIMes')}
+            </h2>
+            {login.feedback}
+          </div>
         </PopoverContent>
       </Popover>
       <button
         className={chipClass}
         type="button"
+        disabled={login.busy}
         onClick={snoozeLoginReminder}
         title={dismiss}
         aria-label={dismiss}
