@@ -25,3 +25,20 @@ it('pins direct platform launches to the worker CLI, even with a second installa
     '/usr/bin/apimes'
   )
 })
+
+it('routes a saved application CLI path without claiming other apimes commands', () => {
+  const current = '/Applications/APIMes Studio.app/Contents/Resources/bin/apimes'
+  const resolve = (file: string) =>
+    pluginExecutable(file, 'darwin', '/profile/plugin-cli/orca', current)
+  expect(resolve(current)).toBe('/profile/plugin-cli/orca')
+  expect(resolve('apimes')).toBe('apimes')
+  expect(resolve('/other/bin/apimes')).toBe('/other/bin/apimes')
+  expect(
+    pluginExecutable(
+      'C:/Studio/bin/APIMES.EXE',
+      'win32',
+      'private.exe',
+      String.raw`C:\Studio\bin\apimes.exe`
+    )
+  ).toBe('private.exe')
+})

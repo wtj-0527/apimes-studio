@@ -44,7 +44,7 @@ export async function startPluginWorker(
 
   const aotLaunch = workerEnv.resolvePluginHostAotLaunch()
   const env = aotLaunch?.env ?? workerEnv.pluginWorkerEnv()
-  const preparing = workerEnv.preparePluginCli(env)
+  const preparing = workerEnv.preparePluginCli(env, log)
   if (preparing) {
     await preparing
   }

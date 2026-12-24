@@ -23,6 +23,7 @@ import {
   PLUGIN_WORKER_PARENT_WATCHDOG_ENV,
   PLUGIN_WORKER_PARENT_WATCHDOG_FD
 } from '../child-runtime/plugin-worker-parent-watchdog'
+import type { PluginWorkerLogSink } from './plugin-host-process-types'
 import { addPluginCli } from './apimes-plugin-cli'
 import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 
@@ -141,9 +142,12 @@ export function pluginWorkerEnv(): Record<string, string> {
   return buildPluginWorkerEnv(process.env, process.platform, userDataPath)
 }
 
-export function preparePluginCli(env: Record<string, string>): Promise<void> | undefined {
+export function preparePluginCli(
+  env: Record<string, string>,
+  log: PluginWorkerLogSink
+): Promise<void> | undefined {
   if (env.APIMES_STUDIO_USER_DATA_PATH && hasAppEnvironment() && isApimesForkActive()) {
-    return addPluginCli(env, getAppEnvironment())
+    return addPluginCli(env, getAppEnvironment(), log)
   }
   return undefined
 }

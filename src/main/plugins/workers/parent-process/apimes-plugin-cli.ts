@@ -1,11 +1,12 @@
 // apimes-rename: keep plugin CLI protocol
-import { lstat, mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises'
+import { access, constants, lstat, mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { delimiter, isAbsolute, join } from 'node:path'
 import {
   fitWindowsPathSegments,
   WINDOWS_SAFE_PATH_MAX_CHARS
 } from '../../../../shared/shell/launch/windows-path-budget'
+import type { PluginWorkerLogSink } from './plugin-host-process-types'
 import type { AppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 import { resolveDesktopAppResourcesPath } from '../../../../shared/runtime/desktop-bun-aot-runtime'
 import { quotePosixShell } from '../../../../shared/shell/launch/shell-argument-quoting'
@@ -32,6 +33,7 @@ function pluginCliNames(platform: NodeJS.Platform): string[] {
 }
 
 async function install(profile: string, launcher: string, devRoot?: string): Promise<string> {
+  await access(launcher, constants.X_OK)
   const windows = process.platform === 'win32'
   const dir = join(profile, process.platform === 'linux' ? 'linux-orca-cli-shim' : 'plugin-cli')
   await mkdir(dir, { recursive: true, mode: 0o700 })
@@ -60,10 +62,26 @@ async function install(profile: string, launcher: string, devRoot?: string): Pro
   return dir
 }
 
+type CliHost = Pick<AppEnvironment, 'isPackaged' | 'getAppPath' | 'getCliLauncherPath'>
+
 export async function addPluginCli(
   env: Record<string, string>,
-  app: AppEnvironment
+  app: CliHost,
+  log: PluginWorkerLogSink
 ): Promise<void> {
+  const prepared = { ...env }
+  try {
+    await prepare(prepared, app)
+    Object.assign(env, prepared)
+  } catch (error) {
+    log(
+      'warn',
+      `Plugin CLI compatibility unavailable: ${error instanceof Error ? error.message : String(error)}`
+    )
+  }
+}
+
+async function prepare(env: Record<string, string>, app: CliHost): Promise<void> {
   const profile = env.APIMES_STUDIO_USER_DATA_PATH
   const resources = process.resourcesPath ?? resolveDesktopAppResourcesPath()
   const devRoot = process.platform === 'win32' && !app.isPackaged() ? app.getAppPath() : undefined
@@ -86,6 +104,9 @@ export async function addPluginCli(
     directories.set(profile, pending)
   }
   const dir = await pending
+  if (!devRoot) {
+    env.APIMES_STUDIO_PLUGIN_CLI_TARGET = launcher
+  }
   env.ORCA_USER_DATA_PATH = profile
   env.ORCA_BIN = join(dir, pluginCliNames(process.platform)[0])
   env.ORCA_CLI_BIN_DIR = dir
