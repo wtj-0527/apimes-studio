@@ -42,6 +42,7 @@
 # manifest naming files that are not there yet. Signed DMGs are checked via authenticated GET. Other uploads are checked by public size.
 
 set -euo pipefail
+source "$(dirname "$0")/release-upload.sh"
 
 PUBLIC_BASE="${PUBLIC_BASE:-https://download.apimes.com}"
 # APIMes counts each installer fetched through it (module studioplan, GET /studio-plan/download/<path>)
@@ -126,7 +127,7 @@ refresh_nightly() {
     log "skip rolling release changes for superseded $version"
     return 0
   fi
-  gh release upload "$tag" --clobber "$@"
+  upload_release "$tag" rolling '[]' "$@"
   gh api --method PATCH "repos/$GH_REPO/git/refs/tags/$tag" -f sha="$sha" -F force=true >/dev/null ||
     echo "::warning::Could not move $tag to $sha"
   gh release edit "$tag" --target "$sha" ||
@@ -146,13 +147,8 @@ nightly_asset() (
   if [[ "$key" == */runtime/* ]]; then name="apimes-studio-$version-${name#apimes-studio-}"; fi
   [[ "$name" == "apimes-studio-$version-"* ]] || { log "unexpected nightly asset $name"; return 1; }
   digest="$(sha256sum "$file" | cut -d ' ' -f 1)"
-  if jq -e --arg n "$name" 'any(.[]; .name == $n)' <<<"$inventory" >/dev/null; then
-    jq -e --arg n "$name" --arg sha "sha256:$digest" --argjson size "$(file_bytes "$file")" \
-      'any(.[]; .name == $n and .digest == $sha and .size == $size)' <<<"$inventory" >/dev/null
-  else
-    if [ "$name" != "${file##*/}" ]; then cp "$file" "$tmp/$name"; file="$tmp/$name"; fi
-    gh release upload apimes-nightly "$file" >&2
-  fi
+  if [ "$name" != "${file##*/}" ]; then cp "$file" "$tmp/$name"; file="$tmp/$name"; fi
+  upload_release apimes-nightly immutable "$inventory" "$file" >&2
   if github_nightly "$key"; then
     redirects="$(curl -q --fail --silent --show-error --location --proto '=https' --retry 5 --retry-all-errors \
       --output "$tmp/download" --write-out '%{num_redirects}' "$PUBLIC_BASE/$key")"

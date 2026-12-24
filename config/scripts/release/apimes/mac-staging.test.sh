@@ -111,16 +111,24 @@ cat >gh <<'GH'
 set -eu
 case "$2" in
   repos/*/releases/tags/apimes-nightly) echo 42 ;;
+  repos/*/releases/assets/77) cat starter.json ;;
   --paginate)
+    if [ -f starter.json ]; then jq -s . starter.json; exit 0; fi
     for asset in assets/*; do
       [ -f "$asset" ] || continue
       jq -n --arg name "${asset##*/}" --arg sha "$(shasum -a 256 "$asset" | cut -d ' ' -f 1)" \
-        --argjson size "$(wc -c <"$asset")" '{name:$name,digest:("sha256:"+$sha),size:$size}'
+        --argjson size "$(wc -c <"$asset")" '{name:$name,state:"uploaded",digest:("sha256:"+$sha),size:$size}'
     done | jq -s . ;;
   view)
+    if [ "$5" = databaseId ]; then echo 42; exit 0; fi
     jq -n --arg name "$(cat title)" --args \
       '{name:$name, targetCommitish:"stale", assets:[$ARGS.positional[] | {name:ltrimstr("assets/")}]}' assets/* ;;
   --method)
+    if [ "$3" = DELETE ]; then
+      [[ "$4" == repos/*/releases/assets/77 ]] || exit 1
+      rm starter.json assets/installer
+      exit 0
+    fi
     [ "${DENY:-}" != tag ] || exit 1
     echo "$6" >tag ;;
   edit)
@@ -135,6 +143,23 @@ case "$2" in
   upload)
     [ "${DENY:-}" != upload ] || exit 1
     shift 3
+    if [ -n "${FAULT:-}" ]; then
+      echo attempt >>attempts
+      case "$FAULT" in
+        lost) cp "$1" assets/; echo 'unexpected EOF' >&2; exit 1 ;;
+        partial)
+          if [ "$(wc -l <attempts)" -eq 1 ]; then
+            head -c 1 "$1" >assets/installer
+            cp incomplete.json starter.json
+            echo 'HTTP 502' >&2
+            exit 1
+          fi ;;
+        denied) echo 'HTTP 403: upload timed out' >&2; exit 1 ;;
+        exhausted) echo 'HTTP 429' >&2; exit 1 ;;
+        timeout) if [ ! -s upload-408-seen ]; then echo yes >upload-408-seen; echo 'HTTP 408: Upload body timed out' >&2; exit 1; fi ;;
+      esac
+    fi
+    if [ "$1" = installer ] && [ -e assets/installer ]; then exit 1; fi
     for file in "$@"; do
       if [ "$file" != --clobber ]; then cp "$file" assets/; fi
     done ;;
@@ -153,6 +178,36 @@ echo hashes >SHA256SUMS.txt
 refresh() {
   env -u R2_ENDPOINT "$site" nightly-release "0.0.3-nightly.$1" "sha$1" "APIMes Studio 0.0.3-nightly.$1" notes SHA256SUMS.txt
 }
+source "$(dirname "$site")/release-upload.sh"
+sleep() { :; }
+retry_asset() {
+  : >attempts
+  rm -f assets/installer
+  FAULT="$1" upload_release apimes-nightly immutable '[]' installer
+}
+echo installer >installer
+retry_asset timeout
+cmp installer assets/installer
+[ "$(wc -l <attempts)" -eq 2 ]
+retry_asset lost
+cmp installer assets/installer
+[ "$(wc -l <attempts)" -eq 1 ]
+echo '{"id":77,"name":"installer","state":"starter","digest":null,"size":0}' >incomplete.json
+retry_asset partial
+cmp installer assets/installer
+[ "$(wc -l <attempts)" -eq 2 ]
+cp incomplete.json starter.json
+: >assets/installer
+upload_release apimes-nightly immutable "$(release_assets apimes-nightly)" installer
+cmp installer assets/installer
+echo different >assets/installer
+reject upload_release apimes-nightly immutable "$(release_assets apimes-nightly)" installer
+grep -qx different assets/installer
+reject retry_asset denied
+[ "$(wc -l <attempts)" -eq 1 ]
+reject retry_asset exhausted
+[ "$(wc -l <attempts)" -eq 3 ]
+unset -f sleep
 DENY=tag refresh 230 >warning
 grep -q '^::warning::' warning
 test ! -e tag

@@ -45,6 +45,9 @@ jobs:
       staple: ${{ steps.promote.outputs.staple }}
       waiting: ${{ steps.promote.outputs.waiting }}
     steps:
+      - name: Reserve five minutes for work outside GitHub uploads
+        run: echo "UPLOAD_DEADLINE=$(( $(date +%s) + 900 ))" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -234,6 +237,9 @@ jobs:
       matrix:
         build: ${{ fromJSON(needs.notarize.outputs.staple) }}
     steps:
+      - name: Reserve five minutes for work outside GitHub uploads
+        run: echo "UPLOAD_DEADLINE=$(( $(date +%s) + 900 ))" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
