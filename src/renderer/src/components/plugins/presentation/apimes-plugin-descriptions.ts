@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useIntlLocale } from '@/i18n/use-translate'
 import { normalizeSupportedUiLocale } from '../../../../../shared/i18n/ui-locale'
-import { bytesToHex } from '../../../../../shared/hashing/orca-hook-content-hash'
-import { sha256 } from '../../../../../shared/hashing/sha256'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import type { PluginListEntry } from '../list/plugin-list-entries'
 
-type Descriptions = Record<string, { description: { sha256: string; text: string } }>
+type Descriptions = Record<
+  string,
+  { description: { text: string }; fullDescription?: { text: string } }
+>
 const loaders = {
   zh: async (): Promise<Descriptions> => (await import('./descriptions/zh.json')).default,
   'zh-Hant': async (): Promise<Descriptions> =>
@@ -39,15 +40,15 @@ export function usePluginDescriptions(): Descriptions | undefined {
 export function pluginDescription(
   data: Descriptions | undefined,
   pluginKey: string,
-  original: string
+  original: string,
+  format: 'short' | 'full' = 'short'
 ): string {
-  const translation = data?.[pluginKey]?.description
-  if (!translation || !original) {
-    return original
-  }
-  return translation.sha256 === bytesToHex(sha256(new TextEncoder().encode(original)))
-    ? translation.text
-    : original
+  const translation = data?.[pluginKey]
+  return (
+    (format === 'full' && translation?.fullDescription?.text) ||
+    translation?.description?.text ||
+    original
+  )
 }
 
 export function localizeDescriptions(
@@ -58,12 +59,9 @@ export function localizeDescriptions(
     return entries
   }
   return entries.map((entry) => {
-    if (!entry.description) {
-      return entry
-    }
-    const text = pluginDescription(data, entry.pluginKey, entry.description)
-    return text === entry.description
+    const text = pluginDescription(data, entry.pluginKey, entry.description ?? '')
+    return !text || text === entry.description
       ? entry
-      : { ...entry, description: text, originalDescription: entry.description }
+      : { ...entry, description: text, originalDescription: entry.description ?? undefined }
   })
 }
