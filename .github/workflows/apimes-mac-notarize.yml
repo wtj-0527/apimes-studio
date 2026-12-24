@@ -1,4 +1,6 @@
 name: APIMes Studio macOS Notarization
+# workflow_run does not expose dispatch inputs.
+run-name: Mac notarization hop ${{ inputs.hop || '0' }}
 
 # APIMes fork layer (docs/apimes/FORK.md, "Desktop releases"): apimes-release.yml signs the macOS build,
 # submits its dmgs to Apple without waiting and stages it on download.apimes.com
@@ -293,30 +295,20 @@ jobs:
           pending="$("$site" mac-restage "$CHANNEL" stapled "$SNAPSHOT")"
           config/scripts/release/apimes/mac-finish.sh "$CHANNEL" "$pending"
 
-  # A hosted capacity failure can cancel the matrix job without cancelling the workflow.
+  # Capacity recovery runs separately in apimes-mac-queue.yml.
   continue-check:
     needs: [notarize, staple, promote-stapled]
     if: >-
       !cancelled() && github.ref == 'refs/heads/main' &&
-      inputs.hop < 72 &&
-      ((needs.notarize.outputs.waiting == 'true' &&
-        (needs.notarize.result == 'failure' ||
-         (needs.notarize.result == 'success' &&
-          ((needs.staple.result == 'skipped' && needs.promote-stapled.result == 'skipped') ||
-           needs.promote-stapled.result == 'success')))) ||
-       (needs.notarize.result == 'success' && needs.promote-stapled.result == 'skipped' &&
-        contains(fromJSON('["cancelled","failure"]'), needs.staple.result)))
-    env:
-      # A rejected channel must not stop polling the other channel.
-      CONTINUATION: >-
-        ${{ needs.notarize.result == 'success' &&
-            contains(fromJSON('["cancelled","failure"]'), needs.staple.result) &&
-            'capacity' || 'poll' }}
+      inputs.hop < 72 && needs.notarize.outputs.waiting == 'true' &&
+      (needs.notarize.result == 'failure' ||
+       (needs.notarize.result == 'success' &&
+        ((needs.staple.result == 'skipped' && needs.promote-stapled.result == 'skipped') ||
+         needs.promote-stapled.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
-      checks: read
       actions: write
     steps:
       - uses: actions/checkout@v6
@@ -324,7 +316,6 @@ jobs:
           persist-credentials: false
           sparse-checkout: config/scripts/release/apimes
       - name: Wait for Apple
-        if: env.CONTINUATION == 'poll'
         run: sleep 600
       - name: Continue the latest notarization check
         env:

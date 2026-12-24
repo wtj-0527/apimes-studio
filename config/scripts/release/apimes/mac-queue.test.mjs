@@ -147,11 +147,13 @@ it('retries only macos after Windows recovered and release 51506279112 published
   ).toBeUndefined()
 })
 it('continues only the latest unpublished check after hosted Mac capacity cancellation', async () => {
-  const { nextNotarizationHop } = await import('./mac-queue.mjs')
-  const run = { id: 51411864383, status: 'in_progress', run_attempt: 1 }
+  const { nextNotarizationHop, latestHop } = await import('./mac-queue.mjs')
+  const run = { id: 51669573769, status: 'completed', conclusion: 'failure', run_attempt: 1 }
+  const notarize = { name: 'notarize', conclusion: 'success', run_attempt: 1 }
+  const poll = { name: 'continue-check', conclusion: 'skipped', run_attempt: 1 }
   const staple = {
-    id: 158858201697,
-    name: 'staple (false, nightly, 0.0.4-nightly.306, ...)',
+    id: 159718592834,
+    name: 'staple (false, nightly, 0.0.5-nightly.323, ...)',
     labels: ['macos-15'],
     runner_name: '',
     steps: [],
@@ -164,12 +166,12 @@ it('continues only the latest unpublished check after hosted Mac capacity cancel
     latest = run,
     event = run,
     message = 'The job was not acquired by Runner of type hosted even after multiple attempts',
-    hop = 0,
-    continuation = 'capacity'
+    title = 'Mac notarization hop 0',
+    apple = notarize
   } = {}) =>
-    nextNotarizationHop(event, hop, continuation, (path) => {
+    nextNotarizationHop({ ...event, display_title: title }, (path) => {
       if (path.includes('/jobs?')) {
-        return JSON.stringify({ jobs, total_count: jobs.length })
+        return JSON.stringify({ jobs: [apple, ...jobs, poll], total_count: jobs.length + 2 })
       }
       if (path.startsWith('check-runs/')) {
         return JSON.stringify([{ message }])
@@ -192,10 +194,16 @@ it('continues only the latest unpublished check after hosted Mac capacity cancel
       jobs: [...jobs, { ...staple, run_attempt: 2, conclusion: 'success' }]
     })
   ).toBe(1)
-  expect(decide({ hop: 71 })).toBe(72)
-  expect(decide({ hop: 72 })).toBeUndefined()
-  expect(decide({ continuation: 'poll', jobs: [], hop: 71 })).toBe(72)
-  expect(decide({ continuation: 'poll', hop: 72 })).toBeUndefined()
+  expect(decide({ title: 'Mac notarization hop 71' })).toBe(72)
+  expect(decide({ title: 'Mac notarization hop 72' })).toBeUndefined()
+  expect(decide({ title: 'unknown' })).toBeUndefined()
+  const cancelled = { ...run, conclusion: 'cancelled' }
+  expect(decide({ event: cancelled, latest: cancelled })).toBeUndefined()
+  expect(decide({ apple: { ...notarize, conclusion: 'failure' } })).toBeUndefined()
+  const active = { ...run, status: 'in_progress', conclusion: null }
+  const current = () => JSON.stringify({ workflow_runs: [active] })
+  expect(latestHop(active, 71, current)).toBe(72)
+  expect(latestHop(active, 72, current)).toBeUndefined()
   expect(decide({ jobs: [staple, { ...staple, conclusion: 'failure' }, skipped] })).toBeUndefined()
   expect(decide({ jobs: [{ ...staple, runner_name: 'hosted' }, skipped] })).toBeUndefined()
   expect(decide({ message: 'Cancelled by user' })).toBeUndefined()
@@ -207,7 +215,7 @@ it('continues only the latest unpublished check after hosted Mac capacity cancel
   ).toBeUndefined()
   expect(decide({ latest: { ...run, id: 51411864384, status: 'queued' } })).toBeUndefined()
   expect(decide({ latest: { ...run, run_attempt: 2 } })).toBeUndefined()
-  expect(decide({ latest: { ...run, status: 'completed' } })).toBeUndefined()
+  expect(decide({ latest: active })).toBeUndefined()
 })
 it('serializes cancellation with writers and only retires older main pushes', async () => {
   const apple = workflow('apimes-mac-notarize').jobs
