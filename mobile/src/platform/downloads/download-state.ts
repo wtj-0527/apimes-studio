@@ -24,8 +24,9 @@ export function checkedOffset(
   return offset
 }
 
-export class DownloadQueue<T extends { id: string; key: string }> {
+export class DownloadQueue<T extends { id: string; key: string; paused?: boolean }> {
   readonly tasks: T[] = []
+  private selected?: T
   private active?: { task: T; controller: AbortController }
   private owner?: (task: T, signal: AbortSignal) => Promise<void>
   constructor(
@@ -42,8 +43,15 @@ export class DownloadQueue<T extends { id: string; key: string }> {
     this.pump()
     return task
   }
-  handoff(owner?: (task: T, signal: AbortSignal) => Promise<void>) {
-    if (owner === this.owner) {
+  runnable(eligible: (item: T) => boolean = () => true) {
+    const current = this.selected
+    return current && !current.paused && this.tasks.includes(current) && eligible(current)
+      ? current
+      : this.tasks.find((item) => !item.paused && eligible(item))
+  }
+  handoff(owner?: (task: T, signal: AbortSignal) => Promise<void>, selected = this.runnable()) {
+    this.selected = selected
+    if (owner === this.owner && this.active?.task === this.runnable()) {
       return
     }
     this.owner = owner
@@ -63,10 +71,11 @@ export class DownloadQueue<T extends { id: string; key: string }> {
     this.pump()
   }
   private pump() {
-    const task = this.tasks[0]
+    const task = this.runnable()
     if (this.active || !this.owner || !task) {
       return
     }
+    this.selected = task
     const controller = new AbortController()
     this.active = { task, controller }
     void this.owner(task, controller.signal)

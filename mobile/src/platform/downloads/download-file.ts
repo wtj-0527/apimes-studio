@@ -77,6 +77,15 @@ export function restoredProgress(record: DownloadRecord) {
   return undefined
 }
 
+// Only a verified, fully written file is renamed into ready.
+export function readyDownload(record: DownloadRecord) {
+  const file = new File(new Directory(record.dir, 'ready'), record.name)
+  if (!file.exists) {
+    return
+  }
+  return file.size === restoredProgress(record)?.total ? file : undefined
+}
+
 export function restore() {
   const base = root()
   const records: DownloadRecord[] = []
@@ -95,7 +104,13 @@ export function restore() {
         typeof data.hostId === 'string' &&
         typeof data.peer === 'string' &&
         Number.isSafeInteger(data.created) &&
-        Date.now() - Math.max(data.created, new File(dir, 'part').modificationTime ?? 0) <
+        Date.now() -
+          Math.max(
+            data.created,
+            new File(dir, 'part').modificationTime ?? 0,
+            new File(new Directory(dir, 'ready'), safeStageBasename(hostFileRequestPath(request)))
+              .modificationTime ?? 0
+          ) <
           EXPIRES_AFTER
       ) {
         records.push(downloadRecord(data.hostId, data.peer, request, dir.name, data.created))

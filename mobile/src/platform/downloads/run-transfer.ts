@@ -9,7 +9,7 @@ import { saveAndroidAttachment } from '../file-sharing/save-android-attachment'
 import { shareDownload } from '../../../modules/apimes-mobile-web-shell/src/index'
 import { transfer } from './download-file'
 import { androidJobs, hasLease } from './android-jobs'
-import type { Task } from './downloads'
+import type { Task } from './download-results'
 const hold = createDownloadScreenLock({
   activate: activateKeepAwakeAsync,
   deactivate: deactivateKeepAwake
@@ -32,8 +32,20 @@ export async function runTransfer(
   background: boolean,
   publish: () => void,
   cancel: (task: Task) => void,
-  complete: (saved: Awaited<ReturnType<typeof saveAndroidAttachment>> | undefined) => void
+  complete: (saved: Awaited<ReturnType<typeof saveAndroidAttachment>> | undefined) => void,
+  local?: { uri: string }
 ) {
+  async function present(uri: string) {
+    let saved = false
+    try {
+      saved = await shareDownload(uri)
+    } finally {
+      task.paused = !saved
+    }
+    if (saved) {
+      complete(undefined)
+    }
+  }
   let retry = 0
   let offlineSince = 0
   while (!signal.aborted) {
@@ -46,6 +58,9 @@ export async function runTransfer(
     if (hosts && (!host || pairedPeerFingerprint(host.publicKeyB64) !== task.peer)) {
       cancel(task)
       return
+    }
+    if (local && host) {
+      return present(local.uri)
     }
     const client = read()
     if (!host?.profile || client?.getState() !== 'connected') {
@@ -129,9 +144,8 @@ export async function runTransfer(
       return
     }
     const saved = Platform.OS === 'android' ? await saveAndroidAttachment(file, true) : undefined
-    if (Platform.OS === 'ios' && !(await shareDownload(file.uri))) {
-      cancel(task)
-      return
+    if (Platform.OS === 'ios') {
+      return present(file.uri)
     }
     complete(saved)
     return

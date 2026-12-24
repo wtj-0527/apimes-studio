@@ -1,4 +1,5 @@
 import { publish } from './download-events'
+import type { Task, Result } from './download-results'
 import { rememberDownload, forgetDownloads, downloadSample } from './download-results'
 import { AppState, Alert, Platform } from 'react-native'
 import { runTransfer } from './run-transfer'
@@ -10,29 +11,17 @@ import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge
 import type { RpcClientContextValue } from '../../transport/connection/rpc-client-context-contract'
 import { pairedPeerFingerprint } from '../../transport/encryption/paired-peer-fingerprint'
 import type { HostFileRequest } from '../host-file-handoff/native-host-file-handoff'
-import type { SavedAndroidAttachment } from '../file-sharing/save-android-attachment'
 import {
   downloadKey,
   downloadRecord,
   persist,
   restore,
   restoredProgress,
-  type DownloadRecord
+  readyDownload
 } from './download-file'
 import { DownloadQueue } from './download-state'
 import { onDownloadHostRemoved } from './host-removal'
 
-type Result = SavedAndroidAttachment | undefined
-export type Task = DownloadRecord & {
-  progress?: { bytes: number; total: number }
-  waiting?: boolean
-  changed?: boolean
-  paused?: boolean
-  fallback?: boolean
-  resolve?: (result: Result) => void
-  reject?: (error: unknown) => void
-  promise?: Promise<Result>
-}
 let context: RpcClientContextValue | undefined
 let initialized = false
 const queue = new DownloadQueue<Task>(publish, (task, error) => {
@@ -44,23 +33,21 @@ const queue = new DownloadQueue<Task>(publish, (task, error) => {
   }
   finish(task.id, 'failed')
   task.reject?.(error)
-  if (task.progress?.bytes && !(error instanceof BridgeNativeVerbRefusedError)) {
+  if (task.paused || (task.progress?.bytes && !(error instanceof BridgeNativeVerbRefusedError))) {
     task.promise = undefined
     task.reject = undefined
     task.resolve = undefined
     task.paused = true
     task.waiting = false
     task.fallback = false
-    queue.handoff()
-    queue.remove(task)
-    queue.add(task)
+    publish()
   } else {
     discard(task)
   }
   selectOwner()
 })
 export const downloadCount = () => queue.tasks.length
-export const currentDownload = () => queue.tasks[0]
+export const currentDownload = () => queue.runnable() ?? queue.tasks[0]
 function discard(task: Task) {
   queue.remove(task)
   try {
@@ -111,7 +98,11 @@ function initialize() {
   }
   initialized = true
   for (const record of records) {
-    queue.add({ ...record, progress: restoredProgress(record), paused: Platform.OS !== 'ios' })
+    queue.add({
+      ...record,
+      progress: restoredProgress(record),
+      paused: Platform.OS !== 'ios' || !!readyDownload(record)
+    })
   }
   onDownloadHostRemoved((id) => {
     forgetDownloads(id)
@@ -147,18 +138,17 @@ export function enqueue(hostId: string, request: HostFileRequest) {
   selectOwner()
   return { key, promise: target.promise }
 }
-export function resumeDownload() {
-  const task = currentDownload()
+export function resumeDownload(key: string) {
+  const task = queue.tasks.find((item) => item.key === key)
   if (task) {
     task.paused = false
-    schedule(task)
   }
   selectOwner()
   publish()
 }
 function selectOwner() {
-  const task = currentDownload()
-  if (!task || task.paused) {
+  const task = queue.runnable()
+  if (!task) {
     queue.handoff()
     return
   }
@@ -168,9 +158,10 @@ function selectOwner() {
     queue.handoff(foreground)
     return
   }
-  if (hasLease(task.id)) {
-    task.fallback = false
-    queue.handoff(background)
+  const leased = queue.runnable((item) => hasLease(item.id))
+  if (leased) {
+    leased.fallback = false
+    queue.handoff(background, leased)
     return
   }
   task.fallback = !task.waiting
@@ -196,7 +187,10 @@ export function mountDownloads(ctx: RpcClientContextValue) {
 async function foreground(task: Task, signal: AbortSignal) {
   const ctx = context!
   const token = {}
-  ctx.acquire(task.hostId, token)
+  const local = Platform.OS === 'ios' ? readyDownload(task) : undefined
+  if (!local) {
+    ctx.acquire(task.hostId, token)
+  }
   try {
     await runTransfer(
       task,
@@ -205,10 +199,17 @@ async function foreground(task: Task, signal: AbortSignal) {
       false,
       publish,
       cancel,
-      (saved) => complete(task, saved)
+      (saved) => complete(task, saved),
+      local
     )
   } finally {
-    ctx.release(task.hostId, token)
+    if (!local) {
+      ctx.release(task.hostId, token)
+    }
+    if (task.paused) {
+      selectOwner()
+      publish()
+    }
   }
 }
 

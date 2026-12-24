@@ -1,6 +1,18 @@
 import type { FileProgress } from '../file-sharing/file-sharer-contract'
 import type { SavedAndroidAttachment } from '../file-sharing/save-android-attachment'
-import type { Task } from './downloads'
+import type { DownloadRecord } from './download-file'
+
+export type Result = SavedAndroidAttachment | undefined
+export type Task = DownloadRecord & {
+  progress?: { bytes: number; total: number }
+  waiting?: boolean
+  changed?: boolean
+  paused?: boolean
+  fallback?: boolean
+  resolve?: (result: Result) => void
+  reject?: (error: unknown) => void
+  promise?: Promise<Result>
+}
 
 const completed = new Map<string, { hostId: string; file?: SavedAndroidAttachment }>()
 export function rememberDownload(task: Task, file?: SavedAndroidAttachment) {

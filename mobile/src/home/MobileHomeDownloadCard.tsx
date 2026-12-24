@@ -33,7 +33,7 @@ export function MobileHomeDownloadCard() {
       paused={task.paused || task.fallback}
       changed={task.changed}
       remaining={task.remaining}
-      resume={resumeDownload}
+      resume={() => resumeDownload(task.key)}
       cancel={() => cancelDownload(task.key)}
     />
   )

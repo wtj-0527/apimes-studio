@@ -9,6 +9,8 @@ const device = vi.hoisted(() => ({
   change: () => {},
   stop: (_event: unknown) => {},
   files: new Set<string>(),
+  ready: new Set<string>(),
+  offline: false,
   writers: new Set<string>(),
   history: new Array<string>(),
   sheet: Promise.withResolvers<boolean>(),
@@ -79,6 +81,17 @@ vi.mock('./background-client', () => ({
   })
 }))
 vi.mock('./download-file', () => ({
+  readyDownload: ({ id }: { id: string }) => (device.ready.has(id) ? { uri: id } : undefined),
+  downloadKey: (_: string, request: { attachmentPath: string }) => request.attachmentPath,
+  downloadRecord: (_: string, peer: string, request: { attachmentPath: string }) => ({
+    hostId: 'pc',
+    peer,
+    request,
+    id: request.attachmentPath,
+    key: request.attachmentPath,
+    dir: { exists: true, delete: () => device.files.delete(request.attachmentPath) }
+  }),
+  persist: ({ id }: { id: string }) => device.files.add(id),
   restore: () =>
     Array.from(device.files, (id) => ({
       id,
@@ -91,6 +104,8 @@ vi.mock('./download-file', () => ({
   restoredProgress: () => ({ bytes: 25, total: 100 }),
   transfer: async (task: { id: string }, client: { name: string }, signal: AbortSignal) => {
     if (device.platform === 'ios') {
+      device.ready.add(task.id)
+      device.history.push(task.id)
       return { uri: task.id }
     }
     device.history.push(device.writers.size ? 'overlap' : client.name)
@@ -105,9 +120,13 @@ vi.mock('./download-file', () => ({
 }))
 
 const context: unknown = {
+  getAllClients: () => [
+    { hostId: 'pc', pairedPeerFingerprint: 'Zmh6rfhivXdsj8GLjp-OIAiXFIVu4jOzkCpZHQ1fKSU' }
+  ],
   acquire() {},
   release() {},
-  getExistingClient: () => ({ name: 'foreground', getState: () => 'connected' })
+  getExistingClient: () =>
+    device.offline ? null : { name: 'foreground', getState: () => 'connected' }
 }
 const settle = () => new Promise<void>((resolve) => setImmediate(resolve))
 let unmount: () => void
@@ -129,6 +148,10 @@ beforeEach(() => {
   device.state = 'active'
   device.pending = false
   device.lease = 'A'
+  device.ready.clear()
+  device.offline = false
+  device.sheet = Promise.withResolvers<boolean>()
+  device.presented = Promise.withResolvers<void>()
   device.files.clear()
   device.files.add('one')
   device.history.length = 0
@@ -154,7 +177,7 @@ it('keeps recovered Android files paused until resumed, re-arms after a system p
   const queue = await start()
   expect(queue.downloadStatus('one')).toEqual({ bytes: 25, total: 100, state: 'paused' })
   expect(device.pending).toBe(false)
-  queue.resumeDownload()
+  queue.resumeDownload('one')
   await settle()
   const job = queue.runAndroidJob('one')
   await change('background')
@@ -177,7 +200,7 @@ it('keeps recovered Android files paused until resumed, re-arms after a system p
 })
 it('restarts after network constraints clear and ignores a late stop for the old lease', async () => {
   const queue = await start()
-  queue.resumeDownload()
+  queue.resumeDownload('one')
   await settle()
   const job = queue.runAndroidJob('one')
   await change('background')
@@ -201,7 +224,7 @@ it('restarts after network constraints clear and ignores a late stop for the old
 it('removing a pairing drops both the active partial and the queued one', async () => {
   device.files.add('two')
   const queue = await start()
-  queue.resumeDownload()
+  queue.resumeDownload('one')
   await settle()
   const { removeHostDownloads } = await import('./host-removal')
   removeHostDownloads('pc')
@@ -209,4 +232,68 @@ it('removing a pairing drops both the active partial and the queued one', async 
   expect(queue.downloadCount()).toBe(0)
   expect(device.files.size).toBe(0)
   expect(device.writers.size).toBe(0)
+})
+
+it('runs a new download past a paused head and cancels the displayed file only', async () => {
+  const queue = await start()
+  const added = queue.enqueue('pc', { attachmentPath: 'two' })
+  const cancelled = added.promise.catch(() => 'cancelled')
+  await settle()
+  expect(device.history).toEqual(['foreground'])
+  expect(queue.currentDownload()?.key).toBe('two')
+  queue.cancelDownload(queue.currentDownload()!.key)
+  expect(await cancelled).toBe('cancelled')
+  expect([...device.files]).toEqual(['one'])
+  expect(queue.currentDownload()?.key).toBe('one')
+  expect(queue.downloadStatus('one')?.state).toBe('paused')
+})
+
+it('resumes a later file with its own background lease and keeps the first paused', async () => {
+  device.files.add('two')
+  const queue = await start()
+  queue.resumeDownload('two')
+  await settle()
+  const job = queue.runAndroidJob('two')
+  await change('background')
+  expect(device.history).toEqual(['foreground', 'background'])
+  expect(queue.currentDownload()?.key).toBe('two')
+  expect(queue.downloadStatus('one')?.state).toBe('paused')
+  queue.cancelDownload('two')
+  await job
+  queue.resumeDownload(queue.currentDownload()!.key)
+  await change('active')
+  expect(queue.currentDownload()?.key).toBe('one')
+  expect(device.history).toEqual(['foreground', 'background', 'foreground'])
+})
+
+it('keeps a dismissed iOS file across restart and shares it offline without fetching again', async () => {
+  device.platform = 'ios'
+  const queue = await start()
+  await device.presented.promise
+  device.sheet.resolve(false)
+  await settle()
+  device.sheet = Promise.withResolvers<boolean>()
+  const second = queue.enqueue('pc', { attachmentPath: 'two' })
+  await settle()
+  expect(queue.currentDownload()?.key).toBe('two')
+  device.sheet.resolve(true)
+  await second.promise
+  await settle()
+  expect(queue.downloadStatus('one')?.state).toBe('paused')
+  expect(device.files.has('one')).toBe(true)
+  unmount()
+  vi.resetModules()
+  device.offline = true
+  device.presented = Promise.withResolvers<void>()
+  device.sheet = Promise.withResolvers<boolean>()
+  const restored = await start()
+  expect(restored.downloadStatus('one')?.state).toBe('paused')
+  expect(await Promise.race([device.presented.promise, Promise.resolve('closed')])).toBe('closed')
+  restored.resumeDownload('one')
+  await device.presented.promise
+  device.sheet.resolve(true)
+  await settle()
+  expect(device.history).toEqual(['one', 'two'])
+  expect(device.files.size).toBe(0)
+  expect(restored.downloadCount()).toBe(0)
 })
