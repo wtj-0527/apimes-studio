@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef } from 'react'
+import { isAgentInlineImagePath } from '../../../../../../shared/native-chat/input/composer/agent-inline-image-types'
 import type { NativeChatComposerProps } from '../../composer/native-chat-composer-types'
 import {
   useNativeChatExternalAttachments,
@@ -14,7 +15,23 @@ type Args = UseNativeChatExternalAttachmentsArgs &
 
 export function useNativeChatFileDrops(args: Args) {
   const external = useNativeChatExternalAttachments(args)
-  const workspace = useNativeChatWorkspaceFileDrop(args)
+  const workspace = useNativeChatWorkspaceFileDrop({
+    ...args,
+    attachResolvedPaths: (paths, connectionId, options) => {
+      const owner = external.resolveAttachmentOwner()
+      if (
+        !connectionId &&
+        owner.kind === 'local' &&
+        owner.structuredSessionId &&
+        paths.some(isAgentInlineImagePath)
+      ) {
+        // Preserve the workspace ownership check through deferred chip insertion.
+        void external.captureExternalDrop(options?.targetOwnerIsCurrent, options)(paths)
+        return
+      }
+      args.attachResolvedPaths(paths, connectionId, options)
+    }
+  })
   const destinationKey = JSON.stringify([
     args.paneKey,
     args.draftScopeKey,
@@ -39,17 +56,13 @@ export function useNativeChatFileDrops(args: Args) {
   // A paste's files keep this destination, which a later retarget or deletion cancels.
   const captureCopiedFiles = useCallback(
     (options?: NativeChatAttachmentFocusOptions) =>
-      captureReservedAttachments(() => destinationRef.current === destinationKey, {
-        ...options,
-        copiedFiles: true
-      }),
+      captureReservedAttachments(() => destinationRef.current === destinationKey, options),
     [captureReservedAttachments, destinationKey]
   )
   return {
     ...useNativeChatFileAttachmentActions(external.captureExternalDrop),
-    attachExternalPaths: (paths: string[], options?: NativeChatAttachmentFocusOptions) =>
-      external.attachExternalPaths(paths, { ...options, copiedFiles: true }),
-    captureExternalPaths: () => external.captureExternalDrop(undefined, { copiedFiles: true }),
+    attachExternalPaths: external.attachExternalPaths,
+    captureExternalPaths: external.captureExternalDrop,
     captureCopiedFiles,
     resolveAttachmentOwner: external.resolveAttachmentOwner
   }

@@ -13,9 +13,6 @@ export function registerChatImageHandlers(
     guardWslUncPathAccess(path, async () => {
       const source = await resolveLocalFileRequestPath(path, { kind: 'user-file' }, store)
       const attachments = getAgentSessionAttachmentStore()
-      if (!attachments) {
-        throw new Error('Chat attachment store unavailable')
-      }
       const { storeCopiedChatImage } =
         await import('../../../native-chat/agent-session-attachments/store-copied-chat-image')
       return storeCopiedChatImage(attachments, source)

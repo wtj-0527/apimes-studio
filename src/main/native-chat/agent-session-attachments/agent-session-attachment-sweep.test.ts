@@ -1,6 +1,16 @@
 // @orca-isolated-worker -- Suite hooks own the temporary SQL worker bundle.
+import { prepareDroppedPaths } from '../../window/file-drop/dropped-path-preparation'
 import { storeCopiedChatImage } from './store-copied-chat-image'
-import { mkdir, mkdtemp, readFile, readdir, rm, utimes, writeFile } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  truncate,
+  utimes,
+  writeFile
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expect, it, vi } from 'vitest'
@@ -204,15 +214,27 @@ it('skips custody writer IPC across idle 6-hour sweeps and admits once when work
   })
 })
 
-it('keeps a claimed clipboard file after its source disappears and draft retention expires', async () => {
+it('previews a dropped image by its actual format after source deletion and draft cleanup', async () => {
   await withSweep(async (database, store) => {
-    const source = join(dirname(store.rootDir), 'clipboard.png')
+    const source = join(dirname(store.rootDir), 'shot.jpg')
     const bytes = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
       'base64'
     )
     await writeFile(source, bytes)
-    const path = await storeCopiedChatImage(store, source)
+    const drop = await prepareDroppedPaths(
+      { paths: [source], consumer: 'local-chat' },
+      {
+        platform: 'darwin',
+        sourceTempRoot: dirname(store.rootDir),
+        copyRoot: join(dirname(store.rootDir), 'copies')
+      }
+    )
+    const path = await storeCopiedChatImage(store, drop.paths[0])
+    if (typeof path !== 'string') {
+      throw new Error(path.reason)
+    }
+    expect(path.endsWith('shot.png')).toBe(true)
     await rm(source)
     await database.effects([
       {
@@ -236,5 +258,19 @@ it('keeps a claimed clipboard file after its source disappears and draft retenti
       mimeType: 'image/png',
       content: bytes.toString('base64')
     })
+  })
+})
+
+it('falls back to the readable source only when storing the image fails', async () => {
+  await withSweep(async (_, store) => {
+    const source = join(dirname(store.rootDir), 'shot.jpg')
+    await writeFile(source, Buffer.from([0xff, 0xd8, 0xff, 0xe0]))
+    const blocked = new AgentSessionAttachmentStore(source, { hasSession: () => true })
+    expect(await storeCopiedChatImage(blocked, source)).toBe(source)
+    expect(await storeCopiedChatImage(null, source)).toBe(source)
+    await writeFile(source, 'not an image')
+    expect(await storeCopiedChatImage(blocked, source)).toEqual({ reason: 'invalid-image' })
+    await truncate(source, 50 * 1024 * 1024 + 1)
+    expect(await storeCopiedChatImage(null, source)).toEqual({ reason: 'over-limit' })
   })
 })
