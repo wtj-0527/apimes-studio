@@ -4,6 +4,9 @@
     "modules": ["ApimesMobileWebShellModule"]
   },
   "android": {
-    "modules": ["expo.modules.apimesmobilewebshell.ApimesMobileWebShellModule"]
+    "modules": [
+      "expo.modules.apimesmobilewebshell.ApimesMobileWebShellModule",
+      "expo.modules.apimesmobilewebshell.DownloadModule"
+    ]
   }
 }

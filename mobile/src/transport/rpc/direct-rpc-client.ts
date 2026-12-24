@@ -59,6 +59,7 @@ export class DirectRpcClient implements RpcClient {
     this.reconnect = new RpcClientReconnectSchedule({
       tailnetEndpoint: this.tailnetEndpoint,
       previouslyConnected: options.previouslyConnected,
+      downloadSignal: options.downloadSignal,
       openConnection: () => this.openConnection(),
       rejectConnectWaiters: (reason) => this.connectionState.rejectWaiters(reason),
       emitLog: (message, detail) =>

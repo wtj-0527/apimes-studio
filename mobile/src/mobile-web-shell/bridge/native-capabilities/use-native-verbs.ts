@@ -74,8 +74,10 @@ export type NativeVerbs = {
   cancelDocument: () => Promise<void>
   canShareFiles: boolean
   shareFile: (params: BridgeFileShareParams) => Promise<void>
-  fileShareProgress: () => Promise<{ bytes: number; total: number } | undefined>
-  cancelFileShare: () => Promise<void>
+  fileShareProgress: (
+    target?: BridgeFileShareParams
+  ) => Promise<z.infer<typeof fileShareResultSchema>['progress']>
+  cancelFileShare: (target?: BridgeFileShareParams) => Promise<void>
   openSavedFile: (params: BridgeFileOpenSavedParams) => Promise<void>
   canActOnImages: boolean
   stageImage: (offset: number, base64: string) => Promise<void>
@@ -228,10 +230,20 @@ export function useNativeVerbs(): NativeVerbs {
       shareFile: async (params) => {
         await call('native.file.share', { action: 'open', ...params }, fileShareResultSchema)
       },
-      fileShareProgress: async () =>
-        (await call('native.file.share', { action: 'progress' }, fileShareResultSchema)).progress,
-      cancelFileShare: async () => {
-        await call('native.file.share', { action: 'cancel' }, fileShareResultSchema)
+      fileShareProgress: async (target) =>
+        (
+          await call(
+            'native.file.share',
+            { action: 'progress', ...(target ? { target: { action: 'open', ...target } } : {}) },
+            fileShareResultSchema
+          )
+        ).progress,
+      cancelFileShare: async (target) => {
+        await call(
+          'native.file.share',
+          { action: 'cancel', ...(target ? { target: { action: 'open', ...target } } : {}) },
+          fileShareResultSchema
+        )
       },
       openSavedFile: async (params) => {
         await call('native.file.share', { action: 'openSaved', ...params }, fileShareResultSchema)

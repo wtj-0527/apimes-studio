@@ -6,6 +6,7 @@ import type { PrepareMobileDeviceKeyAuth } from '../encryption/mobile-device-key
 import type { RpcClient } from './rpc-client-contract'
 
 export type ConnectOptions = {
+  downloadSignal?: AbortSignal
   peerSocket?: PeerSocket
   onStateChange?: (state: ConnectionState) => void
   onLog?: ConnectionLogSink

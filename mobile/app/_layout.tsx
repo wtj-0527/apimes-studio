@@ -1,3 +1,4 @@
+import { mountDownloads } from '../src/platform/downloads/downloads'
 import { startAndroidForegroundPushPresentation } from '../src/notifications/foreground-delivery/android-foreground-push'
 import { registerPushDismissalTask } from '../src/notifications/dismissal/push-background-dismissal'
 import { readNativeNotificationData } from '../src/notifications/payload-identity/native-notification-data'
@@ -23,7 +24,7 @@ import { useMobileColorScheme, useMobileColors } from '../src/theme/use-mobile-c
 import { navigationThemeForScheme } from '../src/theme/navigation-theme'
 import { ApimesStudioLogo } from '../src/components/icons/ApimesStudioLogo'
 import { PeerDownloads } from '../src/diagnostics/p2p/PeerDownloads'
-import { RpcClientProvider } from '../src/transport/connection/client-context'
+import { RpcClientProvider, useRpcClientContext } from '../src/transport/connection/client-context'
 import { OrcaQueryProvider } from '../src/query/orca-query-provider'
 import { getNotificationNavigationTarget } from '../src/notifications/navigation/notification-routing'
 import { useOpenNotificationRoute } from '../src/notifications/navigation/use-open-notification-route'
@@ -99,6 +100,12 @@ Notifications.setNotificationHandler({
 
 // Survive root recovery, including shells without clearLastNotificationResponse.
 const handledNotificationIds = new Set<string>()
+
+function DownloadLifecycle() {
+  const ctx = useRpcClientContext()
+  useEffect(() => mountDownloads(ctx), [ctx])
+  return null
+}
 
 // Keep route-param tracking in a leaf so every navigation doesn't re-render RootLayout and the entire provider tree.
 function NotificationViewingTracker() {
@@ -270,6 +277,7 @@ export default function RootLayout() {
 
   return (
     <RpcClientProvider>
+      <DownloadLifecycle />
       <PeerDownloads />
       <OrcaQueryProvider>
         <NotificationViewingTracker />

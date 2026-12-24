@@ -11,6 +11,7 @@ import { nativeChatAttachmentPreviewKind } from '../../../../src/shared/native-c
 import { isOfficeDocumentMime, mobileFileMediaMime } from '../media/mobile-file-media'
 import {
   FileShareCancelledError,
+  type FileProgress,
   type FileSharer
 } from '../../platform/file-sharing/file-sharer-contract'
 
@@ -29,7 +30,11 @@ export function attachmentKind(path: string) {
 }
 
 export type DownloadState =
-  | { status: 'running'; progress?: ReturnType<typeof measureProgress> }
+  | {
+      status: 'running'
+      phase?: FileProgress['state']
+      progress?: ReturnType<typeof measureProgress>
+    }
   | { status: 'failed'; error: unknown }
   | { status: 'cancelled' | 'done' }
 
@@ -48,7 +53,7 @@ export function attachmentDownload(
     }
     active.abort()
     active = null
-    sharer.cancel()
+    sharer.cancel(target)
     update({ status: 'cancelled' })
   }
   async function start() {
@@ -63,13 +68,13 @@ export function attachmentDownload(
     readout(0, 0)
     let timer: ReturnType<typeof setTimeout>
     const poll = async () => {
-      const sample = await sharer.progress().catch(() => undefined)
+      const sample = await sharer.progress(target).catch(() => undefined)
       if (controller.signal.aborted || !sample) {
         return
       }
       const progress = readout(sample.bytes, sample.total)
       if (progress) {
-        update({ status: 'running', progress })
+        update({ status: 'running', phase: sample.state, progress })
       }
     }
     const schedule = () => {
@@ -105,5 +110,12 @@ export function attachmentDownload(
       }
     }
   }
-  return { start, cancel }
+  return {
+    start,
+    cancel,
+    detach: () => {
+      active?.abort()
+      active = null
+    }
+  }
 }

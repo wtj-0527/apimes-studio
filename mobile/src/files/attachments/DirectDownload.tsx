@@ -19,7 +19,7 @@ export function DirectDownload({ path }: { path: string }) {
   const job = useMemo(() => sharer && attachmentDownload(sharer, path, setState), [sharer, path])
   useEffect(() => {
     void job?.start()
-    return () => job?.cancel()
+    return () => job?.detach()
   }, [job])
   if (!job) {
     return (

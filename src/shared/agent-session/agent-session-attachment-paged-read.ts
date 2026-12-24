@@ -18,6 +18,7 @@ export class AttachmentOverSizeLimitError extends Error {}
 
 export type AttachmentRangeReadOptions = {
   /** Number of ranges kept in flight at once; defaults to 1 (sequential). */
+  resume?: (size: number, snapshot: string) => number
   concurrency?: number
   download?: boolean
   /** Start with one range in flight and use `concurrency` only while the last range arrived faster than this:
@@ -48,7 +49,10 @@ export async function* attachmentBase64Ranges(
   }
   const slowRangeMs = options?.slowRangeMs
   const pending: PendingRange[] = []
-  let nextOffset = 0
+  let nextOffset = options?.resume?.(size, snapshot) ?? 0
+  if (!Number.isSafeInteger(nextOffset) || nextOffset < 0 || nextOffset > size) {
+    throw new RangeError('Invalid attachment offset')
+  }
   let window = slowRangeMs === undefined ? concurrency : 1
   let previousArrivedAt = -Infinity
   const launchRead = (offset: number): PendingRange => {

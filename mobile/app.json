@@ -85,7 +85,11 @@
       },
       "usesCleartextTraffic": true,
       "allowBackup": false,
-      "permissions": ["RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"],
+      "permissions": [
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS",
+        "android.permission.RUN_USER_INITIATED_JOBS"
+      ],
       "blockedPermissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES",
         "android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING",
@@ -121,6 +125,7 @@
       "./plugins/android-window-density.js",
       "./plugins/android-release-signing.js",
       "./plugins/android-dependency-constraints.js",
+      "./plugins/android-download-permissions.js",
       "./plugins/android-navigation-bar-theme.js",
       "./plugins/android-device-transfer-rules.js",
       "./plugins/android-retired-app-name.js",

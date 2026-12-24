@@ -10745,5 +10745,18 @@
       "relayHint": "Reaches from any network; the fallback",
       "lan": "LAN direct"
     }
+  },
+  "downloads": {
+    "changed": "File changed. Restarted from the beginning.",
+    "waiting": "Waiting for connection",
+    "resume": "Resume",
+    "cancel": "Cancel",
+    "return": "Resume in the app",
+    "done": "Download complete",
+    "failed": "Download failed. Check free space and try again.",
+    "limit": "This file exceeds the download limit.",
+    "background": "Background downloads",
+    "paused": "Paused",
+    "queued": "{{remaining}} more waiting"
   }
 }
