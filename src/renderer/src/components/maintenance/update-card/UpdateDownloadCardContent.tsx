@@ -1,6 +1,7 @@
+import { UpdateDownloadLine } from './UpdateDownloadLine'
 import { heldRestartText, updateRestartLabel } from '../../../../../shared/updater/update-card'
 import { Minus } from 'lucide-react'
-import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
+import type { ChangelogData, UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
 
 import { Button } from '../../ui/button'
@@ -13,8 +14,7 @@ function isAnimatedGif(url: string | undefined): boolean {
 }
 
 export function UpdateDownloadingContent({
-  version,
-  percent,
+  status,
   changelog,
   prefersReducedMotion,
   mediaFailed,
@@ -25,8 +25,7 @@ export function UpdateDownloadingContent({
   showReleaseNotes,
   onCancel
 }: {
-  version: string
-  percent: number
+  status: Extract<UpdateStatus, { state: 'downloading' }>
   changelog: ChangelogData | null
   prefersReducedMotion: boolean
   mediaFailed: boolean
@@ -38,6 +37,7 @@ export function UpdateDownloadingContent({
   /** APIMes: stop the download. Absent for required updates; a failed download offers retry on the error card. */
   onCancel?: () => void
 }): React.JSX.Element {
+  const { version, percent } = status
   const t = useTranslate()
   const release = changelog?.release
   const releaseNotesUrl = release ? release.releaseNotesUrl : getReleaseNotesUrlForVersion(version)
@@ -108,6 +108,7 @@ export function UpdateDownloadingContent({
             percent
           })}
         </p>
+        <UpdateDownloadLine download={status} />
       </div>
       {onCancel && (
         // Same button as the error card's Download Manually (UpdateErrorCardContent.tsx).

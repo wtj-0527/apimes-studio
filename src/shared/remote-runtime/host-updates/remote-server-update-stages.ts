@@ -187,6 +187,7 @@ export async function downloadRemoteServerUpdate(
       ...next,
       phase: 'downloading',
       targetVersion: expectedVersion,
+      download: offered.state === 'downloading' ? offered : undefined,
       progress: offered.state === 'downloading' ? offered.percent : 0
     }
     onProgress(next)
@@ -201,9 +202,14 @@ export async function downloadRemoteServerUpdate(
       (snapshot) => snapshot.status.state === 'downloaded',
       (snapshot) => {
         assertMatchingRemoteRuntimeId(expectedRuntimeId, snapshot.runtimeId)
-        // A stalled download is polled every tick; only a new percent is news.
-        if (snapshot.status.state === 'downloading' && snapshot.status.percent !== next.progress) {
-          next = { ...next, progress: snapshot.status.percent }
+        const status = snapshot.status
+        if (
+          status.state === 'downloading' &&
+          (status.percent !== next.progress ||
+            status.transferred !== next.download?.transferred ||
+            status.bytesPerSecond !== next.download?.bytesPerSecond)
+        ) {
+          next = { ...next, progress: status.percent, download: status }
           onProgress(next)
         }
       }

@@ -1,3 +1,4 @@
+import { registerDownloadProgress } from './updater-download-progress'
 import { app } from 'electron'
 import * as macInstall from './mac-install/updater-mac-install'
 import { compareVersions } from './releases/updater-fallback'
@@ -240,15 +241,12 @@ export function registerAutoUpdaterHandlers({
     }
   })
 
-  autoUpdater.on('download-progress', (progress) => {
-    clearBackgroundCheckLaunchPending()
-    const version = getPendingInstallVersion()
-    linuxPackageRecovery.clearTrackedLinuxPackageArtifactForOtherVersion(version)
-    sendStatus({
-      state: 'downloading',
-      percent: Math.round(progress.percent),
-      version
-    })
+  registerDownloadProgress({
+    autoUpdater,
+    clearBackgroundCheckLaunchPending,
+    getPendingInstallVersion,
+    getCurrentStatus,
+    sendStatus
   })
 
   autoUpdater.on('update-downloaded', (info) => {

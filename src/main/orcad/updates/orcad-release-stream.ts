@@ -1,3 +1,6 @@
+import { DOWNLOAD_PAINT_INTERVAL_MS } from '../../../shared/attachment-text/download-progress'
+import { createUpdateMeter } from '../../../shared/updater/update-download'
+import type { UpdateDownload } from '../../../shared/updater/update-status-types'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
 import { createWriteStream } from 'node:fs'
@@ -11,7 +14,7 @@ export async function streamAndHashDownload(
   response: Response,
   destinationPath: string,
   options: {
-    onProgress?: (percent: number) => void
+    onProgress?: (percent: number, download?: UpdateDownload) => void
     inactivityTimeoutMs?: number
     downloadController?: AbortController
     signal?: AbortSignal
@@ -53,6 +56,9 @@ export async function streamAndHashDownload(
       : undefined
   let receivedBytes = 0
   let lastPercent = -1
+  let lastSample = 0
+  const meter = createUpdateMeter()
+  meter({ transferred: 0, total: totalBytes ?? undefined })
   try {
     if (totalBytes && totalBytes > MAX_TARBALL_BYTES) {
       throw new Error(`Release archive exceeds maximum size (${MAX_TARBALL_BYTES} bytes).`)
@@ -73,13 +79,22 @@ export async function streamAndHashDownload(
         await once(fileStream, 'drain', { signal })
       }
       signal.throwIfAborted()
-      if (totalBytes && options.onProgress) {
-        const percent = Math.min(100, Math.floor((receivedBytes / totalBytes) * 100))
-        if (percent !== lastPercent) {
+      if (options.onProgress) {
+        const percent = totalBytes
+          ? Math.min(100, Math.floor((receivedBytes / totalBytes) * 100))
+          : 0
+        // Only refresh local status between percentage steps. Clients still poll at their normal cadence.
+        const now = Date.now()
+        if (percent !== lastPercent || now - lastSample >= DOWNLOAD_PAINT_INTERVAL_MS) {
+          lastSample = now
+          const download = meter({ transferred: receivedBytes, total: totalBytes ?? undefined })
           lastPercent = percent
-          options.onProgress(percent)
+          options.onProgress(percent, download)
         }
       }
+    }
+    if (!totalBytes && receivedBytes) {
+      options.onProgress?.(0, { transferred: receivedBytes })
     }
     fileStream.end()
     await outputDone

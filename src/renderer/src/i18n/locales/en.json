@@ -36236,6 +36236,8 @@
     "startAndRetry": "Start and retry"
   },
   "studioUpdate": {
+    "remaining": "About {{time}} left",
+    "underMinute": "Less than 1 min left",
     "noImpact": "Restarting will not interrupt running sessions or terminals.",
     "held": "Restart paused. Review the affected sessions and terminals.",
     "delayed": "{{version}} available on {{date}}",
