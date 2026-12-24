@@ -45,6 +45,11 @@ export function useComputerRow(
           {t('computers.update', 'Update available to {{version}}', { version: target })}
         </span>
       ) : null}
+      {version || target ? (
+        <span aria-hidden className="shrink-0">
+          ·
+        </span>
+      ) : null}
       <ServerRowDetailsToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} />
     </>
   )

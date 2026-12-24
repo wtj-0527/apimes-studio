@@ -1,5 +1,5 @@
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Monitor,
   ChevronsUpDown,
@@ -33,12 +33,21 @@ import { useSwitchDefault } from '../../settings/runtime-environments/catalog/us
 import { LOCAL_RUNTIME_VALUE } from '../../settings/runtime-environments/catalog/runtime-environment-selection'
 import { useSidebarHostScopeOptions } from '../worktree-list/controls/use-sidebar-host-scope-options'
 import type { SidebarHostOption } from '../worktree-list/controls/sidebar-host-options'
-import { pickerExecutionHosts } from '../../../../../shared/execution-host/managed-orcad-execution-host'
-import { computerDefaultValue, computerSelection, selectComputer } from './computer-selection'
+import {
+  computerHosts,
+  computerDefaultValue,
+  computerSelection,
+  selectComputer
+} from './computer-selection'
 
 export function ComputerSwitcher({ compact = false }: { compact?: boolean }) {
   const { hostOptions } = useSidebarHostScopeOptions()
-  const hosts = pickerExecutionHosts(hostOptions)
+  const repos = useAppStoreKey('repos')
+  const environments = useAppStoreKey('runtimeEnvironments')
+  const hosts = useMemo(
+    () => computerHosts(hostOptions, environments, repos),
+    [hostOptions, environments, repos]
+  )
   if (isWebClientLocation() || hosts.length < 2) {
     return null
   }
@@ -120,7 +129,9 @@ function ComputerMenu({ hosts, compact }: { hosts: SidebarHostOption[]; compact:
                 {!compact ? (
                   <>
                     <span className="min-w-0 truncate">{title}</span>
-                    <ServerStatusDot tone={current?.online === false ? 'muted' : 'success'} />
+                    {current ? (
+                      <ServerStatusDot tone={current.online ? 'success' : 'muted'} />
+                    ) : null}
                     <ChevronsUpDown className="ms-auto size-4 shrink-0 text-muted-foreground" />
                   </>
                 ) : null}

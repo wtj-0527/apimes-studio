@@ -372,9 +372,22 @@ it('measures the bounded relay payload without negotiating another transport', a
   })
   try {
     const result = await client.run('relay', signal.signal)
-    expect(bytes).toBe(524293)
+    expect(bytes).toBe(2097157)
     expect(result).toMatchObject({ ms: expect.any(Number), mbps: expect.any(Number) })
   } finally {
     signal.abort()
+  }
+})
+
+it('reports remote queue congestion separately from an unavailable peer', async () => {
+  const controller = new AbortController()
+  const serve = serveProbe(controller.signal, () => true)
+  const client = probeClient((message) =>
+    serve(JSON.parse(message), (value) => client.receive(value))
+  )
+  try {
+    expect(await client.run('relay', controller.signal)).toBe('busy')
+  } finally {
+    controller.abort()
   }
 })

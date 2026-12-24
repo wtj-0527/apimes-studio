@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { desktopRequest } from './desktop-access'
 import { DesktopRouteLabel } from './desktop-route-tag'
-import { NetworkGesture } from './network-state'
+import { canMeasure, NetworkGesture } from './network-state'
 import type { DesktopView, ProbeResult } from '../../../../../shared/apimes/desktop-remote'
 
 type Device = NonNullable<DesktopView['devices']>[number]
@@ -79,11 +79,11 @@ export function ComputerNetwork({ devices, onClose }: { devices: Device[]; onClo
             const style = 'flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm'
             return (
               <div key={device.id}>
-                {device.route === 'peer' && device.environmentId ? (
+                {canMeasure(device) ? (
                   <button
                     className={style}
                     onClick={() => {
-                      if (!active.current && gesture.current.tap(device.id, performance.now())) {
+                      if (!active.current && gesture.current.tap(device, performance.now())) {
                         setId(device.id)
                         setResults({})
                       }
@@ -99,7 +99,7 @@ export function ComputerNetwork({ devices, onClose }: { devices: Device[]; onClo
                     <p className="text-xs text-muted-foreground">
                       {t(
                         'computers.traffic',
-                        'Each test uses about 1 MB and keeps the current route.'
+                        'Each test downloads up to 2 MiB via relay or 32 MiB via P2P, plus protocol overhead. Your route stays the same.'
                       )}
                     </p>
                     {(['relay', 'peer'] as const).map((route) => {
@@ -121,7 +121,7 @@ export function ComputerNetwork({ devices, onClose }: { devices: Device[]; onClo
                                 'Update the other computer to run a speed test.'
                               )
                             ) : result === 'busy' ? (
-                              t('computers.busy', 'Another test is running')
+                              t('computers.busy', 'Connection busy. Try again later.')
                             ) : result === 'failed' ? (
                               route === 'peer' ? (
                                 t('computers.peerFailed', 'P2P unavailable')

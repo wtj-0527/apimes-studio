@@ -21,11 +21,24 @@ it('separates builds from stable releases and requires a verified newer target',
 })
 it('requires five consecutive activations of one route and resets on close', () => {
   const gesture = new NetworkGesture()
-  const tap = (time: number) => gesture.tap('a', time)
+  const tap = (time: number) => gesture.tap({ id: 'a', environmentId: 'a', route: 'peer' }, time)
   expect([0, 600, 1200, 1800].map(tap)).toEqual([false, false, false, false])
   expect(tap(2400)).toBe(true)
   gesture.reset()
   expect([2410, 2420, 2430, 2440, 3041].map(tap)).toEqual([false, false, false, false, false])
   expect([3050, 3060, 3070, 3080].map(tap)).toEqual([false, false, false, true])
-  expect(gesture.tap('b', 3090)).toBe(false)
+  expect(gesture.tap({ id: 'b', environmentId: 'b', route: 'peer' }, 3090)).toBe(false)
 })
+
+it.each(['relay', 'direct', 'peer'] as const)(
+  'unlocks diagnostics while connected by %s',
+  (route) => {
+    const gesture = new NetworkGesture()
+    const taps = (online: boolean) =>
+      [1, 2, 3, 4, 5].map((i) =>
+        gesture.tap({ id: 'a', environmentId: 'desk', route: online ? route : undefined }, 100 * i)
+      )
+    expect(taps(false)).toEqual([false, false, false, false, false])
+    expect(taps(true)).toEqual([false, false, false, false, true])
+  }
+)

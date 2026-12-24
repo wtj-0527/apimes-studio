@@ -13,7 +13,12 @@ function example(mode: string, en = false) {
         ? 'Amber Studio'
         : '琥珀工作室'
   const devices = [
-    { id: 'amber', environmentId: 'amber', name, route: 'peer' as const },
+    {
+      id: 'amber',
+      environmentId: 'amber',
+      name,
+      route: mode === 'networkRelay' ? ('relay' as const) : ('peer' as const)
+    },
     { id: 'lake', environmentId: 'lake', name: en ? 'Lake Mini' : '湖畔小主机' }
   ]
   const compact = mode === 'rail'
@@ -40,8 +45,8 @@ function example(mode: string, en = false) {
         ],
         preferredEndpointId: d.id
       })),
-      visibleWorkspaceHostIds: ['runtime:amber'],
-      botsVisibleHostIds: ['runtime:amber']
+      visibleWorkspaceHostIds: mode === 'all' ? null : ['runtime:amber'],
+      botsVisibleHostIds: mode === 'all' ? null : ['runtime:amber']
     },
     setup() {
       window.api.runtimeEnvironments.desktopRemote = async (cmd) => {
@@ -147,6 +152,8 @@ function example(mode: string, en = false) {
   })
 }
 export const collapsed = example('button')
+export const all = example('all')
+export const networkRelay = example('networkRelay')
 export const menu = example('menu')
 export const english = example('menu', true)
 export const submenu = example('submenu')

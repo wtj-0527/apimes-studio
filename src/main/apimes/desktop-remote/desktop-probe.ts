@@ -6,11 +6,10 @@ import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import type { ProbeResult } from '../../../shared/apimes/desktop-remote'
 import { answerPeer } from '../../host/electron-peer-session'
 
-const chunk = 32768
-const count = 16
+import { measureTransfer, PROBE_CHUNK_BYTES as chunk } from './probe-transfer'
 type Send = (message: string) => void
 
-// The authenticated signaling lane carries only small, sequential, low-priority reads.
+// The relay reserves the last credit for interactive traffic, even during a burst.
 export function serveProbe(signal: AbortSignal, congested: () => boolean) {
   let peer: PeerSocket | undefined
   let timer: NodeJS.Timeout | undefined
@@ -25,8 +24,8 @@ export function serveProbe(signal: AbortSignal, congested: () => boolean) {
       return
     }
     const send = (value: string) => {
-      if (!signal.aborted && !congested()) {
-        reply(`${msg.id}:${value}`)
+      if (!signal.aborted) {
+        reply(`${msg.id}:${congested() ? 'busy' : value}`)
       }
     }
     if (msg.stop) {
@@ -37,7 +36,11 @@ export function serveProbe(signal: AbortSignal, congested: () => boolean) {
       send(msg.large ? 'x'.repeat(chunk) : 'x')
       return
     }
-    if (peer || typeof msg.offer !== 'string' || !msg.offer || msg.offer.length > 65536) {
+    if (peer || congested()) {
+      send('busy')
+      return
+    }
+    if (typeof msg.offer !== 'string' || !msg.offer || msg.offer.length > 65536) {
       send('')
       return
     }
@@ -70,16 +73,23 @@ export function probeClient(send: Send) {
     async run(route: 'peer' | 'relay', signal: AbortSignal): Promise<ProbeResult> {
       let peer: PeerSocket | undefined
       const id = randomUUID()
-      const request = (params: object) =>
-        new Promise<string>((resolve) => {
+      // Signaling and SCTP both deliver replies in order. Ignore late replies from older runs.
+      const pending: { resolve: (value: string) => void; reject: (reason: Error) => void }[] = []
+      const reply = (value: string) => pending.shift()?.resolve(value)
+      receive = (value) => {
+        if (value.startsWith(`${id}:`)) {
+          reply(value.slice(id.length + 1))
+        }
+      }
+      const request = (write: () => void) =>
+        new Promise<string>((resolve, reject) => {
           signal.throwIfAborted()
-          receive = (value) => {
-            if (value.startsWith(`${id}:`)) {
-              resolve(value.slice(id.length + 1))
-            }
-          }
-          send(JSON.stringify({ method: 'probe', id, ...params }))
+          pending.push({ resolve, reject })
+          write()
         })
+      const signalPeer = (params: object) =>
+        send(JSON.stringify({ method: 'probe', id, ...params }))
+      let busy = false
       const cancelled = new Promise<never>((_, reject) =>
         signal.addEventListener('abort', () => reject(new Error('cancelled')), { once: true })
       )
@@ -94,11 +104,22 @@ export function probeClient(send: Send) {
                 (s) => {
                   peer = s
                   s.onopen = resolve
+                  s.onmessage = (event) => reply(String(event.data))
                   s.onclose = () => reject(new Error('closed'))
                 },
                 undefined,
                 async (offer) => {
-                  const answer = await request({ offer })
+                  let answer: string
+                  try {
+                    answer = await Promise.race([request(() => signalPeer({ offer })), cancelled])
+                  } catch (error) {
+                    busy = error instanceof Error && error.message === 'busy'
+                    throw error
+                  }
+                  if (answer === 'busy') {
+                    busy = true
+                    throw new Error('busy')
+                  }
                   if (!answer) {
                     throw new Error('unavailable')
                   }
@@ -108,42 +129,45 @@ export function probeClient(send: Send) {
             })
           ])
         }
+        const socket = peer
+        const closed = new Promise<never>((_, reject) => {
+          if (socket) {
+            socket.onclose = () => reject(new Error('closed'))
+          }
+        })
         const read = async (large: boolean) => {
-          signal.throwIfAborted()
-          const socket = peer
-          const result = await Promise.race([
-            cancelled,
-            socket
-              ? new Promise<string>((resolve, reject) => {
-                  socket.onmessage = (e) => resolve(String(e.data))
-                  socket.onclose = () => reject(new Error('closed'))
-                  socket.send(large ? 'read' : 'ping')
-                })
-              : request({ large })
-          ])
-          if (result.length !== (large ? chunk : 1)) {
+          const value = await request(() => {
+            if (socket) {
+              socket.send(large ? 'read' : 'ping')
+            } else {
+              signalPeer({ large })
+            }
+          })
+          if (value === 'busy') {
+            throw new Error('busy')
+          }
+          if (value.length !== (large ? chunk : 1)) {
             throw new Error('size')
           }
         }
-        const samples: number[] = []
-        for (let i = 0; i < 5; i++) {
-          const start = performance.now()
-          await read(false)
-          samples.push(performance.now() - start)
+        return await Promise.race([measureTransfer(route, read, signal), cancelled, closed])
+      } catch (error) {
+        if (busy || (error instanceof Error && error.message === 'busy')) {
+          return 'busy'
         }
-        const start = performance.now()
-        for (let i = 0; i < count; i++) {
-          await read(true)
-        }
-        return {
-          ms: Math.round(samples.sort((a, b) => a - b)[2]!),
-          mbps: (chunk * count * 8) / 1000 / (performance.now() - start)
-        }
+        throw error
       } finally {
         receive = undefined
+        for (const waiter of pending.splice(0)) {
+          waiter.reject(new Error('closed'))
+        }
         if (peer) {
           peer.close()
-          send(JSON.stringify({ method: 'probe', id, stop: true }))
+          try {
+            signalPeer({ stop: true })
+          } catch {
+            // The peer closes independently and the host also has a lifetime limit.
+          }
         }
       }
     }
@@ -163,7 +187,10 @@ export function bindSignaling(
 ) {
   const { route } = result
   const probe = probeClient((value) => {
-    if (!control.live() || control.congested()) {
+    if (!control.live()) {
+      throw new Error('closed')
+    }
+    if (control.probeBusy()) {
       throw new Error('busy')
     }
     result.signaling.send(result.signalHandshake.channel.sealText(value))

@@ -28,6 +28,7 @@ export class DesktopControl {
   private background: Buffer[] = []
   private credits = 4
   congested = () => this.pending.length > 0 || this.background.length > 0 || this.credits < 4
+  probeBusy = () => this.pending.length > 0 || this.background.length >= 48
   private partial = ['', '']
   private ping?: NodeJS.Timeout
   private drain?: NodeJS.Timeout

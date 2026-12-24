@@ -2,7 +2,12 @@ import { defaultEnvironmentId } from '../../settings/runtime-environments/catalo
 import { it, expect, vi, afterEach } from 'vitest'
 import { createTestStore } from '@/store/testing/app-store-test-fixture'
 import { publicRuntimeEnvironment } from '@/runtime/rpc/testing/paired-runtime-environment-test-fixture'
-import { computerSelection, selectComputer, computerDefaultValue } from './computer-selection'
+import {
+  computerHosts,
+  computerSelection,
+  selectComputer,
+  computerDefaultValue
+} from './computer-selection'
 
 const hosts = [{ id: 'local' }, { id: 'runtime:amber' }] as const
 afterEach(() => {
@@ -40,5 +45,28 @@ it('switches a saved server preference back to local and decodes remote IDs', ()
   expect(defaultEnvironmentId(computerDefaultValue(hosts[0])!, true)).toBeNull()
   expect(defaultEnvironmentId(computerDefaultValue({ id: 'runtime:lake%20studio' })!, true)).toBe(
     'lake studio'
+  )
+})
+
+it('only lists saved runtimes and SSH targets that actually own projects', () => {
+  const local = { id: 'local' } as const
+  const configured = { id: 'ssh:github.com', presence: 'configured' } as const
+  const rows = [local, configured, { id: 'runtime:stale' }] as const
+  expect(computerHosts(rows, [], [])).toEqual([local])
+  expect(computerHosts(rows, [], [{ connectionId: 'github.com' }])).toEqual([local, configured])
+  expect(computerHosts(rows, [], [{ executionHostId: 'ssh:github.com' }])).toEqual([
+    local,
+    configured
+  ])
+  const merged = { id: 'ssh:desk', aliasHostIds: ['runtime:desk'] } as const
+  const wsl = { id: 'runtime:wsl%3Alake' } as const
+  expect(computerHosts([...rows, merged, wsl], [{ id: 'desk' }, { id: 'wsl:lake' }], [])).toEqual([
+    local,
+    merged,
+    wsl
+  ])
+  expect(computerSelection(hosts, ['ssh:github.com'], ['ssh:github.com'])).toBe('custom')
+  expect(computerSelection(hosts, ['local', 'ssh:github.com'], ['local', 'ssh:github.com'])).toBe(
+    'custom'
   )
 })

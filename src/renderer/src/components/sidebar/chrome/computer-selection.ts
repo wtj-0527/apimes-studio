@@ -1,13 +1,40 @@
 import {
+  toRuntimeExecutionHostId,
+  toSshExecutionHostId,
   parseExecutionHostId,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
 import {
+  pickerExecutionHosts,
   expandEquivalentExecutionHostIds,
   type MergedExecutionHost
 } from '../../../../../shared/execution-host/managed-orcad-execution-host'
 import { getCheckedHostRows } from '../../../../../shared/workspace-view/workspace-host-visibility'
 import { LOCAL_RUNTIME_VALUE } from '../../settings/runtime-environments/catalog/runtime-environment-selection'
+
+export function computerHosts<T extends MergedExecutionHost>(
+  hosts: readonly T[],
+  environments: readonly { id: string }[],
+  repos: readonly { connectionId?: string | null; executionHostId?: string | null }[]
+) {
+  const allowed = new Set<ExecutionHostId>(['local'])
+  for (const env of environments) {
+    allowed.add(toRuntimeExecutionHostId(env.id))
+  }
+  for (const repo of repos) {
+    const ssh = repo.connectionId?.trim()
+    if (ssh) {
+      allowed.add(toSshExecutionHostId(ssh))
+    }
+    const host = parseExecutionHostId(repo.executionHostId)
+    if (host?.kind === 'ssh') {
+      allowed.add(host.id)
+    }
+  }
+  return pickerExecutionHosts(hosts).filter(
+    (h) => allowed.has(h.id) || h.aliasHostIds?.some((id) => allowed.has(id))
+  )
+}
 
 type Filter = ExecutionHostId[] | null
 export function selectComputer(
@@ -38,8 +65,14 @@ export function computerSelection(
     return 'custom'
   }
   const rows = getCheckedHostRows(hosts, projects)
-  if (!rows.length) {
-    return 'all'
+  for (const row of rows) {
+    ids.delete(row.id)
+    for (const alias of row.aliasHostIds ?? []) {
+      ids.delete(alias)
+    }
+  }
+  if (!rows.length || ids.size) {
+    return 'custom'
   }
   if (rows.length > 1) {
     return rows.length

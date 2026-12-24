@@ -119,7 +119,7 @@ export async function serveDesktop(
   })
   signal.addEventListener('abort', () => channel.destroy(), { once: true })
   signaling.onmessage = (e) => channel.handleRawMessage(e.data)
-  const probe = serveProbe(signal, control.congested)
+  const probe = serveProbe(signal, control.probeBusy)
   channel.onMessage((raw, reply, sendBinary) => {
     if (!live()) {
       return close()
