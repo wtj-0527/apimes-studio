@@ -17,7 +17,7 @@ import { sortDirEntries } from '../../../../shared/file-listing/file-name-sort'
 import { SshHostNotServedError } from '../../../providers/ssh-host-not-served-error'
 import { resolveRegisteredWorktreePath } from '../../worktrees/removal/registered-worktree-roots-cache'
 import type { LocalFileAccess } from '../../../../shared/file-access/local-file-access'
-import type { ConvertedImageDestination } from '../../../../shared/native-chat/input/composer/agent-inline-image-types'
+import { registerChatImageHandlers } from './filesystem-chat-image-handlers'
 import {
   resolveDesktopAuthorizedPath,
   resolveLocalFileRequestPath,
@@ -52,6 +52,7 @@ export function registerFilesystemReadHandlers(
 ): void {
   registerFilesystemChunkReadHandler(context, ipc)
   registerSymlinkReadHandlers(context, ipc)
+  registerChatImageHandlers(context, ipc)
   const { store } = context
 
   ipc.handle(
@@ -239,24 +240,6 @@ export function registerFilesystemReadHandlers(
       )
     }
   )
-
-  // A HEIC/TIFF attachment the renderer converted; main accepts only JPEG bytes under the agent cap.
-  ipc.handle(
-    'fs:saveConvertedImage',
-    async (
-      _event,
-      args: { name: string; bytes: Uint8Array; destination: ConvertedImageDestination }
-    ) => {
-      const { saveConvertedAgentImage } =
-        await import('../../../native-chat/image-conversion/converted-agent-image-save')
-      return saveConvertedAgentImage(args)
-    }
-  )
-  ipc.handle('fs:discardConvertedImages', async (_event, paths: unknown) => {
-    const { discardConvertedAgentImages } =
-      await import('../../../native-chat/image-conversion/converted-agent-image-save')
-    return discardConvertedAgentImages(paths)
-  })
 
   ipc.handle(
     'fs:pathsExist',

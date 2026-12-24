@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef } from 'react'
+import { isAgentInlineImagePath } from '../../../../../../shared/native-chat/input/composer/agent-inline-image-types'
 import type { NativeChatComposerProps } from '../../composer/native-chat-composer-types'
 import {
   useNativeChatExternalAttachments,
@@ -14,7 +15,23 @@ type Args = UseNativeChatExternalAttachmentsArgs &
 
 export function useNativeChatFileDrops(args: Args) {
   const external = useNativeChatExternalAttachments(args)
-  const workspace = useNativeChatWorkspaceFileDrop(args)
+  const workspace = useNativeChatWorkspaceFileDrop({
+    ...args,
+    attachResolvedPaths: (paths, connectionId, options) => {
+      const owner = external.resolveAttachmentOwner()
+      if (
+        !connectionId &&
+        owner.kind === 'local' &&
+        owner.structuredSessionId &&
+        paths.some(isAgentInlineImagePath)
+      ) {
+        // Preserve the workspace ownership check through deferred chip insertion.
+        void external.captureExternalDrop(options?.targetOwnerIsCurrent, options)(paths)
+        return
+      }
+      args.attachResolvedPaths(paths, connectionId, options)
+    }
+  })
   const destinationKey = JSON.stringify([
     args.paneKey,
     args.draftScopeKey,

@@ -31,3 +31,5 @@ export function isAgentConvertibleImagePath(path: string): boolean {
 
 /** Where a converted image lives: a local structured chat's store, a terminal draft's paste folder, or temp for an upload. */
 export type ConvertedImageDestination = 'chat-store' | 'paste-folder' | 'temp'
+
+export type ChatImageCopyResult = string | { reason: 'invalid-image' | 'over-limit' }

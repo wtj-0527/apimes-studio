@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { RotateCw } from 'lucide-react'
-import * as Att from '../../../../../../shared/agent-session/agent-session-attachments'
+import { fileRefusalText, type FileRefusal } from './native-chat-file-refusal'
 import { nativeChatTextAttachmentParts } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { toRuntimeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { translate } from '@/i18n/i18n'
@@ -18,11 +18,8 @@ import type { NativeChatComposerImageAttachment } from '../chips/native-chat-ima
 import type { StructuredAgentSessionUploadFailureReason } from '../../session/structured/delivery/structured-agent-session-pending-sends'
 export { NativeChatComposerHostOfflineContext }
 type Failed = Extract<Staged.NativeChatStagedUploadState, { status: 'failed' }>
-export type IntakeRefusalInput =
-  | { kind: 'over-limit' | 'missing' | 'permission-denied'; name: string }
-  | { kind: 'old-host'; environmentId: string }
+export type IntakeRefusalInput = FileRefusal | { kind: 'old-host'; environmentId: string }
 export type IntakeRefusal = IntakeRefusalInput & { id: number }
-const LIMIT = `${Math.max(1, Math.ceil(Att.AGENT_SESSION_ATTACHMENT_MAX_BYTES / (1024 * 1024)))} MB`
 const EMPTY_REFUSALS: readonly IntakeRefusal[] = []
 const EMPTY_FAILED: { path: string; state: Failed }[] = []
 const refusalsByScope = new Map<string, readonly IntakeRefusal[]>()
@@ -148,23 +145,7 @@ function intakeRefusalNotice(
   onDismiss: () => void,
   t: Translate
 ): NativeChatComposerNotice {
-  const text =
-    r.kind === 'over-limit'
-      ? t(
-          'components.native-chat.composer.uploadTooLarge',
-          '{{name}} is too large (max {{limit}})',
-          {
-            name: r.name,
-            limit: LIMIT
-          }
-        )
-      : r.kind === 'missing'
-        ? t('components.native-chat.composer.uploadMissing', "{{name}} can't be found", {
-            name: r.name
-          })
-        : t('components.native-chat.composer.uploadUnreadable', "Can't read {{name}}", {
-            name: r.name
-          })
+  const text = fileRefusalText(r, t)
   return {
     key: `upload-intake:${r.id}`,
     kind: 'error',

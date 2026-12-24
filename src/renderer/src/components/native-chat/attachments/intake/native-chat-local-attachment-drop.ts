@@ -5,12 +5,9 @@ import {
 import { basename } from '@/lib/path'
 import { userNamedFileAccess } from '@/lib/files/access/local-file-access'
 import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '../../../../../../shared/agent-session/agent-session-attachments'
+import { addIntakeRefusals } from '../uploads/native-chat-upload-refusal-copy'
+import { fileRefusalText, type FileRefusal } from '../uploads/native-chat-file-refusal'
 import {
-  addIntakeRefusals,
-  type IntakeRefusalInput
-} from '../uploads/native-chat-upload-refusal-copy'
-import {
-  nativeChatAttachFailedNotice,
   nativeChatAttachmentOwnerChangedNotice,
   nativeChatAttachmentUnreadableNotice
 } from './native-chat-attachment-notices'
@@ -96,8 +93,7 @@ export async function attachNativeChatLocalAttachmentPaths(args: {
       return
     }
     const readable: typeof pending = []
-    const refused: IntakeRefusalInput[] = []
-    const unreadable: string[] = []
+    const refused: FileRefusal[] = []
     for (const entry of pending) {
       if (isAbandoned()) {
         return
@@ -113,7 +109,6 @@ export async function attachNativeChatLocalAttachmentPaths(args: {
           : await window.api.fs.stat({ filePath: entry.path, access: userNamedFileAccess() })
         if (stats.mode !== undefined && !stats.isDirectory && (stats.mode & 0o444) === 0) {
           refused.push({ kind: 'permission-denied', name: basename(entry.path) })
-          unreadable.push(entry.path)
           chips.drop(entry.chipId)
           continue
         }
@@ -123,12 +118,27 @@ export async function attachNativeChatLocalAttachmentPaths(args: {
           releaseBrowserAttachmentFiles([entry.path])
           continue
         }
-        readable.push(entry)
+        if (
+          owner.kind === 'local' &&
+          owner.structuredSessionId &&
+          !browserFile &&
+          !stats.isDirectory &&
+          isAgentInlineImagePath(entry.path)
+        ) {
+          const path = await window.api.fs.storeCopiedChatImage(entry.path)
+          if (typeof path !== 'string') {
+            refused.push({ kind: path.reason, name: basename(entry.path) })
+            chips.drop(entry.chipId)
+            continue
+          }
+          readable.push({ ...entry, path })
+        } else {
+          readable.push(entry)
+        }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err ?? '')
         const kind = /\bENOENT\b|no such file/i.test(msg) ? 'missing' : 'permission-denied'
         refused.push({ kind, name: basename(entry.path) })
-        unreadable.push(entry.path)
         chips.drop(entry.chipId)
         releaseBrowserAttachmentFiles([entry.path])
       }
@@ -145,7 +155,9 @@ export async function attachNativeChatLocalAttachmentPaths(args: {
     }
     if (readable.length === 0) {
       if (!draftScopeKey || refused.length === 0) {
-        setNotice(nativeChatAttachmentUnreadableNotice())
+        setNotice(
+          refused.map((r) => fileRefusalText(r)).join(' ') || nativeChatAttachmentUnreadableNotice()
+        )
       }
       return
     }
@@ -190,9 +202,8 @@ export async function attachNativeChatLocalAttachmentPaths(args: {
             if (owner.kind === 'runtime-session') {
               uploads.forEach((paths, s) => void startNativeChatStagedUploads(s, owner, paths))
             }
-            if (unreadable.length > 0 && !draftScopeKey) {
-              const failedNames = unreadable.map((path) => basename(path))
-              queueMicrotask(() => setNotice(nativeChatAttachFailedNotice(failedNames)))
+            if (refused.length > 0 && !draftScopeKey) {
+              queueMicrotask(() => setNotice(refused.map((r) => fileRefusalText(r)).join(' ')))
             }
             return attached
           },
