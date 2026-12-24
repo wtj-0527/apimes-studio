@@ -3219,7 +3219,6 @@
     },
     "fleet": {
       "summary": "{{online}} 台电脑在线，共 {{count}} 台",
-      "routes": "线路",
       "all": "全部",
       "showAll": "全部电脑"
     },

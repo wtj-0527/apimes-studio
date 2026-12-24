@@ -1128,7 +1128,6 @@
     },
     "fleet": {
       "summary": "{{online}} of {{count}} computers online",
-      "routes": "Routes",
       "showAll": "All computers",
       "all": "All"
     },

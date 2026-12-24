@@ -3228,7 +3228,6 @@
     },
     "fleet": {
       "summary": "{{online}} 台電腦在線，共 {{count}} 台",
-      "routes": "線路",
       "all": "全部",
       "showAll": "全部電腦"
     },
