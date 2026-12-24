@@ -2,12 +2,12 @@ import { createHash } from 'node:crypto'
 import fs, { lstatSync, readdirSync, readFileSync, rmdirSync } from 'node:fs'
 import { basename, join, sep } from 'node:path'
 import { AGENT_IDENTITY_SCHEMA_VERSION } from '../agent-hooks/identity/agent-provider-key'
-import { BOT_ITEMS_MIGRATIONS } from '../bots/bot-items-schema'
+import { BOT_ITEMS_SCHEMA_VERSION } from '../bots/bot-items-schema-version'
 import {
+  JOURNAL_DOMAIN_SCHEMA_VERSION,
   JOURNAL_DB_SCHEMA_VERSION,
   JOURNAL_DB_OLDEST_RELEASED_VERSION
 } from '../native-chat/agent-session-journal/database/journal-database-schema'
-import { JOURNAL_DOMAIN_SCHEMA_VERSION } from '../native-chat/agent-session-journal/database/journal-domain-migrations'
 import { SCHEMA_VERSION } from '../runtime/orchestration/db/contract-constants'
 import Database from '../sqlite/sync-database'
 import { PROFILE_STATE_DATABASE_SCHEMA_VERSION } from './profile-state/database/profile-state-database-schema'
@@ -29,7 +29,7 @@ const versions = new Map([
   ['orchestration.db', SCHEMA_VERSION],
   ['agent-session-domain.db', JOURNAL_DOMAIN_SCHEMA_VERSION],
   ['agent-session-journal.db', JOURNAL_DB_SCHEMA_VERSION],
-  ['bot-items.sqlite', BOT_ITEMS_MIGRATIONS.length]
+  ['bot-items.sqlite', BOT_ITEMS_SCHEMA_VERSION]
 ])
 
 function requireSafe(condition: unknown): asserts condition {

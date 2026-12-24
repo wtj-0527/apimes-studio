@@ -1,5 +1,6 @@
 // The bot items file: forward-only migrations by `user_version`, each one transaction, and its rows'
 // shapes. A newer Orca's file opens read-only unless every step this build lacks left its floor alone.
+import type { BOT_ITEMS_SCHEMA_VERSION } from './bot-items-schema-version'
 import type SyncDatabase from '../sqlite/sync-database'
 import {
   migrateSqliteSchema,
@@ -24,7 +25,7 @@ import type {
 } from '../../shared/bots/bot-items'
 
 /** Steps 1-4, which v1.4.287 and earlier know; nothing more goes here. */
-const BOT_ITEMS_STEPS_THROUGH_4: readonly SqliteMigration[] = [
+const BOT_ITEMS_STEPS_THROUGH_4 = [
   {
     raisesWriteFloor: true,
     sql: `
@@ -156,7 +157,7 @@ const BOT_ITEMS_STEPS_THROUGH_4: readonly SqliteMigration[] = [
   CREATE INDEX idx_item_links_ref ON item_links(kind, ref);
   `
   }
-]
+] as const satisfies readonly SqliteMigration[]
 
 /** Steps 5-6 match main (#56247, #56615); step 7 catches up older sharing-numbered v5/v6 files;
  *  step 8 rebuilds the Needs you covering indexes to include acts_for_accounts. */
@@ -166,7 +167,7 @@ export const BOT_ITEMS_MIGRATIONS: readonly SqliteMigration[] = [
   BOT_ITEMS_PR_WATCH_STEP,
   SHARING_PREVIEW_CATCHUP_STEP,
   BOT_ITEMS_NEEDS_YOU_ACCOUNTS_INDEX_STEP
-]
+] as const satisfies { readonly length: typeof BOT_ITEMS_SCHEMA_VERSION }
 
 // Indexes only, applied on every open rather than as a step: a step would make this file read-only
 // to the previous release. Cross-bot queries read live items of one status from the index alone.

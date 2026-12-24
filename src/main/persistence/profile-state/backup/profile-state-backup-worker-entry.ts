@@ -18,7 +18,7 @@ if (
   typeof request.latestTime === 'number'
 ) {
   const { root, latestTime } = request
-  void import('../../upgrade-backup-cleanup')
+  void import('../../upgrade-backup-cleanup.js')
     .then(({ cleanupUpgradeBackup }) =>
       cleanupUpgradeBackup(root, Math.min(latestTime, Date.now()))
     )

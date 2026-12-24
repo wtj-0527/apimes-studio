@@ -148,7 +148,13 @@ function installed() {
   const marker = join(base, 'version')
   const manifest = join(snapshot, 'manifest.json')
   const due =
-    Math.ceil(Math.max(statSync(marker).mtimeMs, statSync(manifest).mtimeMs, Date.now())) +
+    Math.ceil(
+      Math.max(
+        statSync(marker).mtimeMs,
+        statSync(manifest).mtimeMs,
+        JSON.parse(readFileSync(manifest, 'utf8')).completedAt
+      )
+    ) +
     30 * 86400000
   return { live, base, snapshot, marker, manifest, due }
 }

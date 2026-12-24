@@ -2,6 +2,7 @@
 
 /** Database version is independent of row versions; newer databases must remain read-only. */
 export const JOURNAL_DB_SCHEMA_VERSION = 4
+export const JOURNAL_DOMAIN_SCHEMA_VERSION = 2
 
 // Versions 1–2 existed only in unreleased builds.
 export const JOURNAL_DB_OLDEST_RELEASED_VERSION = 3

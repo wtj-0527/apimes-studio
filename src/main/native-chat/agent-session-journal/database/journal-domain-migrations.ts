@@ -1,3 +1,4 @@
+import { JOURNAL_DOMAIN_SCHEMA_VERSION } from './journal-database-schema'
 import type Database from '../../../sqlite/sync-database'
 import { runJournalTransaction } from './journal-database'
 import { JOURNAL_DOMAIN_SCHEMA_001 } from './journal-domain-schema-001'
@@ -10,7 +11,7 @@ import { ensureRewindCheckpointsTable } from '../../checkpoints/rewind-checkpoin
 import { ensureJournalQueueHoldColumns } from './journal-queue-hold-columns'
 import { ensureAgentSessionBackgroundTable } from '../../../runtime/agent-session/records/agent-session-background-meta'
 
-export const JOURNAL_DOMAIN_SCHEMA_VERSION = 2
+export { JOURNAL_DOMAIN_SCHEMA_VERSION }
 
 /** The domain database starts at one frozen schema; shipped source formats import separately. */
 export function migrateJournalDomainSchema(db: Database.Database): void {
