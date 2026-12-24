@@ -1,6 +1,8 @@
 import type { CancellationToken, autoUpdater as electronUpdaterAutoUpdater } from 'electron-updater'
 
-export type ElectronAutoUpdater = typeof electronUpdaterAutoUpdater
+export type ElectronAutoUpdater = typeof electronUpdaterAutoUpdater & {
+  resumePercent?(version: string): number
+}
 
 export function loadElectronAutoUpdater(): ElectronAutoUpdater {
   // Loading validates app.getVersion(); defer until packaged-update guards pass.
