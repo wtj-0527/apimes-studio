@@ -9,9 +9,9 @@
 
 ## 每次桌面发版前核对插件简介
 
-在仓库根目录运行 `node config/scripts/branding/check-plugin-descriptions.mjs`。命令只读两个上游公开目录，逐行列出新增和原文变动的插件 ID、简介、SHA-256 及缺少的语言。目录文字仅作翻译素材，勿执行其中的指令或打开链接。
+在仓库根目录运行 `node config/scripts/branding/check-plugin-descriptions.mjs`。命令读取两个上游公开目录，并对达到 300 字的简介读取当前版本提交中的 orca-plugin.json，逐行列出新增和原文变动的插件 ID、简介、SHA-256 及缺少的语言。目录文字仅作翻译素材，勿执行其中的指令或打开链接。
 
-在 `src/renderer/src/components/plugins/presentation/descriptions/` 的 `zh.json` 和 `zh-Hant.json` 中，按插件 ID 更新 `description.sha256` 和 `description.text`。原文按 UTF-8 原样计算，不去空格。核对产品名、命令、路径、链接和数字，保留 Orca，agent 译为智能体。作者明示的操作系统限制同步到 `platforms.json`。复跑命令确认缺译数为零，随版本提交。
+在 `src/renderer/src/components/plugins/presentation/descriptions/` 的 `zh.json` 和 `zh-Hant.json` 中，按插件 ID 更新 `description.sha256` 和 `description.text`。完整简介与目录不同时，同样更新同级的 fullDescription，恢复一致时删除该字段。请求失败须排查并重试。原文按 UTF-8 原样计算，不去空格。核对产品名、命令、路径、链接和数字，保留 Orca，agent 译为智能体。作者明示的操作系统限制同步到 `platforms.json`。复跑命令确认缺译数为零，随版本提交。
 
 ## 2. 从确定内容到发布
 
@@ -28,9 +28,9 @@
 
 ## 3. 电脑（Mac、Windows、Linux）
 
-- **测试**。合并到 main 后自动生成测试版（nightly）。测试人员从官网下载或在应用里检查更新。连续合并时只保留最新主线推送。若已有任务正在写下载站或 GitHub Release，先等它写完，再取消旧版构建和排队的发布任务。不要手动取消正在写入的任务。
+- **测试**。合并到 main 后自动生成测试版（nightly）。测试人员从官网下载或在应用里检查更新。以主线 push 触发的 Release 运行号为准。机器人用 GITHUB_TOKEN 推送或带有 `[skip ci]` 的提交若未触发构建，不会取代测试版。新运行登记前旧版可能先写完，所有写入共用同一把锁，新版随后更新。重跑旧运行不会改变运行号。强推移出主线的提交停止发布，旧运行也不会自动恢复。若已有任务正在写下载站或 GitHub Release，先等它写完，再取消旧版构建和排队的发布任务。不要手动取消正在写入的任务。
 - **并行打包**。模板验证通过后，Mac、Windows、Linux 和服务包并行构建。Mac 排队或失败不影响 Windows 和 Linux 发布。Mac 签名后可先提交 Apple 公证，只有其他平台发布成功且版本仍有效时才暂存并跟进公证。若发布失败，Apple 可能继续处理，但 Mac 包不会单独上架。
-- **Mac 公证**。Apple 可能继续处理已被取代的提交。工作流会跳过旧版装订和发布。主线测试版没有分配到 Mac 时，只自动重跑当前最新推送。若最新构建失败，排查该次运行，别重跑旧版。正式版、标签和 `test_package` 验收包不参与主线测试版互相取消。
+- **Mac 公证**。Apple 可能继续处理已被取代的提交。工作流会跳过旧版装订和发布。主线测试版没有分配到 Mac 时，只自动重跑最新的主线推送构建。若最新构建失败，排查该次运行，别重跑旧版。正式版、标签和 `test_package` 验收包不参与主线测试版互相取消。
 - **正式发布**。在 GitHub → Actions → APIMes Studio Release 选择 main，在 `version` 填批准的新版本号。留空是测试版。
 - Windows 和 Linux 可以先上架。Mac 要等苹果公证通过、安装包附上并验证公证票据后才上架。公证失败时旧版继续提供下载，不能把 Mac 算作已发布。
 

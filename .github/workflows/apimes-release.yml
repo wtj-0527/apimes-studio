@@ -102,9 +102,12 @@ jobs:
         run: |
           set -euo pipefail
           while true; do
-            head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
-            if [ "$head" != "$GITHUB_SHA" ]; then break; fi
             runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/apimes-release.yml/runs?event=push&branch=main&per_page=100")"
+            latest="$(jq -er '.workflow_runs | max_by(.run_number) | .run_number' <<<"$runs")"
+            if (( latest > GITHUB_RUN_NUMBER )); then
+              echo "Run #$GITHUB_RUN_NUMBER was superseded by main push #$latest." >>"$GITHUB_STEP_SUMMARY"
+              break
+            fi
             if jq -e --argjson n "$GITHUB_RUN_NUMBER" '[.workflow_runs[] | select(.run_number < $n and .status != "completed")] | length < 12' <<<"$runs" >/dev/null; then
               echo admit=true >>"$GITHUB_OUTPUT"
               break

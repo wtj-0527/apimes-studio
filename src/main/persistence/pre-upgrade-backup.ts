@@ -16,9 +16,10 @@ import {
 } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { lock } from '../../shared/filesystem/file-lock'
 import Database from '../sqlite/sync-database'
 
-const dbName = /\.(?:db|sqlite3?)$/i
+export const dbName = /\.(?:db|sqlite3?)$/i
 const legacy =
   /^(?:apimes-studio-(?:data|profile-index)|agent-session-journal|mobile-notification-dismissals|browser-session-meta)\.jsonl?$/
 const roots = new Set([
@@ -32,7 +33,40 @@ const roots = new Set([
   'agent-session',
   'profile-move-intents'
 ])
-const directory = 'upgrade-backups'
+export const directory = 'upgrade-backups'
+export const snapshotName = 'from-pre-0.0.4'
+export const removalPrefix = '.pending-remove-pre-0.0.4-'
+
+export async function withUpgradeLock(root: string, run: () => void | Promise<void>) {
+  // Synchronous SQLite work can delay heartbeats until the ten-minute worker timeout.
+  const path = join(root, directory)
+  const existing = lstatSync(`${path}.lock`, { throwIfNoEntry: false })
+  if (existing && (!existing.isDirectory() || readdirSync(`${path}.lock`).length)) {
+    throw new Error('Invalid backup lock')
+  }
+  const release = await lock(path, { realpath: false, stale: 15 * 60_000 })
+  try {
+    await run()
+  } finally {
+    await release()
+  }
+}
+
+export const upgradeVersion = /^0\.0\.4(?:-[\w.-]+)?$/
+
+export function isSnapshotPath(parts: string[]) {
+  const file = parts.at(-1)!
+  return (
+    parts.every((part) => part && !/[:/\\\0]/.test(part) && !/[. ]$/.test(part)) &&
+    parts
+      .slice(0, -1)
+      .every(
+        (part, i) => roots.has(part) || ['profiles', 'agent-hooks'].includes(parts[i - 1] ?? '')
+      ) &&
+    (dbName.test(file) || legacy.test(file)) &&
+    !file.includes('.backup.')
+  )
+}
 
 function inventory(root: string) {
   const files: string[] = []
@@ -113,15 +147,6 @@ function copySnapshot(source: string, target: string) {
 
 function snapshot(root: string, base: string, source: string, target: string) {
   const destination = join(base, `from-${source}`)
-  if (existsSync(destination)) {
-    if (
-      !lstatSync(destination).isDirectory() ||
-      !lstatSync(join(destination, 'manifest.json')).isFile()
-    ) {
-      throw new Error('Incomplete prior backup')
-    }
-    return
-  }
   const files = inventory(root)
   if (!files.length) {
     return
@@ -152,7 +177,12 @@ function snapshot(root: string, base: string, source: string, target: string) {
     const manifest = join(staging, 'manifest.json')
     writeFileSync(
       manifest,
-      JSON.stringify({ source, target, files: files.map((f) => relative(root, f)) }),
+      JSON.stringify({
+        source,
+        target,
+        completedAt: Date.now(),
+        files: files.map((f) => relative(root, f))
+      }),
       { mode: 0o600, flush: true }
     )
     renameSync(staging, destination)
@@ -165,7 +195,7 @@ function snapshot(root: string, base: string, source: string, target: string) {
 }
 
 export function backupBeforeUpgrade(root: string, version: string) {
-  if (!/^0\.0\.4(?:-[\w.-]+)?$/.test(version)) {
+  if (!upgradeVersion.test(version)) {
     return
   }
   const skipped = join(root, 'upgrade-0.0.4-skipped')
@@ -182,6 +212,11 @@ export function backupBeforeUpgrade(root: string, version: string) {
   if (existsSync(marker) && lstatSync(marker).isFile()) {
     return
   }
+  // Never reconstruct authorization to remove an existing snapshot after marker loss.
+  if (readdirSync(base).some((name) => name === snapshotName || name.startsWith(removalPrefix))) {
+    console.warn('[upgrade] Missing backup version, retaining existing data')
+    return
+  }
   snapshot(root, base, 'pre-0.0.4', version)
   const temp = mkdtempSync(join(base, '.version-'))
   try {
@@ -193,14 +228,26 @@ export function backupBeforeUpgrade(root: string, version: string) {
 }
 
 export async function retryUpgradeBackup(root: string, version: string) {
+  if (!upgradeVersion.test(version)) {
+    return
+  }
+  const base = join(root, directory)
+  if (
+    lstatSync(base, { throwIfNoEntry: false })?.isDirectory() &&
+    lstatSync(join(base, 'version'), { throwIfNoEntry: false })?.isFile()
+  ) {
+    return
+  }
   const deadline = performance.now() + 15000
   for (;;) {
     try {
-      backupBeforeUpgrade(root, version)
+      await withUpgradeLock(root, () => backupBeforeUpgrade(root, version))
       return
     } catch (error) {
       if (
-        !/SQLITE_(BUSY|LOCKED)|database.*(busy|locked)|EBUSY/i.test(String(error)) ||
+        !/SQLITE_(BUSY|LOCKED)|database.*(busy|locked)|EBUSY|already being held/i.test(
+          String(error)
+        ) ||
         performance.now() >= deadline
       ) {
         throw error

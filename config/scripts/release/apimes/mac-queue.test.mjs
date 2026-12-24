@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse } from 'yaml'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { currentNightly, supersede } from './desktop-nightly.mjs'
+import { currentAppleNightly, currentNightly, supersede } from './desktop-nightly.mjs'
 import { prepareUpdater } from './mac-updater.mjs'
 
 const workflow = (name) => parse(readFileSync(`.github/workflows/${name}.yml`, 'utf8'))
@@ -244,14 +244,14 @@ it('serializes cancellation with writers and only retires older main pushes', as
     { ...old, id: 12, status: 'queued', run_number: 12 },
     { ...old, id: 13, head_branch: 'apimes-v1.0.0' },
     { ...old, id: 14, event: 'workflow_dispatch' },
-    { ...old, id: 15, run_number: 15 },
+    { ...old, id: 15, run_number: 15, head_sha: head },
     { ...old, id: 16, run_number: 16 },
     { ...old, id: 17, status: 'completed' }
   ]
   const cancelled = []
   const request = (path) => {
-    if (path === 'git/ref/heads/main') {
-      return JSON.stringify({ object: { sha: head } })
+    if (path.startsWith('compare/')) {
+      return JSON.stringify({ status: 'identical' })
     }
     if (path.endsWith('/cancel')) {
       return cancelled.push(path)
@@ -272,6 +272,34 @@ it('serializes cancellation with writers and only retires older main pushes', as
   expect(currentNightly(15, 'a'.repeat(12), request)).toBe(false)
   expect(currentNightly(15, head.slice(0, 12), request)).toBe(true)
 })
+it('keeps nightly 308 through a mobile-only push until a newer release run exists', async () => {
+  const commit = '2720108dcd001aec2f0009a3ec8dce61c3f85cc0'
+  const version = '0.0.4-nightly.308'
+  const run = { id: 51520318901, run_number: 308, head_sha: commit }
+  let latest = run
+  let status = 'ahead'
+  const request = (path) => {
+    if (path.startsWith('compare/')) {
+      return JSON.stringify({ status, head_commit: { sha: 'a1f1d63aea85' } })
+    }
+    if (path.includes('&status=')) {
+      return '[]'
+    }
+    return JSON.stringify({ workflow_runs: [latest] })
+  }
+  const apple = () => currentAppleNightly(version, commit.slice(0, 12), request)
+  expect(currentNightly(308, commit, request)).toBe(true)
+  expect(await supersede(308, commit, request)).toBe(true)
+  expect(apple()).toBe(true)
+  status = 'behind'
+  expect(apple()).toBe(false)
+  status = 'identical'
+  latest = { ...run, id: 51520318902, run_number: 309 }
+  expect(await supersede(308, commit, request)).toBe(false)
+  expect(currentNightly(308, commit, request)).toBe(false)
+  expect(apple()).toBe(false)
+})
+
 it('defers nightly 299 to 301 even if 301 starts during the Mac retry check', async () => {
   const { releaseRetry } = await import('./mac-queue.mjs')
   const run = {
@@ -303,8 +331,8 @@ it('defers nightly 299 to 301 even if 301 starts during the Mac retry check', as
       if (path.startsWith('actions/workflows/')) {
         return JSON.stringify({ workflow_runs: [...newer(), run] })
       }
-      if (path === 'git/ref/heads/main') {
-        return JSON.stringify({ object: { sha: event.head_sha } })
+      if (path.startsWith('compare/')) {
+        return JSON.stringify({ status: 'ahead' })
       }
       if (path.startsWith('check-runs/')) {
         return JSON.stringify([{ message: 'The job was not acquired by Runner of type hosted' }])

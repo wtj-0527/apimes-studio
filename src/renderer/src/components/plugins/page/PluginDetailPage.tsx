@@ -156,7 +156,8 @@ export function PluginDetailPage({
       preview?.manifest.description ??
       entry.originalDescription ??
       entry.description ??
-      ''
+      '',
+    'full'
   )
 
   let alert: React.ReactNode = null

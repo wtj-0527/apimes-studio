@@ -25543,7 +25543,6 @@
         "hoursMinutesSeconds": "{{hours}} 小時 {{minutes}} 分 {{seconds}} 秒"
       },
       "botFile": {
-        "readOnly": "唯讀附件",
         "systemOpen": "使用系統程式開啟",
         "open": "打開",
         "download": "下載",

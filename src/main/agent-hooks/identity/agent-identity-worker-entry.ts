@@ -5,14 +5,15 @@ import SyncDatabase from '../../sqlite/sync-database'
 import { SqliteIdleShrinkTimer } from '../../sqlite/row-cache/sqlite-idle-shrink-timer'
 import { hardenSqliteDatabaseFiles } from '../../sqlite/harden-database-files'
 import * as OrcaAddress from '../../../shared/agent-session/identity/orca-session-address'
-import type { AgentProviderKey } from './agent-provider-key'
+import {
+  AGENT_IDENTITY_SCHEMA_VERSION as SCHEMA_VERSION,
+  type AgentProviderKey
+} from './agent-provider-key'
 import * as Protocol from './agent-identity-worker-protocol'
 import { installWorkerSendLedger } from '../../worker-threads/worker-send-ledger'
 
 installWorkerSendLedger('orca-agent-identity')
 
-/** Bump only with additive DDL below; a newer file opens read-only, never rebuilt. */
-const SCHEMA_VERSION = 1
 const SCHEMA_SQL = `CREATE TABLE IF NOT EXISTS identities(
   orca_session_id TEXT PRIMARY KEY,
   agent TEXT NOT NULL,

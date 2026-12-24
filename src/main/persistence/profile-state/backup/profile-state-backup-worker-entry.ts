@@ -13,6 +13,22 @@ const port = parentPort
 const request: unknown = workerData
 if (
   isRecord(request) &&
+  request.kind === 'cleanup-upgrade' &&
+  typeof request.root === 'string' &&
+  typeof request.latestTime === 'number'
+) {
+  const { root, latestTime } = request
+  void import('../../upgrade-backup-cleanup.js')
+    .then(({ cleanupUpgradeBackup }) =>
+      cleanupUpgradeBackup(root, Math.min(latestTime, Date.now()))
+    )
+    .then(
+      () => port.postMessage({ ok: true }),
+      () => port.postMessage({ ok: false, error: 'Upgrade backup retained' })
+    )
+    .finally(() => port.close())
+} else if (
+  isRecord(request) &&
   request.kind === 'upgrade' &&
   typeof request.root === 'string' &&
   typeof request.version === 'string'

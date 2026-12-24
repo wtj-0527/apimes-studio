@@ -1,0 +1,1 @@
+export const BOT_ITEMS_SCHEMA_VERSION = 8

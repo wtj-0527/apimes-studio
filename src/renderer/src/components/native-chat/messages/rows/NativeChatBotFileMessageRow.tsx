@@ -25,7 +25,6 @@ export function NativeChatBotFileMessageRow({
   runtimeContext: RuntimeFileOperationArgs | null | undefined
   rowRef: React.RefObject<HTMLDivElement | null>
 }): React.JSX.Element {
-  const target = runtimeContext?.target ?? null
   const paths = blocks.flatMap((block) => botChatFilePath(block) ?? [])
   const images = paths.filter(isAgentInlineImagePath).map((path) => ({
     type: 'image-ref' as const,
@@ -65,13 +64,13 @@ export function NativeChatBotFileMessageRow({
           blocks={images}
           runtimeContext={runtimeContext}
           renderUnavailable={(image) =>
-            image.path ? <BotFileCard path={image.path} target={target} /> : null
+            image.path ? <BotFileCard path={image.path} runtimeContext={runtimeContext} /> : null
           }
         />
       ) : null}
       <div className="flex flex-col gap-1.5">
         {files.map((path) => (
-          <BotFileCard key={path} path={path} target={target} />
+          <BotFileCard key={path} path={path} runtimeContext={runtimeContext} />
         ))}
       </div>
     </div>

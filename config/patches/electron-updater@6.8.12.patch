@@ -211,3 +211,288 @@ index c9a579eb3a7a21504ad89e663afc0f97399ac169..f1eefdb02d03049f7fa24c8344747f53
      };
      return [executable, args, options];
  }
+diff --git a/out/AppUpdater.js b/out/AppUpdater.js
+index a483ec5..51865e6 100644
+--- a/out/AppUpdater.js
++++ b/out/AppUpdater.js
+@@ -19,6 +19,7 @@ const providerFactory_1 = require("./providerFactory");
+ const zlib_1 = require("zlib");
+ const GenericDifferentialDownloader_1 = require("./differentialDownloader/GenericDifferentialDownloader");
+ const types_1 = require("./types");
++const Resume = require("./resume");
+ class AppUpdater extends events_1.EventEmitter {
+     /**
+      * Get the update channel. Doesn't return `channel` from the update configuration, only if was previously set.
+@@ -402,7 +403,17 @@ class AppUpdater extends events_1.EventEmitter {
+         this.emit("checking-for-update");
+         const result = await this.getUpdateInfoAndProvider();
+         const updateInfo = result.info;
+-        if (!(await this.isUpdateAvailable(updateInfo))) {
++        const available = await this.isUpdateAvailable(updateInfo);
++        try {
++            const helper = await this.getOrCreateDownloadHelper();
++            const resume = new Resume(helper.cacheDir);
++            await resume.exclusive(() => {
++                if (!available || !resume.read(updateInfo.version, updateInfo.files)) resume.clear();
++            });
++        } catch {
++            // A running download owns cleanup while the cache is locked.
++        }
++        if (!available) {
+             this._logger.info(`Update for version ${this.currentVersion.format()} is not available (latest version: ${updateInfo.version}, downgrade is ${this.allowDowngrade ? "allowed" : "disallowed"}).`);
+             this.emit("update-not-available", updateInfo);
+             return {
+@@ -557,7 +568,17 @@ class AppUpdater extends events_1.EventEmitter {
+         }
+         return result;
+     }
++    resumePercent(version) {
++        if (!this.downloadedUpdateHelper || version !== this.updateInfoAndProvider?.info.version) return 0;
++        const saved = new Resume(this.downloadedUpdateHelper.cacheDir).read(version, this.updateInfoAndProvider.info.files);
++        return saved ? Math.round(saved.offset * 100 / saved.size) : 0;
++    }
+     async executeDownload(taskOptions) {
++        const helper = await this.getOrCreateDownloadHelper();
++        const resume = new Resume(helper.cacheDir);
++        return resume.exclusive(() => this.executeLockedDownload(taskOptions, resume));
++    }
++    async executeLockedDownload(taskOptions, resume) {
+         const fileInfo = taskOptions.fileInfo;
+         const downloadOptions = {
+             headers: taskOptions.downloadUpdateOptions.requestHeaders,
+@@ -612,6 +633,7 @@ class AppUpdater extends events_1.EventEmitter {
+         const log = this._logger;
+         const cachedUpdateFile = await downloadedUpdateHelper.validateDownloadedPath(updateFile, updateInfo, fileInfo, log);
+         if (cachedUpdateFile != null) {
++            resume.clear();
+             updateFile = cachedUpdateFile;
+             return await done(false);
+         }
+@@ -629,7 +651,34 @@ class AppUpdater extends events_1.EventEmitter {
+         await (0, fs_extra_1.remove)(pendingBlockMapFile);
+         const tempUpdateFile = await (0, DownloadedUpdateHelper_1.createTempUpdateFile)(`temp-${updateFileName}`, cacheDir, log);
+         try {
+-            await taskOptions.task(tempUpdateFile, downloadOptions, packageFile, removeFileIfAny);
++            const info = fileInfo.info;
++            if (info.sha512 && Number.isSafeInteger(info.size) && info.size > 0 && !packageInfo) {
++                resume.target = { version, size: info.size, name: path.basename(info.url.split(/[?#]/)[0]) };
++                resume.saved = resume.read(version, [info]);
++                downloadOptions.resume = resume;
++            }
++            if (!resume.saved) resume.clear();
++            const opts = taskOptions.downloadUpdateOptions;
++            const disabled = opts.disableDifferentialDownload;
++            try {
++                if (resume.saved) opts.disableDifferentialDownload = true;
++                for (let attempt = 0; ; attempt++) {
++                    try {
++                        await taskOptions.task(tempUpdateFile, downloadOptions, packageFile, removeFileIfAny);
++                        break;
++                    } catch (error) {
++                        if (!downloadOptions.resume || !["ERR_CHECKSUM_MISMATCH", "ERR_UPDATER_INVALID_SIGNATURE"].includes(error.code)) throw error;
++                        resume.clear();
++                        if (attempt || opts.cancellationToken.cancelled) throw error;
++                        resume.saved = null;
++                        opts.disableDifferentialDownload = true;
++                        await (0, fs_extra_1.mkdir)(cacheDir, { recursive: true });
++                        await (0, fs_extra_1.remove)(tempUpdateFile);
++                    }
++                }
++            } finally {
++                opts.disableDifferentialDownload = disabled;
++            }
+             await (0, builder_util_runtime_1.retry)(() => (0, fs_extra_1.rename)(tempUpdateFile, updateFile), {
+                 retries: 60,
+                 interval: 500,
+diff --git a/out/electronHttpExecutor.js b/out/electronHttpExecutor.js
+index b701311..2973bec 100644
+--- a/out/electronHttpExecutor.js
++++ b/out/electronHttpExecutor.js
+@@ -16,6 +16,7 @@ class ElectronHttpExecutor extends builder_util_runtime_1.HttpExecutor {
+         this.cachedSession = null;
+     }
+     async download(url, destination, options) {
++        if (options.resume) return options.resume.download(this, url, destination, options);
+         return await options.cancellationToken.createPromise((resolve, reject, onCancel) => {
+             const requestOptions = {
+                 headers: options.headers || undefined,
+diff --git a/out/resume.js b/out/resume.js
+new file mode 100644
+index 0000000..a61419f
+--- /dev/null
++++ b/out/resume.js
+@@ -0,0 +1,174 @@
++"use strict";
++const fs = require("node:fs");
++const path = require("node:path");
++const { pipeline } = require("node:stream/promises");
++const { Writable } = require("node:stream");
++const { CancellationError, configureRequestOptionsFromUrl, DigestTransform, safeGetHeader } = require("builder-util-runtime");
++
++const maxAge = 7 * 86400000;
++const strong = tag => typeof tag === "string" && /^"[!#-~]*"$/.test(tag);
++
++class Resume {
++    constructor(dir) {
++        this.dir = dir;
++        this.part = path.join(dir, "download.part");
++        this.meta = path.join(dir, "download.part.json");
++    }
++
++    // The OS releases the SQLite writer lock even after a crash or forced quit.
++    async exclusive(run) {
++        await fs.promises.mkdir(this.dir, { recursive: true });
++        const { DatabaseSync } = require("node:sqlite");
++        const db = new DatabaseSync(path.join(this.dir, "download.lock"));
++        try {
++            db.exec("BEGIN IMMEDIATE");
++            return await run();
++        } finally {
++            db.close();
++        }
++    }
++
++    clear() {
++        fs.rmSync(this.meta, { force: true });
++        fs.rmSync(this.part, { force: true });
++    }
++
++    read(version, files) {
++        try {
++            const stat = fs.lstatSync(this.part);
++            if (!stat.isFile() || !stat.size || Date.now() - stat.mtimeMs > maxAge) return null;
++            const m = JSON.parse(fs.readFileSync(this.meta, "utf8"));
++            if (version !== m.version || !strong(m.etag) || stat.size > m.size ||
++                !files.some(f => f.sha512 === m.sha512 && f.size === m.size && path.basename(f.url.split(/[?#]/)[0]) === m.name)) return null;
++            return { ...m, offset: stat.size };
++        } catch {
++            return null;
++        }
++    }
++
++    async download(executor, url, destination, options) {
++        try {
++            return await this.transfer(executor, url, destination, options);
++        } catch (error) {
++            if (options.cancellationToken.cancelled || !/ECONNRESET|ETIMEDOUT|ERR_STREAM_PREMATURE_CLOSE|net::ERR_|Request timed out|Incomplete update download|aborted by the server/.test(error.code + " " + error.message)) throw error;
++            this.saved = this.read(this.target.version, [{ ...this.target, url: this.target.name, sha512: options.sha512 }]);
++            if (!this.saved) throw error;
++            return this.transfer(executor, url, destination, options);
++        }
++    }
++
++    async transfer(executor, url, destination, options) {
++        const { cancellationToken: token, sha512, onProgress } = options;
++        const { size, version, name } = this.target;
++        const saved = this.saved;
++        let offset = saved?.offset || 0;
++        const controller = new AbortController();
++        const { signal } = controller;
++        const cancel = () => controller.abort();
++        token.onCancel(cancel);
++        let request;
++        let timer;
++        const resetTimeout = () => {
++            if (timer) return timer.refresh();
++            timer = setTimeout(cancel, 60000);
++        };
++        const open = () => new Promise((resolve, reject) => {
++            const headers = { ...options.headers, "Accept-Encoding": "identity" };
++            if (offset) {
++                headers.Range = "bytes=" + offset + "-";
++                headers["If-Range"] = saved.etag;
++            }
++            const send = (opts, count) => {
++                request = executor.createRequest(opts, response => {
++                    response.on("error", reject);
++                    resolve(response);
++                });
++                executor.addErrorAndTimeoutHandlers(request, reject);
++                executor.addRedirectHandlers(request, opts, reject, count, next => send(next, count + 1));
++                request.end();
++            };
++            signal.throwIfAborted();
++            signal.addEventListener("abort", () => {
++                reject(signal.reason);
++            }, { once: true });
++            resetTimeout();
++            send(configureRequestOptionsFromUrl(url.href, { headers, redirect: "manual" }), 0);
++        });
++        try {
++            signal.throwIfAborted();
++            signal.addEventListener("abort", () => request?.abort(), { once: true });
++            if (offset < size) {
++                let response = await open();
++                const header = key => safeGetHeader(response, key);
++                const lengthMatches = () => header("content-length") == null || Number(header("content-length")) === size - offset;
++                const identity = () => !header("content-encoding") || header("content-encoding") === "identity";
++                if (offset && [200, 206, 416].includes(response.statusCode) &&
++                    !(response.statusCode === 206 && header("etag") === saved.etag && identity() && lengthMatches() &&
++                      header("content-range") === `bytes ${offset}-${size - 1}/${size}`)) {
++                    this.clear();
++                    offset = 0;
++                    if (response.statusCode !== 200) {
++                        request.abort();
++                        response = await open();
++                    }
++                }
++                if (response.statusCode !== (offset ? 206 : 200)) {
++                    throw new Error("Cannot download update, status " + response.statusCode);
++                }
++                if (!identity() || !lengthMatches() || (!offset && header("content-range"))) {
++                    throw new Error("Invalid update response size or encoding");
++                }
++                if (options.sha2 && header("x-checksum-sha2") && header("x-checksum-sha2") !== options.sha2) {
++                    throw Object.assign(new Error("checksum mismatch"), { code: "ERR_CHECKSUM_MISMATCH" });
++                }
++                const etag = header("etag");
++                if (!offset && strong(etag)) {
++                    fs.writeFileSync(this.meta, JSON.stringify({ version, name, size, sha512, etag }), { flag: "wx" });
++                }
++                signal.throwIfAborted();
++                const output = fs.createWriteStream(this.part, { flags: offset ? "a" : "wx" });
++                let last = Date.now();
++                let previous = offset;
++                const report = () => {
++                    const now = Date.now();
++                    const transferred = offset + output.bytesWritten;
++                    const delta = transferred - previous;
++                    onProgress?.({ total: size, transferred, percent: transferred * 100 / size,
++                        delta, bytesPerSecond: Math.round(delta * 1000 / Math.max(1, now - last)) });
++                    last = now;
++                    previous = transferred;
++                };
++                report();
++                let received = offset;
++                await pipeline(response, async function* (source) {
++                    for await (const chunk of source) {
++                        resetTimeout();
++                        received += chunk.length;
++                        if (received > size) throw Object.assign(new Error("Oversized update"), { code: "ERR_CHECKSUM_MISMATCH" });
++                        if (Date.now() - last >= 500) report();
++                        yield chunk;
++                    }
++                }, output, { signal });
++                clearTimeout(timer);
++                if (offset + output.bytesWritten !== size) throw new Error("Incomplete update download");
++                report();
++            }
++            const digest = new DigestTransform(sha512, "sha512", sha512.length === 128 ? "hex" : "base64");
++            await pipeline(fs.createReadStream(this.part, { highWaterMark: 1024 * 1024 }), digest,
++                new Writable({ write(chunk, encoding, done) { done(); } }), { signal });
++            await fs.promises.rename(this.part, destination);
++            this.clear();
++            return destination;
++        } catch (error) {
++            request?.abort();
++            if (!fs.existsSync(this.meta)) this.clear();
++            if (token.cancelled) throw new CancellationError();
++            if (signal.aborted) throw new Error("Request timed out");
++            throw error;
++        } finally {
++            clearTimeout(timer);
++            token.removeListener("cancel", cancel);
++        }
++    }
++}
++module.exports = Resume;

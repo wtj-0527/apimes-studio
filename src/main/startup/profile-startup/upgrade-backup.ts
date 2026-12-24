@@ -2,7 +2,11 @@ import { app, BrowserWindow, dialog } from 'electron'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { prepareEarlyMainUiLanguage, translateMain } from '../../i18n/main-i18n'
-import { backupBeforeUpgrade } from '../../persistence/profile-state/backup/profile-state-backup-worker'
+import { onHostShutdown, isHostStoppingOrShuttingDown } from '../quit/host-shutdown-state'
+import {
+  backupBeforeUpgrade,
+  cleanupUpgradeBackup
+} from '../../persistence/profile-state/backup/profile-state-backup-worker'
 import { isBackgroundLaunch } from '../../window/activation/foreground-activation-policy'
 
 function explain(error: unknown) {
@@ -108,4 +112,33 @@ export async function prepareUpgradeBackup(root: string, serve: boolean): Promis
       return true
     }
   }
+}
+
+export function scheduleUpgradeCleanup(root: string, usable: () => boolean) {
+  const controller = new AbortController()
+  const check = async () => {
+    if (controller.signal.aborted) {
+      return
+    }
+    try {
+      const monotonicTime = Math.floor(performance.timeOrigin + performance.now())
+      const drift = Date.now() - monotonicTime
+      if (Math.abs(drift) > 60_000) {
+        console.warn('[upgrade] Clock changed, retaining backup')
+      } else if (!isHostStoppingOrShuttingDown() && usable()) {
+        await cleanupUpgradeBackup(root, controller.signal, monotonicTime)
+      }
+    } catch {
+      console.warn('[upgrade] Backup verification or cleanup failed, retrying later')
+    } finally {
+      if (!controller.signal.aborted) {
+        timer = setTimeout(check, 12 * 60 * 60_000).unref()
+      }
+    }
+  }
+  let timer = setTimeout(check, 60_000).unref()
+  onHostShutdown(() => {
+    clearTimeout(timer)
+    controller.abort()
+  })
 }

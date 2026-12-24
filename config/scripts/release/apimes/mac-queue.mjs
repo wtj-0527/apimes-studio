@@ -1,5 +1,6 @@
 import { appendFileSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import { onMain } from './desktop-nightly.mjs'
 
 function unassigned(job, attempt, notes) {
   return (
@@ -281,6 +282,7 @@ if (process.argv[2] === '--retry') {
       api(plan.target, '--method', 'POST')
     } else if (plan) {
       console.log(plan.stop)
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${plan.stop}\n\n`)
     }
   }
 }
@@ -315,14 +317,27 @@ function nightlyRetry(run, api) {
   const latest = () =>
     JSON.parse(api(`actions/workflows/${run.workflow_id}/runs?event=push&branch=main&per_page=1`))
       .workflow_runs[0]
-  const changed = { stop: 'Nightly superseded or attempt changed.' }
-  if (!sameAttempt(latest(), run)) {
-    return changed
+  const check = () => {
+    const current = latest()
+    if (current.run_number > run.run_number) {
+      return {
+        stop: `Run #${run.run_number} was superseded by main push #${current.run_number} (${current.id}).`
+      }
+    }
+    if (!sameAttempt(current, run)) {
+      return { stop: 'Nightly attempt changed.' }
+    }
+  }
+  const stopped = check()
+  if (stopped) {
+    return stopped
   }
   const plan = loadRetryPlan(run, api)
   if (!plan.target) {
     return plan
   }
-  const head = JSON.parse(api('git/ref/heads/main')).object.sha
-  return head === run.head_sha && sameAttempt(latest(), run) ? plan : changed
+  if (!onMain(run.head_sha, api)) {
+    return { stop: `Commit ${run.head_sha} is no longer on main.` }
+  }
+  return check() ?? plan
 }

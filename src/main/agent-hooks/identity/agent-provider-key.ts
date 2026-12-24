@@ -10,6 +10,9 @@ export type AgentProviderKey = {
   locator: string
 }
 
+/** Bump only for additive DDL. Newer files open read-only. */
+export const AGENT_IDENTITY_SCHEMA_VERSION = 1
+
 export function agentIdentityDatabasePath(lastStatusPath: string): string {
   return join(dirname(lastStatusPath), 'agent-identities.db')
 }
