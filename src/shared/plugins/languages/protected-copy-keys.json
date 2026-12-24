@@ -2050,6 +2050,7 @@
     "desktopAccess.expired",
     "desktopAccess.generate",
     "desktopAccess.identity",
+    "desktopAccess.inviteInvalid",
     "desktopAccess.limit",
     "desktopAccess.network",
     "desktopAccess.offline",

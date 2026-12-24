@@ -12,6 +12,7 @@
     "denied": "请从对方电脑重新复制配对码。",
     "duplicate": "这台电脑已经添加过了。",
     "expired": "配对码无效或已过期，请重新复制。",
+    "inviteInvalid": "配对码无效或已过期。请重新复制，并确认两台电脑登录同一账号。",
     "identity": "请在两台电脑上登录同一 APIMes 账号。",
     "subscription": "需要有效的 Studio 订阅。",
     "accountLimit": "已达到同时连接的电脑数上限，请先断开一台电脑",

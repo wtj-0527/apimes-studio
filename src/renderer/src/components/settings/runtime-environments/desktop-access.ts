@@ -1,5 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import type { DesktopView, DesktopCommand } from '../../../../../shared/apimes/desktop-remote'
+
+export function normalizeDesktopPairingInput(input: string): string {
+  const value = input.trim()
+  return value.includes('://') ? value : value.replace(/\s+/g, '')
+}
+
 export async function desktopRequest(command: DesktopCommand): Promise<DesktopView> {
   try {
     return (await window.api.runtimeEnvironments.desktopRemote?.(command)) ?? { enabled: false }
