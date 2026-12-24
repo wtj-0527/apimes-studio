@@ -3,7 +3,6 @@ import { BadgeCheck, Check } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { pluginOfficialLabel } from '../presentation/plugin-official-label'
 import { pluginDisplayPublisher } from '../presentation/plugin-author'
-import { pluginDisplayText } from '../../../../../shared/plugins/plugin-display-text'
 import { servedPluginHostImages } from '../../../../../shared/plugins/images/plugin-image-url'
 import {
   pluginInstallCountLabel,
@@ -153,7 +152,7 @@ export function PluginCompactCard({
           data-tone={notice?.tone}
           className="truncate text-xs text-muted-foreground data-[tone]:whitespace-normal data-[tone]:wrap-anywhere data-[tone=destructive]:text-destructive data-[tone=warning]:text-status-warning-text"
         >
-          {notice?.text ?? pluginDisplayText(entry.description ?? '', entry.official, t)}
+          {notice?.text ?? entry.description ?? ''}
         </p>
         <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-2xs text-muted-foreground">
           <span className="truncate">{[publisher, meta].filter(Boolean).join(' · ')}</span>

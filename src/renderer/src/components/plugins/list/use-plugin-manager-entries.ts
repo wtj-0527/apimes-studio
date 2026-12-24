@@ -1,3 +1,7 @@
+import {
+  usePluginDescriptions,
+  localizeDescriptions
+} from '../presentation/apimes-plugin-descriptions'
 import { useMemo } from 'react'
 import type { Translate } from '@/i18n/use-translate'
 import { usePluginAutoUpdatesStore } from '@/store/plugins/updates/plugin-auto-updates'
@@ -14,6 +18,7 @@ export function usePluginManagerEntries(
   orcaVersion: EntryOptions['orcaVersion'],
   t: Translate
 ): ReturnType<typeof buildPluginListEntries> {
+  const descriptions = usePluginDescriptions()
   const autoUpdated = usePluginAutoUpdatesStore((state) => state.updated)
   const autoNeedsReview = usePluginAutoUpdatesStore((state) => state.needsReview)
   return useMemo(() => {
@@ -28,8 +33,10 @@ export function usePluginManagerEntries(
       t
     )
     return {
-      ...built,
-      installed: sortByAttention(built.installed, (entry) => Boolean(entry.updateVersion))
+      available: localizeDescriptions(built.available, descriptions),
+      installed: sortByAttention(localizeDescriptions(built.installed, descriptions), (entry) =>
+        Boolean(entry.updateVersion)
+      )
     }
-  }, [plugins, listings, sources, orcaVersion, autoUpdated, autoNeedsReview, t])
+  }, [plugins, listings, sources, orcaVersion, autoUpdated, autoNeedsReview, t, descriptions])
 }
