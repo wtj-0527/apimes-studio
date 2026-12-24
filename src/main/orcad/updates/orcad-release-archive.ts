@@ -1,3 +1,4 @@
+import type { UpdateDownload } from '../../../shared/updater/update-status-types'
 import { mkdir, mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
 import { serverReleaseTag } from './server-release-identity'
@@ -88,7 +89,7 @@ export async function downloadAndExtractOrcadRelease(options: {
   userDataPath: string
   release: OrcadReleaseTarget
   baseUrlOverride?: string
-  onProgress?: (percent: number) => void
+  onProgress?: (percent: number, download?: UpdateDownload) => void
   signal?: AbortSignal
   inactivityTimeoutMs?: number
   fetcher?: typeof fetch

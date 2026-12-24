@@ -36185,6 +36185,8 @@
     "startAndRetry": "启动并重试"
   },
   "studioUpdate": {
+    "remaining": "剩余约 {{time}}",
+    "underMinute": "不到 1 分钟",
     "noImpact": "重启不会中断正在运行的会话和终端。",
     "held": "重启已暂停，请核对受影响的会话和终端。",
     "delayed": "{{version}} 将于 {{date}} 可用",

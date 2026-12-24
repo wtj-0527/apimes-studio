@@ -10450,6 +10450,8 @@
     }
   },
   "studioUpdate": {
+    "remaining": "剩余约 {{time}}",
+    "underMinute": "不到 1 分钟",
     "noImpact": "重启不会中断正在运行的会话和终端。",
     "impact": "重启预计会中断 {{chats}} 个会话和 {{terminals}} 个终端。",
     "unknown": "无法确认重启会中断哪些会话和终端。",

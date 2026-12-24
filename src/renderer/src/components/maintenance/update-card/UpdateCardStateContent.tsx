@@ -145,8 +145,7 @@ export function UpdateCardStateContent({
     const required = Boolean(status.requiredByTeam || status.requiredByOrca)
     return (
       <UpdateDownloadingContent
-        version={status.version}
-        percent={status.percent}
+        status={status}
         changelog={changelog}
         prefersReducedMotion={prefersReducedMotion}
         mediaFailed={mediaFailed}

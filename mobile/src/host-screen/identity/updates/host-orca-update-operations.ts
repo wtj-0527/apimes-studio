@@ -47,6 +47,9 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
   const fields = z
     .looseObject({
       version: z.string().optional().catch(undefined),
+      transferred: z.number().nonnegative().optional().catch(undefined),
+      total: z.number().nonnegative().optional().catch(undefined),
+      bytesPerSecond: z.number().nonnegative().optional().catch(undefined),
       percent: z.number().optional().catch(undefined),
       message: z.string().optional().catch(undefined),
       installBlock: z
@@ -138,6 +141,9 @@ const StatusSchema = z.looseObject({ state: z.string() }).transform((raw, ctx): 
             ...policy,
             state: 'downloading',
             version,
+            transferred: fields.data.transferred,
+            total: fields.data.total,
+            bytesPerSecond: fields.data.bytesPerSecond,
             percent: percent ?? 0,
             ...(percent === undefined ? { progressUnknown: true } : {})
           }

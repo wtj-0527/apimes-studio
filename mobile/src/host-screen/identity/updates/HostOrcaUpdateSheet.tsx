@@ -1,3 +1,4 @@
+import { UpdateDownloadLine } from './UpdateDownloadLine'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import {
@@ -197,6 +198,9 @@ export function HostOrcaUpdateSheet(props: {
               <Text style={styles.caption}>
                 {t('host.updates.percent', '{{percent}}%', { percent })}
               </Text>
+              {phase === 'downloading' && entry?.download && (
+                <UpdateDownloadLine download={entry.download} />
+              )}
             </View>
           </>
         ) : (

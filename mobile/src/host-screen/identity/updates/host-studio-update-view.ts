@@ -1,3 +1,4 @@
+import type { UpdateDownload } from '../../../../../src/shared/updater/update-status-types'
 // APIMes fork layer: what Edit computer's APIMes Studio section shows for the computer's own
 // update, derived from its status gates and the phone's followed update. One state at a time, so
 // the section never offers a step the computer would refuse.
@@ -31,7 +32,7 @@ export type HostStudioUpdateView =
   | { kind: 'checking' }
   | { kind: 'current' }
   | { kind: 'available'; version: string; notes: string | null }
-  | { kind: 'downloading'; version: string | null; percent: number }
+  | { kind: 'downloading'; version: string | null; percent: number; download?: UpdateDownload }
   | { kind: 'downloaded'; version: string }
   | { kind: 'restarting'; version: string | null }
   | { kind: 'updated'; version: string }
@@ -94,6 +95,7 @@ export function hostStudioUpdateView(input: {
     return {
       kind: 'downloading',
       version: entry.targetVersion,
+      download: entry.download,
       percent: Math.max(0, Math.min(100, Math.round(entry.progress ?? 0)))
     }
   }
@@ -131,6 +133,7 @@ export function hostStudioUpdateView(input: {
       return {
         kind: 'downloading',
         version: status.version,
+        download: status,
         percent: Math.max(0, Math.min(100, Math.round(status.percent)))
       }
     case 'downloaded':

@@ -60,6 +60,7 @@ export const LOCALIZATION_SURFACES = {
     localesDir: path.join('src', 'renderer', 'src', 'i18n', 'locales'),
     sourceRoots: [
       path.join('src', 'shared', 'updater', 'update-card.ts'),
+      path.join('src', 'shared', 'updater', 'update-download.ts'),
       path.join('src', 'renderer', 'src'),
       path.join('src', 'main'),
       // Shared copy the desktop draws (the phone draws it too).
@@ -128,6 +129,7 @@ export const LOCALIZATION_SURFACES = {
     localesDir: path.join('mobile', 'src', 'i18n', 'locales'),
     sourceRoots: [
       path.join('src', 'shared', 'updater', 'update-card.ts'),
+      path.join('src', 'shared', 'updater', 'update-download.ts'),
       path.join('mobile', 'app'),
       path.join('mobile', 'src'),
       path.join('mobile', 'web-entry'),

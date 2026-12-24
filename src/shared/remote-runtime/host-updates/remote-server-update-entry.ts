@@ -11,7 +11,7 @@ import type {
   OrcadManagedPastLiveTerminals,
   OrcadManagedRuntimeStatus
 } from '../orcad-lifecycle/orcad-managed-runtime'
-import type { UpdateCheckOptions } from '../../updater/update-status-types'
+import type { UpdateCheckOptions, UpdateDownload } from '../../updater/update-status-types'
 
 export type RemoteServerUpdatePhase =
   | 'checking'
@@ -35,6 +35,7 @@ export type RemoteServerUpdateEntry = {
   currentVersion: string | null
   targetVersion: string | null
   progress: number | null
+  download?: UpdateDownload
   runtimeId: string | null
   liveTabCount: number
   liveLeafCount: number
