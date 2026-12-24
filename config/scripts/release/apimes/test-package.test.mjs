@@ -35,7 +35,7 @@ it('leaves test packages no release, tag, staging, or asynchronous notarization 
     }
     const steps = (job.steps ?? []).filter((step) => !releaseOnly(step.if))
     expect(JSON.stringify(steps)).not.toMatch(
-      /gh (release|workflow)|git (push|tag)|publish-download-site|download\.apimes\.com|--no-wait|notary\.json|mac-updater|latest[^ ]*\.yml|stable\.yml|secrets\.R2_/
+      /gh (release|workflow)|git (push|tag)|publish-download-site|publish_stable_release|release-upload|download\.apimes\.com|--no-wait|notary\.json|mac-updater|latest[^ ]*\.yml|stable\.yml|secrets\.R2_/
     )
     if (!['linux', 'windows', 'macos'].includes(name)) {
       continue
@@ -72,7 +72,7 @@ it('leaves test packages no release, tag, staging, or asynchronous notarization 
   for (const build of [workflow('node-server-tests'), workflow('orca-server-artifact')]) {
     expect(build.concurrency.group).toContain('github.run_id')
     expect(JSON.stringify(build)).not.toMatch(
-      /"contents":"write"|"actions":"write"|gh release|git (push|tag)|publish-download-site|notarytool/
+      /"contents":"write"|"actions":"write"|gh release|git (push|tag)|publish-download-site|publish_stable_release|release-upload|notarytool/
     )
   }
   expect(release.jobs.server.uses).toBe('./.github/workflows/orca-server-artifact.yml')
