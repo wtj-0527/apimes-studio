@@ -3,13 +3,40 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { BotFileCardView } from './BotFileCard'
+import { createNativeChatFileHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
+import { NativeChatLinkClickContext } from '../../links/actions/native-chat-link-click-context'
+import { BotFileCard, BotFileCardView } from './BotFileCard'
 import type { BotFileDownloadState } from './bot-file-download-store'
 
 afterEach(cleanup)
 
 const PATH =
   '/tmp/agent-session-attachments/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f/quarterly-report-final.zip'
+
+it('routes stored Markdown through chat links and falls back to the text preview', () => {
+  const path = PATH.replace('.zip', '.md')
+  const href = createNativeChatFileHref(path, 'literal')
+  const onLinkClick = vi.fn()
+  const card = (
+    <TooltipProvider>
+      <BotFileCard path={path} runtimeContext={null} />
+    </TooltipProvider>
+  )
+  const { rerender } = render(
+    <NativeChatLinkClickContext value={onLinkClick}>{card}</NativeChatLinkClickContext>
+  )
+
+  fireEvent.click(screen.getByText('quarterly-report-final'))
+  expect(onLinkClick).toHaveBeenCalledExactlyOnceWith(expect.anything(), href)
+  fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+  expect(onLinkClick).toHaveBeenNthCalledWith(2, expect.anything(), href)
+  expect(screen.queryByRole('dialog')).toBeNull()
+
+  rerender(card)
+  fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+  expect(screen.getByRole('dialog')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Copy contents' })).toBeTruthy()
+})
 
 function renderCard(state: BotFileDownloadState, onOpen: (() => void) | null = null) {
   const actions = { onStart: vi.fn(), onCancel: vi.fn(), onOpen }
