@@ -226,7 +226,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterInstallAdmission {
     const required = this.isRequiredTeamUpdate(version)
     this.sendStatus({
       state: 'downloading',
-      percent: 0,
+      percent: this.autoUpdater?.resumePercent?.(version) ?? 0,
       version,
       ...(required ? this.requiredUpdateStatusFields() : {})
     })
@@ -287,7 +287,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterInstallAdmission {
     }
   }
 
-  /** APIMes: stops the update download; with retry it starts over (a stalled download). */
+  /** APIMes: stops the update download; retry resumes a stalled full download. */
   cancelDownload(retry = false): void {
     if (this.currentStatus.state === 'downloading' && !retry && !isMacInstallRequested()) {
       this.consent.cancel()
