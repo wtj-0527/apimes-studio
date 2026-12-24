@@ -1,3 +1,4 @@
+import { knownIncompatiblePlugins } from './descriptions/known-incompatible-plugins'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import {
   normalizeSupportedUiLocale,
@@ -9,26 +10,32 @@ import platforms from './descriptions/platforms.json'
 
 // Compatibility names the upstream product, so these labels bypass product-name substitution.
 const copy = {
-  en: ['Compatible with Orca plugins. Install and use them directly.', 'Orca compatible'],
-  zh: ['兼容 Orca 插件，可直接安装使用。', '兼容 Orca 插件'],
-  'zh-Hant': ['相容 Orca 外掛，可直接安裝使用。', '相容 Orca 外掛'],
-  ko: ['Orca 플러그인과 호환됩니다. 바로 설치하여 사용할 수 있습니다.', 'Orca 호환'],
-  ja: ['Orca プラグインに対応しています。インストールしてすぐに使えます。', 'Orca 互換'],
+  en: ['Compatible with Orca plugins. Most work right after installing.', 'Orca compatible'],
+  zh: ['兼容 Orca 插件，多数可直接安装使用。', '兼容 Orca 插件'],
+  'zh-Hant': ['相容 Orca 外掛，多數可直接安裝使用。', '相容 Orca 外掛'],
+  ko: ['Orca 플러그인과 호환됩니다. 대부분 설치 후 바로 사용할 수 있습니다.', 'Orca 호환'],
+  ja: ['Orca プラグインに対応しています。ほとんどはインストール後すぐに使えます。', 'Orca 互換'],
   es: [
-    'Compatible con los complementos de Orca. Instálalos y úsalos directamente.',
+    'Compatible con los complementos de Orca. La mayoría funciona nada más instalarse.',
     'Compatible con Orca'
   ],
   fr: [
-    'Compatible avec les extensions Orca. Installez-les et utilisez-les directement.',
+    'Compatible avec les extensions Orca. La plupart fonctionnent dès l’installation.',
     'Compatible avec Orca'
   ],
-  pt: ['Compatível com plugins do Orca. Instale e use diretamente.', 'Compatível com o Orca'],
+  pt: [
+    'Compatível com plugins do Orca. A maioria funciona logo após a instalação.',
+    'Compatível com o Orca'
+  ],
   ru: [
-    'Поддерживаются плагины Orca. Их можно установить и сразу использовать.',
+    'Поддерживаются плагины Orca. Большинство работает сразу после установки.',
     'Совместимо с Orca'
   ],
-  tr: ['Orca eklentileriyle uyumludur. Hemen kurup kullanabilirsiniz.', 'Orca uyumlu'],
-  de: ['Kompatibel mit Orca-Plugins. Direkt installieren und verwenden.', 'Orca-kompatibel']
+  tr: ['Orca eklentileriyle uyumludur. Çoğu kurulumdan hemen sonra çalışır.', 'Orca uyumlu'],
+  de: [
+    'Kompatibel mit Orca-Plugins. Die meisten funktionieren direkt nach der Installation.',
+    'Orca-kompatibel'
+  ]
 } satisfies Record<SupportedUiLocale, [string, string]>
 
 export function pluginCompatibilityCopy(locale: string): { subtitle: string; badge: string } {
@@ -62,6 +69,7 @@ export function isCompatibleCatalogPlugin(entry: PluginListEntry, version: strin
     !installed?.blockedByKillList &&
     !installed?.error &&
     (!installed || entry.installCountEligible) &&
+    !knownIncompatiblePlugins.has(entry.pluginKey) &&
     supportsPluginPlatform(entry.pluginKey)
   )
 }
