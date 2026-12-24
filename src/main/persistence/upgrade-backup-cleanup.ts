@@ -1,19 +1,9 @@
 import { createHash } from 'node:crypto'
 import fs, { lstatSync, readdirSync, readFileSync, rmdirSync } from 'node:fs'
-import { basename, join, sep } from 'node:path'
-import { AGENT_IDENTITY_SCHEMA_VERSION } from '../agent-hooks/identity/agent-provider-key'
-import { BOT_ITEMS_SCHEMA_VERSION } from '../bots/bot-items-schema-version'
-import {
-  JOURNAL_DOMAIN_SCHEMA_VERSION,
-  JOURNAL_DB_SCHEMA_VERSION,
-  JOURNAL_DB_OLDEST_RELEASED_VERSION
-} from '../native-chat/agent-session-journal/database/journal-database-schema'
-import { SCHEMA_VERSION } from '../runtime/orchestration/db/contract-constants'
-import Database from '../sqlite/sync-database'
-import { PROFILE_STATE_DATABASE_SCHEMA_VERSION } from './profile-state/database/profile-state-database-schema'
+import { join, sep } from 'node:path'
+import { checkUpgradeDatabases } from './upgrade-database-checks'
 import { isRecord } from './profile-state/documents/profile-state-document-validation'
 import {
-  dbName,
   directory,
   isSnapshotPath,
   removalPrefix,
@@ -23,14 +13,6 @@ import {
 } from './pre-upgrade-backup'
 
 const retention = 30 * 24 * 60 * 60_000
-const versions = new Map([
-  ['profile-state.db', PROFILE_STATE_DATABASE_SCHEMA_VERSION],
-  ['agent-identities.db', AGENT_IDENTITY_SCHEMA_VERSION],
-  ['orchestration.db', SCHEMA_VERSION],
-  ['agent-session-domain.db', JOURNAL_DOMAIN_SCHEMA_VERSION],
-  ['agent-session-journal.db', JOURNAL_DB_SCHEMA_VERSION],
-  ['bot-items.sqlite', BOT_ITEMS_SCHEMA_VERSION]
-])
 
 function requireSafe(condition: unknown): asserts condition {
   if (!condition) {
@@ -42,39 +24,6 @@ function regular(path: string) {
   const stat = lstatSync(path)
   requireSafe(stat.isFile() && stat.nlink === 1)
   return stat
-}
-
-function checkDatabase(root: string, file: string) {
-  const parts = file.split(sep)
-  let parent = root
-  for (const part of parts.slice(0, -1)) {
-    parent = join(parent, part)
-    requireSafe(lstatSync(parent).isDirectory())
-  }
-  const path = join(root, file)
-  requireSafe(regular(path).size > 0)
-  for (const suffix of ['-wal', '-shm', '-journal']) {
-    const stat = lstatSync(path + suffix, { throwIfNoEntry: false })
-    requireSafe(!stat || (stat.isFile() && stat.nlink === 1))
-  }
-  const db = new Database(path, { fileMustExist: true, timeout: 0 })
-  try {
-    // Probe writer contention without holding a write lock during the full scan.
-    db.exec('BEGIN IMMEDIATE; ROLLBACK; BEGIN')
-    const version = db.pragma('user_version', { simple: true })
-    const name = basename(file)
-    // The legacy journal can remain a read-only import source at its released version.
-    requireSafe(
-      version === (versions.get(name) ?? 0) ||
-        (name === 'agent-session-journal.db' && version === JOURNAL_DB_OLDEST_RELEASED_VERSION)
-    )
-    requireSafe(
-      db.pragma('page_count', { simple: true }) !== 0 &&
-        db.pragma('integrity_check', { simple: true }) === 'ok'
-    )
-  } finally {
-    db.close()
-  }
 }
 
 function inspectTree(dir: string, files: string[], partial: boolean) {
@@ -110,7 +59,7 @@ function inspectTree(dir: string, files: string[], partial: boolean) {
   return { entries, dirs }
 }
 
-function collect(root: string, base: string, now: number) {
+async function collect(root: string, base: string, now: number) {
   const names = readdirSync(base)
   const pending = names.filter((name) => name.startsWith(removalPrefix))
   const published = names.includes(snapshotName)
@@ -173,9 +122,7 @@ function collect(root: string, base: string, now: number) {
   const removing = join(base, `${prefix}${createHash('sha256').update(raw).digest('hex')}`)
   requireSafe(published || removing === dir)
   inspectTree(dir, files, !published)
-  for (const file of files.filter((file) => dbName.test(file))) {
-    checkDatabase(root, file)
-  }
+  await checkUpgradeDatabases(root, files)
   requireSafe(lstatSync(base).isDirectory() && lstatSync(dir, { bigint: true }).ino === stat.ino)
   requireSafe(regular(manifest).mtimeMs === manifestTime && readFileSync(manifest, 'utf8') === raw)
   requireSafe(regular(marker).mtimeMs === versionTime && readFileSync(marker, 'utf8') === version)

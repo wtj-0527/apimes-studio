@@ -37,7 +37,7 @@ export const directory = 'upgrade-backups'
 export const snapshotName = 'from-pre-0.0.4'
 export const removalPrefix = '.pending-remove-pre-0.0.4-'
 
-export async function withUpgradeLock(root: string, run: () => void) {
+export async function withUpgradeLock(root: string, run: () => void | Promise<void>) {
   // Synchronous SQLite work can delay heartbeats until the ten-minute worker timeout.
   const path = join(root, directory)
   const existing = lstatSync(`${path}.lock`, { throwIfNoEntry: false })
@@ -46,7 +46,7 @@ export async function withUpgradeLock(root: string, run: () => void) {
   }
   const release = await lock(path, { realpath: false, stale: 15 * 60_000 })
   try {
-    run()
+    await run()
   } finally {
     await release()
   }
