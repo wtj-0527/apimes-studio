@@ -46,5 +46,5 @@ export const APIMES_PET_SPRITE: CustomPetSprite = {
 }
 
 export function bundledPetSprite(url: string): CustomPetSprite | null {
-  return url === momoUrl ? APIMES_PET_SPRITE : null
+  return url === momoUrl || url === lumiUrl || url === hexoUrl ? APIMES_PET_SPRITE : null
 }
