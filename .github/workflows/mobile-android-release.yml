@@ -224,6 +224,11 @@ jobs:
         continue-on-error: true
         with: *android-native-cache
 
+      - name: Verify release APK constructors
+        run: |
+          python3 -B scripts/test_android_dex.py
+          python3 -B scripts/check_android_dex.py android/app/build/outputs/apk/release/app-release.apk
+
       # The signer must be the pinned release key: an APK signed with any other key cannot update installs.
       - name: Verify the APK signer
         id: verify

@@ -8,6 +8,9 @@ tasks.configureEach { task ->
             if (manifests.empty) throw new GradleException("Missing packaged Android manifest")
             manifests.each { manifest ->
                 def xml = manifest.getText('UTF-8')
+                if (xml.contains('androidx.work.WorkManagerInitializer')) {
+                    throw new GradleException("Unexpected eager WorkManager initialization in " + manifest)
+                }
                 if (xml.contains('android.permission.FOREGROUND_SERVICE') ||
                     xml.contains('android.permission.REQUEST_INSTALL_PACKAGES') ||
                     !xml.contains('android.permission.RUN_USER_INITIATED_JOBS')) {

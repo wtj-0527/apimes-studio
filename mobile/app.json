@@ -126,6 +126,7 @@
       "./plugins/android-release-signing.js",
       "./plugins/android-dependency-constraints.js",
       "./plugins/android-download-permissions.js",
+      "./plugins/android-work-manager.js",
       "./plugins/android-navigation-bar-theme.js",
       "./plugins/android-device-transfer-rules.js",
       "./plugins/android-retired-app-name.js",

@@ -1,9 +1,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
+    <activity android:name=".DownloadFolderActivity" android:exported="false"
+      android:theme="@android:style/Theme.NoDisplay" />
     <service android:name=".DownloadJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
     <receiver android:name=".CancelDownload" android:exported="false" />
   </application>
   <queries>
+    <package android:name="com.android.filemanager" />
+    <package android:name="com.android.fileexplorer" />
+    <package android:name="com.mi.android.globalFileexplorer" />
+    <package android:name="com.android.globalFileexplorer" />
+    <package android:name="com.coloros.filemanager" />
+    <package android:name="com.oneplus.filemanager" />
+    <package android:name="com.huawei.hidisk" />
+    <package android:name="com.huawei.filemanager" />
+    <package android:name="com.hihonor.filemanager" />
+    <package android:name="com.sec.android.app.myfiles" />
     <intent>
       <action android:name="android.intent.action.VIEW_DOWNLOADS" />
     </intent>
