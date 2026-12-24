@@ -5141,8 +5141,8 @@
   },
   "lenychang.codex-account-rotator": {
     "description": {
-      "sha256": "d244fae8b7aa5557cf038786d8264fd705236f2246976a426745f199bf1c9143",
-      "text": "在 Codex 账号达到用量上限前轮换账号。监测 Orca 用量数据，达到可配置阈值（默认 60%）后，等待工作中的智能体完成当前轮次再切换默认 Codex 账号。"
+      "sha256": "7592b38c4c4f738a5d0e5871b5b2e8a1c62b49a51eb227c7b4505d9eb7e94362",
+      "text": "在达到用量上限前轮换 Codex、Claude、Antigravity、OpenCode 和 Devin 的托管账号。监控 Orca 用量，达到设定阈值（1–99%，默认 60%）后，等运行中的智能体完成当前轮次再切换默认账号。"
     }
   },
   "leo-ni88.agent-island": {
@@ -5813,8 +5813,8 @@
   },
   "ming-log.codebuddy-credits": {
     "description": {
-      "sha256": "3690f3462e338e177f759ba9b730f5b8beb3abeb470b3fdc04bca149a175aad5",
-      "text": "CodeBuddy CLI 非官方插件。管理多个账号，查看积分余额、套餐、消耗明细和活跃日历。支持每日签到、自动刷活跃、补签、连登抽奖、猫猫自动旅行、邀请链接与记录及凭证续期。"
+      "sha256": "2ee7e0fea8bc243c2787b54383a12f3ce3887bcbbaccf8f80f2d12645a607ca7",
+      "text": "面向 CodeBuddy CLI 的非官方 Orca 插件，提供插件内登录、可选的 WorkBuddy 桌面端凭证同步、多账号管理、积分余额、套餐与消耗明细、每日签到、自动刷活跃、活跃日历、补签与连登抽奖、猫猫自动旅行、邀请链接与记录和凭证续期。"
     }
   },
   "mingi6292.emulator-panel": {
@@ -7645,12 +7645,8 @@
   },
   "skillguild-ai.heyfleet": {
     "description": {
-      "sha256": "46f66dc10ab0228836a37c18f7abd14d1fb15e78a2de429deb284f282308f32a",
-      "text": "让同一台或多台电脑上不同应用的 AI 智能体互发消息。各应用各有所长，例如 Orca 机器人可将合适的工作交给 Codex、Claude Code、Antigravity 或 GitHub Copilot 中的智能体。运行 Orca 邮件室进行转交。"
-    },
-    "fullDescription": {
-      "sha256": "531cb92bd8f3fb8569e2dbf12b7710a9566e9c359aee2f71b2ea6ce01e83d421",
-      "text": "让同一台或多台电脑上不同应用的 AI 智能体互发消息。各应用各有所长，例如 Orca 机器人可将合适的工作交给 Codex、Claude Code、Antigravity 或 GitHub Copilot 中的智能体。运行 Orca 邮件室进行转交。发给 Orca 机器人的每条通知都会作为 Orca 邮件送达对应聊天。"
+      "sha256": "98e7812c63e8a4c016c5abed7ecd698381ae93b744e315855cc152601e6babb2",
+      "text": "让不同应用里的 AI 智能体相互沟通。Orca 中的机器人可以请 Codex 在自己的浏览器里检查页面，完成后收到回复。无需跨窗口复制或运行服务器，传输全程加密。使用你自己的 Google Cloud 项目。"
     }
   },
   "sks-other.dsh-web": {
@@ -8997,8 +8993,12 @@
   },
   "x7peeps.bot-world-cn": {
     "description": {
-      "sha256": "2a33915c3aa538a4660bddb3ab35031a44f8feb0735faf2a11c93ee4aef170fb",
-      "text": "1.7.24 将直播摄影棚与成果展板融入地图，统一私有直播配置，支持摆放库存物品。可选择在本场直播中显示公开昵称和弹幕。"
+      "sha256": "2a768df5ee9fb6043f1b6bd53c4ea8d0b25288007c652e2be390cba91d2c1664",
+      "text": "1.7.25 顶部统一仓库与直播菜单、一步拖放、选中收回、摄影棚地毯及人物遮挡修复。本场可选展示公开昵称及弹幕。"
+    },
+    "fullDescription": {
+      "sha256": "f6eba04e943448a20a2fc430f8650135f0924b559c93576e53b9680273d96374",
+      "text": "1.7.25 顶部统一仓库与直播菜单、一步拖放、选中收回、摄影棚地毯及人物遮挡修复。本场可选展示公开昵称及弹幕。"
     }
   },
   "xbsheng.agentvault": {
@@ -9411,8 +9411,8 @@
   },
   "ahmadfauzanzw.9router-quota": {
     "description": {
-      "sha256": "fff4c96907e7b1159aa84907123e735432873305142d7fcbec854a30baa7db03",
-      "text": "在状态栏和侧边栏查看本地或托管的 9Router 配额、重置时间和点数余额。"
+      "sha256": "93ec098a55071005f5a7a61683a177a4c345b807f05673b61bafe9a8796e583a",
+      "text": "在状态栏和侧边栏查看本地或托管的 9Router 配额、重置时间和点数余额，还可显示 DeepSeek 分时计费时钟。"
     }
   },
   "ab1n.falcon-islands": {
@@ -9537,8 +9537,8 @@
   },
   "oddieradhie.delivery-desk": {
     "description": {
-      "sha256": "7737bb22efc484e0b88b7a2f71aaf1b2259077176d21227a3278df6ff8e09f21",
-      "text": "在只读收件箱中监控 Kerjan 工单、GitLab 合并请求和 Jenkins 构建，自动关联相关记录，可手动发送到 Orca。"
+      "sha256": "ed88738419b6ddabd3e2943774400bb69cfdee2b7fcb5b9d00424ae346e9159b",
+      "text": "在只读收件箱中监控 Kerjan 工单、Jira Cloud、Linear、GitHub Issues、GitLab 合并请求和 Jenkins 构建，支持自动关联和手动发送到 Orca。"
     }
   },
   "weshipwork.blood": {
@@ -9551,6 +9551,24 @@
     "description": {
       "sha256": "97e87df96901c051af936822a359ce8329334d18cdaefb516c1d152efc9058c4",
       "text": "在同一个 Orca 项目中以 VS Code 源代码管理的方式管理多个 Git 仓库，支持 GitLab、GitHub 和 Git。"
+    }
+  },
+  "kay-pcplace.pc-place": {
+    "description": {
+      "sha256": "1a3e4f936ea46abfea9a2b2b2b0c30098695e75fd1d7e8d4022310fa10f64a7c",
+      "text": "通过 SSH 为每个 Orca 工作区连接一台独立、始终在线且带桌面的 Linux 电脑。工作区休眠时，电脑会暂停运行并保留内存状态。"
+    }
+  },
+  "loopling-ai.loopling": {
+    "description": {
+      "sha256": "65d51b99e9c3bf3b5444f98dc317508f0a3a3c1e7cf347c7a8fe2284ea5e49b9",
+      "text": "使用自己的 loopling 账号，从文字或图片生成 AI 视频片段，制作完整影片。添加 loopling 的 MCP 服务器。"
+    }
+  },
+  "poususer.video-reader": {
+    "description": {
+      "sha256": "01ba654ec6b35d7eb5a276be7ac3fd268a99e733a33b493908ef4fbe22fd591a",
+      "text": "将 YouTube、X、TikTok、Bilibili、抖音等 1000 多个视频网站的内容整理成可搜索的本地笔记库。支持双模式自动语音识别（ASR），内置无需外部工具的阅读器和提示注入防护。"
     }
   }
 }
