@@ -180,36 +180,42 @@ function retryPr(event, repository, api) {
   report(`Requested ${plan.target} for PR #${prs[0].number}.`)
 }
 
-export function nextNotarizationHop(run, hop, continuation, api) {
-  if (!Number.isInteger(hop) || hop < 0 || hop >= 72) {
+export function nextNotarizationHop(run, api) {
+  const hop = Number(/^Mac notarization hop (\d+)$/.exec(run.display_title)?.[1])
+  if (run.status !== 'completed' || run.conclusion !== 'failure' || !(hop < 72)) {
     return
   }
-  if (continuation === 'capacity') {
-    const history = jobHistory(run, api)
-    const jobs = latestJobs(history, run.run_attempt)
-    if (!jobs) {
-      return
-    }
-    const promotion = jobs.filter((job) => /^promote-stapled( |$)/.test(job.name))
-    const staples = jobs.filter((job) => /^staple( |$)/.test(job.name))
-    if (
-      history.jobs.some(
-        (job) => /^promote-stapled( |$)/.test(job.name) && job.conclusion === 'success'
-      ) ||
-      !promotion.some((job) => job.run_attempt === run.run_attempt) ||
-      promotion.some((job) => job.conclusion !== 'skipped') ||
-      !staples.some((job) => job.conclusion === 'cancelled') ||
-      !staples.every(
-        (job) =>
-          job.conclusion === 'success' ||
-          (job.conclusion === 'cancelled' &&
-            job.labels?.some((label) => /^macos-/i.test(label)) &&
-            unassigned(job, run.run_attempt, JSON.parse(api(`check-runs/${job.id}/annotations`))))
-      )
-    ) {
-      return
-    }
-  } else if (continuation !== 'poll') {
+  const history = jobHistory(run, api)
+  const jobs = latestJobs(history, run.run_attempt)
+  if (!jobs) {
+    return
+  }
+  const promotion = jobs.filter((job) => /^promote-stapled( |$)/.test(job.name))
+  const staples = jobs.filter((job) => /^staple( |$)/.test(job.name))
+  if (
+    !jobs.some((job) => job.name === 'notarize' && job.conclusion === 'success') ||
+    jobs.some((job) => job.name === 'continue-check' && job.conclusion !== 'skipped') ||
+    history.jobs.some(
+      (job) => /^promote-stapled( |$)/.test(job.name) && job.conclusion === 'success'
+    ) ||
+    !promotion.some((job) => job.run_attempt === run.run_attempt) ||
+    promotion.some((job) => job.conclusion !== 'skipped') ||
+    !staples.some((job) => job.conclusion === 'cancelled') ||
+    !staples.every(
+      (job) =>
+        job.conclusion === 'success' ||
+        (job.conclusion === 'cancelled' &&
+          job.labels?.some((label) => /^macos-/i.test(label)) &&
+          unassigned(job, run.run_attempt, JSON.parse(api(`check-runs/${job.id}/annotations`))))
+    )
+  ) {
+    return
+  }
+  return latestHop(run, hop, api)
+}
+
+export function latestHop(run, hop, api) {
+  if (!Number.isInteger(hop) || hop < 0 || hop >= 72) {
     return
   }
   const [latest] = JSON.parse(
@@ -218,7 +224,8 @@ export function nextNotarizationHop(run, hop, continuation, api) {
   if (
     latest?.id === run.id &&
     latest.run_attempt === run.run_attempt &&
-    latest.status === 'in_progress'
+    latest.status === run.status &&
+    latest.conclusion === run.conclusion
   ) {
     return hop + 1
   }
@@ -229,12 +236,7 @@ const api = (path, ...args) =>
     encoding: 'utf8',
     maxBuffer: 32 * 1024 * 1024
   })
-if (process.argv[2] === '--continue-notarization') {
-  const run = {
-    id: Number(process.env.GITHUB_RUN_ID),
-    run_attempt: Number(process.env.GITHUB_RUN_ATTEMPT)
-  }
-  const hop = nextNotarizationHop(run, Number(process.env.HOP), process.env.CONTINUATION, api)
+function dispatchNotarization(hop) {
   if (hop) {
     api(
       'actions/workflows/apimes-mac-notarize.yml/dispatches',
@@ -246,6 +248,16 @@ if (process.argv[2] === '--continue-notarization') {
   } else {
     console.log('No further notarization check requested.')
   }
+}
+
+if (process.argv[2] === '--continue-notarization') {
+  const run = {
+    id: Number(process.env.GITHUB_RUN_ID),
+    run_attempt: Number(process.env.GITHUB_RUN_ATTEMPT),
+    status: 'in_progress',
+    conclusion: null
+  }
+  dispatchNotarization(latestHop(run, Number(process.env.HOP), api))
 }
 
 if (process.argv[2] === '--retry') {
@@ -272,6 +284,8 @@ if (process.argv[2] === '--retry') {
         }
       }
     }
+  } else if (event.path === '.github/workflows/apimes-mac-notarize.yml') {
+    dispatchNotarization(nextNotarizationHop(event, api))
   } else if (event.event === 'pull_request') {
     if (candidate(event, repository)) {
       retryPr(event, repository, api)
