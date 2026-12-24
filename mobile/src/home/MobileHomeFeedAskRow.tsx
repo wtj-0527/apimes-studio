@@ -114,14 +114,14 @@ export const MobileHomeFeedAskRow = memo(function MobileHomeFeedAskRow(props: {
 
 const stylesSheet = themedStyleSheet((colors) => ({
   // Opaque so swipe actions stay hidden behind the row; the press wash layers over it.
-  row: { backgroundColor: colors.groupedPage },
+  row: { backgroundColor: colors.sheetGroup },
   text: {
     flex: 1,
     minWidth: 0,
     paddingTop: 9,
     paddingBottom: 11,
     paddingRight: spacing.lg,
-    gap: 1
+    gap: spacing.xxs
   },
   title: { ...type.rowTitle, fontWeight: '500', color: colors.textPrimary },
   askLine: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
