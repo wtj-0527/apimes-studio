@@ -52,7 +52,7 @@ describe('native.file.share openSaved', () => {
       () => true
     )
     for (const name of ['custom.APK', 'package.bin']) {
-      const attachmentPath = STORE + '/' + name
+      const attachmentPath = `${STORE}/${name}`
       await sharer.serve({ action: 'open', attachmentPath })
       await sharer.serve({ action: 'openSaved', attachmentPath })
     }
