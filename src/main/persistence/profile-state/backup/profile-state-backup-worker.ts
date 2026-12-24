@@ -51,6 +51,15 @@ export function backupBeforeUpgrade(root: string, version: string): Promise<void
     ? runBackupJob({ kind: 'upgrade', root, version }, {})
     : Promise.resolve()
 }
+
+export function cleanupUpgradeBackup(
+  root: string,
+  signal: AbortSignal,
+  latestTime: number
+): Promise<void> {
+  return runBackupJob({ kind: 'cleanup-upgrade', root, latestTime }, { signal })
+}
+
 async function runBackupJob(
   workerData: unknown,
   options: { workerPath?: string; timeoutMs?: number; signal?: AbortSignal }

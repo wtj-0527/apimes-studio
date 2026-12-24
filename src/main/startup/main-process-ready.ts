@@ -1,3 +1,8 @@
+import { app } from 'electron'
+import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
+import type { MainWindowOpenOptions } from '../window/main-window/main-window-contracts'
+import { mainWindow } from '../window/app-window-registry'
+import { scheduleUpgradeCleanup } from './profile-startup/upgrade-backup'
 import { isDesktopCoreOwnerBackend } from '../../shared/backend/desktop-core-owner-switch'
 import { BrowserHubClosedError } from '../browser/hub/browser-hub-loader'
 import { mainProcessState as state } from './main-process-state'
@@ -9,11 +14,37 @@ import type { MainProcessRuntimeLaunchOptions } from './runtime-startup/main-pro
 export async function initializeMainProcessReady(
   launchOptions: MainProcessRuntimeLaunchOptions
 ): Promise<void> {
+  let loaded = false
+  function afterStartup() {
+    if (app.isPackaged && !state.isServeMode && app.hasSingleInstanceLock()) {
+      scheduleUpgradeCleanup(getCanonicalUserDataPath(), () => {
+        const window = mainWindow()
+        return (
+          loaded &&
+          !!window &&
+          !window.isDestroyed() &&
+          !window.webContents.isCrashed() &&
+          !window.webContents.isLoadingMainFrame() &&
+          (!state.backend || state.backend.getConnectionState().connected)
+        )
+      })
+    }
+  }
   const options: MainProcessRuntimeLaunchOptions = {
     ...launchOptions,
     openMainWindow: releaseDesktopActivationAfter(
       state.desktopActivationGate,
-      launchOptions.openMainWindow
+      (options?: MainWindowOpenOptions) =>
+        launchOptions.openMainWindow({
+          ...options,
+          loadObserver: {
+            ...options?.loadObserver,
+            onLoaded: () => {
+              loaded = true
+              options?.loadObserver?.onLoaded?.()
+            }
+          }
+        })
     )
   }
   try {
@@ -21,6 +52,7 @@ export async function initializeMainProcessReady(
       const { initializeBackendOwnedMainProcessReady } =
         await import('./main-process-ready-backend')
       await initializeBackendOwnedMainProcessReady(options)
+      afterStartup()
       return
     }
     const [
@@ -72,6 +104,7 @@ export async function initializeMainProcessReady(
         throw result.reason
       }
     }
+    afterStartup()
   } catch (error) {
     if (quitTeardownStartGate.hasStarted() && error instanceof BrowserHubClosedError) {
       return
