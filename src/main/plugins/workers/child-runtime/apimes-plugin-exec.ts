@@ -1,7 +1,5 @@
 // apimes-rename: keep plugin CLI protocol
-import childProcess from 'node:child_process'
-import { syncBuiltinESMExports } from 'node:module'
-import { promisify } from 'node:util'
+import { installWorkerExecutableResolution } from '@orca/process-host/worker-executable-resolution'
 import { win32, posix } from 'node:path'
 
 export function pluginExecutable(
@@ -23,22 +21,5 @@ export function bindPluginCli(): void {
   if (!launcher) {
     return
   }
-  const wrap =
-    (fn: (...args: never[]) => unknown) =>
-    (...args: unknown[]) => {
-      if (typeof args[0] === 'string') {
-        args[0] = pluginExecutable(args[0], process.platform, launcher)
-      }
-      return Reflect.apply(fn, childProcess, args)
-    }
-  for (const key of ['execFile', 'execFileSync', 'spawn', 'spawnSync'] as const) {
-    const wrapped = wrap(childProcess[key])
-    if (key === 'execFile') {
-      Object.defineProperty(wrapped, promisify.custom, {
-        value: wrap(promisify(childProcess.execFile))
-      })
-    }
-    Object.assign(childProcess, { [key]: wrapped })
-  }
-  syncBuiltinESMExports()
+  installWorkerExecutableResolution((file) => pluginExecutable(file, process.platform, launcher))
 }

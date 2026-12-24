@@ -138,11 +138,14 @@ export function buildPluginWorkerEnv(
 /** The environment a worker starts with, naming the profile this Orca runs from. */
 export function pluginWorkerEnv(): Record<string, string> {
   const userDataPath = hasAppEnvironment() ? getAppEnvironment().getPath('userData') : undefined
-  const env = buildPluginWorkerEnv(process.env, process.platform, userDataPath)
-  if (userDataPath && isApimesForkActive()) {
-    addPluginCli(env, getAppEnvironment())
+  return buildPluginWorkerEnv(process.env, process.platform, userDataPath)
+}
+
+export function preparePluginCli(env: Record<string, string>): Promise<void> | undefined {
+  if (env.APIMES_STUDIO_USER_DATA_PATH && hasAppEnvironment() && isApimesForkActive()) {
+    return addPluginCli(env, getAppEnvironment())
   }
-  return env
+  return undefined
 }
 
 export function resolvePluginHostAotLaunch(): {
