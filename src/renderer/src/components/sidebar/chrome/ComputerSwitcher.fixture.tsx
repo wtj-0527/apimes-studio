@@ -1,9 +1,10 @@
-import { Bot, Folder, Search, Layers, Plus } from 'lucide-react'
+import { Bot, Folder, Plus } from 'lucide-react'
 import { defineFixture } from '@/component-fixtures/component-fixture'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
 import { ComputerNetwork } from '../../settings/runtime-environments/ComputerNetwork'
-import { ComputerSwitcher } from './ComputerSwitcher'
-import SidebarNav from './SidebarNav'
+import { AppRail } from '../../app-rail/AppRail'
+import SidebarHeader from './SidebarHeader'
+import SidebarNav, { ScopedComputerSwitcher } from './SidebarNav'
 
 function example(mode: string, en = false) {
   const name =
@@ -88,34 +89,48 @@ function example(mode: string, en = false) {
           onClose={() => {}}
         />
       ) : compact ? (
-        <div className="flex flex-col items-center gap-3 bg-worktree-sidebar py-2">
-          <ComputerSwitcher compact />
-          <Search size={16} />
-          <Layers size={16} />
-          <Bot size={16} />
-          <Folder size={16} />
+        <div className="flex h-[420px] bg-worktree-sidebar">
+          <AppRail listVisible={false} />
+        </div>
+      ) : mode === 'project' ? (
+        <div className="bg-worktree-sidebar pb-4 text-worktree-sidebar-foreground">
+          <ScopedComputerSwitcher />
+          <SidebarHeader
+            projectScoped
+            windowScoped
+            flushTop
+            onWorkspaceBoardMenuOpenChange={() => {}}
+          />
         </div>
       ) : (
         <div className="bg-worktree-sidebar pb-4 text-worktree-sidebar-foreground">
-          <SidebarNav />
+          <SidebarNav
+            searchAccessory={
+              mode === 'bots' ? (
+                <SidebarHeader activityOnly onWorkspaceBoardMenuOpenChange={() => {}} />
+              ) : null
+            }
+          />
           {[
             ['Bots', 'Atlas'],
             [en ? 'Projects' : '项目', 'Orchard']
-          ].map(([title, item], i) => {
-            const Icon = i ? Folder : Bot
-            return (
-              <div key={item} className="px-4 pt-4 text-sm">
-                <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground">
-                  {title}
-                  <Plus size={14} />
+          ]
+            .slice(0, mode === 'bots' ? 1 : 2)
+            .map(([title, item], i) => {
+              const Icon = i ? Folder : Bot
+              return (
+                <div key={item} className="px-4 pt-4 text-sm">
+                  <div className="mb-2 flex items-center justify-between text-xs font-medium text-muted-foreground">
+                    {title}
+                    <Plus size={14} />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Icon size={16} />
+                    {item}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Icon size={16} />
-                  {item}
-                </div>
-              </div>
-            )
-          })}
+              )
+            })}
         </div>
       ),
     async interact(frame) {
@@ -151,6 +166,8 @@ function example(mode: string, en = false) {
     }
   })
 }
+export const project = example('project')
+export const bots = example('bots')
 export const collapsed = example('button')
 export const all = example('all')
 export const networkRelay = example('networkRelay')
