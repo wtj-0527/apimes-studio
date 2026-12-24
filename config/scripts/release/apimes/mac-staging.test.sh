@@ -6,6 +6,8 @@ TMPDIR="$(mktemp -d /tmp/mac-stage.XXXXXX)"
 trap 'rm -rf "$TMPDIR"' EXIT
 export R2_ENDPOINT=https://offline.invalid R2_BUCKET=test R2_ACCESS_KEY_ID=test R2_SECRET_ACCESS_KEY=test
 site="$(cd "$(dirname "$0")" && pwd)/publish-download-site.sh"
+sed -n 's|.*uri.path wildcard "\(/desktop/nightly/[^"]*\)".*|\1|p' \
+  "$(dirname "$site")/../../../../docs/apimes/FORK.md" >"$TMPDIR/redirects"
 cd "$TMPDIR"
 export PATH="$TMPDIR:$PATH"
 cat >curl <<'CURL'
@@ -28,7 +30,12 @@ while [ "$#" -gt 1 ]; do
 done
 if [[ "$1" == https://download.apimes.com/* ]]; then
   file="${1#https://download.apimes.com/}"
+  redirected=false
+  while read -r pattern; do
+    if [[ "/${file%%\?*}" == $pattern ]]; then redirected=true; break; fi
+  done <"$TMPDIR/redirects"
   if [ "${follow:-}" = true ]; then
+    [ "$redirected" = true ] || { echo "404 $file" >&2; exit 22; }
     name="${file##*/}"
     if [[ "$file" = */runtime/* ]]; then
       version="${file#desktop/nightly/}"
@@ -39,6 +46,7 @@ if [[ "$1" == https://download.apimes.com/* ]]; then
     echo 2
     exit
   fi
+  if [ "${APIMES_NIGHTLY_GITHUB:-}" = true ] && [ "$redirected" = true ]; then exit 22; fi
   [ "${head:-}" = true ]
   echo "Content-Length: $(wc -c <"${file%%\?*}" | tr -d ' ')"
   exit
@@ -100,7 +108,11 @@ export GITHUB_RUN_ID=50006190250 GITHUB_SHA=9e1e4049102c9bc026ab28c9217fa1d6978e
 export MAC_ARTIFACT_ID=17095826474 MAC_ARTIFACT_DIGEST=52dbbf2d3384bdf9748d2c90ecee2292f7cca0359a1e02d1c22fb82bbd0fe6dc
 mkdir -p desktop/nightly dist/updater
 printf '{"version":"%s","commit":"9e1e4049102c"}' "$v" >desktop/nightly/latest.json
-printf abc >dist/updater/update-macos-arm64.zip
+for arch in arm64 x64; do
+  printf abc >"dist/updater/update-macos-$arch.zip"
+  echo map >"dist/updater/update-macos-$arch.zip.blockmap"
+  echo map >"dist/updater/apimes-studio-$v-macos-$arch.dmg.blockmap"
+done
 printf 'version: %s\nfiles:\n  - url: update-macos-arm64.zip\n' "$v" >dist/updater/latest-mac.yml
 reject "$site" desktop-mac nightly "$v" 000000000000 dist
 reject "$site" desktop-mac nightly 0.0.3-nightly.231 9e1e4049102c dist
@@ -284,6 +296,26 @@ grep -qx sha232 target
 grep -qx hashes assets/SHA256SUMS.txt
 refresh 229
 grep -qx 'APIMes Studio 0.0.3-nightly.231' title
+# Retry after the old publisher uploaded the dylib to GitHub and received a public 404.
+mkdir bun
+mac=apimes-studio-runtime-darwin-arm64
+lib=$mac.libsqlite3.dylib
+echo binary >"bun/$mac"
+echo sqlite >"bun/$lib"
+node "$(dirname "$site")/stage-bun-aot-runtime.mjs" bun dist/runtime
+legacy_asset="assets/apimes-studio-$v-runtime-darwin-arm64.libsqlite3.dylib"
+echo previous >"$legacy_asset"
+echo extra >dist/runtime/$mac.extra
+for attempt in 1 2; do
+  APIMES_NIGHTLY_GITHUB=true GH_TOKEN=offline TAG=apimes-nightly MAC_SIGNED=true \
+    "$site" desktop-mac nightly "$v" 9e1e4049102c dist
+  grep -qx previous "$legacy_asset"
+  for suffix in '' .sha256; do
+    cmp "dist/runtime/$mac$suffix" "assets/apimes-studio-$v-runtime-darwin-arm64$suffix"
+    cmp "dist/runtime/$lib$suffix" "$base/runtime/$lib$suffix"
+  done
+  cmp "dist/runtime/$mac.extra" "$base/runtime/$mac.extra"
+done
 jq -n --arg sha "$GITHUB_SHA" '
   {id:1481555741, full_name:"wtj-0527/apimes-studio"} as $repo |
   {repository:$repo, head_repository:$repo, id:50006190250, workflow_id:439951974,
@@ -381,6 +413,7 @@ for channel in stable nightly; do
   if [ "$channel" = nightly ]; then v=$v-nightly.300; fi
   exe=apimes-studio-$v-windows-x64-setup.exe
   mkdir -p "$channel/updater"
+  if [ "$channel" = stable ]; then cp -R dist/runtime "$channel/"; fi
   echo original >"$channel/$exe"
   echo "version: $v" >"$channel/updater/latest.yml"
   echo "desktop/$channel/$v/latest.yml" >fail-upload
@@ -393,6 +426,7 @@ for channel in stable nightly; do
   [ ! -e lost-response ]
   cmp "$channel/$exe" "desktop/$channel/$v/$exe"
   "$site" desktop "$channel" "$v" aaaaaaaaaaaa "$channel"
+  if [ "$channel" = stable ]; then diff -r dist/runtime "desktop/$channel/$v/runtime"; fi
   cp -R "desktop/$channel" "before-$channel"
   echo replacement >"$channel/$exe"
   reject "$site" desktop "$channel" "$v" bbbbbbbbbbbb "$channel"
@@ -424,9 +458,18 @@ runtime=apimes-studio-runtime-win32-x64.exe
 echo ok >"github/$exe"
 echo linux >"github/apimes-studio-$v-linux-x86_64.AppImage"
 echo map >"github/updater/$exe.blockmap"
-echo runtime >"github/runtime/$runtime"
-echo digest >"github/runtime/$runtime.sha256"
+echo deb >"github/apimes-studio-$v-linux-amd64.deb"
+for installer in github/*-linux-*; do echo map >"github/updater/${installer##*/}.blockmap"; done
+echo runtime >"bun/$runtime"
+echo linux >bun/apimes-studio-runtime-linux-x64
+rm "bun/$mac" "bun/$lib"
+node "$(dirname "$site")/stage-bun-aot-runtime.mjs" bun github/runtime
+echo hashes >github/SHA256SUMS.txt
+echo map >github/updater/future.blockmap
 printf 'version: %s\nfiles:\n  - url: %s\n' "$v" "$exe" >github/updater/stable.yml
+for manifest in latest nightly latest-linux nightly-linux; do
+  echo "version: $v" >"github/updater/$manifest.yml"
+done
 cp desktop/nightly/latest.json before.json
 old=apimes-studio-0.0.6-nightly.300-windows-x64-setup.exe
 echo old >"assets/$old"
@@ -449,6 +492,7 @@ cmp "$image" "assets/$intel"
 [ ! -e "assets/$old" ]
 [ ! -e "desktop/nightly/$v/$exe" ]
 [ ! -e "desktop/nightly/$v/runtime/$runtime" ]
+cmp "dist/runtime/$lib" "$base/runtime/$lib"
 test -s "assets/$exe.blockmap"
 test -s "assets/apimes-studio-$v-linux-x86_64.AppImage"
 test -s "assets/apimes-studio-$v-runtime-win32-x64.exe.sha256"
@@ -458,6 +502,9 @@ jq -e --arg url "https://download.apimes.com/desktop/nightly/$v/$exe" 'any(.file
 mkdir -p android/0.0.81 desktop/nightly/9.0.0
 echo stale >android/0.0.81/app.apk
 echo stale >desktop/nightly/9.0.0/app
+mkdir desktop/nightly/9.0.0/runtime
+cp "dist/runtime/$lib" "dist/runtime/$lib.sha256" desktop/nightly/9.0.0/runtime/
+echo old >assets/apimes-studio-9.0.0-nightly.42-runtime-darwin-arm64.libsqlite3.dylib
 for bad in '' '{}' '{' '{"version":""}'; do
   echo "$bad" >android/latest.json
   "$site" prune android 0.0.3
@@ -469,6 +516,9 @@ test -s desktop/nightly/9.0.0/app
 test -s assets/apimes-studio-9.0.0-nightly.42-linux-amd64.deb
 "$site" prune desktop/nightly 0.0.6-nightly.300
 [ ! -e desktop/nightly/9.0.0/app ]
+[ ! -e "desktop/nightly/9.0.0/runtime/$lib" ]
+[ ! -e "desktop/nightly/9.0.0/runtime/$lib.sha256" ]
+[ ! -e assets/apimes-studio-9.0.0-nightly.42-runtime-darwin-arm64.libsqlite3.dylib ]
 [ ! -e assets/apimes-studio-9.0.0-nightly.42-linux-amd64.deb ]
 FAIL_DELETE=android/0.0.81/app.apk "$site" android 0.0.3 300 cert "dist/$arm" 2>android.log
 grep -q '::warning::.*android/0.0.81/app.apk' android.log

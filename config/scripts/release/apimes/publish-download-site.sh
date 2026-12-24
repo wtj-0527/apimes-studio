@@ -110,6 +110,21 @@ github_nightly() {
   [[ "$1" == desktop/nightly/* && "${APIMES_NIGHTLY_GITHUB:-}" = true ]]
 }
 
+# Match only the two Cloudflare filters in docs/apimes/FORK.md. New companions default to R2.
+nightly_redirect() {
+  case "$1" in
+    runtime/*)
+      case "${1%.sha256}" in
+        runtime/apimes-studio-runtime-linux-x64 | runtime/apimes-studio-runtime-win32-x64.exe | runtime/apimes-studio-runtime-darwin-arm64) return 0 ;;
+      esac ;;
+    *)
+      case "${1%.blockmap}" in
+        apimes-studio-*-windows-x64-setup.exe | apimes-studio-*-linux-*.AppImage | apimes-studio-*-linux-*.deb) return 0 ;;
+      esac ;;
+  esac
+  return 1
+}
+
 nightly_assets() {
   local id
   id="$(gh api repos/wtj-0527/apimes-studio/releases/tags/apimes-nightly --jq .id)" || return 1
@@ -379,7 +394,7 @@ upload_build() {
         node "$here/mac-stage.mjs" seal "$file" "$sealed"
         put "$sealed" "$prefix/staged/$name.enc" 'private, no-store'
         rm -f "$sealed"
-      elif [[ "$prefix" == desktop/nightly/* && "$name" != *-macos-* ]]; then
+      elif [[ "$prefix" == desktop/nightly/* ]] && nightly_redirect "$name"; then
         if [ -n "$inventory" ]; then nightly_asset "$file" "$prefix/$name"; fi
         if ! github_nightly "$prefix"; then put "$file" "$prefix/$name" "$IMMUTABLE"; fi
       else
@@ -397,7 +412,7 @@ upload_build() {
   if [ -d "$dir/runtime" ]; then
     for file in "$dir"/runtime/*; do
       [ -f "$file" ] || continue
-      if github_nightly "$prefix"; then
+      if github_nightly "$prefix" && nightly_redirect "runtime/${file##*/}"; then
         nightly_asset "$file" "$prefix/runtime/${file##*/}"
       else
         put "$file" "$prefix/runtime/${file##*/}" "$IMMUTABLE"
@@ -409,7 +424,7 @@ upload_build() {
   if [ -d "$dir/updater" ]; then
     for file in "$dir"/updater/*; do
       [[ "$file" != *.yml ]] || continue
-      if github_nightly "$prefix" && [[ "$file" == *.blockmap && "${file##*/}" != *-macos-* ]]; then
+      if github_nightly "$prefix" && nightly_redirect "${file##*/}"; then
         nightly_asset "$file" "$prefix/${file##*/}"
       else
         put "$file" "$prefix/${file##*/}" "$IMMUTABLE"
