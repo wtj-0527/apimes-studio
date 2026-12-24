@@ -6,6 +6,18 @@ import * as z from 'zod'
 import { encodeDeviceProofMessage } from '../../shared/remote-runtime/pairing/device-key-proof'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { SimulatedMobileE2EEV2Peer } from '../runtime/mobile-cloud-relay/testing/simulated-mobile-e2ee-v2-peer'
+import type { OrcaRuntimeRpcServer } from '../runtime/rpc/server/runtime-rpc'
+import { WebSocketTransport } from '../runtime/rpc/transports/websocket/ws-transport'
+
+export function serverHeartbeatsSettled(server: OrcaRuntimeRpcServer): boolean {
+  return server['activeTransports'].every((transport) => {
+    if (!(transport instanceof WebSocketTransport)) {
+      return true
+    }
+    const pending = transport['heartbeat']['unansweredPingAt']
+    return Array.from(transport['wsClientIds'].keys()).every((ws) => !pending.has(ws))
+  })
+}
 
 const Verdict = lazyZodSchema(() => z.looseObject({ type: z.string() }))
 const Reply = lazyZodSchema(() =>
