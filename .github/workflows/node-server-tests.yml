@@ -18,6 +18,8 @@ on:
       - 'config/scripts/native-build/build-orca-terminal-host.mjs'
       - 'config/scripts/native-build/rust-binary-build.mjs'
       - 'config/scripts/native-build/windows/**'
+      - 'config/scripts/native-build/rustup-target.mjs'
+      - '.github/actions/prepare-windows-cli-launcher/**'
       - 'config/scripts/orcad-distribution/**'
       - 'config/scripts/release/workflow-contracts/**'
       - 'config/scripts/test-runtime/environment/**'
@@ -108,6 +110,7 @@ jobs:
     runs-on: ubuntu-slim
     timeout-minutes: 5
     outputs:
+      windows_launcher: ${{ steps.scope.outputs.windows_launcher }}
       should_run: ${{ steps.scope.outputs.should_run || steps.graph.outputs.should_run }}
       qualification: ${{ steps.scope.outputs.qualification || steps.graph.outputs.qualification }}
       native_compatibility: ${{ steps.scope.outputs.native_compatibility || steps.graph.outputs.native_compatibility }}
@@ -202,6 +205,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
+      WINDOWS_TEMPLATE_BUILD: ${{ (inputs.build_template || needs.changes.outputs.windows_launcher == 'true') && matrix.os == 'windows-2022' }}
       APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
       JOBS: ${{ (github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 'max' || '' }}
       APIMES_STUDIO_SERVER_INSTALL_PATHS: &server_install_paths |
@@ -228,10 +232,9 @@ jobs:
       # Use a private directory so dependency setup can build native modules independently.
       - name: Prepare Windows addon headers during checkout
         id: early-headers
-        if: inputs.build_template && matrix.os == 'windows-2022'
+        if: env.WINDOWS_TEMPLATE_BUILD == 'true'
         background: true
         continue-on-error: true
-        timeout-minutes: 2
         shell: pwsh
         run: |
           $node = Get-ChildItem "$env:RUNNER_TOOL_CACHE\node\24.*\x64\node.exe" |
@@ -240,10 +243,18 @@ jobs:
           if ($null -eq $node) { exit 0 }
           $gyp = Join-Path $node.DirectoryName 'node_modules\npm\node_modules\node-gyp\bin\node-gyp.js'
           if (!(Test-Path $gyp)) { exit 0 }
-          $headers = Join-Path $env:RUNNER_TEMP 'addon-headers'
-          & $node.FullName $gyp install --ensure "--devdir=$headers"
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "npm_package_config_node_gyp_devdir=$headers" >> $env:GITHUB_ENV
+          # Runner timeouts can broadcast Ctrl+C to concurrent Windows steps.
+          $headers = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+          $start = [Diagnostics.ProcessStartInfo]::new($node.FullName)
+          foreach ($arg in @($gyp, 'install', "--devdir=$headers")) { $start.ArgumentList.Add($arg) }
+          $child = [Diagnostics.Process]::Start($start)
+          if (!$child.WaitForExit(110000)) {
+            $child.Kill($true)
+            Write-Warning 'Header prefetch timed out. Retrying in a fresh directory after checkout.'
+            exit 0
+          }
+          if ($child.ExitCode -ne 0) { exit $child.ExitCode }
+          "directory=$headers" >> $env:GITHUB_OUTPUT
       - name: Parallelize Intel Mac checkout
         if: matrix.os == 'macos-15-intel'
         run: git config --global checkout.workers 0
@@ -273,7 +284,7 @@ jobs:
         background: true
         with:
           cache: ${{ !inputs.disable_cache }}
-          arches: ${{ (inputs.build_template && matrix.os == 'windows-2022') && 'x64 arm64' || (runner.arch == 'ARM64' && 'arm64' || 'x64') }}
+          arches: ${{ env.WINDOWS_TEMPLATE_BUILD == 'true' && 'x64 arm64' || (runner.arch == 'ARM64' && 'arm64' || 'x64') }}
       - uses: ./.github/actions/install-node-dependencies
         id: dependencies
         with:
@@ -336,11 +347,24 @@ jobs:
       # The selected Node or node-gyp can be newer than the runner image. Check before building.
       - name: Prepare Windows addon headers
         id: windows-headers
-        if: inputs.build_template && matrix.os == 'windows-2022' && hashFiles('config/scripts/orcad-distribution/prebuilds/orcad-prebuild-node-gyp.mjs') != ''
+        if: env.WINDOWS_TEMPLATE_BUILD == 'true' && hashFiles('config/scripts/orcad-distribution/prebuilds/orcad-prebuild-node-gyp.mjs') != ''
         background: true
-        continue-on-error: true
-        shell: bash
-        run: node node_modules/node-gyp/bin/node-gyp.js install --ensure
+        shell: pwsh
+        env:
+          PREFETCHED_HEADERS: ${{ steps.early-headers.outputs.directory }}
+        run: |
+          $headers = $env:PREFETCHED_HEADERS
+          foreach ($attempt in 1..3) {
+            if (!$headers) { $headers = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString()) }
+            node node_modules/node-gyp/bin/node-gyp.js install --ensure "--devdir=$headers"
+            if ($LASTEXITCODE -eq 0) {
+              "npm_package_config_node_gyp_devdir=$headers" >> $env:GITHUB_ENV
+              exit 0
+            }
+            if ($attempt -eq 3) { exit $LASTEXITCODE }
+            $headers = $null
+            Start-Sleep -Seconds (2 * $attempt)
+          }
       # Linux release slots come from the floor and Alpine lanes; this slot serves local tests.
       # The verified JS bundle needs neither the native slot nor the mobile export.
       - name: Build and verify server JavaScript
@@ -559,7 +583,11 @@ jobs:
         shell: bash
         run: |
           if ! command -v cargo >/dev/null 2>&1; then
-            rustup toolchain install stable --profile minimal
+            for attempt in 1 2 3; do
+              rustup toolchain install stable --profile minimal && break
+              if [ "$attempt" = 3 ]; then exit 1; fi
+              sleep "$((attempt * 2))"
+            done
             rustup default stable
             export PATH="$HOME/.cargo/bin:$PATH"
           fi
