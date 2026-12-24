@@ -1,3 +1,4 @@
+import { remotePluginEntry } from '../../../../../shared/apimes/desktop-plugin-source'
 import { defineMethod, notShared } from '../../core'
 import { listIdlePluginsForRpc } from './plugin-rpc-slots'
 
@@ -7,13 +8,12 @@ export const PLUGIN_LIST_METHODS = [
     name: 'plugins.list',
     ...notShared('workspace'),
     params: null,
-    handler: async () => {
+    handler: async (_, context) => {
       const idle = await listIdlePluginsForRpc()
-      if (idle !== null) {
-        return idle
-      }
-      const { listPluginsForRpc } = await import('./plugins')
-      return listPluginsForRpc()
+      const entries = idle ?? (await (await import('./plugins')).listPluginsForRpc())
+      return context.pairedDeviceId || context.caller?.kind === 'paired-device'
+        ? entries.map(remotePluginEntry)
+        : entries
     }
   })
 ]

@@ -72,7 +72,8 @@ export function usePluginInstallAction({
   install: (
     listing: PluginMarketplaceHostListing,
     /** The page's consent: approve this fingerprint after install. Absent for content only. */
-    approve?: { preview: PluginMarketplaceHostInstallPreview }
+    approve?: { preview: PluginMarketplaceHostInstallPreview },
+    acceptPreview?: (preview: PluginMarketplaceHostInstallPreview) => boolean
   ) => Promise<void>
   dismiss: (pluginKey: string) => void
 } {
@@ -107,7 +108,8 @@ export function usePluginInstallAction({
   const install = useCallback(
     async (
       listing: PluginMarketplaceHostListing,
-      approve?: { preview: PluginMarketplaceHostInstallPreview }
+      approve?: { preview: PluginMarketplaceHostInstallPreview },
+      acceptPreview?: (preview: PluginMarketplaceHostInstallPreview) => boolean
     ): Promise<void> => {
       const pluginKey = listing.pluginKey
       dismiss(pluginKey)
@@ -132,6 +134,10 @@ export function usePluginInstallAction({
         return
       }
       // Why here: the card, the page and every link-opened page install through this one gate.
+      if (acceptPreview && !acceptPreview(preview)) {
+        setPhase(pluginKey, null)
+        return
+      }
       const trustPrompt = catalogInstallTrustPrompt(listing, preview)
       if (trustPrompt) {
         setPhase(pluginKey, null)

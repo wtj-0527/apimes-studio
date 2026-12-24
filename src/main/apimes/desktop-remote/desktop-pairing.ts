@@ -37,6 +37,7 @@ async function registerHost(g: Grant) {
   }
 }
 export const errors = new Set([
+  'desktop_account_limit',
   'duplicate',
   'invalid_token',
   'account_inactive',
@@ -88,6 +89,10 @@ export class DesktopService extends DesktopInvitations {
     }
     local.grants.push(g)
     await this.api.save()
+    if (this.epoch !== epoch || !this.api.current() || !this.claims.has(grantId)) {
+      throw new Error('forbidden')
+    }
+    this.startFirst(g)
     publishRuntimeEnvironmentCatalogChanged()
     return g.environmentId
   }
@@ -111,6 +116,15 @@ export class DesktopService extends DesktopInvitations {
     }
     if (this.stopped || this.suspended || !api.current()) {
       throw new Error('forbidden')
+    }
+    if (cmd.action === 'finishFirst') {
+      const attempt = this.first.get(cmd.id)
+      const reason = this.holds.get(cmd.id)?.error ?? attempt?.error
+      attempt?.stop()
+      if (reason && errors.has(reason)) {
+        result.error = reason
+      }
+      return result
     }
     if (cmd.action === 'create') {
       result.invite = await this.offer()
@@ -186,6 +200,7 @@ export class DesktopService extends DesktopInvitations {
         }
         try {
           result.environmentId = await this.saveGrant(p)
+          result.claim = { id: p.claimId }
         } catch (e) {
           await this.command({ action: 'revoke', id: p.claimId })
           throw e

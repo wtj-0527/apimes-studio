@@ -21,7 +21,7 @@ export type DesktopPairing = {
 export type DesktopCommand =
   | { action: 'list' | 'create' }
   | { action: 'claim'; code: string }
-  | { action: 'status' | 'revoke'; id: string }
+  | { action: 'status' | 'revoke' | 'finishFirst'; id: string }
 export type DesktopView = {
   enabled: boolean
   error?: string

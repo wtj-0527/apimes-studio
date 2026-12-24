@@ -134,6 +134,7 @@ export type PluginHostListEntry = {
   }[]
   restarts: number
   blockedByKillList?: PluginBlockNotice
+  unavailableSource?: 'local' | 'unsafe'
   source?: {
     kind: 'local-path' | 'git' | 'marketplace' | 'bundled'
     reference: string

@@ -89,7 +89,8 @@ export function useRuntimeEnvironmentConnectionActions({
   }
 
   const connectEnvironment = async (
-    environment: PublicKnownRuntimeEnvironment
+    environment: PublicKnownRuntimeEnvironment,
+    pairing?: AbortSignal
   ): Promise<boolean> => {
     setConnectingId(environment.id)
     setSwitchError(null)
@@ -100,6 +101,9 @@ export function useRuntimeEnvironmentConnectionActions({
           ? 45000
           : 15_000
       })
+      if (pairing?.aborted) {
+        return false
+      }
       const runtimeStatus = unwrapRuntimeRpcResult<RuntimeStatus>(response)
       const compatibility = evaluateHostDetails(runtimeStatus)
       // Connect verifies reachability; only a row's default action changes the default host.
@@ -136,6 +140,9 @@ export function useRuntimeEnvironmentConnectionActions({
       }
       return true
     } catch (error) {
+      if (pairing) {
+        return false
+      }
       console.error('Server connection action failed', error)
       const message = t(
         'auto.components.settings.serverList.connectionFailed',

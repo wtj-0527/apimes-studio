@@ -1,4 +1,18 @@
 {
+  "desktopPlugins": {
+    "unavailable": "本機無法存取此來源。",
+    "local": "本機資料夾和開發模式載入的外掛無法一鍵安裝。",
+    "mismatch": "來源內容與對方電腦上的外掛不一致，已停止安裝。",
+    "failed": "安裝失敗，請檢查網路後重試。",
+    "changed": "外掛目錄僅提供 {{version}} 版，與對方電腦上的版本不同。",
+    "installVersion": "安裝 {{version}} 到本機",
+    "install": "安裝到本機",
+    "title": "其他電腦上的外掛",
+    "note": "從原始來源安裝，不同步外掛資料、設定和登入狀態。",
+    "update": "對方電腦需要更新後才能查看外掛。",
+    "offline": "這台電腦已離線。",
+    "readFailed": "無法讀取這台電腦上的外掛。"
+  },
   "desktopAccess": {
     "connecting": "正在連線…",
     "shared": "已共享",

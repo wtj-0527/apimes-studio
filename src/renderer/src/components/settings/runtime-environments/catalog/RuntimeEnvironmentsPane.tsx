@@ -244,9 +244,9 @@ export function RuntimeEnvironmentsPane({
       <RuntimeAddServerDialog
         connect={
           desktop.enabled
-            ? async (id) => {
+            ? async (id, signal) => {
                 const row = (await window.api.runtimeEnvironments.list()).find((e) => e.id === id)
-                return row ? connectEnvironment(row) : false
+                return row && !signal.aborted ? connectEnvironment(row, signal) : false
               }
             : undefined
         }

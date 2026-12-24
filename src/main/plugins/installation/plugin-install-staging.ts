@@ -149,6 +149,7 @@ export async function installStagedPluginTree(input: {
   /** Trusted bundled bytes may restore an immutable directory damaged on disk. */
   repairCorruptedVersion?: boolean
   /** Bytes approved at staging; refuse before copying if the source changed. */
+  expectedPluginKey?: string
   expectedContentHash?: string
   blockedPluginReason?: (pluginKey: string) => string | null
   /** A refusal decided by the inspected manifest itself, e.g. full access being off. */
@@ -166,6 +167,13 @@ export async function installStagedPluginTree(input: {
   })
   if (!sourceInspection.ok) {
     return sourceInspection
+  }
+  if (
+    input.expectedPluginKey &&
+    (input.expectedPluginKey !== sourceInspection.pluginKey ||
+      (input.expectedContentHash && input.expectedContentHash !== sourceInspection.contentHash))
+  ) {
+    return { ok: false, error: 'desktop_plugin_mismatch' }
   }
   if (
     input.expectedContentHash !== undefined &&

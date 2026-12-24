@@ -1,3 +1,4 @@
+import type { FirstConnection } from './first-connection'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import WebSocket from 'ws'
 import { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
@@ -36,7 +37,8 @@ export class DesktopControl {
     readonly grant: Grant,
     private host?: E2EEKeypair,
     private revoked?: () => void,
-    private offline?: () => void
+    private offline?: () => void,
+    private first?: FirstConnection
   ) {}
   bindPeer(peer: PeerSocket) {
     if (!this.live()) {
@@ -65,7 +67,7 @@ export class DesktopControl {
     const l = await this.api
       .call('lease', { grantId: this.grant.grantId, revision: 1 })
       .catch((error) => {
-        if (error instanceof Error && error.message === 'peer_offline') {
+        if (error instanceof Error && error.message === 'peer_offline' && !this.signal.aborted) {
           this.offline?.()
         }
         if (error instanceof Error && error.message === 'revoked') {
@@ -150,7 +152,7 @@ export class DesktopControl {
     return socket
   }
   async open() {
-    const ticket = await this.lease()
+    const ticket = await (this.first?.acquire(this.lease, this.signal) ?? this.lease())
     const url = new URL('/v1/desktop', this.api.config.relayDirectorUrl)
     const origin = url.origin
     await ensureServerClock(origin)
