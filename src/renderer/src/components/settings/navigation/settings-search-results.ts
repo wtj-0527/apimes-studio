@@ -120,6 +120,18 @@ export function rankSettingsSearchResults(
   ).map(({ item }) => item)
 }
 
+export function sidebarSearchResults(query: string, candidates: readonly SettingsSearchResult[]) {
+  const ranked = rankSettingsSearchResults(query, candidates)
+  const pinned = ranked.find((result) => result.section.id === 'orca-account')
+  const regular = pinned ? ranked.filter((result) => result.section.id !== 'orca-account') : ranked
+  const results = regular.slice(0, SETTINGS_SEARCH_RESULT_LIMIT)
+  const hidden = regular.length - results.length
+  if (pinned) {
+    results.push(pinned)
+  }
+  return { results, hidden, pinned }
+}
+
 function collectFoldedTokenRanges(folded: string, needle: string): MatchRange[] {
   const tokens = tokenizeSettingsSearchQuery(needle)
   if (!tokens) {

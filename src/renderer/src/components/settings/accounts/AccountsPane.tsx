@@ -399,13 +399,14 @@ export function AccountsPane({
     <div className="space-y-6">
       {renderAccountsRemovalDialogs(model, removeCodexTarget, removeClaudeTarget, t)}
       <CodexResetConfirmation {...resetDialogProps} />
+      {apimesProviderSections([])}
       <AccountDirectory
         key={`${accountOwnerKey}:${accountRuntime.runtime}:${accountRuntime.wslDistro ?? ''}`}
         model={model}
         location={location}
         automaticSwitching={automaticSwitching}
       >
-        {apimesProviderSections(providerSections)}
+        {providerSections}
       </AccountDirectory>
     </div>
   )

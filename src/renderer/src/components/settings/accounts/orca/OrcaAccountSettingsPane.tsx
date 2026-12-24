@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { BookOpen, CircleUserRound, Files, Info, Smartphone } from 'lucide-react'
+import { useStudioPlan } from '@/lib/use-studio-plan'
+import { Badge } from '@/components/ui/badge'
+import { BookOpen, Laptop, CircleUserRound, Files, Info, Smartphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useOrcaProfileAuthStatusRefresh } from '@/components/orca-profiles/use-orca-profile-auth-status-refresh'
@@ -50,10 +52,12 @@ export function accountStatusCopy(
 
 function AccountBenefit({
   icon: Icon,
+  planLabel,
   title,
   description,
   className
 }: {
+  planLabel?: string
   icon: typeof Files
   title: string
   description: string
@@ -63,7 +67,10 @@ function AccountBenefit({
     <div className={cn('flex items-start gap-3', className)}>
       <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <div className="space-y-1">
-        <p className="text-sm font-medium">{title}</p>
+        <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+          {title}
+          {planLabel && <Badge variant="compactMuted">{planLabel}</Badge>}
+        </p>
         <p className="text-xs leading-5 text-muted-foreground">{description}</p>
       </div>
     </div>
@@ -100,6 +107,11 @@ export function OrcaAccountHeader({
 export function OrcaAccountSettingsPane(): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
+  const plan = useStudioPlan(true)
+  const planLabel =
+    plan === null || plan?.expired
+      ? t('auto.components.settings.orcaAccount.requiresPlan', 'Requires Studio plan')
+      : undefined
   const authStatus = useAppStoreKey('orcaProfileAuthStatus')
   const signOut = appStoreActions.signOutCurrentOrcaProfile
   const [signOutOpen, setSignOutOpen] = useState(false)
@@ -226,7 +238,12 @@ export function OrcaAccountSettingsPane(): React.JSX.Element {
 
         <div className="@container/benefits space-y-4 border-t border-border/60 pt-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
-            {t('auto.components.settings.orcaAccount.benefitsTitle', 'Included with your account')}
+            {plan && !plan.expired
+              ? t(
+                  'auto.components.settings.orcaAccount.benefitsTitle',
+                  'Included with your account'
+                )
+              : t('auto.components.settings.orcaAccount.featuresTitle', 'Account features')}
           </p>
           <div className="space-y-5">
             <div className="grid gap-5 @min-[480px]/benefits:grid-cols-2 @min-[480px]/benefits:gap-0 @min-[480px]/benefits:divide-x @min-[480px]/benefits:divide-border/60">
@@ -241,24 +258,36 @@ export function OrcaAccountSettingsPane(): React.JSX.Element {
               />
               <AccountBenefit
                 icon={Smartphone}
+                planLabel={planLabel}
                 className="@min-[480px]/benefits:pl-6"
                 title={t('auto.components.settings.orcaAccount.relayTitle', 'Orca Relay')}
                 description={t(
                   'auto.components.settings.orcaAccount.relayDescription',
-                  'Connect Orca Mobile to this desktop across cellular or any Wi-Fi.'
+                  'Connect your phone to this computer over cellular or any Wi-Fi network.'
                 )}
               />
             </div>
-            {/* Put the third benefit below at full width so it cannot squeeze the existing pair. */}
-            <AccountBenefit
-              icon={BookOpen}
-              className="border-t border-border/60 pt-5"
-              title={t('auto.components.settings.orcaAccount.skillsTitle', 'Skill sharing')}
-              description={t(
-                'auto.components.settings.orcaAccount.skillsDescription',
-                'Share skills through an unlisted link and install them on other devices.'
-              )}
-            />
+            <div className="grid gap-5 border-t border-border/60 pt-5 @min-[480px]/benefits:grid-cols-2 @min-[480px]/benefits:gap-0 @min-[480px]/benefits:divide-x @min-[480px]/benefits:divide-border/60">
+              <AccountBenefit
+                icon={BookOpen}
+                className="@min-[480px]/benefits:pr-6"
+                title={t('auto.components.settings.orcaAccount.skillsTitle', 'Skill sharing')}
+                description={t(
+                  'auto.components.settings.orcaAccount.skillsDescription',
+                  'Share skills through an unlisted link and install them on other devices.'
+                )}
+              />
+              <AccountBenefit
+                icon={Laptop}
+                planLabel={planLabel}
+                className="@min-[480px]/benefits:pl-6"
+                title={t('auto.components.settings.orcaAccount.computerTitle', 'Computer Link')}
+                description={t(
+                  'auto.components.settings.orcaAccount.computerDescription',
+                  'Connect to and use your other computers from this one, even on different networks.'
+                )}
+              />
+            </div>
           </div>
         </div>
       </div>

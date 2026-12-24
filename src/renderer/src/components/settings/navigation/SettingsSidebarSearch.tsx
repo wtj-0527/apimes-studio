@@ -99,6 +99,7 @@ export function SettingsSearchField({
 }
 
 type SettingsSearchResultsListProps = {
+  pinned?: SettingsSearchResult
   results: readonly SettingsSearchResult[]
   selectedIndex: number
   query: string
@@ -114,6 +115,7 @@ type SettingsSearchResultsListProps = {
 }
 
 export function SettingsSearchResultsList({
+  pinned,
   results: searchResults,
   selectedIndex: selectedResultIndex,
   query: searchQuery,
@@ -148,12 +150,16 @@ export function SettingsSearchResultsList({
         <div
           id={listboxId}
           role="listbox"
+          aria-owns={pinned ? getOptionId(searchResults.length - 1) : undefined}
           data-focus-behavior="page"
           aria-busy={pending}
           aria-label={t('settings.search.results', 'Settings search results')}
           className="space-y-0.5 ps-3 pe-[max(0px,calc(0.75rem_-_100cqi_+_100%))]"
         >
           {searchResults.map((result, index) => {
+            if (result === pinned) {
+              return null
+            }
             const isSelected = index === selectedResultIndex
             const repoSection = repoSectionById.get(result.section.id)
             const suffix = projectSuffixes.get(result.section.id)

@@ -102,7 +102,7 @@ export function UnexpectedSignoutCardBody({
                 title={t('auto.components.UnexpectedSignoutCard.6e3f1a9c5b', 'Orca Relay')}
                 description={t(
                   'auto.components.UnexpectedSignoutCard.4b7d2e8f1a',
-                  'Connect Orca Mobile to this desktop across cellular or any Wi-Fi.'
+                  'Connect your phone to this computer over cellular or any Wi-Fi network.'
                 )}
               />
               <FeatureRow

@@ -1,3 +1,4 @@
+import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import {
   terminalLinkClickBehaviorFor,
@@ -7,12 +8,29 @@ import {
 /** Preserve direct link opens for profiles that disabled terminal popovers before click actions existed. */
 export function nativeChatPlainLinkClickBehavior(
   settings:
-    | Pick<GlobalSettings, 'terminalLinkClickBehavior' | 'terminalLinkActionPopoverEnabled'>
+    | Pick<
+        GlobalSettings,
+        | 'terminalLinkClickBehavior'
+        | 'terminalLinkActionPopoverEnabled'
+        | 'terminalLinkClickBehaviorExplicit'
+      >
     | null
-    | undefined
+    | undefined,
+  filePath?: string
 ): TerminalLinkClickBehavior {
-  if (settings?.terminalLinkClickBehavior === undefined) {
-    return settings?.terminalLinkActionPopoverEnabled === false ? 'open' : 'actions'
+  const behavior =
+    settings?.terminalLinkClickBehavior === undefined
+      ? settings?.terminalLinkActionPopoverEnabled === false
+        ? 'open'
+        : 'actions'
+      : terminalLinkClickBehaviorFor(settings)
+  if (
+    behavior === 'actions' &&
+    !settings?.terminalLinkClickBehaviorExplicit &&
+    filePath &&
+    detectLanguage(filePath) === 'markdown'
+  ) {
+    return 'open'
   }
-  return terminalLinkClickBehaviorFor(settings)
+  return behavior
 }

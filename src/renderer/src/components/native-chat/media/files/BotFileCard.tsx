@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Download, RotateCw, X } from 'lucide-react'
+import { toast } from 'sonner'
+import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
+import { BotMarkdownPreview } from './BotMarkdownPreview'
+import { Download, ExternalLink, RotateCw, X } from 'lucide-react'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -33,7 +36,10 @@ export function BotFileCard({
   path: string
   target: RuntimeClientTarget | null
 }): React.JSX.Element {
-  const state = useBotFileDownloadState(path)
+  const [preview, setPreview] = useState(false)
+  const t = useTranslate()
+  const markdown = detectLanguage(path) === 'markdown'
+  const state = useBotFileDownloadState(path, target)
   const [size, setSize] = useState<number | null>(null)
   useEffect(() => {
     let live = true
@@ -44,20 +50,44 @@ export function BotFileCard({
   }, [path, target])
   const savedPath = state.status === 'done' ? state.savedPath : null
   return (
-    <BotFileCardView
-      path={path}
-      state={state}
-      size={size}
-      onStart={() => startBotFileDownload(path, target)}
-      onCancel={() => cancelBotFileDownload(path)}
-      onOpen={
-        savedPath ? () => void window.api.shell.openPath(savedPath, LOCAL_EXECUTION_HOST_ID) : null
-      }
-    />
+    <>
+      {preview && (
+        <BotMarkdownPreview
+          key={JSON.stringify([path, target])}
+          path={path}
+          target={target}
+          onClose={() => setPreview(false)}
+        />
+      )}
+      <BotFileCardView
+        onPreview={markdown ? () => setPreview(true) : undefined}
+        path={path}
+        state={state}
+        size={size}
+        onStart={() => startBotFileDownload(path, target)}
+        onCancel={() => cancelBotFileDownload(path, target)}
+        onOpen={
+          savedPath
+            ? () =>
+                void window.api.shell
+                  .openPath(savedPath, LOCAL_EXECUTION_HOST_ID)
+                  .catch(() =>
+                    toast.error(
+                      t(
+                        'components.native-chat.textAttachmentPreview.openFailed',
+                        'Unable to open attachment. Try again.'
+                      )
+                    )
+                  )
+            : null
+        }
+      />
+    </>
   )
 }
 
 export function BotFileCardView({
+  onPreview,
   path,
   state,
   size,
@@ -65,6 +95,7 @@ export function BotFileCardView({
   onCancel,
   onOpen
 }: {
+  onPreview?: () => void
   path: string
   state: BotFileDownloadState
   size: number | null
@@ -75,13 +106,14 @@ export function BotFileCardView({
 }): React.JSX.Element {
   const t = useTranslate()
   const name = chatFileBaseName(path)
+  const systemOpenLabel = t('components.native-chat.botFile.systemOpen', 'Open with system app')
   const { stem, extension } = splitChatFileName(name)
   const failed = state.status === 'failed'
   const running = state.status === 'running'
   const percent = running && state.total > 0 ? Math.floor((state.bytes * 100) / state.total) : 0
-  const primary = running ? null : state.status === 'done' ? onOpen : onStart
+  const primary = onPreview ?? (running ? null : state.status === 'done' ? onOpen : onStart)
   const primaryLabel =
-    state.status === 'done'
+    onPreview || state.status === 'done'
       ? t('components.native-chat.botFile.open', 'Open')
       : failed
         ? t('components.native-chat.botFile.retry', 'Retry download')
@@ -131,8 +163,28 @@ export function BotFileCardView({
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-2.5">{body}</div>
       )}
+      {onPreview && (
+        <Button variant="ghost" size="xs" className="shrink-0" onClick={onPreview}>
+          {primaryLabel}
+        </Button>
+      )}
+      {onPreview && onOpen && (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost-muted"
+              size="icon-toolbar"
+              aria-label={systemOpenLabel}
+              onClick={onOpen}
+            >
+              <ExternalLink className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{systemOpenLabel}</TooltipContent>
+        </Tooltip>
+      )}
       <BotFileAction
-        state={state}
+        state={onPreview && state.status === 'done' ? { status: 'idle' } : state}
         name={name}
         onStart={onStart}
         onCancel={onCancel}
