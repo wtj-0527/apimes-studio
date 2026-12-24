@@ -53,7 +53,11 @@ export function ApimesLoginStep({ onContinue }: { onContinue: () => void }): Rea
       data-onboarding-overlay
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !open) {
-          skip()
+          if (login.feedback) {
+            login.cancel()
+          } else {
+            skip()
+          }
         }
       }}
     >
@@ -70,18 +74,21 @@ export function ApimesLoginStep({ onContinue }: { onContinue: () => void }): Rea
         <h1 id="apimes-login-title" className="mt-8 text-2xl font-semibold tracking-tight">
           {t('apimes.apimes.loginTitle', 'Sign in to your APIMes account')}
         </h1>
-        <p className="my-4 text-sm leading-relaxed text-muted-foreground">
-          {t(
-            'apimes.apimes.signInHint',
-            'Sign in opens the APIMes page in your browser. Confirm the code shown here and you are connected automatically.'
-          )}
-        </p>
-        {login.feedback}
+        {login.feedback ? (
+          <div className="mt-4">{login.feedback}</div>
+        ) : (
+          <p className="my-4 text-sm leading-relaxed text-muted-foreground">
+            {t(
+              'apimes.apimes.signInHint',
+              'Sign in opens the APIMes page in your browser. Confirm the code shown here and you are connected automatically.'
+            )}
+          </p>
+        )}
         <div className="mt-6 flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={skip}>
             {t('apimes.apimes.skipLogin', 'Skip for now')}
           </Button>
-          {!login.busy ? (
+          {!login.feedback ? (
             <Button onClick={login.start}>
               {t('apimes.apimes.chatSignIn', 'Sign in to APIMes')}
             </Button>
