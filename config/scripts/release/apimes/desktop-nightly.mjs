@@ -10,13 +10,30 @@ const api = (path, ...args) =>
     maxBuffer: 32 * 1024 * 1024
   })
 
+export function onMain(sha, request) {
+  const { status } = JSON.parse(request(`compare/${sha}...main?per_page=1`))
+  return status === 'identical' || status === 'ahead'
+}
+
+function skip(reason) {
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Skipped nightly. ${reason}\n\n`)
+  }
+  return false
+}
+
 export function currentNightly(number, sha, request = api) {
   if (!Number.isSafeInteger(number) || !/^[0-9a-f]{12}([0-9a-f]{28})?$/.test(sha)) {
     throw new Error('Invalid nightly identity')
   }
   const [latest] = JSON.parse(request(`${workflow}&per_page=1`)).workflow_runs
-  const head = JSON.parse(request('git/ref/heads/main')).object.sha
-  return latest.run_number <= number && head.startsWith(sha)
+  if (latest.run_number > number) {
+    return skip(`Run #${number} was superseded by main push #${latest.run_number} (${latest.id}).`)
+  }
+  if (latest.run_number === number && !latest.head_sha.startsWith(sha)) {
+    return skip(`Commit ${sha} does not match main push #${number}.`)
+  }
+  return onMain(sha, request) || skip(`Commit ${sha} from #${number} is no longer on main.`)
 }
 
 // The caller holds apimes-download-writer, so none of these runs can be writing.
@@ -66,11 +83,15 @@ export async function supersede(number, sha, request = api) {
   return currentNightly(number, sha, request)
 }
 
+export function currentAppleNightly(version, commit, request = api) {
+  return currentNightly(Number(version.split('.').at(-1)), commit, request)
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , mode, version, commit] = process.argv
   const number = Number(process.env.GITHUB_RUN_NUMBER)
   if (mode === 'apple') {
-    console.log(currentNightly(Number(version.split('.').at(-1)), commit))
+    console.log(currentAppleNightly(version, commit))
   } else {
     if (!['writer', 'supersede'].includes(mode)) {
       throw new Error('Unknown nightly check')
