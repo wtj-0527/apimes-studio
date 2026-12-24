@@ -1471,8 +1471,8 @@
   },
   "boyvjpcodon.source-control": {
     "description": {
-      "sha256": "9af1bf8820e808135cd08f690d012d62ee5af0e6d2d8b9d08cc945548cb2f020",
-      "text": "仿 VS Code 的原始碼管理側邊欄，上方顯示提交框、暫存區和改動，下方顯示提交圖。支援本地資料夾及 SSH 主機工作區，遠端透過 ssh 執行 git。"
+      "sha256": "d42d3b93ecce48ceac6236a49b8a71ad2bbaa55b922c8a428a9015b1b9ca7c74",
+      "text": "在程式碼旁的側邊欄查看 Git 狀態，像在 VS Code 中一樣暫存、提交和同步變更。下方的提交圖即時更新。支援本機資料夾和 SSH 工作區。"
     }
   },
   "braposo.boatyard": {
@@ -5269,8 +5269,8 @@
   },
   "lyousan.insighter": {
     "description": {
-      "sha256": "d968f8ee4bf244768cd8a30ebace878b1101645005871f09729a10523904e495",
-      "text": "為 Codex、Antigravity 和 Pi 提供多智能體編排樹、時間線和逐請求用量分析。"
+      "sha256": "16aaad3cabd1232f1790219865256d1a9652ace74832b6ea8ef5f2b91e1ccfdb",
+      "text": "監控 Codex、Antigravity（agy）和 Pi 上的多個智能體。查看 Token 和耗時指標、響應式 SpaceSniffer 磁碟與上下文矩形樹圖，在 Flow 樹狀圖、關聯圖、動態消息和甘特圖中回顧 Wave。支援中英雙語，內建唯讀 MCP 伺服器和 CLI。"
     }
   },
   "m-krasikov.remote-stats": {
@@ -5605,8 +5605,8 @@
   },
   "ming-log.codebuddy-credits": {
     "description": {
-      "sha256": "e53003e529921b136ba0b960ae16fbf1217192c9f7bcbc1cdc53044f0848e825",
-      "text": "面向 CodeBuddy CLI 的非官方 Orca 外掛，提供多帳號管理、積分餘額、套餐標籤、每日簽到、自動刷活躍、活躍日曆與補籤、貓貓自動旅行、邀請連結與記錄和憑證續期。"
+      "sha256": "3690f3462e338e177f759ba9b730f5b8beb3abeb470b3fdc04bca149a175aad5",
+      "text": "CodeBuddy CLI 非官方外掛程式。管理多個帳號，查看點數餘額、方案、消耗明細和活躍日曆。支援每日簽到、自動刷活躍、補簽、連續登入抽獎、貓貓自動旅行、邀請連結與紀錄及憑證續期。"
     }
   },
   "mingi6292.emulator-panel": {
@@ -5995,8 +5995,8 @@
   },
   "nikitaherndlhofer.dotnet-navigation": {
     "description": {
-      "sha256": "44243f3aff0da886d872462882757574274a636065fced3c0ca69e6a45ce2be3",
-      "text": "按住 Cmd 點選 C# 呼叫即可預覽實現、沿引用回溯呼叫方，或檢視反編譯後的 .NET 執行時程式碼。Orca.NET 還支援 Razor、F#、Visual Basic 和 XAML 語法高亮，可追蹤元件引數和強型別繫結。Roslyn 使用你的 .NET 10 或 11 SDK 按需載入。"
+      "sha256": "1d6cb1e6d577e07a4b453a739cf18bd24e4a835409c76c3c39d4b7454ecd7918",
+      "text": "從 C# 呼叫端追蹤到實作和 .NET 執行階段。按需使用 Roslyn 預覽參考、搜尋解決方案和閱讀反編譯程式碼。Orca.NET 還支援 Razor、F#、Visual Basic 和 XAML 語法醒目提示，可追蹤元件參數和繫結。"
     }
   },
   "nikolasgannon.swarm-visualiser": {
@@ -6211,8 +6211,8 @@
   },
   "owenleee.context-viewer": {
     "description": {
-      "sha256": "2378544fc69080f357b641016a73d0a792119fe79a3621bb6dc182448de672bf",
-      "text": "逐步檢視 Claude Code 對話的上下文組成，開啟任意部分閱讀原文。只讀，不聯網。"
+      "sha256": "7b039f8db7d68f0395f193fc826197676e928744a42b0fd727c42c5877504428",
+      "text": "逐步查看 Claude Code 聊天的上下文，開啟任意部分閱讀原文。唯讀，不連網。"
     }
   },
   "oya-browser.oya-browser": {
@@ -6769,8 +6769,8 @@
   },
   "robinkit.agy-quota": {
     "description": {
-      "sha256": "0ad509f4ce367b21690cf1f2184c91aff52b7bacc0557f5ab92184889fb16445",
-      "text": "AGY 20x 拼車配額統計與後臺只讀上報外掛：3 引數極簡上車、常駐純只讀脫敏掃描本地 AGY/Orca 日誌（預設 0 次呼叫 agy CLI）、右側欄全隊配額看板。"
+      "sha256": "066a129451d6171f5a147aee62fe60a59dbd4adfd5a9253ab43c2ffb26743591",
+      "text": "統計 AGY 20x 共用配額。唯讀本機日誌，按需上傳或手動輸入官方餘額進行校準，同時顯示實測和均攤比例。設定 3 個參數即可使用，預設呼叫 agy CLI 0 次。"
     }
   },
   "robinkit.mihomo-deck": {
@@ -7279,8 +7279,8 @@
   },
   "shienaz.quiver-todo": {
     "description": {
-      "sha256": "999a19f5a00e827efb165c2b1244844b81a29e11291f3dded256a6b49bca00c7",
-      "text": "Orca 和桌面端本地優先的個人任務與專案側邊欄，可恢復上次工作上下文，支援多工作區繫結、易讀任務編號、本地日曆截止日期、收件箱分揀及跨程序安全同步。"
+      "sha256": "dd8196d2ebcf14a7508b2a2c63d0a558c6da0b2dcaf5f325cc7bf74726c6d255",
+      "text": "可在應用程式和桌面使用的本機優先任務與專案側邊欄。支援重複任務、選用提醒、手動專注、專案上下文、日曆截止日期和跨處理程序同步。"
     }
   },
   "shimabox.orukai": {
@@ -8665,8 +8665,8 @@
   },
   "x7peeps.bot-world-cn": {
     "description": {
-      "sha256": "df715ac6c8bbc4a514efe3f3a3bc545cedd502f86c9ac080805bb8f1b0e48793",
-      "text": "在畫素辦公室檢視 Orca 同事和工位。1.7.19 版新增可移動的畫素攝影棚和自動輪換的原創背景。"
+      "sha256": "ae14e4f7fa316dcdf0c43d0307c929f247f4f4702d96775ba62cf958da384cb4",
+      "text": "1.7.23 全景 LED 攝影棚，支援自訂授權背景和自動輪播。可選擇在本場直播中顯示公開暱稱和彈幕。"
     }
   },
   "xbsheng.agentvault": {
@@ -8983,8 +8983,8 @@
   },
   "zhucl1006.needs-you-inbox": {
     "description": {
-      "sha256": "815392b3896c283f41dfa09572902b0e30871cd66cf82639c57da69d2fa2fcd2",
-      "text": "跨 Bot 協同指揮塔與統一審批收件箱：自動合流跨級父子單據，同屏掌控「待拍板 · 正在執行 · 已完成」三區態勢，提供跨 Antigravity / Claude Code / Codex 三源的任務鏈 Token 健康度診斷、5 要素通俗說明浮層、一鍵最佳化與執行鏈全景歸因動態防復發規則沉澱至專案 AGENTS.md（複製規則 / 啟動獨立 Chat / 安全 Diff 預覽原子直寫）閉環。"
+      "sha256": "a051353d803db3cd2338b6df0a9c69176bea84a17a40de6fac3f4e68bd3b3810",
+      "text": "跨 Bot 協作與統一審批收件匣，原生支援 macOS 和 Windows。自動彙整跨層級父子單據，同屏查看待拍板、正在執行和已完成的事項。分析 Antigravity、Claude Code 和 Codex 執行鏈的 Token 消耗來源，提供 5 要素說明浮層和一鍵最佳化。可動態產生預防問題復發的規則，支援 UTF-8 複製、啟動獨立 Chat 或在預覽 Diff 後原子寫入專案 AGENTS.md。"
     }
   },
   "zifengjiang.workspace-namer": {
@@ -9069,6 +9069,102 @@
     "description": {
       "sha256": "fff4c96907e7b1159aa84907123e735432873305142d7fcbec854a30baa7db03",
       "text": "在狀態列和側邊欄檢視本地或託管的 9Router 配額、重置時間和點數餘額。"
+    }
+  },
+  "ab1n.falcon-islands": {
+    "description": {
+      "sha256": "d5cfcc5677f0d075547a8e6e40ce5dc094f7aba2bc2ac04ea80f14e8af9b8395",
+      "text": "為應用程式介面、編輯器和終端機提供 14 套 Falcon Relaxing-Eyes Islands 配色。"
+    }
+  },
+  "catannn.material-explorer-icons": {
+    "description": {
+      "sha256": "4232734cdb2aa14a4dc5248bb80af66620a94099a763a6983d7dc4dc017cbe70",
+      "text": "提供 294 個 Material 風格的檔案和資料夾圖示，涵蓋已展開的資料夾、Java、TypeScript、Python、AI 工具和 OpenSpec。"
+    }
+  },
+  "echorx.workspace-switcher": {
+    "description": {
+      "sha256": "7ffe2cdd52f33b891a7bff3ba6a97d1210f965cf18040ccc15638d3f56f1a6a4",
+      "text": "標記並快速切換工作區，查看工作階段、訊息和 Token 統計，自訂頭像、底色和執行效果。"
+    }
+  },
+  "ego-mejia.radicle": {
+    "description": {
+      "sha256": "feed9f0af54ebb510f906e2ccab15ea9f50cc51660fd09ba407928a3245b39db",
+      "text": "在智能體旁查看 Radicle 專案、工單、Wave、分支和審批，還可在看板中集中查看儲存的檢視。"
+    }
+  },
+  "fbbin.byo-slack": {
+    "description": {
+      "sha256": "fb7b5cf56bf6061b0a0d2a740968312dd1393761e8dab80612696cd126a853ef",
+      "text": "將現有的 Slack 應用程式連接到機器人，無須建立新應用程式或公開 Webhook。回覆會送回原本的討論串。"
+    }
+  },
+  "fullishment.agent-board": {
+    "description": {
+      "sha256": "07566bc65fa39e29e3b12ec6a6cfca2b262f7b588abd036fa8b7b0446a7cce18",
+      "text": "並排查看智能體各個子任務的指令、對話、進度、耗時、用量和方案剩餘額度。介面跟隨應用程式語言，支援英語和韓語。"
+    }
+  },
+  "goluter.zapp": {
+    "description": {
+      "sha256": "4e0c95f330d20bdbc7c223857450bec2494f870d0b7f3ae3a31d11a6d95dc5c9",
+      "text": "選擇 Zapp 事項即可開始工作，完成後審核並發布智能體起草的進度報告。"
+    }
+  },
+  "jianjun6668.v2ex": {
+    "description": {
+      "sha256": "935294843241dd3b9786dedd1b66c1102510695f1d12b821140ca25700b16a83",
+      "text": "等待 AI 執行任務或撰寫程式碼時，在側邊欄瀏覽 V2EX 熱門、最新及各節點話題。支援全站搜尋、樓層記憶、Token 登入和提醒。"
+    }
+  },
+  "lqiaoqing.eide-build": {
+    "description": {
+      "sha256": "d29b880723c547b6c6cedeca325cdb97261e4b72e3bde3338726d778f7d0bb8f",
+      "text": "自動辨識工作區中的 EIDE 專案，查看核心設定，使用 AC5 建置，透過 JLink 或 pyOCD 燒錄。"
+    }
+  },
+  "sxin0.tab-jump": {
+    "description": {
+      "sha256": "a444aa3a6e79da0202069438ecdf5754541d49f9b99a993fb68893c3341af07c",
+      "text": "貼上複製的分頁參照、orcaSessionId 或純 UUID，快速尋找、跳轉和還原分頁或智能體歷史工作階段。"
+    }
+  },
+  "toxiang.gradianto-deep-ocean": {
+    "description": {
+      "sha256": "80cf0d959640c658a252f2d472914324797be9a09cc05cd7dec81ab46ef55e38",
+      "text": "移植 IntelliJ IDEA 的 Gradianto Deep Ocean 主題（New UI），包含深海藍應用程式配色、Gradianto 編輯器語法醒目提示、終端機色盤、Atom Material 檔案圖示、JetBrains Mono 字型及將內建 Minimap 調成 CodeGlance 風格的說明。純資料外掛程式，無須審批。"
+    }
+  },
+  "wahaha1024.oh-my-token": {
+    "description": {
+      "sha256": "84b1693112a809fa1d1f9332d75a351bbe592165bd26bc5b4a39691d1e2264c3",
+      "text": "以 Macaron Clear Liquid Glass 風格呈現 AI Token 用量、即時吞吐量和費用。追蹤 Claude Code、Codex、Antigravity、Gemini CLI、OpenCode、Pi 和 SSH 主機，提供依實際面積比例繪製的 tok/s 圖表、子智能體用量歸因、費用明細、Explain 提示詞和上下文用量門檻提醒。"
+    }
+  },
+  "wxwxok.git-graph": {
+    "description": {
+      "sha256": "2b5c8e1c01ea5fb3926abf8ed5b4417227e46f171dcb7c02e973303705995d70",
+      "text": "1:1 還原經典 VS Code Git Graph 擴充功能，提供互動式 SVG 提交圖、內嵌或停駐的提交詳情、並排差異比較、分支、標籤和暫存堆疊的右鍵選單、尋找工具及程式碼審查追蹤。"
+    }
+  },
+  "yetiz-org.database-tools": {
+    "description": {
+      "sha256": "b7ddf6b675f70463e6ebbb219c5551f3ee15355a84dc66c896c6d4d05d828c5f",
+      "text": "瀏覽、查詢和編輯 PostgreSQL、MySQL、MariaDB、SQL Server、Oracle、SQLite、CockroachDB、ClickHouse、Apache Cassandra、Amazon Keyspaces、MongoDB、Redis、Amazon DynamoDB、Couchbase 和 JDBC 資料庫。提供資源管理員、SQL 主控台、資料格線、匯入匯出、圖表和 SSH 通道。"
+    }
+  },
+  "yjun1806.bot-flow": {
+    "description": {
+      "sha256": "158fcc555ec05cecd6f4c82c4135f69f6eef6fa17cbe7270a4c8e54f7f46d0f6",
+      "text": "即時查看機器人編排情況。每組一條時間軸，顯示各機器人正在執行的任務、發起人和等待你答覆的事項。"
+    }
+  },
+  "yjw7yao.like-mira-4layers": {
+    "description": {
+      "sha256": "e0441d8cd01b2622f93e527d89126d1efb89212ecf8bb4c17312eaf4f7e17a7f",
+      "text": "Mira 風格的四層側邊欄，依序為資料夾、事項（分組卡片）、機器人和工作階段。以唯讀方式讀取宿主 Local Storage 中的資料夾樹和編排資料，支援切換工作區及開啟機器人聊天。"
     }
   }
 }

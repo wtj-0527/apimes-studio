@@ -69,5 +69,6 @@
   "domehahn.shell-compass": ["darwin", "win32"],
   "sooyounpark.logview": ["darwin", "win32"],
   "sooyounpark.mem-gauge": ["darwin", "win32"],
+  "zhucl1006.needs-you-inbox": ["darwin", "win32"],
   "nithinpaul1360.claude-subagent-viewer": ["darwin", "linux"]
 }
