@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse } from 'yaml'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { currentNightly, supersede } from './desktop-nightly.mjs'
 import { prepareUpdater } from './mac-updater.mjs'
 
 const workflow = (name) => parse(readFileSync(`.github/workflows/${name}.yml`, 'utf8'))
@@ -24,8 +25,8 @@ it('requires successful GitHub release creation before uploading to the download
   expect(create).toBeGreaterThanOrEqual(0)
   expect(upload).toBeGreaterThan(create)
   expect(steps[create]['continue-on-error']).toBeFalsy()
-  expect(steps[create].if).toBeUndefined()
-  expect(steps[upload].if).toBeUndefined()
+  expect(steps[create].if).toBe("steps.fresh.outputs.current != 'false'")
+  expect(steps[upload].if).toBe(steps[create].if)
 })
 it('recovers release 51355310718 without replaying a successful publish', async () => {
   const { planRetry } = await import('./mac-queue.mjs')
@@ -121,6 +122,69 @@ it('continues only the latest unpublished check after hosted Mac capacity cancel
   expect(decide({ latest: { ...run, run_attempt: 2 } })).toBeUndefined()
   expect(decide({ latest: { ...run, status: 'completed' } })).toBeUndefined()
 })
+it('serializes cancellation with writers and only retires older main pushes', async () => {
+  const apple = workflow('apimes-mac-notarize').jobs
+  for (const job of [
+    release.supersede,
+    release.publish,
+    release['macos-stage'],
+    apple.notarize,
+    apple['promote-stapled']
+  ]) {
+    expect(job.concurrency).toEqual({
+      group: 'apimes-download-writer',
+      'cancel-in-progress': false,
+      queue: 'max'
+    })
+  }
+  expect(release.template.needs).toContain('supersede')
+  expect(release.template.if).toContain("needs.supersede.outputs.current == 'true'")
+  for (const job of [apple.staple, apple['promote-stapled']]) {
+    const check = job.steps.findIndex((step) => step.id === 'fresh')
+    const fetch = job.steps.findIndex((step) => step.uses?.startsWith('actions/download-artifact'))
+    expect(check).toBeGreaterThanOrEqual(0)
+    expect(check).toBeLessThan(fetch)
+    expect(job.steps[check].if).toBe("matrix.build.channel == 'nightly'")
+    expect(job.steps[fetch].if).toBe("steps.fresh.outputs.current != 'false'")
+  }
+  expect(release.supersede.if).toContain(
+    "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+  )
+  const head = 'c'.repeat(40)
+  const old = { event: 'push', head_branch: 'main', id: 11, run_number: 11, status: 'in_progress' }
+  const runs = [
+    old,
+    { ...old, id: 12, status: 'queued', run_number: 12 },
+    { ...old, id: 13, head_branch: 'apimes-v1.0.0' },
+    { ...old, id: 14, event: 'workflow_dispatch' },
+    { ...old, id: 15, run_number: 15 },
+    { ...old, id: 16, run_number: 16 },
+    { ...old, id: 17, status: 'completed' }
+  ]
+  const cancelled = []
+  const request = (path) => {
+    if (path === 'git/ref/heads/main') {
+      return JSON.stringify({ object: { sha: head } })
+    }
+    if (path.endsWith('/cancel')) {
+      return cancelled.push(path)
+    }
+    if (path.startsWith('actions/runs/')) {
+      return '{"status":"completed"}'
+    }
+    if (path.includes('&status=')) {
+      return JSON.stringify([{ workflow_runs: runs }])
+    }
+    return JSON.stringify({ workflow_runs: [runs[4]] })
+  }
+  expect(await supersede(11, 'a'.repeat(40), request)).toBe(false)
+  expect(cancelled).toEqual([])
+  expect(await supersede(15, head, request)).toBe(true)
+  expect(cancelled).toEqual(['actions/runs/11/cancel', 'actions/runs/12/cancel'])
+  expect(currentNightly(11, head.slice(0, 12), request)).toBe(false)
+  expect(currentNightly(15, 'a'.repeat(12), request)).toBe(false)
+  expect(currentNightly(15, head.slice(0, 12), request)).toBe(true)
+})
 it('defers nightly 299 to 301 even if 301 starts during the Mac retry check', async () => {
   const { releaseRetry } = await import('./mac-queue.mjs')
   const run = {
@@ -150,7 +214,10 @@ it('defers nightly 299 to 301 even if 301 starts during the Mac retry check', as
   const decide = (newer, jobs = [], event = run) => {
     const api = (path) => {
       if (path.startsWith('actions/workflows/')) {
-        return JSON.stringify([{ workflow_runs: [run, ...newer()] }])
+        return JSON.stringify({ workflow_runs: [...newer(), run] })
+      }
+      if (path === 'git/ref/heads/main') {
+        return JSON.stringify({ object: { sha: event.head_sha } })
       }
       if (path.startsWith('check-runs/')) {
         return JSON.stringify([{ message: 'The job was not acquired by Runner of type hosted' }])
@@ -164,6 +231,7 @@ it('defers nightly 299 to 301 even if 301 starts during the Mac retry check', as
     return releaseRetry(event, api)?.target
   }
   const active = { ...next, status: 'in_progress', conclusion: null }
+  expect(decide(() => [])).toBe('actions/jobs/158675464061/rerun')
   let scan = 0
   expect(decide(() => (++scan === 1 ? [] : [active]))).toBeUndefined()
   expect(decide(() => [active])).toBeUndefined()
@@ -176,8 +244,8 @@ it('defers nightly 299 to 301 even if 301 starts during the Mac retry check', as
     { ...mac, conclusion: 'failure' },
     { ...published, run_attempt: 2, conclusion: 'skipped' }
   ]
-  expect(decide(() => [next], failed)).toBe('actions/jobs/158675464061/rerun')
-  expect(decide(() => [next], failed, next)).toBe('actions/jobs/158675464061/rerun')
+  expect(decide(() => [next], failed)).toBeUndefined()
+  expect(decide(() => [next], failed, next)).toBeUndefined()
   expect(decide(() => [active], [], { ...run, event: 'workflow_dispatch' })).toBe(
     'actions/jobs/158675464061/rerun'
   )

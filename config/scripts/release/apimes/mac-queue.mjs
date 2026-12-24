@@ -283,46 +283,17 @@ function sameAttempt(a, b) {
 }
 
 function nightlyRetry(run, api) {
-  const since = new Date(Date.now() - releaseWindowHours * 3600000).toISOString()
-  const list = () => {
-    const pages = JSON.parse(
-      api(
-        `actions/workflows/${run.workflow_id}/runs?event=push&branch=main&created=%3E%3D${since}&per_page=100`,
-        '--paginate',
-        '--slurp'
-      )
-    )
-    return pages.flatMap((page) => page.workflow_runs).sort((a, b) => b.run_number - a.run_number)
-  }
-  const runs = list()
-  const changed = { stop: 'Nightly queue changed or incomplete. Skipping retry.' }
-  if (!runs.some((item) => sameAttempt(item, run))) {
+  const latest = () =>
+    JSON.parse(api(`actions/workflows/${run.workflow_id}/runs?event=push&branch=main&per_page=1`))
+      .workflow_runs[0]
+  const changed = { stop: 'Nightly superseded or attempt changed.' }
+  if (!sameAttempt(latest(), run)) {
     return changed
   }
-  // A terminal failure can wake the most recent recoverable nightly it displaced.
-  for (const [index, item] of runs.entries()) {
-    const defer = { stop: `Deferring to nightly #${item.run_number}.` }
-    if (item.status !== 'completed' || item.conclusion === 'success') {
-      return defer
-    }
-    const history = jobHistory(item, api)
-    if (history.jobs.length !== history.total_count) {
-      return changed
-    }
-    const plan = loadRetryPlan(item, api, history)
-    if (!plan.target) {
-      if (history.jobs.some((job) => job.name === 'publish' && job.conclusion === 'success')) {
-        return defer
-      }
-      continue
-    }
-    if (item.run_number > run.run_number) {
-      return defer
-    }
-    const current = list()
-    return runs.slice(0, index + 1).every((previous, i) => sameAttempt(current[i], previous))
-      ? plan
-      : changed
+  const plan = loadRetryPlan(run, api)
+  if (!plan.target) {
+    return plan
   }
-  return { stop: 'No recoverable nightly in the retry window.' }
+  const head = JSON.parse(api('git/ref/heads/main')).object.sha
+  return head === run.head_sha && sameAttempt(latest(), run) ? plan : changed
 }

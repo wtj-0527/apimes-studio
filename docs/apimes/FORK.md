@@ -99,6 +99,10 @@ macOS signing: `apimes-release.yml` signs with APIMes' Developer ID and notarize
 
 ### Desktop releases: macOS joins after notarization
 
+Only automatic desktop pushes to `main` participate in replacement. Before entering the bounded writer queue, `meta` drops stale heads and waits if twelve or more recent older pushes remain active. The `supersede` job takes the same non-interruptible `apimes-download-writer` lock as GitHub publication, staging and Mac promotion. This lets an active writer finish. Under the lock, `desktop-nightly.mjs` checks the live branch and latest push number, cancels older push runs including reusable template and server jobs, waits for cancellation, then rechecks before admitting the template. A late admission cannot cancel a newer run. Keep the writer queue at `max` so incoming runs cannot evict pending stable jobs. Never add workflow-wide cancellation here. Tags, versioned dispatches and test packages bypass automatic cancellation.
+
+Queued writers check freshness before writing. Keep the rolling tag's run-number guard and the download site's version and snapshot checks. Apple may finish processing an obsolete submission. Ignore stale nightly records before polling, stapling and promotion. Checks for different commits can proceed independently while all writes share the lock. Only the latest main push at the current SHA is eligible for automatic release capacity recovery, even when its build fails. A continuation reads fresh pending records. When syncing upstream, preserve these checks in all three release, notarization and Mac queue workflows and run the release queue and test-package tests.
+
 Apple's notarization can take hours (a new team's first submissions longer), so it does not hold Windows and Linux back:
 
 - `apimes-release.yml` publishes Windows and Linux as soon as they are built (`publish-download-site.sh desktop`).

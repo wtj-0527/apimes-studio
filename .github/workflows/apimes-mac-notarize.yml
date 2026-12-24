@@ -25,11 +25,15 @@ permissions:
   contents: read
 
 concurrency:
-  group: apimes-mac-notarize
+  group: apimes-mac-notarize-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
   notarize:
+    concurrency:
+      group: apimes-download-writer
+      cancel-in-progress: false
+      queue: max
     if: github.repository == 'wtj-0527/apimes-studio'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -73,6 +77,11 @@ jobs:
             fi
             plan="$("$site" mac-plan "$channel" "$pending")"
             version="$(jq -r .version <<<"$pending")"
+            commit="$(jq -er .commit <<<"$pending")"
+            if [ "$channel" = nightly ]; then
+              current="$(node config/scripts/release/apimes/desktop-nightly.mjs apple "$version" "$commit")"
+              if [ "$current" != true ]; then continue; fi
+            fi
             mapfile -t ids < <(jq -r '.submissions[].id' <<<"$pending")
             report="$(node config/scripts/release/apimes/notary-status.mjs "${ids[@]}")"
             status="$(jq -r .status <<<"$report")"
@@ -83,6 +92,10 @@ jobs:
                 echo waiting=true >>"$GITHUB_OUTPUT"
                 ;;
               Accepted)
+                if [ "$channel" = nightly ]; then
+                  current="$(node config/scripts/release/apimes/desktop-nightly.mjs apple "$version" "$commit")"
+                  if [ "$current" != true ]; then continue; fi
+                fi
                 jq -e --argjson p "$pending" '
                   all(.submissions[]; .status == "Accepted") and
                   ([.submissions[] | {id, name}] | sort_by(.id)) == ($p.submissions | sort_by(.id))
@@ -96,7 +109,7 @@ jobs:
                   source="$(env -u ASC_KEY_ID -u ASC_ISSUER_ID -u ASC_API_KEY_P8 \
                     -u R2_ACCESS_KEY_ID -u R2_SECRET_ACCESS_KEY -u R2_ENDPOINT -u R2_BUCKET \
                     config/scripts/release/apimes/mac-source.sh "$pending" "$channel")"
-                  plan="$(jq -c --argjson src "$source" '. + {source:$src}' <<<"$plan")"
+                  plan="$(jq -c --argjson src "$source" --arg commit "$commit" '. + {source:$src, commit:$commit}' <<<"$plan")"
                   staple="$(jq -c --argjson plan "$plan" '. + [$plan]' <<<"$staple")"
                 fi
                 ;;
@@ -139,7 +152,17 @@ jobs:
           RUN_ID: ${{ matrix.build.source.run }}
           ARTIFACT_ID: ${{ matrix.build.source.artifact }}
         run: '[[ "$RUN_ID" =~ ^[1-9][0-9]*$ && "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]'
+      - id: fresh
+        if: matrix.build.channel == 'nightly'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ matrix.build.version }}
+          COMMIT: ${{ matrix.build.commit }}
+        run: |
+          current="$(node config/scripts/release/apimes/desktop-nightly.mjs apple "$VERSION" "$COMMIT")"
+          echo "current=$current" >>"$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
+        if: steps.fresh.outputs.current != 'false'
         with:
           github-token: ${{ github.token }}
           repository: wtj-0527/apimes-studio
@@ -150,7 +173,10 @@ jobs:
           path: accepted
 
       - name: Staple the notarization ticket
+        if: steps.fresh.outputs.current != 'false'
+        id: ticket
         env:
+          GH_TOKEN: ${{ github.token }}
           PLAN: ${{ toJSON(matrix.build) }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
@@ -167,6 +193,10 @@ jobs:
               continue
             fi
             for attempt in 1 2 3 4 5; do
+              if [ "$(jq -r .channel <<<"$PLAN")" = nightly ]; then
+                current="$(node config/scripts/release/apimes/desktop-nightly.mjs apple "$version" "$(jq -r .commit <<<"$PLAN")")"
+                if [ "$current" != true ]; then exit 0; fi
+              fi
               if xcrun stapler staple "$dmg"; then break; fi
               [ "$attempt" -lt 5 ] || { echo "::error::could not staple $dmg"; exit 1; }
               sleep $((attempt * 20))
@@ -174,8 +204,10 @@ jobs:
             xcrun stapler validate "$dmg"
           done
           (cd stapled && shasum -a 256 ./*.dmg >SHA256SUMS)
+          echo done=true >>"$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
+        if: steps.ticket.outputs.done == 'true'
         with:
           name: stapled-${{ matrix.build.channel }}
           path: stapled/
@@ -186,12 +218,17 @@ jobs:
   # Back on Linux (the download-site script needs GNU tools): swap in the stapled dmgs, then list
   # the build and attach the dmgs to its GitHub release.
   promote-stapled:
+    concurrency:
+      group: apimes-download-writer
+      cancel-in-progress: false
+      queue: max
     needs: [notarize, staple]
     if: ${{ !cancelled() && needs.staple.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: write
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -203,28 +240,50 @@ jobs:
           sparse-checkout: |
             config/scripts/release/apimes
 
+      - id: fresh
+        if: matrix.build.channel == 'nightly'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ matrix.build.version }}
+          COMMIT: ${{ matrix.build.commit }}
+        run: |
+          current="$(node config/scripts/release/apimes/desktop-nightly.mjs apple "$VERSION" "$COMMIT")"
+          echo "current=$current" >>"$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v8
+        if: steps.fresh.outputs.current != 'false'
         with:
           name: stapled-${{ matrix.build.channel }}
           path: stapled
 
       - name: Verify returned images
+        if: steps.fresh.outputs.current != 'false'
         working-directory: stapled
         run: sha256sum --check --strict SHA256SUMS
 
       - name: Publish the stapled build
+        if: steps.fresh.outputs.current != 'false'
         env:
           R2_ENDPOINT: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ENDPOINT }}
           R2_BUCKET: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_BUCKET }}
           R2_ACCESS_KEY_ID: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.APIMES_STUDIO_DOWNLOADS_R2_SECRET_ACCESS_KEY }}
           CHANNEL: ${{ matrix.build.channel }}
+          VERSION: ${{ matrix.build.version }}
+          COMMIT: ${{ matrix.build.commit }}
           SNAPSHOT: ${{ matrix.build.snapshot }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           site=config/scripts/release/apimes/publish-download-site.sh
+          pending="$("$site" mac-pending "$CHANNEL")"
+          if [ -z "$pending" ]; then exit 0; fi
+          snapshot="$("$site" mac-plan "$CHANNEL" "$pending" | jq -er .snapshot)"
+          if [ "$snapshot" != "$SNAPSHOT" ]; then exit 0; fi
+          if [ "$CHANNEL" = nightly ]; then
+            current="$(node config/scripts/release/apimes/desktop-nightly.mjs apple "$VERSION" "$COMMIT")"
+            if [ "$current" != true ]; then exit 0; fi
+          fi
           pending="$("$site" mac-restage "$CHANNEL" stapled "$SNAPSHOT")"
           config/scripts/release/apimes/mac-finish.sh "$CHANNEL" "$pending"
 
