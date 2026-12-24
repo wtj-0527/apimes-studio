@@ -14,6 +14,9 @@ import {
   decodeStructuredValue,
   encodeStructuredValue
 } from '../../../shared/runtime/structured-json-codec'
+import { bindPluginCli } from './child-runtime/apimes-plugin-exec'
+
+bindPluginCli()
 
 const PARENT_GONE_ERROR = pluginError('unavailable', 'Orca is no longer running')
 const useStructuredJson = process.env[PLUGIN_HOST_STRUCTURED_IPC_ENV] === '1'

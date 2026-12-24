@@ -68,6 +68,8 @@ def data(s):
     p = subprocess.run(['perl', os.path.join(HERE, 'rename-data.pl')], input=s.encode(), capture_output=True, check=True)
     return p.stdout.decode()
 def rename(s):
+    if s.startswith('// apimes-rename: keep plugin CLI protocol'):
+        return s
     return daemon(schemes(data(env(s))))
 if __name__ == '__main__':
     if sys.argv[1:] == ['--stdin']:

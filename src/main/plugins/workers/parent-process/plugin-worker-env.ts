@@ -23,6 +23,8 @@ import {
   PLUGIN_WORKER_PARENT_WATCHDOG_ENV,
   PLUGIN_WORKER_PARENT_WATCHDOG_FD
 } from '../child-runtime/plugin-worker-parent-watchdog'
+import { addPluginCli } from './apimes-plugin-cli'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 
 export const pluginWorkerStdio = ['ignore', 'pipe', 'pipe', 'ipc'] satisfies SpawnOptions['stdio']
 
@@ -136,7 +138,11 @@ export function buildPluginWorkerEnv(
 /** The environment a worker starts with, naming the profile this Orca runs from. */
 export function pluginWorkerEnv(): Record<string, string> {
   const userDataPath = hasAppEnvironment() ? getAppEnvironment().getPath('userData') : undefined
-  return buildPluginWorkerEnv(process.env, process.platform, userDataPath)
+  const env = buildPluginWorkerEnv(process.env, process.platform, userDataPath)
+  if (userDataPath && isApimesForkActive()) {
+    addPluginCli(env, getAppEnvironment())
+  }
+  return env
 }
 
 export function resolvePluginHostAotLaunch(): {

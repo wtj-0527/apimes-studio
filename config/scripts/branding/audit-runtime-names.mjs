@@ -4,6 +4,20 @@ const machine =
 
 const permitted = new Map([
   [
+    'src/main/plugins/workers/parent-process/apimes-plugin-cli.ts',
+    [
+      'env.ORCA_USER_DATA_PATH = profile',
+      'env.ORCA_CLI_BIN_DIR = dir',
+      'env.ORCA_BIN = join(dir',
+      'env.ORCA_CLI_COMMAND = env.ORCA_BIN',
+      'env.ORCA_APP_RESOURCES_PATH = resources'
+    ]
+  ],
+  [
+    'src/main/plugins/workers/child-runtime/apimes-plugin-exec.ts',
+    ['const launcher = process.env.ORCA_CLI_COMMAND']
+  ],
+  [
     'src/main/codex/configuration/homes/codex-real-home-path.ts',
     ["const legacy = 'ORCA_CODEX_HOME'"]
   ],

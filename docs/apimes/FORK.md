@@ -257,7 +257,45 @@ Upstream's own unit tests assert upstream copy and Orca-hosted endpoints. `confi
 
 The persistence workflow fetches an older commit and sends the job token, so the fetch also works while the repository is private (`.github/workflows/node-server-tests.yml`).
 
+## Trusted worker CLI compatibility
+
+Approved exception for Orca plugins, 2026-12-24. Only the trusted worker process receives a private PATH prefix and the following paths, all derived from this host. The worker allowlist still discards inherited upstream variables and credentials. Sandboxed frames, ordinary terminals, CLI installation and the user's PATH are unchanged.
+
+| Worker variable                | Value                         |
+| ------------------------------ | ----------------------------- |
+| `ORCA_USER_DATA_PATH`          | Active APIMes profile         |
+| `ORCA_BIN`, `ORCA_CLI_COMMAND` | Private launcher              |
+| `ORCA_CLI_BIN_DIR`             | Private launcher directory    |
+| `ORCA_APP_RESOURCES_PATH`      | Host resources when available |
+
+`apimes-plugin-cli.ts` publishes the launcher once per profile per host process. Linux uses `linux-orca-cli-shim/{orca,orca-ide}`. Windows uses a private copy of the native launcher with a profile configuration, preserving argv and stdin. Windows development requires the native CLI launcher build. The worker entry installs `apimes-plugin-exec.ts` before loading a plugin. Node execFile and spawn calls (including synchronous variants) naming the upstream CLI resolve to this launcher even when a second app exists. The private launcher pins the profile and selects `--apimes-plugin-cli` on this installation's CLI. Only this invocation maps JSON address fields, system senders and bot home paths and accepts them back in selectors. Ordinary CLI output, stored addresses and mail text stay unchanged.
+
+No fake application bundle, runtime metadata, database links or home aliases are created. Workers are already trusted to run local code. This adapter cannot isolate arbitrary shell scripts, subprocesses with their own PATH, binaries invoked under other names or plugins that read another installation's files directly.
+
+### Catalog sample, 2026-12-24
+
+Read [official manifests](https://github.com/stablyai/orca-plugins) (7, none with a worker entry) and [community metadata](https://github.com/stablyai/orca-community-plugins) (1,465 entries, 1,121 trusted workers). Sampled worker entry points and selected local imports from pinned mirror commits for the top 35 trusted workers by [reported installs](https://orca.dev/plugins/stats.json). Source reads were bounded to 12 dependencies per worker and individual file size limits. These are lower bounds, with overlapping categories. No third-party code was executed.
+
+- 16 CLI users, 10 reading upstream environment variables, 7 referencing profile or bot data locations, 9 mentioning the Mac app path. Excludes repository-local settings and launcher probes from the data count.
+- Profile or bot data paths occur in Regia, Ensemble, Bot Inbox, Orchestra, Usage Insights, Token Pulse and Auto Collapse. Orchestra and Auto Collapse read `orca-runtime.json` directly. Regia and Bot Inbox also read avatar files in `~/.orca/bots`. Regia reads bundled artwork and paired-server storage directly. Context Meter checks fixed CLI paths for existence and can skip the CLI entirely.
+- The Mac bundle path appears in Fleet Monitor, Regia, Bot Inbox, Bot World, Agent Inbox, Agent Board, Token Pulse, Office Tycoon and Context Meter. The environment readers are Git Control, Regia, Ensemble, Bot Inbox, Agent Monitor Mimamori, Orchestra, Usage Insights, Agent Inbox, Token Pulse and Git Graph. Test-only `ORCA_PLUGIN_TEST_ROOT`, development fallback `ORCA_DEV_REPO_ROOT` and Git Control's own `ORCA_GIT_TODO` are intentionally unset.
+
+| CLI users                               | Observed command families and examples                                                                                                                                  |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fleet Monitor, Agent Monitor Mimamori   | diagnostics memory, terminal list/close                                                                                                                                 |
+| Git Control                             | host/environment/worktree/terminal/repo list, file open                                                                                                                 |
+| Regia 0.9.6                             | bot list/chats, bot item list/show, bot work list, worktree ps, automations list, orchestration inbox/worker-list/worker-show/send                                      |
+| Ensemble                                | orchestration run-create/task-create/dispatch/send/worker-start/worker-stop/worker-abandon, agent read, terminal create/show/send/wait/rename/switch/close, chat rename |
+| Bot Inbox, Bot World                    | bot list/chats/item, agent list/send, worktree ps, orchestration inbox/run-list                                                                                         |
+| Agent Inbox, Agent Board, Office Tycoon | worktree create/ps/activate, terminal list/switch, repo list, plugin list/open                                                                                          |
+| Token Pulse, Pixel Base                 | account list                                                                                                                                                            |
+| GitHub Pull Requests                    | agent list/read, worktree rm                                                                                                                                            |
+| Context Meter                           | worktree ps                                                                                                                                                             |
+| Git Graph, Simple Todo                  | plugin list/open, environment/repo/worktree list, worktree ps/activate, terminal list/send/switch                                                                       |
+
 ## Syncing upstream
+
+- [ ] Preserve the plugin CLI exception above. Keep the first-line marker in the compatibility modules and their tests so `apimes_rename.py` skips them. Check worker startup (Node and Bun), the Windows launcher, CLI argument and output adapters, and the file-specific environment exceptions in `audit-runtime-names.mjs`. Recheck the private paths and address round trip after merging upstream changes.
 
 The fork renames Orca's environment variables (`ORCA_*` → `APIMES_STUDIO_*`, `ORCAD_*` → `APIMES_DAEMON_*`) and some on-disk names everywhere, so a plain merge conflicts wherever upstream touched a renamed line. `docs/apimes/upstream-sync/` replays that rename (R) instead of resolving by hand:
 
