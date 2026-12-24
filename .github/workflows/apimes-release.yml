@@ -720,6 +720,9 @@ jobs:
     outputs:
       superseded: ${{ steps.fresh.outputs.current == 'false' }}
     steps:
+      - name: Reserve five minutes for work outside GitHub uploads
+        run: echo "UPLOAD_DEADLINE=$(( $(date +%s) + 600 ))" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -806,9 +809,9 @@ jobs:
             ../config/scripts/release/apimes/publish-download-site.sh nightly-release "$VERSION" "$SHA" "$title" notes.md \
               SHA256SUMS.txt ../server/apimes-studio-server-linux-{x64,arm64}.tar.gz ../server/apimes-studio-server-sha256sums.txt
           else
-            gh release create "$TAG" apimes-studio-* SHA256SUMS.txt \
-              ../server/apimes-studio-server-linux-{x64,arm64}.tar.gz ../server/apimes-studio-server-sha256sums.txt \
-              --target "$SHA" --title "$title" --notes-file notes.md
+            source ../config/scripts/release/apimes/release-upload.sh
+            publish_stable_release "$TAG" "$SHA" "$title" notes.md apimes-studio-* SHA256SUMS.txt \
+              ../server/apimes-studio-server-linux-{x64,arm64}.tar.gz ../server/apimes-studio-server-sha256sums.txt
           fi
 
       - name: Publish to download.apimes.com

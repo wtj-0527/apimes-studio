@@ -31,4 +31,6 @@ else
   target="$(gh release view "$tag" --json targetCommitish --jq .targetCommitish 2>/dev/null || true)"
   [ -n "$tag" ] && [ -n "$target" ] && [[ "$target" == "$commit"* ]] || exit 0
 fi
-gh release upload "$tag" "$dir/dmgs"/*.dmg --clobber
+source "$here/release-upload.sh"
+inventory="$(release_assets "$tag")"
+upload_release "$tag" immutable "$inventory" "$dir/dmgs"/*.dmg
