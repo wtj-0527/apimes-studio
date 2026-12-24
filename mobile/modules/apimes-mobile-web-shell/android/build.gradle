@@ -11,6 +11,7 @@ useExpoPublishing()
 useDefaultAndroidSdkVersions()
 
 android {
+  defaultConfig { consumerProguardFiles 'consumer-rules.pro' }
   namespace 'expo.modules.apimesmobilewebshell'
 }
 
