@@ -1,5 +1,13 @@
 import { Settings } from '../../components/icons/app-icons'
-import { createContext, Fragment, useContext, useEffect, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  Fragment,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode
+} from 'react'
 import { Animated as ScrollAnimated, RefreshControl, StyleSheet, View } from 'react-native'
 import Animated, {
   css,
@@ -22,9 +30,10 @@ import { MobileHomeAnnouncementCard } from '../MobileHomeAnnouncementCard'
 import { MobileHomeEmptyState } from '../MobileHomeEmptyState'
 import { MobileHomeHostList } from '../MobileHomeHostList'
 import { MobileHomeAppMoveBanner } from '../MobileHomeAppMoveBanner'
-import { ACTIVE_ROW_HEIGHT, MobileHomeActiveAgents } from '../MobileHomeActiveAgents'
+import { MobileHomeBotStrip } from '../bots/MobileHomeBotStrip'
+import { feedBots, feedReplies } from '../feed-replies'
 import { homeListStylesSheet } from '../home-list-styles'
-import { MobileHomeBots } from '../MobileHomeBots'
+import { MobileHomeReplies } from '../MobileHomeReplies'
 import { MobileHomeTasksSection } from '../MobileHomeTasksSection'
 import { HOME_EASE_OUT } from './home-tabs'
 import {
@@ -36,12 +45,10 @@ import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { FeedSearch, type FeedSearchProps } from '../search/FeedSearch'
 
-/** Home's first tab: bots, agents that need you or are working, the computers, and Tasks. */
+/** Home's first tab: bots, pending replies, the computers, and Tasks. */
 export function MobileHomeFeedTab(
   props: FeedSearchProps & {
     bottomInset: number
-    onSeeAllAgents: () => void
-    onSeeAllBots: () => void
     onOpenHost: (host: HostCatalogEntry) => void
     onOpenHostActions: (host: HostCatalogEntry) => void
     onPairDesktop: () => void
@@ -55,6 +62,18 @@ export function MobileHomeFeedTab(
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const { data } = props
   const scopedId = useHomeScopeHostId()
+  const botRows = useMemo(() => feedBots(data.bots.rows, scopedId), [data.bots.rows, scopedId])
+  const replies = useMemo(
+    () =>
+      feedReplies(
+        botRows,
+        scopedId
+          ? data.agentsNeedingYou.filter((row) => row.hostId === scopedId)
+          : data.agentsNeedingYou,
+        data.bots.folderSource.routes
+      ),
+    [botRows, data.agentsNeedingYou, scopedId, data.bots.folderSource.routes]
+  )
   const [refreshing, setRefreshing] = useState(false)
   const animate = useFeedMotion(props.active)
   // Pull to refresh needs the fold settled after the scroll, not snapped.
@@ -104,24 +123,12 @@ export function MobileHomeFeedTab(
     setRefreshing(true)
     void data.refreshAgents().finally(() => setRefreshing(false))
   }
-  const botRows = scopedId
-    ? data.bots.rows.filter((row) => row.pairedHostId === scopedId)
-    : data.bots.rows
-  const activeRows = scopedId
-    ? data.activeAgents.filter((row) => row.hostId === scopedId)
-    : data.activeAgents
   const hostEntries = scopedId
     ? data.sortedHostCatalog.filter((host) => host.id === scopedId)
     : data.sortedHostCatalog
-  const hosts = scopedId
-    ? data.sortedHosts.filter((host) => host.id === scopedId)
-    : data.sortedHosts
   const connectedHosts = scopedId
     ? data.connectedHosts.filter((host) => host.id === scopedId)
     : data.connectedHosts
-  const hasBots = botRows.length > 0
-  const activePending = !scopedId && data.activePending
-  const hasActiveAgents = activeRows.length > 0 || activePending
   return (
     <>
       {header}
@@ -147,31 +154,27 @@ export function MobileHomeFeedTab(
               <MobileHomeAppMoveBanner />
               <MobileHomeAnnouncementCard client={announcementClient} active={props.active} />
             </FeedSection>
-            {hasActiveAgents ? (
+            <MobileHomeBotStrip
+              rows={botRows}
+              askingKeys={replies.askingKeys}
+              onOpen={props.onOpenBot}
+            />
+            {replies.rows.length > 0 ? (
               <FeedSection>
-                <MobileHomeActiveAgents
-                  rows={activeRows}
-                  hosts={hosts}
-                  pending={activePending}
-                  placeholder={
-                    <FeedSkeletonRows
-                      kind="active"
-                      heights={[ACTIVE_ROW_HEIGHT]}
-                      revealed
-                      pulse={props.active}
-                      card={!activeRows.length}
-                    />
-                  }
+                <MobileHomeReplies
+                  key={scopedId}
+                  rows={replies.rows}
+                  bots={botRows}
+                  now={data.agentList.now}
                   handlers={props.agentHandlers}
-                  first
-                  onSeeAll={props.onSeeAllAgents}
+                  onOpenBot={props.onOpenBot}
                 />
               </FeedSection>
             ) : null}
             <FeedSection>
               <MobileHomeHostList
                 autoConnectHostIds={data.autoConnectHostIds}
-                first={!hasActiveAgents}
+                first={!replies.rows.length}
                 hostAttempts={data.hostAttempts}
                 hostLastConnected={data.hostLastConnected}
                 hostConnections={data.hostConnections}
@@ -184,15 +187,6 @@ export function MobileHomeFeedTab(
                 onPairDesktop={props.onPairDesktop}
               />
             </FeedSection>
-            {hasBots ? (
-              <FeedSection>
-                <MobileHomeBots
-                  rows={botRows}
-                  onOpen={props.onOpenBot}
-                  onSeeAll={props.onSeeAllBots}
-                />
-              </FeedSection>
-            ) : null}
             <FeedSection>
               <MobileHomeTasksSection connectedHosts={connectedHosts} onOpen={props.onOpenTasks} />
               <MobileHomeAppUpdateCard />

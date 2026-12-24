@@ -171,7 +171,7 @@ export function MobileBotGroupItems({
         ? t('bots.groups.items.allClearInGroup', 'Nothing needs you in {{group}}', {
             group: group.name
           })
-        : t('bots.items.empty.needsYou', 'Nothing needs you.')
+        : t('bots.items.empty.needsYou', 'No items need your attention')
     const showAllAction =
       members.length > 0
         ? {

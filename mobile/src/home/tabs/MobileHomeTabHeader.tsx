@@ -47,7 +47,8 @@ export function MobileHomeTabHeader(props: {
   return (
     <NavBar
       grouped
-      leading={<HomeFleetSummary />}
+      startAligned
+      center={<HomeFleetSummary />}
       trailing={
         <>
           <HomeRouteButton />

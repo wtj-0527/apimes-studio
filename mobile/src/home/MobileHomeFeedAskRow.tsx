@@ -11,11 +11,6 @@ import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { homeListStylesSheet } from './home-list-styles'
 
-/**
- * One Needs you row, on the Working rows' two lines: who asks (a bot, or a chat's workspace) with its
- * face or agent mark on the left, then what it asks, how many more it has, and its age. Every row
- * here waits on you, so none carries a state icon.
- */
 export const MobileHomeFeedAskRow = memo(function MobileHomeFeedAskRow(props: {
   leading: ReactNode
   title: string
@@ -92,8 +87,8 @@ export const MobileHomeFeedAskRow = memo(function MobileHomeFeedAskRow(props: {
             <>
               {pressed ? <PressWash /> : null}
               <View style={list.status}>{props.leading}</View>
-              <View style={styles.text}>
-                <Text style={styles.title} numberOfLines={1}>
+              <View style={[list.text, styles.text]}>
+                <Text style={list.title} numberOfLines={1}>
                   {props.title}
                 </Text>
                 <View style={styles.askLine}>
@@ -115,15 +110,7 @@ export const MobileHomeFeedAskRow = memo(function MobileHomeFeedAskRow(props: {
 const stylesSheet = themedStyleSheet((colors) => ({
   // Opaque so swipe actions stay hidden behind the row; the press wash layers over it.
   row: { backgroundColor: colors.sheetGroup },
-  text: {
-    flex: 1,
-    minWidth: 0,
-    paddingTop: 9,
-    paddingBottom: 11,
-    paddingRight: spacing.lg,
-    gap: spacing.xxs
-  },
-  title: { ...type.rowTitle, fontWeight: '500', color: colors.textPrimary },
+  text: { paddingRight: spacing.lg },
   askLine: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.sm },
   ask: { ...type.rowSubtitle, flexShrink: 1, maxWidth: '80%', color: colors.textMuted },
   more: { ...type.rowSubtitle, flexShrink: 0, color: colors.textMuted },

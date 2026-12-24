@@ -3073,6 +3073,11 @@
     }
   },
   "home": {
+    "replies": {
+      "heading": "待回复",
+      "seeAll": "查看全部",
+      "addComputer": "添加电脑"
+    },
     "appUpdateCard": {
       "dismissAccessibilityLabel": "关闭 APIMes {{version}} 更新提示",
       "update": "更新",
@@ -3125,9 +3130,10 @@
     },
     "tabs": {
       "automations": "自动化",
-      "feed": "动态",
+      "feed": "首页",
+      "navigationSessions": "会话",
       "agents": "智能体",
-      "bots": "Bots",
+      "bots": "助手",
       "sessions": "会话",
       "computers": "电脑"
     },
@@ -3212,7 +3218,7 @@
       "artifacts": "产物"
     },
     "fleet": {
-      "summary": "{{count}} 台电脑 · {{online}} 台在线",
+      "summary": "{{online}} 台电脑在线，共 {{count}} 台",
       "routes": "线路",
       "all": "全部",
       "showAll": "全部电脑"
@@ -8174,9 +8180,9 @@
       "homeChat": "主聊天",
       "chatFallback": "聊天",
       "filter": {
-        "needsYou": "只看需要你",
+        "needsYou": "只看需要你的",
         "label": "筛选事项",
-        "clear": "清除筛选",
+        "clear": "查看全部事项",
         "clearAll": "清除筛选",
         "owner": "所有者"
       },
@@ -8325,7 +8331,7 @@
       },
       "empty": {
         "title": "还没有事项",
-        "needsYou": "暂无事项需要你",
+        "needsYou": "没有需要你处理的事项",
         "allClear": "暂无事项需要你",
         "filtered": "没有匹配的事项",
         "work": "{{bot}} 的任务和问题会显示在这里。",

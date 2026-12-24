@@ -119,7 +119,6 @@ export function MobileHomeScreen() {
   // Stable handlers keep the memoized Feed sections and desktop rows from redrawing on every Home update.
   const { router, setHostCatalog, bots, allClients } = data
   const sessionsTab = useHomeSessionsSegment(useCallback(() => selectTab('agents'), [selectTab]))
-  const seeAllBots = useCallback(() => selectTab('bots'), [selectTab])
   const openHost = useCallback(
     (host: HostCatalogEntry) => {
       if (host.credentialStatus === 'missing') {
@@ -216,20 +215,15 @@ export function MobileHomeScreen() {
   const newAutomation = useHomeNewAutomation(data.connectedHosts, chrome.scope.hostId)
   const newWorkspace = () =>
     data.router.push(newWorkspaceOverlayHref(data.connectedHosts.map((host) => host.id)))
-  const feedHasFab = data.connectedHosts.length > 0
   const automationsHasFab = newAutomation.available
-  // + shows only where it can work: Feed with a computer connected, Automations on a connected one.
   const fab =
-    tab === 'feed' && feedHasFab
-      ? { label: t('home.bottomBar.newWorkspace', 'New workspace'), onPress: newWorkspace }
-      : tab === 'automations' && automationsHasFab
-        ? {
-            label: t('home.automationsTab.newAutomation', 'New automation'),
-            onPress: newAutomation.create
-          }
-        : null
-  // Per-tab FAB clearance keeps scrolled controls clear without re-rendering other tabs on switch.
-  const feedBottomInset = spacing.xl + (feedHasFab ? FAB_CLEARANCE : 0)
+    tab === 'automations' && automationsHasFab
+      ? {
+          label: t('home.automationsTab.newAutomation', 'New automation'),
+          onPress: newAutomation.create
+        }
+      : null
+  const feedBottomInset = spacing.xl + feedBarHeight
   const automationsBottomInset = spacing.xl + (automationsHasFab ? FAB_CLEARANCE : 0)
 
   return (
@@ -248,14 +242,14 @@ export function MobileHomeScreen() {
                   <HomeTabPane key={id} visible={id === tab} spinnerActive={focused && id === tab}>
                     {id === 'feed' ? (
                       <MobileHomeFeedTab
+                        onNewWorkspace={data.connectedHosts.length > 0 ? newWorkspace : undefined}
+                        onNewBot={canCreateBot ? openNewBot : undefined}
                         barHeight={feedBarHeight}
                         onBarHeightChange={setFeedBarHeight}
                         data={data}
                         bottomInset={feedBottomInset}
                         agentHandlers={agentActions.handlers}
-                        onSeeAllAgents={sessionsTab.seeAllAgents}
                         onOpenBot={openBot}
-                        onSeeAllBots={seeAllBots}
                         onOpenHost={openHost}
                         onOpenHostActions={openHostActions}
                         onPairDesktop={pairDesktop}

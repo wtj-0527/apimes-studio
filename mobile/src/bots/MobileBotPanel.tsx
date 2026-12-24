@@ -146,9 +146,9 @@ export function MobileBotPanel(props: {
     selected.has(item.uid)
   )
   // A filter shows other items, so it starts a new selection.
-  const changeFilter = (next: BotItemFilter) => {
+  const changeFilter = (needsYou: boolean) => {
     setSelected(new Set())
-    setFilter(next)
+    setFilter(needsYou ? { ...BOT_ITEM_NO_FILTER, needsYou } : BOT_ITEM_NO_FILTER)
   }
   const staleDays = botItemStaleDays(bot.itemsStale)
   const tree = usePhoneBotChatTree({
@@ -251,7 +251,7 @@ export function MobileBotPanel(props: {
           bot={bot}
           items={items}
           filter={filter}
-          onClearFilter={() => changeFilter(BOT_ITEM_NO_FILTER)}
+          onClearFilter={() => changeFilter(false)}
           staleDays={staleDays}
           seenEventId={seenAtOpen ?? items.read?.seenEventId ?? 'e0'}
           now={now}
@@ -318,7 +318,7 @@ export function MobileBotPanel(props: {
         onTab={switchTab}
         needsYou={needsYou}
         needsYouOnly={filter.needsYou}
-        onNeedsYouOnly={() => changeFilter({ ...filter, needsYou: !filter.needsYou })}
+        onNeedsYouOnly={() => changeFilter(!filter.needsYou)}
         onSettings={() => showSettings(undefined)}
         dividerOpacity={scrollDivider.dividerOpacity}
       />

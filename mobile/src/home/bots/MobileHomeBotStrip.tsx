@@ -11,15 +11,14 @@ import { MobileBotAvatar } from '../../bots/MobileBotAvatar'
 import { MobileBotFaceStack } from '../../bots/MobileBotFaceStack'
 import { MiddleEllipsisText } from '../../components/text/MiddleEllipsisText'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { radii, spacing } from '../../theme/mobile-theme'
+import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { duplicateHomeBotTitles, normalizeHomeBotTitle } from './home-bot-duplicate-names'
 import { sameAvatarSource, sameGroupFaces, type HomeBotGroupFace } from './home-bot-row-stability'
 import type { HomeBotRow } from './home-bot-row-views'
-import { botFaceState } from './MobileHomeBotFace'
+import { botFaceState } from '../feed-replies'
 
-const AVATAR = 54
 const RING = 64
 const TILE_WIDTH = RING + 4
 const TILE_GAP = spacing.md
@@ -29,15 +28,11 @@ const INITIAL_TILES_TO_RENDER = 10
 const TILES_PER_BATCH = 8
 const STRIP_WINDOW_SIZE = 3
 
-// Stand-ins never reorder; they only fill in the strip's room.
-const PLACEHOLDER_KEYS = ['a', 'b', 'c', 'd', 'e', 'f']
-
 type BotTileFace =
   | { kind: 'group'; faces: readonly HomeBotGroupFace[] }
   | { kind: 'avatar'; avatar: MobileBotAvatarSource }
 
 type BotTileItem = {
-  kind: 'bot'
   key: string
   title: string
   /** Computer (or owner, for a shared agent) shown only when another place has the same name. */
@@ -50,20 +45,12 @@ type BotTileItem = {
   sourceComputerKey?: string
 }
 
-type PlaceholderTileItem = {
-  kind: 'placeholder'
-  key: string
-  hidden: boolean
-}
-
-type StripItem = BotTileItem | PlaceholderTileItem
-
 type StripState = {
-  items: readonly StripItem[]
+  items: readonly BotTileItem[]
   hasHostLabel: boolean
 }
 
-const EMPTY_STRIP_ITEMS: readonly StripItem[] = []
+const EMPTY_STRIP_ITEMS: readonly BotTileItem[] = []
 const EMPTY_STRIP_STATE: StripState = { items: EMPTY_STRIP_ITEMS, hasHostLabel: false }
 const SEPARATOR_STYLE = { width: TILE_GAP } as const
 
@@ -71,9 +58,9 @@ function TileSeparator() {
   return <View style={SEPARATOR_STYLE} />
 }
 
-const keyOfStripItem = (item: StripItem): string => item.key
+const keyOfStripItem = (item: BotTileItem): string => item.key
 
-const getTileLayout = (data: ArrayLike<StripItem> | null | undefined, index: number) => ({
+const getTileLayout = (data: ArrayLike<BotTileItem> | null | undefined, index: number) => ({
   length: data && index === data.length - 1 ? TILE_WIDTH : TILE_STEP,
   offset: spacing.lg + TILE_STEP * index,
   index
@@ -113,7 +100,6 @@ function makeBotTileItem(
           avatar: row.kind === 'bot' ? mobileBotAvatarSource(row.bot, row.computerKey) : row.avatar
         }
   return {
-    kind: 'bot',
     key: row.key,
     title: row.title,
     hostLabel,
@@ -128,26 +114,23 @@ function makeBotTileItem(
 function reconcileStripItems(
   previous: StripState,
   rows: readonly HomeBotRow[],
-  askingBotIds: ReadonlySet<string>,
-  placeholders: number,
-  placeholdersHidden: boolean
+  askingKeys: ReadonlySet<string>
 ): StripState {
-  const placeholderCount = Math.max(0, Math.min(placeholders, PLACEHOLDER_KEYS.length))
-  const total = rows.length + placeholderCount
+  const total = rows.length
   if (total === 0) {
     return EMPTY_STRIP_STATE
   }
-  const previousByKey = new Map<string, StripItem>()
+  const previousByKey = new Map<string, BotTileItem>()
   for (const item of previous.items) {
     previousByKey.set(item.key, item)
   }
   const duplicates = duplicateHomeBotTitles(rows)
   let allSameOrder = previous.items.length === total
   let hasHostLabel = false
-  const next: StripItem[] = []
+  const next: BotTileItem[] = []
   for (let i = 0; i < rows.length; i += 1) {
     const row = rows[i]!
-    const state = botFaceState(row, askingBotIds)
+    const state = botFaceState(row, askingKeys)
     const offline = Boolean(row.offline)
     const hostLabel =
       duplicates !== null && duplicates.has(normalizeHomeBotTitle(row.title))
@@ -159,7 +142,6 @@ function reconcileStripItems(
     const prior = previousByKey.get(row.key)
     const item =
       prior &&
-      prior.kind === 'bot' &&
       prior.title === row.title &&
       prior.hostLabel === hostLabel &&
       prior.state === state &&
@@ -172,19 +154,6 @@ function reconcileStripItems(
       allSameOrder = false
     }
   }
-  for (let i = 0; i < placeholderCount; i += 1) {
-    const key = `placeholder:${PLACEHOLDER_KEYS[i]!}`
-    const prior = previousByKey.get(key)
-    const item: PlaceholderTileItem =
-      prior && prior.kind === 'placeholder' && prior.hidden === placeholdersHidden
-        ? prior
-        : { kind: 'placeholder', key, hidden: placeholdersHidden }
-    const at = rows.length + i
-    next.push(item)
-    if (allSameOrder && item !== previous.items[at]) {
-      allSameOrder = false
-    }
-  }
   return allSameOrder ? previous : { items: next, hasHostLabel }
 }
 
@@ -192,12 +161,8 @@ function reconcileStripItems(
 export const MobileHomeBotStrip = memo(function MobileHomeBotStrip(props: {
   rows: readonly HomeBotRow[]
   onOpen: (row: HomeBotRow) => void
-  /** Bots not read yet: grey circles keep the strip's room. */
-  placeholders: number
-  /** Keeps their room without drawing them, so a quick read never flashes them. */
-  placeholdersHidden: boolean
   /** Bots with a row in Needs you: only these show the ask. */
-  askingBotIds: ReadonlySet<string>
+  askingKeys: ReadonlySet<string>
 }) {
   const styles = useThemedStyles(stylesSheet)
   const visibility = useAgentListViewability(Platform.OS !== 'web')
@@ -206,15 +171,8 @@ export const MobileHomeBotStrip = memo(function MobileHomeBotStrip(props: {
   const onOpenRef = useRef(props.onOpen)
 
   const strip = useMemo(
-    () =>
-      reconcileStripItems(
-        prevStateRef.current,
-        props.rows,
-        props.askingBotIds,
-        props.placeholders,
-        props.placeholdersHidden
-      ),
-    [props.rows, props.askingBotIds, props.placeholders, props.placeholdersHidden]
+    () => reconcileStripItems(prevStateRef.current, props.rows, props.askingKeys),
+    [props.rows, props.askingKeys]
   )
 
   useLayoutEffect(() => {
@@ -241,12 +199,7 @@ export const MobileHomeBotStrip = memo(function MobileHomeBotStrip(props: {
   }, [])
 
   const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<StripItem>) =>
-      item.kind === 'placeholder' ? (
-        <PlaceholderTile hidden={item.hidden} />
-      ) : (
-        <BotTile item={item} onOpenKey={openByKey} />
-      ),
+    ({ item }: ListRenderItemInfo<BotTileItem>) => <BotTile item={item} onOpenKey={openByKey} />,
     [openByKey]
   )
 
@@ -294,18 +247,6 @@ export const MobileHomeBotStrip = memo(function MobileHomeBotStrip(props: {
         />
       </View>
     </AgentRowVisibilityContext>
-  )
-})
-
-const PlaceholderTile = memo(function PlaceholderTile(props: { hidden: boolean }) {
-  const styles = useThemedStyles(stylesSheet)
-  return (
-    <View style={[styles.tile, props.hidden && styles.hidden]}>
-      <View style={styles.slot}>
-        <View style={styles.placeholderAvatar} />
-      </View>
-      <View style={styles.placeholderName} />
-    </View>
   )
 })
 
@@ -383,19 +324,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
     textAlign: 'center'
   },
   heightReserve: { opacity: 0 },
-  overlayList: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
-  hidden: { opacity: 0 },
-  placeholderAvatar: {
-    width: AVATAR,
-    height: AVATAR,
-    borderRadius: radii.pill,
-    backgroundColor: colors.translucentFill
-  },
-  placeholderName: {
-    width: 40,
-    height: 10,
-    marginTop: 8,
-    borderRadius: 5,
-    backgroundColor: colors.translucentFill
-  }
+  overlayList: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }
 }))

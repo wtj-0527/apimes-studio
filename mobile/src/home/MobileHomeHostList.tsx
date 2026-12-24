@@ -1,9 +1,6 @@
-import { Plus } from '../components/icons/app-icons'
-import { Fragment, memo, useCallback, type ReactNode } from 'react'
-import { View } from 'react-native'
-import { ListRow } from '../components/list/ListGroup'
+import { memo, useCallback } from 'react'
+import { ListGroup } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { ConnectionState } from '../transport/connection/connection-state'
 import type { HostCatalogEntry } from '../host-catalog/host-profile'
 import type { HostWorktreeInfo } from '../worktree/catalog/home-worktree-info'
@@ -12,10 +9,8 @@ import {
   classifyHomeHostConnection,
   type HomeHostConnections
 } from './home-host-connection-projection'
-import { homeListStylesSheet } from './home-list-styles'
 import { MobileHomeDesktopRow } from './MobileHomeDesktopRow'
 import { MobileHomeSectionHeading } from './MobileHomeSectionHeading'
-import { useThemedStyles } from '../theme/themed-styles'
 
 type MobileHomeHostListProps = {
   autoConnectHostIds: string[]
@@ -31,51 +26,39 @@ type MobileHomeHostListProps = {
   onOpen: (host: HostCatalogEntry) => void
   onOpenActions: (host: HostCatalogEntry) => void
   onPairDesktop: () => void
-  /** Stands in for the computers' rows until the paired list is read; "Pair a computer" stays real. */
-  placeholder?: ReactNode
-  /** Keeps the placeholder's room outside the card, so no empty card shows before it reveals. */
-  placeholderHidden?: boolean
 }
 
-/** Home's Computers section: one row per paired computer, then "Pair a computer". */
+/** Home's Computers section: one row per paired computer, with pairing in the header. */
 export function MobileHomeHostList(props: MobileHomeHostListProps) {
   const t = useMobileTranslation()
-  const colors = useMobileColors()
-  const homeListStyles = useThemedStyles(homeListStylesSheet)
   return (
     <>
       <MobileHomeSectionHeading
         flush
         title={t('home.listHeader.computersHeading', 'Computers')}
         first={props.first}
+        count={props.hosts.length}
+        aside={t('home.replies.addComputer', 'Add computer')}
+        onAsidePress={props.onPairDesktop}
       />
-      {props.placeholderHidden ? props.placeholder : null}
-      <View style={homeListStyles.group}>
+      <ListGroup>
         {props.hosts.map((host) => (
-          <Fragment key={host.id}>
-            <MobileHomeHostRow
-              item={host}
-              autoConnectHostIds={props.autoConnectHostIds}
-              hostAttempts={props.hostAttempts}
-              hostLastConnected={props.hostLastConnected}
-              hostConnections={props.hostConnections}
-              hostStates={props.hostStates}
-              needsYou={props.needsYouByHost[host.id] ?? 0}
-              worktreeInfo={props.worktreeInfo}
-              onOpen={props.onOpen}
-              onOpenActions={props.onOpenActions}
-            />
-            <View style={homeListStyles.separator} />
-          </Fragment>
+          <MobileHomeHostRow
+            feed
+            key={host.id}
+            item={host}
+            autoConnectHostIds={props.autoConnectHostIds}
+            hostAttempts={props.hostAttempts}
+            hostLastConnected={props.hostLastConnected}
+            hostConnections={props.hostConnections}
+            hostStates={props.hostStates}
+            needsYou={props.needsYouByHost[host.id] ?? 0}
+            worktreeInfo={props.worktreeInfo}
+            onOpen={props.onOpen}
+            onOpenActions={props.onOpenActions}
+          />
         ))}
-        {props.placeholderHidden ? null : props.placeholder}
-        <ListRow
-          title={t('home.computers.pairComputer', 'Pair a computer')}
-          accent
-          leading={<Plus size={18} color={colors.accentBlue} />}
-          onPress={props.onPairDesktop}
-        />
-      </View>
+      </ListGroup>
     </>
   )
 }
@@ -90,7 +73,7 @@ export type MobileHomeHostRowProps = Pick<
   | 'worktreeInfo'
   | 'onOpen'
   | 'onOpenActions'
-> & { item: HostCatalogEntry; needsYou: number }
+> & { item: HostCatalogEntry; needsYou: number; feed?: boolean }
 
 /** One paired computer's row, opening it on tap and its actions on a long press. */
 export const MobileHomeHostRow = memo(function MobileHomeHostRow(props: MobileHomeHostRowProps) {
@@ -108,6 +91,7 @@ export const MobileHomeHostRow = memo(function MobileHomeHostRow(props: MobileHo
 
   return (
     <MobileHomeDesktopRow
+      feed={props.feed}
       host={item}
       credentialStatus={item.credentialStatus}
       state={state}

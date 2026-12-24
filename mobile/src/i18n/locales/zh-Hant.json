@@ -3082,6 +3082,11 @@
     }
   },
   "home": {
+    "replies": {
+      "heading": "待回覆",
+      "seeAll": "查看全部",
+      "addComputer": "新增電腦"
+    },
     "appUpdateCard": {
       "dismissAccessibilityLabel": "關閉 APIMes {{version}} 更新提示",
       "update": "更新",
@@ -3134,9 +3139,10 @@
     },
     "tabs": {
       "automations": "自動化",
-      "feed": "動態",
+      "feed": "首頁",
+      "navigationSessions": "工作階段",
       "agents": "代理程式",
-      "bots": "Bots",
+      "bots": "助手",
       "sessions": "工作階段",
       "computers": "電腦"
     },
@@ -3221,7 +3227,7 @@
       "artifacts": "成品"
     },
     "fleet": {
-      "summary": "{{count}} 台電腦 · {{online}} 台在線",
+      "summary": "{{online}} 台電腦在線，共 {{count}} 台",
       "routes": "線路",
       "all": "全部",
       "showAll": "全部電腦"
@@ -8236,9 +8242,9 @@
       "homeChat": "主聊天",
       "chatFallback": "聊天",
       "filter": {
-        "needsYou": "只看需要你",
+        "needsYou": "只看需要你的",
         "label": "篩選項目",
-        "clear": "清除篩選",
+        "clear": "查看全部事項",
         "clearAll": "清除篩選",
         "owner": "擁有者"
       },
@@ -8375,7 +8381,7 @@
       },
       "empty": {
         "title": "還沒有項目",
-        "needsYou": "暫無需要你的項目。",
+        "needsYou": "沒有需要你處理的事項",
         "allClear": "暫無需要你的項目",
         "filtered": "沒有符合的項目。",
         "work": "{{bot}} 的任務和問題會顯示在這裡。",

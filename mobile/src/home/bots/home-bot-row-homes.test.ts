@@ -14,6 +14,8 @@ import { botHomeWorktreeId, hostBotsKey } from '../../bots/host-bots-read'
 import { phoneBotSchema, type PhoneBot } from '../../bots/host-bots-operations'
 import type { Translate } from '../../i18n/mobile-i18n'
 import type { HomeAgentEntry } from '../../worktree/catalog/home-worktree-info'
+import { feedReplies, botFaceState } from '../feed-replies'
+import type { AgentListRow } from '../../agents/agent-list-rows'
 import { homeBotRows } from './home-bot-rows'
 import type { HomeComputerBots } from './home-bots-query'
 
@@ -86,7 +88,7 @@ function answer(executionHost: ExecutionHostId, bot: PhoneBot) {
   }
 }
 
-function dots(agents: HomeAgentEntry[], bots: PhoneBot[]): Record<string, unknown> {
+function listed(agents: HomeAgentEntry[], bots: PhoneBot[]) {
   const read: HomeComputerBots = {
     answers: [answer(LOCAL_EXECUTION_HOST_ID, bots[0]!), answer(SERVER, bots[1]!)],
     groupsByKey: {},
@@ -106,8 +108,12 @@ function dots(agents: HomeAgentEntry[], bots: PhoneBot[]): Record<string, unknow
     now: NOW,
     t
   })
+  return rows
+}
+
+function dots(agents: HomeAgentEntry[], bots: PhoneBot[]): Record<string, unknown> {
   return Object.fromEntries(
-    rows.flatMap((row) => (row.kind === 'bot' ? [[row.bot.id, row.dot]] : []))
+    listed(agents, bots).flatMap((row) => (row.kind === 'bot' ? [[row.bot.id, row.dot]] : []))
   )
 }
 
@@ -116,6 +122,46 @@ describe('Home bot dots by host-qualified home', () => {
   // The same folder workspace id on the paired server: its home has the same worktree id.
   const serverBot = makeBot('server-bot', 'fw-shared')
   const home = botHomeWorktreeId(desktopBot)
+
+  it('counts a relayed chat once with its bot without marking a different installation with the same bot id', () => {
+    const bots = listed([], [desktopBot, desktopBot]).map((row) =>
+      row.executionHost === SERVER ? { ...row, needsYou: 1 } : row
+    )
+    const chat: AgentListRow = {
+      key: 'chat',
+      hostId: 'mac-2',
+      entry: {
+        ...working(home, 'pane'),
+        bot: { id: desktopBot.id, name: desktopBot.name, avatar: null }
+      },
+      title: 'Review',
+      forked: false,
+      dotState: 'waiting',
+      timeAt: NOW,
+      stale: false,
+      offline: false,
+      clearable: false,
+      depth: 0,
+      workers: []
+    }
+    const { rows, askingKeys } = feedReplies(
+      bots,
+      [chat],
+      [
+        { key: hostBotsKey('mac-2'), installationId: 'build' },
+        { key: hostBotsKey('mac-1', SERVER), installationId: 'build' }
+      ]
+    )
+    expect(rows.map((row) => row.bot?.executionHost)).toEqual(['runtime:build-mac'])
+    expect(
+      Object.fromEntries(
+        bots.map((bot) => [
+          bot.pairedHostId + ':' + (bot.executionHost === SERVER ? 'relay' : 'local'),
+          botFaceState(bot, askingKeys)
+        ])
+      )
+    ).toEqual({ 'mac-1:relay': 'ask', 'mac-1:local': 'idle' })
+  })
 
   it("keeps a relayed server's agents out of the desktop bot whose home shares their worktree id", () => {
     const quiet = dots([], [desktopBot, serverBot])
