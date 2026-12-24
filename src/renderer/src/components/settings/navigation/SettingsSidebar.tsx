@@ -10,11 +10,7 @@ import type { SettingsSetupGuideProgress } from '../setup-guide/settings-setup-g
 import { useTranslate } from '@/i18n/use-translate'
 import { resolveLeftSidebarStyleVariables } from '@/app-shell/appearance/left-sidebar-appearance'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
-import {
-  rankSettingsSearchResults,
-  SETTINGS_SEARCH_RESULT_LIMIT,
-  type SettingsSearchResult
-} from './settings-search-results'
+import { sidebarSearchResults, type SettingsSearchResult } from './settings-search-results'
 import { scrollActiveSettingsNavItemIntoView } from './settings-navigation-foundations'
 import { SettingsSearchField, SettingsSearchResultsList } from './SettingsSidebarSearch'
 import type { SettingsProjectNavSection } from './SettingsProjectNavRow'
@@ -85,15 +81,14 @@ export function SettingsSidebar({
   const listboxId = useId()
   // Ranking follows the deferred query so a large catalog never blocks typing.
   const deferredSearchQuery = useDeferredValue(searchQuery)
-  const rankedResults = useMemo(
-    () => rankSettingsSearchResults(deferredSearchQuery, searchCandidates),
+  const {
+    results: searchResults,
+    hidden: hiddenResultCount,
+    pinned
+  } = useMemo(
+    () => sidebarSearchResults(deferredSearchQuery, searchCandidates),
     [searchCandidates, deferredSearchQuery]
   )
-  const searchResults = useMemo(
-    () => rankedResults.slice(0, SETTINGS_SEARCH_RESULT_LIMIT),
-    [rankedResults]
-  )
-  const hiddenResultCount = rankedResults.length - searchResults.length
   const isSearching = searchQuery.trim() !== ''
   const searchPending = deferredSearchQuery !== searchQuery
   // The first result is highlighted until the user moves or picks, so Enter opens it.
@@ -133,6 +128,12 @@ export function SettingsSidebar({
   const getOptionId = (index: number): string => `${listboxId}-option-${index}`
 
   const pickResult = (result: SettingsSearchResult): void => {
+    if (result.section.id === 'orca-account') {
+      setSearchQuery('')
+      setSelectedResultKey(null)
+      onSelectSection(result.section.id)
+      return
+    }
     setSelectedResultKey(result.key)
     revealSection(result.section.id)
     onOpenSearchResult(result)
@@ -156,10 +157,7 @@ export function SettingsSidebar({
     }
     // Fast typists can submit before the deferred ranking catches up.
     const results = searchPending
-      ? rankSettingsSearchResults(searchQuery, searchCandidates).slice(
-          0,
-          SETTINGS_SEARCH_RESULT_LIMIT
-        )
+      ? sidebarSearchResults(searchQuery, searchCandidates).results
       : searchResults
     const count = results.length
     if (!count) {
@@ -250,6 +248,7 @@ export function SettingsSidebar({
 
       {isSearching ? (
         <SettingsSearchResultsList
+          pinned={pinned}
           results={searchResults}
           selectedIndex={selectedResultIndex}
           query={deferredSearchQuery}
@@ -320,7 +319,30 @@ export function SettingsSidebar({
           </div>
         </div>
       )}
-      {isSearching ? null : (
+      {isSearching ? (
+        pinned &&
+        pinnedPages.map(
+          (page) =>
+            page.id === 'usage-accounts' && (
+              <div
+                key={page.id}
+                className="shrink-0 border-t border-worktree-sidebar-border px-3 py-2"
+              >
+                <SettingsSidebarPageItem
+                  page={page}
+                  {...pageNav}
+                  activeSectionId={selectedResult === pinned ? pinned.section.id : ''}
+                  searchOptionId={getOptionId(searchResults.length - 1)}
+                  onSelectSection={() => {
+                    if (!searchPending) {
+                      pickResult(pinned)
+                    }
+                  }}
+                />
+              </div>
+            )
+        )
+      ) : (
         <SettingsSidebarFooter
           pinnedPages={pinnedPages.map((page) => (
             <SettingsSidebarPageItem key={page.id} page={page} {...pageNav} />

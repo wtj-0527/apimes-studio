@@ -15,6 +15,11 @@
       "types": "./dist/run-process.d.ts",
       "default": "./dist/run-process.js"
     },
+    "./worker-executable-resolution": {
+      "orca-source": "./src/worker-executable-resolution.ts",
+      "types": "./dist/worker-executable-resolution.d.ts",
+      "default": "./dist/worker-executable-resolution.js"
+    },
     "./native-executable-resolution": {
       "orca-source": "./src/native-executable-resolution.ts",
       "types": "./dist/native-executable-resolution.d.ts",

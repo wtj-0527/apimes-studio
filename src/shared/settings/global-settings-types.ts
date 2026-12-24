@@ -204,6 +204,8 @@ export type GlobalSettings = SettingsBase & {
   terminalLinkActionPopoverEnabled?: boolean
   /** Plain-click behavior for terminal links; optional for profiles saved before this setting existed. */
   terminalLinkClickBehavior?: 'actions' | 'open' | 'none'
+  /** Distinguishes an explicit selection of "actions" from the merged profile default. */
+  terminalLinkClickBehaviorExplicit?: boolean
   /** Middle mouse URL behavior; defaults to opening the primary routed destination. */
   terminalUrlMiddleClickBehavior?: 'open' | 'actions' | 'none'
   /** Resume working structured chats after restart; on for new profiles, off for profiles that predate the default. Off still lists them for review before token spending. */

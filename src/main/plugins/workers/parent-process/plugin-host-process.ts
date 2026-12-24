@@ -18,12 +18,7 @@ import {
   type PluginEnvelope
 } from '../../../../shared/plugins/frames/plugin-protocol'
 import type { PluginWorkerHandle, StartPluginWorkerOptions } from './plugin-host-process-types'
-import {
-  requestError,
-  sendPluginWorkerRequest,
-  type PendingCall,
-  type PluginWorkerRequestChannel
-} from './plugin-worker-requests'
+import * as workerRequests from './plugin-worker-requests'
 import * as workerEnv from './plugin-worker-env'
 import { pipePluginWorkerOutput } from './plugin-worker-output-buffer'
 import { PluginWorkerHostCalls } from './plugin-worker-host-calls'
@@ -48,17 +43,22 @@ export async function startPluginWorker(
   const tag = `[plugin:${pluginId}]`
 
   const aotLaunch = workerEnv.resolvePluginHostAotLaunch()
+  const env = aotLaunch?.env ?? workerEnv.pluginWorkerEnv()
+  const preparing = workerEnv.preparePluginCli(env, log)
+  if (preparing) {
+    await preparing
+  }
   const child: ChildProcess = aotLaunch
     ? spawn(aotLaunch.program, aotLaunch.args, {
         cwd: dirname(process.execPath),
         stdio: workerEnv.pluginWorkerStdio,
-        env: aotLaunch.env,
+        env,
         serialization: aotLaunch.serialization,
         ...(process.platform === 'win32' ? { windowsHide: true } : {})
       })
     : fork(entryPath, [], {
         cwd: dirname(process.execPath),
-        ...workerEnv.pluginWorkerForkOptions(workerEnv.pluginWorkerEnv()),
+        ...workerEnv.pluginWorkerForkOptions(env),
         serialization: 'advanced',
         execArgv: ['--max-semi-space-size=4']
       })
@@ -66,7 +66,7 @@ export async function startPluginWorker(
   pipePluginWorkerOutput(child.stderr, 'error', log)
   workerEnv.attachPluginWorkerWatchdogPipe(child)
 
-  const pendingCommands = new Map<number, PendingCall>()
+  const pendingCommands = new Map<number, workerRequests.PendingCall>()
   const exitCallbacks: ((code: number | null) => void)[] = []
   // One id space for host → worker requests: commands and event deliveries share `res`.
   let nextId = 0
@@ -97,7 +97,7 @@ export async function startPluginWorker(
     for (const [callId, entry] of pendingCommands) {
       clearTimeout(entry.timer)
       pendingCommands.delete(callId)
-      entry.reject(requestError('unavailable', reason))
+      entry.reject(workerRequests.requestError('unavailable', reason))
     }
     events.clear()
   }
@@ -164,7 +164,9 @@ export async function startPluginWorker(
           pendingCommands.delete(message.id)
           if (message.error) {
             const code = normalizePluginErrorCode(message.error.code)
-            entry.reject(requestError(code, message.error.message || 'plugin command failed'))
+            entry.reject(
+              workerRequests.requestError(code, message.error.message || 'plugin command failed')
+            )
           } else {
             entry.resolve(message.result)
           }
@@ -224,7 +226,7 @@ export async function startPluginWorker(
     }
   })
 
-  const requests: PluginWorkerRequestChannel = {
+  const requests: workerRequests.PluginWorkerRequestChannel = {
     pending: pendingCommands,
     send: sendToChild,
     nextId: () => nextId++,
@@ -235,7 +237,7 @@ export async function startPluginWorker(
   return {
     commands,
     invokeCommand(commandId, args) {
-      return sendPluginWorkerRequest(
+      return workerRequests.sendPluginWorkerRequest(
         requests,
         WORKER_METHODS.invokeCommand,
         { commandId, args },
@@ -244,7 +246,7 @@ export async function startPluginWorker(
       )
     },
     requestFromPanel({ name, input, panel, timeoutMs, signal }) {
-      return sendPluginWorkerRequest(
+      return workerRequests.sendPluginWorkerRequest(
         requests,
         WORKER_METHODS.panelRequest,
         { name, input, panel },
@@ -254,7 +256,7 @@ export async function startPluginWorker(
       )
     },
     runHook(event, payload, timeoutMs) {
-      return sendPluginWorkerRequest(
+      return workerRequests.sendPluginWorkerRequest(
         requests,
         WORKER_METHODS.runHook,
         { event, payload },

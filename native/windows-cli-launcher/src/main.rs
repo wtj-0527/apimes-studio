@@ -202,6 +202,21 @@ fn run_server_cli(config_path: &Path) -> ! {
             config_path.display()
         ))
     });
+    if let Some(target) = optional_config_value(&config, "plugin-cli") {
+        env::set_var(
+            "APIMES_STUDIO_USER_DATA_PATH",
+            config_value(&config, "user-data", config_path),
+        );
+        if let Some(entry) = optional_config_value(&config, "plugin-entry") {
+            env::set_var("ELECTRON_RUN_AS_NODE", "1");
+            run_cli_with_prefix(
+                Path::new(target),
+                &[OsString::from(entry)],
+                Path::new("--apimes-plugin-cli"),
+            );
+        }
+        run_cli(Path::new(target), Path::new("--apimes-plugin-cli"));
+    }
     let node_path = PathBuf::from(config_value(&config, "node", config_path));
     let cli_path = PathBuf::from(config_value(&config, "cli", config_path));
     let user_data_path = config_value(&config, "user-data", config_path);

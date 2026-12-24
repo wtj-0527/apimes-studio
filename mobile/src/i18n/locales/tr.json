@@ -1719,7 +1719,8 @@
     },
     "botFile": {
       "open": "Aç",
-      "apkSaved": "APK kaydedildi. Yüklemek için dosya yöneticisini açın.",
+      "openFolder": "Klasörü aç",
+      "apkSaved": "APK kaydedildi: {{folder}}",
       "noAppToOpen": "Bu dosya türünü açabilecek uygulama yok",
       "openNeedsDownload": "Açmak için yeniden indirin",
       "openNeedsUpdate": "Dosyaları açmak için uygulamayı güncelleyin",

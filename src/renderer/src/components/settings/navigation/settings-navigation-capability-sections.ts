@@ -168,9 +168,23 @@ export function buildSetupSettingsSections(
             title: t('auto.components.settings.orcaAccount.title', 'Orca Account'),
             description: t(
               'auto.components.settings.orcaAccount.description',
-              'Share work instantly and reach your desktop from Orca Mobile wherever you are.'
+              'Share work instantly and access this computer from your phone anytime.'
             ),
             icon: CircleUserRound,
+            searchKeywords: [
+              '账号',
+              '账户',
+              '登录',
+              '用量',
+              '帳號',
+              '帳戶',
+              '登入',
+              'APIMes',
+              'account',
+              'sign in',
+              'usage',
+              t('settings.pages.usageAccounts', 'Usage & accounts')
+            ],
             searchEntries: getOrcaAccountSettingsSearchEntries(),
             group: 'setup'
           }

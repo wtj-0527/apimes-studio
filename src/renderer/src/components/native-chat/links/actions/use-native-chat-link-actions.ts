@@ -42,6 +42,7 @@ export function useNativeChatLinkActions(
   scope: {
     sessionId: string | null
     isVisible: boolean
+    transcript?: boolean
     resolveWebLinkSource?: NativeChatWebLinkSourceResolver
   }
 ): NativeChatLinkActions {
@@ -65,7 +66,8 @@ export function useNativeChatLinkActions(
     context,
     setLinkActionRequest,
     rootRef,
-    scope.resolveWebLinkSource
+    scope.resolveWebLinkSource,
+    scope.transcript
   )
   return {
     onLinkClick,
@@ -82,9 +84,10 @@ export function useNativeChatLinkClick(
   context: NativeChatFileLinkContext | null,
   request: (request: LinkActionRequest) => void,
   rootRef: RefObject<HTMLElement | null>,
-  resolveWebLinkSource?: NativeChatWebLinkSourceResolver
+  resolveWebLinkSource?: NativeChatWebLinkSourceResolver,
+  transcript = false
 ): CommentMarkdownLinkClickHandler | undefined {
-  const openFileLink = useNativeChatFileLinkClick(context, request, rootRef)
+  const openFileLink = useNativeChatFileLinkClick(context, request, rootRef, { transcript })
   const onLinkClick = useCallback<CommentMarkdownLinkClickHandler>(
     (event, href) => {
       if (!context) {

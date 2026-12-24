@@ -1,0 +1,125 @@
+// apimes-rename: keep plugin CLI protocol
+import { access, constants, lstat, mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { delimiter, isAbsolute, join } from 'node:path'
+import {
+  fitWindowsPathSegments,
+  WINDOWS_SAFE_PATH_MAX_CHARS
+} from '../../../../shared/shell/launch/windows-path-budget'
+import type { PluginWorkerLogSink } from './plugin-host-process-types'
+import type { AppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
+import { resolveDesktopAppResourcesPath } from '../../../../shared/runtime/desktop-bun-aot-runtime'
+import { quotePosixShell } from '../../../../shared/shell/launch/shell-argument-quoting'
+import { getBundledLauncherPath } from '../../../cli/packaged-assets/bundled-cli-launcher-path'
+
+const directories = new Map<string, Promise<string>>()
+
+async function publish(path: string, data: string | Uint8Array): Promise<void> {
+  const temp = `${path}.${randomUUID()}.tmp`
+  try {
+    await writeFile(temp, data, { mode: 0o700, flag: 'wx' })
+    await rename(temp, path)
+  } catch (error) {
+    await rm(temp, { force: true })
+    throw error
+  }
+}
+
+function pluginCliNames(platform: NodeJS.Platform): string[] {
+  if (platform === 'win32') {
+    return ['orca.exe']
+  }
+  return platform === 'linux' ? ['orca', 'orca-ide'] : ['orca']
+}
+
+async function install(profile: string, launcher: string, devRoot?: string): Promise<string> {
+  await access(launcher, constants.X_OK)
+  const windows = process.platform === 'win32'
+  const dir = join(profile, process.platform === 'linux' ? 'linux-orca-cli-shim' : 'plugin-cli')
+  await mkdir(dir, { recursive: true, mode: 0o700 })
+  if (!(await lstat(dir)).isDirectory() || dir.includes(delimiter)) {
+    throw new Error('Unsafe plugin CLI directory')
+  }
+  for (const name of pluginCliNames(process.platform)) {
+    const target = join(dir, name)
+    if (windows) {
+      const binary = devRoot
+        ? join(devRoot, 'native', 'windows-cli-launcher', '.build', 'orca.exe')
+        : launcher
+      const entry = devRoot ? `plugin-entry=${join(devRoot, 'out', 'cli', 'index.js')}\n` : ''
+      await publish(target, await readFile(binary))
+      await publish(
+        join(dir, 'apimes-launcher.cfg'),
+        `${entry}plugin-cli=${launcher}\nuser-data=${profile}\n`
+      )
+    } else {
+      await publish(
+        target,
+        `#!/bin/sh\nunset APIMES_STUDIO_CLI_COMMAND\nexport APIMES_STUDIO_USER_DATA_PATH=${quotePosixShell(profile)}\nexec ${quotePosixShell(launcher)} --apimes-plugin-cli "$@"\n`
+      )
+    }
+  }
+  return dir
+}
+
+type CliHost = Pick<AppEnvironment, 'isPackaged' | 'getAppPath' | 'getCliLauncherPath'>
+
+export async function addPluginCli(
+  env: Record<string, string>,
+  app: CliHost,
+  log: PluginWorkerLogSink
+): Promise<void> {
+  const prepared = { ...env }
+  try {
+    await prepare(prepared, app)
+    Object.assign(env, prepared)
+  } catch (error) {
+    log(
+      'warn',
+      `Plugin CLI compatibility unavailable: ${error instanceof Error ? error.message : String(error)}`
+    )
+  }
+}
+
+async function prepare(env: Record<string, string>, app: CliHost): Promise<void> {
+  const profile = env.APIMES_STUDIO_USER_DATA_PATH
+  const resources = process.resourcesPath ?? resolveDesktopAppResourcesPath()
+  const devRoot = process.platform === 'win32' && !app.isPackaged() ? app.getAppPath() : undefined
+  const launcher =
+    app.getCliLauncherPath?.() ??
+    (app.isPackaged()
+      ? resources && getBundledLauncherPath(process.platform, resources)
+      : devRoot
+        ? process.execPath
+        : join(profile, 'cli', 'bin', 'apimes'))
+  if (!launcher || !isAbsolute(launcher)) {
+    throw new Error('No application CLI available for this worker')
+  }
+  let pending = directories.get(profile)
+  if (!pending) {
+    pending = install(profile, launcher, devRoot).catch((error) => {
+      directories.delete(profile)
+      throw error
+    })
+    directories.set(profile, pending)
+  }
+  const dir = await pending
+  if (!devRoot) {
+    env.APIMES_STUDIO_PLUGIN_CLI_TARGET = launcher
+  }
+  env.ORCA_USER_DATA_PATH = profile
+  env.ORCA_BIN = join(dir, pluginCliNames(process.platform)[0])
+  env.ORCA_CLI_BIN_DIR = dir
+  env.ORCA_CLI_COMMAND = env.ORCA_BIN
+  if (resources) {
+    env.ORCA_APP_RESOURCES_PATH = resources
+  }
+  const inherited =
+    process.platform === 'win32'
+      ? fitWindowsPathSegments((env.PATH ?? '').split(';').filter(Boolean), {
+          env,
+          maxChars: Math.max(0, WINDOWS_SAFE_PATH_MAX_CHARS - dir.length - 1)
+        }).join(';')
+      : env.PATH
+  env.PATH = [dir, inherited].filter(Boolean).join(delimiter)
+}

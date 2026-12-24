@@ -1,3 +1,4 @@
+import type { PluginListEntry } from '../list/plugin-list-entries'
 // APIMes fork layer (docs/apimes/FORK.md): Orca's two default catalogs name themselves "Orca Official
 // Plugins" and "Orca Community Plugins". They are upstream's, not APIMes's, so the fork shows what
 // they are instead of their names. Matched by the URL the catalog is read from, never its claim.
@@ -49,4 +50,22 @@ export function pluginCatalogSourceDisplayName(
   return source.marketplace
     ? pluginCatalogDisplayName(source.marketplace.name, source.source.url, t)
     : source.source.url
+}
+
+export function sourceLabel(entry: PluginListEntry, t: Translate = translate): string | null {
+  const source = entry.installed?.source
+  if (entry.installed?.bundled || source?.kind === 'bundled') {
+    return t('auto.components.settings.PluginDetailPage.bundled', 'Bundled with Orca')
+  }
+  if (source?.kind === 'local-path') {
+    return t('auto.components.settings.PluginDetailPage.localFolder', 'Local folder')
+  }
+  if (source?.kind === 'git') {
+    return t('auto.components.settings.PluginDetailPage.gitUrl', 'Git URL')
+  }
+  // Why: the verified-source chip already names a community catalog.
+  const listing = entry.listing
+  return entry.verifiedSource.kind === 'catalog' || !listing
+    ? null
+    : pluginCatalogDisplayName(listing.marketplaceName, listing.marketplaceUrl, t)
 }

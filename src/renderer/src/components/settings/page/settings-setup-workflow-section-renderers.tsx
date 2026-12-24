@@ -35,7 +35,7 @@ export function renderOrcaAccountSettingsSection(
         serverName === null
           ? t(
               'auto.components.settings.orcaAccount.description',
-              'Share work instantly and reach your desktop from Orca Mobile wherever you are.'
+              'Share work instantly and access this computer from your phone anytime.'
             )
           : t(
               'components.settings.orcaAccount.server.sectionDescription',

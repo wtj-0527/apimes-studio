@@ -42,7 +42,7 @@ export function BrowserTerminalLinkActionsSetting({
   )
   const plainClickDescription = t(
     'auto.components.settings.BrowserTerminalLinkActionsSetting.plainClickDescriptionV2',
-    'Choose what a click does. Cmd/Ctrl-click always opens the link directly.'
+    'Choose what a click does. Cmd/Ctrl-click always opens the link directly. Markdown files in chats open in the app by default.'
   )
   const plainClickAriaLabel = t(
     'auto.components.settings.BrowserTerminalLinkActionsSetting.plainClickAriaLabelV2',
@@ -114,7 +114,12 @@ export function BrowserTerminalLinkActionsSetting({
           control={
             <SettingsSegmentedControl<TerminalLinkClickBehavior>
               value={behavior}
-              onChange={(value) => updateSettings({ terminalLinkClickBehavior: value })}
+              onChange={(value) =>
+                updateSettings({
+                  terminalLinkClickBehavior: value,
+                  terminalLinkClickBehaviorExplicit: true
+                })
+              }
               ariaLabel={plainClickAriaLabel}
               size="sm"
               wrap

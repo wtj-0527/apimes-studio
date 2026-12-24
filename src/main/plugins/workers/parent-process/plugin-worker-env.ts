@@ -1,3 +1,6 @@
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { profileStateRoot } from '../../../bots/profile-state-root'
 import type { ChildProcess, ForkOptions, Serializable, SpawnOptions } from 'node:child_process'
 import {
   decodeStructuredValue,
@@ -23,6 +26,9 @@ import {
   PLUGIN_WORKER_PARENT_WATCHDOG_ENV,
   PLUGIN_WORKER_PARENT_WATCHDOG_FD
 } from '../child-runtime/plugin-worker-parent-watchdog'
+import type { PluginWorkerLogSink } from './plugin-host-process-types'
+import { addPluginCli } from './apimes-plugin-cli'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 
 export const pluginWorkerStdio = ['ignore', 'pipe', 'pipe', 'ipc'] satisfies SpawnOptions['stdio']
 
@@ -137,6 +143,29 @@ export function buildPluginWorkerEnv(
 export function pluginWorkerEnv(): Record<string, string> {
   const userDataPath = hasAppEnvironment() ? getAppEnvironment().getPath('userData') : undefined
   return buildPluginWorkerEnv(process.env, process.platform, userDataPath)
+}
+
+export function preparePluginCli(
+  env: Record<string, string>,
+  log: PluginWorkerLogSink
+): Promise<void> | undefined {
+  if (env.APIMES_STUDIO_USER_DATA_PATH && hasAppEnvironment() && isApimesForkActive()) {
+    const app = getAppEnvironment()
+    // The worker consumes this path before importing plugin code, even if CLI setup fails.
+    try {
+      const state = profileStateRoot({
+        userData: env.APIMES_STUDIO_USER_DATA_PATH,
+        appData: app.getPath('appData'),
+        home: homedir(),
+        xdgDataHome: process.env.XDG_DATA_HOME
+      })
+      env.APIMES_STUDIO_PLUGIN_BOTS_PATH = join(state, 'bots')
+    } catch {
+      log('warn', 'Plugin bot directory lookup unavailable')
+    }
+    return addPluginCli(env, app, log)
+  }
+  return undefined
 }
 
 export function resolvePluginHostAotLaunch(): {

@@ -99,6 +99,10 @@ macOS signing: `apimes-release.yml` signs with APIMes' Developer ID and notarize
 
 ### Desktop releases: macOS joins after notarization
 
+Only automatic desktop pushes to `main` participate in replacement. Before entering the bounded writer queue, `meta` drops stale heads and waits if twelve or more recent older pushes remain active. The `supersede` job takes the same non-interruptible `apimes-download-writer` lock as GitHub publication, staging and Mac promotion. This lets an active writer finish. Under the lock, `desktop-nightly.mjs` checks the live branch and latest push number, cancels older push runs including reusable template and server jobs, waits for cancellation, then rechecks before admitting the template. A late admission cannot cancel a newer run. Keep the writer queue at `max` so incoming runs cannot evict pending stable jobs. Never add workflow-wide cancellation here. Tags, versioned dispatches and test packages bypass automatic cancellation.
+
+Queued writers check freshness before writing. Keep the rolling tag's run-number guard and the download site's version and snapshot checks. Apple may finish processing an obsolete submission. Ignore stale nightly records before polling, stapling and promotion. Checks for different commits can proceed independently while all writes share the lock. Only the latest main push at the current SHA is eligible for automatic release capacity recovery, even when its build fails. A continuation reads fresh pending records. When syncing upstream, preserve these checks in all three release, notarization and Mac queue workflows and run the release queue and test-package tests.
+
 Apple's notarization can take hours (a new team's first submissions longer), so it does not hold Windows and Linux back:
 
 - `apimes-release.yml` publishes Windows and Linux as soon as they are built (`publish-download-site.sh desktop`).
@@ -109,7 +113,7 @@ Apple's notarization can take hours (a new team's first submissions longer), so 
 - Signed DMGs wait in R2 at `<version>/staged/<name>.enc` with private, no-store caching. The shared public origin can only serve ciphertext there. AES-GCM uses a random nonce and a domain-separated HKDF key from the existing R2 secret. Key rotation while a build is pending requires a fresh staging run. Unsigned builds are listed immediately.
 - `apimes-mac-notarize.yml` asks Apple. `macos-stage` starts it; while Apple is still working, each run waits 10 minutes and dispatches the next (`hop` input, at most 72 hops, about 12 hours). Its 15-minute cron is only a backup: GitHub skips scheduled runs at will (none fired 12-10 08:01Z–16:00Z). It asks Apple (`config/scripts/release/apimes/notary-status.mjs`, Notary API with the ASC key):
   - Accepted → Linux fetches both DMGs via SigV4 and checks their sizes and SHA-256 against the authenticated pending manifest. It verifies the original release workflow, repository, commit, run and unexpired artifact against the IDs and archive digest recorded at staging. The two pre-migration nightlies 232 and 234 have explicit bindings in `mac-source.sh`. An unknown source or expired artifact requires a fresh release.
-  - Apple Silicon (`macos-15`) checks and staples both images without running either app. After acceptance the polling chain stops. If GitHub confirms no Mac was assigned and promotion was skipped, the Mac queue retries only the interrupted stapling jobs up to three times within six hours. A newer main notarization run (scheduled or dispatched by staging) takes precedence. The 15-minute cron remains a fallback.
+  - Apple Silicon (`macos-15`) checks and staples both images without running either app. The final Linux job shares the 72-hop limit between polling Apple and retrying an unassigned Mac. It dispatches one fresh main check only if this is still the latest run and attempt. Capacity recovery requires GitHub’s hosted-runner annotation, no runner or steps on each cancelled staple, no failed matrix legs and skipped promotion. Each check reads current pending records under workflow concurrency. A queued staging or scheduled check takes precedence.
   - The Mac uses `contents: read` for checkout and `actions: read` to fetch the original seven-day build artifact by run and artifact ID. That existing artifact remains accessible to repository readers. No extra unstapled copy is uploaded. The Mac receives no bucket credentials or decryption keys. It verifies both images against the independent Linux job output, checks the signed app, team, version and CPU, then staples and validates the ticket. Linux publishes each result under `<version>/stapled/<sha256>/<name>`, conditionally updates the pending record and verifies both R2 objects again before promotion and GitHub attachment. Legacy pending DMGs are read from the original version folder and published under fresh URLs. Old cached copies can survive at the original URLs.
   - Rollback requires draining sealed pending builds with the compatible reader first. If verification fails, keep the last listed version and supersede the failed build with a fresh version. Revert the staging writer and reader together only when no sealed build is pending. Never repoint a manifest to a pre-staple URL. Run `bash config/scripts/release/apimes/mac-staging.test.sh` offline to check both layouts.
   - Refused → that run fails with Apple's log and the build stays unlisted.
@@ -177,7 +181,7 @@ Left for later:
 
 - The plugin catalog, kill list and stats on `orca.dev/plugins`.
 
-Plugins (`src/renderer/src/components/plugins/presentation/apimes-plugin-catalog-name.ts`): Orca's two default catalogs show as "Upstream official catalog" and "Community catalog" (matched by URL, never by the name the catalog claims), their plugins name the publisher alone, and the Official check mark is hidden, as on the consent page. Plugin ids (`stablyai.orca-*`), publishers and third-party plugins' own text stay as written. Compatibility is judged against the upstream release Studio carries (`APIMES_UPSTREAM_BASELINE_VERSION`, `pluginHostVersion`), never Studio's own 0.0.x, and the UI never shows an Orca version: a plugin either works with this version or needs an APIMes update (`apimes-copy-overrides.ts`). `node config/scripts/branding/audit-rendered-brand.mjs --port <cdp port>` reads what a running dev build renders on official plugins' pages, which the static audit cannot see.
+Plugins (`src/renderer/src/components/plugins/presentation/apimes-plugin-catalog-name.ts`): Orca's two default catalogs show as "Upstream official catalog" and "Community catalog" (matched by URL, never by the name the catalog claims), their plugins name the publisher alone, and the Official check mark is hidden, as on the consent page. Plugin IDs, names, publishers and author assets stay as written. The marketplace subtitle and eligible detail badges explicitly name Orca as the compatible ecosystem. Only these exact labels in `apimes-plugin-compatibility.ts` are exempt from the brand audit. Catalog v2 has no OS field, so `descriptions/platforms.json` records author-declared restrictions. Chinese plugin descriptions are bundled as plain text by plugin ID, field and SHA-256 of the exact original, outside the branding post-processor. They retain Orca and load only in the Chinese marketplace. A miss shows the original. Search includes both texts. See [release checks](RELEASING.md). Compatibility is judged against the upstream release Studio carries (`APIMES_UPSTREAM_BASELINE_VERSION`, `pluginHostVersion`), never Studio's own 0.0.x, and the UI never shows an Orca version: a plugin either works with this version or needs an APIMes update (`apimes-copy-overrides.ts`). `node config/scripts/branding/audit-rendered-brand.mjs --port <cdp port>` reads what a running dev build renders on official plugins' pages, which the static audit cannot see.
 
 - Bundled skill guides that mention Orca's hosting.
 - The inherited `.github/workflows` that still run as checks. The Orca-only release, publish, docs, badge, runner and review workflows were deleted (12-10); after an upstream sync, keep them deleted (`git rm` on a modify/delete conflict).
@@ -257,7 +261,63 @@ Upstream's own unit tests assert upstream copy and Orca-hosted endpoints. `confi
 
 The persistence workflow fetches an older commit and sends the job token, so the fetch also works while the repository is private (`.github/workflows/node-server-tests.yml`).
 
+## Trusted worker CLI compatibility
+
+Approved exception for Orca plugins, 2026-12-24. Only the trusted worker process receives a private PATH prefix and the following paths, all derived from this host. The worker allowlist still discards inherited upstream variables and credentials. Sandboxed frames, ordinary terminals, CLI installation and the user's PATH are unchanged.
+
+| Worker variable                | Value                         |
+| ------------------------------ | ----------------------------- |
+| `ORCA_USER_DATA_PATH`          | Active APIMes profile         |
+| `ORCA_BIN`, `ORCA_CLI_COMMAND` | Private launcher              |
+| `ORCA_CLI_BIN_DIR`             | Private launcher directory    |
+| `ORCA_APP_RESOURCES_PATH`      | Host resources when available |
+
+`apimes-plugin-cli.ts` publishes the launcher once per profile per host process. Linux uses `linux-orca-cli-shim/{orca,orca-ide}`. Windows uses a private copy of the native launcher with a profile configuration, preserving argv and stdin. Windows development requires the native CLI launcher build. The worker entry installs `apimes-plugin-exec.ts` before loading a plugin. Node execFile and spawn calls (including synchronous variants) naming the upstream CLI resolve to this launcher even when a second app exists. A saved absolute path to the current application CLI also uses the private launcher. Bare `apimes` and paths to other installations keep their original behavior. If preparation fails the worker logs a warning and starts with its original environment. The private launcher pins the profile and selects `--apimes-plugin-cli` on this installation's CLI. Only this invocation maps JSON address fields, system senders and bot home paths and accepts them back in selectors. Ordinary CLI output, stored addresses and mail text stay unchanged.
+
+Before plugin import, `apimes-plugin-files.ts` wraps Node `fs` and `fs/promises` in the trusted worker. It maps three sets of string paths for reads only.
+
+- The exact `orca-runtime.json` file under the default upstream data location or active profile resolves to this profile's `apimes-studio-runtime.json`. The worker reads the live file directly. The adapter never copies or logs the token.
+- Existence, access, stat, lstat and realpath probes of known CLI installation paths resolve to the private launcher.
+- Reads under `~/.orca/bots` resolve to the active profile's bot directory. Parent traversal, write access, writable open flags, deletion and rename receive no redirection.
+
+No disk aliases are created. This is a compatibility aid for workers already trusted to run local code. Native modules, file URLs, Buffer paths, subprocesses doing their own file lookups and shell scripts explicitly invoking a different installation remain outside it.
+
+### Catalog sample, 2026-12-24
+
+Read [official manifests](https://github.com/stablyai/orca-plugins) (7, none with a worker entry) and [community metadata](https://github.com/stablyai/orca-community-plugins) (1,465 entries, 1,121 trusted workers). Sampled worker entry points and selected local imports from pinned mirror commits for the top 35 trusted workers by [reported installs](https://orca.dev/plugins/stats.json). Source reads were bounded to 12 dependencies per worker and individual file size limits. These are lower bounds, with overlapping categories. The initial catalog survey used static source inspection only.
+
+- 16 CLI users, 10 reading upstream environment variables, 7 referencing profile or bot data locations, 9 mentioning the Mac app path. Excludes repository-local settings and launcher probes from the data count.
+- Profile or bot data paths occur in Regia, Ensemble, Bot Inbox, Orchestra, Usage Insights, Token Pulse and Auto Collapse. Orchestra and Auto Collapse read `orca-runtime.json` directly. Regia and Bot Inbox also read avatar files in `~/.orca/bots`. Regia reads bundled artwork and paired-server storage directly. Context Meter checks fixed CLI paths for existence before calling the CLI.
+- The Mac bundle path appears in Fleet Monitor, Regia, Bot Inbox, Bot World, Agent Inbox, Agent Board, Token Pulse, Office Tycoon and Context Meter. The environment readers are Git Control, Regia, Ensemble, Bot Inbox, Agent Monitor Mimamori, Orchestra, Usage Insights, Agent Inbox, Token Pulse and Git Graph. Test-only `ORCA_PLUGIN_TEST_ROOT`, development fallback `ORCA_DEV_REPO_ROOT` and Git Control's own `ORCA_GIT_TODO` are intentionally unset.
+
+| CLI users                               | Observed command families and examples                                                                                                                                  |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fleet Monitor, Agent Monitor Mimamori   | diagnostics memory, terminal list/close                                                                                                                                 |
+| Git Control                             | host/environment/worktree/terminal/repo list, file open                                                                                                                 |
+| Regia 0.9.6                             | bot list/chats, bot item list/show, bot work list, worktree ps, automations list, orchestration inbox/worker-list/worker-show/send                                      |
+| Ensemble                                | orchestration run-create/task-create/dispatch/send/worker-start/worker-stop/worker-abandon, agent read, terminal create/show/send/wait/rename/switch/close, chat rename |
+| Bot Inbox, Bot World                    | bot list/chats/item, agent list/send, worktree ps, orchestration inbox/run-list                                                                                         |
+| Agent Inbox, Agent Board, Office Tycoon | worktree create/ps/activate, terminal list/switch, repo list, plugin list/open                                                                                          |
+| Token Pulse, Pixel Base                 | account list                                                                                                                                                            |
+| GitHub Pull Requests                    | agent list/read, worktree rm                                                                                                                                            |
+| Context Meter                           | worktree ps                                                                                                                                                             |
+| Git Graph, Simple Todo                  | plugin list/open, environment/repo/worktree list, worktree ps/activate, terminal list/send/switch                                                                       |
+
+### Worker read checks, 2026-12-24
+
+A macOS development host with a temporary home and synthetic profile ran the following reviewed source fragments in a dedicated worker. These checks excluded plugin UI and mutations.
+
+- Context Meter 0.2.0 reached the CLI through its fixed-path check. The local agent and paired host queries returned arrays. No live terminal was seeded.
+- Orchestra 0.3.0 matched the parent PID and rejected an unrelated PID. Its socket client read capabilities, runs, tasks, gates and workers, including the fixture dispatch ID. Socket responses preserve `apimes_session_id`. Passing the returned coordinator handle back to `orchestration.runCurrent` identified a chat caller and correctly returned `session_caller_chat_not_declarable`. A plugin cannot claim that chat identity. Orchestra's terminal focus parser only understands terminal handles.
+- Auto Collapse 1.0.0 used its default data path and read `ui.get` (grouping and collapsed groups), `worktree.ps` (worktrees) and `projectHostSetup.list` (setups).
+- Separate worker probes read bot metadata and uploaded avatars and verified that attempted writes did not change the fixture. Regia and Bot Inbox can use these paths. Bundled artwork in Orca.app and Regia's paired-server Local Storage remain outside the mapping.
+
+Static follow-up only for Ensemble (profile and private launcher), Usage Insights (profile-relative Claude and Codex account homes), Token Pulse (legacy Codex runtime home under the profile, newer active and host layouts may differ) and Bot Inbox (profile orchestration database and uploaded avatars). Windows and Linux were not exercised on real machines.
+
 ## Syncing upstream
+
+- [ ] Keep the trusted-worker check in `plugin-worker-spawn-spec.ts`, profile bot root lookup, pre-import `apimes-plugin-files.ts` binding and its tests. Recheck exact runtime and launcher paths, read-only flags, socket fields and the Mac metadata exception in `audit-brand.mjs` and `audit-runtime-names.mjs`.
+- [ ] Preserve the plugin CLI exception above. Keep the first-line marker in the compatibility modules and their tests so `apimes_rename.py` skips them. Check worker startup (Node and Bun), the Windows launcher, CLI argument and output adapters, and the file-specific environment exceptions in `audit-runtime-names.mjs`. Recheck the private paths and address round trip after merging upstream changes.
 
 The fork renames Orca's environment variables (`ORCA_*` → `APIMES_STUDIO_*`, `ORCAD_*` → `APIMES_DAEMON_*`) and some on-disk names everywhere, so a plain merge conflicts wherever upstream touched a renamed line. `docs/apimes/upstream-sync/` replays that rename (R) instead of resolving by hand:
 

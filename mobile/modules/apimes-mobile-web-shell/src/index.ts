@@ -87,6 +87,7 @@ export function canPresentDocument(mime: string): Promise<boolean> {
 
 type DownloadsModule = {
   saveToDownloads: (uri: string, name: string, mime: string) => Promise<string>
+  openSavedFolder: (uri: string, folder: string | null) => Promise<boolean>
   openSavedFile: (uri: string, name: string, mime: string) => Promise<void>
 }
 
@@ -97,6 +98,10 @@ export function saveToDownloads(uri: string, name: string, mime: string): Promis
     name,
     mime
   )
+}
+
+export function openSavedFolder(uri: string, folder: string | null): Promise<boolean> {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').openSavedFolder(uri, folder)
 }
 
 // Android: the "Open with" chooser for a saved file. Rejects with code native_open_no_app when no app opens it.

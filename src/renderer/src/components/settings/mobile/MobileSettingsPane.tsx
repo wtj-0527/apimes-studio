@@ -1,4 +1,6 @@
 import { RelayPlanRequiredContext } from '../../mobile/mobile-relay-mint-failure-notice'
+import { Trans } from 'react-i18next'
+import { i18n } from '@/i18n/i18n'
 import { useState } from 'react'
 import { SearchableSetting } from '../section-layout/SearchableSetting'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
@@ -19,13 +21,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { MobileRelayBetaNotice } from '../../mobile/pairing/MobileRelayBetaNotice'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { APIMES_STUDIO_MOBILE_DOWNLOAD_URL } from '../../../../../shared/apimes/apimes-studio-downloads'
+import { getInstallCopy } from '../../mobile/mobile-platform-copy'
 import { appStoreActions } from '@/store/actions'
-
-// APIMes Studio's own download site until its App Store listing exists.
-const APIMES_STUDIO_MOBILE_RELEASES_URL = APIMES_STUDIO_MOBILE_DOWNLOAD_URL
-const APIMES_STUDIO_IOS_APP_STORE_URL = APIMES_STUDIO_MOBILE_RELEASES_URL
-const APIMES_STUDIO_ANDROID_APK_URL = APIMES_STUDIO_MOBILE_RELEASES_URL
 
 export function MobileSettingsPane({
   hostScope = LOCAL_SETTINGS_HOST_SCOPE
@@ -58,27 +55,31 @@ export function MobileSettingsPane({
         >
           <div className="space-y-2 text-xs text-muted-foreground">
             <p>
-              {t(
-                'auto.components.settings.MobileSettingsPane.installIntro',
-                'Install Orca Mobile from the'
-              )}{' '}
-              <button
-                type="button"
-                onClick={(event) => openAppHttpLink(APIMES_STUDIO_IOS_APP_STORE_URL, { event })}
-                className="cursor-pointer underline underline-offset-2 hover:text-foreground"
-              >
-                {t('auto.components.settings.MobileSettingsPane.b5a2ed83ff', 'App Store')}
-              </button>
-              {' · '}
-              <button
-                type="button"
-                // Link the pinned release APK until Android distribution moves to Google Play.
-                onClick={(event) => openAppHttpLink(APIMES_STUDIO_ANDROID_APK_URL, { event })}
-                className="cursor-pointer underline underline-offset-2 hover:text-foreground"
-              >
-                {t('auto.components.settings.MobileSettingsPane.androidApkLabel', 'Android APK')}
-              </button>
-              {t('auto.components.settings.MobileSettingsPane.installOutro', ', then pair below.')}
+              <Trans
+                i18n={i18n}
+                defaults={t(
+                  'auto.components.settings.MobileSettingsPane.installInstructions',
+                  'Install Orca Mobile on your phone from the <ios>App Store</ios> or via the <android>Android APK</android>, then pair below.'
+                )}
+                components={{
+                  ios: (
+                    <button
+                      type="button"
+                      onClick={(event) => openAppHttpLink(getInstallCopy('ios', t).url, { event })}
+                      className="cursor-pointer underline underline-offset-2 hover:text-foreground"
+                    />
+                  ),
+                  android: (
+                    <button
+                      type="button"
+                      onClick={(event) =>
+                        openAppHttpLink(getInstallCopy('android', t).url, { event })
+                      }
+                      className="cursor-pointer underline underline-offset-2 hover:text-foreground"
+                    />
+                  )
+                }}
+              />
             </p>
             <MobileRelayBetaNotice planRequired={planRequired} />
           </div>

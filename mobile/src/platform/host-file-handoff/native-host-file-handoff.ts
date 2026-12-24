@@ -136,6 +136,7 @@ export function createNativeHostFileHandoff(options: {
   allowEmpty: boolean
   readClient: () => RpcClient | null
   isFocused: () => boolean
+  holdDownload?: (signal: AbortSignal) => () => void
   beforeDownload?: (request: HostFileRequest) => Promise<void>
   onProgress?: (bytes: number, total: number) => void
   saveAttachment?: (uri: string, file: FsFile, request: HostFileRequest) => Promise<void>
@@ -169,6 +170,7 @@ export function createNativeHostFileHandoff(options: {
         clearCachedHandoff(options.folder)
         const file = new FsFile(freshCacheFolder(options.folder), basename)
         const sink = cacheFileSink(file)
+        const release = options.holdDownload?.(controller.signal)
         const uri = await downloadChatAttachment(
           scoped,
           request.attachmentPath,
@@ -176,12 +178,14 @@ export function createNativeHostFileHandoff(options: {
           controller.signal,
           !!options.saveAttachment,
           options.onProgress
-        ).catch((error: unknown) => {
-          sink.dispose()
-          throw error instanceof Error && error.message === TEXT_ATTACHMENT_HOST_UPDATE_ERROR
-            ? new BridgeNativeVerbRefusedError(options.outdatedHostCode, error.message)
-            : error
-        })
+        )
+          .finally(release)
+          .catch((error: unknown) => {
+            sink.dispose()
+            throw error instanceof Error && error.message === TEXT_ATTACHMENT_HOST_UPDATE_ERROR
+              ? new BridgeNativeVerbRefusedError(options.outdatedHostCode, error.message)
+              : error
+          })
         if (controller.signal.aborted || !options.isFocused()) {
           discardUnreturnedMediaFile(file)
           throw new Error(`the ${options.noun} open was cancelled`)
@@ -193,12 +197,14 @@ export function createNativeHostFileHandoff(options: {
       const key = JSON.stringify([worktreeId, relativePath, executionHost ?? ''])
       let stagedFile: FsFile | null = null
       let newlyStagedStat: MobileMediaStat | null = null
+      let release: (() => void) | undefined
       const uri = await downloadMobileFileMedia(
         scoped,
         { worktreeId, relativePath },
         () => {
           clearCachedHandoff(options.folder)
           stagedFile = new FsFile(freshCacheFolder(options.folder), basename)
+          release = options.holdDownload?.(controller.signal)
           return cacheFileSink(stagedFile)
         },
         controller.signal,
@@ -239,15 +245,17 @@ export function createNativeHostFileHandoff(options: {
             newlyStagedStat = stat
           }
         }
-      ).catch((error: unknown) => {
-        if (error instanceof MobileMediaHostOutdatedError) {
-          throw new BridgeNativeVerbRefusedError(options.outdatedHostCode, error.message)
-        }
-        if (error instanceof MobileMediaTooLargeError) {
-          throw new BridgeNativeVerbRefusedError('native_media_too_large', error.message)
-        }
-        throw error
-      })
+      )
+        .finally(() => release?.())
+        .catch((error: unknown) => {
+          if (error instanceof MobileMediaHostOutdatedError) {
+            throw new BridgeNativeVerbRefusedError(options.outdatedHostCode, error.message)
+          }
+          if (error instanceof MobileMediaTooLargeError) {
+            throw new BridgeNativeVerbRefusedError('native_media_too_large', error.message)
+          }
+          throw error
+        })
       // A page the user left or covered must not have a sheet pop up over whatever came next.
       if (controller.signal.aborted || !options.isFocused()) {
         if (stagedFile && newlyStagedStat !== null) {

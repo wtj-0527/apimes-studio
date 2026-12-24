@@ -39,6 +39,7 @@ import {
   closeAdmittedEnvironmentStore,
   useInlineEnvironmentStoreForCli
 } from '../shared/remote-runtime/host-store/runtime-environment-store-execution'
+import { pluginArguments } from './output/apimes-plugin-protocol'
 import { installApimesCliOutputBrand } from './output/apimes-cli-output-brand'
 
 const COMMAND_PATHS = COMMAND_SPECS.flatMap((spec) => specPaths(spec))
@@ -53,7 +54,11 @@ export async function runCliMain(
   cwd: string,
   configureExecutable?: (commandPath: readonly string[]) => void
 ): Promise<void> {
-  installApimesCliOutputBrand(argv)
+  const plugin = argv[0] === '--apimes-plugin-cli'
+  if (plugin) {
+    argv = pluginArguments(argv.slice(1))
+  }
+  installApimesCliOutputBrand(argv, plugin)
   // Why: version audits use the bundled launcher; Electron intercepts direct binary version flags.
   if (argv.length === 1 && (argv[0] === '--version' || argv[0] === '-v')) {
     const version = readOrcaCliVersion()

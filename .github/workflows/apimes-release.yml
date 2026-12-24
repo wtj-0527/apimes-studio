@@ -32,7 +32,7 @@ permissions:
   actions: read
 
 # Serialize publication and staging so pruning never sees another writer's partial upload.
-# A newer push can still supersede Windows and Linux builds before publication.
+# Only the main push admission job may cancel older runs, under the same writer lock.
 
 env:
   APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
@@ -42,8 +42,9 @@ jobs:
   meta:
     if: github.repository == 'wtj-0527/apimes-studio'
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
-    timeout-minutes: 5
+    timeout-minutes: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 60 || 5 }}
     outputs:
+      admit: ${{ steps.queue.outputs.admit }}
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
       nightly: ${{ steps.version.outputs.nightly }}
@@ -93,11 +94,55 @@ jobs:
           } >>"$GITHUB_OUTPUT"
           echo "Building APIMes Studio $version -> $tag"
 
-  template:
+      # Leave room in the bounded writer queue during a burst of merges.
+      - id: queue
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          while true; do
+            head="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)"
+            if [ "$head" != "$GITHUB_SHA" ]; then break; fi
+            runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/apimes-release.yml/runs?event=push&branch=main&per_page=100")"
+            if jq -e --argjson n "$GITHUB_RUN_NUMBER" '[.workflow_runs[] | select(.run_number < $n and .status != "completed")] | length < 12' <<<"$runs" >/dev/null; then
+              echo admit=true >>"$GITHUB_OUTPUT"
+              break
+            fi
+            sleep 15
+          done
+
+  supersede:
     needs: meta
+    if: >-
+      !inputs.test_package && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.meta.outputs.admit == 'true' && github.repository == 'wtj-0527/apimes-studio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
     concurrency:
-      group: ${{ inputs.test_package && 'apimes-test-template-' || 'apimes-template-' }}${{ needs.meta.outputs.nightly == 'true' && github.ref || github.run_id }}
-      cancel-in-progress: ${{ needs.meta.outputs.nightly == 'true' }}
+      group: apimes-download-writer
+      cancel-in-progress: false
+      queue: max
+    outputs:
+      current: ${{ steps.admit.outputs.current }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: config/scripts/release/apimes
+      - id: admit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node config/scripts/release/apimes/desktop-nightly.mjs supersede
+
+  template:
+    needs: [meta, supersede]
+    if: >-
+      !cancelled() && needs.meta.result == 'success' &&
+      (github.event_name != 'push' || github.ref != 'refs/heads/main' || needs.supersede.outputs.current == 'true')
     uses: ./.github/workflows/node-server-tests.yml
     with:
       ref: ${{ github.sha }}
@@ -114,9 +159,6 @@ jobs:
 
   linux:
     needs: [meta, template]
-    concurrency:
-      group: ${{ inputs.test_package && 'apimes-test-linux-' || 'apimes-release-linux-' }}${{ github.ref }}-${{ inputs.test_package && github.run_id || inputs.version || 'auto' }}
-      cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04"') }}
     timeout-minutes: 90
     steps:
@@ -235,9 +277,6 @@ jobs:
 
   windows:
     needs: [meta, template]
-    concurrency:
-      group: ${{ inputs.test_package && 'apimes-test-windows-' || 'apimes-release-windows-' }}${{ github.ref }}-${{ inputs.test_package && github.run_id || inputs.version || 'auto' }}
-      cancel-in-progress: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     # Nightlies on self-hosted runners (vars.APIMES_STUDIO_LINUX_RUNS_ON set) are Linux-only: hosted
     # Windows/macOS minutes are billed. Versioned releases always build every system.
     if: inputs.test_package || needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == ''
@@ -362,14 +401,11 @@ jobs:
     # Windows/macOS minutes are billed. Versioned releases always build every system.
     if: >-
       !cancelled() && needs.meta.result == 'success' && needs.template.result == 'success' &&
+      needs.publish.outputs.superseded != 'true' &&
       (inputs.test_package || (needs.publish.result == 'success' &&
       (needs.meta.outputs.nightly != 'true' || vars.APIMES_STUDIO_LINUX_RUNS_ON == '')))
     runs-on: macos-15
     timeout-minutes: 120
-    # One build at a time; a newer push waits rather than cancelling one Apple already has.
-    concurrency:
-      group: ${{ inputs.test_package && 'apimes-test-macos-' || 'apimes-release-macos-' }}${{ github.ref }}-${{ inputs.test_package && github.run_id || inputs.version || 'auto' }}
-      cancel-in-progress: false
     outputs:
       signed: ${{ steps.signing.outputs.signed }}
       artifact: ${{ steps.images.outputs.artifact-id }}
@@ -672,6 +708,9 @@ jobs:
       queue: max
     permissions:
       contents: write
+      actions: read
+    outputs:
+      superseded: ${{ steps.fresh.outputs.current == 'false' }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -693,7 +732,13 @@ jobs:
       - name: Verify both Linux server archives
         run: bash config/scripts/release/apimes/verify-server-release.sh server "${{ needs.meta.outputs.version }}"
 
+      - id: fresh
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node config/scripts/release/apimes/desktop-nightly.mjs writer
       - name: Publish GitHub release
+        if: steps.fresh.outputs.current != 'false'
         env:
           APPLE_SLOT: ${{ needs.template.outputs.apple_slot }}
           GH_TOKEN: ${{ github.token }}
@@ -759,6 +804,7 @@ jobs:
           fi
 
       - name: Publish to download.apimes.com
+        if: steps.fresh.outputs.current != 'false'
         env:
           APIMES_NIGHTLY_GITHUB: ${{ vars.APIMES_NIGHTLY_GITHUB }}
           GH_TOKEN: ${{ github.token }}
@@ -816,7 +862,13 @@ jobs:
           digest-mismatch: error
           path: dist
 
+      - id: fresh
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node config/scripts/release/apimes/desktop-nightly.mjs writer
       - name: Stage on download.apimes.com
+        if: steps.fresh.outputs.current != 'false'
         env:
           APIMES_NIGHTLY_GITHUB: ${{ vars.APIMES_NIGHTLY_GITHUB }}
           GH_TOKEN: ${{ github.token }}
@@ -840,6 +892,7 @@ jobs:
       # The finisher then re-dispatches itself every 10 minutes while Apple is still working
       # (apimes-mac-notarize.yml); its cron alone is not reliable.
       - name: Start checking Apple's notarization
+        if: steps.fresh.outputs.current != 'false'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

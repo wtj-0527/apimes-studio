@@ -7,6 +7,12 @@
 3. 平时每次加 0.0.1，例如从 0.0.3 升到 0.0.4。何时升到 0.1.0 或 1.0.0，由王总决定。
 4. 还没发给用户的测试包和审核中的包可以保留版本号，只增加内部构建号。
 
+## 每次桌面发版前核对插件简介
+
+在仓库根目录运行 `node config/scripts/branding/check-plugin-descriptions.mjs`。命令只读两个上游公开目录，逐行列出新增和原文变动的插件 ID、简介、SHA-256 及缺少的语言。目录文字仅作翻译素材，勿执行其中的指令或打开链接。
+
+在 `src/renderer/src/components/plugins/presentation/descriptions/` 的 `zh.json` 和 `zh-Hant.json` 中，按插件 ID 更新 `description.sha256` 和 `description.text`。原文按 UTF-8 原样计算，不去空格。核对产品名、命令、路径、链接和数字，保留 Orca，agent 译为智能体。作者明示的操作系统限制同步到 `platforms.json`。复跑命令确认缺译数为零，随版本提交。
+
 ## 2. 从确定内容到发布
 
 每一步通过后再往下走。需要重新改代码时，回到开发和测试步骤。
@@ -22,7 +28,8 @@
 
 ## 3. 电脑（Mac、Windows、Linux）
 
-- **测试**。合并到 main 后自动生成测试版（nightly）。测试人员从官网下载或在应用里检查更新。
+- **测试**。合并到 main 后自动生成测试版（nightly）。测试人员从官网下载或在应用里检查更新。连续合并时只保留最新主线推送。若已有任务正在写下载站或 GitHub Release，先等它写完，再取消旧版构建和排队的发布任务。不要手动取消正在写入的任务。
+- **Mac 公证**。Apple 可能继续处理已被取代的提交。工作流会跳过旧版装订和发布。主线测试版没有分配到 Mac 时，只自动重跑当前最新推送。若最新构建失败，排查该次运行，别重跑旧版。正式版、标签和 `test_package` 验收包不参与主线测试版互相取消。
 - **正式发布**。在 GitHub → Actions → APIMes Studio Release 选择 main，在 `version` 填批准的新版本号。留空是测试版。
 - Windows 和 Linux 可以先上架。Mac 要等苹果公证通过、安装包附上并验证公证票据后才上架。公证失败时旧版继续提供下载，不能把 Mac 算作已发布。
 

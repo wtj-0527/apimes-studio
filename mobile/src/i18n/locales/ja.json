@@ -1715,7 +1715,8 @@
     },
     "botFile": {
       "open": "開く",
-      "apkSaved": "APK を保存しました。ファイルマネージャーからインストールしてください。",
+      "openFolder": "フォルダを開く",
+      "apkSaved": "APK を {{folder}} に保存しました",
       "noAppToOpen": "この種類のファイルを開けるアプリがありません",
       "openNeedsDownload": "開くにはもう一度ダウンロードしてください",
       "openNeedsUpdate": "ファイルを開くにはアプリを更新してください",
