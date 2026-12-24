@@ -28,6 +28,7 @@ const BUILD_SCRIPTS = [
   'config/scripts/test-runtime/environment/vitest-real-agent-cli-guard.ts'
 ]
 const ALWAYS_FILES = new Set([
+  'config/scripts/native-build/rustup-target.mjs',
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
@@ -48,6 +49,8 @@ const ALWAYS_FILES = new Set([
   'src/packages/process-host/tsconfig.json'
 ])
 const ALWAYS_PREFIXES = [
+  '.github/actions/prepare-windows-cli-launcher/',
+  'config/scripts/native-build/windows/',
   '.github/actions/install-node-dependencies/',
   '.github/actions/restore-pnpm-verification/',
   '.github/actions/prepare-headless-compiler/',
@@ -245,6 +248,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       })
   console.log(native.reason)
   let output = result.graphRequired || native.graphRequired ? 'graph_required=true\n' : ''
+  if (
+    process.argv.includes('--pull-request') &&
+    changedFiles.some(
+      (file) =>
+        file.startsWith('native/windows-cli-launcher/') ||
+        file.startsWith('config/scripts/native-build/windows/') ||
+        file.startsWith('.github/actions/prepare-windows-cli-launcher/') ||
+        file === 'config/scripts/native-build/rustup-target.mjs' ||
+        file === '.github/workflows/node-server-tests.yml'
+    )
+  ) {
+    output += 'windows_launcher=true\n'
+  }
   if (!result.graphRequired) {
     output += `should_run=${result.shouldRun}\nqualification=${policy.qualification}\nrunners=${JSON.stringify(policy.runners)}\n`
   }

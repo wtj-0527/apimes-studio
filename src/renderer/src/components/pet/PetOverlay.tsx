@@ -3,8 +3,8 @@ import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { usePetUrl } from './usePetUrl'
 import type { DetectedSpriteCacheEntry } from './pet-blob-cache'
 import type { CustomPet } from '../../../../shared/pets/pet-types'
-import { useAppStore } from '../../store'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { APIMES_PET_SPRITE } from './apimes-bundled-pets'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
 import { getAgentStatusEpochNow } from '@/lib/agent-status/evidence/agent-status-epoch-clock'
 import { AGENT_STATUS_STALE_AFTER_MS } from '../../../../shared/agent-status/contracts/agent-status-freshness'
@@ -23,13 +23,35 @@ type Sprite = NonNullable<CustomPet['sprite']>
 function usePetAnimationName(
   dragging: boolean,
   dragAnimation: PetDragAnimation,
-  hovering: boolean
+  hovering: boolean,
+  animatedBundle: boolean
 ): PetAnimationName {
-  const [selectBaseAnimation] = useState(() =>
-    createPetBaseAnimationSelector(getAgentStatusEpochNow, AGENT_STATUS_STALE_AFTER_MS)
+  const selectBaseAnimation = useMemo(
+    () =>
+      createPetBaseAnimationSelector(
+        getAgentStatusEpochNow,
+        AGENT_STATUS_STALE_AFTER_MS,
+        animatedBundle
+      ),
+    [animatedBundle]
   )
-  const baseAnimation = useAppStore(selectBaseAnimation)
-  return resolvePetAnimationName(baseAnimation, { dragging, dragAnimation, hovering })
+  const baseAnimation = useAppStoreFields(
+    ['agentStatusByPaneKey', 'acknowledgedAgentsByPaneKey', 'agentStatusEpoch'],
+    selectBaseAnimation
+  )
+  if (animatedBundle && baseAnimation === 'idle') {
+    if (dragging && !dragAnimation) {
+      return 'jumping'
+    }
+    if (hovering && !dragging) {
+      return 'waving'
+    }
+  }
+  return resolvePetAnimationName(baseAnimation, {
+    dragging,
+    dragAnimation,
+    hovering: hovering && !animatedBundle
+  })
 }
 
 // Step backgrounds across the resolved sprite row; pixelated rendering keeps fractional-scale edges crisp.
@@ -87,7 +109,7 @@ function SpriteFrame({
           backgroundRepeat: 'no-repeat',
           backgroundSize: `${bgW}px ${bgH}px`,
           backgroundPosition: `${startX}px ${startY}px`,
-          imageRendering: 'pixelated',
+          imageRendering: sprite === APIMES_PET_SPRITE ? 'auto' : 'pixelated',
           animation: animationCss,
           animationPlayState: animate ? 'running' : 'paused'
         }}
@@ -238,10 +260,12 @@ export function PetOverlay(): React.JSX.Element {
   }, [dragging, preferredPosition])
 
   const motionAllowed = documentVisible && !reducedMotion
-  // Stationary/vertical grabs pause at frame 0; horizontal drags animate running rows, while bob always pauses.
-  const spriteAnimate = motionAllowed && (!dragging || dragAnimation !== null)
-  const bobAnimate = motionAllowed && !dragging
-  const animationName = usePetAnimationName(dragging, dragAnimation, hovering)
+  // The illustrated sheets already animate the body and anchor the feet.
+  const animatedBundle = sprite === APIMES_PET_SPRITE
+  const animationName = usePetAnimationName(dragging, dragAnimation, hovering, animatedBundle)
+  const spriteAnimate =
+    motionAllowed && (!dragging || dragAnimation !== null || animationName === 'jumping')
+  const bobAnimate = motionAllowed && !dragging && !animatedBundle
 
   return (
     // Only the content-fit wrapper takes pointer events so empty overlay space cannot block app chrome.
@@ -262,7 +286,7 @@ export function PetOverlay(): React.JSX.Element {
           className="pointer-events-auto flex h-fit w-fit select-none"
           style={{
             cursor: dragging ? 'grabbing' : 'grab',
-            animation: 'pet-bob 1.2s ease-in-out infinite',
+            animation: animatedBundle ? undefined : 'pet-bob 1.2s ease-in-out infinite',
             animationPlayState: bobAnimate ? 'running' : 'paused',
             touchAction: 'none',
             // Keep a minimum grab area while loading would otherwise collapse fit-content dimensions.

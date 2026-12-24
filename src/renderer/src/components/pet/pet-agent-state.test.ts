@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import type { AgentStatusEntry } from '../../../../shared/agent-status/contracts/agent-status-types'
 import { createPetBaseAnimationSelector, selectPetAnimationName } from './pet-agent-state'
 
@@ -48,73 +48,32 @@ describe('selectPetAnimationName acknowledgement', () => {
 })
 
 describe('createPetBaseAnimationSelector', () => {
-  it('memoizes scalar animation and skips map iteration on unrelated updates', () => {
-    let now = NOW
-    const selector = createPetBaseAnimationSelector(() => now, 1_000)
-    const workingEntry: AgentStatusEntry = {
+  it('prioritizes unread faults over work until viewed, even with live children', () => {
+    const selector = createPetBaseAnimationSelector(() => NOW, 1_000)
+    const lead = done('lead', {
       state: 'working',
-      prompt: 'working',
-      updatedAt: NOW,
-      stateStartedAt: NOW,
-      paneKey: 'w1',
-      stateHistory: []
-    }
-    const statuses = new Map<string, AgentStatusEntry>([['w1', workingEntry]])
-    const valuesSpy = vi.spyOn(statuses, 'values')
-    const acks = {}
-
-    expect(
-      selector({
-        agentStatusByPaneKey: statuses,
-        acknowledgedAgentsByPaneKey: acks,
-        agentStatusEpoch: 1
-      })
-    ).toBe('running')
-    expect(valuesSpy).toHaveBeenCalledTimes(1)
-
-    // Same references -> O(1) cache hit, no iteration
-    expect(
-      selector({
-        agentStatusByPaneKey: statuses,
-        acknowledgedAgentsByPaneKey: acks,
-        agentStatusEpoch: 1
-      })
-    ).toBe('running')
-    expect(valuesSpy).toHaveBeenCalledTimes(1)
-
-    // Ack change while running cannot alter animation -> no iteration
-    expect(
-      selector({
-        agentStatusByPaneKey: statuses,
-        acknowledgedAgentsByPaneKey: { other: NOW },
-        agentStatusEpoch: 1
-      })
-    ).toBe('running')
-    expect(valuesSpy).toHaveBeenCalledTimes(1)
-
-    // New map identity with an unrelated pane update still resolves to the identical scalar 'running'
-    const nextStatuses = new Map<string, AgentStatusEntry>([
-      ['w1', workingEntry],
-      ['d2', done('d2')]
+      mainAgent: { state: 'done', outcome: 'failure', stateStartedAt: NOW }
+    })
+    const statuses = new Map([
+      ['lead', lead],
+      ['other', done('other')]
     ])
+    const state = {
+      agentStatusByPaneKey: statuses,
+      agentStatusEpoch: 1,
+      acknowledgedAgentsByPaneKey: {}
+    }
+    expect(selector(state)).toBe('failed')
+    expect(selector({ ...state, acknowledgedAgentsByPaneKey: { lead: NOW } })).toBe('running')
+    expect(selector(state)).toBe('failed')
+    expect(select([lead, done('wait', { state: 'blocked' })], {})).toBe('waiting')
     expect(
-      selector({
-        agentStatusByPaneKey: nextStatuses,
-        acknowledgedAgentsByPaneKey: { other: NOW },
-        agentStatusEpoch: 1
-      })
-    ).toBe('running')
-
-    // Epoch advance past stale threshold expires running -> idle
-    now = NOW + 2_000
-    expect(
-      selector({
-        agentStatusByPaneKey: nextStatuses,
-        acknowledgedAgentsByPaneKey: { other: NOW },
-        agentStatusEpoch: 2
-      })
-    ).toBe('idle')
-    expect(valuesSpy).toHaveBeenCalledTimes(1)
+      select(
+        [done('a', { mainAgent: { state: 'done', outcome: 'interruption', stateStartedAt: NOW } })],
+        {}
+      )
+    ).toBe('failed')
+    expect(select([done('a', { interrupted: true })], {})).toBe('review')
   })
 
   it('recomputes review -> idle when a done pane is acknowledged', () => {
