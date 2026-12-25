@@ -1,4 +1,7 @@
 {
+  "computers": {
+    "speedOffline": "コンピューターに接続すると速度を測定できます。"
+  },
   "desktopPlugins": {
     "hostTitle": "{{host}} のプラグイン",
     "order": "{{host}} のプラグインが先に表示され、その下にこのコンピューターのプラグインが表示されます。"

@@ -1,5 +1,6 @@
 {
   "computers": {
+    "speedOffline": "電腦連線後才能測速",
     "all": "全部電腦",
     "count": "{{total}} 台電腦",
     "custom": "自訂",

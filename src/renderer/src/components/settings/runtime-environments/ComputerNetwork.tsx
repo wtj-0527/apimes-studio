@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import {
   desktopRoutes,
   type DesktopCommand,
+  type DesktopPreferences,
   type ProbeResult
 } from '../../../../../shared/apimes/desktop-remote'
 import { connectRuntimeEnvironmentAndRecordStatus } from '../../status-bar/host-connections/runtime-environment-explicit-connect'
@@ -40,7 +41,13 @@ export function ComputerNetwork({ devices, onClose }: { devices: Device[]; onClo
   )
 }
 
-export function NetworkContent({ devices }: { devices: Device[] }) {
+export function NetworkContent({
+  devices,
+  inPopover = false
+}: {
+  devices: Device[]
+  inPopover?: boolean
+}) {
   const t = useTranslate()
   const { preferences } = useDesktopAccess()
   const outgoing = devices.some((d) => d.environmentId)
@@ -63,32 +70,11 @@ export function NetworkContent({ devices }: { devices: Device[] }) {
     await refreshDesktopAccess()
   }
   const gesture = useRef(new NetworkGesture())
-  const [id, setId] = useState('')
-  const [running, setRunning] = useState<Route>()
-  const [results, setResults] = useState<Partial<Record<Route, ProbeResult>>>({})
-  const active = useRef<string | null>(null)
-  function cancel() {
-    gesture.current.reset()
-    if (active.current) {
-      void desktopRequest({ action: 'cancelMeasure', token: active.current })
+  const [expanded, setExpanded] = useState(false)
+  function tapPeer() {
+    if (gesture.current.tap(performance.now())) {
+      setExpanded((value) => !value)
     }
-    active.current = null
-  }
-  useEffect(() => cancel, [])
-  async function measure(route: Route) {
-    if (active.current) {
-      return
-    }
-    const token = createNonSecureContextUuid()
-    active.current = token
-    setRunning(route)
-    const result = await desktopRequest({ action: 'measure', id, route, token })
-    if (active.current !== token) {
-      return
-    }
-    active.current = null
-    setRunning(undefined)
-    setResults((previous) => ({ ...previous, [route]: result.probe ?? 'failed' }))
   }
   return (
     <div className="max-h-[min(70vh,var(--radix-popover-content-available-height,70vh)-2rem)] overflow-y-auto scrollbar-sleek">
@@ -96,36 +82,16 @@ export function NetworkContent({ devices }: { devices: Device[] }) {
         {t('computers.current', 'Current path')}
       </h3>
       {devices.map((device) => {
-        const content = (
-          <>
-            <span className="min-w-0 flex-1 truncate text-left" title={device.name}>
-              {device.name}
-            </span>
-            <span className="flex shrink-0 text-muted-foreground">
-              <DesktopRouteLabel icon route={statusOf(device)} />
-            </span>
-          </>
-        )
-        const style = 'flex w-full items-center gap-2 rounded-md px-2 py-2 text-sm'
         return (
           <div key={device.id}>
             <div className="flex items-center">
-              <div className="min-w-0 flex-1">
-                {canMeasure(device) ? (
-                  <button
-                    className={style}
-                    onClick={() => {
-                      if (!active.current && gesture.current.tap(device, performance.now())) {
-                        setId(device.id)
-                        setResults({})
-                      }
-                    }}
-                  >
-                    {content}
-                  </button>
-                ) : (
-                  <div className={style}>{content}</div>
-                )}
+              <div className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-sm">
+                <span className="min-w-0 flex-1 truncate text-left" title={device.name}>
+                  {device.name}
+                </span>
+                <span className="flex shrink-0 text-muted-foreground">
+                  <DesktopRouteLabel icon route={statusOf(device)} />
+                </span>
               </div>
               {device.offerReconnect ? (
                 <Button
@@ -152,66 +118,6 @@ export function NetworkContent({ devices }: { devices: Device[] }) {
                   : t('computers.unreachable', 'Couldn’t connect using the allowed routes.')}
               </p>
             ) : null}
-            {id === device.id && preferences ? (
-              <div className="space-y-2 px-2 py-3">
-                <h4 className="text-xs font-medium">
-                  {t('computers.speedTitle', 'Transfer speed between computers')}
-                </h4>
-                <p className="text-xs text-muted-foreground">
-                  {t(
-                    'computers.traffic',
-                    'Download speed from the other computer to this one, not your broadband speed. Testing won’t change your current route.'
-                  )}
-                </p>
-                {(['relay', 'peer'] as const).map((route) => {
-                  const result = results[route]
-                  return (
-                    <div key={route} className="flex items-center gap-3 text-xs">
-                      <span className="shrink-0">
-                        <DesktopRouteLabel route={route} />
-                      </span>
-                      <span role="status" className="flex-1 text-muted-foreground">
-                        {!preferences[route] ? (
-                          t('computers.disabled', 'Disabled')
-                        ) : running === route ? (
-                          <span className="flex items-center gap-1">
-                            <LoadingSpinner className="size-3" />
-                            {t('computers.running', 'Testing…')}
-                          </span>
-                        ) : result === 'upgrade' ? (
-                          t('computers.upgrade', 'Update the other computer to run a speed test.')
-                        ) : result === 'busy' ? (
-                          t('computers.busy', 'Connection busy. Try again later.')
-                        ) : result === 'failed' ? (
-                          route === 'peer' ? (
-                            t('computers.peerFailed', 'P2P unavailable')
-                          ) : (
-                            t('computers.relayFailed', 'Relay test failed')
-                          )
-                        ) : result ? (
-                          t('computers.result', '{{speed}} MB/s · {{latency}} ms', {
-                            speed: (result.mbps / 8).toFixed(result.mbps < 0.8 ? 2 : 1),
-                            latency: result.ms
-                          })
-                        ) : (
-                          '—'
-                        )}
-                      </span>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        disabled={!preferences[route] || !!running || !device.route}
-                        onClick={() => void measure(route)}
-                      >
-                        {result
-                          ? t('computers.again', 'Retest')
-                          : t('computers.test', 'Test speed')}
-                      </Button>
-                    </div>
-                  )
-                })}
-              </div>
-            ) : null}
           </div>
         )
       })}
@@ -222,20 +128,141 @@ export function NetworkContent({ devices }: { devices: Device[] }) {
             {t('computers.allowed', 'Allowed routes')}
           </h3>
           {desktopRoutes.map((route) => (
-            <label className="flex items-center gap-3 px-2 py-2 text-sm" key={route}>
-              <span className="min-w-0 flex-1">
-                <DesktopRouteLabel icon route={route} />
-                <span className="block pl-5 text-xs text-muted-foreground">{hints[route]}</span>
-              </span>
-              <Switch
-                checked={preferences[route]}
-                aria-label={routeName(route, t)}
-                onCheckedChange={(allowed) => void apply({ action: 'setRoute', route, allowed })}
-              />
-            </label>
+            <div key={route}>
+              <div className="flex items-center gap-3 px-2 py-2 text-sm">
+                <span
+                  className="min-w-0 flex-1 select-none"
+                  onClick={inPopover && route === 'peer' ? tapPeer : undefined}
+                >
+                  <DesktopRouteLabel icon route={route} />
+                  <span className="block pl-5 text-xs text-muted-foreground">{hints[route]}</span>
+                </span>
+                <Switch
+                  checked={preferences[route]}
+                  aria-label={routeName(route, t)}
+                  onCheckedChange={(allowed) => void apply({ action: 'setRoute', route, allowed })}
+                />
+              </div>
+              {route === 'peer' && expanded ? (
+                <SpeedPanel devices={devices.filter(canMeasure)} preferences={preferences} />
+              ) : null}
+            </div>
           ))}
         </div>
       ) : null}
+    </div>
+  )
+}
+
+function SpeedPanel({
+  devices,
+  preferences
+}: {
+  devices: Device[]
+  preferences: DesktopPreferences
+}) {
+  const t = useTranslate()
+  const [running, setRunning] = useState<{ id: string; route: Route }>()
+  const [results, setResults] = useState<Record<string, Partial<Record<Route, ProbeResult>>>>({})
+  const active = useRef<string | null>(null)
+  function cancel() {
+    if (active.current) {
+      void desktopRequest({ action: 'cancelMeasure', token: active.current })
+    }
+    active.current = null
+  }
+  useEffect(() => cancel, [])
+  async function measure(id: string, route: Route) {
+    if (active.current) {
+      return
+    }
+    const token = createNonSecureContextUuid()
+    active.current = token
+    setRunning({ id, route })
+    const result = await desktopRequest({ action: 'measure', id, route, token })
+    if (active.current !== token) {
+      return
+    }
+    active.current = null
+    setRunning(undefined)
+    setResults((previous) => ({
+      ...previous,
+      [id]: { ...previous[id], [route]: result.probe ?? 'failed' }
+    }))
+  }
+
+  if (!devices.length) {
+    return (
+      <p role="status" className="px-2 py-2 text-xs text-muted-foreground">
+        {t('computers.speedOffline', 'Connect to a computer to test speed.')}
+      </p>
+    )
+  }
+  return (
+    <div className="space-y-2 px-2 py-3">
+      <h4 className="text-xs font-medium">
+        {t('computers.speedTitle', 'Transfer speed between computers')}
+      </h4>
+      <p className="text-xs text-muted-foreground">
+        {t(
+          'computers.traffic',
+          'Download speed from the other computer to this one, not your broadband speed. Testing won’t change your current route.'
+        )}
+      </p>
+      {devices.map((device) => (
+        <div key={device.id} className="space-y-2">
+          {devices.length > 1 ? (
+            <h5 className="truncate text-xs font-medium" title={device.name}>
+              {device.name}
+            </h5>
+          ) : null}
+          {(['relay', 'peer'] as const).map((route) => {
+            const result = results[device.id]?.[route]
+            return (
+              <div key={route} className="flex items-center gap-3 text-xs">
+                <span className="shrink-0">
+                  <DesktopRouteLabel route={route} />
+                </span>
+                <span role="status" className="flex-1 text-muted-foreground">
+                  {!preferences[route] ? (
+                    t('computers.disabled', 'Disabled')
+                  ) : running?.id === device.id && running.route === route ? (
+                    <span className="flex items-center gap-1">
+                      <LoadingSpinner className="size-3" />
+                      {t('computers.running', 'Testing…')}
+                    </span>
+                  ) : result === 'upgrade' ? (
+                    t('computers.upgrade', 'Update the other computer to run a speed test.')
+                  ) : result === 'busy' ? (
+                    t('computers.busy', 'Connection busy. Try again later.')
+                  ) : result === 'failed' ? (
+                    route === 'peer' ? (
+                      t('computers.peerFailed', 'P2P unavailable')
+                    ) : (
+                      t('computers.relayFailed', 'Relay test failed')
+                    )
+                  ) : result ? (
+                    t('computers.result', '{{speed}} MB/s · {{latency}} ms', {
+                      speed: (result.mbps / 8).toFixed(result.mbps < 0.8 ? 2 : 1),
+                      latency: result.ms
+                    })
+                  ) : (
+                    '—'
+                  )}
+                </span>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={!preferences[route] || !!running}
+                  onClick={() => void measure(device.id, route)}
+                >
+                  {result ? t('computers.again', 'Retest') : t('computers.test', 'Test speed')}
+                </Button>
+              </div>
+            )
+          })}
+        </div>
+      ))}
     </div>
   )
 }
