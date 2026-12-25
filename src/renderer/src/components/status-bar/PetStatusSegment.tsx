@@ -80,9 +80,7 @@ function PetStatusSegmentInner(): React.JSX.Element {
             ? t('auto.components.status.bar.PetStatusSegment.1fbc51cc77', 'Hide pet')
             : t('auto.components.status.bar.PetStatusSegment.6d0a8cd179', 'Show pet')}
         </DropdownMenuItem>
-        <div className="px-2 py-1.5">
-          <DesktopPetSwitch />
-        </div>
+        <DesktopPetSwitch menu />
         {/* Resize in place for oversized imports; stop pointer propagation so Radix keeps the menu open during dragging. */}
         <div
           className="px-2 py-1.5"
