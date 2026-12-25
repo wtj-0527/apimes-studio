@@ -14,6 +14,7 @@ function timing() {
 
 function counters() {
   return {
+    span_ms: 0,
     failed: 0,
     direct: { connected: 0, bytes: 0, ...timing() },
     peer: { ...peerCounters(), ...timing() },
@@ -22,27 +23,37 @@ function counters() {
 }
 
 export class DesktopStats extends LinkBatches<ReturnType<typeof counters>> {
-  private readonly active = new Set<() => void>()
+  private readonly active = new Set<(cutoff: number) => void>()
+  private previousCutoff: number
 
   constructor(private readonly now = () => performance.now()) {
     super(counters)
+    this.previousCutoff = Math.floor(this.now())
   }
 
   override snapshot() {
-    for (const flush of this.active) {
-      flush()
+    if (this.pending) {
+      return this.pending
     }
-    return super.snapshot()
+    const cutoff = Math.floor(this.now())
+    for (const flush of this.active) {
+      flush(cutoff)
+    }
+    const batch = super.snapshot()
+    if (batch) {
+      batch.span_ms = cutoff - this.previousCutoff
+      this.previousCutoff = cutoff
+    }
+    return batch
   }
 
   dial() {
     let since = 0
-    const flush = () => {
+    const flush = (now: number) => {
       if (!route) {
         return
       }
       const selected = route
-      const now = Math.floor(this.now())
       if (now > since) {
         this.update((c) => {
           c[selected].open_ms += now - since
@@ -136,7 +147,7 @@ export class DesktopStats extends LinkBatches<ReturnType<typeof counters>> {
             peer.dropped = increment(peer.dropped)
           })
         }
-        flush()
+        flush(Math.floor(this.now()))
         this.active.delete(flush)
         ended = true
       }

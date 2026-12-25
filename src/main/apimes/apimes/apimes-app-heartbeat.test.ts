@@ -254,14 +254,40 @@ it('retries the same desktop batch and acknowledges only the sent counters', asy
   expect(h.sent[3]!.body.desktop_links).toBeUndefined()
 })
 
+it('keeps the original cutoff on retry and reports the full outage in the next span', async () => {
+  let now = 1000
+  const desktop = new DesktopStats(() => now)
+  now += 60_000
+  const direct = desktop.dial()
+  direct.authenticated('direct')
+  now += 240_000
+  const h = harness([{ status: 503, body: {} }], { desktop })
+  startApimesAppHeartbeat(h.deps)
+  await h.flush()
+  expect(h.sent[0].body.desktop_links).toMatchObject({
+    span_ms: 300_000,
+    direct: { open_ms: 240_000 }
+  })
+  now += 90 * 60_000
+  await h.fire()
+  expect(h.sent[1].body.desktop_links).toEqual(h.sent[0].body.desktop_links)
+  now += 300_000
+  await h.fire()
+  expect(h.sent[2].body.desktop_links).toMatchObject({
+    span_ms: 5_700_000,
+    direct: { open_ms: 5_700_000, connected: 0 }
+  })
+})
+
 it('alternates oversized combined batches without acknowledging omitted counters', async () => {
   const stats = new PhoneStats()
-  const desktop = new DesktopStats()
+  let now = 0
+  const desktop = new DesktopStats(() => now)
   stats.start('download', 'secret')
   const link = desktop.dial()
   link.authenticated('peer')
   link.roundTrip(42)
-  link.finish(false)
+  now = 300_000
   const h = harness([], {
     stats,
     desktop,
@@ -278,11 +304,22 @@ it('alternates oversized combined batches without acknowledging omitted counters
   expect(h.sent[0].body.desktop_links).toBeUndefined()
   stats.start('session', 'secret')
   const pending = stats.snapshot().p2p
+  now += 300_000
   await h.fire()
-  expect(h.sent[1].body.desktop_links).toMatchObject({ peer: { rtt_sum: 42 } })
+  expect(h.sent[1].body.desktop_links).toMatchObject({
+    span_ms: 300_000,
+    peer: { open_ms: 300_000, rtt_sum: 42 }
+  })
   expect(h.sent[1].body.p2p).toBeUndefined()
+  now += 300_000
   await h.fire()
   expect(h.sent[2].body.p2p).toEqual(pending)
+  now += 300_000
+  await h.fire()
+  expect(h.sent[3].body.desktop_links).toMatchObject({
+    span_ms: 600_000,
+    peer: { open_ms: 600_000 }
+  })
   for (const { body } of h.sent) {
     expect(Buffer.byteLength(JSON.stringify(body))).toBeLessThanOrEqual(2048)
   }

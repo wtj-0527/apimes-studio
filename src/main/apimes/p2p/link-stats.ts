@@ -29,7 +29,7 @@ export function connected(c: PeerCounters, started: number) {
 }
 
 export class LinkBatches<T extends object> {
-  private pending?: T & { batch_id: string }
+  protected pending?: T & { batch_id: string }
   private current?: T
   constructor(private create: () => T) {}
   update(apply: (c: T) => void) {
