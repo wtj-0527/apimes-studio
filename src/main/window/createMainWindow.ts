@@ -1,4 +1,4 @@
-import { applyApimesBrand } from '../../shared/branding/apimes-brand'
+import { APIMES_PRODUCT_NAME } from '../../shared/branding/apimes-brand'
 import { app, BrowserWindow, nativeTheme, powerMonitor, screen } from 'electron'
 import { release } from 'node:os'
 import { pathToFileURL } from 'node:url'
@@ -145,7 +145,7 @@ export function createMainWindow(
     ...(savedBounds ? { x: savedBounds.x, y: savedBounds.y } : {}),
     minWidth: MIN_WIDTH,
     minHeight: MIN_HEIGHT,
-    title: opts?.title ?? applyApimesBrand('Orca'),
+    title: opts?.title ?? APIMES_PRODUCT_NAME,
     show: initiallyShown,
     // Save menu-bar space on Windows/Linux; Alt reveals it and macOS uses the system menu.
     autoHideMenuBar: true,

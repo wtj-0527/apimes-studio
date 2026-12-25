@@ -1,3 +1,4 @@
+import { auditWindowTitles } from './audit-window-titles.mjs'
 import { isWorkerMetadataProbe, runtimeNameFindings } from './audit-runtime-names.mjs'
 import { inAppMail, stale, unapprovedPluginCopy } from './brand-copy-policy.mjs'
 export { stale } from './brand-copy-policy.mjs'
@@ -227,6 +228,9 @@ export function outputs(file, source, check) {
       }
       const raw = string(child)
       check(tree.getLineAndCharacterOfPosition(child.getStart()).line + 1, transform(raw), identity)
+    }
+    if (main) {
+      auditWindowTitles(file, node, emit, key)
     }
     const machineOutput = (child) => {
       if (file.endsWith('/general-search.ts')) {
