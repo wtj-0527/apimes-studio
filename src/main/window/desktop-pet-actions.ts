@@ -33,6 +33,12 @@ export function showPetMenu(
   command: (action: PetCommand) => void
 ): void {
   Menu.buildFromTemplate([
+    {
+      label: state.labels.chat,
+      type: 'checkbox',
+      checked: !!state.chat,
+      click: (item) => command({ chatEnabled: item.checked })
+    },
     { label: state.labels.back, click: () => command('back') },
     { label: state.labels.hide, click: () => command('hide') },
     {

@@ -2,11 +2,18 @@ import { ipcRenderer } from 'electron'
 import type { PetPicture, PetState } from '../shared/pets/desktop-pet'
 import { buildSpriteAnimationCss } from '../shared/pets/sprite-animation-css'
 
-type Motion = Pick<PetState, 'size' | 'animation' | 'reduced'>
+type Motion = Pick<PetState, 'size' | 'animation' | 'reduced'> & {
+  side?: 'left' | 'right'
+  hidden: boolean
+  unread: boolean
+  color?: string
+}
 window.addEventListener('DOMContentLoaded', () => {
   const frame = document.createElement('div')
   const style = document.createElement('style')
-  document.body.append(style, frame)
+  const dot = document.createElement('div')
+  document.body.append(style, frame, dot)
+  document.body.style.overflow = 'hidden'
   const image = new Image()
   const mask = document.createElement('canvas')
   mask.width = mask.height = 1
@@ -28,6 +35,23 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!picture || !motion || !loaded) {
       return
     }
+    const { hidden, side, color, unread } = motion
+    const offset = hidden
+      ? (side === 'left' ? -1 : 1) * motion.size * (picture.sprite ? 0.6 : 2 / 3)
+      : 0
+    frame.style.translate = `${offset}px`
+    frame.style.transition = motion.reduced ? 'none' : 'translate 180ms ease-out'
+    const diameter = Math.max(6, Math.round(motion.size / 14))
+    Object.assign(dot.style, {
+      position: 'absolute',
+      width: `${diameter}px`,
+      height: `${diameter}px`,
+      borderRadius: '50%',
+      backgroundColor: color,
+      display: unread ? 'block' : 'none',
+      top: '15%',
+      left: `${(hidden ? (side === 'left' ? 0.23 : 0.77) : 0.81) * motion.size}px`
+    })
     const { sprite, smooth } = picture
     const { size, animation, reduced } = motion
     const width = sprite?.frameWidth ?? image.naturalWidth
@@ -69,6 +93,18 @@ window.addEventListener('DOMContentLoaded', () => {
     image.src = value.image
   })
   ipcRenderer.on('pet:motion', (_, value: Motion) => {
+    if (
+      motion &&
+      value.size === motion.size &&
+      value.animation === motion.animation &&
+      value.reduced === motion.reduced &&
+      value.hidden === motion.hidden &&
+      value.side === motion.side &&
+      value.unread === motion.unread &&
+      value.color === motion.color
+    ) {
+      return
+    }
     motion = value
     render()
   })
@@ -82,14 +118,20 @@ window.addEventListener('DOMContentLoaded', () => {
     const x = e.clientX - rect.left,
       y = e.clientY - rect.top
     const next =
-      x >= 0 &&
-      y >= 0 &&
-      x < rect.width &&
-      y < rect.height &&
-      opaque(
-        (x - Number.parseFloat(css.backgroundPositionX)) / scale,
-        (y - Number.parseFloat(css.backgroundPositionY)) / scale
-      )
+      (!!motion?.side &&
+        (!motion.hidden ||
+          (motion.side === 'left'
+            ? e.clientX < motion.size * 0.4
+            : e.clientX > motion.size * 0.6))) ||
+      e.target === dot ||
+      (x >= 0 &&
+        y >= 0 &&
+        x < rect.width &&
+        y < rect.height &&
+        opaque(
+          (x - Number.parseFloat(css.backgroundPositionX)) / scale,
+          (y - Number.parseFloat(css.backgroundPositionY)) / scale
+        ))
     if (hit !== next) {
       hit = next
       send(hit ? 'hover' : 'idle')
@@ -128,7 +170,11 @@ window.addEventListener('DOMContentLoaded', () => {
     if (pressed) {
       pressed = false
       send('up')
+      hit = false
       test(e)
+      if (!hit) {
+        send('idle')
+      }
     }
   })
   frame.addEventListener('lostpointercapture', () => {

@@ -30876,6 +30876,27 @@
     "runCommands": "Diese Befehle in einer Eingabeaufforderung mit Administratorrechten ausführen und Orca anschließend erneut starten:"
   },
   "pet": {
+    "chat": {
+      "toggle": "Chat anzeigen",
+      "open": "In der App öffnen",
+      "close": "Einklappen",
+      "title": "Chat",
+      "busy": "Antwort wird erstellt…",
+      "ready": "Bereit",
+      "waiting": "Wartet auf dich",
+      "needs": "Prüfe diese Anfrage in der App.",
+      "empty": "Noch keine Antwort.",
+      "placeholder": "Antworten…",
+      "send": "Senden",
+      "failed": "Senden fehlgeschlagen. Versuche es erneut.",
+      "unconfirmed": "Versand unbestätigt. Prüfe die App vor einem erneuten Versuch.",
+      "unavailable": "Senden ist vorübergehend nicht möglich.",
+      "attachment": "Sende Anhänge in der App.",
+      "special": "Sende Befehle und Erwähnungen in der App.",
+      "image": "Bild in der App ansehen",
+      "file": "Datei in der App ansehen",
+      "other": "Mehr in der App ansehen"
+    },
     "desktop": "Auf dem Desktop anzeigen",
     "unsupported": "Diese Desktopumgebung wird nicht unterstützt",
     "back": "Zurück ins Fenster",

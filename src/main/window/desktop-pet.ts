@@ -9,21 +9,55 @@ import {
   petDragged,
   type PetCommand,
   type PetPicture,
-  type PetState,
   type Point
 } from '../../shared/pets/desktop-pet'
-import { PET_SIZE_MIN, PET_SIZE_MAX } from '../../shared/pets/pet-types'
-
+import { registerPetSources, type Source } from './desktop-pet-sources'
 import { isBackgroundLaunch } from './activation/foreground-activation-policy'
-import { isFullTrustWindowSender, onAppWindowsChanged } from './app-window-registry'
 import { openPetTarget, showPetMenu } from './desktop-pet-actions'
-type Source = { state: PetState; picture?: PetPicture; throttled: boolean }
+import { registerPetChat } from './pet-chat'
+import { dockSide, petClick, type Side } from '../../shared/pets/pet-chat'
+
 export function registerDesktopPet(): void {
   if (!desktopPetSupported(process.platform)) {
     return
   }
   const sources = new Map<WebContents, Source>()
   let pet: BrowserWindow | undefined
+  let side: Side | undefined
+  let hover = false
+  let click: { point: Point; timer: ReturnType<typeof setTimeout> } | undefined
+  const chat = registerPetChat(() => pet, motion)
+  function motion() {
+    const state = owner()?.state
+    if (ready && state) {
+      pet?.webContents.send('pet:motion', {
+        size: state.size,
+        animation: state.animation,
+        reduced: state.reduced,
+        side,
+        hidden: !!side && !hover && !drag && !chat.expanded(),
+        unread: chat.unread(),
+        color: state.chat?.labels.dot
+      })
+    }
+  }
+  function cancelClick() {
+    clearTimeout(click?.timer)
+    click = undefined
+  }
+  function dock() {
+    if (!pet) {
+      return
+    }
+    const rect = pet.getBounds()
+    side = dockSide(rect, screen.getDisplayMatching(rect), screen.getAllDisplays())
+    const position = { x: rect.x, y: rect.y, side }
+    for (const source of sources.values()) {
+      source.state.position = position
+    }
+    command({ position })
+    motion()
+  }
   let displayed: PetPicture | undefined
   let ready = false
   let locked = false
@@ -33,7 +67,7 @@ export function registerDesktopPet(): void {
   function owner(): Source | undefined {
     return activePetSource(sources.values(), { locked, sleeping, quitting })
   }
-  const observed = new WeakSet<WebContents>()
+
   function command(value: PetCommand): void {
     for (const [sender, source] of sources) {
       if (
@@ -45,6 +79,12 @@ export function registerDesktopPet(): void {
     }
   }
   function close(): void {
+    if (locked || sleeping || quitting || !chat.disconnected()) {
+      chat.destroy()
+    }
+    cancelClick()
+    hover = false
+    side = undefined
     const old = pet
     pet = undefined
     ready = false
@@ -57,7 +97,9 @@ export function registerDesktopPet(): void {
       return
     }
     const area = screen.getDisplayMatching({ ...point, width: size, height: size }).workArea
-    pet.setBounds({ ...clampPet(point, size, area), width: size, height: size })
+    const x = side === 'left' ? area.x : side === 'right' ? area.x + area.width - size : point.x
+    pet.setBounds({ ...clampPet({ x, y: point.y }, size, area), width: size, height: size })
+    chat.place()
   }
   function sync(): void {
     const current = owner()
@@ -69,15 +111,20 @@ export function registerDesktopPet(): void {
     if (!picture) {
       return
     }
-    const { size, animation, reduced, position } = state
+    const { size, position } = state
+    chat.sync(current.sender, state, sources)
     if (!pet) {
       const area = screen.getPrimaryDisplay().workArea
       const win = createDesktopPet(size)
       pet = win
+      side = position?.side
       place(
         position ?? { x: area.x + area.width - size - 24, y: area.y + area.height - size - 24 },
         size
       )
+      if (side) {
+        dock()
+      }
       win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
       win.webContents.on('will-navigate', (event) => event.preventDefault())
       win.webContents.on('render-process-gone', () => {
@@ -88,9 +135,7 @@ export function registerDesktopPet(): void {
       })
       win.on('closed', () => {
         if (pet === win) {
-          pet = undefined
-          ready = false
-          displayed = undefined
+          close()
         }
       })
     }
@@ -104,73 +149,9 @@ export function registerDesktopPet(): void {
       displayed = picture
       pet.webContents.send('pet:media', picture)
     }
-    pet.webContents.send('pet:motion', { size, animation, reduced })
+    motion()
   }
-  function remove(sender: WebContents): void {
-    const source = sources.get(sender)
-    if (!source) {
-      return
-    }
-    sources.delete(sender)
-    if (!sender.isDestroyed()) {
-      sender.setBackgroundThrottling(source.throttled)
-    }
-    sync()
-  }
-  onAppWindowsChanged(({ type, entry }) => {
-    if (type === 'unregistered') {
-      for (const sender of sources.keys()) {
-        if (sender.id === entry.webContentsId) {
-          remove(sender)
-        }
-      }
-    }
-  })
-  ipcMain.on('pet:state', (event, state: PetState | null) => {
-    const { sender } = event
-    if (!isFullTrustWindowSender(sender) || event.senderFrame !== sender.mainFrame) {
-      return
-    }
-    if (!state) {
-      remove(sender)
-      return
-    }
-    if (!Number.isInteger(state.size) || state.size < PET_SIZE_MIN || state.size > PET_SIZE_MAX) {
-      return
-    }
-    const previous = sources.get(sender)
-    sources.set(sender, {
-      state,
-      picture: previous?.picture,
-      throttled: previous?.throttled ?? sender.getBackgroundThrottling()
-    })
-    if (!previous) {
-      sender.setBackgroundThrottling(false)
-      if (!observed.has(sender)) {
-        observed.add(sender)
-        sender.once('destroyed', () => remove(sender))
-        sender.on('render-process-gone', () => remove(sender))
-        sender.on('did-start-navigation', (details) => {
-          if (details.isMainFrame && !details.isSameDocument) {
-            remove(sender)
-          }
-        })
-      }
-    }
-    sync()
-  })
-  ipcMain.on('pet:picture', (event, picture: PetPicture) => {
-    const source = sources.get(event.sender)
-    if (
-      !source ||
-      event.senderFrame !== event.sender.mainFrame ||
-      !picture?.image?.startsWith('data:image/')
-    ) {
-      return
-    }
-    source.picture = picture
-    sync()
-  })
+  registerPetSources(sources, sync, (sender) => chat.disconnect(sender))
   ipcMain.on('pet:input', (event, action: unknown) => {
     const state = owner()?.state
     if (
@@ -195,11 +176,14 @@ export function registerDesktopPet(): void {
       case 'hover':
       case 'idle':
         if (!drag) {
+          hover = action === 'hover'
+          motion()
           pet.setIgnoreMouseEvents(action === 'idle', { forward: true })
           command(action)
         }
         break
       case 'down':
+        clearTimeout(click?.timer)
         drag = { start: cursor, origin: pet.getBounds(), last: cursor.x, moved: false }
         break
       case 'move':
@@ -209,6 +193,9 @@ export function registerDesktopPet(): void {
         }
         if (drag.moved || petDragged(drag.start, cursor)) {
           if (!drag.moved) {
+            side = undefined
+            cancelClick()
+            motion()
             command('drag')
           }
           drag.moved = true
@@ -228,22 +215,33 @@ export function registerDesktopPet(): void {
           const moved = drag.moved
           drag = undefined
           command('idle')
-          if (moved) {
-            const { x, y } = pet.getBounds()
-            for (const source of sources.values()) {
-              source.state.position = { x, y }
-            }
-            command({ position: { x, y } })
+          const intent = petClick(click?.point, cursor, moved)
+          cancelClick()
+          if (intent === 'drag') {
+            hover = false
+            dock()
           } else if (!isBackgroundLaunch()) {
-            openPetTarget(state)
+            if (intent === 'double') {
+              openPetTarget(state)
+            } else {
+              click = {
+                point: cursor,
+                timer: setTimeout(() => {
+                  click = undefined
+                  chat.toggle()
+                }, 400)
+              }
+            }
           }
         }
         break
       case 'cancel':
+        cancelClick()
         drag = undefined
         command('idle')
         break
       case 'menu':
+        cancelClick()
         if (isBackgroundLaunch()) {
           break
         }
@@ -253,8 +251,12 @@ export function registerDesktopPet(): void {
   const restore = (): void => {
     if (pet) {
       place(pet.getBounds(), pet.getBounds().width)
+      if (side) {
+        dock()
+      }
     }
   }
+  screen.on('display-added', restore)
   screen.on('display-removed', restore)
   screen.on('display-metrics-changed', restore)
   powerMonitor.on('lock-screen', () => {

@@ -1,3 +1,4 @@
+import { useNativeChatStoreAppearanceStyle } from '@/components/native-chat/appearance/use-native-chat-store-appearance-style'
 import { useTranslate } from '@/i18n/use-translate'
 import { appStoreActions } from '@/store/actions'
 import { BUNDLED_PETS } from './pet-models'
@@ -18,9 +19,16 @@ import { savePosition, readPosition } from './desktop-position'
 import { useEffect, useState } from 'react'
 import { importPet } from './import-pet'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
+import { replyToPet, usePetChat } from './pet-chat-source'
+import { chatLabels } from './pet-chat-labels'
+const chatSetting = 'desktop-pet-chat-enabled'
 export function DesktopPetSource(): null {
   const t = useTranslate()
   const language = useUiLanguageRevision()
+  const [enabled, setEnabled] = useState(() => localStorage.getItem(chatSetting) !== 'false')
+  const [watch, setWatch] = useState<string>()
+  const appearance = useNativeChatStoreAppearanceStyle(340, enabled)
+  const chat = usePetChat(enabled, t, language, watch)
   const size = useAppStoreKey('petSize')
   const custom = useAppStoreKey('customPets')
   const { url, sprite, detected } = usePetUrl()
@@ -63,11 +71,22 @@ export function DesktopPetSource(): null {
     window.api.pet.desktopState({
       size,
       animation,
+      chat: chat && {
+        ...chat,
+        typography: {
+          '--chat-font-size': appearance['--chat-font-size'],
+          '--chat-ui-font-size': appearance['--chat-ui-font-size'],
+          '--chat-code-font-size': appearance['--chat-code-font-size'],
+          '--chat-line-height': appearance['--chat-line-height'],
+          '--chat-prose-line-height': appearance['--chat-prose-line-height']
+        }
+      },
       reduced,
       models,
       target,
       position: readPosition(),
       labels: {
+        chat: chatLabels(t).toggle,
         choose: t('auto.components.status.bar.PetStatusSegment.0608ad02a2', 'Choose pet'),
         upload: t('auto.components.status.bar.PetStatusSegment.59b5955621', 'Upload your own…'),
         bundle: t(
@@ -80,7 +99,7 @@ export function DesktopPetSource(): null {
         size: t('auto.components.status.bar.PetStatusSegment.2f7bbaa457', 'Size')
       }
     })
-  }, [animation, size, reduced, waiting, custom, t, language])
+  }, [animation, appearance, chat, size, reduced, waiting, custom, t, language])
   useEffect(() => {
     let active = true
     void desktopPicture(url, sprite, detected)
@@ -112,6 +131,13 @@ export function DesktopPetSource(): null {
           appStoreActions.openSettingsPage()
         } else if (typeof action === 'string') {
           setInteraction(action)
+        } else if ('watch' in action) {
+          setWatch(action.watch)
+        } else if ('reply' in action) {
+          void replyToPet(action)
+        } else if ('chatEnabled' in action) {
+          setEnabled(action.chatEnabled)
+          localStorage.setItem(chatSetting, String(action.chatEnabled))
         } else if ('position' in action) {
           savePosition(action.position)
         } else if ('size' in action) {

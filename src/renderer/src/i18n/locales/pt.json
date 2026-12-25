@@ -31431,6 +31431,27 @@
     "runCommands": "Execute estes comandos em um Prompt de Comando como administrador e abra o Orca novamente:"
   },
   "pet": {
+    "chat": {
+      "toggle": "Mostrar chat",
+      "open": "Abrir no aplicativo",
+      "close": "Recolher",
+      "title": "Chat",
+      "busy": "Gerando…",
+      "ready": "Pronto",
+      "waiting": "Aguardando sua resposta",
+      "needs": "Abra o aplicativo para revisar a solicitação.",
+      "empty": "Ainda sem resposta.",
+      "placeholder": "Responder…",
+      "send": "Enviar",
+      "failed": "Falha ao enviar. Tente novamente.",
+      "unconfirmed": "Envio não confirmado. Confira o aplicativo antes de tentar novamente.",
+      "unavailable": "Envio temporariamente indisponível.",
+      "attachment": "Envie anexos pelo aplicativo.",
+      "special": "Envie comandos e menções pelo aplicativo.",
+      "image": "Ver imagem no aplicativo",
+      "file": "Ver arquivo no aplicativo",
+      "other": "Ver mais no aplicativo"
+    },
     "desktop": "Mostrar na área de trabalho",
     "unsupported": "Este ambiente de trabalho não é compatível",
     "back": "Voltar à janela",
