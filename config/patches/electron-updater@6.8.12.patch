@@ -496,3 +496,373 @@ index 0000000..a61419f
 +    }
 +}
 +module.exports = Resume;
+diff --git a/out/differentialDownloader/DifferentialDownloader.js b/out/differentialDownloader/DifferentialDownloader.js
+index 4e23752..f4a7d13 100644
+--- a/out/differentialDownloader/DifferentialDownloader.js
++++ b/out/differentialDownloader/DifferentialDownloader.js
+@@ -4,10 +4,9 @@ exports.DifferentialDownloader = void 0;
+ const builder_util_runtime_1 = require("builder-util-runtime");
+ const fs_extra_1 = require("fs-extra");
+ const fs_1 = require("fs");
+-const DataSplitter_1 = require("./DataSplitter");
++const { RangeQueue } = require("./RangeQueue");
+ const downloadPlanBuilder_1 = require("./downloadPlanBuilder");
+ const multipleRangeDownloader_1 = require("./multipleRangeDownloader");
+-const ProgressDifferentialDownloadCallbackTransform_1 = require("./ProgressDifferentialDownloadCallbackTransform");
+ class DifferentialDownloader {
+     // noinspection TypeScriptAbstractClassConstructorCanBeMadeProtected
+     constructor(blockAwareFileInfo, httpExecutor, options) {
+@@ -16,6 +15,7 @@ class DifferentialDownloader {
+         this.options = options;
+         this.fileMetadataBuffer = null;
+         this.logger = options.logger;
++        if (!options.isUseMultipleRangeRequest) this.ranges = new RangeQueue(this);
+     }
+     createRequestOptions() {
+         // requestRange follows a redirect itself, without the credential headers when the target is on another origin
+@@ -60,6 +60,7 @@ class DifferentialDownloader {
+         return this.downloadFile(operations);
+     }
+     downloadFile(tasks) {
++        if (this.ranges) return this.ranges.download(tasks);
+         const fdList = [];
+         const closeFiles = () => {
+             return Promise.all(fdList.map(openedFile => {
+@@ -101,24 +102,6 @@ class DifferentialDownloader {
+         const fileOut = (0, fs_1.createWriteStream)(this.options.newFile, { fd: newFileFd });
+         await new Promise((resolve, reject) => {
+             const streams = [];
+-            // Create our download info transformer if we have one
+-            let downloadInfoTransform = undefined;
+-            if (!this.options.isUseMultipleRangeRequest && this.options.onProgress) {
+-                const expectedByteCounts = [];
+-                let grandTotalBytes = 0;
+-                for (const task of tasks) {
+-                    if (task.kind === downloadPlanBuilder_1.OperationKind.DOWNLOAD) {
+-                        expectedByteCounts.push(task.end - task.start);
+-                        grandTotalBytes += task.end - task.start;
+-                    }
+-                }
+-                const progressDifferentialDownloadInfo = {
+-                    expectedByteCounts: expectedByteCounts,
+-                    grandTotal: grandTotalBytes,
+-                };
+-                downloadInfoTransform = new ProgressDifferentialDownloadCallbackTransform_1.ProgressDifferentialDownloadCallbackTransform(progressDifferentialDownloadInfo, this.options.cancellationToken, this.options.onProgress);
+-                streams.push(downloadInfoTransform);
+-            }
+             const digestTransform = new builder_util_runtime_1.DigestTransform(this.blockAwareFileInfo.sha512);
+             // to simply debug, do manual validation to allow file to be fully written
+             digestTransform.isValidateOnEnd = false;
+@@ -151,76 +134,12 @@ class DifferentialDownloader {
+                 }
+             }
+             const firstStream = streams[0];
+-            let w;
+-            if (this.options.isUseMultipleRangeRequest) {
+-                w = (0, multipleRangeDownloader_1.executeTasksUsingMultipleRangeRequests)(this, tasks, firstStream, oldFileFd, reject);
+-                w(0);
+-                return;
+-            }
+-            let downloadOperationCount = 0;
+-            this.logger.info(`Differential download: ${this.options.newUrl}`);
+-            // once a request is redirected, the remaining ranges are requested from the redirect target
+-            const target = { options: this.createRequestOptions() };
+-            w = (index) => {
+-                var _a, _b;
+-                if (index >= tasks.length) {
+-                    if (this.fileMetadataBuffer != null) {
+-                        firstStream.write(this.fileMetadataBuffer);
+-                    }
+-                    firstStream.end();
+-                    return;
+-                }
+-                const operation = tasks[index++];
+-                if (operation.kind === downloadPlanBuilder_1.OperationKind.COPY) {
+-                    // We are copying, let's not send status updates to the UI
+-                    if (downloadInfoTransform) {
+-                        downloadInfoTransform.beginFileCopy();
+-                    }
+-                    (0, DataSplitter_1.copyData)(operation, firstStream, oldFileFd, reject, () => w(index));
+-                    return;
+-                }
+-                const range = `bytes=${operation.start}-${operation.end - 1}`;
+-                (_b = (_a = this.logger) === null || _a === void 0 ? void 0 : _a.debug) === null || _b === void 0 ? void 0 : _b.call(_a, `download range: ${range}`);
+-                // We are starting to download
+-                if (downloadInfoTransform) {
+-                    downloadInfoTransform.beginRangeDownload();
+-                }
+-                (0, multipleRangeDownloader_1.requestRange)(this, target, range, response => {
+-                    response.on("error", reject);
+-                    // requestRange follows redirects (Electron reports them as events), so a 3xx is not expected here
+-                    const { statusCode } = response;
+-                    if (typeof statusCode === "number" && statusCode >= 400) {
+-                        // nothing more is read from a rejected response, and the remaining ranges are not requested
+-                        response.destroy();
+-                        reject((0, builder_util_runtime_1.createHttpError)(response));
+-                        return;
+-                    }
+-                    // after the status check: destroying a rejected response would otherwise report a server abort
+-                    response.on("aborted", () => {
+-                        reject(new Error("response has been aborted by the server"));
+-                    });
+-                    response.pipe(firstStream, {
+-                        end: false,
+-                    });
+-                    response.once("end", () => {
+-                        // Pass on that we are downloading a segment
+-                        if (downloadInfoTransform) {
+-                            downloadInfoTransform.endRangeDownload();
+-                        }
+-                        if (++downloadOperationCount === 100) {
+-                            downloadOperationCount = 0;
+-                            setTimeout(() => w(index), 1000);
+-                        }
+-                        else {
+-                            w(index);
+-                        }
+-                    });
+-                }, reject);
+-            };
+-            w(0);
++            const run = multipleRangeDownloader_1.executeTasksUsingMultipleRangeRequests(this, tasks, firstStream, oldFileFd, reject);
++            run(0);
+         });
+     }
+     async readRemoteBytes(start, endInclusive) {
++        if (this.ranges) return this.ranges.metadata(start, endInclusive + 1);
+         const buffer = Buffer.allocUnsafe(endInclusive + 1 - start);
+         let position = 0;
+         await this.request(`bytes=${start}-${endInclusive}`, chunk => {
+diff --git a/out/differentialDownloader/RangeQueue.js b/out/differentialDownloader/RangeQueue.js
+new file mode 100644
+index 0000000..279d92d
+--- /dev/null
++++ b/out/differentialDownloader/RangeQueue.js
+@@ -0,0 +1,213 @@
++"use strict";
++const fs = require("fs");
++const { pipeline } = require("stream/promises");
++const { CancellationError, DigestTransform, safeGetHeader } = require("builder-util-runtime");
++const { OperationKind } = require("./downloadPlanBuilder");
++const { requestRange } = require("./multipleRangeDownloader");
++
++const concurrency = 4;
++const maxLength = 2 * 1024 * 1024;
++
++function plan(tasks) {
++    const parts = [];
++    const ranges = [];
++    let total = 0;
++    for (const task of tasks) {
++        if (task.kind === OperationKind.DOWNLOAD) total += task.end - task.start;
++    }
++    let budget = Math.min(1024 * 1024, Math.floor(total / 100));
++    for (const task of tasks) {
++        if (task.kind === OperationKind.COPY) {
++            parts.push(task);
++            continue;
++        }
++        let start = task.start;
++        const previous = ranges.at(-1);
++        const gap = previous && start - previous.end;
++        if (previous && gap >= 0 && gap <= Math.min(4096, budget) && task.end - previous.start <= maxLength) {
++            // Replace the intervening local copies with the corresponding remote bytes.
++            parts.length = previous.index + 1;
++            previous.end = task.end;
++            budget -= gap;
++            total += gap;
++            continue;
++        }
++        while (start < task.end) {
++            const end = Math.min(start + maxLength, task.end);
++            const part = { start, end, index: parts.length };
++            ranges.push(part);
++            parts.push(part);
++            start = end;
++        }
++    }
++    return { parts, ranges, total };
++}
++
++class RangeQueue {
++    constructor(owner) {
++        this.owner = owner;
++        this.controller = new AbortController();
++        this.signal = this.controller.signal;
++        this.token = owner.options.cancellationToken;
++        this.cancel = () => this.controller.abort(new CancellationError());
++    }
++
++    async metadata(start, end) {
++        this.token.onCancel(this.cancel);
++        try {
++            return await this.fetch({ start, end });
++        } finally {
++            this.token.removeListener("cancel", this.cancel);
++        }
++    }
++
++    async fetch(part, progress) {
++        let high = 0;
++        const received = size => {
++            if (size > high) progress?.(size - high);
++            high = Math.max(high, size);
++        };
++        for (let attempt = 0; ; attempt++) {
++            // Only the first request after expiry needs to discover the new target.
++            while (this.discovering) await this.discovering;
++            this.signal.throwIfAborted();
++            const cached = this.cached;
++            const target = { options: cached ?? this.owner.createRequestOptions(), signal: this.signal };
++            let release;
++            if (!cached) this.discovering = new Promise(resolve => { release = resolve; });
++            try {
++                const result = await this.read(target, part, received);
++                if (this.cached === cached) this.cached = target.options;
++                return result;
++            } catch (error) {
++                this.signal.throwIfAborted();
++                if (error.status === 200 || attempt >= 2) throw error;
++                if (this.cached === cached && (!error.status || [401, 403, 404, 410].includes(error.status))) {
++                    this.cached = null;
++                }
++            } finally {
++                if (release) {
++                    this.discovering = null;
++                    release();
++                }
++            }
++        }
++    }
++
++    async read(target, { start, end }, received) {
++        const { signal, owner } = this;
++        const buffer = Buffer.allocUnsafe(end - start);
++        let request, timer, abort, finished = false;
++        try {
++            return await new Promise((resolve, reject) => {
++                const reset = () => {
++                    clearTimeout(timer);
++                    timer = setTimeout(() => reject(new Error("Range timeout")), 60000);
++                };
++                abort = () => reject(signal.reason);
++                signal.addEventListener("abort", abort, { once: true });
++                target.onRequest = current => { request = current; };
++                reset();
++                requestRange(owner, target, `bytes=${start}-${end - 1}`, response => {
++                    response.on("error", reject);
++                    response.on("aborted", () => reject(new Error("Aborted range")));
++                    const status = response.statusCode;
++                    const expected = `bytes ${start}-${end - 1}/${owner.blockAwareFileInfo.size}`;
++                    if (status !== 206 || safeGetHeader(response, "content-range") !== expected) {
++                        reject(Object.assign(new Error("Invalid range response: " + status), { status }));
++                        return;
++                    }
++                    let offset = 0;
++                    response.on("data", chunk => {
++                        if (finished || signal.aborted) return;
++                        reset();
++                        if (offset + chunk.length > buffer.length) {
++                            reject(new Error("Oversized range"));
++                            return;
++                        }
++                        chunk.copy(buffer, offset);
++                        offset += chunk.length;
++                        received(offset);
++                    });
++                    response.on("end", () => {
++                        if (offset === buffer.length) resolve(buffer);
++                        else reject(new Error("Incomplete range"));
++                    });
++                }, reject);
++            });
++        } catch (error) {
++            request?.abort();
++            throw error;
++        } finally {
++            finished = true;
++            clearTimeout(timer);
++            signal.removeEventListener("abort", abort);
++        }
++    }
++
++    async download(tasks) {
++        const { owner, signal, controller } = this;
++        const { oldFile, newFile, onProgress } = owner.options;
++        const { parts, ranges, total } = plan(tasks);
++        let transferred = 0, previous = 0, last = Date.now();
++        const report = (bytes, done = false) => {
++            transferred += bytes;
++            const now = Date.now();
++            if (!done && now - last < 500) return;
++            const delta = transferred - previous;
++            onProgress?.({ total, transferred, delta, percent: done ? 100 : Math.min(99, 100 * transferred / total),
++                bytesPerSecond: Math.round(delta * 1000 / Math.max(1, now - last)) });
++            last = now;
++            previous = transferred;
++        };
++        const pending = new Map();
++        let next = 0;
++        const fill = () => {
++            while (pending.size < concurrency && next < ranges.length && !signal.aborted) {
++                const part = ranges[next++];
++                pending.set(part, this.fetch(part, report).catch(error => controller.abort(error)));
++            }
++        };
++        let old;
++        const source = async function* () {
++            fill();
++            for (const part of parts) {
++                signal.throwIfAborted();
++                if (part.kind === OperationKind.COPY) {
++                    for (let offset = part.start; offset < part.end;) {
++                        signal.throwIfAborted();
++                        const buffer = Buffer.allocUnsafe(Math.min(part.end - offset, 256 * 1024));
++                        const { bytesRead } = await old.read(buffer, 0, buffer.length, offset);
++                        if (!bytesRead) throw new Error("Incomplete cached installer");
++                        yield buffer.subarray(0, bytesRead);
++                        offset += bytesRead;
++                    }
++                } else {
++                    const data = await pending.get(part);
++                    signal.throwIfAborted();
++                    pending.delete(part);
++                    yield data;
++                    fill();
++                }
++            }
++            if (owner.fileMetadataBuffer) yield owner.fileMetadataBuffer;
++        };
++        this.token.onCancel(this.cancel);
++        try {
++            signal.throwIfAborted();
++            old = await fs.promises.open(oldFile, "r");
++            await pipeline(source(), new DigestTransform(owner.blockAwareFileInfo.sha512),
++                fs.createWriteStream(newFile), { signal });
++            signal.throwIfAborted();
++            if (total) report(0, true);
++        } catch (error) {
++            controller.abort(error);
++            await Promise.all(pending.values());
++            throw signal.reason;
++        } finally {
++            this.token.removeListener("cancel", this.cancel);
++            await old?.close();
++        }
++    }
++}
++exports.RangeQueue = RangeQueue;
+diff --git a/out/differentialDownloader/multipleRangeDownloader.js b/out/differentialDownloader/multipleRangeDownloader.js
+index 4780966..4aa9b7f 100644
+--- a/out/differentialDownloader/multipleRangeDownloader.js
++++ b/out/differentialDownloader/multipleRangeDownloader.js
+@@ -129,7 +129,9 @@ const MAX_REDIRECTS = 10;
+ function requestRange(differentialDownloader, target, range, onResponse, reject) {
+     const { httpExecutor } = differentialDownloader;
+     const send = (requestOptions, redirectCount) => {
++        if (target.signal?.aborted) return;
+         const request = httpExecutor.createRequest(requestOptions, (response) => onResponse(response, request));
++        target.onRequest?.(request);
+         // an event listener: whatever goes wrong is passed to reject, a throw would escape as an uncaught exception
+         request.on("redirect", (_statusCode, _method, redirectUrl) => {
+             var _a;
