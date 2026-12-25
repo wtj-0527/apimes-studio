@@ -1,4 +1,6 @@
+import type * as MainI18nModule from '../../i18n/main-i18n'
 import { EventEmitter } from 'node:events'
+import { setApimesUpstreamTestMode } from '../../../shared/branding/apimes-fork-mode'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -146,14 +148,14 @@ vi.mock('electron', async () => {
   }
 })
 vi.mock('../../i18n/main-i18n', async () => {
+  const { translateMain } = await vi.importActual<typeof MainI18nModule>('../../i18n/main-i18n')
   const { EventEmitter: EE } = await import('node:events')
   const emitter = new EE()
   harness.i18nEmitter = emitter
   return {
     mainI18n: emitter,
     translateMain: (key: string, fb: string, vars?: Record<string, string>) => {
-      const tpl = harness.translations[key] ?? fb
-      return vars ? tpl.replace('{{title}}', vars.title ?? '') : tpl
+      return harness.translations[key] ?? translateMain(key, fb, vars)
     }
   }
 })
@@ -316,7 +318,11 @@ describe('backend-mode Window menu, localized labels, live OS titles, and restar
     }
   })
 
-  it('populates Window menu, routes Move Workspace / Move Back, updates live OS titles with glyphs, and replaces stale titles on backend restart', async () => {
+  it('populates Window menu, routes Move Workspace / Move Back, updates live OS titles with glyphs, and replaces stale titles on backend restart', async ({
+    onTestFinished
+  }) => {
+    setApimesUpstreamTestMode(false)
+    onTestFinished(() => setApimesUpstreamTestMode(true))
     let activeRpc: BackendPortRpc | null = null
     let repoTitle = 'Alpha Repo'
     const wsRef: WindowWorkspaceRef = {
@@ -383,7 +389,7 @@ describe('backend-mode Window menu, localized labels, live OS titles, and restar
       peer1.runtime.noteWindowLayoutSubscriptionOpened(secKey)
 
       await vi.waitFor(() => {
-        expect(secWin.title).toBe('Alpha Repo — Orca')
+        expect(secWin.title).toBe('Alpha Repo — APIMes')
         expect(buildWindowMenuState().secondaryWindows).toEqual([
           expect.objectContaining({ windowKey: secKey, label: 'Alpha Repo' })
         ])
@@ -391,21 +397,21 @@ describe('backend-mode Window menu, localized labels, live OS titles, and restar
 
       const ws1 = workspaceIdentityOf(LOCAL_EXECUTION_HOST_ID, 'folder::r1')
       notifyWindowTitleAgentStatusEvent({ paneKey: 'pane-1', state: 'working' }, ws1)
-      expect(secWin.title).toBe('◌ Alpha Repo — Orca')
+      expect(secWin.title).toBe('◌ Alpha Repo — APIMes')
       notifyWindowTitleAgentStatusEvent({ paneKey: 'pane-1', state: 'done' }, ws1)
-      expect(secWin.title).toBe('Alpha Repo — Orca')
+      expect(secWin.title).toBe('Alpha Repo — APIMes')
       await bridge.handleAction({
         type: 'titles',
         titles: { [secKey]: 'Alpha Repo' },
         needsYou: [{ key: 'bot-needs-you/bot-1', ws: ws1 }]
       })
-      expect(secWin.title).toBe('● Alpha Repo — Orca')
+      expect(secWin.title).toBe('● Alpha Repo — APIMes')
       await bridge.handleAction({
         type: 'titles',
         titles: { [secKey]: 'Alpha Repo' },
         needsYou: []
       })
-      expect(secWin.title).toBe('Alpha Repo — Orca')
+      expect(secWin.title).toBe('Alpha Repo — APIMes')
       appWindowList.setWindowPayload(secKey, {
         v: WINDOW_OWNERSHIP_PAYLOAD_VERSION,
         claims: [{ kind: 'workspace', ...wsRef }],
@@ -476,7 +482,7 @@ describe('backend-mode Window menu, localized labels, live OS titles, and restar
       visibility.connectionChanged(true, true)
       bridge.onBackendConnectionChanged(true, 'inc-2')
       await vi.waitFor(() => {
-        expect(secWin.title).toBe('Renamed After Restart — Orca')
+        expect(secWin.title).toBe('Renamed After Restart — APIMes')
         expect(buildWindowMenuState().secondaryWindows[0]?.label).toBe('Renamed After Restart')
       })
 

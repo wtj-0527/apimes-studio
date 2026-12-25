@@ -241,3 +241,28 @@ for (const source of [
 ]) {
   assert.ok(findings(source, serverLauncher).length)
 }
+
+const windowSource = 'src/main/window/window-title-status.ts'
+assert.deepEqual(
+  findings(
+    `
+  const formatFullWindowBaseTitle = key => key ? 'Orca' : translateMain('menu.windowTitleFormat', '{{title}} — Orca')
+  const ports = { getAllBaseTitles: () => new Map([[MAIN_WINDOW_KEY, 'Orca']]) }
+  const resolvedTitle = label ?? 'Orca'
+  new BrowserWindow({ title: applyApimesBrand('Orca') })
+`,
+    windowSource
+  ),
+  ['Orca', 'Orca', 'Orca']
+)
+assert.deepEqual(
+  findings(
+    `
+  const caption = 'Or' + 'ca Setup'
+  new BrowserWindow({ title: caption })
+  win.setProgress('Installing… Orca will reopen', null)
+`,
+    'src/main/updater/windows-bridge-onehop/finishing-window.ts'
+  ),
+  ['Orca Setup', 'Installing… Orca will reopen']
+)

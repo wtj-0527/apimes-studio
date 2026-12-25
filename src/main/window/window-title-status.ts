@@ -1,3 +1,4 @@
+import { APIMES_PRODUCT_NAME } from '../../shared/branding/apimes-brand'
 import type { BrowserWindow } from 'electron'
 import { isAgentStatusState } from '../../shared/agent-status/contracts/agent-status-types'
 import {
@@ -62,8 +63,10 @@ export const clearWindowTitleAgentStatus = (paneKey: string): void =>
 
 const formatFullWindowBaseTitle = (windowKey: string, ownedTitle: string): string =>
   windowKey === MAIN_WINDOW_KEY || !ownedTitle || ownedTitle === windowKey
-    ? 'Orca'
-    : translateMain('menu.windowTitleFormat', '{{title}} — Orca', { title: ownedTitle })
+    ? APIMES_PRODUCT_NAME
+    : translateMain('menu.windowTitleFormat', '{{title}} — Orca', {
+        title: ownedTitle
+      })
 
 export type WindowTitleSource = {
   describeWindowTitle(windowKey: string): string
@@ -89,7 +92,7 @@ export function installWindowTitleCoordinator(source: WindowTitleSource): {
     getBaseTitle: (windowKey) =>
       formatFullWindowBaseTitle(windowKey, source.describeWindowTitle(windowKey)),
     getAllBaseTitles: () => {
-      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, 'Orca']])
+      const titles = new Map<string, string>([[MAIN_WINDOW_KEY, APIMES_PRODUCT_NAME]])
       for (const [windowKey, ownedTitle] of source.describeAllWindowTitles()) {
         titles.set(windowKey, formatFullWindowBaseTitle(windowKey, ownedTitle))
       }
