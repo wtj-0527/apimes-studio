@@ -25,11 +25,8 @@ describe('versionCodeBase', () => {
 
 describe('androidReleaseProblems', () => {
   it('rejects a versionCode that does not follow the version', () => {
-    expect(androidReleaseProblems({ ...base, versionCode: 45 }).join('\n')).toMatch(
-      /versionCode 45 does not match version 0\.0\.76; it must be 7600/
-    )
-    expect(androidReleaseProblems({ ...base, versionCode: 7699 }).join(' ')).toContain(
-      'current published version'
+    expect(androidReleaseProblems({ ...base, versionCode: 7599 }).join('\n')).toMatch(
+      /versionCode 7599 does not match version 0\.0\.76; it must be between 7600 and 7699/
     )
     expect(androidReleaseProblems({ ...base, versionCode: 7700 }).join('\n')).toMatch(
       /does not match/
@@ -39,6 +36,18 @@ describe('androidReleaseProblems', () => {
   it('accepts a bumped version and versionCode', () => {
     expect(androidReleaseProblems(base)).toEqual([])
     expect(androidReleaseProblems({ ...base, published: null })).toEqual([])
+  })
+
+  it('allows internal builds before the first public release of a version', () => {
+    const first = {
+      ...base,
+      version: '0.0.5',
+      versionCode: 504,
+      published: { version: '0.0.4', versionCode: 400 }
+    }
+    expect(androidReleaseProblems(first)).toEqual([])
+    expect(androidReleaseProblems({ ...first, versionCode: 599 })).toEqual([])
+    expect(androidReleaseProblems({ ...first, published: null })).toEqual([])
   })
 
   it('rejects re-publishing the released version from another commit', () => {
@@ -87,11 +96,11 @@ describe('androidReleaseProblems', () => {
 
   it('rejects going backwards and a published version without a tag', () => {
     expect(
-      androidReleaseProblems({ ...base, version: '0.0.74', versionCode: 7601 }).join('\n')
+      androidReleaseProblems({ ...base, version: '0.0.74', versionCode: 7401 }).join('\n')
     ).toMatch(/lower than the published 0\.0\.75/)
     expect(
       androidReleaseProblems({ ...base, version: '0.0.75', versionCode: 7500 }).join('\n')
-    ).toMatch(/0\.0\.75 is already published/)
+    ).toMatch(/must be higher than the published 7500/)
   })
 
   it('enforces the Google Play versionCode ceiling', () => {
@@ -106,30 +115,5 @@ describe('compareSemver', () => {
     expect(compareSemver('0.0.100', '0.0.99')).toBe(1)
     expect(compareSemver('0.1.0', '0.0.200')).toBe(1)
     expect(compareSemver('1.2.3', '1.2.3')).toBe(0)
-  })
-})
-
-describe('one-time 0.0.1 renumbering', () => {
-  const reset = { ...base, version: '0.0.1', versionCode: 100 }
-  it('allows 0.0.1 after the sideloaded 0.0.81 (versionCode 45)', () => {
-    expect(
-      androidReleaseProblems({ ...reset, published: { version: '0.0.81', versionCode: 45 } })
-    ).toEqual([])
-  })
-  it('still requires a higher versionCode', () => {
-    expect(
-      androidReleaseProblems({
-        ...reset,
-        published: { version: '0.0.81', versionCode: 8100 }
-      }).join('\n')
-    ).toMatch(/must be higher than the published 8100/)
-  })
-  it('does not reopen once a later version is published', () => {
-    expect(
-      androidReleaseProblems({
-        ...reset,
-        published: { version: '0.0.82', versionCode: 8200 }
-      }).join('\n')
-    ).toMatch(/lower than the published 0\.0\.82/)
   })
 })

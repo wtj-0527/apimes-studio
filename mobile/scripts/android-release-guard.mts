@@ -11,9 +11,7 @@
 
 export const PLAY_MAX_VERSION_CODE = 2100000000
 
-// versionCode follows the marketing version so only one number is ever chosen by hand:
-// major * 1000000 + minor * 10000 + patch * 100 + rebuild (0-99, for store re-uploads of the
-// same version). 0.0.82 -> 8200, 1.2.3 -> 1020300. Majors up to 2099 fit under Play's ceiling.
+// The first public build may already include internal builds (offset 0-99).
 export function versionCodeBase(version: string): number {
   const [major, minor, patch] = version.split('.').map(Number)
   return major * 1000000 + minor * 10000 + patch * 100
@@ -46,19 +44,6 @@ export function compareSemver(a: string, b: string): number {
   return 0
 }
 
-// One-time renumbering (2026-12-10): sideloaded test builds reached 0.0.81 (versionCode 45)
-// before any store listing, and every platform restarts at 0.0.1 for the first stable release.
-// Android only refuses a lower versionCode, and 0.0.1 is 100 > 45, so 0.0.1 may follow a
-// published version up to 0.0.81. Once 0.0.1 is published the normal forward-only rules apply.
-export const NUMBERING_RESET = { version: '0.0.1', maxPublished: '0.0.81' } as const
-
-function isNumberingReset(version: string, published: PublishedAndroidRelease): boolean {
-  return (
-    version === NUMBERING_RESET.version &&
-    compareSemver(published.version, NUMBERING_RESET.maxPublished) <= 0
-  )
-}
-
 const bumpHint =
   'Run the "Mobile Version Bump" workflow (it opens the app.json PR), merge it, then run the release again with release_version left empty.'
 
@@ -76,7 +61,7 @@ export function androidReleaseProblems(check: AndroidReleaseCheck): string[] {
   const codeBase = versionCodeBase(version)
   if (versionCode < codeBase || versionCode > codeBase + 99) {
     problems.push(
-      `versionCode ${versionCode} does not match version ${version}; it must be ${codeBase} (up to ${codeBase + 99} for re-uploads). ${bumpHint}`
+      `versionCode ${versionCode} does not match version ${version}; it must be between ${codeBase} and ${codeBase + 99}. ${bumpHint}`
     )
   }
   if (tagCommit !== null && !rerun) {
@@ -84,17 +69,11 @@ export function androidReleaseProblems(check: AndroidReleaseCheck): string[] {
       `${androidReleaseTag(version, versionCode)} is already released from commit ${tagCommit.slice(0, 10)}. ${bumpHint}`
     )
   }
-  if (versionCode > codeBase && published?.version !== version) {
-    problems.push(`A rebuild requires ${version} to be the current published version.`)
-  }
   if (published) {
-    const order = compareSemver(version, published.version)
-    if (order < 0 && !isNumberingReset(version, published)) {
+    if (compareSemver(version, published.version) < 0) {
       problems.push(
         `Version ${version} is lower than the published ${published.version}. ${bumpHint}`
       )
-    } else if (order === 0 && versionCode === codeBase) {
-      problems.push(`Version ${version} is already published. ${bumpHint}`)
     }
     if (versionCode <= published.versionCode) {
       problems.push(
