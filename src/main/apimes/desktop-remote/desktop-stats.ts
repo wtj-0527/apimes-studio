@@ -42,8 +42,8 @@ export class DesktopStats extends LinkBatches<ReturnType<typeof counters>> {
     const batch = super.snapshot()
     if (batch) {
       batch.span_ms = cutoff - this.previousCutoff
-      this.previousCutoff = cutoff
     }
+    this.previousCutoff = cutoff
     return batch
   }
 

@@ -101,3 +101,19 @@ it('splits concurrent links across retries and ends accounting on fallback and s
   now += 15
   expect(stats.snapshot()).toMatchObject({ direct: { open_ms: 25 }, relay: { open_ms: 10 } })
 })
+
+it('excludes idle heartbeat intervals from the first active batch', () => {
+  let now = 0
+  const stats = new DesktopStats(() => now)
+  for (let beat = 0; beat < 12; beat++) {
+    now += 300_000
+    expect(stats.snapshot()).toBeUndefined()
+  }
+  now += 120_000
+  stats.dial().authenticated('direct')
+  now += 180_000
+  expect(stats.snapshot()).toMatchObject({
+    span_ms: 300_000,
+    direct: { connected: 1, open_ms: 180_000 }
+  })
+})
