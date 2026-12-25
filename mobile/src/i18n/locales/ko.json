@@ -1716,7 +1716,9 @@
     "botFile": {
       "open": "열기",
       "openFolder": "폴더 열기",
-      "apkSaved": "APK를 {{folder}}에 저장했습니다",
+      "location": "{{folder}}에서 확인하세요",
+      "defaultFolder": "다운로드/APIMes",
+      "selectedFolder": "선택한 폴더",
       "noAppToOpen": "이 유형의 파일을 열 수 있는 앱이 없습니다",
       "noRecord": "이 휴대폰에 저장 기록이 없습니다",
       "denied": "파일 접근이 거부되었습니다",

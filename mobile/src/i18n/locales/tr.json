@@ -1720,7 +1720,9 @@
     "botFile": {
       "open": "Aç",
       "openFolder": "Klasörü aç",
-      "apkSaved": "APK kaydedildi: {{folder}}",
+      "location": "{{folder}} içinde arayın",
+      "defaultFolder": "İndirilenler/APIMes",
+      "selectedFolder": "seçtiğiniz klasör",
       "noAppToOpen": "Bu dosya türünü açabilecek uygulama yok",
       "noRecord": "Bu telefonda dosyanın kayıt bilgisi yok",
       "denied": "Dosyaya erişim reddedildi",

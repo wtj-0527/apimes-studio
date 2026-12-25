@@ -67,3 +67,24 @@ export function dismissWorkspaceFileDownload(): void {
     publish(null)
   }
 }
+
+export async function openWorkspaceFolder(
+  sharer: FileSharer,
+  file: Pick<WorkspaceFileDownload, 'worktreeId' | 'relativePath' | 'name'>
+) {
+  const { worktreeId, relativePath, name } = file
+  const previous = current
+  try {
+    await sharer.open?.({ worktreeId, relativePath })
+  } catch (error) {
+    if (current === previous && current?.state.status !== 'running') {
+      publish({
+        key: workspaceFileKey(worktreeId, relativePath),
+        worktreeId,
+        relativePath,
+        name,
+        state: { status: 'failed', error }
+      })
+    }
+  }
+}

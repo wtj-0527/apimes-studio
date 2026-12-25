@@ -131,7 +131,10 @@
     "botFile": {
       "noRecord": "此裝置沒有此檔案的儲存記錄",
       "denied": "沒有權限讀取已儲存的檔案",
-      "unavailable": "暫時無法讀取已儲存的檔案"
+      "unavailable": "暫時無法讀取已儲存的檔案",
+      "location": "請到{{folder}}查看",
+      "defaultFolder": "下載/APIMes",
+      "selectedFolder": "你選取的資料夾"
     }
   },
   "diagnostics": {

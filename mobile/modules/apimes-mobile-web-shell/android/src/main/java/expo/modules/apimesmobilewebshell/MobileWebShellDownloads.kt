@@ -149,9 +149,37 @@ internal fun savedFileStatus(context: Context, file: Uri): String {
   }
 }
 
-private fun downloadFolder(): Uri {
-  val path = "${Environment.DIRECTORY_DOWNLOADS}/$DOWNLOAD_SUBFOLDER"
-  return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$path")
+private const val STORAGE = "com.android.externalstorage.documents"
+private data class Folder(val uri: Uri, val label: String, val grant: Boolean)
+
+private fun Context.savedFolder(file: Uri, tree: Uri?, labels: Map<String, String>): Folder {
+  val resolver = contentResolver
+  if (tree != null && tree.authority == file.authority && DocumentsContract.isTreeUri(tree)) {
+    val root = DocumentsContract.getTreeDocumentId(tree)
+    val parent = if (Build.VERSION.SDK_INT >= 26) runCatching {
+      val ids = DocumentsContract.findDocumentPath(resolver, file)?.path
+      ids?.takeIf { it.firstOrNull() == root && it.lastOrNull() == DocumentsContract.getDocumentId(file) }
+        ?.dropLast(1)?.lastOrNull()
+    }.getOrNull() ?: root else root
+    val folder = DocumentsContract.buildDocumentUriUsingTree(tree, parent)
+    val path = if (tree.authority == STORAGE) parent.substringAfter(':', "") else ""
+    val name = path.ifEmpty {
+      runCatching {
+        resolver.query(folder, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use {
+          if (it.moveToFirst()) it.getString(0) else null
+        }
+      }.getOrNull() ?: labels.getValue("selected")
+    }
+    return Folder(folder, name, true)
+  }
+  val relative = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) runCatching {
+    resolver.query(file, arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)?.use {
+      if (it.moveToFirst()) it.getString(0) else null
+    }
+  }.getOrNull() else null
+  val path = downloadRelativePath(relative)
+  val uri = DocumentsContract.buildDocumentUri(STORAGE, "primary:$path")
+  return Folder(uri, if (path == "Download/APIMes") labels.getValue("default") else path, false)
 }
 
 private val fileManagers = listOf(
@@ -193,46 +221,75 @@ private fun Activity.systemHandlers(intent: Intent): List<Intent> {
   }
 }
 
-private fun Activity.launchFolder(folder: Uri, grantRead: Boolean): Boolean {
+private fun Activity.launchFolder(folder: Folder): Boolean {
   val view = Intent(Intent.ACTION_VIEW).apply {
-    setDataAndType(folder, DocumentsContract.Document.MIME_TYPE_DIR)
-    if (grantRead) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    setDataAndType(folder.uri, DocumentsContract.Document.MIME_TYPE_DIR)
+    if (folder.grant) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
   }
   val (documents, managers) = systemHandlers(view).partition {
     it.component?.packageName in listOf("com.android.documentsui", "com.google.android.documentsui")
   }
-  if (managers.sortedByDescending { it.component?.packageName in fileManagers }.any { tryLaunch(it) }) return true
-  for (pkg in fileManagers) {
-    val home = try {
-      packageManager.getLaunchIntentForPackage(pkg)
-    } catch (_: RuntimeException) {
-      null
-    } ?: continue
-    if (systemHandlers(home).any { tryLaunch(it) }) return true
+  return openDownloadLocation { route ->
+    when (route) {
+      FolderRoute.DIRECTORY -> managers.any { intent ->
+        val pkg = intent.component?.packageName ?: return@any false
+        // MediaStore ownership gives us no grant to forward for an external-storage document.
+        pkg in fileManagers && (folder.grant || packageManager.checkPermission(
+          "android.permission.MANAGE_DOCUMENTS", pkg
+        ) == PackageManager.PERMISSION_GRANTED) && tryLaunch(intent)
+      }
+      FolderRoute.DOCUMENTS_UI -> documents.any {
+        // DocumentsUI needs a full path from the provider root, not a tree-relative stack.
+        val document = DocumentsContract.buildDocumentUri(folder.uri.authority!!, DocumentsContract.getDocumentId(folder.uri))
+        tryLaunch(Intent(Intent.ACTION_VIEW).setComponent(it.component)
+          .setDataAndType(document, DocumentsContract.Document.MIME_TYPE_DIR))
+      }
+      FolderRoute.MANAGER_HOME -> fileManagers.any { pkg ->
+        val home = runCatching { packageManager.getLaunchIntentForPackage(pkg) }.getOrNull()
+        home != null && systemHandlers(home).any { tryLaunch(it) }
+      }
+      FolderRoute.DOWNLOADS -> systemHandlers(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)).any { tryLaunch(it) }
+    }
   }
-  return documents.any { tryLaunch(it) } ||
-    systemHandlers(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)).any { tryLaunch(it) }
+}
+
+private fun Activity.hint(text: String) {
+  runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
+}
+
+internal fun openSavedFolder(activity: Activity, file: Uri, tree: Uri?, labels: Map<String, String>): Boolean {
+  val folder = activity.savedFolder(file, tree, labels)
+  val direct = activity.launchFolder(folder)
+  if (!direct) activity.hint(labels.getValue("location").replace("%s", folder.label))
+  return direct
 }
 
 class DownloadFolderActivity : Activity() {
   override fun onCreate(state: android.os.Bundle?) {
     super.onCreate(state)
-    val tree = intent.getStringExtra("savedUri")?.let { Uri.parse(it) }?.takeIf { DocumentsContract.isTreeUri(it) }
-    val folder = tree?.let {
-      DocumentsContract.buildDocumentUriUsingTree(it, DocumentsContract.getTreeDocumentId(it))
+    val file = intent.getStringExtra("savedUri")?.let { Uri.parse(it) }
+    val labels = intent.getBundleExtra("folderLabels")
+    if (file == null) {
+      finish()
+      return
     }
-    launchFolder(folder ?: downloadFolder(), folder != null)
-    finish()
+    // Notifications posted before 503 carry just the saved URI.
+    val messages = labels?.keySet()?.associateWith { labels.getString(it).orEmpty() }
+      ?: mapOf("default" to "Download/APIMes", "location" to "%s", "selected" to "APIMes")
+    val tree = intent.getStringExtra("folderUri")?.let { Uri.parse(it) }
+      ?: file.takeIf { labels == null && DocumentsContract.isTreeUri(it) }
+    Thread {
+      try {
+        val status = savedFileStatus(this, file)
+        if (!isFinishing && !isDestroyed) {
+          if (status == "readable") openSavedFolder(this, file, tree, messages)
+          else messages[status]?.let { hint(it) }
+        }
+      } catch (_: RuntimeException) {
+        messages["unavailable"]?.let { hint(it) }
+      } finally {
+        runOnUiThread { finish() }
+      }
+    }.start()
   }
-}
-
-internal fun openSavedFolder(activity: Activity, file: Uri, tree: Uri?): Boolean {
-  val folder = tree?.takeIf { it.authority == file.authority }?.let {
-    try {
-      DocumentsContract.buildDocumentUriUsingTree(it, DocumentsContract.getTreeDocumentId(it))
-    } catch (_: IllegalArgumentException) {
-      null
-    }
-  }
-  return activity.launchFolder(folder ?: downloadFolder(), folder != null)
 }

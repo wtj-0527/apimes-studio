@@ -1720,7 +1720,9 @@
     "botFile": {
       "open": "Öffnen",
       "openFolder": "Ordner öffnen",
-      "apkSaved": "APK in {{folder}} gespeichert",
+      "location": "Sieh unter {{folder}} nach",
+      "defaultFolder": "Downloads/APIMes",
+      "selectedFolder": "dem gewählten Ordner",
       "noAppToOpen": "Keine App kann diesen Dateityp öffnen",
       "noRecord": "Kein Speichereintrag auf diesem Gerät",
       "denied": "Zugriff auf die Datei verweigert",

@@ -28,7 +28,7 @@ it('keeps provider URIs across restart, distinguishes denied from deleted, and f
   ] as const) {
     provider.set(file.uri, 'readable')
     await downloads.rememberDownload(
-      { hostId, key: path, request: { attachmentPath: path } },
+      { hostId, key: path },
       { ...file, name: '测试包.apk', mime: 'application/octet-stream' }
     )
   }

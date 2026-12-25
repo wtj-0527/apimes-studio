@@ -1771,7 +1771,9 @@
     "botFile": {
       "open": "Abrir",
       "openFolder": "Abrir carpeta",
-      "apkSaved": "APK guardado en {{folder}}",
+      "location": "Busca en {{folder}}",
+      "defaultFolder": "Descargas/APIMes",
+      "selectedFolder": "la carpeta seleccionada",
       "noAppToOpen": "Ninguna app puede abrir este tipo de archivo",
       "noRecord": "No hay registro del archivo en este teléfono",
       "denied": "Se denegó el acceso al archivo",

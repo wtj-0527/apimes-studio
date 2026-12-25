@@ -39,15 +39,10 @@ function write(operation: () => Promise<void>) {
   writes = next.catch(() => traceSavedFile('record_write'))
   return next
 }
-export function rememberDownload(
-  task: Pick<Task, 'request' | 'key' | 'hostId'>,
-  file: SavedAndroidAttachment
-) {
-  if ('attachmentPath' in task.request) {
-    return write(() =>
-      AsyncStorage.setItem(storageKey(task.hostId, task.key), JSON.stringify(location.parse(file)))
-    )
-  }
+export function rememberDownload(task: Pick<Task, 'key' | 'hostId'>, file: SavedAndroidAttachment) {
+  return write(() =>
+    AsyncStorage.setItem(storageKey(task.hostId, task.key), JSON.stringify(location.parse(file)))
+  )
 }
 export function forgetDownloads(hostId: string) {
   return write(async () => {

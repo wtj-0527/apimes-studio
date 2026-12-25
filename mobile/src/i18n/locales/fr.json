@@ -1771,7 +1771,9 @@
     "botFile": {
       "open": "Ouvrir",
       "openFolder": "Ouvrir le dossier",
-      "apkSaved": "APK enregistré dans {{folder}}",
+      "location": "Consultez {{folder}}",
+      "defaultFolder": "Téléchargements/APIMes",
+      "selectedFolder": "le dossier choisi",
       "noAppToOpen": "Aucune app ne peut ouvrir ce type de fichier",
       "noRecord": "Aucune trace du fichier sur ce téléphone",
       "denied": "Accès au fichier refusé",

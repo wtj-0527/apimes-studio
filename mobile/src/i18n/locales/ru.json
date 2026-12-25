@@ -1822,7 +1822,9 @@
     "botFile": {
       "open": "Открыть",
       "openFolder": "Открыть папку",
-      "apkSaved": "APK сохранён в {{folder}}",
+      "location": "Ищите в папке {{folder}}",
+      "defaultFolder": "Загрузки/APIMes",
+      "selectedFolder": "выбранной при сохранении",
       "noAppToOpen": "Нет приложения, которое может открыть этот тип файла",
       "noRecord": "На телефоне нет записи о сохранении",
       "denied": "Нет доступа к файлу",

@@ -1771,7 +1771,9 @@
     "botFile": {
       "open": "Abrir",
       "openFolder": "Abrir pasta",
-      "apkSaved": "APK salvo em {{folder}}",
+      "location": "Procure em {{folder}}",
+      "defaultFolder": "Downloads/APIMes",
+      "selectedFolder": "sua pasta escolhida",
       "noAppToOpen": "Nenhum app consegue abrir este tipo de arquivo",
       "noRecord": "Não há registro do arquivo neste celular",
       "denied": "Acesso ao arquivo negado",

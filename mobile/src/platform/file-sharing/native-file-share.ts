@@ -2,13 +2,9 @@ import type { FileProgress } from './file-sharer-contract'
 import { traceSavedFile } from '../../diagnostics/transfer-failures'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { createDownloadScreenLock } from './download-screen-lock'
-import { Platform, ToastAndroid } from 'react-native'
-import { translate } from '../../i18n/mobile-i18n'
-import {
-  androidSaveFolderName,
-  saveAndroidAttachment,
-  type SavedAndroidAttachment
-} from './save-android-attachment'
+import { Platform } from 'react-native'
+import { downloadFolderLabels } from './download-folder-labels'
+import { saveAndroidAttachment, type SavedAndroidAttachment } from './save-android-attachment'
 import {
   openSavedFolder,
   openSavedFile,
@@ -34,24 +30,21 @@ function savedFileKey(request: { attachmentPath: string; executionHost?: string 
   return JSON.stringify([request.attachmentPath, request.executionHost ?? ''])
 }
 
-async function openSaved(saved: SavedAndroidAttachment | undefined): Promise<void> {
+async function openSaved(
+  saved: SavedAndroidAttachment | undefined,
+  folderOnly = false
+): Promise<void> {
   if (!saved) {
     traceSavedFile('unrecorded')
     throw new BridgeNativeVerbRefusedError('native_file_not_saved', 'this file was not saved here')
   }
   if (
+    folderOnly ||
     /\.apk$/i.test(saved.name) ||
     saved.mime.toLowerCase() === 'application/vnd.android.package-archive'
   ) {
-    if (!(await openSavedFolder(saved.uri, saved.folderUri ?? null))) {
+    if (!(await openSavedFolder(saved.uri, saved.folderUri ?? null, downloadFolderLabels()))) {
       traceSavedFile('no_handler')
-      const folder = saved.folderUri
-        ? (androidSaveFolderName(saved.folderUri) ?? saved.folderUri)
-        : 'Download/APIMes'
-      ToastAndroid.show(
-        translate('chat.botFile.apkSaved', 'APK saved in {{folder}}', { folder }),
-        ToastAndroid.LONG
-      )
     }
     return
   }
@@ -111,9 +104,15 @@ export function createNativeFileSharer(
           return {}
         }
         const sample = downloadStatus(key)
-        if (!sample && Platform.OS === 'android' && 'attachmentPath' in request.target) {
+        if (!sample && Platform.OS === 'android') {
           const { savedDownload } = await import('../downloads/download-results')
-          const saved = await savedDownload(hostId, key, request.target.attachmentPath)
+          const saved = await savedDownload(
+            hostId,
+            key,
+            'attachmentPath' in request.target
+              ? request.target.attachmentPath
+              : request.target.relativePath
+          )
           if (saved.file) {
             return { progress: { bytes: 0, total: 0, state: 'done' } }
           }
@@ -135,7 +134,7 @@ export function createNativeFileSharer(
           const result = await savedDownload(
             hostId,
             downloadKey(hostId, request),
-            request.attachmentPath
+            'attachmentPath' in request ? request.attachmentPath : request.relativePath
           )
           if (
             result.status === 'missing' ||
@@ -147,9 +146,11 @@ export function createNativeFileSharer(
               'Cannot read saved file'
             )
           }
-          await openSaved(result.file)
+          await openSaved(result.file, 'worktreeId' in request)
         } else {
-          await openSaved(savedFiles.get(savedFileKey(request)))
+          await openSaved(
+            'attachmentPath' in request ? savedFiles.get(savedFileKey(request)) : undefined
+          )
         }
         return {}
       }

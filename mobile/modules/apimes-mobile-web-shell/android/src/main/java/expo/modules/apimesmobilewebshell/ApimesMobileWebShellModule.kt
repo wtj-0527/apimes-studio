@@ -165,9 +165,9 @@ class ApimesMobileWebShellModule : Module() {
       savedFileStatus(appContext.reactContext ?: throw Exceptions.ReactContextLost(), Uri.parse(uri))
     }
 
-    AsyncFunction("openSavedFolder") { uri: String, folder: String? ->
+    AsyncFunction("openSavedFolder") { uri: String, folder: String?, labels: Map<String, String> ->
       val activity = appContext.currentActivity ?: throw Exceptions.MissingActivity()
-      openSavedFolder(activity, Uri.parse(uri), folder?.let { Uri.parse(it) })
+      openSavedFolder(activity, Uri.parse(uri), folder?.let { Uri.parse(it) }, labels)
     }
 
     AsyncFunction("openSavedFile") { uri: String, name: String, mime: String ->

@@ -9,7 +9,15 @@ export const fileOpenSavedParamsSchema = z.strictObject({
   executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional()
 })
 
-export type BridgeFileOpenSavedParams = Omit<z.infer<typeof fileOpenSavedParamsSchema>, 'action'>
+const workspaceFolder = z.strictObject({
+  action: z.literal('openSaved'),
+  worktreeId: z.string().min(1),
+  relativePath: z.string().min(1),
+  executionHost: fileOpenSavedParamsSchema.shape.executionHost
+})
+export type BridgeFileOpenSavedParams =
+  | Omit<z.infer<typeof fileOpenSavedParamsSchema>, 'action'>
+  | Omit<z.infer<typeof workspaceFolder>, 'action'>
 
 export const fileShareResultSchema = z.strictObject({
   progress: z
@@ -45,5 +53,6 @@ export const fileShareParamsSchema = z.union([
     save: z.literal(true).optional()
   }),
   z.strictObject({ action: z.literal('cancel'), target: downloadTarget }),
-  fileOpenSavedParamsSchema
+  fileOpenSavedParamsSchema,
+  workspaceFolder
 ])

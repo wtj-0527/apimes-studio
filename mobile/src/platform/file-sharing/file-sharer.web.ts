@@ -169,13 +169,16 @@ export function useFileSharer(): FileSharer | null {
       open:
         hostOs() !== 'android'
           ? undefined
-          : async ({ attachmentPath }) => {
+          : async (file) => {
               try {
                 await verbs.openSavedFile({
-                  attachmentPath,
+                  ...file,
                   ...(executionHost ? { executionHost } : {})
                 })
               } catch (error) {
+                if ('worktreeId' in file) {
+                  queries.removeQueries({ queryKey: statusKey(file), exact: true })
+                }
                 throw new FileShareRefusedError(
                   openRefusalCopy(error),
                   error instanceof NativeVerbError &&

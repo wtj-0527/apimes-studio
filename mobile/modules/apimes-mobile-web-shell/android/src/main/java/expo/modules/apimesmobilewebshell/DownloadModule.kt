@@ -3,7 +3,6 @@ package expo.modules.apimesmobilewebshell
 import android.app.*
 import android.app.job.*
 import android.content.*
-import android.net.Uri
 import android.os.*
 import androidx.core.app.NotificationCompat
 import androidx.work.*
@@ -28,21 +27,18 @@ private fun Context.host() = (applicationContext as ReactApplication).reactHost
 private fun Context.notifications() = getSystemService(NotificationManager::class.java)
 private fun Context.label(id: String) = prefs().getString(id, null)?.substringAfterLast('/')?.substringAfterLast('\\')
 
-private fun Context.notification(id: String, percent: Int, message: String? = null, uri: String? = null, mime: String? = null): Notification {
+private fun Context.notification(id: String, percent: Int, message: String? = null, uri: String? = null, folder: String? = null, labels: Map<String, String>? = null): Notification {
   val name = label(id).orEmpty()
   if (Build.VERSION.SDK_INT >= 26 && notifications().getNotificationChannel(CHANNEL) == null) {
     notifications().createNotificationChannel(NotificationChannel(CHANNEL, "APIMes Studio", NotificationManager.IMPORTANCE_LOW))
   }
   val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-  val open = if (uri != null && uri.startsWith("content://") && !name.endsWith(".apk", true) &&
-      !mime.equals("application/vnd.android.package-archive", true)) {
-    Intent(Intent.ACTION_VIEW).apply {
-      setDataAndType(Uri.parse(uri), viewerMime(name, mime.orEmpty()))
-      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }.takeIf { it.resolveActivity(packageManager) != null }
+  val downloads = if (uri != null && labels != null) Intent(this, DownloadFolderActivity::class.java).apply {
+    putExtra("savedUri", uri)
+    putExtra("folderUri", folder)
+    putExtra("folderLabels", Bundle().apply { labels.forEach { (key, value) -> putString(key, value) } })
   } else null
-  val downloads = if (uri != null) Intent(this, DownloadFolderActivity::class.java).putExtra("savedUri", uri) else null
-  val target = open ?: downloads ?: packageManager.getLaunchIntentForPackage(packageName)
+  val target = downloads ?: packageManager.getLaunchIntentForPackage(packageName)
   val builder = NotificationCompat.Builder(this, CHANNEL)
     .setSmallIcon(if (message == null) android.R.drawable.stat_sys_download else android.R.drawable.stat_sys_download_done)
     .setOnlyAlertOnce(true).setSilent(true).setShowWhen(false)
@@ -196,11 +192,11 @@ class DownloadModule : Module() {
       running[id]?.app?.let { it.post(id, it.notification(id, percent.coerceIn(0, 99))) }
       running.containsKey(id)
     }
-    Function("finish") { id: String, message: String?, uri: String?, mime: String? ->
+    Function("finish") { id: String, message: String?, uri: String?, folder: String?, labels: Map<String, String>? ->
       val app = appContext.reactContext?.applicationContext ?: return@Function
       main.post {
         running[id]?.stop("done")
-        if (message != null && app.label(id) != null) app.post(id, app.notification(id, 0, message, uri, mime))
+        if (message != null && app.label(id) != null) app.post(id, app.notification(id, 0, message, uri, folder, labels))
         else app.notifications().cancel(number(id))
         if (message != app.prefs().getString("paused", null) || message == null) app.prefs().edit().remove(id).apply()
         if (Build.VERSION.SDK_INT >= 34) app.getSystemService(JobScheduler::class.java).cancel(number(id))

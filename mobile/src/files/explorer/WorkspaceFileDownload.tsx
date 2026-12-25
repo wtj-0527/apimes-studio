@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View, type HostInstance, type ViewProps } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
-import { Check, Download, Play, X } from '../../components/icons/app-icons'
+import { Check, Download, FolderOpen, Play, X } from '../../components/icons/app-icons'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useFileSharer } from '../../platform/file-sharing/file-sharer'
 import { FileShareRefusedError } from '../../platform/file-sharing/file-sharer-contract'
@@ -15,6 +15,7 @@ import { useHostProfile } from '../../host-catalog/use-host-profile'
 import {
   cancelWorkspaceFileDownload,
   dismissWorkspaceFileDownload,
+  openWorkspaceFolder,
   startWorkspaceFileDownload,
   useWorkspaceFileDownload,
   workspaceFileKey
@@ -42,7 +43,7 @@ export function WorkspaceFileDownloadButton(props: {
   const scoped = useContext(WorkspaceFileDownloadScope)
   const worktreeId = props.worktreeId ?? scoped
   const [node, setNode] = useState<HostInstance | null>(null)
-  const [restored, setRestored] = useState<string>()
+  const [restored, setRestored] = useState<{ key: string; done: boolean }>()
   const { relativePath } = props
   const mine = !!worktreeId && download?.key === workspaceFileKey(worktreeId, relativePath)
   useEffect(() => {
@@ -61,7 +62,11 @@ export function WorkspaceFileDownloadButton(props: {
         return
       }
       const pending = sample?.state && sample.state !== 'done'
-      setRestored(pending ? workspaceFileKey(target.worktreeId, target.relativePath) : undefined)
+      setRestored(
+        sample?.state
+          ? { key: workspaceFileKey(target.worktreeId, target.relativePath), done: !pending }
+          : undefined
+      )
       if (pending) {
         timer = setTimeout(() => {
           void check().catch(() => {})
@@ -93,8 +98,10 @@ export function WorkspaceFileDownloadButton(props: {
     return null
   }
   const running = download?.state.status === 'running'
+  const saved =
+    !mine && restored?.key === workspaceFileKey(worktreeId, relativePath) ? restored : undefined
   if (
-    (!mine && restored === workspaceFileKey(worktreeId, relativePath)) ||
+    (saved && !saved.done) ||
     (mine && download?.state.status === 'running' && download.state.phase === 'paused')
   ) {
     return (
@@ -165,37 +172,52 @@ export function WorkspaceFileDownloadButton(props: {
       </Pressable>
     )
   }
-  const done = mine && download?.state.status === 'done'
+  const done = saved?.done || (mine && download?.state.status === 'done')
   return (
-    <Pressable
-      ref={setNode}
-      accessibilityRole="button"
-      accessibilityLabel={t('files.download.file', 'Download {{name}}', { name: props.name })}
-      accessibilityState={{ disabled: running }}
-      disabled={running}
-      hitSlop={HIT_SLOP}
-      onPress={() => {
-        triggerSelection()
-        startWorkspaceFileDownload(sharer, {
-          worktreeId,
-          relativePath: props.relativePath,
-          name: props.name
-        })
-      }}
-      style={({ pressed }) => [styles.ring, pressed && pressedStyle, running && styles.idle]}
-    >
-      {done ? (
-        <Check size={18} color={colors.statusGreen} />
-      ) : (
-        <Download size={18} color={colors.textPrimary} />
-      )}
-    </Pressable>
+    <View ref={setNode} style={styles.actions}>
+      {done && sharer.open ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('chat.botFile.openFolder', 'Open folder')}
+          style={styles.ring}
+          disabled={running}
+          onPress={() =>
+            void openWorkspaceFolder(sharer, { worktreeId, relativePath, name: props.name })
+          }
+        >
+          <FolderOpen size={18} color={colors.textPrimary} />
+        </Pressable>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('files.download.file', 'Download {{name}}', { name: props.name })}
+        accessibilityState={{ disabled: running }}
+        disabled={running}
+        hitSlop={HIT_SLOP}
+        onPress={() => {
+          triggerSelection()
+          startWorkspaceFileDownload(sharer, {
+            worktreeId,
+            relativePath: props.relativePath,
+            name: props.name
+          })
+        }}
+        style={({ pressed }) => [styles.ring, pressed && pressedStyle, running && styles.idle]}
+      >
+        {done && !sharer.open ? (
+          <Check size={18} color={colors.statusGreen} />
+        ) : (
+          <Download size={18} color={colors.textPrimary} />
+        )}
+      </Pressable>
+    </View>
   )
 }
 
 /** The download in progress, floating over Files or a preview: percent, bar, size and speed, then the outcome. */
 export function WorkspaceFileDownloadCard(props: { bottomInset: number }) {
   const t = useMobileTranslation()
+  const sharer = useFileSharer()
   const locale = useMobileUiLocale()
   const card = useThemedStyles(cardStylesSheet)
   const download = useWorkspaceFileDownload()
@@ -244,6 +266,14 @@ export function WorkspaceFileDownloadCard(props: { bottomInset: number }) {
         </Pressable>
       </View>
       <Text style={card.headline}>{headline}</Text>
+      {state.status === 'done' && sharer?.open ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => void openWorkspaceFolder(sharer, download)}
+        >
+          <Text style={card.action}>{t('chat.botFile.openFolder', 'Open folder')}</Text>
+        </Pressable>
+      ) : null}
       {running ? (
         <>
           <View style={card.track}>

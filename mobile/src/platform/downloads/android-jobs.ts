@@ -1,3 +1,4 @@
+import { downloadFolderLabels } from '../file-sharing/download-folder-labels'
 import { requireOptionalNativeModule } from 'expo-modules-core'
 import { AppState, DeviceEventEmitter, Platform } from 'react-native'
 import { translate } from '../../i18n/mobile-i18n'
@@ -10,7 +11,13 @@ type JobModule = {
   schedule: (id: string, name: string, cancel: string, paused: string, waiting: string) => boolean
   attach: (id: string) => string | null
   progress: (id: string, percent: number) => boolean
-  finish: (id: string, message: string | null, uri: string | null, mime: string | null) => void
+  finish: (
+    id: string,
+    message: string | null,
+    uri: string | null,
+    folder: string | null,
+    labels: Record<string, string> | null
+  ) => void
 }
 export const androidJobs =
   Platform.OS === 'android' ? requireOptionalNativeModule<JobModule>('ApimesDownload') : null
@@ -56,7 +63,13 @@ export function finish(
           ? translate('downloads.return', 'Resume in the app')
           : null
   try {
-    androidJobs?.finish(id, message, file?.uri ?? null, file?.mime ?? null)
+    androidJobs?.finish(
+      id,
+      message,
+      file?.uri ?? null,
+      file?.folderUri ?? null,
+      file ? downloadFolderLabels() : null
+    )
   } catch {
     /* Job already stopped. */
   }
