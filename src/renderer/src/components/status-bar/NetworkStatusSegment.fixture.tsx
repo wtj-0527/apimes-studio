@@ -24,6 +24,9 @@ function example(status: NetworkStatus, mode = '', english = false, width = 480)
             { id: 'c', environmentId: 'c', name: 'ThinkPad', route: 'relay' }
           ]
         : [first]
+  if (mode === 'mixed') {
+    devices.push({ id: 'controller', name: 'Studio Air', online: true, route: 'direct' })
+  }
   if (mode === 'speedTwo') {
     devices.push({ id: 'b', environmentId: 'b', name: 'Studio Air', route: 'direct' })
   }
@@ -168,6 +171,7 @@ export const connecting = example('connecting')
 export const offline = example('offline')
 export const single = example('peer', 'one')
 export const multiple = example('peer', 'three')
+export const mixed = example('relay', 'mixed')
 export const controlled = example('direct', 'incoming')
 export const disabled = example('offline', 'off')
 export const unavailable = example('offline', 'failed')

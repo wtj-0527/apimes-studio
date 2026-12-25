@@ -32,7 +32,7 @@ bridge.listen((data, opening) => {
   document.documentElement.classList.toggle('dark', data.dark)
   if (opening) {
     openingId++
-    selection.open(data.memory)
+    selection.open()
   }
   latest = data
   render(data)

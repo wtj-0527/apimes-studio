@@ -1,3 +1,4 @@
+import { collapsePetAttachments } from './pet-reply-attachments'
 import { memo } from 'react'
 import type { PetChatBridge } from '../../../../shared/pets/pet-chat'
 import Markdown from 'react-markdown'
@@ -26,7 +27,7 @@ export const PetReply = memo(function PetReply({
     <div className="native-chat-markdown space-y-2.5 text-sm wrap-anywhere [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_code]:font-mono [&_code]:text-chat-code [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 [&_th]:border [&_td]:border [&_td]:p-1.5 [&_th]:p-1.5 [&_:is(h1,h2,h3,h4,h5,h6)]:font-semibold">
       <Markdown
         remarkPlugins={[...commentMarkdownRemarkPlugins, doubleTildeStrikethrough]}
-        rehypePlugins={[[rehypeSanitize, commentMarkdownSanitizeSchema]]}
+        rehypePlugins={[[rehypeSanitize, commentMarkdownSanitizeSchema], collapsePetAttachments]}
         components={{
           table: ({ children }) => (
             <div className="scrollbar-sleek overflow-x-auto">

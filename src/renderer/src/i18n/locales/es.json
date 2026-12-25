@@ -31533,8 +31533,7 @@
       "attachment": "Envía los adjuntos en la aplicación.",
       "special": "Envía comandos y menciones en la aplicación.",
       "image": "Ver imagen en la aplicación",
-      "file": "Ver archivo en la aplicación",
-      "other": "Ver más en la aplicación"
+      "file": "Ver archivo en la aplicación"
     },
     "desktop": "Mostrar en el escritorio",
     "unsupported": "Este entorno de escritorio no es compatible",

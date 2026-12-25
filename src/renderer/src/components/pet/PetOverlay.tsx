@@ -1,3 +1,4 @@
+import { usePetSource } from './pet-chat-source'
 import { DesktopPetSource } from './DesktopPetSource'
 import { useDesktopPet } from './DesktopPetSwitch'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -228,7 +229,14 @@ function WindowPet(): React.JSX.Element {
   const motionAllowed = documentVisible && !reducedMotion
   // The illustrated sheets already animate the body and anchor the feet.
   const animatedBundle = sprite === APIMES_PET_SPRITE
-  const animationName = usePetAnimationName(dragging, dragAnimation, hovering, animatedBundle)
+  const { entries } = usePetSource()
+  const animationName = usePetAnimationName(
+    dragging,
+    dragAnimation,
+    hovering,
+    animatedBundle,
+    entries
+  )
   const spriteAnimate =
     motionAllowed && (!dragging || dragAnimation !== null || animationName === 'jumping')
   const bobAnimate = motionAllowed && !dragging && !animatedBundle

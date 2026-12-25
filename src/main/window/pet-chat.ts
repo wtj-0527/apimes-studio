@@ -6,6 +6,7 @@ import { openPetTarget } from './desktop-pet-actions'
 import type { PetState } from '../../shared/pets/desktop-pet'
 import {
   allowedReply,
+  petHasNewReply,
   chatBounds,
   type ChatMemory,
   type Reply,
@@ -120,7 +121,7 @@ export function registerPetChat(getPet: () => BrowserWindow | undefined, changed
       const current = new Map<string, string>()
       for (const r of next.chat.rows) {
         current.set(r.paneKey, r.preview)
-        if (!expanded && state && r.preview && seen.get(r.paneKey) !== r.preview) {
+        if (!expanded && state && petHasNewReply(r, seen)) {
           unread = true
         }
       }
