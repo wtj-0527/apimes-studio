@@ -3047,7 +3047,7 @@
       "loading": "自動化を読み込み中…"
     },
     "listFooter": {
-      "openTasksOn": "タスクを開くホスト"
+      "openTasksOn": "どのコンピュータでタスクを開きますか？"
     },
     "listHeader": {
       "computersHeading": "デスクトップ"
@@ -10195,11 +10195,6 @@
       "openInBrowser": "ブラウザーで開く",
       "copied": "URL をコピーしました",
       "copyUrl": "画像の URL をコピー"
-    }
-  },
-  "hosts": {
-    "endpointLabel": {
-      "unknown": "不明なエンドポイント"
     }
   },
   "agentOptions": {

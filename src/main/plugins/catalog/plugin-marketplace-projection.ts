@@ -34,6 +34,8 @@ export type PluginMarketplaceSourceState = {
     resolvedCommit: string
     fetchedAt: number
   } | null
+  refreshing?: boolean
+  loadingImages?: boolean
   stale: boolean
   official: boolean
   managed?: boolean

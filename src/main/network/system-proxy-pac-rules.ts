@@ -22,7 +22,7 @@ const SOCKS_CONNECT_PATTERN = /\bsocks connect\b/i
 const SOCKS_NON_TRANSPORT_REFUSAL_PATTERN = /authentication|not allowed by ruleset/i
 
 export type ParsedSystemProxyRules = {
-  /** Ordered Go-supported proxy URLs appearing before any DIRECT directive. */
+  /** Ordered client-supported proxy URLs appearing before any DIRECT directive. */
   proxies: string[]
   /** True when a DIRECT directive appeared after at least one proxy directive. */
   hasDirectFallback: boolean
@@ -32,8 +32,15 @@ export type ParsedSystemProxyRules = {
   hasUnsupportedProxy: boolean
 }
 
-function parsePacProxyDirective(directive: string, authority: string): string | null {
-  const protocol = PAC_SCHEME_TO_PROTOCOL[directive]
+function parsePacProxyDirective(
+  directive: string,
+  authority: string,
+  client: 'go' | 'git'
+): string | null {
+  const protocol =
+    client === 'git' && (directive === 'SOCKS4' || directive === 'SOCKS')
+      ? 'socks4:'
+      : PAC_SCHEME_TO_PROTOCOL[directive]
   if (!protocol || !authority || FORBIDDEN_PAC_AUTHORITY_CHARS.test(authority)) {
     return null
   }
@@ -63,8 +70,11 @@ function parsePacProxyDirective(directive: string, authority: string): string | 
   return normalized.ok && normalized.value ? normalized.value : null
 }
 
-/** Parse Chromium's PAC string into ordered Go-supported proxies and direct-fallback flags. */
-export function parseSystemProxyRule(pacResult: string): ParsedSystemProxyRules {
+/** Parse Chromium's PAC string into ordered client-supported proxies and direct-fallback flags. */
+export function parseSystemProxyRule(
+  pacResult: string,
+  client: 'go' | 'git' = 'go'
+): ParsedSystemProxyRules {
   const proxies: string[] = []
   let hasUnsupportedProxy = false
   let sawAnyProxy = false
@@ -96,7 +106,7 @@ export function parseSystemProxyRule(pacResult: string): ParsedSystemProxyRules 
       sawAnyProxy = true
       continue
     }
-    const proxyUrl = parsePacProxyDirective(directive, parts[1]!)
+    const proxyUrl = parsePacProxyDirective(directive, parts[1]!, client)
     if (!proxyUrl) {
       continue
     }

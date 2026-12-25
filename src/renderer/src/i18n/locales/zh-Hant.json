@@ -37,6 +37,11 @@
     "changeFailed": "無法儲存網路設定。"
   },
   "desktopPlugins": {
+    "refreshing": "正在更新外掛目錄…",
+    "stale": "外掛目錄暫時未更新，無法安裝。",
+    "missingCatalog": "本機尚未加入此外掛目錄。",
+    "missingPlugin": "最新的外掛目錄中沒有此外掛。",
+    "invalid": "無法驗證此外掛的來源。",
     "unavailable": "本機無法存取此來源。",
     "local": "本機資料夾和開發模式載入的外掛無法一鍵安裝。",
     "mismatch": "來源內容與對方電腦上的外掛不一致，已停止安裝。",
@@ -15400,6 +15405,7 @@
           "invalidArtifact": "工作行程或面板檔案缺失或不安全。請修正後重新整理。",
           "consentChanged": "此外掛在你審查期間已變更。請重新審查。",
           "installGitMoved": "Orca 檢查後存放庫已變更。請再試一次。",
+          "installGitTimeout": "下載逾時，請檢查網路或代理伺服器後重試。",
           "installReservedIdentity": "此外掛使用了保留給 Orca 官方外掛的名稱，官方外掛只能從 Orca 外掛目錄安裝。若是你自己的副本或 fork，請將 apimes-studio-plugin.json / orca-plugin.json 中的「id」改成不以「orca-」開頭，並將「publisher」設為你自己的名稱。"
         },
         "plugins": {
@@ -16641,10 +16647,10 @@
           "catalogFailedBody": "已安裝的外掛仍可正常運作。",
           "sourceFailedBody": "已安裝的外掛仍可正常運作。",
           "sources": "來源…",
-          "sourceStaleBody": "顯示的是 {{value0}} 的副本。",
+          "sourceStaleBody": "顯示的是 {{value0}}的副本。",
           "shownOf": "{{value0}} / {{value1}}",
           "namedSourceFailedTitle": "無法載入 {{value0}}。",
-          "namedSourceStaleTitle": "無法重新整理 {{value0}}。",
+          "namedSourceStaleTitle": "無法重新整理{{value0}}。",
           "results": "結果",
           "allPlugins": "所有外掛"
         },

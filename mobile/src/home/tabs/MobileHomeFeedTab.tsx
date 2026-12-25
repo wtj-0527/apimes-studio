@@ -190,7 +190,11 @@ export function MobileHomeFeedTab(
               />
             </FeedSection>
             <FeedSection>
-              <MobileHomeTasksSection connectedHosts={connectedHosts} onOpen={props.onOpenTasks} />
+              <MobileHomeTasksSection
+                connections={data.hostConnections}
+                connectedHosts={connectedHosts}
+                onOpen={props.onOpenTasks}
+              />
               <MobileHomeAppUpdateCard />
             </FeedSection>
           </FeedMotionContext>

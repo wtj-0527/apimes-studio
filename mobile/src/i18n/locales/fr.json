@@ -3125,7 +3125,7 @@
       "loading": "Chargement des automatisations…"
     },
     "listFooter": {
-      "openTasksOn": "Ouvrir les tâches sur"
+      "openTasksOn": "Sur quel ordinateur ouvrir les tâches ?"
     },
     "listHeader": {
       "computersHeading": "Ordinateurs"
@@ -10412,11 +10412,6 @@
       "openInBrowser": "Ouvrir dans le navigateur",
       "copied": "URL copiée",
       "copyUrl": "Copier l’URL de l’image"
-    }
-  },
-  "hosts": {
-    "endpointLabel": {
-      "unknown": "Point de terminaison inconnu"
     }
   },
   "agentOptions": {

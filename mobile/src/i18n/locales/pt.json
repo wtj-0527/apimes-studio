@@ -3125,7 +3125,7 @@
       "loading": "Carregando automações…"
     },
     "listFooter": {
-      "openTasksOn": "Abrir tarefas em"
+      "openTasksOn": "Em qual computador abrir Tarefas?"
     },
     "listHeader": {
       "computersHeading": "Desktops"
@@ -10412,11 +10412,6 @@
       "openInBrowser": "Abrir no navegador",
       "copied": "URL copiada",
       "copyUrl": "Copiar URL da imagem"
-    }
-  },
-  "hosts": {
-    "endpointLabel": {
-      "unknown": "Endpoint desconhecido"
     }
   },
   "agentOptions": {

@@ -15118,6 +15118,7 @@
           "invalidArtifact": "Un fichier de worker ou de panneau est manquant ou dangereux. Corrigez-le, puis actualisez.",
           "consentChanged": "Ce plugin a changé pendant votre examen. Examinez-le à nouveau.",
           "installGitMoved": "Le dépôt a changé après la vérification d'Orca. Réessayez.",
+          "installGitTimeout": "Le téléchargement a expiré. Vérifiez votre réseau ou votre proxy, puis réessayez.",
           "installReservedIdentity": "Ce plugin utilise un nom réservé aux plugins Orca officiels, qui ne s'installent que depuis le catalogue d'Orca. Pour votre propre copie ou fork, modifiez \"id\" dans apimes-studio-plugin.json / orca-plugin.json pour qu'il ne commence pas par \"orca-\", et définissez \"publisher\" avec votre propre nom."
         },
         "plugins": {

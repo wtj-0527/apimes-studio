@@ -56,10 +56,12 @@ export type PluginMarketplaceFetchResult = {
   marketplaceCommit: string
   marketplace: PluginMarketplace
   /** Catalog images whose bytes matched their declared hash, size and format. */
+  imagesPending?: true
   images?: Buffer[]
 }
 
 export type FetchPluginMarketplaceOptions = {
+  onIndex?: (index: PluginMarketplaceFetchResult) => void
   /** Current cached snapshot; lets an unchanged remote commit skip cloning. */
   cachedSnapshot?: PluginMarketplaceCachedSnapshot | null
   /** Local verified image cache; lets refreshes reuse unchanged catalog images without fetching them. */
@@ -73,7 +75,7 @@ export async function fetchPluginMarketplace(
 ): Promise<PluginMarketplaceFetchResult> {
   const { url } = source.source
   const cached = options.cachedSnapshot
-  if (cached?.schemaVersion === 2) {
+  if (cached?.schemaVersion === 2 && !cached.imagesPending) {
     const remoteCommit = await resolvePluginGitRefCommit({ url, ref: source.source.ref })
     const read = catalogLoadsImagesOnDemand(url, cached.marketplaceCommit)
     if (
@@ -105,7 +107,8 @@ export async function fetchPluginMarketplace(
         commit,
         url,
         blobFetcher,
-        options.imageCache ?? null
+        options.imageCache ?? null,
+        options.onIndex
       )
     }
   )
@@ -120,7 +123,8 @@ async function readMarketplaceAtCommit(
   commit: string,
   catalogUrl: string,
   blobFetcher: PluginGitObjectFetcher | undefined,
-  imageCache: PluginImageCache | null
+  imageCache: PluginImageCache | null,
+  onIndex?: FetchPluginMarketplaceOptions['onIndex']
 ): Promise<{ marketplace: PluginMarketplace; images: Buffer[] }> {
   const options = catalogGitOptions(repository)
   const indexes = await listCatalogObjects(repository, commit, CATALOG_INDEX_FILENAMES)
@@ -139,6 +143,29 @@ async function readMarketplaceAtCommit(
     throw isMaxBufferOverflowError(error) ? new Error(`${filename} exceeds its size limit`) : error
   })
   const index = parsePluginMarketplaceIndex(filename, bytes.stdout)
+  if (
+    onIndex &&
+    index.plugins.some(
+      (entry) =>
+        entry.releases?.some((release) => release.images) ||
+        (entry.source.path && entry.releases?.length)
+    )
+  ) {
+    onIndex({
+      marketplaceCommit: commit,
+      marketplace: {
+        ...index,
+        plugins: index.plugins.map((entry) =>
+          entry.releases
+            ? {
+                ...entry,
+                releases: entry.releases.map(({ images: _images, ...release }) => release)
+              }
+            : entry
+        )
+      }
+    })
+  }
   const reusedImages = new Set<Buffer>()
   const loaded: CatalogLoadState = {
     files: new Map(),
