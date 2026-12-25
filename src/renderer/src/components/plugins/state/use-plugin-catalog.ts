@@ -57,7 +57,9 @@ export function usePluginCatalog({
   const [sources, setSources] = useState<PluginMarketplaceHostSourceState[]>([])
   const [listings, setListings] = useState<PluginMarketplaceHostListing[]>([])
   const [loading, setLoading] = useState(true)
-  const [refreshBusy, setRefreshBusy] = useState(false)
+  const refreshing = useRef(new Set<string>())
+  const [active, setActive] = useState<string[]>([])
+  const refreshBusy = active.length > 0
   const [error, setError] = useState<string | null>(null)
   const mountedRef = useRef(false)
   const requestRef = useRef(0)
@@ -90,7 +92,9 @@ export function usePluginCatalog({
     (waitForRefresh: boolean): Promise<PluginMarketplaceHostListing[] | null> => {
       const requestId = ++requestRef.current
       requestPluginInstallCounts()
-      const args = waitForRefresh ? { waitForRefresh: true as const } : {}
+      const args = waitForRefresh
+        ? { waitForRefresh: true as const }
+        : { cachedOnly: true as const }
       const read = (async (): Promise<PluginMarketplaceHostListing[] | null> => {
         try {
           const [nextSources, nextListings] = await Promise.all([
@@ -157,12 +161,63 @@ export function usePluginCatalog({
     }
   }, [loadMarketplaceData, catalogPolicy])
 
-  const refresh = async (): Promise<void> => {
-    setRefreshBusy(true)
+  useEffect(() => {
+    if (!sources.some((s) => s.refreshing || s.loadingImages)) {
+      return
+    }
+    let disposed = false
+    let timer: ReturnType<typeof setTimeout>
+    const check = async () => {
+      try {
+        const next = await window.api.plugins.listMarketplaces({ cachedOnly: true })
+        if (disposed) {
+          return
+        }
+        if (
+          sources.some(
+            (s) =>
+              (s.refreshing || s.loadingImages) &&
+              !next.some(
+                (n) =>
+                  n.id === s.id &&
+                  n.refreshing === s.refreshing &&
+                  n.loadingImages === s.loadingImages
+              )
+          )
+        ) {
+          if (await readMarketplaceData(false)) {
+            return
+          }
+        }
+      } catch {
+        /* Retry while the page is open. */
+      }
+      if (!disposed) {
+        timer = setTimeout(check, 2000)
+      }
+    }
+    timer = setTimeout(check, 2000)
+    return () => {
+      disposed = true
+      clearTimeout(timer)
+    }
+  }, [sources, readMarketplaceData])
+
+  const refresh = async (sourceId?: string): Promise<void> => {
+    const key = sourceId ?? '*'
+    const pending = refreshing.current
+    if (pending.has(key) || pending.has('*') || (!sourceId && pending.size)) {
+      return
+    }
+    pending.add(key)
+    setActive([...pending])
     setError(null)
     try {
-      await Promise.all([window.api.plugins.refreshMarketplaces({}), onRefreshInstalled?.()])
-      await loadMarketplaceData()
+      await Promise.all([
+        window.api.plugins.refreshMarketplaces(sourceId ? { sourceId } : {}),
+        sourceId ? undefined : onRefreshInstalled?.()
+      ])
+      await readMarketplaceData(false)
     } catch (cause) {
       if (mountedRef.current) {
         setError(
@@ -176,8 +231,9 @@ export function usePluginCatalog({
         )
       }
     } finally {
+      pending.delete(key)
       if (mountedRef.current) {
-        setRefreshBusy(false)
+        setActive([...pending])
       }
     }
   }
@@ -211,7 +267,13 @@ export function usePluginCatalog({
 
   return {
     fetchPreview,
-    sources,
+    sources: useMemo(
+      () =>
+        sources.map((s) =>
+          active.includes('*') || active.includes(s.id) ? { ...s, refreshing: true } : s
+        ),
+      [sources, active]
+    ),
     listings,
     loading,
     refreshBusy,

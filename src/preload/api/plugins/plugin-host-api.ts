@@ -88,6 +88,8 @@ export type PluginMarketplaceHostSourceState = {
     resolvedCommit: string
     fetchedAt: number
   } | null
+  refreshing?: boolean
+  loadingImages?: boolean
   stale: boolean
   official: boolean
   managed?: boolean
@@ -227,12 +229,14 @@ export type PluginsApi = {
   resolveGitSource: (args: { url: string; ref: string }) => Promise<PluginGitSourceResolution>
   install: (source: PluginHostInstallSource) => Promise<PluginHostInstallResult>
   listMarketplaces: (args?: {
+    cachedOnly?: true
     waitForRefresh?: true
   }) => Promise<PluginMarketplaceHostSourceState[]>
   addMarketplace: (source: PluginMarketplaceGitSource) => Promise<PluginMarketplaceHostSourceState>
   removeMarketplace: (args: { sourceId: string }) => Promise<PluginMarketplaceHostSourceState[]>
   refreshMarketplaces: (args?: { sourceId?: string }) => Promise<PluginMarketplaceHostSourceState[]>
   listMarketplacePlugins: (args?: {
+    cachedOnly?: true
     waitForRefresh?: true
   }) => Promise<PluginMarketplaceHostListing[]>
   /** A catalog plugin that opens this file type, from cached catalogs only; never installs. */

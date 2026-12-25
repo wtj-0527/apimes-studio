@@ -21,7 +21,11 @@ function plugin(name: string, description: string): DesktopPlugin {
     }
   }
 }
-function make(language: 'zh' | 'en', state: 'list' | 'offline' | 'local' | 'pending') {
+function make(
+  language: 'zh' | 'en',
+  state: 'list' | 'offline' | 'local' | 'pending' | 'refreshing' | 'failed' | 'ready',
+  width = 1000
+) {
   const zh = language === 'zh'
   const regia = plugin(
     'Regia',
@@ -30,6 +34,20 @@ function make(language: 'zh' | 'en', state: 'list' | 'offline' | 'local' | 'pend
   const second = {
     ...plugin('Graphite', zh ? '预览图表与流程图。' : 'Preview diagrams and flowcharts.'),
     version: '2.0.1'
+  }
+  const catalog = { kind: 'git' as const, url: 'https://example.com/studio/catalog', ref: 'main' }
+  const catalogRows = ['refreshing', 'failed', 'ready'].includes(state)
+  const rows = [regia, second]
+  if (catalogRows) {
+    for (const row of rows) {
+      if (row.source) {
+        row.source = {
+          ...row.source,
+          kind: 'marketplace',
+          marketplace: { reference: catalog.url, ref: catalog.ref }
+        }
+      }
+    }
   }
   const computers: ComputerPlugins[] = [
     {
@@ -60,15 +78,52 @@ function make(language: 'zh' | 'en', state: 'list' | 'offline' | 'local' | 'pend
     })
   }
   return defineFixture({
-    width: 1000,
+    width,
     interact: () => setRendererUiLanguage(language),
     render: () => (
       <div className="p-6">
         <DesktopPlugins
           computers={computers}
           installed={[]}
-          listings={[]}
-          sources={[]}
+          retry={async () => {}}
+          listings={
+            catalogRows
+              ? rows.map((row) => ({
+                  marketplaceSourceId: 'studio',
+                  marketplaceCommit: 'a'.repeat(40),
+                  marketplaceName: 'Studio',
+                  marketplaceOwner: 'studio',
+                  pluginKey: row.pluginKey,
+                  name: row.name,
+                  version: row.version,
+                  description: row.description,
+                  source: { kind: 'git', url: row.source!.url, ref: 'main' },
+                  categories: [],
+                  official: false,
+                  bundled: false
+                }))
+              : []
+          }
+          sources={
+            catalogRows
+              ? [
+                  {
+                    id: 'studio',
+                    source: catalog,
+                    addedAt: 0,
+                    official: false,
+                    refreshing: state === 'refreshing',
+                    stale: state === 'failed',
+                    marketplace: {
+                      name: 'Studio',
+                      owner: 'studio',
+                      resolvedCommit: 'a'.repeat(40),
+                      fetchedAt: 0
+                    }
+                  }
+                ]
+              : []
+          }
           install={{
             phaseOf: (key) =>
               state === 'pending' && key === 'studio.regia' ? { kind: 'installing' } : null,
@@ -80,6 +135,15 @@ function make(language: 'zh' | 'en', state: 'list' | 'offline' | 'local' | 'pend
     )
   })
 }
+export const zhRefreshing = make('zh', 'refreshing', 920)
+export const zhFailed = make('zh', 'failed', 920)
+export const zhReady = make('zh', 'ready', 920)
+export const enRefreshing = make('en', 'refreshing', 920)
+export const enFailed = make('en', 'failed', 920)
+export const enReady = make('en', 'ready', 920)
+export const narrowRefreshing = make('zh', 'refreshing', 390)
+export const narrowFailed = make('zh', 'failed', 390)
+export const narrowReady = make('zh', 'ready', 390)
 export const chinese = make('zh', 'list')
 export const english = make('en', 'list')
 export const installing = make('zh', 'pending')

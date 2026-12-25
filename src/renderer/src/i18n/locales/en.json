@@ -25,6 +25,11 @@
     "test": "Test speed"
   },
   "desktopPlugins": {
+    "refreshing": "Updating plugin catalog…",
+    "stale": "The plugin catalog is out of date. Installation is unavailable.",
+    "missingCatalog": "This catalog hasn’t been added on this computer.",
+    "missingPlugin": "This plugin isn’t listed in the latest catalog.",
+    "invalid": "This plugin’s source couldn’t be verified.",
     "unavailable": "This source is unavailable on this computer.",
     "local": "Local folders and development plugins can’t be installed here.",
     "mismatch": "The source doesn’t match the other computer’s copy. Nothing was installed.",

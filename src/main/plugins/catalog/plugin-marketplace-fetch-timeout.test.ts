@@ -9,6 +9,7 @@ import * as repository from '../installation/plugin-git-repository'
 import { PluginImageCache, sha256Hex } from '../media/plugin-image-cache'
 import { CATALOG_FETCH_ROUND_MAX_OBJECTS } from './plugin-catalog-fetch-round'
 import { catalogReads } from './plugin-catalog-read-state'
+import { PluginMarketplaceStore } from './plugin-marketplace-store'
 import { PluginMarketplaceService } from './plugin-marketplace-service'
 
 function coverRef(path: string, sha256: string) {
@@ -47,6 +48,7 @@ async function addCatalogWithTimeout(input: {
   plugins: ReturnType<typeof listedPlugin>[]
   files: Record<string, Buffer | string>
   timeoutPath: string
+  refresh?: boolean
 }) {
   const rootDir = await mkdtemp(join(tmpdir(), 'orca-catalog-timeout-'))
   const repoDir = join(rootDir, 'repo')
@@ -66,24 +68,55 @@ async function addCatalogWithTimeout(input: {
     git('-c', 'user.name=test', '-c', 'user.email=test', 'commit', '-q', '-m', 'catalog')
     const commit = git('rev-parse', 'HEAD')
     const timeoutBlob = git('rev-parse', `HEAD:${input.timeoutPath}`)
-    vi.spyOn(repository, 'readPluginGitCommit').mockImplementation(async (_input, read) => ({
-      commit,
-      value: await read(repoDir, commit, {
-        async fetchObjects(objects) {
-          if (objects.includes(timeoutBlob)) {
-            throw new GitCommandTimeoutError(120_000)
-          }
-          return 0
-        },
-        fetchBlobsUpTo: vi.fn()
-      })
-    }))
-
-    await new PluginMarketplaceService({ pluginsDataDir, imageCache }).addSource({
-      kind: 'git',
-      url: input.url,
-      ref: 'main'
+    const started = Promise.withResolvers<void>()
+    const resume = Promise.withResolvers<void>()
+    let reads = 0
+    vi.spyOn(repository, 'readPluginGitCommit').mockImplementation(async (_input, read) => {
+      reads++
+      return {
+        commit,
+        value: await read(repoDir, commit, {
+          async fetchObjects(objects) {
+            if (objects.includes(timeoutBlob)) {
+              if (input.refresh) {
+                started.resolve()
+                await resume.promise
+              }
+              throw new GitCommandTimeoutError(120_000)
+            }
+            return 0
+          },
+          fetchBlobsUpTo: vi.fn()
+        })
+      }
     })
+    const store = new PluginMarketplaceStore(pluginsDataDir)
+    const service = new PluginMarketplaceService({ pluginsDataDir, imageCache, store })
+    const source = { kind: 'git' as const, url: input.url, ref: 'main' }
+    if (input.refresh) {
+      const { id } = await store.addSource(source)
+      const first = service.refreshSource(id)
+      const second = service.refreshSource(id)
+      try {
+        await started.promise
+        await Promise.all([first, second])
+        expect(reads).toBe(1)
+        expect(await service.findPlugin(id, 'acme.mixed')).toMatchObject({
+          marketplaceCommit: commit,
+          pluginKey: 'acme.mixed',
+          release: { version: '1.0.0' }
+        })
+        expect((await service.findPlugin(id, 'acme.mixed'))?.images).toBeUndefined()
+      } finally {
+        resume.resolve()
+      }
+      await vi.waitFor(async () => {
+        expect((await service.listSources())[0]?.loadingImages).toBeFalsy()
+      })
+      expect((await service.listSources())[0]?.stale).toBe(false)
+    } else {
+      await service.addSource(source)
+    }
     const listed = await new PluginMarketplaceService({ pluginsDataDir, imageCache }).listPlugins()
     return {
       imagesOf: (id: string) => listed.find((plugin) => plugin.pluginKey === id)?.release?.images,
@@ -134,10 +167,11 @@ it('saves the catalog when a later image fetch times out, keeping verified and u
   }
 })
 
-it('drops a screenshot absent from the catalog commit when another preview times out in the same round', async () => {
+it('publishes once before previews settle and drops absent images when a batch times out', async () => {
   const missingShot = screenshotRef('missing-shot.png', '1'.repeat(64))
   const unreadShot = screenshotRef('unread-shot.png', '3'.repeat(64))
   const run = await addCatalogWithTimeout({
+    refresh: true,
     url: 'https://git.example.com/acme/catalog-missing.git',
     plugins: [listedPlugin('acme.mixed', { screenshots: [missingShot, unreadShot] })],
     // Only unread-shot.png exists in the commit; missing-shot.png is absent.

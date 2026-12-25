@@ -33,7 +33,12 @@ const sourceIdSchema = lazyZodSchema(() => z.string().regex(PLUGIN_MARKETPLACE_S
 const removeMarketplaceSchema = lazyZodSchema(() => z.strictObject({ sourceId: sourceIdSchema }))
 /** The catalog browser waits (bounded) for fresh listings; other readers take the cached ones. */
 const listMarketplaceSchema = lazyZodSchema(() =>
-  z.strictObject({ waitForRefresh: z.literal(true).optional() }).default({})
+  z
+    .strictObject({
+      cachedOnly: z.literal(true).optional(),
+      waitForRefresh: z.literal(true).optional()
+    })
+    .default({})
 )
 const refreshMarketplaceSchema = lazyZodSchema(() =>
   z.strictObject({ sourceId: sourceIdSchema.optional() })
@@ -113,7 +118,10 @@ export function registerPluginMarketplaceHandlers(
     clearTimeout(timer)
   }
   ipc.handle('plugins:listMarketplaces', async (_event, args: unknown) => {
-    await ensureOfficialSeed(listMarketplaceSchema.parse(args).waitForRefresh === true)
+    const options = listMarketplaceSchema.parse(args)
+    if (!options.cachedOnly) {
+      await ensureOfficialSeed(options.waitForRefresh === true)
+    }
     return services.marketplace.listSources()
   })
   ipc.handle('plugins:addMarketplace', async (_event, args: unknown) => {
@@ -132,7 +140,10 @@ export function registerPluginMarketplaceHandlers(
       : services.marketplace.refreshAll()
   })
   ipc.handle('plugins:listMarketplacePlugins', async (_event, args: unknown) => {
-    await ensureOfficialSeed(listMarketplaceSchema.parse(args).waitForRefresh === true)
+    const options = listMarketplaceSchema.parse(args)
+    if (!options.cachedOnly) {
+      await ensureOfficialSeed(options.waitForRefresh === true)
+    }
     return (await services.marketplace.listPlugins()).map(pluginViewListing)
   })
   ipc.handle('plugins:previewMarketplacePlugin', async (_event, args: unknown) => {

@@ -112,12 +112,21 @@ export function localInstall(
     return
   }
   const source = sources.find(
-    (c) =>
-      c.source.url === catalog.reference && c.source.ref === catalog.ref && !c.error && !c.stale
+    (c) => c.source.url === catalog.reference && c.source.ref === catalog.ref
   )
+  if (!source) {
+    return { kind: 'missingCatalog' as const }
+  }
+  if (source.refreshing) {
+    return { kind: 'refreshing' as const }
+  }
+  if (source.error || source.stale || !source.marketplace) {
+    return { kind: 'stale' as const, sourceId: source.id }
+  }
   const listing = listings.find(
     (l) =>
-      l.marketplaceSourceId === source?.id &&
+      l.marketplaceSourceId === source.id &&
+      l.marketplaceCommit === source.marketplace?.resolvedCommit &&
       l.pluginKey === p.pluginKey &&
       l.source.url === s.url &&
       l.source.path === s.path
@@ -125,7 +134,9 @@ export function localInstall(
   if (listing && !listing.blockedByKillList) {
     return { kind: 'marketplace' as const, listing }
   }
-  return undefined
+  return listing?.blockedByKillList
+    ? { kind: 'blocked' as const, block: listing.blockedByKillList }
+    : { kind: 'missingPlugin' as const }
 }
 
 export function catalogDecision(

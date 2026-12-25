@@ -25,6 +25,11 @@
     "test": "測速"
   },
   "desktopPlugins": {
+    "refreshing": "正在更新外掛目錄…",
+    "stale": "外掛目錄暫時未更新，無法安裝。",
+    "missingCatalog": "本機尚未加入此外掛目錄。",
+    "missingPlugin": "最新的外掛目錄中沒有此外掛。",
+    "invalid": "無法驗證此外掛的來源。",
     "unavailable": "本機無法存取此來源。",
     "local": "本機資料夾和開發模式載入的外掛無法一鍵安裝。",
     "mismatch": "來源內容與對方電腦上的外掛不一致，已停止安裝。",
@@ -16629,10 +16634,10 @@
           "catalogFailedBody": "已安裝的外掛仍可正常運作。",
           "sourceFailedBody": "已安裝的外掛仍可正常運作。",
           "sources": "來源…",
-          "sourceStaleBody": "顯示的是 {{value0}} 的副本。",
+          "sourceStaleBody": "顯示的是 {{value0}}的副本。",
           "shownOf": "{{value0}} / {{value1}}",
           "namedSourceFailedTitle": "無法載入 {{value0}}。",
-          "namedSourceStaleTitle": "無法重新整理 {{value0}}。",
+          "namedSourceStaleTitle": "無法重新整理{{value0}}。",
           "results": "結果",
           "allPlugins": "所有外掛"
         },

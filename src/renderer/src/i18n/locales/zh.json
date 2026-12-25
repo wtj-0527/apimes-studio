@@ -25,6 +25,11 @@
     "test": "测速"
   },
   "desktopPlugins": {
+    "refreshing": "正在更新插件目录…",
+    "stale": "插件目录暂时没更新，无法安装。",
+    "missingCatalog": "本机尚未添加此插件目录。",
+    "missingPlugin": "最新的插件目录中没有此插件。",
+    "invalid": "无法验证此插件的来源。",
     "unavailable": "本机无法访问此来源。",
     "local": "本地文件夹和开发模式加载的插件无法一键安装。",
     "mismatch": "来源内容与对方电脑上的插件不一致，已停止安装。",
@@ -15359,7 +15364,7 @@
           "retry": "重试",
           "sourceFailedBody": "已安装的插件仍可正常使用",
           "sources": "来源…",
-          "sourceStaleBody": "显示的是 {{value0}} 的副本",
+          "sourceStaleBody": "显示的是 {{value0}}的副本。",
           "shownOf": "{{value0}} / {{value1}}",
           "installed": "已安装",
           "installedFailedTitle": "无法读取已安装的插件",
@@ -15375,7 +15380,7 @@
           "allInstalledTitle": "目录中的插件已全部安装",
           "showInstalled": "显示已安装的插件",
           "namedSourceFailedTitle": "无法加载 {{value0}}。",
-          "namedSourceStaleTitle": "无法刷新 {{value0}}。",
+          "namedSourceStaleTitle": "无法刷新{{value0}}。",
           "results": "结果",
           "allPlugins": "所有插件"
         },

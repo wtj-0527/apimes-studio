@@ -6,7 +6,7 @@ import {
   type PluginMarketplaceEntry,
   type PluginMarketplaceGitSource
 } from '../../../shared/plugins/catalog/plugin-marketplace'
-import type { PluginMarketplaceFetchResult } from './plugin-marketplace-fetch'
+import { MarketplaceRefresh, type MarketplaceFetcher } from './plugin-marketplace-refresh'
 import {
   marketplaceSourceId,
   PluginMarketplaceStore,
@@ -19,7 +19,6 @@ import type {
 } from '../../../shared/plugins/catalog/plugin-kill-list'
 import type { PluginImageCache } from '../media/plugin-image-cache'
 import {
-  cacheValidatedMarketplace,
   pruneMarketplaceImageCache,
   readMarketplaceSnapshots,
   saveMarketplaceSnapshot
@@ -29,7 +28,6 @@ import { COMMUNITY_MARKETPLACE_GIT_SOURCE } from '../../../shared/plugins/catalo
 import type { OrcaCloudCapabilities } from '../../../shared/orca-profiles/orca-cloud-capabilities'
 import { PluginMarketplaceTeamPolicy } from './plugin-marketplace-team-policy'
 import { pluginMarketplaceErrorMessage } from './plugin-marketplace-error-message'
-import { rethrowMissingCatalogGit } from './plugin-marketplace-git-missing'
 import { sharedSourceRefresh } from './plugin-marketplace-shared-refresh'
 import {
   pluginMarketplaceListing,
@@ -42,14 +40,9 @@ export type {
   PluginMarketplaceSourceState
 } from './plugin-marketplace-projection'
 
-type MarketplaceFetcher = (
-  source: PluginMarketplaceRegisteredSource,
-  cachedSnapshot?: PluginMarketplaceCachedSnapshot | null
-) => Promise<PluginMarketplaceFetchResult>
-
 export class PluginMarketplaceService {
   private readonly store: PluginMarketplaceStore
-  private readonly fetcher: MarketplaceFetcher
+  private readonly refresh: MarketplaceRefresh
   private readonly getKillListEntry: (
     pluginKey: string
   ) => (PluginKillListEntry & PluginBlockNotice) | null
@@ -75,13 +68,7 @@ export class PluginMarketplaceService {
     this.hostVersion = options.hostVersion ?? null
     this.imageCache = options.imageCache ?? null
     this.store = options.store ?? new PluginMarketplaceStore(options.pluginsDataDir)
-    this.fetcher =
-      options.fetcher ??
-      (async (source, cachedSnapshot) =>
-        (await import('./plugin-marketplace-fetch')).fetchPluginMarketplace(source, {
-          cachedSnapshot: cachedSnapshot ?? null,
-          imageCache: this.imageCache
-        }))
+    this.refresh = new MarketplaceRefresh(this.store, this.imageCache, options.fetcher)
     this.getKillListEntry = options.getKillListEntry ?? (() => null)
     this.teamPolicy = new PluginMarketplaceTeamPolicy(options.getTeamCapabilities)
     this.communitySeed = new CommunityMarketplaceSeed(this.store, (source) =>
@@ -99,7 +86,11 @@ export class PluginMarketplaceService {
           error = pluginMarketplaceErrorMessage(cause)
           return null
         })
-        return pluginMarketplaceSourceState(source, snapshot, error, this.teamPolicy)
+        return {
+          ...pluginMarketplaceSourceState(source, snapshot, error, this.teamPolicy),
+          ...(this.inFlightRefreshes.has(source.id) ? { refreshing: true } : {}),
+          ...(this.refresh.loadingImages(source.id) ? { loadingImages: true } : {})
+        }
       })
     )
   }
@@ -116,7 +107,7 @@ export class PluginMarketplaceService {
       source: parsedSource,
       addedAt: Date.now()
     }
-    const fetched = await this.fetchAndValidate(candidate)
+    const fetched = await this.refresh.fetchAndValidate(candidate)
     if (!this.teamPolicy.allows(parsedSource)) {
       throw new Error('This plugin catalog is turned off by your team.')
     }
@@ -268,8 +259,7 @@ export class PluginMarketplaceService {
     }
     const cached = await this.store.readSnapshot(source.id).catch(() => null)
     try {
-      const fetched = await this.fetchAndValidate(source, cached)
-      const snapshot = await saveMarketplaceSnapshot(this.store, source, fetched, this.imageCache)
+      const snapshot = await this.refresh.run(source, cached)
       this.sourceErrors.delete(source.id)
       return pluginMarketplaceSourceState(source, snapshot, undefined, this.teamPolicy)
     } catch (error) {
@@ -304,14 +294,6 @@ export class PluginMarketplaceService {
   private async waitForOfficialSeed(): Promise<void> {
     await this.officialSeedPromise?.catch(() => undefined)
     await this.communitySeed.settled()
-  }
-
-  private async fetchAndValidate(
-    source: PluginMarketplaceRegisteredSource,
-    cachedSnapshot?: PluginMarketplaceCachedSnapshot | null
-  ): Promise<PluginMarketplaceFetchResult> {
-    const fetched = await this.fetcher(source, cachedSnapshot).catch(rethrowMissingCatalogGit)
-    return cacheValidatedMarketplace(source, fetched, this.imageCache)
   }
 
   private listingFromEntry(

@@ -1,5 +1,6 @@
 // @protected-copy scope=file
 import { useState, useEffect } from 'react'
+import { pluginBlockCopy } from '../presentation/plugin-block-copy'
 import { Loader2 } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
@@ -78,6 +79,7 @@ type Props = {
   computers: ComputerPlugins[]
   installed: readonly { pluginKey: string }[]
   listings: readonly PluginMarketplaceHostListing[]
+  retry: (sourceId: string) => Promise<void>
   sources: readonly PluginMarketplaceHostSourceState[]
   install: Pick<ReturnType<typeof usePluginInstallAction>, 'phaseOf' | 'install'>
   onInstalled: (key: string) => Promise<void>
@@ -109,6 +111,7 @@ export function DesktopPlugins({
   installed,
   listings,
   sources,
+  retry,
   install,
   onInstalled
 }: Props) {
@@ -127,7 +130,8 @@ export function DesktopPlugins({
   )
   function row(p: DesktopPlugin, computer: string) {
     const id = `${computer}/${p.pluginKey}`
-    const source = localInstall(p, listings, sources)
+    const result = localInstall(p, listings, sources)
+    const source = result?.kind === 'git' || result?.kind === 'marketplace' ? result : undefined
     const entry =
       source?.kind === 'marketplace' ? pluginListEntryFromListing(source.listing) : unlisted(p)
     const phase = install.phaseOf(p.pluginKey)
@@ -140,9 +144,36 @@ export function DesktopPlugins({
             'desktopPlugins.local',
             'Local folders and development plugins can’t be installed here.'
           )
-        : !source || problem === 'unavailable'
+        : problem === 'unavailable'
           ? unavailable
-          : undefined
+          : source
+            ? undefined
+            : blockedReason()
+    function blockedReason() {
+      switch (result?.kind) {
+        case 'blocked':
+          return pluginBlockCopy(result.block, t)
+        case 'refreshing':
+          return t('desktopPlugins.refreshing', 'Updating plugin catalog…')
+        case 'stale':
+          return t(
+            'desktopPlugins.stale',
+            'The plugin catalog is out of date. Installation is unavailable.'
+          )
+        case 'missingCatalog':
+          return t(
+            'desktopPlugins.missingCatalog',
+            'This catalog hasn’t been added on this computer.'
+          )
+        case 'missingPlugin':
+          return t(
+            'desktopPlugins.missingPlugin',
+            'This plugin isn’t listed in the latest catalog.'
+          )
+        default:
+          return t('desktopPlugins.invalid', 'This plugin’s source couldn’t be verified.')
+      }
+    }
     const error =
       problem === 'mismatch'
         ? t(
@@ -223,7 +254,11 @@ export function DesktopPlugins({
                 : undefined
         }
         action={
-          reason ? null : (
+          result?.kind === 'stale' ? (
+            <Button variant="ghost" size="xs" onClick={() => void retry(result.sourceId)}>
+              {t('auto.components.settings.PluginManager.retry', 'Retry')}
+            </Button>
+          ) : reason ? null : (
             <Button
               variant="outline"
               size="xs"

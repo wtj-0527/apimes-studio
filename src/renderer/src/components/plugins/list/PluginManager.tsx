@@ -336,6 +336,7 @@ export function PluginManager({
         !catalog.loading ? (
           <DesktopPlugins
             computers={computers}
+            retry={catalog.refresh}
             installed={plugins}
             listings={catalog.listings}
             sources={catalog.sources}
