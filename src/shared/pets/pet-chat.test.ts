@@ -19,8 +19,7 @@ const recent: ChatRow = {
   waiting: false,
   writable: true,
   text: '',
-  preview: '',
-  tool: false
+  preview: ''
 }
 const waiting = { ...recent, paneKey: 'question', updated: 10, waiting: true }
 it('never treats a drag or its release as the second click', () => {
@@ -63,20 +62,12 @@ it('holds the open conversation across activity and attention until it disappear
   expect(view.update([waiting]).row?.paneKey).toBe('question')
   expect(view.update([recent, other]).row?.paneKey).toBe('question')
 })
-it('selects again on opening unless a manual choice or draft survives', () => {
+it('keeps a manual selection until the next opening, then prioritizes pending requests', () => {
   const view = createChatSelection()
-  view.update([recent])
+  view.choose('current')
+  expect(view.update([recent, waiting]).row?.paneKey).toBe('current')
   view.open()
   expect(view.update([recent, waiting]).row?.paneKey).toBe('question')
-  view.choose('current')
-  const chosen = view.update([recent, waiting])
-  expect(chosen.choice).toBe('current')
-  view.open({ choice: chosen.choice, drafts: {} })
-  expect(view.update([recent, waiting]).row?.paneKey).toBe('current')
-  view.open({ editing: 'current', drafts: { current: { text: 'draft' } } })
-  expect(view.update([recent, waiting]).row?.paneKey).toBe('current')
-  view.open()
-  expect(view.update([recent, waiting]).otherWaiting).toBe(false)
 })
 it('excludes IME confirmation and line breaks from submission', () => {
   const enter = { key: 'Enter', isComposing: false, keyCode: 13, shiftKey: false }

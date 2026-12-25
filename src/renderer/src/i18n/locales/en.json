@@ -31181,8 +31181,7 @@
       "attachment": "Send attachments in the app.",
       "special": "Send commands and mentions in the app.",
       "image": "View image in app",
-      "file": "View file in app",
-      "other": "View more in app"
+      "file": "View file in app"
     },
     "desktop": "Show on desktop",
     "unsupported": "This desktop environment is not supported",

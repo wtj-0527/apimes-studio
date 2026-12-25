@@ -7,7 +7,7 @@ import type { PetCommand, PetState } from '../../../../shared/pets/desktop-pet'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { usePetUrl } from './usePetUrl'
 import { APIMES_PET_SPRITE } from './apimes-bundled-pets'
-import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getAgentStatusEpochNow } from '@/lib/agent-status/evidence/agent-status-epoch-clock'
 import {
   AGENT_STATUS_STALE_AFTER_MS,
@@ -19,7 +19,7 @@ import { savePosition, readPosition } from './desktop-position'
 import { useEffect, useState } from 'react'
 import { importPet } from './import-pet'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
-import { replyToPet, usePetChat } from './pet-chat-source'
+import { replyToPet, usePetSource } from './pet-chat-source'
 import { chatLabels } from './pet-chat-labels'
 const chatSetting = 'desktop-pet-chat-enabled'
 export function DesktopPetSource(): null {
@@ -28,7 +28,7 @@ export function DesktopPetSource(): null {
   const [enabled, setEnabled] = useState(() => localStorage.getItem(chatSetting) !== 'false')
   const [watch, setWatch] = useState<string>()
   const appearance = useNativeChatStoreAppearanceStyle(340, enabled)
-  const chat = usePetChat(enabled, t, language, watch)
+  const { chat, entries } = usePetSource(enabled ? { t, language, watch } : undefined)
   const size = useAppStoreKey('petSize')
   const custom = useAppStoreKey('customPets')
   const { url, sprite, detected } = usePetUrl()
@@ -40,23 +40,16 @@ export function DesktopPetSource(): null {
     !!direction || interaction === 'drag',
     direction,
     interaction === 'hover',
-    sprite === APIMES_PET_SPRITE
+    sprite === APIMES_PET_SPRITE,
+    entries
   )
-  const waiting = useAppStoreFields(['agentStatusByPaneKey', 'agentStatusEpoch'], (s) => {
-    const now = getAgentStatusEpochNow(s.agentStatusEpoch)
-    let result
-    for (const entry of s.agentStatusByPaneKey.values()) {
-      if (
-        (entry.state === 'waiting' || entry.state === 'blocked') &&
-        entry.worktreeId &&
-        isAgentStatusFresh(entry, now, AGENT_STATUS_STALE_AFTER_MS) &&
-        (!result || entry.stateStartedAt < result.stateStartedAt)
-      ) {
-        result = entry
-      }
-    }
-    return result
-  })
+  const now = useAppStoreKey('agentStatusEpoch', getAgentStatusEpochNow)
+  const selected =
+    entries.find(
+      (entry) =>
+        (entry.state === 'waiting' || entry.state === 'blocked' || entry.interactivePrompt) &&
+        isAgentStatusFresh(entry, now, AGENT_STATUS_STALE_AFTER_MS)
+    ) ?? entries[0]
   useEffect(
     () => () => {
       window.api.pet.desktopState(null)
@@ -65,8 +58,12 @@ export function DesktopPetSource(): null {
   )
   useEffect(() => {
     const models = [...BUNDLED_PETS.map((p) => p.label), ...custom.map((p) => customPetLabel(p, t))]
-    const target: PetState['target'] = waiting?.worktreeId
-      ? { worktreeId: waiting.worktreeId, paneKey: waiting.paneKey, since: waiting.stateStartedAt }
+    const target: PetState['target'] = selected?.worktreeId
+      ? {
+          worktreeId: selected.worktreeId,
+          paneKey: selected.paneKey,
+          since: selected.stateStartedAt
+        }
       : null
     window.api.pet.desktopState({
       size,
@@ -99,7 +96,7 @@ export function DesktopPetSource(): null {
         size: t('auto.components.status.bar.PetStatusSegment.2f7bbaa457', 'Size')
       }
     })
-  }, [animation, appearance, chat, size, reduced, waiting, custom, t, language])
+  }, [animation, appearance, chat, size, reduced, selected, custom, t, language])
   useEffect(() => {
     let active = true
     void desktopPicture(url, sprite, detected)

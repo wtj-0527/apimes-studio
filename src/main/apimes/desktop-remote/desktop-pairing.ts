@@ -123,9 +123,10 @@ export class DesktopService extends DesktopInvitations {
           error: this.holds.get(g.grantId)?.error,
           offerReconnect: this.changes.offered(g.grantId),
           connecting:
-            this.changes.pending(g.grantId) ||
-            (this.controls.has(g.grantId) && !this.routes.has(g.grantId)),
-          route: this.routes.get(g.grantId) ?? (g.environmentId ? undefined : g.lastRoute)
+            !!g.environmentId &&
+            (this.changes.pending(g.grantId) ||
+              (this.controls.has(g.grantId) && !this.routes.has(g.grantId))),
+          route: this.routes.get(g.grantId)
         }))
       return result
     }

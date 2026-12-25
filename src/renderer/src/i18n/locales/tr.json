@@ -30803,8 +30803,7 @@
       "attachment": "Ekleri uygulamadan gönderin.",
       "special": "Komutları ve bahsetmeleri uygulamadan gönderin.",
       "image": "Görseli uygulamada görüntüle",
-      "file": "Dosyayı uygulamada görüntüle",
-      "other": "Uygulamada daha fazlasını gör"
+      "file": "Dosyayı uygulamada görüntüle"
     },
     "desktop": "Masaüstünde göster",
     "unsupported": "Bu masaüstü ortamı desteklenmiyor",

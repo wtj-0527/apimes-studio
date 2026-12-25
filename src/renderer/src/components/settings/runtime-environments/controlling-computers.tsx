@@ -47,7 +47,12 @@ export function ControllingComputers({ access }: { access: DesktopView }) {
                 </span>
               </div>
               <div className="ms-3.5 wrap-anywhere text-xs text-muted-foreground">
-                {d.online ? t('computers.online', 'Online') : t('computers.offline', 'Offline')}
+                {d.online
+                  ? t(
+                      'auto.components.settings.RuntimeEnvironmentsPane.serverConnected',
+                      'Connected'
+                    )
+                  : t('computers.offline', 'Offline')}
                 {!d.online && d.lastConnectedAt ? (
                   <>
                     {' '}
@@ -60,7 +65,7 @@ export function ControllingComputers({ access }: { access: DesktopView }) {
                     })}
                   </>
                 ) : null}
-                {d.route ? (
+                {d.online && d.route ? (
                   <>
                     {' '}
                     · <DesktopRouteLabel route={d.route} />

@@ -8,6 +8,7 @@ import { once } from 'node:events'
 import { WebSocketServer, type WebSocket } from 'ws'
 import * as desktopHost from './desktop-host'
 import { randomUUID } from 'node:crypto'
+import { DesktopControl } from './desktop-control'
 import { DesktopService } from './desktop-pairing'
 import { DesktopApi, digest } from './desktop-api'
 import { installDesktopRemote } from './desktop-service'
@@ -532,4 +533,17 @@ it('releases a repeated fetch failure hold on proxy change', async () => {
     desktopLinks.shutdown?.()
     setDefaultProxySessionResolver(null)
   }
+})
+
+it('does not infer an outgoing dial or a current route from an incoming control and its previous route', async () => {
+  const { api, local } = setup()
+  const incoming = { ...binding, lastRoute: 'peer' as const }
+  local.grants.push(incoming)
+  service = new DesktopService(api, server)
+  service['track'](incoming, new DesktopControl(api, incoming))
+  expect((await service.command({ action: 'list' })).devices).toMatchObject([
+    { id: 'claim', connecting: false, route: undefined }
+  ])
+  await service.command({ action: 'revoke', id: 'claim' })
+  expect((await service.command({ action: 'list' })).devices).toEqual([])
 })

@@ -1,3 +1,4 @@
+import { BotAvatarTileFrame } from '../bots/BotAvatarTileFrame'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowUp, ChevronDown, ExternalLink, Minus, Check } from 'lucide-react'
 import { PetReply } from './PetReply'
@@ -27,28 +28,18 @@ type PetChatProps = {
   bridge: PetChatBridge
   openingId: number
   row?: ChatRow
-  choice?: string
   otherWaiting: boolean
   choose: (key: string) => void
 }
-export function PetChat({
-  data,
-  bridge,
-  openingId,
-  row,
-  choice,
-  otherWaiting,
-  choose
-}: PetChatProps) {
+export function PetChat({ data, bridge, openingId, row, otherWaiting, choose }: PetChatProps) {
   const { labels: l, rows } = data
   const [listOpening, toggle] = useState<number>()
   const list = listOpening === openingId && rows.length > 1
   const [drafts, setDrafts] = useState<Record<string, Draft>>(data.memory?.drafts ?? {})
   const key = row?.paneKey ?? ''
-  const editing = drafts[key]?.text ? key : undefined
   useLayoutEffect(() => {
-    bridge.remember({ choice, editing, drafts })
-  }, [bridge, choice, editing, drafts])
+    bridge.remember({ drafts })
+  }, [bridge, drafts])
   const [sending, setSending] = useState(false)
   const lock = useRef(false)
   const root = useRef<HTMLDivElement>(null)
@@ -113,6 +104,7 @@ export function PetChat({
         className="native-chat-appearance flex max-h-[420px] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xs"
       >
         <header className="flex items-center gap-1 border-b px-2 py-2">
+          {row?.avatar && <BotAvatarTileFrame src={null} fallback={row.avatar} />}
           <div className="min-w-0 flex-1">
             {rows.length < 2 ? (
               <div className="truncate px-2.5 text-sm font-medium">{row?.title || l.title}</div>
@@ -135,7 +127,9 @@ export function PetChat({
                 <ChevronDown className="size-3.5" />
               </Button>
             )}
-            <div className="pl-2.5 text-xs text-muted-foreground">{status}</div>
+            {(!row?.working || row.waiting || text?.trim() || list) && (
+              <div className="pl-2.5 text-xs text-muted-foreground">{status}</div>
+            )}
           </div>
           <Button
             variant="ghost"
@@ -175,6 +169,7 @@ export function PetChat({
                   toggle(undefined)
                 }}
               >
+                {r.avatar && <BotAvatarTileFrame src={null} fallback={r.avatar} />}
                 <span className="min-w-0 flex-1 truncate text-left">{r.title || l.title}</span>
                 {r.waiting && <span className="text-xs text-muted-foreground">{l.waiting}</span>}
                 {r.paneKey === key && <Check />}
@@ -187,20 +182,10 @@ export function PetChat({
                 {l.open}
               </Button>
             </div>
+          ) : text?.trim() ? (
+            <PetReply text={text} paneKey={key} bridge={bridge} image={l.image} file={l.file} />
           ) : (
-            <>
-              {text ? (
-                <PetReply text={text} paneKey={key} bridge={bridge} image={l.image} file={l.file} />
-              ) : (
-                !row?.tool && <p className="text-muted-foreground">{l.empty}</p>
-              )}
-              {row?.tool && (
-                <Button variant="ghost" size="sm" onClick={open}>
-                  {l.other}
-                  <ExternalLink />
-                </Button>
-              )}
-            </>
+            <p className="text-muted-foreground">{row?.working ? l.busy : l.empty}</p>
           )}
         </div>
         {!list && row?.writable && (

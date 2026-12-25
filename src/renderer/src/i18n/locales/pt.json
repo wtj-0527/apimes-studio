@@ -31449,8 +31449,7 @@
       "attachment": "Envie anexos pelo aplicativo.",
       "special": "Envie comandos e menções pelo aplicativo.",
       "image": "Ver imagem no aplicativo",
-      "file": "Ver arquivo no aplicativo",
-      "other": "Ver mais no aplicativo"
+      "file": "Ver arquivo no aplicativo"
     },
     "desktop": "Mostrar na área de trabalho",
     "unsupported": "Este ambiente de trabalho não é compatível",
