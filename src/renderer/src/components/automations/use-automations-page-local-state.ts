@@ -1,3 +1,4 @@
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Automation } from '../../../../shared/automations/automation-definition'
 import type {
@@ -68,9 +69,18 @@ export function useAutomationsPageLocalState(store: AutomationsPageStoreState) {
   const [isSaving, setIsSaving] = useState(false)
   const [listSearchQuery, setListSearchQuery] = useState('')
   // Why: a bot's "All N automations" opens the list already narrowed, with no unfiltered frame.
-  const [listFilter, setListFilter] = useState<AutomationListFilter>(() =>
-    botListFilter(useAppStore.getState().automationsPageBotFilterRequest)
-  )
+  const scope = useAppStoreKey('automationHostFilter')
+  const [savedList, saveList] = useState(() => ({
+    scope,
+    filter: botListFilter(useAppStore.getState().automationsPageBotFilterRequest)
+  }))
+  const setListFilter = useCallback((filter: AutomationListFilter) => {
+    saveList({ scope: useAppStore.getState().automationHostFilter, filter })
+  }, [])
+  const listFilter =
+    savedList.scope !== scope && savedList.filter.hostStableKeys?.length
+      ? { ...savedList.filter, hostStableKeys: [] }
+      : savedList.filter
   const [listSort, setListSort] = useState<AutomationListSort | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [editingAutomationId, setEditingAutomationId] = useState<string | null>(null)

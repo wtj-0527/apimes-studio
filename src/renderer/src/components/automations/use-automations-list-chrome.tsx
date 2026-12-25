@@ -15,7 +15,7 @@ export function useAutomationsListChrome(controller: AutomationsPageController) 
   const label = t('auto.components.automations.AutomationsPage.77c2778945', 'Automations')
   const allHostsLoaded =
     hostCatalog.resolution.effective.kind === 'all' &&
-    !local.listFilter.hostStableKeys?.length &&
+    !list.listFilter.hostStableKeys?.length &&
     hostCatalog.loadCounts.failedHostCount === 0 &&
     hostCatalog.entries.every(
       (entry) =>

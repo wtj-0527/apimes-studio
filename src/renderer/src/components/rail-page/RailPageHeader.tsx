@@ -46,6 +46,7 @@ export function RailPageHeader({
   title,
   headingProps,
   count,
+  filterPill,
   badge,
   close,
   scope,
@@ -59,6 +60,7 @@ export function RailPageHeader({
   /** A true total only (D1 R6); null hides the badge. */
   count?: number | null
   /** Optional non-interactive tag after the count (e.g. Alpha). */
+  filterPill?: React.ReactNode
   badge?: React.ReactNode
   /** Shown only with the rail off: rail-on users leave through the rail, Esc or Back (UX-D Q1). */
   close?: { label: string; tooltip: string; onClose: () => void }
@@ -106,6 +108,7 @@ export function RailPageHeader({
             {badge}
           </div>
         ) : null}
+        {filterPill}
         {scope ? (
           // Reserve a compact scope before truncating the title, then give the picker spare width.
           <div className="flex min-w-0 max-w-max grow shrink-0 basis-[min(calc(var(--spacing)*64),70%)] items-center gap-1.5">

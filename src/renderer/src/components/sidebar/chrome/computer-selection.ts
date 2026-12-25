@@ -1,3 +1,4 @@
+import type { AutomationHostFilter } from '../../../../../shared/automations/ownership/automation-host-filter'
 import {
   toRuntimeExecutionHostId,
   toSshExecutionHostId,
@@ -36,18 +37,38 @@ export function computerHosts<T extends MergedExecutionHost>(
   )
 }
 
+export function computerAutomationFilter(id: ExecutionHostId | null): AutomationHostFilter {
+  const host = parseExecutionHostId(id)
+  if (!host) {
+    return { kind: 'all' }
+  }
+  return {
+    kind: 'host',
+    host: {
+      authority:
+        host.kind === 'runtime'
+          ? { kind: 'runtime', environmentId: host.environmentId }
+          : { kind: 'desktop' },
+      selector: host.kind === 'ssh' ? { kind: 'ssh', targetId: host.targetId } : { kind: 'self' }
+    }
+  }
+}
 type Filter = ExecutionHostId[] | null
 export function selectComputer(
   hosts: readonly MergedExecutionHost[],
   id: ExecutionHostId | null,
   actions: {
     setVisibleWorkspaceHostIds: (ids: Filter) => void
+    setAutomationHostFilter: (filter: AutomationHostFilter) => void
+    setAgentsVisibleHostIds: (ids: Filter) => void
     setBotsVisibleHostIds: (ids: Filter) => void
   }
 ) {
   const ids = id ? expandEquivalentExecutionHostIds(hosts, [id]) : null
   actions.setVisibleWorkspaceHostIds(ids)
   actions.setBotsVisibleHostIds(ids)
+  actions.setAgentsVisibleHostIds(ids)
+  actions.setAutomationHostFilter({ kind: 'all' })
 }
 export function computerSelection(
   hosts: readonly MergedExecutionHost[],

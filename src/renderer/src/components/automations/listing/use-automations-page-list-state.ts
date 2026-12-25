@@ -1,3 +1,10 @@
+import { useComputerFilter } from '../../sidebar/chrome/ComputerFilterPill'
+import { computerAutomationFilter } from '../../sidebar/chrome/computer-selection'
+import {
+  foldDesktopHostFilter,
+  resolveAutomationHostFilter
+} from '../hosts/automation-host-filter-resolution'
+import { automationHostFilterStableKey } from '../../../../../shared/automations/ownership/automation-host-filter'
 import { useCallback, useMemo } from 'react'
 import { useAppStore } from '@/store/index'
 import {
@@ -60,7 +67,7 @@ export function useAutomationsPageListState({
     automations,
     failedAuthorityKeys,
     listSearchQuery,
-    listFilter,
+    listFilter: pageFilter,
     listSort,
     selectedRowKey,
     selectedExternalKey,
@@ -72,6 +79,34 @@ export function useAutomationsPageListState({
     setRunHistoryAcquisitionToken
   } = local
   const hostCatalog = useAutomationHostCatalog({ failedAuthorityKeys })
+  const computer = useComputerFilter()
+  const listFilter = useMemo(() => {
+    if (!computer) {
+      return pageFilter
+    }
+    const computerKeys = computer.ids.flatMap((id) => {
+      const key = automationHostFilterStableKey(
+        foldDesktopHostFilter(computerAutomationFilter(id), hostCatalog.desktopAliasEnvironmentId)
+      )
+      return key ? [key] : []
+    })
+    return { ...pageFilter, hostStableKeys: [...new Set(computerKeys)] }
+  }, [computer, pageFilter, hostCatalog.desktopAliasEnvironmentId])
+  const displayCatalog = useMemo(() => {
+    if (!computer) {
+      return hostCatalog
+    }
+    const id = computer.ids.find((candidate) => candidate.startsWith('runtime:')) ?? computer.id
+    const resolution = resolveAutomationHostFilter({
+      filter: foldDesktopHostFilter(
+        computerAutomationFilter(id),
+        hostCatalog.desktopAliasEnvironmentId
+      ),
+      catalog: hostCatalog.catalog,
+      referencedStableKeys: hostCatalog.hostKeysWithRows
+    })
+    return { ...hostCatalog, resolution }
+  }, [computer, hostCatalog])
   const externalScopeEntries = useMemo(
     () => externalAutomationScopeEntries(hostCatalog.entries, hostCatalog.resolution),
     [hostCatalog.entries, hostCatalog.resolution]
@@ -227,6 +262,9 @@ export function useAutomationsPageListState({
 
   return {
     hostCatalog,
+    displayCatalog,
+    listFilter,
+    computer,
     externalScopeEntries,
     scopedExternal,
     unscopedRows,

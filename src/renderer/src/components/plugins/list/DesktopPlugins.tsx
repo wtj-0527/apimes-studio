@@ -1,4 +1,7 @@
 // @protected-copy scope=file
+import { desktopPluginEntry } from './desktop-plugin-entry'
+import { usePluginDescriptions } from '../presentation/apimes-plugin-descriptions'
+import { useComputerFilter } from '@/components/sidebar/chrome/ComputerFilterPill'
 import { useState, useEffect } from 'react'
 import { pluginBlockCopy } from '../presentation/plugin-block-copy'
 import { Loader2 } from 'lucide-react'
@@ -10,7 +13,7 @@ import { desktopRequest } from '../../settings/runtime-environments/desktop-acce
 import { Button } from '../../ui/button'
 import { PluginCompactCard } from './PluginCompactCard'
 import { PluginListGroup } from './PluginListGroup'
-import { pluginListEntryFromListing, type PluginListEntry } from './plugin-list-entries'
+import { pluginListEntryFromListing } from './plugin-list-entries'
 import { installButtonLabel } from '../catalog/PluginCardAction'
 import { sourceInstallTrustPrompt } from '../presentation/plugin-install-trust'
 import { usePluginInstallTrust } from '../state/use-plugin-install-trust'
@@ -51,7 +54,7 @@ export function useComputerPlugins() {
       }
       const rows = await Promise.all(
         devices.map((d) =>
-          readComputerPlugins(d, () =>
+          readComputerPlugins({ ...d, id: d.environmentId! }, () =>
             callRuntimeRpc(
               { kind: 'environment', environmentId: d.environmentId! },
               'plugins.list',
@@ -84,28 +87,6 @@ type Props = {
   install: Pick<ReturnType<typeof usePluginInstallAction>, 'phaseOf' | 'install'>
   onInstalled: (key: string) => Promise<void>
 }
-function unlisted(p: DesktopPlugin): PluginListEntry {
-  return {
-    pluginKey: p.pluginKey,
-    name: p.name,
-    publisher: p.pluginKey.split('.')[0]!,
-    version: p.version,
-    description: p.description ?? null,
-    official: false,
-    categories: [],
-    types: [],
-    minimumOrca: null,
-    updateVersion: null,
-    catalogIds: [],
-    updatable: false,
-    autoUpdate: { updatedTo: null, needsReview: false },
-    installed: null,
-    listing: null,
-    verifiedSource: { kind: 'unverified' },
-    alsoListedBy: []
-  }
-}
-
 export function DesktopPlugins({
   computers,
   installed,
@@ -116,12 +97,16 @@ export function DesktopPlugins({
   onInstalled
 }: Props) {
   const t = useTranslate()
+  const descriptions = usePluginDescriptions()
   const confirm = usePluginInstallTrust()
   const [busy, setBusy] = useState<string>()
   const [failure, setFailure] = useState<{ id: string; reason: string }>()
   const [alternative, setAlternative] = useState<{ id: string; hash: string; version: string }>()
-  const groups = computers.map((c) => ({ ...c, plugins: missingPlugins(c.plugins, installed) }))
-  if (!groups.some((c) => c.plugins.length || c.issue)) {
+  const selected = useComputerFilter()
+  const groups = computers
+    .filter((c) => !selected || selected.environmentIds.includes(c.id))
+    .map((c) => ({ ...c, plugins: missingPlugins(c.plugins, installed) }))
+  if (selected?.id === 'local' || (!selected && !groups.some((c) => c.plugins.length || c.issue))) {
     return null
   }
   const unavailable = t(
@@ -132,8 +117,11 @@ export function DesktopPlugins({
     const id = `${computer}/${p.pluginKey}`
     const result = localInstall(p, listings, sources)
     const source = result?.kind === 'git' || result?.kind === 'marketplace' ? result : undefined
-    const entry =
-      source?.kind === 'marketplace' ? pluginListEntryFromListing(source.listing) : unlisted(p)
+    const entry = desktopPluginEntry(
+      p,
+      descriptions,
+      source?.kind === 'marketplace' ? pluginListEntryFromListing(source.listing) : undefined
+    )
     const phase = install.phaseOf(p.pluginKey)
     const pending = busy === id || phase?.kind === 'installing'
     const problem = failure?.id === id ? failure.reason : undefined
@@ -291,10 +279,15 @@ export function DesktopPlugins({
         title={t('desktopPlugins.title', 'Plugins on other computers')}
         notice={
           <p className="text-xs text-muted-foreground">
-            {t(
-              'desktopPlugins.note',
-              'Install from the original source. Plugin data, settings and sign-ins stay on the other computer.'
-            )}
+            {!groups.some((c) => c.plugins.length || c.issue)
+              ? t(
+                  'auto.components.settings.PluginListEmptyStates.noFilterMatches',
+                  'No plugins match these filters'
+                )
+              : t(
+                  'desktopPlugins.note',
+                  'Install from the original source. Plugin data, settings and sign-ins stay on the other computer.'
+                )}
           </p>
         }
       />
@@ -302,6 +295,7 @@ export function DesktopPlugins({
         c.issue || c.plugins.length ? (
           <PluginListGroup
             key={c.id}
+            showHeading={!selected}
             title={sanitizePluginDisplayText(c.name)}
             layout="compact"
             notice={

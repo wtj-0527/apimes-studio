@@ -390,6 +390,7 @@
     "auto.components.settings.PluginInstallTrustDialog.title",
     "auto.components.settings.PluginInstallTrustDialog.titleFolder",
     "auto.components.settings.PluginInstallTrustDialog.translations",
+    "auto.components.settings.PluginListEmptyStates.noFilterMatches",
     "auto.components.settings.PluginManager.installed",
     "auto.components.settings.PluginManager.retry",
     "auto.components.settings.PluginManagerRows.installName",

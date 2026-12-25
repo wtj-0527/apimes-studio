@@ -1,3 +1,6 @@
+import { desktopPluginEntry } from './desktop-plugin-entry'
+import simplified from '../presentation/descriptions/zh.json'
+import traditional from '../presentation/descriptions/zh-Hant.json'
 import { expect, it } from 'vitest'
 import { remotePluginEntry } from '../../../../../shared/apimes/desktop-plugin-source'
 import type { PluginHostListEntry } from '../../../../../shared/plugins/plugin-list-entry'
@@ -187,4 +190,22 @@ it('requires another decision when the local catalog changed and binds it to the
   const reviewed = { hash: 'new', version: '2.0.0' }
   expect(catalogDecision(p, 'new', '2.0.0', reviewed)).toBe('install')
   expect(catalogDecision(p, 'changed', '2.0.0', reviewed)).toBe('confirm')
+})
+
+it('localizes remote plugin descriptions while preserving untranslated manifests', () => {
+  const remote = {
+    pluginKey: 'agimaulana.mobile-devices',
+    name: 'Mobile Devices',
+    version: '1.0.0',
+    description: 'Manage Android devices',
+    isDev: false
+  }
+  expect(desktopPluginEntry(remote, simplified).description).toBe(
+    '管理 Android 设备和模拟器，内嵌屏幕镜像。'
+  )
+  expect(desktopPluginEntry(remote, traditional).description).toBe(
+    '管理 Android 裝置和模擬器，內嵌螢幕映象。'
+  )
+  expect(desktopPluginEntry(remote, {}).description).toBe('Manage Android devices')
+  expect(desktopPluginEntry(remote, undefined).description).toBe('Manage Android devices')
 })
