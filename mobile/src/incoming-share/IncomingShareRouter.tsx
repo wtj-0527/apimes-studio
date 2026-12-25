@@ -2,9 +2,9 @@ import { ensureBotHomeChat } from '../bots/host-bots-read'
 import { botPlaceClient } from '../bots/use-open-bot-home'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState, Modal, Text, View, TextInput } from 'react-native'
+import { AppState, Modal, ScrollView, Text, View, TextInput } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { ShareFrame } from './ShareFrame'
 import { useOpenHostStackRoute } from '../navigation/use-open-host-stack-route'
 import { readWorkspaceRouteExecutionHost } from '../navigation/route-param-reader'
 import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
@@ -43,43 +43,69 @@ function OfflineDraft({
     }
   }, [state, batch.target, open])
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgBase }}>
-      <SheetHeader title={batch.target?.title} onClose={close} />
-      <View style={{ flex: 1, padding: spacing.lg, justifyContent: 'flex-end', gap: spacing.md }}>
-        <Text style={[type.footnote, { color: colors.textSecondary }]}>
-          {t('incomingShare.sendWhenConnected', 'Send when the computer reconnects')}
-        </Text>
-        <View style={field.box}>
-          {batch.items
-            .filter((i) => i.name)
-            .map((i) => (
-              <Text
-                numberOfLines={1}
-                key={i.key}
-                style={[type.footnote, { color: colors.textSecondary }]}
-              >
-                {t('incomingShare.pending', 'Pending')} · {i.name}
-              </Text>
-            ))}
-          <Text numberOfLines={3} style={[type.body, { color: colors.textPrimary }]}>
-            {appendBatch('', [], { ...batch, note: '' }).text}
-          </Text>
-          <TextInput
-            multiline
-            maxLength={4096}
-            value={note}
-            placeholder={t('incomingShare.note', 'Add a note')}
-            placeholderTextColor={colors.textSecondary}
-            style={[type.body, { color: colors.textPrimary }]}
-            onChangeText={(text) => {
-              edit(text)
-              void updateNote(batch.id, text).catch(() => undefined)
+    <ShareFrame backgroundColor={colors.bgBase}>
+      {(compact, short) => (
+        <>
+          <SheetHeader title={batch.target?.title} onClose={close} />
+          <View
+            style={{
+              flex: 1,
+              paddingHorizontal: spacing.lg,
+              paddingVertical: compact ? spacing.xs : spacing.lg,
+              justifyContent: 'flex-end',
+              gap: compact ? spacing.xs : spacing.md
             }}
-          />
-        </View>
-        <SheetPrimaryButton disabled label={t('incomingShare.send', 'Send')} onPress={() => {}} />
-      </View>
-    </SafeAreaView>
+          >
+            <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled">
+              <Text style={[type.footnote, { color: colors.textSecondary }]}>
+                {t('incomingShare.sendWhenConnected', 'Send when the computer reconnects')}
+              </Text>
+
+              {batch.items
+                .filter((i) => i.name)
+                .map((i) => (
+                  <Text
+                    numberOfLines={1}
+                    key={i.key}
+                    style={[type.footnote, { color: colors.textSecondary }]}
+                  >
+                    {t('incomingShare.pending', 'Pending')} · {i.name}
+                  </Text>
+                ))}
+              <Text numberOfLines={3} style={[type.body, { color: colors.textPrimary }]}>
+                {appendBatch('', [], { ...batch, note: '' }).text}
+              </Text>
+            </ScrollView>
+            <View style={field.box}>
+              <TextInput
+                multiline
+                maxLength={4096}
+                value={note}
+                placeholder={t('incomingShare.note', 'Add a note')}
+                placeholderTextColor={colors.textSecondary}
+                style={[
+                  type.body,
+                  {
+                    color: colors.textPrimary,
+                    maxHeight: short ? type.body.lineHeight : type.body.lineHeight * 3
+                  }
+                ]}
+                onChangeText={(text) => {
+                  edit(text)
+                  void updateNote(batch.id, text).catch(() => undefined)
+                }}
+              />
+            </View>
+            <SheetPrimaryButton
+              size={short ? 'compact' : 'default'}
+              disabled
+              label={t('incomingShare.send', 'Send')}
+              onPress={() => {}}
+            />
+          </View>
+        </>
+      )}
+    </ShareFrame>
   )
 }
 
@@ -162,7 +188,13 @@ export function IncomingShareRouter() {
     void waitForPairing(batch.id).catch(() => undefined)
   }
   return (
-    <Modal visible onRequestClose={close} animationType="slide">
+    <Modal
+      statusBarTranslucent
+      navigationBarTranslucent
+      visible
+      onRequestClose={close}
+      animationType="slide"
+    >
       {batch.target ? (
         <OfflineDraft batch={batch} open={open} close={close} />
       ) : (

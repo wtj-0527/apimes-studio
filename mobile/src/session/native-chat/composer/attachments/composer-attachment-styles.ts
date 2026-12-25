@@ -49,6 +49,12 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     maxWidth: 248,
     paddingRight: spacing.xl
   },
+  failedShare: {
+    height: 'auto',
+    minHeight: THUMB_SIZE,
+    paddingVertical: spacing.sm,
+    paddingRight: spacing.lg
+  },
   fileCard: {
     height: THUMB_SIZE,
     minWidth: 140,

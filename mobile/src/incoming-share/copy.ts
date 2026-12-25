@@ -1,3 +1,4 @@
+import { middleEllipsis } from '../../../src/shared/text/middle-ellipsis'
 import type { Translate } from '../i18n/mobile-i18n'
 import type { Item } from './model'
 import { CHAT_UPLOAD_LIMITS } from '../../../src/shared/agent-session/agent-session-attachments'
@@ -48,4 +49,8 @@ export function uploadIssue(error: unknown, t: Translate) {
         ? 'disk'
         : 'retry'
   return issue(reason, t)
+}
+
+export function shareIssueText(name: string | undefined, reason: string) {
+  return name ? `${middleEllipsis(name, (text) => text.length <= 32)} · ${reason}` : reason
 }

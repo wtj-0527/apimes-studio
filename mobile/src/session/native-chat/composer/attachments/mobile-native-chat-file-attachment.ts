@@ -10,6 +10,7 @@ import type { AgentSessionAttachmentUploadCommitResult } from '../../../../../..
 
 export type PendingNativeChatFile = {
   readonly progress?: string
+  readonly retryShare?: () => void
   readonly id: string
   readonly name: string
   readonly mime: string

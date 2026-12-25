@@ -180,9 +180,16 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
       if (!host) {
         return {}
       }
-      const target = targetSchema.parse({ ...dest, used: Date.now(), computer: host.name })
+      const batches = (await all(store)).filter((b) => b.target && sameChat(b.target, dest))
+      const metadata = batches[0]?.target ?? current.find((t) => sameChat(t, dest))
+      const target = targetSchema.parse({
+        ...metadata,
+        ...dest,
+        used: Date.now(),
+        computer: host.name
+      })
       await store.write('index', JSON.stringify([target, ...others].slice(0, 100)))
-      return { batches: (await all(store)).filter((b) => b.target && sameChat(b.target, dest)) }
+      return { batches }
     }
     if (request.action === 'pick') {
       const target = (await index(store)).find((t) => sameChat(t, dest))
@@ -220,6 +227,11 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
           }
         }
       }
+      for (const item of items) {
+        if (item.error) {
+          delete item.key
+        }
+      }
       const batch = { id, items, created: Date.now(), target, opened: true }
       if (items.some((i) => !i.error)) {
         await store.write(id, JSON.stringify(batch))
@@ -249,6 +261,13 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
     } else if (request.key) {
       batch.items = batch.items.filter((i) => i.key !== request.key)
     } else {
+      // A legacy page can finish the text while it still refuses a staged file.
+      if (batch.items.some((item) => item.key)) {
+        batch.items = batch.items.filter((item) => item.key)
+        delete batch.note
+        await store.write(batch.id, JSON.stringify(batch))
+        return {}
+      }
       await store.remove(batch.id)
       return {}
     }

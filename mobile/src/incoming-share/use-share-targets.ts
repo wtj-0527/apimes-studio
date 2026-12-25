@@ -2,6 +2,7 @@ import { botOwnChatTree } from '../../../src/shared/bots/bot-chat-tree'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useQueries, type QueryObserverResult } from '@tanstack/react-query'
 import { useRpcClientContext } from '../transport/connection/client-context'
+import { readRuntimeStatusProbe } from '../transport/connection/runtime-status-probe'
 import { useAllHostClients } from '../transport/connection/use-all-host-clients'
 import { useHomeWorktreeInfo } from '../home/use-home-wsl-agents'
 import { homeBotsQuery, type HomeComputerBots } from '../home/bots/home-bots-query'
@@ -56,14 +57,17 @@ function useBotChats(entries: HomeComputerEntry[], clients: Clients) {
           return
         }
         const chats = botOwnChatTree(answer.value).chats.flatMap((chat) =>
-          chat.closed || chat.run || chat.homeOf
+          chat.closed || chat.run || chat.homeOf || chat.origin === 'automation'
             ? []
             : [
                 {
                   sessionId: chat.liveSessionId ?? chat.chatId,
                   title: chat.title,
                   used: chat.lastActiveAt,
-                  home: chat.origin === 'home'
+                  home: chat.origin === 'home',
+                  workers: [...chat.running, ...chat.finished].flatMap((w) =>
+                    w.paneKey && !w.run ? [{ paneKey: w.paneKey, hostId: w.hostId }] : []
+                  )
                 }
               ]
         )
@@ -154,5 +158,9 @@ export function useShareTargets(hosts: ShareHost[], recent: Target[]) {
     () => hosts.flatMap((host) => shareTargets(host, entries, info[host.id], recent, trees)),
     [hosts, entries, info, recent, trees]
   )
-  return { targets, support, states }
+  const versionOf = (id: string) => {
+    const client = home.find((h) => h.hostId === id)?.client
+    return client ? readRuntimeStatusProbe(client)?.appVersion : undefined
+  }
+  return { targets, support, states, versionOf }
 }

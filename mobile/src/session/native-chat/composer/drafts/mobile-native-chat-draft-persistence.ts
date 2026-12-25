@@ -151,7 +151,7 @@ function tabOf(scope: string): { workspace: Workspace; tabId: string } | null {
 function restore(workspace: Workspace, value: unknown): void {
   for (const [tabId, draft] of parseSavedDrafts(value)) {
     const live = workspace.retainedTabs?.has(tabId) ?? true
-    if (live && !workspace.closedTabs.has(tabId)) {
+    if ((live || draft.imported?.length) && !workspace.closedTabs.has(tabId)) {
       source?.restore(`${workspace.hostId}\0${workspace.worktreeId}\0${tabId}`, draft)
     }
   }

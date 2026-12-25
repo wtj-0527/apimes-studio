@@ -1,6 +1,7 @@
-import { chatPaneKeySessionId } from '../../../src/shared/agent-session/view/chat-pane-address'
+import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
+import { isBotGroupMemberSession } from '../../../src/shared/bots/bot-group'
+import { projectChats, paneAddress } from './share-projects'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
-import { agentListTitle } from '../agents/agent-list-row-text'
 import { botHomeWorktreeId } from '../bots/host-bots-read'
 import type { PhoneBot } from '../bots/host-bots-operations'
 import type { HomeComputerEntry } from '../home/bots/home-computer-record'
@@ -14,7 +15,13 @@ export type ShareTarget = Target & {
   home?: boolean
   offline?: boolean
 }
-export type BotChat = { sessionId: string; title: string; used: number; home: boolean }
+export type BotChat = {
+  sessionId: string
+  title: string
+  used: number
+  home: boolean
+  workers?: { paneKey: string; hostId?: string }[]
+}
 export const botKey = (computerKey: string, id: string) => JSON.stringify([computerKey, id])
 export const targetKey = (t: Target) =>
   JSON.stringify([t.hostId, t.executionHost ?? LOCAL_EXECUTION_HOST_ID, t.worktreeId, t.sessionId])
@@ -26,6 +33,7 @@ export function shareTargets(
   recent: readonly Target[],
   trees: ReadonlyMap<string, readonly BotChat[]>
 ) {
+  const workers = new Map<string, string>()
   const rows = new Map<string, ShareTarget>()
   const homes = new Map<string, ShareTarget>()
   const folder = (executionHost: string | undefined, id: string) =>
@@ -66,13 +74,15 @@ export function shareTargets(
       homes.set(folder(executionHost, worktreeId), main)
       add(main)
       for (const chat of chats ?? []) {
+        for (const worker of chat.workers ?? []) {
+          workers.set(paneAddress(worker.hostId ?? executionHost, worker.paneKey), bot.name)
+        }
         if (!chat.home) {
           add({ ...main, ...chat })
         }
       }
     }
   }
-  const agents = info?.agents ?? info?.lastSeenAgents
   const merge = (row: Target) => {
     if (!row.executionHost && archived.has(row.worktreeId)) {
       return
@@ -87,27 +97,25 @@ export function shareTargets(
       add({ ...main, ...row, home: false })
     }
   }
-  for (const entry of agents ?? []) {
-    const sessionId = chatPaneKeySessionId(entry.agent.paneKey)
-    if (!sessionId || entry.agent.activity?.listed === false) {
-      continue
-    }
-    merge({
-      hostId: host.id,
-      computer: host.name,
-      worktreeId: entry.worktreeId,
-      executionHost: entry.executionHost?.id,
-      sessionId,
-      title: entry.agent.activity?.title.trim() || agentListTitle(entry.agent),
-      used: entry.agent.activity?.sortAt ?? entry.agent.updatedAt
-    })
+  const projects = info ? projectChats(host, info, workers) : []
+  const byFolder = new Map(projects.map((row) => [folder(row.executionHost, row.worktreeId), row]))
+  for (const row of projects) {
+    merge(row)
   }
   for (const row of visits.values()) {
     if (
+      !isBotGroupMemberSession(row.sessionId) &&
       !rows.has(targetKey(row)) &&
       (!info?.agents || homes.has(folder(row.executionHost, row.worktreeId)))
     ) {
-      merge(row)
+      const cached = byFolder.get(folder(row.executionHost, row.worktreeId))
+      merge({
+        ...row,
+        repo: cached?.repo ?? row.repo,
+        workspaceName: cached?.workspaceName ?? row.workspaceName,
+        workerOf:
+          workers.get(paneAddress(row.executionHost, chatPaneKey(row.sessionId))) ?? row.workerOf
+      })
     }
   }
   return [...rows.values()].sort((a, b) => Number(!!b.bot) - Number(!!a.bot) || b.used - a.used)

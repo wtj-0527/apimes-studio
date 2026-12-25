@@ -23,8 +23,8 @@ import {
 } from '../session/native-chat/composer/drafts/mobile-native-chat-draft-store'
 import { incomingImage, imageTotal } from './incoming-image'
 import { uploadStagedChatFile } from '../files/attachments/mobile-agent-session-attachment-upload'
-import { appendBatch, shareVerb, validateItems, type ShareRequest, type Batch } from './model'
-import { issue, mb, uploadIssue } from './copy'
+import { incomingDraft, shareVerb, validateItems, type ShareRequest, type Batch } from './model'
+import { issue, mb, uploadIssue, shareIssueText } from './copy'
 
 export function useChatInbox(args: {
   scope: string | null
@@ -75,23 +75,23 @@ export function useChatInbox(args: {
         }
         const before = current()
         const already = before.imported?.includes(batch.id)
-        const result = appendBatch(
-          readMobileNativeChatDraftText(owner.scope),
-          before.imported ?? [],
-          batch
-        )
         const existingImages = before.images.filter(
           (image) => !batch.items.some((i) => i.key === image.id)
         )
         const items = validateItems(batch.items, existingImages.length, imageTotal(existingImages))
         const errors = items
-          .filter((i) => i.error)
-          .map((i) => [i.name, issue(i.error, t)].filter(Boolean).join(' · '))
+          .filter((i) => i.error && !i.key)
+          .map((i) => shareIssueText(i.name, issue(i.error, t)))
         if (errors.length) {
           report(errors.join('\n'))
         }
-        const accepted = items.filter((i) => !i.error)
-        if (!accepted.length) {
+        const result = incomingDraft(
+          readMobileNativeChatDraftText(owner.scope),
+          before.imported ?? [],
+          batch,
+          items
+        )
+        if (!result) {
           return
         }
         if (!already) {
@@ -99,7 +99,7 @@ export function useChatInbox(args: {
           change({ imported: result.applied })
         }
         const keys = new Set<string>()
-        for (const item of accepted) {
+        for (const item of result.files) {
           const { key, name, size, mime } = item
           if (!key || !name || size === undefined) {
             continue
@@ -109,31 +109,30 @@ export function useChatInbox(args: {
           if (present()?.path) {
             continue
           }
-          const progress = (message: string) => {
+          const progress = (message: string, failed = false) => {
             if (!live()) {
               return
             }
+            const files = current().files
+            const file = {
+              id: key,
+              name,
+              mime: mime ?? '',
+              byteLength: size,
+              path: null,
+              progress: message,
+              retryShare: failed ? () => retry((n) => n + 1) : undefined
+            }
             change({
-              files: current().files.map((f) => (f.id === key ? { ...f, progress: message } : f))
+              files: present() ? files.map((f) => (f.id === key ? file : f)) : [...files, file]
             })
           }
-          if (!present()) {
-            change({
-              files: [
-                ...current().files,
-                {
-                  id: key,
-                  name,
-                  mime: mime ?? '',
-                  byteLength: size,
-                  path: null,
-                  progress: t('incomingShare.pending', 'Pending')
-                }
-              ]
-            })
+          if (item.error) {
+            progress(issue(item.error, t), true)
+            continue
           }
+          progress(t('incomingShare.pending', 'Pending'))
           if (!connected || !client) {
-            progress(t('incomingShare.pending', 'Pending'))
             continue
           }
           const sender = client
@@ -220,8 +219,7 @@ export function useChatInbox(args: {
               if (!live() || cancelled()) {
                 return
               }
-              progress(t('incomingShare.notUploaded', 'Not uploaded'))
-              report(uploadIssue(error, t))
+              progress(uploadIssue(error, t), true)
             }
           }
           queue.current = queue.current.then(upload)

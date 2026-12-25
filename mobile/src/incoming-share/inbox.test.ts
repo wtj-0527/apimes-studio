@@ -93,3 +93,29 @@ it('shows invalid arrivals once and discards the batch when its last item is rem
   await inbox.removeSharedItem(id, 0)
   expect(data.has(id)).toBe(false)
 })
+
+it('retains an unaccepted file through a legacy completion and resumes after a process restart', async () => {
+  const inbox = await import('./inbox')
+  const batch = (await inbox.refreshInbox('foreground')).batches[0]
+  await inbox.choose(
+    { ...batch, note: 'caption' },
+    { ...visit, hostId: 'pc', computer: 'PC', used: 1 }
+  )
+  const target = { ...visit, id, key }
+  await inbox.serveShare('pc', { ...target, action: 'progress', bytes: 1 })
+  vi.resetModules()
+  const restored = await import('./inbox')
+  const first = (await restored.serveShare('pc', visit)).batches![0]
+  expect(first.items[0].transferred).toBe(1)
+  expect(first.note).toBe('caption')
+  await restored.serveShare('pc', { ...visit, action: 'remove', id })
+  vi.resetModules()
+  const reconnected = await import('./inbox')
+  const retry = (await reconnected.serveShare('pc', visit)).batches![0]
+  expect(retry.items).toEqual([{ key, name: '录音.m4a', size: 1, transferred: 1 }])
+  expect(retry.note).toBeUndefined()
+  expect(data.get(`${id}/${key}`)).toBe('x')
+  await reconnected.serveShare('pc', { ...target, action: 'remove' })
+  await reconnected.serveShare('pc', { ...visit, action: 'remove', id })
+  expect((await reconnected.serveShare('pc', visit)).batches).toEqual([])
+})
