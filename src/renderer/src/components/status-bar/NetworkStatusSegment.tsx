@@ -64,9 +64,11 @@ export function NetworkStatusSegment() {
         sideOffset={6}
         collisionPadding={8}
         aria-label={t('computers.network', 'Network')}
-        className="w-96 max-w-[calc(100vw-1rem)] p-3"
+        className="w-96 max-w-[calc(100vw-1rem)]"
       >
-        <NetworkContent devices={devices} />
+        <div className="p-3">
+          <NetworkContent devices={devices} />
+        </div>
       </PopoverContent>
     </Popover>
   )

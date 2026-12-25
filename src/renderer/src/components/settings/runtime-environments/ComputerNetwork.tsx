@@ -2,18 +2,20 @@ import { createNonSecureContextUuid } from '../../../../../shared/identifiers/no
 import { useEffect, useRef, useState } from 'react'
 import { Switch } from '@/components/ui/switch'
 import { toast } from 'sonner'
-import { desktopRoutes, type DesktopCommand } from '../../../../../shared/apimes/desktop-remote'
+import {
+  desktopRoutes,
+  type DesktopCommand,
+  type ProbeResult
+} from '../../../../../shared/apimes/desktop-remote'
 import { connectRuntimeEnvironmentAndRecordStatus } from '../../status-bar/host-connections/runtime-environment-explicit-connect'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { desktopRequest, useDesktopAccess, refreshDesktopAccess } from './desktop-access'
-import { DesktopRouteLabel, routeName, statusOf } from './desktop-route-tag'
+import { DesktopRouteLabel, routeName, statusOf, type Device } from './desktop-route-tag'
 import { canMeasure, NetworkGesture } from './network-state'
-import type { DesktopView, ProbeResult } from '../../../../../shared/apimes/desktop-remote'
 
-type Device = NonNullable<DesktopView['devices']>[number]
 type Route = 'peer' | 'relay'
 export function ComputerNetwork({ devices, onClose }: { devices: Device[]; onClose: () => void }) {
   const t = useTranslate()
