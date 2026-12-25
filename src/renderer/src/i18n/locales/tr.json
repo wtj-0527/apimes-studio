@@ -1,4 +1,8 @@
 {
+  "desktopPlugins": {
+    "hostTitle": "{{host}} üzerindeki eklentiler",
+    "order": "Önce {{host}} üzerindeki eklentiler, altında ise bu bilgisayardaki eklentiler gösterilir."
+  },
   "agentLaunch": {
     "connectSsh": "Bu çalışma alanının SSH ana bilgisayarına bağlanıp tekrar deneyin.",
     "sshUnavailable": "Bu SSH ana bilgisayarında aracıyı terminalde başlatma seçeneği kullanılamıyor. Çalışma alanında bir terminal açıp aracıyı orada başlatın.",

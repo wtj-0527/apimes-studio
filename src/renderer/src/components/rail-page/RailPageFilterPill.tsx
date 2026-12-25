@@ -10,7 +10,7 @@ export function RailPageFilterPill({
   onClear,
   removeLabel
 }: {
-  label: string
+  label?: string
   value: string
   onClear: () => void
   /** Overrides "Remove <label> filter" when the value names what is removed. */
@@ -18,8 +18,8 @@ export function RailPageFilterPill({
 }): React.JSX.Element {
   const t = useTranslate()
   return (
-    <span className="inline-flex h-6 items-center gap-1 rounded-full border border-border/60 bg-muted/50 pl-2 pr-1 text-[11px] text-foreground">
-      <span className="text-muted-foreground">{label}:</span>
+    <span className="inline-flex min-w-0 max-w-full h-6 items-center gap-1 rounded-full border border-border/60 bg-muted/50 pl-2 pr-1 text-[11px] text-foreground">
+      {label ? <span className="text-muted-foreground">{label}:</span> : null}
       <Tooltip>
         <TooltipTrigger asChild>
           <span className="max-w-[140px] truncate font-medium">{value}</span>
@@ -35,11 +35,11 @@ export function RailPageFilterPill({
           t(
             'auto.components.automations.AutomationListFilterMenu.removeFilter',
             'Remove {{value0}} filter',
-            { value0: label }
+            { value0: label ?? value }
           )
         }
         onClick={onClear}
-        className="rounded-full p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+        className="shrink-0 rounded-full p-0.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
       >
         <X className="size-3" />
       </button>

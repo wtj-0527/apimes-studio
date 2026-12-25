@@ -1,3 +1,4 @@
+import { ComputerFilterPill } from '@/components/sidebar/chrome/ComputerFilterPill'
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   defaultRangeExtractor,
@@ -301,6 +302,7 @@ export function ActivityThreadListPane({
       )}
       style={resizable ? { width: threadListWidth } : undefined}
     >
+      <ComputerFilterPill activity />
       <ActivityThreadListToolbar
         activityFilterInputRef={activityFilterInputRef}
         query={query}
