@@ -1,6 +1,5 @@
-import { publish } from './download-events'
 import type { Task, Result } from './download-results'
-import { rememberDownload, forgetDownloads, downloadSample } from './download-results'
+import { rememberDownload, downloadSample } from './download-results'
 import { AppState, Alert, Platform } from 'react-native'
 import { runTransfer } from './run-transfer'
 import { backgroundClient } from './background-client'
@@ -24,7 +23,7 @@ import { onDownloadHostRemoved } from './host-removal'
 
 let context: RpcClientContextValue | undefined
 let initialized = false
-const queue = new DownloadQueue<Task>(publish, (task, error) => {
+const queue = new DownloadQueue<Task>((task, error) => {
   if (!task.promise) {
     Alert.alert(
       task.name,
@@ -40,13 +39,11 @@ const queue = new DownloadQueue<Task>(publish, (task, error) => {
     task.paused = true
     task.waiting = false
     task.fallback = false
-    publish()
   } else {
     discard(task)
   }
   selectOwner()
 })
-export const downloadCount = () => queue.tasks.length
 export const currentDownload = () => queue.runnable() ?? queue.tasks[0]
 function discard(task: Task) {
   queue.remove(task)
@@ -71,10 +68,7 @@ export function cancelDownload(key: string) {
   }
 }
 export function downloadStatus(key: string) {
-  return downloadSample(
-    key,
-    queue.tasks.find((t) => t.key === key)
-  )
+  return downloadSample(queue.tasks.find((t) => t.key === key))
 }
 export function downloadProgress(key: string) {
   return queue.tasks.find((t) => t.key === key)?.progress
@@ -105,7 +99,6 @@ function initialize() {
     })
   }
   onDownloadHostRemoved((id) => {
-    forgetDownloads(id)
     for (const task of queue.tasks.filter((item) => item.hostId === id)) {
       cancel(task)
     }
@@ -133,18 +126,9 @@ export function enqueue(hostId: string, request: HostFileRequest) {
   })
   target.paused = false
   target.fallback = false
-  publish()
   schedule(target)
   selectOwner()
   return { key, promise: target.promise }
-}
-export function resumeDownload(key: string) {
-  const task = queue.tasks.find((item) => item.key === key)
-  if (task) {
-    task.paused = false
-  }
-  selectOwner()
-  publish()
 }
 function selectOwner() {
   const task = queue.runnable()
@@ -166,7 +150,6 @@ function selectOwner() {
   }
   task.fallback = !task.waiting
   queue.handoff()
-  publish()
 }
 export function mountDownloads(ctx: RpcClientContextValue) {
   initialize()
@@ -174,7 +157,6 @@ export function mountDownloads(ctx: RpcClientContextValue) {
   selectOwner()
   const sub = AppState.addEventListener('change', () => {
     selectOwner()
-    publish()
   })
   const focus = Platform.OS === 'android' ? AppState.addEventListener('focus', selectOwner) : null
   return () => {
@@ -197,7 +179,6 @@ async function foreground(task: Task, signal: AbortSignal) {
       signal,
       () => ctx.getExistingClient(task.hostId),
       false,
-      publish,
       cancel,
       (saved) => complete(task, saved),
       local
@@ -208,16 +189,23 @@ async function foreground(task: Task, signal: AbortSignal) {
     }
     if (task.paused) {
       selectOwner()
-      publish()
     }
   }
 }
 
-function complete(task: Task, saved: Result) {
+async function complete(task: Task, saved: Result) {
   if (!queue.tasks.includes(task)) {
     return
   }
-  rememberDownload(task, saved)
+  if (Platform.OS === 'android') {
+    if (!saved) {
+      throw new Error('Missing download location')
+    }
+    await rememberDownload(task, saved)
+    if (!queue.tasks.includes(task)) {
+      return
+    }
+  }
   finish(task.id, 'done', saved)
   if (task.changed && AppState.currentState !== 'active') {
     const listener = AppState.addEventListener('change', (state) => {
@@ -238,7 +226,6 @@ function fallback(task: Task) {
   task.fallback = true
   finish(task.id, 'paused')
   selectOwner()
-  publish()
 }
 async function background(task: Task, signal: AbortSignal) {
   try {
@@ -257,7 +244,6 @@ async function background(task: Task, signal: AbortSignal) {
         signal,
         () => session.client,
         true,
-        publish,
         cancel,
         (saved) => complete(task, saved)
       )
@@ -293,6 +279,5 @@ export async function runAndroidJob(id: string) {
     task.waiting = reason === 'network'
     task.fallback = reason === 'paused'
     selectOwner()
-    publish()
   })
 }

@@ -27,12 +27,9 @@ it('resumes at the exact disk boundary without wrapping a 2 GiB file', async () 
 
 it('waits for the previous writer to close before handoff and drops duplicate or cancelled jobs', async () => {
   const log: string[] = []
-  const queue = new DownloadQueue<{ id: string; key: string }>(
-    () => {},
-    (_task, error) => {
-      throw error
-    }
-  )
+  const queue = new DownloadQueue<{ id: string; key: string }>((_task, error) => {
+    throw error
+  })
   const a = queue.add({ id: 'a', key: 'one' })
   expect(queue.add({ id: 'b', key: 'one' })).toBe(a)
   const b = queue.add({ id: 'c', key: 'two' })

@@ -1771,8 +1771,13 @@
     "botFile": {
       "open": "Abrir",
       "openFolder": "Abrir carpeta",
-      "apkSaved": "APK guardado en {{folder}}",
+      "location": "Busca en {{folder}}",
+      "defaultFolder": "Descargas/APIMes",
+      "selectedFolder": "la carpeta seleccionada",
       "noAppToOpen": "Ninguna app puede abrir este tipo de archivo",
+      "noRecord": "No hay registro del archivo en este teléfono",
+      "denied": "Se denegó el acceso al archivo",
+      "unavailable": "No se puede leer el archivo ahora",
       "openNeedsDownload": "Descárgalo de nuevo para abrirlo",
       "openNeedsUpdate": "Actualiza la app para abrir archivos",
       "openFailed": "No se pudo abrir el archivo"
@@ -10604,6 +10609,7 @@
     }
   },
   "incomingShare": {
+    "updateDesktop": "Primero actualiza APIMes en tu ordenador.",
     "sendWhenConnected": "Envía cuando el ordenador vuelva a conectarse",
     "pending": "Pendiente",
     "note": "Añadir una nota",

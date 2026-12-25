@@ -1720,8 +1720,13 @@
     "botFile": {
       "open": "Öffnen",
       "openFolder": "Ordner öffnen",
-      "apkSaved": "APK in {{folder}} gespeichert",
+      "location": "Sieh unter {{folder}} nach",
+      "defaultFolder": "Downloads/APIMes",
+      "selectedFolder": "dem gewählten Ordner",
       "noAppToOpen": "Keine App kann diesen Dateityp öffnen",
+      "noRecord": "Kein Speichereintrag auf diesem Gerät",
+      "denied": "Zugriff auf die Datei verweigert",
+      "unavailable": "Datei momentan nicht lesbar",
       "openNeedsDownload": "Lade die Datei erneut herunter, um sie zu öffnen",
       "openNeedsUpdate": "Aktualisiere die App, um Dateien zu öffnen",
       "openFailed": "Datei konnte nicht geöffnet werden"
@@ -10390,6 +10395,7 @@
     }
   },
   "incomingShare": {
+    "updateDesktop": "Aktualisiere zuerst APIMes auf deinem Computer.",
     "sendWhenConnected": "Nach erneuter Verbindung mit dem Computer senden",
     "pending": "Ausstehend",
     "note": "Notiz hinzufügen",

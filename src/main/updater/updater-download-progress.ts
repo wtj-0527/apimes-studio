@@ -29,6 +29,9 @@ export function registerDownloadProgress({
     ) {
       meter = createUpdateMeter()
     }
+    // Falling back to the full file restarts the byte meter for the same update.
+    const floor =
+      current.state === 'downloading' && current.version === version ? current.percent : 0
     sendStatus({
       state: 'downloading',
       ...meter({
@@ -36,7 +39,7 @@ export function registerDownloadProgress({
         total: progress.total,
         bytesPerSecond: progress.bytesPerSecond
       }),
-      percent: Math.round(progress.percent),
+      percent: Math.min(100, Math.max(floor, Math.round(progress.percent))),
       version
     })
   })

@@ -88,7 +88,7 @@ export function MobileFilePreviewMoreButton({ source, preview, draft, ...props }
 // A NavBarButton's square, so the download control lines up with its neighbours.
 const styles = StyleSheet.create({
   download: {
-    width: NAV_BAR_BUTTON_SIZE,
+    minWidth: NAV_BAR_BUTTON_SIZE,
     height: NAV_BAR_BUTTON_SIZE,
     alignItems: 'center',
     justifyContent: 'center'

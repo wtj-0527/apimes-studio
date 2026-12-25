@@ -32,6 +32,7 @@ export const batchSchema = z.object({
   items: z.array(itemSchema),
   note: z.string().optional(),
   target: targetSchema.optional(),
+  presentation: z.enum(['new', 'shown', 'choosing']).optional(),
   opened: z.boolean().optional()
 })
 export type Batch = z.infer<typeof batchSchema>
@@ -80,13 +81,11 @@ export function retainedBatch(batch: Batch, hosts: ReadonlySet<string>, now: num
   if (batch.target) {
     return hosts.has(batch.target.hostId)
       ? batch
-      : { ...batch, created: now, target: undefined, opened: false }
+      : { ...batch, created: now, target: undefined, opened: false, presentation: 'choosing' }
   }
-  return now - batch.created >= 7 * 86400000 ? null : batch
+  return !batch.presentation || now - batch.created >= 86400000 ? null : batch
 }
 const images = /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i
-const files =
-  /\.(pdf|docx?|pptx?|xlsx?|od[tsp]|txt|md|csv|tsv|json|xml|ya?ml|rtf|zip|rar|7z|tar|gz|tgz|bz2|xz)$/i
 function rejectItem(item: Item, error: NonNullable<Item['error']>): Item {
   return { ...item, error }
 }
@@ -117,12 +116,12 @@ export function validateItems(items: Item[], imageCount = 0, imageBytes = 0): It
       return rejectItem(item, 'total')
     }
     if (
+      !name.trim() ||
+      name === '.' ||
+      name === '..' ||
       /[\\/\0]/.test(name) ||
-      /executable|android.package|x-msdownload|x-mach-binary|x-sharedlib/i.test(mime)
+      /^(inode\/directory|vnd\.android\.document\/directory)$/i.test(mime)
     ) {
-      return rejectItem(item, 'type')
-    }
-    if (/\.(apk|ipa|exe|msi|app|dmg|bat|cmd|sh|com|dll|so|jar|deb|rpm|pkg)$/i.test(name)) {
       return rejectItem(item, 'type')
     }
     if (images.test(name) || mime.startsWith('image/')) {
@@ -143,11 +142,8 @@ export function validateItems(items: Item[], imageCount = 0, imageBytes = 0): It
         mime: mime.startsWith('image/') ? mime : `image/${name.split('.').pop()?.toLowerCase()}`
       }
     }
-    if (files.test(name)) {
-      total += size
-      return item
-    }
-    return rejectItem(item, 'type')
+    total += size
+    return item
   })
 }
 export function decodePublishedBatch(id: string, raw: string | null): Batch | null {

@@ -1,7 +1,6 @@
 {
   "downloads": {
     "paused": "已暫停",
-    "queued": "還有 {{remaining}} 個等待",
     "background": "背景下載",
     "limit": "檔案超過下載限制。",
     "changed": "檔案已變更，已重新下載",
@@ -128,6 +127,14 @@
     },
     "turnStatus": {
       "waitingForYou": "等你回覆"
+    },
+    "botFile": {
+      "noRecord": "此裝置沒有此檔案的儲存記錄",
+      "denied": "沒有權限讀取已儲存的檔案",
+      "unavailable": "暫時無法讀取已儲存的檔案",
+      "location": "請到{{folder}}查看",
+      "defaultFolder": "下載/APIMes",
+      "selectedFolder": "你選取的資料夾"
     }
   },
   "diagnostics": {
@@ -184,6 +191,7 @@
     "search": "搜尋聊天或電腦",
     "send": "傳送",
     "sendWhenConnected": "連上電腦後即可傳送",
-    "title": "分享到"
+    "title": "分享到",
+    "updateDesktop": "請先更新電腦上的 APIMes"
   }
 }

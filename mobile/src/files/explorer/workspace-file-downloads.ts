@@ -39,10 +39,13 @@ export function startWorkspaceFileDownload(
   sharer: FileSharer,
   file: { worktreeId: string; relativePath: string; name: string }
 ): void {
-  if (current?.state.status === 'running') {
-    return
-  }
   const key = workspaceFileKey(file.worktreeId, file.relativePath)
+  if (current?.state.status === 'running') {
+    if (current.key !== key || current.state.phase !== 'paused') {
+      return
+    }
+    job?.detach()
+  }
   const target = { worktreeId: file.worktreeId, relativePath: file.relativePath }
   const started = attachmentDownload(sharer, target, (state) => {
     if (job === started) {
@@ -62,5 +65,26 @@ export function dismissWorkspaceFileDownload(): void {
   if (current?.state.status !== 'running') {
     job = null
     publish(null)
+  }
+}
+
+export async function openWorkspaceFolder(
+  sharer: FileSharer,
+  file: Pick<WorkspaceFileDownload, 'worktreeId' | 'relativePath' | 'name'>
+) {
+  const { worktreeId, relativePath, name } = file
+  const previous = current
+  try {
+    await sharer.open?.({ worktreeId, relativePath })
+  } catch (error) {
+    if (current === previous && current?.state.status !== 'running') {
+      publish({
+        key: workspaceFileKey(worktreeId, relativePath),
+        worktreeId,
+        relativePath,
+        name,
+        state: { status: 'failed', error }
+      })
+    }
   }
 }

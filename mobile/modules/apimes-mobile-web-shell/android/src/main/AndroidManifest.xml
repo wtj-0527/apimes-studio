@@ -11,7 +11,7 @@
       </intent-filter>
     </activity>
     <activity android:name=".DownloadFolderActivity" android:exported="false"
-      android:theme="@android:style/Theme.NoDisplay" />
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
     <service android:name=".DownloadJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
     <receiver android:name=".CancelDownload" android:exported="false" />
   </application>

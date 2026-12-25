@@ -1,6 +1,9 @@
-import { session, type AuthInfo, type Session } from 'electron'
+import { session, type AuthInfo, type ClientRequest, type Session } from 'electron'
 import type { NetworkProxySettings } from '../../../shared/network/network-proxy'
-import { getElectronProxyCredentialsForChallenge } from '../../network/electron-proxy-credentials'
+import {
+  answerProxyLoginOnce,
+  getElectronProxyCredentialsForChallenge
+} from '../../network/electron-proxy-credentials'
 import { installElectronProxyRequestGuard } from '../../network/electron-proxy-request-guard'
 import {
   applyElectronProxySettings,
@@ -10,6 +13,7 @@ import {
 // Must match electron-updater's NET_SESSION_NAME partition and options (out/electronHttpExecutor.js).
 const ELECTRON_UPDATER_PARTITION = 'electron-updater'
 
+const rangeSessions = new Map<number, Session>()
 let guardedSession: Session | null = null
 let latestProxySettings: NetworkProxySettings | null = null
 
@@ -33,6 +37,44 @@ export function prepareElectronUpdaterProxySession(
   return guardedSession
 }
 
+async function applyUpdaterProxy(
+  proxySession: Session,
+  settings: NetworkProxySettings
+): Promise<void> {
+  try {
+    await applyElectronProxySettings(settings, { proxySession })
+  } catch {
+    console.warn('[updater] failed to apply network proxy settings to updater session')
+  }
+}
+
+export function createUpdaterRangeSession(slot: number) {
+  if (!guardedSession || !latestProxySettings || !Number.isInteger(slot) || slot < 1 || slot > 3) {
+    throw new Error('Invalid updater range session')
+  }
+  if (rangeSessions.has(slot)) {
+    throw new Error('Updater range session already in use')
+  }
+  const proxySession = session.fromPartition(`${ELECTRON_UPDATER_PARTITION}-range-${slot}`, {
+    cache: false
+  })
+  proxySession.setUserAgent(guardedSession.getUserAgent())
+  installElectronProxyRequestGuard(proxySession)
+  rangeSessions.set(slot, proxySession)
+  void applyUpdaterProxy(proxySession, latestProxySettings)
+  return {
+    session: proxySession,
+    authenticate: (request: ClientRequest) => answerProxyLoginOnce(request, proxySession),
+    async release() {
+      try {
+        await proxySession.closeAllConnections()
+      } finally {
+        rangeSessions.delete(slot)
+      }
+    }
+  }
+}
+
 /** electron-updater uses its own partition, so app proxy settings must be applied to it separately. */
 export async function applyProxyToElectronUpdaterSession(
   settings: NetworkProxySettings
@@ -43,11 +85,10 @@ export async function applyProxyToElectronUpdaterSession(
     return
   }
   // The session queue serializes writes and the guard follows its newest tail, including failures.
-  try {
-    await applyElectronProxySettings(latestProxySettings, { proxySession: guardedSession })
-  } catch {
-    console.warn('[updater] failed to apply network proxy settings to updater session')
-  }
+  const policy = latestProxySettings
+  await Promise.all(
+    [guardedSession, ...rangeSessions.values()].map((target) => applyUpdaterProxy(target, policy))
+  )
 }
 
 export function handleElectronUpdaterProxyLogin(

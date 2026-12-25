@@ -1716,8 +1716,13 @@
     "botFile": {
       "open": "開く",
       "openFolder": "フォルダを開く",
-      "apkSaved": "APK を {{folder}} に保存しました",
+      "location": "{{folder}} を確認してください",
+      "defaultFolder": "ダウンロード/APIMes",
+      "selectedFolder": "選択したフォルダ",
       "noAppToOpen": "この種類のファイルを開けるアプリがありません",
+      "noRecord": "この端末に保存記録がありません",
+      "denied": "ファイルへのアクセスが拒否されました",
+      "unavailable": "今はファイルを読み取れません",
       "openNeedsDownload": "開くにはもう一度ダウンロードしてください",
       "openNeedsUpdate": "ファイルを開くにはアプリを更新してください",
       "openFailed": "ファイルを開けませんでした"
@@ -10386,6 +10391,7 @@
     }
   },
   "incomingShare": {
+    "updateDesktop": "先にパソコンの APIMes を更新してください。",
     "sendWhenConnected": "パソコンに再接続すると送信できます",
     "pending": "送信待ち",
     "note": "ひと言添える",

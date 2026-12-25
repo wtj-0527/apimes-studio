@@ -20,6 +20,7 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../theme/themed-styles'
 import { type, spacing } from '../theme/mobile-theme'
 import { MobileNativeChatComposerAttachments } from '../session/native-chat/composer/attachments/MobileNativeChatComposerAttachments'
+import { removeSharedItem } from './inbox'
 import { issue } from './copy'
 import { sameChat, type Batch, type Target } from './model'
 
@@ -27,8 +28,11 @@ export function ShareSheet({
   batch,
   targets,
   paired,
+  updateRequired,
+  chooseChat,
   online,
   close,
+  hide,
   pair,
   submit,
   uris
@@ -36,8 +40,11 @@ export function ShareSheet({
   batch: Batch
   targets: Target[]
   paired: boolean
+  updateRequired: boolean
+  chooseChat: () => void
   online: (id: string) => boolean | undefined
   close: () => void
+  hide: () => void
   pair: () => void
   submit: (batch: Batch, target: Target) => Promise<void>
   uris: Record<string, string>
@@ -57,7 +64,24 @@ export function ShareSheet({
     `${t.computer} ${t.title}`.toLowerCase().includes(query.trim().toLowerCase())
   )
   const selected = shown.find((t) => picked && sameChat(t, picked)) ?? shown[0]
-  const remove = (id: string) => set((current) => current.filter((i) => i.key !== id))
+  const removeAt = (index: number) => {
+    if (index < 0 || busy) {
+      return
+    }
+    const remaining = items.filter((_, i) => i !== index)
+    setBusy(true)
+    void removeSharedItem(batch.id, index)
+      .then(() => {
+        if (!remaining.length) {
+          hide()
+        } else {
+          set(remaining)
+        }
+      })
+      .catch(() => fail(true))
+      .finally(() => setBusy(false))
+  }
+  const remove = (id: string) => removeAt(items.findIndex((i) => i.key === id))
   const valid = items.filter((i) => !i.error)
   const files = valid.filter((i) => !i.text && i.key)
   return (
@@ -113,7 +137,7 @@ export function ShareSheet({
                   <Pressable
                     hitSlop={10}
                     accessibilityLabel={t('incomingShare.remove', 'Remove')}
-                    onPress={() => set((current) => current.filter((i) => i !== item))}
+                    onPress={() => removeAt(items.indexOf(item))}
                   >
                     <X size={16} color={colors.textSecondary} />
                   </Pressable>
@@ -184,12 +208,14 @@ export function ShareSheet({
             >
               <Monitor size={32} color={colors.textSecondary} />
               <Text style={small}>
-                {paired
-                  ? t('incomingShare.openChat', 'Open a chat to continue sharing.')
-                  : t(
-                      'incomingShare.pairHint',
-                      'Connect a computer first. Your items are saved here.'
-                    )}
+                {updateRequired
+                  ? t('incomingShare.updateDesktop', 'Update APIMes on your computer first.')
+                  : paired
+                    ? t('incomingShare.openChat', 'Open a chat to continue sharing.')
+                    : t(
+                        'incomingShare.pairHint',
+                        'Connect a computer first. Your items are saved here.'
+                      )}
               </Text>
             </View>
           )}
@@ -202,16 +228,18 @@ export function ShareSheet({
             label={
               !paired
                 ? t('incomingShare.connect', 'Connect computer')
-                : !targets.length
-                  ? t('incomingShare.choose', 'Choose chat')
-                  : t('incomingShare.addToDraft', 'Add to draft')
+                : updateRequired
+                  ? t('common.done', 'Done')
+                  : !targets.length
+                    ? t('incomingShare.choose', 'Choose chat')
+                    : t('incomingShare.addToDraft', 'Add to draft')
             }
             onPress={() => {
               if (!paired) {
                 return pair()
               }
               if (!selected) {
-                return close()
+                return updateRequired ? close() : chooseChat()
               }
               setBusy(true)
               void submit({ ...batch, items, note }, selected).catch(() => {
