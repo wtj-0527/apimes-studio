@@ -1,6 +1,8 @@
 import { isAllowedPluginGitUrl } from './plugin-install-lockfile'
 import { getPublicForgeProviderForHost } from '../../git/remotes/public-forge-host'
 
+export const PLUGIN_GIT_TIMEOUT_CODE = 'PLUGIN_GIT_DOWNLOAD_TIMEOUT'
+
 /** `ref` is empty when the input names no version: main resolves the newest version tag. */
 export type PluginGitInstallInput = { url: string; ref: string }
 

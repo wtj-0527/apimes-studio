@@ -15400,6 +15400,7 @@
           "invalidArtifact": "工作行程或面板檔案缺失或不安全。請修正後重新整理。",
           "consentChanged": "此外掛在你審查期間已變更。請重新審查。",
           "installGitMoved": "Orca 檢查後存放庫已變更。請再試一次。",
+          "installGitTimeout": "下載逾時，請檢查網路或代理伺服器後重試。",
           "installReservedIdentity": "此外掛使用了保留給 Orca 官方外掛的名稱，官方外掛只能從 Orca 外掛目錄安裝。若是你自己的副本或 fork，請將 apimes-studio-plugin.json / orca-plugin.json 中的「id」改成不以「orca-」開頭，並將「publisher」設為你自己的名稱。"
         },
         "plugins": {

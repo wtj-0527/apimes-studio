@@ -14238,6 +14238,7 @@
           "invalidArtifact": "ワーカーまたはパネルのファイルが見つからないか安全ではありません。修正してから更新してください。",
           "consentChanged": "確認中にこのプラグインが変更されました。もう一度確認してください。",
           "installGitMoved": "Orca が確認した後にリポジトリが変更されました。もう一度お試しください。",
+          "installGitTimeout": "ダウンロードがタイムアウトしました。ネットワークまたはプロキシを確認して、もう一度お試しください。",
           "installReservedIdentity": "このプラグインは Orca 公式プラグイン用に予約された名前を使用しています。公式プラグインは Orca のカタログからのみインストールできます。独自のコピーやフォークの場合は、apimes-studio-plugin.json / orca-plugin.json の \"id\" を \"orca-\" で始まらないように変更し、\"publisher\" を自分の名前に設定してください。"
         },
         "plugins": {
