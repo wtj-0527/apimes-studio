@@ -1,3 +1,4 @@
+import { DressedBotMascotTile } from '../bots/BotMascotBitmapTile'
 import { BotAvatarTileFrame } from '../bots/BotAvatarTileFrame'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowUp, ChevronDown, ExternalLink, Minus, Check } from 'lucide-react'
@@ -20,6 +21,14 @@ const appearance: CSSProperties & Record<`--${string}`, string> = {
   '--chat-font-size': `${DEFAULT_NATIVE_CHAT_FONT_SIZE}px`,
   '--chat-ui-font-size': '0.875rem',
   '--chat-line-height': `${Math.round(DEFAULT_NATIVE_CHAT_FONT_SIZE * DEFAULT_NATIVE_CHAT_LINE_HEIGHT)}px`
+}
+
+function PetAvatar({ row }: { row: ChatRow }) {
+  return row.mascot ? (
+    <DressedBotMascotTile {...row.mascot} color={row.mascot.color} className="size-6 rounded-md" />
+  ) : (
+    <BotAvatarTileFrame src={row.avatarSrc ?? null} fallback={row.avatar} />
+  )
 }
 
 type Draft = { text: string; errorKey?: string }
@@ -104,7 +113,7 @@ export function PetChat({ data, bridge, openingId, row, otherWaiting, choose }: 
         className="native-chat-appearance flex max-h-[420px] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xs"
       >
         <header className="flex items-center gap-1 border-b px-2 py-2">
-          {row?.avatar && <BotAvatarTileFrame src={null} fallback={row.avatar} />}
+          {row?.avatar && <PetAvatar row={row} />}
           <div className="min-w-0 flex-1">
             {rows.length < 2 ? (
               <div className="truncate px-2.5 text-sm font-medium">{row?.title || l.title}</div>
@@ -169,7 +178,7 @@ export function PetChat({ data, bridge, openingId, row, otherWaiting, choose }: 
                   toggle(undefined)
                 }}
               >
-                {r.avatar && <BotAvatarTileFrame src={null} fallback={r.avatar} />}
+                {r.avatar && <PetAvatar row={r} />}
                 <span className="min-w-0 flex-1 truncate text-left">{r.title || l.title}</span>
                 {r.waiting && <span className="text-xs text-muted-foreground">{l.waiting}</span>}
                 {r.paneKey === key && <Check />}

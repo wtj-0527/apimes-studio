@@ -1,3 +1,5 @@
+import type { BotMascotId } from '../bot-avatar'
+import type { BotAvatarOutfit } from '../bots/bot-avatar-outfit'
 import type { Point } from './desktop-pet'
 
 export type Side = 'left' | 'right'
@@ -63,6 +65,8 @@ export type ChatRow = {
   text: string
   preview: string
   avatar?: string
+  avatarSrc?: string
+  mascot?: { id: BotMascotId; color?: string | null; outfit: BotAvatarOutfit | null }
 }
 export type ChatMemory = {
   drafts: Record<string, { text: string; errorKey?: string }>
@@ -125,4 +129,11 @@ export function petClick(pending: Point | undefined, cursor: Point, moved: boole
     return 'drag'
   }
   return pending && Math.hypot(pending.x - cursor.x, pending.y - cursor.y) < 5 ? 'double' : 'single'
+}
+
+export function petHasNewReply(
+  row: Pick<ChatRow, 'paneKey' | 'preview'>,
+  seen: ReadonlyMap<string, string>
+): boolean {
+  return !!row.preview && seen.get(row.paneKey) !== row.preview
 }

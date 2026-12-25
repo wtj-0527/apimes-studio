@@ -24,6 +24,7 @@ function Example({ mode }: { mode: string }) {
     updated: 20,
     title: '开发',
     avatar: '开',
+    mascot: { id: 'A1', outfit: null },
     waiting: false,
     working: false,
     writable: true,
@@ -35,7 +36,7 @@ function Example({ mode }: { mode: string }) {
     row.title = '开发 · 工作区搜索优化'
     rows.push(
       { ...row, paneKey: 'b', title: '开发 · 修复登录页面的加载状态和网络异常提示' },
-      { ...row, paneKey: 'c', title: '设计', avatar: '设', waiting: true }
+      { ...row, paneKey: 'c', title: '设计', avatar: '设', mascot: undefined, waiting: true }
     )
   }
   if (mode === 'permission') {

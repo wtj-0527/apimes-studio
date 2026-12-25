@@ -1,3 +1,5 @@
+import { parseBotAvatar } from '../../../../shared/bot-avatar'
+import { wornBotOutfit } from '../../../../shared/bots/bot-avatar-outfit'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
 import { readBots, readBotsEnabled } from '@/lib/bot-catalog'
@@ -18,8 +20,21 @@ import { folderWorkspaceKey } from '../../../../shared/workspace/identity/worksp
 import type { Bot } from '../../../../shared/bot-types'
 import { petConversations, type PetConversation } from './pet-conversations'
 
-function identity(bot: Bot) {
-  return { key: botRefKey(bot), name: bot.name, avatar: botFallback(bot) }
+function identity(bot: Bot): PetConversation['bot'] {
+  const parsed = parseBotAvatar(bot.avatar)
+  return {
+    key: botRefKey(bot),
+    name: bot.name,
+    avatar: botFallback(bot),
+    mascot:
+      parsed?.kind === 'mascot'
+        ? { id: parsed.id, color: bot.avatarColor, outfit: wornBotOutfit(bot.avatarOutfit) }
+        : undefined,
+    upload:
+      parsed?.kind === 'upload'
+        ? { hostId: bot.hostId, id: bot.id, version: parsed.version }
+        : undefined
+  }
 }
 
 export function petHosts(bots: readonly Bot[]) {

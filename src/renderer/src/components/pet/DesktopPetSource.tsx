@@ -9,10 +9,7 @@ import { usePetUrl } from './usePetUrl'
 import { APIMES_PET_SPRITE } from './apimes-bundled-pets'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getAgentStatusEpochNow } from '@/lib/agent-status/evidence/agent-status-epoch-clock'
-import {
-  AGENT_STATUS_STALE_AFTER_MS,
-  isAgentStatusFresh
-} from '../../../../shared/agent-status/contracts/agent-status-freshness'
+import { petTargetEntry } from './pet-conversations'
 import { usePetAnimationName } from './usePetAnimationName'
 import { desktopPicture } from './desktop-picture'
 import { savePosition, readPosition } from './desktop-position'
@@ -44,12 +41,7 @@ export function DesktopPetSource(): null {
     entries
   )
   const now = useAppStoreKey('agentStatusEpoch', getAgentStatusEpochNow)
-  const selected =
-    entries.find(
-      (entry) =>
-        (entry.state === 'waiting' || entry.state === 'blocked' || entry.interactivePrompt) &&
-        isAgentStatusFresh(entry, now, AGENT_STATUS_STALE_AFTER_MS)
-    ) ?? entries[0]
+  const selected = petTargetEntry(entries, now)
   useEffect(
     () => () => {
       window.api.pet.desktopState(null)

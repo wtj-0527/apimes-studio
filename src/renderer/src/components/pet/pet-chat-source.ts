@@ -1,3 +1,6 @@
+import { structuralValuesEqual } from '../../../../shared/collections/structural-value-equality'
+import { createPetPictures } from './pet-avatar-upload'
+import { stablePetEntries, petPreview } from './pet-conversations'
 import type { AgentSessionHistoryResult } from '../../../../shared/agent-session/agent-session-wire'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
 import { useEffect, useState } from 'react'
@@ -7,7 +10,7 @@ import { botHostTarget } from '@/lib/bot-hosts'
 import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/status/structured-agent-session-status-feed'
 import { subscribeStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
 import { petHosts, readPetSessions } from './pet-session-source'
-import type { PetConversation } from './pet-conversations'
+import type { PetConversation, PetUpload } from './pet-conversations'
 import { findStructuredAgentSessionReadOwner } from '@/components/native-chat/session/structured/read/structured-agent-session-read-owner-registry'
 import { latestStructuredAgentSessionAssistantMessage } from '../../../../shared/agent-session/requests/structured-agent-session-latest-request'
 import { pendingStructuredSessionPrompts } from '../../../../shared/agent-session/view/structured-agent-session-message-projection'
@@ -18,7 +21,12 @@ import type { Translate } from '@/i18n/use-translate'
 import { chatLabels } from './pet-chat-labels'
 
 type Reader = NonNullable<ReturnType<typeof findStructuredAgentSessionReadOwner>>
-function readRows(sessions: PetConversation[], watch?: string, readers?: Set<Reader>): ChatRow[] {
+function readRows(
+  sessions: PetConversation[],
+  watch?: string,
+  readers?: Set<Reader>,
+  picture?: (upload: PetUpload) => string | undefined
+): ChatRow[] {
   const rows: ChatRow[] = []
   for (const { entry, title, bot, runtime } of sessions) {
     const { paneKey, worktreeId, state } = entry
@@ -60,7 +68,9 @@ function readRows(sessions: PetConversation[], watch?: string, readers?: Set<Rea
       title,
       avatar: bot?.avatar,
       updated: entry.updatedAt,
-      preview: entry.lastAssistantMessageIsToolOutput ? '' : (entry.lastAssistantMessage ?? ''),
+      preview: petPreview(entry),
+      mascot: bot?.mascot,
+      avatarSrc: bot?.upload && picture?.(bot.upload),
       waiting,
       working: state === 'working',
       writable: !!runtime && !waiting && !entry.restoredUnconfirmed,
@@ -124,6 +134,70 @@ function schedulePetRefresh(signal: AbortSignal, refresh: () => void) {
   }
 }
 
+function subscribePetSource(
+  hosts: ReturnType<typeof petHosts>,
+  chat: boolean,
+  refresh: (readers: Set<Reader>, schedule: () => void) => void
+) {
+  const controller = new AbortController()
+  const subs = new Map<Reader, () => void>()
+  const schedule = schedulePetRefresh(controller.signal, update)
+  function update() {
+    const readers = new Set<Reader>()
+    refresh(readers, schedule)
+    for (const [reader, stop] of subs) {
+      if (!readers.has(reader)) {
+        stop()
+        subs.delete(reader)
+      }
+    }
+    for (const reader of readers) {
+      if (!subs.has(reader)) {
+        subs.set(reader, reader.subscribe(schedule))
+      }
+    }
+  }
+  const observer = new MutationObserver(schedule)
+  if (chat) {
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'style']
+    })
+  }
+  const stops = [
+    subscribeAppStoreKeys(
+      [
+        'agentStatusByPaneKey',
+        'runtimeAgentOrchestrationByPaneKey',
+        'unifiedTabsByWorktree',
+        'tabsByWorktree',
+        'worktreesByRepo',
+        'detectedWorktreesByRepo'
+      ],
+      schedule
+    )
+  ]
+  if (chat) {
+    stops.push(subscribeStructuredChatTabNames(schedule))
+  }
+  for (const host of hosts.keys()) {
+    const feed = getStructuredAgentSessionStatusFeed(botHostTarget(host))
+    stops.push(feed.activate(), feed.subscribe(schedule))
+  }
+
+  update()
+  return () => {
+    controller.abort()
+    observer.disconnect()
+    for (const stop of stops) {
+      stop()
+    }
+    for (const stop of subs.values()) {
+      stop()
+    }
+  }
+}
+
 export function usePetSource(options?: { t: Translate; language: number; watch?: string }) {
   const { t, language, watch } = options ?? {}
   const bots = useBots(useBotsEnabled())
@@ -132,8 +206,9 @@ export function usePetSource(options?: { t: Translate; language: number; watch?:
   useEffect(() => {
     const controller = new AbortController()
     let fallback: { updated: number; text: string; waiting: boolean } | undefined
+    const picture = createPetPictures(controller.signal)
     let fetching = false
-    function loadTail(row: ChatRow, runtime: PetConversation['runtime']) {
+    function loadTail(row: ChatRow, runtime: PetConversation['runtime'], schedule: () => void) {
       const sessionId = chatPaneKeySessionId(row.paneKey)
       if (!sessionId || !runtime || fetching || row.waiting) {
         return
@@ -161,16 +236,18 @@ export function usePetSource(options?: { t: Translate; language: number; watch?:
           fetching = false
         })
     }
-    const subs = new Map<Reader, () => void>()
-    const schedule = schedulePetRefresh(controller.signal, refresh)
-    function refresh() {
-      const readers = new Set<Reader>()
+    function refresh(readers: Set<Reader>, schedule: () => void) {
       const sessions = readPetSessions()
-      setEntries(sessions.map((item) => item.entry))
+      setEntries((previous) => stablePetEntries(previous, sessions))
       if (!t) {
         return
       }
-      const rows = readRows(sessions, watch, readers)
+      const rows = readRows(
+        sessions,
+        watch,
+        readers,
+        watch ? (upload) => picture(upload, schedule) : undefined
+      )
       const selected = watch && rows.find((row) => row.paneKey === watch)
       if (selected && readers.size === 0 && !selected.waiting) {
         if (fallback?.updated === selected.updated) {
@@ -181,60 +258,27 @@ export function usePetSource(options?: { t: Translate; language: number; watch?:
             selected.text = ''
           }
         } else {
-          loadTail(selected, sessions.find((item) => item.entry.paneKey === watch)?.runtime)
-        }
-      }
-      for (const [reader, stop] of subs) {
-        if (!readers.has(reader)) {
-          stop()
-          subs.delete(reader)
-        }
-      }
-      for (const reader of readers) {
-        if (!subs.has(reader)) {
-          subs.set(reader, reader.subscribe(schedule))
+          loadTail(
+            selected,
+            sessions.find((item) => item.entry.paneKey === watch)?.runtime,
+            schedule
+          )
         }
       }
       const root = document.documentElement
       const css = getComputedStyle(root)
       const dot = css.getPropertyValue('--text-link') || css.getPropertyValue('--callout-note')
-      setData({ rows, dark: root.classList.contains('dark'), labels: { ...chatLabels(t), dot } })
+      const next = {
+        rows,
+        dark: root.classList.contains('dark'),
+        labels: { ...chatLabels(t), dot }
+      }
+      setData((previous) => (structuralValuesEqual(previous, next) ? previous : next))
     }
-    const observer = new MutationObserver(schedule)
-    if (t) {
-      observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class', 'style']
-      })
-    }
-    const stops = [
-      subscribeAppStoreKeys(
-        [
-          'agentStatusByPaneKey',
-          'runtimeAgentOrchestrationByPaneKey',
-          'unifiedTabsByWorktree',
-          'tabsByWorktree',
-          'worktreesByRepo',
-          'detectedWorktreesByRepo'
-        ],
-        schedule
-      )
-    ]
-    if (t) {
-      stops.push(subscribeStructuredChatTabNames(schedule))
-    }
-    for (const host of petHosts(bots).keys()) {
-      const feed = getStructuredAgentSessionStatusFeed(botHostTarget(host))
-      stops.push(feed.activate(), feed.subscribe(schedule))
-    }
-    refresh()
+    const stop = subscribePetSource(petHosts(bots), !!t, refresh)
     return () => {
       controller.abort()
-      stops.forEach((stop) => stop())
-      observer.disconnect()
-      for (const unsubscribe of subs.values()) {
-        unsubscribe()
-      }
+      stop()
     }
   }, [t, language, watch, bots])
   return { chat: t ? data : undefined, entries }

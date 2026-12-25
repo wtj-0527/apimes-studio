@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest'
-import { petConversations, type PetConversation } from './pet-conversations'
-import { createChatSelection } from '../../../../shared/pets/pet-chat'
+import { selectPetAgentBaseAnimation } from './pet-agent-state'
+import {
+  petConversations,
+  petPreview,
+  petTargetEntry,
+  stablePetEntries,
+  type PetConversation
+} from './pet-conversations'
+import { createChatSelection, petHasNewReply } from '../../../../shared/pets/pet-chat'
 
 function session(paneKey: string, updatedAt: number, bot?: string): PetConversation {
   return {
@@ -60,4 +67,55 @@ it('names each bot once, disambiguates its chats and opens the waiting chat ahea
   expect(selection.update(rows).row?.title).toBe('开发 · 搜索')
   selection.open()
   expect(selection.update(rows.map((row) => ({ ...row, waiting: false }))).row?.title).toBe('编辑')
+})
+
+it('holds animation, unread and double-click target through worker changes until the bot itself needs attention', () => {
+  const active = session('editor', 20, '编辑')
+  active.entry.state = 'working'
+  const bot = session('dev', 10, '开发')
+  bot.entry.lastAssistantMessage = 'ready'
+  const worker = session('worker', 30, '开发')
+  worker.entry.orchestration = { taskId: 'task', dispatchId: 'dispatch' }
+  const seen = new Map([['dev', 'ready']])
+  const initial = stablePetEntries([], petConversations([active, bot], {}))
+  function project(changed: PetConversation) {
+    const visible = petConversations([active, changed, worker], {})
+    const entries = stablePetEntries(initial, visible)
+    return {
+      entries,
+      animation: selectPetAgentBaseAnimation({
+        entries,
+        acknowledgedAgentsByPaneKey: { dev: 10 },
+        now: 50,
+        staleAfterMs: 1000
+      }),
+      unread: visible.some(({ entry }) =>
+        petHasNewReply({ paneKey: entry.paneKey, preview: petPreview(entry) }, seen)
+      ),
+      target: petTargetEntry(entries, 50)?.paneKey
+    }
+  }
+  for (const state of ['working', 'waiting', 'done'] as const) {
+    worker.entry = {
+      ...worker.entry,
+      state,
+      updatedAt: worker.entry.updatedAt + 1,
+      lastAssistantMessage: state
+    }
+    const result = project({ ...bot, entry: { ...bot.entry } })
+    expect(result.entries).toBe(initial)
+    expect(result).toMatchObject({ animation: 'running', unread: false, target: 'editor' })
+  }
+  const next = project({
+    ...bot,
+    entry: {
+      ...bot.entry,
+      state: 'waiting',
+      stateStartedAt: 40,
+      updatedAt: 40,
+      lastAssistantMessage: 'review'
+    }
+  })
+  expect(next.entries).not.toBe(initial)
+  expect(next).toMatchObject({ animation: 'waiting', unread: true, target: 'dev' })
 })
