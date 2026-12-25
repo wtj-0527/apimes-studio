@@ -10623,7 +10623,7 @@
     "pairHint": "Conecte um computador primeiro. Seus itens foram salvos aqui.",
     "saveError": "Não foi possível salvar. Tente novamente.",
     "connect": "Conectar computador",
-    "addToDraft": "Adicionar ao rascunho",
+    "addToDraft": "Adicionar ao chat",
     "notUploaded": "Não carregado",
     "reconnect": "Enviar após reconectar",
     "errorSize": "Excede {{limit}} MB. Item não adicionado",

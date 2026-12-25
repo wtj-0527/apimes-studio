@@ -10663,7 +10663,7 @@
     "pairHint": "请先连接电脑，内容已保存在本机。",
     "saveError": "未能保存，请重试",
     "connect": "连接电脑",
-    "addToDraft": "放进输入框",
+    "addToDraft": "添加到聊天",
     "sendWhenConnected": "连上电脑后可发送",
     "pending": "待发送",
     "note": "加一句话",

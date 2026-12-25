@@ -10405,7 +10405,7 @@
     "pairHint": "先にパソコンを接続してください。共有内容はこの端末に保存されています。",
     "saveError": "保存できませんでした。もう一度お試しください。",
     "connect": "パソコンを接続",
-    "addToDraft": "入力欄に追加",
+    "addToDraft": "チャットに追加",
     "notUploaded": "未アップロード",
     "reconnect": "再接続後に送信できます",
     "errorSize": "{{limit}} MB を超えるため追加できません",

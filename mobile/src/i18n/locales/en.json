@@ -10773,7 +10773,7 @@
     "pairHint": "Connect a computer first. Your items are saved here.",
     "saveError": "Could not save. Try again.",
     "connect": "Connect computer",
-    "addToDraft": "Add to draft",
+    "addToDraft": "Add to chat",
     "notUploaded": "Not uploaded",
     "reconnect": "Send after reconnecting",
     "errorSize": "Over {{limit}} MB, not added",
