@@ -429,7 +429,6 @@
       "description": "Get agent alerts even when the app is closed. Delivered through APIMes’s push service and Apple or Google."
     },
     "pairConfirm": {
-      "pairingFailed": "Pairing failed: {{error}}",
       "pairButton": "Pair",
       "connecting": "Connecting…",
       "backToHome": "Back to home",
@@ -442,16 +441,13 @@
     "pairScan": {
       "invalidQrCode": "Not a valid APIMes QR code",
       "invalidPairingCode": "Not a valid pairing code — copy it from your computer and paste again",
-      "pairingFailed": "Pairing failed: {{error}}",
       "openSettings": "Open Settings",
       "pasteCodeTitle": "Paste pairing code",
       "pasteCodeMessage": "Copy the code shown under the QR on your computer.",
       "pasteCodePlaceholder": "apimes-studio://pair?code=... or paste the code",
       "connecting": "Connecting…",
-      "runtimeAccessLink": "This link is for another APIMes app. Scan the code in Settings → Mobile on your computer, or run orca pair --mobile on your server.",
       "couldNotPair": "Couldn’t pair",
       "pasteCode": "Paste code",
-      "retry": "Try again",
       "cameraOff": "Camera is off",
       "allowCameraOrPaste": "Allow the camera to scan, or paste the code.",
       "allowCamera": "Allow camera",
@@ -517,8 +513,12 @@
       "predictiveEchoStyle": "Predicted text style"
     },
     "pairing": {
-      "connectTimedOut": "Your computer didn’t answer in {{seconds}} seconds.",
-      "codeExpired": "This code expired or was already used. Show a new one on your computer."
+      "wrongLink": "Scan a mobile pairing code on your computer.",
+      "noRelay": "Could not connect to the relay.",
+      "noReply": "Your computer did not respond.",
+      "retrying": "Slow network. Retrying…",
+      "retry": "Retry",
+      "codeExpired": "This pairing code is no longer valid. Get a new code on your computer."
     }
   },
   "appMove": {
@@ -10622,7 +10622,7 @@
       "requiredDetail": "On the same network you can still connect directly.",
       "dailyLimitLabel": "Today’s Relay traffic is used up",
       "dailyLimitDetail": "Relay is back tomorrow. On the same network you can still connect directly.",
-      "pairedLimit": "This computer’s account has paired as many phones over Relay as it can. Revoke a phone you no longer use in Settings → Mobile on the computer, or pair on the same network to connect there only."
+      "pairedLimit": "This computer has reached its phone limit. Remove an unused phone and try again."
     },
     "download": {
       "openDownloadPage": "Open the download page"

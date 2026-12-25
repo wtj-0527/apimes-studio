@@ -147,3 +147,44 @@ it('fails closed on an unclassified database even at user_version zero', async (
   db.close()
   await expect(checkUpgradeDatabases(root, ['unclassified.sqlite'])).rejects.toThrow()
 })
+
+it('retries replacement of the nightly without completedAt after contention and rotates migration copies', async () => {
+  const base = join(root, 'upgrade-backups')
+  const current = join(base, 'from-pre-0.0.5')
+  const profile = join(root, 'profiles', 'pilot')
+  mkdirSync(profile, { recursive: true })
+  for (const name of ['profile-state.db', 'profile-state.db.pre-migration.db']) {
+    const db = new Database(join(profile, name))
+    db.exec('CREATE TABLE records(id INTEGER); PRAGMA user_version=3')
+    db.close()
+  }
+  backupBeforeUpgrade(root, '0.0.5-nightly.324')
+  const now = due - 30 * 86400000
+  const writer = new Database(join(root, 'bot-work.sqlite'))
+  try {
+    writer.exec('BEGIN IMMEDIATE')
+    await expect(cleanupUpgradeBackup(root, now)).rejects.toThrow()
+    expect(existsSync(snapshot)).toBe(true)
+  } finally {
+    writer.close()
+  }
+  await cleanupUpgradeBackup(root, now)
+  expect(existsSync(snapshot)).toBe(false)
+  expect(existsSync(current)).toBe(true)
+  backupBeforeUpgrade(root, '0.0.6')
+  backupBeforeUpgrade(root, '0.0.10-nightly.1')
+  await cleanupUpgradeBackup(root, now)
+  expect(existsSync(current)).toBe(false)
+  expect(existsSync(join(base, 'from-pre-0.0.6'))).toBe(false)
+  const latest = join(base, 'from-pre-0.0.10')
+  expect(existsSync(latest)).toBe(true)
+  await cleanupUpgradeBackup(root, due)
+  expect(existsSync(latest)).toBe(false)
+})
+
+it('retains the previous nightly when the replacement database is truncated', async () => {
+  backupBeforeUpgrade(root, '0.0.5-nightly.324')
+  writeFileSync(join(root, 'upgrade-backups', 'from-pre-0.0.5', domain), '')
+  await expect(cleanupUpgradeBackup(root, due - 30 * 86400000)).rejects.toThrow()
+  expect(existsSync(snapshot)).toBe(true)
+})

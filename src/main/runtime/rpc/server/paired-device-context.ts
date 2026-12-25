@@ -2,6 +2,7 @@ import type { RpcDispatchStreamingOptions } from '../dispatch/dispatcher-stream-
 export type PairedDeviceContext = Pick<
   RpcDispatchStreamingOptions,
   | 'updateClientCapabilities'
+  | 'reportDesktopName'
   | 'deviceSelf'
   | 'renewPhonePass'
   | 'mobileRelayHosts'

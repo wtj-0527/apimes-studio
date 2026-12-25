@@ -38,7 +38,7 @@ export function ConnectionDiagnosticsScreen({
   activePath?: MobileConnectionDiagnosticPath
   pendingPath?: MobileConnectionDiagnosticPath | null
   entries: readonly ConnectionLogEntry[]
-  writeClipboard: (report: string) => Promise<unknown>
+  writeClipboard: () => Promise<unknown>
   onBack: () => void
   hosts?: readonly { id: string; name: string }[]
   onSelectHost?: (hostId: string) => void
@@ -61,8 +61,7 @@ export function ConnectionDiagnosticsScreen({
     if (!device) {
       return
     }
-    const { report } = await device.report()
-    await writeClipboard(report)
+    await writeClipboard()
     setCopiedScope({ hostId })
     setTimeout(
       () => setCopiedScope((current) => (current?.hostId === hostId ? null : current)),

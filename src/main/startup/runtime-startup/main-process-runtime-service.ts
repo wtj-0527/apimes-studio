@@ -40,6 +40,7 @@ import { bindTerminalPaneStatusLifecycle } from '../../ipc/pty/pane/terminal-pan
 import { startAgentStateRulesLiveUpdates } from '../../runtime/agent-state-rules/agent-state-rules-live-update'
 import { recordDurableCrashBreadcrumb } from '../../crash-reporting/breadcrumbs/durable-crash-breadcrumb'
 import { installLegacyJournalRetirementReporting } from '../../native-chat/agent-session-journal/journal-legacy-retirement-reporting'
+import { redeclarePairedDesktopAccounts } from '../../ipc/runtime-environments/connections/runtime-environment-request-connections'
 import { providePairedDesktopComputerName } from '../../ipc/runtime-environments/connections/paired-desktop-account-declaration'
 import type { RuntimeDesktopHostPorts } from '../../backend/runtime-desktop-host-ports'
 import { fullAppWindows, onAppWindowsChanged } from '../../window/app-window-registry'
@@ -157,6 +158,13 @@ export function initializeMainProcessRuntime(
   setWindowOwnershipReader(runtime.windowOwnership)
   deps.registerCleanup(() => setWindowOwnershipReader(null))
   providePairedDesktopComputerName(() => runtime.readMachineName())
+  deps.registerCleanup(
+    store.onSettingsChanged((updates) => {
+      if ('machineName' in updates) {
+        redeclarePairedDesktopAccounts()
+      }
+    })
+  )
   installDesktopWorkspaceVmWaker(runtime, () => userDataPath)
   runtime.attachAgentStatusStore(agentHookServer)
   agentHookServer.subscribeEnrichedStatus((enriched) =>

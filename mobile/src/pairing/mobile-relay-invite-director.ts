@@ -2,6 +2,8 @@ import type { PairingRelay } from '../../../src/shared/remote-runtime/pairing/mo
 import { relayConnectWebSocketUrl } from '../../../src/shared/remote-runtime/relay/client/relay-connect-url'
 import { RelayMovedSchema } from '../../../src/shared/remote-runtime/relay/mobile-relay-phone-protocol'
 
+export class RelayDirectorUnavailable extends Error {}
+
 export class RelayDirectorMoveNotNewerError extends Error {
   readonly cellUrl: string
   readonly assignmentEpoch: number
@@ -25,6 +27,7 @@ export class RelayDirectorMoveNotNewerError extends Error {
 
 export function resolvePairingInviteThroughDirector(args: {
   relay: PairingRelay
+  signal?: AbortSignal
   timeoutMs?: number
   createSocket?: (url: string) => WebSocket
 }): Promise<PairingRelay> {
@@ -34,10 +37,19 @@ export function resolvePairingInviteThroughDirector(args: {
   return new Promise((resolve, reject) => {
     let settled = false
     const timeout = setTimeout(
-      () => finish(new Error('relay director resolution timed out')),
+      () => finish(new RelayDirectorUnavailable('relay director resolution timed out')),
       args.timeoutMs ?? 5_000
     )
+    const cancel = () => finish(new Error('pairing cancelled'))
+    if (args.signal?.aborted) {
+      cancel()
+      return
+    }
+    args.signal?.addEventListener('abort', cancel, { once: true })
     socket.onopen = () => {
+      if (settled) {
+        return
+      }
       socket.send(
         JSON.stringify({
           type: 'relay-auth',
@@ -76,6 +88,7 @@ export function resolvePairingInviteThroughDirector(args: {
         return
       }
       settled = true
+      args.signal?.removeEventListener('abort', cancel)
       clearTimeout(timeout)
       socket.close()
       resolve({
@@ -84,7 +97,7 @@ export function resolvePairingInviteThroughDirector(args: {
         assignmentEpoch: moved.data.assignmentEpoch
       })
     }
-    socket.onerror = () => finish(new Error('relay director transport error'))
+    socket.onerror = () => finish(new RelayDirectorUnavailable('relay director transport error'))
     socket.onclose = (event) => {
       if (!settled) {
         finish(new Error(`relay director closed before move: ${event.code || 1006}`))
@@ -96,6 +109,7 @@ export function resolvePairingInviteThroughDirector(args: {
         return
       }
       settled = true
+      args.signal?.removeEventListener('abort', cancel)
       clearTimeout(timeout)
       socket.close()
       reject(error)

@@ -3,23 +3,16 @@ import { useState, useRef, useCallback, useEffect } from 'react'
 import {
   AppState,
   View,
-  Text,
-  Pressable,
   Linking,
   ScrollView,
   StyleSheet,
   type LayoutChangeEvent
 } from 'react-native'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
+import { PairScanFooter } from '../src/pairing/PairScanFooter'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useFocusEffect, useRouter } from 'expo-router'
-import {
-  CameraOff,
-  ChevronLeft,
-  CircleAlert,
-  Clipboard as ClipboardIcon
-} from '../src/components/icons/app-icons'
+import { CameraOff, ChevronLeft, CircleAlert } from '../src/components/icons/app-icons'
 import { decodePairingUrl } from '../src/pairing/pairing'
 import { getPairingScanErrorMessage } from '../src/pairing/pairing-scan-error-message'
 import { takePastedPairingCode } from '../src/pairing/pasted-pairing-code'
@@ -31,7 +24,6 @@ import type { ConnectionLogEntry } from '../src/diagnostics/connection/connectio
 import { formatConnectionLogHistory } from '../src/diagnostics/connection-diagnostics-report'
 import type { PairingOffer } from '../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { useRefreshHostClient } from '../src/transport/connection/host-client-hooks'
-import { spacing, pressedStyle } from '../src/theme/mobile-theme'
 import { useThemedStyles } from '../src/theme/themed-styles'
 import { useMobileTranslation } from '../src/i18n/use-mobile-translation'
 import { TextInputModal } from '../src/components/sheets/TextInputModal'
@@ -42,7 +34,7 @@ import {
   loadMobileOnboardingSteps,
   mobileOnboardingDestination
 } from '../src/onboarding/mobile-onboarding-plan'
-import { CAMERA_INK, pairScanStylesSheet } from '../src/pair-scan-styles'
+import { pairScanStylesSheet } from '../src/pair-scan-styles'
 import {
   PAIRING_SUCCESS_HOLD_MS,
   PairingProgress,
@@ -51,7 +43,7 @@ import {
   waitForBeat
 } from '../src/pairing/pairing-visuals'
 import { triggerError, triggerSelection, triggerSuccess } from '../src/platform/haptics/haptics'
-import { getPairingFailureMessage } from '../src/pairing/pairing-failure-message'
+import { canRetryPairing, getPairingFailureMessage } from '../src/pairing/pairing-failure-message'
 import { resolvePastedPairingCode } from '../src/pairing/review-pair-code-input'
 
 // Bound initial pairing at ~25s (one connect timeout plus retry) so broken routes show an actionable error/log; live RPC retries indefinitely.
@@ -71,6 +63,8 @@ export default function PairScanScreen() {
   )
   const [decoded, setDecoded] = useState(false)
   const [paired, setPaired] = useState(false)
+  const [retrying, setRetrying] = useState(false)
+  const [retryOffer, setRetryOffer] = useState<PairingOffer | null>(null)
   const [errorMessage, setErrorMessage] = useState('')
   const [pasteVisible, setPasteVisible] = useState(false)
   const [cameraAsked, setCameraAsked] = useState(false)
@@ -116,6 +110,7 @@ export default function PairScanScreen() {
         return
       }
       processingRef.current = true
+      setRetryOffer(null)
       setLastCodePasted(false)
 
       const offer = decodePairingUrl(data)
@@ -141,6 +136,7 @@ export default function PairScanScreen() {
         return
       }
       processingRef.current = true
+      setRetryOffer(null)
       setLastCodePasted(true)
       // A new code’s failure must not show the last attempt’s log.
       logsRef.current = []
@@ -203,6 +199,7 @@ export default function PairScanScreen() {
     if (!mountedRef.current) {
       return
     }
+    setRetrying(false)
     setStatus('connecting')
     logsRef.current = []
     setLogs([])
@@ -210,6 +207,11 @@ export default function PairScanScreen() {
 
     const attempt = startPreProfilePairing({
       offer,
+      onRetry: (value) => {
+        if (mountedRef.current && activePairingAttemptRef.current === attempt) {
+          setRetrying(value)
+        }
+      },
       timeoutMs: PAIRING_OVERALL_TIMEOUT_MS,
       connectOptions: {
         onLog: (entry) => {
@@ -254,13 +256,14 @@ export default function PairScanScreen() {
       if (!mountedRef.current || !attemptIsCurrent) {
         return
       }
-      console.warn('[pair] connect failed', err)
+      setRetryOffer(canRetryPairing(err) ? offer : null)
       triggerError()
       setStatus('error')
       setErrorMessage(
         getPairingFailureMessage({
           screen: 'scan',
           error: err,
+          relayUnavailable: attempt.relayUnavailable,
           timedOut,
           timeoutMs: PAIRING_OVERALL_TIMEOUT_MS,
           t
@@ -271,6 +274,7 @@ export default function PairScanScreen() {
   }
 
   function retry() {
+    setRetryOffer(null)
     setStatus('scanning')
     setDecoded(false)
     setErrorMessage('')
@@ -297,7 +301,11 @@ export default function PairScanScreen() {
       <View style={[styles.centered, { paddingBottom: insets.bottom }]}>
         <PairingProgress
           succeeded={paired}
-          connectingLabel={t('app.pairScan.connecting', 'Connecting…')}
+          connectingLabel={
+            retrying
+              ? t('app.pairing.retrying', 'Slow network. Retrying…')
+              : t('app.pairScan.connecting', 'Connecting…')
+          }
           labelStyle={styles.connectingText}
         />
       </View>
@@ -311,11 +319,16 @@ export default function PairScanScreen() {
           title={t('app.pairScan.couldNotPair', 'Couldn’t pair')}
           message={errorMessage}
           details={logs.length > 0 ? formatConnectionLogHistory(logs) : null}
-          secondaryAction={lastCodePasted ? scanAction : pasteAction}
+          secondaryAction={retryOffer || lastCodePasted ? scanAction : pasteAction}
           action={
-            lastCodePasted
-              ? pasteAction
-              : { label: t('app.pairScan.retry', 'Try again'), onPress: retry }
+            retryOffer
+              ? {
+                  label: t('app.pairing.retry', 'Retry'),
+                  onPress: () => void testAndSave(retryOffer)
+                }
+              : lastCodePasted
+                ? pasteAction
+                : scanAction
           }
           bottomInset={insets.bottom}
         />
@@ -360,20 +373,7 @@ export default function PairScanScreen() {
             <ScanReticle size={reticleSize} decoded={decoded} />
           </>
         ) : null}
-        <View style={[styles.cameraFoot, { paddingBottom: insets.bottom + spacing.lg }]}>
-          <CameraFootFade />
-          <Text style={styles.cameraHint}>
-            {t('app.pairScan.pointAtCode', 'Point at the code in APIMes on your computer')}
-          </Text>
-          <Pressable
-            style={({ pressed }) => [styles.cameraPaste, pressed && pressedStyle]}
-            onPress={() => setPasteVisible(true)}
-            accessibilityRole="button"
-          >
-            <ClipboardIcon size={17} color={CAMERA_INK} strokeWidth={2} />
-            <Text style={styles.cameraPasteLabel}>{pasteAction.label}</Text>
-          </Pressable>
-        </View>
+        <PairScanFooter label={pasteAction.label} onPaste={pasteAction.onPress} />
       </View>
     )
   }
@@ -405,23 +405,6 @@ export default function PairScanScreen() {
         onSubmit={handlePasteSubmit}
         onCancel={() => setPasteVisible(false)}
       />
-    </View>
-  )
-}
-
-// The camera never takes the app's theme: what sits on it is light text over a dark fade.
-function CameraFootFade() {
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width="100%" height="100%">
-        <Defs>
-          <LinearGradient id="pair-scan-foot-fade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#000000" stopOpacity={0} />
-            <Stop offset="1" stopColor="#000000" stopOpacity={0.6} />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#pair-scan-foot-fade)" />
-      </Svg>
     </View>
   )
 }

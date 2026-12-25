@@ -1,19 +1,49 @@
+import { translate } from '@/i18n/i18n'
 import {
   compareAppVersions,
   isValidAppVersion
 } from '../../../../../shared/app-lifecycle/identity/app-version'
 import type { Translate } from '@/i18n/use-translate'
 
-export function computerName(saved: string, published?: string | null, original?: string) {
-  if (original && saved !== original) {
+function displayName(raw?: string | null) {
+  const name = raw
+    ?.trim()
+    .replace(/\.$/, '')
+    .replace(/\.(local|lan)$/i, '')
+  if (
+    !name ||
+    /^(bogon|localhost)(\.|$)|^(\d+\.){3}\d+$|^\[?[a-f\d.]*:[a-f\d.:]+(%[\w-]+)?\]?$/i.test(name)
+  ) {
+    return null
+  }
+  return name === raw?.trim() ? name : name.replace(/-/g, ' ')
+}
+
+export function computerName(
+  saved: string,
+  published?: string | null,
+  original?: string,
+  platform?: NodeJS.Platform,
+  t: Translate = translate
+) {
+  if (original !== undefined && saved !== original) {
     return saved
   }
-  if (!/\.(local|lan)$/i.test(saved)) {
-    return saved
+  const name = displayName(published) ?? displayName(saved)
+  if (name) {
+    return name
   }
-  return published?.trim() && !/\.(local|lan)$/i.test(published)
-    ? published
-    : saved.replace(/\.(local|lan)$/i, '').replace(/-/g, ' ')
+  const label =
+    platform === 'darwin'
+      ? 'Mac'
+      : platform === 'win32'
+        ? 'Windows'
+        : platform === 'linux'
+          ? 'Linux'
+          : null
+  return label
+    ? t('desktopAccess.platform', '{{platform}} computer', { platform: label })
+    : t('desktopAccess.computer', 'Computer')
 }
 export function computerVersion(version: string | null | undefined, t: Translate) {
   if (!version) {

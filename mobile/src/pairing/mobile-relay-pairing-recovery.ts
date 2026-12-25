@@ -81,21 +81,6 @@ export function recoverMobileRelayPairing(
   return recoveryPromise
 }
 
-// Bound the wait without blocking a new scan; stale recovery loses journal ownership when superseded.
-export async function settleMobileRelayPairingRecovery(
-  timeoutMs: number,
-  overrides: Partial<RecoveryDependencies> = {}
-): Promise<void> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  await Promise.race([
-    recoverMobileRelayPairing(overrides).catch(() => {}),
-    new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, timeoutMs)
-    })
-  ])
-  clearTimeout(timer)
-}
-
 async function runRecovery(
   dependencies: RecoveryDependencies
 ): Promise<MobileRelayPairingRecoveryResult> {
@@ -114,7 +99,10 @@ async function runRecovery(
   const bundle = await dependencies.readCredentialBundle(journal.metadata.host.id).catch(() => null)
   const hosts = await dependencies.loadHosts().catch(() => [])
   const existing = hosts.find(({ id }) => id === journal!.metadata.host.id)
-  if (existing?.relay?.relayHostId === journal.metadata.relay.relayHostId && bundle) {
+  if (
+    existing?.relay?.relayHostId === journal.metadata.relay.relayHostId &&
+    bundle?.current.hash === journal.metadata.pendingResumeTokenHash
+  ) {
     await dependencies.clearJournal(journal.metadata.journalId)
     return 'recovered'
   }
@@ -210,7 +198,7 @@ function createInviteClient(
         deviceToken: journal.secrets.deviceToken,
         desktopPublicKeyB64: journal.metadata.host.publicKeyB64
       }),
-    resolveDirector: (relay) => dependencies.resolveInviteDirector({ relay }),
+    resolveDirector: (relay, signal) => dependencies.resolveInviteDirector({ relay, signal }),
     persistMove: async (relay) => {
       const next = {
         ...journal,

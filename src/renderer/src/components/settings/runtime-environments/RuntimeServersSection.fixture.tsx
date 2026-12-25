@@ -1,10 +1,11 @@
 import {
+  computerFixtureOptions,
   stubActiveLinks,
   environment,
   updates,
   computers,
   computerUpdates
-} from './computer-fixture-data'
+} from './computer-test-fixtures'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeEnvironmentStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
@@ -55,6 +56,7 @@ function Section({
   running = false,
   web = false,
   details = NO_DETAILS,
+  computerHeading = 'Remote computers',
   activeId = null
 }: {
   environments: PublicKnownRuntimeEnvironment[]
@@ -62,6 +64,7 @@ function Section({
   running?: boolean
   web?: boolean
   details?: Record<string, RuntimeHostDetails>
+  computerHeading?: string
   activeId?: string | null
 }): React.JSX.Element {
   const { dialog, setDialog, restoreAddFocus } = useRuntimeServersPage()
@@ -69,7 +72,7 @@ function Section({
     <SettingsSection
       id="servers"
       forceVisible
-      title={environments === computers ? '远程主机' : 'Remote servers'}
+      title={environments === computers ? computerHeading : 'Remote servers'}
       description={
         environments === computers
           ? ''
@@ -358,37 +361,35 @@ export const failedUpdateMenu = defineFixture({
   interact: openMenu('button[aria-label="More actions for dev-box"]')
 })
 
-export const computerVersions = defineFixture({
-  width: 760,
-  store: {
-    settings: { ...getDefaultSettings('/tmp'), machineName: '枫叶笔记本', uiLanguage: 'zh' },
-    runtimeEnvironments: computers,
-    runtimeEnvironmentCatalogHydrated: true,
-    remoteServerUpdates: computerUpdates,
-    updateStatus: { state: 'available', version: '0.0.4', changelog: null }
-  },
-  setup() {
-    stubActiveLinks(0)()
-    window.api.updater.getVersion = async () => '0.0.4-nightly.309'
-    window.api.runtimeEnvironments.desktopRemote = async () => ({
-      enabled: true,
-      devices: computers.map((e) => ({
-        name: e.name,
-        id: e.id,
-        environmentId: e.id,
-        route: e.id === 'amber' ? 'peer' : 'direct'
-      }))
-    })
-  },
-  render: () => (
-    <RuntimeServersPageProvider>
-      <Section environments={computers} remoteServerUpdates={computerUpdates} activeId="amber" />
-    </RuntimeServersPageProvider>
-  ),
-  async interact(frame) {
-    await new Promise((resolve) => setTimeout(resolve, 300))
-    frame
-      .querySelector<HTMLButtonElement>('button[aria-expanded=false]:not([aria-haspopup])')
-      ?.click()
-  }
-})
+function computerFixture(
+  language: 'zh' | 'en',
+  count: number,
+  days: number,
+  width = 680,
+  trial = false
+) {
+  return defineFixture({
+    ...computerFixtureOptions(language, count, days, width, trial),
+    render: () => (
+      <RuntimeServersPageProvider>
+        <Section
+          computerHeading={language === 'zh' ? '远程主机' : 'Remote computers'}
+          environments={computers}
+          remoteServerUpdates={computerUpdates}
+          details={{ away: disconnectedDetails, blocked: disconnectedDetails }}
+        />
+      </RuntimeServersPageProvider>
+    ),
+    async interact() {
+      await new Promise((resolve) => setTimeout(resolve, 300))
+    }
+  })
+}
+export const computerVersions = computerFixture('zh', 0, 30)
+export const computerEnding = computerFixture('zh', 1, 3)
+export const computerExpired = computerFixture('zh', 3, -1)
+export const computerTrial = computerFixture('zh', 3, 5, 360, true)
+export const computerEnglish = computerFixture('en', 0, 30)
+export const computerEnglishEnding = computerFixture('en', 1, 3)
+export const computerEnglishExpired = computerFixture('en', 3, -1)
+export const computerEnglishTrial = computerFixture('en', 3, 5, 360, true)

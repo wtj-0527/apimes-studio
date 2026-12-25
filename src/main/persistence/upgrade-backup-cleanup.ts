@@ -1,10 +1,11 @@
-import { upgradeFiles, upgradeVersion } from './upgrade-backup-version'
+import Database from '../sqlite/sync-database'
+import { snapshotReleases, upgradeFiles, upgradeVersion } from './upgrade-backup-version'
 import { createHash } from 'node:crypto'
 import fs, { lstatSync, readdirSync, readFileSync, rmdirSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { checkUpgradeDatabases } from './upgrade-database-checks'
 import { isRecord } from './profile-state/documents/profile-state-document-validation'
-import { directory, isSnapshotPath, withUpgradeLock } from './pre-upgrade-backup'
+import { dbName, directory, isSnapshotPath, withUpgradeLock } from './pre-upgrade-backup'
 
 const retention = 30 * 24 * 60 * 60_000
 
@@ -58,26 +59,30 @@ async function collect(
   base: string,
   now: number,
   release: string,
-  superseded = false
+  superseded: boolean,
+  hasOlder: boolean,
+  stage: (name: string) => void
 ) {
   const { removalPrefix, snapshotName, markerName, skippedName, source } = upgradeFiles(release)
+  stage('pending removal')
   const names = readdirSync(base)
   const pending = names.filter((name) => name.startsWith(removalPrefix))
   const published = names.includes(snapshotName)
   if (!published && !pending.length) {
     return false
   }
-  requireSafe(
-    pending.length === (published ? 0 : 1) &&
-      !names.some((name) => name.startsWith('.pending-') && !pending.includes(name))
-  )
+  requireSafe(pending.length === (published ? 0 : 1))
+  const otherPending = names.some((name) => name.startsWith('.pending-') && !pending.includes(name))
+  stage('skip marker')
   requireSafe(!lstatSync(join(root, skippedName), { throwIfNoEntry: false }))
+  stage('version marker')
   const marker = join(base, markerName)
   const markerStat = regular(marker)
   requireSafe(markerStat.size < 256)
   const versionTime = markerStat.mtimeMs
   const version = readFileSync(marker, 'utf8')
   requireSafe(upgradeVersion.test(version) && upgradeFiles(version).source === source)
+  stage('snapshot directory')
   const dir = join(base, pending[0] ?? snapshotName)
   const stat = lstatSync(dir, { bigint: true })
   requireSafe(stat.isDirectory())
@@ -86,9 +91,11 @@ async function collect(
     requireSafe(
       pending[0]?.startsWith(prefix) && /^[a-f0-9]{64}$/.test(pending[0].slice(prefix.length))
     )
+    requireSafe(!otherPending)
     rmdirSync(dir)
     return false
   }
+  stage('manifest')
   const manifest = join(dir, 'manifest.json')
   const manifestStat = regular(manifest)
   requireSafe(manifestStat.size <= 16 * 1024 * 1024)
@@ -102,11 +109,13 @@ async function collect(
       Array.isArray(data.files) &&
       data.files.length > 0
   )
+  stage('manifest paths')
   const files: string[] = data.files.map((value: unknown) => {
     requireSafe(typeof value === 'string' && isSnapshotPath(value.split(sep)))
     return value
   })
   requireSafe(new Set(files).size === files.length)
+  stage('timestamps')
   const completed = 'completedAt' in data ? data.completedAt : Math.ceil(manifestTime)
   requireSafe(
     typeof completed === 'number' &&
@@ -118,23 +127,44 @@ async function collect(
   const since = Math.max(completed, manifestTime, versionTime)
   requireSafe(Number.isSafeInteger(now) && since <= now)
   if (!superseded && now - since < retention) {
-    if (published && release === '0.0.5' && names.includes(upgradeFiles('0.0.4').snapshotName)) {
+    if (published && hasOlder) {
+      stage('replacement tree')
       inspectTree(dir, files, false)
+      stage('replacement databases')
+      for (const file of files.filter((f) => dbName.test(f))) {
+        const db = new Database(join(dir, file), { foreignReadOnly: true, fileMustExist: true })
+        try {
+          requireSafe(
+            db.pragma('page_count', { simple: true }) !== 0 &&
+              db.pragma('quick_check', { simple: true }) === 'ok'
+          )
+        } finally {
+          db.close()
+        }
+      }
       return true
     }
     return false
   }
+  stage('pending removal')
+  requireSafe(!otherPending)
+  stage('removal identity')
   const removing = join(base, `${prefix}${createHash('sha256').update(raw).digest('hex')}`)
   requireSafe(published || removing === dir)
+  stage('snapshot tree')
   inspectTree(dir, files, !published)
-  await checkUpgradeDatabases(root, files)
+  stage('live databases')
+  await checkUpgradeDatabases(root, files, stage)
+  stage('revalidation')
   requireSafe(lstatSync(base).isDirectory() && lstatSync(dir, { bigint: true }).ino === stat.ino)
   requireSafe(regular(manifest).mtimeMs === manifestTime && readFileSync(manifest, 'utf8') === raw)
   requireSafe(regular(marker).mtimeMs === versionTime && readFileSync(marker, 'utf8') === version)
+  stage('unpublish')
   // Unpublish atomically. Keep the manifest until every listed file has gone.
   if (published) {
     fs.renameSync(dir, removing)
   }
+  stage('removal')
   const moved = lstatSync(removing, { bigint: true })
   requireSafe(moved.isDirectory() && moved.ino === stat.ino)
   const { entries, dirs } = inspectTree(removing, files, !published)
@@ -149,7 +179,12 @@ async function collect(
   return false
 }
 
-export async function cleanupUpgradeBackup(root: string, now = Date.now()) {
+export async function cleanupUpgradeBackup(
+  root: string,
+  now = Date.now(),
+  stage: (name: string) => void = () => {}
+) {
+  stage('backup root')
   const base = join(root, directory)
   requireSafe(lstatSync(root).isDirectory())
   const stat = lstatSync(base, { throwIfNoEntry: false })
@@ -157,8 +192,31 @@ export async function cleanupUpgradeBackup(root: string, now = Date.now()) {
     return
   }
   requireSafe(stat.isDirectory())
+  stage('backup lock')
   await withUpgradeLock(root, async () => {
-    const replaced = await collect(root, base, now, '0.0.5')
-    await collect(root, base, now, '0.0.4', replaced)
+    stage('snapshot discovery')
+    const names = readdirSync(base)
+    const releases = snapshotReleases(names)
+    const pending = releases.findIndex((release) =>
+      names.some((name) => name.startsWith(upgradeFiles(release).removalPrefix))
+    )
+    // Resume interrupted removal immediately after validating its replacement.
+    if (pending > 1) {
+      releases.splice(1, 0, ...releases.splice(pending, 1))
+    }
+    let replaced = false
+    for (const [index, release] of releases.entries()) {
+      const kept = await collect(
+        root,
+        base,
+        now,
+        release,
+        replaced,
+        index < releases.length - 1,
+        stage
+      )
+      replaced ||= kept
+    }
+    stage('release lock')
   })
 }

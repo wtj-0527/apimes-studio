@@ -16,6 +16,8 @@ export type PairingCandidateClient = {
   close(): void
 }
 
+export type RelayProgress = 'open' | 'hello' | 'authenticated'
+
 export function connectMobileRelayForPairing(args: {
   relay: PairingRelay
   deviceToken: string
@@ -23,6 +25,7 @@ export function connectMobileRelayForPairing(args: {
   credential?: string
   expectedCredentialKind?: 'invite' | 'resume'
   requestTimeoutMs?: number
+  onProgress?: (stage: RelayProgress) => void
   onLog?: ConnectionLogSink
 }): PairingCandidateClient {
   const log = createPairingRelayLogger(args.onLog)
@@ -41,9 +44,18 @@ export function connectMobileRelayForPairing(args: {
       requestTimeoutMs: args.requestTimeoutMs
     },
     {
-      onOpen: () => log('info', 'Relay: cell socket open', 'Sending relay credential'),
-      onHello: () => log('info', 'Relay: cell accepted credential', 'Starting E2EE handshake'),
-      onAuthenticated: () => log('success', 'Relay: authenticated', 'Channel ready for RPC'),
+      onOpen: () => {
+        args.onProgress?.('open')
+        log('info', 'Relay: cell socket open', 'Sending relay credential')
+      },
+      onHello: () => {
+        args.onProgress?.('hello')
+        log('info', 'Relay: cell accepted credential', 'Starting E2EE handshake')
+      },
+      onAuthenticated: () => {
+        args.onProgress?.('authenticated')
+        log('success', 'Relay: authenticated', 'Channel ready for RPC')
+      },
       onClosed: (error, intentional) =>
         intentional
           ? log('info', 'Relay: pairing socket closed', cellHost)

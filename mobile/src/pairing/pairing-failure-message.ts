@@ -7,39 +7,32 @@ import { RelayPairedPhoneLimitError } from './pairing-relay-rpc-unavailable'
 export function getPairingFailureMessage(args: {
   screen: 'scan' | 'confirm'
   error: unknown
+  relayUnavailable?: boolean
   timedOut: boolean
   timeoutMs: number
   t: Translate
 }): string {
-  const { screen, error, t } = args
-  const seconds = args.timeoutMs / 1000
-  const detail = error instanceof Error ? error.message : String(error)
-  if (args.timedOut) {
-    return t('app.pairing.connectTimedOut', 'Your computer didn’t answer in {{seconds}} seconds.', {
-      seconds
-    })
-  }
-  // Desktops refuse an expired, rotated or already-used (single-use) code as unauthorized.
+  const { error, t } = args
   if (error instanceof PairingCodeRejectedError) {
     return t(
       'app.pairing.codeExpired',
-      'This code expired or was already used. Show a new one on your computer.'
+      'This pairing code is no longer valid. Get a new code on your computer.'
     )
   }
   // APIMes fork layer: states the fact only; the iOS app may not point at a purchase (App Store 3.1.3(f)).
   if (error instanceof RelayPairedPhoneLimitError) {
     return t(
       'apimes.relayPlan.pairedLimit',
-      'This computer’s account has paired as many phones over Relay as it can. Revoke a phone you no longer use in Settings → Mobile on the computer, or pair on the same network to connect there only.'
+      'This computer has reached its phone limit. Remove an unused phone and try again.'
     )
   }
   if (error instanceof RuntimeAccessLinkError) {
-    return t(
-      'app.pairScan.runtimeAccessLink',
-      'This link is for another APIMes app. Scan the code in Settings → Mobile on your computer, or run orca pair --mobile on your server.'
-    )
+    return t('app.pairing.wrongLink', 'Scan a mobile pairing code on your computer.')
   }
-  return screen === 'scan'
-    ? t('app.pairScan.pairingFailed', 'Pairing failed: {{error}}', { error: detail })
-    : t('app.pairConfirm.pairingFailed', 'Pairing failed: {{error}}', { error: detail })
+  return args.relayUnavailable
+    ? t('app.pairing.noRelay', 'Could not connect to the relay.')
+    : t('app.pairing.noReply', 'Your computer did not respond.')
+}
+export function canRetryPairing(error: unknown) {
+  return !(error instanceof PairingCodeRejectedError || error instanceof RuntimeAccessLinkError)
 }

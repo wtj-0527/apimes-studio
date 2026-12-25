@@ -7,7 +7,9 @@ it('keeps explicit names while upgrading legacy discovery labels', () => {
   expect(computerName('Mac.lan', 'Amber Air', 'Mac.lan')).toBe('Amber Air')
   expect(computerName('Amber-Air.local')).toBe('Amber Air')
   expect(computerName('Workshop.local', 'Amber Air', 'Mac.lan')).toBe('Workshop.local')
-  expect(computerName('Workshop', 'Amber Air')).toBe('Workshop')
+  expect(computerName('Workshop', 'Amber Air', 'Workshop')).toBe('Amber Air')
+  expect(computerName('bogon', 'localhost', 'bogon', 'darwin')).toBe('Mac computer')
+  expect(computerName('::1')).toBe('Computer')
 })
 it('separates builds from stable releases and requires a verified newer target', () => {
   expect(computerVersion('0.0.4-nightly.309', translate)).toBe('Preview 0.0.4 (309)')

@@ -12,7 +12,7 @@ import {
   getActiveOrcaSessionProfile,
   isActiveCloudFlagOn
 } from '../../orca-profiles/cloud-auth/active-team-capabilities'
-import type { DesktopPairing } from '../../../shared/apimes/desktop-remote'
+import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
 
 export function enabled() {
   return ['desktopRemoteV1', 'peerV1', 'relayV1'].every(isActiveCloudFlagOn)
@@ -23,7 +23,14 @@ export function digest(key: string) {
 export type Grant = Pick<
   DesktopPairing,
   'grantId' | 'hostId' | 'deviceKey' | 'hostPublicKeyB64' | 'hostKey' | 'deviceId'
-> & { name: string; environmentId?: string; pending?: boolean }
+> & {
+  reportedName?: string
+  lastConnectedAt?: number
+  lastRoute?: DesktopRoute
+  name: string
+  environmentId?: string
+  pending?: boolean
+}
 type Local = {
   secret: string
   grants: Grant[]

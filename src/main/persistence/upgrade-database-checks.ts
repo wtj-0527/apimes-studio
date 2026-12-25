@@ -20,6 +20,7 @@ import { SCHEMA_VERSION } from '../runtime/orchestration/db/contract-constants'
 import Database from '../sqlite/sync-database'
 import { PROFILE_STATE_DATABASE_SCHEMA_VERSION } from './profile-state/database/profile-state-database-schema'
 
+const migrationCopy = 'profile-state.db.pre-migration.db'
 const journal = 'agent-session-journal.db'
 const domain = 'agent-session-domain.db'
 const versions = new Map([
@@ -79,7 +80,13 @@ function livePath(root: string, file: string) {
   return join(root, file)
 }
 
-function checkDatabase(root: string, file: string, retired: boolean) {
+function checkDatabase(
+  root: string,
+  file: string,
+  retired: boolean,
+  stage: (name: string) => void
+) {
+  stage('live database files')
   const path = livePath(root, file)
   const stat = lstatSync(path)
   verify(stat.isFile() && stat.nlink === 1 && stat.size > 0)
@@ -87,14 +94,21 @@ function checkDatabase(root: string, file: string, retired: boolean) {
     const sidecar = lstatSync(path + suffix, { throwIfNoEntry: false })
     verify(!sidecar || (sidecar.isFile() && sidecar.nlink === 1))
   }
+  stage('live database open')
   const db = new Database(path, { fileMustExist: true, timeout: 75 })
   try {
     // Release the writer probe before scanning a consistent read snapshot.
+    stage('live database writer probe')
     db.exec('BEGIN IMMEDIATE; ROLLBACK; BEGIN')
+    stage('live database schema')
     const version = db.pragma('user_version', { simple: true })
     const name = basename(file)
     verify(
-      version === versions.get(name) ||
+      (name === migrationCopy &&
+        typeof version === 'number' &&
+        version >= 0 &&
+        version <= PROFILE_STATE_DATABASE_SCHEMA_VERSION) ||
+        version === versions.get(name) ||
         (name === journal && version === JOURNAL_DB_OLDEST_RELEASED_VERSION)
     )
     if (name === 'bot-work.sqlite') {
@@ -102,8 +116,10 @@ function checkDatabase(root: string, file: string, retired: boolean) {
       db.prepare('SELECT bot_id, external_id, task_id, dispatch_id FROM bot_work LIMIT 0').all()
     }
     if (retired) {
+      stage('journal retirement')
       verifyRetirement(db, path)
     }
+    stage('live database integrity')
     verify(
       db.pragma('page_count', { simple: true }) !== 0 &&
         db.pragma('integrity_check', { simple: true }) === 'ok'
@@ -113,7 +129,12 @@ function checkDatabase(root: string, file: string, retired: boolean) {
   }
 }
 
-export async function checkUpgradeDatabases(root: string, files: string[]) {
+export async function checkUpgradeDatabases(
+  root: string,
+  files: string[],
+  stage: (name: string) => void = () => {}
+) {
+  stage('database classification')
   const required = new Set<string>()
   const retired = new Set<string>()
   for (const file of files) {
@@ -123,6 +144,12 @@ export async function checkUpgradeDatabases(root: string, files: string[]) {
       disposable.has(name) ||
       /^session-parse-cache(?:\.v\d+)?\.sqlite$/.test(name)
     ) {
+      continue
+    }
+    if (name === migrationCopy) {
+      // A pre-migration copy can retain an earlier schema. Require both it and its live sibling.
+      verify(files.includes(join(dirname(file), 'profile-state.db')))
+      required.add(file)
       continue
     }
     verify(versions.has(name))
@@ -143,7 +170,7 @@ export async function checkUpgradeDatabases(root: string, files: string[]) {
   for (const file of required) {
     for (let attempt = 0; ; attempt++) {
       try {
-        checkDatabase(root, file, retired.has(file))
+        checkDatabase(root, file, retired.has(file), stage)
         break
       } catch (error) {
         if (attempt >= 2 || !isTransientSqliteContention(error)) {

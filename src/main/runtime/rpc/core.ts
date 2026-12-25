@@ -217,6 +217,7 @@ export type RpcContext = {
   // Authenticated phones only: this host's current direct endpoints, so a moved address can be followed.
   pairingDirectEndpoints?: () => Promise<string[]>
   pairingAdmin?: PairingAdminRpcContext
+  reportDesktopName?: (name: string) => void
   deviceSelf?: DeviceSelfRpcContext
   /** Only for a phone opened by sign-in, or paired to this computer. */
   renewPhonePass?: (phonePass: string) => Promise<RenewPhonePassResult>
