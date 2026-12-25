@@ -669,12 +669,12 @@
   },
   "akitokunnn.crew-board": {
     "description": {
-      "sha256": "55b272c0a279367c5e6466b9a30824a573a4f3b77dcf752c8049ac34e2d6b585",
-      "text": "在同一看板查看所有派出的智能体，包括本机和已配对服务器上的 Orca 机器人工作进程，以及 Orca 远程提供或 Crew 本地发现的 Codex、Claude Code 和 Gemini CLI 任务与子智能体。查看状态、模型、令牌和报告，每场团队对战都有独立的 War Room。"
+      "sha256": "526a6a1b7ddd287cfaf0ffa1f140664187c4cedc503317a52fabe2ba2a5161d7",
+      "text": "在同一看板查看派出的智能体，包括本机和配对服务器上的 Orca 机器人执行者、Claude Code 和 Codex 子智能体，以及用 Crew-Workflow 启动的 Codex、Claude Code 和 Gemini CLI 任务。可查看状态、模型、令牌和报告，每场团队对战都有独立的 War Room。只读。"
     },
     "fullDescription": {
-      "sha256": "2c38c68eab38d3b89c43f120481a17d9b6d843eb11f2fe84fc6057560460d819",
-      "text": "在同一看板查看所有派出的智能体，包括本机和已配对服务器上的 Orca 机器人工作进程，以及 Orca 远程提供或 Crew 本地发现的 Codex、Claude Code 和 Gemini CLI 任务与子智能体。查看状态、模型、令牌和报告，每场团队对战都有独立的 War Room。仅读取，不上传任何数据。"
+      "sha256": "bd1c2e947dd24ef15f7b3f1216daa026af3c69b5491659cb64a32386d562f25a",
+      "text": "在同一看板查看派出的智能体，包括本机和配对服务器上的 Orca 机器人执行者、Claude Code 和 Codex 子智能体，以及用 Crew-Workflow 启动的 Codex、Claude Code 和 Gemini CLI 任务。可查看状态、模型、令牌和报告，每场团队对战都有独立的 War Room。只读。不上传任何数据。"
     }
   },
   "alanguo.zed-one-theme-orca": {
@@ -763,8 +763,8 @@
   },
   "allgorithm.worktree-skills": {
     "description": {
-      "sha256": "86155dd1f86130bf9d4574d00ca5c9b20b1561792b1d2eba0b06029926cdf3f6",
-      "text": "管理 Orca 工作树的企业技能和上下文，提供环形 KPI 看板、30 天用量跟踪、可回收令牌统计、无损启停开关及只读的上下文和 MCP 视图。"
+      "sha256": "ec464fd58cb05058d354ffc93f4a1c43ec37116eeab7eb16a16879a7d9b3c777",
+      "text": "查看当前 Orca 工作树加载了哪些技能、过去 30 天用过哪些技能，无需删除文件即可停用闲置技能。还列出记忆文件、子智能体和 MCP 服务器名称，并估算上下文令牌数。"
     }
   },
   "alraies.recent": {
@@ -2189,8 +2189,8 @@
   },
   "curlh.otop": {
     "description": {
-      "sha256": "46db069eb0b7f506258e4423d7ad15ceb81d88777c54ee48a5627a2f7ef9add2",
-      "text": "btop 风格的性能监视器，显示本机 CPU、内存、网络、GPU 以及各 Orca 工作区、对话和终端的 CPU 与内存用量。"
+      "sha256": "fb25014410429288cb4857b01738651e6029084f583824477e9df544bff60b1d",
+      "text": "btop 风格的性能监视器，显示本机 CPU、内存、网络和 GPU 用量，以及所有进程和各自所属的 Orca 对话或工作区。"
     }
   },
   "cwsbrian.session-worktrees": {
@@ -2733,8 +2733,8 @@
   },
   "ebbop.italiano": {
     "description": {
-      "sha256": "e794d5903aedfe1f68c481e30f09ff451e7e95f1c9e158cd636a61e2a342f5eb",
-      "text": "jAI Studio 为 Orca 工作区、智能体和设置提供意大利语界面。已翻译 27.313 条中的 27.313 条（100%），对应 Orca 1.4.321。非官方社区语言包。"
+      "sha256": "b22e652ce0b052973a06834efbd7a173e611a06c37c5241f98c5c03bc136870f",
+      "text": "jAI Studio 为 Orca 工作区、智能体和设置提供意大利语界面。已翻译 27.486 条中的 27.486 条（100%），对应 Orca 1.4.322。非官方社区语言包。"
     }
   },
   "ebrgr.backlog-md": {
@@ -2829,8 +2829,8 @@
   },
   "elourenco.legion": {
     "description": {
-      "sha256": "7fee4a85ad07d8975c3f4bb7f49975f627326e9efbe9f2760782779906a67059",
-      "text": "从聊天请求到拉取请求，由 AI 专家并行规划、实现、测试和评审。你在 Orca 中批准计划和发布。"
+      "sha256": "5b4b5e43360c9aad94e5b01558da0260ff48095b380332fd7a123706310b6439",
+      "text": "AI 智能体团队与你商定预期结果，展示交付成果和验证依据，并跟进 PR 直至合并。由你在 Orca 中批准计划和发布。"
     }
   },
   "emamalet.git-log": {
@@ -2841,12 +2841,12 @@
   },
   "emblema-ai.bot-trace": {
     "description": {
-      "sha256": "7e27f48f6c23b197d6febb6a5f886e938518787832ded679561acc6761f605a4",
-      "text": "在同一张图查看所有 Orca 机器人的协作关系、设备分布、待处理事项及执行者运行情况。橙色圆环标出等待你回答而停工的机器人，可优先处理。指标页统计回答耗时和提问对象。"
+      "sha256": "c7446080ec8a0232bfca8d917bcd2c5544d258e645c42f1d4d8b7c85fe4a651c",
+      "text": "在一张图上查看所有 Orca 机器人的协作关系、设备分布、哪些需要你处理、哪些有 Worker 正在运行。橙色圆环标出暂停工作等你答复的机器人，可优先处理。提供 7 种布局，从围绕你的环形图到时间线均可选择。"
     },
     "fullDescription": {
-      "sha256": "60d944c39c239fdaa2da3ff46e52b89688d2ca052c61cc3ab6c5117aa6f40e46",
-      "text": "在同一张图查看所有 Orca 机器人的协作关系、设备分布、待处理事项及执行者运行情况。橙色圆环标出等待你回答而停工的机器人，可优先处理。指标页统计回答耗时和提问对象。还可查看停滞的工作。点击 Analyze it 可把这些统计数据发送到自己的智能体新对话，或以你的名义发给指定机器人。会附上机器人名称和事项标题，不含消息正文，会消耗智能体令牌。可先预览，点击按钮才会发送。其余功能均为只读，不使用语言模型。"
+      "sha256": "6d9bafeb3155df6218303c2634c1958bf98fde9107dc466c09b28d2d57f7980c",
+      "text": "在一张图上查看所有 Orca 机器人的协作关系、设备分布、哪些需要你处理、哪些有 Worker 正在运行。橙色圆环标出暂停工作等你答复的机器人，可优先处理。提供 7 种布局，从围绕你的环形图到时间线均可选择。点击 Open chat 可打开机器人对话。机器人用一条命令就能读取这张图的文字版。Metrics 标签页统计你的答复耗时、谁收到了问题以及哪些工作停滞。点击 Analyze it 可把统计数据发送到你自己的智能体新对话，或以你的名义发给指定机器人。会附上机器人名称和事项标题，不含消息正文，会消耗智能体令牌。你可先预览，点击按钮后才会发送。其余功能均为只读，不使用语言模型。"
     }
   },
   "emraher.academic-reader": {
@@ -2965,8 +2965,8 @@
   },
   "etheranl.reviewdock": {
     "description": {
-      "sha256": "387886b79b8d9b45a15003059ad5b6f1f503dd0db0726e7d17f894bd8492ea6f",
-      "text": "让 Codex、Claude、Gemini、Devin 和 Cursor 在 Orca 共同评审代码和架构。支持并行评审、交叉评审、主审汇总、一键修复及补丁撤销，100% 本地运行。"
+      "sha256": "9a1461bb46eb0e0d64f3855c755642e9adbd956eee6aa7952048d1eef75be651",
+      "text": "在 Orca 中让 Codex、Claude、Gemini、Devin 和 Cursor 多个智能体并行评审代码和架构。统一设置 6 级评审范围，自动交叉评审或由主审筛选。支持在修复前审批计划、按轮翻页、实时查看问题和撤销补丁。100% 本地运行。"
     }
   },
   "etherll.usage-insights": {
@@ -3119,8 +3119,8 @@
   },
   "fawaikuangtuzhangfei.workbench-prompts": {
     "description": {
-      "sha256": "3f8e97aeb82f81c9759496c98c4197bbf3686bf87337d6203fa5b860e59f044c",
-      "text": "Orca 本地提示词库。11 条精选提示词整理自数字生命卡兹克在 X 的分享，可一键导入个人库，自动去重和添加标签。支持全文搜索、置顶、模板填空和 JSON 备份。"
+      "sha256": "32f63ece2b5c1dde24d36a95faf98854689b2d82c12188d6d7cadf97d6fdc3d4",
+      "text": "Orca 本地提示词库。在侧栏搜索、填空和复制提示词。标签和置顶项可拖动排序，普通项按最近复制时间排列。从数字生命卡兹克在 X 上的分享中精选了 11 条提示词，可一键导入。"
     }
   },
   "feifeifeimoon.neo-brutalism": {
@@ -3521,7 +3521,7 @@
   },
   "gongxliang.claude-paper": {
     "description": {
-      "sha256": "f19d631c133f6aea6fb642ccc824f23d10fe79023933b03b580ba737592c3bf7",
+      "sha256": "2d69d16e0fcd6cb4fea9d0090fbe01c6a755f8557799a665b43c57259e6a7a8c",
       "text": "提供纸纹和纯色 Orca 主题、455 个原创文件图标及 4 款 OFL 字体。使用 Bamboo Laid / Ink Bamboo 时将背景不透明度设为 0.78 即可显示纸纹和竹影。预览 https://gongxliang.github.io/Claude-paper/"
     }
   },
@@ -3603,8 +3603,12 @@
   },
   "guihirsch.bot-blobs": {
     "description": {
-      "sha256": "a9e7dc4e7ed22118d93d711c0948ea859e7b3484c8dee76c37dfcfaf9648ab5e",
-      "text": "机器人动态头像，提供 5 种纹理、6 种形状和 4 种面部样式。根据名称稳定生成头像，也可选预设样式。支持编辑眼睛和嘴巴颜色、对比度警告、目光跟随光标、6 种状态、5 种反应和导出 PNG 或 SVG，提供英语和葡萄牙语。"
+      "sha256": "df0d376ff8a27b4d970acdaa4b6cedc4f3f9957289ed4019a3c94dfededad3df",
+      "text": "机器人动态头像有 6 种纹理、16 种形状和 6 种面部风格，涵盖柔和 3D、亮面树脂、密实针毡绒毛、折射水晶玻璃、手工黏土和极简哑光。相同的机器人名称会生成相同的头像。提供柔和浅色预设，可调整眼睛和嘴巴的颜色。"
+    },
+    "fullDescription": {
+      "sha256": "12ded76cb2c189410793244315ea9ddb4e17a30e93275b8a78092d63ab372ce9",
+      "text": "机器人动态头像有 6 种纹理、16 种形状和 6 种面部风格，涵盖柔和 3D、亮面树脂、密实针毡绒毛、折射水晶玻璃、手工黏土和极简哑光。相同的机器人名称会生成相同的头像。提供柔和浅色预设，可调整眼睛和嘴巴的颜色。支持对比度警告、目光跟随光标、6 种状态、5 种反应和 PNG 或 SVG 导出。提供英语和葡萄牙语界面。"
     }
   },
   "guilatrova.bot-kanban-board": {
@@ -4013,8 +4017,8 @@
   },
   "iamroma.running-thread-board": {
     "description": {
-      "sha256": "3aa69b59264940840ba48703feee482a0728026d8918a96e429f6fd210412ea6",
-      "text": "实时分层看板：查看 Orca Bot、会话与 Worker 及其嵌套关系，展示会话与 Worker 的智能体和模型；任务结束后保留 7 天，可随时手动关闭。只读本地 Orca 数据。"
+      "sha256": "943a5bd4c1b1a362050ffc29bd3f125e0fc0fa8286480631a8d351027ecb2247",
+      "text": "分层展示 Bot、会话和 Worker，实时查看哪些任务正在运行、哪些等你处理。可按状态筛选、切换深浅主题，直接打开 Bot 对话和待办事项。任务结束后保留 7 天，也可随时手动关闭。仅读取本地 Orca 数据。"
     }
   },
   "ianluo.orange-robot": {
@@ -4209,14 +4213,14 @@
   },
   "impinethanku.cot-panel": {
     "description": {
-      "sha256": "cf87f96b93550fa30e7c8d28fda74f227871f3767e770c0d98ba1469c842e1b0",
-      "text": "在右侧边栏逐句显示当前对话的思考过程。仅读取本机 Orca 聊天历史，不外发数据。"
+      "sha256": "cb32323090aacbc0aeb5d485466eeec8d1a21bbc3da9ea3beeaee8f67f27c9a6",
+      "text": "在右侧栏逐句显示当前对话的思考过程。仅读取本机 Orca 聊天记录，唯一的对外请求是每天向 GitHub 查询一次新版本，可关闭。"
     }
   },
   "impinethanku.speak-to-me": {
     "description": {
-      "sha256": "be54caa91ddaa4aa9a4846e1e6f57bc08f654eb51a0f3eb668b1a5c29d703fa8",
-      "text": "即使侧边栏关闭，也能收听最近活跃的最多 40 个 Orca 对话的新回复。支持 Edge 在线语音、Windows、Mac 和 Linux 离线语音，或自己的 TTS 服务器。基于 Whalesong。"
+      "sha256": "d8cbd9325e2e4766be452d7a1e2929604a9519a487272d7671550a94b8400a05",
+      "text": "即使侧栏关闭，也能收听最近活跃的最多 40 个 Orca 对话的新回复。支持 Edge 在线语音、Windows、Mac 和 Linux 离线语音，也可使用自己的 TTS 服务器或 GPT-SoVITS 服务器。基于 Whalesong。"
     }
   },
   "imzhizi.wechat-dark": {
@@ -4967,8 +4971,8 @@
   },
   "kingkk469.cloud-progress": {
     "description": {
-      "sha256": "0e035d404d59f9b63c2806fcb2fe5976ed15b6f650d80b34754c82c9f965df2e",
-      "text": "Orca 常驻状态栏与右侧边栏云端任务进度看板：实时心跳、同项目多版本合并、关键产出物中文解释、HTML/视频/图片/Markdown 直开 Orca 内置标签页、持久化确认已审与一键跳回原对话。"
+      "sha256": "67fde761aa51db10beb67f9219e076ccb7402e136bdd93259a26c806f25f05c2",
+      "text": "在 Orca 状态栏和右侧栏常驻显示云端任务进度。实时显示心跳，合并同一项目的多个版本，用中文解释关键交付物。可在 Orca 内置标签页直接打开 HTML、视频、图片和 Markdown，保存已审标记，一键回到原对话。底部「Orca 消息与提醒」支持点击 × 立即移除单条消息、全部标为已读或一键清空。"
     }
   },
   "klausbegnis.agent-center": {
@@ -5141,8 +5145,8 @@
   },
   "lenychang.codex-account-rotator": {
     "description": {
-      "sha256": "7592b38c4c4f738a5d0e5871b5b2e8a1c62b49a51eb227c7b4505d9eb7e94362",
-      "text": "在达到用量上限前轮换 Codex、Claude、Antigravity、OpenCode 和 Devin 的托管账号。监控 Orca 用量，达到设定阈值（1–99%，默认 60%）后，等运行中的智能体完成当前轮次再切换默认账号。"
+      "sha256": "0257771d629fbfd6938500b6a1147996572d657a3d93a83026dc01666cd38911",
+      "text": "用量达到设定阈值（1–99%，默认 60%）时，为新启动的智能体选择用量较低的默认账号。支持 Orca 托管的提供商。现有对话沿用原账号，插件不会迁移对话或限制单个对话的用量。"
     }
   },
   "leo-ni88.agent-island": {
@@ -5243,8 +5247,8 @@
   },
   "lightjunction.ssmcp": {
     "description": {
-      "sha256": "c88cc54b24e206090281455fd7d777bd5b444d5f9b5dabaddd4ac965b3ca8519",
-      "text": "通过托管中继将 Orca 智能体连接到你已授权的 SSMCP 设备、文件和 MCP 服务。"
+      "sha256": "97e5ae60772a9600378dceb4ac4350cdcb3ad3e02900f2a6dae40d2afa11180f",
+      "text": "将 Orca 智能体连接到已授权的 SSMCP 设备、文件和 MCP 服务。可配置多个中继之间的切换，实时检查服务状态。"
     }
   },
   "lilykos.fishbone-api-usage": {
@@ -5469,8 +5473,12 @@
   },
   "lyousan.insighter": {
     "description": {
-      "sha256": "16aaad3cabd1232f1790219865256d1a9652ace74832b6ea8ef5f2b91e1ccfdb",
-      "text": "监控 Codex、Antigravity（agy）和 Pi 上的多个智能体。查看 Token 和耗时指标、响应式 SpaceSniffer 磁盘与上下文矩形树图，在 Flow 树状图、关系图、动态流和甘特图中回顾 Wave。支持中英双语，内置只读 MCP 服务器和 CLI。"
+      "sha256": "c82bde3abcb590f70b322644170884d82d09016ef80054b7e7a5d9367b694a62",
+      "text": "在 Orca 中监控 Codex、Antigravity（agy）和 Pi 的多个智能体。查看令牌和耗时指标、响应式 SpaceSniffer 磁盘与上下文矩形树图，以及会话健康信号。统一的 Flow 视图（树状图、关系图、动态流、甘特图）内嵌运行诊断和语义元标签。提供中英双语界面。"
+    },
+    "fullDescription": {
+      "sha256": "525819a0320169845a8b262511d6ce7539427c3b89e4474d2afddab906eecbd1",
+      "text": "在 Orca 中监控 Codex、Antigravity（agy）和 Pi 的多个智能体。查看令牌和耗时指标、响应式 SpaceSniffer 磁盘与上下文矩形树图，以及会话健康信号。统一的 Flow 视图（树状图、关系图、动态流、甘特图）内嵌运行诊断和语义元标签。提供中英双语界面。内置只读 MCP 服务器和 CLI。"
     }
   },
   "m-krasikov.remote-stats": {
@@ -5613,8 +5621,8 @@
   },
   "matteoeusebi.italiano": {
     "description": {
-      "sha256": "e2fac41cd9ed491b8df85706b906590ce84fe9d15e9e8c978854de41595b7079",
-      "text": "Orca 意大利语界面，提供完整翻译、统一术语表和自动检查。对应 Orca 1.4.321。非官方社区语言包。"
+      "sha256": "4f3f9747aef2f73cbfffe8ab62946c0534f50d367b20c83931354e17504ee495",
+      "text": "Orca 意大利语界面，提供完整翻译、统一术语表和自动检查。对应 Orca 1.4.322。非官方社区语言包。"
     }
   },
   "matteoeusebi.project-notes": {
@@ -5761,8 +5769,12 @@
   },
   "meteorpark.looknmedam": {
     "description": {
-      "sha256": "7aee24070da84538fcd60ffd1cddc111bc23bf4fe4fbd826d9df74aaa7bd46f2",
-      "text": "在侧边栏用角色标签显示各 Orca 工作区中等待批准、已失败或刚完成的智能体会话。等待时接收桌面通知，点击或按快捷键跳转，还可重新打开已关闭的会话。支持英语、韩语、中文和日语。"
+      "sha256": "47c7b57286d94ae1c5d78c1df4365622123a272e44b83ced346b6b84a35bcfe5",
+      "text": "侧栏按 Orca 工作区分组，用角色标签标出等你批准、已失败或刚完成的智能体会话。智能体等待时会发出桌面通知，点击或按快捷键即可跳转。还可重新打开已关闭的会话。支持英语、韩语和中文。"
+    },
+    "fullDescription": {
+      "sha256": "09f07272bddfa14e408f38b0963227f091cce66869e9fde7a601450ed27c5555",
+      "text": "侧栏按 Orca 工作区分组，用角色标签标出等你批准、已失败或刚完成的智能体会话。智能体等待时会发出桌面通知，点击或按快捷键即可跳转。还可重新打开已关闭的会话。支持英语、韩语、中文和日语。"
     }
   },
   "mgj96.claude-usage-miner": {
@@ -5937,8 +5949,8 @@
   },
   "momokun7.3d-viewer": {
     "description": {
-      "sha256": "7048227ea991289d005cb5910e72cb9f4ac690f0bc38051784b7bb02dfa56ed3",
-      "text": "在 Orca 编辑器只读预览 GLB、glTF、STL、PLY、OBJ、FBX 和 USD 3D 模型。支持环绕、缩放、平移、播放动画及在地面网格上查看模型实际尺寸。"
+      "sha256": "37f296d109e2e1f1d9cbc39ff7d350190e0c969af8fbbb121fa4f9a4e1d71a28",
+      "text": "在 Orca 编辑器中只读预览 GLB、glTF、STL、PLY、OBJ、FBX、USD 和 3MF 格式的 3D 模型。支持环绕查看、缩放、平移、播放动画，在地面网格上查看模型的实际尺寸。"
     }
   },
   "monarchmaisuriya.zinc": {
@@ -6125,8 +6137,8 @@
   },
   "namnhcntt.branchmd": {
     "description": {
-      "sha256": "2478201768a3d9226d90495feb211c31d3a4130adc59b3c5ac9b89932331b32c",
-      "text": "双向 Markdown 思维导图编辑器，支持均衡双侧布局、MindManager 风格键盘导航、拖动移动或合并、笔记、提示框、标记、图标和主题，兼容 Markmap。非官方社区插件。"
+      "sha256": "7c9f4f2550af4666e9328d155fec110f94886413733463a2436d65ab7f78187a",
+      "text": "双向 Markdown 思维导图编辑器，采用均衡的双侧布局和 MindManager 风格的键盘导航。可拖动排序、移动或合并，支持关联线、分组面板、独立节点、逐节点文字样式、笔记、标注、旗标、图标和主题。兼容 Markmap。非官方社区插件。"
     }
   },
   "nanangprasetya.ascii-themes": {
@@ -6357,18 +6369,18 @@
   },
   "ohthanasak.thai-language-pack": {
     "description": {
-      "sha256": "d2ff2e436b2aa9f5d68908bf09d1d9c4e500d4be85e6ca968f8f7a68fab69c22",
-      "text": "Orca 泰语（th）界面翻译，覆盖 Orca 1.4.319 中 100% 的可翻译字符串。日期采用佛历（พ.ศ.）。"
+      "sha256": "836fd2cb07dd9a58f0f52413c0ce0372014a337d03b7a84339d9dfd23ff71e1b",
+      "text": "Orca 泰语（th）界面翻译，覆盖 Orca 1.4.322 中 100% 的可翻译字符串。日期采用佛历（พ.ศ.）。"
     }
   },
   "olegoliyar-cmd.oliyar-uk": {
     "description": {
-      "sha256": "0dfcb3fe1d0d75f0ba131423f8a3a3be31a64f1ee6b33b44ce04f187f38cfcd1",
-      "text": "Orca 乌克兰语界面包，覆盖所有按钮、菜单和提示。每天自动更新，新版 Orca 发布当天即可获得翻译。当前对应 Orca 1.4.321，共 30 481 条，覆盖率 100%。仅含译文，无代码，无需权限。"
+      "sha256": "77e6ee53f1b05c2b6769696bb93485d918c897fd7ff3eb30598698c1994b1329",
+      "text": "Orca 乌克兰语界面包，涵盖所有按钮、菜单和提示。每天自动更新，新版 Orca 发布当天即可获得翻译。当前对应 Orca 1.4.322，共 30 671 条，覆盖率 100%。仅含译文，无代码，无需权限。"
     },
     "fullDescription": {
-      "sha256": "38a4dff4f5c9f34f7492dc6a081680a5635f31399777a3b5eb50de02fa7cc7d7",
-      "text": "Orca 乌克兰语界面包，覆盖所有按钮、菜单和提示。每天自动更新，新版 Orca 发布当天即可获得翻译。当前对应 Orca 1.4.321，共 30 481 条，覆盖率 100%。仅含译文，无代码，无需权限。"
+      "sha256": "423ed28fa040a87071cfee2e9cc9a0895d50f62544e1d0821c6c127fd68a3ae0",
+      "text": "Orca 乌克兰语界面包，涵盖所有按钮、菜单和提示。每天自动更新，新版 Orca 发布当天即可获得翻译。当前对应 Orca 1.4.322，共 30 671 条，覆盖率 100%。仅含译文，无代码，无需权限。"
     }
   },
   "omar227.peonping": {
@@ -6433,8 +6445,8 @@
   },
   "otherwow.bot-attendance": {
     "description": {
-      "sha256": "434239c9fa35a793f38d7c98f5d17b7de6633512f6d93fd94f2fec5bef96b5e8",
-      "text": "按 Bot 和来源群组查看工作时段、等我确认轨、已答复待看与一键跳转，支持本机与配对主机。"
+      "sha256": "3830f040fdb2fcfa45d56d5d3bd9adb9d17ff1139504363fff858fc63b4ea45b",
+      "text": "Bot 工作面板。按 Bot 和来源群组查看工作时段、等待你确认的时间轨迹和已答复待查看的事项，可一键跳转。支持本机与配对主机。"
     }
   },
   "othmanadi.md-audio-speech": {
@@ -6773,8 +6785,8 @@
   },
   "qqeasonchen.wecom-bot-bridge": {
     "description": {
-      "sha256": "a778ee50f9aa3b7154d4cd4c47c6971619992c6dd6de6a4a20c462f43ee07ed5",
-      "text": "企微智能机器人桥：本地模式直接运行本机 claude CLI（内网可用、过程实时回传企微），云模式经 Orca Cloud 派发给 Orca Bot"
+      "sha256": "eca909c7aebdc84f2de6bba544d8716b3cc0dbde8ed35d4d6c4280741244a800",
+      "text": "非官方社区插件，与腾讯或企业微信无隶属关系，也未获其背书。扫码将企业微信机器人接入 Orca，无需登录 Orca Cloud，内网可用。支持卡片、Orca 托管会话、本机 Claude CLI 和 Orca Cloud Bot。"
     }
   },
   "qtssuisz.bot-timeline": {
@@ -7099,8 +7111,8 @@
   },
   "rr235.power-sessions": {
     "description": {
-      "sha256": "1bc004003793224dbb5e83aba49285238f3ca92036a6b7092005b75ac3f3e51b",
-      "text": "用极简视图查看已打开的 Claude 和 Codex 会话并执行快捷操作。收藏会话以跟踪令牌和上下文，一键运行多条命令。"
+      "sha256": "f58d0c80f96860a58fe7e1fad6b8f41f8081048183de26d06543f58bb6d284fd",
+      "text": "在简洁视图中查看已打开的 Claude 和 Codex 会话并执行快捷操作。把关注的会话加入收藏，一键运行多条命令。"
     }
   },
   "rr235.task-launcher": {
@@ -8777,18 +8789,18 @@
   },
   "williamscohen.feishu-bridge": {
     "description": {
-      "sha256": "2eced0df25ef5b5fd7ee5823069524d419d14de48c842aa043aea2096ed4173e",
-      "text": "飞书 / Lark 消息 ↔ Orca Bot：扫码建应用、多应用并行、选择 Orca Bot、直接聊天；无需 Webhook 或 MCP；默认拒绝、最小权限（仅 secrets:own + storage:own）、零遥测、凭据脱敏；企业内网 TLS 拦截开箱可用（合并系统根证书，不关闭校验）；机器人真实头像同步与首字降级、可观测指标与脱敏诊断日志、飞书云文档/知识库链接纯文本直读（可关，不下载内嵌图片/附件）与消息撤回取消；OnIt 处理表情、/BotName 多 Bot 路由、主标签页与右侧栏双入口、群聊选择器与群话题串隔离、卡片引用安全展开、群聊可仅私聊回复触发者；图片与文件双向传输。"
+      "sha256": "6bf1567999da9cc10af6245ba616798f083bef0f676c772a4661bf8df133b2b3",
+      "text": "飞书 / Lark 消息与 Orca Bot 双向互通。扫码创建应用，支持多个应用并行运行、选择 Orca Bot 直接聊天，无需 Webhook 或 MCP。默认拒绝访问，仅需 secrets:own + storage:own，无遥测，凭据脱敏。合并系统根证书以支持企业内网 TLS 拦截，保留证书校验。同步机器人的真实头像，无头像时显示首字。提供监控指标和脱敏诊断日志。可直接读取飞书云文档和知识库链接的纯文本（可关闭，不下载内嵌图片或附件），撤回消息可取消处理。支持 OnIt 处理表情、/BotName 多 Bot 路由、主标签页和右侧栏双入口、群聊选择器、群话题串隔离、安全展开卡片引用、仅私聊回复群聊触发者及只读群成员层。"
     },
     "fullDescription": {
-      "sha256": "eac9031f02e359a59a2b65c6fdb4a8e883959c74cf7b72abaa593322168fd42c",
-      "text": "飞书 / Lark 消息 ↔ Orca Bot：扫码建应用、多应用并行、选择 Orca Bot、直接聊天；无需 Webhook 或 MCP；默认拒绝、最小权限（仅 secrets:own + storage:own）、零遥测、凭据脱敏；企业内网 TLS 拦截开箱可用（合并系统根证书，不关闭校验）；机器人真实头像同步与首字降级、可观测指标与脱敏诊断日志、飞书云文档/知识库链接纯文本直读（可关，不下载内嵌图片/附件）与消息撤回取消；OnIt 处理表情、/BotName 多 Bot 路由、主标签页与右侧栏双入口、群聊选择器与群话题串隔离、卡片引用安全展开、群聊可仅私聊回复触发者；图片与文件双向传输。长 PNG 自动切片，支持私聊配对和会话绑定管理。Card 2.0 提供智能折叠、精简首屏、正文展开和经典气泡四种阅读模式，优化 Needs you 决策卡的单屏显示。支持超时后异步回推、重启恢复、四类终态分类及通过 card.action.trigger 回调原地更新决策卡。可选群聊近期上下文（默认关闭，需手动开通 im:message.group_msg，默认使用增量游标，可在路由页切换固定窗口）。中英文控制台包含概览、路由与回复、安全与访问、会话绑定、诊断日志五个标签页。非官方插件，与飞书 / Lark 无隶属关系。"
+      "sha256": "86e79eefb8f94caa8a0a58854763b0347a10b6dad4d1c023cc2b52fd5fd26c81",
+      "text": "飞书 / Lark 消息与 Orca Bot 双向互通。扫码创建应用，支持多个应用并行运行、选择 Orca Bot 直接聊天，无需 Webhook 或 MCP。默认拒绝访问，仅需 secrets:own + storage:own，无遥测，凭据脱敏。合并系统根证书以支持企业内网 TLS 拦截，保留证书校验。同步机器人的真实头像，无头像时显示首字。提供监控指标和脱敏诊断日志。可直接读取飞书云文档和知识库链接的纯文本（可关闭，不下载内嵌图片或附件），撤回消息可取消处理。支持 OnIt 处理表情、/BotName 多 Bot 路由、主标签页和右侧栏双入口、群聊选择器、群话题串隔离、安全展开卡片引用、仅私聊回复群聊触发者及只读群成员层。群成员只读限制由桥接层强制隔离实现，独立于智能体工具沙盒。支持群话题固定绑定、图片和文件双向传输、长 PNG 自动切片、私聊配对及会话绑定管理。Card 2.0 提供智能折叠、精简首屏、正文展开和经典气泡四种阅读模式。优化 Needs you 决策卡的单屏显示，支持在场时暂缓、应用内加急和多选答复。用 /stop 停止任务不消耗令牌，/usage 仅在内存中统计用量。支持超时后异步回推、重启恢复、四类终态划分及通过 card.action.trigger 回调即时更新原决策卡。提供已有应用的权限升级链接、往返自检和候选群发现。可选用群聊近期上下文，默认关闭，需手动开通 im:message.group_msg。默认使用增量游标，可在路由页切换为固定窗口。中英双语控制台包含 5 个标签页（概览、路由与回复、安全与访问、会话绑定、诊断日志）。非官方插件，与飞书 / Lark 无隶属关系。"
     }
   },
   "wilsonliu123.bot-fleet": {
     "description": {
-      "sha256": "ae09df758b254dfa82850493bc5b86725322cd62ac73b80b4f699ac0de5e55ab",
-      "text": "实时分组展示机器人拓扑图，在自适应单屏视图逐层查看，快速跳转到 Home Chat 和执行者。"
+      "sha256": "e74404941d3a80a254b5cce9c6124ad05f2cab0b1fa5c693f26b69f16023fbeb",
+      "text": "以任务为中心的实时 Bot 指挥面板。协作中的 Bot 会相互吸附成组，用图标显示运行数据。支持 Organize Mode AI 分组、扁平化详情抽屉，直接跳到 Main Chat 和 Workers。"
     }
   },
   "wilsonliu123.token-pulse": {
@@ -8963,8 +8975,8 @@
   },
   "wwshuyu29-wq.launch-desk": {
     "description": {
-      "sha256": "ad07cd7283d2684eafb308598e2c5e4e58fb200a2384a1c2196d339a9229e150",
-      "text": "Orca 专业交付物评审和多渠道发布工作台，提供交互式 2D LED 点阵网格、宽高比格式框、本地视频及图片时间线标记评审、自定义渠道、每日缺货提醒和灵感池。"
+      "sha256": "a80d3446faaf07f74551abe3e7f5267ac3203bf0ea46275f64874830871c38cc",
+      "text": "Orca 多渠道交付物评审与发布工作台。按渠道显示现有内容还够发布多少天，提供 2D LED 路由矩阵、可直接发布的文案、本地视频评审工具、带 AI 同步提示词的批量粘贴导入，以及连续 7 天发布记录。"
     }
   },
   "wwzz0314.python-editor": {
@@ -8993,12 +9005,12 @@
   },
   "x7peeps.bot-world-cn": {
     "description": {
-      "sha256": "2a768df5ee9fb6043f1b6bd53c4ea8d0b25288007c652e2be390cba91d2c1664",
-      "text": "1.7.25 顶部统一仓库与直播菜单、一步拖放、选中收回、摄影棚地毯及人物遮挡修复。本场可选展示公开昵称及弹幕。"
+      "sha256": "d80fe93c762361ee80810a1980d0b88588196b7e50c337a60c895bf725265c6a",
+      "text": "1.7.36 移除新增的区域牌，恢复原办公室标识和私有普通布局标签。保留访客从实际门口进出、经授权的静音交付物浮卡及固定采集链接。公开昵称和弹幕仍受原有授权范围限制。"
     },
     "fullDescription": {
-      "sha256": "f6eba04e943448a20a2fc430f8650135f0924b559c93576e53b9680273d96374",
-      "text": "1.7.25 顶部统一仓库与直播菜单、一步拖放、选中收回、摄影棚地毯及人物遮挡修复。本场可选展示公开昵称及弹幕。"
+      "sha256": "9d4b62d1d7a02a09e7636bd3f548b0a4a216307aaac9b7412e8526429699eb7f",
+      "text": "1.7.36 移除新增的区域牌，恢复原办公室标识和私有普通布局标签。保留访客从实际门口进出、经授权的静音交付物浮卡及固定采集链接。公开昵称和弹幕仍受原有授权范围限制。"
     }
   },
   "xbsheng.agentvault": {
@@ -9049,8 +9061,8 @@
   },
   "xiaosenho.db-studio": {
     "description": {
-      "sha256": "cf21707e65b045ffad9f059cd47a7bde32cb16bbae6fb69aaecbd345c242abe8",
-      "text": "在 Orca 中以原生 DBX 风格工作台使用 MySQL、PostgreSQL 和 SQLite，含侧边栏面板及全窗口 .dbstudio 编辑器。"
+      "sha256": "89ad1f473992cac4643aa24af97cd49c1b74815e0d9743609cafec5ae7e5db63",
+      "text": "在 Orca 的原生 DBX 风格数据库工作台中使用 MySQL、PostgreSQL 和 SQLite，或在 CCloud 中进行只读快速查询。提供侧栏面板和全窗口 .dbstudio 编辑器。"
     }
   },
   "xixian42.workinone": {
@@ -9079,8 +9091,8 @@
   },
   "xuny-2718.document-review": {
     "description": {
-      "sha256": "bed6a69267b87f9cd042c37f664480eb9ee8a6031ff6437360405986e25c32fc",
-      "text": "在 Word 和 PPT 中选中内容、添加批注，让 AI 生成修订副本。内置离线预览，可选 Windows Office 高保真模式。"
+      "sha256": "19ca0808ddcc1c9b0332563789f4b438c4b17a8c7101a8537aae06a623f6a7ac",
+      "text": "在 Word 和 PowerPoint（PPT）文件中选中文字或框选区域，添加批注，让 AI 修改副本。"
     }
   },
   "yakwu.feishu-bots": {
@@ -9323,8 +9335,8 @@
   },
   "zhucl1006.needs-you-inbox": {
     "description": {
-      "sha256": "a051353d803db3cd2338b6df0a9c69176bea84a17a40de6fac3f4e68bd3b3810",
-      "text": "跨 Bot 协作与统一审批收件箱，原生支持 macOS 和 Windows。自动汇总跨层级父子单据，同屏查看待拍板、正在执行和已完成的事项。分析 Antigravity、Claude Code 和 Codex 执行链的 Token 消耗来源，提供 5 要素说明浮层和一键优化。可动态生成预防问题复发的规则，支持 UTF-8 复制、启动独立 Chat 或在预览 Diff 后原子写入项目 AGENTS.md。"
+      "sha256": "94f220644e7797f8422980a7ac3e2d36fca642bca5480fff34118dc5cae5b445",
+      "text": "跨 Bot 协作指挥台与统一审批收件箱，原生支持 macOS 和 Windows。自动汇总跨层级父子单据，同屏查看待拍板、正在执行和已完成的事项，聚焦子 Worker 的反馈。分析 Antigravity、Claude Code 和 Codex 三条执行链，按 Bot 追溯令牌消耗，提供 5 要素说明浮层和一键优化。可动态生成防止问题复发的规则，支持 UTF-8 复制、启动独立 Chat 或安全预览 Diff 后原子写入项目 AGENTS.md。"
     }
   },
   "zifengjiang.workspace-namer": {
@@ -9513,14 +9525,18 @@
   },
   "dopafan.quota-duo-panel": {
     "description": {
-      "sha256": "be5fd6a8e1f38525af9d122de3ac07abffe45f533fa7845f72318f020c03619f",
-      "text": "非官方侧栏，展示 Orca 已保存的 Codex、Antigravity、Claude Code、Cursor 和 xAI 额度。Antigravity 和 Claude Code 各有独立分区，Cursor 和 xAI 共用一张周额度卡。周额度用完后仅显示重置倒计时，面板跟随系统语言。"
+      "sha256": "49b63369979967a98dd32891ac0b79e7e0eb65824c1ee2551720fa8811506d08",
+      "text": "在侧栏用双环查看本机 Codex、Antigravity、Claude Code、Cursor 和 xAI 的额度及本地令牌用量。多账号分区标出当前账号，并将 Antigravity 周额度池合计折算成满额账号数。点击任意卡片查看每日消耗速度和 14 天令牌用量图。"
+    },
+    "fullDescription": {
+      "sha256": "16e3758767f056a497aa9edc5702e73654d32dda3a7ec64eb26e404ee20d07ff",
+      "text": "在侧栏用双环查看本机 Codex、Antigravity、Claude Code、Cursor 和 xAI 的额度及本地令牌用量。多账号分区标出当前账号，并将 Antigravity 周额度池合计折算成满额账号数。点击任意卡片查看每日消耗速度和 14 天令牌用量图。还可对照查看本机 Antigravity 模型和额度池统计，以及 Orca 中的 Codex、Claude Code、OpenCode Go 和 Muse 用量账本。界面跟随系统语言。"
     }
   },
   "eleanore2018.multi-model-usage": {
     "description": {
-      "sha256": "636c5343bde3b649602264b98d5c03e205775eb26f46ac0e67cf3159ec23c37c",
-      "text": "优先在本机以只读方式分析 Antigravity、Claude Code、Codex、OpenCode、Gemini CLI 和 pi 的令牌用量与费用。"
+      "sha256": "297a8c64159ed8417474260b596cd2c5706f6d4cf26010a46db67e4929dcdb6d",
+      "text": "从状态栏和侧栏一键分析本机 6 款 AI 编程智能体（Antigravity、Claude Code、Codex、OpenCode、Gemini CLI、pi）的用量。查看令牌数、自适应热力图、缓存命中率、Git 分支开销及预估费用。提供中英双语界面，100% 本地只读，不上传数据。"
     }
   },
   "jeongchangsu.hanip-quote-compare": {
@@ -9537,8 +9553,8 @@
   },
   "oddieradhie.delivery-desk": {
     "description": {
-      "sha256": "ed88738419b6ddabd3e2943774400bb69cfdee2b7fcb5b9d00424ae346e9159b",
-      "text": "在只读收件箱中监控 Kerjan 工单、Jira Cloud、Linear、GitHub Issues、GitLab 合并请求和 Jenkins 构建，支持自动关联和手动发送到 Orca。"
+      "sha256": "9c2a4aa060d2fba787217a6b3a888ff7640347329c95124f528bc07cbfb96b33",
+      "text": "在只读收件箱中监控 Kerjan 工单、Jira Cloud、Linear、GitHub、GitLab 合并请求和 Jenkins 构建，支持自动关联和手动发送到 Orca。"
     }
   },
   "weshipwork.blood": {
@@ -9549,8 +9565,8 @@
   },
   "xxlc.multi-scm": {
     "description": {
-      "sha256": "97e87df96901c051af936822a359ce8329334d18cdaefb516c1d152efc9058c4",
-      "text": "在同一个 Orca 项目中以 VS Code 源代码管理的方式管理多个 Git 仓库，支持 GitLab、GitHub 和 Git。"
+      "sha256": "aaf60b97efdb029e79adc36c70cfcf6b21d2d6b946249ecd13f1281e4823b3a0",
+      "text": "Orca 的 VS Code 风格多仓库 Git 源代码管理面板，支持 GitLab、GitHub、Bitbucket、Azure DevOps 和 Git。提供 AI 提交建议，可创建和评审合并请求或拉取请求。"
     }
   },
   "kay-pcplace.pc-place": {
@@ -9561,14 +9577,352 @@
   },
   "loopling-ai.loopling": {
     "description": {
-      "sha256": "65d51b99e9c3bf3b5444f98dc317508f0a3a3c1e7cf347c7a8fe2284ea5e49b9",
-      "text": "使用自己的 loopling 账号，从文字或图片生成 AI 视频片段，制作完整影片。添加 loopling 的 MCP 服务器。"
+      "sha256": "58dceb0b837d26ead27c2d3dc49859e69065b3df97fc899535ba12d7894eaa92",
+      "text": "添加 loopling 的 MCP 服务器。用自己的 loopling 账号，通过 Seedance、Kling、HappyWan、MAGI-2 等模型从文字或图片生成 AI 视频，也可制作完整影片。"
     }
   },
   "poususer.video-reader": {
     "description": {
       "sha256": "01ba654ec6b35d7eb5a276be7ac3fd268a99e733a33b493908ef4fbe22fd591a",
       "text": "将 YouTube、X、TikTok、Bilibili、抖音等 1000 多个视频网站的内容整理成可搜索的本地笔记库。支持双模式自动语音识别（ASR），内置无需外部工具的阅读器和提示注入防护。"
+    }
+  },
+  "0xgsvs.aeri-remote": {
+    "description": {
+      "sha256": "76b4ca3daadd0dfc86283e31dc1658f1393ba76ad44a40a167d6cd0843a90b41",
+      "text": "在 Orca 中通过本地 WebSocket 远程控制接口 操控 Aeri（原名 ytm-rs）。可查看当前曲目和播放队列、控制播放，并使用状态栏和快捷键。"
+    }
+  },
+  "403nvforbidden.seashanty": {
+    "description": {
+      "sha256": "f5b67a0045f855cd3f928ef972a48c742422638de2767add6f83ee49f60a90f3",
+      "text": "一人喊号，全员齐力。在 Orca 中用一张图编排智能体工作流，查看各机器人负责的项目、在项目中的 Claude Code 和 Codex 会话，以及哪些会话需要你处理。时间线记录谁在何时工作。提供整页视图、侧栏面板和状态栏，无需联网。"
+    }
+  },
+  "aftres.logideal": {
+    "description": {
+      "sha256": "82a66a3e9aceab8bb20a843e1c126197b65991bfc6f71847a3a1f338a6372eed",
+      "text": "为 Orca 智能体提供本地 LogiDeal MCP 服务器，内含 25 个工具，可处理带签名的交易记录和可离线验证的收据。"
+    }
+  },
+  "alexdemzz.rebots": {
+    "description": {
+      "sha256": "66be6db8a2747dd29f2028cadb5f41a24523ce0be7a9c109f97f5dfb650b34d3",
+      "text": "在一个收件箱中逐项查看智能体等你处理的问题、审批、决策和待办事项。点击按钮、按键或写一句话，智能体就能收到答复。"
+    }
+  },
+  "aronnaxlin.share-card": {
+    "description": {
+      "sha256": "d0fde2ef623fdd3a8c0edaf6574c0ca097f2698e200c2a88ed235488a709bca7",
+      "text": "将 Lody 的 share-card 移植到 Orca，把本机或配对服务器上的智能体对话制成清晰的 2x PNG 卡片。"
+    }
+  },
+  "arukasaeled.qq-theme": {
+    "description": {
+      "sha256": "54597fb585c485ac4ec3529e511b2f30e3f66a1e3ff02e901f1e44c802a7e4d9",
+      "text": "受 QQ 启发的 Orca 主题，采用扁平聊天界面和蓝色消息点缀，紧凑的联系人列表对比分明。"
+    }
+  },
+  "awish310.circleci": {
+    "description": {
+      "sha256": "36ee7d6f73eead4fee2bbf88735a192b03185adf5610b3c0583e18edc53b9795",
+      "text": "在 Orca 侧栏和仪表板查看 CircleCI 流水线、审批和失败情况。"
+    }
+  },
+  "azazellms.cartoon-break": {
+    "description": {
+      "sha256": "bbe31f728aa1eb6bb35fce2720348e30e5f45519422a672772a53b333fd43c52",
+      "text": "模型思考时自动播放本地文件夹中的视频，或继续播放网页和桌面应用中的视频（如 B站、抖音、YouTube、PotPlayer）。思考结束后自动暂停并切回 Orca。"
+    }
+  },
+  "calebrussel77.universal-pip": {
+    "description": {
+      "sha256": "d7d119e19b5aefaaaf3a60dd0c16f67163062c398bee890e669851741cef91c0",
+      "text": "在 Orca 的工作区和标签页之间切换时，所有 HTML5 视频都能自动以画中画模式持续播放，可快速返回原标签页。"
+    }
+  },
+  "caorong.ai-markdown-reader": {
+    "description": {
+      "sha256": "857d49c76a0605bca317857227cd65ba96ce3853f4aa9c1c9c3ad33b7b46b93e",
+      "text": "逐章阅读 Markdown 长文、书籍和文档。选中文字后可向 Claude、Codex 或其他智能体提问、讨论或添加批注。回答和笔记自动保存在原文件旁。"
+    }
+  },
+  "ccoalm.ccl-skills": {
+    "description": {
+      "sha256": "e79344690264b535f51d9191566e8d03b364730005bbfd7d4aee2f46cacf07c9",
+      "text": "为 Orca 在本机启动的 Claude Code 终端添加工程技能及其钩子，涵盖软件规划、构建、调试、测试、评审和发布。"
+    }
+  },
+  "charlestaiy.context-insight": {
+    "description": {
+      "sha256": "1ef63447b130fcad5fef01e0455c948f0c22c4035218db972a6117268a4572c9",
+      "text": "在 Orca 中监控 Antigravity、Codex、DSH V4 和 Claude Code 的多个智能体，查看上下文窗口用量、沿时间线追溯事件并掌握整体运行情况。"
+    }
+  },
+  "charlestaiy.session-atlas": {
+    "description": {
+      "sha256": "b641b7e2a6ffb3ff96256ccfcd2571a70f6fe5aef20d41a117c554344dd202d8",
+      "text": "Orca 跨智能体工作台，可查看会话拓扑、按文件夹继承交接信息、安全删除备份，并即时查看基于 SWR 的 SVG 分析图。"
+    }
+  },
+  "chenpu17.eyecare-themes": {
+    "description": {
+      "sha256": "b2c0b9ba83f4fdc552d6d6378cc797a4160345d51039b467ace1aa309af78a26",
+      "text": "为 Orca 提供含 E-Ink Folio 和 E-Ink Night 在内的 10 款预设（5 款浅色、5 款深色），配有编辑器和终端配色、可选文件图标、主题库及状态栏控件。"
+    }
+  },
+  "cnltx.vscode-one-dark-pro-custom": {
+    "description": {
+      "sha256": "061d25d761f8fe17cd1c6fd0938ac546ff8c66f6f2e2a151be83da81675c4082",
+      "text": "将 VS Code 的 One Dark Pro（非鲜艳版，#282c34）移植到 Orca，沿用用户的 Dark+ 词法和语义配色，配套终端色板和 TextMate C/C++ 语法高亮，让类型、函数、变量、宏和常量的颜色接近 VS Code。"
+    }
+  },
+  "coldfire-x.agent-calendar": {
+    "description": {
+      "sha256": "1c8773c5ccf90e606c011c3d3d020c4e97e51eceec7d7d785f8e7247463219e7",
+      "text": "你和智能体、机器人共用一本日历。它们可以添加自己的计划、标出重要日期，调整你的安排前会先征求同意。"
+    }
+  },
+  "cozooo.diffreplay": {
+    "description": {
+      "sha256": "a61abfab148c9c27e6df5d7e05c7944779ee84c7099120bd9ec7ae483d14d0f6",
+      "text": "跨项目浏览智能体活动，按轮次或步骤审查差异、撤销改动，并在恢复前预览结果。"
+    }
+  },
+  "curlh.sharedimages": {
+    "description": {
+      "sha256": "dd7287f6533c1e5755bf0aa96bb95aa83a4e13e6788ca7ee2bba9e9a31053eb4",
+      "text": "查看机器人对话或群聊中发送的所有图片，最新的排在前面。"
+    }
+  },
+  "dengtongcai.livebar": {
+    "description": {
+      "sha256": "7dcdb06ec95cf3181825fc67ab6f1abe36e473d0cb0b42fec37d0ba5a6ff2cab",
+      "text": "为 Orca 打造的 macOS 刘海栏，空闲时停止跟踪（0Hz），黑曜石玻璃变形动画达 120fps。悬停速览，单击跳转，与 Orca 同步已读状态。基于 Leo-Ni88/orca-island（MIT）。"
+    }
+  },
+  "denszh.colab-monitor": {
+    "description": {
+      "sha256": "aa2a8c60ff41b3414c29cd259d0db7440346ac57057c6736bbdb4913c55a2f66",
+      "text": "在 Orca 中管理 Google Colab GPU、TPU 和计算单元。启动 GPU 时可智能切换备选方案，排队等候时支持自动释放资源。可一键交接给浏览器、SSH 或智能体，查看空闲消耗提醒、24h 可用性热力图和 90 天先进先出到期倒计时。"
+    }
+  },
+  "draftvm.draftvm": {
+    "description": {
+      "sha256": "579065b8ff1befd7b3872970b3755dff0709a204cf2b9992a9c65ed70bd3b94e",
+      "text": "为每个工作树连接 DraftVM 云端 iOS 模拟器或 Android 设备，通过隧道接入 Metro 和本地后端，在浏览器中操控设备。"
+    }
+  },
+  "filipemarruda.cofre": {
+    "description": {
+      "sha256": "3cc0ceec3ec246c7bfec716f3088a3fc0af2a699c99ef8f6b67b71e59217fb17",
+      "text": "智能体在本机、WSL 或配对的 Orca 服务器上请求密钥时，你可以查看完整命令，在这里输入密钥并授权使用。智能体只能看到已遮蔽敏感信息的输出。"
+    }
+  },
+  "fishkiller111.skyglide": {
+    "description": {
+      "sha256": "775648cc19a479bc91ed4e9294f585742f9879c2c2dc1527f010fda6e00d8cc8",
+      "text": "原生 macOS Computer Use，采用独立实现的 Rust AXObserver 守护进程、双轨后台多通道 CUA、Skydive Aurora Liquid Glass 窗口光晕和光学指针。全双工 Live Voice Floating Island 支持 OpenAI GPT-Live/Realtime、Gemini Live、Qwen-Omni 及本地 Whisper/Qwen3-ASR。"
+    },
+    "fullDescription": {
+      "sha256": "f2f685e1d0f2323a7879fdcddd689994fddb9752d30ad4b845e03932924e6f56",
+      "text": "原生 macOS Computer Use，采用独立实现的 Rust AXObserver 守护进程、双轨后台多通道 CUA、Skydive Aurora Liquid Glass 窗口光晕和光学指针。全双工 Live Voice Floating Island 支持 OpenAI GPT-Live/Realtime、Gemini Live、Qwen-Omni 及本地 Whisper/Qwen3-ASR。另提供通用的 /skyglide MCP/CLI 集成。"
+    }
+  },
+  "flock-community.spyhop": {
+    "description": {
+      "sha256": "018818be4959ffc1b8a357b60b905f8efc3589c5c84988d2543e7762183a262b",
+      "text": "用可缩放的地图总览 Orca Git 工作区中的 GitLab 合并请求或 GitHub 拉取请求。可查看图层、符号、导入项、变更类型标签和并排差异。Flow 图（alpha）展示已改函数的调用链。评审意见可保存为草稿。"
+    },
+    "fullDescription": {
+      "sha256": "1d1cfa34c1ad41bdcc5c1bf4ba5f6b5345cb21ebb0fffb2e4d0f05f1e74b4b0f",
+      "text": "用可缩放的地图总览 Orca Git 工作区中的 GitLab 合并请求或 GitHub 拉取请求。可查看图层、符号、导入项、变更类型标签和并排差异。Flow 图（alpha）展示已改函数的调用链。使用自己的 glab 或 gh 登录信息，可将意见保存为 GitLab 草稿备注或 GitHub 待提交评审。可按需请本地 Claude Code 分析风险，在编辑器标签页打开评审，或用浏览器访问 127.0.0.1 查看评审。"
+    }
+  },
+  "gasparhabif.todoist-app": {
+    "description": {
+      "sha256": "ce75948e49f07beed795e3f780dddb84a990b95068b1a2ebfc4d32348a4f2f4c",
+      "text": "在右侧栏管理 Todoist 任务。输入时添加日期和优先级，拖动排序，用快捷键改期。"
+    }
+  },
+  "gz-ai-native-dev.commerce-mcp": {
+    "description": {
+      "sha256": "0a3e3db10c760eeaa81ed908ee618c4408cef6980d30acc8848b6492bf49321d",
+      "text": "Orca 电商视频广告 MCP（orca-commerce-mcp）为 Orca 智能体添加 ClipForge MCP 服务器。可用商品链接或图片制作电商短视频广告，根据转写稿剪辑原片，进行质检并导出到抖音、小红书、TikTok 等平台。"
+    }
+  },
+  "hgcsama-ctrl.splitclip": {
+    "description": {
+      "sha256": "0d7892be187a7b05a03170f214927be6f3e8e78975ea556f003fce2bd2cb368b",
+      "text": "在本机编辑器中或借助编程智能体，把长视频剪成带双语字幕的短片。"
+    }
+  },
+  "jhonatanmedeiros.agent-tavern": {
+    "description": {
+      "sha256": "86580affc1ba5546182fcb99537d223f0cc86db171b6122368a2a456d498f589",
+      "text": "智能体化身公会酒馆里的冒险者。可查看每位冒险者的实时状态、当前工作和个人日记。"
+    }
+  },
+  "jibeoy.mission-board": {
+    "description": {
+      "sha256": "33c7697b874f4b64033944095f1b286a84f6cea24a55f2b95def72f4f435cb5f",
+      "text": "Orca 全宽任务看板，可管理多个仓库的工作树生命周期。原生支持 Jira 同步，可编辑本地 Markdown 笔记和提示词、跟踪智能体会话、搁置和恢复交接工作。"
+    }
+  },
+  "kaigregliu.token-usage": {
+    "description": {
+      "sha256": "78db5d53ebc45b89a1bba59728b7d0c6a5f0f329fcc8b2628f1681855dd6e832",
+      "text": "跟踪 AI 编程智能体的令牌用量和预估费用，涵盖 Antigravity、Codex、Kimi CLI / Code、Claude Code、Grok Build（Cursor）、OpenCode、GLM / ZCode、Hermes Agent、MiniMax Code、MiMo Code、Gemini CLI、DeepSeek Harness、Cline、Roo Code、Kilo Code、Pi / OMP、WSL 和其他对等 Orca 主机。"
+    }
+  },
+  "leicas.firefox-control": {
+    "description": {
+      "sha256": "1f10e630c985e5cb184b5f29c70fc748755e4aca81fdde13cf2d61f77cb4cc43",
+      "text": "让 Orca 启动的每个智能体操控你日常使用的 Firefox，管理标签页、点击、输入、填写表单、截图并查看控制台和网络日志。需要安装 Claude Code Bridge for Firefox 扩展。"
+    }
+  },
+  "li363920783.nuoda-todo": {
+    "description": {
+      "sha256": "38ba2a449ac7ccae3bb3d2e3475f6a49349771029d61fed7dd64fc92840fe85c",
+      "text": "在 Orca 右侧栏以只读方式查看诺达（Plane）中指派给你的需求、任务和缺陷。可筛选条目、阅读 Markdown 详情和评论、打开附件，一键跳转到诺达网页。"
+    }
+  },
+  "liujungh.project-memory": {
+    "description": {
+      "sha256": "5cb8bb918c34a914e5a8d1daa775ea809dccd164545866f85f6baa4f8ffe1b83",
+      "text": "无需 MCP 即可为 Orca 提供长期记忆。支持 Claude 风格的 Markdown 索引、Codex 风格的离线整理、实时防抖触发、定期审核已有记忆、采集项目和 Bot 对话、关键词搜索、试运行预览、通过 Git 差异回滚及精确统计令牌用量。"
+    }
+  },
+  "liuzhengliang.sdd-dashboard": {
+    "description": {
+      "sha256": "c36ff83c6533d7c23303f396c2c74a4137808ab4d582914108fc11cfcc23942a",
+      "text": "在 macOS 上跟踪 FeatureDev 和 7 个 Bot 的需求、会话、审查回退与 Git 工作树。可发起对话、查看交付物并按需清理任务。"
+    }
+  },
+  "lucas-caribe.flow-review": {
+    "description": {
+      "sha256": "43df63254b7e06a9a4dfdb9c0a46b9e5c36432387ef6683a4c63e3dd8522be8e",
+      "text": "按改动涉及的流程评审代码。智能体把代码差异映射到流程图，点击任一步骤即可打开对应代码。"
+    }
+  },
+  "mubeda.ollama-manager": {
+    "description": {
+      "sha256": "4b5348bc3b36b5589df9b8036b2fc3edfed3585ea53a02a842140d9db202e0c1",
+      "text": "管理本机和其他服务器上的 Ollama，查看模型、下载任务以及已加载到内存中的模型。"
+    }
+  },
+  "muratataturo.bot-guard": {
+    "description": {
+      "sha256": "ec85e14d646f21155ca5d0359d7fe3d1474329aec0b7efb245b2df290dab73a0",
+      "text": "采用原生 Rust 引擎，为现有和未来的所有 Orca 机器人提供多层机密数据防泄漏（DLP）和个人身份信息（PII）保护。"
+    }
+  },
+  "nalardeveloper.usage-savings": {
+    "description": {
+      "sha256": "1141613cf36acec0cc401989b42607eb206e0552ef89ee74d7bfda24a1444e64",
+      "text": "按 API 价格折算 Claude Code、Codex 和 Antigravity 的使用费用，与你的订阅费比较。根据本地日志计算，无需联网。"
+    }
+  },
+  "ningzimu.bot-hub": {
+    "description": {
+      "sha256": "2482eb4295c4f6657aa580e503c1c7a0a936ca8dec21835f75f09714332db17d",
+      "text": "跨配对主机浏览机器人对话和项目会话。在统一收件箱中分类处理回复，或在庭院里查看实时状态。"
+    }
+  },
+  "ohzw.mdx-preview": {
+    "description": {
+      "sha256": "4eca8de638930d73ee5bb4bce7bb26fc2e0c56e2d7293802a8623549e8084978",
+      "text": "基于抽象语法树（AST）的 .mdx 文档只读预览器，支持 YAML 前置元数据、GFM、语法高亮和交互式文档组件，通过受信任的工作进程自动渲染本地和远程图片。"
+    }
+  },
+  "opennoe.opennoe": {
+    "description": {
+      "sha256": "c69f2cff7da907436d1f4bd66374e170fca7d21db2d6e43e8cd485c65a26aec8",
+      "text": "将 Orca 智能体连接到 OpenNöe 托管的 MCP 服务器，让智能体跨会话、跨工具读写项目记忆。安装后打开「设置 → MCP 服务器」，选择「登录」。"
+    }
+  },
+  "pariston-hill.agent-weave": {
+    "description": {
+      "sha256": "7aa2060cd30976f68cdca549ae3572c3521b098cba7caeb47cb199ab748bb35d",
+      "text": "在 Orca 侧栏跟踪 AI 任务的分派、协作和交接。任务分支显示在不同颜色的泳道中，运行时发光，结果返回后重新汇合。"
+    }
+  },
+  "poususer.chat-history": {
+    "description": {
+      "sha256": "4d9e6b465d3268629d885f827862947cf2c1207c7b237de9ec01219c965f6dd0",
+      "text": "在一个以键盘操作为主的侧栏中浏览所有进行中和已关闭的 Orca 对话。用多项目标签把分散在不同机器人中的项目对话归到一起，按 n 跳到等待答复的机器人。还可用自己的 AI 为对话命名，无需调用工具。"
+    }
+  },
+  "s486tt-ship-it.read-aloud": {
+    "description": {
+      "sha256": "1261701d8024df627b8e24af282c637718639ec077150f3709dbf779351125f9",
+      "text": "在 Windows 上自动朗读 Orca 的 AI 回复或选中的文字。支持 Edge 在线语音、Windows 离线文字转语音和跨工作区续播。"
+    }
+  },
+  "serjd1t.last-question": {
+    "description": {
+      "sha256": "2669fd3fe0236dce96b9de895ed04ce18a1549ae21f0f1982a196bb214c805fe",
+      "text": "跳到当前 Orca 对话中你发出的最新消息。Windows 上按 Alt + Minus，macOS 上按 Option + Minus。支持英语和俄语界面。"
+    }
+  },
+  "sxpsxp12.ip-inspector": {
+    "description": {
+      "sha256": "c4eefc90e758f5537dd72713e758ff628ec17a81ec850df7eea39c79fd86966a",
+      "text": "检测公网出口、DNS、IPv6、IP 风险及服务连通性。仅在手动检测时联网。"
+    }
+  },
+  "williamscohen.agent-island": {
+    "description": {
+      "sha256": "67a8b6fda18d734a3782149b0fb09712b02b7ad53cbe26c7474182aacf789d66",
+      "text": "桌面边缘的竖向胶囊悬浮岛，实时显示 Orca 终端智能体和 Orca Bot 的工作进度、完成状态及 Needs you 提醒。点击即可返回对应终端或 Bot 对话。无遥测，不开放端口，不含外链。缺少 Helper 时自动改用状态栏计数、控制台和系统通知。"
+    }
+  },
+  "wsiscool.onsite-ssh-tunnel": {
+    "description": {
+      "sha256": "ee40f9c686f4d090c3780d6641ba23f5ab54124e1b7492507dbf5f0fa7ed7058",
+      "text": "供现场笔记本电脑使用的客户端，通过中继服务器建立双向 SSH、SFTP 和 MySQL 隧道。"
+    }
+  },
+  "wynnhao.agent-avatars": {
+    "description": {
+      "sha256": "46dc19428ae154e5bf281d89c3560caab19b7838e276917de3094c4f83ba8e5e",
+      "text": "Orca 头像工作室和导出图库。提供 15 个可无缝循环的 512×512 AI 智能体头像、8 套可实时调色的精选主题。以只读方式匹配本地 Bot，推荐易区分的颜色。支持 24/32/64px 预览、中英双语界面和通过官方 saveAs 导出 PNG/APNG。"
+    }
+  },
+  "xidoke.showroom": {
+    "description": {
+      "sha256": "a85e14460fa8f87142b0c71a242fb6a733e23b78a5f3b308aa33fbeab6e60aba",
+      "text": "沉静的画廊风格 Orca 浅色和深色主题。采用平面灰色背景、白色界面和黑色按钮，仅用彩色标示状态。配有终端色板和 Inter Tight 界面字体。"
+    }
+  },
+  "xingyuli.dirty-repos": {
+    "description": {
+      "sha256": "029679989d67bb2674787225bcece808358ffe799a1dd5b4fbcd4ee60e00c5dd",
+      "text": "在侧栏面板查看所有仓库和工作树中尚未提交的改动。"
+    }
+  },
+  "y0ungsavage.sideholdem": {
+    "description": {
+      "sha256": "b8fbcfa8b3aaef9b4891c30ebb30a9db8edb6f02977de5caa9c2718183f38786",
+      "text": "等待 AI 智能体时，在 Orca 侧栏单人玩德州扑克，不消耗令牌。配有 4 色灵动岛智能体状态胶囊、自适应 Shark AI 和离线自动保存功能。"
+    }
+  },
+  "yinbo-liao.workspace-team-relay": {
+    "description": {
+      "sha256": "966a4a2bc592b1a7bcb88259b3f8bab446bc5b1088bcb70c7ad76c56c33fa0e4",
+      "text": "监督协调者和开发者的对话，支持任务排队、证据评审、心跳检测、自动循环纠错、智能体状态监控和 Orca 唤醒。"
+    }
+  },
+  "katsuotz.pod-control": {
+    "description": {
+      "sha256": "e8e5303d3e87afcd4b6451db36341eab011210f43f6ebd698a955c7eeb0d6f14",
+      "text": "在 VS Code 风格的侧栏中管理多个 Git 仓库的源代码。可审查代码和图片差异、逐行暂存、解决合并冲突并搜索提交历史。"
+    }
+  },
+  "vishwakulkarni.tidyagents": {
+    "description": {
+      "sha256": "23672414bd7bef702e96be068b52341907a96b165c28b2fe41cf9d544b782b23",
+      "text": "为当前工作区的智能体指令文件（AGENTS.md、CLAUDE.md、.cursorrules、SKILL.md）评分。如果智能体的改动使指令过时，会发出提醒。"
     }
   }
 }
