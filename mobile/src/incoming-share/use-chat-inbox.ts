@@ -1,3 +1,4 @@
+import { mergeShares, readShareChunk, type ShareFileCall } from './merge-shares'
 import { AGENT_SESSION_ATTACHMENT_PIPELINED_UPLOAD_RUNTIME_CAPABILITY as PIPELINED_UPLOAD } from '../../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { recomputeOn } from '../hooks/recompute-on'
 import { watchDraft } from './watch-draft'
@@ -56,6 +57,7 @@ export function useChatInbox(args: {
       const target = { worktreeId, executionHost, sessionId }
       const call = async (request: ShareRequest) =>
         shareVerb.result.parse((await bridge.callNativeVerb('native.share.inbox', request)).result)
+      const fileCall: ShareFileCall = (request) => call({ ...target, ...request })
       const owner = mobileNativeChatDraftDestination(scope)
       const current = () => readMobileNativeChatDraftInputs(owner.scope)
       const change = (patch: Partial<ReturnType<typeof current>>) =>
@@ -136,20 +138,8 @@ export function useChatInbox(args: {
             continue
           }
           const sender = client
-          const read = async (offset: number, length: number) => {
-            const { base64 } = await call({
-              ...target,
-              action: 'read',
-              key,
-              id: batch.id,
-              offset,
-              size: length
-            })
-            if (base64 === undefined) {
-              throw new Error('read')
-            }
-            return base64
-          }
+          const read = (offset: number, size: number) =>
+            readShareChunk(fileCall, batch.id, key, offset, size)
           const cancelled = () => !owner.active || !present()
           const upload = async () => {
             if (!live() || cancelled()) {
@@ -249,19 +239,21 @@ export function useChatInbox(args: {
           return
         }
         change({
+          notice: undefined,
           incoming: {
             close: () => {
               void call({ ...target, action: 'closed' }).catch(ignore)
             },
-            retry: () => {
-              change({ notice: undefined })
-              retry((n) => n + 1)
-            },
+            retry: () => retry((n) => n + 1),
             pick: async () => {
               try {
                 const reply = await call({ ...target, action: 'pick' })
-                if (live()) {
-                  reply.batches?.forEach(accept)
+                for (const batch of reply.batches ?? []) {
+                  if (live() && batch.items.some((item) => !item.error)) {
+                    retry((n) => n + 1)
+                  } else {
+                    accept(batch)
+                  }
                 }
               } catch {
                 report(issue('read', t))
@@ -269,7 +261,15 @@ export function useChatInbox(args: {
             }
           }
         })
-        batches?.forEach(accept)
+        await mergeShares(batches ?? [], {
+          live,
+          accept,
+          imported: (id) => current().imported?.includes(id) ?? false,
+          present: (key) =>
+            [...current().files, ...current().images].some((item) => item.id === key),
+          text: () => readMobileNativeChatDraftText(owner.scope),
+          call: fileCall
+        })
       }
       void recomputeOn([paneIntent, attempt], load).catch(() => report(issue('read', t)))
       return () => {

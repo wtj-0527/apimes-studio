@@ -1,8 +1,9 @@
+import { ShareNote } from './ShareNote'
 import { ensureBotHomeChat } from '../bots/host-bots-read'
 import { botPlaceClient } from '../bots/use-open-bot-home'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState, Modal, ScrollView, Text, View, TextInput } from 'react-native'
+import { AppState, Modal, ScrollView, Text, View } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
 import { ShareFrame } from './ShareFrame'
 import { useOpenHostStackRoute } from '../navigation/use-open-host-stack-route'
@@ -13,10 +14,8 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useRpcClientContext } from '../transport/connection/client-context'
 import { useHostClient } from '../transport/connection/host-client-hooks'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import { useThemedStyles } from '../theme/themed-styles'
 import { type, spacing } from '../theme/mobile-theme'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
-import { composerInputStylesSheet } from '../components/composer-input/composer-input-styles'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
 import { dismissShare, waitForPairing, choose, refreshInbox, storage, updateNote } from './inbox'
 import { ShareSheet } from './ShareSheet'
@@ -34,7 +33,6 @@ function OfflineDraft({
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
-  const field = useThemedStyles(composerInputStylesSheet)
   const { state } = useHostClient(batch.target?.hostId)
   const [note, edit] = useState(batch.note ?? '')
   useEffect(() => {
@@ -76,26 +74,15 @@ function OfflineDraft({
                 {appendBatch('', [], { ...batch, note: '' }).text}
               </Text>
             </ScrollView>
-            <View style={field.box}>
-              <TextInput
-                multiline
-                maxLength={4096}
-                value={note}
-                placeholder={t('incomingShare.note', 'Add a note')}
-                placeholderTextColor={colors.textSecondary}
-                style={[
-                  type.body,
-                  {
-                    color: colors.textPrimary,
-                    maxHeight: short ? type.body.lineHeight : type.body.lineHeight * 3
-                  }
-                ]}
-                onChangeText={(text) => {
-                  edit(text)
-                  void updateNote(batch.id, text).catch(() => undefined)
-                }}
-              />
-            </View>
+            <ShareNote
+              short={short}
+              value={note}
+              placeholder={t('incomingShare.note', 'Add a note')}
+              onChangeText={(text) => {
+                edit(text)
+                void updateNote(batch.id, text).catch(() => undefined)
+              }}
+            />
             <SheetPrimaryButton
               size={short ? 'compact' : 'default'}
               disabled

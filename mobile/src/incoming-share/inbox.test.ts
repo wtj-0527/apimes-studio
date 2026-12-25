@@ -1,10 +1,19 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { appendBatch } from './model'
+import { transferFile } from '../../../src/shared/agent-session/resumable-attachment-transfer'
+import { mergeShares, readShareChunk } from './merge-shares'
+import { incomingDraft, appendBatch, type Batch } from './model'
 
 const data = vi.hoisted(() => new Map<string, string>())
 vi.mock('expo-modules-core', () => ({
   requireOptionalNativeModule: () => ({
     read: async (id: string) => data.get(id) ?? null,
+    chunk: async (batch: string, file: string, offset: number, size: number) => {
+      const value = data.get(`${batch}/${file}`)
+      if (value === undefined) {
+        throw new Error('missing')
+      }
+      return btoa(value.slice(offset, offset + size))
+    },
     list: async () => [...data.keys()],
     write: async (id: string, value: string) => data.set(id, value),
     remove: async (id: string) => data.delete(id),
@@ -118,4 +127,120 @@ it('retains an unaccepted file through a legacy completion and resumes after a p
   await reconnected.serveShare('pc', { ...target, action: 'remove' })
   await reconnected.serveShare('pc', { ...visit, action: 'remove', id })
   expect((await reconnected.serveShare('pc', visit)).batches).toEqual([])
+})
+
+function stagedChat() {
+  let draft = 'my own words'
+  let imported: readonly string[] = []
+  const files = new Set<string>()
+  const stage = (n: number, bytes: string, note = 'caption', name = 'voice.m4a') => {
+    const batchId = id.replace(/^./, String(n))
+    const file = key.replace(/^./, String(n))
+    data.set(
+      batchId,
+      JSON.stringify({
+        id: batchId,
+        created: n,
+        target: { ...visit, hostId: 'pc', computer: 'PC', used: 0 },
+        items: [{ key: file, size: bytes.length, name }, { text: 'shared words' }],
+        note
+      })
+    )
+    data.set(`${batchId}/${file}`, bytes)
+    return { id: batchId, key: file }
+  }
+  async function open() {
+    const { serveShare } = await import('./inbox')
+    const batches = (await serveShare('pc', visit)).batches!
+    await mergeShares(batches, {
+      live: () => true,
+      imported: (batch) => imported.includes(batch),
+      present: (file) => files.has(file),
+      text: () => draft,
+      call: (request) => serveShare('pc', { ...visit, ...request }),
+      accept: (batch: Batch) => {
+        const result = incomingDraft(draft, imported, batch, batch.items)!
+        draft = result.text
+        imported = result.applied
+        for (const item of result.files) {
+          files.add(item.key!)
+        }
+      }
+    })
+    return {
+      text: draft,
+      files: [...files],
+      stored: (await serveShare('pc', visit)).batches!.map((b) => b.id)
+    }
+  }
+  return { stage, open }
+}
+
+it('keeps one retryable original across three rejected arrivals and a page restart', async () => {
+  data.clear()
+  const { stage, open } = stagedChat()
+  const first = stage(1, 'audio')
+  stage(2, 'audio')
+  stage(3, 'audio', 'caption', 'renamed.m4a')
+  const expected = {
+    text: 'my own words\nshared words\ncaption',
+    files: [first.key],
+    stored: [first.id]
+  }
+  expect(await open()).toEqual(expected)
+  const upload = async (online: boolean) => {
+    const { serveShare } = await import('./inbox')
+    return transferFile({
+      size: 5,
+      resume: true,
+      start: async () => ({ uploadId: first.key }),
+      read: (offset, size) =>
+        readShareChunk(
+          (request) => serveShare('pc', { ...visit, ...request }),
+          first.id,
+          first.key,
+          offset,
+          size
+        ),
+      append: async (_id, _offset, bytes) => {
+        if (!online) {
+          throw new Error('interrupted')
+        }
+        return atob(bytes).length
+      },
+      commit: async () => ({ path: 'audio', name: 'voice.m4a', byteLength: 5 }),
+      abort: async () => {},
+      progress: () => {},
+      cancelled: () => false
+    })
+  }
+  await expect(upload(false)).rejects.toThrow('interrupted')
+  vi.resetModules()
+  expect(await open()).toEqual(expected)
+  expect(await upload(true)).toEqual({ path: 'audio', name: 'voice.m4a', byteLength: 5 })
+  const { serveShare } = await import('./inbox')
+  await serveShare('pc', { ...visit, ...first, action: 'remove' })
+  await serveShare('pc', { ...visit, id: first.id, action: 'remove' })
+  expect((await serveShare('pc', visit)).batches).toEqual([])
+  const next = stagedChat()
+  const later = next.stage(4, 'audio')
+  expect(await next.open()).toEqual({ ...expected, files: [later.key], stored: [later.id] })
+})
+
+it('prefers an unsent draft over an earlier timestamp, keeps different notes and preserves uncertain bytes', async () => {
+  data.clear()
+  const { stage, open } = stagedChat()
+  const prefix = 'x'.repeat(120000)
+  const original = stage(3, `${prefix}a`)
+  await open()
+  const note = stage(1, `${prefix}a`, 'second')
+  const different = stage(4, `${prefix}b`)
+  const unreadable = stage(5, `${prefix}a`)
+  data.delete(`${unreadable.id}/${unreadable.key}`)
+  expect(await open()).toEqual({
+    text: 'my own words\nshared words\ncaption\nsecond',
+    files: [original.key, different.key, unreadable.key],
+    stored: [note.id, original.id, different.id, unreadable.id]
+  })
+  expect(data.has(`${note.id}/${note.key}`)).toBe(false)
 })

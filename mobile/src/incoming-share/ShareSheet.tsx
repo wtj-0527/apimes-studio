@@ -1,6 +1,7 @@
+import { ShareNote } from './ShareNote'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useRef, useState } from 'react'
-import { ScrollView, SectionList, View, Text, TextInput, Pressable } from 'react-native'
+import { ScrollView, SectionList, View, Text, Pressable } from 'react-native'
 import { ShareFrame } from './ShareFrame'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { projectLine } from './share-projects'
@@ -15,9 +16,7 @@ import { useShareTargets } from './use-share-targets'
 import type { ShareHost } from './share-status'
 import { targetKey, type ShareTarget } from './share-targets'
 import { Monitor, X, AlertCircle } from '../components/icons/app-icons'
-import { composerInputStylesSheet } from '../components/composer-input/composer-input-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import { useThemedStyles } from '../theme/themed-styles'
 import { type, spacing } from '../theme/mobile-theme'
 import { MobileNativeChatComposerAttachments } from '../session/native-chat/composer/attachments/MobileNativeChatComposerAttachments'
 import { removeSharedItem } from './inbox'
@@ -64,7 +63,6 @@ export function ShareSheet({
   const [busy, setBusy] = useState(false)
   const [error, fail] = useState(false)
   const colors = useMobileColors()
-  const field = useThemedStyles(composerInputStylesSheet)
   const row = { flexDirection: 'row', alignItems: 'center', gap: spacing.sm } as const
   const small = { ...type.footnote, color: colors.textSecondary }
   const list = useRef<SectionList<ShareTarget, { key: string; data: ShareTarget[] }>>(null)
@@ -328,13 +326,11 @@ export function ShareSheet({
             >
               {targets.length ? (
                 <View style={short ? { flex: 1 } : undefined}>
-                  <TextInput
-                    placeholder={t('incomingShare.addNote', 'Add a note (optional)')}
-                    maxLength={4096}
-                    placeholderTextColor={colors.textSecondary}
+                  <ShareNote
+                    short={short}
                     value={note}
                     onChangeText={edit}
-                    style={[field.filledField, { color: colors.textPrimary }, type.body]}
+                    placeholder={t('incomingShare.addNote', 'Add a note (optional)')}
                   />
                 </View>
               ) : null}
