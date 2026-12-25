@@ -1,4 +1,7 @@
 {
+  "computers": {
+    "speedOffline": "Hızı test etmek için bir bilgisayara bağlanın."
+  },
   "desktopPlugins": {
     "hostTitle": "{{host}} üzerindeki eklentiler",
     "order": "Önce {{host}} üzerindeki eklentiler, altında ise bu bilgisayardaki eklentiler gösterilir."

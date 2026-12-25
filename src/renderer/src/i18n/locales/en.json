@@ -1,5 +1,6 @@
 {
   "computers": {
+    "speedOffline": "Connect to a computer to test speed.",
     "all": "All computers",
     "count": "{{total}} computers",
     "custom": "Custom",

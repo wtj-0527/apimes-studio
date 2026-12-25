@@ -67,7 +67,7 @@ export function NetworkStatusSegment() {
         className="w-96 max-w-[calc(100vw-1rem)]"
       >
         <div className="p-3">
-          <NetworkContent devices={devices} />
+          <NetworkContent inPopover devices={devices} />
         </div>
       </PopoverContent>
     </Popover>
