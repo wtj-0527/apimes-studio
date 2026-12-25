@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native'
+import { Pressable, StyleSheet, Text, View, type HostInstance, type ViewProps } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { Check, Download, Play, X } from '../../components/icons/app-icons'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
@@ -41,20 +41,23 @@ export function WorkspaceFileDownloadButton(props: {
   const download = useWorkspaceFileDownload()
   const scoped = useContext(WorkspaceFileDownloadScope)
   const worktreeId = props.worktreeId ?? scoped
+  const [node, setNode] = useState<HostInstance | null>(null)
   const [restored, setRestored] = useState<string>()
   const { relativePath } = props
   const mine = !!worktreeId && download?.key === workspaceFileKey(worktreeId, relativePath)
   useEffect(() => {
-    if (!sharer?.status || !worktreeId || mine) {
+    if (!sharer?.status || !worktreeId || mine || !node) {
       return
     }
-    let active = true
+    let visibilityRevision = 0
+    let disposed = false
     const target = { worktreeId, relativePath }
     const status = sharer.status
     let timer: ReturnType<typeof setTimeout> | undefined
     async function check() {
+      const revision = visibilityRevision
       const sample = await status(target)
-      if (!active) {
+      if (disposed || revision !== visibilityRevision) {
         return
       }
       const pending = sample?.state && sample.state !== 'done'
@@ -65,12 +68,26 @@ export function WorkspaceFileDownloadButton(props: {
         }, 1500)
       }
     }
-    void check().catch(() => {})
+    // FlatList mounts several screens ahead of the viewport.
+    let observer: IntersectionObserver | undefined
+    if (typeof IntersectionObserver === 'function' && node instanceof Element) {
+      observer = new IntersectionObserver((entries) => {
+        visibilityRevision++
+        clearTimeout(timer)
+        if (!disposed && entries.at(-1)?.isIntersecting) {
+          void check().catch(() => {})
+        }
+      })
+      observer.observe(node)
+    } else {
+      void check().catch(() => {})
+    }
     return () => {
-      active = false
+      disposed = true
+      observer?.disconnect()
       clearTimeout(timer)
     }
-  }, [sharer, worktreeId, relativePath, mine])
+  }, [sharer, worktreeId, relativePath, mine, node])
   // An older phone app can't keep files, so the row offers nothing.
   if (!sharer || !worktreeId) {
     return null
@@ -81,7 +98,7 @@ export function WorkspaceFileDownloadButton(props: {
     (mine && download?.state.status === 'running' && download.state.phase === 'paused')
   ) {
     return (
-      <View style={styles.actions}>
+      <View ref={setNode} style={styles.actions}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('downloads.resume', 'Resume')}
@@ -151,6 +168,7 @@ export function WorkspaceFileDownloadButton(props: {
   const done = mine && download?.state.status === 'done'
   return (
     <Pressable
+      ref={setNode}
       accessibilityRole="button"
       accessibilityLabel={t('files.download.file', 'Download {{name}}', { name: props.name })}
       accessibilityState={{ disabled: running }}
