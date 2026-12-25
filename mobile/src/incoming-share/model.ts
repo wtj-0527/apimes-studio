@@ -87,50 +87,53 @@ export function retainedBatch(batch: Batch, hosts: ReadonlySet<string>, now: num
 const images = /\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?)$/i
 const files =
   /\.(pdf|docx?|pptx?|xlsx?|od[tsp]|txt|md|csv|tsv|json|xml|ya?ml|rtf|zip|rar|7z|tar|gz|tgz|bz2|xz)$/i
+function rejectItem(item: Item, error: NonNullable<Item['error']>): Item {
+  return { ...item, error }
+}
 export function validateItems(items: Item[], imageCount = 0, imageBytes = 0): Item[] {
   let total = 0
   return items.map((item, index) => {
     const { name = '', size, key, text, mime = '' } = item
     if (index >= CHAT_UPLOAD_LIMITS.items) {
-      return { ...item, error: 'count' }
+      return rejectItem(item, 'count')
     }
     if (item.error) {
       return item
     }
     if (text !== undefined) {
       return !text.trim()
-        ? { ...item, error: 'read' }
+        ? rejectItem(item, 'read')
         : new TextEncoder().encode(text).length > 65536
-          ? { ...item, error: 'text' }
+          ? rejectItem(item, 'text')
           : item
     }
     if (!key || size === undefined) {
-      return { ...item, error: 'read' }
+      return rejectItem(item, 'read')
     }
     if (size > CHAT_UPLOAD_LIMITS.fileBytes) {
-      return { ...item, error: 'size' }
+      return rejectItem(item, 'size')
     }
     if (total + size > CHAT_UPLOAD_LIMITS.batchBytes) {
-      return { ...item, error: 'total' }
+      return rejectItem(item, 'total')
     }
     if (
       /[\\/\0]/.test(name) ||
       /executable|android.package|x-msdownload|x-mach-binary|x-sharedlib/i.test(mime)
     ) {
-      return { ...item, error: 'type' }
+      return rejectItem(item, 'type')
     }
     if (/\.(apk|ipa|exe|msi|app|dmg|bat|cmd|sh|com|dll|so|jar|deb|rpm|pkg)$/i.test(name)) {
-      return { ...item, error: 'type' }
+      return rejectItem(item, 'type')
     }
     if (images.test(name) || mime.startsWith('image/')) {
       if (size > MOBILE_PICKED_FILE_MAX_BYTES) {
-        return { ...item, error: 'images' }
+        return rejectItem(item, 'images')
       }
       if (
         imageCount >= AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT ||
         imageBytes + size > AGENT_SESSION_MESSAGE_IMAGE_MAX_TOTAL_BYTES
       ) {
-        return { ...item, error: 'images' }
+        return rejectItem(item, 'images')
       }
       total += size
       imageCount++
@@ -144,7 +147,7 @@ export function validateItems(items: Item[], imageCount = 0, imageBytes = 0): It
       total += size
       return item
     }
-    return { ...item, error: 'type' }
+    return rejectItem(item, 'type')
   })
 }
 export function decodePublishedBatch(id: string, raw: string | null): Batch | null {

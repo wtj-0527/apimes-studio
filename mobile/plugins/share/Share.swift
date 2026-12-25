@@ -2,8 +2,16 @@ import SwiftUI
 import UniformTypeIdentifiers
 import ImageIO
 
-private func label(_ zh: String, _ en: String) -> String {
-  Locale.preferredLanguages.first?.hasPrefix("zh") == true ? zh : en
+private let labels: [String: String] = {
+  guard let url = Bundle.main.url(forResource: "ShareLabels", withExtension: "json"),
+        let data = try? Data(contentsOf: url),
+        let catalogs = try? JSONDecoder().decode([String: [String: String]].self, from: data) else { return [:] }
+  let preferred = Bundle.preferredLocalizations(from: Array(catalogs.keys)).first ?? "en"
+  return catalogs[preferred] ?? catalogs["en"] ?? [:]
+}()
+
+private func label(_ key: String) -> String {
+  labels[key] ?? key
 }
 
 private struct Destination: Codable, Identifiable {
@@ -27,14 +35,14 @@ private struct Item: Codable, Identifiable {
   var id: String { key }
   var reason: String {
     switch error {
-    case "size": return label("超过 \(Limits.fileBytes/1000000) MB，未加入", "Over \(Limits.fileBytes/1000000) MB, not added")
-    case "total": return label("合计超过 \(Limits.batchBytes/1000000) MB，未加入", "Total exceeds \(Limits.batchBytes/1000000) MB, not added")
-    case "space": return label("本机空间不足，未加入", "Not enough storage, not added")
-    case "count": return label("超过 20 项，未加入", "Over 20 items, not added")
-    case "images": return label("图片超过限制，未加入", "Image limit exceeded, not added")
-    case "text": return label("文字太长，未加入", "Text too long, not added")
-    case "type": return label("类型不支持，未加入", "Unsupported type, not added")
-    default: return label("读取失败，未加入", "Could not read, not added")
+    case "size": return label("errorSize")
+    case "total": return label("errorTotal")
+    case "space": return label("errorSpace")
+    case "count": return label("errorCount")
+    case "images": return label("errorImages")
+    case "text": return label("errorText")
+    case "type": return label("errorType")
+    default: return label("errorRead")
     }
   }
 }
@@ -178,7 +186,7 @@ private func thumbnail(_ url: URL) -> UIImage? {
       }
       if batch.items.isEmpty { batch.items.append(Item(error: "read")) }
       ready = true
-    } catch { status = label("无法保存分享内容", "Unable to save shared items") }
+    } catch { status = label("saveError") }
   }
 
   func remove(_ item: Item) {
@@ -192,7 +200,7 @@ private func thumbnail(_ url: URL) -> UIImage? {
     if let selected, !current.contains(where: { $0.id == selected.id }) {
       targets = current
       self.selected = current.first
-      status = label("聊天已变更，请重新选择", "Chat changed. Choose again.")
+      status = label("changed")
       return
     }
     batch.target = selected
@@ -203,7 +211,7 @@ private func thumbnail(_ url: URL) -> UIImage? {
                                            options: [.atomic, .completeFileProtection])
       saved = true
       DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { self.context?.completeRequest(returningItems: nil) }
-    } catch { status = label("保存失败，请重试", "Could not save. Try again.") }
+    } catch { status = label("saveError") }
   }
 }
 
@@ -234,15 +242,15 @@ private struct ShareView: View {
 
   var body: some View {
     VStack(spacing: 12) {
-      Text(label("分享到", "Share to")).font(.headline).frame(maxWidth: .infinity)
+      Text(label("title")).font(.headline).frame(maxWidth: .infinity)
         .overlay(alignment: .trailing) {
           if !state.saved { Button(action: cancel) { Image(systemName: "xmark").foregroundStyle(.primary) } }
         }
       if state.saved {
         Spacer()
         Image(systemName: "checkmark.circle").font(.largeTitle)
-        Text(state.selected == nil ? label("已保存在本机", "Saved on this device") : label("已保存到草稿", "Draft saved")).font(.headline)
-        Text(label("下次打开 APIMes 时继续", "Continue next time you open APIMes")).foregroundStyle(.secondary)
+        Text(state.selected == nil ? label("saved") : label("draft")).font(.headline)
+        Text(label("continue")).foregroundStyle(.secondary)
         Spacer()
       } else {
         if !state.status.isEmpty { Text(state.status).foregroundStyle(.red) }
@@ -253,7 +261,7 @@ private struct ShareView: View {
         if !state.targets.isEmpty {
           HStack {
             Image(systemName: "magnifyingglass")
-            TextField(label("搜索聊天或电脑", "Search chats or computers"), text: $query)
+            TextField(label("search"), text: $query)
           }.padding(10).background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
         }
         ScrollView {
@@ -266,7 +274,7 @@ private struct ShareView: View {
               }
             }
             if state.targets.isEmpty {
-              Text(label("请先打开一次 APIMes，连接电脑并进入聊天。", "Open APIMes once, connect a computer and open a chat."))
+              Text(label("firstOpen"))
             }
             ForEach(filtered.reduce(into: [String]()) { if !$0.contains($1.hostId) { $0.append($1.hostId) } }, id: \.self) { host in
               let rows = filtered.filter { $0.hostId == host }
@@ -286,10 +294,10 @@ private struct ShareView: View {
             }
           }.frame(maxWidth: .infinity, alignment: .leading)
         }
-        TextField(label("加一句话（选填）", "Add a note (optional)"), text: $state.batch.note)
+        TextField(label("addNote"), text: $state.batch.note)
           .padding(10).background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
         Button { state.save() } label: {
-          Text(state.selected == nil ? label("保存在本机", "Save on device") : label("放进输入框", "Add to draft"))
+          Text(state.selected == nil ? label("save") : label("addToDraft"))
             .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
             .foregroundStyle(Color(uiColor: .systemBackground))
             .background(Color.primary, in: RoundedRectangle(cornerRadius: 12))

@@ -1,8 +1,9 @@
+import { recomputeOn } from '../hooks/recompute-on'
 import { watchDraft } from './watch-draft'
 import { useCallback, useState } from 'react'
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { CHAT_RESUME_CAPABILITY } from '../../../src/shared/agent-session/agent-session-attachments'
-import { useMobileUiLocale } from '../i18n/use-mobile-translation'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useOptionalRouteCapability } from '../worktree/execution-hosts/use-route-capability'
 import { usePageBridgeClientIfPresent } from '../transport/connection/client-context.web'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
@@ -22,7 +23,7 @@ import {
 import { incomingImage, imageTotal } from './incoming-image'
 import { uploadStagedChatFile } from '../files/attachments/mobile-agent-session-attachment-upload'
 import { appendBatch, shareVerb, validateItems, type ShareRequest, type Batch } from './model'
-import { issue, mb } from './copy'
+import { issue, mb, uploadIssue } from './copy'
 
 export function useChatInbox(args: {
   scope: string | null
@@ -35,9 +36,9 @@ export function useChatInbox(args: {
   connected: boolean
 }) {
   const { scope, hostId, worktreeId, executionHost, sessionId, title, client, connected } = args
+  const t = useMobileTranslation()
   const bridge = usePageBridgeClientIfPresent()
   const resume = useOptionalRouteCapability(CHAT_RESUME_CAPABILITY)
-  const zh = useMobileUiLocale().startsWith('zh')
   const { paneIntent } = useLocalSearchParams<{ paneIntent?: string }>()
   const [attempt, retry] = useState(0)
   useFocusEffect(
@@ -49,7 +50,11 @@ export function useChatInbox(args: {
       ) {
         return
       }
-      const target = { worktreeId, executionHost, sessionId }
+      const target = recomputeOn([paneIntent, attempt], () => ({
+        worktreeId,
+        executionHost,
+        sessionId
+      }))
       const call = async (request: ShareRequest) =>
         shareVerb.result.parse((await bridge.callNativeVerb('native.share.inbox', request)).result)
       const owner = mobileNativeChatDraftDestination(scope)
@@ -83,7 +88,7 @@ export function useChatInbox(args: {
         const items = validateItems(batch.items, existingImages.length, imageTotal(existingImages))
         const errors = items
           .filter((i) => i.error)
-          .map((i) => [i.name, issue(i.error, zh)].filter(Boolean).join(' · '))
+          .map((i) => [i.name, issue(i.error, t)].filter(Boolean).join(' · '))
         if (errors.length) {
           report(errors.join('\n'))
         }
@@ -124,13 +129,13 @@ export function useChatInbox(args: {
                   mime: mime ?? '',
                   byteLength: size,
                   path: null,
-                  progress: zh ? '待发送' : 'Pending'
+                  progress: t('incomingShare.pending', 'Pending')
                 }
               ]
             })
           }
           if (!connected || !client) {
-            progress(zh ? '待发送' : 'Pending')
+            progress(t('incomingShare.pending', 'Pending'))
             continue
           }
           const sender = client
@@ -192,7 +197,7 @@ export function useChatInbox(args: {
                     }
                     last = bytes
                     if (restarted && !bytes) {
-                      report(issue('restart', zh))
+                      report(issue('restart', t))
                     }
                     progress(mb(bytes) + ' / ' + mb(size) + ' MB')
                     if (bytes) {
@@ -216,15 +221,8 @@ export function useChatInbox(args: {
               if (!live() || cancelled()) {
                 return
               }
-              const message = error instanceof Error ? error.message : ''
-              const reason =
-                message === 'legacy' || message === 'images'
-                  ? message
-                  : /space|ENOSPC/i.test(message)
-                    ? 'disk'
-                    : 'retry'
-              progress(zh ? '未上传' : 'Not uploaded')
-              report(issue(reason, zh))
+              progress(t('incomingShare.notUploaded', 'Not uploaded'))
+              report(uploadIssue(error, t))
             }
           }
           queue = queue.then(upload)
@@ -269,14 +267,14 @@ export function useChatInbox(args: {
                   reply.batches?.forEach(accept)
                 }
               } catch {
-                report(issue('read', zh))
+                report(issue('read', t))
               }
             }
           }
         })
         batches?.forEach(accept)
       }
-      void load().catch(() => report(issue('read', zh)))
+      void load().catch(() => report(issue('read', t)))
       return () => {
         active = false
         watchers.forEach((stop) => stop())
@@ -292,7 +290,7 @@ export function useChatInbox(args: {
       connected,
       title,
       resume,
-      zh,
+      t,
       paneIntent,
       attempt
     ])

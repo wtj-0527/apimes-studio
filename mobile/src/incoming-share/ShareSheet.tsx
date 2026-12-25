@@ -1,3 +1,4 @@
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useState } from 'react'
 import {
   ScrollView,
@@ -26,7 +27,6 @@ export function ShareSheet({
   batch,
   targets,
   paired,
-  zh,
   online,
   close,
   pair,
@@ -36,13 +36,13 @@ export function ShareSheet({
   batch: Batch
   targets: Target[]
   paired: boolean
-  zh: boolean
   online: (id: string) => boolean | undefined
   close: () => void
   pair: () => void
   submit: (batch: Batch, target: Target) => Promise<void>
   uris: Record<string, string>
 }) {
+  const t = useMobileTranslation()
   const [query, search] = useState('')
   const [picked, pick] = useState(targets[0])
   const [items, set] = useState(batch.items)
@@ -66,7 +66,7 @@ export function ShareSheet({
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <SheetHeader title={zh ? '分享到' : 'Share to'} onClose={close} />
+        <SheetHeader title={t('incomingShare.title', 'Share to')} onClose={close} />
         <View style={{ flex: 1, padding: spacing.lg, gap: spacing.lg }}>
           <ScrollView style={{ maxHeight: '32%', flexGrow: 0 }} keyboardShouldPersistTaps="handled">
             <MobileNativeChatComposerAttachments
@@ -92,9 +92,12 @@ export function ShareSheet({
               onRemoveImage={remove}
               sharing
             />
-            {items.map((item, index) =>
+            {items.map((item) =>
               item.text || item.error ? (
-                <View key={index} style={[row, { paddingVertical: spacing.xs }]}>
+                <View
+                  key={item.key ?? batch.items.indexOf(item)}
+                  style={[row, { paddingVertical: spacing.xs }]}
+                >
                   {item.error ? <AlertCircle size={16} color={colors.statusAmberText} /> : null}
                   <Text
                     numberOfLines={3}
@@ -104,12 +107,12 @@ export function ShareSheet({
                     ]}
                   >
                     {item.error
-                      ? [item.name, issue(item.error, zh)].filter(Boolean).join(' · ')
+                      ? [item.name, issue(item.error, t)].filter(Boolean).join(' · ')
                       : item.text}
                   </Text>
                   <Pressable
                     hitSlop={10}
-                    accessibilityLabel={zh ? '移除' : 'Remove'}
+                    accessibilityLabel={t('incomingShare.remove', 'Remove')}
                     onPress={() => set((current) => current.filter((i) => i !== item))}
                   >
                     <X size={16} color={colors.textSecondary} />
@@ -123,7 +126,7 @@ export function ShareSheet({
               <MobileSearchField
                 value={query}
                 onChangeText={search}
-                placeholder={zh ? '搜索聊天或电脑' : 'Search chats or computers'}
+                placeholder={t('incomingShare.search', 'Search chats or computers')}
                 onClear={() => search('')}
               />
               <ScrollView
@@ -141,7 +144,9 @@ export function ShareSheet({
                         <Text style={[small, { flex: 1 }]}>{group[0].computer}</Text>
                         {state !== undefined ? (
                           <Text style={small}>
-                            {state ? (zh ? '在线' : 'Online') : zh ? '离线' : 'Offline'}
+                            {state
+                              ? t('incomingShare.online', 'Online')
+                              : t('incomingShare.offline', 'Offline')}
                           </Text>
                         ) : null}
                       </View>
@@ -160,7 +165,7 @@ export function ShareSheet({
                 })}
               </ScrollView>
               <TextInput
-                placeholder={zh ? '加一句话（选填）' : 'Add a note (optional)'}
+                placeholder={t('incomingShare.addNote', 'Add a note (optional)')}
                 maxLength={4096}
                 placeholderTextColor={colors.textSecondary}
                 value={note}
@@ -169,9 +174,7 @@ export function ShareSheet({
               />
               {selected && online(selected.hostId) === false ? (
                 <Text style={small}>
-                  {zh
-                    ? '内容保存在本机，连上后再发送。'
-                    : 'Saved on this phone. Send after reconnecting.'}
+                  {t('incomingShare.offlineHint', 'Saved on this phone. Send after reconnecting.')}
                 </Text>
               ) : null}
             </>
@@ -182,33 +185,26 @@ export function ShareSheet({
               <Monitor size={32} color={colors.textSecondary} />
               <Text style={small}>
                 {paired
-                  ? zh
-                    ? '请先进入一个聊天，再继续分享。'
-                    : 'Open a chat to continue sharing.'
-                  : zh
-                    ? '请先连接电脑，内容已保存在本机。'
-                    : 'Connect a computer first. Your items are saved here.'}
+                  ? t('incomingShare.openChat', 'Open a chat to continue sharing.')
+                  : t(
+                      'incomingShare.pairHint',
+                      'Connect a computer first. Your items are saved here.'
+                    )}
               </Text>
             </View>
           )}
           {error ? (
-            <Text style={small}>{zh ? '未能保存，请重试' : 'Could not save. Try again.'}</Text>
+            <Text style={small}>{t('incomingShare.saveError', 'Could not save. Try again.')}</Text>
           ) : null}
           <SheetPrimaryButton
             busy={busy}
             disabled={!valid.length || (!!targets.length && !selected)}
             label={
               !paired
-                ? zh
-                  ? '连接电脑'
-                  : 'Connect computer'
+                ? t('incomingShare.connect', 'Connect computer')
                 : !targets.length
-                  ? zh
-                    ? '选择聊天'
-                    : 'Choose chat'
-                  : zh
-                    ? '放进输入框'
-                    : 'Add to draft'
+                  ? t('incomingShare.choose', 'Choose chat')
+                  : t('incomingShare.addToDraft', 'Add to draft')
             }
             onPress={() => {
               if (!paired) {

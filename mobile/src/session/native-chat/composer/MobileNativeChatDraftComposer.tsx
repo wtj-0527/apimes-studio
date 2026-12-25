@@ -1,5 +1,4 @@
 import { useMobileNativeChatDraftInputs } from './drafts/mobile-native-chat-draft-inputs'
-import { useMobileUiLocale } from '../../../i18n/use-mobile-translation'
 import { Pressable, Text, View } from 'react-native'
 import { useThemedStyles } from '../../../theme/themed-styles'
 import { stylesSheet } from '../mobile-native-chat-view-styles'
@@ -23,7 +22,6 @@ export function MobileNativeChatDraftComposer({
   const draft = useMobileNativeChatDraft(draftKey)
   const incoming = useMobileNativeChatDraftInputs(draftKey, 'incoming')
   const imported = useMobileNativeChatDraftInputs(draftKey, 'imported')
-  const zh = useMobileUiLocale().startsWith('zh')
   const offline = !!props.offline && !!imported?.length
   const blocked = !!props.structured?.files.some((file) => !!file.progress && !file.path)
 
@@ -36,11 +34,11 @@ export function MobileNativeChatDraftComposer({
       ) : null}
       {offline ? (
         <Text style={styles.inputLockStatus}>
-          {zh ? '连上电脑后可发送' : 'Send after reconnecting'}
+          {t('incomingShare.reconnect', 'Send after reconnecting')}
         </Text>
       ) : blocked && incoming && props.structured?.fileNotice ? (
         <Pressable onPress={incoming.retry}>
-          <Text style={styles.inputLockStatus}>{zh ? '重试' : 'Retry'}</Text>
+          <Text style={styles.inputLockStatus}>{t('incomingShare.retry', 'Retry')}</Text>
         </Pressable>
       ) : null}
       <MobileNativeChatComposer

@@ -6,7 +6,7 @@ import { useOpenHostStackRoute } from '../navigation/use-open-host-stack-route'
 import { readWorkspaceRouteExecutionHost } from '../navigation/route-param-reader'
 import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
 import { mobileSessionRouteTarget } from '../session/mobile-session-route'
-import { useMobileUiLocale } from '../i18n/use-mobile-translation'
+import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useRpcClientContext } from '../transport/connection/client-context'
 import { useHostClient } from '../transport/connection/host-client-hooks'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
@@ -22,15 +22,14 @@ import { type Batch, type Target, appendBatch } from './model'
 type Inbox = Awaited<ReturnType<typeof refreshInbox>>
 function OfflineDraft({
   batch,
-  zh,
   close,
   open
 }: {
   batch: Batch
-  zh: boolean
   close: () => void
   open: (t: Target) => void
 }) {
+  const t = useMobileTranslation()
   const colors = useMobileColors()
   const field = useThemedStyles(composerInputStylesSheet)
   const { state } = useHostClient(batch.target?.hostId)
@@ -45,7 +44,7 @@ function OfflineDraft({
       <SheetHeader title={batch.target?.title} onClose={close} />
       <View style={{ flex: 1, padding: spacing.lg, justifyContent: 'flex-end', gap: spacing.md }}>
         <Text style={[type.footnote, { color: colors.textSecondary }]}>
-          {zh ? '连上电脑后可发送' : 'Send when the computer reconnects'}
+          {t('incomingShare.sendWhenConnected', 'Send when the computer reconnects')}
         </Text>
         <View style={field.box}>
           {batch.items
@@ -56,7 +55,7 @@ function OfflineDraft({
                 key={i.key}
                 style={[type.footnote, { color: colors.textSecondary }]}
               >
-                {zh ? '待发送' : 'Pending'} · {i.name}
+                {t('incomingShare.pending', 'Pending')} · {i.name}
               </Text>
             ))}
           <Text numberOfLines={3} style={[type.body, { color: colors.textPrimary }]}>
@@ -66,7 +65,7 @@ function OfflineDraft({
             multiline
             maxLength={4096}
             value={note}
-            placeholder={zh ? '加一句话' : 'Add a note'}
+            placeholder={t('incomingShare.note', 'Add a note')}
             placeholderTextColor={colors.textSecondary}
             style={[type.body, { color: colors.textPrimary }]}
             onChangeText={(text) => {
@@ -75,7 +74,7 @@ function OfflineDraft({
             }}
           />
         </View>
-        <SheetPrimaryButton disabled label={zh ? '发送' : 'Send'} onPress={() => {}} />
+        <SheetPrimaryButton disabled label={t('incomingShare.send', 'Send')} onPress={() => {}} />
       </View>
     </SafeAreaView>
   )
@@ -84,7 +83,6 @@ function OfflineDraft({
 export function IncomingShareRouter() {
   const [inbox, set] = useState<Inbox>()
   const [uris, setUris] = useState<Record<string, string>>({})
-  const zh = useMobileUiLocale().startsWith('zh')
   const router = useRouter()
   const pathname = usePathname()
   const pairing = useRef(false)
@@ -157,14 +155,14 @@ export function IncomingShareRouter() {
   return (
     <Modal visible onRequestClose={close} animationType="slide">
       {batch.target ? (
-        <OfflineDraft batch={batch} zh={zh} open={open} close={close} />
+        <OfflineDraft batch={batch} open={open} close={close} />
       ) : (
         <ShareSheet
           key={batch.id}
           batch={batch}
           targets={inbox.targets}
           paired={inbox.paired}
-          zh={zh}
+
           uris={uris}
           online={(id) => {
             const state = ctx.getKnownState(id)

@@ -229,6 +229,29 @@ jobs:
           python3 -B scripts/test_android_dex.py
           python3 -B scripts/check_android_dex.py android/app/build/outputs/apk/release/app-release.apk
 
+      - name: Verify packaged Android share receiver and bundled JS
+        env:
+          EXPECTED_VERSION: ${{ steps.release.outputs.version }}
+          EXPECTED_CODE: ${{ steps.release.outputs.android_version_code }}
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          aapt="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt | sort -V | tail -1)"
+          badging="$("$aapt" dump badging "$apk")"
+          grep -F "package: name='com.apimes.studio' versionCode='$EXPECTED_CODE' versionName='$EXPECTED_VERSION'" <<< "$badging"
+          manifest="$("$aapt" dump xmltree "$apk" AndroidManifest.xml)"
+          receiver="$(grep -F -A 16 'apimesmobilewebshell.ReceiveShareActivity"' <<< "$manifest")"
+          grep -F 'android.intent.action.SEND"' <<< "$receiver"
+          grep -F 'android.intent.action.SEND_MULTIPLE"' <<< "$receiver"
+          permissions="$("$aapt" dump permissions "$apk")"
+          if grep -E 'android.permission.(REQUEST_INSTALL_PACKAGES|FOREGROUND_SERVICE|MANAGE_EXTERNAL_STORAGE)' <<< "$permissions"; then
+            echo "::error::Unexpected Android install, foreground service or storage permission"
+            exit 1
+          fi
+          unzip -p "$apk" 'classes*.dex' | LC_ALL=C grep -aF 'IncomingShareModule' >/dev/null
+          unzip -p "$apk" assets/index.android.bundle | LC_ALL=C grep -aF 'native.share.inbox' >/dev/null
+          sha256sum "$apk"
+
       # The signer must be the pinned release key: an APK signed with any other key cannot update installs.
       - name: Verify the APK signer
         id: verify

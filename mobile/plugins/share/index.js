@@ -33,6 +33,24 @@ module.exports = function withIncomingShare(config) {
     ]) {
       fs.copyFileSync(path.join(__dirname, file), path.join(dir, file))
     }
+    const labels = {}
+    const extra = require('./extension-labels.json')
+    for (const [locale, extension] of Object.entries(extra)) {
+      const folder = locale === 'zh-Hant' ? 'apimes-locale-fill' : 'locales'
+      const catalog = JSON.parse(
+        fs.readFileSync(path.join(__dirname, '../../src/i18n', folder, locale + '.json'), 'utf8')
+      ).incomingShare
+      if (!catalog) {
+        throw new Error('Missing share translation for ' + locale)
+      }
+      labels[locale] = {
+        ...catalog,
+        ...extension,
+        errorSize: catalog.errorSize.replace('{{limit}}', String(limits.fileBytes / 1000000)),
+        errorTotal: catalog.errorTotal.replace('{{limit}}', String(limits.batchBytes / 1000000))
+      }
+    }
+    fs.writeFileSync(path.join(dir, 'ShareLabels.json'), JSON.stringify(labels))
     fs.writeFileSync(
       path.join(dir, 'Limits.swift'),
       'enum Limits {\n' +
@@ -56,7 +74,7 @@ module.exports = function withIncomingShare(config) {
         cfg.ios.bundleIdentifier + '.' + name
       )
       project.addBuildPhase(
-        [name + '/PrivacyInfo.xcprivacy'],
+        [name + '/PrivacyInfo.xcprivacy', name + '/ShareLabels.json'],
         'PBXResourcesBuildPhase',
         'Resources',
         uuid
