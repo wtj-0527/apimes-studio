@@ -134,6 +134,51 @@ it('matches by installed key across sources and pins the source selected on each
   ).resolves.toMatchObject({ pluginKey: 'team.notes' })
 })
 
+it('only offers a matching release from the current, unblocked catalog snapshot', () => {
+  const catalog = { kind: 'git' as const, url: 'https://example.com/team/catalog', ref: 'main' }
+  const p = {
+    ...entry,
+    source: {
+      ...source,
+      kind: 'marketplace' as const,
+      marketplace: { reference: catalog.url, ref: 'main' }
+    }
+  }
+  const current = {
+    id: 'catalog',
+    source: catalog,
+    marketplace: { name: 'Team', owner: 'team', resolvedCommit: 'c'.repeat(40), fetchedAt: 1 },
+    stale: false,
+    official: false,
+    addedAt: 0
+  }
+  const listing = {
+    marketplaceSourceId: 'catalog',
+    marketplaceName: 'Team',
+    marketplaceOwner: 'team',
+    marketplaceCommit: 'c'.repeat(40),
+    pluginKey: 'team.notes',
+    source: { kind: 'git' as const, url, ref: 'main' },
+    categories: [],
+    official: false,
+    bundled: false
+  }
+  expect(localInstall(p, [listing], [])?.kind).toBe('missingCatalog')
+  expect(localInstall(p, [], [current])?.kind).toBe('missingPlugin')
+  expect(localInstall(p, [listing], [{ ...current, refreshing: true, stale: true }])?.kind).toBe(
+    'refreshing'
+  )
+  expect(localInstall(p, [listing], [{ ...current, stale: true }])?.kind).toBe('stale')
+  expect(localInstall(p, [listing], [{ ...current, error: 'timeout' }])?.kind).toBe('stale')
+  expect(
+    localInstall(p, [{ ...listing, marketplaceCommit: 'd'.repeat(40) }], [current])?.kind
+  ).not.toBe('marketplace')
+  expect(
+    localInstall(p, [{ ...listing, blockedByKillList: { reason: 'unsafe' } }], [current])?.kind
+  ).toBe('blocked')
+  expect(localInstall(p, [listing], [current])?.kind).toBe('marketplace')
+})
+
 it('requires another decision when the local catalog changed and binds it to the reviewed version and bytes', () => {
   const p = { ...entry, source }
   expect(catalogDecision(p, source.contentHash, '1.0.0')).toBe('install')

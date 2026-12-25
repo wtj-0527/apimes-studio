@@ -18,6 +18,7 @@ import { filterPickerOptions } from './picker-option-search'
 export type PickerOption<T extends string = string> = {
   value: T
   label: string
+  wrapTitle?: boolean
   subtitle?: string
   subtitleLines?: number
   disabled?: boolean
@@ -118,6 +119,7 @@ function PickerModalContent<T extends string = string>({
                 <ListRow
                   key={opt.value}
                   title={opt.label}
+                  wrapTitle={opt.wrapTitle}
                   subtitle={opt.subtitle}
                   subtitleLines={opt.subtitleLines}
                   leading={opt.renderIcon?.(isSelected)}

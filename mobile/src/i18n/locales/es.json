@@ -3125,7 +3125,7 @@
       "loading": "Cargando automatizaciones…"
     },
     "listFooter": {
-      "openTasksOn": "Abrir tareas en"
+      "openTasksOn": "¿En qué equipo quieres abrir Tareas?"
     },
     "listHeader": {
       "computersHeading": "Escritorios"
@@ -10412,11 +10412,6 @@
       "openInBrowser": "Abrir en el navegador",
       "copied": "URL copiada",
       "copyUrl": "Copiar URL de la imagen"
-    }
-  },
-  "hosts": {
-    "endpointLabel": {
-      "unknown": "Endpoint desconocido"
     }
   },
   "agentOptions": {

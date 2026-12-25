@@ -131,6 +131,10 @@ export type ConnectionVerdict =
     }
   | { kind: 'auth-failed'; label: string }
 
+export function connectedLabel(t: Translate) {
+  return t('connection.connectionHealth.connected', 'Connected')
+}
+
 // Recompute staleness against now; lastConnectedAt itself is a fixed timestamp.
 export function classifyConnection(
   args: {
@@ -175,7 +179,7 @@ export function classifyConnection(
   if (state === 'connected') {
     return {
       kind: 'normal',
-      label: t('connection.connectionHealth.connected', 'Connected')
+      label: connectedLabel(t)
     }
   }
 

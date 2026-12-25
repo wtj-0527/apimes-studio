@@ -4,6 +4,7 @@ import type {
   PluginMarketplaceHostListing,
   PluginMarketplaceHostSourceState
 } from '../../../../../preload/api/plugins/plugin-host-api'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { usePluginPreviewRequestStore } from '@/store/plugins/navigation/plugin-preview-request'
@@ -23,6 +24,50 @@ export type PluginPagePreview =
 function marketplaceError(cause: unknown, fallback: string): string {
   console.warn('[plugins] marketplace action failed:', cause)
   return fallback
+}
+
+function watchCatalogRefresh(
+  sources: readonly PluginMarketplaceHostSourceState[],
+  reread: () => Promise<unknown>
+): (() => void) | undefined {
+  const pending = sources.filter((source) => source.refreshing || source.loadingImages)
+  if (!pending.length) {
+    return
+  }
+  let disposed = false
+  let checking = false
+  async function check() {
+    if (checking || disposed) {
+      return
+    }
+    checking = true
+    try {
+      const next = await window.api.plugins.listMarketplaces({ cachedOnly: true })
+      if (disposed) {
+        return
+      }
+      const changed = pending.some((source) => {
+        const current = next.find((candidate) => candidate.id === source.id)
+        return (
+          !current ||
+          source.refreshing !== current.refreshing ||
+          source.loadingImages !== current.loadingImages
+        )
+      })
+      if (changed) {
+        await reread()
+      }
+    } catch {
+      // Retry transient IPC failures while the page is visible.
+    } finally {
+      checking = false
+    }
+  }
+  const stop = installWindowVisibilityInterval({ run: () => void check(), intervalMs: 2000 })
+  return () => {
+    disposed = true
+    stop()
+  }
 }
 
 /** Reads each listing's install preview once; a failed read is retried on the next ask. */
@@ -57,7 +102,9 @@ export function usePluginCatalog({
   const [sources, setSources] = useState<PluginMarketplaceHostSourceState[]>([])
   const [listings, setListings] = useState<PluginMarketplaceHostListing[]>([])
   const [loading, setLoading] = useState(true)
-  const [refreshBusy, setRefreshBusy] = useState(false)
+  const refreshing = useRef(new Set<string>())
+  const [active, setActive] = useState<string[]>([])
+  const refreshBusy = active.length > 0
   const [error, setError] = useState<string | null>(null)
   const mountedRef = useRef(false)
   const requestRef = useRef(0)
@@ -90,7 +137,9 @@ export function usePluginCatalog({
     (waitForRefresh: boolean): Promise<PluginMarketplaceHostListing[] | null> => {
       const requestId = ++requestRef.current
       requestPluginInstallCounts()
-      const args = waitForRefresh ? { waitForRefresh: true as const } : {}
+      const args = waitForRefresh
+        ? { waitForRefresh: true as const }
+        : { cachedOnly: true as const }
       const read = (async (): Promise<PluginMarketplaceHostListing[] | null> => {
         try {
           const [nextSources, nextListings] = await Promise.all([
@@ -157,12 +206,26 @@ export function usePluginCatalog({
     }
   }, [loadMarketplaceData, catalogPolicy])
 
-  const refresh = async (): Promise<void> => {
-    setRefreshBusy(true)
+  useEffect(
+    () => watchCatalogRefresh(sources, () => readMarketplaceData(false)),
+    [sources, readMarketplaceData]
+  )
+
+  const refresh = async (sourceId?: string): Promise<void> => {
+    const key = sourceId ?? '*'
+    const pending = refreshing.current
+    if (pending.has(key) || pending.has('*') || (!sourceId && pending.size)) {
+      return
+    }
+    pending.add(key)
+    setActive([...pending])
     setError(null)
     try {
-      await Promise.all([window.api.plugins.refreshMarketplaces({}), onRefreshInstalled?.()])
-      await loadMarketplaceData()
+      await Promise.all([
+        window.api.plugins.refreshMarketplaces(sourceId ? { sourceId } : {}),
+        sourceId ? undefined : onRefreshInstalled?.()
+      ])
+      await readMarketplaceData(false)
     } catch (cause) {
       if (mountedRef.current) {
         setError(
@@ -176,8 +239,9 @@ export function usePluginCatalog({
         )
       }
     } finally {
+      pending.delete(key)
       if (mountedRef.current) {
-        setRefreshBusy(false)
+        setActive([...pending])
       }
     }
   }
@@ -211,7 +275,13 @@ export function usePluginCatalog({
 
   return {
     fetchPreview,
-    sources,
+    sources: useMemo(
+      () =>
+        sources.map((s) =>
+          active.includes('*') || active.includes(s.id) ? { ...s, refreshing: true } : s
+        ),
+      [sources, active]
+    ),
     listings,
     loading,
     refreshBusy,

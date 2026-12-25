@@ -21,13 +21,12 @@ import {
   useForceReconnect,
   useForgetHostClient
 } from '../transport/connection/host-client-hooks'
-import { hostActionEndpointLabel, sameNetworkOnlyNote } from './apimes-host-action-detail'
-import { resolveHomeHostConnectionState } from '../transport/hosts/home-host-auto-connect'
+import { hostActionStatus, sameNetworkOnlyNote } from './apimes-host-action-detail'
+import { classifyHomeHostConnection } from './home-host-connection-projection'
 import { removeHostAndCloseClient } from '../host-catalog/host-removal-lifecycle'
 import { loadHostCatalog } from '../host-catalog/host-store'
 import type { HostCatalogEntry, HostProfile } from '../host-catalog/host-profile'
 import { useOpenMobileHostEdit } from '../host-screen/identity/use-open-mobile-host-edit'
-import { mobileConnectionPathLabel } from '../transport/connection/mobile-connection-path-label'
 import { newWorkspaceOverlayHref } from '../new-workspace/new-workspace-overlay-route'
 import { handOffPastedPairingCode } from '../pairing/pasted-pairing-code'
 import { useMobileHomeData } from './use-mobile-home-data'
@@ -207,12 +206,14 @@ export function MobileHomeScreen() {
       allClients.find((entry) => entry.hostId === pairedHostId)?.client ?? null,
     [allClients]
   )
-  const actionTargetPath = actionTarget ? data.hostConnections[actionTarget.id]?.path : undefined
-  const actionTargetConnected =
-    actionTarget != null && data.hostStates[actionTarget.id] === 'connected'
+  const actionConnection = actionTarget ? classifyHomeHostConnection(actionTarget, data, t) : null
 
   const { chrome, routes } = useHomeComputerChromeValue(data, openHostActions)
-  const newAutomation = useHomeNewAutomation(data.connectedHosts, chrome.scope.hostId)
+  const newAutomation = useHomeNewAutomation(
+    data.connectedHosts,
+    chrome.scope.hostId,
+    data.hostConnections
+  )
   const newWorkspace = () =>
     data.router.push(newWorkspaceOverlayHref(data.connectedHosts.map((host) => host.id)))
   const automationsHasFab = newAutomation.available
@@ -338,14 +339,12 @@ export function MobileHomeScreen() {
             message={
               actionTarget
                 ? [
-                    [
-                      actionTargetConnected && actionTargetPath
-                        ? mobileConnectionPathLabel(actionTargetPath, t)
-                        : null,
-                      hostActionEndpointLabel(actionTarget, t)
-                    ]
-                      .filter(Boolean)
-                      .join(' · '),
+                    actionConnection &&
+                      hostActionStatus(
+                        actionConnection,
+                        data.hostConnections[actionTarget.id]?.path,
+                        t
+                      ),
                     // The why behind a row's "same Wi-Fi only".
                     actionTarget.relay ? null : sameNetworkOnlyNote(t)
                   ]
@@ -355,13 +354,7 @@ export function MobileHomeScreen() {
             }
             actions={getHostListActionSheetActions({
               host: actionTarget,
-              state: actionTarget
-                ? resolveHomeHostConnectionState(
-                    actionTarget.id,
-                    data.hostStates[actionTarget.id],
-                    data.autoConnectHostIds
-                  )
-                : 'disconnected',
+              state: actionConnection?.state ?? 'disconnected',
               hasEverConnected: actionTarget
                 ? (data.hostLastConnected[actionTarget.id] ?? null) != null
                 : false,

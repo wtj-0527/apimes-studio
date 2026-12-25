@@ -3085,7 +3085,7 @@
       "loading": "자동화 불러오는 중…"
     },
     "listFooter": {
-      "openTasksOn": "작업을 열 호스트"
+      "openTasksOn": "어느 컴퓨터에서 작업을 열까요?"
     },
     "listHeader": {
       "computersHeading": "컴퓨터"
@@ -10195,11 +10195,6 @@
       "openInBrowser": "브라우저에서 열기",
       "copied": "URL 복사됨",
       "copyUrl": "이미지 URL 복사"
-    }
-  },
-  "hosts": {
-    "endpointLabel": {
-      "unknown": "알 수 없는 엔드포인트"
     }
   },
   "agentOptions": {
