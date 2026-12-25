@@ -1,8 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type { ChatMemory, PetChatBridge } from '../shared/pets/pet-chat'
 let memory: ChatMemory | undefined
-let collapsed = false
-let watching: string | undefined
+let collapsed = true
 ipcRenderer.on('pet-chat:collapse', () => {
   collapsed = true
   if (memory) {
@@ -18,19 +17,14 @@ contextBridge.exposeInMainWorld('petChat', {
   },
   listen(fn) {
     ipcRenderer.on('pet-chat:data', (_, data) => {
-      if (collapsed && watching) {
-        ipcRenderer.send('pet-chat:action', 'watch', watching)
-      }
+      const opening = collapsed
       collapsed = false
-      fn(data)
+      fn(opening && memory ? { ...data, memory } : data, opening)
     })
     ipcRenderer.send('pet-chat:action', 'ready')
   },
   send: (reply) => ipcRenderer.invoke('pet-chat:send', reply),
   action: (name, value) => {
-    if (name === 'watch' && typeof value === 'string') {
-      watching = value
-    }
     ipcRenderer.send('pet-chat:action', name, value)
   }
 } satisfies PetChatBridge)

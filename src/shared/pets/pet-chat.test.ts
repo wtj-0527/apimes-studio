@@ -5,7 +5,7 @@ import {
   chatBounds,
   dockSide,
   petClick,
-  selectedChat,
+  createChatSelection,
   submitKey,
   type ChatRow
 } from './pet-chat'
@@ -43,18 +43,40 @@ it('docks at a side Dock but leaves an overlapping monitor seam traversable', ()
   expect(dockSide({ ...pet, x: -150 }, left, [left, right])).toBeUndefined()
   expect(dockSide({ ...pet, x: -150 }, left, [left])).toBe('right')
   expect(dockSide({ ...pet, x: -400 }, left, [left])).toBeUndefined()
-  expect(chatBounds(pet, left.workArea, 510)).toEqual({ x: -1050, y: 356, width: 364, height: 444 })
+  expect(chatBounds(pet, left.workArea, 510)).toEqual({ x: -1046, y: 364, width: 356, height: 436 })
   expect(chatBounds({ ...pet, x: -150, y: 24 }, left.workArea, 280)).toEqual({
-    x: -514,
+    x: -510,
     y: 24,
-    width: 364,
+    width: 356,
     height: 280
   })
 })
-it('keeps a chosen destination ahead of waiting and recent conversations', () => {
-  expect(selectedChat([recent, waiting])?.paneKey).toBe('question')
-  expect(selectedChat([recent, waiting], 'current')?.paneKey).toBe('current')
-  expect(selectedChat([recent], 'closed')?.paneKey).toBe('current')
+it('holds the open conversation across activity and attention until it disappears', () => {
+  const view = createChatSelection()
+  const other = { ...waiting, waiting: false }
+  expect(view.update([recent, other]).row?.paneKey).toBe('current')
+  expect(view.update([{ ...other, updated: 30 }, recent]).row?.paneKey).toBe('current')
+  expect(view.update([{ ...recent, updated: 40 }, other]).row?.paneKey).toBe('current')
+  const next = view.update([{ ...waiting, updated: 50 }, recent])
+  expect(next.row?.paneKey).toBe('current')
+  expect(next.otherWaiting).toBe(true)
+  expect(view.update([waiting]).row?.paneKey).toBe('question')
+  expect(view.update([recent, other]).row?.paneKey).toBe('question')
+})
+it('selects again on opening unless a manual choice or draft survives', () => {
+  const view = createChatSelection()
+  view.update([recent])
+  view.open()
+  expect(view.update([recent, waiting]).row?.paneKey).toBe('question')
+  view.choose('current')
+  const chosen = view.update([recent, waiting])
+  expect(chosen.choice).toBe('current')
+  view.open({ choice: chosen.choice, drafts: {} })
+  expect(view.update([recent, waiting]).row?.paneKey).toBe('current')
+  view.open({ editing: 'current', drafts: { current: { text: 'draft' } } })
+  expect(view.update([recent, waiting]).row?.paneKey).toBe('current')
+  view.open()
+  expect(view.update([recent, waiting]).otherWaiting).toBe(false)
 })
 it('excludes IME confirmation and line breaks from submission', () => {
   const enter = { key: 'Enter', isComposing: false, keyCode: 13, shiftKey: false }

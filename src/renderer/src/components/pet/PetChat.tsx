@@ -8,7 +8,8 @@ import {
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import {
-  selectedChat,
+  CHAT_PADDING,
+  type ChatRow,
   submitKey,
   type ChatData,
   type PetChatBridge
@@ -21,12 +22,30 @@ const appearance: CSSProperties & Record<`--${string}`, string> = {
 }
 
 type Draft = { text: string; errorKey?: string }
-export function PetChat({ data, bridge }: { data: ChatData; bridge: PetChatBridge }) {
+type PetChatProps = {
+  data: ChatData
+  bridge: PetChatBridge
+  openingId: number
+  row?: ChatRow
+  choice?: string
+  otherWaiting: boolean
+  choose: (key: string) => void
+}
+export function PetChat({
+  data,
+  bridge,
+  openingId,
+  row,
+  choice,
+  otherWaiting,
+  choose
+}: PetChatProps) {
   const { labels: l, rows } = data
-  const [choice, choose] = useState(data.memory?.choice)
-  const [editing, edit] = useState(data.memory?.editing)
-  const [list, toggle] = useState(false)
+  const [listOpening, toggle] = useState<number>()
+  const list = listOpening === openingId && rows.length > 1
   const [drafts, setDrafts] = useState<Record<string, Draft>>(data.memory?.drafts ?? {})
+  const key = row?.paneKey ?? ''
+  const editing = drafts[key]?.text ? key : undefined
   useLayoutEffect(() => {
     bridge.remember({ choice, editing, drafts })
   }, [bridge, choice, editing, drafts])
@@ -35,13 +54,11 @@ export function PetChat({ data, bridge }: { data: ChatData; bridge: PetChatBridg
   const root = useRef<HTMLDivElement>(null)
   const scroll = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
-  const row = selectedChat(rows, choice ?? editing)
-  const key = row?.paneKey ?? ''
   useLayoutEffect(() => {
     if (!data.offline) {
       bridge.action('watch', key)
     }
-  }, [bridge, key, data.offline])
+  }, [bridge, key, data.offline, openingId])
   const draft = drafts[key] ?? { text: '' }
   const error = data.offline ? 'unavailable' : draft.errorKey
   const text = row?.text
@@ -78,7 +95,6 @@ export function PetChat({ data, bridge }: { data: ChatData; bridge: PetChatBridg
       const result = await bridge.send({ paneKey: key, text: draft.text })
       if (result === 'sent') {
         update({ text: '' })
-        edit(undefined)
       } else {
         update({ ...draft, errorKey: result })
       }
@@ -90,11 +106,11 @@ export function PetChat({ data, bridge }: { data: ChatData; bridge: PetChatBridg
   }
   const status = row?.waiting ? l.waiting : row?.working ? l.busy : l.ready
   return (
-    <div ref={root} className="p-3">
+    <div ref={root} style={{ padding: CHAT_PADDING }}>
       <section
         style={data.typography ?? appearance}
         data-native-chat-scheme={data.dark ? 'dark' : 'light'}
-        className="native-chat-appearance flex max-h-[420px] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-floating"
+        className="native-chat-appearance flex max-h-[420px] flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-xs"
       >
         <header className="flex items-center gap-1 border-b px-2 py-2">
           <div className="min-w-0 flex-1">
@@ -106,9 +122,16 @@ export function PetChat({ data, bridge }: { data: ChatData; bridge: PetChatBridg
                 size="sm"
                 className="max-w-full justify-start"
                 aria-expanded={list}
-                onClick={() => toggle(!list)}
+                onClick={() => toggle(list ? undefined : openingId)}
               >
                 <span className="truncate">{row?.title || l.title}</span>
+                {otherWaiting && (
+                  <span
+                    role="img"
+                    aria-label={l.waiting}
+                    className="size-1.5 shrink-0 rounded-full bg-unread"
+                  />
+                )}
                 <ChevronDown className="size-3.5" />
               </Button>
             )}
@@ -149,7 +172,7 @@ export function PetChat({ data, bridge }: { data: ChatData; bridge: PetChatBridg
                 className="w-full justify-start"
                 onClick={() => {
                   choose(r.paneKey)
-                  toggle(false)
+                  toggle(undefined)
                 }}
               >
                 <span className="min-w-0 flex-1 truncate text-left">{r.title || l.title}</span>
@@ -192,7 +215,6 @@ export function PetChat({ data, bridge }: { data: ChatData; bridge: PetChatBridg
                 readOnly={sending}
                 value={draft.text}
                 onChange={(e) => {
-                  edit(e.target.value ? key : undefined)
                   update({ text: e.target.value })
                 }}
                 onPaste={(e) => {

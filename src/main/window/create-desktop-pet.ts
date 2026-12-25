@@ -1,3 +1,4 @@
+import { CHAT_WIDTH } from '../../shared/pets/pet-chat'
 import { desktopRendererHtmlPath } from './desktop-bundle-paths'
 import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
@@ -43,7 +44,7 @@ export function createDesktopPet(size: number): BrowserWindow {
 
 export function createPetChat(height: number): BrowserWindow {
   const window = new BrowserWindow({
-    width: 364,
+    width: CHAT_WIDTH,
     height,
     frame: false,
     show: false,

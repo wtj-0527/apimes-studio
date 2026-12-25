@@ -3,7 +3,7 @@ import './assets/main.css'
 import './components/native-chat/appearance/native-chat-appearance.css'
 import './components/native-chat/markdown/native-chat-markdown.css'
 import { PetChat } from './components/pet/PetChat'
-import type { PetChatBridge } from '../../shared/pets/pet-chat'
+import { createChatSelection, type PetChatBridge, type ChatData } from '../../shared/pets/pet-chat'
 
 declare const petChat: PetChatBridge
 const bridge = petChat
@@ -15,7 +15,25 @@ window.addEventListener('keydown', (e) => {
   }
 })
 window.addEventListener('drop', (e) => e.preventDefault())
-bridge.listen((data) => {
+const selection = createChatSelection()
+let openingId = 0
+let latest: ChatData
+function choose(key: string): void {
+  selection.choose(key)
+  render(latest)
+}
+function render(data: ChatData): void {
+  const selected = selection.update(data.rows)
+  root.render(
+    <PetChat data={data} bridge={bridge} openingId={openingId} choose={choose} {...selected} />
+  )
+}
+bridge.listen((data, opening) => {
   document.documentElement.classList.toggle('dark', data.dark)
-  root.render(<PetChat data={data} bridge={bridge} />)
+  if (opening) {
+    openingId++
+    selection.open(data.memory)
+  }
+  latest = data
+  render(data)
 })
