@@ -10405,7 +10405,7 @@
     "pairHint": "먼저 컴퓨터를 연결하세요. 공유 항목은 여기에 저장했습니다.",
     "saveError": "저장하지 못했습니다. 다시 시도하세요.",
     "connect": "컴퓨터 연결",
-    "addToDraft": "채팅에 추가",
+    "addToDraft": "입력란에 추가",
     "notUploaded": "업로드되지 않음",
     "reconnect": "다시 연결한 후 보내기",
     "errorSize": "{{limit}} MB를 초과하여 추가하지 못했습니다",

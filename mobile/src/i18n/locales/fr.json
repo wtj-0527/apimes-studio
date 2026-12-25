@@ -10623,7 +10623,7 @@
     "pairHint": "Connectez d’abord un ordinateur. Vos éléments sont enregistrés ici.",
     "saveError": "Échec de l’enregistrement. Réessayez.",
     "connect": "Connecter un ordinateur",
-    "addToDraft": "Ajouter au chat",
+    "addToDraft": "Ajouter au brouillon",
     "notUploaded": "Non transféré",
     "reconnect": "Envoyer après la reconnexion",
     "errorSize": "Plus de {{limit}} Mo, ajout impossible",

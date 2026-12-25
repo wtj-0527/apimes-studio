@@ -10409,7 +10409,7 @@
     "pairHint": "Verbinde zuerst einen Computer. Deine Inhalte sind hier gespeichert.",
     "saveError": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
     "connect": "Computer verbinden",
-    "addToDraft": "Zum Chat hinzufügen",
+    "addToDraft": "Zum Entwurf hinzufügen",
     "notUploaded": "Nicht hochgeladen",
     "reconnect": "Nach dem Verbinden senden",
     "errorSize": "Über {{limit}} MB, nicht hinzugefügt",

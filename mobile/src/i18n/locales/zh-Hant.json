@@ -10655,7 +10655,7 @@
     "pairHint": "請先連線至電腦，內容已儲存在此手機。",
     "saveError": "無法儲存，請再試一次",
     "connect": "連線至電腦",
-    "addToDraft": "加入聊天",
+    "addToDraft": "放入輸入框",
     "notUploaded": "尚未上傳",
     "reconnect": "重新連線後可傳送",
     "errorSize": "超過 {{limit}} MB，未加入",

@@ -10409,7 +10409,7 @@
     "pairHint": "Önce bir bilgisayar bağlayın. Öğeleriniz bu telefona kaydedildi.",
     "saveError": "Kaydedilemedi. Tekrar deneyin.",
     "connect": "Bilgisayar bağla",
-    "addToDraft": "Sohbete ekle",
+    "addToDraft": "Taslağa ekle",
     "notUploaded": "Yüklenmedi",
     "reconnect": "Yeniden bağlanınca gönder",
     "errorSize": "{{limit}} MB sınırını aştığı için eklenmedi",

@@ -350,7 +350,7 @@ export function ShareSheet({
                     ? t('incomingShare.connect', 'Connect computer')
                     : !targets.length
                       ? t('common.done', 'Done')
-                      : t('incomingShare.addToDraft', 'Add to chat')
+                      : t('incomingShare.addToDraft', 'Add to draft')
                 }
                 onPress={() => {
                   if (!paired) {

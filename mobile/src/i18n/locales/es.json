@@ -10623,7 +10623,7 @@
     "pairHint": "Conecta primero un ordenador. Tus elementos están guardados aquí.",
     "saveError": "No se pudo guardar. Inténtalo de nuevo.",
     "connect": "Conectar ordenador",
-    "addToDraft": "Añadir al chat",
+    "addToDraft": "Añadir al borrador",
     "notUploaded": "Sin subir",
     "reconnect": "Enviar al volver a conectarse",
     "errorSize": "Supera los {{limit}} MB. No se añadió",
