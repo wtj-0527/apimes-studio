@@ -1,13 +1,17 @@
-// APIMes fork layer (docs/apimes/FORK.md): the home host action sheet's address and same-network note,
-// kept here so MobileHomeScreen.tsx stays within its line limit.
 import { isApimesForkActive } from '../../../src/shared/branding/apimes-fork-mode'
 import type { Translate } from '../i18n/mobile-i18n'
-import type { HostProfile } from '../host-catalog/host-profile'
-import { hostEndpointLabel } from '../transport/hosts/host-endpoint-label'
+import { connectedRouteLabel } from '../components/host-connection/route-status-label'
+import { verdictDisplayLabel } from '../transport/connection/connection-health'
+import type { MobileConnectionPath } from '../transport/connection/stable-logical-rpc-client'
+import type { classifyHomeHostConnection } from './home-host-connection-projection'
 
-/** APIMes: a relay-paired host is reached through APIMes; its LAN address stays out of sight. */
-export function hostActionEndpointLabel(target: HostProfile, t: Translate): string | null {
-  return isApimesForkActive() && target.relay ? null : hostEndpointLabel(target.endpoint, t)
+export function hostActionStatus(
+  connection: ReturnType<typeof classifyHomeHostConnection>,
+  path: MobileConnectionPath | undefined,
+  t: Translate
+) {
+  const status = verdictDisplayLabel(connection.verdict, t)
+  return connection.state === 'connected' ? connectedRouteLabel(path, t, status) : status
 }
 
 /** The why behind a row's "same Wi-Fi only". */

@@ -1,7 +1,6 @@
 import { Bot, Plus, Users } from '../../components/icons/app-icons'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Animated as ScrollAnimated, View } from 'react-native'
-import type { HostInstance } from 'react-native'
+import { Animated as ScrollAnimated, View, type HostInstance } from 'react-native'
 import { BOT_HERO_FACE } from '../../bots/MobileBotAvatar'
 import { MobileBotFaceStack } from '../../bots/MobileBotFaceStack'
 import { MobileBotsListEnd } from '../../bots/MobileBotsSectionHeader'
@@ -91,6 +90,7 @@ export function MobileHomeBotsTab(props: {
   )
   const newGroup = useHomeNewGroup({
     hosts: data.sortedHosts,
+    hostConnections: data.hostConnections,
     bots: data.bots,
     hostStates: data.hostStates,
     clientOf,

@@ -3100,7 +3100,7 @@
       "newOn": "新建自动化到"
     },
     "listFooter": {
-      "openTasksOn": "选择打开任务的主机"
+      "openTasksOn": "在哪台电脑上打开任务"
     },
     "listHeader": {
       "computersHeading": "电脑"
@@ -3108,8 +3108,8 @@
     "screen": {
       "pairingCheckFailed": "无法检查配对状态",
       "tryAgain": "请重试",
-      "removeComputerFailed": "无法移除主机",
-      "removeComputerTitle": "移除主机",
+      "removeComputerFailed": "无法移除电脑",
+      "removeComputerTitle": "移除电脑",
       "removeComputerMessage": "要移除“{{name}}”吗？之后可重新配对",
       "sameNetworkOnly": "仅能在同一 Wi-Fi 或 Tailscale 下连接。如需随时随地连接，请在电脑上登录 APIMes 并重新配对"
     },
@@ -3264,8 +3264,8 @@
       "goBack": "返回",
       "name": "名称",
       "editComputer": "编辑主机",
-      "removeComputer": "移除主机",
-      "computerRemoved": "此主机已从这部手机上移除",
+      "removeComputer": "移除电脑",
+      "computerRemoved": "此电脑已从这部手机上移除",
       "couldNotLoad": "加载主机失败",
       "couldNotSave": "保存主机失败",
       "save": "保存",
@@ -3360,7 +3360,7 @@
       "disconnect": "断开连接",
       "networkDiagnostics": "网络诊断",
       "reconnect": "重新连接",
-      "editComputer": "编辑主机"
+      "editComputer": "编辑电脑"
     },
     "hostPendingCreationRow": {
       "creatingWorkspace": "正在创建工作区…"
@@ -10282,11 +10282,6 @@
       "openInBrowser": "在浏览器中打开",
       "copied": "已复制 URL",
       "copyUrl": "复制图片 URL"
-    }
-  },
-  "hosts": {
-    "endpointLabel": {
-      "unknown": "未知端点"
     }
   },
   "agentOptions": {
