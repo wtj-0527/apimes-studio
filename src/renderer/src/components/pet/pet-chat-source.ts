@@ -111,6 +111,19 @@ export async function replyToPet(command: Extract<PetCommand, { reply: unknown }
   }
 }
 
+function schedulePetRefresh(signal: AbortSignal, refresh: () => void) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+  return () => {
+    if (timer === undefined && !signal.aborted) {
+      timer = setTimeout(() => {
+        timer = undefined
+        refresh()
+      }, 180)
+    }
+  }
+}
+
 export function usePetSource(options?: { t: Translate; language: number; watch?: string }) {
   const { t, language, watch } = options ?? {}
   const bots = useBots(useBotsEnabled())
@@ -149,14 +162,8 @@ export function usePetSource(options?: { t: Translate; language: number; watch?:
         })
     }
     const subs = new Map<Reader, () => void>()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    function schedule() {
-      if (!timer) {
-        timer = setTimeout(refresh, 180)
-      }
-    }
+    const schedule = schedulePetRefresh(controller.signal, refresh)
     function refresh() {
-      timer = undefined
       const readers = new Set<Reader>()
       const sessions = readPetSessions()
       setEntries(sessions.map((item) => item.entry))
@@ -223,7 +230,6 @@ export function usePetSource(options?: { t: Translate; language: number; watch?:
     refresh()
     return () => {
       controller.abort()
-      clearTimeout(timer)
       stops.forEach((stop) => stop())
       observer.disconnect()
       for (const unsubscribe of subs.values()) {
