@@ -157,7 +157,12 @@ function InlineStatusServerListRow({
     <div data-settings-section={sectionId} className="@container/server-row scroll-mt-8">
       {/* Narrow rows move the recovery action under the text so neither overlaps the other. */}
       <div className="grid min-h-12 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 px-4 py-2">
-        <span className="col-start-1 row-start-1 shrink-0 text-muted-foreground">
+        <span
+          className={cn(
+            'col-start-1 row-start-1 shrink-0 text-muted-foreground',
+            computerAction && 'mt-0.5 self-start'
+          )}
+        >
           {icon ?? <Server className="size-4" />}
         </span>
         <div className="col-start-2 row-start-1 min-w-0 @max-xs/server-row:col-end-4">
@@ -189,7 +194,7 @@ function InlineStatusServerListRow({
           {computerAction ? (
             <div
               className={cn(
-                'min-w-0 text-sm text-muted-foreground',
+                'min-w-0 text-xs text-muted-foreground',
                 status?.busy ? 'ms-4.5' : 'ms-3.5'
               )}
             >
@@ -219,11 +224,21 @@ function InlineStatusServerListRow({
           ) : null}
         </div>
         {primaryAction ? (
-          <div className="col-start-3 row-start-1 flex justify-end @max-xs/server-row:col-start-2 @max-xs/server-row:col-end-4 @max-xs/server-row:row-start-2">
+          <div
+            className={cn(
+              'col-start-3 row-start-1 flex justify-end @max-xs/server-row:col-start-2 @max-xs/server-row:col-end-4 @max-xs/server-row:row-start-2',
+              computerAction && '-mt-0.5 self-start'
+            )}
+          >
             {primaryAction}
           </div>
         ) : null}
-        <div className="col-start-4 row-start-1 flex min-w-6 justify-end gap-1">
+        <div
+          className={cn(
+            'col-start-4 row-start-1 flex min-w-6 justify-end gap-1',
+            computerAction && '-mt-0.5 self-start'
+          )}
+        >
           {computerAction}
           {menuItems ? (
             <ServerRowMenu

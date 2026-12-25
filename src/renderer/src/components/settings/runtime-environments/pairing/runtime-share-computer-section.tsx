@@ -112,6 +112,17 @@ export function RuntimeShareComputerSection({
   }
 
   const activeLinkCount = runtimeAccessGrants?.length ?? null
+  const shareStatus =
+    plan?.expired || activeLinkCount === null
+      ? null
+      : desktop.devices?.some((d) => !d.environmentId)
+        ? t('desktopAccess.shared', 'Shared')
+        : activeLinkCount === 0
+          ? t('auto.components.settings.serverList.notShared', 'Not shared')
+          : t('auto.components.settings.serverList.sharedLinks', 'Shared · {{count}} links', {
+              count: activeLinkCount,
+              defaultValue_one: 'Shared · {{count}} link'
+            })
   const activeLinksLabel = !activeLinkCount
     ? null
     : activeLinkCount === 1
@@ -183,8 +194,8 @@ export function RuntimeShareComputerSection({
         <h3 className="border-x border-transparent px-4 text-xs font-medium text-muted-foreground">
           {t('auto.components.settings.serverList.thisComputer', 'This computer')}
         </h3>
-        <div className="flex min-h-12 flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-4 py-2">
-          <Laptop aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <div className="flex min-h-12 flex-wrap items-start gap-2 rounded-lg border border-border bg-card px-4 py-2">
+          <Laptop aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <div className="min-w-0 flex-1 basis-32">
             <div className="flex min-w-0 items-center gap-1.5">
               <span className="min-w-0 truncate text-sm font-medium">
@@ -197,10 +208,12 @@ export function RuntimeShareComputerSection({
                 </ServerRowTag>
               ) : null}
             </div>
-            {version ? (
-              <p className="truncate text-xs text-muted-foreground">
+            {version || shareStatus ? (
+              <div className="truncate text-xs text-muted-foreground">
                 {computerVersion(version, t)}
-                {target ? (
+                {version && shareStatus ? ' · ' : null}
+                {shareStatus}
+                {target && !plan?.expired ? (
                   <span className="ms-2 text-status-warning-text">
                     {t(
                       'computers.localUpdate',
@@ -212,31 +225,14 @@ export function RuntimeShareComputerSection({
                     )}
                   </span>
                 ) : null}
-              </p>
-            ) : null}
-            {/* Loading and a failed grant list show no state; the dialog offers Retry. */}
-            {plan?.expired || activeLinkCount === null ? null : (
-              <div className="truncate text-xs text-muted-foreground">
-                {desktop.devices?.some((d) => !d.environmentId)
-                  ? t('desktopAccess.shared', 'Shared')
-                  : activeLinkCount === 0
-                    ? t('auto.components.settings.serverList.notShared', 'Not shared')
-                    : t(
-                        'auto.components.settings.serverList.sharedLinks',
-                        'Shared · {{count}} links',
-                        {
-                          count: activeLinkCount,
-                          defaultValue_one: 'Shared · {{count}} link'
-                        }
-                      )}
               </div>
-            )}
+            ) : null}
           </div>
           {onMakeDefault ? (
             <Button
               size="xs"
               variant="ghost"
-              className="max-w-full h-auto whitespace-normal"
+              className="-mt-0.5 max-w-full whitespace-normal"
               onClick={(e) => onMakeDefault(e.currentTarget)}
             >
               <Star />
@@ -247,7 +243,7 @@ export function RuntimeShareComputerSection({
             </Button>
           ) : null}
           <DialogTrigger asChild>
-            <Button type="button" variant="outline" size="xs" className="shrink-0">
+            <Button type="button" variant="outline" size="xs" className="-mt-0.5 shrink-0">
               {!desktop.enabled && activeLinkCount
                 ? t('auto.components.settings.serverList.manageShare', 'Manage')
                 : t('auto.components.settings.serverList.share', 'Share')}
@@ -257,9 +253,7 @@ export function RuntimeShareComputerSection({
             <StudioPlanNotice
               className="w-full ps-6"
               plan={plan}
-              expiredMessage={
-                <> {t('desktopAccess.stopped', 'Computer connections have stopped.')}</>
-              }
+              expiredMessage={t('desktopAccess.stopped', 'Computer connections have stopped.')}
             />
           ) : null}
           <ControllingComputers access={desktop} />

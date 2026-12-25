@@ -68,7 +68,7 @@
     "computer": "電腦",
     "platform": "{{platform}} 電腦",
     "stopped": "電腦互連已停止。",
-    "devices": "可控制此電腦的電腦",
+    "devices": "可控制本機的電腦",
     "other": "其他連線方式",
     "generate": "產生配對碼",
     "refresh": "配對碼自動重新整理，複製後 10 分鐘內有效。",

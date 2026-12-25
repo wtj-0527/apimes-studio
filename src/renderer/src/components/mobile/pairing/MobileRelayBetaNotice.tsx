@@ -48,7 +48,7 @@ export function StudioPlanNotice({
 }: {
   plan: NonNullable<ReturnType<typeof useStudioPlan>>
   className?: string
-  expiredMessage?: React.ReactNode
+  expiredMessage?: string
 }) {
   const t = useTranslate()
   const date = connectorPlanDate(plan.expiresAt)
@@ -70,6 +70,8 @@ export function StudioPlanNotice({
             : t('apimes.studioPlan.active', 'Your Studio subscription is valid until {{date}}.', {
                 date
               })
+  const notice = plan.expired && expiredMessage ? `${message} ${expiredMessage}` : message
+  const linkStart = plan.warn ? notice.lastIndexOf(' ') + 1 : notice.length
   return (
     <div
       className={cn(
@@ -78,14 +80,21 @@ export function StudioPlanNotice({
         className
       )}
     >
-      {message}
-      {plan.expired ? expiredMessage : null}
+      {notice.slice(0, linkStart)}
       {plan.warn ? (
-        <Button variant="link" size="sm" onClick={() => openAppHttpLink(APIMES_STUDIO_PLAN_URL)}>
-          {plan.trial
-            ? t('apimes.connectorPlan.subscribe', 'Subscribe')
-            : t('apimes.connectorPlan.renew', 'Renew')}
-        </Button>
+        <span className="whitespace-nowrap">
+          {notice.slice(linkStart)}{' '}
+          <Button
+            variant="link"
+            size="inline"
+            className="inline h-auto align-baseline text-xs"
+            onClick={() => openAppHttpLink(APIMES_STUDIO_PLAN_URL)}
+          >
+            {plan.trial
+              ? t('apimes.connectorPlan.subscribe', 'Subscribe')
+              : t('apimes.connectorPlan.renew', 'Renew')}
+          </Button>
+        </span>
       ) : null}
     </div>
   )

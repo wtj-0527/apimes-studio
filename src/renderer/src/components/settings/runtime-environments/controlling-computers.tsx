@@ -37,8 +37,8 @@ export function ControllingComputers({ access }: { access: DesktopView }) {
       {devices.map((d) => {
         const name = computerName(d.name, d.machineName, undefined, undefined, t)
         return (
-          <div key={d.id} className="flex items-center gap-2">
-            <Laptop aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+          <div key={d.id} className="flex items-start gap-2">
+            <Laptop aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <div className="min-w-0 flex-1 text-sm">
               <div className="flex items-center gap-1.5">
                 <ServerStatusDot tone={d.online ? 'success' : 'muted'} />
@@ -70,6 +70,7 @@ export function ControllingComputers({ access }: { access: DesktopView }) {
             </div>
             <Button
               size="xs"
+              className="-mt-0.5"
               variant="outline"
               onClick={() => {
                 setError(undefined)
