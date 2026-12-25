@@ -60,7 +60,6 @@ export class RuntimeClient {
   private readonly originalArgs: readonly string[] | undefined
   private remoteCompat: Promise<RemoteRuntimeCompatGate> | null = null
   private orchestrationContractCheck: Promise<OrchestrationContractProbe> | null = null
-  // The host records the launched agent in the caller's chat; older hosts ignore the evidence.
   private readonly requestEvidence = new OrchestrationRequestEvidence(process.env)
   private readonly runtimeSourceFence: RuntimeSourceFence
   private readonly restartWait: RuntimeRestartWait
@@ -95,7 +94,8 @@ export class RuntimeClient {
             new CompatGate(
               this.userDataPath,
               this.relayed?.pairedEnvironmentId ?? this.environmentSelector,
-              this.relayed
+              this.relayed,
+              { fence: this.runtimeSourceFence, restartWait: this.restartWait }
             )
         )
         .catch((error: unknown) => {

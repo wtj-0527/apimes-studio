@@ -1,3 +1,6 @@
+import { managedAuthRpcFence } from '../dispatch/managed-auth-rpc-fence'
+import { LOCAL_ENVIRONMENT_CALL } from '../../../../shared/remote-runtime/rpc/local-environment-call'
+import { runtimeSourceFence } from '../dispatch/runtime-source-admission'
 import type { RuntimeMetadata } from '../../../../shared/remote-runtime/bootstrap/runtime-bootstrap'
 import { watchRuntimeMetadataOwnership } from './runtime-metadata-ownership-watch'
 import { writeRuntimeMetadata } from './runtime-metadata'
@@ -40,6 +43,34 @@ export class RuntimeRpcRequestAdmission extends RuntimeRpcBinaryRouting {
       return parsed.error
     }
     const { request, callerScope } = parsed
+
+    if (request.method === LOCAL_ENVIRONMENT_CALL) {
+      if (
+        callerScope.kind !== 'owner' ||
+        'callerScope' in request ||
+        'plugin' in request ||
+        request.executionHost !== undefined
+      ) {
+        return this.buildError(
+          request.id,
+          'forbidden',
+          'Only the local owner CLI can forward a paired request.'
+        )
+      }
+      const meta = { runtimeId: this.runtime.getRuntimeId() }
+      const refusal = runtimeSourceFence(request, meta) ?? managedAuthRpcFence(request, meta)
+      if (refusal) {
+        return refusal
+      }
+      const { forwardLocalEnvironmentCall } = await import('./local-environment-call')
+      return forwardLocalEnvironmentCall(
+        this.userDataPath,
+        request,
+        this.runtime.getRuntimeId(),
+        this.streamingMethods,
+        context?.signal
+      )
+    }
 
     // Only long polls consume admission slots; short RPCs bypass (design §7).
     const longPoll = classifyRuntimeLongPoll(request)
