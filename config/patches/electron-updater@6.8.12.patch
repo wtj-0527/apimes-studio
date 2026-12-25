@@ -305,7 +305,7 @@ index a483ec5..51865e6 100644
                  retries: 60,
                  interval: 500,
 diff --git a/out/electronHttpExecutor.js b/out/electronHttpExecutor.js
-index b701311..2973bec 100644
+index b701311..d0876be 100644
 --- a/out/electronHttpExecutor.js
 +++ b/out/electronHttpExecutor.js
 @@ -16,6 +16,7 @@ class ElectronHttpExecutor extends builder_util_runtime_1.HttpExecutor {
@@ -316,6 +316,30 @@ index b701311..2973bec 100644
          return await options.cancellationToken.createPromise((resolve, reject, onCancel) => {
              const requestOptions = {
                  headers: options.headers || undefined,
+@@ -39,7 +40,7 @@ class ElectronHttpExecutor extends builder_util_runtime_1.HttpExecutor {
+             }, 0);
+         });
+     }
+-    createRequest(options, callback) {
++    createRequest(options, callback, lane) {
+         // fix (node 7+) for making electron updater work when using AWS private buckets, check if headers contain Host property
+         if (options.headers && options.headers.Host) {
+             // set host value from headers.Host
+@@ -53,10 +54,12 @@ class ElectronHttpExecutor extends builder_util_runtime_1.HttpExecutor {
+         }
+         const request = require("electron").net.request({
+             ...options,
+-            session: this.cachedSession,
++            session: lane?.session ?? this.cachedSession,
+         });
+         request.on("response", callback);
+-        if (this.proxyLoginCallback != null) {
++        if (lane) {
++            lane.authenticate(request);
++        } else if (this.proxyLoginCallback != null) {
+             request.on("login", this.proxyLoginCallback);
+         }
+         return request;
 diff --git a/out/resume.js b/out/resume.js
 new file mode 100644
 index 0000000..a61419f
@@ -635,10 +659,10 @@ index 4e23752..f4a7d13 100644
          await this.request(`bytes=${start}-${endInclusive}`, chunk => {
 diff --git a/out/differentialDownloader/RangeQueue.js b/out/differentialDownloader/RangeQueue.js
 new file mode 100644
-index 0000000..279d92d
+index 0000000..3ac6f4e
 --- /dev/null
 +++ b/out/differentialDownloader/RangeQueue.js
-@@ -0,0 +1,213 @@
+@@ -0,0 +1,226 @@
 +"use strict";
 +const fs = require("fs");
 +const { pipeline } = require("stream/promises");
@@ -702,7 +726,7 @@ index 0000000..279d92d
 +        }
 +    }
 +
-+    async fetch(part, progress) {
++    async fetch(part, progress, lane) {
 +        let high = 0;
 +        const received = size => {
 +            if (size > high) progress?.(size - high);
@@ -713,29 +737,33 @@ index 0000000..279d92d
 +            while (this.discovering) await this.discovering;
 +            this.signal.throwIfAborted();
 +            const cached = this.cached;
-+            const target = { options: cached ?? this.owner.createRequestOptions(), signal: this.signal };
++            const target = { lane, options: cached ?? this.owner.createRequestOptions(), signal: this.signal };
 +            let release;
 +            if (!cached) this.discovering = new Promise(resolve => { release = resolve; });
++            const unlock = () => {
++                if (!release) return;
++                this.discovering = null;
++                release();
++                release = null;
++            };
 +            try {
-+                const result = await this.read(target, part, received);
-+                if (this.cached === cached) this.cached = target.options;
-+                return result;
++                return await this.read(target, part, received, () => {
++                    if (this.cached === cached) this.cached = target.options;
++                    unlock();
++                });
 +            } catch (error) {
 +                this.signal.throwIfAborted();
 +                if (error.status === 200 || attempt >= 2) throw error;
-+                if (this.cached === cached && (!error.status || [401, 403, 404, 410].includes(error.status))) {
++                if ((this.cached === cached || this.cached === target.options) && (!error.status || [401, 403, 404, 410].includes(error.status))) {
 +                    this.cached = null;
 +                }
 +            } finally {
-+                if (release) {
-+                    this.discovering = null;
-+                    release();
-+                }
++                unlock();
 +            }
 +        }
 +    }
 +
-+    async read(target, { start, end }, received) {
++    async read(target, { start, end }, received, ready) {
 +        const { signal, owner } = this;
 +        const buffer = Buffer.allocUnsafe(end - start);
 +        let request, timer, abort, finished = false;
@@ -758,6 +786,8 @@ index 0000000..279d92d
 +                        reject(Object.assign(new Error("Invalid range response: " + status), { status }));
 +                        return;
 +                    }
++                    if (finished || signal.aborted) return;
++                    ready();
 +                    let offset = 0;
 +                    response.on("data", chunk => {
 +                        if (finished || signal.aborted) return;
@@ -802,11 +832,17 @@ index 0000000..279d92d
 +            previous = transferred;
 +        };
 +        const pending = new Map();
++        const lanes = new Map();
 +        let next = 0;
 +        const fill = () => {
 +            while (pending.size < concurrency && next < ranges.length && !signal.aborted) {
++                // FIFO consumption frees the same slot before its next request.
++                const slot = next % concurrency;
++                if (slot && !lanes.has(slot) && owner.httpExecutor.createRangeSession) {
++                    lanes.set(slot, owner.httpExecutor.createRangeSession(slot));
++                }
 +                const part = ranges[next++];
-+                pending.set(part, this.fetch(part, report).catch(error => controller.abort(error)));
++                pending.set(part, this.fetch(part, report, lanes.get(slot)).catch(error => controller.abort(error)));
 +            }
 +        };
 +        let old;
@@ -847,6 +883,7 @@ index 0000000..279d92d
 +            throw signal.reason;
 +        } finally {
 +            this.token.removeListener("cancel", this.cancel);
++            await Promise.allSettled(Array.from(lanes.values(), lane => lane.release()));
 +            await old?.close();
 +        }
 +    }
@@ -861,7 +898,8 @@ index 4780966..4aa9b7f 100644
      const { httpExecutor } = differentialDownloader;
      const send = (requestOptions, redirectCount) => {
 +        if (target.signal?.aborted) return;
-         const request = httpExecutor.createRequest(requestOptions, (response) => onResponse(response, request));
+-        const request = httpExecutor.createRequest(requestOptions, (response) => onResponse(response, request));
++        const request = httpExecutor.createRequest(requestOptions, (response) => onResponse(response, request), target.lane);
 +        target.onRequest?.(request);
          // an event listener: whatever goes wrong is passed to reject, a throw would escape as an uncaught exception
          request.on("redirect", (_statusCode, _method, redirectUrl) => {
