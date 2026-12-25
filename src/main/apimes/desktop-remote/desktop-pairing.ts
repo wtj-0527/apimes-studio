@@ -109,9 +109,17 @@ export class DesktopService extends DesktopInvitations {
         .map((g) => ({
           id: g.grantId,
           name: g.name,
+          machineName: g.reportedName,
+          lastConnectedAt: g.lastConnectedAt,
+          online:
+            !g.environmentId &&
+            Boolean(
+              this.controls.get(g.grantId)?.live() &&
+              this.server.getMobileSocketWiring()?.hasAuthenticatedSocket(`desktop:${g.grantId}`)
+            ),
           environmentId: g.environmentId,
           error: this.holds.get(g.grantId)?.error,
-          route: this.routes.get(g.grantId)
+          route: this.routes.get(g.grantId) ?? g.lastRoute
         }))
       return result
     }

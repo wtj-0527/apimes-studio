@@ -152,6 +152,9 @@ export const PAIRING_METHODS = [
     share: 'not-shared',
     params: DeclareOrcaAccountParamsSchema,
     handler: (params, ctx) => {
+      if (params.account?.computer) {
+        ctx.reportDesktopName?.(params.account.computer)
+      }
       ctx.deviceSelf?.declareOrcaAccount(params.account, params.clientInstanceId)
       return {}
     }

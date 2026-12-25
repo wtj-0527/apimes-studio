@@ -1,3 +1,5 @@
+import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
+import type { DesktopApi } from './desktop-api'
 import { serveProbe } from './desktop-probe'
 import { networkInterfaces } from 'node:os'
 import { desktopRelays, relaySockets, desktopVideoSenders } from './desktop-video'
@@ -31,7 +33,8 @@ function addresses(server: OrcaRuntimeRpcServer) {
 export async function serveDesktop(
   control: DesktopControl,
   server: OrcaRuntimeRpcServer,
-  onRoute: (route: DesktopRoute) => void
+  onRoute: (route: DesktopRoute) => void,
+  api: DesktopApi
 ) {
   const { signaling, data } = await control.open()
   const { grant, signal, live, close } = control
@@ -56,11 +59,25 @@ export async function serveDesktop(
   }
   let selected: DesktopRoute | undefined
   let peer: PeerSocket | undefined
+  let authenticated = false
+  function connected(name?: string) {
+    authenticated = true
+    grant.lastConnectedAt = Date.now()
+    grant.lastRoute = selected ?? grant.lastRoute
+    if (name) {
+      grant.reportedName = sanitizeDeviceLabel(name, grant.reportedName ?? grant.name)
+    }
+  }
   signal.addEventListener(
     'abort',
     () => {
       desktopRelays.delete(deviceId)
       wiring.closeSockets((s) => s.device.deviceId === deviceId)
+      if (authenticated && api.current() && api.local.grants.includes(grant)) {
+        grant.lastConnectedAt = Date.now()
+        grant.lastRoute = selected ?? grant.lastRoute
+        void api.save().catch(() => {})
+      }
     },
     { once: true }
   )
@@ -113,7 +130,7 @@ export async function serveDesktop(
         ? { kind: 'found', device: toAuthenticatedDevice(entry), devicePublicKeyB64: publicKey }
         : { kind: 'refused' },
     onReady: () => {
-      registry.bindDesktop(entry, live, signal)
+      registry.bindDesktop(entry, live, signal, connected)
     },
     onError: close
   })
