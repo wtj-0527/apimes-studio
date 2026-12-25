@@ -571,6 +571,7 @@
     "auto.components.settings.pluginError.incompatible",
     "auto.components.settings.pluginError.installGit",
     "auto.components.settings.pluginError.installGitMoved",
+    "auto.components.settings.pluginError.installGitTimeout",
     "auto.components.settings.pluginError.installLimit",
     "auto.components.settings.pluginError.installManifestInvalid",
     "auto.components.settings.pluginError.installManifestMissing",

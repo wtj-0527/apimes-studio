@@ -14342,6 +14342,7 @@
           "invalidArtifact": "工作进程或面板文件缺失或不安全。修复后请刷新",
           "consentChanged": "你审查期间此插件发生了变化。请重新审查",
           "installGitMoved": "Orca 检查后仓库发生了变化。请重试",
+          "installGitTimeout": "下载超时，请检查网络或代理后重试。",
           "installReservedIdentity": "此插件使用了为 Orca 官方插件保留的名称，而官方插件只能从 Orca 的目录安装；如果这是你自己的副本或复刻版本，请修改 apimes-studio-plugin.json / orca-plugin.json 中的“id”，使其不以“orca-”开头，并将“publisher”设为你自己的名字"
         },
         "plugins": {
