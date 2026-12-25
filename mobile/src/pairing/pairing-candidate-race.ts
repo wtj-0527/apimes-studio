@@ -1,3 +1,4 @@
+import { isExplicitCredentialRejection } from '../transport/relay/relay-credential-eligibility'
 import {
   hostAnsweredStatusProbe,
   hostStatusProbe,
@@ -19,6 +20,7 @@ export class PairingCodeRejectedError extends Error {
 // Relay and direct report a refused credential differently; old desktops use the same signals.
 function isRefusedError(error: unknown): boolean {
   return (
+    isExplicitCredentialRejection(error) ||
     error instanceof PairedE2EEAuthenticationError ||
     (error instanceof Error && error.message === AUTH_REJECTED)
   )

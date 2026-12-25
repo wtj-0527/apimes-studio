@@ -252,8 +252,13 @@
       "predictiveEchoStyle": "预测文本样式"
     },
     "pairing": {
+      "wrongLink": "请扫描电脑上的手机配对码。",
+      "noRelay": "连不上中继。",
+      "noReply": "电脑没有回应。",
+      "retrying": "网络较慢，正在重试…",
+      "retry": "重试",
       "connectTimedOut": "你的电脑在 {{seconds}} 秒内没有响应",
-      "codeExpired": "此配对码已过期或已被使用，请在电脑上显示新的配对码"
+      "codeExpired": "配对码已失效，请在电脑上获取新码。"
     }
   },
   "appMove": {
@@ -10528,7 +10533,7 @@
       "requiredDetail": "在同一网络下仍可直连。",
       "dailyLimitLabel": "今日 Relay 流量已用完",
       "dailyLimitDetail": "明天自动恢复。在同一网络下仍可直连。",
-      "pairedLimit": "这台电脑的账号经 Relay 配对的手机已达上限。请在电脑「设置 → 移动端」撤销不再使用的手机；或在同一网络下配对，只能局域网直连。"
+      "pairedLimit": "这台电脑配对的手机已达上限，请移除不用的手机后重试。"
     },
     "download": {
       "openDownloadPage": "打开下载页"
