@@ -3,7 +3,8 @@ import { memo } from 'react'
 import { pluginBlockCopy } from '../presentation/plugin-block-copy'
 import { AlertTriangle, CircleAlert } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
-import { formatUiShortTimeAgo } from '@/i18n/short-time-ago'
+import { formatShortTimeAgo } from '../../../../../shared/time-format/short-time-ago'
+import { getUiRelativeTimeFormatter } from '@/i18n/relative-time-format'
 import { Button } from '../../ui/button'
 import type { PluginListEntry } from '../list/plugin-list-entries'
 import { PluginCard } from '../list/PluginCard'
@@ -18,6 +19,12 @@ import type { usePluginCatalog } from '../state/use-plugin-catalog'
 import type { usePluginHoverPrefetch } from '../state/use-plugin-hover-prefetch'
 import type { usePluginInstallAction } from '../state/use-plugin-install-action'
 import { pluginCatalogSourceDisplayName } from '../presentation/apimes-plugin-catalog-name'
+
+function catalogAge(timestamp: number, locale: string, now = Date.now()): string {
+  const formatter = getUiRelativeTimeFormatter(locale)
+  const age = formatShortTimeAgo(timestamp, now, (value, unit) => formatter.format(-value, unit))
+  return age.replace(/(\d)(?=[天小分])/u, '$1 ')
+}
 
 export function CatalogNotice({
   tone,
@@ -234,6 +241,9 @@ export function PluginCatalogSourceNotices({
   const t = useTranslate()
   const listedSources = new Set(catalog.listings.map((listing) => listing.marketplaceSourceId))
   const notices = catalog.sources.flatMap((source) => {
+    if (source.refreshing) {
+      return []
+    }
     const gitHelp = pluginCatalogGitCopy(source.error, t)
     const name = pluginCatalogSourceDisplayName(source, t)
     if (source.error && !listedSources.has(source.id)) {
@@ -255,7 +265,7 @@ export function PluginCatalogSourceNotices({
           }
           actions={
             <>
-              <Button variant="ghost" size="xs" onClick={() => void catalog.refresh()}>
+              <Button variant="ghost" size="xs" onClick={() => void catalog.refresh(source.id)}>
                 {t('auto.components.settings.PluginManager.retry', 'Retry')}
               </Button>
               <Button variant="ghost" size="xs" onClick={() => openSources()}>
@@ -282,12 +292,14 @@ export function PluginCatalogSourceNotices({
               ? t(
                   'auto.components.settings.PluginManager.sourceStaleBody',
                   'Showing the copy from {{value0}}.',
-                  { value0: formatUiShortTimeAgo(source.marketplace.fetchedAt, intlLocale) }
+                  {
+                    value0: catalogAge(source.marketplace.fetchedAt, intlLocale)
+                  }
                 )
               : '')
           }
           actions={
-            <Button variant="ghost" size="xs" onClick={() => void catalog.refresh()}>
+            <Button variant="ghost" size="xs" onClick={() => void catalog.refresh(source.id)}>
               {t('auto.components.settings.PluginManager.retry', 'Retry')}
             </Button>
           }

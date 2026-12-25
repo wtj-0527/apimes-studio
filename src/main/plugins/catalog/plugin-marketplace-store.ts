@@ -49,6 +49,7 @@ const legacySnapshotSchema = lazyZodSchema(() =>
 const cachedSnapshotSchema = lazyZodSchema(() =>
   z.strictObject({
     schemaVersion: z.literal(2),
+    imagesPending: z.literal(true).optional(),
     ...snapshotFields,
     marketplace: pluginMarketplaceListingSchema
   })
@@ -167,6 +168,8 @@ export class PluginMarketplaceStore {
   }
 
   async writeSnapshot(input: {
+    expected?: PluginMarketplaceCachedSnapshot
+    imagesPending?: true
     source: PluginMarketplaceRegisteredSource
     marketplaceCommit: string
     fetchedAt?: number
@@ -174,14 +177,25 @@ export class PluginMarketplaceStore {
   }): Promise<PluginMarketplaceCachedSnapshot> {
     const snapshot = cachedSnapshotSchema.parse({
       schemaVersion: 2,
+      ...(input.imagesPending ? { imagesPending: true } : {}),
       sourceId: input.source.id,
       source: input.source.source,
       marketplaceCommit: input.marketplaceCommit,
       fetchedAt: input.fetchedAt ?? Date.now(),
       marketplace: input.marketplace
     })
-    await writeAtomicJson(this.snapshotPath(input.source.id), snapshot, { compact: true })
-    this.snapshots.set(input.source.id, Promise.resolve(snapshot))
+    const write = this.writeChain
+      .catch(() => undefined)
+      .then(async () => {
+        // Late image batches must never restore a removed or superseded snapshot.
+        if (input.expected && (await this.snapshots.get(input.source.id)) !== input.expected) {
+          return
+        }
+        await writeAtomicJson(this.snapshotPath(input.source.id), snapshot, { compact: true })
+        this.snapshots.set(input.source.id, Promise.resolve(snapshot))
+      })
+    this.writeChain = write
+    await write
     return snapshot
   }
 
