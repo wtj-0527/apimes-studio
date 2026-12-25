@@ -10,5 +10,7 @@ it('round-trips a drag on a left display and rejects malformed saved positions',
   expect(readPosition(storage)).toBeNull()
   savePosition({ x: -780, y: 150 }, storage)
   expect(readPosition(storage)).toEqual({ x: -780, y: 150 })
+  savePosition({ x: -1440, y: 200, side: 'left' }, storage)
+  expect(readPosition(storage)).toEqual({ x: -1440, y: 200, side: 'left' })
   expect(readPosition({ getItem: () => '{"x":"-780","y":150}' })).toBeNull()
 })

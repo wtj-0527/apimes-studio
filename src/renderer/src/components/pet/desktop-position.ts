@@ -4,7 +4,11 @@ export function readPosition(storage: Pick<Storage, 'getItem'> = localStorage): 
   try {
     const point = JSON.parse(storage.getItem(positionKey) ?? 'null')
     return Number.isSafeInteger(point?.x) && Number.isSafeInteger(point?.y)
-      ? { x: point.x, y: point.y }
+      ? {
+          x: point.x,
+          y: point.y,
+          ...(point.side === 'left' || point.side === 'right' ? { side: point.side } : {})
+        }
       : null
   } catch {
     return null

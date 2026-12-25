@@ -1,13 +1,16 @@
+import type { ChatData, Reply, Side } from './pet-chat'
 import type { CustomPet } from './pet-types'
 
-export type Point = { x: number; y: number }
+export type Point = { x: number; y: number; side?: Side }
 export type PetPicture = { image: string; sprite: CustomPet['sprite'] | null; smooth: boolean }
 export type PetState = {
   size: number
+  chat?: ChatData
   animation: string
   reduced: boolean
   target: { worktreeId: string; paneKey: string; since: number } | null
   labels: {
+    chat: string
     choose: string
     upload: string
     bundle: string
@@ -30,6 +33,9 @@ export type PetCommand =
   | 'left'
   | 'right'
   | 'drag'
+  | { watch: string | undefined }
+  | { chatEnabled: boolean }
+  | { reply: Reply; worktreeId: string; id: string }
   | { position: Point }
   | { model: number }
   | { size: number }

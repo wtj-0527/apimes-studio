@@ -31515,6 +31515,27 @@
     "runCommands": "Exécutez ces commandes dans une invite de commandes ouverte en tant qu'administrateur, puis relancez Orca :"
   },
   "pet": {
+    "chat": {
+      "toggle": "Afficher le chat",
+      "open": "Ouvrir dans l’application",
+      "close": "Réduire",
+      "title": "Chat",
+      "busy": "Génération…",
+      "ready": "Prêt",
+      "waiting": "En attente de réponse",
+      "needs": "Ouvrez l’application pour examiner cette demande.",
+      "empty": "Pas encore de réponse.",
+      "placeholder": "Répondre…",
+      "send": "Envoyer",
+      "failed": "Échec de l’envoi. Réessayez.",
+      "unconfirmed": "Envoi non confirmé. Vérifiez dans l’application avant de réessayer.",
+      "unavailable": "Envoi temporairement indisponible.",
+      "attachment": "Envoyez les pièces jointes dans l’application.",
+      "special": "Envoyez les commandes et mentions dans l’application.",
+      "image": "Voir l’image dans l’application",
+      "file": "Voir le fichier dans l’application",
+      "other": "Voir plus dans l’application"
+    },
     "desktop": "Afficher sur le bureau",
     "unsupported": "Cet environnement de bureau n’est pas pris en charge",
     "back": "Revenir dans la fenêtre",

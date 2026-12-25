@@ -1,4 +1,5 @@
-import { BrowserWindow } from 'electron'
+import { desktopRendererHtmlPath } from './desktop-bundle-paths'
+import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { resolveMainBundleDir } from '../worker-threads/worker-thread-entry-path'
 export function createDesktopPet(size: number): BrowserWindow {
@@ -38,4 +39,40 @@ export function createDesktopPet(size: number): BrowserWindow {
     )}`
   )
   return win
+}
+
+export function createPetChat(height: number): BrowserWindow {
+  const window = new BrowserWindow({
+    width: 364,
+    height,
+    frame: false,
+    show: false,
+    transparent: true,
+    hasShadow: false,
+    resizable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    fullscreenable: false,
+    acceptFirstMouse: true,
+    webPreferences: {
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+      partition: 'pet-chat',
+      preload: join(resolveMainBundleDir(__dirname), 'pet-chat-preload.js')
+    }
+  })
+  if (process.platform === 'darwin') {
+    window.setHiddenInMissionControl(true)
+    window.setVisibleOnAllWorkspaces(true, {
+      visibleOnFullScreen: false,
+      skipTransformProcessType: true
+    })
+  }
+  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
+    void window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/pet-chat.html`)
+  } else {
+    void window.loadFile(desktopRendererHtmlPath('pet-chat.html'))
+  }
+  return window
 }

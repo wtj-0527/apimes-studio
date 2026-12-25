@@ -30785,6 +30785,27 @@
     "runCommands": "Yönetici olarak açılan Komut İstemi penceresinde bu komutları çalıştırın, ardından Orca'yı yeniden başlatın:"
   },
   "pet": {
+    "chat": {
+      "toggle": "Sohbeti göster",
+      "open": "Uygulamada aç",
+      "close": "Daralt",
+      "title": "Sohbet",
+      "busy": "Oluşturuluyor…",
+      "ready": "Hazır",
+      "waiting": "Yanıt bekleniyor",
+      "needs": "Bu isteği uygulamada inceleyin.",
+      "empty": "Henüz yanıt yok.",
+      "placeholder": "Yanıtla…",
+      "send": "Gönder",
+      "failed": "Gönderilemedi. Tekrar deneyin.",
+      "unconfirmed": "Gönderim doğrulanmadı. Tekrar denemeden önce uygulamayı kontrol edin.",
+      "unavailable": "Gönderim geçici olarak kullanılamıyor.",
+      "attachment": "Ekleri uygulamadan gönderin.",
+      "special": "Komutları ve bahsetmeleri uygulamadan gönderin.",
+      "image": "Görseli uygulamada görüntüle",
+      "file": "Dosyayı uygulamada görüntüle",
+      "other": "Uygulamada daha fazlasını gör"
+    },
     "desktop": "Masaüstünde göster",
     "unsupported": "Bu masaüstü ortamı desteklenmiyor",
     "back": "Pencereye geri dön",

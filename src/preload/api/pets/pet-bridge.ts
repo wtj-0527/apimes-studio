@@ -5,6 +5,7 @@ import type { PreloadApi } from '../../api-types'
 
 import { desktopPetSupported, type PetCommand } from '../../../shared/pets/desktop-pet'
 export const petApi = {
+  replyResult: (id, result) => ipcRenderer.send('pet:result', id, result),
   desktopSupported: desktopPetSupported(process.platform),
   desktopState: (state) => ipcRenderer.send('pet:state', state),
   desktopPicture: (picture) => ipcRenderer.send('pet:picture', picture),

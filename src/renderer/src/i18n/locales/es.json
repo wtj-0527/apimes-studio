@@ -31515,6 +31515,27 @@
     "runCommands": "Ejecuta estos comandos en un Símbolo del sistema abierto como administrador y luego vuelve a iniciar Orca:"
   },
   "pet": {
+    "chat": {
+      "toggle": "Mostrar chat",
+      "open": "Abrir en la aplicación",
+      "close": "Contraer",
+      "title": "Chat",
+      "busy": "Generando…",
+      "ready": "Listo",
+      "waiting": "Esperando tu respuesta",
+      "needs": "Abre la aplicación para revisar esta solicitud.",
+      "empty": "Aún no hay respuesta.",
+      "placeholder": "Responder…",
+      "send": "Enviar",
+      "failed": "Error al enviar. Inténtalo de nuevo.",
+      "unconfirmed": "Envío sin confirmar. Revisa la aplicación antes de reintentar.",
+      "unavailable": "El envío no está disponible temporalmente.",
+      "attachment": "Envía los adjuntos en la aplicación.",
+      "special": "Envía comandos y menciones en la aplicación.",
+      "image": "Ver imagen en la aplicación",
+      "file": "Ver archivo en la aplicación",
+      "other": "Ver más en la aplicación"
+    },
     "desktop": "Mostrar en el escritorio",
     "unsupported": "Este entorno de escritorio no es compatible",
     "back": "Volver a la ventana",

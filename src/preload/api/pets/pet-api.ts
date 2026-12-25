@@ -3,6 +3,7 @@ import type { PetImportFailure } from '../../../shared/pets/pet-import-failure-c
 
 import type { PetState, PetCommand, PetPicture } from '../../../shared/pets/desktop-pet'
 export type PetApi = {
+  replyResult: (id: string, result: 'sent' | 'failed' | 'unavailable' | 'unconfirmed') => void
   desktopSupported: boolean
   desktopState: (state: PetState | null) => void
   desktopPicture: (picture: PetPicture) => void
