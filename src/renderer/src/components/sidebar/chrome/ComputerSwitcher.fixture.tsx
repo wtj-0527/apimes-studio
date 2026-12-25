@@ -24,7 +24,7 @@ function example(mode: string, en = false) {
   ]
   const compact = mode.startsWith('rail')
   const panel = mode.startsWith('network')
-  const menu = mode === 'menu' || mode === 'submenu'
+  const menu = mode === 'menu' || mode === 'submenu' || mode === 'incoming'
   return defineFixture({
     width: panel ? 480 : compact ? 80 : menu ? 312 : 264,
     store: {
@@ -65,7 +65,14 @@ function example(mode: string, en = false) {
                   : { mbps: 6.18, ms: 64 }
           }
         }
-        return { enabled: true, devices, preferences: { direct: true, peer: true, relay: true } }
+        return {
+          enabled: true,
+          devices:
+            mode === 'incoming'
+              ? [{ id: 'controller', name: 'Studio Air', online: true }]
+              : devices,
+          preferences: { direct: true, peer: true, relay: true }
+        }
       }
     },
     render: () =>
@@ -172,6 +179,7 @@ export const collapsed = example('button')
 export const all = example('all')
 export const networkRelay = example('networkRelay')
 export const menu = example('menu')
+export const incoming = example('incoming')
 export const english = example('menu', true)
 export const submenu = example('submenu')
 export const rail = example('rail')

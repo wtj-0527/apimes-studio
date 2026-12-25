@@ -1,3 +1,4 @@
+import { excludeFromWindowMenu } from '../../window/auxiliary-window'
 import { app, BrowserWindow, dialog } from 'electron'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -44,6 +45,7 @@ async function attempt(root: string, interactive: boolean) {
             autoHideMenuBar: true,
             webPreferences: { sandbox: true }
           })
+          excludeFromWindowMenu(progress)
           const label = title.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
           const html = `<meta charset="utf-8"><meta name="color-scheme" content="light dark"><center>${label}<br><progress></progress></center>`
           void progress

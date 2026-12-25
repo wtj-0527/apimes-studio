@@ -100,7 +100,7 @@
       ],
       "package": "com.apimes.studio",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 500
+      "versionCode": 501
     },
     "plugins": [
       "expo-router",
@@ -132,6 +132,7 @@
       "./plugins/android-retired-app-name.js",
       "./plugins/ios-pod-deployment-target-floor.js",
       "./plugins/ios-scene-lifecycle.js",
+      "./plugins/share/index.js",
       "./plugins/ios-bundle-phase-quoted-script-path.js",
       [
         "expo-splash-screen",

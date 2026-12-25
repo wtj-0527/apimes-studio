@@ -4,6 +4,7 @@ import { getAgentStatusEpochNow } from '@/lib/agent-status/evidence/agent-status
 import { AGENT_STATUS_STALE_AFTER_MS } from '../../../../shared/agent-status/contracts/agent-status-freshness'
 import {
   createPetBaseAnimationSelector,
+  type PetAgentBaseAnimationInput,
   resolvePetAnimationName,
   type PetAnimationName,
   type PetDragAnimation
@@ -12,7 +13,8 @@ export function usePetAnimationName(
   dragging: boolean,
   dragAnimation: PetDragAnimation,
   hovering: boolean,
-  animatedBundle: boolean
+  animatedBundle: boolean,
+  entries: PetAgentBaseAnimationInput['entries']
 ): PetAnimationName {
   const selectBaseAnimation = useMemo(
     () =>
@@ -23,9 +25,18 @@ export function usePetAnimationName(
       ),
     [animatedBundle]
   )
+  const statuses = useMemo(
+    () => new Map(Array.from(entries, (entry) => [entry.paneKey, entry])),
+    [entries]
+  )
   const baseAnimation = useAppStoreFields(
-    ['agentStatusByPaneKey', 'acknowledgedAgentsByPaneKey', 'agentStatusEpoch'],
-    selectBaseAnimation
+    ['acknowledgedAgentsByPaneKey', 'agentStatusEpoch'],
+    ({ acknowledgedAgentsByPaneKey, agentStatusEpoch }) =>
+      selectBaseAnimation({
+        agentStatusByPaneKey: statuses,
+        acknowledgedAgentsByPaneKey,
+        agentStatusEpoch
+      })
   )
   if (animatedBundle && baseAnimation === 'idle') {
     if (dragging && !dragAnimation) {

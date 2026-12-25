@@ -1,3 +1,4 @@
+import { serveShare } from '../../incoming-share/inbox'
 import type { ReactNode } from 'react'
 import { processDeviceStore } from '../../device-store/device-store'
 import { useNativeHostFileVerbs } from '../../platform/host-file-handoff/use-native-host-file-verbs'
@@ -29,16 +30,18 @@ export function useShellNativeVerbs(args: {
   const computerChooser = useShellComputerChooser(hostId, args.pathname)
   const serve = (verb: BridgeNativeVerb, params: unknown): Promise<unknown> =>
     // Read the shell's storage for this host.
-    verb === 'native.storage.read'
-      ? readWorkspaceKey(storageReadParamsSchema.parse(params).key).then((value) => ({ value }))
-      : isBridgeHostFileVerb(verb)
-        ? serveHostFile(verb, params)
-        : verb === 'native.image.act'
-          ? serveImageAction(params)
-          : verb === BRIDGE_STORE_VERB
-            ? serveDeviceStoreVerb(processDeviceStore(), hostId, params)
-            : verb === BRIDGE_CHOOSE_COMPUTER_VERB
-              ? computerChooser.choose()
-              : serveDeviceVerb(verb, params)
+    verb === 'native.share.inbox'
+      ? serveShare(hostId, params)
+      : verb === 'native.storage.read'
+        ? readWorkspaceKey(storageReadParamsSchema.parse(params).key).then((value) => ({ value }))
+        : isBridgeHostFileVerb(verb)
+          ? serveHostFile(verb, params)
+          : verb === 'native.image.act'
+            ? serveImageAction(params)
+            : verb === BRIDGE_STORE_VERB
+              ? serveDeviceStoreVerb(processDeviceStore(), hostId, params)
+              : verb === BRIDGE_CHOOSE_COMPUTER_VERB
+                ? computerChooser.choose()
+                : serveDeviceVerb(verb, params)
   return { serve, sheet: computerChooser.sheet }
 }

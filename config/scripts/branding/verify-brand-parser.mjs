@@ -3,11 +3,16 @@ import { outputs, stale, translation } from './audit-brand.mjs'
 
 function findings(source, file = 'page.tsx') {
   const values = []
-  outputs(file, source, (_, value, identity) => {
-    if (stale(value, identity)) {
-      values.push(value)
-    }
-  })
+  outputs(
+    file,
+    source,
+    (_, value, identity) => {
+      if (stale(value, identity)) {
+        values.push(value)
+      }
+    },
+    (_, message) => values.push(message)
+  )
   return values
 }
 
@@ -265,4 +270,16 @@ assert.deepEqual(
     'src/main/updater/windows-bridge-onehop/finishing-window.ts'
   ),
   ['Orca Setup', 'Installing… Orca will reopen']
+)
+
+assert.deepEqual(
+  findings('new BrowserWindow({ show: false, skipTaskbar: true }); new BaseWindow()', windowSource),
+  ['BrowserWindow missing explicit title', 'BaseWindow missing explicit title']
+)
+assert.deepEqual(
+  findings(
+    'new BrowserWindow({ show: false }); new BrowserWindow({})',
+    'src/main/browser/hidden-helper-window.ts'
+  ),
+  ['BrowserWindow missing explicit title']
 )

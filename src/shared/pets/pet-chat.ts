@@ -1,3 +1,5 @@
+import type { BotMascotId } from '../bot-avatar'
+import type { BotAvatarOutfit } from '../bots/bot-avatar-outfit'
 import type { Point } from './desktop-pet'
 
 export type Side = 'left' | 'right'
@@ -62,11 +64,11 @@ export type ChatRow = {
   working: boolean
   text: string
   preview: string
-  tool: boolean
+  avatar?: string
+  avatarSrc?: string
+  mascot?: { id: BotMascotId; color?: string | null; outfit: BotAvatarOutfit | null }
 }
 export type ChatMemory = {
-  choice?: string
-  editing?: string
   drafts: Record<string, { text: string; errorKey?: string }>
 }
 export type ChatData = {
@@ -97,26 +99,21 @@ export function allowedReply(rows: ChatRow[], reply: Reply): ChatRow | undefined
 }
 export function createChatSelection() {
   let current: string | undefined
-  let manual = false
   return {
-    open(memory?: ChatMemory) {
-      current = memory?.choice ?? memory?.editing
-      manual = !!memory?.choice
+    open() {
+      current = undefined
     },
     choose(paneKey: string) {
       current = paneKey
-      manual = true
     },
     update(rows: ChatRow[]) {
       let row = rows.find((r) => r.paneKey === current)
       if (!row) {
         row = rows.find((r) => r.waiting) ?? rows[0]
         current = row?.paneKey
-        manual = false
       }
       return {
         row,
-        choice: manual ? current : undefined,
         otherWaiting: rows.some((r) => r.waiting && r.paneKey !== current)
       }
     }
@@ -132,4 +129,11 @@ export function petClick(pending: Point | undefined, cursor: Point, moved: boole
     return 'drag'
   }
   return pending && Math.hypot(pending.x - cursor.x, pending.y - cursor.y) < 5 ? 'double' : 'single'
+}
+
+export function petHasNewReply(
+  row: Pick<ChatRow, 'paneKey' | 'preview'>,
+  seen: ReadonlyMap<string, string>
+): boolean {
+  return !!row.preview && seen.get(row.paneKey) !== row.preview
 }

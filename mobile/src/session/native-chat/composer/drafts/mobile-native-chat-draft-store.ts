@@ -21,7 +21,7 @@ import {
   retireMobileNativeChatInFlightSends,
   restoredImages,
   restoredFiles,
-  savedMobileNativeChatFiles,
+  savedChips,
   settleMobileNativeChatInFlightSend
 } from '../delivery/mobile-native-chat-in-flight-sends'
 import {
@@ -112,7 +112,7 @@ export function readMobileNativeChatPickedSkills(draftKey: string): AgentJournal
   return [...readMobileNativeChatDraftInputs(draftKey).skills]
 }
 
-function subscribe(listener: () => void): () => void {
+export function subscribeMobileDraftText(listener: () => void): () => void {
   listeners.add(listener)
   return () => void listeners.delete(listener)
 }
@@ -263,19 +263,14 @@ setMobileNativeChatDraftSource({
     ]
     for (const scope of new Set(scopes)) {
       const inFlight = inFlightByScope.get(scope) ?? []
-      // Chips riding a send are saved with it, not twice.
-      const sending = new Set(
-        inFlight.flatMap((send) => [...send.images, ...send.files]).map((chip) => chip.path)
-      )
       const inputs = readMobileNativeChatDraftInputs(scope)
       const text = userText(scope)
       const draft: MobileNativeChatSavedDraft = {
+        ...(inputs.imported?.length ? { imported: inputs.imported } : {}),
         text,
         skills: text === '' ? [] : inputs.skills,
         skillOrigin: text === '' ? undefined : drafts.get(scope)?.skillOrigin,
-        // A photo still uploading (no path yet) is saved once it lands.
-        images: inputs.images.flatMap(({ path }) => (!path || sending.has(path) ? [] : [{ path }])),
-        files: savedMobileNativeChatFiles(inputs.files).filter((file) => !sending.has(file.path)),
+        ...savedChips(inputs, inFlight),
         inFlight,
         queued: savedMobileNativeChatOfflineSends(scope, inFlight),
         ...(inputs.targetSelection ? { targetSelection: inputs.targetSelection } : {})
@@ -307,6 +302,7 @@ setMobileNativeChatDraftSource({
     }
     updateMobileNativeChatDraftInputs(scope, (held) => ({
       ...held,
+      imported: saved.imported,
       skills: saved.skills,
       images: restoredImages(saved.images),
       files: restoredFiles(saved.files)
@@ -324,12 +320,12 @@ setMobileNativeChatDraftSource({
 
 export function useMobileNativeChatDraft(draftKey: string | null): string {
   const read = (): string => (draftKey ? (drafts.get(draftKey)?.text ?? '') : '')
-  return useSyncExternalStore(subscribe, read, read)
+  return useSyncExternalStore(subscribeMobileDraftText, read, read)
 }
 
 export function useMobileNativeChatDraftHasText(draftKey: string | null): boolean {
   const read = (): boolean => (draftKey ? /\S/.test(drafts.get(draftKey)?.text ?? '') : false)
-  return useSyncExternalStore(subscribe, read, read)
+  return useSyncExternalStore(subscribeMobileDraftText, read, read)
 }
 
 export type MobileComposerWriter = ((text: string) => boolean) & {

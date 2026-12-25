@@ -31533,8 +31533,7 @@
       "attachment": "Envoyez les pièces jointes dans l’application.",
       "special": "Envoyez les commandes et mentions dans l’application.",
       "image": "Voir l’image dans l’application",
-      "file": "Voir le fichier dans l’application",
-      "other": "Voir plus dans l’application"
+      "file": "Voir le fichier dans l’application"
     },
     "desktop": "Afficher sur le bureau",
     "unsupported": "Cet environnement de bureau n’est pas pris en charge",

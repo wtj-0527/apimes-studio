@@ -1,0 +1,90 @@
+{
+  "en": {
+    "changed": "Chat changed. Choose again.",
+    "saved": "Saved on this device",
+    "draft": "Draft saved",
+    "continue": "Continue next time you open APIMes",
+    "firstOpen": "Open APIMes once, connect a computer and open a chat.",
+    "save": "Save on device"
+  },
+  "zh": {
+    "changed": "聊天已变更，请重新选择",
+    "saved": "已保存在本机",
+    "draft": "已保存到草稿",
+    "continue": "下次打开 APIMes 时继续",
+    "firstOpen": "请先打开一次 APIMes，连接电脑并进入聊天。",
+    "save": "保存在本机"
+  },
+  "zh-Hant": {
+    "changed": "聊天已變更，請重新選擇。",
+    "saved": "已儲存在這支手機上",
+    "draft": "已儲存至草稿",
+    "continue": "下次開啟 APIMes 時繼續",
+    "firstOpen": "請先開啟 APIMes，連接電腦並進入聊天。",
+    "save": "儲存在這支手機上"
+  },
+  "de": {
+    "changed": "Chat geändert. Bitte erneut auswählen.",
+    "saved": "Auf diesem Gerät gespeichert",
+    "draft": "Entwurf gespeichert",
+    "continue": "Beim nächsten Öffnen von APIMes fortfahren",
+    "firstOpen": "Öffne APIMes, verbinde einen Computer und öffne einen Chat.",
+    "save": "Auf Gerät speichern"
+  },
+  "es": {
+    "changed": "El chat ha cambiado. Vuelve a elegir.",
+    "saved": "Guardado en este dispositivo",
+    "draft": "Borrador guardado",
+    "continue": "Continúa cuando vuelvas a abrir APIMes",
+    "firstOpen": "Abre APIMes, conecta un ordenador y abre un chat.",
+    "save": "Guardar en el dispositivo"
+  },
+  "fr": {
+    "changed": "La discussion a changé. Choisissez à nouveau.",
+    "saved": "Enregistré sur cet appareil",
+    "draft": "Brouillon enregistré",
+    "continue": "Reprenez à la prochaine ouverture d’APIMes",
+    "firstOpen": "Ouvrez APIMes, connectez un ordinateur et ouvrez une discussion.",
+    "save": "Enregistrer sur l’appareil"
+  },
+  "pt": {
+    "changed": "A conversa mudou. Escolha novamente.",
+    "saved": "Salvo neste dispositivo",
+    "draft": "Rascunho salvo",
+    "continue": "Continue ao abrir o APIMes novamente",
+    "firstOpen": "Abra o APIMes, conecte um computador e abra uma conversa.",
+    "save": "Salvar no dispositivo"
+  },
+  "ja": {
+    "changed": "チャットが変更されました。選び直してください。",
+    "saved": "この端末に保存しました",
+    "draft": "下書きを保存しました",
+    "continue": "次回 APIMes を開いたときに続けられます",
+    "firstOpen": "まず APIMes を開き、パソコンに接続してチャットを開いてください。",
+    "save": "端末に保存"
+  },
+  "ko": {
+    "changed": "채팅이 변경되었습니다. 다시 선택하세요.",
+    "saved": "이 기기에 저장했습니다",
+    "draft": "초안을 저장했습니다",
+    "continue": "다음에 APIMes를 열 때 이어서 진행하세요",
+    "firstOpen": "먼저 APIMes를 열고 컴퓨터에 연결한 다음 채팅을 여세요.",
+    "save": "기기에 저장"
+  },
+  "ru": {
+    "changed": "Чат изменился. Выберите снова.",
+    "saved": "Сохранено на устройстве",
+    "draft": "Черновик сохранён",
+    "continue": "Продолжите при следующем запуске APIMes",
+    "firstOpen": "Откройте APIMes, подключите компьютер и откройте чат.",
+    "save": "Сохранить на устройстве"
+  },
+  "tr": {
+    "changed": "Sohbet değişti. Yeniden seçin.",
+    "saved": "Bu cihaza kaydedildi",
+    "draft": "Taslak kaydedildi",
+    "continue": "APIMes uygulamasını tekrar açtığınızda devam edin",
+    "firstOpen": "Önce APIMes uygulamasını açın, bilgisayara bağlanın ve bir sohbet açın.",
+    "save": "Cihaza kaydet"
+  }
+}

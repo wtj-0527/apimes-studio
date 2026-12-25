@@ -70,7 +70,7 @@ function communityGuarded(node) {
   return false
 }
 
-export function outputs(file, source, check) {
+export function outputs(file, source, check, report) {
   const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
   const scopes = [new Map()]
   const cli = file.startsWith('src/cli/')
@@ -230,7 +230,9 @@ export function outputs(file, source, check) {
       check(tree.getLineAndCharacterOfPosition(child.getStart()).line + 1, transform(raw), identity)
     }
     if (main) {
-      auditWindowTitles(file, node, emit, key)
+      auditWindowTitles(file, node, emit, key, (message) =>
+        report(tree.getLineAndCharacterOfPosition(node.getStart()).line + 1, message)
+      )
     }
     const machineOutput = (child) => {
       if (file.endsWith('/general-search.ts')) {
@@ -510,12 +512,14 @@ function audit() {
         console.error(file, source.slice(0, machineName.index).split('\n').length, machineName[0])
       }
     }
-    const check = (line, value, identity) => {
-      if (!stale(value, identity)) {
-        return
-      }
+    const report = (line, value) => {
       findings++
       console.error(file, line, value.slice(0, 130))
+    }
+    const check = (line, value, identity) => {
+      if (stale(value, identity)) {
+        report(line, value)
+      }
     }
     if (
       /\/(?:i18n\/(?:locales\/|en-runtime-required)|branding\/apimes-locale-fill\/|i18n\/apimes-locale-fill\/).*\.json$/.test(
@@ -557,7 +561,7 @@ function audit() {
         file
       )
     if (product && /\.[cm]?[jt]sx?$/.test(file)) {
-      outputs(file, source, check)
+      outputs(file, source, check, report)
     }
     if ((product || /\.html?$/.test(file)) && !/(?:\/fixtures\.html|\/mock-)/.test(file)) {
       for (const match of source.matchAll(/<title>([^<>]+)<\/title>/gi)) {

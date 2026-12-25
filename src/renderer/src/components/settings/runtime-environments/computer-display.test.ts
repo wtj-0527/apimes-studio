@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { translate } from '@/i18n/i18n'
 import { computerName, computerVersion, newerTarget } from './computer-display'
-import { canMeasure, NetworkGesture } from './network-state'
+import { canMeasure, NetworkGesture, outgoingComputers } from './network-state'
 
 it('keeps explicit names while upgrading legacy discovery labels', () => {
   expect(computerName('Mac.lan', 'Amber Air', 'Mac.lan')).toBe('Amber Air')
@@ -33,4 +33,14 @@ it('only measures connected outgoing computers', () => {
   expect(canMeasure({ environmentId: 'a' })).toBe(false)
   expect(canMeasure({ environmentId: 'a', route: 'peer', connecting: true })).toBe(false)
   expect(canMeasure({ environmentId: 'a', route: 'direct' })).toBe(true)
+})
+
+it('keeps incoming grants out of network controls without removing access records', () => {
+  const grants = [
+    { id: 'viewer', online: true, route: 'direct' as const },
+    { id: 'host', environmentId: 'remote' }
+  ]
+  expect(outgoingComputers(grants)).toEqual([{ id: 'host', environmentId: 'remote' }])
+  expect(outgoingComputers(grants.slice(0, 1))).toEqual([])
+  expect(grants).toHaveLength(2)
 })

@@ -157,6 +157,15 @@ jobs:
 
       - wait: ios-dependencies
 
+      - name: Require both App Store profiles and the shared App Group
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          FASTLANE_SKIP_UPDATE_CHECK: '1'
+        run: bundle exec fastlane ios verify_share_profiles
+
       - name: Resolve release version and build number
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

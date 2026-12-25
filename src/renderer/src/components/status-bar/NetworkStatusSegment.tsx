@@ -14,25 +14,13 @@ export function NetworkStatusSegment() {
   const projects = useAppStoreKey('visibleWorkspaceHostIds')
   const bots = useAppStoreKey('botsVisibleHostIds')
   const selected = devices.filter((d) => {
-    if (!d.environmentId) {
-      return false
-    }
     const host = toRuntimeExecutionHostId(d.environmentId)
     return projects?.includes(host) && bots?.includes(host)
   })
-  const inbound = devices.filter((d) => !d.environmentId)
-  const summary =
-    projects?.length === 1 &&
-    projects[0] === 'local' &&
-    bots?.length === 1 &&
-    bots[0] === 'local' &&
-    inbound.length
-      ? inbound
-      : devices
   const current =
     selected.length === 1
       ? selected[0]
-      : summary.toSorted((a, b) => priority.indexOf(statusOf(a)) - priority.indexOf(statusOf(b)))[0]
+      : devices.toSorted((a, b) => priority.indexOf(statusOf(a)) - priority.indexOf(statusOf(b)))[0]
   if (!current) {
     return null
   }

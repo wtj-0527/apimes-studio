@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native'
+import { useMobileNativeChatDraftInputs } from './drafts/mobile-native-chat-draft-inputs'
+import { Pressable, Text, View } from 'react-native'
 import { useThemedStyles } from '../../../theme/themed-styles'
 import { stylesSheet } from '../mobile-native-chat-view-styles'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
@@ -19,6 +20,11 @@ export function MobileNativeChatDraftComposer({
     ? t('session.nativeChatView.sendInRoom', 'Send messages in the group chat.')
     : props.placeholder
   const draft = useMobileNativeChatDraft(draftKey)
+  const incoming = useMobileNativeChatDraftInputs(draftKey, 'incoming')
+  const imported = useMobileNativeChatDraftInputs(draftKey, 'imported')
+  const offline = !!props.offline && !!imported?.length
+  const blocked = !!props.structured?.files.some((file) => !!file.progress && !file.path)
+
   return (
     <>
       {readOnly && draft ? (
@@ -26,8 +32,18 @@ export function MobileNativeChatDraftComposer({
           <Text style={styles.inputLockStatus}>{hint}</Text>
         </View>
       ) : null}
+      {offline ? (
+        <Text style={styles.inputLockStatus}>
+          {t('incomingShare.reconnect', 'Send after reconnecting')}
+        </Text>
+      ) : blocked && incoming && props.structured?.fileNotice ? (
+        <Pressable onPress={incoming.retry}>
+          <Text style={styles.inputLockStatus}>{t('incomingShare.retry', 'Retry')}</Text>
+        </Pressable>
+      ) : null}
       <MobileNativeChatComposer
         {...props}
+        sendDisabled={props.sendDisabled || offline || blocked}
         value={draft}
         readOnly={readOnly}
         disabled={readOnly || props.disabled}

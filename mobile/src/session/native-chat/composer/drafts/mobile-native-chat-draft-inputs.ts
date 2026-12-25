@@ -14,6 +14,9 @@ import type {
 } from '../../../../dictation/mobile-dictation-text-insertion'
 
 export type MobileNativeChatDraftInputs = {
+  imported?: readonly string[]
+  incoming?: { pick: () => Promise<void>; close: () => void; retry: () => void }
+
   images: readonly PendingNativeChatImage[]
   files: readonly PendingNativeChatFile[]
   skills: readonly AgentJournalSkillRef[]
@@ -134,6 +137,9 @@ export function closeMobileNativeChatEditInputs(
 ): void {
   const destination = mobileNativeChatDraftDestination(scope)
   const input = readMobileNativeChatDraftInputs(scope)
+  if (!to) {
+    input.incoming?.close()
+  }
   const target = typeof to === 'string' ? mobileNativeChatDraftDestination(to) : to
   if (target?.active) {
     updateMobileNativeChatDraftInputs(target, (current) => ({

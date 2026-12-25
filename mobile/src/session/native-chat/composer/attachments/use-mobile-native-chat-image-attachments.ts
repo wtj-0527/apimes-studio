@@ -169,7 +169,13 @@ export function useMobileNativeChatImageAttachments({
         const scope = scopeKey
         // A queued message carries its own chips; the composer's are a later draft.
         const queued = intent?.queued
-        if (!queued && (readMobileNativeChatDraftInputs(scope).pending ?? 0) > 0) {
+        if (
+          !queued &&
+          ((readMobileNativeChatDraftInputs(scope).pending ?? 0) > 0 ||
+            readMobileNativeChatDraftInputs(scope).files.some(
+              (file) => file.progress && !file.path
+            ))
+        ) {
           return false
         }
         const pendingImages = queued ? queued.images : attachments

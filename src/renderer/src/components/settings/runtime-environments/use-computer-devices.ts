@@ -1,3 +1,4 @@
+import { outgoingComputers } from './network-state'
 import { useTranslate } from '@/i18n/use-translate'
 import { useMemo } from 'react'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
@@ -17,10 +18,7 @@ export function useComputerDevices() {
   return useMemo(() => {
     const names = new Map(environments.map((e) => [e.id, e.name]))
     const overrides = getHostDisplayLabelOverrides(settings)
-    return (devices ?? []).map((d) => {
-      if (!d.environmentId) {
-        return { ...d, name: computerName(d.name, d.machineName, undefined, undefined, t) }
-      }
+    return outgoingComputers(devices ?? []).map((d) => {
       const id = d.environmentId
       const descriptor = lastVerifiedRuntimeStatus(statuses.get(id))
       return {

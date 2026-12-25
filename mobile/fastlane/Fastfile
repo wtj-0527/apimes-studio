@@ -19,6 +19,29 @@ WORKSPACE = File.join(MOBILE_ROOT, "ios", "#{NATIVE_PROJECT_NAME}.xcworkspace")
 BUILD_OUTPUT_DIRECTORY = File.join(MOBILE_ROOT, "build")
 SCHEME = NATIVE_PROJECT_NAME
 BUNDLE_ID = "com.apimes.studio"
+SHARE_ID = "#{BUNDLE_ID}.ShareExtension"
+SHARE_GROUP = "group.com.apimes.studio.share"
+
+def share_profiles(api_key, preflight: false)
+  [SHARE_ID, BUNDLE_ID].to_h do |identifier|
+    begin
+      get_provisioning_profile(
+        api_key: api_key, app_identifier: identifier, readonly: true,
+        skip_certificate_verification: preflight, skip_install: preflight,
+      )
+      profile = FastlaneCore::ProvisioningProfile.parse(lane_context[SharedValues::SIGH_PROFILE_PATH])
+      rights = profile.fetch("Entitlements")
+      unless rights.fetch("application-identifier").end_with?(".#{identifier}") &&
+          profile.fetch("TeamIdentifier").include?(ENV.fetch("APPLE_TEAM_ID")) &&
+          Array(rights["com.apple.security.application-groups"]).include?(SHARE_GROUP)
+        UI.user_error!("Incorrect team, application identifier or App Group")
+      end
+      [identifier, profile.fetch("Name")]
+    rescue StandardError => e
+      UI.user_error!("Missing or invalid App Store profile for #{identifier}. Enable #{SHARE_GROUP} and regenerate both distribution profiles before releasing. #{e.message}")
+    end
+  end
+end
 # External TestFlight group; create it in App Store Connect before the first distribution.
 TESTFLIGHT_GROUPS = ["APIMes Testers"].freeze
 DEFAULT_TESTFLIGHT_CHANGELOG = "Latest APIMes Studio updates and fixes.".freeze
@@ -166,20 +189,28 @@ platform :ios do
     UI.message("Prepared APIMes Studio iOS #{version} (#{build_number})")
   end
 
+  lane :verify_share_profiles do
+    share_profiles(app_store_connect_api_key_from_env, preflight: true)
+  end
+
   desc "Build, sign, and upload APIMes Studio to App Store Connect / TestFlight"
   lane :build_and_upload do
     api_key = app_store_connect_api_key_from_env
 
     team_id = ENV.fetch("APPLE_TEAM_ID")
 
-    # Fetch/install an explicit API-key profile for manual archive/export.
-    get_provisioning_profile(
-      api_key: api_key,
-      app_identifier: BUNDLE_ID,
-      force: true,
-    )
-    # This fastlane exposes the chosen profile through SIGH_NAME, not SIGH_PROFILE_MAPPING.
-    profile_name = lane_context[SharedValues::SIGH_NAME]
+    profiles = share_profiles(api_key)
+    require "xcodeproj"
+    project = Xcodeproj::Project.open(File.join(MOBILE_ROOT, "ios", "#{NATIVE_PROJECT_NAME}.xcodeproj"))
+    { NATIVE_PROJECT_NAME => BUNDLE_ID, "ShareExtension" => SHARE_ID }.each do |name, identifier|
+      target = project.targets.find { |candidate| candidate.name == name }
+      UI.user_error!("Missing target #{name}") unless target
+      target.build_configurations.each do |config|
+        config.build_settings["PROVISIONING_PROFILE_SPECIFIER"] = profiles.fetch(identifier)
+        config.build_settings["CODE_SIGN_STYLE"] = "Manual"
+      end
+    end
+    project.save
 
     # gym creates its output directory only after the archive, and the bundle phase writes the source map there.
     FileUtils.mkdir_p(BUILD_OUTPUT_DIRECTORY)
@@ -194,19 +225,36 @@ platform :ios do
       xcargs: "DEVELOPMENT_TEAM=#{team_id} " \
         "SOURCEMAP_FILE='#{File.join(BUILD_OUTPUT_DIRECTORY, "main.jsbundle.map")}' " \
         "CODE_SIGN_STYLE=Manual " \
-        "CODE_SIGN_IDENTITY='Apple Distribution' " \
-        "PROVISIONING_PROFILE_SPECIFIER='#{profile_name}'",
+        "CODE_SIGN_IDENTITY='Apple Distribution'",
       export_options: {
         teamID: team_id,
         signingStyle: "manual",
-        provisioningProfiles: {
-          BUNDLE_ID => profile_name,
-        },
+        provisioningProfiles: profiles,
       },
       output_directory: BUILD_OUTPUT_DIRECTORY,
       output_name: "APIMesStudio.ipa",
       clean: true,
     )
+
+    require "tmpdir"
+    Dir.mktmpdir do |dir|
+      sh("unzip", "-q", File.join(BUILD_OUTPUT_DIRECTORY, "APIMesStudio.ipa"), "-d", dir)
+      app = Dir[File.join(dir, "Payload", "*.app")].fetch(0)
+      extension = File.join(app, "PlugIns", "ShareExtension.appex")
+      UI.user_error!("Missing embedded ShareExtension.appex") unless File.directory?(extension)
+      { app => BUNDLE_ID, extension => SHARE_ID }.each do |bundle, identifier|
+        sh("codesign", "--verify", "--strict", bundle)
+        profile = FastlaneCore::ProvisioningProfile.parse(File.join(bundle, "embedded.mobileprovision"))
+        UI.user_error!("Wrong embedded profile for #{identifier}") unless profile["Name"] == profiles.fetch(identifier)
+        require "open3"
+        xml, _, status = Open3.capture3("codesign", "-d", "--entitlements", ":-", bundle)
+        rights = status.success? && Plist.parse_xml(xml)
+        unless rights && rights.fetch("application-identifier").end_with?(".#{identifier}") &&
+            Array(rights["com.apple.security.application-groups"]).include?(SHARE_GROUP)
+          UI.user_error!("Invalid signed share entitlements for #{identifier}")
+        end
+      end
+    end
 
     upload_to_testflight(
       api_key: api_key,

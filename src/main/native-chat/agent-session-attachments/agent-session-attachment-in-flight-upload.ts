@@ -1,4 +1,5 @@
 export type UploadRequest = {
+  resume?: boolean
   callerKey: string
   sessionId?: string
   pasteId?: string

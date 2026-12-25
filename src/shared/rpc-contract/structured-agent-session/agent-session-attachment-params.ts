@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { MAX_FILE_RANGE_READ_BYTES } from '../../file-content/file-range-read'
 import {
+  CHAT_UPLOAD_LIMITS,
   AGENT_SESSION_ATTACHMENT_CHUNK_BASE64_CHARS,
   AGENT_SESSION_ATTACHMENT_MAX_BYTES
 } from '../../agent-session/agent-session-attachments'
@@ -25,7 +26,9 @@ export const AttachmentUploadStartParams = lazyZodSchema(() =>
     z.strictObject({
       sessionId: SessionId,
       pasteId: z.uuid().optional(),
-      ...attachmentUploadFile()
+      ...attachmentUploadFile(),
+      resume: z.literal(true).optional(),
+      byteLength: z.number().int().nonnegative().max(CHAT_UPLOAD_LIMITS.fileBytes)
     }),
     z.strictObject({ item: z.uuid(), ...attachmentUploadFile() })
   ])

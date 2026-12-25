@@ -2,7 +2,7 @@ import * as Att from '../../../../../../shared/agent-session/agent-session-attac
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
-const LIMIT = `${Math.max(1, Math.ceil(Att.AGENT_SESSION_ATTACHMENT_MAX_BYTES / (1024 * 1024)))} MB`
+const LIMIT = `${Att.CHAT_UPLOAD_LIMITS.fileBytes / 1000000} MB`
 export type FileRefusal = {
   kind: 'over-limit' | 'missing' | 'permission-denied' | 'invalid-image'
   name: string

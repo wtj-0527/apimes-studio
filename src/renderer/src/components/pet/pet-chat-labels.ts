@@ -18,7 +18,6 @@ export function chatLabels(t: Translate) {
     attachment: t('pet.chat.attachment', 'Send attachments in the app.'),
     special: t('pet.chat.special', 'Send commands and mentions in the app.'),
     image: t('pet.chat.image', 'View image in app'),
-    file: t('pet.chat.file', 'View file in app'),
-    other: t('pet.chat.other', 'View more in app')
+    file: t('pet.chat.file', 'View file in app')
   }
 }

@@ -30894,8 +30894,7 @@
       "attachment": "Sende Anhänge in der App.",
       "special": "Sende Befehle und Erwähnungen in der App.",
       "image": "Bild in der App ansehen",
-      "file": "Datei in der App ansehen",
-      "other": "Mehr in der App ansehen"
+      "file": "Datei in der App ansehen"
     },
     "desktop": "Auf dem Desktop anzeigen",
     "unsupported": "Diese Desktopumgebung wird nicht unterstützt",

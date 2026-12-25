@@ -165,8 +165,8 @@ export function mobileNativeChatInFlightSendIds(clientMessageIds: ReadonlySet<st
 export function savedMobileNativeChatFiles(
   files: readonly PendingNativeChatFile[]
 ): MobileNativeChatSavedFile[] {
-  return files.flatMap(({ name, mime, byteLength, path }) =>
-    path === null ? [] : [{ name, mime, byteLength, path }]
+  return files.flatMap(({ id, name, mime, byteLength, path }) =>
+    path === null ? [] : [{ id, name, mime, byteLength, path }]
   )
 }
 
@@ -174,13 +174,13 @@ export function savedMobileNativeChatFiles(
 export function restoredImages(
   images: readonly MobileNativeChatSavedImage[]
 ): PendingNativeChatImage[] {
-  return images.map(({ path }) => ({ id: createUuidV4(), path, previewUri: '' }))
+  return images.map(({ path, id }) => ({ id: id ?? createUuidV4(), path, previewUri: '' }))
 }
 
 export function restoredFiles(
   files: readonly MobileNativeChatSavedFile[]
 ): PendingNativeChatFile[] {
-  return files.map((file) => ({ ...file, id: createUuidV4() }))
+  return files.map((file) => ({ ...file, id: file.id ?? createUuidV4() }))
 }
 
 export function readMobileNativeChatInFlightSend(
@@ -219,5 +219,21 @@ export function retireMobileNativeChatInFlightSends(scope: string): void {
     if (entry.scope === scope) {
       inFlightSends.delete(id)
     }
+  }
+}
+export function savedChips(
+  inputs: ReturnType<typeof readMobileNativeChatDraftInputs>,
+  inFlight: readonly MobileNativeChatInFlightSend[]
+) {
+  // Chips riding a send are saved with it, not twice.
+  const sending = new Set(
+    inFlight.flatMap((send) => [...send.images, ...send.files]).map((chip) => chip.path)
+  )
+  return {
+    // A photo still uploading (no path yet) is saved once it lands.
+    images: inputs.images.flatMap(({ id, path }) =>
+      !path || sending.has(path) ? [] : [{ id, path }]
+    ),
+    files: savedMobileNativeChatFiles(inputs.files).filter((file) => !sending.has(file.path))
   }
 }

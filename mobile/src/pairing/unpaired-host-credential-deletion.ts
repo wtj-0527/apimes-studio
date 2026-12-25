@@ -38,6 +38,10 @@ export function createUnpairedHostCredentialDeletion(dependencies: DeletionDepen
       return
     }
     assertWriteRevisionUnchanged(hostId, writeRevision)
+    const { refreshInbox, storage } = await import('../incoming-share/inbox')
+    if (storage) {
+      await refreshInbox().catch(() => undefined)
+    }
     await deleteHostDeviceToken(hostId)
     if (await shouldSkip(hostId, writeRevision)) {
       return
