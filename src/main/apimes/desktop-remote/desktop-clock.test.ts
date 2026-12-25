@@ -83,7 +83,11 @@ it.each([-3636, 3636])(
       revision: 0
     }
     let claimed = false
-    vi.stubGlobal('fetch', async (url: URL, request: RequestInit) => {
+    vi.spyOn(getMainHttpClient(), 'fetch').mockImplementation(async (input, request = {}) => {
+      const url = new URL(input)
+      if (!request.body) {
+        return new Response(null, { headers: { date: new Date(time()).toUTCString() } })
+      }
       const action = url.pathname.split('/').at(-1)
       const { payload, publicKey, signature } = JSON.parse(String(request.body))
       const body = JSON.parse(Buffer.from(payload, 'base64url').toString())
@@ -140,7 +144,6 @@ it.each([-3636, 3636])(
       client.stop()
       await vi.advanceTimersByTimeAsync(0)
       resetServerClockForTests()
-      vi.unstubAllGlobals()
       vi.restoreAllMocks()
       vi.useRealTimers()
     }

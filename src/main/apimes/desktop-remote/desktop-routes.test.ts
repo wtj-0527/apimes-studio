@@ -3,6 +3,8 @@ import {
   failedPeers,
   chooseRoute,
   discoverRoutes,
+  describeRoutes,
+  supportsResume,
   readPreferences,
   routePlan,
   RouteChanges
@@ -73,7 +75,22 @@ it('keeps relay until one manual retry, bypasses cooldown once and falls back if
   expect(result.route).toBe('relay')
   expect(changes.offered('a')).toBe(false)
   expect(changes.plan('a', enabled)).toEqual(['relay'])
+  changes.connected('a', 'relay', enabled)
+  expect(changes.offered('a')).toBe(true)
+  expect(routePlan({ ...enabled, relay: false }, true)).toEqual(['peer'])
   failedPeers.delete('a')
   expect(changes.update('a', 'relay', enabled, { ...enabled, relay: false })).toBe(true)
   expect(routePlan({ ...enabled, relay: false }, false)).toEqual(['peer'])
+})
+
+it('new controller accepts legacy hosts without negotiating resume', () => {
+  for (const reply of [[], { addresses: [], probe: 1 }]) {
+    expect(discoverRoutes(reply).addresses).toEqual([])
+    expect(supportsResume(reply)).toBe(false)
+  }
+})
+it('new host preserves both legacy controller reply shapes', () => {
+  expect(describeRoutes([], {})).toEqual([])
+  expect(JSON.stringify(describeRoutes([], { probe: 1 }))).toBe('{"addresses":[],"probe":1}')
+  expect(supportsResume(describeRoutes([], { probe: 1, resume: 1 }))).toBe(true)
 })

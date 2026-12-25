@@ -24,7 +24,9 @@ export function readPreferences(value: unknown): DesktopPreferences {
 }
 
 export function routePlan(settings: DesktopPreferences, cooling: boolean) {
-  return desktopRoutes.filter((route) => settings[route] && !(route === 'peer' && cooling))
+  return desktopRoutes.filter(
+    (route) => settings[route] && !(route === 'peer' && cooling && settings.relay)
+  )
 }
 
 export const failedPeers = new Map<string, number>()
@@ -32,7 +34,13 @@ export class RouteChanges {
   plan(id: string, settings: DesktopPreferences) {
     const manual = this.pending(id)
     this.manual.delete(id)
-    return routePlan(settings, !manual && (failedPeers.get(id) ?? 0) > performance.now())
+    const cooling = !manual && (failedPeers.get(id) ?? 0) > performance.now()
+    return routePlan(settings, cooling)
+  }
+  connected(id: string, route: DesktopRoute, settings: DesktopPreferences) {
+    if (route === 'relay' && settings.peer && (failedPeers.get(id) ?? 0) > performance.now()) {
+      this.offers.set(id, ['peer'])
+    }
   }
   private offers = new Map<string, DesktopRoute[]>()
   private manual = new Map<string, number>()
@@ -77,6 +85,25 @@ export class RouteChanges {
   }
 }
 
+export function describeRoutes(
+  addresses: string[],
+  request: { probe?: unknown; resume?: unknown }
+) {
+  if (request.probe !== 1) {
+    return addresses
+  }
+  return { addresses, probe: 1, resume: request.resume === 1 ? 1 : undefined }
+}
+export function supportsResume(message: unknown) {
+  return (
+    !!message &&
+    typeof message === 'object' &&
+    'probe' in message &&
+    message.probe === 1 &&
+    'resume' in message &&
+    message.resume === 1
+  )
+}
 export function discoverRoutes(response: unknown) {
   const supportsProbe =
     !!response && typeof response === 'object' && 'probe' in response && response.probe === 1

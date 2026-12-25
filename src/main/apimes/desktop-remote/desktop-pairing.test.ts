@@ -481,3 +481,55 @@ it('enforces local route changes on live grants and consumes a manual retry only
   expect(peer.signal.aborted).toBe(true)
   expect(connect()).toBeUndefined()
 })
+
+it('releases a repeated fetch failure hold on proxy change', async () => {
+  const { api, local } = setup()
+  local.grants.push(grant)
+  Object.assign(api, {
+    config: { apiBaseUrl: 'https://api.invalid', relayDirectorUrl: 'https://relay.invalid' },
+    call: async () => {
+      throw new Error('fetch failed')
+    }
+  })
+  vi.spyOn(DesktopApi, 'open').mockResolvedValue(api)
+  let route = 'PROXY localhost:1234'
+  const { setDefaultProxySessionResolver } =
+    await import('../../network/electron-default-proxy-session')
+  setDefaultProxySessionResolver(() => ({
+    resolveProxy: async () => route,
+    setProxy: async () => {}
+  }))
+  try {
+    installDesktopRemote(server, 'unused')
+    await vi.advanceTimersByTimeAsync(6000)
+    const open = () => desktopLinks.open?.('desk', hostPublicKeyB64, [])
+    const dial = () => {
+      const done = Promise.withResolvers<void>()
+      const result = open()!({
+        onTransportOpen() {},
+        onAuthenticating() {},
+        onAuthenticated() {},
+        onAnswer() {},
+        onText() {},
+        onBinary() {},
+        onClosed() {
+          done.resolve()
+        }
+      })
+      return { result, closed: done.promise }
+    }
+    await dial().closed
+    expect(dial().result).toMatchObject({ ok: false, error: { code: 'unavailable' } })
+    await vi.advanceTimersByTimeAsync(2000)
+    await dial().closed
+    await vi.advanceTimersByTimeAsync(0)
+    route = 'DIRECT'
+    await vi.advanceTimersByTimeAsync(2000)
+    const recovered = dial()
+    expect(recovered.result.ok).toBe(true)
+    await recovered.closed
+  } finally {
+    desktopLinks.shutdown?.()
+    setDefaultProxySessionResolver(null)
+  }
+})

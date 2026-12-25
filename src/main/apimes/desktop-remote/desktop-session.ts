@@ -3,7 +3,7 @@ import { unavailableDesktop } from './desktop-links'
 import type { DesktopApi, Grant } from './desktop-api'
 import { DesktopControl } from './desktop-control'
 import { desktopOpener } from './desktop-client'
-import { serveDesktop } from './desktop-host'
+import { hostGrants, serveDesktop } from './desktop-host'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
@@ -41,7 +41,8 @@ export class DesktopSession {
   protected stopped = false
   constructor(
     readonly api: DesktopApi,
-    protected server: OrcaRuntimeRpcServer
+    protected server: OrcaRuntimeRpcServer,
+    private checkNetwork?: () => void
   ) {
     for (const g of api.local.grants.filter((g) => g.pending)) {
       api.local.revocations.push({ claimId: g.grantId })
@@ -56,11 +57,8 @@ export class DesktopSession {
     return (this.holds.get(g.grantId)?.until ?? 0) <= performance.now()
   }
   pairing(environmentId: string) {
-    return (
-      this.first.size > 0 &&
-      this.api.local.grants.some(
-        (g) => g.environmentId === environmentId && this.first.has(g.grantId)
-      )
+    return this.api.local.grants.some(
+      (g) => g.environmentId === environmentId && this.first.has(g.grantId)
     )
   }
   retry(environmentId: string) {
@@ -72,15 +70,14 @@ export class DesktopSession {
   }
   private offline(g: Grant) {
     const count = Math.min(5, (this.holds.get(g.grantId)?.count ?? 0) + 1)
-    this.holds.set(g.grantId, {
-      until: performance.now() + offlineDelay(count),
-      count
-    })
+    const until = performance.now() + offlineDelay(count)
+    this.holds.set(g.grantId, { until, count })
   }
   private connected(id: string, route: DesktopRoute) {
     this.holds.delete(id)
     this.first.get(id)?.finish()
     this.first.delete(id)
+    this.changes.connected(id, route, this.preferences)
     this.routes.set(id, route)
   }
   protected track(g: Grant, control: DesktopControl) {
@@ -113,7 +110,7 @@ export class DesktopSession {
     }
     if (!this.available(g)) {
       const reason = this.holds.get(g.grantId)?.error
-      return reason ? unavailableDesktop(reason) : undefined
+      return unavailableDesktop(reason ?? 'peer_offline')
     }
     const plan = this.changes.plan(g.grantId, this.preferences)
     if (!plan.length) {
@@ -141,12 +138,19 @@ export class DesktopSession {
   suspend = () => {
     this.invalidate()
     this.suspended = true
-    for (const attempt of this.first.values()) {
-      attempt.stop()
-    }
+    this.first.forEach((attempt) => attempt.stop())
     for (const c of this.controls.values()) {
       c.close()
     }
+  }
+  networkChanged() {
+    for (const hold of this.holds.values()) {
+      if (!hold.error) {
+        hold.until = 0
+      }
+    }
+    this.controls.forEach((control) => control.retryNow())
+    this.checkIncoming()
   }
   resume = () => {
     this.suspended = false
@@ -244,6 +248,7 @@ export class DesktopSession {
     if (!this.suspended && this.api.current()) {
       this.drain()
       this.pollInvite()
+      this.checkNetwork?.()
     }
     this.checkIncoming()
     setTimeout(this.poll, 2000).unref()
@@ -263,13 +268,7 @@ export class DesktopSession {
     if (!key) {
       return
     }
-    const hosts = this.api.local.grants.filter(
-      (g) =>
-        !g.pending &&
-        !g.environmentId &&
-        g.hostPublicKeyB64 === key.publicKeyB64 &&
-        g.hostKey === this.api.publicKey
-    )
+    const hosts = hostGrants(this.api, key.publicKeyB64)
     if (!hosts.some((g) => this.available(g)) || hosts.some((g) => this.controls.has(g.grantId))) {
       return
     }
