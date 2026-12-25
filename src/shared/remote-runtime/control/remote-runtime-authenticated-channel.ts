@@ -9,6 +9,7 @@ import type { SharedControlSocketCloseCause } from './remote-runtime-shared-cont
 export type AuthenticatedRuntimeChannel = {
   /** 'connecting' until the transport opens; 'closed' once it closed, failed or was closed. */
   state: () => 'connecting' | 'open' | 'closed'
+  onStatusRoundTrip?: (ms: number) => void
   sendText: (plaintext: string) => boolean
   sendBinary: (plaintext: Uint8Array<ArrayBufferLike>) => boolean
   close: () => void

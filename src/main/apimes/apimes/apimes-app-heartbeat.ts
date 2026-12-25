@@ -79,6 +79,7 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
   let cancel: (() => void) | null = null
   let interval = DEFAULT_BEAT_MS
   let backoff = 0
+  let desktopFirst = false
 
   const next = (ms: number): void => {
     if (!stopped) {
@@ -120,6 +121,13 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
           if (Buffer.byteLength(full) <= 2048) {
             body = full
             desktopBatch = desktop_links.batch_id
+          } else if (desktopFirst || !batch) {
+            const standalone = JSON.stringify({ ...base, desktop_links })
+            if (Buffer.byteLength(standalone) <= 2048) {
+              body = standalone
+              desktopBatch = desktop_links.batch_id
+              batch = undefined
+            }
           }
         }
       } catch {
@@ -132,6 +140,8 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
       }
       const answer = await deps.post(`${deps.baseUrl()}${HEARTBEAT_PATH}`, body, headers)
       if (answer.status >= 200 && answer.status < 300) {
+        // Alternate when both pending batches cannot fit in a legacy heartbeat.
+        desktopFirst = !!batch && !desktopBatch
         if (batch) {
           stats.acknowledge(batch)
         }
