@@ -69,7 +69,10 @@ export const BRIDGE_NATIVE_REFUSAL_CODES = [
   // No installed app opens the saved file's type; the file stays where it was saved.
   'native_open_no_app',
   // Open asked for a file this shell has not saved (another phone session, or an older page).
-  'native_file_not_saved'
+  'native_file_not_saved',
+  'native_file_missing',
+  'native_file_denied',
+  'native_file_unavailable'
 ] as const
 
 export type BridgeNativeRefusalCode = (typeof BRIDGE_NATIVE_REFUSAL_CODES)[number]

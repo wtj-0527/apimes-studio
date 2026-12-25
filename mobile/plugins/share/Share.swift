@@ -49,6 +49,7 @@ private struct Item: Codable, Identifiable {
 
 private struct Batch: Codable {
   var id = UUID().uuidString
+  var presentation = "new"
   var created = Date().timeIntervalSince1970 * 1000
   var items = [Item]()
   var note = ""
@@ -73,10 +74,12 @@ private func destinations() -> [Destination] {
   return list.sorted { $0.used > $1.used }
 }
 
-private let allowed = Set("jpg jpeg png gif webp heic heif bmp tif tiff pdf doc docx ppt pptx xls xlsx odt ods odp txt md csv tsv json xml yaml yml rtf zip rar 7z tar gz tgz bz2 xz".split(separator: " ").map(String.init))
+private func sharedFileName(_ value: String) -> String {
+  String(value.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "/" || $0 == "\\" }).last ?? "")
+}
 
 private func receiveFile(_ provider: NSItemProvider, _ identifier: String, _ dir: URL, _ remaining: Int) async -> Item {
-  let suggested = provider.suggestedName
+  let suggested = provider.suggestedName.map(sharedFileName)
   return await withCheckedContinuation { continuation in
     provider.loadFileRepresentation(forTypeIdentifier: identifier) { url, _ in
       var item = Item(name: suggested ?? "File")
@@ -84,11 +87,12 @@ private func receiveFile(_ provider: NSItemProvider, _ identifier: String, _ dir
       do {
         guard let url else { throw CocoaError(.fileReadUnknown) }
         let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
-        let name = suggested ?? url.lastPathComponent
+        let name = suggested ?? sharedFileName(url.lastPathComponent)
         let ext = url.pathExtension.lowercased()
-        item.name = (name as NSString).pathExtension.isEmpty ? name + "." + ext : name
+        item.name = !ext.isEmpty && (name as NSString).pathExtension.isEmpty ? name + "." + ext : name
         guard info.isRegularFile == true, info.isSymbolicLink != true,
-              allowed.contains(ext), (item.name! as NSString).pathExtension.lowercased() == ext else {
+              !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              name != ".", name != "..", !name.contains("\0") else {
           item.error = "type"
           return
         }
@@ -169,7 +173,7 @@ private func thumbnail(_ url: URL) -> UIImage? {
         for provider in input.attachments ?? [] {
           if Task.isCancelled { return }
           var item = batch.items.count >= Limits.items
-            ? Item(name: provider.suggestedName ?? "File", error: "count")
+            ? Item(name: provider.suggestedName.map(sharedFileName) ?? "File", error: "count")
             : await receive(provider, dir, remaining)
           if item.mime?.hasPrefix("image/") == true, item.error == nil {
             let total = imageBytes + (item.size ?? 0)

@@ -207,6 +207,19 @@ export const MOBILE_WEB_SESSION_SCENARIOS = [
     }
   },
   {
+    id: 'files-paused-download',
+    routes: ['/h/[hostId]/files/[worktreeId]'],
+    initialRoute: {
+      pathname: `/h/mock-host/files/${encodedDefaultWorktree}`,
+      params: { name: 'manta-1' }
+    },
+    pausedDownload: { worktreeId: DEFAULT_WORKTREE_ID, relativePath: 'README.md' },
+    async run({ page }) {
+      await page.getByRole('button', { name: 'Resume', exact: true }).waitFor()
+      await page.getByRole('button', { name: 'Cancel', exact: true }).waitFor()
+    }
+  },
+  {
     id: 'files-preview',
     routes: ['/h/[hostId]/files/preview/[worktreeId]'],
     initialRoute: {

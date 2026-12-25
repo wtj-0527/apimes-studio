@@ -257,6 +257,16 @@ async function runScenario({ scenario, browser, origin, scripts, mockHost, artif
         return { written: true }
       }
     }
+    if (frame.method === 'native.file.share' && frame.params?.action === 'progress') {
+      const target = frame.params.target
+      if (target?.action === 'open' && target.save && target.worktreeId && target.relativePath) {
+        const paused = scenario.pausedDownload
+        return paused?.worktreeId === target.worktreeId &&
+          paused.relativePath === target.relativePath
+          ? { progress: { state: 'paused', bytes: 512, total: 1024 } }
+          : {}
+      }
+    }
     if (frame.method === 'native.storage.read') {
       return { value: null }
     }

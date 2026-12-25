@@ -34,8 +34,8 @@ it('unpairing requires a new selection and restarts expiry only for unclaimed dr
   const reset = retainedBatch(batch, new Set(), 100)!
   expect(reset.target).toBeUndefined()
   expect(reset.opened).toBe(false)
-  expect(retainedBatch(reset, new Set(), 604800099)).toEqual(reset)
-  expect(retainedBatch(reset, new Set(), 604800100)).toBeNull()
+  expect(retainedBatch(reset, new Set(), 86400099)).toEqual(reset)
+  expect(retainedBatch(reset, new Set(), 86400100)).toBeNull()
   expect(sameChat(target, { ...target, executionHost: 'other' })).toBe(false)
 })
 it('rejects individual items without consuming the remaining decimal byte budget', () => {
@@ -44,7 +44,7 @@ it('rejects individual items without consuming the remaining decimal byte budget
     validateItems([
       file(200000001),
       file(200000000),
-      file(1, 'a.apk'),
+      file(1, '../a.apk'),
       file(56000000),
       file(1)
     ]).map((i) => i.error)
@@ -61,4 +61,21 @@ it('only exposes complete manifests from the matching batch directory', () => {
   expect(decodePublishedBatch(id, raw.slice(0, -1))).toBeNull()
   expect(decodePublishedBatch('another', raw)).toBeNull()
   expect(decodePublishedBatch(id, raw)?.items).toEqual(batch.items)
+})
+
+it('accepts arbitrary regular files without treating package MIME types as executable actions', () => {
+  for (const name of ['a.m4a', 'a.mp4', 'a.log', 'a.ts', 'README', '测试包.apk', 'a.exe']) {
+    const item = {
+      name,
+      key: 'key',
+      size: 1,
+      mime: name.endsWith('.apk')
+        ? 'application/vnd.android.package-archive'
+        : 'application/octet-stream'
+    }
+    expect(validateItems([item])).toEqual([item])
+  }
+  expect(
+    validateItems([{ name: 'folder', key: 'key', size: 0, mime: 'inode/directory' }])[0].error
+  ).toBe('type')
 })

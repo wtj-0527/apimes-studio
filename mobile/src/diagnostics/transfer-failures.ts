@@ -22,6 +22,13 @@ const stage = z.enum([
   'waiting',
   'read',
   'write',
+  'missing',
+  'denied',
+  'unavailable',
+  'unrecorded',
+  'no_handler',
+  'record_write',
+  'record_read',
   'resume'
 ])
 const route = z.enum(['direct', 'lan', 'tailscale', 'relay', 'p2p', 'unknown'])
@@ -132,4 +139,19 @@ export function clipboardReport(args: {
     }
   }
   return appendTransferFailures(lines.join('\n'))
+}
+
+export function traceSavedFile(
+  stageName:
+    | 'missing'
+    | 'denied'
+    | 'unavailable'
+    | 'unrecorded'
+    | 'no_handler'
+    | 'record_write'
+    | 'record_read'
+) {
+  const trace = traceTransfer('download')
+  trace.stage(stageName)
+  trace.fail('storage')
 }

@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { usePageBridgeClient } from '../../transport/connection/client-context.web'
 import { needsAttachmentSaveUpdate } from './attachment-share-compatibility'
 import { useMemo } from 'react'
 import { parseExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
@@ -21,6 +23,15 @@ function openRefusalCopy(error: unknown): string {
     return translate('chat.botFile.noAppToOpen', 'No app can open this type of file')
   }
   if (reason === 'native_file_not_saved') {
+    return translate('chat.botFile.noRecord', 'No saved file record on this phone')
+  }
+  if (reason === 'native_file_denied') {
+    return translate('chat.botFile.denied', 'Access to the saved file was denied')
+  }
+  if (reason === 'native_file_unavailable') {
+    return translate('chat.botFile.unavailable', 'Cannot read the saved file right now')
+  }
+  if (reason === 'native_file_missing') {
     return translate('chat.botFile.openNeedsDownload', 'Download it again to open it')
   }
   // An older shell refuses the open as unknown params.
@@ -30,9 +41,13 @@ function openRefusalCopy(error: unknown): string {
   return translate('chat.botFile.openFailed', "Couldn't open the file")
 }
 
+const unsupportedStatus = new WeakSet<object>()
+
 // Older shells lack the verb, so callers get null and offer no Share.
 export function useFileSharer(): FileSharer | null {
   const verbs = useNativeVerbs()
+  const client = usePageBridgeClient()
+  const queries = useQueryClient()
   const server = parseExecutionHostId(useWorkspaceExecutionHost())
   const executionHost = server?.kind === 'runtime' ? server.id : undefined
   return useMemo(() => {
@@ -50,11 +65,51 @@ export function useFileSharer(): FileSharer | null {
         executionHost
       }
     }
+    function statusKey(target: Exclude<DownloadTarget, string>) {
+      return [
+        'workspace-download',
+        client.getShellSession()?.host?.id,
+        executionHost,
+        target.worktreeId,
+        target.relativePath
+      ]
+    }
     return {
-      status: (path) => verbs.fileShareProgress(paramsFor(path)),
+      status: async (target) => {
+        if (typeof target === 'string') {
+          return verbs.fileShareProgress(paramsFor(target))
+        }
+        if (unsupportedStatus.has(client)) {
+          return undefined
+        }
+        const sample = await queries.fetchQuery({
+          queryKey: statusKey(target),
+          queryFn: async () => {
+            try {
+              return (await verbs.fileShareProgress(paramsFor(target))) ?? null
+            } catch (error) {
+              if (
+                error instanceof NativeVerbError &&
+                (error.reason === 'native_verb_params' || error.reason === 'native_verb_unknown')
+              ) {
+                unsupportedStatus.add(client)
+                return null
+              }
+              throw error
+            }
+          },
+          staleTime: (query) => (query.state.data ? 1000 : 30000),
+          gcTime: 30000,
+          retry: false
+        })
+        return sample ?? undefined
+      },
       progress: (target) =>
         verbs.fileShareProgress(paramsFor(target)).catch(() => verbs.fileShareProgress()),
       share: async (file) => {
+        if ('worktreeId' in file && file.save) {
+          queries.removeQueries({ queryKey: statusKey(file), exact: true })
+        }
         const params = {
           ...file,
           ...(executionHost ? { executionHost } : {})
@@ -98,6 +153,9 @@ export function useFileSharer(): FileSharer | null {
         }
       },
       cancel: (target) => {
+        if (target && typeof target !== 'string') {
+          queries.removeQueries({ queryKey: statusKey(target), exact: true })
+        }
         void verbs
           .cancelFileShare(paramsFor(target))
           .catch((error: unknown) => {
@@ -111,16 +169,24 @@ export function useFileSharer(): FileSharer | null {
       open:
         hostOs() !== 'android'
           ? undefined
-          : async ({ attachmentPath }) => {
+          : async (file) => {
               try {
                 await verbs.openSavedFile({
-                  attachmentPath,
+                  ...file,
                   ...(executionHost ? { executionHost } : {})
                 })
               } catch (error) {
-                throw new FileShareRefusedError(openRefusalCopy(error))
+                if ('worktreeId' in file) {
+                  queries.removeQueries({ queryKey: statusKey(file), exact: true })
+                }
+                throw new FileShareRefusedError(
+                  openRefusalCopy(error),
+                  error instanceof NativeVerbError &&
+                    (error.reason === 'native_file_missing' ||
+                      error.reason === 'native_file_not_saved')
+                )
               }
             }
     }
-  }, [verbs, executionHost])
+  }, [verbs, executionHost, client, queries])
 }

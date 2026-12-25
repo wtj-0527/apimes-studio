@@ -26,7 +26,6 @@ import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import type { HostCatalogEntry } from '../../host-catalog/host-profile'
 import { MobileHomeAppUpdateCard } from '../MobileHomeAppUpdateCard'
-import { MobileHomeDownloadCard } from '../MobileHomeDownloadCard'
 import { MobileHomeAnnouncementCard } from '../MobileHomeAnnouncementCard'
 import { MobileHomeEmptyState } from '../MobileHomeEmptyState'
 import { MobileHomeHostList } from '../MobileHomeHostList'
@@ -153,7 +152,6 @@ export function MobileHomeFeedTab(
           <FeedMotionContext value={animate}>
             <FeedSection>
               <MobileHomeAppMoveBanner />
-              <MobileHomeDownloadCard />
               <MobileHomeAnnouncementCard client={announcementClient} active={props.active} />
             </FeedSection>
             <MobileHomeBotStrip

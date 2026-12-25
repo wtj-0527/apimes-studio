@@ -5447,11 +5447,16 @@
       "needsUpdate": "Update the app to save files",
       "open": "Open",
       "openFolder": "Open folder",
-      "apkSaved": "APK saved in {{folder}}",
+      "location": "Look in {{folder}}",
+      "defaultFolder": "Downloads/APIMes",
+      "selectedFolder": "your chosen folder",
       "noAppToOpen": "No app can open this type of file",
       "openNeedsDownload": "Download it again to open it",
       "openNeedsUpdate": "Update the app to open files",
-      "openFailed": "Couldn't open the file"
+      "openFailed": "Couldn't open the file",
+      "noRecord": "No saved file record on this phone",
+      "denied": "Access to the saved file was denied",
+      "unavailable": "Cannot read the saved file right now"
     },
     "piGoal": {
       "label": "Goal",
@@ -10751,8 +10756,7 @@
     "failed": "Download failed. Check free space and try again.",
     "limit": "This file exceeds the download limit.",
     "background": "Background downloads",
-    "paused": "Paused",
-    "queued": "{{remaining}} more waiting"
+    "paused": "Paused"
   },
   "incomingShare": {
     "sendWhenConnected": "Send when the computer reconnects",
@@ -10786,6 +10790,7 @@
     "errorRetry": "Upload paused. Retry",
     "errorRestart": "Temporary file expired. Restarting upload",
     "errorLegacy": "Update this computer to receive larger files",
-    "retry": "Retry"
+    "retry": "Retry",
+    "updateDesktop": "Update APIMes on your computer first."
   }
 }

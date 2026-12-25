@@ -23,7 +23,7 @@ afterEach(() => {
 })
 
 describe('automation run commit serialization performance contract', () => {
-  // Seeding 10k + 16.35k + 100k SQLite fixtures and validating 800 warm appends can exceed the default timeout on CI.
+  // GitHub Intel Macs took up to 64.9s for this fixture. Only checkpoint and row counts are asserted.
   it('bounds retained hash checkpoints across sustained consecutive warm appends at N=10k and 10N=100k', () => {
     const appendCases: readonly [string, number, number][] = [
       ['10k+350', 10_000, 350],
@@ -87,5 +87,5 @@ describe('automation run commit serialization performance contract', () => {
         db.close()
       }
     }
-  }, 60_000)
+  }, 180_000)
 })
