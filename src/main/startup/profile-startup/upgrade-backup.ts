@@ -78,7 +78,7 @@ export async function prepareUpgradeBackup(root: string, serve: boolean): Promis
       return true
     } catch (error) {
       console.warn('[upgrade] Backup failed', error)
-      if (app.getVersion().startsWith('0.0.5')) {
+      if (!/^0\.0\.4(?:-|$)/.test(app.getVersion())) {
         if (!interactive) {
           return false
         }
@@ -136,23 +136,34 @@ export async function prepareUpgradeBackup(root: string, serve: boolean): Promis
 
 export function scheduleUpgradeCleanup(root: string, usable: () => boolean) {
   const controller = new AbortController()
+  let retry = 60_000
+  const interval = 12 * 60 * 60_000
   const check = async () => {
     if (controller.signal.aborted) {
       return
     }
+    let next = retry
     try {
       const monotonicTime = Math.floor(performance.timeOrigin + performance.now())
       const drift = Date.now() - monotonicTime
       if (Math.abs(drift) > 60_000) {
         console.warn('[upgrade] Clock changed, retaining backup')
-      } else if (!isHostStoppingOrShuttingDown() && usable()) {
+      } else if (isHostStoppingOrShuttingDown() || !usable()) {
+        console.warn('[upgrade] Cleanup deferred until desktop is ready')
+      } else {
         await cleanupUpgradeBackup(root, controller.signal, monotonicTime)
+        next = interval
       }
-    } catch {
-      console.warn('[upgrade] Backup verification or cleanup failed, retrying later')
+    } catch (error) {
+      const reason =
+        error instanceof Error && /^Upgrade backup retained at [a-z ]+$/.test(error.message)
+          ? error.message
+          : 'Cleanup worker failed'
+      console.warn('[upgrade]', reason)
     } finally {
       if (!controller.signal.aborted) {
-        timer = setTimeout(check, 12 * 60 * 60_000).unref()
+        retry = next === interval ? 60_000 : Math.min(next * 2, 60 * 60_000)
+        timer = setTimeout(check, next).unref()
       }
     }
   }

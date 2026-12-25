@@ -212,7 +212,7 @@ export function backupBeforeUpgrade(root: string, version: string) {
   }
   const { source, markerName, skippedName, snapshotName, removalPrefix } = upgradeFiles(version)
   const skipped = join(root, skippedName)
-  if (version.startsWith('0.0.4') && existsSync(skipped) && lstatSync(skipped).isFile()) {
+  if (source === 'pre-0.0.4' && existsSync(skipped) && lstatSync(skipped).isFile()) {
     return
   }
   const base = join(root, directory)
@@ -227,7 +227,7 @@ export function backupBeforeUpgrade(root: string, version: string) {
   }
   // Never reconstruct authorization to remove an existing snapshot after marker loss.
   if (readdirSync(base).some((name) => name === snapshotName || name.startsWith(removalPrefix))) {
-    if (version.startsWith('0.0.5')) {
+    if (source !== 'pre-0.0.4') {
       throw new Error('Missing backup version, retaining existing data')
     }
     console.warn('[upgrade] Missing backup version, retaining existing data')

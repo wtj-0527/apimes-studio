@@ -18,13 +18,16 @@ if (
   typeof request.latestTime === 'number'
 ) {
   const { root, latestTime } = request
+  let stage = 'load cleanup worker'
   void import('../../upgrade-backup-cleanup.js')
     .then(({ cleanupUpgradeBackup }) =>
-      cleanupUpgradeBackup(root, Math.min(latestTime, Date.now()))
+      cleanupUpgradeBackup(root, Math.min(latestTime, Date.now()), (name) => {
+        stage = name
+      })
     )
     .then(
       () => port.postMessage({ ok: true }),
-      () => port.postMessage({ ok: false, error: 'Upgrade backup retained' })
+      () => port.postMessage({ ok: false, error: `Upgrade backup retained at ${stage}` })
     )
     .finally(() => port.close())
 } else if (
