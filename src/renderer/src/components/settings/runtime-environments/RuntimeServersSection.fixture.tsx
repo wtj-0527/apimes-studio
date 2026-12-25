@@ -5,7 +5,7 @@ import {
   updates,
   computers,
   computerUpdates
-} from './computer-fixture-data'
+} from './computer-test-fixtures'
 import type { PublicKnownRuntimeEnvironment } from '../../../../../shared/remote-runtime/host-catalog/runtime-environments'
 import type { RuntimeEnvironmentStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
