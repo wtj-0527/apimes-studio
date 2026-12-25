@@ -30869,6 +30869,9 @@
     "runCommands": "Diese Befehle in einer Eingabeaufforderung mit Administratorrechten ausführen und Orca anschließend erneut starten:"
   },
   "pet": {
+    "desktop": "Auf dem Desktop anzeigen",
+    "unsupported": "Diese Desktopumgebung wird nicht unterstützt",
+    "back": "Zurück ins Fenster",
     "importErrors": {
       "unsupportedFile": "Nicht unterstützte Datei. PNG, APNG, JPG, GIF, WebP oder SVG auswählen.",
       "fileUnreadable": "Die ausgewählte Datei konnte nicht gelesen werden.",

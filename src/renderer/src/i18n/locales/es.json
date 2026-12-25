@@ -31508,6 +31508,9 @@
     "runCommands": "Ejecuta estos comandos en un Símbolo del sistema abierto como administrador y luego vuelve a iniciar Orca:"
   },
   "pet": {
+    "desktop": "Mostrar en el escritorio",
+    "unsupported": "Este entorno de escritorio no es compatible",
+    "back": "Volver a la ventana",
     "importErrors": {
       "unsupportedFile": "Archivo no compatible. Elige un PNG, APNG, JPG, GIF, WebP o SVG.",
       "fileUnreadable": "No se pudo leer el archivo seleccionado.",

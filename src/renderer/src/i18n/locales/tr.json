@@ -30778,6 +30778,9 @@
     "runCommands": "Yönetici olarak açılan Komut İstemi penceresinde bu komutları çalıştırın, ardından Orca'yı yeniden başlatın:"
   },
   "pet": {
+    "desktop": "Masaüstünde göster",
+    "unsupported": "Bu masaüstü ortamı desteklenmiyor",
+    "back": "Pencereye geri dön",
     "importErrors": {
       "unsupportedFile": "Desteklenmeyen dosya. PNG, APNG, JPG, GIF, WebP veya SVG seçin.",
       "fileUnreadable": "Seçilen dosya okunamadı.",

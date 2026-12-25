@@ -31508,6 +31508,9 @@
     "runCommands": "Exécutez ces commandes dans une invite de commandes ouverte en tant qu'administrateur, puis relancez Orca :"
   },
   "pet": {
+    "desktop": "Afficher sur le bureau",
+    "unsupported": "Cet environnement de bureau n’est pas pris en charge",
+    "back": "Revenir dans la fenêtre",
     "importErrors": {
       "unsupportedFile": "Fichier non pris en charge. Choisissez un PNG, APNG, JPG, GIF, WebP ou SVG.",
       "fileUnreadable": "Impossible de lire le fichier sélectionné.",

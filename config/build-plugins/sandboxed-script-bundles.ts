@@ -18,6 +18,7 @@ export const ONE_BYTE_UNMINIFIED_OUTPUT = {
 } as const
 
 const GUEST_PRELOADS = [
+  { entry: 'src/preload/desktop-pet.ts', fileName: 'desktop-pet-preload.js' },
   { entry: 'src/preload/browser-extension-preload.ts', fileName: 'browser-extension-preload.js' },
   { entry: 'src/preload/browser-guest.ts', fileName: 'browser-guest-preload.js' },
   {
