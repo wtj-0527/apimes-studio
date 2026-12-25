@@ -1,4 +1,7 @@
 {
+  "computers": {
+    "speedOffline": "Verbinde einen Computer, um die Geschwindigkeit zu testen."
+  },
   "desktopPlugins": {
     "hostTitle": "Plugins auf {{host}}",
     "order": "Zuerst erscheinen die Plugins auf {{host}}, darunter die Plugins auf diesem Computer."
