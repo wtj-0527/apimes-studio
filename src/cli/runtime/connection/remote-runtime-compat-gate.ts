@@ -1,3 +1,5 @@
+import { isAppOnlyEndpoint } from '../../../shared/remote-runtime/pairing/runtime-relay-endpoint'
+import type { LocalRuntimeRequest } from './local-runtime-send'
 import { isHostPlatform } from '../../../shared/execution-host/host-platform-label'
 import {
   pairedRuntimeConnectionToken,
@@ -31,12 +33,14 @@ import type {
   sendWebSocketRequestWithStatusPreflight
 } from './websocket-transport'
 
-type WebSocketTransport = {
+export type RemoteTransport = {
+  appOwned?: true
   sendWebSocketRequest: typeof sendWebSocketRequest
   sendWebSocketRequestWithStatusPreflight: typeof sendWebSocketRequestWithStatusPreflight
 }
 
 export class RemoteRuntimeCompatGate {
+  private appTransport?: Promise<RemoteTransport>
   private checked = false
   private connectionAfterWake: PairedRuntimeConnection | null = null
   private relayMachineName: Promise<string> | null = null
@@ -46,11 +50,12 @@ export class RemoteRuntimeCompatGate {
     private readonly userDataPath: string,
     /** For a relayed WSL host, the paired machine it is reached through. */
     private readonly environmentSelector: string | null,
-    private readonly relayed: RelayedWslRoute | null = null
+    private readonly relayed: RelayedWslRoute | null = null,
+    private readonly local?: Pick<LocalRuntimeRequest, 'fence' | 'restartWait'>
   ) {}
 
   async send<TResult>(args: {
-    transport: WebSocketTransport
+    transport: RemoteTransport
     connection: PairedRuntimeConnection
     method: string
     params: unknown
@@ -78,6 +83,22 @@ export class RemoteRuntimeCompatGate {
       )
     }
     const connection = this.connectionAfterWake ?? args.connection
+    if (isAppOnlyEndpoint(connection.endpoint)) {
+      const selector = this.environmentSelector
+      if (!selector || this.relayed || !this.local) {
+        throw new RuntimeClientError(
+          'invalid_argument',
+          'Select the paired computer itself with --environment. Nested forwarding is not supported.'
+        )
+      }
+      const { appEnvironmentTransport } = await import('./app-environment-transport.js')
+      const transport = await (this.appTransport ??= appEnvironmentTransport(
+        { userDataPath: this.userDataPath, ...this.local },
+        selector,
+        connection.endpoint
+      ))
+      return this.sendDirect<TResult>({ ...args, transport }, connection)
+    }
     if (this.relayed) {
       return await this.sendRelayed(args, connection, this.relayed)
     }
@@ -96,7 +117,10 @@ export class RemoteRuntimeCompatGate {
     args: Parameters<RemoteRuntimeCompatGate['send']>[0],
     connection: PairedRuntimeConnection
   ): Promise<RuntimeRpcResponse<TResult>> {
-    if (!args.requestSelection && (this.checked || args.method === 'status.get')) {
+    if (
+      !args.requestSelection &&
+      ((this.checked && !args.transport.appOwned) || args.method === 'status.get')
+    ) {
       return args.transport.sendWebSocketRequest<TResult>(
         connection,
         args.method,
@@ -116,7 +140,9 @@ export class RemoteRuntimeCompatGate {
           throw new RuntimeRpcFailureError(response)
         }
         this.noteVerifiedStatus(response.result)
-        this.recordUsage(connection, response._meta.runtimeId, response.result)
+        if (!args.transport.appOwned) {
+          this.recordUsage(connection, response._meta.runtimeId, response.result)
+        }
       },
       args.envelope,
       args.requestSelection,
