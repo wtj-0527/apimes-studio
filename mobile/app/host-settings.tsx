@@ -40,8 +40,7 @@ import {
   verdictDisplayLabel,
   type ConnectionVerdict
 } from '../src/transport/connection/connection-health'
-import { mobileConnectionPathLabel } from '../src/transport/connection/mobile-connection-path-label'
-import { hostEndpointLabel } from '../src/transport/hosts/host-endpoint-label'
+import { connectedRouteLabel } from '../src/components/host-connection/route-status-label'
 
 function useHostStatus(host: HostCatalogEntry) {
   const t = useMobileTranslation()
@@ -91,7 +90,7 @@ function useHostStatus(host: HostCatalogEntry) {
     verdict,
     status:
       host.profile && connection.state === 'connected'
-        ? [label, mobileConnectionPathLabel(connection.path, t)].join(' · ')
+        ? connectedRouteLabel(connection.path, t, label)
         : label
   }
 }
@@ -172,9 +171,7 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
     >
       <SettingsSection first footer={'detail' in verdict ? verdict.detail : undefined}>
         <ListRow
-          title={
-            display.machineLine ?? display.descriptorLine ?? hostEndpointLabel(host.endpoint, t)
-          }
+          title={display.machineLine ?? display.descriptorLine ?? display.title}
           wrapTitle
           subtitle={status}
           subtitleIcon={<StatusDot state={state} verdict={verdict} />}
