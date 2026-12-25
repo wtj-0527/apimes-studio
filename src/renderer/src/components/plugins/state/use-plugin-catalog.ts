@@ -4,6 +4,7 @@ import type {
   PluginMarketplaceHostListing,
   PluginMarketplaceHostSourceState
 } from '../../../../../preload/api/plugins/plugin-host-api'
+import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { usePluginPreviewRequestStore } from '@/store/plugins/navigation/plugin-preview-request'
@@ -23,6 +24,50 @@ export type PluginPagePreview =
 function marketplaceError(cause: unknown, fallback: string): string {
   console.warn('[plugins] marketplace action failed:', cause)
   return fallback
+}
+
+function watchCatalogRefresh(
+  sources: readonly PluginMarketplaceHostSourceState[],
+  reread: () => Promise<unknown>
+): (() => void) | undefined {
+  const pending = sources.filter((source) => source.refreshing || source.loadingImages)
+  if (!pending.length) {
+    return
+  }
+  let disposed = false
+  let checking = false
+  async function check() {
+    if (checking || disposed) {
+      return
+    }
+    checking = true
+    try {
+      const next = await window.api.plugins.listMarketplaces({ cachedOnly: true })
+      if (disposed) {
+        return
+      }
+      const changed = pending.some((source) => {
+        const current = next.find((candidate) => candidate.id === source.id)
+        return (
+          !current ||
+          source.refreshing !== current.refreshing ||
+          source.loadingImages !== current.loadingImages
+        )
+      })
+      if (changed) {
+        await reread()
+      }
+    } catch {
+      // Retry transient IPC failures while the page is visible.
+    } finally {
+      checking = false
+    }
+  }
+  const stop = installWindowVisibilityInterval({ run: () => void check(), intervalMs: 2000 })
+  return () => {
+    disposed = true
+    stop()
+  }
 }
 
 /** Reads each listing's install preview once; a failed read is retried on the next ask. */
@@ -161,48 +206,10 @@ export function usePluginCatalog({
     }
   }, [loadMarketplaceData, catalogPolicy])
 
-  useEffect(() => {
-    if (!sources.some((s) => s.refreshing || s.loadingImages)) {
-      return
-    }
-    let disposed = false
-    let checking = false
-    const check = async () => {
-      if (checking || disposed) {
-        return
-      }
-      checking = true
-      try {
-        const next = await window.api.plugins.listMarketplaces({ cachedOnly: true })
-        if (disposed) {
-          return
-        }
-        if (
-          sources.some(
-            (s) =>
-              (s.refreshing || s.loadingImages) &&
-              !next.some(
-                (n) =>
-                  n.id === s.id &&
-                  n.refreshing === s.refreshing &&
-                  n.loadingImages === s.loadingImages
-              )
-          )
-        ) {
-          await readMarketplaceData(false)
-        }
-      } catch {
-        /* Retry while the page is open. */
-      } finally {
-        checking = false
-      }
-    }
-    const timer = setInterval(() => void check(), 2000)
-    return () => {
-      disposed = true
-      clearInterval(timer)
-    }
-  }, [sources, readMarketplaceData])
+  useEffect(
+    () => watchCatalogRefresh(sources, () => readMarketplaceData(false)),
+    [sources, readMarketplaceData]
+  )
 
   const refresh = async (sourceId?: string): Promise<void> => {
     const key = sourceId ?? '*'
