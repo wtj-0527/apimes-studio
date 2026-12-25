@@ -6,7 +6,7 @@ export type FileProgress = {
 }
 export type DownloadTarget = string | { worktreeId: string; relativePath: string }
 export type FileSharer = {
-  status?: (path: string) => Promise<FileProgress | undefined>
+  status?: (path: DownloadTarget) => Promise<FileProgress | undefined>
   progress: (target?: DownloadTarget) => Promise<FileProgress | undefined>
   share: (
     file: { worktreeId: string; relativePath: string; save?: true } | { attachmentPath: string }
@@ -18,7 +18,10 @@ export type FileSharer = {
 
 // A refusal retrying cannot fix (too large, outdated host), with copy the page can show as is.
 export class FileShareRefusedError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly resetDownload = false
+  ) {
     super(message)
     this.name = 'FileShareRefusedError'
   }

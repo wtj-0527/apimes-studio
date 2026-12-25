@@ -126,7 +126,7 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
           </View>
           <Text
             style={[styles.meta, failed && { color: colors.statusRed }]}
-            numberOfLines={1}
+            numberOfLines={running || failed || openNote ? 2 : 1}
             accessibilityLiveRegion="polite"
           >
             {state.status === 'done' && openNote
@@ -135,6 +135,16 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
           </Text>
         </View>
       </Pressable>
+      {paused ? (
+        <Pressable
+          style={styles.action}
+          accessibilityRole="button"
+          accessibilityLabel={t('chat.botFile.cancel', 'Cancel download')}
+          onPress={() => cancelMobileBotFileDownload(path, sharer)}
+        >
+          <X size={18} color={colors.textSecondary} />
+        </Pressable>
+      ) : null}
       {action ? (
         <Pressable
           style={({ pressed }) => [styles.action, pressed && pressedStyle]}
@@ -193,10 +203,6 @@ function mobileBotFileMeta(
         return t('downloads.changed', 'File changed. Restarted from the beginning.')
       }
       const progress = state.progress
-      if (progress?.total && !progress.speed) {
-        const amount = formatDownloadAmount(progress.bytes, progress.total)
-        return `${amount.bytes} / ${amount.total} · ${progress.percent}%`
-      }
       return progress && progress.total > 0
         ? t('chat.botFile.progress', '{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s', {
             percent: progress.percent,

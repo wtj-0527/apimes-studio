@@ -1,3 +1,5 @@
+import { CHAT_RESUME_CAPABILITY } from '../../../src/shared/agent-session/agent-session-attachments'
+import { startRuntimeStatusProbe } from '../transport/connection/runtime-status-probe'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Modal, Text, View, TextInput } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
@@ -15,7 +17,15 @@ import { type, spacing } from '../theme/mobile-theme'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { composerInputStylesSheet } from '../components/composer-input/composer-input-styles'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
-import { onFirstChat, choose, refreshInbox, storage, updateNote } from './inbox'
+import {
+  onChatVisit,
+  discardShare,
+  waitForChat,
+  choose,
+  refreshInbox,
+  storage,
+  updateNote
+} from './inbox'
 import { ShareSheet } from './ShareSheet'
 import { type Batch, type Target, appendBatch } from './model'
 
@@ -80,6 +90,40 @@ function OfflineDraft({
   )
 }
 
+function useNeedsDesktopUpdate(enabled: boolean) {
+  const ctx = useRpcClientContext()
+  const [required, setRequired] = useState(false)
+  useEffect(() => {
+    if (!enabled) {
+      return
+    }
+    let stops: (() => void)[] = []
+    function check() {
+      stops.forEach((stop) => stop())
+      const connected = ctx
+        .getAllClients()
+        .filter(({ hostId }) => ctx.getKnownState(hostId) === 'connected')
+      const unsupported = new Set<string>()
+      setRequired(false)
+      stops = connected.map(({ client, hostId }) =>
+        startRuntimeStatusProbe(client, (status) => {
+          if (status && !status.capabilities?.includes(CHAT_RESUME_CAPABILITY)) {
+            unsupported.add(hostId)
+            setRequired(unsupported.size === connected.length)
+          }
+        })
+      )
+    }
+    const unsubscribe = ctx.subscribeAllHosts(check)
+    check()
+    return () => {
+      unsubscribe()
+      stops.forEach((stop) => stop())
+    }
+  }, [ctx, enabled])
+  return enabled && required
+}
+
 export function IncomingShareRouter() {
   const [inbox, set] = useState<Inbox>()
   const [uris, setUris] = useState<Record<string, string>>({})
@@ -103,31 +147,34 @@ export function IncomingShareRouter() {
     },
     [openRoute]
   )
-  const refresh = useCallback(() => {
-    if (!storage) {
-      return
-    }
-    void refreshInbox()
-      .then(async (next) => {
-        const [first] = next.batches
-        if (!first) {
-          return
-        }
-        if (first.target && ctx.getKnownState(first.target.hostId) === 'connected') {
-          open(first.target)
-          return
-        }
-        const images: Record<string, string> = {}
-        for (const item of first.items) {
-          if (item.key && item.mime?.startsWith('image/') && storage) {
-            images[item.key] = await storage.uri(first.id, item.key)
+  const refresh = useCallback(
+    (trigger: 'foreground' | 'chat' = 'foreground') => {
+      if (!storage) {
+        return
+      }
+      void refreshInbox(trigger)
+        .then(async (next) => {
+          const [first] = next.batches
+          if (!first) {
+            return
           }
-        }
-        setUris(images)
-        set(next)
-      })
-      .catch(() => undefined)
-  }, [ctx, open])
+          if (first.target && ctx.getKnownState(first.target.hostId) === 'connected') {
+            open(first.target)
+            return
+          }
+          const images: Record<string, string> = {}
+          for (const item of first.items) {
+            if (item.key && item.mime?.startsWith('image/') && storage) {
+              images[item.key] = await storage.uri(first.id, item.key)
+            }
+          }
+          setUris(images)
+          set(next)
+        })
+        .catch(() => undefined)
+    },
+    [ctx, open]
+  )
   useEffect(() => {
     refresh()
     const sub = AppState.addEventListener('change', (state) => {
@@ -135,7 +182,7 @@ export function IncomingShareRouter() {
         refresh()
       }
     })
-    const stop = onFirstChat(refresh)
+    const stop = onChatVisit(() => refresh('chat'))
     return () => {
       stop()
       sub.remove()
@@ -144,14 +191,25 @@ export function IncomingShareRouter() {
   useEffect(() => {
     if (pairing.current && !pathname.startsWith('/pair')) {
       pairing.current = false
-      refresh()
+      refresh('chat')
     }
   }, [pathname, refresh])
   const batch = inbox?.batches[0]
+  const updateRequired = useNeedsDesktopUpdate(
+    !!inbox?.paired && !inbox.targets.length && !batch?.target
+  )
   if (!batch || !inbox) {
     return null
   }
-  const close = () => set(undefined)
+  const hide = () => set(undefined)
+  const close = () => {
+    hide()
+    void discardShare(batch.id).catch(() => undefined)
+  }
+  const defer = () => {
+    hide()
+    void waitForChat(batch.id).catch(() => undefined)
+  }
   return (
     <Modal visible onRequestClose={close} animationType="slide">
       {batch.target ? (
@@ -162,15 +220,20 @@ export function IncomingShareRouter() {
           batch={batch}
           targets={inbox.targets}
           paired={inbox.paired}
-
+          updateRequired={updateRequired}
+          chooseChat={() => {
+            defer()
+            router.navigate({ pathname: '/', params: { shareChat: batch.id } })
+          }}
           uris={uris}
           online={(id) => {
             const state = ctx.getKnownState(id)
             return state === 'connected' ? true : state === 'disconnected' ? false : undefined
           }}
           close={close}
+          hide={hide}
           pair={() => {
-            close()
+            defer()
             pairing.current = true
             router.push('/pair-scan')
           }}

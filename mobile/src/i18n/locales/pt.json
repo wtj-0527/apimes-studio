@@ -1773,6 +1773,9 @@
       "openFolder": "Abrir pasta",
       "apkSaved": "APK salvo em {{folder}}",
       "noAppToOpen": "Nenhum app consegue abrir este tipo de arquivo",
+      "noRecord": "Não há registro do arquivo neste celular",
+      "denied": "Acesso ao arquivo negado",
+      "unavailable": "Não é possível ler o arquivo agora",
       "openNeedsDownload": "Baixe novamente para abrir",
       "openNeedsUpdate": "Atualize o app para abrir arquivos",
       "openFailed": "Não foi possível abrir o arquivo"
@@ -10604,6 +10607,7 @@
     }
   },
   "incomingShare": {
+    "updateDesktop": "Atualize primeiro o APIMes no computador.",
     "sendWhenConnected": "Envie quando o computador se reconectar",
     "pending": "Pendente",
     "note": "Adicionar uma nota",

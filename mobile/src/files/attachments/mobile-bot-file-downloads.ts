@@ -3,7 +3,10 @@ import {
   createDownloadMeter,
   probeAttachmentSize
 } from '../../../../src/shared/attachment-text/download-progress'
-import type { FileSharer } from '../../platform/file-sharing/file-sharer-contract'
+import {
+  FileShareRefusedError,
+  type FileSharer
+} from '../../platform/file-sharing/file-sharer-contract'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { attachmentDownload, type DownloadState } from './attachment-download'
 import { createMobileChatAttachmentReader } from './mobile-chat-attachment-read'
@@ -54,7 +57,10 @@ export function useMobileBotFileState(
         return
       }
       if (!sample?.state) {
-        if (states.get(path)?.status === 'running') {
+        if (
+          states.get(path)?.status === 'running' ||
+          (sharer?.open && states.get(path)?.status === 'done')
+        ) {
           publish(path, IDLE)
         }
         return
@@ -108,8 +114,21 @@ export function startMobileBotFileDownload(sharer: FileSharer, path: string): vo
 }
 
 /** Opens the saved copy in an app the user picks; rejects with copy the card can show. */
-export function openMobileBotFile(sharer: FileSharer, path: string): Promise<void> {
-  return sharer.open ? sharer.open({ attachmentPath: path }) : Promise.resolve()
+export async function openMobileBotFile(sharer: FileSharer, path: string): Promise<void> {
+  const previous = states.get(path)
+  try {
+    await sharer.open?.({ attachmentPath: path })
+  } catch (error) {
+    if (
+      error instanceof FileShareRefusedError &&
+      error.resetDownload &&
+      previous === states.get(path)
+    ) {
+      publish(path, { status: 'failed', error })
+      return
+    }
+    throw error
+  }
 }
 
 export function cancelMobileBotFileDownload(path: string, sharer?: FileSharer | null): void {

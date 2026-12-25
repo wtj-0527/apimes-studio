@@ -1750,6 +1750,9 @@
       "openFolder": "打开文件夹",
       "apkSaved": "APK 已保存到 {{folder}}",
       "noAppToOpen": "没有可以打开这种文件的应用",
+      "noRecord": "本机没有此文件的保存记录",
+      "denied": "没有权限读取已保存的文件",
+      "unavailable": "暂时无法读取已保存的文件",
       "openNeedsDownload": "请重新下载后再打开",
       "openNeedsUpdate": "更新应用后才能打开文件",
       "openFailed": "无法打开文件"
@@ -10648,6 +10651,7 @@
     }
   },
   "incomingShare": {
+    "updateDesktop": "请先更新电脑上的 APIMes",
     "title": "分享到",
     "remove": "移除",
     "search": "搜索聊天或电脑",

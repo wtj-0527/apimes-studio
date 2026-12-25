@@ -39,10 +39,13 @@ export function startWorkspaceFileDownload(
   sharer: FileSharer,
   file: { worktreeId: string; relativePath: string; name: string }
 ): void {
-  if (current?.state.status === 'running') {
-    return
-  }
   const key = workspaceFileKey(file.worktreeId, file.relativePath)
+  if (current?.state.status === 'running') {
+    if (current.key !== key || current.state.phase !== 'paused') {
+      return
+    }
+    job?.detach()
+  }
   const target = { worktreeId: file.worktreeId, relativePath: file.relativePath }
   const started = attachmentDownload(sharer, target, (state) => {
     if (job === started) {

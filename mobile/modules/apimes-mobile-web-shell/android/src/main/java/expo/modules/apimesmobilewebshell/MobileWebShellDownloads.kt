@@ -59,7 +59,7 @@ internal fun saveFileToDownloads(context: Context, source: Uri, name: String, mi
         val output = resolver.openOutputStream(target) ?: throw IllegalStateException("the Downloads entry is not writable")
         output.use { from.copyDownload(it, source) }
       }
-      resolver.update(target, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+      check(resolver.update(target, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null) == 1)
     } catch (error: Exception) {
       resolver.delete(target, null, null)
       throw CodedException("native_verb_failed", "Could not save the file to Downloads", error)
@@ -123,28 +123,30 @@ internal fun openSavedFile(activity: Activity, uri: Uri, name: String, mime: Str
   activity.startActivity(Intent.createChooser(view, null))
 }
 
-private fun savedFolder(context: Context, file: Uri, tree: Uri?): Uri? {
+internal fun savedFileStatus(context: Context, file: Uri): String {
   val resolver = context.contentResolver
-  resolver.openFileDescriptor(file, "r")?.use { } ?: return null
-  if (tree != null) {
-    val parent = DocumentsContract.getTreeDocumentId(tree)
-    val id = DocumentsContract.getDocumentId(file)
-    val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
-    val found = resolver.query(children, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)?.use {
-      while (it.moveToNext()) if (it.getString(0) == id) return@use true
-      false
+  return try {
+    resolver.openFileDescriptor(file, "r")?.use { "readable" } ?: "unavailable"
+  } catch (_: java.io.FileNotFoundException) {
+    // Some providers also report FileNotFoundException when storage is temporarily inaccessible.
+    try {
+      when {
+        file.scheme == "file" -> if (File(requireNotNull(file.path)).exists()) "unavailable" else "missing"
+        resolver.query(file, null, null, null, null)?.use { it.moveToFirst() } == false -> "missing"
+        else -> "unavailable"
+      }
+    } catch (_: java.io.FileNotFoundException) {
+      "missing"
+    } catch (_: SecurityException) {
+      "denied"
+    } catch (_: Exception) {
+      "unavailable"
     }
-    if (found != true || file.authority != tree.authority) return null
-    return DocumentsContract.buildDocumentUriUsingTree(tree, parent)
+  } catch (_: SecurityException) {
+    "denied"
+  } catch (_: Exception) {
+    "unavailable"
   }
-  val path = "${Environment.DIRECTORY_DOWNLOADS}/$DOWNLOAD_SUBFOLDER"
-  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-    val actual = resolver.query(file, arrayOf(MediaStore.MediaColumns.RELATIVE_PATH), null, null, null)?.use {
-      if (it.moveToFirst()) it.getString(0) else null
-    }
-    if (actual?.trimEnd('/') != path) return null
-  }
-  return downloadFolder()
 }
 
 private fun downloadFolder(): Uri {
@@ -200,6 +202,8 @@ private fun Activity.launchFolder(folder: Uri, grantRead: Boolean): Boolean {
     it.component?.packageName in listOf("com.android.documentsui", "com.google.android.documentsui")
   }
   if (managers.sortedByDescending { it.component?.packageName in fileManagers }.any { tryLaunch(it) }) return true
+  if (documents.any { tryLaunch(it) }) return true
+  if (systemHandlers(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)).any { tryLaunch(it) }) return true
   for (pkg in fileManagers) {
     val home = try {
       packageManager.getLaunchIntentForPackage(pkg)
@@ -208,8 +212,7 @@ private fun Activity.launchFolder(folder: Uri, grantRead: Boolean): Boolean {
     } ?: continue
     if (systemHandlers(home).any { tryLaunch(it) }) return true
   }
-  return documents.any { tryLaunch(it) } ||
-    systemHandlers(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)).any { tryLaunch(it) }
+  return false
 }
 
 class DownloadFolderActivity : Activity() {
@@ -225,10 +228,12 @@ class DownloadFolderActivity : Activity() {
 }
 
 internal fun openSavedFolder(activity: Activity, file: Uri, tree: Uri?): Boolean {
-  val folder = try {
-    savedFolder(activity, file, tree)
-  } catch (_: Exception) {
-    null
-  } ?: throw CodedException("native_file_not_saved", "Saved file is no longer available", null)
-  return activity.launchFolder(folder, tree != null)
+  val folder = tree?.takeIf { it.authority == file.authority }?.let {
+    try {
+      DocumentsContract.buildDocumentUriUsingTree(it, DocumentsContract.getTreeDocumentId(it))
+    } catch (_: IllegalArgumentException) {
+      null
+    }
+  }
+  return activity.launchFolder(folder ?: downloadFolder(), folder != null)
 }

@@ -87,6 +87,7 @@ export function canPresentDocument(mime: string): Promise<boolean> {
 
 type DownloadsModule = {
   saveToDownloads: (uri: string, name: string, mime: string) => Promise<string>
+  savedFileStatus: (uri: string) => Promise<'readable' | 'missing' | 'denied' | 'unavailable'>
   openSavedFolder: (uri: string, folder: string | null) => Promise<boolean>
   openSavedFile: (uri: string, name: string, mime: string) => Promise<void>
 }
@@ -98,6 +99,10 @@ export function saveToDownloads(uri: string, name: string, mime: string): Promis
     name,
     mime
   )
+}
+
+export function savedFileStatus(uri: string) {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').savedFileStatus(uri)
 }
 
 export function openSavedFolder(uri: string, folder: string | null): Promise<boolean> {

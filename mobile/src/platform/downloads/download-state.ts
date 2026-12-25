@@ -29,17 +29,13 @@ export class DownloadQueue<T extends { id: string; key: string; paused?: boolean
   private selected?: T
   private active?: { task: T; controller: AbortController }
   private owner?: (task: T, signal: AbortSignal) => Promise<void>
-  constructor(
-    private changed: () => void,
-    private error: (task: T, error: unknown) => void
-  ) {}
+  constructor(private error: (task: T, error: unknown) => void) {}
   add(task: T) {
     const existing = this.tasks.find((item) => item.key === task.key)
     if (existing) {
       return existing
     }
     this.tasks.push(task)
-    this.changed()
     this.pump()
     return task
   }
@@ -67,7 +63,6 @@ export class DownloadQueue<T extends { id: string; key: string; paused?: boolean
     if (this.active?.task === task) {
       this.active.controller.abort()
     }
-    this.changed()
     this.pump()
   }
   private pump() {

@@ -49,6 +49,7 @@ private struct Item: Codable, Identifiable {
 
 private struct Batch: Codable {
   var id = UUID().uuidString
+  var presentation = "new"
   var created = Date().timeIntervalSince1970 * 1000
   var items = [Item]()
   var note = ""
@@ -73,8 +74,6 @@ private func destinations() -> [Destination] {
   return list.sorted { $0.used > $1.used }
 }
 
-private let allowed = Set("jpg jpeg png gif webp heic heif bmp tif tiff pdf doc docx ppt pptx xls xlsx odt ods odp txt md csv tsv json xml yaml yml rtf zip rar 7z tar gz tgz bz2 xz".split(separator: " ").map(String.init))
-
 private func receiveFile(_ provider: NSItemProvider, _ identifier: String, _ dir: URL, _ remaining: Int) async -> Item {
   let suggested = provider.suggestedName
   return await withCheckedContinuation { continuation in
@@ -86,9 +85,10 @@ private func receiveFile(_ provider: NSItemProvider, _ identifier: String, _ dir
         let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
         let name = suggested ?? url.lastPathComponent
         let ext = url.pathExtension.lowercased()
-        item.name = (name as NSString).pathExtension.isEmpty ? name + "." + ext : name
+        item.name = !ext.isEmpty && (name as NSString).pathExtension.isEmpty ? name + "." + ext : name
         guard info.isRegularFile == true, info.isSymbolicLink != true,
-              allowed.contains(ext), (item.name! as NSString).pathExtension.lowercased() == ext else {
+              !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              name != ".", name != "..", !name.contains("/"), !name.contains("\\"), !name.contains("\0") else {
           item.error = "type"
           return
         }

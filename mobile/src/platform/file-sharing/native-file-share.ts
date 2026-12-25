@@ -1,3 +1,5 @@
+import type { FileProgress } from './file-sharer-contract'
+import { traceSavedFile } from '../../diagnostics/transfer-failures'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { createDownloadScreenLock } from './download-screen-lock'
 import { Platform, ToastAndroid } from 'react-native'
@@ -34,6 +36,7 @@ function savedFileKey(request: { attachmentPath: string; executionHost?: string 
 
 async function openSaved(saved: SavedAndroidAttachment | undefined): Promise<void> {
   if (!saved) {
+    traceSavedFile('unrecorded')
     throw new BridgeNativeVerbRefusedError('native_file_not_saved', 'this file was not saved here')
   }
   if (
@@ -41,6 +44,7 @@ async function openSaved(saved: SavedAndroidAttachment | undefined): Promise<voi
     saved.mime.toLowerCase() === 'application/vnd.android.package-archive'
   ) {
     if (!(await openSavedFolder(saved.uri, saved.folderUri ?? null))) {
+      traceSavedFile('no_handler')
       const folder = saved.folderUri
         ? (androidSaveFolderName(saved.folderUri) ?? saved.folderUri)
         : 'Download/APIMes'
@@ -51,7 +55,16 @@ async function openSaved(saved: SavedAndroidAttachment | undefined): Promise<voi
     }
     return
   }
-  await openSavedFile(saved.uri, saved.name, saved.mime)
+  try {
+    await openSavedFile(saved.uri, saved.name, saved.mime)
+  } catch (error) {
+    traceSavedFile(
+      error instanceof Error && 'code' in error && error.code === 'native_open_no_app'
+        ? 'no_handler'
+        : 'unavailable'
+    )
+    throw error
+  }
 }
 
 // Serves native.file.share: the system share sheet (Save to Files on iOS) for any workspace file up to the download cap.
@@ -87,7 +100,7 @@ export function createNativeFileSharer(
     present: (uri, file) => shareFile(uri, file.type || UNKNOWN_FILE_MIME)
   })
   return {
-    serve: async (params: unknown): Promise<{ progress?: { bytes: number; total: number } }> => {
+    serve: async (params: unknown): Promise<{ progress?: FileProgress }> => {
       const request = fileShareParamsSchema.parse(params)
       if (hostId && 'target' in request && request.target) {
         const { downloadKey } = await import('../downloads/download-file')
@@ -98,6 +111,13 @@ export function createNativeFileSharer(
           return {}
         }
         const sample = downloadStatus(key)
+        if (!sample && Platform.OS === 'android' && 'attachmentPath' in request.target) {
+          const { savedDownload } = await import('../downloads/download-results')
+          const saved = await savedDownload(hostId, key, request.target.attachmentPath)
+          if (saved.file) {
+            return { progress: { bytes: 0, total: 0, state: 'done' } }
+          }
+        }
         return sample ? { progress: sample } : {}
       }
       if (request.action === 'progress') {
@@ -112,7 +132,22 @@ export function createNativeFileSharer(
         if (hostId) {
           const { downloadKey } = await import('../downloads/download-file')
           const { savedDownload } = await import('../downloads/download-results')
-          await openSaved(savedDownload(downloadKey(hostId, request)))
+          const result = await savedDownload(
+            hostId,
+            downloadKey(hostId, request),
+            request.attachmentPath
+          )
+          if (
+            result.status === 'missing' ||
+            result.status === 'denied' ||
+            result.status === 'unavailable'
+          ) {
+            throw new BridgeNativeVerbRefusedError(
+              `native_file_${result.status}`,
+              'Cannot read saved file'
+            )
+          }
+          await openSaved(result.file)
         } else {
           await openSaved(savedFiles.get(savedFileKey(request)))
         }

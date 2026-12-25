@@ -21,6 +21,15 @@ function openRefusalCopy(error: unknown): string {
     return translate('chat.botFile.noAppToOpen', 'No app can open this type of file')
   }
   if (reason === 'native_file_not_saved') {
+    return translate('chat.botFile.noRecord', 'No saved file record on this phone')
+  }
+  if (reason === 'native_file_denied') {
+    return translate('chat.botFile.denied', 'Access to the saved file was denied')
+  }
+  if (reason === 'native_file_unavailable') {
+    return translate('chat.botFile.unavailable', 'Cannot read the saved file right now')
+  }
+  if (reason === 'native_file_missing') {
     return translate('chat.botFile.openNeedsDownload', 'Download it again to open it')
   }
   // An older shell refuses the open as unknown params.
@@ -118,7 +127,12 @@ export function useFileSharer(): FileSharer | null {
                   ...(executionHost ? { executionHost } : {})
                 })
               } catch (error) {
-                throw new FileShareRefusedError(openRefusalCopy(error))
+                throw new FileShareRefusedError(
+                  openRefusalCopy(error),
+                  error instanceof NativeVerbError &&
+                    (error.reason === 'native_file_missing' ||
+                      error.reason === 'native_file_not_saved')
+                )
               }
             }
     }

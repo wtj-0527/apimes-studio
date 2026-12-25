@@ -156,7 +156,7 @@ class ReceiveShareActivity : Activity() {
             it.getString(0)
           }
         } ?: fallback
-        item.put("name", name.substringAfterLast('/').take(255)).put("mime", mime)
+        item.put("name", name.take(255)).put("mime", mime)
         val image = mime.startsWith("image/") || name.substringAfterLast('.').lowercase() in setOf("jpg","jpeg","png","webp","gif","heic","heif","bmp","tif","tiff")
         val limit = limits.getLong(if (image) "imageBytes" else "fileBytes")
         if (items.length() >= limits.getInt("items")) {
@@ -204,6 +204,6 @@ class ReceiveShareActivity : Activity() {
     dir.listFiles()?.filter { it.name !in kept }?.forEach { it.delete() }
     if (items.length() == 0) items.put(JSONObject().put("error", "read"))
     save(File(dir, "batch.json"), JSONObject().put("id", id).put("created", System.currentTimeMillis())
-      .put("items", items).toString())
+      .put("presentation", "new").put("items", items).toString())
   }
 }

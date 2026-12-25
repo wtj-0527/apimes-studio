@@ -27,11 +27,11 @@ type Storage = {
   chunk(id: string, key: string, offset: number, size: number): Promise<string>
 }
 export const storage = requireOptionalNativeModule<Storage>('IncomingShare')
-const firstChatListeners = new Set<() => void>()
-export function onFirstChat(callback: () => void) {
-  firstChatListeners.add(callback)
+const chatListeners = new Set<() => void>()
+export function onChatVisit(callback: () => void) {
+  chatListeners.add(callback)
   return () => {
-    firstChatListeners.delete(callback)
+    chatListeners.delete(callback)
   }
 }
 let tail = Promise.resolve()
@@ -67,7 +67,35 @@ async function all(store: Storage) {
   }
   return batches.sort((a, b) => a.created - b.created)
 }
-export function refreshInbox() {
+export function discardShare(id: string) {
+  return serialize((store) => store.remove(id))
+}
+export function waitForChat(id: string) {
+  return serialize(async (store) => {
+    const batch = await read(store, id)
+    if (batch && !batch.target) {
+      await store.write(id, JSON.stringify({ ...batch, presentation: 'choosing' }))
+    }
+  })
+}
+export function removeSharedItem(id: string, index: number) {
+  return serialize(async (store) => {
+    const batch = await read(store, id)
+    if (!batch || batch.target || !batch.items[index]) {
+      return
+    }
+    const [removed] = batch.items.splice(index, 1)
+    if (!batch.items.length) {
+      return store.remove(id)
+    }
+    await store.write(id, JSON.stringify(batch))
+    if (removed.key) {
+      await store.discard(id, removed.key).catch(() => undefined)
+    }
+  })
+}
+
+export function refreshInbox(trigger: 'foreground' | 'chat' | 'cleanup' = 'cleanup') {
   return serialize(async (store) => {
     const hosts = await loadHostCatalog()
     const names = new Map(hosts.map((h) => [h.id, h.name]))
@@ -84,12 +112,27 @@ export function refreshInbox() {
         if (next !== b) {
           await store.write(b.id, JSON.stringify(next))
         }
-        if (!next.opened) {
+        if (
+          !next.opened &&
+          (next.presentation === 'new' ||
+            (trigger === 'chat' &&
+              targets.length &&
+              next.presentation === 'choosing' &&
+              !next.target))
+        ) {
           batches.unshift(next)
         }
       }
     }
-    return { targets, batches, paired: hosts.length > 0 }
+    const first =
+      trigger === 'cleanup'
+        ? undefined
+        : (batches.find((b) => b.presentation === 'new') ?? batches[0])
+    if (first) {
+      first.presentation = 'shown'
+      await store.write(first.id, JSON.stringify(first))
+    }
+    return { targets, batches: first ? [first] : [], paired: hosts.length > 0 }
   })
 }
 export function choose(batch: Batch, target: Target) {
@@ -129,9 +172,7 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
       }
       const target = targetSchema.parse({ ...dest, used: Date.now(), computer: host.name })
       await store.write('index', JSON.stringify([target, ...others].slice(0, 100)))
-      if (!current.length) {
-        firstChatListeners.forEach((listener) => listener())
-      }
+      chatListeners.forEach((listener) => listener())
       return { batches: (await all(store)).filter((b) => b.target && sameChat(b.target, dest)) }
     }
     if (request.action === 'pick') {

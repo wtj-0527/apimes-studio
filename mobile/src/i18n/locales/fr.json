@@ -1773,6 +1773,9 @@
       "openFolder": "Ouvrir le dossier",
       "apkSaved": "APK enregistré dans {{folder}}",
       "noAppToOpen": "Aucune app ne peut ouvrir ce type de fichier",
+      "noRecord": "Aucune trace du fichier sur ce téléphone",
+      "denied": "Accès au fichier refusé",
+      "unavailable": "Fichier illisible pour le moment",
       "openNeedsDownload": "Téléchargez-le à nouveau pour l’ouvrir",
       "openNeedsUpdate": "Mettez à jour l’app pour ouvrir les fichiers",
       "openFailed": "Impossible d’ouvrir le fichier"
@@ -10604,6 +10607,7 @@
     }
   },
   "incomingShare": {
+    "updateDesktop": "Mettez d’abord à jour APIMes sur votre ordinateur.",
     "sendWhenConnected": "Envoyer une fois l’ordinateur reconnecté",
     "pending": "En attente",
     "note": "Ajouter une note",

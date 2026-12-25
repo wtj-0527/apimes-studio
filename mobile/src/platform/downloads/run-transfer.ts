@@ -31,9 +31,8 @@ export async function runTransfer(
   signal: AbortSignal,
   read: () => RpcClient | null,
   background: boolean,
-  publish: () => void,
   cancel: (task: Task) => void,
-  complete: (saved: Awaited<ReturnType<typeof saveAndroidAttachment>> | undefined) => void,
+  complete: (saved: Awaited<ReturnType<typeof saveAndroidAttachment>> | undefined) => Promise<void>,
   local?: { uri: string }
 ) {
   async function present(uri: string) {
@@ -44,7 +43,7 @@ export async function runTransfer(
       task.paused = !saved
     }
     if (saved) {
-      complete(undefined)
+      await complete(undefined)
     }
   }
   const trace = traceTransfer('download')
@@ -82,13 +81,11 @@ export async function runTransfer(
         }
       }
       task.waiting = true
-      publish()
       await delay(1500, signal)
       continue
     }
     offlineSince = 0
     task.waiting = false
-    publish()
     const generation = client.getGeneration?.()
     const release = background ? () => {} : hold(signal)
     let file
@@ -123,13 +120,11 @@ export async function runTransfer(
                 throw new Error('Job stopped')
               }
             }
-            publish()
           }
         },
         () => {
           highWater = 0
           task.changed = true
-          publish()
         }
       )
     } catch (error) {
@@ -157,7 +152,6 @@ export async function runTransfer(
         throw error
       }
       task.waiting = true
-      publish()
       await delay(2000 * Math.max(1, retry), signal)
       continue
     } finally {
@@ -174,7 +168,7 @@ export async function runTransfer(
     if (Platform.OS === 'ios') {
       return present(file.uri)
     }
-    complete(saved)
+    await complete(saved)
     return
   }
 }

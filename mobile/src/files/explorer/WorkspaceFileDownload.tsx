@@ -1,7 +1,7 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { Pressable, StyleSheet, Text, View, type ViewProps } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
-import { Check, Download, X } from '../../components/icons/app-icons'
+import { Check, Download, Play, X } from '../../components/icons/app-icons'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useFileSharer } from '../../platform/file-sharing/file-sharer'
 import { FileShareRefusedError } from '../../platform/file-sharing/file-sharer-contract'
@@ -41,12 +41,77 @@ export function WorkspaceFileDownloadButton(props: {
   const download = useWorkspaceFileDownload()
   const scoped = useContext(WorkspaceFileDownloadScope)
   const worktreeId = props.worktreeId ?? scoped
+  const [restored, setRestored] = useState<string>()
+  const { relativePath } = props
+  const mine = !!worktreeId && download?.key === workspaceFileKey(worktreeId, relativePath)
+  useEffect(() => {
+    if (!sharer?.status || !worktreeId || mine) {
+      return
+    }
+    let active = true
+    const target = { worktreeId, relativePath }
+    const status = sharer.status
+    let timer: ReturnType<typeof setTimeout> | undefined
+    async function check() {
+      const sample = await status(target)
+      if (!active) {
+        return
+      }
+      const pending = sample?.state && sample.state !== 'done'
+      setRestored(pending ? workspaceFileKey(target.worktreeId, target.relativePath) : undefined)
+      if (pending) {
+        timer = setTimeout(() => {
+          void check().catch(() => {})
+        }, 1500)
+      }
+    }
+    void check().catch(() => {})
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [sharer, worktreeId, relativePath, mine])
   // An older phone app can't keep files, so the row offers nothing.
   if (!sharer || !worktreeId) {
     return null
   }
-  const mine = download?.key === workspaceFileKey(worktreeId, props.relativePath)
   const running = download?.state.status === 'running'
+  if (
+    (!mine && restored === workspaceFileKey(worktreeId, relativePath)) ||
+    (mine && download?.state.status === 'running' && download.state.phase === 'paused')
+  ) {
+    return (
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('downloads.resume', 'Resume')}
+          style={styles.ring}
+          disabled={running && !mine}
+          onPress={() => {
+            setRestored(undefined)
+            startWorkspaceFileDownload(sharer, { worktreeId, relativePath, name: props.name })
+          }}
+        >
+          <Play size={18} color={colors.textPrimary} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('common.cancel', 'Cancel')}
+          style={styles.ring}
+          onPress={() => {
+            setRestored(undefined)
+            if (mine) {
+              cancelWorkspaceFileDownload()
+            } else {
+              sharer.cancel({ worktreeId, relativePath })
+            }
+          }}
+        >
+          <X size={18} color={colors.textPrimary} />
+        </Pressable>
+      </View>
+    )
+  }
   if (mine && download?.state.status === 'running') {
     const percent = download.state.progress?.percent ?? 0
     return (
@@ -126,7 +191,9 @@ export function WorkspaceFileDownloadCard(props: { bottomInset: number }) {
   const failure = state.status === 'failed' ? state.error : null
   const headline =
     state.status === 'running'
-      ? `${t('chat.attachmentPreview.downloading', 'Downloading')} ${percent}%`
+      ? state.phase === 'paused'
+        ? t('downloads.paused', 'Paused')
+        : `${t('chat.attachmentPreview.downloading', 'Downloading')} ${percent}%`
       : state.status === 'done'
         ? t('chat.attachmentPreview.downloaded', 'Download complete')
         : state.status === 'cancelled'
@@ -200,6 +267,7 @@ export function useComputerPlace(hostId: string, place: string): string {
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: 'row', gap: spacing.md },
   ring: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center' },
   ringTrack: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
   idle: { opacity: 0.4 }
