@@ -88,10 +88,7 @@ function example(status: NetworkStatus, mode = '', english = false, width = 480)
         return
       }
       const dialog = document.querySelector('[role="dialog"]')!
-      const labels = Array.from(
-        dialog.querySelectorAll('[role="switch"]'),
-        (item) => item.previousElementSibling as HTMLElement
-      )
+      const labels = dialog.querySelectorAll<HTMLElement>('span:has(+ [role="switch"])')
       const tap = (target: HTMLElement) => {
         for (let i = 0; i < 5; i++) {
           target.click()
