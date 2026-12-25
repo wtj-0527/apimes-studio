@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { PLUGIN_GIT_TIMEOUT_CODE } from '../../shared/plugins/installation/plugin-git-install-input'
 import { cliErrorExitCode } from '../output/cli-exit-code'
 import { reportCliError } from '../output/cli-error'
 import { RuntimeClientError, RuntimeRpcFailureError } from '../runtime/connection/types'
@@ -77,6 +78,18 @@ describe('orca plugin update --all', () => {
           nextSteps: ['To retry acme.bad and see how to fix it, run: orca plugin update acme.bad']
         }
       }
+    })
+  })
+
+  it('reports a readable Git download timeout for the affected plugin', async () => {
+    const failed = [
+      { pluginKey: 'acme.slow', code: 'plugin_install_failed', message: PLUGIN_GIT_TIMEOUT_CODE }
+    ]
+    const error = await updateAll(async () => ({ result: { updates: [], failed } }))
+    expect(error).toMatchObject({
+      message: expect.stringContaining(
+        'acme.slow: Plugin download timed out. Check your network or proxy and try again.'
+      )
     })
   })
 
