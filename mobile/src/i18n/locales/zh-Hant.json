@@ -248,7 +248,7 @@
       "predictiveEchoStyle": "預測文字樣式"
     },
     "pairing": {
-      "codeExpired": "此配對碼已過期或已被使用。請在電腦上顯示新的配對碼。"
+      "codeExpired": "配對碼已失效，請在電腦上取得新碼。"
     }
   },
   "appMove": {
