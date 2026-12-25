@@ -113,6 +113,7 @@ export function uploadStagedChatFile(
     key: string
     size: number
     resume: boolean
+    pipelined: boolean
     previous?: number
     paused?: () => boolean
     read: Transfer['read']

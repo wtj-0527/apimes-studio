@@ -38,10 +38,10 @@ module.exports = function withIncomingShare(config) {
     for (const [locale, extension] of Object.entries(extra)) {
       const folder = locale === 'zh-Hant' ? 'apimes-locale-fill' : 'locales'
       const catalog = JSON.parse(
-        fs.readFileSync(path.join(__dirname, '../../src/i18n', folder, locale + '.json'), 'utf8')
+        fs.readFileSync(path.join(__dirname, '../../src/i18n', folder, `${locale}.json`), 'utf8')
       ).incomingShare
       if (!catalog) {
-        throw new Error('Missing share translation for ' + locale)
+        throw new Error(`Missing share translation for ${locale}`)
       }
       labels[locale] = {
         ...catalog,
@@ -51,14 +51,10 @@ module.exports = function withIncomingShare(config) {
       }
     }
     fs.writeFileSync(path.join(dir, 'ShareLabels.json'), JSON.stringify(labels))
-    fs.writeFileSync(
-      path.join(dir, 'Limits.swift'),
-      'enum Limits {\n' +
-        Object.entries(limits)
-          .map(([key, value]) => '  static let ' + key + ' = ' + value)
-          .join('\n') +
-        '\n}\n'
-    )
+    const fields = Object.entries(limits)
+      .map(([key, value]) => `  static let ${key} = ${value}`)
+      .join('\n')
+    fs.writeFileSync(path.join(dir, 'Limits.swift'), `enum Limits {\n${fields}\n}\n`)
     if (
       !Object.values(project.pbxNativeTargetSection()).some(
         (t) => t.name?.replaceAll('"', '') === name
@@ -71,16 +67,16 @@ module.exports = function withIncomingShare(config) {
         name,
         'app_extension',
         name,
-        cfg.ios.bundleIdentifier + '.' + name
+        `${cfg.ios.bundleIdentifier}.${name}`
       )
       project.addBuildPhase(
-        [name + '/PrivacyInfo.xcprivacy', name + '/ShareLabels.json'],
+        [`${name}/PrivacyInfo.xcprivacy`, `${name}/ShareLabels.json`],
         'PBXResourcesBuildPhase',
         'Resources',
         uuid
       )
       project.addBuildPhase(
-        [name + '/Share.swift', name + '/Limits.swift'],
+        [`${name}/Share.swift`, `${name}/Limits.swift`],
         'PBXSourcesBuildPhase',
         'Sources',
         uuid
@@ -92,8 +88,8 @@ module.exports = function withIncomingShare(config) {
         continue
       }
       Object.assign(settings, {
-        INFOPLIST_FILE: name + '/Info.plist',
-        CODE_SIGN_ENTITLEMENTS: name + '/Share.entitlements',
+        INFOPLIST_FILE: `${name}/Info.plist`,
+        CODE_SIGN_ENTITLEMENTS: `${name}/Share.entitlements`,
         APPLICATION_EXTENSION_API_ONLY: 'YES',
         SWIFT_VERSION: '5.0',
         IPHONEOS_DEPLOYMENT_TARGET: '16.4',

@@ -81,7 +81,7 @@ export async function incomingImage({
     return {
       id: key,
       path: stored.path,
-      previewUri: 'data:' + (image.mime ?? 'image/jpeg') + ';base64,' + image.base64
+      previewUri: `data:${image.mime ?? 'image/jpeg'};base64,${image.base64}`
     }
   }
   return null

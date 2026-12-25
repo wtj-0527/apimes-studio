@@ -16,7 +16,7 @@ import {
 } from './model'
 import { loadHostCatalog } from '../host-catalog/host-store'
 
-interface Storage {
+type Storage = {
   adopt(id: string, key: string, uri: string, expected: number): Promise<void>
   discard(id: string, key: string): Promise<void>
   list(): Promise<string[]>

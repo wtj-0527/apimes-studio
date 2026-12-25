@@ -1,6 +1,7 @@
+import { AGENT_SESSION_ATTACHMENT_PIPELINED_UPLOAD_RUNTIME_CAPABILITY as PIPELINED_UPLOAD } from '../../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { recomputeOn } from '../hooks/recompute-on'
 import { watchDraft } from './watch-draft'
-import { useCallback, useState } from 'react'
+import { useCallback, useState, useRef } from 'react'
 import { useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { CHAT_RESUME_CAPABILITY } from '../../../src/shared/agent-session/agent-session-attachments'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -39,6 +40,8 @@ export function useChatInbox(args: {
   const t = useMobileTranslation()
   const bridge = usePageBridgeClientIfPresent()
   const resume = useOptionalRouteCapability(CHAT_RESUME_CAPABILITY)
+  const pipelined = useOptionalRouteCapability(PIPELINED_UPLOAD)
+  const queue = useRef(Promise.resolve())
   const { paneIntent } = useLocalSearchParams<{ paneIntent?: string }>()
   const [attempt, retry] = useState(0)
   useFocusEffect(
@@ -50,11 +53,7 @@ export function useChatInbox(args: {
       ) {
         return
       }
-      const target = recomputeOn([paneIntent, attempt], () => ({
-        worktreeId,
-        executionHost,
-        sessionId
-      }))
+      const target = { worktreeId, executionHost, sessionId }
       const call = async (request: ShareRequest) =>
         shareVerb.result.parse((await bridge.callNativeVerb('native.share.inbox', request)).result)
       const owner = mobileNativeChatDraftDestination(scope)
@@ -70,7 +69,6 @@ export function useChatInbox(args: {
           change({ notice: message })
         }
       }
-      let queue = Promise.resolve()
       function accept(batch: Batch) {
         if (!live()) {
           return
@@ -188,6 +186,7 @@ export function useChatInbox(args: {
                   size,
                   resume,
                   read,
+                  pipelined,
                   previous: item.transferred,
                   cancelled,
                   paused: () => !active,
@@ -199,7 +198,7 @@ export function useChatInbox(args: {
                     if (restarted && !bytes) {
                       report(issue('restart', t))
                     }
-                    progress(mb(bytes) + ' / ' + mb(size) + ' MB')
+                    progress(`${mb(bytes)} / ${mb(size)} MB`)
                     if (bytes) {
                       void call({ ...target, action: 'progress', id: batch.id, key, bytes }).catch(
                         ignore
@@ -225,7 +224,7 @@ export function useChatInbox(args: {
               report(uploadIssue(error, t))
             }
           }
-          queue = queue.then(upload)
+          queue.current = queue.current.then(upload)
         }
         void flushMobileNativeChatDraftSave(owner.scope)
           .then(() => call({ ...target, action: 'opened', id: batch.id }))
@@ -274,7 +273,7 @@ export function useChatInbox(args: {
         })
         batches?.forEach(accept)
       }
-      void load().catch(() => report(issue('read', t)))
+      void recomputeOn([paneIntent, attempt], load).catch(() => report(issue('read', t)))
       return () => {
         active = false
         watchers.forEach((stop) => stop())
@@ -290,6 +289,7 @@ export function useChatInbox(args: {
       connected,
       title,
       resume,
+      pipelined,
       t,
       paneIntent,
       attempt

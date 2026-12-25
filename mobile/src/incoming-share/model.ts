@@ -140,7 +140,7 @@ export function validateItems(items: Item[], imageCount = 0, imageBytes = 0): It
       imageBytes += size
       return {
         ...item,
-        mime: mime.startsWith('image/') ? mime : 'image/' + name.split('.').pop()?.toLowerCase()
+        mime: mime.startsWith('image/') ? mime : `image/${name.split('.').pop()?.toLowerCase()}`
       }
     }
     if (files.test(name)) {

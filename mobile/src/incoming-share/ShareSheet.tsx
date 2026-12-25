@@ -54,7 +54,7 @@ export function ShareSheet({
   const row = { flexDirection: 'row', alignItems: 'center', gap: spacing.sm } as const
   const small = { ...type.footnote, color: colors.textSecondary }
   const shown = targets.filter((t) =>
-    (t.computer + ' ' + t.title).toLowerCase().includes(query.trim().toLowerCase())
+    `${t.computer} ${t.title}`.toLowerCase().includes(query.trim().toLowerCase())
   )
   const selected = shown.find((t) => picked && sameChat(t, picked)) ?? shown[0]
   const remove = (id: string) => set((current) => current.filter((i) => i.key !== id))
