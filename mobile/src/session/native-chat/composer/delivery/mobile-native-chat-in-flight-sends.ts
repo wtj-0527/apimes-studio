@@ -114,7 +114,11 @@ export function settleMobileNativeChatInFlightSend(
   inFlightSends.delete(id)
   const carried = entry.carriedIds
   // A sent send's chips leave the box in the same write, so a kill can't bring them back as a draft.
-  if (outcome === 'sent' && carried && carried.size > 0) {
+  if (
+    outcome === 'sent' &&
+    carried &&
+    (carried.size > 0 || readMobileNativeChatDraftInputs(entry.scope).imported?.length)
+  ) {
     updateMobileNativeChatDraftInputs(entry.scope, (inputs) => ({
       ...inputs,
       images: inputs.images.filter((image) => !carried.has(image.id)),

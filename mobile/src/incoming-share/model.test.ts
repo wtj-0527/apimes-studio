@@ -2,6 +2,8 @@ import { expect, it } from 'vitest'
 import {
   decodePublishedBatch,
   appendBatch,
+  incomingDraft,
+  needsNewerSharePage,
   retainedBatch,
   validateItems,
   sameChat,
@@ -78,4 +80,29 @@ it('accepts arbitrary regular files without treating package MIME types as execu
   expect(
     validateItems([{ name: 'folder', key: 'key', size: 0, mime: 'inode/directory' }])[0].error
   ).toBe('type')
+})
+
+it('keeps rejected chips independent of once-only text when the chat page updates', () => {
+  const audio = { key: 'audio', name: 'voice.m4a', size: 10 }
+  const pdf = { key: 'pdf', name: 'file.pdf', size: 8 }
+  const rejected = { ...audio, error: 'type' as const }
+  const arrival = { ...batch, items: [audio], note: 'caption' }
+  expect(needsNewerSharePage('0.0.5-nightly.331', [audio])).toBe(true)
+  expect(needsNewerSharePage('0.0.5-nightly.332', [audio])).toBe(false)
+  expect(needsNewerSharePage(undefined, [audio])).toBe(false)
+  const before = incomingDraft('', [], arrival, [rejected])!
+  expect(before).toEqual({ text: 'caption', applied: ['batch'], files: [rejected] })
+  const restored = incomingDraft(before.text, before.applied, arrival, [audio])!
+  expect(restored).toEqual({ text: 'caption', applied: ['batch'], files: [audio] })
+  expect(incomingDraft(restored.text, restored.applied, arrival, [audio])).toEqual(restored)
+  expect(incomingDraft('', [], arrival, [rejected, pdf, { text: 'words' }])).toEqual({
+    text: 'words\ncaption',
+    applied: ['batch'],
+    files: [rejected, pdf]
+  })
+  expect(incomingDraft('', [], arrival, [])).toEqual({
+    text: 'caption',
+    applied: ['batch'],
+    files: []
+  })
 })

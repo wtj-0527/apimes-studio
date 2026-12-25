@@ -257,9 +257,25 @@ private fun Activity.hint(text: String) {
   runOnUiThread { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show() }
 }
 
+@Suppress("DEPRECATION")
+private fun Activity.launchVivoFolder(folder: Folder, file: Uri): Boolean {
+  if (!Build.MANUFACTURER.equals("vivo", true) || folder.uri.authority != STORAGE) return false
+  val name = contentResolver.query(file, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {
+    if (it.moveToFirst()) it.getString(0) else null
+  }
+  val path = primaryDownloadPath(Environment.getExternalStorageDirectory().absolutePath,
+    DocumentsContract.getDocumentId(folder.uri), name) ?: return false
+  val intent = Intent("com.android.filemanager.FILE_OPEN").apply {
+    setPackage("com.android.filemanager")
+    putExtra("FilePathToBeOpenAfterScan", path)
+    putExtra("OpenParentAndLocationDestFile", name != null)
+  }
+  return systemHandlers(intent).any { tryLaunch(it) }
+}
+
 internal fun openSavedFolder(activity: Activity, file: Uri, tree: Uri?, labels: Map<String, String>): Boolean {
   val folder = activity.savedFolder(file, tree, labels)
-  val direct = activity.launchFolder(folder)
+  val direct = runCatching { activity.launchVivoFolder(folder, file) }.getOrDefault(false) || activity.launchFolder(folder)
   if (!direct) activity.hint(labels.getValue("location").replace("%s", folder.label))
   return direct
 }

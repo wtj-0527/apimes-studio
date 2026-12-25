@@ -20,3 +20,14 @@ class DownloadFolderPolicyTest {
     assertEquals("Download/APIMes", downloadRelativePath("../other/"))
   }
 }
+
+class PrimaryDownloadPathTest {
+  @Test fun onlyPrimaryDocumentsAndSingleFileNamesCanLocateADownload() {
+    val root = "/storage/emulated/10"
+    assertEquals("$root/Download/APIMes/图片.png", primaryDownloadPath(root, "primary:Download/APIMes", "图片.png"))
+    assertEquals("$root/我的目录", primaryDownloadPath(root, "primary:我的目录", null))
+    assertEquals(null, primaryDownloadPath(root, "0123:Download", null))
+    assertEquals(null, primaryDownloadPath(root, "primary:Download/../private", null))
+    assertEquals(null, primaryDownloadPath(root, "primary:Download", "../file"))
+  }
+}

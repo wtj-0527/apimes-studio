@@ -223,6 +223,7 @@ function notifyDrafts(): void {
 }
 
 export function closeMobileNativeChatTabDraft(scope: string): void {
+  readMobileNativeChatDraftInputs(scope).incoming?.close()
   closeMobileNativeChatEditInputs(scope)
   closeSavedMobileNativeChatDraft(scope)
   if (retireTabText(scope)) {

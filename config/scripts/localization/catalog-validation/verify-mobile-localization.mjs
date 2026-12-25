@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 // TypeScript 7 is a native CLI; AST consumers still need the legacy JavaScript API.
 import ts from 'typescript-api'
 
+import buildShareLabels from '../../../../mobile/plugins/share/share-labels.js'
 import { main as verifyRuntimeCatalog } from './generate-runtime-required-english-catalog.mjs'
 import { LOCALIZATION_SURFACES } from './localization-surfaces.mjs'
 import {
@@ -410,6 +411,19 @@ export async function main(root = process.cwd(), argv = process.argv.slice(2)) {
     unreferenced
   )
   report(problems, 'Translations that cannot follow a language switch:', liveSwitchViolations)
+
+  const shareLabels = buildShareLabels()
+  const swift = await fs.readFile(path.join(root, 'mobile/plugins/share/Share.swift'), 'utf8')
+  const shareKeys = new Set(
+    Array.from(swift.matchAll(/\blabel\("([^"]+)"\)/g), (match) => match[1])
+  )
+  for (const locale of supportedLocales) {
+    report(
+      problems,
+      `Missing iOS share extension translations for ${locale}:`,
+      [...shareKeys].filter((key) => !shareLabels[locale]?.[key]?.trim())
+    )
+  }
 
   const catalogFiles = (await fs.readdir(path.join(root, SURFACE.localesDir)))
     .filter((name) => name.endsWith('.json'))

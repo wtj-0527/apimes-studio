@@ -137,9 +137,6 @@ export function closeMobileNativeChatEditInputs(
 ): void {
   const destination = mobileNativeChatDraftDestination(scope)
   const input = readMobileNativeChatDraftInputs(scope)
-  if (!to) {
-    input.incoming?.close()
-  }
   const target = typeof to === 'string' ? mobileNativeChatDraftDestination(to) : to
   if (target?.active) {
     updateMobileNativeChatDraftInputs(target, (current) => ({
@@ -177,7 +174,8 @@ export function pruneMobileNativeChatTabInputs(
   const retained = new Set(tabIds.map((id) => `${prefix}${id}`))
   const retired: string[] = []
   for (const scope of destinations.keys()) {
-    if (scope.startsWith(prefix) && !retained.has(scope)) {
+    // A mirrored snapshot can omit a phone chat while the desktop restarts.
+    if (scope.startsWith(prefix) && !retained.has(scope) && !drafts.get(scope)?.imported?.length) {
       closeMobileNativeChatEditInputs(scope)
       retired.push(scope)
     }

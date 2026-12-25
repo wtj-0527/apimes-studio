@@ -10765,16 +10765,14 @@
     "send": "Send",
     "title": "Share to",
     "remove": "Remove",
-    "search": "Search chats or computers",
+    "search": "Search bots, chats or computers",
     "online": "Online",
     "offline": "Offline",
     "addNote": "Add a note (optional)",
     "offlineHint": "Saved on this phone. Send after reconnecting.",
-    "openChat": "Open a chat to continue sharing.",
     "pairHint": "Connect a computer first. Your items are saved here.",
     "saveError": "Could not save. Try again.",
     "connect": "Connect computer",
-    "choose": "Choose chat",
     "addToDraft": "Add to draft",
     "notUploaded": "Not uploaded",
     "reconnect": "Send after reconnecting",
@@ -10790,7 +10788,6 @@
     "errorRetry": "Upload paused. Retry",
     "errorRestart": "Temporary file expired. Restarting upload",
     "errorLegacy": "Update this computer to receive larger files",
-    "retry": "Retry",
-    "updateDesktop": "Update APIMes on your computer first."
+    "retry": "Retry"
   }
 }

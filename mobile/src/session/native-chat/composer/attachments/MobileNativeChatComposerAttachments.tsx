@@ -7,6 +7,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'rea
 import { AlertCircle, Image as ImageIcon, X } from '../../../../components/icons/app-icons'
 import { mobileFileTypeIcon } from '../../../../files/attachments/mobile-file-type-icon'
 import { splitChatFileName } from '../../../../../../src/shared/native-chat/attachments/chat-file-name'
+import { MiddleEllipsisText } from '../../../../components/text/MiddleEllipsisText'
 import { pressedStyle } from '../../../../theme/mobile-theme'
 import { useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
@@ -150,9 +151,7 @@ export function MobileNativeChatComposerAttachments({
   const noticeRow = notice ? (
     <View style={styles.notice} accessibilityRole="alert" accessibilityLiveRegion="polite">
       <AlertCircle size={15} color={colors.statusRed} strokeWidth={2} />
-      <Text style={styles.noticeText} numberOfLines={2}>
-        {notice}
-      </Text>
+      <Text style={styles.noticeText}>{notice}</Text>
       {onDismissNotice ? (
         <Pressable
           accessibilityRole="button"
@@ -200,6 +199,29 @@ export function MobileNativeChatComposerAttachments({
         ))}
         {files.map((file) => {
           const label = chatTextAttachmentName(file.name, pastedText)
+          if (file.retryShare) {
+            return (
+              <View key={file.id} style={[styles.fileCard, styles.failedShare]}>
+                <View style={styles.fileText}>
+                  <MiddleEllipsisText text={label} style={styles.fileName} />
+                  <Text style={[styles.fileMeta, { color: colors.statusRed }]}>
+                    {file.progress ?? t('incomingShare.notUploaded', 'Not uploaded')}
+                  </Text>
+                  <Pressable accessibilityRole="button" onPress={file.retryShare} hitSlop={5}>
+                    <Text style={styles.fileName}>{t('incomingShare.retry', 'Retry')}</Text>
+                  </Pressable>
+                </View>
+                {onRemoveFile ? (
+                  <RemoveBadge
+                    label={t('chat.composerAttachments.removeFile', 'Remove {{name}}', {
+                      name: label
+                    })}
+                    onPress={() => onRemoveFile(file.id)}
+                  />
+                ) : null}
+              </View>
+            )
+          }
           const { stem, extension } = splitChatFileName(label)
           return (
             <View key={file.id} style={[styles.fileCard, sharing && styles.shareCard]}>

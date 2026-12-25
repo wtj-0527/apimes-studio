@@ -13,6 +13,10 @@ export const targetSchema = z.object({
   executionHost: z.string().optional(),
   sessionId: z.string().min(1),
   title: z.string(),
+  repo: z.string().optional(),
+  workspaceName: z.string().optional(),
+  agentType: z.string().optional(),
+  workerOf: z.string().optional(),
   used: z.number()
 })
 export type Target = z.infer<typeof targetSchema>
@@ -170,4 +174,34 @@ export function appendBatch(text: string, applied: readonly string[], batch: Bat
       .join('\n'),
     applied: [...applied, batch.id]
   }
+}
+
+export function incomingDraft(
+  text: string,
+  imported: readonly string[],
+  batch: Batch,
+  items: Item[]
+) {
+  const usable = items.filter((item) => !item.error)
+  const files = items.filter((item) => item.key && item.name && item.size !== undefined)
+  if (!files.length && !usable.some((item) => item.text?.trim()) && !batch.note?.trim()) {
+    return null
+  }
+  return { ...appendBatch(text, imported, { ...batch, items: usable }), files }
+}
+
+export function needsNewerSharePage(version: string | undefined, items: readonly Item[]) {
+  // Only this verified page revision has a known mismatch with the phone's file policy.
+  return (
+    version === '0.0.5-nightly.331' &&
+    items.some(
+      (item) =>
+        item.key &&
+        !item.error &&
+        !item.mime?.startsWith('image/') &&
+        !/\.(jpe?g|png|gif|webp|heic|heif|bmp|tiff?|pdf|docx?|pptx?|xlsx?|od[tsp]|txt|md|csv|tsv|json|xml|ya?ml|rtf|zip|rar|7z|tar|gz|tgz|bz2|xz)$/i.test(
+          item.name ?? ''
+        )
+    )
+  )
 }
