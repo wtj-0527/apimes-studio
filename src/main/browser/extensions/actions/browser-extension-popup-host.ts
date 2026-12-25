@@ -1,3 +1,5 @@
+import { excludeFromWindowMenu } from '../../../window/auxiliary-window'
+import { APIMES_PRODUCT_NAME } from '../../../../shared/branding/apimes-brand'
 import { BrowserWindow, screen } from 'electron'
 import type { BrowserExtensionAnchorRect } from '../../../../shared/browser/extensions/browser-extension-toolbar-types'
 import {
@@ -117,6 +119,7 @@ export function openBrowserExtensionPopup(options: BrowserExtensionPopupOptions)
     ...initial,
     ...BROWSER_EXTENSION_POPUP_WINDOW_CHROME,
     parent: mainWindow,
+    title: APIMES_PRODUCT_NAME,
     show: false,
     webPreferences: {
       session: options.session,
@@ -128,6 +131,7 @@ export function openBrowserExtensionPopup(options: BrowserExtensionPopupOptions)
       webSecurity: true
     }
   })
+  excludeFromWindowMenu(window)
   const popup: OpenPopup = {
     window,
     profileId: options.profileId,

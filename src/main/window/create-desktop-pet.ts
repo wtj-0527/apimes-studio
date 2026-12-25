@@ -1,10 +1,26 @@
+import { APIMES_PRODUCT_NAME } from '../../shared/branding/apimes-brand'
+import { excludeFromWindowMenu } from './auxiliary-window'
 import { CHAT_WIDTH } from '../../shared/pets/pet-chat'
 import { desktopRendererHtmlPath } from './desktop-bundle-paths'
 import { app, BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { resolveMainBundleDir } from '../worker-threads/worker-thread-entry-path'
+
+function configurePetWindow(window: BrowserWindow): void {
+  excludeFromWindowMenu(window)
+  window.on('page-title-updated', (event) => event.preventDefault())
+  if (process.platform === 'darwin') {
+    window.setHiddenInMissionControl(true)
+    window.setVisibleOnAllWorkspaces(true, {
+      visibleOnFullScreen: false,
+      skipTransformProcessType: true
+    })
+  }
+}
+
 export function createDesktopPet(size: number): BrowserWindow {
   const win = new BrowserWindow({
+    title: APIMES_PRODUCT_NAME,
     width: size,
     height: size,
     frame: false,
@@ -27,13 +43,7 @@ export function createDesktopPet(size: number): BrowserWindow {
   })
 
   win.setIgnoreMouseEvents(true, { forward: true })
-  if (process.platform === 'darwin') {
-    win.setHiddenInMissionControl(true)
-    win.setVisibleOnAllWorkspaces(true, {
-      visibleOnFullScreen: false,
-      skipTransformProcessType: true
-    })
-  }
+  configurePetWindow(win)
   void win.loadURL(
     `data:text/html;charset=utf-8,${encodeURIComponent(
       `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:"><body style="margin:0;display:grid;place-items:center;height:100vh;overflow:hidden;cursor:grab"></body>`
@@ -44,6 +54,7 @@ export function createDesktopPet(size: number): BrowserWindow {
 
 export function createPetChat(height: number): BrowserWindow {
   const window = new BrowserWindow({
+    title: APIMES_PRODUCT_NAME,
     width: CHAT_WIDTH,
     height,
     frame: false,
@@ -63,13 +74,7 @@ export function createPetChat(height: number): BrowserWindow {
       preload: join(resolveMainBundleDir(__dirname), 'pet-chat-preload.js')
     }
   })
-  if (process.platform === 'darwin') {
-    window.setHiddenInMissionControl(true)
-    window.setVisibleOnAllWorkspaces(true, {
-      visibleOnFullScreen: false,
-      skipTransformProcessType: true
-    })
-  }
+  configurePetWindow(window)
   if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
     void window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/pet-chat.html`)
   } else {

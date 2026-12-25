@@ -1,4 +1,5 @@
 /// <reference types="chrome" />
+import { APIMES_PRODUCT_NAME } from '../../../../shared/branding/apimes-brand'
 import { BrowserWindow } from 'electron'
 import { normalizeBrowserNavigationUrl } from '../../../../shared/browser/navigation/browser-url'
 import { isSameExtensionNavigation } from '../../../../shared/browser/extensions/browser-extension-url'
@@ -241,6 +242,7 @@ export function createBrowserExtensionPopout(
     y: options.top,
     width: options.width ?? 420,
     height: options.height ?? 640,
+    title: APIMES_PRODUCT_NAME,
     show: false,
     autoHideMenuBar: true,
     webPreferences: {
