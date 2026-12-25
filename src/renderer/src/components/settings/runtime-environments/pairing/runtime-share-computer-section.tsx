@@ -1,5 +1,9 @@
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ControllingComputers } from '../controlling-computers'
+import { useStudioPlan } from '@/lib/use-studio-plan'
+import { useStudioPlanRecheck } from '../../../mobile/use-studio-plan-recheck'
+import { StudioPlanNotice } from '../../../mobile/pairing/MobileRelayBetaNotice'
 import { DesktopPanel } from '../desktop-panel'
 import { Laptop, Star } from 'lucide-react'
 import { computerVersion, newerTarget } from '../computer-display'
@@ -34,6 +38,8 @@ export function RuntimeShareComputerSection({
 }): React.JSX.Element {
   const t = useTranslate()
   const { desktop } = useRuntimeServersPage()
+  const plan = useStudioPlan(true)
+  useStudioPlanRecheck(!!plan?.warn, () => {})
   const [open, setOpen] = useState(false)
   const [editingName, setEditingName] = useState(false)
   const [runtimeAccessGrants, setRuntimeAccessGrants] = useState<RuntimeAccessGrant[] | null>()
@@ -209,7 +215,7 @@ export function RuntimeShareComputerSection({
               </p>
             ) : null}
             {/* Loading and a failed grant list show no state; the dialog offers Retry. */}
-            {activeLinkCount === null ? null : (
+            {plan?.expired || activeLinkCount === null ? null : (
               <div className="truncate text-xs text-muted-foreground">
                 {desktop.devices?.some((d) => !d.environmentId)
                   ? t('desktopAccess.shared', 'Shared')
@@ -247,6 +253,16 @@ export function RuntimeShareComputerSection({
                 : t('auto.components.settings.serverList.share', 'Share')}
             </Button>
           </DialogTrigger>
+          {plan ? (
+            <StudioPlanNotice
+              className="w-full ps-6"
+              plan={plan}
+              expiredMessage={
+                <> {t('desktopAccess.stopped', 'Computer connections have stopped.')}</>
+              }
+            />
+          ) : null}
+          <ControllingComputers access={desktop} />
         </div>
       </div>
       <DialogContent

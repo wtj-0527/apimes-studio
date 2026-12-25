@@ -288,7 +288,9 @@ export class DesktopSession {
         () => this.offline(g)
       )
       this.track(g, control)
-      void serveDesktop(control, this.server, (r) => this.connected(id, r)).catch(control.close)
+      void serveDesktop(control, this.server, (r) => this.connected(id, r), this.api).catch(
+        control.close
+      )
       break
     }
   }

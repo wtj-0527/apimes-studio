@@ -38,6 +38,9 @@ export type DesktopView = {
     id: string
     environmentId?: string
     name: string
+    machineName?: string
+    online?: boolean
+    lastConnectedAt?: number
     route?: DesktopRoute
     error?: 'desktop_account_limit'
   }[]

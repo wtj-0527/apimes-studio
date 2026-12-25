@@ -1,3 +1,4 @@
+import { Laptop } from 'lucide-react'
 import { useDesktopFailure } from '../desktop-failure'
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { useComputerRow } from './computer-row'
@@ -171,8 +172,6 @@ export function RuntimeServerRow({
     endpoint,
     remoteUpdate,
     row.descriptorStatus,
-    expanded,
-    setExpanded,
     status.label
   )
   const { paired } = computer
@@ -204,15 +203,24 @@ export function RuntimeServerRow({
     t
   )
 
-  const meta = problemLine ? (
+  const meta = paired ? (
+    <>
+      {computer.computerMeta}
+      {problemLine ? (
+        <p className="wrap-anywhere text-xs text-destructive">
+          {row.probeFailed && !desktopFailure
+            ? (row.problem ?? problemLine.text)
+            : problemLine.text}
+        </p>
+      ) : null}
+    </>
+  ) : problemLine ? (
     <ServerProblemInfo
       problemLine={problemLine}
       status={status}
       expanded={expanded}
       setExpanded={setExpanded}
     />
-  ) : paired ? (
-    computer.computerMeta
   ) : (
     renderRuntimeServerRowInfo(
       {
@@ -272,9 +280,7 @@ export function RuntimeServerRow({
           />
         ) : null}
         {managed ? <ManagedServerConfirmations lifecycle={managed} /> : null}
-        {expanded && paired ? (
-          computer.computerDetails(problemLine?.text)
-        ) : expanded ? (
+        {expanded && !paired ? (
           <RuntimeServerRowDetails
             endpoint={endpoint}
             details={row.effectiveDetails}
@@ -317,9 +323,11 @@ export function RuntimeServerRow({
             ) : null}
           </>
         }
+        icon={paired ? <Laptop className="size-4" /> : undefined}
+        computerAction={paired ? computer.networkAction : undefined}
         meta={meta}
         status={status}
-        primaryAction={primaryAction}
+        primaryAction={paired && primary === 'connect' ? null : primaryAction}
         menuTriggerRef={menuTriggerRef}
         menuItems={
           <RuntimeServerRowMenuItems
@@ -327,7 +335,7 @@ export function RuntimeServerRow({
             updateDisabled={
               remoteServerUpdatesRunning || isRemoteServerUpdateInFlight(remoteUpdate)
             }
-            showConnect={!row.isReachable && canConnect && primary !== 'connect'}
+            showConnect={!row.isReachable && canConnect && (paired || primary !== 'connect')}
             showDisconnect={row.isReachable}
             showMakeDefault={Boolean(onMakeDefault) && !isActive}
             sshAccessLinked={showSshAccess ? Boolean(sshAccess) : null}
@@ -349,7 +357,7 @@ export function RuntimeServerRow({
               onRefreshSshTargets?.()
               setSshDialogOpen(true)
             }}
-            onToggleDetails={() => setExpanded((v) => !v)}
+            onToggleDetails={paired ? undefined : () => setExpanded((v) => !v)}
             onRemove={() => setRemoveOpen(true)}
           />
         }
@@ -357,7 +365,7 @@ export function RuntimeServerRow({
       />
       {removeOpen ? (
         <RuntimeEnvironmentRemoveDialog
-          name={environment.name}
+          name={paired ? computer.computerTitle : environment.name}
           active={isActive}
           managed={Boolean(deployment)}
           offline={Boolean(managed?.statusError)}

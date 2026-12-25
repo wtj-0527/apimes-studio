@@ -67,6 +67,7 @@ type ServerListRowProps = {
   icon?: React.ReactNode
   chips?: React.ReactNode
   meta?: React.ReactNode
+  computerAction?: React.ReactNode
   status: ServerRowStatus | null
   primaryAction?: React.ReactNode
   stackPrimaryActionOnNarrow?: boolean
@@ -143,6 +144,7 @@ function InlineStatusServerListRow({
   icon,
   chips,
   meta,
+  computerAction,
   status,
   primaryAction,
   menuItems,
@@ -154,7 +156,7 @@ function InlineStatusServerListRow({
   return (
     <div data-settings-section={sectionId} className="@container/server-row scroll-mt-8">
       {/* Narrow rows move the recovery action under the text so neither overlaps the other. */}
-      <div className="grid min-h-12 grid-cols-[auto_minmax(0,1fr)_auto_1.5rem] items-center gap-x-2 gap-y-1 px-4 py-2">
+      <div className="grid min-h-12 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 px-4 py-2">
         <span className="col-start-1 row-start-1 shrink-0 text-muted-foreground">
           {icon ?? <Server className="size-4" />}
         </span>
@@ -170,14 +172,30 @@ function InlineStatusServerListRow({
                 />
               )
             ) : null}
-            <span className="min-w-0 truncate text-sm font-medium">{name}</span>
-            {status && healthy ? <span className="sr-only">{status.label}</span> : null}
+            <span
+              className="min-w-0 truncate text-sm font-medium"
+              title={computerAction ? name : undefined}
+            >
+              {name}
+            </span>
+            {status && healthy && !computerAction ? (
+              <span className="sr-only">{status.label}</span>
+            ) : null}
             {descriptor ? (
               <span className="min-w-0 truncate text-xs text-muted-foreground">{descriptor}</span>
             ) : null}
             {chips}
           </div>
-          {(status && !healthy) || meta ? (
+          {computerAction ? (
+            <div
+              className={cn(
+                'min-w-0 text-sm text-muted-foreground',
+                status?.busy ? 'ms-4.5' : 'ms-3.5'
+              )}
+            >
+              {meta}
+            </div>
+          ) : (status && !healthy) || meta ? (
             <div className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
               {status && !healthy ? (
                 <>
@@ -205,7 +223,8 @@ function InlineStatusServerListRow({
             {primaryAction}
           </div>
         ) : null}
-        <div className="col-start-4 row-start-1 flex justify-end">
+        <div className="col-start-4 row-start-1 flex min-w-6 justify-end gap-1">
+          {computerAction}
           {menuItems ? (
             <ServerRowMenu
               name={name}

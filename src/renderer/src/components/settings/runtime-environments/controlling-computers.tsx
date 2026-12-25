@@ -1,0 +1,124 @@
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter
+} from '@/components/ui/dialog'
+import { useState } from 'react'
+import { Laptop } from 'lucide-react'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
+import { computerName } from './computer-display'
+import { desktopRequest, refreshDesktopAccess } from './desktop-access'
+import { useDesktopFailure } from './desktop-failure'
+import { DesktopRouteLabel } from './desktop-route-tag'
+import { ServerStatusDot } from '../host-rows/ServerListRow'
+import type { DesktopView } from '../../../../../shared/apimes/desktop-remote'
+
+export function ControllingComputers({ access }: { access: DesktopView }) {
+  const t = useTranslate()
+  const locale = useIntlLocale()
+  const [remove, setRemove] = useState('')
+  const [error, setError] = useState<string>()
+  const failure = useDesktopFailure(error)
+  const devices = access.devices?.filter((d) => !d.environmentId)
+  if (!devices?.length) {
+    return null
+  }
+  const device = devices.find((d) => d.id === remove)
+  const removeLabel = t('desktopAccess.remove', 'Remove')
+  return (
+    <div className="w-full space-y-2 border-t border-border pt-2">
+      <h4 className="text-xs font-medium text-muted-foreground">
+        {t('desktopAccess.devices', 'Computers that can control this computer')}
+      </h4>
+      {devices.map((d) => {
+        const name = computerName(d.name, d.machineName, undefined, undefined, t)
+        return (
+          <div key={d.id} className="flex items-center gap-2">
+            <Laptop aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+            <div className="min-w-0 flex-1 text-sm">
+              <div className="flex items-center gap-1.5">
+                <ServerStatusDot tone={d.online ? 'success' : 'muted'} />
+                <span className="truncate font-medium" title={name}>
+                  {name}
+                </span>
+              </div>
+              <div className="ms-3.5 wrap-anywhere text-xs text-muted-foreground">
+                {d.online ? t('computers.online', 'Online') : t('computers.offline', 'Offline')}
+                {!d.online && d.lastConnectedAt ? (
+                  <>
+                    {' '}
+                    ·{' '}
+                    {t('auto.components.settings.serverList.lastSeen', 'Last seen {{when}}', {
+                      when: new Date(d.lastConnectedAt).toLocaleString(locale, {
+                        dateStyle: 'short',
+                        timeStyle: 'short'
+                      })
+                    })}
+                  </>
+                ) : null}
+                {d.route ? (
+                  <>
+                    {' '}
+                    · <DesktopRouteLabel route={d.route} />
+                  </>
+                ) : null}
+              </div>
+            </div>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => {
+                setError(undefined)
+                setRemove(d.id)
+              }}
+            >
+              {removeLabel}
+            </Button>
+          </div>
+        )
+      })}
+      {failure ? (
+        <p role="alert" className="text-xs text-destructive">
+          {failure}
+        </p>
+      ) : null}
+      {device ? (
+        <Dialog open onOpenChange={() => setRemove('')}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t('desktopAccess.removeTitle', 'Remove computer?')}</DialogTitle>
+              <DialogDescription className="wrap-anywhere">
+                {t('desktopAccess.confirm', 'All connections to {{name}} will close immediately.', {
+                  name: computerName(device.name, device.machineName, undefined, undefined, t)
+                })}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setRemove('')}>
+                {t('desktopAccess.cancel', 'Cancel')}
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  setRemove('')
+                  void desktopRequest({ action: 'revoke', id: device.id }).then((r) => {
+                    void refreshDesktopAccess()
+                    if (r.error) {
+                      setError(r.error)
+                    }
+                  })
+                }}
+              >
+                {removeLabel}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </div>
+  )
+}

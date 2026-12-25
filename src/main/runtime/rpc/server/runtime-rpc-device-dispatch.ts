@@ -68,7 +68,12 @@ export class RuntimeRpcDeviceDispatch extends RuntimeRpcBotShareDevices {
     ws: SessionSocket | undefined
   ): PairedDeviceContext {
     if (device.deviceId.startsWith('desktop:')) {
-      return {}
+      return authenticatedSocket
+        ? {
+            reportDesktopName: (name) =>
+              this.deviceRegistry?.noteDesktopConnection(device.deviceId, name)
+          }
+        : {}
     }
     return {
       updateClientCapabilities:

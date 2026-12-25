@@ -36,7 +36,7 @@ type RuntimeServerRowMenuProps = {
   onMakeDefault: () => void
   onCheckForUpdates?: (options: UpdateCheckOptions) => void
   onSshAccess: () => void
-  onToggleDetails: () => void
+  onToggleDetails?: () => void
   onRemove: () => void
 }
 
@@ -109,12 +109,14 @@ export function RuntimeServerRowMenuItems({
           {t('auto.components.settings.serverList.checkForUpdates', 'Check for updates')}
         </DropdownMenuItem>
       ) : null}
-      <DropdownMenuItem onSelect={onToggleDetails}>
-        <Info />
-        {detailsExpanded
-          ? t('auto.components.settings.serverList.hideDetails', 'Hide details')
-          : t('auto.components.settings.serverList.details', 'Details')}
-      </DropdownMenuItem>
+      {onToggleDetails ? (
+        <DropdownMenuItem onSelect={onToggleDetails}>
+          <Info />
+          {detailsExpanded
+            ? t('auto.components.settings.serverList.hideDetails', 'Hide details')
+            : t('auto.components.settings.serverList.details', 'Details')}
+        </DropdownMenuItem>
+      ) : null}
       <DropdownMenuSeparator />
       {managedItems}
       <DropdownMenuItem variant="destructive" disabled={isBusy} onSelect={onRemove}>

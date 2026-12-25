@@ -1,17 +1,10 @@
+// @protected-copy
 import { useState, useEffect } from 'react'
 import { Check, Copy, Loader2, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter
-} from '@/components/ui/dialog'
 import { useCopyConfirmation } from '@/hooks/clipboard/use-copy-confirmation'
 import { useTranslate } from '@/i18n/use-translate'
-import { computerName } from './computer-display'
+import { ControllingComputers } from './controlling-computers'
 import { desktopRequest } from './desktop-access'
 import { useDesktopFailure } from './desktop-failure'
 import { RenewStudio } from './desktop-renew'
@@ -30,10 +23,7 @@ export function DesktopPanel({
   const [view, setView] = useState<DesktopView>()
   const { beginCopy, message, statusRegion } = useCopyConfirmation()
   const [copied, setCopied] = useState('')
-  const [remove, setRemove] = useState('')
   const [failed, setFailed] = useState(false)
-  const devices = access.devices?.filter((d) => !d.environmentId) ?? []
-  const device = devices.find((d) => d.id === remove)
   const error = access.error ?? view?.error
   const failure = useDesktopFailure(error)
   const code = view?.invite?.code
@@ -72,7 +62,6 @@ export function DesktopPanel({
       setFailed(true)
     }
   }
-  const removeLabel = t('desktopAccess.remove', 'Remove')
   return (
     <>
       {error === 'studio_plan_required' ? (
@@ -127,53 +116,7 @@ export function DesktopPanel({
       ) : (
         <Loader2 className="size-4 animate-spin" />
       )}
-      {devices.length ? (
-        <div className="space-y-2">
-          <h4 className="text-sm font-medium">
-            {t('desktopAccess.devices', 'Connected computers')}
-          </h4>
-          {devices.map((d) => (
-            <div key={d.id} className="flex items-center justify-between gap-2 text-sm">
-              <span className="min-w-0 wrap-anywhere">{computerName(d.name)}</span>
-              <Button size="xs" variant="outline" onClick={() => setRemove(d.id)}>
-                {removeLabel}
-              </Button>
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {device ? (
-        <Dialog open onOpenChange={() => setRemove('')}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{t('desktopAccess.removeTitle', 'Remove computer?')}</DialogTitle>
-              <DialogDescription className="wrap-anywhere">
-                {t('desktopAccess.confirm', 'All connections to {{name}} will close immediately.', {
-                  name: computerName(device.name)
-                })}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setRemove('')}>
-                {t('desktopAccess.cancel', 'Cancel')}
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => {
-                  setRemove('')
-                  void desktopRequest({ action: 'revoke', id: device.id }).then((r) => {
-                    if (r.error) {
-                      setView(r)
-                    }
-                  })
-                }}
-              >
-                {removeLabel}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      ) : null}
+      <ControllingComputers access={access} />
       <details className="group border-t border-border pt-3">
         <summary className="flex cursor-pointer list-none items-center gap-1 text-sm text-muted-foreground">
           <ChevronDown className="size-4 -rotate-90 group-open:rotate-0" />

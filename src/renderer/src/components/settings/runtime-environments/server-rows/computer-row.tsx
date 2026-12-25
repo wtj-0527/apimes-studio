@@ -7,8 +7,8 @@ import { useComputerDevices } from '../use-computer-devices'
 import { Network } from 'lucide-react'
 import { useState } from 'react'
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
-import { DesktopRouteTag } from '../desktop-route-tag'
-import { ServerRowDetailsToggle } from '../../host-rows/ServerListRow'
+import { DesktopRouteLabel } from '../desktop-route-tag'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { DESKTOP_ENDPOINT } from '../../../../../../shared/apimes/desktop-remote'
@@ -17,9 +17,10 @@ export function useComputerRow(
   environment: { id: string; name: string },
   endpoint: string | null,
   remoteUpdate: RemoteServerUpdateEntry | undefined,
-  descriptor: { appVersion?: string | null; machineName?: string | null } | undefined | null,
-  expanded: boolean,
-  setExpanded: React.Dispatch<React.SetStateAction<boolean>>,
+  descriptor:
+    | { appVersion?: string | null; machineName?: string | null; hostPlatform?: NodeJS.Platform }
+    | undefined
+    | null,
   status: string
 ) {
   const { appVersion, machineName } = descriptor ?? {}
@@ -31,44 +32,63 @@ export function useComputerRow(
   )
   const paired = endpoint?.startsWith(DESKTOP_ENDPOINT)
   const device = desktop.devices?.find((d) => d.environmentId === environment.id)
-  const version = computerVersion(remoteUpdate?.currentVersion ?? appVersion, t)
+  const current = remoteUpdate?.currentVersion ?? appVersion
+  const version = computerVersion(current, t)
   const target =
-    remoteUpdate?.phase === 'available'
-      ? newerTarget(remoteUpdate.currentVersion, remoteUpdate.targetVersion)
-      : null
-  const computerTitle = override ?? computerName(environment.name, machineName, device?.name)
+    remoteUpdate?.phase === 'available' ? newerTarget(current, remoteUpdate.targetVersion) : null
+  const computerTitle =
+    override ??
+    computerName(environment.name, machineName, device?.name, descriptor?.hostPlatform, t)
+  const label = t('computers.network', 'Network')
   const computerMeta = (
-    <>
-      <span className="truncate">{version}</span>
+    <div className="truncate @max-sm/server-row:tracking-tight">
+      {version ? (
+        <>
+          <span className="@max-md/server-row:sr-only">{version}</span>
+          <span aria-hidden className="@md/server-row:hidden">
+            {current}
+          </span>{' '}
+          ·{' '}
+        </>
+      ) : null}
+      {device?.route ? (
+        <>
+          <DesktopRouteLabel route={device.route} /> ·{' '}
+        </>
+      ) : null}
+      {status}
       {target ? (
-        <span className="shrink-0 text-status-warning-text">
-          {t('computers.update', 'Update available to {{version}}', { version: target })}
+        <span className="text-status-warning-text">
+          {' '}
+          <span className="@max-md/server-row:sr-only">
+            · {t('computers.update', 'Update available to {{version}}', { version: target })}
+          </span>
+          <span aria-hidden className="@md/server-row:hidden">
+            →{target}
+          </span>
         </span>
       ) : null}
-      {version || target ? (
-        <span aria-hidden className="shrink-0">
-          ·
-        </span>
-      ) : null}
-      <ServerRowDetailsToggle expanded={expanded} onToggle={() => setExpanded((v) => !v)} />
-    </>
+    </div>
   )
-  const computerDetails = (problem?: string) => (
+  const networkAction = (
     <>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={label}
+            onClick={() => setNetwork(true)}
+          >
+            <Network />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
       {network ? <RowNetwork onClose={() => setNetwork(false)} /> : null}
-      <div className="flex flex-wrap items-center gap-3 px-2 py-1 text-xs text-muted-foreground">
-        {problem ? <span>{version}</span> : null}
-        <DesktopRouteTag environmentId={environment.id} />
-        <span>{status}</span>
-        <Button size="xs" variant="ghost" onClick={() => setNetwork(true)}>
-          <Network />
-          {t('computers.openNetwork', 'Network…')}
-        </Button>
-        {problem ? <p className="w-full">{problem}</p> : null}
-      </div>
     </>
   )
-  return { paired, computerTitle, computerMeta, computerDetails }
+  return { paired, computerTitle, computerMeta, networkAction }
 }
 function RowNetwork({ onClose }: { onClose: () => void }) {
   return <ComputerNetwork devices={useComputerDevices()} onClose={onClose} />

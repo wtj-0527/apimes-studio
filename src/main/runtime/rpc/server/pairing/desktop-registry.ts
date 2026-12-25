@@ -1,10 +1,33 @@
 import { DeviceRegistrySightings } from './device-registry-sightings'
 import type { DeviceEntry } from './device-entry'
 export class DesktopRegistry extends DeviceRegistrySightings {
-  protected desktop?: { entry: DeviceEntry; live: () => boolean }
+  protected desktop?: {
+    entry: DeviceEntry
+    live: () => boolean
+    connected: (name?: string) => void
+  }
 
-  bindDesktop(entry: DeviceEntry, live: () => boolean, signal: AbortSignal): void {
-    const binding = { entry, live }
+  override updateLastSeenDeferred(
+    ...args: Parameters<DeviceRegistrySightings['updateLastSeenDeferred']>
+  ) {
+    this.noteDesktopConnection(args[0])
+    return super.updateLastSeenDeferred(...args)
+  }
+
+  noteDesktopConnection(id: string, name?: string) {
+    const binding = this.desktop
+    if (binding?.entry.deviceId === id && binding.live()) {
+      binding.connected(name)
+    }
+  }
+
+  bindDesktop(
+    entry: DeviceEntry,
+    live: () => boolean,
+    signal: AbortSignal,
+    connected: (name?: string) => void
+  ): void {
+    const binding = { entry, live, connected }
     this.desktop = binding
     signal.addEventListener(
       'abort',
