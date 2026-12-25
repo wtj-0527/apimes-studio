@@ -1,7 +1,4 @@
-import {
-  ComputerFilterPill,
-  useComputerFilter
-} from '@/components/sidebar/chrome/ComputerFilterPill'
+import { ComputerFilterPill } from '@/components/sidebar/chrome/ComputerFilterPill'
 import { useCallback } from 'react'
 import { pluginCompatibilityCopy } from '../presentation/apimes-plugin-compatibility'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
@@ -35,7 +32,6 @@ export function PluginsSectionFrame({
   const { subtitle } = pluginCompatibilityCopy(useIntlLocale())
   const presentation = getPluginsSectionPresentation(t)
   // Null on the rail page, which has no Settings host picker.
-  const computer = useComputerFilter()
   const pickedHost = usePickedSettingsHostName()
   const onClose = railPage?.onClose
   // A plugin's own page is showing instead of the catalog.
@@ -94,15 +90,6 @@ export function PluginsSectionFrame({
       )}
       <RailPageScroll as="section" className="scrollbar-sleek min-h-0 flex-1 overflow-y-auto">
         <div className="rail-page-row-gutter flex flex-col gap-6 py-6">
-          {!pageOpen && computer?.environmentIds.length ? (
-            <p className="text-sm leading-5 text-muted-foreground">
-              {t(
-                'components.settings.plugins.localOnlyNotice',
-                'Plugins installed on this computer. {{host}} keeps its own plugins.',
-                { host: computer.name }
-              )}
-            </p>
-          ) : null}
           {!pageOpen && isApimesForkActive() ? (
             <p className="text-sm leading-5 text-muted-foreground">{subtitle}</p>
           ) : null}

@@ -37,6 +37,8 @@
     "changeFailed": "无法保存网络设置。"
   },
   "desktopPlugins": {
+    "hostTitle": "{{host}} 上的插件",
+    "order": "先显示 {{host}} 上的插件，本机插件在下方。",
     "refreshing": "正在更新插件目录…",
     "stale": "插件目录暂时没更新，无法安装。",
     "missingCatalog": "本机尚未添加此插件目录。",

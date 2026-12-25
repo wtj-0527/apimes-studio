@@ -1,4 +1,8 @@
 {
+  "desktopPlugins": {
+    "hostTitle": "Plugins de {{host}}",
+    "order": "Primero se muestran los plugins de {{host}} y debajo los de este equipo."
+  },
   "agentLaunch": {
     "connectSsh": "Conéctate al host SSH de este espacio de trabajo e inténtalo de nuevo.",
     "sshUnavailable": "El inicio en terminal no está disponible en este host SSH. Abre un terminal en el espacio de trabajo e inicia el agente allí.",

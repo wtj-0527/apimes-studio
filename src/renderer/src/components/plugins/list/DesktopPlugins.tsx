@@ -274,9 +274,22 @@ export function DesktopPlugins({
   }
   return (
     <div className="@container/plugin-catalog space-y-4">
+      {selected && installed.length > 0 && groups.some((group) => group.plugins.length > 0) ? (
+        <p className="text-sm leading-5 wrap-anywhere text-muted-foreground">
+          {t(
+            'desktopPlugins.order',
+            'Plugins on {{host}} appear first, followed by plugins on this computer.',
+            { host: selected.name }
+          )}
+        </p>
+      ) : null}
       <PluginListGroup
         layout="compact"
-        title={t('desktopPlugins.title', 'Plugins on other computers')}
+        title={
+          selected
+            ? t('desktopPlugins.hostTitle', 'Plugins on {{host}}', { host: selected.name })
+            : t('desktopPlugins.title', 'Plugins on other computers')
+        }
         notice={
           <p className="text-xs text-muted-foreground">
             {!groups.some((c) => c.plugins.length || c.issue)
