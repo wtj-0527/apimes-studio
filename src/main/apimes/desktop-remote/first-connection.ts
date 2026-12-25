@@ -41,7 +41,7 @@ export class FirstConnection {
     this.close()
   }
 
-  async acquire(lease: () => Promise<string>, signal: AbortSignal) {
+  async acquire<T>(lease: () => Promise<T>, signal: AbortSignal) {
     const active = AbortSignal.any([signal, this.lifetime.signal])
     while (!active.aborted && this.current()) {
       try {

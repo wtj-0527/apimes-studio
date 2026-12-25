@@ -37,6 +37,8 @@
     "changeFailed": "無法儲存網路設定。"
   },
   "desktopPlugins": {
+    "hostTitle": "{{host}} 上的外掛",
+    "order": "先顯示 {{host}} 上的外掛，本機的外掛在下方。",
     "refreshing": "正在更新外掛目錄…",
     "stale": "外掛目錄暫時未更新，無法安裝。",
     "missingCatalog": "本機尚未加入此外掛目錄。",
@@ -31061,6 +31063,9 @@
     "runCommands": "在以系統管理員身分開啟的命令提示字元中執行以下指令，然後重新啟動 Orca："
   },
   "pet": {
+    "desktop": "顯示在桌面",
+    "unsupported": "目前桌面環境不支援",
+    "back": "回到視窗內",
     "importErrors": {
       "unsupportedFile": "不支援此檔案。請選擇 PNG、APNG、JPG、GIF、WebP 或 SVG。",
       "fileUnreadable": "無法讀取所選檔案。",

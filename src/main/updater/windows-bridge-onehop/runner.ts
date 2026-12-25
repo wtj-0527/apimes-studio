@@ -1,3 +1,4 @@
+import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
 import type { ResolvedDefaultReleaseFeed } from '../releases/resolve-default-release-feed'
 import { getGenericUpdateFeedOptions } from '../updater-generic-feed-options'
 import {
@@ -278,7 +279,10 @@ export async function runWindowsBridgeOneHop<
 
     clearTimers()
     handedOffToInstaller = true
-    getFinishingWindow()?.setProgress('Installing… Orca will reopen in a moment', null)
+    getFinishingWindow()?.setProgress(
+      `Installing… ${APIMES_PRODUCT_NAME} will reopen in a moment`,
+      null
+    )
     const handoff = await invokeInstallAndAwaitQuit(
       updater,
       deps,

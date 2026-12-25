@@ -1,3 +1,4 @@
+import { useComputerFilter, clearComputerFilter } from '../../sidebar/chrome/ComputerFilterPill'
 import React from 'react'
 import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
 import { DropdownMenuCheckboxItem, DropdownMenuItem } from '@/components/ui/dropdown-menu'
@@ -15,7 +16,13 @@ import { appStoreActions } from '@/store/actions'
 export function ActivityScopeFilterMenuItems(): React.JSX.Element {
   const t = useTranslate()
   const agentsVisibleHostIds = useAppStoreKey('agentsVisibleHostIds')
-  const setAgentsVisibleHostIds = appStoreActions.setAgentsVisibleHostIds
+  const computer = useComputerFilter(true)
+  const setAgentsVisibleHostIds: typeof appStoreActions.setAgentsVisibleHostIds = (ids) => {
+    if (computer) {
+      clearComputerFilter()
+    }
+    appStoreActions.setAgentsVisibleHostIds(ids)
+  }
   const agentsFilterRepoIds = useAppStoreKey('agentsFilterRepoIds')
   const setAgentsFilterRepoIds = appStoreActions.setAgentsFilterRepoIds
   const hideAutomationGenerated = useAppStoreKey('agentsHideAutomationGeneratedWorkspaces')

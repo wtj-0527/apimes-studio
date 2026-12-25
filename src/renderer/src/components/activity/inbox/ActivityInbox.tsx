@@ -1,6 +1,8 @@
 // Activity with the app rail on: one flat list of notifications, unread above read, newest first in each. Read rows
 // stay, at a lighter title weight, until you clear them; Unreads hides read news but keeps to-dos and every bot
 // item still in Needs you. Never a monitor of what is running.
+import { ComputerFilterPill } from '../../sidebar/chrome/ComputerFilterPill'
+import { useComputerInboxEntries } from './use-computer-inbox-entries'
 import { recomputeOn } from '@/lib/recompute-on'
 import React, {
   useCallback,
@@ -59,12 +61,7 @@ import {
 } from './activity-inbox-selection'
 import { useActivityInboxKeyboard } from './use-activity-inbox-keyboard'
 import { useBotItemsByBot } from './use-bot-items-by-bot'
-import {
-  NO_ACTIVITY_INBOX_RANKS,
-  orderActivityInboxEntries,
-  sameActivityInboxRanks,
-  type ActivityInboxRanks
-} from './activity-inbox-order'
+import { NO_ACTIVITY_INBOX_RANKS, type ActivityInboxRanks } from './activity-inbox-order'
 import { appStoreActions } from '@/store/actions'
 
 const NO_BOTS: readonly Bot[] = []
@@ -214,18 +211,7 @@ export default function ActivityInbox({
     },
     [setReadFilter]
   )
-  // On every entry, filtered or not, so a filter or search never drops a row's group.
-  const ordering = useMemo(
-    () => orderActivityInboxEntries(committedRanks, entries),
-    [committedRanks, entries]
-  )
-  useEffect(() => {
-    // Only a change commits: committing equal ranks would render again for nothing.
-    if (!sameActivityInboxRanks(committedRanks, ordering.ranks)) {
-      setCommittedRanks(ordering.ranks)
-    }
-  }, [committedRanks, ordering.ranks])
-  const orderedEntries = ordering.ordered
+  const orderedEntries = useComputerInboxEntries(entries, committedRanks, setCommittedRanks)
   // Unreads is a filter too: clearing leaves nothing hiding rows.
   const clearFilters = useCallback(() => {
     setStatusFilter('all')
@@ -384,6 +370,7 @@ export default function ActivityInbox({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {headerActions}
+      <ComputerFilterPill activity />
       <ActivityInboxHeaderCount rows={shownEntries} target={countTarget} pending={itemsPending} />
       {sources.bots.map(({ bot }) => (
         <ActivityInboxBotItemsReader key={botRefKey(bot)} bot={bot} onItems={onItems} />

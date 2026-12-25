@@ -37,6 +37,8 @@
     "changeFailed": "无法保存网络设置。"
   },
   "desktopPlugins": {
+    "hostTitle": "{{host}} 上的插件",
+    "order": "先显示 {{host}} 上的插件，本机插件在下方。",
     "refreshing": "正在更新插件目录…",
     "stale": "插件目录暂时没更新，无法安装。",
     "missingCatalog": "本机尚未添加此插件目录。",
@@ -30962,6 +30964,9 @@
     "runCommands": "在以管理员身份运行的命令提示符中执行以下命令，然后重新启动 Orca："
   },
   "pet": {
+    "desktop": "显示在桌面",
+    "unsupported": "当前桌面环境不支持",
+    "back": "回到窗口内",
     "importErrors": {
       "unsupportedFile": "不支持此文件。请选择 PNG、APNG、JPG、GIF、WebP 或 SVG",
       "fileUnreadable": "无法读取所选文件",

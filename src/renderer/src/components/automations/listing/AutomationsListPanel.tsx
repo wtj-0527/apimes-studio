@@ -74,6 +74,7 @@ export type AutomationsListPanelProps = {
   listSearchQuery: string
   isListSearchQueryTooLarge: boolean
   onListSearchQueryChange: (query: string) => void
+  computerScoped?: boolean
   listFilter: AutomationListFilter
   onListFilterChange: (filter: AutomationListFilter) => void
   searchCounts: AutomationListSearchCounts
@@ -239,9 +240,11 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
     pendingKeyboardScrollRef.current = false
     listRef.current?.querySelector('[data-current="true"]')?.scrollIntoView({ block: 'nearest' })
   }, [selectedExternalKey, selectedRowKey])
-  const listFilterActive = isAutomationListFilterActive(listFilter)
+  const pills = props.computerScoped ? { ...listFilter, hostStableKeys: [] } : listFilter
   // A leftover single-host query scope from before hosts moved into the Filters menu.
-  const legacyScopeStableKey = automationHostFilterStableKey(hostCatalog.resolution.effective)
+  const legacyScopeStableKey = props.computerScoped
+    ? null
+    : automationHostFilterStableKey(hostCatalog.resolution.effective)
   const { entries: hostEntries, hostKeysWithRows } = hostCatalog
   const hostFilterMenu = React.useMemo(
     () =>
@@ -254,11 +257,9 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
       }),
     [hostEntries, hostKeysWithRows, listFilter.hostStableKeys, legacyScopeStableKey, t]
   )
-  const emptyStateInput = {
-    resolution: hostCatalog.resolution,
-    ...searchCounts,
-    filterActive: listFilterActive
-  }
+  const resolution = hostCatalog.resolution
+  const filterActive = isAutomationListFilterActive(pills)
+  const emptyStateInput = { resolution, ...searchCounts, filterActive }
   const emptyState = resolveAutomationListEmptyState(emptyStateInput, t)
   const selectLocalRow = React.useCallback(
     (rowKey: string) => {
@@ -323,12 +324,12 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
       />
       <div className={RAIL_PAGE_GUTTER_X}>
         {notice}
-        {listFilterActive || legacyScopeStableKey !== null ? (
+        {filterActive || legacyScopeStableKey !== null ? (
           <div className="flex flex-wrap items-center gap-1.5 py-2">
             <AutomationListFilterPills
               filter={listFilter}
               onChange={onListFilterChange}
-              hostLabel={hostFilterMenu.selectedLabel}
+              hostLabel={props.computerScoped ? null : hostFilterMenu.selectedLabel}
               onClearHost={() => {
                 onListFilterChange({ ...listFilter, hostStableKeys: [] })
                 onSelectHost({ kind: 'all' })

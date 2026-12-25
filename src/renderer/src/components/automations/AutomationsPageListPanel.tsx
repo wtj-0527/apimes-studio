@@ -1,3 +1,7 @@
+import {
+  ComputerFilterPill,
+  clearComputerFilter
+} from '@/components/sidebar/chrome/ComputerFilterPill'
 import { Plus } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -60,7 +64,7 @@ export function AutomationsPageListPanel({
   const {
     listSearchQuery,
     setListSearchQuery,
-    listFilter,
+    listFilter: pageFilter,
     setListFilter,
     relativeNow,
     externalActionKey,
@@ -75,15 +79,23 @@ export function AutomationsPageListPanel({
     selectedRow,
     searchCounts
   } = list
+  const { computer, listFilter } = list
   const onListFilterChange = (next: typeof listFilter): void => {
-    setListFilter(next)
-    if ((next.hostStableKeys?.length ?? 0) > 0 && hostCatalog.resolution.effective.kind !== 'all') {
-      hostCatalog.selectHost({ kind: 'all' })
+    if (next.hostStableKeys !== listFilter.hostStableKeys) {
+      if (computer) {
+        clearComputerFilter()
+      } else if (hostCatalog.resolution.effective.kind !== 'all') {
+        hostCatalog.selectHost({ kind: 'all' })
+      }
+      setListFilter(next)
+      return
     }
+    setListFilter({ ...next, hostStableKeys: pageFilter.hostStableKeys })
   }
   return (
     <>
       <RailPageHeader
+        filterPill={<ComputerFilterPill />}
         title={title}
         count={count}
         className={AUTOMATIONS_FLUSH_BAND_CLASS}
@@ -126,10 +138,11 @@ export function AutomationsPageListPanel({
           listSearchQuery={listSearchQuery}
           isListSearchQueryTooLarge={isListSearchQueryTooLarge}
           onListSearchQueryChange={setListSearchQuery}
+          computerScoped={!!computer}
           listFilter={listFilter}
           onListFilterChange={onListFilterChange}
           searchCounts={searchCounts}
-          hostCatalog={hostCatalog}
+          hostCatalog={list.displayCatalog}
           uncheckedHostsLine={(focusFallbackRef) => (
             <ExternalAutomationUncheckedHostsLine
               summary={list.externalManagersUnchecked}
@@ -150,7 +163,7 @@ export function AutomationsPageListPanel({
           )}
           onSelectHost={hostCatalog.selectHost}
           onRecoverHost={(action, entry) => {
-            hostCatalog.recover(action, entry)
+            hostCatalog.recover(action, entry ?? list.displayCatalog.resolution.entry)
             if (action === 'retry') {
               void pageRefresh.refresh()
             }

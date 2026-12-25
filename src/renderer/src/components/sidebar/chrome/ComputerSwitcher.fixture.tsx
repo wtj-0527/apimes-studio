@@ -22,7 +22,7 @@ function example(mode: string, en = false) {
     },
     { id: 'lake', environmentId: 'lake', name: en ? 'Lake Mini' : '湖畔小主机' }
   ]
-  const compact = mode === 'rail'
+  const compact = mode.startsWith('rail')
   const panel = mode.startsWith('network')
   const menu = mode === 'menu' || mode === 'submenu'
   return defineFixture({
@@ -46,8 +46,8 @@ function example(mode: string, en = false) {
         ],
         preferredEndpointId: d.id
       })),
-      visibleWorkspaceHostIds: mode === 'all' ? null : ['runtime:amber'],
-      botsVisibleHostIds: mode === 'all' ? null : ['runtime:amber']
+      visibleWorkspaceHostIds: mode === 'all' || mode === 'railAll' ? null : ['runtime:amber'],
+      botsVisibleHostIds: mode === 'all' || mode === 'railAll' ? null : ['runtime:amber']
     },
     setup() {
       window.api.runtimeEnvironments.desktopRemote = async (cmd) => {
@@ -182,3 +182,5 @@ export const networkRunning = example('networkRunning')
 export const networkResults = example('networkResults')
 export const networkEnglish = example('networkResults', true)
 export const networkUnavailable = example('networkUnavailable')
+
+export const railAll = example('railAll')

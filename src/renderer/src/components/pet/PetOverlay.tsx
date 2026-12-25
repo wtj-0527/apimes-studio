@@ -1,58 +1,20 @@
+import { DesktopPetSource } from './DesktopPetSource'
+import { useDesktopPet } from './DesktopPetSwitch'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { usePetUrl } from './usePetUrl'
 import type { DetectedSpriteCacheEntry } from './pet-blob-cache'
 import type { CustomPet } from '../../../../shared/pets/pet-types'
 import { APIMES_PET_SPRITE } from './apimes-bundled-pets'
-import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { usePluginViewCaptureStore } from '@/store/plugins/capture/plugin-view-capture'
-import { getAgentStatusEpochNow } from '@/lib/agent-status/evidence/agent-status-epoch-clock'
-import { AGENT_STATUS_STALE_AFTER_MS } from '../../../../shared/agent-status/contracts/agent-status-freshness'
-import {
-  createPetBaseAnimationSelector,
-  resolvePetAnimationName,
-  type PetAnimationName,
-  type PetDragAnimation
-} from './pet-agent-state'
+import type { PetAnimationName } from './pet-agent-state'
+import { usePetAnimationName } from './usePetAnimationName'
 import { usePetPointerInteraction } from './usePetPointerInteraction'
 import { saveStoredPosition, usePetOverlayPosition } from './usePetOverlayPosition'
 import { buildSpriteAnimationCss } from './sprite-animation-css'
 
 type Sprite = NonNullable<CustomPet['sprite']>
-
-function usePetAnimationName(
-  dragging: boolean,
-  dragAnimation: PetDragAnimation,
-  hovering: boolean,
-  animatedBundle: boolean
-): PetAnimationName {
-  const selectBaseAnimation = useMemo(
-    () =>
-      createPetBaseAnimationSelector(
-        getAgentStatusEpochNow,
-        AGENT_STATUS_STALE_AFTER_MS,
-        animatedBundle
-      ),
-    [animatedBundle]
-  )
-  const baseAnimation = useAppStoreFields(
-    ['agentStatusByPaneKey', 'acknowledgedAgentsByPaneKey', 'agentStatusEpoch'],
-    selectBaseAnimation
-  )
-  if (animatedBundle && baseAnimation === 'idle') {
-    if (dragging && !dragAnimation) {
-      return 'jumping'
-    }
-    if (hovering && !dragging) {
-      return 'waving'
-    }
-  }
-  return resolvePetAnimationName(baseAnimation, {
-    dragging,
-    dragAnimation,
-    hovering: hovering && !animatedBundle
-  })
-}
 
 // Step backgrounds across the resolved sprite row; pixelated rendering keeps fractional-scale edges crisp.
 function SpriteFrame({
@@ -239,6 +201,10 @@ function useDocumentVisible(): boolean {
 const PET_BOB_KEYFRAMES_CSS =
   '@keyframes pet-bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }'
 export function PetOverlay(): React.JSX.Element {
+  const desktop = useDesktopPet()
+  return desktop ? <DesktopPetSource /> : <WindowPet />
+}
+function WindowPet(): React.JSX.Element {
   const documentVisible = useDocumentVisible()
   const reducedMotion = usePrefersReducedMotion()
   const { url, sprite, detected } = usePetUrl()

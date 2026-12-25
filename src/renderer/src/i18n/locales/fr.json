@@ -1,4 +1,8 @@
 {
+  "desktopPlugins": {
+    "hostTitle": "Plugins sur {{host}}",
+    "order": "Les plugins de {{host}} apparaissent en premier, suivis de ceux de cet ordinateur."
+  },
   "agentLaunch": {
     "connectSsh": "Connectez-vous à l’hôte SSH de cet espace de travail, puis réessayez.",
     "sshUnavailable": "Le lancement dans un terminal est indisponible sur cet hôte SSH. Ouvrez un terminal dans l’espace de travail et démarrez-y l’agent.",
@@ -31508,6 +31512,9 @@
     "runCommands": "Exécutez ces commandes dans une invite de commandes ouverte en tant qu'administrateur, puis relancez Orca :"
   },
   "pet": {
+    "desktop": "Afficher sur le bureau",
+    "unsupported": "Cet environnement de bureau n’est pas pris en charge",
+    "back": "Revenir dans la fenêtre",
     "importErrors": {
       "unsupportedFile": "Fichier non pris en charge. Choisissez un PNG, APNG, JPG, GIF, WebP ou SVG.",
       "fileUnreadable": "Impossible de lire le fichier sélectionné.",

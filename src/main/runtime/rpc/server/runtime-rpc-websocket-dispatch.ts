@@ -1,3 +1,4 @@
+import { LOCAL_ENVIRONMENT_CALL } from '../../../../shared/remote-runtime/rpc/local-environment-call'
 import { deniedDesktopRequest } from '../../../apimes/desktop-remote/desktop-permissions'
 import type { SessionSocket } from '../mobile/peer-session'
 import { callerScopeOf, devicePrincipalOf } from './pairing/device-principal'
@@ -118,6 +119,18 @@ export class RuntimeRpcWebSocketDispatch extends RuntimeRpcShareDispatch {
       return
     }
 
+    if (request.method === LOCAL_ENVIRONMENT_CALL) {
+      reply(
+        JSON.stringify(
+          this.buildError(
+            request.id,
+            'forbidden',
+            'Paired forwarding requires the local owner socket.'
+          )
+        )
+      )
+      return
+    }
     const requestToken =
       typeof (request as Record<string, unknown>).deviceToken === 'string'
         ? ((request as Record<string, unknown>).deviceToken as string)

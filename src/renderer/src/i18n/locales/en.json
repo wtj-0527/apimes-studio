@@ -37,6 +37,8 @@
     "changeFailed": "Couldn’t save network settings."
   },
   "desktopPlugins": {
+    "hostTitle": "Plugins on {{host}}",
+    "order": "Plugins on {{host}} appear first, followed by plugins on this computer.",
     "refreshing": "Updating plugin catalog…",
     "stale": "The plugin catalog is out of date. Installation is unavailable.",
     "missingCatalog": "This catalog hasn’t been added on this computer.",
@@ -31160,6 +31162,9 @@
     "runCommands": "Run these in an Administrator Command Prompt, then relaunch Orca:"
   },
   "pet": {
+    "desktop": "Show on desktop",
+    "unsupported": "This desktop environment is not supported",
+    "back": "Return to window",
     "importErrors": {
       "unsupportedFile": "Unsupported file. Pick a PNG, APNG, JPG, GIF, WebP, or SVG.",
       "fileUnreadable": "Could not read the selected file.",

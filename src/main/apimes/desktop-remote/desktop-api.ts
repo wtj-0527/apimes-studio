@@ -1,3 +1,4 @@
+import { mainSessionFetch } from '../../network/main-session-fetch'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import { randomUUID, createHash } from 'node:crypto'
 import { readFile, writeFile, rename } from 'node:fs/promises'
@@ -105,7 +106,8 @@ export class DesktopApi {
   async call<T>(
     action: string,
     data: object,
-    operationId: string = randomUUID()
+    operationId: string = randomUUID(),
+    signal?: AbortSignal
   ): Promise<T & { serverNow: number }> {
     await ensureServerClock(new URL(this.config.apiBaseUrl).origin)
     const profile = getActiveOrcaSessionProfile(this.root)
@@ -133,13 +135,19 @@ export class DesktopApi {
     const signature = Buffer.from(
       this.sign(Buffer.from(`apimes-desktop-v1\n${action}\n${payload}`))
     ).toString('base64url')
-    const response = await fetch(new URL(`/v1/desktop-pairing/${action}`, this.config.apiBaseUrl), {
-      method: 'POST',
-      redirect: 'error',
-      headers: { authorization: `Bearer ${auth.accessToken}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ payload, signature, publicKey: this.publicKey }),
-      signal: AbortSignal.timeout(14000)
-    })
+    const response = await mainSessionFetch(
+      new URL(`/v1/desktop-pairing/${action}`, this.config.apiBaseUrl),
+      {
+        method: 'POST',
+        redirect: 'error',
+        headers: {
+          authorization: `Bearer ${auth.accessToken}`,
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({ payload, signature, publicKey: this.publicKey }),
+        signal: signal ?? AbortSignal.timeout(14000)
+      }
+    )
     const result: T & { serverNow: number; error?: string } = await response.json()
     if (!response.ok) {
       throw new Error(

@@ -1,4 +1,5 @@
-import { chooseRoute, discoverRoutes, failedPeers } from './desktop-routes'
+import { DesktopRelayInterrupted } from './desktop-links'
+import { supportsResume, chooseRoute, discoverRoutes, failedPeers } from './desktop-routes'
 import { bindSignaling } from './desktop-probe'
 import { desktopStats, type DesktopStats } from './desktop-stats'
 import type WebSocket from 'ws'
@@ -76,7 +77,12 @@ async function dial(
     const frame = await exchange(
       signaling,
       c.sealText(
-        JSON.stringify({ method, offerSdp, probe: method === 'addresses' ? 1 : undefined })
+        JSON.stringify({
+          method,
+          offerSdp,
+          resume: method === 'addresses' ? 1 : undefined,
+          probe: method === 'addresses' ? 1 : undefined
+        })
       )
     )
     const plain = c.openText(frame)
@@ -85,7 +91,9 @@ async function dial(
     }
     return JSON.parse(plain)
   }
-  const { addresses, supportsProbe } = discoverRoutes(await request('addresses'))
+  const response = await request('addresses')
+  control.resumable = supportsResume(response)
+  const { addresses, supportsProbe } = discoverRoutes(response)
   const { route, value } = await chooseRoute<{
     socket: Socket
     handshake?: Awaited<ReturnType<typeof authenticate>>
@@ -142,8 +150,14 @@ export function desktopOpener(
     control.signal.addEventListener(
       'abort',
       () => {
+        if (control.route === 'relay' && control.networkFailure) {
+          failedPeers.set(id, performance.now() + 15000)
+        }
         stats.finish(control.networkFailure)
         if (!stopped) {
+          if (control.route === 'relay' && control.networkFailure && !control.denied) {
+            return events.onClosed(new DesktopRelayInterrupted(), 'socket_error')
+          }
           events.onClosed(
             new RemoteRuntimeClientError(
               'unavailable',
@@ -162,6 +176,7 @@ export function desktopOpener(
         if (!control.live()) {
           return control.close()
         }
+        control.connected(result.route)
         stats.authenticated(result.route)
         transport = result
         const { selected, route, handshake } = result

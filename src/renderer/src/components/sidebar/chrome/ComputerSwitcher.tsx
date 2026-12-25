@@ -1,5 +1,5 @@
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Monitor,
   ChevronsUpDown,
@@ -60,6 +60,21 @@ function ComputerPicker({
     () => computerHosts(hostOptions, environments, repos),
     [hostOptions, environments, repos]
   )
+  const hydrated = useAppStoreKey('runtimeEnvironmentCatalogHydrated')
+  const sshReady = useAppStoreKey('sshTargetsHydrated')
+  const projects = useAppStoreKey('visibleWorkspaceHostIds')
+  const bots = useAppStoreKey('botsVisibleHostIds')
+  useEffect(() => {
+    if (
+      !isWebClientLocation() &&
+      hydrated &&
+      sshReady &&
+      hosts.length === 1 &&
+      computerSelection(hosts, projects, bots) === hosts[0]?.id
+    ) {
+      selectComputer(hosts, null, appStoreActions)
+    }
+  }, [hosts, hydrated, sshReady, projects, bots])
   if (isWebClientLocation() || hosts.length < 2) {
     return null
   }
@@ -145,11 +160,16 @@ function ComputerMenu({
                 aria-label={title}
                 className={
                   compact
-                    ? 'mt-2 flex size-8 shrink-0 self-center items-center justify-center rounded-md hover:bg-accent'
+                    ? 'relative mt-2 flex size-8 shrink-0 self-center items-center justify-center rounded-md hover:bg-accent'
                     : 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] font-medium tracking-tight text-worktree-sidebar-foreground hover:bg-worktree-sidebar-foreground/8'
                 }
               >
                 <Monitor className="size-4 shrink-0" strokeWidth={1.75} />
+                {compact && current ? (
+                  <span className="absolute flex end-1 top-1 rounded-full ring-2 ring-sidebar">
+                    <ServerStatusDot tone={current.online ? 'success' : 'muted'} />
+                  </span>
+                ) : null}
                 {!compact ? (
                   <>
                     <span className="min-w-0 truncate">{title}</span>

@@ -1,6 +1,7 @@
+import { DesktopPetSwitch } from '@/components/pet/DesktopPetSwitch'
 import React from 'react'
 import { Check, PackageOpen, Trash2, Upload } from 'lucide-react'
-import { toast } from 'sonner'
+import { importPet } from '../pet/import-pet'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,8 +19,7 @@ import { BUNDLED_PET, BUNDLED_PETS, findBundledPet, isBundledPetId } from '../pe
 import { PET_SIZE_MAX, PET_SIZE_MIN } from '../../../../shared/pets/pet-types'
 import { useTranslate } from '@/i18n/use-translate'
 import { useUiLanguageRevision } from '@/i18n/use-ui-language-revision'
-import { isPetImportFailure } from '../../../../shared/pets/pet-import-failure-copy'
-import { customPetLabel, petImportFailureText } from '../pet/pet-import-failure-text'
+import { customPetLabel } from '../pet/pet-import-failure-text'
 import { appStoreActions } from '@/store/actions'
 
 // Keep visibility separate from experimental enablement so users can dismiss the pet without revisiting Settings.
@@ -31,7 +31,6 @@ function PetStatusSegmentInner(): React.JSX.Element {
   const petId = useAppStoreKey('petId')
   const setPetId = appStoreActions.setPetId
   const customPets = useAppStoreKey('customPets')
-  const addCustomPet = appStoreActions.addCustomPet
   const removeCustomPet = appStoreActions.removeCustomPet
   const petSize = useAppStoreKey('petSize')
   const setPetSize = appStoreActions.setPetSize
@@ -51,80 +50,6 @@ function PetStatusSegmentInner(): React.JSX.Element {
     : t('auto.components.status.bar.PetStatusSegment.petHiddenLabel', '{{pet}} hidden', {
         pet: activeLabel
       })
-
-  const handleImport = async (): Promise<void> => {
-    console.log('[pet-overlay] upload: click')
-    if (!window.api?.pet?.import) {
-      console.warn('[pet-overlay] upload: window.api.pet.import missing — restart Orca')
-      toast.error(
-        t(
-          'auto.components.status.bar.PetStatusSegment.e6234bcc17',
-          'Custom pet upload needs a full app restart (not just reload).'
-        )
-      )
-      return
-    }
-    try {
-      const model = await window.api.pet.import()
-      console.log('[pet-overlay] upload: result', model)
-      if (!model) {
-        return
-      }
-      if (isPetImportFailure(model)) {
-        toast.error(petImportFailureText(model))
-        return
-      }
-      addCustomPet(model)
-      if (!petVisible) {
-        setPetVisible(true)
-      }
-      setPetId(model.id)
-    } catch (error) {
-      console.error('[pet-overlay] upload: error', error)
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : t('auto.components.status.bar.PetStatusSegment.f395c9a685', 'Failed to import file')
-      )
-    }
-  }
-
-  const handleImportPetBundle = async (): Promise<void> => {
-    if (!window.api?.pet?.importPetBundle) {
-      toast.error(
-        t(
-          'auto.components.status.bar.PetStatusSegment.2021d4f6db',
-          'Pet bundle import needs a full app restart (not just reload).'
-        )
-      )
-      return
-    }
-    try {
-      const model = await window.api.pet.importPetBundle()
-      if (!model) {
-        return
-      }
-      if (isPetImportFailure(model)) {
-        toast.error(petImportFailureText(model))
-        return
-      }
-      addCustomPet(model)
-      if (!petVisible) {
-        setPetVisible(true)
-      }
-      setPetId(model.id)
-    } catch (error) {
-      console.error('[pet-overlay] pet bundle: error', error)
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : t(
-              'auto.components.status.bar.PetStatusSegment.cef0ab4636',
-              'Failed to import pet bundle'
-            )
-      )
-    }
-  }
 
   return (
     <DropdownMenu>
@@ -155,6 +80,7 @@ function PetStatusSegmentInner(): React.JSX.Element {
             ? t('auto.components.status.bar.PetStatusSegment.1fbc51cc77', 'Hide pet')
             : t('auto.components.status.bar.PetStatusSegment.6d0a8cd179', 'Show pet')}
         </DropdownMenuItem>
+        <DesktopPetSwitch menu />
         {/* Resize in place for oversized imports; stop pointer propagation so Radix keeps the menu open during dragging. */}
         <div
           className="px-2 py-1.5"
@@ -247,7 +173,7 @@ function PetStatusSegmentInner(): React.JSX.Element {
               <DropdownMenuItem
                 onSelect={() => {
                   // Close the menu before the native picker so macOS cannot show it behind the dropdown overlay.
-                  void handleImport()
+                  void importPet('upload', t, petVisible)
                 }}
               >
                 <Upload className="size-3.5" aria-hidden />
@@ -255,7 +181,7 @@ function PetStatusSegmentInner(): React.JSX.Element {
               </DropdownMenuItem>
               <DropdownMenuItem
                 onSelect={() => {
-                  void handleImportPetBundle()
+                  void importPet('bundle', t, petVisible)
                 }}
               >
                 <PackageOpen className="size-3.5" aria-hidden />

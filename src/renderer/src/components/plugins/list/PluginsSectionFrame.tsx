@@ -1,3 +1,4 @@
+import { ComputerFilterPill } from '@/components/sidebar/chrome/ComputerFilterPill'
 import { useCallback } from 'react'
 import { pluginCompatibilityCopy } from '../presentation/apimes-plugin-compatibility'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
@@ -76,6 +77,7 @@ export function PluginsSectionFrame({
       {/* Like Settings, a plugin's own page brings its own header and actions. */}
       {pageOpen ? null : (
         <RailPageHeader
+          filterPill={<ComputerFilterPill />}
           title={presentation.title}
           count={count}
           close={{
