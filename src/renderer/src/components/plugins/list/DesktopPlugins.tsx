@@ -12,6 +12,7 @@ import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { desktopRequest } from '../../settings/runtime-environments/desktop-access'
 import { Button } from '../../ui/button'
 import { PluginCompactCard } from './PluginCompactCard'
+import { DesktopPluginsHeading } from './DesktopPluginsHeading'
 import { PluginListGroup } from './PluginListGroup'
 import { pluginListEntryFromListing } from './plugin-list-entries'
 import { installButtonLabel } from '../catalog/PluginCardAction'
@@ -106,7 +107,8 @@ export function DesktopPlugins({
   const groups = computers
     .filter((c) => !selected || selected.environmentIds.includes(c.id))
     .map((c) => ({ ...c, plugins: missingPlugins(c.plugins, installed) }))
-  if (selected?.id === 'local' || (!selected && !groups.some((c) => c.plugins.length || c.issue))) {
+  const hasContent = groups.some((group) => group.plugins.length || group.issue)
+  if (selected?.id === 'local' || (!selected && !hasContent)) {
     return null
   }
   const unavailable = t(
@@ -274,34 +276,17 @@ export function DesktopPlugins({
   }
   return (
     <div className="@container/plugin-catalog space-y-4">
-      {selected && installed.length > 0 && groups.some((group) => group.plugins.length > 0) ? (
-        <p className="text-sm leading-5 wrap-anywhere text-muted-foreground">
-          {t(
-            'desktopPlugins.order',
-            'Plugins on {{host}} appear first, followed by plugins on this computer.',
-            { host: selected.name }
-          )}
-        </p>
-      ) : null}
-      <PluginListGroup
-        layout="compact"
-        title={
-          selected
-            ? t('desktopPlugins.hostTitle', 'Plugins on {{host}}', { host: selected.name })
-            : t('desktopPlugins.title', 'Plugins on other computers')
-        }
-        notice={
-          <p className="text-xs text-muted-foreground">
-            {!groups.some((c) => c.plugins.length || c.issue)
-              ? t(
-                  'auto.components.settings.PluginListEmptyStates.noFilterMatches',
-                  'No plugins match these filters'
-                )
-              : t(
-                  'desktopPlugins.note',
-                  'Install from the original source. Plugin data, settings and sign-ins stay on the other computer.'
-                )}
-          </p>
+      <DesktopPluginsHeading
+        hostName={selected?.name}
+        defaultTitle={t('desktopPlugins.title', 'Plugins on other computers')}
+        showOrder={installed.length > 0 && groups.some((group) => group.plugins.length > 0)}
+        note={
+          hasContent
+            ? t(
+                'desktopPlugins.note',
+                'Install from the original source. Plugin data, settings and sign-ins stay on the other computer.'
+              )
+            : null
         }
       />
       {groups.map((c) =>
