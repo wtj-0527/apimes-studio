@@ -15277,6 +15277,7 @@
           "invalidArtifact": "Bildirilen bir worker veya panel dosyası eksik ya da güvenli değil. Eklenti dosyalarını düzeltip yenileyin.",
           "consentChanged": "Eklenti, siz incelerken değişti. Bu iletişim kutusunu kapatıp güncellenmiş izinleri inceleyin.",
           "installGitMoved": "Orca denetledikten sonra depo değişti. Yeniden deneyin.",
+          "installGitTimeout": "İndirme zaman aşımına uğradı. Ağınızı veya proxy ayarlarınızı kontrol edip tekrar deneyin.",
           "installReservedIdentity": "Bu eklenti, yalnızca Orca kataloğundan kurulabilen resmî eklentilere ayrılmış bir ad kullanıyor. Kendi kopyanız veya çatalınız için apimes-studio-plugin.json / orca-plugin.json dosyasındaki \"id\" değerini \"orca-\" ile başlamayacak şekilde değiştirin ve \"publisher\" alanına kendi adınızı yazın."
         },
         "plugins": {

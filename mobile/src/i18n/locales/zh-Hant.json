@@ -3104,7 +3104,7 @@
       "newOn": "新增自動化到"
     },
     "listFooter": {
-      "openTasksOn": "選擇開啟任務的主機"
+      "openTasksOn": "在哪台電腦上開啟任務"
     },
     "listHeader": {
       "computersHeading": "電腦"
@@ -10296,11 +10296,6 @@
       "openInBrowser": "在瀏覽器中開啟",
       "copied": "已複製網址",
       "copyUrl": "複製圖片網址"
-    }
-  },
-  "hosts": {
-    "endpointLabel": {
-      "unknown": "未知端點"
     }
   },
   "agentOptions": {

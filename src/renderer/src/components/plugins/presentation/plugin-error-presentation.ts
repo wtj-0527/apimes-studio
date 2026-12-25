@@ -1,4 +1,5 @@
 // @protected-copy: install refusals and trust-event errors.
+import { PLUGIN_GIT_TIMEOUT_CODE } from '../../../../../shared/plugins/installation/plugin-git-install-input'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 
@@ -12,6 +13,12 @@ function missingManifest(detail: string): boolean {
 
 export function pluginInstallErrorMessage(cause: unknown): string {
   const detail = errorText(cause)
+  if (detail.endsWith(PLUGIN_GIT_TIMEOUT_CODE.toLowerCase())) {
+    return translate(
+      'auto.components.settings.pluginError.installGitTimeout',
+      'Download timed out. Check your network or proxy and try again.'
+    )
+  }
   if (missingManifest(detail)) {
     return translate(
       'auto.components.settings.pluginError.installManifestMissing',

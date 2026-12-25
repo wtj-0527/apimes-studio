@@ -3199,7 +3199,7 @@
       "loading": "Загрузка автоматизаций…"
     },
     "listFooter": {
-      "openTasksOn": "Открыть задачи на сервере"
+      "openTasksOn": "На каком компьютере открыть задачи?"
     },
     "listHeader": {
       "computersHeading": "Компьютеры"
@@ -10625,11 +10625,6 @@
       "openInBrowser": "Открыть в браузере",
       "copied": "URL скопирован",
       "copyUrl": "Копировать URL изображения"
-    }
-  },
-  "hosts": {
-    "endpointLabel": {
-      "unknown": "Неизвестная конечная точка"
     }
   },
   "agentOptions": {

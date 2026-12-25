@@ -998,7 +998,7 @@
       "openSettingsMobile": "Open APIMes on your computer, then Settings → Mobile."
     },
     "listFooter": {
-      "openTasksOn": "Open Tasks on"
+      "openTasksOn": "Which computer should open Tasks?"
     },
     "listHeader": {
       "computersHeading": "Computers"
@@ -10376,11 +10376,6 @@
       "openInBrowser": "Open in browser",
       "copied": "Copied URL",
       "copyUrl": "Copy image URL"
-    }
-  },
-  "hosts": {
-    "endpointLabel": {
-      "unknown": "Unknown endpoint"
     }
   },
   "agentOptions": {

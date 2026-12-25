@@ -3051,7 +3051,7 @@
       "loading": "Automatisierungen werden geladen…"
     },
     "listFooter": {
-      "openTasksOn": "Aufgaben auf Host öffnen"
+      "openTasksOn": "Auf welchem Computer sollen Aufgaben geöffnet werden?"
     },
     "listHeader": {
       "computersHeading": "Desktop-Computer"
@@ -10199,11 +10199,6 @@
       "openInBrowser": "Im Browser öffnen",
       "copied": "URL kopiert",
       "copyUrl": "Bild-URL kopieren"
-    }
-  },
-  "hosts": {
-    "endpointLabel": {
-      "unknown": "Unbekannter Endpunkt"
     }
   },
   "agentOptions": {

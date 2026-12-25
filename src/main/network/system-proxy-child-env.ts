@@ -87,6 +87,7 @@ async function awaitBounded<T>(
 export async function resolveConfiguredOrSystemProxyEnv(
   env: NodeJS.ProcessEnv | undefined,
   options: {
+    client?: 'go' | 'git'
     settings?: NetworkProxySettings
     targetUrls: readonly string[]
     proxySession?: ProxySession | null
@@ -99,7 +100,10 @@ export async function resolveConfiguredOrSystemProxyEnv(
 ): Promise<ResolvedChildProxyEnv> {
   const platform = options.platform ?? process.platform
   const baseEnv = env ?? process.env
-  if (hasInheritedGoProxyForUrls(baseEnv, options.targetUrls, platform)) {
+  if (
+    hasInheritedGoProxyForUrls(baseEnv, options.targetUrls, platform) ||
+    (options.client === 'git' && hasEnvKeyValue(baseEnv, ['ALL_PROXY', 'all_proxy'], platform))
+  ) {
     return { env, fallbackEnvs: [], source: 'inherited' }
   }
   const unbypassed = excludeTargetsBypassedByNoProxy(
@@ -110,13 +114,25 @@ export async function resolveConfiguredOrSystemProxyEnv(
     return { env, fallbackEnvs: [], source: 'none' }
   }
   const activeTargetUrls = unbypassed.targetUrls
+  function proxyEnvironment(proxyUrl: string, bypass: readonly string[]): NodeJS.ProcessEnv {
+    if (options.client === 'git') {
+      // libcurl uses socks5h for proxy-side DNS. Keep inherited schemes and unrelated env keys intact.
+      const proxy = proxyUrl.replace(/^socks5?:/i, 'socks5h:')
+      return { ...baseEnv, HTTPS_PROXY: proxy, https_proxy: proxy }
+    }
+    return applyProxyEnvToChild(baseEnv, proxyUrl, bypass, {
+      preserveExistingSchemeKeys: true,
+      platform
+    })
+  }
   const settings = options.settings ?? readNetworkProxySettings()
   if (settings?.httpProxyUrl?.trim()) {
     const configured = normalizeProxyUrl(settings.httpProxyUrl)
     if (
       !configured.ok ||
       !configured.value ||
-      GO_NET_HTTP_UNSUPPORTED_PROXY_PROTOCOLS.has(new URL(configured.value).protocol)
+      (options.client !== 'git' &&
+        GO_NET_HTTP_UNSUPPORTED_PROXY_PROTOCOLS.has(new URL(configured.value).protocol))
     ) {
       return { env, fallbackEnvs: [], source: 'none' }
     }
@@ -125,10 +141,7 @@ export async function resolveConfiguredOrSystemProxyEnv(
       return { env, fallbackEnvs: [], source: 'none' }
     }
     return {
-      env: applyProxyEnvToChild(baseEnv, configured.value, bypass.rules, {
-        preserveExistingSchemeKeys: true,
-        platform
-      }),
+      env: proxyEnvironment(configured.value, bypass.rules),
       fallbackEnvs: [],
       source: 'settings'
     }
@@ -172,7 +185,7 @@ export async function resolveConfiguredOrSystemProxyEnv(
       const cached =
         cacheTtlMs > 0 ? readCachedSystemProxyLookup(proxySession, targetUrl, lookupNow) : undefined
       if (cached !== undefined) {
-        return { targetUrl, parsed: parseSystemProxyRule(cached) }
+        return { targetUrl, parsed: parseSystemProxyRule(cached, options.client) }
       }
       const resolved = await awaitBounded(
         coalescedResolveProxy(proxySession, targetUrl, cacheTtlMs),
@@ -183,7 +196,7 @@ export async function resolveConfiguredOrSystemProxyEnv(
         targetUrl,
         parsed:
           resolved.ok && typeof resolved.value === 'string'
-            ? parseSystemProxyRule(resolved.value)
+            ? parseSystemProxyRule(resolved.value, options.client)
             : null
       }
     })
@@ -235,12 +248,7 @@ export async function resolveConfiguredOrSystemProxyEnv(
     }
   }
   const extraBypass = [...SYSTEM_PROXY_LOOPBACK_BYPASS, ...directHosts]
-  const envs = orderedProxies.map((proxyUrl) =>
-    applyProxyEnvToChild(baseEnv, proxyUrl, extraBypass, {
-      preserveExistingSchemeKeys: true,
-      platform
-    })
-  )
+  const envs = orderedProxies.map((proxyUrl) => proxyEnvironment(proxyUrl, extraBypass))
   if (allowDirectFallback) {
     envs.push(baseEnv)
   }

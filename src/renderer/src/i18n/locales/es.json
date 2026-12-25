@@ -14467,6 +14467,7 @@
           "invalidArtifact": "Falta un archivo de proceso o de panel, o no es seguro. Corrígelo y actualiza.",
           "consentChanged": "Este plugin cambió mientras lo revisabas. Revísalo de nuevo.",
           "installGitMoved": "El repositorio cambió después de que Orca lo comprobara. Inténtalo de nuevo.",
+          "installGitTimeout": "Se agotó el tiempo de descarga. Comprueba la red o el proxy e inténtalo de nuevo.",
           "installReservedIdentity": "Este plugin usa un nombre reservado para los plugins oficiales de Orca, que solo se instalan desde el catálogo de Orca. Para tu propia copia o fork, cambia \"id\" en apimes-studio-plugin.json / orca-plugin.json para que no empiece por \"orca-\" y pon tu propio nombre en \"publisher\"."
         },
         "plugins": {

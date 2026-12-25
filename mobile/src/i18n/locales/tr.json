@@ -3051,7 +3051,7 @@
       "loading": "Otomasyonlar yükleniyor…"
     },
     "listFooter": {
-      "openTasksOn": "Görevlerin Açılacağı Sunucu"
+      "openTasksOn": "Görevler hangi bilgisayarda açılsın?"
     },
     "listHeader": {
       "computersHeading": "Masaüstleri"
@@ -10199,11 +10199,6 @@
       "openInBrowser": "Tarayıcıda aç",
       "copied": "URL kopyalandı",
       "copyUrl": "Görsel URL'sini kopyala"
-    }
-  },
-  "hosts": {
-    "endpointLabel": {
-      "unknown": "Bilinmeyen uç nokta"
     }
   },
   "agentOptions": {

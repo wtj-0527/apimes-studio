@@ -1,32 +1,47 @@
 import { useRef, useState } from 'react'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { hostEndpointLabel } from '../../transport/hosts/host-endpoint-label'
+import { resolveHostDisplay } from '../../../../src/shared/execution-host/host-display-resolution'
+import { connectedRouteLabel } from '../../components/host-connection/route-status-label'
+import type { MobileConnectionPath } from '../../transport/connection/stable-logical-rpc-client'
 import type { HostProfile } from '../host-profile'
 
-/** Picker rows for desktops, telling apart two that share a name and endpoint. */
-export function hostPickerOptions(t: Translate, hosts: HostProfile[]) {
-  const entries = hosts.map((host) => ({
-    host,
-    endpointLabel: hostEndpointLabel(host.endpoint, t)
-  }))
-  const endpointCounts = new Map<string, number>()
-  for (const entry of entries) {
-    const endpointKey = JSON.stringify([entry.host.name, entry.endpointLabel])
-    endpointCounts.set(endpointKey, (endpointCounts.get(endpointKey) ?? 0) + 1)
-  }
+type HostPaths = Readonly<Record<string, { path: MobileConnectionPath }>>
+
+export function hostPickerOptions(
+  t: Translate,
+  hosts: readonly HostProfile[],
+  connections?: HostPaths
+) {
+  const entries = hosts.map((host) => {
+    const display = resolveHostDisplay({
+      name: host.name,
+      platform: host.lastKnownHostPlatform,
+      machine: host.lastKnownHostMachine,
+      machineName: host.lastKnownMachineName
+    })
+    const detail = display.machineLine ?? display.descriptorLine
+    return { host, detail }
+  })
   return entries.map((entry) => {
-    const endpointKey = JSON.stringify([entry.host.name, entry.endpointLabel])
-    const endpointCollides = (endpointCounts.get(endpointKey) ?? 0) > 1
-    const subtitle = endpointCollides
-      ? `${entry.endpointLabel} · ${entry.host.id}`
-      : entry.endpointLabel
-    return { value: entry.host.id, label: entry.host.name, subtitle }
+    const { host, detail } = entry
+    const peers = entries.filter((other) => other.host.name === host.name)
+    const same = peers.filter((other) => other.detail === detail)
+    const suffix = same.length > 1 ? `#${same.indexOf(entry) + 1}` : null
+    const path = connections?.[host.id]?.path
+    const subtitle = [
+      connections && connectedRouteLabel(path, t),
+      peers.length > 1 && detail,
+      suffix
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    return { value: host.id, label: host.name, subtitle, wrapTitle: true, subtitleLines: 0 }
   })
 }
 
 /** Runs an action on the only offered host, or on the one picked when several are offered. */
-export function useConnectedHostPicker(connectedHosts: HostProfile[]) {
+export function useConnectedHostPicker(connectedHosts: HostProfile[], connections: HostPaths) {
   const t = useMobileTranslation()
   const [offer, setOffer] = useState<{ hostIds: readonly string[]; open: boolean }>({
     hostIds: [],
@@ -75,7 +90,7 @@ export function useConnectedHostPicker(connectedHosts: HostProfile[]) {
     pickHost,
     pickerProps: {
       visible,
-      options: hostPickerOptions(t, offeredHosts),
+      options: hostPickerOptions(t, offeredHosts, connections),
       selected: '',
       onSelect,
       onClose: close,

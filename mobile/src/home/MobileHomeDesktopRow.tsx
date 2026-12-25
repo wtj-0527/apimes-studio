@@ -22,7 +22,8 @@ import {
 } from '../worktree/catalog/home-worktree-info'
 import { homeListStylesSheet as stylesSheet } from './home-list-styles'
 import { useThemedStyles } from '../theme/themed-styles'
-import { RouteBadge, routeStatusLabel } from '../components/host-connection/RouteBadge'
+import { connectedRouteLabel } from '../components/host-connection/route-status-label'
+import { RouteBadge } from '../components/host-connection/RouteBadge'
 import { currentPath } from '../transport/connection/connection-route-status'
 
 const routeLine = { flexDirection: 'row', alignItems: 'center', minWidth: 0 } as const
@@ -221,7 +222,7 @@ export function MobileHomeDesktopRow(props: {
         {/* Route, then state and machine on one line keeps a desktop to two lines. */}
         {connected && props.feed ? (
           <Text style={styles.subtitle} numberOfLines={1}>
-            {statusLabel} · {routeStatusLabel(currentPath('connected', props.path), t)}
+            {connectedRouteLabel(props.path, t, statusLabel)}
           </Text>
         ) : connected ? (
           <View style={routeLine}>

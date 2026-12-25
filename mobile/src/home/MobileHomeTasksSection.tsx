@@ -9,8 +9,10 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { HostProfile } from '../host-catalog/host-profile'
 import { homeListStylesSheet } from './home-list-styles'
 import { useThemedStyles } from '../theme/themed-styles'
+import type { HomeHostConnections } from './home-host-connection-projection'
 
 type HomeHostSectionProps = {
+  connections: HomeHostConnections
   connectedHosts: HostProfile[]
   onOpen: (hostId: string) => void
 }
@@ -19,7 +21,11 @@ type HomeHostSectionProps = {
 const sameSection = (previous: HomeHostSectionProps, next: HomeHostSectionProps): boolean =>
   previous.onOpen === next.onOpen &&
   previous.connectedHosts.length === next.connectedHosts.length &&
-  previous.connectedHosts.every((host, at) => host === next.connectedHosts[at])
+  previous.connectedHosts.every(
+    (host, at) =>
+      host === next.connectedHosts[at] &&
+      previous.connections[host.id]?.path === next.connections[host.id]?.path
+  )
 
 /** Home's Tasks row, opening on a connected computer. */
 export const MobileHomeTasksSection = memo(function MobileHomeTasksSection(
@@ -31,7 +37,7 @@ export const MobileHomeTasksSection = memo(function MobileHomeTasksSection(
       {...props}
       icon={ListTodo}
       title={t('home.sections.tasks', 'Tasks')}
-      pickerTitle={t('home.listFooter.openTasksOn', 'Open Tasks on')}
+      pickerTitle={t('home.listFooter.openTasksOn', 'Which computer should open Tasks?')}
     />
   )
 }, sameSection)
@@ -45,7 +51,7 @@ function HomeSection(
 ) {
   const styles = useThemedStyles(homeListStylesSheet)
   const colors = useMobileColors()
-  const hostPicker = useConnectedHostPicker(props.connectedHosts)
+  const hostPicker = useConnectedHostPicker(props.connectedHosts, props.connections)
   const Icon = props.icon
   // Nothing to browse until a computer is connected; the row appears then.
   if (props.connectedHosts.length === 0) {

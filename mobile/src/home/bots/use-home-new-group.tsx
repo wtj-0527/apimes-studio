@@ -14,7 +14,8 @@ import { PickerModal } from '../../components/sheets/PickerModal'
 import type { HostProfile } from '../../host-catalog/host-profile'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { hostEndpointLabel } from '../../transport/hosts/host-endpoint-label'
+import { hostPickerOptions } from '../../host-catalog/selection/use-connected-host-picker'
+import type { HomeHostConnections } from '../home-host-connection-projection'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { HomeBots } from './home-bot-rows'
@@ -31,11 +32,18 @@ type GroupHostCandidate = {
 function groupHostCandidates(
   t: Translate,
   input: {
+    hostConnections: HomeHostConnections
     hosts: readonly HostProfile[]
     bots: Pick<HomeBots, 'computers' | 'labels'>
     hostStates: Readonly<Record<string, ConnectionState>>
   }
 ): GroupHostCandidate[] {
+  const subtitles = new Map(
+    hostPickerOptions(t, input.hosts, input.hostConnections).map((option) => [
+      option.value,
+      option.subtitle
+    ])
+  )
   const hostById = new Map(input.hosts.map((host) => [host.id, host]))
   const candidates: GroupHostCandidate[] = []
   for (const computer of input.bots.computers) {
@@ -62,7 +70,7 @@ function groupHostCandidates(
       pairedHostId: computer.pairedHostId,
       executionHost: computer.executionHost,
       label: input.bots.labels.get(computer.key) || host.name,
-      subtitle: own ? hostEndpointLabel(host.endpoint, t) : host.name
+      subtitle: [!own && host.name, subtitles.get(host.id)].filter(Boolean).join(' · ')
     })
   }
   // Disambiguate colliding label+subtitle rows (same-named pairings or same-named servers under one desktop).
@@ -71,21 +79,19 @@ function groupHostCandidates(
     const id = JSON.stringify([candidate.label, candidate.subtitle])
     counts.set(id, (counts.get(id) ?? 0) + 1)
   }
-  return candidates.map((candidate) => {
+  return candidates.map((candidate, index) => {
     const id = JSON.stringify([candidate.label, candidate.subtitle])
     if ((counts.get(id) ?? 0) <= 1) {
       return candidate
     }
-    const suffix =
-      candidate.executionHost === LOCAL_EXECUTION_HOST_ID
-        ? candidate.pairedHostId
-        : candidate.executionHost
+    const suffix = index + 1
     return { ...candidate, subtitle: `${candidate.subtitle} · ${suffix}` }
   })
 }
 
 /** Home's New group: the computer's members sheet, after asking which computer when several make rooms. */
 export function useHomeNewGroup(input: {
+  hostConnections: HomeHostConnections
   hosts: readonly HostProfile[]
   bots: Pick<HomeBots, 'computers' | 'labels'>
   hostStates: Readonly<Record<string, ConnectionState>>
@@ -151,6 +157,8 @@ export function useHomeNewGroup(input: {
         options={offered.map((candidate) => ({
           value: candidate.key,
           label: candidate.label,
+          wrapTitle: true,
+          subtitleLines: 0,
           subtitle: candidate.subtitle
         }))}
         selected=""
