@@ -248,6 +248,7 @@ export function desktopOpener(
       ok: true,
       channel: {
         state: () => (control.signal.aborted ? 'closed' : transport ? 'open' : 'connecting'),
+        onStatusRoundTrip: stats.roundTrip,
         sendText: send,
         sendBinary: send,
         close: () => {

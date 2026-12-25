@@ -8,21 +8,48 @@ import {
   type PeerCounters
 } from '../p2p/link-stats'
 
+function timing() {
+  return { open_ms: 0, rtt_count: 0, rtt_sum: 0, rtt_max: 0 }
+}
+
 function counters() {
   return {
     failed: 0,
-    direct: { connected: 0, bytes: 0 },
-    peer: peerCounters(),
-    relay: { connected: 0 }
+    direct: { connected: 0, bytes: 0, ...timing() },
+    peer: { ...peerCounters(), ...timing() },
+    relay: { connected: 0, ...timing() }
   }
 }
 
 export class DesktopStats extends LinkBatches<ReturnType<typeof counters>> {
-  constructor() {
+  private readonly active = new Set<() => void>()
+
+  constructor(private readonly now = () => performance.now()) {
     super(counters)
   }
 
+  override snapshot() {
+    for (const flush of this.active) {
+      flush()
+    }
+    return super.snapshot()
+  }
+
   dial() {
+    let since = 0
+    const flush = () => {
+      if (!route) {
+        return
+      }
+      const selected = route
+      const now = Math.floor(this.now())
+      if (now > since) {
+        this.update((c) => {
+          c[selected].open_ms += now - since
+        })
+        since = now
+      }
+    }
     let started = 0
     let trying = false
     let gatheringExpired = false
@@ -66,6 +93,8 @@ export class DesktopStats extends LinkBatches<ReturnType<typeof counters>> {
           return
         }
         route = selected
+        since = Math.floor(this.now())
+        this.active.add(flush)
         trying = false
         this.update((c) => {
           if (selected === 'peer') {
@@ -73,6 +102,19 @@ export class DesktopStats extends LinkBatches<ReturnType<typeof counters>> {
           } else {
             c[selected].connected = increment(c[selected].connected)
           }
+        })
+      },
+      roundTrip: (elapsed: number) => {
+        if (!route || ended || !Number.isFinite(elapsed) || elapsed < 0) {
+          return
+        }
+        const selected = route
+        const ms = Math.round(elapsed)
+        this.update((c) => {
+          const t = c[selected]
+          t.rtt_count++
+          t.rtt_sum += ms
+          t.rtt_max = Math.max(t.rtt_max, ms)
         })
       },
       directBytes: (frame: string | Uint8Array) => {
@@ -94,6 +136,8 @@ export class DesktopStats extends LinkBatches<ReturnType<typeof counters>> {
             peer.dropped = increment(peer.dropped)
           })
         }
+        flush()
+        this.active.delete(flush)
         ended = true
       }
     }

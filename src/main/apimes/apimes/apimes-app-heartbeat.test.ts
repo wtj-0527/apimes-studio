@@ -230,11 +230,15 @@ it('keeps the largest counters under the legacy byte limit and never acknowledge
 
 it('retries the same desktop batch and acknowledges only the sent counters', async () => {
   const desktop = new DesktopStats()
-  desktop.dial().authenticated('direct')
+  const direct = desktop.dial()
+  direct.authenticated('direct')
+  direct.finish(false)
   const h = harness([{ status: 503, body: {} }], { desktop })
   startApimesAppHeartbeat(h.deps)
   await h.flush()
-  desktop.dial().authenticated('relay')
+  const relay = desktop.dial()
+  relay.authenticated('relay')
+  relay.finish(false)
   await h.fire()
   expect(h.sent[0]!.body.desktop_links).toMatchObject({
     batch_id: expect.any(String),
@@ -248,4 +252,38 @@ it('retries the same desktop batch and acknowledges only the sent counters', asy
   })
   await h.fire()
   expect(h.sent[3]!.body.desktop_links).toBeUndefined()
+})
+
+it('alternates oversized combined batches without acknowledging omitted counters', async () => {
+  const stats = new PhoneStats()
+  const desktop = new DesktopStats()
+  stats.start('download', 'secret')
+  const link = desktop.dial()
+  link.authenticated('peer')
+  link.roundTrip(42)
+  link.finish(false)
+  const h = harness([], {
+    stats,
+    desktop,
+    info: async () => ({
+      app_version: '1.2.3',
+      platform: 'linux',
+      arch: 'x64',
+      os_version: '\u0001'.repeat(170)
+    })
+  })
+  startApimesAppHeartbeat(h.deps)
+  await h.flush()
+  expect(h.sent[0].body.p2p).toBeDefined()
+  expect(h.sent[0].body.desktop_links).toBeUndefined()
+  stats.start('session', 'secret')
+  const pending = stats.snapshot().p2p
+  await h.fire()
+  expect(h.sent[1].body.desktop_links).toMatchObject({ peer: { rtt_sum: 42 } })
+  expect(h.sent[1].body.p2p).toBeUndefined()
+  await h.fire()
+  expect(h.sent[2].body.p2p).toEqual(pending)
+  for (const { body } of h.sent) {
+    expect(Buffer.byteLength(JSON.stringify(body))).toBeLessThanOrEqual(2048)
+  }
 })

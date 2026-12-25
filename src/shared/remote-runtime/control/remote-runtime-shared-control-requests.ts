@@ -42,8 +42,16 @@ export class SharedControlRequests {
     }
   ): ReturnType<typeof requestSharedControl<TResult>> {
     const { responseTimeoutMs, ...sendOptions } = send ?? {}
+    const channel = method === 'status.get' ? this.host.wire().channel : null
+    let sent: number | undefined
     const pending = requestSharedControl<TResult>({
       ...sendOptions,
+      onDispatched: channel?.onStatusRoundTrip
+        ? () => {
+            sent = performance.now()
+            sendOptions.onDispatched?.()
+          }
+        : sendOptions.onDispatched,
       prepareGuard: send?.prepareGuard
         ? () => send.prepareGuard!(this.host.connection())
         : undefined,
@@ -68,6 +76,9 @@ export class SharedControlRequests {
       return pending
     }
     return pending.then((response) => {
+      if (sent !== undefined && channel === this.host.wire().channel) {
+        channel?.onStatusRoundTrip?.(performance.now() - sent)
+      }
       if (response.ok) {
         observeRemoteRuntimeHostStatusCapabilities(
           this.host.connection().hostPublicKeyB64,
