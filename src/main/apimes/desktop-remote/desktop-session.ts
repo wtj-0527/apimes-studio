@@ -1,4 +1,5 @@
-import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
+import { readPreferences, RouteChanges } from './desktop-routes'
+import { unavailableDesktop } from './desktop-links'
 import type { DesktopApi, Grant } from './desktop-api'
 import { DesktopControl } from './desktop-control'
 import { desktopOpener } from './desktop-client'
@@ -11,6 +12,10 @@ import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/deskto
 import { FirstConnection, offlineDelay } from './first-connection'
 
 export class DesktopSession {
+  protected changes = new RouteChanges()
+  protected get preferences() {
+    return readPreferences(this.api.local.routes)
+  }
   protected first = new Map<string, FirstConnection>()
   protected startFirst(g: Grant) {
     const id = g.grantId
@@ -94,6 +99,7 @@ export class DesktopSession {
         }
         this.controls.delete(g.grantId)
         this.routes.delete(g.grantId)
+        this.changes.clear(g.grantId)
       },
       { once: true }
     )
@@ -107,13 +113,11 @@ export class DesktopSession {
     }
     if (!this.available(g)) {
       const reason = this.holds.get(g.grantId)?.error
-      if (reason) {
-        return () => ({
-          ok: false as const,
-          error: new RemoteRuntimeClientError('unavailable', reason)
-        })
-      }
-      return
+      return reason ? unavailableDesktop(reason) : undefined
+    }
+    const plan = this.changes.plan(g.grantId, this.preferences)
+    if (!plan.length) {
+      return unavailableDesktop('No available routes')
     }
     const first = this.first.get(g.grantId)
     const control = new DesktopControl(
@@ -130,7 +134,7 @@ export class DesktopSession {
       first
     )
     this.track(g, control)
-    return desktopOpener(control, caps, (r) => this.connected(g.grantId, r))
+    return desktopOpener(control, caps, plan, (r) => this.connected(g.grantId, r))
   }
   protected invalidate() {}
   protected pollInvite() {}

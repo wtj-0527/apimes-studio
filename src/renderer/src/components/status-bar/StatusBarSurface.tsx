@@ -1,3 +1,4 @@
+import { NetworkStatusSegment } from './NetworkStatusSegment'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
 import { PanelsTopLeft } from 'lucide-react'
@@ -120,6 +121,7 @@ export function StatusBarSurface({
             <>
               <PluginStatusBarItems alignment="right" />
               <CaffeinateStatusSegment />
+              <NetworkStatusSegment />
             </>
           ) : null}
           {showGitBlame ? <GitBlameStatusSegment /> : null}

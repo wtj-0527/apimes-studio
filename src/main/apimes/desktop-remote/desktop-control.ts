@@ -40,7 +40,7 @@ export class DesktopControl {
     readonly grant: Grant,
     private host?: E2EEKeypair,
     private revoked?: () => void,
-    private offline?: () => void,
+    readonly offline?: () => void,
     private first?: FirstConnection
   ) {}
   bindPeer(peer: PeerSocket) {
