@@ -1,3 +1,8 @@
+import { onProxySessionReadinessChanged } from '../../network/proxy-session-readiness-listeners'
+import {
+  invalidateSystemProxyLookupCache,
+  safeDefaultProxySession
+} from '../../network/system-proxy-lookup-cache'
 import { app, ipcMain, powerMonitor } from 'electron'
 import { DesktopApi, enabled } from './desktop-api'
 import { desktopLinks } from './desktop-links'
@@ -34,7 +39,13 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
         try {
           const api = await DesktopApi.open(config.config, root, user)
           if (!disposed && api.current()) {
-            service = new DesktopService(api, server)
+            let nextCheck = performance.now() + 10000
+            service = new DesktopService(api, server, () => {
+              if (performance.now() >= nextCheck) {
+                nextCheck = performance.now() + 10000
+                checkProxy()
+              }
+            })
             if (sleeping) {
               service.suspend()
             }
@@ -53,6 +64,55 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
   desktopLinks.open = (...args) => service?.connect(...args)
   desktopLinks.remove = (id) => service?.removed(id)
   const stop = onTeamCapabilitiesInvalidated(refresh)
+  function recover() {
+    invalidateSystemProxyLookupCache()
+    if (!service || sleeping || disposed) {
+      return
+    }
+    service.networkChanged()
+    for (const grant of service.api.local.grants) {
+      if (grant.environmentId) {
+        desktopLinks.retryScheduled?.(grant.environmentId)
+      }
+    }
+  }
+  desktopLinks.networkChanged = recover
+  const unsubscribe = onProxySessionReadinessChanged(() => queueMicrotask(recover))
+  let previous: string | undefined
+  let checking = false
+  const checkProxy = () => {
+    if (
+      !service?.api.local.grants.some((grant) => !grant.pending) ||
+      checking ||
+      sleeping ||
+      disposed
+    ) {
+      return
+    }
+    const proxy = safeDefaultProxySession()
+    if (!proxy) {
+      return
+    }
+    checking = true
+    const owner = service
+    const { apiBaseUrl, relayDirectorUrl } = service.api.config
+    void Promise.all([apiBaseUrl, relayDirectorUrl].map(async (url) => proxy.resolveProxy(url)))
+      .then((routes) => {
+        if (owner !== service || disposed) {
+          return
+        }
+        const current = JSON.stringify(routes)
+        if (previous !== undefined && previous !== current) {
+          recover()
+        }
+        previous = current
+      })
+      .catch(() => {})
+      .finally(() => {
+        checking = false
+      })
+  }
+  desktopLinks.checkProxy = checkProxy
   const sleep = () => {
     sleeping = true
     service?.suspend()
@@ -62,6 +122,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
     void refresh().then(() => {
       if (!sleeping) {
         service?.resume()
+        recover()
       }
     })
   }
@@ -97,6 +158,9 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
     delete desktopLinks.retry
     delete desktopLinks.open
     delete desktopLinks.remove
+    unsubscribe()
+    delete desktopLinks.checkProxy
+    delete desktopLinks.networkChanged
     delete desktopLinks.shutdown
     disposed = true
     service?.stop()

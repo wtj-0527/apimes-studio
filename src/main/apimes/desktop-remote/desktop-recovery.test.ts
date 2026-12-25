@@ -1,0 +1,279 @@
+import { once } from 'node:events'
+import { setImmediate as turn } from 'node:timers/promises'
+import { selectDirect } from './desktop-direct'
+import { WebSocket, WebSocketServer } from 'ws'
+import { afterEach, expect, it, vi } from 'vitest'
+import { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
+import { DesktopControl } from './desktop-control'
+import { getOrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
+
+const cleanup = new Set<() => void>()
+afterEach(() => {
+  for (const stop of cleanup) {
+    stop()
+  }
+  cleanup.clear()
+  vi.useRealTimers()
+})
+
+async function settle(until: () => boolean) {
+  for (let i = 0; i < 1000 && !until(); i++) {
+    await turn()
+  }
+  expect(until()).toBe(true)
+}
+async function setup(route: 'peer' | 'direct' | 'relay' = 'peer') {
+  vi.useFakeTimers({
+    toFake: ['performance', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval']
+  })
+  const server = new WebSocketServer({ host: '127.0.0.1', port: 0, autoPong: false })
+  cleanup.add(() => {
+    for (const ws of server.clients) {
+      ws.terminate()
+    }
+    server.close()
+  })
+  await once(server, 'listening')
+  const address = server.address()
+  if (!address || typeof address === 'string') {
+    throw new Error('address')
+  }
+  const origin = `http://127.0.0.1:${address.port}`
+  const auth = getOrcaCloudAuthConfig(
+    {
+      APIMES_STUDIO_CLOUD_API_URL: origin,
+      APIMES_STUDIO_CLOUD_CLIENT_ID: 'fixture',
+      APIMES_STUDIO_RELAY_URL: origin
+    },
+    false,
+    false
+  )
+  if (!auth.configured) {
+    throw new Error('config')
+  }
+  const state = { failure: '', enabled: true, ack: true, pong: true, leases: 0, ready: true }
+  server.on('connection', (ws) => {
+    let paired = false
+    ws.on('message', () => {
+      if (state.ack) {
+        ws.send(JSON.stringify({ type: 'leased', nonce: 'next' }))
+        if (!paired && state.ready) {
+          ws.send(JSON.stringify({ type: 'ready' }))
+          paired = true
+        }
+      }
+    })
+    ws.on('ping', () => {
+      if (state.pong) {
+        ws.pong()
+      }
+    })
+    ws.send(JSON.stringify({ type: 'challenge', nonce: 'first' }))
+  })
+  const control = new DesktopControl(
+    {
+      config: auth.config,
+      userId: 'fixture',
+      current: () => state.enabled,
+      publicKey: 'key',
+      sign: () => new Uint8Array(64),
+      call: async () => {
+        state.leases++
+        if (state.failure === 'stalled') {
+          return new Promise<never>(() => {})
+        }
+        if (state.failure) {
+          throw new Error(state.failure)
+        }
+        return { serverNow: 0, planExpiresAt: 30000, expiresAt: 30000, ticket: 'fixture' }
+      }
+    },
+    {
+      grantId: 'id',
+      hostId: 'host',
+      hostPublicKeyB64: 'host',
+      deviceId: 'device',
+      hostKey: 'key',
+      deviceKey: 'key',
+      name: 'fixture'
+    }
+  )
+  cleanup.add(control.close)
+  await control.open()
+  control.route = route
+  control.resumable = true
+  const peer = new PeerSocket({
+    encode: () => '',
+    decode: () => null,
+    write: () => {},
+    dispose: () => {}
+  })
+  peer.receive('ready')
+  control.bindPeer(peer)
+  async function drop(code?: number) {
+    const closed = once(control['ws']!, 'close')
+    for (const ws of server.clients) {
+      if (code) {
+        ws.close(code)
+      } else {
+        ws.terminate()
+      }
+    }
+    await closed
+  }
+  return { state, control, drop, peer, server }
+}
+
+it('keeps the authenticated direct socket usable during relay replacement', async () => {
+  const { control, drop } = await setup('direct')
+  const direct = new WebSocketServer({ host: '127.0.0.1', port: 0 })
+  cleanup.add(() => {
+    for (const socket of direct.clients) {
+      socket.terminate()
+    }
+    direct.close()
+  })
+  await once(direct, 'listening')
+  const addr = direct.address()
+  if (!addr || typeof addr === 'string') {
+    throw new Error('address')
+  }
+  direct.on('connection', (ws) => ws.on('message', (bytes) => ws.send(bytes)))
+  const selected = await selectDirect(
+    ['local'],
+    control.signal,
+    async () => true,
+    async (_, signal) => {
+      const socket = new WebSocket(`ws://127.0.0.1:${addr.port}`)
+      signal.addEventListener('abort', () => socket.terminate(), { once: true })
+      await once(socket, 'open')
+      return socket
+    }
+  )
+  const socket = selected!.socket
+  await drop()
+  const echo = once(socket, 'message')
+  socket.send('read')
+  expect(String((await echo)[0])).toBe('read')
+  await vi.advanceTimersByTimeAsync(250)
+  await settle(() => control['authenticated'])
+  expect(socket.readyState).toBe(WebSocket.OPEN)
+  await drop(4004)
+  expect(socket.readyState).not.toBe(WebSocket.OPEN)
+})
+
+it('keeps the peer live across a relay replacement', async () => {
+  const { control, drop, peer } = await setup('peer')
+  await vi.advanceTimersByTimeAsync(3000)
+  await drop()
+  expect(control.live()).toBe(true)
+  await vi.advanceTimersByTimeAsync(250)
+  await settle(() => control['authenticated'])
+  expect(control['deadline']).toBe(33250)
+  expect(peer.readyState).toBe(1)
+  await drop(4005)
+  expect(control.failure).toBe('desktop_account_limit')
+  expect(peer.readyState).toBe(3)
+})
+
+it('recovers a failed renewal only after relay acknowledgement', async () => {
+  const { control, state } = await setup()
+  state.failure = 'fetch failed'
+  await vi.advanceTimersByTimeAsync(10000)
+  expect(control.live()).toBe(true)
+  state.failure = ''
+  await vi.advanceTimersByTimeAsync(250)
+  await settle(() => control['deadline'] === 40250)
+  expect(control.live()).toBe(true)
+})
+
+it.each(['fetch failed', 'unconfirmed', 'unpaired'])(
+  'never extends the lease for %s',
+  async (reason) => {
+    const { control, state, peer, drop } = await setup()
+    if (reason === 'fetch failed') {
+      state.failure = reason
+    }
+    if (reason === 'unconfirmed') {
+      state.ack = false
+    }
+    if (reason === 'unpaired') {
+      state.ready = false
+      await drop()
+    }
+    for (let i = 0; i < 30; i++) {
+      await vi.advanceTimersByTimeAsync(1000)
+      for (let j = 0; j < 10; j++) {
+        await turn()
+      }
+    }
+    expect(state.leases).toBeGreaterThan(1)
+    expect(control.signal.aborted).toBe(true)
+    expect(peer.readyState).toBe(3)
+  }
+)
+
+it.each(['revoked', 'studio_plan_required', 'expired', 'desktop_account_limit', 'disabled'])(
+  'honors %s within the active lease',
+  async (reason) => {
+    const { control, state } = await setup()
+    if (reason === 'disabled') {
+      state.enabled = false
+    } else {
+      state.failure = reason
+    }
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(control.signal.aborted).toBe(true)
+  }
+)
+
+it('tolerates delayed pong and detects a silent relay', async () => {
+  const { control, state, server } = await setup('relay')
+  state.pong = false
+  await vi.advanceTimersByTimeAsync(12000)
+  expect(control.live()).toBe(true)
+  const pong = once(control['ws']!, 'pong')
+  for (const socket of server.clients) {
+    socket.pong()
+  }
+  await pong
+  await vi.advanceTimersByTimeAsync(16000)
+  expect(control.signal.aborted).toBe(true)
+})
+
+it('retains the peer across ten simulated minutes of intermittent control loss', async () => {
+  const { control, drop, peer } = await setup()
+  for (let cycle = 0; cycle < 40; cycle++) {
+    await vi.advanceTimersByTimeAsync(5000)
+    await drop()
+    await vi.advanceTimersByTimeAsync(250)
+    await settle(() => control['authenticated'])
+    await vi.advanceTimersByTimeAsync(9750)
+    expect(peer.readyState).toBe(1)
+  }
+  expect(control.signal.aborted).toBe(false)
+  expect(control.live()).toBe(true)
+})
+
+it('bounds a hung renewal even when its promise ignores cancellation', async () => {
+  const { control, state, peer } = await setup()
+  state.failure = 'stalled'
+  await vi.advanceTimersByTimeAsync(14000)
+  expect(state.leases).toBe(2)
+  state.failure = ''
+  await vi.advanceTimersByTimeAsync(250)
+  await settle(() => control['deadline'] === 44250)
+  expect(peer.readyState).toBe(1)
+})
+it.each(['relay', 'direct', 'peer'] as const)(
+  'a network wake leaves a healthy %s connection open',
+  async (route) => {
+    const { control, state } = await setup(route)
+    const socket = control['ws']
+    control.retryNow()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(control.live()).toBe(true)
+    expect(control['ws']).toBe(socket)
+    expect(state.leases).toBe(1)
+  }
+)

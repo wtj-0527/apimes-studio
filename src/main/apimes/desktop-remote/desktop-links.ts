@@ -4,6 +4,9 @@ import { DESKTOP_ENDPOINT } from '../../../shared/apimes/desktop-remote'
 export const desktopLinks: {
   pairing?: (environmentId: string) => boolean
   retry?: (environmentId: string) => void
+  checkProxy?: () => void
+  networkChanged?: () => void
+  retryScheduled?: (id: string) => void
   shutdown?: () => void
   remove?: (environmentId: string) => void
   open?: (
@@ -37,4 +40,10 @@ export function desktopChannel(
 
 export function unavailableDesktop(reason: string): AuthenticatedRuntimeChannelOpener {
   return () => ({ ok: false, error: new RemoteRuntimeClientError('unavailable', reason) })
+}
+
+export class DesktopRelayInterrupted extends RemoteRuntimeClientError {
+  constructor() {
+    super('unavailable', 'Desktop relay disconnected')
+  }
 }

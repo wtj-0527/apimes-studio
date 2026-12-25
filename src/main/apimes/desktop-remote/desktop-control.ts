@@ -1,48 +1,87 @@
+import { desktopLinks } from './desktop-links'
+import { DesktopRecovery } from './desktop-recovery'
+import {
+  refusals,
+  acquireTicket,
+  authenticateRelay,
+  type Lease,
+  type Ticket
+} from './desktop-lease'
+import { DesktopRelayLanes } from './desktop-relay-lanes'
+import { agentFor, heartbeat } from './desktop-heartbeat'
 import type { RunProbe } from './desktop-probe'
 import type { FirstConnection } from './first-connection'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import WebSocket from 'ws'
-import { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
+import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import { answerRelayHostChallenge } from '../../runtime/mobile-cloud-relay/control-channel/relay-host-proof'
 import type { E2EEKeypair } from '../../runtime/rpc/server/pairing/e2ee-keypair'
 import type { DesktopApi, Grant } from './desktop-api'
 
-type Lease = { serverNow: number; ticket: string; planExpiresAt: number; expiresAt: number }
-export class DesktopControl {
+export class DesktopControl extends DesktopRecovery {
   probe?: RunProbe
-  readonly lifetime = new AbortController()
-  readonly signal = this.lifetime.signal
-  failure?: 'desktop_account_limit'
-  networkFailure = false
-  private disconnected = () => {
-    this.networkFailure = !this.signal.aborted && performance.now() < this.deadline
-    this.close()
+  private reconnect = () => {
+    void acquireTicket(this, true)
+      .then((candidate) => this.connect(candidate))
+      .catch((error) => this.failed(error, this.reconnect))
   }
+  private disconnected(reason: string) {
+    if (this.signal.aborted) {
+      return
+    }
+    this.interrupt(reason)
+    desktopLinks.checkProxy?.()
+    if (!this.live() || !this.resumable || (this.route !== 'direct' && this.route !== 'peer')) {
+      this.networkFailure = performance.now() < this.deadline
+      return this.close()
+    }
+    const old = this.ws
+    this.ws = undefined
+    old?.terminate()
+    this.authenticated = false
+    this.nonce = ''
+    this.stopHeartbeat?.()
+    for (const timer of [this.renewal, this.readyTimeout, this.retry]) {
+      clearTimeout(timer)
+    }
+    this.lanes.reset()
+    this.schedule(this.reconnect)
+  }
+  private readyTimeout?: NodeJS.Timeout
   private deadline = 0
   private timer?: NodeJS.Timeout
   private renewal?: NodeJS.Timeout
   private ws?: WebSocket
   private authenticated = false
   private nonce = ''
-  private lanes: PeerSocket[] = []
-  private pending: Buffer[] = []
-  private background: Buffer[] = []
-  private credits = 4
-  congested = () => this.pending.length > 0 || this.background.length > 0 || this.credits < 4
-  probeBusy = () => this.pending.length > 0 || this.background.length >= 48
-  private partial = ['', '']
-  private ping?: NodeJS.Timeout
-  private drain?: NodeJS.Timeout
+  private lanes = new DesktopRelayLanes(
+    () => (this.authenticated && this.live() ? this.ws : undefined),
+    () => this.close()
+  )
+  congested = () => this.lanes.congested()
+  probeBusy = () => this.lanes.probeBusy()
+  private stopHeartbeat?: () => void
   constructor(
     readonly api: Pick<DesktopApi, 'userId' | 'publicKey' | 'sign' | 'current' | 'config'> & {
-      call(action: 'lease', data: object): Promise<Lease>
+      call(
+        action: 'lease',
+        data: object,
+        operationId?: string,
+        signal?: AbortSignal
+      ): Promise<Lease>
     },
     readonly grant: Grant,
     private host?: E2EEKeypair,
     private revoked?: () => void,
     readonly offline?: () => void,
     private first?: FirstConnection
-  ) {}
+  ) {
+    super()
+  }
+  revoke() {
+    this.end('revoked')
+    this.revoked?.()
+  }
   bindPeer(peer: PeerSocket) {
     if (!this.live()) {
       peer.close()
@@ -55,104 +94,50 @@ export class DesktopControl {
     if (this.signal.aborted) {
       return
     }
+    this.pendingRetry = undefined
     this.lifetime.abort()
-    for (const timer of [this.timer, this.renewal, this.ping, this.drain]) {
+    this.stopHeartbeat?.()
+    for (const timer of [this.timer, this.retry, this.readyTimeout, this.renewal]) {
       clearTimeout(timer)
     }
     this.ws?.terminate()
-    this.lanes.forEach((lane) => lane.close())
+    this.lanes.destroy()
   }
-  private lease = async () => {
-    const start = performance.now()
-    const l = await this.api
-      .call('lease', { grantId: this.grant.grantId, revision: 1 })
-      .catch((error) => {
-        if (error instanceof Error && error.message === 'peer_offline' && !this.signal.aborted) {
-          this.offline?.()
-        }
-        if (error instanceof Error && error.message === 'revoked') {
-          this.revoked?.()
-        }
-        throw error
-      })
-    if (this.signal.aborted) {
-      throw new Error('closed')
-    }
-    const deadline =
-      start + Math.min(30000, l.planExpiresAt - l.serverNow, l.expiresAt - l.serverNow)
-    if (!Number.isFinite(deadline) || deadline <= performance.now()) {
-      throw new Error('expired')
-    }
+  private lease = () => acquireTicket(this)
+  private arm(deadline: number) {
     this.deadline = deadline
     clearTimeout(this.timer)
-    this.timer = setTimeout(this.close, deadline - performance.now())
-    return l.ticket
-  }
-  private auth(ticket: string) {
-    const signature = Buffer.from(
-      this.api.sign(Buffer.from(`apimes-desktop-relay-v1\n${this.nonce}\n${ticket}`))
-    ).toString('base64url')
-    this.ws?.send(
-      JSON.stringify({
-        signature,
-        ticket,
-        publicKey: this.api.publicKey,
-        hostPublicKeyB64: this.grant.hostPublicKeyB64
-      })
-    )
-  }
-  private flush = () => {
-    this.drain = undefined
-    const ws = this.ws
-    if (!ws || !this.live()) {
-      return this.close()
-    }
-    if (!this.credits) {
-      return
-    }
-    const queue = this.pending.length ? this.pending : this.background
-    if (queue === this.background && this.credits <= 1) {
-      return
-    }
-    if (queue.length && ws.bufferedAmount < 32768) {
-      this.credits--
-      ws.send(queue.shift()!)
-    }
-    if (this.pending.length || this.background.length) {
-      this.drain = setTimeout(this.flush, 5)
-    }
-  }
-  private lane(index: number) {
-    const socket = new PeerSocket({
-      encode: (b) => Buffer.from(b).toString('base64'),
-      decode: (s) => Buffer.from(s, 'base64'),
-      write: (frame) => {
-        const bytes = Buffer.from(frame)
-        if (
-          !this.live() ||
-          this.background.length + this.pending.length + Math.ceil(bytes.length / 10240) > 820
-        ) {
-          return this.close()
-        }
-        for (let start = 0; start < bytes.length; start += 10240) {
-          const data = bytes.subarray(start, start + 10240)
-          const queue = index === 0 ? this.background : this.pending
-          const last = start + data.length === bytes.length
-          queue.push(Buffer.concat([Buffer.from([index, last ? 1 : 0]), data]))
-        }
-        socket.receive(`ack:${frame.length}`)
-        if (!this.drain) {
-          this.flush()
-        }
-      },
-      dispose: this.close
-    })
-    socket.receive('ready')
-    this.lanes.push(socket)
-    return socket
+    this.timer = setTimeout(() => this.end('expired'), deadline - performance.now())
   }
   async open() {
-    const ticket = await (this.first?.acquire(this.lease, this.signal) ?? this.lease())
+    const initial = await (this.first?.acquire(this.lease, this.signal) ?? this.lease()).catch(
+      (error: unknown) => {
+        if (!this.signal.aborted) {
+          const reason = error instanceof Error ? error.message : ''
+          this.trace(reason === 'peer_offline' || refusals.has(reason) ? reason : 'lease_failed')
+          if (reason === 'desktop_account_limit') {
+            this.failure = reason
+          }
+          if (!this.first && !refusals.has(reason) && reason !== 'peer_offline') {
+            this.offline?.()
+            desktopLinks.checkProxy?.()
+          }
+        }
+        throw error
+      }
+    )
+    this.signal.throwIfAborted()
+    this.arm(initial.deadline)
+    const signaling = this.lanes.lane(0),
+      data = this.lanes.lane(1)
+    return new Promise<{ signaling: PeerSocket; data: PeerSocket }>((resolve, reject) => {
+      this.signal.addEventListener('abort', () => reject(new Error(this.failure ?? 'closed')), {
+        once: true
+      })
+      void this.connect(initial, () => resolve({ signaling, data })).catch(reject)
+    })
+  }
+  private async connect(initial: Ticket, opened?: () => void) {
     const url = new URL('/v1/desktop', this.api.config.relayDirectorUrl)
     const origin = url.origin
     await ensureServerClock(origin)
@@ -161,140 +146,151 @@ export class DesktopControl {
     }
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     const ws = (this.ws = new WebSocket(url, {
+      agent: url.protocol === 'wss:' ? agentFor(url.href) : undefined,
       maxPayload: 16384,
       perMessageDeflate: false,
       handshakeTimeout: 5000
     }))
-    const signaling = this.lane(0),
-      data = this.lane(1)
-    return new Promise<{ signaling: PeerSocket; data: PeerSocket }>((resolve, reject) => {
-      const timeout = setTimeout(this.disconnected, 25000)
-      this.signal.addEventListener(
-        'abort',
-        () => {
-          clearTimeout(timeout)
-          reject(new Error(this.failure ?? 'closed'))
-        },
-        { once: true }
-      )
-      ws.on('error', this.disconnected)
-      ws.on('close', (code) => {
-        if (code === 4005 && !this.signal.aborted) {
-          this.failure = 'desktop_account_limit'
-          return this.close()
-        }
-        if (code === 4004) {
-          this.close()
-          return this.revoked?.()
-        }
-        this.disconnected()
-        if (code === 4003) {
-          this.offline?.()
-        }
-      })
-      const heartbeat = () => {
-        clearTimeout(this.ping)
-        this.ping = setTimeout(() => {
-          if (!this.live()) {
-            return this.close()
-          }
-          this.ping = setTimeout(this.disconnected, 5000)
-          ws.ping()
-        }, 5000)
+    let candidate: Ticket | undefined = initial
+    let confirmed = 0
+    const active = () => this.ws === ws && !this.signal.aborted
+    const lost = (reason: string) => {
+      if (active()) {
+        this.disconnected(reason)
       }
-      ws.on('pong', heartbeat)
-      ws.once('open', heartbeat)
-      ws.on('message', (raw, binary) => {
-        try {
-          if (!this.live() || !Buffer.isBuffer(raw)) {
-            return this.close()
-          }
-          if (binary) {
-            if (!this.authenticated) {
-              return this.close()
-            }
-            const index = raw[0]
-            if ((index !== 0 && index !== 1) || raw.length < 3) {
-              return this.close()
-            }
-            const frame = this.partial[index] + raw.subarray(2).toString('ascii')
-            if (frame.length > 8388608) {
-              return this.close()
-            }
-            this.partial[index] = raw[1] ? '' : frame
-            if (raw[1]) {
-              this.lanes[index]!.receive(frame)
-            }
+    }
+    this.readyTimeout = setTimeout(() => lost('ready_timeout'), opened ? 25000 : 12000)
+    const renew = () => {
+      void acquireTicket(this, true)
+        .then((next) => {
+          if (!active()) {
             return
           }
-          const msg = JSON.parse(raw.toString())
-          switch (msg.type) {
-            case 'credit':
-              if (this.credits < 4) {
-                this.credits++
-              }
-              if (!this.drain) {
-                this.flush()
-              }
-              break
-            case 'challenge':
-              if (this.nonce || typeof msg.nonce !== 'string' || !msg.nonce) {
-                return this.close()
-              }
-              this.nonce = msg.nonce
-              this.auth(ticket)
-              break
-            case 'host-challenge': {
-              if (!this.host) {
-                return this.close()
-              }
-              const proof = answerRelayHostChallenge(msg, {
-                now: serverNow,
-                relayOrigin: origin,
-                userId: this.api.userId,
-                profileId: this.grant.grantId,
-                organizationId: '',
-                relayHostId: this.grant.hostId,
-                hostPublicKey: this.host.publicKey,
-                hostSecretKey: this.host.secretKey,
-                assignmentEpoch: 1,
-                resumeRequested: false
-              })
-              if (!proof) {
-                return this.close()
-              }
-              ws.send(JSON.stringify({ proof }))
-              break
-            }
-            case 'leased':
-              if (!this.nonce || typeof msg.nonce !== 'string' || !msg.nonce) {
-                return this.close()
-              }
-              this.nonce = msg.nonce
-              clearTimeout(this.renewal)
-              this.renewal = setTimeout(
-                () =>
-                  void this.lease()
-                    .then((t) => this.auth(t))
-                    .catch(this.close),
-                10000
-              )
-              break
-            case 'ready':
-              if (!this.renewal || this.authenticated) {
-                return this.close()
-              }
-              this.authenticated = true
-              clearTimeout(timeout)
-              resolve({ signaling, data })
-              break
-            default:
-              this.close()
+          if (!this.live()) {
+            return this.end('expired')
           }
-        } catch {
-          this.close()
+          candidate = next
+          authenticateRelay(this, ws, this.nonce, next.ticket)
+        })
+        .catch((error) => {
+          if (active()) {
+            this.failed(error, renew)
+          }
+        })
+    }
+    ws.on('error', () => lost('network_error'))
+    ws.on('close', (code) => {
+      if (!active()) {
+        return
+      }
+      if (code === 4005 && !this.signal.aborted) {
+        this.failure = 'desktop_account_limit'
+        return this.end(this.failure)
+      }
+      if (code === 4004) {
+        return this.revoke()
+      }
+      if (code === 4003) {
+        this.networkFailure = true
+        this.end('peer_offline')
+        return this.offline?.()
+      }
+      lost(code === 1013 ? 'relay_unavailable' : 'socket_close')
+    })
+    ws.once('open', () => {
+      if (active()) {
+        this.stopHeartbeat = heartbeat(ws, this.live, lost)
+      }
+    })
+    ws.on('message', (raw, binary) => {
+      if (!active()) {
+        return
+      }
+      try {
+        if (!this.live() || !Buffer.isBuffer(raw)) {
+          return this.close()
         }
-      })
+        if (binary) {
+          if (!this.authenticated) {
+            return this.close()
+          }
+          return this.lanes.receive(raw)
+        }
+        const msg = JSON.parse(raw.toString())
+        switch (msg.type) {
+          case 'credit':
+            this.lanes.credit()
+            break
+          case 'challenge':
+            if (this.nonce || typeof msg.nonce !== 'string' || !msg.nonce) {
+              return this.close()
+            }
+            this.nonce = msg.nonce
+            authenticateRelay(this, ws, this.nonce, initial.ticket)
+            break
+          case 'host-challenge': {
+            if (!this.host) {
+              return this.close()
+            }
+            const proof = answerRelayHostChallenge(msg, {
+              now: serverNow,
+              relayOrigin: origin,
+              userId: this.api.userId,
+              profileId: this.grant.grantId,
+              organizationId: '',
+              relayHostId: this.grant.hostId,
+              hostPublicKey: this.host.publicKey,
+              hostSecretKey: this.host.secretKey,
+              assignmentEpoch: 1,
+              resumeRequested: false
+            })
+            if (!proof) {
+              return this.close()
+            }
+            ws.send(JSON.stringify({ proof }))
+            break
+          }
+          case 'leased':
+            // A replacement must rendezvous with the other endpoint before it extends access.
+            if (!this.nonce || typeof msg.nonce !== 'string' || !msg.nonce) {
+              return this.close()
+            }
+            this.nonce = msg.nonce
+            if (!candidate || candidate.deadline <= performance.now()) {
+              return this.end('expired')
+            }
+            if (opened || this.authenticated) {
+              this.arm(candidate.deadline)
+            }
+            confirmed = candidate.deadline
+            candidate = undefined
+            if (this.authenticated && this.attempts) {
+              this.restored('renewed')
+            }
+            clearTimeout(this.renewal)
+            if (opened || this.authenticated) {
+              this.renewal = setTimeout(renew, 10000)
+            }
+            break
+          case 'ready':
+            if (this.authenticated || confirmed <= performance.now()) {
+              return this.close()
+            }
+            this.authenticated = true
+            clearTimeout(this.readyTimeout)
+            if (!opened) {
+              this.arm(confirmed)
+              this.renewal = setTimeout(renew, 10000)
+              this.restored('reconnected')
+            }
+            opened?.()
+            break
+          default:
+            this.close()
+        }
+      } catch {
+        this.close()
+      }
     })
   }
 }

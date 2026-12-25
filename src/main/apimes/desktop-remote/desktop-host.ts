@@ -1,3 +1,4 @@
+import { describeRoutes, supportsResume } from './desktop-routes'
 import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
 import type { DesktopApi } from './desktop-api'
 import { serveProbe } from './desktop-probe'
@@ -12,7 +13,15 @@ import type { DeviceEntry } from '../../runtime/rpc/server/pairing/device-entry'
 import type { DesktopControl } from './desktop-control'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 
-function addresses(server: OrcaRuntimeRpcServer) {
+type DesktopServer = Pick<
+  OrcaRuntimeRpcServer,
+  | 'getDeviceRegistry'
+  | 'getMobileSocketWiring'
+  | 'getE2EEKeypair'
+  | 'getWebSocketEndpoint'
+  | 'getBoundWebSocketHost'
+>
+function addresses(server: DesktopServer) {
   const endpoint = server.getWebSocketEndpoint()
   if (!endpoint) {
     return []
@@ -32,9 +41,9 @@ function addresses(server: OrcaRuntimeRpcServer) {
 }
 export async function serveDesktop(
   control: DesktopControl,
-  server: OrcaRuntimeRpcServer,
+  server: DesktopServer,
   onRoute: (route: DesktopRoute) => void,
-  api: DesktopApi
+  api: Pick<DesktopApi, 'current' | 'local' | 'save'>
 ) {
   const { signaling, data } = await control.open()
   const { grant, signal, live, close } = control
@@ -100,9 +109,13 @@ export async function serveDesktop(
           socket.onclose = () => {
             detach()
             handler(deviceId, socket, false)
+            if (route === 'peer' && selected === 'peer') {
+              close()
+            }
           }
         },
         setClientId() {
+          control.connected(route)
           selected = route
           if (route === 'peer') {
             desktopRelays.delete(deviceId)
@@ -150,6 +163,7 @@ export async function serveDesktop(
         return close()
       }
       if (msg.method === 'relay') {
+        control.route = 'relay'
         selected = 'relay'
         attach(data, 'relay')
         peer?.close()
@@ -159,14 +173,12 @@ export async function serveDesktop(
         return
       }
       if (msg.method === 'addresses') {
-        reply(
-          JSON.stringify(
-            msg.probe === 1 ? { addresses: addresses(server), probe: 1 } : addresses(server)
-          )
-        )
+        control.resumable = supportsResume(msg)
+        reply(JSON.stringify(describeRoutes(addresses(server), msg)))
         return
       }
       if (msg.method === 'direct') {
+        control.connected('direct')
         selected = 'direct'
         peer?.close()
         desktopRelays.delete(deviceId)
@@ -204,4 +216,14 @@ export async function serveDesktop(
       close()
     }
   })
+}
+
+export function hostGrants(api: DesktopApi, publicKey: string) {
+  return api.local.grants.filter(
+    (g) =>
+      !g.pending &&
+      !g.environmentId &&
+      g.hostPublicKeyB64 === publicKey &&
+      g.hostKey === api.publicKey
+  )
 }

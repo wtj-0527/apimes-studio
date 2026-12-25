@@ -1,18 +1,16 @@
+import { desktopLinks, desktopEndpoint } from '../../../apimes/desktop-remote/desktop-links'
+import {
+  connectionDiagnostics,
+  sharedRequest,
+  type SharedRequestArgs
+} from './runtime-environment-shared-request'
 import { createRuntimeEnvironmentStatusOwnerRegistry } from '../status/runtime-environment-status-owner-registry'
 import { runtimeEnvironmentConnectionPairingKey as getPairingKey } from './runtime-environment-capability-evidence'
-import {
-  observeSharedControlStatusResponse,
-  resolveVerifiedSharedControlRuntime
-} from './runtime-environment-verified-runtime'
+import { resolveVerifiedSharedControlRuntime } from './runtime-environment-verified-runtime'
 import type { RuntimeEnvironmentCall } from '../requests/runtime-environment-call'
 import type { PairedRuntimeConnection } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../../../shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
-import type {
-  RuntimeOrchestrationEnvelope,
-  RuntimeRequestGuard,
-  RuntimeRequestPreparation,
-  RuntimeRpcResponse
-} from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import type { RuntimeRpcResponse } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { RemoteRuntimeRequestConnection } from '../../../../shared/remote-runtime/requests/remote-runtime-request-connection'
 import { RemoteRuntimeSharedControlConnection } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
 import { probeAllRemoteRuntimeSocketsNow } from '../../../../shared/remote-runtime/remote-runtime-socket-liveness'
@@ -118,31 +116,11 @@ export function closeRemoteRuntimeRequestConnection(environmentId: string): void
 export function sendRemoteRuntimeSharedControlRequest<TResult>(
   environmentId: string,
   pairedConnection: PairedRuntimeConnection,
-  method: string,
-  params: unknown,
-  timeoutMs: number,
-  envelope?: RuntimeOrchestrationEnvelope,
-  signal?: AbortSignal,
-  prepareRequest?: RuntimeRequestPreparation,
-  prepareGuard?: RuntimeRequestGuard,
-  responseTimeoutMs?: number,
-  idlePassive?: boolean
-): Promise<RuntimeRpcResponse<TResult>> {
+  ...args: SharedRequestArgs
+) {
   const connection = getSharedControlConnection(environmentId, pairedConnection)
-  const observeStatus = method === 'status.get' && envelope?.executionHost === undefined
-  let statusSocket: number | undefined
-  const pending = connection.request<TResult>(method, params, timeoutMs, envelope, signal, {
-    ...(observeStatus
-      ? { beforeSend: () => void (statusSocket = connection.socketGeneration.peek()) }
-      : {}),
-    prepareRequest,
-    prepareGuard,
-    responseTimeoutMs,
-    idlePassive
-  })
-  return observeStatus
-    ? observeSharedControlStatusResponse(connection, () => statusSocket, pending)
-    : pending
+  const current = () => sharedControlConnections.get(environmentId)?.connection === connection
+  return sharedRequest<TResult>(connection, current, environmentId, pairedConnection, ...args)
 }
 
 /** Send only on the shared socket that proved expectedRuntimeId; return null if it changed or is unproven. */
@@ -251,7 +229,9 @@ export function ensureRemoteRuntimeSharedControlConnection(
 // A woken host's held control socket reopens at once, replaying its streams (#46567).
 onWslHostIdleStopCleared(reconnectRemoteRuntimeSharedControlConnection)
 
+desktopLinks.retryScheduled = (id) => sharedControlConnections.get(id)?.connection.retryNow()
 export function retryRemoteRuntimeSharedControlConnectionsNow(): void {
+  desktopLinks.networkChanged?.()
   for (const { connection } of sharedControlConnections.values()) {
     connection.retryNow()
   }
@@ -270,6 +250,7 @@ function getSharedControlConnection(
     cached?.connection.close()
     const transportGeneration = getRuntimeEnvironmentTransportGeneration(environmentId)
     let answeredAt: number | null = null
+    const present = connectionDiagnostics(environmentId, pairedConnection.endpoint)
     const connection: RemoteRuntimeSharedControlConnection =
       new RemoteRuntimeSharedControlConnection(pairedConnection, {
         environmentId,
@@ -292,10 +273,11 @@ function getSharedControlConnection(
         onAnswered: () => {
           answeredAt = Date.now()
         },
-        onDiagnosticsChanged: (diagnostics) => {
+        onDiagnosticsChanged: (raw) => {
           if (getRuntimeEnvironmentTransportGeneration(environmentId) !== transportGeneration) {
             return
           }
+          const diagnostics = present(raw)
           publishRuntimeEnvironmentDiagnostics({
             environmentId,
             transportGeneration,
@@ -305,7 +287,9 @@ function getSharedControlConnection(
           getOwnedRuntimeEnvironmentStatusOwner(environmentId)?.connectionChanged(
             diagnostics.state === 'ready'
               ? 'ready'
-              : diagnostics.state === 'closed' || diagnostics.state === 'reconnecting'
+              : diagnostics.state === 'closed' ||
+                  (diagnostics.state === 'reconnecting' &&
+                    !desktopEndpoint(pairedConnection.endpoint))
                 ? 'disconnected'
                 : 'connecting',
             diagnostics
