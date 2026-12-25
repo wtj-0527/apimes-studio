@@ -2,7 +2,12 @@ import type { DesktopControl } from './desktop-control'
 import type { ProbeResult } from '../../../shared/apimes/desktop-remote'
 
 export class DesktopMeasurement {
-  private current?: { token: string; controller: AbortController }
+  private current?: { route: string; token: string; controller: AbortController }
+  disable(route: string) {
+    if (this.current?.route === route) {
+      this.current.controller.abort()
+    }
+  }
   cancel(token: string) {
     if (this.current?.token === token) {
       this.current.controller.abort()
@@ -23,7 +28,7 @@ export class DesktopMeasurement {
       return 'upgrade'
     }
     const controller = new AbortController()
-    this.current = { token, controller }
+    this.current = { token, controller, route }
     const timeout = setTimeout(() => controller.abort(), 20000)
     try {
       return await control.probe(route, AbortSignal.any([controller.signal, control.signal]))
