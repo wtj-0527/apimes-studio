@@ -26,6 +26,7 @@ import type {
   CreateMainWindowOptions,
   MainWindowLoadObserver
 } from './main-window/main-window-contracts'
+import { loadedMainWindows } from './main-window/main-window-load-state'
 import { mainWindowLoadErrorCode } from './renderer-recovery/main-window-load-error-code'
 import { installMainWindowFocusLifecycle } from './main-window/main-window-focus-lifecycle'
 import { installMainWindowShortcutRouting } from './main-window/main-window-shortcut-routing'
@@ -52,6 +53,7 @@ import { ELECTRON_EMITTER_MAX_LISTENERS_PER_EVENT } from './electron-emitter-lis
 import { setUnreadDockBadgeCount } from '../dock/unread-badge'
 
 export function loadMainWindow(mainWindow: BrowserWindow, observer?: MainWindowLoadObserver): void {
+  loadedMainWindows.delete(mainWindow)
   installRendererHangStackPolicy(
     mainWindow.webContents,
     !app.isPackaged && process.env.ELECTRON_RENDERER_URL
@@ -64,7 +66,10 @@ export function loadMainWindow(mainWindow: BrowserWindow, observer?: MainWindowL
       : mainWindow.loadFile(desktopRendererHtmlPath('index.html'))
   // Observe each load promise so failures cannot leave recovery waiting silently.
   load.then(
-    () => observer?.onLoaded?.(),
+    () => {
+      loadedMainWindows.add(mainWindow)
+      observer?.onLoaded?.()
+    },
     (cause: unknown) => {
       const error = cause instanceof Error ? cause : new Error(String(cause))
       const errorCode = mainWindowLoadErrorCode(error)

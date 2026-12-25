@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import { getCanonicalUserDataPath } from '../persistence/loading-store/user-data-path'
-import type { MainWindowOpenOptions } from '../window/main-window/main-window-contracts'
+import { loadedMainWindows } from '../window/main-window/main-window-load-state'
 import { mainWindow } from '../window/app-window-registry'
 import { scheduleUpgradeCleanup } from './profile-startup/upgrade-backup'
 import { isDesktopCoreOwnerBackend } from '../../shared/backend/desktop-core-owner-switch'
@@ -14,14 +14,13 @@ import type { MainProcessRuntimeLaunchOptions } from './runtime-startup/main-pro
 export async function initializeMainProcessReady(
   launchOptions: MainProcessRuntimeLaunchOptions
 ): Promise<void> {
-  let loaded = false
   function afterStartup() {
     if (app.isPackaged && !state.isServeMode && app.hasSingleInstanceLock()) {
       scheduleUpgradeCleanup(getCanonicalUserDataPath(), () => {
         const window = mainWindow()
         return (
-          loaded &&
           !!window &&
+          loadedMainWindows.has(window) &&
           !window.isDestroyed() &&
           !window.webContents.isCrashed() &&
           !window.webContents.isLoadingMainFrame() &&
@@ -34,17 +33,7 @@ export async function initializeMainProcessReady(
     ...launchOptions,
     openMainWindow: releaseDesktopActivationAfter(
       state.desktopActivationGate,
-      (options?: MainWindowOpenOptions) =>
-        launchOptions.openMainWindow({
-          ...options,
-          loadObserver: {
-            ...options?.loadObserver,
-            onLoaded: () => {
-              loaded = true
-              options?.loadObserver?.onLoaded?.()
-            }
-          }
-        })
+      launchOptions.openMainWindow
     )
   }
   try {
