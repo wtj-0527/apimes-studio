@@ -181,7 +181,6 @@
       "pairNamedServer": "Appairer avec {{server}} ?",
       "connecting": "Connexion…",
       "pairButton": "Appairer",
-      "pairingFailed": "Échec de l'appairage : {{error}}",
       "addressLabel": "Adresse",
       "keyFingerprintLabel": "Empreinte de clé"
     },
@@ -190,14 +189,11 @@
       "invalidPairingCode": "Code d'appairage invalide — copiez-le depuis votre ordinateur et collez-le à nouveau.",
       "invalidQrCode": "QR code APIMes invalide",
       "openSettings": "Ouvrir les paramètres",
-      "pairingFailed": "Échec de l'appairage : {{error}}",
       "pasteCodeMessage": "Copiez le code affiché sous le QR code sur votre ordinateur.",
       "pasteCodePlaceholder": "apimes-studio://pair?code=... ou collez le code",
       "pasteCodeTitle": "Coller le code d'appairage",
-      "runtimeAccessLink": "Ce lien est destiné à une autre app APIMes. Scannez le code dans Paramètres → Mobile sur votre ordinateur, ou exécutez orca pair --mobile sur votre serveur.",
       "couldNotPair": "Échec de l’appairage",
       "pasteCode": "Coller le code",
-      "retry": "Réessayer",
       "cameraOff": "Caméra désactivée",
       "allowCameraOrPaste": "Autorisez la caméra pour scanner, ou collez le code.",
       "allowCamera": "Autoriser la caméra",
@@ -259,7 +255,6 @@
       "predictiveEchoStyle": "Style du texte prédit"
     },
     "pairing": {
-      "connectTimedOut": "Votre ordinateur n’a pas répondu en {{seconds}} secondes.",
       "codeExpired": "Ce code a expiré ou a déjà été utilisé. Affichez-en un nouveau sur votre ordinateur."
     }
   },

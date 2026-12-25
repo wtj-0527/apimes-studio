@@ -177,7 +177,6 @@
       "pairNamedServer": "要与 {{server}} 配对吗？",
       "connecting": "正在连接…",
       "pairButton": "配对",
-      "pairingFailed": "配对失败：{{error}}",
       "addressLabel": "地址",
       "keyFingerprintLabel": "密钥指纹"
     },
@@ -186,14 +185,11 @@
       "invalidPairingCode": "配对码无效，请从电脑上复制后重新粘贴",
       "invalidQrCode": "无效的 APIMes 二维码",
       "openSettings": "打开设置",
-      "pairingFailed": "配对失败：{{error}}",
       "pasteCodeMessage": "复制电脑上二维码下方显示的配对码",
       "pasteCodePlaceholder": "apimes-studio://pair?code=... 或粘贴配对码",
       "pasteCodeTitle": "粘贴配对码",
-      "runtimeAccessLink": "此链接适用于其他 APIMes 应用。请扫描电脑上“设置” → “移动端”中的二维码，或在服务器上运行 orca pair --mobile",
       "couldNotPair": "无法配对",
       "pasteCode": "粘贴配对码",
-      "retry": "重试",
       "cameraOff": "相机已关闭",
       "allowCameraOrPaste": "允许使用相机扫描，或粘贴配对码",
       "allowCamera": "允许使用相机",
@@ -257,7 +253,6 @@
       "noReply": "电脑没有回应。",
       "retrying": "网络较慢，正在重试…",
       "retry": "重试",
-      "connectTimedOut": "你的电脑在 {{seconds}} 秒内没有响应",
       "codeExpired": "配对码已失效，请在电脑上获取新码。"
     }
   },

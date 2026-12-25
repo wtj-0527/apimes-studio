@@ -177,7 +177,6 @@
       "pairNamedServer": "{{server}} とペアリングしますか？",
       "connecting": "接続中…",
       "pairButton": "ペアリング",
-      "pairingFailed": "ペアリングに失敗しました：{{error}}",
       "addressLabel": "アドレス",
       "keyFingerprintLabel": "キーフィンガープリント"
     },
@@ -186,14 +185,11 @@
       "invalidPairingCode": "ペアリングコードが無効です。コンピュータからコピーして、もう一度貼り付けてください。",
       "invalidQrCode": "APIMes の有効な QR コードではありません",
       "openSettings": "設定を開く",
-      "pairingFailed": "ペアリングに失敗しました：{{error}}",
       "pasteCodeMessage": "コンピュータの QR コードの下に表示されているコードをコピーしてください。",
       "pasteCodePlaceholder": "apimes-studio://pair?code=... またはコードを貼り付け",
       "pasteCodeTitle": "ペアリングコードを貼り付け",
-      "runtimeAccessLink": "このリンクは別の APIMes アプリ用です。コンピュータの「設定」→「モバイル」にあるコードをスキャンするか、サーバーで orca pair --mobile を実行してください。",
       "couldNotPair": "ペアリングできませんでした",
       "pasteCode": "コードを貼り付け",
-      "retry": "再試行",
       "cameraOff": "カメラがオフです",
       "allowCameraOrPaste": "カメラを許可してスキャンするか、コードを貼り付けてください。",
       "allowCamera": "カメラを許可",
@@ -252,7 +248,6 @@
       "predictiveEchoStyle": "予測テキストのスタイル"
     },
     "pairing": {
-      "connectTimedOut": "{{seconds}} 秒以内にコンピュータから応答がありませんでした。",
       "codeExpired": "このコードは期限切れか、すでに使用されています。コンピュータで新たにコードを表示してください。"
     }
   },

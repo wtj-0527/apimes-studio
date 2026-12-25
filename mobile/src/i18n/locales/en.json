@@ -429,7 +429,6 @@
       "description": "Get agent alerts even when the app is closed. Delivered through APIMes’s push service and Apple or Google."
     },
     "pairConfirm": {
-      "pairingFailed": "Pairing failed: {{error}}",
       "pairButton": "Pair",
       "connecting": "Connecting…",
       "backToHome": "Back to home",
@@ -442,16 +441,13 @@
     "pairScan": {
       "invalidQrCode": "Not a valid APIMes QR code",
       "invalidPairingCode": "Not a valid pairing code — copy it from your computer and paste again",
-      "pairingFailed": "Pairing failed: {{error}}",
       "openSettings": "Open Settings",
       "pasteCodeTitle": "Paste pairing code",
       "pasteCodeMessage": "Copy the code shown under the QR on your computer.",
       "pasteCodePlaceholder": "apimes-studio://pair?code=... or paste the code",
       "connecting": "Connecting…",
-      "runtimeAccessLink": "This link is for another APIMes app. Scan the code in Settings → Mobile on your computer, or run orca pair --mobile on your server.",
       "couldNotPair": "Couldn’t pair",
       "pasteCode": "Paste code",
-      "retry": "Try again",
       "cameraOff": "Camera is off",
       "allowCameraOrPaste": "Allow the camera to scan, or paste the code.",
       "allowCamera": "Allow camera",
@@ -522,7 +518,6 @@
       "noReply": "Your computer did not respond.",
       "retrying": "Slow network. Retrying…",
       "retry": "Retry",
-      "connectTimedOut": "Your computer didn’t answer in {{seconds}} seconds.",
       "codeExpired": "This pairing code is no longer valid. Get a new code on your computer."
     }
   },

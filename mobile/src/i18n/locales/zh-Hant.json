@@ -177,7 +177,6 @@
       "pairNamedServer": "要與 {{server}} 配對嗎？",
       "connecting": "連線中…",
       "pairButton": "配對",
-      "pairingFailed": "配對失敗：{{error}}",
       "addressLabel": "位址",
       "keyFingerprintLabel": "金鑰指紋"
     },
@@ -186,14 +185,11 @@
       "invalidPairingCode": "配對碼無效，請從電腦複製後重新貼上",
       "invalidQrCode": "無效的 APIMes QR Code",
       "openSettings": "開啟設定",
-      "pairingFailed": "配對失敗：{{error}}",
       "pasteCodeMessage": "複製電腦上 QR Code 下方顯示的配對碼。",
       "pasteCodePlaceholder": "apimes-studio://pair?code=... 或貼上配對碼",
       "pasteCodeTitle": "貼上配對碼",
-      "runtimeAccessLink": "此連結是給另一個 APIMes App 使用的。請在電腦上的「設定」→「行動版」中掃描 QR Code，或在伺服器上執行 orca pair --mobile。",
       "couldNotPair": "無法配對",
       "pasteCode": "貼上配對碼",
-      "retry": "重試",
       "cameraOff": "相機已關閉",
       "allowCameraOrPaste": "請允許使用相機掃描，或貼上配對碼。",
       "allowCamera": "允許使用相機",
@@ -252,7 +248,6 @@
       "predictiveEchoStyle": "預測文字樣式"
     },
     "pairing": {
-      "connectTimedOut": "你的電腦在 {{seconds}} 秒內沒有回應。",
       "codeExpired": "此配對碼已過期或已被使用。請在電腦上顯示新的配對碼。"
     }
   },

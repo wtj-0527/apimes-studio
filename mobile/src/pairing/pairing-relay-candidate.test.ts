@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { createRecoveringPairingRelayCandidate } from './pairing-relay-candidate'
 import {
   RelayDirectorMoveNotNewerError,
-  RelayDirectorUnavailable
+  resolvePairingInviteThroughDirector
 } from './mobile-relay-invite-director'
 import { pairingJournal } from '../test-support/rpc-recording/fixtures/relay-pairing-fixtures'
 import type { RpcResponse } from '../transport/rpc/rpc-wire-types'
@@ -12,6 +12,7 @@ import { createPairingStageDeadline } from './pairing-stage-deadline'
 
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 function simulate(mode: 'silent' | 'stalled' | 'slow' | 'offline' | 'expired' | 'director') {
@@ -50,11 +51,17 @@ function simulate(mode: 'silent' | 'stalled' | 'slow' | 'offline' | 'expired' | 
           })
       }
     },
-    resolveDirector: async ({ cellUrl, assignmentEpoch }) => {
+    resolveDirector: async (relay, signal) => {
+      const { cellUrl, assignmentEpoch } = relay
       lookups.push(Date.now() - start)
       if (mode === 'director') {
-        await new Promise<void>((resolve) => setTimeout(resolve, 5000))
-        throw new RelayDirectorUnavailable()
+        vi.stubGlobal(
+          'WebSocket',
+          class {
+            close() {}
+          }
+        )
+        return resolvePairingInviteThroughDirector({ relay, signal })
       }
       throw new RelayDirectorMoveNotNewerError({
         cellUrl,

@@ -43,7 +43,7 @@ it.each(['pairing.provisionRelay', 'pairing.getEndpoints'])(
           reqId,
           authorizationMode: 'relay-basis',
           currentVersion: 1,
-          resumeExpiresAt: Date.now() + 60000
+          resumeExpiresAt: 2_000_000_000_000
         }
         if (method === 'status.get') {
           return { ok: true, id: '1', result: {} }
