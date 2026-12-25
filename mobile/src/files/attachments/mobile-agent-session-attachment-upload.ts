@@ -1,3 +1,7 @@
+import {
+  transferFile,
+  type Transfer
+} from '../../../../src/shared/agent-session/resumable-attachment-transfer'
 import * as z from 'zod'
 import {
   agentSessionAttachmentAppends,
@@ -16,6 +20,7 @@ const storedAttachmentSchema = z.looseObject({
 
 const uploadSlotSchema = z.looseObject({
   uploadId: z.string(),
+  receivedBytes: z.number().optional(),
   committed: storedAttachmentSchema.optional()
 })
 
@@ -98,4 +103,52 @@ export async function uploadMobileAgentSessionAttachment(
     await abort().catch(() => onAbortFailure?.(abort))
     throw error
   }
+}
+
+export function uploadStagedChatFile(
+  client: MobileAgentSessionAttachmentRpcSender,
+  args: {
+    sessionId: string
+    name: string
+    key: string
+    size: number
+    resume: boolean
+    previous?: number
+    paused?: () => boolean
+    read: Transfer['read']
+    progress: Transfer['progress']
+    cancelled: Transfer['cancelled']
+  }
+) {
+  const options = { failWhenDisconnected: true }
+  return transferFile({
+    ...args,
+    start: async () =>
+      attachmentUploadStart.interpret(
+        await attachmentUploadStart.request(
+          client,
+          {
+            ...agentSessionAttachmentUploadDestination(args.sessionId),
+            name: args.name,
+            byteLength: args.size,
+            ...(args.resume ? { pasteId: args.key, resume: true } : {})
+          },
+          options
+        )
+      ),
+    append: async (uploadId, offset, contentBase64) => {
+      const reply = await attachmentUploadAppend.request(
+        client,
+        { uploadId, offset, contentBase64 },
+        options
+      )
+      return z.object({ receivedBytes: z.number() }).parse(attachmentUploadAppend.interpret(reply))
+        .receivedBytes
+    },
+    commit: async (uploadId) =>
+      attachmentUploadCommit.interpret(
+        await attachmentUploadCommit.request(client, { uploadId }, options)
+      ),
+    abort: (uploadId) => attachmentUploadAbort.request(client, { uploadId }, options)
+  })
 }

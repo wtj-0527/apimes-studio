@@ -1,12 +1,13 @@
 {
   "platforms": ["ios", "android"],
   "ios": {
-    "modules": ["ApimesMobileWebShellModule"]
+    "modules": ["ApimesMobileWebShellModule", "IncomingShareModule"]
   },
   "android": {
     "modules": [
       "expo.modules.apimesmobilewebshell.ApimesMobileWebShellModule",
-      "expo.modules.apimesmobilewebshell.DownloadModule"
+      "expo.modules.apimesmobilewebshell.DownloadModule",
+      "expo.modules.apimesmobilewebshell.IncomingShareModule"
     ]
   }
 }

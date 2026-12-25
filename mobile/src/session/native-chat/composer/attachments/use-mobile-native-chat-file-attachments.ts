@@ -1,5 +1,6 @@
 import { createNonSecureContextUuid as createUuidV4 } from '../../../../../../src/shared/identifiers/non-secure-context-uuid'
 import {
+  readMobileNativeChatDraftInputs,
   useMobileNativeChatDraftInputs,
   updateMobileNativeChatDraftInputs,
   mobileNativeChatDraftDestination,
@@ -115,7 +116,13 @@ export function useMobileNativeChatFileAttachments(args: {
     },
     [admits, client, enabled, scopeKey, sessionId, showToast, updateScope]
   )
-  const attachFiles = useCallback(() => attach(() => picker.pickFiles()), [attach, picker])
+  const attachFiles = useCallback(() => {
+    if (!client || !enabled || !sessionId || !scopeKey || admits?.() === false) {
+      return Promise.resolve()
+    }
+    const incoming = readMobileNativeChatDraftInputs(scopeKey).incoming
+    return incoming ? incoming.pick() : attach(() => picker.pickFiles())
+  }, [attach, picker, scopeKey, client, enabled, sessionId, admits])
   const attachPastedText = useCallback(
     (text: string) =>
       attach(async function* () {

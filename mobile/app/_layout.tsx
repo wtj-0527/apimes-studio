@@ -45,6 +45,7 @@ import { AppMoveScreen } from '../src/app-move/AppMoveScreen'
 import { AppUpdateRequiredScreen } from '../src/app-update/AppUpdateRequiredScreen'
 import { SideSafeArea } from '../src/layout/side-safe-area'
 import { useBelowTopBarGestureResponseDistance } from '../src/navigation/below-top-bar-gesture-response-distance'
+import { IncomingShareRouter } from '../src/incoming-share/IncomingShareRouter'
 import { BotLinkRouter } from '../src/bots/BotLinkRouter'
 import { SideRailProvider } from '../src/layout/side-rail'
 import { useFollowDeviceUiLocale } from '../src/i18n/use-follow-device-ui-locale'
@@ -344,6 +345,7 @@ export default function RootLayout() {
                 </SideSafeArea>
                 {/* Last, so its waiting drawer sits above whatever screen the link landed on. */}
                 <BotLinkRouter />
+                <IncomingShareRouter />
               </SideRailProvider>
             </ThemeProvider>
             {isRetiredGithubAndroidApp ? <AppMoveScreen /> : null}

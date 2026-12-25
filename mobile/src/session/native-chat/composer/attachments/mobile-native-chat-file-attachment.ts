@@ -9,6 +9,7 @@ import {
 import type { AgentSessionAttachmentUploadCommitResult } from '../../../../../../src/shared/agent-session/agent-session-attachments'
 
 export type PendingNativeChatFile = {
+  readonly progress?: string
   readonly id: string
   readonly name: string
   readonly mime: string

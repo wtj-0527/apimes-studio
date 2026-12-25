@@ -1,0 +1,300 @@
+import { watchDraft } from './watch-draft'
+import { useCallback, useState } from 'react'
+import { useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { CHAT_RESUME_CAPABILITY } from '../../../src/shared/agent-session/agent-session-attachments'
+import { useMobileUiLocale } from '../i18n/use-mobile-translation'
+import { useOptionalRouteCapability } from '../worktree/execution-hosts/use-route-capability'
+import { usePageBridgeClientIfPresent } from '../transport/connection/client-context.web'
+import type { RpcClient } from '../transport/rpc/rpc-client-contract'
+import {
+  mobileNativeChatDraftDestination,
+  readMobileNativeChatDraftInputs,
+  updateMobileNativeChatDraftInputs
+} from '../session/native-chat/composer/drafts/mobile-native-chat-draft-inputs'
+import {
+  loadMobileNativeChatDrafts,
+  flushMobileNativeChatDraftSave
+} from '../session/native-chat/composer/drafts/mobile-native-chat-draft-persistence'
+import {
+  readMobileNativeChatDraftText,
+  setMobileNativeChatDraftText
+} from '../session/native-chat/composer/drafts/mobile-native-chat-draft-store'
+import { incomingImage, imageTotal } from './incoming-image'
+import { uploadStagedChatFile } from '../files/attachments/mobile-agent-session-attachment-upload'
+import { appendBatch, shareVerb, validateItems, type ShareRequest, type Batch } from './model'
+import { issue, mb } from './copy'
+
+export function useChatInbox(args: {
+  scope: string | null
+  hostId: string
+  worktreeId: string
+  executionHost?: string
+  sessionId?: string
+  title?: string
+  client: RpcClient | null
+  connected: boolean
+}) {
+  const { scope, hostId, worktreeId, executionHost, sessionId, title, client, connected } = args
+  const bridge = usePageBridgeClientIfPresent()
+  const resume = useOptionalRouteCapability(CHAT_RESUME_CAPABILITY)
+  const zh = useMobileUiLocale().startsWith('zh')
+  const { paneIntent } = useLocalSearchParams<{ paneIntent?: string }>()
+  const [attempt, retry] = useState(0)
+  useFocusEffect(
+    useCallback(() => {
+      if (
+        !scope ||
+        !sessionId ||
+        !bridge?.getShellSession()?.grants.native.includes('native.share.inbox')
+      ) {
+        return
+      }
+      const target = { worktreeId, executionHost, sessionId }
+      const call = async (request: ShareRequest) =>
+        shareVerb.result.parse((await bridge.callNativeVerb('native.share.inbox', request)).result)
+      const owner = mobileNativeChatDraftDestination(scope)
+      const current = () => readMobileNativeChatDraftInputs(owner.scope)
+      const change = (patch: Partial<ReturnType<typeof current>>) =>
+        updateMobileNativeChatDraftInputs(owner, (input) => ({ ...input, ...patch }))
+      let active = true
+      const live = () => active && owner.active
+      const watchers: (() => void)[] = []
+      const ignore = () => undefined
+      const report = (message: string) => {
+        if (live()) {
+          change({ notice: message })
+        }
+      }
+      let queue = Promise.resolve()
+      function accept(batch: Batch) {
+        if (!live()) {
+          return
+        }
+        const before = current()
+        const already = before.imported?.includes(batch.id)
+        const result = appendBatch(
+          readMobileNativeChatDraftText(owner.scope),
+          before.imported ?? [],
+          batch
+        )
+        const existingImages = before.images.filter(
+          (image) => !batch.items.some((i) => i.key === image.id)
+        )
+        const items = validateItems(batch.items, existingImages.length, imageTotal(existingImages))
+        const errors = items
+          .filter((i) => i.error)
+          .map((i) => [i.name, issue(i.error, zh)].filter(Boolean).join(' · '))
+        if (errors.length) {
+          report(errors.join('\n'))
+        }
+        const accepted = items.filter((i) => !i.error)
+        if (!accepted.length) {
+          return
+        }
+        if (!already) {
+          setMobileNativeChatDraftText(owner, result.text)
+          change({ imported: result.applied })
+        }
+        const keys = new Set<string>()
+        for (const item of accepted) {
+          const { key, name, size, mime } = item
+          if (!key || !name || size === undefined) {
+            continue
+          }
+          keys.add(key)
+          const present = () => [...current().files, ...current().images].find((f) => f.id === key)
+          if (present()?.path) {
+            continue
+          }
+          const progress = (message: string) => {
+            if (!live()) {
+              return
+            }
+            change({
+              files: current().files.map((f) => (f.id === key ? { ...f, progress: message } : f))
+            })
+          }
+          if (!present()) {
+            change({
+              files: [
+                ...current().files,
+                {
+                  id: key,
+                  name,
+                  mime: mime ?? '',
+                  byteLength: size,
+                  path: null,
+                  progress: zh ? '待发送' : 'Pending'
+                }
+              ]
+            })
+          }
+          if (!connected || !client) {
+            progress(zh ? '待发送' : 'Pending')
+            continue
+          }
+          const sender = client
+          const read = async (offset: number, length: number) => {
+            const { base64 } = await call({
+              ...target,
+              action: 'read',
+              key,
+              id: batch.id,
+              offset,
+              size: length
+            })
+            if (base64 === undefined) {
+              throw new Error('read')
+            }
+            return base64
+          }
+          const cancelled = () => !owner.active || !present()
+          const upload = async () => {
+            if (!live() || cancelled()) {
+              return
+            }
+            let last = -1
+            try {
+              const image = await incomingImage({
+                size,
+                mime,
+                read,
+                current,
+                live: () => live() && !cancelled(),
+                sender,
+                sessionId: target.sessionId,
+                created: batch.created,
+                key,
+                resume
+              })
+              if (!live() || cancelled()) {
+                return
+              }
+              if (image) {
+                change({
+                  files: current().files.filter((f) => f.id !== key),
+                  images: [...current().images, image]
+                })
+              } else {
+                const stored = await uploadStagedChatFile(sender, {
+                  sessionId: target.sessionId,
+                  name,
+                  key,
+                  size,
+                  resume,
+                  read,
+                  previous: item.transferred,
+                  cancelled,
+                  paused: () => !active,
+                  progress: (bytes, restarted) => {
+                    if (bytes < size && last > 0 && bytes - last < 512 * 1024) {
+                      return
+                    }
+                    last = bytes
+                    if (restarted && !bytes) {
+                      report(issue('restart', zh))
+                    }
+                    progress(mb(bytes) + ' / ' + mb(size) + ' MB')
+                    if (bytes) {
+                      void call({ ...target, action: 'progress', id: batch.id, key, bytes }).catch(
+                        ignore
+                      )
+                    }
+                  }
+                })
+                if (live() && !cancelled()) {
+                  change({
+                    files: current().files.map((f) =>
+                      f.id === key
+                        ? { ...f, progress: undefined, path: stored.path, name: stored.name }
+                        : f
+                    )
+                  })
+                }
+              }
+            } catch (error) {
+              if (!live() || cancelled()) {
+                return
+              }
+              const message = error instanceof Error ? error.message : ''
+              const reason =
+                message === 'legacy' || message === 'images'
+                  ? message
+                  : /space|ENOSPC/i.test(message)
+                    ? 'disk'
+                    : 'retry'
+              progress(zh ? '未上传' : 'Not uploaded')
+              report(issue(reason, zh))
+            }
+          }
+          queue = queue.then(upload)
+        }
+        void flushMobileNativeChatDraftSave(owner.scope)
+          .then(() => call({ ...target, action: 'opened', id: batch.id }))
+          .catch(ignore)
+        watchers.push(
+          watchDraft(owner.scope, keys, (key) => {
+            void call({ ...target, action: 'remove', id: batch.id, key }).catch(ignore)
+            if (!key) {
+              change({ imported: current().imported?.filter((id) => id !== batch.id) })
+            }
+          })
+        )
+      }
+      const load = async () => {
+        if (!(await loadMobileNativeChatDrafts(hostId, worktreeId)) || !live()) {
+          return
+        }
+        const { batches } = await call({
+          ...target,
+          action: 'visit',
+          title: (title || sessionId).slice(0, 512)
+        })
+        if (!live()) {
+          return
+        }
+        change({
+          incoming: {
+            close: () => {
+              void call({ ...target, action: 'closed' }).catch(ignore)
+            },
+            retry: () => {
+              change({ notice: undefined })
+              retry((n) => n + 1)
+            },
+            pick: async () => {
+              try {
+                const reply = await call({ ...target, action: 'pick' })
+                if (live()) {
+                  reply.batches?.forEach(accept)
+                }
+              } catch {
+                report(issue('read', zh))
+              }
+            }
+          }
+        })
+        batches?.forEach(accept)
+      }
+      void load().catch(() => report(issue('read', zh)))
+      return () => {
+        active = false
+        watchers.forEach((stop) => stop())
+      }
+    }, [
+      scope,
+      sessionId,
+      bridge,
+      hostId,
+      worktreeId,
+      executionHost,
+      client,
+      connected,
+      title,
+      resume,
+      zh,
+      paneIntent,
+      attempt
+    ])
+  )
+}

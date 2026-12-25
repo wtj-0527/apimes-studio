@@ -42,6 +42,13 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     alignItems: 'center',
     justifyContent: 'center'
   },
+  shareCard: {
+    backgroundColor: colors.sheetGroup,
+    borderRadius: radii.surface,
+    width: 248,
+    maxWidth: 248,
+    paddingRight: spacing.xl
+  },
   fileCard: {
     height: THUMB_SIZE,
     minWidth: 140,

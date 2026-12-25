@@ -1,16 +1,20 @@
 // The execution host owns chat attachments; paired clients upload bytes, local pastes write in place, and agents receive only host paths.
 
+import limits from './chat-upload-limits.json'
+export const CHAT_UPLOAD_LIMITS = limits
+export const CHAT_RESUME_CAPABILITY = 'agent-session.attachments.resume-200mb.v1'
 import type { ImportSkipReason } from '../file-import/filesystem-import-result'
 import { orcaFileName } from '../branding/apimes-machine-names'
 
 /** Host userData store name; clients recognize stored paths without a round trip. */
 export const AGENT_SESSION_ATTACHMENTS_DIR_NAME = 'agent-session-attachments'
 
+// In-memory consumers (images, text and previews) keep their existing ceiling.
 export const AGENT_SESSION_ATTACHMENT_MAX_BYTES = 50 * 1024 * 1024
 
 // Agents shrink images before their APIs see them, so these bound host memory, not API limits.
 export const AGENT_SESSION_MESSAGE_IMAGE_MAX_COUNT = 20
-export const AGENT_SESSION_MESSAGE_IMAGE_MAX_TOTAL_BYTES = 64 * 1024 * 1024
+export const AGENT_SESSION_MESSAGE_IMAGE_MAX_TOTAL_BYTES = limits.imageTotalBytes
 
 /** 384 KiB of bytes is 512 KiB of base64 on the wire, the same frame size file imports use. */
 export const AGENT_SESSION_ATTACHMENT_CHUNK_BYTES = 384 * 1024
@@ -45,6 +49,7 @@ export function* agentSessionAttachmentAppends(
 
 export type AgentSessionAttachmentUploadStartResult = {
   uploadId: string
+  receivedBytes?: number
   committed?: AgentSessionAttachmentUploadCommitResult
 }
 export type AgentSessionAttachmentUploadCommitResult = {

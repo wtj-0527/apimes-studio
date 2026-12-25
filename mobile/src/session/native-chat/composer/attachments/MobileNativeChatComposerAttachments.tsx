@@ -109,6 +109,7 @@ export function MobileNativeChatComposerAttachments({
   onRemoveFile,
   notice,
   onDismissNotice,
+  sharing = false,
   numbered = false
 }: {
   /** An image with no path yet is still uploading. */
@@ -122,6 +123,7 @@ export function MobileNativeChatComposerAttachments({
   notice?: string | null
   onDismissNotice?: () => void
   /** Each image shows its number, the N of the [Image #N] the words name it by. */
+  sharing?: boolean
   numbered?: boolean
 }): React.JSX.Element | null {
   const colors = useMobileColors()
@@ -183,7 +185,7 @@ export function MobileNativeChatComposerAttachments({
         keyboardShouldPersistTaps="always"
         showsHorizontalScrollIndicator={false}
         style={styles.strip}
-        contentContainerStyle={styles.stripContent}
+        contentContainerStyle={[styles.stripContent, sharing && { paddingLeft: 0 }]}
       >
         {images.map((image, index) => (
           <ComposerImageThumb
@@ -200,7 +202,7 @@ export function MobileNativeChatComposerAttachments({
           const label = chatTextAttachmentName(file.name, pastedText)
           const { stem, extension } = splitChatFileName(label)
           return (
-            <View key={file.id} style={styles.fileCard}>
+            <View key={file.id} style={[styles.fileCard, sharing && styles.shareCard]}>
               <View style={styles.fileIcon}>
                 {createElement(mobileFileTypeIcon(file.name), {
                   size: 17,
@@ -221,10 +223,10 @@ export function MobileNativeChatComposerAttachments({
                   <Text style={styles.fileName}>{extension}</Text>
                 </View>
                 <Text style={styles.fileMeta} numberOfLines={1}>
-                  {composerFileMeta(file, t, locale)}
+                  {file.progress ?? composerFileMeta(file, t, locale)}
                 </Text>
               </Pressable>
-              {file.path === null ? (
+              {file.path === null && !file.progress ? (
                 <View
                   style={styles.uploading}
                   accessibilityLabel={t(

@@ -1,3 +1,4 @@
+import { shareVerb } from '../../../incoming-share/model'
 import * as z from 'zod'
 import { isChatAttachmentStorePath } from '../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 import {
@@ -50,6 +51,7 @@ import { fileShareParamsSchema, fileShareResultSchema } from './bridge-file-shar
 export const BRIDGE_NATIVE_METHOD_PREFIX = 'native.'
 
 export const BRIDGE_NATIVE_VERB_NAMES = [
+  'native.share.inbox',
   'native.clipboard.write',
   'native.clipboard.read',
   'native.media.pick',
@@ -195,6 +197,7 @@ export const linkOpenParamsSchema = z.strictObject({
 export const linkOpenResultSchema = z.strictObject({ opened: z.boolean() })
 
 export const BRIDGE_NATIVE_VERBS: Readonly<Record<BridgeNativeVerb, BridgeNativeVerbSpec>> = {
+  'native.share.inbox': shareVerb,
   'native.clipboard.write': {
     params: clipboardWriteParamsSchema,
     result: clipboardWriteResultSchema

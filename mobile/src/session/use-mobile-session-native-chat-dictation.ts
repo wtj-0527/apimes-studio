@@ -1,3 +1,4 @@
+import { useChatInbox } from '../incoming-share/use-chat-inbox'
 import { readListedHostBots, subscribeHostBots } from '../bots/host-bot-store'
 import { botHomeWorktreeId, hostBotsKey } from '../bots/host-bots-read'
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
@@ -53,6 +54,16 @@ export function useMobileSessionNativeChatDictation(
     }
   }, [])
   const nativeChatScopeKey = mobileNativeChatScopeKey(hostId, worktreeId, activeSessionTabId)
+  useChatInbox({
+    scope: nativeChatScopeKey,
+    hostId,
+    worktreeId,
+    executionHost: useWorkspaceExecutionHost(),
+    sessionId: activeSessionTab?.type === 'agent-session' ? activeSessionTab.sessionId : undefined,
+    title: activeSessionTab?.title,
+    client,
+    connected: connState === 'connected'
+  })
   const nativeChatSendError = useMobileNativeChatSendError({
     scopeKey: nativeChatScopeKey,
     showToast

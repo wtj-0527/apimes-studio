@@ -1,3 +1,4 @@
+import { reuseUpload } from './resume-upload'
 import { itemFileLimitMiB } from '../../../shared/bots/item-file-limit'
 // Per-upload directories preserve original filenames without collisions; atomic commit hides partial bytes.
 
@@ -11,7 +12,7 @@ import { readAttachmentPreview } from './agent-session-attachment-preview-read'
 import { readAttachmentTextChunk } from './agent-session-attachment-text-read'
 import { attachmentContentUploadId } from './agent-session-attachment-content-id'
 import type { AttachmentTextRequest } from '../../../shared/attachment-text/attachment-text-source'
-import { appendFile, rm, writeFile } from 'node:fs/promises'
+import { appendFile, rm, writeFile, stat, statfs } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   sanitizeAgentSessionAttachmentName,
@@ -39,6 +40,7 @@ const NOT_FOUND = 'Attachment upload was not found'
 type OwnedUpload = { callerKey: string; uploadId: string }
 
 export type AgentSessionAttachmentStoreOptions = {
+  availableBytes?: (dir: string) => Promise<number>
   itemFileLimitMiB?: () => number | undefined
   hasSession: (sessionId: string) => boolean
   /** The chats whose messages claim an upload; absent where no journal holds claims. */
@@ -80,20 +82,13 @@ export class AgentSessionAttachmentStore {
     if (!this.options.hasSession(args.sessionId)) {
       throw new Error('This chat is not on this host')
     }
-    if (args.pasteId) {
-      // The prior commit may still be renaming its file when the phone reconnects.
-      const releasing = this.uploads.retireMatching(
-        (u) =>
-          u.pasteId === args.pasteId &&
-          u.callerKey === args.callerKey &&
-          u.sessionId === args.sessionId
-      )
-      if (releasing) {
-        await releasing
-        if (!this.options.hasSession(args.sessionId)) {
-          throw new Error('This chat is not on this host')
-        }
-      }
+    const existing = reuseUpload(this.uploads, args)
+    if (existing instanceof Promise) {
+      await existing
+      return this.startUpload(args)
+    }
+    if (existing) {
+      return existing
     }
     const prior = args.pasteId ? this.uploadedFor.replay(args) : undefined
     return prior ?? this.stageUpload(args)
@@ -108,6 +103,11 @@ export class AgentSessionAttachmentStore {
     try {
       await createUploadFolder(this.rootDir, upload.uploadDir)
       upload.owned = true
+      const free = await (this.options.availableBytes?.(upload.uploadDir) ??
+        statfs(upload.uploadDir).then((disk) => disk.bavail * disk.bsize))
+      if (free < args.byteLength) {
+        throw new Error('Not enough disk space on the computer')
+      }
       const partPath = join(upload.uploadDir, AGENT_SESSION_ATTACHMENT_PART_FILE)
       await writeFile(partPath, '', { flag: 'wx' })
       upload.part = true
@@ -202,7 +202,11 @@ export class AgentSessionAttachmentStore {
     // Keep uploads in flight until rename so slow commits cannot race part-file sweeping.
     this.uploads.begin(args.uploadId)
     try {
-      if (upload.receivedLength !== upload.expectedLength) {
+      if (
+        upload.receivedLength !== upload.expectedLength ||
+        (await stat(join(upload.uploadDir, AGENT_SESSION_ATTACHMENT_PART_FILE))).size !==
+          upload.expectedLength
+      ) {
         throw new Error('Attachment upload is incomplete')
       }
       // Retry transient Windows antivirus/indexer holds instead of discarding the upload.

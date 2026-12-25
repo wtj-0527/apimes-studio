@@ -8,6 +8,7 @@ type RegistryEntry<T> = {
   working: boolean
   /** Aborted mid-I/O: gone to callers, but it keeps its slot until the I/O settles. */
   retired: boolean
+  wake?: () => void
   replacement?: { resume: () => void; cancel: (reason: Error) => void }
 }
 
@@ -68,6 +69,25 @@ export class ChunkedUploadRegistry<T> {
     return this.entries.has(uploadId)
   }
 
+  findIdle(matches: (upload: T) => boolean): [string, T] | Promise<void> | undefined {
+    this.pruneExpired()
+    for (const [id, entry] of this.entries) {
+      if (entry.retired || !matches(entry.value)) {
+        continue
+      }
+      if (entry.working) {
+        if (entry.wake) {
+          throw new Error('Upload is busy')
+        }
+        return new Promise<void>((resolve) => {
+          entry.wake = resolve
+        })
+      }
+      return [id, entry.value]
+    }
+    return undefined
+  }
+
   /** A reconnect can replace an interrupted upload, even one already aborted mid-write. */
   retireMatching(matches: (upload: T) => boolean): Promise<void> | undefined {
     for (const [id, entry] of this.entries) {
@@ -113,6 +133,8 @@ export class ChunkedUploadRegistry<T> {
     if (!entry) {
       return false
     }
+    entry.wake?.()
+    entry.wake = undefined
     entry.working = false
     if (entry.retired || next === 'done') {
       this.delete(uploadId)
@@ -146,6 +168,7 @@ export class ChunkedUploadRegistry<T> {
       return undefined
     }
     clearTimeout(entry.ttlTimer)
+    entry.wake?.()
     this.entries.delete(uploadId)
     entry.replacement?.resume()
     return entry.value

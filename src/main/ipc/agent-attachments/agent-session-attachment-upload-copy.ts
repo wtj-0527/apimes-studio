@@ -1,7 +1,6 @@
 import { basename } from 'node:path'
-import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '../../../shared/agent-session/agent-session-attachments'
+import { CHAT_UPLOAD_LIMITS } from '../../../shared/agent-session/agent-session-attachments'
 import { englishTranslate, type CopyTranslate } from '../../../shared/i18n/english-translate'
-import { formatByteCeiling } from '../runtime-transfers/runtime-import-limits'
 
 export const attachmentUploadHostStoppedReceivingMessage = (
   translate: CopyTranslate = englishTranslate
@@ -53,7 +52,7 @@ export const uploadOverLimitMessage = (
     "'{{fileName}}' is {{fileSize}}, over the {{limit}} chat attachment limit",
     {
       fileName: basename(sourcePath),
-      fileSize: formatByteCeiling(byteLength),
-      limit: formatByteCeiling(AGENT_SESSION_ATTACHMENT_MAX_BYTES)
+      fileSize: `${Math.ceil(byteLength / 100000) / 10} MB`,
+      limit: `${CHAT_UPLOAD_LIMITS.fileBytes / 1000000} MB`
     }
   )

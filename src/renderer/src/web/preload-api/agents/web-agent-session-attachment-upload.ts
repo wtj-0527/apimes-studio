@@ -2,6 +2,7 @@ import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import {
   AGENT_SESSION_ATTACHMENT_CHUNK_BYTES,
   AGENT_SESSION_ATTACHMENT_MAX_BYTES,
+  CHAT_UPLOAD_LIMITS,
   agentSessionAttachmentAppends,
   agentSessionAttachmentUploadDestination,
   agentSessionPastedImageName,
@@ -198,7 +199,7 @@ async function* browserFileAppends(file: Blob): AsyncGenerator<AttachmentAppend>
   } while (offset < file.size)
 }
 
-const MAX_MEGABYTES = AGENT_SESSION_ATTACHMENT_MAX_BYTES / (1024 * 1024)
+const MAX_MEGABYTES = CHAT_UPLOAD_LIMITS.fileBytes / 1000000
 
 /** Upload picked/dropped file tokens concurrently while preserving input order, matching desktop path uploads. */
 export async function uploadBrowserFilesToWebAgentSessionAttachments(
@@ -225,7 +226,7 @@ export async function uploadBrowserFilesToWebAgentSessionAttachments(
               sourceIndex
             })
         }
-        if (file.size > AGENT_SESSION_ATTACHMENT_MAX_BYTES) {
+        if (file.size > CHAT_UPLOAD_LIMITS.fileBytes) {
           return () =>
             result.failed.push({
               sourcePath,

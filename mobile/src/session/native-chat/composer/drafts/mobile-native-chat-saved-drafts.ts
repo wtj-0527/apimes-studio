@@ -6,8 +6,9 @@ import type { StructuredAgentSessionTargetSelection } from '../../../../../../sr
 // The saved shape of a workspace's chat drafts, `{chatDrafts: {[tabId]: draft}}`, in either store.
 
 // Host paths only: a phone preview (data: or blob:) never outlives the page.
-export type MobileNativeChatSavedImage = { path: string }
+export type MobileNativeChatSavedImage = { path: string; id?: string }
 export type MobileNativeChatSavedFile = {
+  id?: string
   name: string
   mime: string
   byteLength: number
@@ -56,6 +57,7 @@ export type MobileNativeChatSavedQueuedSend = {
 }
 
 export type MobileNativeChatSavedDraft = {
+  imported?: readonly string[]
   text: string
   skills: readonly AgentJournalSkillRef[]
   skillOrigin?: string
@@ -85,14 +87,22 @@ const parseSkill = (skill: Record<string, unknown>): AgentJournalSkillRef | null
     : null
 
 const parseImage = (image: Record<string, unknown>): MobileNativeChatSavedImage | null =>
-  typeof image.path === 'string' && image.path !== '' ? { path: image.path } : null
+  typeof image.path === 'string' && image.path !== ''
+    ? { path: image.path, id: typeof image.id === 'string' ? image.id : undefined }
+    : null
 
 const parseFile = (file: Record<string, unknown>): MobileNativeChatSavedFile | null =>
   typeof file.path === 'string' &&
   typeof file.name === 'string' &&
   typeof file.mime === 'string' &&
   typeof file.byteLength === 'number'
-    ? { name: file.name, mime: file.mime, byteLength: file.byteLength, path: file.path }
+    ? {
+        id: typeof file.id === 'string' ? file.id : undefined,
+        name: file.name,
+        mime: file.mime,
+        byteLength: file.byteLength,
+        path: file.path
+      }
     : null
 
 function parseSendMode(
@@ -186,6 +196,9 @@ export function parseSavedDrafts(value: unknown): Map<string, MobileNativeChatSa
     }
     const targetSelection = parseSavedTarget(draft.targetSelection)
     const parsed: MobileNativeChatSavedDraft = {
+      ...(Array.isArray(draft.imported)
+        ? { imported: draft.imported.filter((id): id is string => typeof id === 'string') }
+        : {}),
       text: draft.text,
       skills: parseList(draft.skills, parseSkill),
       skillOrigin: typeof draft.skillOrigin === 'string' ? draft.skillOrigin : undefined,
@@ -204,6 +217,7 @@ export function parseSavedDrafts(value: unknown): Map<string, MobileNativeChatSa
 
 export function isSavedDraftKept(draft: MobileNativeChatSavedDraft): boolean {
   return (
+    !!draft.imported?.length ||
     draft.text !== '' ||
     draft.images.length > 0 ||
     draft.files.length > 0 ||

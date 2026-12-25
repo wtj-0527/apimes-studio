@@ -27,6 +27,7 @@ import { directPairingInstallationIds } from '../host-descriptors/direct-pairing
 
 export type NativeDeviceVerb = Exclude<
   BridgeNativeVerb,
+  | 'native.share.inbox'
   | 'native.storage.read'
   | BridgeHostFileVerb
   | 'native.image.act'
