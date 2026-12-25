@@ -32,6 +32,7 @@ export type Grant = Pick<
   pending?: boolean
 }
 type Local = {
+  routes?: unknown
   secret: string
   grants: Grant[]
   inviteId?: string

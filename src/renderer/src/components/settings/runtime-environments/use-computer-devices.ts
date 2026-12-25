@@ -17,23 +17,24 @@ export function useComputerDevices() {
   return useMemo(() => {
     const names = new Map(environments.map((e) => [e.id, e.name]))
     const overrides = getHostDisplayLabelOverrides(settings)
-    return (devices ?? [])
-      .filter((d) => d.environmentId)
-      .map((d) => {
-        const id = d.environmentId!
-        const descriptor = lastVerifiedRuntimeStatus(statuses.get(id))
-        return {
-          ...d,
-          name:
-            overrides.get(toRuntimeExecutionHostId(id)) ??
-            computerName(
-              names.get(id) ?? d.name,
-              descriptor?.machineName,
-              d.name,
-              descriptor?.hostPlatform,
-              t
-            )
-        }
-      })
+    return (devices ?? []).map((d) => {
+      if (!d.environmentId) {
+        return { ...d, name: computerName(d.name, d.machineName, undefined, undefined, t) }
+      }
+      const id = d.environmentId
+      const descriptor = lastVerifiedRuntimeStatus(statuses.get(id))
+      return {
+        ...d,
+        name:
+          overrides.get(toRuntimeExecutionHostId(id)) ??
+          computerName(
+            names.get(id) ?? d.name,
+            descriptor?.machineName,
+            d.name,
+            descriptor?.hostPlatform,
+            t
+          )
+      }
+    })
   }, [devices, environments, settings, statuses, t])
 }

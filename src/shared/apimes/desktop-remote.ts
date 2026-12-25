@@ -1,4 +1,6 @@
-export type DesktopRoute = 'direct' | 'peer' | 'relay'
+export const desktopRoutes = ['direct', 'peer', 'relay'] as const
+export type DesktopRoute = (typeof desktopRoutes)[number]
+export type DesktopPreferences = Record<DesktopRoute, boolean>
 export const DESKTOP_ENDPOINT = 'apimes-desktop:'
 export type DesktopInvite = { inviteId: string; code: string; expiresAt: number }
 export type DesktopPairing = {
@@ -19,6 +21,8 @@ export type DesktopPairing = {
   nextInvite?: DesktopInvite
 }
 export type DesktopCommand =
+  | { action: 'setRoute'; route: DesktopRoute; allowed: boolean }
+  | { action: 'reconnect'; id: string }
   | { action: 'measure'; id: string; route: 'peer' | 'relay'; token: string }
   | { action: 'cancelMeasure'; token: string }
   | { action: 'list' | 'create' }
@@ -26,6 +30,8 @@ export type DesktopCommand =
   | { action: 'status' | 'revoke' | 'finishFirst'; id: string }
 export type DesktopView = {
   enabled: boolean
+  preferences?: DesktopPreferences
+  reconnect?: string[]
   probe?: ProbeResult
   error?: string
   trial?: boolean
@@ -41,6 +47,8 @@ export type DesktopView = {
     machineName?: string
     online?: boolean
     lastConnectedAt?: number
+    connecting?: boolean
+    offerReconnect?: boolean
     route?: DesktopRoute
     error?: 'desktop_account_limit'
   }[]

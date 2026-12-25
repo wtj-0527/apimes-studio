@@ -1,9 +1,10 @@
+import { chooseRoute, discoverRoutes, failedPeers } from './desktop-routes'
 import { bindSignaling } from './desktop-probe'
 import { desktopStats, type DesktopStats } from './desktop-stats'
 import type WebSocket from 'ws'
 import { openSealedFrame } from '../../../shared/remote-runtime/remote-runtime-sealed-frame'
 import { selectDirect } from './desktop-direct'
-import { answerPeer } from '../../host/electron-peer-session'
+import { dialPeer } from './desktop-peer'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import { createPairedE2EEClientHandshake } from '../../../shared/remote-runtime/e2ee/paired-e2ee-client-handshake'
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
@@ -64,13 +65,14 @@ export async function authenticate(
 async function dial(
   control: DesktopControl,
   caps: readonly string[],
-  skipPeer: boolean,
+  plan: DesktopRoute[],
   stats: ReturnType<DesktopStats['dial']>
 ) {
   const { signaling, data } = await control.open()
   const signalHandshake = await authenticate(control, signaling, [], true)
   const c = signalHandshake.channel
   const request = async (method: string, offerSdp?: string) => {
+    control.signal.throwIfAborted()
     const frame = await exchange(
       signaling,
       c.sealText(
@@ -83,87 +85,38 @@ async function dial(
     }
     return JSON.parse(plain)
   }
-  const discovery = await request('addresses')
-  const supportsProbe = discovery?.probe === 1
-  const addresses = supportsProbe ? discovery.addresses : discovery
-  if (!Array.isArray(addresses) || addresses.length > 6) {
-    throw new Error('addresses')
-  }
-  let selected: Socket = data
-  let route: DesktopRoute = 'relay'
-  const first = await selectDirect(addresses, control.signal, (s) => authenticate(control, s, caps))
-  if (first) {
-    selected = first.socket
-    route = 'direct'
-    await request('direct')
-  } else if (!skipPeer) {
-    if (control.live()) {
-      stats.startPeer()
-    }
-    let failure: 'other' | 'unsupported' | 'busy' | 'connect_timeout' = 'other'
-    let candidate: PeerSocket | undefined
-    let abandoned = false
-    let exchangePending: Promise<unknown> | undefined
-    try {
-      selected = await new Promise<PeerSocket>((resolve, reject) => {
-        const timer = setTimeout(() => {
-          failure = 'connect_timeout'
-          reject(new Error('peer timeout'))
-        }, 12000)
-        void answerPeer(
-          '',
-          (s) => {
-            if (abandoned) {
-              return s.close()
-            }
-            candidate = s
-            control.bindPeer(s)
-            s.onopen = () => {
-              clearTimeout(timer)
-              resolve(s)
-            }
-            s.onclose = () => {
-              clearTimeout(timer)
-              reject(new Error('peer closed'))
-            }
-          },
-          stats.channel,
-          async (offer) => {
-            if (abandoned) {
-              throw new Error('timeout')
-            }
-            exchangePending = request('peer', offer)
-            const answer = await exchangePending
-            if (typeof answer !== 'string') {
-              const code =
-                answer && typeof answer === 'object' && 'error' in answer ? answer.error : undefined
-              if (code === 'busy' || code === 'unsupported') {
-                failure = code
-              }
-              throw new Error('peer refused')
-            }
-            return answer
-          }
-        ).catch(reject)
-      })
-      route = 'peer'
-    } catch {
-      if (control.live()) {
-        stats.peerFailed(failure)
-      }
-      abandoned = true
-      candidate?.close()
-      await exchangePending?.catch(() => {})
-    }
-  }
-
+  const { addresses, supportsProbe } = discoverRoutes(await request('addresses'))
+  const { route, value } = await chooseRoute<{
+    socket: Socket
+    handshake?: Awaited<ReturnType<typeof authenticate>>
+  }>(
+    plan,
+    {
+      async direct() {
+        const first = await selectDirect(addresses, control.signal, (s) =>
+          authenticate(control, s, caps)
+        )
+        if (first) {
+          await request('direct')
+        }
+        return first
+      },
+      async relay() {
+        if (!control.live()) {
+          throw new Error('expired')
+        }
+        await request('relay')
+        return { socket: data }
+      },
+      peer: () => dialPeer(control, stats, request)
+    },
+    control.signal
+  )
   if (!control.live()) {
     throw new Error('expired')
   }
-  if (route === 'relay') {
-    await request('relay')
-  }
-  const handshake = first?.handshake ?? (await authenticate(control, selected, caps))
+  const selected = value.socket
+  const handshake = value.handshake ?? (await authenticate(control, selected, caps))
   return {
     selected,
     route,
@@ -174,10 +127,11 @@ async function dial(
     supportsProbe
   }
 }
-const failedPeers = new Map<string, number>()
+
 export function desktopOpener(
   control: DesktopControl,
   caps: readonly string[],
+  plan: DesktopRoute[],
   onRoute: (route: DesktopRoute) => void
 ): AuthenticatedRuntimeChannelOpener {
   return (events) => {
@@ -203,7 +157,7 @@ export function desktopOpener(
     )
     events.onTransportOpen()
     events.onAuthenticating()
-    void dial(control, caps, (failedPeers.get(id) ?? 0) > performance.now(), stats)
+    void dial(control, caps, plan, stats)
       .then((result) => {
         if (!control.live()) {
           return control.close()
@@ -244,6 +198,9 @@ export function desktopOpener(
       })
       .catch((error) => {
         try {
+          if (error instanceof Error && error.message === 'no allowed route' && control.live()) {
+            control.offline?.()
+          }
           const unavailable =
             error instanceof Error &&
             ['peer_offline', 'relay_unavailable', 'fetch failed'].includes(error.message)

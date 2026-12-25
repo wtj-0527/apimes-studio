@@ -34,3 +34,7 @@ export function desktopChannel(
     return open(events)
   }
 }
+
+export function unavailableDesktop(reason: string): AuthenticatedRuntimeChannelOpener {
+  return () => ({ ok: false, error: new RemoteRuntimeClientError('unavailable', reason) })
+}

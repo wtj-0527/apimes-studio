@@ -65,7 +65,7 @@ function example(mode: string, en = false) {
                   : { mbps: 6.18, ms: 64 }
           }
         }
-        return { enabled: true, devices }
+        return { enabled: true, devices, preferences: { direct: true, peer: true, relay: true } }
       }
     },
     render: () =>

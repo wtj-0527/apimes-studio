@@ -1,3 +1,4 @@
+import { desktopRoutes } from '../../../shared/apimes/desktop-remote'
 import { DesktopMeasurement } from './desktop-measurement'
 import { DesktopInvitations, matchesGrant } from './desktop-invitations'
 import { RuntimeEnvironmentStoreError } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
@@ -102,6 +103,7 @@ export class DesktopService extends DesktopInvitations {
       local = api.local
     const result: DesktopView = { enabled: true }
     if (cmd.action === 'list') {
+      result.preferences = this.preferences
       result.trial = getActiveCloudCapabilities()?.desktopTrial
       result.account = api.userId
       result.devices = local.grants
@@ -119,18 +121,66 @@ export class DesktopService extends DesktopInvitations {
             ),
           environmentId: g.environmentId,
           error: this.holds.get(g.grantId)?.error,
-          route: this.routes.get(g.grantId) ?? g.lastRoute
+          offerReconnect: this.changes.offered(g.grantId),
+          connecting:
+            this.changes.pending(g.grantId) ||
+            (this.controls.has(g.grantId) && !this.routes.has(g.grantId)),
+          route: this.routes.get(g.grantId) ?? (g.environmentId ? undefined : g.lastRoute)
         }))
       return result
     }
     if (this.stopped || this.suspended || !api.current()) {
       throw new Error('forbidden')
     }
+    if (cmd.action === 'setRoute' || cmd.action === 'reconnect') {
+      const previous = this.preferences
+      const next = { ...previous }
+      if (cmd.action === 'setRoute') {
+        if (!desktopRoutes.includes(cmd.route) || typeof cmd.allowed !== 'boolean') {
+          throw new Error('forbidden')
+        }
+        next[cmd.route] = cmd.allowed
+        local.routes = next
+        if (!cmd.allowed) {
+          this.measurement.disable(cmd.route)
+        }
+      }
+      result.reconnect = []
+      for (const g of local.grants) {
+        if (!g.environmentId || g.pending) {
+          continue
+        }
+        const id = g.grantId
+        const restart =
+          cmd.action === 'reconnect'
+            ? cmd.id === id && this.changes.reconnect(id)
+            : this.changes.update(id, this.routes.get(id), previous, next)
+        if (!restart) {
+          continue
+        }
+        this.controls.get(id)?.close()
+        if (desktopRoutes.some((route) => next[route])) {
+          this.holds.delete(id)
+          result.reconnect.push(g.environmentId)
+        }
+      }
+      if (cmd.action === 'setRoute') {
+        try {
+          await api.save()
+        } catch {
+          result.error = 'storage'
+        }
+      }
+      return result
+    }
     if (cmd.action === 'cancelMeasure') {
       this.measurement.cancel(cmd.token)
       return result
     }
     if (cmd.action === 'measure') {
+      if (!this.preferences[cmd.route] || !this.controls.get(cmd.id)?.grant.environmentId) {
+        return { ...result, probe: 'failed' }
+      }
       result.probe = await this.measurement.run(this.controls.get(cmd.id), cmd.route, cmd.token)
       return result
     }

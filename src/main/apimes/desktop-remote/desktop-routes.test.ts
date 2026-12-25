@@ -1,0 +1,79 @@
+import { it, expect } from 'vitest'
+import {
+  failedPeers,
+  chooseRoute,
+  discoverRoutes,
+  readPreferences,
+  routePlan,
+  RouteChanges
+} from './desktop-routes'
+import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
+
+const all = { direct: true, peer: true, relay: true }
+const signal = new AbortController().signal
+const unavailable = async () => null
+it('only attempts permitted transports, in priority order, including when every attempt fails', async () => {
+  const expected = [
+    [],
+    ['direct'],
+    ['peer'],
+    ['direct', 'peer'],
+    ['relay'],
+    ['direct', 'relay'],
+    ['peer', 'relay'],
+    ['direct', 'peer', 'relay']
+  ]
+  for (const [mask, routes] of expected.entries()) {
+    const plan = routePlan({ direct: !!(mask & 1), peer: !!(mask & 2), relay: !!(mask & 4) }, false)
+    const tried: DesktopRoute[] = []
+    const attempt = async (route: DesktopRoute) => {
+      tried.push(route)
+      return null
+    }
+    await expect(
+      chooseRoute(
+        plan,
+        {
+          direct: () => attempt('direct'),
+          peer: () => attempt('peer'),
+          relay: () => attempt('relay')
+        },
+        signal
+      )
+    ).rejects.toThrow('no allowed route')
+    expect(tried).toEqual(routes)
+  }
+})
+it('defaults only missing preferences to enabled and rejects damaged stored settings', () => {
+  expect(readPreferences(undefined)).toEqual(all)
+  expect(routePlan(readPreferences({ ...all, relay: 'false' }), false)).toEqual([])
+  expect(routePlan(readPreferences(null), false)).toEqual([])
+})
+it('accepts a legacy 0.0.4 address list without assuming speed test support', () => {
+  expect(discoverRoutes(['ws://192.168.1.2:8090'])).toEqual({
+    addresses: ['ws://192.168.1.2:8090'],
+    supportsProbe: false
+  })
+})
+it('keeps relay until one manual retry, bypasses cooldown once and falls back if punching fails', async () => {
+  const changes = new RouteChanges()
+  const relay = { direct: false, peer: false, relay: true }
+  const enabled = { ...relay, peer: true }
+  expect(changes.update('a', 'relay', relay, enabled)).toBe(false)
+  expect(changes.reconnect('a')).toBe(true)
+  expect(changes.reconnect('a')).toBe(false)
+  failedPeers.set('a', performance.now() + 30000)
+  const plan = changes.plan('a', enabled)
+  expect(plan).toEqual(['peer', 'relay'])
+  const result = await chooseRoute(
+    plan,
+    { direct: unavailable, peer: unavailable, relay: async () => 1 },
+    signal
+  )
+  expect(result.route).toBe('relay')
+  expect(changes.offered('a')).toBe(false)
+  expect(changes.plan('a', enabled)).toEqual(['relay'])
+  failedPeers.delete('a')
+  expect(changes.update('a', 'relay', enabled, { ...enabled, relay: false })).toBe(true)
+  expect(routePlan({ ...enabled, relay: false }, false)).toEqual(['peer'])
+})

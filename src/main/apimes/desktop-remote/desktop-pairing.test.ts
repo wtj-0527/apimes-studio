@@ -446,3 +446,38 @@ it.each([1000, 5000, 15000])(
     }
   }
 )
+
+it('enforces local route changes on live grants and consumes a manual retry only once', async () => {
+  const { api, local } = setup()
+  local.grants.push(grant)
+  local.routes = { direct: false, peer: false, relay: true }
+  const session = new DesktopService(api, server)
+  service = session
+  const connect = () => {
+    session.connect('desk', hostPublicKeyB64, [])
+    return session['controls'].get(grant.grantId)
+  }
+  const active = connect()!
+  session['connected'](grant.grantId, 'relay')
+  expect(
+    (await session.command({ action: 'setRoute', route: 'peer', allowed: true })).reconnect
+  ).toEqual([])
+  expect(active.signal.aborted).toBe(false)
+  const retry = () => session.command({ action: 'reconnect', id: grant.grantId })
+  expect((await Promise.all([retry(), retry()])).map((r) => r.reconnect)).toEqual([['desk'], []])
+  expect(active.signal.aborted).toBe(true)
+  const fallback = connect()!
+  session['connected'](grant.grantId, 'relay')
+  expect((await retry()).reconnect).toEqual([])
+  expect(
+    (await session.command({ action: 'setRoute', route: 'relay', allowed: false })).reconnect
+  ).toEqual(['desk'])
+  expect(fallback.signal.aborted).toBe(true)
+  const peer = connect()!
+  session['connected'](grant.grantId, 'peer')
+  expect(
+    (await session.command({ action: 'setRoute', route: 'peer', allowed: false })).reconnect
+  ).toEqual([])
+  expect(peer.signal.aborted).toBe(true)
+  expect(connect()).toBeUndefined()
+})
