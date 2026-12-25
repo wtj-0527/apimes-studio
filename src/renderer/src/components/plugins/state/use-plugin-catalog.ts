@@ -166,8 +166,12 @@ export function usePluginCatalog({
       return
     }
     let disposed = false
-    let timer: ReturnType<typeof setTimeout>
+    let checking = false
     const check = async () => {
+      if (checking || disposed) {
+        return
+      }
+      checking = true
       try {
         const next = await window.api.plugins.listMarketplaces({ cachedOnly: true })
         if (disposed) {
@@ -185,21 +189,18 @@ export function usePluginCatalog({
               )
           )
         ) {
-          if (await readMarketplaceData(false)) {
-            return
-          }
+          await readMarketplaceData(false)
         }
       } catch {
         /* Retry while the page is open. */
-      }
-      if (!disposed) {
-        timer = setTimeout(check, 2000)
+      } finally {
+        checking = false
       }
     }
-    timer = setTimeout(check, 2000)
+    const timer = setInterval(() => void check(), 2000)
     return () => {
       disposed = true
-      clearTimeout(timer)
+      clearInterval(timer)
     }
   }, [sources, readMarketplaceData])
 

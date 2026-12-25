@@ -146,9 +146,7 @@ export function DesktopPlugins({
           )
         : problem === 'unavailable'
           ? unavailable
-          : source
-            ? undefined
-            : blockedReason()
+          : blockedReason()
     function blockedReason() {
       switch (result?.kind) {
         case 'blocked':
@@ -170,7 +168,10 @@ export function DesktopPlugins({
             'desktopPlugins.missingPlugin',
             'This plugin isn’t listed in the latest catalog.'
           )
-        default:
+        case 'git':
+        case 'marketplace':
+          return undefined
+        case undefined:
           return t('desktopPlugins.invalid', 'This plugin’s source couldn’t be verified.')
       }
     }
