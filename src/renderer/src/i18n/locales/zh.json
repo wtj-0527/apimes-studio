@@ -30962,6 +30962,9 @@
     "runCommands": "在以管理员身份运行的命令提示符中执行以下命令，然后重新启动 Orca："
   },
   "pet": {
+    "desktop": "显示在桌面",
+    "unsupported": "当前桌面环境不支持",
+    "back": "回到窗口内",
     "importErrors": {
       "unsupportedFile": "不支持此文件。请选择 PNG、APNG、JPG、GIF、WebP 或 SVG",
       "fileUnreadable": "无法读取所选文件",

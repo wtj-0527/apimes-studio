@@ -1,3 +1,4 @@
+import { registerDesktopPet } from '../window/desktop-pet'
 import { ipcMain } from 'electron'
 import { logStartupMilestone } from './diagnostics/startup-diagnostics'
 import { mainProcessState as state } from './main-process-state'
@@ -19,6 +20,7 @@ import { subscribeAgentSessionUploadRemoval } from '../native-chat/agent-session
 
 export function registerMainProcessIpcHandlers(): void {
   registerDesktopCoreOwnerIpcHandlers()
+  registerDesktopPet()
   ipcMain.handle('app:awaitFirstWindowStartupServices', async () => {
     await Promise.all([
       state.firstWindowStartupServicesReady,

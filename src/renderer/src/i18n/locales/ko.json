@@ -30906,6 +30906,9 @@
     "runCommands": "관리자 권한으로 연 명령 프롬프트에서 다음 명령을 실행한 후 Orca를 다시 실행하세요:"
   },
   "pet": {
+    "desktop": "바탕 화면에 표시",
+    "unsupported": "현재 데스크톱 환경은 지원되지 않습니다",
+    "back": "창으로 되돌리기",
     "importErrors": {
       "unsupportedFile": "지원하지 않는 파일입니다. PNG, APNG, JPG, GIF, WebP 또는 SVG를 선택하세요.",
       "fileUnreadable": "선택한 파일을 읽지 못했습니다.",

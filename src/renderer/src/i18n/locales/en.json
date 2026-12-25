@@ -31160,6 +31160,9 @@
     "runCommands": "Run these in an Administrator Command Prompt, then relaunch Orca:"
   },
   "pet": {
+    "desktop": "Show on desktop",
+    "unsupported": "This desktop environment is not supported",
+    "back": "Return to window",
     "importErrors": {
       "unsupportedFile": "Unsupported file. Pick a PNG, APNG, JPG, GIF, WebP, or SVG.",
       "fileUnreadable": "Could not read the selected file.",

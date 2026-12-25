@@ -30906,6 +30906,9 @@
     "runCommands": "管理者権限のコマンド プロンプトで次のコマンドを実行し、Orca を再起動してください:"
   },
   "pet": {
+    "desktop": "デスクトップに表示",
+    "unsupported": "現在のデスクトップ環境は非対応です",
+    "back": "ウィンドウに戻す",
     "importErrors": {
       "unsupportedFile": "未対応のファイルです。PNG、APNG、JPG、GIF、WebP、SVG のいずれかを選択してください。",
       "fileUnreadable": "選択したファイルを読み取れませんでした。",

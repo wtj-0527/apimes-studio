@@ -1,3 +1,4 @@
+import { DesktopPetSwitch } from '@/components/pet/DesktopPetSwitch'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { Label } from '../../ui/label'
 import { Switch } from '../../ui/switch'
@@ -144,6 +145,7 @@ export function ExperimentalPane({
                 }}
               />
             </div>
+            {settings.experimentalPet && <DesktopPetSwitch />}
           </SearchableSetting>
         ) : null}
 

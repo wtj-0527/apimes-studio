@@ -31424,6 +31424,9 @@
     "runCommands": "Execute estes comandos em um Prompt de Comando como administrador e abra o Orca novamente:"
   },
   "pet": {
+    "desktop": "Mostrar na área de trabalho",
+    "unsupported": "Este ambiente de trabalho não é compatível",
+    "back": "Voltar à janela",
     "importErrors": {
       "unsupportedFile": "Arquivo não compatível. Escolha um PNG, APNG, JPG, GIF, WebP ou SVG.",
       "fileUnreadable": "Não foi possível ler o arquivo selecionado.",
