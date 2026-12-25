@@ -86,8 +86,7 @@ export function StudioPlanNotice({
           {notice.slice(linkStart)}{' '}
           <Button
             variant="link"
-            size="inline"
-            className="inline h-auto align-baseline text-xs"
+            size="inlineText"
             onClick={() => openAppHttpLink(APIMES_STUDIO_PLAN_URL)}
           >
             {plan.trial
