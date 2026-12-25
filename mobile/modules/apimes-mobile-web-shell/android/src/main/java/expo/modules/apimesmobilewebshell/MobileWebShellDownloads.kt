@@ -202,8 +202,6 @@ private fun Activity.launchFolder(folder: Uri, grantRead: Boolean): Boolean {
     it.component?.packageName in listOf("com.android.documentsui", "com.google.android.documentsui")
   }
   if (managers.sortedByDescending { it.component?.packageName in fileManagers }.any { tryLaunch(it) }) return true
-  if (documents.any { tryLaunch(it) }) return true
-  if (systemHandlers(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)).any { tryLaunch(it) }) return true
   for (pkg in fileManagers) {
     val home = try {
       packageManager.getLaunchIntentForPackage(pkg)
@@ -212,7 +210,8 @@ private fun Activity.launchFolder(folder: Uri, grantRead: Boolean): Boolean {
     } ?: continue
     if (systemHandlers(home).any { tryLaunch(it) }) return true
   }
-  return false
+  return documents.any { tryLaunch(it) } ||
+    systemHandlers(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)).any { tryLaunch(it) }
 }
 
 class DownloadFolderActivity : Activity() {

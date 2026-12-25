@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { appendBatch } from './model'
+
 const data = vi.hoisted(() => new Map<string, string>())
 vi.mock('expo-modules-core', () => ({
   requireOptionalNativeModule: () => ({
@@ -50,20 +52,34 @@ it('claims each arrival once and persists removal and dismissal across restarts'
   expect((await restored.refreshInbox('foreground')).batches).toEqual([])
   await restored.serveShare('pc', visit)
   expect((await restored.refreshInbox('chat')).batches[0].items).toEqual([{ text: 'note' }])
-  await restored.discardShare(id)
+  await restored.dismissShare(id)
   vi.resetModules()
   expect((await (await import('./inbox')).refreshInbox('foreground')).batches).toEqual([])
   expect(data.has(id)).toBe(false)
 })
-it('keeps offline drafts for the chosen chat and clears legacy unassigned arrivals', async () => {
+it('retains a dismissed offline draft across restart and imports it once in its chosen chat', async () => {
   const inbox = await import('./inbox')
   await inbox.serveShare('pc', visit)
   const next = await inbox.refreshInbox('foreground')
   await inbox.choose(next.batches[0], next.targets[0])
+  await inbox.updateNote(id, 'offline')
+  await inbox.dismissShare(id)
   vi.resetModules()
   const restored = await import('./inbox')
   expect((await restored.refreshInbox('foreground')).batches).toEqual([])
-  expect((await restored.serveShare('pc', visit)).batches?.[0].id).toBe(id)
+  expect((await restored.serveShare('pc', { ...visit, sessionId: 'other' })).batches).toEqual([])
+  const [batch] = (await restored.serveShare('pc', visit)).batches!
+  expect(batch.items[0]).toEqual({ name: '录音.m4a', size: 1, key })
+  expect(data.get(`${id}/${key}`)).toBe('x')
+  const draft = appendBatch('before', [], batch)
+  expect(draft).toEqual({ text: 'before\nnote\noffline', applied: [id] })
+  await restored.serveShare('pc', { ...visit, action: 'opened', id })
+  const [again] = (await restored.serveShare('pc', visit)).batches!
+  expect(appendBatch(draft.text, draft.applied, again)).toEqual(draft)
+})
+
+it('clears legacy unassigned arrivals', async () => {
+  const restored = await import('./inbox')
   data.set(id, JSON.stringify({ id, created: 1000, items: [{ text: 'old' }] }))
   await restored.refreshInbox('foreground')
   expect(data.has(id)).toBe(false)

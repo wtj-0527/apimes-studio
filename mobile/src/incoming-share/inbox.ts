@@ -67,8 +67,13 @@ async function all(store: Storage) {
   }
   return batches.sort((a, b) => a.created - b.created)
 }
-export function discardShare(id: string) {
-  return serialize((store) => store.remove(id))
+export function dismissShare(id: string) {
+  return serialize(async (store) => {
+    const batch = await read(store, id)
+    if (batch && !batch.target) {
+      await store.remove(id)
+    }
+  })
 }
 export function waitForChat(id: string) {
   return serialize(async (store) => {

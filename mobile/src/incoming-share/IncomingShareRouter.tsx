@@ -19,7 +19,7 @@ import { composerInputStylesSheet } from '../components/composer-input/composer-
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
 import {
   onChatVisit,
-  discardShare,
+  dismissShare,
   waitForChat,
   choose,
   refreshInbox,
@@ -204,7 +204,7 @@ export function IncomingShareRouter() {
   const hide = () => set(undefined)
   const close = () => {
     hide()
-    void discardShare(batch.id).catch(() => undefined)
+    void dismissShare(batch.id).catch(() => undefined)
   }
   const defer = () => {
     hide()

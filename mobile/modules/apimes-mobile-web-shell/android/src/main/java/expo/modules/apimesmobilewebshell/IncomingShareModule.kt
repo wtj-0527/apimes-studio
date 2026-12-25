@@ -150,17 +150,20 @@ class ReceiveShareActivity : Activity() {
         val mime = contentResolver.getType(uri) ?: "application/octet-stream"
         val fallback = "File." + (MimeTypeMap.getSingleton().getExtensionFromMimeType(mime) ?: "bin")
         var expected = 0L
-        val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use {
+        val displayName = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use {
           if (!it.moveToFirst()) null else {
             if (it.columnCount > 1 && !it.isNull(1)) expected = it.getLong(1)
             it.getString(0)
           }
         } ?: fallback
+        val name = displayName.substringAfterLast('/').substringAfterLast('\\')
         item.put("name", name.take(255)).put("mime", mime)
         val image = mime.startsWith("image/") || name.substringAfterLast('.').lowercase() in setOf("jpg","jpeg","png","webp","gif","heic","heif","bmp","tif","tiff")
         val limit = limits.getLong(if (image) "imageBytes" else "fileBytes")
         if (items.length() >= limits.getInt("items")) {
           item.put("error", "count")
+        } else if (name.isBlank() || name == "." || name == ".." || name.contains('\u0000')) {
+          item.put("error", "type")
         } else if (expected > limit) {
           item.put("error", if (image) "images" else "size")
         } else if (expected > remaining) {
