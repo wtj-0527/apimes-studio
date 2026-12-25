@@ -177,7 +177,6 @@
       "pairNamedServer": "{{server}}과(와) 페어링할까요?",
       "connecting": "연결 중…",
       "pairButton": "페어링",
-      "pairingFailed": "페어링 실패: {{error}}",
       "addressLabel": "주소",
       "keyFingerprintLabel": "키 지문"
     },
@@ -186,14 +185,11 @@
       "invalidPairingCode": "유효한 페어링 코드가 아닙니다. 컴퓨터에서 코드를 복사해 다시 붙여넣으세요.",
       "invalidQrCode": "유효한 APIMes QR 코드가 아닙니다.",
       "openSettings": "설정 열기",
-      "pairingFailed": "페어링 실패: {{error}}",
       "pasteCodeMessage": "컴퓨터의 QR 코드 아래에 표시된 코드를 복사하세요.",
       "pasteCodePlaceholder": "apimes-studio://pair?code=... 또는 코드 붙여넣기",
       "pasteCodeTitle": "페어링 코드 붙여넣기",
-      "runtimeAccessLink": "이 링크는 다른 APIMes 앱용입니다. 컴퓨터의 설정 → 모바일에서 코드를 스캔하거나, 서버에서 orca pair --mobile을 실행하세요.",
       "couldNotPair": "페어링하지 못함",
       "pasteCode": "코드 붙여넣기",
-      "retry": "다시 시도",
       "cameraOff": "카메라가 꺼져 있음",
       "allowCameraOrPaste": "카메라를 허용해 스캔하거나 코드를 붙여넣으세요.",
       "allowCamera": "카메라 허용",
@@ -252,7 +248,6 @@
       "predictiveEchoStyle": "예측 텍스트 스타일"
     },
     "pairing": {
-      "connectTimedOut": "컴퓨터가 {{seconds}}초 안에 응답하지 않았습니다.",
       "codeExpired": "이 코드는 만료되었거나 이미 사용되었습니다. 컴퓨터에 새 코드를 표시하세요."
     }
   },

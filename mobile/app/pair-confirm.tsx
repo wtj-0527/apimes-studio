@@ -34,7 +34,7 @@ import {
   waitForBeat
 } from '../src/pairing/pairing-visuals'
 import { triggerError, triggerSuccess } from '../src/platform/haptics/haptics'
-import { getPairingFailureMessage } from '../src/pairing/pairing-failure-message'
+import { canRetryPairing, getPairingFailureMessage } from '../src/pairing/pairing-failure-message'
 
 type Status = 'awaiting-confirm' | 'connecting' | 'error'
 
@@ -69,6 +69,8 @@ function PairConfirmContent({
   const insets = useSafeAreaInsets()
   const [status, setStatus] = useState<Status>('awaiting-confirm')
   const [paired, setPaired] = useState(false)
+  const [retrying, setRetrying] = useState(false)
+  const [retryable, setRetryable] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [logs, setLogs] = useState<ConnectionLogEntry[]>([])
   // Ref keeps RPC callback logs current and batches bursty state updates.
@@ -117,6 +119,7 @@ function PairConfirmContent({
     if (!offer) {
       return
     }
+    setRetrying(false)
     setStatus('connecting')
     logsRef.current = []
     setLogs([])
@@ -124,6 +127,11 @@ function PairConfirmContent({
 
     const attempt = startPreProfilePairing({
       offer,
+      onRetry: (value) => {
+        if (mountedRef.current && activePairingAttemptRef.current === attempt) {
+          setRetrying(value)
+        }
+      },
       timeoutMs: PAIRING_OVERALL_TIMEOUT_MS,
       connectOptions: {
         onLog: (entry) => {
@@ -168,13 +176,14 @@ function PairConfirmContent({
       if (!mountedRef.current || !attemptIsCurrent) {
         return
       }
-      console.warn('[pair-confirm] connect failed', err)
+      setRetryable(canRetryPairing(err))
       triggerError()
       setStatus('error')
       setErrorMessage(
         getPairingFailureMessage({
           screen: 'confirm',
           error: err,
+          relayUnavailable: attempt.relayUnavailable,
           timedOut,
           timeoutMs: PAIRING_OVERALL_TIMEOUT_MS,
           t
@@ -242,7 +251,11 @@ function PairConfirmContent({
       <View style={[styles.centered, { paddingBottom: insets.bottom }]}>
         <PairingProgress
           succeeded={paired}
-          connectingLabel={t('app.pairConfirm.connecting', 'Connecting…')}
+          connectingLabel={
+            retrying
+              ? t('app.pairing.retrying', 'Slow network. Retrying…')
+              : t('app.pairConfirm.connecting', 'Connecting…')
+          }
           labelStyle={styles.connectingText}
         />
       </View>
@@ -256,7 +269,11 @@ function PairConfirmContent({
           title={t('app.pairScan.couldNotPair', 'Couldn’t pair')}
           message={resolvedErrorMessage}
           details={logs.length > 0 ? formatConnectionLogHistory(logs) : null}
-          action={{ label: t('app.pairConfirm.backToHome', 'Back to home'), onPress: cancel }}
+          action={
+            retryable && offer
+              ? { label: t('app.pairing.retry', 'Retry'), onPress: () => void confirm() }
+              : { label: t('app.pairConfirm.backToHome', 'Back to home'), onPress: cancel }
+          }
           bottomInset={insets.bottom}
         />
       </ScrollView>

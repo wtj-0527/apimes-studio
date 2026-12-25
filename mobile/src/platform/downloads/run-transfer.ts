@@ -1,3 +1,4 @@
+import { traceTransfer } from '../../diagnostics/transfer-failures'
 import { AppState, Platform } from 'react-native'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { loadHostCatalog } from '../../host-catalog/host-store'
@@ -46,6 +47,8 @@ export async function runTransfer(
       complete(undefined)
     }
   }
+  const trace = traceTransfer('download')
+  let highWater = task.progress?.bytes ?? 0
   let retry = 0
   let offlineSince = 0
   while (!signal.aborted) {
@@ -64,6 +67,9 @@ export async function runTransfer(
     }
     const client = read()
     if (!host?.profile || client?.getState() !== 'connected') {
+      if (!task.waiting) {
+        trace.stage('waiting', client?.getActivePath?.())
+      }
       if (background) {
         offlineSince ||= Date.now()
         if (
@@ -71,6 +77,7 @@ export async function runTransfer(
           client?.getState() === 'auth-failed' ||
           Date.now() - offlineSince > 45000
         ) {
+          trace.fail('offline')
           return
         }
       }
@@ -86,11 +93,21 @@ export async function runTransfer(
     const release = background ? () => {} : hold(signal)
     let file
     try {
+      trace.stage(highWater ? 'resume' : 'read', client.getActivePath?.())
+      let receiving = false
       file = await transfer(
         task,
         client,
         signal,
         (bytes, total) => {
+          if (bytes > highWater) {
+            if (!receiving) {
+              trace.stage('write', client.getActivePath?.())
+            }
+            receiving = true
+            highWater = bytes
+            retry = 0
+          }
           const last = task.progress
           task.progress = { bytes, total }
           if (
@@ -110,16 +127,26 @@ export async function runTransfer(
           }
         },
         () => {
+          highWater = 0
           task.changed = true
           publish()
         }
       )
     } catch (error) {
       signal.throwIfAborted()
-      if (
-        error instanceof BridgeNativeVerbRefusedError ||
-        /ENOSPC|disk write|no space/i.test(String(error))
-      ) {
+      const storage = /ENOSPC|disk write|no space/i.test(String(error))
+      trace.fail(
+        storage
+          ? 'storage'
+          : error instanceof BridgeNativeVerbRefusedError
+            ? 'refused'
+            : client.getState() !== 'connected'
+              ? 'offline'
+              : /timed? ?out/i.test(String(error))
+                ? 'timeout'
+                : 'interrupted'
+      )
+      if (error instanceof BridgeNativeVerbRefusedError || storage) {
         throw error
       }
       if (

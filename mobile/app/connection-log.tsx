@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
+import { installedVersion } from '../src/installed-version'
+import { clipboardReport } from '../src/diagnostics/transfer-failures'
 import * as Clipboard from 'expo-clipboard'
 import { loadHosts } from '../src/host-catalog/host-store'
 import { connectionLogStore } from '../src/diagnostics/connection/persisted-connection-log-store'
@@ -101,7 +103,18 @@ export default function NativeConnectionLogRoute() {
       activePath={activePath}
       pendingPath={pendingPath}
       entries={entries}
-      writeClipboard={(report) => Clipboard.setStringAsync(report)}
+      writeClipboard={async () =>
+        Clipboard.setStringAsync(
+          await clipboardReport({
+            entries,
+            state,
+            reconnectAttempts,
+            activePath,
+            pendingPath,
+            appVersion: installedVersion() ?? undefined
+          })
+        )
+      }
       onBack={() => router.back()}
       hosts={hosts}
       onSelectHost={(hostId) =>

@@ -181,7 +181,6 @@
       "pairNamedServer": "¿Emparejar con {{server}}?",
       "connecting": "Conectando…",
       "pairButton": "Emparejar",
-      "pairingFailed": "Error de emparejamiento: {{error}}",
       "addressLabel": "Dirección",
       "keyFingerprintLabel": "Huella digital de la clave"
     },
@@ -190,14 +189,11 @@
       "invalidPairingCode": "No es un código de emparejamiento válido; cópialo de tu ordenador y vuelve a pegarlo.",
       "invalidQrCode": "No es un código QR de APIMes válido",
       "openSettings": "Abrir Ajustes",
-      "pairingFailed": "Error de emparejamiento: {{error}}",
       "pasteCodeMessage": "Copia el código que aparece debajo del QR en tu ordenador.",
       "pasteCodePlaceholder": "apimes-studio://pair?code=... o pega el código",
       "pasteCodeTitle": "Pegar código de emparejamiento",
-      "runtimeAccessLink": "Este enlace es para otra app de APIMes. Escanea el código en Ajustes → Móvil en tu equipo o ejecuta orca pair --mobile en tu servidor.",
       "couldNotPair": "No se pudo emparejar",
       "pasteCode": "Pegar código",
-      "retry": "Reintentar",
       "cameraOff": "La cámara está desactivada",
       "allowCameraOrPaste": "Permite el acceso a la cámara para escanear, o pega el código.",
       "allowCamera": "Permitir cámara",
@@ -259,7 +255,6 @@
       "predictiveEchoStyle": "Estilo del texto predicho"
     },
     "pairing": {
-      "connectTimedOut": "Tu equipo no respondió en {{seconds}} segundos.",
       "codeExpired": "Este código caducó o ya se usó. Muestra uno nuevo en tu equipo."
     }
   },

@@ -1,0 +1,55 @@
+import { expect, it, vi } from 'vitest'
+import { clipboardReport, traceTransfer, appendTransferFailures } from './transfer-failures'
+const store = vi.hoisted(() => ({ raw: '' }))
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: {
+    getItem: async () => store.raw,
+    setItem: async (_: string, value: string) => {
+      store.raw = value
+    }
+  }
+}))
+it('bounds persistent failures and accepts only known diagnostic fields after restart', async () => {
+  for (let i = 0; i < 16; i++) {
+    const trace = traceTransfer(i % 2 ? 'download' : 'pair')
+    for (let j = 0; j < 18; j++) {
+      trace.stage('dial', 'relay')
+    }
+    trace.fail('timeout')
+  }
+  await appendTransferFailures('')
+  expect(store.raw.length).toBeLessThanOrEqual(8192)
+  const records = JSON.parse(store.raw)
+  expect(records).toHaveLength(12)
+  records[0].extra = 'untrusted'
+  store.raw = JSON.stringify(records)
+  vi.resetModules()
+  const fresh = await import('./transfer-failures')
+  const report = await fresh.appendTransferFailures('')
+  expect(report).toContain('download timeout dial/relay/')
+  expect(report).not.toContain('untrusted')
+  records[0].steps[0][0] = 'untrusted'
+  store.raw = JSON.stringify(records)
+  expect(await fresh.appendTransferFailures('safe')).toBe('safe')
+})
+
+it('copies structured evidence without connection names, messages or details', async () => {
+  const report = await clipboardReport({
+    entries: [
+      {
+        id: 'private',
+        ts: 12,
+        level: 'warn',
+        message: 'private',
+        detail: 'private',
+        code: 'connect-timeout',
+        path: 'relay'
+      }
+    ],
+    state: 'private',
+    appVersion: 'private',
+    reconnectAttempts: 1
+  })
+  expect(report).toContain('12 connect-timeout relay')
+  expect(report).not.toContain('private')
+})

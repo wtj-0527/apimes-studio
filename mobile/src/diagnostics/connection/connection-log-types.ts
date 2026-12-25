@@ -3,32 +3,34 @@ export type ConnectionLogLevel = 'info' | 'success' | 'warn' | 'error'
 
 export type MobileConnectionDiagnosticPath = 'lan' | 'tailscale' | 'relay' | 'p2p'
 
-export type ConnectionDiagnosticCode =
-  | 'native-render-failed'
-  | 'js-thread-stalled'
-  | 'client-session-started'
-  | 'app-resumed'
-  | 'network-changed'
-  | 'suspended-dial'
-  | 'connect-timeout'
-  | 'handshake-timeout'
-  | 'authentication-rejected'
-  | 'socket-closed'
-  | 'liveness-timeout'
-  | 'retry-scheduled'
-  | 'relay-dial-failed'
-  | 'relay-session-failed'
-  | 'relay-connected'
-  | 'direct-connected'
-  | 'relay-credential-unavailable'
-  | 'relay-hedge-fired'
-  | 'relay-hedge-aborted'
-  | 'host-open-failed'
+export const connectionDiagnosticCodes = [
+  'native-render-failed',
+  'js-thread-stalled',
+  'client-session-started',
+  'app-resumed',
+  'network-changed',
+  'suspended-dial',
+  'connect-timeout',
+  'handshake-timeout',
+  'authentication-rejected',
+  'socket-closed',
+  'liveness-timeout',
+  'retry-scheduled',
+  'relay-dial-failed',
+  'relay-session-failed',
+  'relay-connected',
+  'direct-connected',
+  'relay-credential-unavailable',
+  'relay-hedge-fired',
+  'relay-hedge-aborted',
+  'host-open-failed',
   // OTA web shell lifecycle; diagnostics only, never read as connection failures.
-  | 'web-shell-flow'
-  | 'web-shell-page'
-  | 'web-shell-stalled'
-  | 'web-shell-bridge'
+  'web-shell-flow',
+  'web-shell-page',
+  'web-shell-stalled',
+  'web-shell-bridge'
+] as const
+export type ConnectionDiagnosticCode = (typeof connectionDiagnosticCodes)[number]
 
 export type ConnectionLogEntry = {
   id: string

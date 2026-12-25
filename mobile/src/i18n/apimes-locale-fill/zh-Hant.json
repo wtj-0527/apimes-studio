@@ -33,7 +33,7 @@
     "relayPlan": {
       "dailyLimitDetail": "Relay 將於明天恢復。在同一個網路中，你仍可直接連線。",
       "dailyLimitLabel": "今日的 Relay 流量已用完",
-      "pairedLimit": "這台電腦的帳戶透過 Relay 配對的手機已達上限。請在電腦上的「設定 → 行動裝置」中撤銷不再使用的手機，或在同一個網路中配對，僅在該網路中連線。",
+      "pairedLimit": "這台電腦配對的手機已達上限，請移除不再使用的手機後重試。",
       "requiredDetail": "在同一個網路中，你仍可直接連線。",
       "requiredLabel": "{{host}} 無法使用 Relay"
     }
@@ -43,6 +43,13 @@
       "reviewCodeFailed": "無法驗證審核碼，請檢查網路後重試",
       "reviewCodeInvalid": "審核碼無效或已停用",
       "reviewHostUnavailable": "審核電腦暫未就緒，請一分鐘後再試"
+    },
+    "pairing": {
+      "noRelay": "無法連上中繼伺服器。",
+      "noReply": "電腦沒有回應。",
+      "retry": "重試",
+      "retrying": "網路較慢，正在重試…",
+      "wrongLink": "請掃描電腦上的手機配對碼。"
     }
   },
   "bots": {

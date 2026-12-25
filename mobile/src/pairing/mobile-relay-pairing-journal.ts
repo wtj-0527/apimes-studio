@@ -63,6 +63,10 @@ export type MobileRelayPairingJournal = {
   secrets: MobileRelayPairingJournalSecrets
 }
 
+export function pairingOfferFingerprint(offer: PairingOffer): string {
+  return encodeBase64Url(sha256(JSON.stringify(offer)))
+}
+
 export function createMobileRelayPairingJournal(args: {
   offer: PairingOffer & { relay: PairingRelay }
   hostId: string
@@ -80,7 +84,7 @@ export function createMobileRelayPairingJournal(args: {
     metadata: MobileRelayPairingJournalMetadataSchema.parse({
       v: 1,
       journalId,
-      offerFingerprint: encodeBase64Url(sha256(JSON.stringify(args.offer))),
+      offerFingerprint: pairingOfferFingerprint(args.offer),
       host: {
         id: args.hostId,
         name: args.hostName,

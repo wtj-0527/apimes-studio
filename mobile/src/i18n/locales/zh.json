@@ -177,7 +177,6 @@
       "pairNamedServer": "要与 {{server}} 配对吗？",
       "connecting": "正在连接…",
       "pairButton": "配对",
-      "pairingFailed": "配对失败：{{error}}",
       "addressLabel": "地址",
       "keyFingerprintLabel": "密钥指纹"
     },
@@ -186,14 +185,11 @@
       "invalidPairingCode": "配对码无效，请从电脑上复制后重新粘贴",
       "invalidQrCode": "无效的 APIMes 二维码",
       "openSettings": "打开设置",
-      "pairingFailed": "配对失败：{{error}}",
       "pasteCodeMessage": "复制电脑上二维码下方显示的配对码",
       "pasteCodePlaceholder": "apimes-studio://pair?code=... 或粘贴配对码",
       "pasteCodeTitle": "粘贴配对码",
-      "runtimeAccessLink": "此链接适用于其他 APIMes 应用。请扫描电脑上“设置” → “移动端”中的二维码，或在服务器上运行 orca pair --mobile",
       "couldNotPair": "无法配对",
       "pasteCode": "粘贴配对码",
-      "retry": "重试",
       "cameraOff": "相机已关闭",
       "allowCameraOrPaste": "允许使用相机扫描，或粘贴配对码",
       "allowCamera": "允许使用相机",
@@ -252,8 +248,12 @@
       "predictiveEchoStyle": "预测文本样式"
     },
     "pairing": {
-      "connectTimedOut": "你的电脑在 {{seconds}} 秒内没有响应",
-      "codeExpired": "此配对码已过期或已被使用，请在电脑上显示新的配对码"
+      "wrongLink": "请扫描电脑上的手机配对码。",
+      "noRelay": "连不上中继。",
+      "noReply": "电脑没有回应。",
+      "retrying": "网络较慢，正在重试…",
+      "retry": "重试",
+      "codeExpired": "配对码已失效，请在电脑上获取新码。"
     }
   },
   "appMove": {
@@ -10528,7 +10528,7 @@
       "requiredDetail": "在同一网络下仍可直连。",
       "dailyLimitLabel": "今日 Relay 流量已用完",
       "dailyLimitDetail": "明天自动恢复。在同一网络下仍可直连。",
-      "pairedLimit": "这台电脑的账号经 Relay 配对的手机已达上限。请在电脑「设置 → 移动端」撤销不再使用的手机；或在同一网络下配对，只能局域网直连。"
+      "pairedLimit": "这台电脑配对的手机已达上限，请移除不用的手机后重试。"
     },
     "download": {
       "openDownloadPage": "打开下载页"

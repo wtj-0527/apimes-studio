@@ -1,9 +1,13 @@
+import { PairedE2EEAuthenticationError } from '../../../src/shared/remote-runtime/relay/client/paired-e2ee-v2-physical-channel'
 import type { PairingRelay } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { hostStatusProbe } from '../transport/connection/host-status-probe-operations'
 import type { MobileRelayPairingJournal } from './mobile-relay-pairing-journal'
 import { RelayOuterError } from '../../../src/shared/remote-runtime/relay/client/relay-e2ee-link'
-import type { PairingCandidateClient } from './mobile-relay-physical-client'
-import { RelayDirectorMoveNotNewerError } from './mobile-relay-invite-director'
+import type { PairingCandidateClient, RelayProgress } from './mobile-relay-physical-client'
+import {
+  RelayDirectorMoveNotNewerError,
+  RelayDirectorUnavailable
+} from './mobile-relay-invite-director'
 import {
   createPairingRelayLogger,
   pairingRelayErrorDetail
@@ -13,31 +17,79 @@ import type { ConnectionLogSink } from '../diagnostics/connection/connection-log
 
 export function createRecoveringPairingRelayCandidate(args: {
   journal: MobileRelayPairingJournal
-  connect: (relay: PairingRelay, onLog?: ConnectionLogSink) => PairingCandidateClient
-  resolveDirector: (relay: PairingRelay) => Promise<PairingRelay>
+  connect: (
+    relay: PairingRelay,
+    onLog?: ConnectionLogSink,
+    progress?: (stage: RelayProgress) => void
+  ) => PairingCandidateClient
+  resolveDirector: (relay: PairingRelay, signal: AbortSignal) => Promise<PairingRelay>
   persistMove: (relay: PairingRelay) => Promise<void>
   now: () => number
   random?: () => number
   sleep?: (delayMs: number) => Promise<void>
   maxRecoveryAttempts?: number
   onLog?: ConnectionLogSink
+  onStage?: (stage: RelayProgress | 'dial' | 'director' | 'offline' | 'idle') => void
 }): PairingCandidateClient {
   const log = createPairingRelayLogger(args.onLog)
   let relay = pairingRelayFromJournal(args.journal)
-  let client = args.connect(relay, args.onLog)
+  const controller = new AbortController()
   let closed = false
+  let generation = 0
+  let idle: ReturnType<typeof setTimeout> | undefined
+  let sentInvite = false
+  let client = dial()
+
+  function dial() {
+    const current = ++generation
+    sentInvite = false
+    args.onStage?.('dial')
+    return args.connect(relay, args.onLog, (stage) => {
+      if (closed || current !== generation) {
+        return
+      }
+      sentInvite = true
+      args.onStage?.(stage)
+      if (idle !== undefined) {
+        arm()
+      }
+    })
+  }
+
+  function arm() {
+    clearTimeout(idle)
+    // Leave room for director lookup (5s), invite cooldown (2s) and another dial.
+    idle = setTimeout(() => {
+      args.onStage?.('idle')
+      client.close()
+    }, 8_000)
+  }
+
+  async function probe(method: string, params: unknown) {
+    arm()
+    try {
+      return await client.sendRequest(method, params)
+    } catch (error) {
+      if (error instanceof RelayOuterError && error.code === 4404) {
+        args.onStage?.('offline')
+      }
+      throw error
+    } finally {
+      clearTimeout(idle)
+      idle = undefined
+      generation++
+    }
+  }
 
   return {
     async sendRequest(method, params) {
+      if (method !== hostStatusProbe.operation.method) {
+        return client.sendRequest(method, params)
+      }
       try {
-        return await client.sendRequest(method, params)
+        return await probe(method, params)
       } catch (error) {
-        if (
-          method !== hostStatusProbe.operation.method ||
-          closed ||
-          relay.inviteExpiresAt <= args.now() ||
-          !isDirectorRecoverable(error)
-        ) {
+        if (closed || relay.inviteExpiresAt <= args.now() || !isDirectorRecoverable(error)) {
           throw error
         }
         return recoverThroughDirector(method, params, error)
@@ -45,7 +97,9 @@ export function createRecoveringPairingRelayCandidate(args: {
     },
     getTranscriptHashB64: () => client.getTranscriptHashB64?.() ?? null,
     close() {
+      clearTimeout(idle)
       closed = true
+      controller.abort()
       client.close()
     }
   }
@@ -60,8 +114,8 @@ export function createRecoveringPairingRelayCandidate(args: {
       const delayMs = Math.max(floorMs, Math.floor(random() * (capMs + 1)))
       if (delayMs > 0) {
         log('info', `Relay: backing off ${delayMs}ms`)
+        await sleep(delayMs)
       }
-      await sleep(delayMs)
     }
     let lastError = initialError
     log('warn', 'Relay: cell dial failed', pairingRelayErrorDetail(initialError))
@@ -70,61 +124,53 @@ export function createRecoveringPairingRelayCandidate(args: {
         log('error', 'Relay: recovery gave up', closed ? 'pairing cancelled' : 'invite expired')
         throw lastError
       }
+      client.close()
+      args.onStage?.('director')
       log(
         'info',
         `Relay: resolving director (attempt ${attempt + 1}/${maxAttempts})`,
         redactSocketEndpoint(relay.directorUrl)
       )
       try {
-        const moved = await args.resolveDirector(relay)
-        // Persist authenticated newer assignments before dialing so a crash cannot revert to the stale cell.
-        await args.persistMove(moved)
-        log(
-          'info',
-          'Relay: cell moved',
-          `${redactSocketEndpoint(relay.cellUrl)} → ${redactSocketEndpoint(moved.cellUrl)}`
-        )
-        client.close()
-        relay = moved
-        await backOff(attempt)
-        if (closed) {
-          throw new Error('relay pairing client closed')
-        }
-        client = args.connect(relay, args.onLog)
-        return await client.sendRequest(method, params)
-      } catch (error) {
-        lastError = error
-        if (error instanceof RelayDirectorMoveNotNewerError) {
-          // A non-newer director move confirms the stored assignment; retain it and redial after a real pause.
+        let moved: PairingRelay | undefined
+        try {
+          moved = await args.resolveDirector(relay, controller.signal)
+        } catch (error) {
+          if (!(
+            error instanceof RelayDirectorMoveNotNewerError ||
+            error instanceof RelayDirectorUnavailable
+          )) {
+            throw error
+          }
           log(
             'info',
-            directorEchoedCurrentAssignment(error, relay)
-              ? 'Relay: director kept current assignment'
-              : 'Relay: director has no newer assignment',
+            error instanceof RelayDirectorUnavailable
+              ? 'Relay: director unavailable'
+              : directorEchoedCurrentAssignment(error, relay)
+                ? 'Relay: director kept current assignment'
+                : 'Relay: director has no newer assignment',
             redactSocketEndpoint(relay.cellUrl)
           )
-          client.close()
-          await backOff(attempt, NOT_NEWER_RETRY_FLOOR_MS)
-          if (closed) {
-            throw new Error('relay pairing client closed')
-          }
-          try {
-            client = args.connect(relay, args.onLog)
-            return await client.sendRequest(method, params)
-          } catch (retryError) {
-            lastError = retryError
-            log(
-              'warn',
-              `Relay: recovery attempt ${attempt + 1} failed`,
-              pairingRelayErrorDetail(retryError)
-            )
-            if (!isDirectorRecoverable(retryError) || attempt + 1 >= maxAttempts) {
-              log('error', 'Relay: recovery gave up', `after ${attempt + 1} attempt(s)`)
-              throw retryError
-            }
-            await backOff(attempt)
-            continue
-          }
+        }
+        if (closed) {
+          throw lastError
+        }
+        if (moved) {
+          await args.persistMove(moved)
+          log('info', 'Relay: cell moved', redactSocketEndpoint(moved.cellUrl))
+          relay = moved
+        }
+        // A reserved invite cools down for two seconds after the old socket closes.
+        await backOff(attempt, moved ? 0 : sentInvite ? 2_250 : NOT_NEWER_RETRY_FLOOR_MS)
+        if (closed || relay.inviteExpiresAt <= args.now()) {
+          throw lastError
+        }
+        client = dial()
+        return await probe(method, params)
+      } catch (error) {
+        lastError = error
+        if (closed || relay.inviteExpiresAt <= args.now()) {
+          throw error
         }
         log('warn', `Relay: recovery attempt ${attempt + 1} failed`, pairingRelayErrorDetail(error))
         if (!isDirectorRecoverable(error) || attempt + 1 >= maxAttempts) {
@@ -159,6 +205,9 @@ function pairingRelayFromJournal(journal: MobileRelayPairingJournal): PairingRel
 }
 
 function isDirectorRecoverable(error: unknown): boolean {
+  if (error instanceof PairedE2EEAuthenticationError) {
+    return false
+  }
   if (!(error instanceof RelayOuterError)) {
     return true
   }
