@@ -1,5 +1,6 @@
-import { CHAT_RESUME_CAPABILITY } from '../../../src/shared/agent-session/agent-session-attachments'
-import { startRuntimeStatusProbe } from '../transport/connection/runtime-status-probe'
+import { ensureBotHomeChat } from '../bots/host-bots-read'
+import { botPlaceClient } from '../bots/use-open-bot-home'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Modal, Text, View, TextInput } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
@@ -17,15 +18,7 @@ import { type, spacing } from '../theme/mobile-theme'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { composerInputStylesSheet } from '../components/composer-input/composer-input-styles'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
-import {
-  onChatVisit,
-  dismissShare,
-  waitForChat,
-  choose,
-  refreshInbox,
-  storage,
-  updateNote
-} from './inbox'
+import { dismissShare, waitForPairing, choose, refreshInbox, storage, updateNote } from './inbox'
 import { ShareSheet } from './ShareSheet'
 import { type Batch, type Target, appendBatch } from './model'
 
@@ -90,40 +83,6 @@ function OfflineDraft({
   )
 }
 
-function useNeedsDesktopUpdate(enabled: boolean) {
-  const ctx = useRpcClientContext()
-  const [required, setRequired] = useState(false)
-  useEffect(() => {
-    if (!enabled) {
-      return
-    }
-    let stops: (() => void)[] = []
-    function check() {
-      stops.forEach((stop) => stop())
-      const connected = ctx
-        .getAllClients()
-        .filter(({ hostId }) => ctx.getKnownState(hostId) === 'connected')
-      const unsupported = new Set<string>()
-      setRequired(false)
-      stops = connected.map(({ client, hostId }) =>
-        startRuntimeStatusProbe(client, (status) => {
-          if (status && !status.capabilities?.includes(CHAT_RESUME_CAPABILITY)) {
-            unsupported.add(hostId)
-            setRequired(unsupported.size === connected.length)
-          }
-        })
-      )
-    }
-    const unsubscribe = ctx.subscribeAllHosts(check)
-    check()
-    return () => {
-      unsubscribe()
-      stops.forEach((stop) => stop())
-    }
-  }, [ctx, enabled])
-  return enabled && required
-}
-
 export function IncomingShareRouter() {
   const [inbox, set] = useState<Inbox>()
   const [uris, setUris] = useState<Record<string, string>>({})
@@ -147,34 +106,31 @@ export function IncomingShareRouter() {
     },
     [openRoute]
   )
-  const refresh = useCallback(
-    (trigger: 'foreground' | 'chat' = 'foreground') => {
-      if (!storage) {
-        return
-      }
-      void refreshInbox(trigger)
-        .then(async (next) => {
-          const [first] = next.batches
-          if (!first) {
-            return
+  const refresh = useCallback(() => {
+    if (!storage) {
+      return
+    }
+    void refreshInbox('foreground')
+      .then(async (next) => {
+        const [first] = next.batches
+        if (!first) {
+          return
+        }
+        if (first.target && ctx.getKnownState(first.target.hostId) === 'connected') {
+          open(first.target)
+          return
+        }
+        const images: Record<string, string> = {}
+        for (const item of first.items) {
+          if (item.key && item.mime?.startsWith('image/') && storage) {
+            images[item.key] = await storage.uri(first.id, item.key)
           }
-          if (first.target && ctx.getKnownState(first.target.hostId) === 'connected') {
-            open(first.target)
-            return
-          }
-          const images: Record<string, string> = {}
-          for (const item of first.items) {
-            if (item.key && item.mime?.startsWith('image/') && storage) {
-              images[item.key] = await storage.uri(first.id, item.key)
-            }
-          }
-          setUris(images)
-          set(next)
-        })
-        .catch(() => undefined)
-    },
-    [ctx, open]
-  )
+        }
+        setUris(images)
+        set(next)
+      })
+      .catch(() => undefined)
+  }, [ctx, open])
   useEffect(() => {
     refresh()
     const sub = AppState.addEventListener('change', (state) => {
@@ -182,22 +138,17 @@ export function IncomingShareRouter() {
         refresh()
       }
     })
-    const stop = onChatVisit(() => refresh('chat'))
     return () => {
-      stop()
       sub.remove()
     }
   }, [refresh])
   useEffect(() => {
     if (pairing.current && !pathname.startsWith('/pair')) {
       pairing.current = false
-      refresh('chat')
+      refresh()
     }
   }, [pathname, refresh])
   const batch = inbox?.batches[0]
-  const updateRequired = useNeedsDesktopUpdate(
-    !!inbox?.paired && !inbox.targets.length && !batch?.target
-  )
   if (!batch || !inbox) {
     return null
   }
@@ -208,7 +159,7 @@ export function IncomingShareRouter() {
   }
   const defer = () => {
     hide()
-    void waitForChat(batch.id).catch(() => undefined)
+    void waitForPairing(batch.id).catch(() => undefined)
   }
   return (
     <Modal visible onRequestClose={close} animationType="slide">
@@ -218,18 +169,9 @@ export function IncomingShareRouter() {
         <ShareSheet
           key={batch.id}
           batch={batch}
-          targets={inbox.targets}
-          paired={inbox.paired}
-          updateRequired={updateRequired}
-          chooseChat={() => {
-            defer()
-            router.navigate({ pathname: '/', params: { shareChat: batch.id } })
-          }}
+          recent={inbox.targets}
+          hosts={inbox.hosts}
           uris={uris}
-          online={(id) => {
-            const state = ctx.getKnownState(id)
-            return state === 'connected' ? true : state === 'disconnected' ? false : undefined
-          }}
           close={close}
           hide={hide}
           pair={() => {
@@ -237,7 +179,24 @@ export function IncomingShareRouter() {
             pairing.current = true
             router.push('/pair-scan')
           }}
-          submit={async (b, t) => {
+          submit={async (b, choice) => {
+            let t: Target = choice
+            if (choice.home && choice.bot && !choice.sessionId) {
+              const paired = ctx.getExistingClient(choice.hostId)
+              if (!paired) {
+                throw new Error('Offline')
+              }
+              const client = botPlaceClient(paired, {
+                pairedHostId: choice.hostId,
+                executionHost:
+                  readWorkspaceRouteExecutionHost(choice.executionHost) ?? LOCAL_EXECUTION_HOST_ID
+              })
+              const { sessionId } = await ensureBotHomeChat(client, choice.bot.id)
+              if (!sessionId) {
+                throw new Error('No chat')
+              }
+              t = { ...choice, sessionId }
+            }
             await choose(b, t)
             if (ctx.getKnownState(t.hostId) === 'connected') {
               open(t)

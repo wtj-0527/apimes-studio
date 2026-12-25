@@ -10639,5 +10639,37 @@
       "relayHint": "任何網路都能連，作為備援",
       "allowedTitle": "允許使用的線路"
     }
+  },
+  "incomingShare": {
+    "sendWhenConnected": "電腦重新連線後傳送",
+    "pending": "待傳送",
+    "note": "加一句話",
+    "send": "傳送",
+    "title": "分享到",
+    "remove": "移除",
+    "search": "搜尋 Bot、聊天或電腦",
+    "online": "線上",
+    "offline": "離線",
+    "addNote": "加一句話（選填）",
+    "offlineHint": "內容已儲存在此手機，重新連線後再傳送。",
+    "pairHint": "請先連線至電腦，內容已儲存在此手機。",
+    "saveError": "無法儲存，請再試一次",
+    "connect": "連線至電腦",
+    "addToDraft": "放入輸入框",
+    "notUploaded": "尚未上傳",
+    "reconnect": "重新連線後可傳送",
+    "errorSize": "超過 {{limit}} MB，未加入",
+    "errorTotal": "總計超過 {{limit}} MB，未加入",
+    "errorCount": "超過 20 項，未加入",
+    "errorImages": "圖片超過限制，未加入",
+    "errorRead": "無法讀取，未加入",
+    "errorType": "不支援此類型，未加入",
+    "errorText": "文字過長，未加入",
+    "errorSpace": "手機空間不足，未加入",
+    "errorDisk": "電腦空間不足，請清理後再試",
+    "errorRetry": "上傳中斷，請再試一次",
+    "errorRestart": "電腦已清除暫存檔，正在重新上傳",
+    "errorLegacy": "這台電腦需要更新才能接收較大的檔案",
+    "retry": "重試"
   }
 }

@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { useFocusEffect } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Alert, BackHandler, View } from 'react-native'
@@ -118,16 +118,6 @@ export function MobileHomeScreen() {
   // Stable handlers keep the memoized Feed sections and desktop rows from redrawing on every Home update.
   const { router, setHostCatalog, bots, allClients } = data
   const sessionsTab = useHomeSessionsSegment(useCallback(() => selectTab('agents'), [selectTab]))
-  const { shareChat } = useLocalSearchParams<{ shareChat?: string }>()
-  const { seeAllAgents } = sessionsTab
-  useFocusEffect(
-    useCallback(() => {
-      if (shareChat) {
-        seeAllAgents()
-        router.setParams({ shareChat: undefined })
-      }
-    }, [shareChat, seeAllAgents, router])
-  )
   const openHost = useCallback(
     (host: HostCatalogEntry) => {
       if (host.credentialStatus === 'missing') {

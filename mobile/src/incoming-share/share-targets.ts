@@ -1,0 +1,114 @@
+import { chatPaneKeySessionId } from '../../../src/shared/agent-session/view/chat-pane-address'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
+import { agentListTitle } from '../agents/agent-list-row-text'
+import { botHomeWorktreeId } from '../bots/host-bots-read'
+import type { PhoneBot } from '../bots/host-bots-operations'
+import type { HomeComputerEntry } from '../home/bots/home-computer-record'
+import type { HostWorktreeInfo } from '../worktree/catalog/home-worktree-info'
+import type { Target } from './model'
+import type { ShareHost } from './share-status'
+
+export type ShareTarget = Target & {
+  bot?: PhoneBot
+  computerKey?: string
+  home?: boolean
+  offline?: boolean
+}
+export type BotChat = { sessionId: string; title: string; used: number; home: boolean }
+export const botKey = (computerKey: string, id: string) => JSON.stringify([computerKey, id])
+export const targetKey = (t: Target) =>
+  JSON.stringify([t.hostId, t.executionHost ?? LOCAL_EXECUTION_HOST_ID, t.worktreeId, t.sessionId])
+
+export function shareTargets(
+  host: ShareHost,
+  entries: readonly HomeComputerEntry[],
+  info: HostWorktreeInfo | undefined,
+  recent: readonly Target[],
+  trees: ReadonlyMap<string, readonly BotChat[]>
+) {
+  const rows = new Map<string, ShareTarget>()
+  const homes = new Map<string, ShareTarget>()
+  const folder = (executionHost: string | undefined, id: string) =>
+    JSON.stringify([executionHost ?? LOCAL_EXECUTION_HOST_ID, id])
+  const visits = new Map(recent.filter((t) => t.hostId === host.id).map((t) => [targetKey(t), t]))
+  const archived = new Set(info?.rows?.filter((row) => row.isArchived).map((row) => row.worktreeId))
+  const add = (row: ShareTarget) => {
+    const key = targetKey(row)
+    const visit = visits.get(key)
+    rows.set(key, { ...row, used: Math.max(visit?.used ?? 0, row.used) })
+  }
+  for (const entry of entries) {
+    if (entry.pairedHostId !== host.id || entry.answer.kind !== 'bots' || !entry.answer.enabled) {
+      continue
+    }
+    const executionHost =
+      entry.executionHost === LOCAL_EXECUTION_HOST_ID ? undefined : entry.executionHost
+    for (const bot of entry.answer.bots) {
+      const worktreeId = botHomeWorktreeId(bot)
+      if (!executionHost && archived.has(worktreeId)) {
+        continue
+      }
+      const chats = trees.get(botKey(entry.key, bot.id))
+      const home = chats?.find((chat) => chat.home)
+      const main = {
+        hostId: host.id,
+        computer: host.name,
+        executionHost,
+        worktreeId,
+        sessionId: home?.sessionId ?? bot.chatSessionId ?? '',
+        title: bot.name,
+        used: home?.used ?? 0,
+        bot,
+        computerKey: entry.key,
+        home: true,
+        offline: entry.mode === 'offline'
+      }
+      homes.set(folder(executionHost, worktreeId), main)
+      add(main)
+      for (const chat of chats ?? []) {
+        if (!chat.home) {
+          add({ ...main, ...chat })
+        }
+      }
+    }
+  }
+  const agents = info?.agents ?? info?.lastSeenAgents
+  const merge = (row: Target) => {
+    if (!row.executionHost && archived.has(row.worktreeId)) {
+      return
+    }
+    const main = homes.get(folder(row.executionHost, row.worktreeId))
+    if (main?.bot && main.computerKey && trees.has(botKey(main.computerKey, main.bot.id))) {
+      return
+    }
+    if (main && row.sessionId === main.sessionId) {
+      add({ ...main, used: row.used })
+    } else {
+      add({ ...main, ...row, home: false })
+    }
+  }
+  for (const entry of agents ?? []) {
+    const sessionId = chatPaneKeySessionId(entry.agent.paneKey)
+    if (!sessionId || entry.agent.activity?.listed === false) {
+      continue
+    }
+    merge({
+      hostId: host.id,
+      computer: host.name,
+      worktreeId: entry.worktreeId,
+      executionHost: entry.executionHost?.id,
+      sessionId,
+      title: entry.agent.activity?.title.trim() || agentListTitle(entry.agent),
+      used: entry.agent.activity?.sortAt ?? entry.agent.updatedAt
+    })
+  }
+  for (const row of visits.values()) {
+    if (
+      !rows.has(targetKey(row)) &&
+      (!info?.agents || homes.has(folder(row.executionHost, row.worktreeId)))
+    ) {
+      merge(row)
+    }
+  }
+  return [...rows.values()].sort((a, b) => Number(!!b.bot) - Number(!!a.bot) || b.used - a.used)
+}

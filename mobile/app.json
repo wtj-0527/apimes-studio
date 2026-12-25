@@ -100,7 +100,7 @@
       ],
       "package": "com.apimes.studio",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 503
+      "versionCode": 504
     },
     "plugins": [
       "expo-router",

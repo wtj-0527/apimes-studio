@@ -27,13 +27,6 @@ type Storage = {
   chunk(id: string, key: string, offset: number, size: number): Promise<string>
 }
 export const storage = requireOptionalNativeModule<Storage>('IncomingShare')
-const chatListeners = new Set<() => void>()
-export function onChatVisit(callback: () => void) {
-  chatListeners.add(callback)
-  return () => {
-    chatListeners.delete(callback)
-  }
-}
 let tail = Promise.resolve()
 function serialize<T>(work: (store: Storage) => Promise<T>) {
   const next = tail.then(() => {
@@ -75,7 +68,7 @@ export function dismissShare(id: string) {
     }
   })
 }
-export function waitForChat(id: string) {
+export function waitForPairing(id: string) {
   return serialize(async (store) => {
     const batch = await read(store, id)
     if (batch && !batch.target) {
@@ -100,7 +93,7 @@ export function removeSharedItem(id: string, index: number) {
   })
 }
 
-export function refreshInbox(trigger: 'foreground' | 'chat' | 'cleanup' = 'cleanup') {
+export function refreshInbox(trigger: 'foreground' | 'cleanup' = 'cleanup') {
   return serialize(async (store) => {
     const hosts = await loadHostCatalog()
     const names = new Map(hosts.map((h) => [h.id, h.name]))
@@ -120,8 +113,8 @@ export function refreshInbox(trigger: 'foreground' | 'chat' | 'cleanup' = 'clean
         if (
           !next.opened &&
           (next.presentation === 'new' ||
-            (trigger === 'chat' &&
-              targets.length &&
+            (trigger === 'foreground' &&
+              hosts.length &&
               next.presentation === 'choosing' &&
               !next.target))
         ) {
@@ -137,17 +130,29 @@ export function refreshInbox(trigger: 'foreground' | 'chat' | 'cleanup' = 'clean
       first.presentation = 'shown'
       await store.write(first.id, JSON.stringify(first))
     }
-    return { targets, batches: first ? [first] : [], paired: hosts.length > 0 }
+    return {
+      targets,
+      batches: first ? [first] : [],
+      hosts: hosts.map(({ id, name }) => ({ id, name }))
+    }
   })
 }
 export function choose(batch: Batch, target: Target) {
   return serialize(async (store) => {
     const existing = await read(store, batch.id)
-    if (!existing || existing.target || !(await index(store)).some((t) => sameChat(t, target))) {
+    if (
+      !existing ||
+      existing.target ||
+      !target.sessionId ||
+      !(await loadHostCatalog()).some((h) => h.id === target.hostId)
+    ) {
       throw new Error('Share expired')
     }
     const items = batch.items.filter((i) => !i.error)
-    await store.write(batch.id, JSON.stringify({ ...batch, target, items }))
+    await store.write(
+      batch.id,
+      JSON.stringify({ ...batch, target: targetSchema.parse(target), items })
+    )
     for (const item of existing.items) {
       if (item.key && !items.some((i) => i.key === item.key)) {
         await store.discard(batch.id, item.key).catch(() => undefined)
@@ -177,7 +182,6 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
       }
       const target = targetSchema.parse({ ...dest, used: Date.now(), computer: host.name })
       await store.write('index', JSON.stringify([target, ...others].slice(0, 100)))
-      chatListeners.forEach((listener) => listener())
       return { batches: (await all(store)).filter((b) => b.target && sameChat(b.target, dest)) }
     }
     if (request.action === 'pick') {
