@@ -64,7 +64,7 @@ export const clearWindowTitleAgentStatus = (paneKey: string): void =>
 const formatFullWindowBaseTitle = (windowKey: string, ownedTitle: string): string =>
   windowKey === MAIN_WINDOW_KEY || !ownedTitle || ownedTitle === windowKey
     ? APIMES_PRODUCT_NAME
-    : translateMain('menu.windowTitleFormat', `{{title}} — ${APIMES_PRODUCT_NAME}`, {
+    : translateMain('menu.windowTitleFormat', '{{title}} — Orca', {
         title: ownedTitle
       })
 

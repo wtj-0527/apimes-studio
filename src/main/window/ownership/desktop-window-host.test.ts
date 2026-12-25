@@ -1,4 +1,5 @@
 import { EventEmitter } from 'node:events'
+import { setApimesUpstreamTestMode } from '../../../shared/branding/apimes-fork-mode'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent } from 'electron'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
@@ -14,6 +15,7 @@ import {
   OWNERSHIP_HELD_INPUT_SETTLED_CHANNEL,
   type OtherWindowTabOverview
 } from '../../../shared/window-ownership/window-ownership-contracts'
+import { setMainUiLanguage } from '../../i18n/main-i18n'
 import type { MainHeldPtyInputSegment } from '../../ipc/pty/delivery/pty-window-holder-bridge'
 import { registerAppWindow, resetAppWindowRegistryForTests } from '../app-window-registry'
 import type { SecondaryAppWindowKind } from '../window-list/window-list-types'
@@ -112,10 +114,6 @@ vi.mock('electron', () => ({
       harness.ipcListeners.delete(channel)
     }
   }
-}))
-vi.mock('../../i18n/main-i18n', () => ({
-  translateMain: (_key: string, fallback: string, vars?: Record<string, string>) =>
-    vars ? fallback.replace('{{title}}', vars.title ?? '') : fallback
 }))
 vi.mock('../app-window-factory', () => ({
   openAppWindow: (opts: {
@@ -252,7 +250,12 @@ describe('createDesktopWindowHost without OrcaRuntimeService', () => {
     resetAppWindowRegistryForTests()
   })
 
-  it('opens secondary windows, forwards close/unregister/crash to core, and routes IPC through core', async () => {
+  it('opens secondary windows, forwards close/unregister/crash to core, and routes IPC through core', async ({
+    onTestFinished
+  }) => {
+    setApimesUpstreamTestMode(false)
+    onTestFinished(() => setApimesUpstreamTestMode(true))
+    await setMainUiLanguage('zh')
     const mainWin = new FakeWindow()
     registerAppWindow(asBrowserWindow(mainWin), {
       kind: 'main',
@@ -332,6 +335,7 @@ describe('createDesktopWindowHost without OrcaRuntimeService', () => {
       })
     } finally {
       host.dispose()
+      await setMainUiLanguage('en')
     }
 
     expect(harness.ipcHandlers.size).toBe(0)

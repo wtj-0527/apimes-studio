@@ -1,4 +1,6 @@
+import type * as MainI18nModule from '../../i18n/main-i18n'
 import { EventEmitter } from 'node:events'
+import { setApimesUpstreamTestMode } from '../../../shared/branding/apimes-fork-mode'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -146,14 +148,14 @@ vi.mock('electron', async () => {
   }
 })
 vi.mock('../../i18n/main-i18n', async () => {
+  const { translateMain } = await vi.importActual<typeof MainI18nModule>('../../i18n/main-i18n')
   const { EventEmitter: EE } = await import('node:events')
   const emitter = new EE()
   harness.i18nEmitter = emitter
   return {
     mainI18n: emitter,
     translateMain: (key: string, fb: string, vars?: Record<string, string>) => {
-      const tpl = harness.translations[key] ?? fb
-      return vars ? tpl.replace('{{title}}', vars.title ?? '') : tpl
+      return harness.translations[key] ?? translateMain(key, fb, vars)
     }
   }
 })
@@ -316,7 +318,11 @@ describe('backend-mode Window menu, localized labels, live OS titles, and restar
     }
   })
 
-  it('populates Window menu, routes Move Workspace / Move Back, updates live OS titles with glyphs, and replaces stale titles on backend restart', async () => {
+  it('populates Window menu, routes Move Workspace / Move Back, updates live OS titles with glyphs, and replaces stale titles on backend restart', async ({
+    onTestFinished
+  }) => {
+    setApimesUpstreamTestMode(false)
+    onTestFinished(() => setApimesUpstreamTestMode(true))
     let activeRpc: BackendPortRpc | null = null
     let repoTitle = 'Alpha Repo'
     const wsRef: WindowWorkspaceRef = {
