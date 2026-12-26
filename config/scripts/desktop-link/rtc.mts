@@ -1,3 +1,4 @@
+import { chooseRoute } from '../../../src/main/apimes/desktop-remote/desktop-routes.ts'
 import { chromium } from 'playwright'
 import { sessionPage } from '../../../src/shared/apimes/p2p/session-page.ts'
 export async function rtc(stun: string[], incoming: (text: string) => void) {
@@ -74,4 +75,18 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
         throw new Error('no selected pair')
       })
   }
+}
+
+export async function fallbackRoute(open: boolean, peers: Map<string, unknown>) {
+  const fallback = await chooseRoute(
+    ['peer', 'relay'],
+    {
+      direct: async () => null,
+      peer: async () => (open ? peers.get('peer') : null),
+      relay: async () => peers.get('relay')
+    },
+    new AbortController().signal
+  )
+
+  return fallback.route
 }

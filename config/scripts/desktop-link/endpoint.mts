@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { DesktopDelivery } from '../../../src/main/apimes/desktop-remote/desktop-delivery.ts'
 import { DesktopPath, type Carrier } from '../../../src/main/apimes/desktop-remote/desktop-path.ts'
 import { DesktopAuthorization } from '../../../src/main/apimes/desktop-remote/desktop-authorization.ts'
-import { rtc } from './rtc.mts'
+import { rtc, fallbackRoute } from './rtc.mts'
 import assert from 'node:assert/strict'
 const [dir, side, scenario, hub, direct, seconds] = process.argv.slice(2)
 const host = side === 'host'
@@ -16,11 +16,12 @@ const isolated = hub !== '127.0.0.1'
 const duration = Number(seconds) * 1000
 const soak = scenario === 'soak' || (!isolated && ['peer', 'direct', 'relay'].includes(scenario))
 const fault = process.argv[8]
-const { execute, sample, record, timers, memory, counters } = measure(dir, side, soak, () => ({
+const { execute, sample, record, qualify, counters } = measure(dir, side, soak, () => ({
   side,
   scenario,
   route,
   selected,
+  checkpoint,
   completed,
   issued,
   writes,
@@ -37,6 +38,7 @@ relay.once('close', () => {
   outageStart = performance.now()
 })
 const peers = new Map<string, Carrier>()
+let checkpoint = 0
 let selected
 let route = usePeer ? 'peer' : useDirect ? 'direct' : 'relay'
 let completed = 0,
@@ -78,12 +80,18 @@ auth.start()
 const delivery = new DesktopDelivery(
   side,
   (body) => {
-    const { id } = JSON.parse(String(body))
+    const { id, verify } = JSON.parse(String(body))
     if (host) {
       writes = execute(id, writes, auth.live, fault)
-      assert(delivery.send(JSON.stringify({ id, ok: true })))
+      if (verify) {
+        checkpoint = writes
+      }
+      assert(delivery.send(JSON.stringify({ id, ok: true, verify })))
     } else {
       assert.equal(id, String(++completed))
+      if (verify) {
+        checkpoint = completed
+      }
     }
   },
   fail
@@ -189,7 +197,8 @@ if (usePeer) {
   ])
   if (scenario === 'symmetric') {
     assert.equal(open, false)
-    route = 'relay'
+    route = await fallbackRoute(open, peers)
+    assert.equal(route, 'relay')
   } else {
     assert(open)
     selected = await browser.selected()
@@ -230,7 +239,8 @@ if (host) {
       (scenario !== 'switch' || issued === switched || switched === 600)
     ) {
       assert(auth.live && path.active)
-      assert(delivery.send(JSON.stringify({ id: String(++issued), method: 'write' })))
+      const verify = !checkpoint && performance.now() - begin >= 86400000
+      assert(delivery.send(JSON.stringify({ id: String(++issued), method: 'write', verify })))
       peak = Math.max(peak, delivery.bytes)
       next = performance.now() + (scenario === 'switch' ? 0 : 250)
     }
@@ -267,14 +277,7 @@ if (isolated && (scenario === 'direct' || scenario === 'peer')) {
   assert(host ? writes >= duration / 1000 : completed >= duration / 1000)
 }
 if (soak) {
-  sample()
-  assert(timers.at(-1)! <= timers[0]! + 5, 'timer leak')
-  assert(!counters.duplicates && !counters.lost && !counters.unauthorized, 'invalid ledger')
-}
-if (soak && duration >= 86400000) {
-  const median = (samples: number[]) => samples.sort((a, b) => a - b)[30]
-  assert(median(memory.slice(-60)) <= median(memory.slice(60, 120)) * 1.1)
-  assert((host ? writes : completed) >= 10000)
+  qualify(duration, host ? writes : completed)
 }
 if (host) {
   assert.equal(writes, Number(readFileSync(`${dir}/done`, 'utf8')))

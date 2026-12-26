@@ -37,31 +37,44 @@ export function measure(dir: string, side: string, soak: boolean, report: () => 
     record()
   }
   const memory: number[] = []
+  let last = 0
   function execute(id: string, writes: number, live: boolean, fault: string) {
-    if (!live) {
-      counters.unauthorized++
-    }
-    if (fault === 'loss' && id === '2') {
-      counters.lost++
-    } else {
-      if (!fault && Number(id) <= writes) {
+    function apply() {
+      const sequence = Number(id)
+      if (!live) {
+        counters.unauthorized++
+      }
+      if (sequence <= last) {
         counters.duplicates++
       }
+      if (sequence > last + 1) {
+        counters.lost += sequence - last - 1
+      }
+      last = Math.max(last, sequence)
       writes++
-      if (fault === 'duplicate' && id === '2') {
-        writes++
-        counters.duplicates++
-      }
+    }
+    if (fault !== 'loss' || id !== '2') {
+      apply()
+    }
+    if (fault === 'duplicate' && id === '2') {
+      apply()
     }
     if (fault === 'leak' && id === '2') {
       for (let i = 0; i < 32; i++) {
         setInterval(() => {}, 60000).unref()
       }
     }
-    if (!fault) {
-      assert.equal(id, String(writes))
-    }
     return writes
   }
-  return { execute, sample, record, timers, memory, counters }
+  function qualify(duration: number, count: number) {
+    sample()
+    assert(timers.at(-1)! <= timers[0]! + 5, 'timer leak')
+    assert(!counters.duplicates && !counters.lost && !counters.unauthorized, 'invalid ledger')
+    if (duration >= 86400000) {
+      const median = (samples: number[]) => samples.sort((a, b) => a - b)[30]
+      assert(median(memory.slice(-60)) <= median(memory.slice(60, 120)) * 1.1)
+      assert(count >= 10000)
+    }
+  }
+  return { execute, sample, record, qualify, counters }
 }
