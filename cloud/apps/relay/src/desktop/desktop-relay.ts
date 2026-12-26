@@ -3,23 +3,13 @@ import type { JWTVerifyGetKey } from 'jose'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RelayAccountMeter } from '../accounts/relay-account-meter.js'
 import type { RelayConfig } from '../config.js'
-import { verifyDesktopLease, type DesktopLease } from './desktop-auth.js'
+import { binding, verifyDesktopLease, type DesktopLease } from './desktop-auth.js'
 import { DesktopBandwidth } from './desktop-bandwidth.js'
 
-import { DeviceLimit, DesktopReportError, postDesktop } from './desktop-report.js'
+import { desktopConsumer } from './desktop-consume.js'
+import { DeviceLimit, DesktopReportError, postDesktop, temporary } from './desktop-report.js'
 type Endpoint = { correlated: boolean; ws: WebSocket; id: DesktopLease; until: number }
 type Pair = { id: DesktopLease; host?: Endpoint; device?: Endpoint }
-function binding(id: DesktopLease) {
-  return JSON.stringify([
-    id.sub,
-    id.hostId,
-    id.hostKeyHash,
-    id.hostPublicKeyHash,
-    id.deviceId,
-    id.grantId,
-    id.revision
-  ])
-}
 function send(ws: WebSocket, data: object) {
   if (ws.readyState === 1) {
     ws.send(JSON.stringify(data))
@@ -47,8 +37,6 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
   const tick = setInterval(() => bandwidth.tick(), 10)
   tick.unref()
   const post = postDesktop.bind(null, api, continuity)
-  const temporary = (error: unknown) =>
-    error instanceof DesktopReportError ? !error.permanent : error instanceof TypeError || (error instanceof Error && error.name === 'AbortError')
   function cut(pair: Pair, code = 4001) {
     if (pairs.get(pair.id.grantId) !== pair) {
       return
@@ -79,6 +67,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
       if (!Array.isArray(revoked) || !Array.isArray(suspended)) {
         throw new Error('invalid watch')
       }
+      watchAttempt = 0
       for (const row of [...revoked, ...suspended]) {
         const pair = snapshot.get(row.grantId)
         if (pair) {
@@ -112,8 +101,10 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
     let end: Endpoint | undefined
     let pair: Pair | undefined
     let nonce = randomBytes(32).toString('base64url')
+    let previousNonce: string | undefined
     let checking = false
     let nextAuth = 0
+    const consumer = desktopConsumer(post)
     let verified: Awaited<ReturnType<typeof verifyDesktopLease>> | undefined
     let expiry = setTimeout(() => ws.terminate(), 8000)
     const fail = () => {
@@ -125,6 +116,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
     ws.once('error', fail)
     ws.once('close', () => {
       release()
+      consumer.cancel()
       clearTimeout(expiry)
       if (pair) {
         cut(pair)
@@ -133,79 +125,94 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
     let requestId: string | undefined
     send(ws, { type: 'challenge', nonce, correlated: continuity || undefined })
     async function control(raw: string) {
-      if (checking || Date.now() < nextAuth || raw.length > 8192) {
+      if (raw.length > 8192) {
         throw new Error('invalid control')
       }
+      const msg = JSON.parse(raw)
+      // A repeated renewal can cross with an acknowledgement or arrive in a burst after a stall.
+      const unready = checking || verified || (consumer.busy() && consumer.recent())
+      if (
+        end?.correlated &&
+        msg.requestId &&
+        (msg.requestId === previousNonce || (msg.requestId === nonce && unready))
+      ) {
+        return
+      }
+      if (checking || Date.now() < nextAuth || (consumer.busy() && !end?.correlated)) {
+        throw new Error('invalid control')
+      }
+      consumer.cancel()
       checking = true
       try {
-      const msg = JSON.parse(raw)
-      if (!verified) {
-        requestId = continuity && msg.requestId === nonce ? nonce : undefined
-        verified = await verifyDesktopLease(msg, nonce, config, jwks)
-        if (verified.proof) {
-          send(ws, verified.proof.message)
-          checking = false
-          return
-        }
-      } else if (!verified.proof?.verify(msg.proof)) {
-        throw new Error('invalid proof')
-      }
-      const { id, ticket } = verified
-      if (end && (id.side !== end.id.side || binding(id) !== binding(end.id))) {
-        throw new Error('wrong binding')
-      }
-      const start = performance.now()
-      const { serverNow } = await post('consume', { ticket })
-      const until = start + id.exp * 1000 - serverNow
-      if (until <= performance.now() || ws.readyState !== 1 || stopped) {
-        throw new Error('expired')
-      }
-      if (!end) {
-        let current = pairs.get(id.grantId)
-        if (!current) {
-          const live = [...pairs.values()]
-          if (live.filter((p) => p.id.sub === id.sub).length >= meter.maxDesktopLinksPerAccount) {
-            ws.close(4005, 'desktop_account_limit')
+        if (!verified) {
+          requestId = continuity && msg.requestId === nonce ? nonce : undefined
+          verified = await verifyDesktopLease(msg, nonce, config, jwks)
+          if (verified.proof) {
+            send(ws, verified.proof.message)
+            checking = false
             return
           }
-          if (live.length >= limits!.sessions || live.some((p) => p.id.hostId === id.hostId)) {
-            throw new Error('busy')
+        } else if (!verified.proof?.verify(msg.proof)) {
+          throw new Error('invalid proof')
+        }
+        const { id, ticket } = verified
+        if (end && (id.side !== end.id.side || binding(id) !== binding(end.id))) {
+          throw new Error('wrong binding')
+        }
+        verified = undefined
+        checking = false
+        const until = await consumer.run(ticket, id.exp, end?.until)
+        if (until === undefined) {
+          return
+        }
+        if (until <= performance.now() || ws.readyState !== 1 || stopped) {
+          throw new Error('expired')
+        }
+        if (!end) {
+          let current = pairs.get(id.grantId)
+          if (!current) {
+            const live = [...pairs.values()]
+            if (live.filter((p) => p.id.sub === id.sub).length >= meter.maxDesktopLinksPerAccount) {
+              ws.close(4005, 'desktop_account_limit')
+              return
+            }
+            if (live.length >= limits!.sessions || live.some((p) => p.id.hostId === id.hostId)) {
+              throw new Error('busy')
+            }
+            current = { id }
+            pairs.set(id.grantId, current)
+            watching?.abort()
           }
-          current = { id }
-          pairs.set(id.grantId, current)
-          watching?.abort()
+          if (binding(current.id) !== binding(id) || current[id.side]) {
+            throw new Error('wrong pair')
+          }
+          pair = current
+          end = { ws, id, until, correlated: !!requestId }
+          pair[id.side] = end
+          release()
+          void watch()
+        } else {
+          end.until = until
         }
-        if (binding(current.id) !== binding(id) || current[id.side]) {
-          throw new Error('wrong pair')
+        clearTimeout(expiry)
+        expiry = setTimeout(() => {
+          if (pair) {
+            cut(pair, 4006)
+          }
+        }, until - performance.now())
+        previousNonce = requestId
+        nonce = randomBytes(32).toString('base64url')
+        send(ws, { type: 'leased', nonce, requestId })
+        if (pre === false && nextAuth === 0 && pair?.host && pair.device) {
+          for (const e of [pair.host, pair.device]) {
+            send(e.ws, { type: 'ready' })
+          }
         }
-        pair = current
-        end = { ws, id, until, correlated: !!requestId }
-        pair[id.side] = end
-        release()
-        void watch()
-      } else {
-        end.until = until
-      }
-      clearTimeout(expiry)
-      expiry = setTimeout(() => {
-        if (pair) {
-          cut(pair, 4006)
-        }
-      }, until - performance.now())
-      nonce = randomBytes(32).toString('base64url')
-      send(ws, { type: 'leased', nonce, requestId })
-      if (pre === false && nextAuth === 0 && pair?.host && pair.device) {
-        for (const e of [pair.host, pair.device]) {
-          send(e.ws, { type: 'ready' })
-        }
-      }
-      verified = undefined
-      nextAuth = Date.now() + 1500
+        nextAuth = Date.now() + 1500
       } catch (error) {
         verified = undefined
-        throw error
-      } finally {
         checking = false
+        throw error
       }
     }
     ws.on('message', (data, binary) => {

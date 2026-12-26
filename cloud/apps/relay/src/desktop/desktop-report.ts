@@ -1,10 +1,20 @@
 import type { RelayConfig } from '../config.js'
 export class DeviceLimit extends Error {}
 export class DesktopReportError extends Error {
-  constructor(message: string, readonly permanent: boolean) {
+  constructor(
+    message: string,
+    readonly permanent: boolean,
+    readonly status = 0,
+    readonly retryMs = 0
+  ) {
     super(message)
   }
 }
+export const temporary = (error: unknown) =>
+  error instanceof DesktopReportError
+    ? !error.permanent
+    : error instanceof TypeError ||
+      (error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name))
 function permanentStatus(status: number, error: unknown) {
   const known: Record<number, string[]> = {
     401: ['invalid_token', 'account_inactive'],
@@ -14,6 +24,10 @@ function permanentStatus(status: number, error: unknown) {
     410: ['revoked', 'expired']
   }
   return typeof error === 'string' && known[status]?.includes(error) === true
+}
+function retryDelay(value: string) {
+  const ms = /^\d+$/.test(value) ? Number(value) * 1000 : Date.parse(value) - Date.now()
+  return Math.min(2147483647, Math.max(0, ms || 0))
 }
 export async function postDesktop(
   api: NonNullable<RelayConfig['accountReport']>,
@@ -27,9 +41,10 @@ export async function postDesktop(
     redirect: 'error',
     headers: { authorization: `Bearer ${api.secret}`, 'content-type': 'application/json' },
     body: JSON.stringify(continuity ? { ...body, desktopRenewV1: true } : body),
-    signal: signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(13000)])
-      : AbortSignal.timeout(4000)
+    signal: AbortSignal.any([
+      ...(signal ? [signal] : []),
+      AbortSignal.timeout(action === 'watch' ? 13000 : 4000)
+    ])
   })
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { error?: unknown } | null
@@ -41,7 +56,12 @@ export async function postDesktop(
     ) {
       throw new DeviceLimit()
     }
-    throw new DesktopReportError('desktop denied', permanentStatus(response.status, body?.error))
+    throw new DesktopReportError(
+      'desktop denied',
+      permanentStatus(response.status, body?.error),
+      response.status,
+      retryDelay(response.headers.get('retry-after') ?? '')
+    )
   }
   const result = (await response.json()) as {
     serverNow: number

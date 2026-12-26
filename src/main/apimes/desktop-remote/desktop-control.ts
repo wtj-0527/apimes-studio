@@ -2,6 +2,11 @@ import { desktopLinks } from './desktop-links'
 import { DesktopRecovery } from './desktop-recovery'
 import {
   refusals,
+  answerChallenge,
+  bypassesRelay,
+  isRefusal,
+  oldest,
+  renewalDelay,
   acquireTicket,
   authenticateRelay,
   type LeaseApi,
@@ -10,10 +15,9 @@ import {
 import { agentFor, heartbeat } from './desktop-heartbeat'
 import type { RunProbe } from './desktop-probe'
 import type { FirstConnection } from './first-connection'
-import { serverNow, ensureServerClock } from '../../network/server-clock'
+import { ensureServerClock } from '../../network/server-clock'
 import WebSocket from 'ws'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
-import { answerRelayHostChallenge } from '../../runtime/mobile-cloud-relay/control-channel/relay-host-proof'
 import type { E2EEKeypair } from '../../runtime/rpc/server/pairing/e2ee-keypair'
 import type { Grant } from './desktop-api'
 
@@ -30,11 +34,7 @@ export class DesktopControl extends DesktopRecovery {
     }
     this.interrupt(reason)
     desktopLinks.checkProxy?.()
-    if (
-      !this.live() ||
-      !this.resumable ||
-      (!this.continuity && this.route !== 'direct' && this.route !== 'peer')
-    ) {
+    if (!this.live() || !this.resumable || (!this.continuity && !bypassesRelay(this.route))) {
       this.networkFailure = performance.now() < this.deadline
       return this.close()
     }
@@ -128,7 +128,7 @@ export class DesktopControl extends DesktopRecovery {
       handshakeTimeout: 5000
     }))
     let candidate: Ticket | undefined = initial
-    let confirmed = 0
+    let confirmed = { deadline: 0, start: 0 }
     const active = () => this.ws === ws && !this.signal.aborted
     const lost = (reason: string) => {
       if (active()) {
@@ -137,19 +137,24 @@ export class DesktopControl extends DesktopRecovery {
     }
     this.readyTimeout = setTimeout(() => lost('ready_timeout'), opened ? 25000 : 12000)
     const renew = () => {
+      const nonce = this.nonce
       void acquireTicket(this, true)
         .then((next) => {
-          if (!active()) {
+          if (!active() || nonce !== this.nonce) {
             return
           }
           if (!this.live()) {
             return this.end('expired')
           }
-          candidate = next
-          authenticateRelay(this, ws, this.nonce, next.ticket)
+          candidate = oldest(candidate, next)
+          authenticateRelay(this, ws, nonce, next.ticket)
+          if (this.correlated) {
+            // Longer than the relay's 4s check. Its previous attempt may have spent the ticket.
+            this.renewal = setTimeout(renew, 5000)
+          }
         })
         .catch((error) => {
-          if (active()) {
+          if (active() && (nonce === this.nonce || isRefusal(error))) {
             this.failed(error, renew)
           }
         })
@@ -218,25 +223,14 @@ export class DesktopControl extends DesktopRecovery {
             if (!this.host) {
               return lost('relay_protocol_error')
             }
-            const proof = answerRelayHostChallenge(msg, {
-              now: serverNow,
-              relayOrigin: origin,
-              userId: this.api.userId,
-              profileId: this.grant.grantId,
-              organizationId: '',
-              relayHostId: this.grant.hostId,
-              hostPublicKey: this.host.publicKey,
-              hostSecretKey: this.host.secretKey,
-              assignmentEpoch: 1,
-              resumeRequested: false
-            })
+            const proof = answerChallenge(this, this.host, origin, msg)
             if (!proof) {
               return lost('relay_protocol_error')
             }
             ws.send(JSON.stringify({ proof }))
             break
           }
-          case 'leased':
+          case 'leased': {
             if (
               this.correlated &&
               (!candidate || msg.requestId !== this.nonce || msg.nonce === this.nonce)
@@ -250,31 +244,29 @@ export class DesktopControl extends DesktopRecovery {
             if (!candidate || candidate.deadline <= performance.now()) {
               return lost('invalid_lease_ack')
             }
-            if (opened || this.authenticated) {
+            const renewable = opened || this.authenticated
+            if (renewable) {
               this.arm(candidate.deadline)
             }
-            if (
-              this.correlated &&
-              this.authenticated &&
-              (this.route === 'direct' || this.route === 'peer')
-            ) {
+            if (this.correlated && this.authenticated && bypassesRelay(this.route)) {
               this.pulse?.renewed()
             }
             if (!this.authenticated) {
               this.relayStage = 'pairing'
             }
-            confirmed = candidate.deadline
+            confirmed = candidate
             candidate = undefined
             if (this.authenticated && this.attempts) {
               this.restored('renewed')
             }
             clearTimeout(this.renewal)
-            if (opened || this.authenticated) {
-              this.renewal = setTimeout(renew, 10000)
+            if (renewable) {
+              this.renewal = setTimeout(renew, renewalDelay(confirmed.start))
             }
             break
+          }
           case 'ready':
-            if (this.authenticated || confirmed <= performance.now()) {
+            if (this.authenticated || confirmed.deadline <= performance.now()) {
               return lost('relay_protocol_error')
             }
             this.pairEpoch++
@@ -282,8 +274,8 @@ export class DesktopControl extends DesktopRecovery {
             this.authenticated = true
             clearTimeout(this.readyTimeout)
             if (!opened) {
-              this.arm(confirmed)
-              this.renewal = setTimeout(renew, 10000)
+              this.arm(confirmed.deadline)
+              this.renewal = setTimeout(renew, renewalDelay(confirmed.start))
               this.restored('reconnected')
               this.onPaired?.()
             }

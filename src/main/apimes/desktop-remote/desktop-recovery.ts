@@ -67,6 +67,8 @@ export abstract class DesktopRecovery {
     this.trace(reason)
     this.interrupted = undefined
     this.attempts = 0
+    clearTimeout(this.retry)
+    this.pendingRetry = undefined
   }
   protected retry?: NodeJS.Timeout
   protected attempts = 0

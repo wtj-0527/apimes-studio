@@ -1,0 +1,69 @@
+import { setTimeout as delay } from 'node:timers/promises'
+import { DesktopReportError, temporary, type postDesktop } from './desktop-report.js'
+
+type Post = (
+  action: 'consume',
+  body: object,
+  signal?: AbortSignal
+) => ReturnType<typeof postDesktop>
+
+// Retries renewals of an established session only, and never past the time already granted.
+export function desktopConsumer(post: Post) {
+  let current: AbortController | undefined
+  let started = 0
+  let retryAt = 0
+  return {
+    busy: () => current !== undefined,
+    recent: () => performance.now() - started < 1500,
+    cancel() {
+      current?.abort()
+      current = undefined
+    },
+    async run(ticket: string, exp: number, until?: number) {
+      const attempt = new AbortController()
+      current = attempt
+      started = performance.now()
+      let unclear = false
+      try {
+        for (let tries = 0; ; tries++) {
+          const wait = retryAt - performance.now()
+          if (wait > 0) {
+            await delay(wait, undefined, { signal: attempt.signal })
+          }
+          const start = performance.now()
+          try {
+            const { serverNow } = await post('consume', { ticket }, attempt.signal)
+            return attempt.signal.aborted ? undefined : start + exp * 1000 - serverNow
+          } catch (error) {
+            if (attempt.signal.aborted) {
+              return undefined
+            }
+            // An unanswered attempt may have spent the ticket, so a replay is not a refusal.
+            if (unclear && error instanceof DesktopReportError && error.status === 409) {
+              return undefined
+            }
+            if (until === undefined || !temporary(error)) {
+              throw error
+            }
+            const denied = error instanceof DesktopReportError ? error : undefined
+            unclear ||= denied?.status !== 429
+            const backoff = Math.min(1000, 250 * 2 ** tries) * (0.8 + Math.random() * 0.4)
+            retryAt = performance.now() + Math.max(backoff, denied?.retryMs ?? 0)
+            if (retryAt >= until) {
+              return undefined
+            }
+          }
+        }
+      } catch (error) {
+        if (attempt.signal.aborted) {
+          return undefined
+        }
+        throw error
+      } finally {
+        if (current === attempt) {
+          current = undefined
+        }
+      }
+    }
+  }
+}

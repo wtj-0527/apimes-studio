@@ -58,12 +58,14 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = f
     ack: true,
     pong: true,
     leases: 0,
+    received: 0,
     ready: true
   }
   server.on('connection', (ws) => {
     let paired = false
     let serial = 0
     ws.on('message', (data) => {
+      state.received++
       if (state.ack) {
         ws.send(
           JSON.stringify({
@@ -194,22 +196,22 @@ it('keeps the peer live across a relay replacement', async () => {
 it('recovers a failed renewal only after relay acknowledgement', async () => {
   const { control, state } = await setup()
   state.failure = 'fetch failed'
-  await vi.advanceTimersByTimeAsync(10000)
+  await vi.advanceTimersByTimeAsync(7000)
   expect(control.live()).toBe(true)
   state.failure = ''
   await vi.advanceTimersByTimeAsync(250)
-  await settle(() => control['deadline'] === 40250)
+  await settle(() => control['deadline'] === 37250)
   expect(control.live()).toBe(true)
 })
 
-it.each(['fetch failed', 'unconfirmed', 'unpaired'])(
+it.each(['fetch failed', 'unconfirmed', 'unanswered', 'unpaired'])(
   'never extends the lease for %s',
   async (reason) => {
-    const { control, state, peer, drop } = await setup()
+    const { control, state, peer, drop } = await setup('peer', reason === 'unanswered')
     if (reason === 'fetch failed') {
       state.failure = reason
     }
-    if (reason === 'unconfirmed') {
+    if (reason === 'unconfirmed' || reason === 'unanswered') {
       state.ack = false
     }
     if (reason === 'unpaired') {
@@ -273,11 +275,11 @@ it('retains the peer across ten simulated minutes of intermittent control loss',
 it('bounds a hung renewal even when its promise ignores cancellation', async () => {
   const { control, state, peer } = await setup()
   state.failure = 'stalled'
-  await vi.advanceTimersByTimeAsync(14000)
+  await vi.advanceTimersByTimeAsync(11000)
   expect(state.leases).toBe(2)
   state.failure = ''
   await vi.advanceTimersByTimeAsync(250)
-  await settle(() => control['deadline'] === 44250)
+  await settle(() => control['deadline'] === 41250)
   expect(peer.readyState).toBe(1)
 })
 it.each(['relay', 'direct', 'peer'] as const)(
@@ -315,6 +317,20 @@ it('replaces a one-way control socket despite inbound credits, keeping data unti
   }
   await settle(() => control.signal.aborted)
   expect(peer.readyState).toBe(3)
+})
+it('replaces an unanswered renewal without counting on the newer ticket', async () => {
+  const { control, state } = await setup('relay', true)
+  state.ack = false
+  await vi.advanceTimersByTimeAsync(7000)
+  await settle(() => state.received === 2)
+  state.ack = true
+  await vi.advanceTimersByTimeAsync(5000)
+  await settle(() => control['deadline'] !== 30000)
+  expect(state.leases).toBe(3)
+  expect(control['deadline']).toBe(37000)
+  await vi.advanceTimersByTimeAsync(2000)
+  await settle(() => control['deadline'] === 44000)
+  expect(control.live()).toBe(true)
 })
 it('rejects an old lease reply on a correlated relay', async () => {
   const { control, state } = await setup('peer', true)
