@@ -222,9 +222,9 @@ export class DesktopPath {
     if (!path) {
       return
     }
-    const timeout = Math.min(4000, Math.max(1000, 4 * this.rtt))
+    const timeout = () => Math.min(4000, Math.max(1000 + this.misses * 500, 4 * this.rtt))
     const elapsed = performance.now() - this.sent
-    if (this.challenge && elapsed < timeout + 1000) {
+    if (this.challenge && elapsed < timeout() + 1000) {
       this.misses++
       if (this.misses === 2) {
         this.hooks.suspect()
@@ -240,7 +240,7 @@ export class DesktopPath {
     } catch {
       return this.drop(path)
     }
-    this.pulse = setTimeout(this.tick, timeout)
+    this.pulse = setTimeout(this.tick, timeout())
   }
   restrict(routes: DesktopRoute[]) {
     if (this.pending && !routes.includes(this.pending.path.route)) {
