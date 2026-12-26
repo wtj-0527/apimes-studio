@@ -29,9 +29,25 @@ export function routePlan(settings: DesktopPreferences, cooling: boolean) {
   )
 }
 
+export async function confirmDirect(
+  control: { stage: string; directResult?: (success: boolean) => void },
+  request: (method: string) => Promise<unknown>
+) {
+  control.directResult?.(true)
+  control.stage = 'direct_confirmation'
+  if ((await request('direct')) !== true) {
+    throw new Error('signal')
+  }
+}
+
 export function dialFailure(stage: string, error: unknown) {
   const timeout = error instanceof Error && error.message === 'timeout'
-  if (stage === 'signal_handshake' || stage === 'signal_authentication' || stage === 'addresses') {
+  if (
+    stage === 'signal_handshake' ||
+    stage === 'signal_authentication' ||
+    stage === 'addresses' ||
+    stage === 'direct_confirmation'
+  ) {
     return timeout ? 'signaling_timeout' : 'signaling_failed'
   }
   return timeout ? 'exchange_timeout' : 'dial_failed'
