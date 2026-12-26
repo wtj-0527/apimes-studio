@@ -129,6 +129,9 @@ def launch(name, *params):
         [
             "node",
             "--max-old-space-size=192",
+            # An idle young generation otherwise keeps 128 MiB, which counts against the cap
+            # above and leaves V8 collecting without pause.
+            "--max-semi-space-size=16",
             "--import",
             "tsx",
             str(base / (name + ".mts")),

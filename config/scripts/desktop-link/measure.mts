@@ -38,6 +38,7 @@ export function measure(dir: string, side: string, soak: boolean, report: () => 
   }
   const memory: number[] = []
   let last = 0
+  let leaked = false
   function execute(id: string, writes: number, live: boolean, fault: string) {
     function apply() {
       const sequence = Number(id)
@@ -59,17 +60,19 @@ export function measure(dir: string, side: string, soak: boolean, report: () => 
     if (fault === 'duplicate' && id === '2') {
       apply()
     }
-    if (fault === 'leak' && id === '2') {
+    // Leaking before the first sample would only raise the baseline.
+    if (fault === 'leak' && !leaked && timers.length) {
+      leaked = true
       for (let i = 0; i < 32; i++) {
         setInterval(() => {}, 60000).unref()
       }
     }
     return writes
   }
-  function qualify(duration: number, count: number) {
+  function qualify(duration: number, count: number, slack = 5) {
     sample()
-    assert(timers.at(-1)! <= timers[0]! + 5, 'timer leak')
     assert(!counters.duplicates && !counters.lost && !counters.unauthorized, 'invalid ledger')
+    assert(timers.at(-1)! <= timers[0]! + slack, 'timer leak')
     if (duration >= 86400000) {
       const median = (samples: number[]) => samples.sort((a, b) => a - b)[30]
       assert(median(memory.slice(-60)) <= median(memory.slice(60, 120)) * 1.1)

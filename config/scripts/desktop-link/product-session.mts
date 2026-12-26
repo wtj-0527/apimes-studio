@@ -6,6 +6,28 @@ import { DesktopDelivery } from '../../../src/main/apimes/desktop-remote/desktop
 import { newDesktopSessionId } from '../../../src/main/apimes/desktop-remote/desktop-authorization.ts'
 import { authenticate } from '../../../src/main/apimes/desktop-remote/desktop-authenticate.ts'
 import { E2EEChannel } from '../../../src/main/runtime/rpc/mobile/e2ee/e2ee-channel.ts'
+function authority(side: string, renewed: () => void) {
+  return {
+    enabled: () => true,
+    async request(action, body, operationId) {
+      const serverNow = Date.now()
+      if (action === 'watch') {
+        await delay(10000, undefined, { ref: false })
+        return { serverNow, changed: false }
+      }
+      renewed()
+      return {
+        ...body,
+        operationId,
+        side,
+        serverNow,
+        expiresAt: serverNow + 30000,
+        planExpiresAt: serverNow + 300000,
+        offlineUntil: serverNow + 300000
+      }
+    }
+  }
+}
 export async function session(dispatch, fast = false, binary?: (bytes: Uint8Array) => void) {
   const net = await network(fast)
   let loseReceipt: (() => void) | undefined
@@ -25,26 +47,7 @@ export async function session(dispatch, fast = false, binary?: (bytes: Uint8Arra
     control.continuity = true
     control.resumable = true
     control.negotiate(
-      {
-        enabled: () => true,
-        async request(action, body, operationId) {
-          const serverNow = Date.now()
-          if (action === 'watch') {
-            await delay(10000, undefined, { ref: false })
-            return { serverNow, changed: false }
-          }
-          renewals++
-          return {
-            ...body,
-            operationId,
-            side,
-            serverNow,
-            expiresAt: serverNow + 30000,
-            planExpiresAt: serverNow + 300000,
-            offlineUntil: serverNow + 300000
-          }
-        }
-      },
+      authority(side, () => renewals++),
       control.grant.grantId,
       sessionId
     )
@@ -204,6 +207,7 @@ export async function session(dispatch, fast = false, binary?: (bytes: Uint8Arra
       await change('relay')
       return performance.now() - start
     },
+    live: () => net.client.live() || net.remote.live(),
     paired: () => net.remote.paired && net.client.paired,
     interruptReceipt(lost: () => void) {
       loseReceipt = lost

@@ -26,6 +26,15 @@ const sides = ['host', 'device'].map((side) =>
 )
 const [host] = sides
 await link.change('relay')
+// Finished reports leave AbortSignal.timeout timers behind for up to 13 seconds, so the count is
+// only steady after that and still moves by about ten.
+const pendingReports = 15
+for (const end = performance.now() + Math.min(20000, duration); performance.now() < end;) {
+  const id = ++progress.issued
+  assert.equal(await link.call('write', { id }), id)
+  progress.completed++
+  await delay(250)
+}
 begin = performance.now()
 for (const side of sides) {
   side.sample()
@@ -58,7 +67,7 @@ while (performance.now() - begin < duration) {
 }
 assert.equal(link.stats().disconnects, 0)
 for (const side of sides) {
-  side.qualify(duration, progress.completed)
+  side.qualify(duration, progress.completed, pendingReports)
 }
 assert.equal(progress.writes, progress.completed)
 process.exit(0)
