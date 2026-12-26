@@ -141,8 +141,7 @@ it.each(['near', 'far'] as const)(
       expect(written).toEqual(ids)
       expect(ended).toEqual([])
     }
-  },
-  60000
+  }
 )
 
 it('still ends the session when the peer breaks the protocol', async () => {

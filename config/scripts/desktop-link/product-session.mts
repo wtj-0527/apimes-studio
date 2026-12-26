@@ -29,6 +29,17 @@ function authority(side: string, renewed: () => void) {
     }
   }
 }
+const known = (deviceId: string, key: Uint8Array) => ({
+  kind: 'found' as const,
+  device: {
+    deviceId,
+    scope: 'runtime' as const,
+    clientId: deviceId,
+    callerFingerprint: 'test',
+    credentialRevision: 0
+  },
+  devicePublicKeyB64: Buffer.from(key).toString('base64')
+})
 type Gate = { receive: (raw: string, deliver: () => void) => void }
 export async function session(
   dispatch,
@@ -124,17 +135,7 @@ export async function session(
       requireV2: true,
       serverSecretKey: net.box.secretKey,
       resolveAuthenticatedDevice: () => null,
-      resolveAuthenticatedDeviceKey: (deviceId) => ({
-        kind: 'found',
-        device: {
-          deviceId,
-          scope: 'runtime',
-          clientId: deviceId,
-          callerFingerprint: 'test',
-          credentialRevision: 0
-        },
-        devicePublicKeyB64: Buffer.from(net.device.publicKey).toString('base64')
-      }),
+      resolveAuthenticatedDeviceKey: (deviceId) => known(deviceId, net.device.publicKey),
       onReady() {},
       onError: fail
     })

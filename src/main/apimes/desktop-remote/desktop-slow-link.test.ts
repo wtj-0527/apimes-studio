@@ -218,4 +218,4 @@ it('finishes large transfers both ways whatever stalls interrupt them', async ()
     expect(host.delivery.bytes + path.delivery.bytes, `seed ${seed}`).toBe(0)
     stop()
   }
-}, 60000)
+})
