@@ -1,4 +1,4 @@
-import { DesktopOperations, operationId } from './desktop-operations'
+import { checkSequence, DesktopOperations, operationId } from './desktop-operations'
 export type Payload = string | Uint8Array
 type Item = {
   seq: number
@@ -88,7 +88,7 @@ export class DesktopDelivery {
     const bytes = Buffer.from(body)
     const cost = length + 512
     this.account(cost)
-    const operationSeq = id ? this.operations.assign(id) : undefined
+    const operationSeq = id ? this.operations.assign() : undefined
     if (id) {
       this.pending.add(id)
     }
@@ -223,14 +223,7 @@ export class DesktopDelivery {
       return
     }
     const { seq, kind, size, offset, data, operationSeq } = frame
-    if (
-      !Number.isSafeInteger(seq) ||
-      seq < 1 ||
-      seq > this.received + 1 ||
-      (operationSeq !== undefined && (!Number.isSafeInteger(operationSeq) || operationSeq < 1))
-    ) {
-      throw new Error('invalid_sequence')
-    }
+    checkSequence(seq, this.received, operationSeq)
     if (seq <= this.received) {
       return this.write({ ack: this.received })
     }
@@ -287,7 +280,7 @@ export class DesktopDelivery {
     ) {
       throw new Error('missing_operation_sequence')
     }
-    if (this.accept(body, operationSeq as number)) {
+    if (this.accept(body, operationSeq ?? 0)) {
       this.dispatch(body)
     }
     this.write?.({ ack: seq })

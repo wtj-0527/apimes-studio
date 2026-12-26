@@ -1,6 +1,6 @@
 import type { DeviceEntry } from '../server/pairing/device-entry'
 import type { DeviceRegistry } from '../server/pairing/device-registry'
-import type { BotShareDeviceStore } from '../server/pairing/bot-share-device-store'
+import type { BotShareDeviceStore, BotShareGrant } from '../server/pairing/bot-share-device-store'
 import type { E2EEKeypair } from '../server/pairing/e2ee-keypair'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 // What carries a device's socket, and what the wiring keeps of one that signed in.
@@ -8,7 +8,6 @@ import type { SessionSocket } from './peer-session'
 import type { RuntimeCapability } from '../../../../shared/remote-runtime/protocol/protocol-version'
 import type { RuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
 import type { E2EEAuthenticatedDevice } from '../server/mobile-e2ee-authenticated-device'
-import type { BotShareGrant } from '../server/pairing/bot-share-device-store'
 import type { DirectSocketSource } from '../transports/websocket/ws-transport'
 
 export type MobileSocketPayload = string | Uint8Array<ArrayBufferLike>

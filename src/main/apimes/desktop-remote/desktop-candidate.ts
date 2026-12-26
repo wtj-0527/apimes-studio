@@ -47,6 +47,7 @@ export class CandidateCooldown {
         ? allowed.slice(0, allowed.indexOf(active))
         : allowed.filter((r) => r !== active)
     const available = plan.filter((r) => (this.failures.get(r)?.until ?? 0) <= performance.now())
-    return !available.length && !active ? plan : available
+    // With no working route, cooling routes go last instead of being skipped until they expire.
+    return active ? available : [...available, ...plan.filter((r) => !available.includes(r))]
   }
 }

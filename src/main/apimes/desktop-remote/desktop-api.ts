@@ -173,6 +173,7 @@ export class DesktopApi {
       }
       throw error
     })
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each reader validates the fields its action returns.
     const result = (await (independent
       ? authorizationBody(response)
       : action === 'lease'

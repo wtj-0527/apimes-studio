@@ -7,6 +7,7 @@ import { selectDirect } from './desktop-direct'
 import { dialPeer } from './desktop-peer'
 import { discoverRoutes } from './desktop-routes'
 import { desktopFeature } from './desktop-link-features'
+import { createDesktopRetry } from './desktop-retry'
 import type { DesktopStats } from './desktop-stats'
 import type { DesktopControl } from './desktop-control'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
@@ -39,7 +40,6 @@ export function clientPath(
   )
   let dialing = false
   let ready = false
-  let timer: NodeJS.Timeout | undefined
   let sequence = 0
   const cooldown = new CandidateCooldown()
   let allowed = control.preferredRoutes ?? plan
@@ -71,15 +71,16 @@ export function clientPath(
       notice?.('unknown')
       close()
     },
-    suspect: () => schedule(true),
+    suspect: () => retry.request(false),
     lost: () => {
       brief = setTimeout(() => notice?.('restoring'), 2000)
       waiting = setTimeout(() => notice?.('waiting'), 15000)
-      schedule(false)
+      retry.plan()
     },
     active: (carrier) => {
       control.dataBuffered = buffered.get(carrier) ?? (() => 0)
       cooldown.reset(carrier.route)
+      retry.connected()
       clearNotice()
       control.connected(carrier.route)
       control.stage = 'active'
@@ -118,15 +119,12 @@ export function clientPath(
     socket.onclose = () => path.drop(carrier)
     path.propose(carrier)
   }
-  function schedule(force: boolean, upgrade = false) {
-    if (signal.aborted) {
+  async function recover(force: boolean, upgrade: boolean) {
+    if (signal.aborted || !control.online || !control.paired || (!force && path.active)) {
       return
     }
-    clearTimeout(timer)
-    timer = setTimeout(() => void recover(force, upgrade), force ? 0 : 250)
-  }
-  async function recover(force: boolean, upgrade: boolean) {
-    if (signal.aborted || dialing || path.busy || !control.online || (!force && path.active)) {
+    if (dialing || path.busy) {
+      retry.plan()
       return
     }
     dialing = true
@@ -203,8 +201,22 @@ export function clientPath(
       }
     } finally {
       dialing = false
+      retry.finished(upgrade)
     }
   }
+  const retry = createDesktopRetry(
+    signal,
+    () => ({
+      online: control.online,
+      paired: control.paired,
+      dialing,
+      busy: path.busy,
+      active: path.active?.route,
+      preferred: allowed[0],
+      migration: desktopFeature('migration')
+    }),
+    (force, upgrade) => void recover(force, upgrade)
+  )
   control.continuity = true
   control.onDataLost = () => {
     sequence++
@@ -218,6 +230,7 @@ export function clientPath(
     }
   }
   control.onPaired = () => {
+    retry.wake()
     const epoch = control.pairEpoch
     void authenticate(control, signaling, [], true)
       .then((next) => {
@@ -226,7 +239,11 @@ export function clientPath(
           if (path.active) {
             notice?.()
           }
-          schedule(false)
+          if (path.active) {
+            retry.plan()
+          } else {
+            retry.request(false)
+          }
         }
       })
       .catch(() => {
@@ -240,13 +257,15 @@ export function clientPath(
     path.pause()
   }
   control.onNetwork = () => {
+    retry.wake()
     if (path.active && desktopFeature('migration') && path.active.route !== allowed[0]) {
-      schedule(true, true)
+      retry.request(true)
     } else {
-      schedule(false)
+      retry.plan()
     }
   }
   control.migrate = (routes, force) => {
+    retry.wake()
     sequence++
     allowed = routes
     path.restrict(allowed)
@@ -254,13 +273,16 @@ export function clientPath(
       cooldown.reset(r)
     }
     if (force || !path.active) {
-      schedule(true)
+      retry.request(false)
+    } else {
+      retry.plan()
     }
   }
   signal.addEventListener(
     'abort',
     () => {
-      clearTimeout(timer)
+      retry.clear()
+
       clearTimeout(brief)
       clearTimeout(waiting)
       path.close()

@@ -1,33 +1,12 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { timingSafeEqual } from 'node:crypto'
+import { mac, resumeSecret } from './desktop-path-proof'
+export { resumeSecret, validSecret } from './desktop-path-proof'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
-import type { DeliveryFrame, DesktopDelivery } from './desktop-delivery'
+import type { DesktopDelivery } from './desktop-delivery'
 import { desktopFeature } from './desktop-link-features'
 import { DesktopControlStrikes } from './desktop-control-strikes'
-export type Carrier = {
-  route: DesktopRoute
-  transcript: string
-  send: (value: string) => void
-  close: () => void
-  busy: () => boolean
-}
-type Hooks = {
-  online: () => boolean
-  live: () => boolean
-  active: (carrier: Carrier) => void
-  lost: () => void
-  expire: () => void
-  suspect: () => void
-}
-type Candidate = { path: Carrier; epoch: number; key: Buffer; timer: NodeJS.Timeout }
-export const resumeSecret = () => randomBytes(32).toString('base64url')
-export function validSecret(value: unknown): value is string {
-  return typeof value === 'string' && /^[\w-]{43}$/.test(value)
-}
-function mac(key: Buffer, ...fields: unknown[]) {
-  return createHmac('sha256', key)
-    .update(JSON.stringify(['desktop-resume-v1', ...fields]))
-    .digest()
-}
+import type { Carrier, Candidate, Hooks } from './desktop-path-types'
+export type { Carrier } from './desktop-path-types'
 export class DesktopPath {
   private epoch = 0
   private key: Buffer
@@ -131,7 +110,7 @@ export class DesktopPath {
         if (this.uncertain) {
           return
         }
-        return this.delivery.receive(msg as DeliveryFrame)
+        return this.delivery.receive(msg)
       }
       if (
         this.side === 'host' &&

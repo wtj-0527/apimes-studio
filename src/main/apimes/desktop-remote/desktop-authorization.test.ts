@@ -217,6 +217,7 @@ it.each(['host', 'device'] as const)(
             return { serverNow: 0, changed: false }
           }
           if (requests++ === 0) {
+            // ast-grep-ignore: test-no-real-time-wait -- setTimeout is faked, so this advances the test clock.
             await new Promise((resolve) => setTimeout(resolve, 3900))
             return {
               ...body,
@@ -312,6 +313,7 @@ it('detects revocation within 14.5s when watch is blocked and renew is reachable
           throw new AuthorizationUnavailable(0, true)
         }
         if (performance.now() > 0) {
+          // ast-grep-ignore: test-no-real-time-wait -- setTimeout is faked, so this advances the test clock.
           await new Promise((resolve) => setTimeout(resolve, 3999))
           throw new Error('revoked')
         }

@@ -12,11 +12,21 @@ export function operationId(body: OperationBody) {
     return msg.id
   }
 }
+export function checkSequence(seq: number, received: number, operationSeq?: number) {
+  const positive = (value: number) => Number.isSafeInteger(value) && value >= 1
+  if (
+    !positive(seq) ||
+    seq > received + 1 ||
+    (operationSeq !== undefined && !positive(operationSeq))
+  ) {
+    throw new Error('invalid_sequence')
+  }
+}
 export class DesktopOperations {
   private summaries = new Map<string, { digest: string; sequence: number }>()
   private next = 0
   private floor = 0
-  assign(_id: string) {
+  assign() {
     const sequence = this.next + 1
     this.next = sequence
     return sequence

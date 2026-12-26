@@ -66,6 +66,7 @@ export class DesktopRuntimeChannels {
         activate: () => {
           if (!logical && !signal.aborted) {
             previous = undefined
+            // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the view inherits every member of the socket it wraps.
             logical = Object.create(socket, {
               ws: { value: ws, enumerable: true }
             }) as AuthenticatedMobileSocket
