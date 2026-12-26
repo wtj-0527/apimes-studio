@@ -35,7 +35,9 @@ export function sortHostsForDisplay<T extends DisplayHost>(
       case 'handshaking':
       case 'reconnecting':
         return 1
-      default:
+      case 'auth-failed':
+      case 'disconnected':
+      case undefined:
         return 2
     }
   }
