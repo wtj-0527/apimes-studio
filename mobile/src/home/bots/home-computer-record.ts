@@ -166,7 +166,10 @@ const MODE_RANK: Record<HomeComputerMode, number> = { live: 2, pending: 1, offli
 /** One route per server install, among routes already eligible: a good answer over a failed one, then a
  *  live one over a kept one, a direct pairing over a relay, one that passes New bot on (a relay only while
  *  its paired computer is live and takes one, as Runs on accepts), and the newest read. */
-export function bestHomeRoutes(entries: readonly HomeComputerEntry[]): HomeComputerEntry[] {
+export function bestHomeRoutes(
+  entries: readonly HomeComputerEntry[],
+  displayHosts?: readonly { id: string }[]
+): HomeComputerEntry[] {
   const relaysCreate = new Set(
     entries.flatMap((entry) =>
       entry.key === hostBotsKey(entry.pairedHostId) &&
@@ -208,7 +211,15 @@ export function bestHomeRoutes(entries: readonly HomeComputerEntry[]): HomeCompu
       chosen.set(id, entry)
     }
   }
-  return entries.filter(
+  const routes = entries.filter(
     (entry) => !entry.installationId || chosen.get(entry.installationId) === entry
   )
+  // Choose the relay before applying display order.
+  if (displayHosts) {
+    const order = new Map(displayHosts.map((host, index) => [host.id, index]))
+    routes.sort(
+      (a, b) => (order.get(a.pairedHostId) ?? Infinity) - (order.get(b.pairedHostId) ?? Infinity)
+    )
+  }
+  return routes
 }

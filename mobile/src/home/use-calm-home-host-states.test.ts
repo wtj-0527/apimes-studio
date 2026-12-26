@@ -6,6 +6,8 @@ import {
   CALM_STATUS_HEALTHY_HOLD_MS,
   CALM_STATUS_REVEAL_DELAY_MS
 } from '../../../src/shared/remote-runtime/connection-status/calm-status-reveal'
+import { sortHostsForDisplay } from '../host-catalog/host-catalog-selection'
+import { selectHomeAutoConnectHostIds } from '../transport/hosts/home-host-auto-connect'
 import type { ConnectionState } from '../transport/connection/connection-state'
 import { recordSocketDeadlineAppState } from '../transport/connection/socket-deadline-clock'
 import {
@@ -69,6 +71,24 @@ function stepMac(
 }
 
 describe('stepCalmHomeHostStates', () => {
+  it('moves a computer only after a sustained drop, without changing auto-connect admission', () => {
+    const hosts = [
+      { ...MAC, id: 'recent', lastConnected: 2 },
+      { ...MAC, lastConnected: 1 }
+    ].map((host) => ({ ...host, deviceToken: 'token', publicKeyB64: 'key' }))
+    let snapshot = EMPTY_CALM_HOME_HOST_STATES
+    function order(state: ConnectionState, now: number) {
+      snapshot = stepMac(snapshot, state, now)
+      return sortHostsForDisplay(hosts, snapshot.presented).map((host) => host.id)
+    }
+    expect(order('connected', 1000)).toEqual(['mac-1', 'recent'])
+    expect(order('disconnected', 10000)).toEqual(['mac-1', 'recent'])
+    expect(order('disconnected', 10000 + CALM_STATUS_REVEAL_DELAY_MS)).toEqual(['recent', 'mac-1'])
+    expect(order('connected', 20000 + CALM_STATUS_REVEAL_DELAY_MS)).toEqual(['mac-1', 'recent'])
+    expect(hosts.map((host) => host.id)).toEqual(['recent', 'mac-1'])
+    expect(selectHomeAutoConnectHostIds(hosts, 1)).toEqual(['recent'])
+  })
+
   it('keeps a background-suspended Mac calm and reachable across return until reconnect or grace expiry', () => {
     const connections = liveConnections()
     const connectedAt = 1_000

@@ -57,7 +57,7 @@ export function MobileHomeScreen() {
   const t = useMobileTranslation()
   const data = useMobileHomeData()
   const { sortedHosts, applyAgentActivity } = data
-  useHomeSparePage(data.hostCatalogLoaded ? sortedHosts.map((host) => host.id) : [])
+  useHomeSparePage(data.hostCatalogLoaded ? data.recentHosts.map((host) => host.id) : [])
   const insets = useSafeAreaInsets()
   const openMobileHostEdit = useOpenMobileHostEdit()
   const openMobileTasks = useOpenMobileTasks()

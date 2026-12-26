@@ -162,6 +162,7 @@ private func thumbnail(_ url: URL) -> UIImage? {
   @Published var directoryRead = DirectoryRead.read()
   var targets: [Destination] { directoryRead.legacy }
   var computers: [ShareComputer] { directoryRead.snapshot?.hosts ?? [] }
+  var displayComputers: [ShareComputer] { directoryRead.snapshot?.displayHosts ?? [] }
   var canChoose: Bool { !targets.isEmpty || computers.contains { $0.rows.contains { !$0.disabled } } }
   var hasRows: Bool { !targets.isEmpty || computers.contains { !$0.rows.isEmpty } }
   var chosen: ShareRow? { batch.intent.flatMap { directoryRead.snapshot?.find($0) } }
@@ -314,7 +315,7 @@ private struct ShareView: View {
                 Text(label(emptyText)).multilineTextAlignment(.center)
               }.foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 40)
             }
-            ForEach(state.computers.filter { !$0.rows.isEmpty }) { computer in
+            ForEach(state.displayComputers.filter { !$0.rows.isEmpty }) { computer in
               computerRows(computer)
             }
             ForEach(filtered.reduce(into: [String]()) { if !$0.contains($1.hostId) { $0.append($1.hostId) } }, id: \.self) { host in

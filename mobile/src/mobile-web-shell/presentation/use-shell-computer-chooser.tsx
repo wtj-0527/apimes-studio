@@ -5,7 +5,7 @@ import { StatusDot } from '../../components/feedback/StatusDot'
 import { PickerModal, type PickerOption } from '../../components/sheets/PickerModal'
 import {
   selectConnectableHostProfiles,
-  sortHostsByLastConnected
+  sortHostsForDisplay
 } from '../../host-catalog/host-catalog-selection'
 import { loadHostCatalog } from '../../host-catalog/host-store'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -37,13 +37,17 @@ export function useShellComputerChooser(
   const picked = useRef<string | null>(null)
 
   const choose = useCallback(async (): Promise<{ switched: boolean }> => {
-    const hosts = sortHostsByLastConnected(selectConnectableHostProfiles(await loadHostCatalog()))
+    const profiles = selectConnectableHostProfiles(await loadHostCatalog())
+    const states = Object.fromEntries(
+      profiles.map(({ id }) => [id, ctx.getKnownState(id) ?? 'disconnected'])
+    )
+    const hosts = sortHostsForDisplay(profiles, states)
     // A second ask while the sheet is open answers the first as not switched.
     settle.current?.(false)
     picked.current = null
     setOptions(
       hosts.map((host): PickerOption => {
-        const state = ctx.getKnownState(host.id) ?? 'disconnected'
+        const state = states[host.id]
         return {
           value: host.id,
           label: host.name,

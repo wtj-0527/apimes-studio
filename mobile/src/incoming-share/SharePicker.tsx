@@ -15,6 +15,7 @@ import type { ShareTarget } from './share-targets'
 import type { ShareHost } from './share-status'
 
 type Props = {
+  onInteract: () => void
   targets: ShareTarget[]
   hosts: ShareHost[]
   selected?: ShareTarget
@@ -36,6 +37,7 @@ type Row = {
   nested?: boolean
 }
 export function SharePicker({
+  onInteract,
   targets,
   hosts,
   selected,
@@ -124,12 +126,14 @@ export function SharePicker({
   return (
     <>
       <MobileSearchField
+        onFocus={onInteract}
         value={query}
         onChangeText={search}
         onClear={() => search('')}
         placeholder={t('incomingShare.search', 'Search bots, projects, chats or computers')}
       />
       <FlatList
+        onTouchStart={onInteract}
         style={{ flex: 1 }}
         keyboardShouldPersistTaps="handled"
         data={rows}

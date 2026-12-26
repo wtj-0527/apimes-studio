@@ -1,3 +1,4 @@
+import { useSettingsHostOrder } from '../src/settings/use-settings-host-order'
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'expo-router'
 import { useMobileColors } from '../src/theme/use-mobile-color-scheme'
@@ -128,6 +129,7 @@ export default function TerminalSettingsScreen() {
   useEffect(() => {
     void loadHosts().then(setHosts)
   }, [])
+  const displayHosts = useSettingsHostOrder(hosts)
   const hostIds = useMemo(() => hosts.map((h) => h.id), [hosts])
   const { clients: hostClients } = useFocusedSettingsHostClients(hostIds)
   const hostClientsById = useMemo(
@@ -248,7 +250,7 @@ export default function TerminalSettingsScreen() {
             {t('app.terminalSettings.noComputers', 'No computers paired yet.')}
           </SettingsEmptyRow>
         ) : (
-          hosts.map((host) => (
+          displayHosts.map((host) => (
             <HostFitRow
               key={host.id}
               host={host}

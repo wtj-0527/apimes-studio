@@ -28,7 +28,8 @@ import {
 } from '../onboarding/mobile-onboarding-plan'
 import {
   selectConnectableHostProfiles,
-  sortHostsByLastConnected
+  sortHostsByLastConnected,
+  sortHostsForDisplay
 } from '../host-catalog/host-catalog-selection'
 import { loadHostCatalog } from '../host-catalog/host-store'
 import type { HostCatalogEntry } from '../host-catalog/host-profile'
@@ -192,8 +193,7 @@ export function useMobileHomeData() {
     }, [router])
   )
 
-  const sortedHosts = useMemo(() => sortHostsByLastConnected(hosts), [hosts])
-  const sortedHostCatalog = useMemo(() => sortHostsByLastConnected(hostCatalog), [hostCatalog])
+  const recentHosts = useMemo(() => sortHostsByLastConnected(hosts), [hosts])
   // One clock for every agent count, so Feed, the Agents badge and each desktop agree.
   const now = useNow(30_000, homeFocused)
   const { refetchHostAgents, refetchWrittenAgents } = useHomeAgentRefetch(allClientsRef)
@@ -225,6 +225,27 @@ export function useMobileHomeData() {
   }, [queryClient, refetchHostAgents])
   const agentActivity = useAgentActivityWrites(allClients, refetchWrittenAgents)
   const { pendingActivity } = agentActivity
+  const { autoConnectHostIds, hostAttempts } = connections
+  const unreachableHosts = useHomeUnreachableHosts(
+    hosts,
+    { autoConnectHostIds, hostAttempts, hostConnections, hostLastConnected, hostStates },
+    now
+  )
+  const displayStates = useMemo(
+    () => ({
+      ...Object.fromEntries(autoConnectHostIds.map((id) => [id, 'connecting' as const])),
+      ...hostStates
+    }),
+    [autoConnectHostIds, hostStates]
+  )
+  const sortedHosts = useMemo(
+    () => sortHostsForDisplay(hosts, displayStates, unreachableHosts),
+    [hosts, displayStates, unreachableHosts]
+  )
+  const sortedHostCatalog = useMemo(
+    () => sortHostsForDisplay(hostCatalog, displayStates, unreachableHosts),
+    [hostCatalog, displayStates, unreachableHosts]
+  )
   const agentList = useMemo<AgentListInput>(
     () => ({
       hosts: sortedHosts,
@@ -244,19 +265,14 @@ export function useMobileHomeData() {
     () => sortedHosts.filter((host) => hostStates[host.id] === 'connected'),
     [sortedHosts, hostStates]
   )
-  const { autoConnectHostIds, hostAttempts } = connections
-  const unreachableHosts = useHomeUnreachableHosts(
-    hosts,
-    { autoConnectHostIds, hostAttempts, hostConnections, hostLastConnected, hostStates },
-    now
-  )
   // A desktop still dialing may yet connect; one Home never dials or gave up on won't.
   const hostsConnecting = hosts.some(
     (host) => hostStates[host.id] !== 'connected' && !unreachableHosts.has(host.id)
   )
   const bots = useHomeBots({
     homeHosts,
-    hosts: sortedHosts,
+    hosts: recentHosts,
+    displayHosts: sortedHosts,
     hostStates,
     unreachableHosts,
     worktreeInfo,
@@ -287,6 +303,7 @@ export function useMobileHomeData() {
     refreshAgents,
     router,
     setHostCatalog: setLoadedHostCatalog,
+    recentHosts,
     sortedHostCatalog,
     sortedHosts,
     statsByHost,

@@ -1,3 +1,4 @@
+import { useSettingsHostOrder } from '../src/settings/use-settings-host-order'
 import { replaceEqualDeep, useQueryClient } from '@tanstack/react-query'
 import {
   useFocusEffect,
@@ -20,7 +21,6 @@ import { StatusDot } from '../src/components/feedback/StatusDot'
 import { LIST_LEADING_INSET, ListRow } from '../src/components/list/ListGroup'
 import { ConfirmModal } from '../src/components/sheets/ConfirmModal'
 import { MachineGlyph } from '../src/home/MobileHomeDesktopRow'
-import { sortHostsByLastConnected } from '../src/host-catalog/host-catalog-selection'
 import { peekSettledHostList } from '../src/host-catalog/host-list-load-sharing'
 import type { HostCatalogEntry } from '../src/host-catalog/host-profile'
 import { removeHostAndCloseClient } from '../src/host-catalog/host-removal-lifecycle'
@@ -275,6 +275,7 @@ export default function HostSettingsScreen() {
     }, [refresh])
   )
   const host = catalog?.find((item) => item.id === id)
+  const displayHosts = useSettingsHostOrder(host ? null : catalog)
   if (host) {
     return <HostDetails key={host.id} host={host} retry={refresh} />
   }
@@ -301,7 +302,7 @@ export default function HostSettingsScreen() {
             {t('host.edit.computerRemoved', 'This computer was removed.')}
           </SettingsEmptyRow>
         ) : catalog.length ? (
-          sortHostsByLastConnected(catalog).map((item) => <HostRow key={item.id} host={item} />)
+          displayHosts.map((item) => <HostRow key={item.id} host={item} />)
         ) : (
           <SettingsEmptyRow>
             {t('app.terminalSettings.noComputers', 'No computers paired yet.')}
