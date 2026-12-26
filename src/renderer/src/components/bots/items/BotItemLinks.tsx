@@ -42,7 +42,8 @@ import {
 } from '../../../../../shared/bots/bot-item-link-rows'
 import type { BotItemFileContext } from './bot-item-file-open'
 import { useBotItemFileContext } from './bot-item-link-context'
-import { useBotItemLinkOpened, useOpenBotItemFile, useOpenWeb } from './bot-item-link-opened'
+import { useOpenBotItemFile } from './use-open-bot-item-file'
+import { useBotItemLinkOpened, useOpenWeb } from './bot-item-link-opened'
 import { useBotItemLivePr } from './use-bot-item-live-pr'
 import { itemAutomationLabel, useItemAutomation } from './ItemAutomationChip'
 import {

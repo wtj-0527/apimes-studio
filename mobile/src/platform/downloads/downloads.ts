@@ -1,6 +1,10 @@
 import type { Task, Result } from './download-results'
 import { rememberDownload, downloadSample } from './download-results'
 import { AppState, Alert, Platform } from 'react-native'
+import {
+  filePreviewForPath,
+  streamsPreviewByRange
+} from '../../../../src/shared/file-preview/file-preview-kind'
 import { runTransfer } from './run-transfer'
 import { backgroundClient } from './background-client'
 import { attachJob, finish, hasLease, schedule } from './android-jobs'
@@ -205,6 +209,16 @@ async function complete(task: Task, saved: Result) {
     if (!queue.tasks.includes(task)) {
       return
     }
+  }
+  if (
+    'attachmentPath' in task.request &&
+    streamsPreviewByRange(filePreviewForPath(task.request.attachmentPath))
+  ) {
+    const cache = await import('./saved-media').catch(() => null)
+    if (!queue.tasks.includes(task)) {
+      return
+    }
+    cache?.retainSavedMedia(task)
   }
   finish(task.id, 'done', saved)
   if (task.changed && AppState.currentState !== 'active') {

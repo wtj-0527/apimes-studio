@@ -1,3 +1,5 @@
+import { savedMediaReader } from './saved-media-reader'
+import { useFileSharer } from '../../platform/file-sharing/file-sharer'
 import { DirectDownload } from './DirectDownload'
 import { attachmentKind } from './attachment-download'
 import { SaveAttachment } from './SaveAttachment'
@@ -54,13 +56,6 @@ type State =
   | { status: 'ready'; uri?: string; stream?: MobileProgressiveMediaStream; size: number }
   | { status: 'error'; error: unknown }
 
-function isSettledChatAttachmentState(state: State): boolean {
-  return (
-    state.status === 'ready' ||
-    (state.status === 'error' && state.error instanceof AttachmentOverSizeLimitError)
-  )
-}
-
 export function MobileChatAttachmentFilePreview({
   params,
   kind
@@ -86,20 +81,25 @@ export function MobileChatAttachmentFilePreview({
     size: number
     snapshot: string
     firstBytes: Uint8Array
+    cached: boolean
   } | null>(null)
   const forceFullDownload = fullDownloadPath === path
   const [state, setState] = useState<State>({ status: 'loading', bytes: 0, total: 0 })
   const ready = client !== null && clientState === 'connected'
+  const sharer = useFileSharer()
+  const savedRead = useRef(sharer?.readSavedMedia)
   const readRef = useRef(read)
   const readyRef = useRef(ready)
   useEffect(() => {
+    savedRead.current = sharer?.readSavedMedia
     readRef.current = read
     readyRef.current = ready
   })
   // Keep downloaded attachments across drops; retry when connected again if the load did not settle.
   useRetryOnReadyResource(
     ready && viewable ? read : null,
-    isSettledChatAttachmentState(state),
+    state.status === 'ready' ||
+      (state.status === 'error' && state.error instanceof AttachmentOverSizeLimitError),
     () => setAttempt((value) => value + 1)
   )
   useEffect(() => {
@@ -107,13 +107,20 @@ export function MobileChatAttachmentFilePreview({
       return
     }
     setState({ status: 'loading', bytes: 0, total: 0 })
-    if (!readyRef.current) {
+    const local = kind === 'audio' || kind === 'video' ? savedRead.current : undefined
+    if (!readyRef.current && !local) {
       return
     }
     const controller = new AbortController()
     const sink = createMobileMediaSink(path, mimeType)
     let activeStream: MobileProgressiveMediaStream | null = null
-    const activeRead = readRef.current
+    const reader = savedMediaReader(
+      local,
+      (request, signal) => readRef.current(request, signal),
+      () => readyRef.current,
+      forceFullDownload && fallbackSeedRef.current?.cached === true
+    )
+    const activeRead = reader.read
     void (async () => {
       const ATTACHMENT_CHANGED_ERROR = 'Attachment changed while it was loading.'
       const readSnapshotChunk = async (
@@ -123,7 +130,7 @@ export function MobileChatAttachmentFilePreview({
         signal: AbortSignal
       ): Promise<Uint8Array> => {
         const reply = attachmentTextChunkSchema.parse(
-          await readRef.current({ path, offset, length, expectedSnapshot: snapshot }, signal)
+          await activeRead({ path, offset, length, expectedSnapshot: snapshot }, signal)
         )
         const bytes = decodeCanonicalBase64Bytes(reply.contentBase64)
         if (
@@ -212,9 +219,9 @@ export function MobileChatAttachmentFilePreview({
           const msg = probeError instanceof Error ? probeError.message : ''
           if (
             controller.signal.aborted ||
-            probeError instanceof AttachmentOverSizeLimitError ||
+            !firstRead ||
             msg === TEXT_ATTACHMENT_HOST_UPDATE_ERROR ||
-            (firstRead !== null && msg === ATTACHMENT_CHANGED_ERROR)
+            msg === ATTACHMENT_CHANGED_ERROR
           ) {
             throw probeError
           }
@@ -225,7 +232,7 @@ export function MobileChatAttachmentFilePreview({
           return null
         }
         if (stream && firstRead) {
-          fallbackSeedRef.current = { path, ...firstRead }
+          fallbackSeedRef.current = { path, cached: reader.fromCache(), ...firstRead }
           activeStream = stream
           return { stream, size: firstRead.size }
         }
@@ -338,6 +345,7 @@ export function MobileChatAttachmentFilePreview({
         </View>
       ) : (
         <MobileMediaPlayback
+          autoPlay
           key={state.uri ?? `stream-${attempt}`}
           uri={state.uri}
           stream={state.stream}

@@ -205,5 +205,12 @@ export function useShareTargets(
     const client = home.find((h) => h.hostId === id)?.client
     return client ? readRuntimeStatusProbe(client)?.appVersion : undefined
   }
-  return { targets, loading: history.some((r) => r.isFetching), support, states, versionOf }
+  return {
+    clients,
+    targets,
+    loading: history.some((r) => r.isFetching),
+    support,
+    states,
+    versionOf
+  }
 }

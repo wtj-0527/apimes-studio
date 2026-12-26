@@ -38,6 +38,7 @@ struct ShareRow: Decodable, Identifiable {
 struct ShareComputer: Decodable, Identifiable {
   let id: String
   let name: String
+  let displayIndex: Int?
   let updated: Double
   let rows: [ShareRow]
 }
@@ -45,6 +46,10 @@ struct ShareComputer: Decodable, Identifiable {
 struct ShareDirectory: Decodable {
   let version: Int
   let hosts: [ShareComputer]
+
+  var displayHosts: [ShareComputer] {
+    hosts.sorted { ($0.displayIndex ?? Int.max) < ($1.displayIndex ?? Int.max) }
+  }
 
   static func decode(_ data: Data) throws -> ShareDirectory {
     guard data.count <= 1_048_576 else { throw CocoaError(.fileReadTooLarge) }

@@ -1,5 +1,7 @@
 import { createElement, useContext, useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
+import { useMobileNativeChatOpenFile } from '../../links/mobile-native-chat-open-file-context'
+import { attachmentKind } from '../../../../files/attachments/attachment-download'
 import { Check, Download, Play, RotateCw, X } from '../../../../components/icons/app-icons'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import type { SupportedUiLocale } from '../../../../../../src/shared/i18n/ui-locale'
@@ -93,7 +95,9 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
                 : t('chat.botFile.download', 'Download'),
             run: start
           }
-  const primary = running && !paused ? null : state.status === 'done' ? open : start
+  const openFile = useMobileNativeChatOpenFile()
+  const preview = openFile && attachmentKind(path) !== 'download' ? () => openFile(path) : null
+  const primary = preview ?? (running && !paused ? null : state.status === 'done' ? open : start)
   const openLabel = /\.apk$/i.test(name)
     ? t('chat.botFile.openFolder', 'Open folder')
     : t('chat.botFile.open', 'Open')
@@ -107,7 +111,11 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
         style={({ pressed }) => [styles.body, pressed && primary && pressedStyle]}
         disabled={!primary}
         accessibilityRole="button"
-        accessibilityLabel={`${action?.label ?? (open ? openLabel : name)}: ${name}`}
+        accessibilityLabel={
+          preview
+            ? t('files.fileExplorerRow.previewFile', 'Preview file {{name}}', { name })
+            : `${action?.label ?? (open ? openLabel : name)}: ${name}`
+        }
         onPress={primary ?? undefined}
       >
         <View style={styles.icon}>

@@ -58,6 +58,7 @@ export type HomeBots = {
 }
 
 export type HomeBotRowsInput = {
+  displayHosts?: readonly { id: string }[]
   /** Paired computers in Home's order. */
   hosts: readonly { id: string; name: string; installationId?: string }[]
   hostStates: Readonly<Record<string, ConnectionState>>
@@ -176,7 +177,7 @@ export function homeBotRows(input: HomeBotRowsInput): HomeBots {
       }
     }
   }
-  const entries = bestHomeRoutes(eligible)
+  const entries = bestHomeRoutes(eligible, input.displayHosts)
   // A healthy relay can replace the desktop route, but cannot refresh its server inventory.
   const direct = new Set(entries.filter(isOwnEntry).map((entry) => entry.pairedHostId))
   for (const id of discoveryFailed) {

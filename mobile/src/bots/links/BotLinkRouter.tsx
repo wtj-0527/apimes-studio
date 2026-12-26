@@ -1,3 +1,5 @@
+import { usePickerOrder } from '../../host-catalog/selection/use-picker-order'
+import { sortHostsForDisplay } from '../../host-catalog/host-catalog-selection'
 import { BotSessionLinkResolver } from './BotSessionLinkResolver'
 import {
   useCallback,
@@ -342,13 +344,26 @@ function BotLinkResolver({
     t
   ])
 
+  const states = Object.fromEntries(hosts.map(({ id }) => [id, clientFor(id)?.getState()]))
+  const { items: choices } = usePickerOrder(
+    resolution?.kind === 'pick'
+      ? sortHostsForDisplay(
+          resolution.matches.map((choice) => {
+            const id = computers.get(choice.hostId)?.pairedHostId ?? ''
+            return { id, lastConnected: hostsById.get(id)?.lastConnected ?? 0, choice }
+          }),
+          states
+        ).map((entry) => entry.choice)
+      : [],
+    (choice) => choice.hostId,
+    'open'
+  )
   if (resolution?.kind !== 'pick') {
     // The same waiting drawer Home's New Workspace shows over Home; backdrop or drag cancels.
     return (
       <NewWorkspaceLoadingDrawer visible={resolution === null} download={null} onCancel={onDone} />
     )
   }
-  const choices = resolution.matches
   return (
     <PickerModal
       title={t('bots.link.openOn', 'Open {{name}} On', { name: choices[0].bot.name })}

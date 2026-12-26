@@ -2,13 +2,17 @@ import { ShareNote } from './ShareNote'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { SharePicker } from './SharePicker'
 import { selectedTarget, selectionKey } from './share-directory'
-import { useEffect, useRef, useState } from 'react'
+import { usePickerOrder } from '../host-catalog/selection/use-picker-order'
+import { useCalmHomeHostStates } from '../home/use-calm-home-host-states'
+import { projectHomeHostConnections } from '../home/home-host-connection-projection'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ScrollView, View, Text, Pressable } from 'react-native'
 import { ShareFrame } from './ShareFrame'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
 import { useShareTargets } from './use-share-targets'
-import type { ShareHost } from './share-status'
+import type { HostCatalogEntry } from '../host-catalog/host-profile'
+import { sortHostsForDisplay } from '../host-catalog/host-catalog-selection'
 import type { ShareTarget } from './share-targets'
 import { Monitor, X, AlertCircle } from '../components/icons/app-icons'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
@@ -29,7 +33,7 @@ export function ShareSheet({
   uris
 }: {
   batch: Batch
-  hosts: ShareHost[]
+  hosts: Pick<HostCatalogEntry, 'id' | 'name' | 'lastConnected' | 'credentialStatus'>[]
   recent: Target[]
   close: () => void
   hide: () => void
@@ -42,11 +46,22 @@ export function ShareSheet({
   const [expanded, expand] = useState<string[]>(batch.intent?.project ? [batch.intent.project] : [])
   const [picked, pick] = useState<string | undefined>(batch.intent?.key)
   const [pickedProject, setPickedProject] = useState(batch.intent?.project)
-  const { targets, support, states, versionOf, loading } = useShareTargets(
+  const { clients, targets, support, states, versionOf, loading } = useShareTargets(
     hosts,
     recent,
     query.trim() ? ['*'] : pickedProject ? [...expanded, pickedProject] : expanded
   )
+  const connections = useMemo(() => projectHomeHostConnections(clients), [clients])
+  const lastConnected = useMemo(
+    () =>
+      Object.fromEntries(
+        clients.map(({ hostId, client }) => [hostId, client.getLastConnectedAt()])
+      ),
+    [clients]
+  )
+  const calmStates = useCalmHomeHostStates(states, lastConnected, connections)
+  const ordered = useMemo(() => sortHostsForDisplay(hosts, calmStates), [hosts, calmStates])
+  const { items: displayHosts, freeze } = usePickerOrder(ordered, (host) => host.id, 'interaction')
   const paired = hosts.length > 0
   const updateRequired = support === 'update'
   const online = (id: string) =>
@@ -184,23 +199,29 @@ export function ShareSheet({
             {targets.length ? (
               <>
                 <SharePicker
+                  onInteract={freeze}
                   targets={targets}
-                  hosts={hosts.map((h) => ({ ...h, name: computerName(h.name) }))}
+                  hosts={displayHosts.map((h) => ({ ...h, name: computerName(h.name) }))}
                   selected={selected}
                   invalid={!!picked && !loading}
                   pick={(key) => {
+                    freeze()
                     attempted.current = true
                     pick(key)
                     fail(false)
                   }}
                   query={query}
-                  search={search}
+                  search={(text) => {
+                    freeze()
+                    search(text)
+                  }}
                   expanded={expanded}
-                  toggle={(key) =>
+                  toggle={(key) => {
+                    freeze()
                     expand((prev) =>
                       prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
                     )
-                  }
+                  }}
                   online={online}
                   loading={loading}
                 />
@@ -221,7 +242,7 @@ export function ShareSheet({
                 <Text style={small}>
                   {updateRequired
                     ? t('bots.new.updateDesktopFirst', 'Update APIMes on {{host}} first', {
-                        host: hosts.map((h) => computerName(h.name)).join(', ')
+                        host: displayHosts.map((h) => computerName(h.name)).join(', ')
                       })
                     : paired
                       ? support === 'pending'

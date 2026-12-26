@@ -48,6 +48,7 @@ export function useHomeBots(args: {
   homeHosts: readonly { hostId: string; client: RpcClient | null }[]
   /** Paired computers in Home's order. */
   hosts: readonly { id: string; name: string }[]
+  displayHosts: readonly { id: string; name: string }[]
   hostStates: Readonly<Record<string, ConnectionState>>
   unreachableHosts: ReadonlySet<string>
   worktreeInfo: Readonly<Record<string, HostWorktreeInfo>>
@@ -222,6 +223,7 @@ export function useHomeBots(args: {
   const bots = useMemo(
     () =>
       homeBotRows({
+        displayHosts: args.displayHosts,
         hosts: hostsWithInstallations,
         hostStates,
         unreachableHosts,
@@ -235,6 +237,7 @@ export function useHomeBots(args: {
         t
       }),
     [
+      args.displayHosts,
       hostsWithInstallations,
       hostStates,
       unreachableHosts,

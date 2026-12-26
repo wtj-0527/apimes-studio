@@ -6,7 +6,8 @@ import {
   subscribeHostListLoadRevision
 } from '../host-catalog/host-list-load-sharing'
 import { useShareTargets } from './use-share-targets'
-import type { ShareHost } from './share-status'
+import type { HostCatalogEntry } from '../host-catalog/host-profile'
+import { sortHostsForDisplay } from '../host-catalog/host-catalog-selection'
 import { publishSnapshot } from './inbox'
 import { snapshotHosts } from './share-snapshot'
 import type { Target } from './model'
@@ -14,13 +15,24 @@ import type { Target } from './model'
 const empty: Target[] = []
 export function ShareSnapshot() {
   const revision = useSyncExternalStore(subscribeHostListLoadRevision, getHostListLoadRevision)
-  const [catalog, setCatalog] = useState<{ revision: number; hosts: ShareHost[] }>()
+  const [catalog, setCatalog] = useState<{
+    revision: number
+    hosts: Pick<HostCatalogEntry, 'id' | 'name' | 'lastConnected' | 'credentialStatus'>[]
+  }>()
   useEffect(() => {
     let live = true
     void loadHostCatalog()
       .then((rows) => {
         if (live) {
-          setCatalog({ revision, hosts: rows.map(({ id, name }) => ({ id, name })) })
+          setCatalog({
+            revision,
+            hosts: rows.map(({ id, name, lastConnected, credentialStatus }) => ({
+              id,
+              name,
+              lastConnected,
+              credentialStatus
+            }))
+          })
         }
       })
       .catch(() => console.warn('[share] catalog unavailable'))
@@ -31,7 +43,13 @@ export function ShareSnapshot() {
   const hosts = useMemo(() => catalog?.hosts ?? [], [catalog])
   const { targets, states, loading } = useShareTargets(hosts, empty, [], true)
   const online = hosts.filter((h) => states[h.id] === 'connected').map((h) => h.id)
-  const json = JSON.stringify(snapshotHosts(hosts, targets, online, 0))
+  const order = new Map(sortHostsForDisplay(hosts, states).map((host, i) => [host.id, i]))
+  const json = JSON.stringify(
+    snapshotHosts(hosts, targets, online, 0).map((host) => ({
+      ...host,
+      displayIndex: order.get(host.id)
+    }))
+  )
   const connected = JSON.stringify(online)
   useEffect(() => {
     if (catalog?.revision !== revision) {
