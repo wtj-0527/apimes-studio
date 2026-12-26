@@ -1,26 +1,53 @@
-import type { DesktopDelivery } from './desktop-delivery'
+import type { DesktopDelivery, Payload } from './desktop-delivery'
+import { operationId } from './desktop-operations'
 
-export function deliverDesktopReply(delivery: DesktopDelivery, value: string) {
-  if (delivery.send(value)) {
-    return true
-  }
-  try {
-    const { id, ok, _meta } = JSON.parse(value)
-    if (typeof id !== 'string' || !id || id.length > 128 || typeof ok !== 'boolean') {
-      return false
+const short = 2048
+function parse(value: string) {
+  const { ok, streaming, _meta } = JSON.parse(value)
+  return { ok, streaming, _meta }
+}
+
+// Answers one request. When the queue is full a stream ends with an error, and the client starts it
+// again from a fresh snapshot. A plain reply uses the reserve. Only a full reserve ends the session.
+export function desktopReplies(delivery: DesktopDelivery, request: string, overflow: () => void) {
+  let ended = false
+  function unknown(meta?: unknown) {
+    const id = operationId(request)
+    if (!id) {
+      return
     }
-    return delivery.send(
-      JSON.stringify({
-        id,
-        ok: false,
-        error: {
-          code: 'delivery_unknown',
-          message: 'The reply queue is full. Check the result before trying again.'
-        },
-        _meta
-      })
-    )
-  } catch {
-    return false
+    const error = {
+      code: 'delivery_unknown',
+      message: 'The reply queue is full. Check the result before trying again.'
+    }
+    if (!delivery.send(JSON.stringify({ id, ok: false, error, _meta: meta }), true)) {
+      overflow()
+    }
+  }
+  return {
+    text(value: string) {
+      if (ended || delivery.send(value)) {
+        return
+      }
+      const { ok, streaming, _meta } = parse(value)
+      if (typeof ok !== 'boolean') {
+        return
+      }
+      if (!streaming && value.length <= short && delivery.send(value, true)) {
+        return
+      }
+      ended = !!streaming
+      unknown(_meta)
+    },
+    binary(bytes: Payload) {
+      if (ended) {
+        return false
+      }
+      if (!delivery.send(bytes)) {
+        ended = true
+        unknown()
+      }
+      return !ended
+    }
   }
 }

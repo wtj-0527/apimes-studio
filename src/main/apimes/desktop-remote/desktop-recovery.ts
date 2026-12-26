@@ -22,6 +22,7 @@ export abstract class DesktopRecovery {
   preferredRoutes?: DesktopRoute[]
   migrate?: (routes: DesktopRoute[], force: boolean) => void
   onPause?: () => void
+  onOnline?: () => void
   onNetwork?: () => void
   private asleep?: number
   suspend(sleep: boolean) {
@@ -114,6 +115,7 @@ export abstract class DesktopRecovery {
       }
       const replacing = this.authorization === old
       next.onHold = () => this.onPause?.()
+      next.onOnline = () => this.onOnline?.()
       this.authorization = next
       old.close()
       if (replacing) {
@@ -195,6 +197,7 @@ export abstract class DesktopRecovery {
         (reason) => this.refused(reason),
         this.deadline - performance.now()
       )
+      this.authorization.onOnline = () => this.onOnline?.()
       this.authorization.onHold = this.continuity ? () => this.onPause?.() : undefined
       this.authorization.start()
     }
@@ -217,6 +220,7 @@ export abstract class DesktopRecovery {
     () => this.disconnected('relay_queue_closed')
   )
   congested = () => this.lanes.congested()
+  full = () => this.lanes.full()
   probeBusy = () => this.lanes.probeBusy()
   protected relayStage = 'idle'
   protected relayCloseCode?: number
@@ -265,9 +269,8 @@ export abstract class DesktopRecovery {
       }
       return this.end(reason)
     }
-    this.interrupt(
-      reason === 'peer_offline' || reason === 'lease_timeout' ? reason : 'lease_failed'
-    )
+    const known = reason === 'peer_offline' || reason === 'lease_timeout'
+    this.interrupt(known ? reason : 'lease_failed')
     this.schedule(retry)
   }
   protected pendingRetry?: () => void
@@ -290,9 +293,8 @@ export abstract class DesktopRecovery {
         this.end('expired')
       }
     }
-    this.retry = setTimeout(
-      this.pendingRetry,
-      Math.min(4000, 250 * 2 ** this.attempts++) * (this.continuity ? 0.8 + 0.2 * Math.random() : 1)
-    )
+    const jitter = this.continuity ? 0.8 + 0.2 * Math.random() : 1
+    const wait = Math.min(4000, 250 * 2 ** this.attempts++) * jitter
+    this.retry = setTimeout(this.pendingRetry, wait)
   }
 }

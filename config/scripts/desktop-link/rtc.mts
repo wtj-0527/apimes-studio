@@ -1,19 +1,37 @@
+import { once } from 'node:events'
+import { WebSocketServer } from 'ws'
 import { chooseRoute } from '../../../src/main/apimes/desktop-remote/desktop-routes.ts'
 import { chromium } from 'playwright'
+import { PeerSocket } from '../../../src/shared/apimes/p2p/peer-socket.ts'
 import { sessionPage } from '../../../src/shared/apimes/p2p/session-page.ts'
-export async function rtc(stun: string[], incoming: (text: string) => void) {
+// Frames cross a local socket. The debugging protocol leaves the page more garbage than the link.
+const bridge = (port: number) => `(() => {
+  const socket = new WebSocket('ws://127.0.0.1:${port}')
+  socket.onmessage = ({ data }) => writePeer(data)
+  socket.onopen = async () => {
+    for (let frames; (frames = await readPeer()); ) socket.send(JSON.stringify(frames))
+    socket.close()
+  }
+})()`
+export async function rtc(stun: string[], receive: (frame: string) => void, closed: () => void) {
+  const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
+  await once(server, 'listening')
   const browser = await chromium.launch({
     headless: true,
     args: [
       '--disable-background-networking',
       '--disable-component-update',
-      '--disable-features=WebRtcHideLocalIpsWithMdns'
+      // A leak ends the page instead of hiding in uncollected garbage.
+      '--js-flags=--max-old-space-size=64 --max-semi-space-size=8',
+      '--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks'
     ]
   })
   const page = await browser.newPage()
   await page.evaluate('window.observeChannel=(_,pc)=>{window.pc=pc}')
   await page.evaluate(sessionPage(true, true, stun))
-  const send = (raw: string) => page.evaluate((v) => window.writePeer(`t${v}`), raw)
+  const connected = once(server, 'connection')
+  await page.evaluate(bridge(server.address().port))
+  const [socket] = await connected
   const started = Promise.withResolvers<void>()
   let stopped = false
   const unlessStopped = (error: unknown) => {
@@ -21,26 +39,15 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
       throw error
     }
   }
-  async function pump() {
-    while (!stopped) {
-      const frames = await page.evaluate('readPeer()')
-      if (!frames) {
-        break
+  socket.on('message', (data) => {
+    for (const frame of JSON.parse(String(data))) {
+      receive(frame)
+      if (frame === 'ready') {
+        started.resolve()
       }
-      for (const f of frames) {
-        if (f === 'ready') {
-          started.resolve()
-        } else if (f.startsWith('t')) {
-          incoming(f.slice(1))
-        }
-      }
-    }
-  }
-  void pump().catch(() => {
-    if (!stopped) {
-      started.reject(new Error('closed'))
     }
   })
+  socket.on('close', closed)
   function candidates(sdp: string) {
     if (!stun.length) {
       return sdp
@@ -109,12 +116,12 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
     }
   }
   return {
-    send,
+    send: (frame: string) => socket.send(frame),
     ready: started.promise,
-    post: (raw: string) => void send(raw).catch(unlessStopped),
     stop: async () => {
       stopped = true
       clearInterval(sampling)
+      server.close()
       await browser.close()
     },
     offer: async (offer = '') => {
@@ -144,6 +151,27 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
         throw new Error('no selected pair')
       })
   }
+}
+
+// The socket that the product gives its carriers.
+export async function peerSocket(stun: string[], incoming?: (text: string) => void) {
+  const engine = await rtc(
+    stun,
+    (frame) => socket.receive(frame),
+    () => socket.close()
+  )
+  const socket = new PeerSocket({
+    encode: () => '',
+    decode: () => null,
+    write: (frame) => engine.send(frame),
+    dispose() {
+      void engine.stop()
+    }
+  })
+  if (incoming) {
+    socket.onmessage = ({ data }) => incoming(String(data))
+  }
+  return { socket, engine }
 }
 
 export async function fallbackRoute(open: boolean, peers: Map<string, unknown>) {

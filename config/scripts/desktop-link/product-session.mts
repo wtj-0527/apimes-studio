@@ -40,14 +40,17 @@ const known = (deviceId: string, key: Uint8Array) => ({
   },
   devicePublicKeyB64: Buffer.from(key).toString('base64')
 })
-type Gate = { receive: (raw: string, deliver: () => void) => void }
+type Load = {
+  receive: (raw: string, deliver: () => void) => void
+  event: (message: object) => boolean
+}
 export async function session(
   dispatch,
-  fast = false,
+  mbps = 3,
   binary?: (bytes: Uint8Array) => void,
-  stalls?: Record<'host' | 'device', Gate>
+  load?: Record<'host' | 'device', Load>
 ) {
-  const net = await network(fast)
+  const net = await network(mbps)
   let loseReceipt: (() => void) | undefined
   const secret = resumeSecret()
   const sessionId = newDesktopSessionId(Date.now())
@@ -77,7 +80,11 @@ export async function session(
           assert(binary && side === 'host')
           return binary(raw)
         }
-        const { id, method, params, result, error } = JSON.parse(raw)
+        const message = JSON.parse(raw)
+        if (load?.[side].event(message)) {
+          return
+        }
+        const { id, method, params, result, error } = message
         if (side === 'device') {
           const item = pending.get(id)
           assert(item)
@@ -107,7 +114,7 @@ export async function session(
         disconnects++
       },
       expire: fail,
-      suspect: stalls ? () => {} : fail,
+      suspect: load ? () => {} : fail,
       live: control.live,
       online: () => control.online
     })
@@ -147,7 +154,7 @@ export async function session(
       assert((await Promise.all([net.remote.approved, net.client.approved])).every(Boolean))
     }
     const receive = (side: string, raw: string, deliver: () => void) =>
-      stalls ? stalls[side].receive(raw, deliver) : deliver()
+      load ? load[side].receive(raw, deliver) : deliver()
     const host = socketCarrier(
       route,
       channel.transcriptHashB64,
@@ -161,14 +168,14 @@ export async function session(
         }
         write(value)
       },
-      net.remote.congested
+      net.remote.full
     )
     const device = socketCarrier(
       route,
       h.transcriptHashB64(),
       left,
       (value) => left.send(h.channel.sealText(value)),
-      net.client.congested
+      net.client.full
     )
     channel.onMessage((value, reply) => {
       write = reply
@@ -192,6 +199,7 @@ export async function session(
   }
   return {
     change,
+    send: (side: string, body: string) => (side === 'host' ? b : a).delivery.send(body),
     binary: (bytes: Uint8Array) => a.delivery.send(bytes),
     outage: net.outage,
     backend: net.backend,

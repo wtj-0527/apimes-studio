@@ -103,7 +103,7 @@ export function clientPath(
       h.transcriptHashB64() ?? '',
       socket,
       (value) => socket.send(h.channel.sealText(value)),
-      control.congested
+      control.full
     )
     buffered.set(carrier, () => socket.bufferedAmount)
     socket.onmessage = (event) => {
@@ -120,10 +120,10 @@ export function clientPath(
     path.propose(carrier)
   }
   async function recover(force: boolean, upgrade: boolean, suspect = false) {
-    if (signal.aborted || !control.online || !control.paired || (!force && path.active)) {
+    if (signal.aborted || (!force && path.active)) {
       return
     }
-    if (dialing || path.busy) {
+    if (!control.online || !control.paired || dialing || path.busy) {
       retry.plan()
       return
     }
@@ -236,6 +236,7 @@ export function clientPath(
         }
       })
   }
+  control.onOnline = () => retry.plan()
   control.onPause = () => {
     sequence++
     path.pause()

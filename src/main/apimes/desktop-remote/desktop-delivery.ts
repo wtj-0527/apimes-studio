@@ -64,8 +64,9 @@ export class DesktopDelivery {
   get transferring() {
     return !!this.incoming || this.offset > 0 || this.highest > this.ack
   }
-  send(body: Payload) {
-    if (this.closed || this.out.size >= 256) {
+  // The budget counts 512 bytes for each message, which also limits how many can wait.
+  send(body: Payload, reserved = false) {
+    if (this.closed) {
       return false
     }
     const id = this.side === 'device' ? operationId(body) : undefined
@@ -73,7 +74,7 @@ export class DesktopDelivery {
       return false
     }
     const cost = Buffer.byteLength(body) + 512
-    if (!this.budget.fits(cost)) {
+    if (!this.budget.fits(cost, reserved)) {
       return false
     }
     const bytes = Buffer.from(body)
@@ -170,7 +171,7 @@ export class DesktopDelivery {
     try {
       for (let i = 0; i < 4; i++) {
         const item = this.out.get(this.next)
-        if (!item || this.next > this.ack + 32) {
+        if (!item) {
           return
         }
         if (this.blocked?.()) {

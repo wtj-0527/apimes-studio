@@ -43,21 +43,24 @@ let inputs = 0,
   seq = 0,
   commits = 0,
   interrupted = 0
-const wire = await session(async (method, params) => {
-  if (method === 'terminal.sendInput') {
-    return ledger.admit('pty', 'test', params.seq, async () => {
-      assert.equal(++inputs, params.seq)
-      return 'applied'
-    })
-  }
-  const rpc = FILE_MUTATION_METHODS.find((r) => r.name === method)
-  assert(rpc)
-  const result = await rpc.handler(rpc.params.parse(params), { runtime })
-  if (method === 'files.commitUpload') {
-    commits++
-  }
-  return result
-}, !limited)
+const wire = await session(
+  async (method, params) => {
+    if (method === 'terminal.sendInput') {
+      return ledger.admit('pty', 'test', params.seq, async () => {
+        assert.equal(++inputs, params.seq)
+        return 'applied'
+      })
+    }
+    const rpc = FILE_MUTATION_METHODS.find((r) => r.name === method)
+    assert(rpc)
+    const result = await rpc.handler(rpc.params.parse(params), { runtime })
+    if (method === 'files.commitUpload') {
+      commits++
+    }
+    return result
+  },
+  limited ? 3 : 120
+)
 async function digest(file: string) {
   const h = createHash('sha256')
   for await (const bytes of createReadStream(file)) {

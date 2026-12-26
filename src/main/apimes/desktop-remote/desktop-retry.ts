@@ -19,7 +19,12 @@ export function createDesktopRetry(
     clearTimeout(timer)
     timer = undefined
     const s = state()
-    if (signal.aborted || !s.online || !s.paired) {
+    if (signal.aborted) {
+      return
+    }
+    if (!s.online || !s.paired) {
+      // Both report their return, but a missed report must not strand the session.
+      timer = setTimeout(plan, s.active ? 5000 : 1000)
       return
     }
     if (s.dialing || s.busy) {

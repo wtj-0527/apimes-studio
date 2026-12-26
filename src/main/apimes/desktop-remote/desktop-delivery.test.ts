@@ -1,4 +1,4 @@
-import { deliverDesktopReply } from './desktop-reply'
+import { desktopReplies } from './desktop-reply'
 import { expect, it, afterEach, vi } from 'vitest'
 import { DesktopDelivery, type DeliveryFrame } from './desktop-delivery'
 const live = new Set<DesktopDelivery>()
@@ -162,12 +162,11 @@ it('does not execute the first operation again after the digest window rolls ove
 it('replays a bounded unknown result after a large reply hits the queue limit', () => {
   const { host, client, replies, requests, results, resume } = link()
   const meta = { runtimeId: 'fixture' }
-  expect(
-    deliverDesktopReply(
-      host,
-      JSON.stringify({ id: 'write', ok: true, result: 'x'.repeat(8 * 1024 * 1024), _meta: meta })
-    )
-  ).toBe(true)
+  const overflow = vi.fn()
+  desktopReplies(host, JSON.stringify({ id: 'write', method: 'write' }), overflow).text(
+    JSON.stringify({ id: 'write', ok: true, result: 'x'.repeat(8 * 1024 * 1024), _meta: meta })
+  )
+  expect(overflow).not.toHaveBeenCalled()
   resume()
   client.receive(replies.shift()!)
   host.receive(requests.shift()!)

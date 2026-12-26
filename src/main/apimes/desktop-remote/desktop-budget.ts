@@ -2,6 +2,9 @@ const sessionLimit = 8 * 1024 * 1024 - 65536
 // Replayed operations are remembered for at most 2048 * 512 bytes.
 const receiveLimit = sessionLimit + 1024 * 1024
 const processLimit = 32 * 1024 * 1024
+// Kept for short replies, so that a backlog of events cannot cost a request its answer.
+const replyReserve = 1024 * 1024
+const queueLimit = processLimit - receiveLimit
 let retained = 0
 let queued = 0
 
@@ -17,10 +20,10 @@ export class DesktopBudget {
   get congested() {
     return this.paused
   }
-  fits(bytes: number) {
+  fits(bytes: number, reserved: boolean) {
     return (
-      this.out + bytes <= sessionLimit &&
-      queued + bytes <= processLimit - receiveLimit &&
+      this.out + bytes <= sessionLimit + (reserved ? replyReserve : 0) &&
+      queued + bytes <= queueLimit - (reserved ? 0 : 2 * replyReserve) &&
       retained + bytes <= processLimit
     )
   }

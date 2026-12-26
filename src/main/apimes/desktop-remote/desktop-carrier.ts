@@ -9,7 +9,7 @@ export function socketCarrier(
   transcript: string,
   socket: Link,
   write: (value: string) => void,
-  congested: () => boolean
+  full: () => boolean
 ): Carrier {
   // The relay shares its small queue with signaling. Elsewhere the path window limits the queue.
   const most = route === 'relay' ? 65536 : 262144
@@ -26,7 +26,7 @@ export function socketCarrier(
         throw socket.readyState === 1 ? error : new CarrierClosed()
       }
     },
-    busy: () => socket.bufferedAmount > most || (route === 'relay' && congested()),
+    busy: () => socket.bufferedAmount > most || (route === 'relay' && full()),
     close: () => socket.close()
   }
 }

@@ -6,14 +6,13 @@ import { WebSocket, WebSocketServer } from 'ws'
 import { desktopRelay } from '../../../cloud/apps/relay/src/desktop/desktop-relay.ts'
 import { RelayAccountMeter } from '../../../cloud/apps/relay/src/accounts/relay-account-meter.ts'
 import { DesktopControl } from '../../../src/main/apimes/desktop-remote/desktop-control.ts'
-import { PeerSocket } from '../../../src/shared/apimes/p2p/peer-socket.ts'
-import { rtc } from './rtc.mts'
+import { peerSocket } from './rtc.mts'
 import { reportService } from './product-backend.mts'
 const { generateKeyPair, createLocalJWKSet, exportJWK, SignJWT } = createRequire(
   new URL('../../../cloud/apps/relay/package.json', import.meta.url)
 )('jose')
 const hash = (v: Uint8Array) => createHash('sha256').update(v).digest('base64url')
-export async function network(fast = false) {
+export async function network(mbps = 3) {
   const device = nacl.sign.keyPair(),
     host = nacl.sign.keyPair(),
     box = nacl.box.keyPair()
@@ -33,9 +32,9 @@ export async function network(fast = false) {
       {
         role: 'combined',
         desktop: {
-          sessionMbps: fast ? 120 : 3,
-          accountMbps: fast ? 140 : 4,
-          nodeMbps: fast ? 400 : 80,
+          sessionMbps: mbps,
+          accountMbps: Math.ceil(mbps * 1.2),
+          nodeMbps: Math.max(80, 4 * mbps),
           sessions: 2
         },
         authIssuer: issuer,
@@ -107,28 +106,9 @@ export async function network(fast = false) {
       listener.close()
       return [socket, other]
     }
-    async function make() {
-      const engine = await rtc([], (value) => socket.receive(`t${value}`))
-      const socket = new PeerSocket({
-        encode: () => '',
-        decode: () => null,
-        write(frame) {
-          void engine
-            .send(frame.slice(1))
-            .then(() => socket.receive(`ack:${frame.length}`))
-            .catch(() => socket.close())
-        },
-        dispose() {
-          void engine.stop()
-        }
-      })
-      return { socket, engine }
-    }
-    const [a, b] = await Promise.all([make(), make()])
+    const [a, b] = await Promise.all([peerSocket([]), peerSocket([])])
     await a.engine.answer(await b.engine.offer(await a.engine.offer()))
     await Promise.all([a.engine.ready, b.engine.ready])
-    a.socket.receive('ready')
-    b.socket.receive('ready')
     return [a.socket, b.socket]
   }
   return {

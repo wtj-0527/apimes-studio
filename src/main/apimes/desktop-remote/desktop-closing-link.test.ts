@@ -42,6 +42,7 @@ async function connect() {
     approved: Promise.resolve(true),
     connected: () => {},
     congested: () => false,
+    full: () => false,
     mayOpen: () => true
   })
   const session = { id: 'session', secret: resumeSecret() }

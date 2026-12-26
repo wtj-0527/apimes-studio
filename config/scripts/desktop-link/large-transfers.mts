@@ -8,7 +8,8 @@ const content = (id: unknown, size: number) =>
     .digest('hex')
 
 // Sends 1 to 4 MB up and down in turn, and stops the network for 1 to 3 seconds inside each one.
-export function largeTransfers() {
+// A brief run sends 1 MB less often, and so does a slow link.
+export function largeTransfers({ brief = false, limit = 30000, most = 4000000, pause = 0 } = {}) {
   const stats = { large: 0, stalls: 0 }
   let due = 0
   let begun = 0
@@ -31,13 +32,17 @@ export function largeTransfers() {
   }
   return {
     stats,
-    request(id: number) {
+    // Called for every message and route change, large or not.
+    started() {
       begun = performance.now()
-      if (begun < due) {
+    },
+    request(id: number) {
+      const now = performance.now()
+      if (now < due) {
         return {}
       }
-      due = begun + randomInt(6000, 10000)
-      const size = 2 * randomInt(500000, 2000000)
+      due = now + pause + (brief ? 15000 : randomInt(6000, 10000))
+      const size = brief ? 1000000 : 2 * randomInt(500000, most / 2)
       return ++stats.large % 2 ? { data: content(id, size) } : { size }
     },
     reply: (id: unknown, size?: number) => (size ? { data: content(id, size) } : {}),
@@ -62,6 +67,6 @@ export function largeTransfers() {
         stall()
       }
     },
-    unstuck: () => assert(performance.now() - begun < 30000, 'transfer stuck')
+    unstuck: () => assert(performance.now() - begun < limit, 'transfer stuck')
   }
 }

@@ -52,6 +52,7 @@ export class DesktopAuthorization {
   private requests = new AbortController()
   private holdUntil = 0
   onHold?: () => void
+  onOnline?: () => void
   get holding() {
     return !this.lifetime.signal.aborted && (this.sleeping || performance.now() < this.holdUntil)
   }
@@ -272,6 +273,7 @@ export class DesktopAuthorization {
     if (barrier !== this.barrier) {
       return this.schedule('renew', 0)
     }
+    const offline = !this.online
     this.uncertain = false
     const first = !this.confirmed
     this.onlineUntil = started + Math.min(30000, expiresAt - serverNow, planExpiresAt - serverNow)
@@ -288,9 +290,10 @@ export class DesktopAuthorization {
       this.approved.resolve(true)
       void this.call('watch')
     }
-    this.schedule(
-      'renew',
-      Math.max(0, started + (this.side === 'host' ? 9500 : 10500) - performance.now())
-    )
+    if (offline && this.online) {
+      this.onOnline?.()
+    }
+    const next = started + (this.side === 'host' ? 9500 : 10500)
+    this.schedule('renew', Math.max(0, next - performance.now()))
   }
 }

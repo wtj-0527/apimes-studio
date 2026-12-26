@@ -149,6 +149,7 @@ async function link(plan: DesktopRoute[], first: DesktopRoute) {
     approved: Promise.resolve(true),
     connected: () => {},
     congested: () => false,
+    full: () => false,
     refreshRelay: vi.fn(),
     dataLane: () => control.lane
   }

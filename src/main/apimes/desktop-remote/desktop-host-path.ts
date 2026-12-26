@@ -1,4 +1,4 @@
-import { deliverDesktopReply } from './desktop-reply'
+import { desktopReplies } from './desktop-reply'
 import { DesktopPath, type Carrier } from './desktop-path'
 import { socketCarrier } from './desktop-carrier'
 import { DesktopDelivery } from './desktop-delivery'
@@ -60,11 +60,12 @@ export function hostPath(
       if (typeof body !== 'string') {
         return runtime.binary(body)
       }
+      const replies = desktopReplies(delivery, body, () => control.stopWith('result_overflow'))
       runtime.text(
         body,
         (value) => {
-          if (live() && !deliverDesktopReply(delivery, value)) {
-            control.stopWith('result_overflow')
+          if (live()) {
+            replies.text(value)
           }
         },
         (bytes, options) => {
@@ -74,7 +75,7 @@ export function hostPath(
           if (options?.dropWhenBacklogged && (delivery.congested || !path.active)) {
             return 'backlogged'
           }
-          return delivery.send(bytes)
+          return replies.binary(bytes)
         }
       )
     },
@@ -145,7 +146,7 @@ export function hostPath(
         socket.transcriptHashB64 ?? '',
         ws,
         (value) => write!(value),
-        control.congested
+        control.full
       )
       buffered.set(carrier, () => ws.bufferedAmount)
       contexts.set(carrier, context)

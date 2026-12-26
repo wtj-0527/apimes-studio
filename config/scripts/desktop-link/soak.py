@@ -19,6 +19,7 @@ parser.add_argument("action", choices=["start", "run", "status", "clean"])
 parser.add_argument("target")
 parser.add_argument("seconds", type=int, nargs="?", default=900)
 parser.add_argument("--fault", choices=["loss", "duplicate", "leak"], default=None)
+parser.add_argument("--mbps", type=int, choices=[3, 120], default=120)
 parser.add_argument("--root")
 args = parser.parse_args()
 os.environ.update(APIMES_STUDIO_BACKGROUND_LAUNCH="1")
@@ -108,6 +109,7 @@ result = {
     ).splitlines(),
     "seconds": args.seconds,
     "fault": args.fault,
+    "mbps": args.mbps if route == "relay" else None,
 }
 
 
@@ -166,7 +168,7 @@ try:
     os.nice(10)
     (root / "seed").write_text(secrets.token_urlsafe(32))
     if route == "relay":
-        launch("relay-soak", str(args.seconds), args.fault or "")
+        launch("relay-soak", str(args.seconds), str(args.mbps), args.fault or "")
     else:
         relay = launch("hub", "127.0.0.1")
         while not (root / "port").exists():
@@ -184,6 +186,7 @@ try:
             args.fault or "",
         )
     high = 0
+    result.update(memoryMiB=[], cpu=[])
     while True:
         exits = [p.poll() for p in children]
         publish()
@@ -224,20 +227,31 @@ try:
                 raise RuntimeError("reconciliation")
             state = "passed"
             break
-        if time.monotonic() - start > args.seconds + 90:
+        if time.monotonic() - start > args.seconds + (180 if args.mbps == 3 else 90):
             raise RuntimeError("deadline")
         rows = subprocess.check_output(
-            ["ps", "-axo", "pid=,ppid=,rss=,%cpu="], text=True
+            ["ps", "-axo", "pid=,ppid=,rss=,%cpu=,comm="], text=True
         )
-        table = [line.split() for line in rows.splitlines()]
+        table = [line.split(None, 4) for line in rows.splitlines()]
         ids = {str(p.pid) for p in children}
         for _ in range(8):
-            ids.update(pid for pid, parent, _, _ in table if parent in ids)
+            ids.update(pid for pid, parent, *_ in table if parent in ids)
         rss, cpu = [
             sum(float(row[i]) for row in table if row[0] in ids) for i in (2, 3)
         ]
         result["peakKiB"] = max(rss, result.get("peakKiB", 0))
         result["peakCpu"] = max(cpu, result.get("peakCpu", 0))
+        # One sample a minute shows whether Node or the rest, mostly Chromium, grows.
+        if time.monotonic() - start > 60 * len(result["memoryMiB"]) + 30:
+            node = sum(
+                float(row[2])
+                for row in table
+                if row[0] in ids and Path(row[4]).name == "node"
+            )
+            result["memoryMiB"].append(
+                {"node": round(node / 1024), "other": round((rss - node) / 1024)}
+            )
+            result["cpu"].append(round(cpu))
         high = high + 1 if cpu > 100 else 0
         if high > 6 or rss > 1536 * 1024:
             raise RuntimeError("resource budget")

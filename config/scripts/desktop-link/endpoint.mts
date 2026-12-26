@@ -1,14 +1,16 @@
 import { measure } from './measure.mts'
 import { finish } from './finish.mts'
 import { authorization } from './endpoint-authorization.mts'
+import { smallMessages } from './small-messages.mts'
 import { largeTransfers } from './large-transfers.mts'
 import { WebSocket, WebSocketServer } from 'ws'
 import { once } from 'node:events'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { DesktopDelivery } from '../../../src/main/apimes/desktop-remote/desktop-delivery.ts'
-import { DesktopPath, type Carrier } from '../../../src/main/apimes/desktop-remote/desktop-path.ts'
-import { rtc, fallbackRoute } from './rtc.mts'
+import { DesktopPath } from '../../../src/main/apimes/desktop-remote/desktop-path.ts'
+import { carriers } from './links.mts'
+import { peerSocket, fallbackRoute } from './rtc.mts'
 import assert from 'node:assert/strict'
 const [dir, side, scenario, hub, direct, seconds] = process.argv.slice(2)
 const host = side === 'host'
@@ -18,7 +20,10 @@ const isolated = hub !== '127.0.0.1'
 const duration = Number(seconds) * 1000
 const soak = scenario === 'soak' || (!isolated && ['peer', 'direct', 'relay'].includes(scenario))
 const fault = process.argv[8]
-const large = largeTransfers()
+const weak = scenario === 'udp'
+const loaded = soak || (isolated && ['direct', 'peer', 'udp'].includes(scenario))
+const stalled = loaded && !weak
+const large = largeTransfers({ brief: !soak, ...(weak && { limit: 90000, pause: 30000 }) })
 const { execute, sample, record, qualify, counters } = measure(dir, side, soak, () => ({
   side,
   scenario,
@@ -31,6 +36,7 @@ const { execute, sample, record, qualify, counters } = measure(dir, side, soak, 
   activations,
   peak,
   ...large.stats,
+  ...small.stats,
   ms: performance.now() - begin
 }))
 let outageStart: number | undefined
@@ -41,7 +47,7 @@ const relay = new WebSocket(`ws://${hub}:${readFileSync(`${dir}/port`, 'utf8')}`
 relay.once('close', () => {
   outageStart = performance.now()
 })
-const peers = new Map<string, Carrier>()
+const { peers, register, arrive } = carriers(relay)
 let checkpoint = 0
 let selected
 let route = usePeer ? 'peer' : useDirect ? 'direct' : 'relay'
@@ -59,7 +65,11 @@ auth.start()
 const delivery = new DesktopDelivery(
   side,
   (body) => {
-    const { id, verify, size, data } = JSON.parse(String(body))
+    const message = JSON.parse(String(body))
+    if (small.receive(message)) {
+      return
+    }
+    const { id, verify, size, data } = message
     large.verify(id, data)
     if (host) {
       writes = execute(id, writes, auth.live, fault)
@@ -76,6 +86,7 @@ const delivery = new DesktopDelivery(
   },
   fail
 )
+const small = smallMessages((body) => delivery.send(body))
 const path = new DesktopPath(side, 'isolated', readFileSync(`${dir}/seed`, 'utf8'), delivery, {
   live: () => auth.live,
   online: () => auth.online,
@@ -95,30 +106,16 @@ const path = new DesktopPath(side, 'isolated', readFileSync(`${dir}/seed`, 'utf8
     started.resolve()
   }
 })
-function register(name, send) {
-  peers.set(name, {
-    route: name,
-    transcript: `${name}-fixture`,
-    send,
-    close: () => {},
-    busy: () => false
-  })
-}
-const receive = (name, body) =>
-  soak ? large.receive(body, () => arrive(name, body)) : arrive(name, body)
-function arrive(name, body) {
-  const wire = JSON.parse(body)
-  if (wire.type === 'bind') {
-    register(name, peers.get(name).send)
-  }
-  path.receive(peers.get(name), body)
+function receive(name, raw) {
+  const deliver = () => arrive(name, raw, (carrier, body) => path.receive(carrier, body))
+  return stalled ? large.receive(raw, deliver) : deliver()
 }
 let data: WebSocket | undefined
 let listener: WebSocketServer | undefined
 const connected = Promise.withResolvers<void>()
 function attach(socket: WebSocket) {
   data = socket
-  register('direct', (body) => socket.send(body))
+  register('direct', socket)
   socket.on('message', (value) => receive('direct', value.toString()))
   connected.resolve()
 }
@@ -154,7 +151,6 @@ const message = async (data) => {
   }
 }
 relay.on('message', message)
-register('relay', (body) => relay.send(JSON.stringify({ data: body })))
 await paired.promise
 if (useDirect && host) {
   relay.send(JSON.stringify({ port: listener.address().port }))
@@ -164,8 +160,9 @@ if (useDirect) {
 }
 if (usePeer) {
   const stun = isolated ? [`stun:${hub}:3478`] : []
-  browser = await rtc(stun, (body) => receive('peer', body))
-  register('peer', browser.post)
+  const peer = await peerSocket(stun, (body) => receive('peer', body))
+  browser = peer.engine
+  register('peer', peer.socket)
   relay.send(JSON.stringify({ start: 'browser' }))
   while (!pending.length) {
     await delay(20)
@@ -188,8 +185,7 @@ if (usePeer) {
     }
     selected = await browser.selected()
     if (isolated) {
-      assert(selected.external)
-      assert(['srflx', 'prflx'].includes(selected.kind))
+      assert(selected.external && ['srflx', 'prflx'].includes(selected.kind))
       assert.equal(selected.protocol, 'udp')
     }
   }
@@ -203,12 +199,15 @@ const begin = performance.now()
 if (soak) {
   sample()
   setInterval(record, 5000).unref()
+  small.start()
 }
 const samples = []
 let next = begin
 const cycle = ['direct', 'relay', 'peer', 'relay', 'direct', 'peer']
 let switched = 0
-let nextChange = begin + 295000 + Math.random() * 5000
+// About every five minutes, and once in a run of two minutes.
+const rebind = () => (duration < 300000 ? 60000 : 295000) + Math.random() * 5000
+let nextChange = begin + rebind()
 if (host) {
   while (!existsSync(`${dir}/done`)) {
     await delay(100)
@@ -226,19 +225,22 @@ if (host) {
       assert(auth.live && path.active)
       const verify = !checkpoint && performance.now() - begin >= 86400000
       const id = String(++issued)
-      const load = soak ? large.request(issued) : {}
+      const load = loaded ? large.request(issued) : {}
+      large.started()
       assert(delivery.send(JSON.stringify({ id, method: 'write', verify, ...load })))
       peak = Math.max(peak, delivery.bytes)
       next = performance.now() + (scenario === 'switch' ? 0 : 250)
     }
     if (((scenario === 'switch' && switched < 600) || change) && issued === completed) {
-      nextChange = performance.now() + 295000 + Math.random() * 5000
+      nextChange = performance.now() + rebind()
       const name = scenario === 'switch' || scenario === 'soak' ? cycle[switched % 6] : route
       const count = activations
       const start = performance.now()
-      register(name, peers.get(name).send)
+      register(name)
+      large.started()
       path.propose(peers.get(name))
       while (activations === count) {
+        large.unstuck()
         await delay(1)
       }
       samples.push(performance.now() - start)
@@ -252,10 +254,18 @@ if (host) {
     }
     await delay(scenario === 'switch' ? 1 : 10)
   }
-  for (let i = 0; i < 3000 && issued !== completed; i++) {
+  while (issued !== completed) {
+    large.unstuck()
     await delay(10)
   }
-  assert(issued > 0 && completed === issued)
+  if (soak) {
+    large.started()
+    small.stop()
+    while (!(await Promise.race([small.ended.then(() => true), delay(100)]))) {
+      large.unstuck()
+    }
+  }
+  assert(issued > 0 && (!loaded || large.stats.large))
   writeFileSync(`${dir}/done`, String(completed))
 }
 await delay(250)
@@ -266,8 +276,8 @@ if (isolated && (scenario === 'direct' || scenario === 'peer')) {
   assert(outageStart && performance.now() - outageStart >= duration - 12000)
   assert(host ? writes >= duration / 1000 : completed >= duration / 1000)
 }
+assert(!stalled || duration < 60000 || large.stats.stalls, 'no stalls')
 if (soak) {
-  assert(duration < 60000 || large.stats.stalls, 'no stalls')
   qualify(duration, host ? writes : completed)
 }
 if (host) {

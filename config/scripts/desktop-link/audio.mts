@@ -15,7 +15,7 @@ const link = await session(
     finals++
     return received
   },
-  false,
+  3,
   (bytes) => {
     const now = performance.now()
     if (last) {
