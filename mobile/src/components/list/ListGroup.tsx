@@ -130,7 +130,11 @@ export function SectionHeader({
             {title}
           </Text>
         )}
-        {count !== undefined ? <Text style={s.count}>{count}</Text> : null}
+        {count !== undefined ? (
+          <Text numberOfLines={1} style={s.count}>
+            {count}
+          </Text>
+        ) : null}
         {titleAccessory}
       </View>
       {typeof trailing === 'string' ? <Text style={s.title}>{trailing}</Text> : trailing}

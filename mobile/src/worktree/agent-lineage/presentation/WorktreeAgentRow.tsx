@@ -113,7 +113,9 @@ function WorktreeAgentRowComponent({
         />
       ) : null}
       {trailing}
-      <Text style={styles.time}>{ts}</Text>
+      <Text numberOfLines={1} style={styles.time}>
+        {ts}
+      </Text>
     </View>
   )
   return onPress ? (
@@ -153,8 +155,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
     color: colors.textPrimary,
     fontWeight: '600'
   },
-  time: {
-    fontSize: 10,
-    color: colors.textMuted
-  }
+  time: { flexShrink: 0, fontSize: 10, color: colors.textMuted }
 }))
