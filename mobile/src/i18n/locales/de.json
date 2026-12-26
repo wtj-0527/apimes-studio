@@ -10372,11 +10372,15 @@
     "details": "Details"
   },
   "apimes": {
+    "route": {
+      "lan": "LAN-Direktverbindung"
+    },
     "relayPlan": {
       "trialEnding": "Deine kostenlose Relay-Testphase endet am {{date}}.",
       "trialEnded": "Deine kostenlose Relay-Testphase ist beendet. Im selben Netzwerk kannst du dich weiterhin direkt verbinden. Details findest du auf deinem Computer."
     },
     "network": {
+      "peer": "P2P-Direktverbindung",
       "saveFailed": "Speichern fehlgeschlagen. Erneut versuchen.",
       "current": "Aktueller Pfad",
       "retry": "P2P erneut testen",

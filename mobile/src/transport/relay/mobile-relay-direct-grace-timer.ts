@@ -72,7 +72,8 @@ export class MobileRelayDirectGraceTimer {
     }
     this.pathReadGeneration += 1
     this.clear()
-    const path = this.logical.getActivePath() === 'relay' ? 'relay' : 'direct'
+    const active = this.logical.getActivePath()
+    const path = active === 'relay' || active === 'p2p' ? 'relay' : 'direct'
     this.directHeadStart = path === 'direct'
     this.persist(path)
   }

@@ -2,7 +2,6 @@ import type { ConnectionLogSink } from '../../diagnostics/connection/connection-
 import type { HostProfile } from '../../host-catalog/host-profile'
 import { upgradePeer } from '../../diagnostics/p2p/PeerSessions'
 import { directPathForEndpoint } from '../relay/mobile-direct-endpoint-probe'
-import type { RpcClient } from '../rpc/rpc-client-contract'
 import type { StableLogicalRpcClient } from './stable-logical-rpc-client'
 import { openHostDirect, startMobileEndpointLifecycle } from './mobile-endpoint-lifecycle'
 import { skipsDirectEndpoint, createUndialableDirectClient } from './undialable-direct-endpoint'
@@ -18,7 +17,6 @@ export function startHostRoutes(
 ): Lifecycle {
   let owner: Lifecycle | undefined
   let peer: AbortController | undefined
-  let candidate: RpcClient | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let stopped = false
   let foreground = true
@@ -35,8 +33,6 @@ export function startHostRoutes(
   }
   function cancelPending() {
     clearTimeout(timer)
-    candidate?.close()
-    candidate = undefined
     if (connected() !== 'p2p') {
       peer?.abort()
       peer = undefined
@@ -50,36 +46,9 @@ export function startHostRoutes(
     }
     const active = connected()
     const plan = routePlan(prefs, active)
-    if (active === 'p2p') {
-      owner?.stop()
-      owner = undefined
-      if (plan.probeDirect && !candidate && !skipsDirectEndpoint(host)) {
-        timer = setTimeout(probe, 30000)
-      }
-    } else if (plan.negotiatePeer && !peer) {
+    if (plan.negotiatePeer && !peer) {
       timer = setTimeout(negotiate, Math.min(120000, 2000 * 2 ** retry))
     }
-  }
-  function probe() {
-    if (stopped || !foreground || connected() !== 'p2p' || !routeSettings()?.direct) {
-      return
-    }
-    const next = openHostDirect(host, host.endpoint, log)
-    candidate = next
-    void client
-      .migrateTo(next, path, 10000, () => candidate !== next || connected() !== 'p2p')
-      .then(
-        () => {
-          candidate = undefined
-          configure()
-        },
-        () => {
-          if (candidate === next) {
-            candidate = undefined
-            schedule()
-          }
-        }
-      )
   }
   function negotiate() {
     const prefs = routeSettings()
@@ -122,11 +91,11 @@ export function startHostRoutes(
           client.resumeDial(createUndialableDirectClient(), path)
         }
       }
-      if (prefs.relay && (prefs.direct || host.relay)) {
-        owner = startMobileEndpointLifecycle(client, host, log, prefs.direct)
-        owner.setForeground(foreground)
-        owner.setHeld?.(held)
-      }
+    }
+    if (prefs.direct || (prefs.relay && host.relay)) {
+      owner = startMobileEndpointLifecycle(client, host, log, prefs)
+      owner.setForeground(foreground)
+      owner.setHeld?.(held)
     }
     changing = false
     schedule()
@@ -143,8 +112,9 @@ export function startHostRoutes(
       }
       return
     }
-    if (connected() === 'direct') {
-      candidate = undefined
+    if (connected() === 'p2p') {
+      // The authenticated session now owns the socket until physical close.
+      peer = undefined
     }
     if (state !== 'connected' || connected() === 'direct') {
       cancelPending()

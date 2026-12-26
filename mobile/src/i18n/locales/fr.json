@@ -10586,11 +10586,15 @@
     "dontSend": "Ne pas envoyer"
   },
   "apimes": {
+    "route": {
+      "lan": "Connexion LAN directe"
+    },
     "relayPlan": {
       "trialEnding": "Votre essai gratuit de Relay se termine le {{date}}.",
       "trialEnded": "Votre essai gratuit de Relay est terminé. La connexion directe reste possible sur le même réseau. Consultez les détails sur votre ordinateur."
     },
     "network": {
+      "peer": "Connexion P2P directe",
       "saveFailed": "Échec de l’enregistrement. Réessayez.",
       "current": "Chemin actuel",
       "retry": "Retester P2P",

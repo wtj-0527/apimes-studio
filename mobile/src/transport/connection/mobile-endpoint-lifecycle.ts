@@ -1,3 +1,4 @@
+import type { RoutePreferences } from './peer-route-policy'
 import { randomSecureBytes } from '../../platform/random-secure-bytes'
 import type { ConnectionLogSink } from '../../diagnostics/connection/connection-log-types'
 import type { ForegroundNudgeReason } from './connection-state'
@@ -50,21 +51,40 @@ export function startMobileEndpointLifecycle(
   logical: StableLogicalRpcClient,
   initialHost: HostProfile,
   onLog: ConnectionLogSink,
-  allowDirect = true,
+  routes: RoutePreferences | boolean = true,
   downloadSignal?: AbortSignal
 ): EndpointLifecycle {
+  const allowDirect = typeof routes === 'boolean' ? routes : routes.direct
+  const allowRelay = typeof routes === 'boolean' || routes.relay
+  let probeSequence = 0
   let stopped = false
   let foreground = true
   let held = true
-  let owner: EndpointOwner
+  let owner: EndpointOwner | undefined
   // The desktop may move its direct address mid-session; the saved endpoint follows once the new one answers.
   const directEndpoints = createHostDirectEndpointFollower({
     client: logical,
     hostId: initialHost.id,
     saved: initialHost,
     openDirect: (endpoint) => openHostDirect(initialHost, endpoint, onLog, downloadSignal),
-    isForeground: () => foreground && allowDirect,
+    allowDirect,
+    isForeground: () => foreground,
     onRelay: () => logical.getActivePath() === 'relay',
+    preferLan:
+      typeof routes === 'boolean'
+        ? undefined
+        : {
+            readNetwork: readLocalNetworkFingerprint,
+            log: (detail) =>
+              onLog({
+                id: `lan-${Date.now()}-${++probeSequence}`,
+                ts: Date.now(),
+                level: 'info',
+                path: 'lan',
+                message: 'LAN probe',
+                detail
+              })
+          },
     now: Date.now
   })
   const unsubscribeDirectEndpoints = logical.onStateChange((state) => {
@@ -86,7 +106,7 @@ export function startMobileEndpointLifecycle(
       allowDirect,
       downloadSignal
     )
-    owner.stop()
+    owner?.stop()
     owner = supervisor
     // Upgraded to Relay in place: this host now reaches off its network.
     setHostReachesOffLan(initialHost.id, true)
@@ -96,7 +116,10 @@ export function startMobileEndpointLifecycle(
     await supervisor.start()
   }
 
-  if (initialHost.relay) {
+  if (logical.getState() === 'connected') {
+    directEndpoints.onConnected()
+  }
+  if (allowRelay && initialHost.relay) {
     owner = createSupervisor(
       logical,
       initialHost,
@@ -107,7 +130,7 @@ export function startMobileEndpointLifecycle(
       downloadSignal
     )
     void owner.start()
-  } else {
+  } else if (allowRelay) {
     owner = new MobileRelayDirectUpgradeController(logical, initialHost, {
       upgrade: (client, host) =>
         upgradeDirectMobileRelay({
@@ -122,18 +145,22 @@ export function startMobileEndpointLifecycle(
 
   return {
     setForeground(next, fromBackground) {
+      const resumed = next && !foreground
       foreground = next
+      if (resumed) {
+        directEndpoints.refresh()
+      }
       if (!next) {
         directEndpoints.cancel()
       }
-      owner.setForeground(next, fromBackground)
+      owner?.setForeground(next, fromBackground)
     },
     demand() {
-      owner.demand?.()
+      owner?.demand?.()
     },
     setHeld(next) {
       held = next
-      owner.setHeld?.(next)
+      owner?.setHeld?.(next)
     },
     nudge(reason) {
       // Why: a focus nudge can precede the AppState listener; keep the closure in
@@ -142,13 +169,16 @@ export function startMobileEndpointLifecycle(
         foreground = true
         directEndpoints.refresh()
       }
-      owner.nudge(reason)
+      if (!owner && reason === 'network-change') {
+        directEndpoints.onNetworkMoved()
+      }
+      owner?.nudge(reason)
     },
     stop() {
       stopped = true
       unsubscribeDirectEndpoints()
       directEndpoints.stop()
-      owner.stop()
+      owner?.stop()
     }
   }
 }

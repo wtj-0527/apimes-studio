@@ -13,7 +13,11 @@ import {
 } from '../../host-catalog/host-direct-endpoint-persistence'
 import { peekHosts } from '../../host-catalog/host-store'
 import { isPairingRelayRpcUnavailable } from '../../pairing/pairing-relay-rpc-unavailable'
-import { openAuthenticatedDirectEndpoint } from '../relay/mobile-direct-endpoint-probe'
+import { isUnreachableFromPhone } from './undialable-direct-endpoint'
+import {
+  directPathForEndpoint,
+  openAuthenticatedDirectEndpoint
+} from '../relay/mobile-direct-endpoint-probe'
 import { directProbeTimeoutMsForEndpoint } from '../relay/mobile-direct-return-probe'
 import { bindDeferredRpcOperation, defineRpcOperation } from '../rpc/rpc-operation'
 import { rpcResultVariant } from '../rpc/rpc-operation-result-reader'
@@ -34,12 +38,12 @@ const pairingDirectEndpointsRead = bindDeferredRpcOperation(
 const FAILED_REPLACEMENT_RETRY_MS = 60_000
 // Each miss costs a full probe timeout; the next read continues where this one stopped.
 const MAX_REPLACEMENT_DIALS_PER_READ = 3
+const LAN_PROBE_TIMEOUT_MS = 1_800
 
 export type HostDirectEndpointFollower = {
   /** The saved direct endpoint, moved once the desktop's replacement answered from this phone. */
   directEndpoint(): string
   onConnected(): void
-  /** The phone joined another network, where a recent miss may now answer: one fresh round, on Relay. */
   onNetworkMoved(): void
   refresh(): void
   /** Abort a verification dial in flight; the next foreground refresh tries again. */
@@ -47,12 +51,7 @@ export type HostDirectEndpointFollower = {
   stop(): void
 }
 
-/**
- * Follows a desktop's moved direct address. Only the desktop can say an address is no longer its
- * own; its replacement is saved only after this phone authenticates there, so an address that left
- * for a moment, or one this phone cannot reach, never strands the row. On Relay it also tries the
- * desktop's address on the other path (LAN or Tailscale), so switching networks needs no re-pairing.
- */
+// Keep discovery alive across route changes. Only an authenticated replacement can move a host-owned row.
 export function createHostDirectEndpointFollower(args: {
   client: StableLogicalRpcClient
   hostId: string
@@ -60,8 +59,10 @@ export function createHostDirectEndpointFollower(args: {
   openDirect: (endpoint: string) => RpcClient
   /** Background work can wait: the resume nudge asks again. */
   isForeground: () => boolean
+  allowDirect?: boolean
   /** On Relay the saved endpoint may be down, so the desktop's other path is worth a dial. */
   onRelay: () => boolean
+  preferLan?: { readNetwork: () => Promise<string | null>; log: (result: string) => void }
   now: () => number
 }): HostDirectEndpointFollower {
   const { client, hostId } = args
@@ -70,152 +71,194 @@ export function createHostDirectEndpointFollower(args: {
   const { endpoint, directEndpointOrigin } = settledRow ?? args.saved
   let saved: HostDirectEndpointFields = { endpoint, directEndpointOrigin }
   let syncedWithStorage = settledRow !== undefined
-  // After one answer only a desktop-owned row can change, so manual and unknown rows stop asking.
+  const managed = args.preferLan
   let answered = false
-  // Where the next read resumes in the desktop's list, so capped reads work through it instead of
-  // repeating the same misses; both reset on each connection, where earlier misses may now answer.
   let nextReplacement = 0
-  // Outlives reconnects (a flapping Relay must not redial); a saved move or a network change clears it.
   let missedAt: number | null = null
-  let connection = 0
-  // Whether the read in flight is trying the other path, which only makes sense while on Relay.
-  let crossing = false
   let verifying: AbortController | null = null
   let stopped = false
   let unsupported = false
   let inFlight = false
-  // A cutover can publish the new session's connected edge while the old session's read is pending.
   let requestedWhileInFlight = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const active = () =>
+    args.allowDirect !== false &&
+    !stopped &&
+    args.isForeground() &&
+    client.getState() === 'connected'
+  const discovering = () =>
+    args.onRelay() ||
+    (managed !== undefined &&
+      (client.getActivePath() === 'p2p' || client.getActivePath() === 'tailscale'))
 
   const adoptSaved = (fields: HostDirectEndpointFields | null): void => {
     if (fields) {
       saved = fields
     }
   }
-  const tryReplacement = async (
-    replacement: string
-  ): Promise<'reached' | 'missed' | 'abandoned'> => {
-    const attempt = connection
-    const controller = new AbortController()
-    verifying = controller
-    const reached = await openAuthenticatedDirectEndpoint(
-      () => args.openDirect(replacement),
-      directProbeTimeoutMsForEndpoint(replacement),
-      controller.signal
-    ).finally(() => {
-      if (verifying === controller) {
-        verifying = null
-      }
-    })
-    if (!reached) {
-      // A miss on an older connection says nothing about the network the new one is on.
-      return attempt === connection && !controller.signal.aborted ? 'missed' : 'abandoned'
-    }
-    // Return probes dial the saved endpoint and own promotion; this dial only proved it reachable.
-    reached.close()
-    nextReplacement = 0
-    if (replacement === saved.endpoint) {
-      // The saved endpoint answers after all: nothing to move, and no reason to dial again at once.
-      missedAt = args.now()
-      return 'reached'
-    }
-    missedAt = null
-    if (crossing && !args.onRelay()) {
-      // Direct came back while this dial ran; the saved endpoint answered there, so keep it.
-      return 'abandoned'
-    }
-    adoptSaved(await adoptHostDirectEndpoint(hostId, saved.endpoint, replacement))
-    return 'reached'
-  }
-  const tryReplacements = async (candidates: readonly string[]): Promise<void> => {
+  const tryReplacements = async (
+    candidates: readonly string[],
+    crossing: boolean
+  ): Promise<void> => {
     const dials = Math.min(MAX_REPLACEMENT_DIALS_PER_READ, candidates.length)
-    for (let dial = 0; dial < dials; dial += 1) {
-      if (stopped || !args.isForeground() || (crossing && !args.onRelay())) {
-        return
-      }
+    for (let dial = 0; dial < dials; dial++) {
       const index = nextReplacement % candidates.length
-      const replacement = candidates[index]
-      if (replacement === undefined || (await tryReplacement(replacement)) !== 'missed') {
+      const endpoint = candidates[index]
+      if (!endpoint || !active() || (crossing && !discovering())) {
         return
       }
-      nextReplacement = index + 1
+      const path = directPathForEndpoint(endpoint)
+      const controller = new AbortController()
+      verifying = controller
+      const stale = () =>
+        controller.signal.aborted ||
+        !active() ||
+        (crossing && !discovering()) ||
+        (managed !== undefined &&
+          crossing &&
+          path === 'tailscale' &&
+          client.getActivePath() === 'tailscale')
+      const log = (result: string) => {
+        if (path === 'lan') {
+          managed?.log(result)
+        }
+      }
+      log('attempt')
+      const reached = await openAuthenticatedDirectEndpoint(
+        () => args.openDirect(endpoint),
+        managed && path === 'lan' && saved.directEndpointOrigin === 'host'
+          ? LAN_PROBE_TIMEOUT_MS
+          : directProbeTimeoutMsForEndpoint(endpoint),
+        controller.signal,
+        log
+      )
+      if (stale()) {
+        reached?.close()
+        log('superseded')
+        return
+      }
+      if (!reached) {
+        nextReplacement = index + 1
+        continue
+      }
+      log('authenticated')
+      if (managed && crossing) {
+        try {
+          await client.migrateTo(reached, path, undefined, stale)
+        } catch {
+          log('cutover deferred')
+          return
+        }
+        log('adopted')
+      } else {
+        reached.close()
+      }
+      nextReplacement = 0
+      missedAt = endpoint === saved.endpoint ? args.now() : null
+      if (endpoint !== saved.endpoint) {
+        adoptSaved(await adoptHostDirectEndpoint(hostId, saved.endpoint, endpoint))
+      }
+      return
     }
     missedAt = args.now()
   }
   const read = async (): Promise<void> => {
-    const reply = await pairingDirectEndpointsRead.request(client, {})
-    if (isPairingRelayRpcUnavailable(reply)) {
-      // Older desktops lack the method; ask again only after the next connection.
-      unsupported = true
-      return
-    }
-    const { endpoints } = pairingDirectEndpointsRead.interpret(reply)
-    if (!syncedWithStorage || directEndpointListedByHost(saved, endpoints)) {
-      adoptSaved(await markHostDirectEndpointListed(hostId, endpoints))
-      syncedWithStorage = true
+    let endpoints: readonly string[] = []
+    if (!unsupported && saved.directEndpointOrigin !== 'manual') {
+      const reply = await pairingDirectEndpointsRead.request(client, {})
+      unsupported = isPairingRelayRpcUnavailable(reply)
+      if (!unsupported) {
+        endpoints = pairingDirectEndpointsRead.interpret(reply).endpoints
+        if (!syncedWithStorage || directEndpointListedByHost(saved, endpoints)) {
+          adoptSaved(await markHostDirectEndpointListed(hostId, endpoints))
+          syncedWithStorage = true
+        }
+      }
     }
     answered = true
     if (missedAt !== null && args.now() - missedAt < FAILED_REPLACEMENT_RETRY_MS) {
       return
     }
-    crossing = args.onRelay()
-    const candidates = directEndpointCandidates(saved, endpoints, { crossPaths: crossing })
-    if (candidates.length > 0) {
-      await tryReplacements(candidates)
+    const crossing = discovering()
+    const localNetwork = crossing ? await managed?.readNetwork().catch(() => null) : null
+    let candidates = directEndpointCandidates(saved, endpoints, {
+      crossPaths: crossing,
+      localNetwork
+    })
+    if (managed && crossing) {
+      if (!candidates.length && client.getActivePath() === 'p2p') {
+        candidates = [saved.endpoint]
+      }
+      candidates = candidates.filter(
+        (endpoint) =>
+          !isUnreachableFromPhone(endpoint) &&
+          (client.getActivePath() !== 'tailscale' || directPathForEndpoint(endpoint) === 'lan')
+      )
+    }
+    if (candidates.length) {
+      await tryReplacements(candidates, crossing)
     }
   }
   const refresh = (): void => {
+    clearTimeout(timer)
+    if (!active()) {
+      return
+    }
     if (inFlight) {
       requestedWhileInFlight = true
       return
     }
     if (
-      stopped ||
-      unsupported ||
-      (answered && saved.directEndpointOrigin !== 'host') ||
-      !args.isForeground() ||
-      client.getState() !== 'connected'
+      (unsupported || (answered && saved.directEndpointOrigin !== 'host')) &&
+      !(managed && client.getActivePath() === 'p2p')
     ) {
       return
     }
     inFlight = true
     void read()
       .catch(() => {
-        // Best effort: the next connect or foreground asks again.
+        // Discovery is best effort on older or reconnecting hosts.
       })
       .finally(() => {
         inFlight = false
+        verifying = null
         if (requestedWhileInFlight) {
           requestedWhileInFlight = false
           refresh()
+        } else if (managed && active() && discovering()) {
+          timer = setTimeout(refresh, FAILED_REPLACEMENT_RETRY_MS)
         }
       })
   }
   return {
     directEndpoint: () => saved.endpoint,
     onConnected() {
-      // A new connection may be on a new network: restart the list once the throttle allows.
-      connection += 1
+      // Keep an authenticated upgrade in progress across a Relay to P2P change.
       unsupported = false
       nextReplacement = 0
       refresh()
     },
     onNetworkMoved() {
       // A dial still in flight was on the old network: drop it, and let its miss throttle nothing.
-      connection += 1
       verifying?.abort()
       nextReplacement = 0
       missedAt = null
-      if (args.onRelay()) {
+      if (discovering()) {
         refresh()
       }
     },
     refresh,
     cancel() {
+      clearTimeout(timer)
+      if (managed) {
+        missedAt = null
+        nextReplacement = 0
+      }
       verifying?.abort()
     },
     stop() {
       stopped = true
+      clearTimeout(timer)
       verifying?.abort()
     }
   }
