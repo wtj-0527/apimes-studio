@@ -1,8 +1,13 @@
 import type { PairingRelay } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { relayConnectWebSocketUrl } from '../../../src/shared/remote-runtime/relay/client/relay-connect-url'
-import { RelayMovedSchema } from '../../../src/shared/remote-runtime/relay/mobile-relay-phone-protocol'
+import { RelayOuterError } from '../../../src/shared/remote-runtime/relay/client/relay-e2ee-link'
+import {
+  RelayMovedSchema,
+  RelayPhoneHelloSchema
+} from '../../../src/shared/remote-runtime/relay/mobile-relay-phone-protocol'
 
 export class RelayDirectorUnavailable extends Error {}
+export class RelayDirectorAcceptedInvite extends RelayDirectorUnavailable {}
 
 export class RelayDirectorMoveNotNewerError extends Error {
   readonly cellUrl: string
@@ -36,6 +41,8 @@ export function resolvePairingInviteThroughDirector(args: {
   )
   return new Promise((resolve, reject) => {
     let settled = false
+    let limit: RelayOuterError | undefined
+    let closeGrace: ReturnType<typeof setTimeout> | undefined
     const timeout = setTimeout(
       () => finish(new RelayDirectorUnavailable('relay director resolution timed out')),
       args.timeoutMs ?? 5_000
@@ -60,6 +67,9 @@ export function resolvePairingInviteThroughDirector(args: {
       )
     }
     socket.onmessage = (event) => {
+      if (settled || limit) {
+        return
+      }
       if (typeof event.data !== 'string') {
         finish(new Error('invalid relay director move'))
         return
@@ -73,7 +83,22 @@ export function resolvePairingInviteThroughDirector(args: {
       }
       const moved = RelayMovedSchema.safeParse(value)
       if (!moved.success) {
-        finish(new Error('invalid relay director move'))
+        const hello = RelayPhoneHelloSchema.safeParse(value)
+        if (hello.success && !hello.data.ok) {
+          const rejection = new RelayOuterError(hello.data.code, true)
+          if (hello.data.code === 4429) {
+            // Only the following close frame identifies a named limit.
+            limit = rejection
+            clearTimeout(timeout)
+            closeGrace = setTimeout(() => finish(rejection), 250)
+          } else {
+            finish(rejection)
+          }
+        } else if (hello.success && hello.data.ok && hello.data.credentialKind === 'invite') {
+          finish(new RelayDirectorAcceptedInvite('director accepted invite without a move'))
+        } else {
+          finish(new Error('invalid relay director move'))
+        }
         return
       }
       if (moved.data.assignmentEpoch <= args.relay.assignmentEpoch) {
@@ -97,10 +122,14 @@ export function resolvePairingInviteThroughDirector(args: {
         assignmentEpoch: moved.data.assignmentEpoch
       })
     }
-    socket.onerror = () => finish(new RelayDirectorUnavailable('relay director transport error'))
+    socket.onerror = () => {
+      if (!limit) {
+        finish(new RelayDirectorUnavailable('relay director transport error'))
+      }
+    }
     socket.onclose = (event) => {
       if (!settled) {
-        finish(new Error(`relay director closed before move: ${event.code || 1006}`))
+        finish(new RelayOuterError(limit?.code ?? (event.code || 1006), !!limit, event.reason))
       }
     }
 
@@ -112,6 +141,7 @@ export function resolvePairingInviteThroughDirector(args: {
       args.signal?.removeEventListener('abort', cancel)
       clearTimeout(timeout)
       socket.close()
+      clearTimeout(closeGrace)
       reject(error)
     }
   })

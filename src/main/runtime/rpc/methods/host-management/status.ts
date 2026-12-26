@@ -37,6 +37,10 @@ export const STATUS_METHODS = [
       // (updates are the owner's); any other teammate, only what their Orca checks.
       const teammate = workspaceTeammateOf(context)
       const share = teammate ? undefined : botShareScopedView(context)?.['status.get']
+      // The invite lease is short. Pairing needs capabilities before optional startup probes finish.
+      if (context.pairing?.relayInvite && clientKind === 'mobile' && !share && !teammate) {
+        return { ...runtime.getStatus(), pairedDeviceId }
+      }
       warmBundledMobileWebBundle()
       if (share) {
         const { appVersion } = await getRemoteServerUpdaterSnapshot(runtime.getRuntimeId())

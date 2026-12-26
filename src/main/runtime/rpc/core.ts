@@ -12,12 +12,7 @@ import type { OrcaRuntimeService } from '../orca-runtime'
 import type { RelayPhoneReader } from '../mobile-desktop-relay/mobile-relay-host-rows-announcer'
 import type { OrchestrationCompatibilityCallerAuthority } from '../orchestration/terminal-authority/orchestration-compatibility-authority'
 import type { StructuredAgentCliSourceEvidence } from '../../native-chat/conversation-adoption/structured-agent-cli-source'
-import type {
-  DeviceCredentialInstalled,
-  PairingGetEndpointsParams,
-  PairingGetEndpointsResult,
-  PairingProvisionRelayParams
-} from '../../../shared/remote-runtime/relay/mobile-relay-credential-contract'
+import type { PairingRpcContext } from './server/runtime-rpc-socket-pairing-context'
 import type { RuntimeCapability } from '../../../shared/remote-runtime/protocol/protocol-version'
 import type { PairedServerCatalog } from '../../../shared/sidebar-list/catalog/sidebar-project-catalog'
 import type {
@@ -75,10 +70,7 @@ export type DeviceSelfRpcContext = {
   clientInstanceId(): string | undefined
 }
 
-export type PairingRpcContext = {
-  getEndpoints(params: PairingGetEndpointsParams): Promise<PairingGetEndpointsResult>
-  provisionRelay(params: PairingProvisionRelayParams): Promise<DeviceCredentialInstalled>
-}
+export type { PairingRpcContext }
 
 // Only the host owner's local transport provides pairing administration.
 export type PairingAdminRpcContext = {

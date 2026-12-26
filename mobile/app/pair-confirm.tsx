@@ -34,6 +34,7 @@ import {
   waitForBeat
 } from '../src/pairing/pairing-visuals'
 import { triggerError, triggerSuccess } from '../src/platform/haptics/haptics'
+import { PairingCodeRejectedError } from '../src/pairing/pairing-candidate-race'
 import { canRetryPairing, getPairingFailureMessage } from '../src/pairing/pairing-failure-message'
 
 type Status = 'awaiting-confirm' | 'connecting' | 'error'
@@ -69,6 +70,7 @@ function PairConfirmContent({
   const insets = useSafeAreaInsets()
   const [status, setStatus] = useState<Status>('awaiting-confirm')
   const [paired, setPaired] = useState(false)
+  const [codeExpired, setCodeExpired] = useState(false)
   const [retrying, setRetrying] = useState(false)
   const [retryable, setRetryable] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -177,6 +179,7 @@ function PairConfirmContent({
         return
       }
       setRetryable(canRetryPairing(err))
+      setCodeExpired(err instanceof PairingCodeRejectedError)
       triggerError()
       setStatus('error')
       setErrorMessage(
@@ -270,9 +273,14 @@ function PairConfirmContent({
           message={resolvedErrorMessage}
           details={logs.length > 0 ? formatConnectionLogHistory(logs) : null}
           action={
-            retryable && offer
-              ? { label: t('app.pairing.retry', 'Retry'), onPress: () => void confirm() }
-              : { label: t('app.pairConfirm.backToHome', 'Back to home'), onPress: cancel }
+            codeExpired
+              ? {
+                  label: t('app.pairScan.scanCode', 'Scan code'),
+                  onPress: () => router.replace('/pair-scan')
+                }
+              : retryable && offer
+                ? { label: t('app.pairing.retry', 'Retry'), onPress: () => void confirm() }
+                : { label: t('app.pairConfirm.backToHome', 'Back to home'), onPress: cancel }
           }
           bottomInset={insets.bottom}
         />

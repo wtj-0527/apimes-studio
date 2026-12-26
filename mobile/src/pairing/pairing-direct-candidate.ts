@@ -38,16 +38,16 @@ export function planDirectPairingCandidate(args: {
 export async function racePairingWithLastResort(
   candidates: readonly PairingCandidate[],
   lastResort: (() => PairingCandidate) | null,
-  isDisposed: () => boolean
+  signal: AbortSignal
 ): Promise<PairingCandidateWinner> {
   try {
-    return await racePairingCandidates(candidates)
+    return await racePairingCandidates(candidates, signal)
   } catch (error) {
-    if (!lastResort || error instanceof PairingCodeRejectedError || isDisposed()) {
+    if (!lastResort || error instanceof PairingCodeRejectedError || signal.aborted) {
       throw error
     }
     try {
-      return await racePairingCandidates([lastResort()])
+      return await racePairingCandidates([lastResort()], signal)
     } catch (lastError) {
       // A desktop that answered and refused the code says more than the unreachable route's failure.
       throw lastError instanceof PairingCodeRejectedError ? lastError : error

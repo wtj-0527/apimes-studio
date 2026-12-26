@@ -34,11 +34,12 @@ export async function runPairing(
   connectOptions: ConnectOptions | undefined,
   dependencies: Dependencies,
   clients: Set<PairingCandidateClient>,
-  isDisposed: () => boolean,
+  signal: AbortSignal,
   onProgress: () => void,
   stage: ReturnType<typeof traceTransfer>['stage'],
   onJournalSaved: (journalId: string) => void
 ): Promise<{ hostId: string }> {
+  const isDisposed = () => signal.aborted
   assertMobilePairingOffer(offer)
   const now = dependencies.now()
   // Use the preserved host id for every artifact so re-pairing updates one card (STA-1840).
@@ -120,7 +121,7 @@ export async function runPairing(
     clients.add(relayClient)
     candidates.push({ path: 'relay', client: relayClient })
   }
-  const winner = await racePairingWithLastResort(candidates, direct.lastResort, isDisposed)
+  const winner = await racePairingWithLastResort(candidates, direct.lastResort, signal)
   log('success', 'Pairing path selected', `winner: ${winner.path}`)
   onProgress()
   assertPairingActive(isDisposed)

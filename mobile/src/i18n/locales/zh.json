@@ -253,6 +253,8 @@
       "noReply": "电脑没有回应。",
       "retrying": "网络较慢，正在重试…",
       "retry": "重试",
+      "computer": "电脑",
+      "relayBusy": "中继繁忙，请稍后重试。",
       "codeExpired": "配对码已失效，请在电脑上获取新码。"
     }
   },

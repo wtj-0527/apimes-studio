@@ -44,12 +44,14 @@ export const chatActionEnd = { paddingRight: targetOutset, marginRight: -targetO
 export function MobileSourceCopyButton({
   text,
   accessibilityLabel,
+  showLabel = false,
   partial = false,
   padded = false,
   chatAction = false
 }: {
   text: string
   accessibilityLabel: string
+  showLabel?: boolean
   partial?: boolean
   /** A 16 pt glyph in a 32 pt box with a 44 pt target, for a code block's actions. */
   padded?: boolean
@@ -154,7 +156,7 @@ export function MobileSourceCopyButton({
           ? [chatActionButton, chatActionStart, pressed && pressedStyle]
           : padded
             ? [paddedIconButton, pressed && pressedStyle]
-            : [styles.button, partial && styles.partial, pressed && styles.pressed]
+            : [styles.button, (partial || showLabel) && styles.partial, pressed && styles.pressed]
       }
       hitSlop={padded || chatAction ? undefined : 10}
       accessibilityRole="button"
@@ -170,7 +172,7 @@ export function MobileSourceCopyButton({
       <View style={copied ? undefined : MIRRORED}>
         <Icon {...(chatAction || padded ? chatActionIcon : { size: 14 })} color={iconColor} />
       </View>
-      {partial ? <Text style={styles.label}>{label}</Text> : null}
+      {partial || showLabel ? <Text style={styles.label}>{label}</Text> : null}
     </Pressable>
   )
 }

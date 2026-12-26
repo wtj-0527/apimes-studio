@@ -15,9 +15,14 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function simulate(mode: 'silent' | 'stalled' | 'slow' | 'offline' | 'expired' | 'director') {
+function simulate(
+  mode: 'combined' | 'silent' | 'stalled' | 'slow' | 'offline' | 'expired' | 'director'
+) {
   vi.useFakeTimers()
   const journal = pairingJournal(() => 'a'.repeat(43))
+  if (mode === 'combined') {
+    journal.metadata.relay.directorUrl = journal.metadata.relay.cellUrl
+  }
   const start = Date.now()
   if (mode === 'expired') {
     journal.metadata.relay.inviteExpiresAt = start + 8100
@@ -39,6 +44,8 @@ function simulate(mode: 'silent' | 'stalled' | 'slow' | 'offline' | 'expired' | 
             const done = () => resolve({ ok: true, id: 'probe', result: {} })
             if (dials.length > 1 && mode !== 'offline') {
               done()
+            } else if (mode === 'combined') {
+              progress?.('authenticated')
             } else if (mode === 'stalled') {
               setTimeout(() => progress?.('open'), 1000)
               setTimeout(() => progress?.('hello'), 3000)
@@ -145,3 +152,13 @@ it.each([4401, 4429])(
     expect(dials).toBe(1)
   }
 )
+
+it('redials after a lost authenticated reply without reserving another invite for discovery', async () => {
+  const run = simulate('combined')
+  await vi.advanceTimersByTimeAsync(10000)
+  expect(run.dials).toEqual([0])
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(await run.result).toBe(true)
+  expect(run.lookups).toEqual([])
+  expect(run.dials).toHaveLength(2)
+})

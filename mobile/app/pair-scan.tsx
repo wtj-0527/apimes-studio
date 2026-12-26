@@ -43,6 +43,7 @@ import {
   waitForBeat
 } from '../src/pairing/pairing-visuals'
 import { triggerError, triggerSelection, triggerSuccess } from '../src/platform/haptics/haptics'
+import { PairingCodeRejectedError } from '../src/pairing/pairing-candidate-race'
 import { canRetryPairing, getPairingFailureMessage } from '../src/pairing/pairing-failure-message'
 import { resolvePastedPairingCode } from '../src/pairing/review-pair-code-input'
 
@@ -63,6 +64,7 @@ export default function PairScanScreen() {
   )
   const [decoded, setDecoded] = useState(false)
   const [paired, setPaired] = useState(false)
+  const [codeExpired, setCodeExpired] = useState(false)
   const [retrying, setRetrying] = useState(false)
   const [retryOffer, setRetryOffer] = useState<PairingOffer | null>(null)
   const [errorMessage, setErrorMessage] = useState('')
@@ -257,6 +259,7 @@ export default function PairScanScreen() {
         return
       }
       setRetryOffer(canRetryPairing(err) ? offer : null)
+      setCodeExpired(err instanceof PairingCodeRejectedError)
       triggerError()
       setStatus('error')
       setErrorMessage(
@@ -275,6 +278,7 @@ export default function PairScanScreen() {
 
   function retry() {
     setRetryOffer(null)
+    setCodeExpired(false)
     setStatus('scanning')
     setDecoded(false)
     setErrorMessage('')
@@ -319,14 +323,16 @@ export default function PairScanScreen() {
           title={t('app.pairScan.couldNotPair', 'Couldn’t pair')}
           message={errorMessage}
           details={logs.length > 0 ? formatConnectionLogHistory(logs) : null}
-          secondaryAction={retryOffer || lastCodePasted ? scanAction : pasteAction}
+          secondaryAction={
+            codeExpired ? null : retryOffer || lastCodePasted ? scanAction : pasteAction
+          }
           action={
             retryOffer
               ? {
                   label: t('app.pairing.retry', 'Retry'),
                   onPress: () => void testAndSave(retryOffer)
                 }
-              : lastCodePasted
+              : lastCodePasted && !codeExpired
                 ? pasteAction
                 : scanAction
           }

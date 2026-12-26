@@ -1,7 +1,9 @@
+import { RelayOuterError } from '../../../src/shared/remote-runtime/relay/client/relay-e2ee-link'
 import type { ConnectOptions } from '../transport/rpc/direct-rpc-connect'
 import type { PairingCandidateClient } from './mobile-relay-physical-client'
 import { defaultDependencies, type Dependencies } from './pairing-dependencies'
 import { traceTransfer } from '../diagnostics/transfer-failures'
+import { INVITE_COOLDOWN_MS } from './pairing-relay-candidate'
 import { PairingCodeRejectedError } from './pairing-candidate-race'
 import type { PairingOffer } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { runPairing, LostPairingReply } from './run-pairing'
@@ -13,6 +15,8 @@ export type PreProfilePairingAttempt = {
   readonly relayUnavailable: boolean
   dispose(): void
 }
+
+const retryAfter = new WeakMap<PairingOffer, number>()
 
 export function startPreProfilePairing(args: {
   offer: PairingOffer
@@ -26,7 +30,8 @@ export function startPreProfilePairing(args: {
   const trace = traceTransfer('pair')
   let relayUnavailable = false
   trace.stage('prepare')
-  let disposed = false
+  const controller = new AbortController()
+  const { signal } = controller
   let timedOut = false
   const deadline = createPairingStageDeadline(args.timeoutMs, () => {
     timedOut = true
@@ -34,10 +39,10 @@ export function startPreProfilePairing(args: {
   })
 
   const dispose = (): void => {
-    if (disposed) {
+    if (signal.aborted) {
       return
     }
-    disposed = true
+    controller.abort()
     deadline.stop()
     for (const client of clients) {
       client.close()
@@ -48,37 +53,48 @@ export function startPreProfilePairing(args: {
   deadline.arm()
 
   let savedJournalId: string | null = null
-  const result = runPairing(
-    args.offer,
-    args.connectOptions,
-    dependencies,
-    clients,
-    () => disposed,
-    deadline.arm,
-    (stage, route) => {
-      if (disposed) {
-        return
+  const start = async () => {
+    const delay = (retryAfter.get(args.offer) ?? 0) - dependencies.now()
+    if (delay > 0) {
+      args.onRetry?.(true)
+      await new Promise((resolve) => setTimeout(resolve, delay))
+      if (signal.aborted) {
+        throw new Error('pairing cancelled')
       }
-      trace.stage(stage, route)
-      if (stage === 'dial') {
-        relayUnavailable = route === 'relay'
-      }
-      if (stage === 'hello' || stage === 'install' || stage === 'offline') {
-        relayUnavailable = false
-      }
-      if (stage === 'director' || stage === 'resume') {
-        args.onRetry?.(true)
-      }
-      if (stage === 'authenticated' || stage === 'install') {
-        args.onRetry?.(false)
-      }
-    },
-    (journalId) => {
-      savedJournalId = journalId
     }
-  )
+    return runPairing(
+      args.offer,
+      args.connectOptions,
+      dependencies,
+      clients,
+      signal,
+      deadline.arm,
+      (stage, route) => {
+        if (signal.aborted) {
+          return
+        }
+        trace.stage(stage, route)
+        if (stage === 'dial') {
+          relayUnavailable = route === 'relay'
+        }
+        if (stage === 'hello' || stage === 'install' || stage === 'offline') {
+          relayUnavailable = false
+        }
+        if (stage === 'director' || stage === 'resume') {
+          args.onRetry?.(true)
+        }
+        if (stage === 'authenticated' || stage === 'install') {
+          args.onRetry?.(false)
+        }
+      },
+      (journalId) => {
+        savedJournalId = journalId
+      }
+    )
+  }
+  const result = start()
     .catch(async (error: unknown) => {
-      if (savedJournalId && !disposed && error instanceof LostPairingReply) {
+      if (savedJournalId && !signal.aborted && error instanceof LostPairingReply) {
         dependencies.releaseJournal(savedJournalId)
         for (const client of clients) {
           client.close()
@@ -86,11 +102,18 @@ export function startPreProfilePairing(args: {
         trace.stage('resume', 'relay')
         args.onRetry?.(true)
         const hostId = await dependencies.recoverPendingJournal(args.offer).catch(() => undefined)
-        if (hostId && !disposed) {
+        if (hostId && !signal.aborted) {
           return { hostId }
         }
       }
-      if (!disposed || timedOut) {
+      if (args.offer.relay && savedJournalId) {
+        const now = dependencies.now()
+        retryAfter.set(args.offer, now + INVITE_COOLDOWN_MS)
+        if (args.offer.relay.inviteExpiresAt <= now) {
+          throw new PairingCodeRejectedError()
+        }
+      }
+      if (!signal.aborted || timedOut) {
         trace.fail(
           timedOut
             ? 'timeout'
@@ -101,7 +124,10 @@ export function startPreProfilePairing(args: {
                 : 'failed'
         )
       }
-      if (timedOut) {
+      if (
+        timedOut &&
+        !(error instanceof PairingCodeRejectedError || error instanceof RelayOuterError)
+      ) {
         throw new Error('mobile pairing timed out')
       }
       throw error

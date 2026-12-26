@@ -1,3 +1,4 @@
+import { recordMobileSighting } from './mobile-socket-sighting'
 import {
   registerSignaling,
   unregisterSignaling,
@@ -46,6 +47,7 @@ export type MobileSocketTransport = {
 }
 
 export type AuthenticatedMobileSocket = {
+  confirmRelayInstall?: () => void
   ws: SessionSocket
   connectionId: string
   device: E2EEAuthenticatedDevice
@@ -69,7 +71,8 @@ type MobileSocketWiringOptions = {
   ) => void
   onBinary: (socket: AuthenticatedMobileSocket, bytes: Uint8Array<ArrayBufferLike>) => void
   onClose: (socket: AuthenticatedMobileSocket | null, hasOtherConnections: boolean) => void
-  onReady?: (socket: AuthenticatedMobileSocket, firstPairedDevice?: DeviceEntry) => void
+  onReady?: (socket: AuthenticatedMobileSocket) => void
+  onPaired?: (socket: AuthenticatedMobileSocket, firstPairedDevice: DeviceEntry) => void
   // Why: stale keys and missing registry entries both fail before RPC can explain the re-pair action.
   onUnpairedDeviceAuthFailure?: (metadata: MobileSocketTransportMetadata) => void
 }
@@ -224,7 +227,7 @@ export class MobileSocketWiring {
       initialV2Session,
       ...createMobileDeviceAuthResolvers(this.deviceStores, metadata),
       onReady: (readyChannel, device) => {
-        const socket = {
+        const socket: AuthenticatedMobileSocket = {
           ws,
           connectionId,
           device,
@@ -242,20 +245,8 @@ export class MobileSocketWiring {
         this.authenticatedSockets.set(ws, socket)
         registerSignaling(socket, this, this.options.deviceRegistry)
         transport.setClientId(ws, device.deviceId)
-        // Share devices keep no registry row to update.
-        let firstPairedDevice: ReturnType<DeviceRegistry['updateLastSeenDeferred']> = null
-        if (!device.botShare) {
-          // Do not delay e2ee_authenticated for the secure-file rewrite.
-          firstPairedDevice = this.options.deviceRegistry.updateLastSeenDeferred(
-            device.deviceId,
-            metadata.transport === 'direct' ? metadata.sourceClass : undefined,
-            readyChannel.transcriptHashB64 ? 'v2' : 'legacy'
-          )
-          if (device.deviceToken === undefined) {
-            this.options.deviceRegistry.retireForkedTicket(device.deviceId)
-          }
-        }
-        this.options.onReady?.(socket, firstPairedDevice ?? undefined)
+        recordMobileSighting(socket, this.options.deviceRegistry, this.options.onPaired)
+        this.options.onReady?.(socket)
       },
       onError: (code, reason) => {
         const reportUnpairedDevice = code === 4001 && reason === 'Unauthorized'

@@ -25,7 +25,7 @@ export function isUndialableLinkLocal(endpoint: string | null | undefined): bool
   return /\/\/(169\.254\.|\[(fe[89ab]|::ffff:(169\.254\.|a9fe:)))/i.test(endpoint ?? '')
 }
 
-function relayHostCopy(
+export function relayHostCopy(
   t: Translate
 ): Record<
   Exclude<RelayHostReachability, 'connecting'>,

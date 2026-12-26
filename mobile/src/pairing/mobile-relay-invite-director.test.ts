@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  RelayDirectorAcceptedInvite,
   RelayDirectorMoveNotNewerError,
   resolvePairingInviteThroughDirector
 } from './mobile-relay-invite-director'
@@ -9,7 +10,7 @@ class FakeSocket {
   onopen: (() => void) | null = null
   onmessage: ((event: { data: unknown }) => void) | null = null
   onerror: (() => void) | null = null
-  onclose: ((event: { code: number }) => void) | null = null
+  onclose: ((event: { code: number; reason?: string }) => void) | null = null
   send(value: string): void {
     this.sent.push(value)
   }
@@ -104,4 +105,42 @@ describe('pairing invite director resolution', () => {
       currentAssignmentEpoch: relay.assignmentEpoch
     })
   })
+})
+
+it.each([4401, 4429])('preserves a director hello refusal %i', async (code) => {
+  const socket = new FakeSocket()
+  const resolving = resolvePairingInviteThroughDirector({
+    relay,
+    createSocket: () => socket as unknown as WebSocket
+  })
+  socket.onmessage?.({ data: JSON.stringify({ type: 'relay-hello', ok: false, code }) })
+  await expect(resolving).rejects.toMatchObject({ code, rejectedByRelayHello: true })
+})
+
+it('recognizes an invite reservation when the director also serves a cell', async () => {
+  const socket = new FakeSocket()
+  const resolving = resolvePairingInviteThroughDirector({
+    relay,
+    createSocket: () => socket as unknown as WebSocket
+  })
+  socket.onmessage?.({
+    data: JSON.stringify({
+      type: 'relay-hello',
+      ok: true,
+      credentialKind: 'invite',
+      leaseExpiresAt: 2_000_000_000_000
+    })
+  })
+  await expect(resolving).rejects.toBeInstanceOf(RelayDirectorAcceptedInvite)
+})
+
+it('retains the close reason following a relay limit hello', async () => {
+  const socket = new FakeSocket()
+  const resolving = resolvePairingInviteThroughDirector({
+    relay,
+    createSocket: () => socket as unknown as WebSocket
+  })
+  socket.onmessage?.({ data: JSON.stringify({ type: 'relay-hello', ok: false, code: 4429 }) })
+  socket.onclose?.({ code: 4429, reason: 'relay-daily-limit' })
+  await expect(resolving).rejects.toMatchObject({ code: 4429, closeReason: 'relay-daily-limit' })
 })

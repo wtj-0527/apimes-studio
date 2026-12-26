@@ -47,7 +47,11 @@ function relayToHost(
   const requests: Record<string, unknown>[] = []
   // What the host's socket says the client reads, as each request finds it.
   const capabilities: (readonly string[])[] = []
+  let confirmInstall: (() => void) | undefined
   const wiring = new MobileSocketWiring({
+    onReady: (socket) => {
+      confirmInstall = socket.confirmRelayInstall
+    },
     deviceRegistry: registry,
     e2eeKeypair: { ...desktop, publicKeyB64: desktopPublicKeyB64 },
     onText: (socket, plaintext, reply) => {
@@ -98,7 +102,7 @@ function relayToHost(
       }
     }
   }
-  return { platform, requests, capabilities }
+  return { platform, requests, capabilities, install: () => confirmInstall?.() }
 }
 
 describe('relay client authentication against the host', () => {
@@ -146,6 +150,9 @@ describe('relay client authentication against the host', () => {
       result: phone.deviceId
     })
     expect(token.requests[0]).toMatchObject({ deviceToken: phone.token })
+    expect(registry.getDevice(phone.deviceId)?.lastSeenAt).toBe(0)
+    token.install()
+    expect(registry.getDevice(phone.deviceId)?.lastSeenAt).toBeGreaterThan(0)
     phoneClient.close()
   })
   it('declares the shared-host client’s capabilities to the host, which gates every chat call on them', async () => {
