@@ -23,7 +23,10 @@ type Options = {
   onBinary: (socket: AuthenticatedMobileSocket, bytes: Uint8Array) => void
 }
 export class DesktopRuntimeChannels {
-  private handlers = new Map<string, (socket: AuthenticatedMobileSocket) => ReturnType<Handler>>()
+  private handlers = new Map<
+    string,
+    ((socket: AuthenticatedMobileSocket) => ReturnType<Handler>) & { signal: AbortSignal }
+  >()
   private links = new Map<SessionSocket, ReturnType<Handler>>()
   constructor(
     private options: Options,
@@ -32,7 +35,17 @@ export class DesktopRuntimeChannels {
   ) {}
   bind(id: string, signal: AbortSignal, handler: Handler, stop: () => void) {
     let logical: AuthenticatedMobileSocket | undefined
-    const ws = new PeerSocket({ encode: () => '', decode: () => null, write: stop, dispose: stop })
+    let previous = this.handlers.get(id)
+    const ws = new PeerSocket({
+      encode: () => '',
+      decode: () => null,
+      write: stop,
+      dispose: () => {
+        if (!signal.aborted) {
+          stop()
+        }
+      }
+    })
     ws.receive('ready')
     const runtime: Runtime = {
       activate: () => {},
@@ -52,17 +65,25 @@ export class DesktopRuntimeChannels {
         ...runtime,
         activate: () => {
           if (!logical && !signal.aborted) {
-            logical = { ...socket, ws }
+            previous = undefined
+            logical = Object.create(socket, {
+              ws: { value: ws, enumerable: true }
+            }) as AuthenticatedMobileSocket
             this.register(logical)
           }
         }
       })
-    this.handlers.set(id, open)
+    const owner = Object.assign(open, { signal })
+    this.handlers.set(id, owner)
     signal.addEventListener(
       'abort',
       () => {
-        if (this.handlers.get(id) === open) {
-          this.handlers.delete(id)
+        if (this.handlers.get(id) === owner) {
+          if (previous && !previous.signal.aborted) {
+            this.handlers.set(id, previous)
+          } else {
+            this.handlers.delete(id)
+          }
         }
         if (logical) {
           this.remove(ws)

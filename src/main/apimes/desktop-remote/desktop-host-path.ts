@@ -14,9 +14,37 @@ export function hostPath(
   id: string,
   secret: string,
   activate: (r: DesktopRoute) => void,
-  attach: (s: PeerSocket, r: DesktopRoute) => void
+  attach: (s: PeerSocket, r: DesktopRoute) => void,
+  previous?: { retire: () => void; restore: () => void }
 ) {
-  const { signal, live, close } = control
+  const lifetime = new AbortController()
+  const signal = AbortSignal.any([lifetime.signal, control.signal])
+  const retire = () => lifetime.abort()
+  const live = () => !signal.aborted && control.live()
+  const close = () => {
+    if (!signal.aborted) {
+      control.close()
+    }
+  }
+  let approved: Promise<boolean> | undefined
+  let committed = !previous
+  const timeout = previous
+    ? setTimeout(() => {
+        if (!committed) {
+          retire()
+        }
+      }, 30000)
+    : undefined
+  signal.addEventListener(
+    'abort',
+    () => {
+      clearTimeout(timeout)
+      if (!committed && !control.signal.aborted) {
+        previous?.restore()
+      }
+    },
+    { once: true }
+  )
   const deviceId = `desktop:${control.grant.grantId}`
   let runtime: Runtime | undefined
   const routes = new WeakMap<object, DesktopRoute>()
@@ -70,11 +98,16 @@ export function hostPath(
     }
   })
   control.continuity = true
-  control.onPause = () => path.pause()
-  control.onDataLost = () => {
-    if (path.active?.route === 'relay') {
-      path.drop(path.active)
+  const bind = () => {
+    control.onPause = () => path.pause()
+    control.onDataLost = () => {
+      if (path.active?.route === 'relay') {
+        path.drop(path.active)
+      }
     }
+  }
+  if (!previous) {
+    bind()
   }
   signal.addEventListener('abort', () => path.close(), { once: true })
   wiring.desktop.bind(
@@ -83,8 +116,23 @@ export function hostPath(
     (socket, context) => {
       const { ws } = socket
       const route = routes.get(ws) ?? 'direct'
-      if (!control.approved) {
-        control.connected(route)
+      if (!approved) {
+        if (previous) {
+          approved = control.replace(id, previous.retire, signal).then((ok) => {
+            if (ok) {
+              committed = true
+              previous = undefined
+              clearTimeout(timeout)
+              bind()
+            } else {
+              retire()
+            }
+            return ok
+          })
+        } else {
+          control.connected(route)
+          approved = control.approved
+        }
       }
       let write: ((s: string) => void) | undefined
       const carrier: Carrier = {
@@ -108,15 +156,12 @@ export function hostPath(
       return {
         text: (value, reply) => {
           if (!live()) {
-            return close()
+            return ws.close()
           }
           if (!write) {
             write = reply
-            if (!control.approved) {
-              control.connected(route)
-            }
-            void control.approved?.then((ok) => {
-              if (ok && ws.readyState === 1) {
+            void approved?.then((ok) => {
+              if (ok && live() && ws.readyState === 1) {
                 path.receive(carrier, value)
               } else {
                 ws.close()
@@ -139,7 +184,7 @@ export function hostPath(
     attach(socket, route)
   }
   let pending = false
-  return (msg: { method: string; offerSdp?: string }, reply: (s: string) => void) => {
+  const handle = (msg: { method: string; offerSdp?: string }, reply: (s: string) => void) => {
     if (!control.mayOpen() || pending || path.busy) {
       return reply('null')
     }
@@ -174,4 +219,5 @@ export function hostPath(
     }
     reply('null')
   }
+  return { handle, retire, id, available: () => committed && live() }
 }

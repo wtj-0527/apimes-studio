@@ -1,3 +1,4 @@
+import { bindDesktopPeer } from './desktop-peer-lifetime'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import { DesktopAuthorization, type DesktopAuthority } from './desktop-authorization'
 import type WebSocket from 'ws'
@@ -23,10 +24,7 @@ export abstract class DesktopRecovery {
   onNetwork?: () => void
   private asleep?: number
   suspend(sleep: boolean) {
-    if (!sleep) {
-      return this.close()
-    }
-    if (!this.continuity || !this.independent || !this.onPause) {
+    if (!sleep || !this.continuity || !this.independent || !this.onPause) {
       return this.close()
     }
     this.asleep = Date.now()
@@ -43,9 +41,6 @@ export abstract class DesktopRecovery {
       return this.close()
     }
     this.authorization?.wake(elapsed)
-  }
-  get paired() {
-    return this.authenticated
   }
   get approved() {
     return this.authorization?.approved.promise
@@ -85,9 +80,64 @@ export abstract class DesktopRecovery {
   protected deadline = 0
   protected timer?: NodeJS.Timeout
   private authorization?: DesktopAuthorization
+  private replacement?: DesktopAuthorization
+  private retire?: () => void
+  replace(sessionId: string, retire: () => void, signal: AbortSignal) {
+    const old = this.authorization
+    if (signal.aborted || !this.offer || this.replacement || !this.mayOpen()) {
+      return Promise.resolve(false)
+    }
+    if (!old?.online || old.sessionId === sessionId) {
+      return Promise.resolve(false)
+    }
+    const { api, grantId } = this.offer
+    const next: DesktopAuthorization = new DesktopAuthorization(
+      api,
+      grantId,
+      sessionId,
+      this.side,
+      () => this.route,
+      (reason) => this.authorization === next && this.refused(reason),
+      this.deadline - performance.now()
+    )
+    this.replacement = next
+    this.retire = retire
+    const cancel = () => next.close()
+    signal.addEventListener('abort', cancel, { once: true })
+    next.start()
+    return next.approved.promise.then((ok) => {
+      signal.removeEventListener('abort', cancel)
+      this.replacement = undefined
+      this.retire = undefined
+      if (!ok || signal.aborted || !next.online || this.signal.aborted) {
+        next.close()
+        if (!this.authorization) {
+          this.end('revoked')
+        }
+        return false
+      }
+      const replacing = this.authorization === old
+      this.authorization = next
+      old.close()
+      if (replacing) {
+        retire()
+      }
+      return true
+    })
+  }
+  private refused(reason: string) {
+    if (reason === 'revoked' && this.replacement) {
+      this.retire?.()
+      this.authorization = undefined
+      this.pendingUntil = this.deadline
+      return
+    }
+    this.end(reason)
+  }
   private pendingUntil = 0
   private offer?: { api: DesktopAuthority; grantId: string; sessionId: string }
   negotiate(api?: DesktopAuthority, grantId?: string, sessionId?: string) {
+    this.replacement?.close()
     this.authorization?.close()
     this.authorization = undefined
     this.pendingUntil = 0
@@ -135,7 +185,7 @@ export abstract class DesktopRecovery {
         sessionId,
         this.side,
         () => this.route,
-        (reason) => this.end(reason),
+        (reason) => this.refused(reason),
         this.deadline - performance.now()
       )
       this.authorization.start()
@@ -144,16 +194,15 @@ export abstract class DesktopRecovery {
     this.started = performance.now()
   }
   bindPeer(peer: PeerSocket) {
-    if (!this.live()) {
-      peer.close()
-    } else {
-      this.signal.addEventListener('abort', () => peer.close(), { once: true })
-    }
+    bindDesktopPeer(peer, this.signal, this.live)
   }
   stage = 'lease'
   constructor(private side: 'host' | 'device') {}
   protected ws?: WebSocket
   protected authenticated = false
+  get paired() {
+    return this.authenticated
+  }
   protected lanes = new DesktopRelayLanes(
     () =>
       this.authenticated && performance.now() < this.deadline && this.live() ? this.ws : undefined,
