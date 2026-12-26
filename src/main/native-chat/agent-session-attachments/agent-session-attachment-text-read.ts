@@ -42,14 +42,16 @@ export async function readAttachmentTextChunk(
         stat(canonicalTarget, { bigint: true }),
         realpath(request.path)
       ])
+      if (opened.size > BigInt(limit)) {
+        throw new Error('file_too_large')
+      }
       if (
         canonical !== canonicalTarget ||
         opened.dev !== current.dev ||
         opened.ino !== current.ino ||
         opened.size !== current.size ||
         opened.mtimeNs !== current.mtimeNs ||
-        opened.ctimeNs !== current.ctimeNs ||
-        opened.size > BigInt(limit)
+        opened.ctimeNs !== current.ctimeNs
       ) {
         throw new Error('Attachment changed. Close it and try again.')
       }

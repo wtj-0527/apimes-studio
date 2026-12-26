@@ -269,6 +269,7 @@ export function BotGroupChat({
               overlays={<NativeChatSurfaceFindBar surface={surface} isVisible={isVisible} />}
             >
               <BotGroupTranscriptOwner
+                hostId={group?.hostId}
                 context={roomContext}
                 sessionId={null}
                 tabId={tabId}

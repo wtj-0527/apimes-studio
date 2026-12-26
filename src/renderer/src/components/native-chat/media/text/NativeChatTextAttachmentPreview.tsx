@@ -199,6 +199,13 @@ export function NativeChatTextAttachmentPreview({
             tooLarge: copyTooLarge
           }}
           save={{
+            streamFrom:
+              !stagedScope &&
+              text === undefined &&
+              target?.kind === 'environment' &&
+              error === 'This file is too large to preview.'
+                ? target
+                : undefined,
             onSave: () => void run('save'),
             disabled: busy || source.size === null,
             saving: busy && busyAction === 'save'

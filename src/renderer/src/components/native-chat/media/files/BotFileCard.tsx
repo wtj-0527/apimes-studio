@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
-import { NativeChatTextAttachmentPreview } from '../text/NativeChatTextAttachmentPreview'
+import { NativeChatAttachmentPreview } from './NativeChatAttachmentPreview'
+import { NativeChatMarkdownImageOwnerContext } from '../images/native-chat-markdown-image-owner'
+import { nativeChatAttachmentPreviewKind } from '../../../../../../shared/native-chat/attachments/native-chat-attachment-preview-kind'
 import { handleChatAttachmentClick } from '../text/native-chat-attachment-click'
 import { useNativeChatLinkClick } from '../../links/actions/native-chat-link-click-context'
 import { createNativeChatFileHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
@@ -39,11 +41,17 @@ export function BotFileCard({
   path: string
   runtimeContext: RuntimeFileOperationArgs | null | undefined
 }): React.JSX.Element {
-  const target = runtimeContext?.target ?? null
+  const target =
+    useContext(NativeChatMarkdownImageOwnerContext)?.attachmentTarget ??
+    runtimeContext?.target ??
+    null
   const onLinkClick = useNativeChatLinkClick()
   const [preview, setPreview] = useState(false)
   const t = useTranslate()
-  const markdown = detectLanguage(path) === 'markdown'
+  const remote = target?.kind === 'environment'
+  const previewable = remote
+    ? nativeChatAttachmentPreviewKind(path) !== 'none'
+    : detectLanguage(path) === 'markdown'
   const state = useBotFileDownloadState(path, target)
   const [size, setSize] = useState<number | null>(null)
   useEffect(() => {
@@ -57,7 +65,7 @@ export function BotFileCard({
   return (
     <>
       {preview && (
-        <NativeChatTextAttachmentPreview
+        <NativeChatAttachmentPreview
           runtimeContext={runtimeContext}
           key={JSON.stringify([path, target])}
           path={path}
@@ -66,11 +74,12 @@ export function BotFileCard({
         />
       )}
       <BotFileCardView
-        onOpenMarkdown={
-          markdown
+        onPreview={
+          previewable
             ? (event) =>
                 handleChatAttachmentClick(event, {
                   path,
+                  previewOnly: remote,
                   onLinkClick,
                   openPreview: () => setPreview(true)
                 })
@@ -102,7 +111,7 @@ export function BotFileCard({
 }
 
 export function BotFileCardView({
-  onOpenMarkdown,
+  onPreview,
   path,
   state,
   size,
@@ -110,7 +119,7 @@ export function BotFileCardView({
   onCancel,
   onOpen
 }: {
-  onOpenMarkdown?: React.MouseEventHandler<HTMLButtonElement>
+  onPreview?: React.MouseEventHandler<HTMLButtonElement>
   path: string
   state: BotFileDownloadState
   size: number | null
@@ -126,10 +135,10 @@ export function BotFileCardView({
   const failed = state.status === 'failed'
   const running = state.status === 'running'
   const percent = running && state.total > 0 ? Math.floor((state.bytes * 100) / state.total) : 0
-  const href = onOpenMarkdown ? createNativeChatFileHref(path, 'literal') : undefined
-  const primary = onOpenMarkdown ?? (running ? null : state.status === 'done' ? onOpen : onStart)
+  const href = onPreview ? createNativeChatFileHref(path, 'literal') : undefined
+  const primary = onPreview ?? (running ? null : state.status === 'done' ? onOpen : onStart)
   const primaryLabel =
-    onOpenMarkdown || state.status === 'done'
+    onPreview || state.status === 'done'
       ? t('components.native-chat.botFile.open', 'Open')
       : failed
         ? t('components.native-chat.botFile.retry', 'Retry download')
@@ -180,18 +189,18 @@ export function BotFileCardView({
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-2.5">{body}</div>
       )}
-      {onOpenMarkdown && (
+      {onPreview && (
         <Button
           variant="ghost"
           size="xs"
           className="shrink-0"
           data-native-chat-link-href={href}
-          onClick={onOpenMarkdown}
+          onClick={onPreview}
         >
           {primaryLabel}
         </Button>
       )}
-      {onOpenMarkdown && onOpen && (
+      {onPreview && onOpen && (
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
@@ -207,7 +216,7 @@ export function BotFileCardView({
         </Tooltip>
       )}
       <BotFileAction
-        state={onOpenMarkdown && state.status === 'done' ? { status: 'idle' } : state}
+        state={onPreview && state.status === 'done' ? { status: 'idle' } : state}
         name={name}
         onStart={onStart}
         onCancel={onCancel}

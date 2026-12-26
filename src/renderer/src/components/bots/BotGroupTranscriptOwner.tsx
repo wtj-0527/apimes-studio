@@ -94,11 +94,13 @@ export function useBotGroupFileContexts(
 
 export function BotGroupTranscriptOwner({
   context,
+  hostId,
   sessionId,
   tabId,
   isVisible,
   children
 }: {
+  hostId?: BotOnHost['hostId']
   context: GroupFileContext | null
   sessionId: string | null
   tabId: string
@@ -121,10 +123,11 @@ export function BotGroupTranscriptOwner({
     () => ({
       fileLinkContext: context?.fileLinkContext ?? null,
       runtimeContext: context?.runtimeContext ?? null,
+      attachmentTarget: hostId ? botTarget({ hostId }) : undefined,
       sessionId,
       isVisible
     }),
-    [context, sessionId, isVisible]
+    [context, hostId, sessionId, isVisible]
   )
   return (
     <NativeChatTranscriptScope

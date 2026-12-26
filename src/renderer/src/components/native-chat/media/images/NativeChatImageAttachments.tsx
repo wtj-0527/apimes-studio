@@ -3,6 +3,7 @@ import { cn } from '../../../../lib/class-names'
 import { getRuntimeEnvironmentRegistration } from '../../../../runtime/rpc/environment-revisions/runtime-environment-revision'
 import { resolveImageAbsolutePath } from '../../../editor/markdown/link-routing/markdown-preview-links'
 import { isCommittedAgentSessionAttachmentPath } from '../../../../../../shared/agent-session/agent-session-attachments'
+import { NativeChatMarkdownImageOwnerContext } from './native-chat-markdown-image-owner'
 import { useNativeChatVisualOwner } from '../visuals/native-chat-visual-owner'
 import { useTranslate } from '../../../../i18n/use-translate'
 import { basename } from '../../../../lib/path'
@@ -211,9 +212,14 @@ function useStoredImageContexts(
   stagedScope?: string | null
 ): (block: ImageRef | undefined) => RuntimeFileOperationArgs | null | undefined {
   const stagedPaths = useNativeChatStagedScopePaths(stagedScope)
-  const target = useNativeChatVisualOwner()?.target
+  const visual = useNativeChatVisualOwner()
+  const target = useContext(NativeChatMarkdownImageOwnerContext)?.attachmentTarget ?? visual?.target
   const environmentId =
-    runtimeContext === null && target?.kind === 'environment' ? target.environmentId : null
+    target?.kind === 'environment' &&
+    (runtimeContext?.target.kind !== 'environment' ||
+      runtimeContext.target.environmentId !== target.environmentId)
+      ? target.environmentId
+      : null
   // The revision the resolved context will carry, so a workspace row arriving later keeps each image's
   // cache key: a paired server's pairing, none for a shared agent's host.
   const revision =
