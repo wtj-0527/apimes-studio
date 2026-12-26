@@ -1,3 +1,4 @@
+import type { MobileRenderableRepoIcon } from '../host-screen/host-screen-reply-schema'
 import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
 import { isBotGroupMemberSession } from '../../../src/shared/bots/bot-group'
 import { projectChats, paneAddress } from './share-projects'
@@ -19,7 +20,7 @@ export type ShareTarget = Target & {
   closed?: boolean
   projectKey?: string
   unavailable?: boolean
-  icon?: import('../host-screen/host-screen-reply-schema').MobileRenderableRepoIcon | null
+  icon?: MobileRenderableRepoIcon | null
 }
 export type BotChat = {
   sessionId: string

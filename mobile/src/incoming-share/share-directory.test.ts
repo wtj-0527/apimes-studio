@@ -131,12 +131,12 @@ it('preserves a pending note and file for reselection after unpairing', () => {
 it('reserves project, desktop and global quotas for older ordinary chats', () => {
   const workers = Array.from({ length: 600 }, (_, i) => ({
     ...list[2],
-    sessionId: 'w' + i,
+    sessionId: `w${i}`,
     projectKey: String(Math.floor(i / 20))
   }))
   const ordinary = Array.from({ length: 5 }, (_, i) => ({
     ...list[3],
-    sessionId: 's' + i,
+    sessionId: `s${i}`,
     projectKey: '0'
   }))
   const desktop = limitShareChats([...workers, ...ordinary], 500, isWorker)

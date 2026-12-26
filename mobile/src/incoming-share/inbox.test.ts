@@ -300,7 +300,7 @@ it('persists first online creation and only renews an expired operation after co
   expect(sessions.size).toBe(1)
   sessions.clear()
   const renewed = await attempt(async () => false)
-  expect(renewed.op).toBe(String(first + 2 * day) + '-' + initial.op.split('-')[1])
+  expect(renewed.op).toBe(`${first + 2 * day}-${initial.op.split('-')[1]}`)
   expect(await attempt(unavailable)).toEqual(renewed)
   expect(sessions.size).toBe(1)
 })

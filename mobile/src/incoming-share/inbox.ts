@@ -148,14 +148,12 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
         await store.write('index', JSON.stringify(others))
         for (const b of await all(store)) {
           if (b.target && sameChat(b.target, dest)) {
-            if (b.intent && !b.opened) {
-              await store.write(
-                b.id,
-                JSON.stringify({ ...b, target: undefined, presentation: 'choosing' })
-              )
-            } else {
-              await store.remove(b.id)
-            }
+            await (b.intent && !b.opened
+              ? store.write(
+                  b.id,
+                  JSON.stringify({ ...b, target: undefined, presentation: 'choosing' })
+                )
+              : store.remove(b.id))
           }
         }
         return {}

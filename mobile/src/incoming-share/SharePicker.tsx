@@ -78,18 +78,18 @@ export function SharePicker({
     if (term && !bots.length && !projects.some(matches)) {
       continue
     }
-    rows.push({ key: 'pc' + host.id, title: host.name, host })
+    rows.push({ key: `pc${host.id}`, title: host.name, host })
     const leaf = (target: ShareTarget, nested = false) =>
       rows.push({ key: selectionKey(target), title: title(target), target, nested })
     if (!term || bots.length) {
-      rows.push({ key: 'bots' + host.id, title: t('bots.groups.items.filterBot', 'Bot') })
+      rows.push({ key: `bots${host.id}`, title: t('bots.groups.items.filterBot', 'Bot') })
       for (const item of bots) {
         if (item.home) {
           leaf(item)
         }
       }
       const extra = bots.filter((r) => !r.home)
-      const more = 'more' + host.id
+      const more = `more${host.id}`
       if (extra.length && !term) {
         rows.push({ key: more, title: t('incomingShare.more', 'More chats'), fold: more })
       }
@@ -100,7 +100,7 @@ export function SharePicker({
       }
     }
     if (!term || projects.some(matches)) {
-      rows.push({ key: 'projects' + host.id, title: t('incomingShare.projects', 'Projects') })
+      rows.push({ key: `projects${host.id}`, title: t('incomingShare.projects', 'Projects') })
     }
     for (const id of new Set(projects.map((r) => r.projectKey))) {
       if (!id) {
