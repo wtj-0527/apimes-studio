@@ -130,7 +130,9 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
           : end && Math.min(end.until, performance.now() + 10000)
         const until = await consumer.run(ticket, id.exp, limit)
         if (until === undefined) {
-          if (end && !end.correlated) {
+          // A held session ends anyway. Close it while the client can still pair again.
+          const ending = end && consumer.held(end.until) && end.until - performance.now() < 10000
+          if (end && (!end.correlated || ending)) {
             fail()
           }
           return

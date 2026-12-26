@@ -13,8 +13,11 @@ export function desktopConsumer(post: Post) {
   let started = 0
   let retryAt = 0
   let tries = 0
+  let heldUntil = 0
   return {
     busy: () => current !== undefined,
+    // The service asked for a longer wait than this ticket allows.
+    held: (until: number) => heldUntil >= until,
     recent: () => performance.now() - started < 1500,
     cancel() {
       current?.abort()
@@ -55,7 +58,8 @@ export function desktopConsumer(post: Post) {
             const denied = error instanceof DesktopReportError ? error : undefined
             unclear ||= denied?.status !== 429 && denied?.status !== 401
             const backoff = Math.min(1000, 250 * 2 ** tries++) * (0.8 + Math.random() * 0.4)
-            retryAt = performance.now() + Math.max(backoff, denied?.retryMs ?? 0)
+            heldUntil = performance.now() + (denied?.retryMs ?? 0)
+            retryAt = Math.max(performance.now() + backoff, heldUntil)
             if (retryAt >= until) {
               return undefined
             }

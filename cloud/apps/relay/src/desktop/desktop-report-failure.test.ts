@@ -81,3 +81,18 @@ it.concurrent('waits as long as the watch service asks', { timeout: 15000 }, asy
   await vi.waitFor(() => expect(watched).toHaveLength(2), 7000)
   expect(watched[1]! - watched[0]!).toBeGreaterThanOrEqual(2950)
 })
+
+it.concurrent.for<[string, number | undefined]>([
+  ['9s', 4001],
+  ['30s', undefined]
+])(
+  'leaves time to pair again when a rate limit outlasts a %s ticket',
+  { timeout: 15000 },
+  async ([life, code], context) => {
+    const { faults, renew, closed } = await session(context, { life })
+    faults.push(reply(429, 'rate_limited', { 'retry-after': '40' }))
+    await renew()
+    const open = new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 2000))
+    expect(await Promise.race([closed, open])).toBe(code)
+  }
+)
