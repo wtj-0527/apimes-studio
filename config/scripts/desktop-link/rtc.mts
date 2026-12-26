@@ -48,6 +48,15 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
     }
     return lines.join('\r\n')
   }
+  let lastDiagnostics:
+    | {
+        connectionState: string
+        iceConnectionState: string
+        iceGatheringState: string
+        candidates: unknown[]
+      }
+    | undefined
+  const states: string[] = []
   async function diagnostics() {
     return page.evaluate(async () => {
       const report = await window.pc.getStats()
@@ -80,6 +89,16 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
       }
     })
   }
+  async function sample() {
+    const value = await diagnostics()
+    if (value.connectionState !== 'closed' && value.iceConnectionState !== 'closed') {
+      lastDiagnostics = value
+    }
+    const state = `${value.connectionState}/${value.iceConnectionState}`
+    if (states.at(-1) !== state) {
+      states.push(state)
+    }
+  }
   return {
     send,
     ready: started.promise,
@@ -87,10 +106,16 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
       stopped = true
       await browser.close()
     },
-    offer: async (offer = '') =>
-      candidates(await page.evaluate((sdp) => window.startPeer(sdp), offer)),
+    offer: async (offer = '') => {
+      const result = candidates(await page.evaluate((sdp) => window.startPeer(sdp), offer))
+      void sample()
+      const timer = setInterval(() => void sample(), 1000)
+      timer.unref()
+      return result
+    },
     answer: (answer: string) => page.evaluate((sdp) => window.answerPeer(sdp), answer),
     diagnostics,
+    lastDiagnostics: () => ({ snapshot: lastDiagnostics, states }),
     selected: () =>
       page.evaluate(async () => {
         const report = await window.pc.getStats()

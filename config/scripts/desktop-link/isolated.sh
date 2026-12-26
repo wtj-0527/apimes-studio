@@ -48,6 +48,7 @@ for n in 1 2; do
  inside "r$n" iptables -P FORWARD DROP
  inside "r$n" iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
  inside "r$n" iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+ inside "r$n" iptables -A FORWARD -i lan -o wan -j ACCEPT
  if [[ $scenario == symmetric ]]; then
    inside "r$n" iptables -t nat -A POSTROUTING -o wan -p udp --dport 3478 -j SNAT --to-source "198.18.0.1$n:31000-31999"
    inside "r$n" iptables -t nat -A POSTROUTING -o wan -p udp -j SNAT --to-source "198.18.0.1$n:41000-41999"

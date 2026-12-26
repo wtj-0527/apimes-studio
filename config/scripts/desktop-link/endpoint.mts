@@ -201,7 +201,7 @@ if (usePeer) {
     assert.equal(route, 'relay')
   } else {
     if (!open) {
-      console.error(JSON.stringify({ side, route, peerDiagnostics: await browser.diagnostics() }))
+      console.error(JSON.stringify({ side, route, peerDiagnostics: browser.lastDiagnostics() }))
       throw new Error('peer_open_failed')
     }
     selected = await browser.selected()
