@@ -1,0 +1,131 @@
+"""Run a bounded desktop link qualification on macOS or Linux."""
+import argparse
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+base = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser()
+parser.add_argument("action", choices=["start", "run", "status", "clean"])
+parser.add_argument("target")
+parser.add_argument("seconds", type=int, nargs="?", default=900)
+parser.add_argument("--fault", choices=["loss", "duplicate", "leak"], default=None)
+parser.add_argument("--root")
+args = parser.parse_args()
+os.environ.update(APIMES_STUDIO_BACKGROUND_LAUNCH="1")
+if args.action in ("status", "clean"):
+    root = Path(args.target)
+    if root.parent != Path("/tmp") or not root.name.startswith("link-soak-") or root.is_symlink() or root.stat().st_uid != os.getuid():
+        sys.exit("invalid directory")
+    result = json.loads((root/"status.json").read_text())
+    process = subprocess.run(["ps","-p",str(result["pid"]),"-o","command="],capture_output=True,text=True)
+    running = str(base/"soak.py") in process.stdout and str(root) in process.stdout
+    if args.action == "clean":
+        if running and result["state"]=="running":
+            os.kill(result["pid"],signal.SIGTERM)
+            for _ in range(100):
+                if json.loads((root/"status.json").read_text())["state"]!="running":
+                    break
+                time.sleep(.1)
+            else:
+                sys.exit("shutdown incomplete")
+        shutil.rmtree(root)
+        sys.exit(0)
+    if not running and result["state"]=="running":
+        result["state"]="interrupted"
+    print(json.dumps(result))
+    sys.exit(0 if result["state"] in ("passed","running") else 1)
+
+route=args.target
+assert route in ("direct","peer","relay") and 1<=args.seconds<=259200
+if args.action=="start":
+    root=Path(tempfile.mkdtemp(prefix="link-soak-",dir="/tmp"))
+    subprocess.Popen([sys.executable,str(base/"soak.py"),"run",*sys.argv[2:],"--root",str(root)],start_new_session=True,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    print(root)
+    sys.exit(0)
+root=Path(args.root or tempfile.mkdtemp(prefix="link-soak-",dir="/tmp"))
+assert root.parent==Path("/tmp") and root.name.startswith("link-soak-") and not root.is_symlink() and root.stat().st_uid==os.getuid() and not any(root.iterdir())
+print(root,flush=True)
+result={"state":"running","route":route,"pid":os.getpid(),"commit":subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),"seconds":args.seconds,"fault":args.fault}
+def publish():
+    result["updated"]=time.time()
+    for side in ("host","device"):
+        try:
+            result[side]=json.loads((root/(side+".json")).read_text())
+        except (FileNotFoundError,json.JSONDecodeError):
+            pass
+    (root/"status.tmp").write_text(json.dumps(result))
+    (root/"status.tmp").replace(root/"status.json")
+publish()
+children=[]
+def launch(name,*params):
+    proc=subprocess.Popen(["node","--max-old-space-size=192","--import","tsx",str(base/(name+".mts")),str(root),*params],start_new_session=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    children.append(proc)
+    return proc
+def interrupt(*_):
+    raise KeyboardInterrupt
+signal.signal(signal.SIGTERM,interrupt)
+start=time.monotonic()
+state="failed"
+try:
+    os.nice(10)
+    (root/"seed").write_text(secrets.token_urlsafe(32))
+    relay=launch("hub","127.0.0.1")
+    while not (root/"port").exists():
+        if relay.poll()!=None or time.monotonic()-start>20:
+            raise RuntimeError("hub")
+        time.sleep(.1)
+    for side in ("host","device"):
+        launch("endpoint",side,route,"127.0.0.1","127.0.0.1",str(args.seconds),args.fault or "")
+    high=0
+    while True:
+        exits=[p.poll() for p in children]
+        publish()
+        if exits[0]!=None or any(code not in (None,0) for code in exits):
+            raise RuntimeError("endpoint failure")
+        if exits[1:]==[0,0]:
+            if result["host"]["writes"]!=result["device"]["completed"] or not result["host"]["writes"]:
+                raise RuntimeError("reconciliation")
+            state="passed"
+            break
+        if time.monotonic()-start>args.seconds+90:
+            raise RuntimeError("deadline")
+        rows=subprocess.check_output(["ps","-axo","pid=,ppid=,rss=,%cpu="],text=True)
+        table=[line.split() for line in rows.splitlines()]
+        ids={str(p.pid) for p in children}
+        for _ in range(8):
+            ids.update(pid for pid,parent,_,_ in table if parent in ids)
+        rss,cpu=[sum(float(row[i]) for row in table if row[0] in ids) for i in (2,3)]
+        result["peakKiB"]=max(rss,result.get("peakKiB",0))
+        result["peakCpu"]=max(cpu,result.get("peakCpu",0))
+        high=high+1 if cpu>100 else 0
+        if high>6 or rss>1536*1024:
+            raise RuntimeError("resource budget")
+        time.sleep(2)
+except KeyboardInterrupt:
+    state="interrupted"
+except RuntimeError as error:
+    result["reason"]=str(error)
+finally:
+    for child in children:
+        try:
+            os.killpg(child.pid,signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+    for child in children:
+        try:
+            child.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            os.killpg(child.pid,signal.SIGKILL)
+            child.wait()
+    (root/"seed").unlink(missing_ok=True)
+    result["state"]=state
+    publish()
+sys.exit(0 if state=="passed" else 1)

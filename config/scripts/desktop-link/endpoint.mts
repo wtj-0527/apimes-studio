@@ -1,3 +1,4 @@
+import { measure } from './measure.mts'
 import { WebSocket, WebSocketServer } from 'ws'
 import { once } from 'node:events'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -13,11 +14,23 @@ const usePeer = ['soak', 'nat', 'udp', 'symmetric', 'peer', 'switch'].includes(s
 const useDirect = ['soak', 'tcp', 'direct', 'switch'].includes(scenario)
 const isolated = hub !== '127.0.0.1'
 const duration = Number(seconds) * 1000
-const soak = scenario === 'soak'
-const memory: number[] = []
+const soak = scenario === 'soak' || (!isolated && ['peer', 'direct', 'relay'].includes(scenario))
+const fault = process.argv[8]
+const { execute, sample, record, timers, memory, counters } = measure(dir, side, soak, () => ({
+  side,
+  scenario,
+  route,
+  selected,
+  completed,
+  issued,
+  writes,
+  activations,
+  peak,
+  ms: performance.now() - begin
+}))
 let outageStart: number | undefined
 if (soak) {
-  setInterval(() => memory.push(process.memoryUsage().rss), 60000).unref()
+  setInterval(sample, 60000).unref()
 }
 const relay = new WebSocket(`ws://${hub}:${readFileSync(`${dir}/port`, 'utf8')}`)
 relay.once('close', () => {
@@ -67,7 +80,7 @@ const delivery = new DesktopDelivery(
   (body) => {
     const { id } = JSON.parse(String(body))
     if (host) {
-      assert.equal(id, String(++writes))
+      writes = execute(id, writes, auth.live, fault)
       assert(delivery.send(JSON.stringify({ id, ok: true })))
     } else {
       assert.equal(id, String(++completed))
@@ -79,7 +92,14 @@ const path = new DesktopPath(side, 'isolated', readFileSync(`${dir}/seed`, 'utf8
   live: () => auth.live,
   online: () => auth.online,
   expire: fail,
-  lost: fail,
+  lost: () => {
+    counters.disconnects++
+    counters.reason = 'path_lost'
+    if (soak) {
+      record()
+    }
+    fail()
+  },
   suspect: () => {},
   active: (p) => {
     route = p.route
@@ -186,11 +206,15 @@ if (!host) {
 await started.promise
 writeFileSync(`${dir}/${side}-ready`, '')
 const begin = performance.now()
+if (soak) {
+  sample()
+  setInterval(record, 5000).unref()
+}
 const samples = []
 let next = begin
 const cycle = ['direct', 'relay', 'peer', 'relay', 'direct', 'peer']
 let switched = 0
-let nextChange = begin + 300000
+let nextChange = begin + 295000 + Math.random() * 5000
 if (host) {
   while (!existsSync(`${dir}/done`)) {
     await delay(100)
@@ -211,8 +235,8 @@ if (host) {
       next = performance.now() + (scenario === 'switch' ? 0 : 250)
     }
     if (((scenario === 'switch' && switched < 600) || change) && issued === completed) {
-      nextChange = performance.now() + 300000
-      const name = cycle[switched % 6]
+      nextChange = performance.now() + 295000 + Math.random() * 5000
+      const name = scenario === 'switch' || scenario === 'soak' ? cycle[switched % 6] : route
       const count = activations
       const start = performance.now()
       register(name, peers.get(name).send)
@@ -242,6 +266,11 @@ if (isolated && (scenario === 'direct' || scenario === 'peer')) {
   assert(outageStart && performance.now() - outageStart >= duration - 12000)
   assert(host ? writes >= duration / 1000 : completed >= duration / 1000)
 }
+if (soak) {
+  sample()
+  assert(timers.at(-1)! <= timers[0]! + 5, 'timer leak')
+  assert(!counters.duplicates && !counters.lost && !counters.unauthorized, 'invalid ledger')
+}
 if (soak && duration >= 86400000) {
   const median = (samples: number[]) => samples.sort((a, b) => a - b)[30]
   assert(median(memory.slice(-60)) <= median(memory.slice(60, 120)) * 1.1)
@@ -254,23 +283,7 @@ const p95 = samples.sort((a, b) => a - b)[Math.floor(samples.length * 0.95)]
 if (p95) {
   assert(p95 < 500)
 }
-writeFileSync(
-  `${dir}/${side}.json`,
-  JSON.stringify({
-    side,
-    scenario,
-    route,
-    selected,
-    completed,
-    issued,
-    writes,
-    activations,
-    peak,
-    p95,
-    memory,
-    ms: performance.now() - begin
-  })
-)
+record(p95)
 auth.close()
 await browser?.stop()
 listener?.close()
