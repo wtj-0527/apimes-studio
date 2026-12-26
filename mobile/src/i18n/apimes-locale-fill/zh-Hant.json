@@ -1,16 +1,4 @@
 {
-  "downloads": {
-    "paused": "已暫停",
-    "background": "背景下載",
-    "limit": "檔案超過下載限制。",
-    "changed": "檔案已變更，已重新下載",
-    "waiting": "等待連線",
-    "resume": "繼續下載",
-    "failed": "下載失敗，請檢查剩餘空間後重試。",
-    "return": "回到應用程式後繼續",
-    "done": "下載完成",
-    "cancel": "取消"
-  },
   "apimes": {
     "download": {
       "openDownloadPage": "開啟下載頁面"
@@ -69,72 +57,16 @@
         "title": "它負責的儲存庫",
         "tooMany": "最多選 {{max}} 個儲存庫，或者全部勾選。"
       }
-    },
-    "settings": {
-      "backToChat": "返回聊天"
     }
   },
   "chat": {
-    "agentMessage": {
-      "row": {
-        "namesAndMore": "{{names}} 等，另有 {{count}} 位",
-        "notTakenYet": "尚未接手"
-      }
-    },
-    "automation": {
-      "created": "已建立",
-      "didNotStart": "{{name}} 未啟動",
-      "ran": "已執行",
-      "updated": "已更新",
-      "waitingUntil": "等待至 {{time}}"
-    },
-    "botCards": {
-      "request": {
-        "couldNotReach": "無法聯絡 {{name}}",
-        "waiting": "等待回覆"
-      },
-      "tool": {
-        "cantReach": "無法連線至 {{tool}}",
-        "finishInBrowser": "完成 {{tool}} 登入",
-        "finishing": "正在完成 {{tool}} 登入…",
-        "needsSignIn": "{{tool}} 需要登入",
-        "signInAgain": "重新登入 {{tool}}",
-        "unsupported": "暫不支援 {{tool}}",
-        "updateNeeded": "請更新 APIMes Studio 後再使用 {{tool}}"
-      }
-    },
-    "botNotice": {
-      "settings": "設定"
-    },
-    "lookAroundOff": {
-      "meta_other": "最近 {{count}} 次巡視失敗",
-      "title": "已關閉巡視"
-    },
-    "notice": {
-      "opensDetails": "顯示完整通知"
-    },
-    "sessionDivider": {
-      "carriedOver": "已帶入",
-      "earlierMessages": "先前的訊息",
-      "historyNotCarried": "未帶入先前的訊息",
-      "newAgentSession": "新增 {{agent}} 工作階段",
-      "newSession": "新增代理程式工作階段",
-      "notCarriedOver": "未帶入"
-    },
-    "tidyUpOff": {
-      "meta_other": "最近 {{count}} 次整理失敗",
-      "title": "已關閉整理"
-    },
-    "turnStatus": {
-      "waitingForYou": "等你回覆"
-    },
     "botFile": {
-      "noRecord": "此裝置沒有此檔案的儲存記錄",
-      "denied": "沒有權限讀取已儲存的檔案",
-      "unavailable": "暫時無法讀取已儲存的檔案",
-      "location": "請到{{folder}}查看",
       "defaultFolder": "下載/APIMes",
-      "selectedFolder": "你選取的資料夾"
+      "denied": "沒有權限讀取已儲存的檔案",
+      "location": "請到{{folder}}查看",
+      "noRecord": "此裝置沒有此檔案的儲存記錄",
+      "selectedFolder": "你選取的資料夾",
+      "unavailable": "暫時無法讀取已儲存的檔案"
     }
   },
   "diagnostics": {
@@ -146,6 +78,18 @@
       "running": "正在測試 P2P…",
       "summary": "成功次數"
     }
+  },
+  "downloads": {
+    "background": "背景下載",
+    "cancel": "取消",
+    "changed": "檔案已變更，已重新下載",
+    "done": "下載完成",
+    "failed": "下載失敗，請檢查剩餘空間後重試。",
+    "limit": "檔案超過下載限制。",
+    "paused": "已暫停",
+    "resume": "繼續下載",
+    "return": "回到應用程式後繼續",
+    "waiting": "等待連線"
   },
   "onboarding": {
     "sessionViewPreview": {

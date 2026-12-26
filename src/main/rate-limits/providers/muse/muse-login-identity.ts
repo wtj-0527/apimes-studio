@@ -8,7 +8,7 @@ export const MUSE_ACCOUNT_INPUT = [
     id: 1,
     method: 'initialize',
     params: {
-      clientInfo: { name: 'orca', version: '1' },
+      clientInfo: { name: 'apimes-studio', version: '1' },
       capabilities: { experimentalApi: true, userInputDialogs: false }
     }
   },

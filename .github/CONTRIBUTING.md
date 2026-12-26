@@ -3,7 +3,7 @@
 Thanks for contributing to APIMes Studio.
 
 > [!IMPORTANT]
-> **Outside contributors: every PR must link an issue, or it will not be reviewed.** Find or [open an issue](https://github.com/stablyai/orca/issues/new/choose) first, then put `Fixes #123` in the PR description. `Refs #123` does not count. Maintainers are exempt.
+> **Outside contributors: every PR must link an issue, or it will not be reviewed.** Find or [open an issue](https://github.com/wtj-0527/apimes-studio/issues/new/choose) first, then put `Fixes #123` in the PR description. `Refs #123` does not count. Maintainers are exempt.
 
 Found a security vulnerability? Keep the details private and read the [security guidance](./SECURITY.md).
 

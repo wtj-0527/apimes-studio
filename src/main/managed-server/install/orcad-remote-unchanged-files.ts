@@ -190,7 +190,7 @@ export async function uploadReusingInstalledSlot(options: {
   const { conn, localDir, slot, signal, upload } = options
   // Set when a host command's end is unknown: its late writes could replace newer bytes.
   let hostMayStillWrite = false
-  const scratch = await mkdtemp(join(tmpdir(), 'orca-server-upload-')).catch(() => null)
+  const scratch = await mkdtemp(join(tmpdir(), 'apimes-studio-server-upload-')).catch(() => null)
   try {
     if (scratch && (await uploadInParts(scratch))) {
       return

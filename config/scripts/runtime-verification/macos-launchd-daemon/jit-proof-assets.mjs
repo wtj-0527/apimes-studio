@@ -65,7 +65,7 @@ export async function buildProofAssets({
   }
   /** A bundle with a valid signature, optionally with a different sealed Info.plist. */
   const build = async (name, runtime, info = {}) => {
-    const bundle = join(work, name, 'Orca Agents.app')
+    const bundle = join(work, name, 'APIMes Studio Agents.app')
     await jitHost.buildMacDaemonJitHost({
       nodeHelper,
       runtimePath: runtime,
@@ -88,7 +88,7 @@ export async function buildProofAssets({
   packBundle('broken-hangs', await build('broken-hangs', compile('hangs', HANGS)))
 
   const altered = await build('altered', runtimePath)
-  run('/bin/cp', [marks, join(altered, 'Contents/MacOS/Orca Agents')])
+  run('/bin/cp', [marks, join(altered, 'Contents/MacOS/APIMes Studio Agents')])
   packBundle('altered', altered)
   const alteredInfo = await build('altered-info', marks, { CFBundleShortVersionString: '1.0.0' })
   const alteredPlist = join(alteredInfo, 'Contents/Info.plist')
@@ -122,7 +122,7 @@ export async function buildProofAssets({
   appendFileSync(escaped, 'escaped')
   packEntry('absolute-path', [escaped])
   rmSync(escaped)
-  run('/bin/ln', ['-s', dirname(ranMarker), join(evil, 'Orca Agents.app')])
-  packEntry('symlink', ['Orca Agents.app'])
+  run('/bin/ln', ['-s', dirname(ranMarker), join(evil, 'APIMes Studio Agents.app')])
+  packEntry('symlink', ['APIMes Studio Agents.app'])
   return { assets, jitHelper }
 }

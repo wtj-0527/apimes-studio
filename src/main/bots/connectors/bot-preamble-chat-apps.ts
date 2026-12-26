@@ -1,3 +1,4 @@
+import { cliCommandName } from '../../../shared/branding/apimes-machine-names'
 // Per-bot chat app tool lines rendered outside the shared bot-preamble rules cache.
 import { applyApimesAgentBrand } from '../../../shared/branding/apimes-brand'
 import { CHAT_APPS, type ChatAppSource } from '../../../shared/connectors/chat-app-registry'
@@ -86,7 +87,7 @@ export function renderBotBlockWithChatApps(
   }
   const hasSlack = chatApps.includes('slack')
   const leaveApps = leaveThreadAppsPhrase(chatApps)
-  const extraLines = buildNonSlackChatAppLines('orca', chatApps)
+  const extraLines = buildNonSlackChatAppLines(cliCommandName('orca'), chatApps)
   if (hasSlack && extraLines.length === 0 && leaveApps === 'Slack') {
     return sections.block
   }

@@ -49,7 +49,9 @@ export function ShareSkillsSettingsPane({
     updateLocalSettings: updateSettings,
     updateFailedMessage: getHostSettingUpdateFailedMessage(hostLabel, t)
   })
-  const localTeamBlocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.skillSharing)
+  const localTeamBlocked = useOrcaTeamFeatureBlocked(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.skillSharing
+  )
   // A remote host publishes under its own account and applies that team's rules itself.
   const teamBlocked = localTeamBlocked && !runtimeTargetEnvironmentId(hostScope.target)
   const agentSharingEnabled = !teamBlocked && agentSharing.state === 'ready' && agentSharing.value

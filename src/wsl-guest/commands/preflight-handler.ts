@@ -261,14 +261,14 @@ function buildShCommandLookupScript(commands: readonly string[]): string {
   return [
     // A startup banner without a trailing newline would swallow the first result.
     `printf '\\n'`,
-    `for _orca_agent_command in ${commands.map(quotePosixShell).join(' ')}; do`,
+    `for _apimes_studio_agent_command in ${commands.map(quotePosixShell).join(' ')}; do`,
     // Skip Windows-mount shims appended by WSL, matching host-side guest-agent detection.
     buildPosixCommandPathLookupScript(
-      { kind: 'shell-variable', name: '_orca_agent_command' },
+      { kind: 'shell-variable', name: '_apimes_studio_agent_command' },
       { skipWindowsMountDirs: true }
     ),
     'if [ -n "$resolved" ]; then',
-    `printf '${AGENT_PATH_PREFIX}%s\\t%s\\n' "$_orca_agent_command" "$resolved"`,
+    `printf '${AGENT_PATH_PREFIX}%s\\t%s\\n' "$_apimes_studio_agent_command" "$resolved"`,
     'fi',
     'done'
   ].join('\n')

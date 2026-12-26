@@ -20,7 +20,10 @@ export function desktopCoreBuildArgs(alreadyBundled, root) {
   const bundled = new Set(
     alreadyBundled.map((entry) => relative(root, entry).replaceAll('\\', '/'))
   )
-  const workers = [...Object.values(APIMES_DAEMON_CHILD_ENTRY_POINTS), ...DESKTOP_ONLY_WORKERS].filter(
+  const workers = [
+    ...Object.values(APIMES_DAEMON_CHILD_ENTRY_POINTS),
+    ...DESKTOP_ONLY_WORKERS
+  ].filter(
     (entry) =>
       !bundled.has(entry) &&
       !NOT_CORE_WORKERS.has(entry) &&

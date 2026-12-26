@@ -1,3 +1,4 @@
+import { cliCommandName } from '../../shared/branding/apimes-machine-names'
 // How a bot's instructions name this app's Orca CLI, and how Look around reads that name back.
 import { getAppEnvironment, hasAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import type { AgentSessionRecord } from '../../shared/agent-session/lifecycle/agent-session-record'
@@ -7,7 +8,8 @@ import { thisAppOrcaCliLauncher } from '../cli/launchers/this-app-orca-cli-launc
 import { BOT_CLI_PREFIX, PLAIN_WORD } from './bot-look-around-shell-syntax'
 
 // Windows shells don't expand the launcher's form.
-export const BOT_ORCA_CLI = process.platform === 'win32' ? 'orca' : APIMES_STUDIO_CLI_SHELL_LAUNCHER
+export const BOT_ORCA_CLI =
+  process.platform === 'win32' ? cliCommandName('orca') : APIMES_STUDIO_CLI_SHELL_LAUNCHER
 
 export type BotSessionPlace = Partial<
   Pick<AgentSessionRecord['location'], 'executionHostId' | 'wslDistro'>

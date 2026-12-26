@@ -36,16 +36,16 @@
     {
       "name": "apimes-studio-emulator",
       "sourcePath": "skills/apimes-studio-emulator",
-      "packageDigest": "8f572c9290945c0806f9e4311dcee0a26cab73cde51a7870cb53eec5a25133c9",
+      "packageDigest": "3bc60af811247f42337109852fc255b4d4ca9e65a4191921931039f74928ddd6",
       "files": [
         {
           "path": "SKILL.md",
-          "size": 3492,
+          "size": 3494,
           "executable": false,
           "classification": "text",
-          "exactSha256": "ec08522c3acc4211ad2d13cd2ab5983b8ffdf201975ec483d3fe5bc6a0e3ee47",
-          "textNormalizedSha256": "ec08522c3acc4211ad2d13cd2ab5983b8ffdf201975ec483d3fe5bc6a0e3ee47",
-          "identitySha256": "ec08522c3acc4211ad2d13cd2ab5983b8ffdf201975ec483d3fe5bc6a0e3ee47"
+          "exactSha256": "dff563d12065bc6a85b787f5ed0ec99cb2a88ee978fe77cfa3034933a39f8673",
+          "textNormalizedSha256": "dff563d12065bc6a85b787f5ed0ec99cb2a88ee978fe77cfa3034933a39f8673",
+          "identitySha256": "dff563d12065bc6a85b787f5ed0ec99cb2a88ee978fe77cfa3034933a39f8673"
         }
       ]
     },

@@ -32,7 +32,9 @@ export function AllAgentsPermissionSetting({
   onChangeWithoutAuto: (choice: AgentPermissionChoice) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const fullAccessBlocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.agentFullAccess)
+  const fullAccessBlocked = useOrcaTeamFeatureBlocked(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.agentFullAccess
+  )
   const shownChoice = useShownPermissionChoice()
   const withoutAutoMenu = useFullAccessOrOwnMenu(withoutAutoChoice)
   const title = t('settings.agents.permissionsTitle', 'Permissions')

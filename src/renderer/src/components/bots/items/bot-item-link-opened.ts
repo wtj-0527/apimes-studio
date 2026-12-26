@@ -9,33 +9,19 @@ import {
 } from 'react'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import type { LinkAction, LinkActionRequest } from '@/components/link-actions/link-action-request'
-import {
-  isTerminalLinkActionActivation,
-  isTerminalLinkDirectActivation
-} from '@/components/terminal-pane/links/gestures/terminal-link-activation'
+import * as activation from '@/components/terminal-pane/links/gestures/terminal-link-activation'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useAppStore } from '@/store'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { isChatAttachmentStorePath } from '../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
-import {
-  createNativeChatFileHref,
-  routeNativeChatHref
-} from '../../../../../shared/native-chat/file-access/native-chat-href-routing'
+import * as routing from '../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { resolveNativeChatFileLink } from '../../native-chat/links/actions/native-chat-file-link'
 import type { NativeChatFileLinkContext } from '../../native-chat/links/actions/native-chat-file-link-context'
 import { nativeChatPlainLinkClickBehavior } from '../../native-chat/links/actions/native-chat-link-click-behavior'
-import {
-  useNativeChatLinkActionRequest,
-  useNativeChatLinkActionRequestHost,
-  useNativeChatLinkClick,
-  type NativeChatLinkActionRequestHost
-} from '../../native-chat/links/actions/native-chat-link-click-context'
-import {
-  useNativeChatLinkActions,
-  type NativeChatWebLinkSourceResolver
-} from '../../native-chat/links/actions/use-native-chat-link-actions'
+import * as clickContext from '../../native-chat/links/actions/native-chat-link-click-context'
+import * as actionsApi from '../../native-chat/links/actions/use-native-chat-link-actions'
 import { handleBotItemFileLinkClick, type BotItemFileContext } from './bot-item-file-open'
 
 /** Where the item floats (the Activity popover): called once a link inside it opens, so it closes. */
@@ -47,7 +33,7 @@ export function useBotItemLinkOpened(): (() => void) | null {
 
 /** Opens a web chip/row through the item view's link handler, falling back to system browser. */
 export function useOpenWeb(): (url: string, event: MouseEvent<HTMLElement>) => void {
-  const onLinkClick = useNativeChatLinkClick()
+  const onLinkClick = clickContext.useNativeChatLinkClick()
   const onLinkOpened = useBotItemLinkOpened()
   return (url, event) => {
     if (!onLinkClick) {
@@ -69,13 +55,13 @@ export function useOpenWeb(): (url: string, event: MouseEvent<HTMLElement>) => v
 export function useOpenBotItemFile(
   fileContext: BotItemFileContext | undefined
 ): (path: string, event: MouseEvent<HTMLElement>) => void {
-  const linkActionHost = useNativeChatLinkActionRequest()
+  const linkActionHost = clickContext.useNativeChatLinkActionRequest()
   const onLinkOpened = useBotItemLinkOpened()
-  const onLinkClick = useNativeChatLinkClick()
+  const onLinkClick = clickContext.useNativeChatLinkClick()
   return (path, event) => {
     const remote = !fileContext || fileContext.runtimeContext.target.kind === 'environment'
     if (remote && onLinkClick && isChatAttachmentStorePath(path)) {
-      onLinkClick(event, createNativeChatFileHref(path, 'literal'))
+      onLinkClick(event, routing.createNativeChatFileHref(path, 'literal'))
       return
     }
     if (fileContext && handleBotItemFileLinkClick(path, fileContext, event, linkActionHost)) {
@@ -140,12 +126,12 @@ export function botItemDirectLinkOpen(
   if (event.button !== 0 && event.button !== 1) {
     return 'none'
   }
-  const route = routeNativeChatHref(href)
+  const route = routing.routeNativeChatHref(href)
   if (route.kind === 'file') {
     if (!fileLinkContext) {
       return 'none'
     }
-    const behavior = isTerminalLinkActionActivation(event)
+    const behavior = activation.isTerminalLinkActionActivation(event)
       ? nativeChatPlainLinkClickBehavior(useAppStore.getState().settings)
       : 'open'
     if (behavior !== 'open') {
@@ -159,17 +145,17 @@ export function botItemDirectLinkOpen(
   if (/^mailto:/i.test(route.url)) {
     if (event.defaultPrevented) {
       const actions =
-        isTerminalLinkActionActivation(event) &&
+        activation.isTerminalLinkActionActivation(event) &&
         nativeChatPlainLinkClickBehavior(useAppStore.getState().settings) === 'actions'
       return actions ? 'none' : 'immediate'
     }
     return isWebClientLocation() && isNativeAnchorNavigation(event) ? 'defer' : 'none'
   }
   if (/^https?:/i.test(route.url)) {
-    if (isTerminalLinkDirectActivation(event)) {
+    if (activation.isTerminalLinkDirectActivation(event)) {
       return 'immediate'
     }
-    if (isTerminalLinkActionActivation(event)) {
+    if (activation.isTerminalLinkActionActivation(event)) {
       const behavior = nativeChatPlainLinkClickBehavior(useAppStore.getState().settings)
       if (behavior === 'open') {
         return 'immediate'
@@ -189,10 +175,10 @@ const ITEM_LINK_SELECTOR = 'a[role="link"]:not([href])'
 export function useBotItemLinkHost(
   fileLinkContext: NativeChatFileLinkContext | null,
   paneRef: RefObject<HTMLElement | null>,
-  resolveWebLinkSource?: NativeChatWebLinkSourceResolver
+  resolveWebLinkSource?: actionsApi.NativeChatWebLinkSourceResolver
 ): {
   onLinkClick: CommentMarkdownLinkClickHandler | undefined
-  linkActionHost: NativeChatLinkActionRequestHost
+  linkActionHost: clickContext.NativeChatLinkActionRequestHost
   linkActionRequest: LinkActionRequest | null
   closeLinkActions: (dismissed?: LinkActionRequest) => void
   onOpenSettings: (() => void) | undefined
@@ -206,12 +192,15 @@ export function useBotItemLinkHost(
     linkActionRequest: rawLinkActionRequest,
     requestLinkActions,
     closeLinkActions: baseCloseLinkActions
-  } = useNativeChatLinkActions(fileLinkContext, paneRef, {
+  } = actionsApi.useNativeChatLinkActions(fileLinkContext, paneRef, {
     sessionId: null,
     isVisible: true,
     resolveWebLinkSource
   })
-  const linkActionHost = useNativeChatLinkActionRequestHost(requestLinkActions, paneRef)
+  const linkActionHost = clickContext.useNativeChatLinkActionRequestHost(
+    requestLinkActions,
+    paneRef
+  )
   const onLinkOpened = useBotItemLinkOpened()
   const hasLinkOpened = onLinkOpened !== null
   const notifyLinkOpened = useLatestHandler(() => onLinkOpened?.())
@@ -269,7 +258,7 @@ export function useBotItemLinkHost(
               return
             }
             const anchor = event.target.closest('a[href]')
-            if (anchor && routeNativeChatHref(anchor.getAttribute('href')).kind === 'web') {
+            if (anchor && routing.routeNativeChatHref(anchor.getAttribute('href')).kind === 'web') {
               queueMicrotask(notifyLinkOpened)
             }
           },
@@ -279,7 +268,7 @@ export function useBotItemLinkHost(
         }
         if (!baseOnLinkClick) {
           const anchor = event.target.closest('a[href]')
-          if (anchor && routeNativeChatHref(anchor.getAttribute('href')).kind === 'web') {
+          if (anchor && routing.routeNativeChatHref(anchor.getAttribute('href')).kind === 'web') {
             queueMicrotask(notifyLinkOpened)
             return
           }

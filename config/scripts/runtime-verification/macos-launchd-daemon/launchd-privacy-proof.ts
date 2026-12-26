@@ -24,7 +24,7 @@ import { check, run } from './macos-process-inspection'
 function registeredHelpers(): string[] {
   const dump = run('/bin/sh', [
     '-c',
-    '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -dump Bundle | grep "^path: .*/Orca Agents.app" || true'
+    '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -dump Bundle | grep "^path: .*/APIMes Studio Agents.app" || true'
   ])
   return dump
     .split('\n')
@@ -35,10 +35,10 @@ function registeredHelpers(): string[] {
 /** What the privacy services logged about the helper, such as an access check or a Local Network lookup. */
 function privacyLogBetween(startedAt: Date, endedAt = new Date()): string[] {
   const predicate =
-    '(process == "tccd" OR process == "nehelper" OR process == "nesessionmanager") AND eventMessage CONTAINS "Orca Agents"'
+    '(process == "tccd" OR process == "nehelper" OR process == "nesessionmanager") AND eventMessage CONTAINS "APIMes Studio Agents"'
   return run('/bin/sh', [
     '-c',
-    `/usr/bin/log show --start @${Math.floor(startedAt.getTime() / 1000)} --end @${Math.ceil(endedAt.getTime() / 1000)} --info --debug --style compact --predicate '${predicate}' | grep "Orca Agents" || true`
+    `/usr/bin/log show --start @${Math.floor(startedAt.getTime() / 1000)} --end @${Math.ceil(endedAt.getTime() / 1000)} --info --debug --style compact --predicate '${predicate}' | grep "APIMes Studio Agents" || true`
   ])
     .split('\n')
     .filter(Boolean)

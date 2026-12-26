@@ -146,7 +146,9 @@ export function pendingChatPrompt(
     ...(summary ? { summary } : {}),
     options: body.options.map((option) => {
       const { id, label, description } = option
-      const own = APIMES_STUDIO_WORDED_AGENTS.has(agent) ? approvalJournalOwnOption(option) : undefined
+      const own = APIMES_STUDIO_WORDED_AGENTS.has(agent)
+        ? approvalJournalOwnOption(option)
+        : undefined
       return { id, label, ...(description ? { description } : {}), ...(own ? { own } : {}) }
     })
   }

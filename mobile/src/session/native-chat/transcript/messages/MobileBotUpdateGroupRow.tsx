@@ -1,6 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { View } from 'react-native'
-import { Bot, Brain, ListTodo, Notebook, Send, Wrench, Zap } from '../../../../components/icons/app-icons'
+import {
+  Bot,
+  Brain,
+  ListTodo,
+  Notebook,
+  Send,
+  Wrench,
+  Zap
+} from '../../../../components/icons/app-icons'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { agentMessagePrimarySender } from '../../../../../../src/shared/agent-session/view/messages/agent-message-presentation'
 import {

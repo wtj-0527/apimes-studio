@@ -29,7 +29,7 @@ import {
   unreadNoticesCover,
   type SideChatRuns
 } from './bot-side-chat-active-runs'
-import { type ReadBotRequest } from './bot-replaced-home-requests'
+import { readRequestsLine, type ReadBotRequest } from './bot-replaced-home-requests'
 
 export { BOT_SIDE_CHAT_NOTICE_SENDER, sideChatBoundAutomations, sideChatOwesNoRunsOrAutomations }
 const LIMIT = 10
@@ -275,7 +275,7 @@ export async function handOverBotChatToHome(
           priority: 'normal',
           threadId: dedupeThread,
           subject: mail.subject,
-          body: [mail.body, qLine].filter(Boolean).join('\n'),
+          body: [mail.body, readRequestsLine(readRequests, to), qLine].filter(Boolean).join('\n'),
           payload,
           orcaAuthored: 'side-chat-notice'
         })

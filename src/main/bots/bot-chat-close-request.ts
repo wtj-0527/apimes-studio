@@ -26,7 +26,7 @@ import { sideChatBoundAutomations } from './bot-side-chat-handover'
 import { chatPersonOf } from './team-share/chat-tab-person'
 
 const WORKING = 'It is working, has a message waiting, or waits for an answer.'
-const UNKNOWN = 'Orca cannot tell yet whether it is working. Try again.'
+const UNKNOWN = 'APIMes Studio cannot tell yet whether it is working. Try again.'
 const CHANGED = 'It changed while it was being closed. Try again.'
 
 /** Closes `chatId`, or leaves it open and says why. `askingChatId` is the chat the request came from. */

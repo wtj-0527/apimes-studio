@@ -54,7 +54,7 @@ export function useTopChromeOcclusions(): ReservedRegions['occlusions'] {
 export function subscribeKeyboardInset(listener: (keyboardInset: number) => void): void {
   // Why: any listener starts the native probes, and the regions are first reported only once.
   observeRegions()
-  OrcaReservedRegions?.addListener('onKeyboardInsetChange', ({ keyboardInset }) =>
+  ApimesReservedRegions?.addListener('onKeyboardInsetChange', ({ keyboardInset }) =>
     listener(keyboardInset)
   )
 }

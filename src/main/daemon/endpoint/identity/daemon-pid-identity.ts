@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { getDaemonPidPath } from '../../launch/daemon-spawner'
 import { parseDaemonPidFile, type ParsedDaemonPid } from './daemon-pid-file-parse'
-import { getPsProcessIdentityAsync, type ProcessIdentity } from './daemon-process-identity-query'
-import { queryWindowsProcess } from './daemon-process-inspection'
+import { getPsProcessIdentityAsync } from './daemon-process-identity-query'
+import { queryWindowsProcessIdentity } from './windows-daemon-process-identity'
 import {
   START_TIME_TOLERANCE_MS,
   getProcessStartedAtMs,
@@ -12,10 +12,6 @@ import {
 } from './daemon-process-start-time'
 import { readDaemonProcessIncarnation } from './daemon-ready-identity'
 import { PROTOCOL_VERSION } from '../../protocol/daemon-protocol-version'
-import {
-  isStartupDiagnosticsEnabled,
-  logStartupDiagnostic
-} from '../../../startup/diagnostics/startup-diagnostics'
 
 // Windows OS creation precedes Node self-report; allow bootstrap delays from antivirus or disk pressure.
 const WIN32_START_TIME_TOLERANCE_MS = 10_000
@@ -142,25 +138,6 @@ export function isNoSuchProcessError(error: unknown): boolean {
 
 /** Inspection failures are unknown, never proof that a live daemon lost ownership. */
 export type DaemonProcessIdentity = 'match' | 'mismatch' | 'unknown'
-
-async function queryWindowsProcessIdentity(pid: number): Promise<ProcessIdentity | null> {
-  const startedAt = performance.now()
-  try {
-    const evidence = await queryWindowsProcess(pid)
-    // A signal-live PID with an absent or denied table row has unknown identity.
-    return evidence.status === 'present' && evidence.commandLine
-      ? { commandLine: evidence.commandLine, startedAtMs: evidence.startedAtMs }
-      : null
-  } finally {
-    if (isStartupDiagnosticsEnabled()) {
-      logStartupDiagnostic('daemon-pid-check', {
-        t: Math.round(performance.now()),
-        pid,
-        ms: Math.round(performance.now() - startedAt)
-      })
-    }
-  }
-}
 
 type RecordedDaemonStart = Pick<ParsedDaemonPid, 'startedAtMs'> &
   Partial<Pick<ParsedDaemonPid, 'linuxStartTicks' | 'bootId'>>

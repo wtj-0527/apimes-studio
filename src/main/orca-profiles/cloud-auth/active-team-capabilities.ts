@@ -162,7 +162,9 @@ export function initializeActiveTeamProfile(
   profile: OrcaProfileSummary
 ): (session: OrcaCloudSession | undefined) => void {
   // Read at each use, so a rule that arrives or expires applies to the next launch and approval.
-  setAgentFullAccessPolicy(() => isTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.agentFullAccess))
+  setAgentFullAccessPolicy(() =>
+    isTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.agentFullAccess)
+  )
   const candidate: ActiveTeamProfile = { root, profile, session: undefined, sessionRevision: 0 }
   active = candidate
   publishChange('', true)

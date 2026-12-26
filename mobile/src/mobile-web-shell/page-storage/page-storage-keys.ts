@@ -100,7 +100,7 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   appKey('terminalPredictiveEchoStyle'),
   appKey('browserViewModes'),
   appKey('nativeChat:recentMentions'),
-  'orca:botGroupItemsEverywhere',
+  appKey('botGroupItemsEverywhere'),
   CLOSED_BOT_GROUP_THREADS_PREFIX
 ] as const
 

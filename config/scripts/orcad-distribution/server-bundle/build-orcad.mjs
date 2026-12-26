@@ -154,7 +154,9 @@ function stagePrebuildSlot(target) {
   const expected = orcadNodePtySlotFiles(target).sort()
   const providerExec = targetIsWindows ? [] : [APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE]
   const terminalHost = slotNeedsTerminalHost(target) ? [APIMES_DAEMON_TERMINAL_HOST_SLOT_FILE] : []
-  const cowClone = slotNeedsWorktreeCowClone(target) ? [APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE] : []
+  const cowClone = slotNeedsWorktreeCowClone(target)
+    ? [APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE]
+    : []
   const expectedAll = [...expected, ...providerExec, ...terminalHost, ...cowClone].sort()
   if (slotFiles.join('\0') !== expectedAll.join('\0')) {
     throw new Error(

@@ -15,7 +15,7 @@ import {
   refreshHostOrcaRestartImpact,
   restartHostOrcaUpdate
 } from './host-orca-update'
-import { hostOrcaUpdateKey, readSnapshot } from './host-orca-update-transport'
+import { readSnapshot } from './host-orca-update-transport'
 
 type FakeHost = {
   appVersion: string

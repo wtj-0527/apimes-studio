@@ -15,7 +15,7 @@ export function logRelayConnected(log: RelayRecoveryLog): void {
   })
 }
 
-export function logDirectAdopted(log: RelayRecoveryLog, path: 'lan' | 'tailscale'): void {
+export function logDirectAdopted(log: RelayRecoveryLog, path: 'lan' | 'tailscale' | 'p2p'): void {
   log('runtime channel migrated to direct', undefined, {
     level: 'success',
     code: 'direct-adopted',

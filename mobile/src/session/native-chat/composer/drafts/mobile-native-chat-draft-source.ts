@@ -18,7 +18,7 @@ import {
   registerSavedMobileNativeChatInFlightSends,
   restoredFiles,
   restoredImages,
-  savedMobileNativeChatFiles
+  savedChips
 } from '../delivery/mobile-native-chat-in-flight-sends'
 import {
   mobileNativeChatOfflineSendScopes,
@@ -43,10 +43,6 @@ setMobileNativeChatDraftSource({
     ]
     for (const scope of new Set(scopes)) {
       const inFlight = inFlightByScope.get(scope) ?? []
-      // Chips riding a send are saved with it, not twice.
-      const sending = new Set(
-        inFlight.flatMap((send) => [...send.images, ...send.files]).map((chip) => chip.path)
-      )
       const inputs = readMobileNativeChatDraftInputs(scope)
       const current = userDraft(readMobileNativeChatDraft(scope, null))
       const text = current?.text ?? ''
@@ -54,9 +50,8 @@ setMobileNativeChatDraftSource({
         text,
         skills: text === '' ? [] : [...readMobileNativeChatDraftSkills(scope, null)],
         skillOrigin: text === '' ? undefined : current?.skillOrigin,
-        // A photo still uploading (no path yet) is saved once it lands.
-        images: inputs.images.flatMap(({ path }) => (!path || sending.has(path) ? [] : [{ path }])),
-        files: savedMobileNativeChatFiles(inputs.files).filter((file) => !sending.has(file.path)),
+        ...(inputs.imported?.length ? { imported: inputs.imported } : {}),
+        ...savedChips(inputs, inFlight),
         inFlight,
         queued: savedMobileNativeChatOfflineSends(scope, inFlight),
         ...(inputs.targetSelection ? { targetSelection: inputs.targetSelection } : {}),
@@ -85,6 +80,7 @@ setMobileNativeChatDraftSource({
     }
     updateMobileNativeChatDraftInputs(scope, (held) => ({
       ...held,
+      imported: saved.imported,
       images: restoredImages(saved.images),
       files: restoredFiles(saved.files),
       unconfirmedPost: saved.unconfirmedPost

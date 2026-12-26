@@ -1,3 +1,4 @@
+import { encodeBase64Url } from '../../../../src/shared/text/base64-url'
 import { Platform } from 'react-native'
 import * as z from 'zod'
 import { hashRelayCredential } from '../../../../src/shared/remote-runtime/relay/relay-credential-hash'

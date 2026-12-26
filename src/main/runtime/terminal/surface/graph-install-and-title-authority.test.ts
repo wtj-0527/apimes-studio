@@ -115,15 +115,13 @@ describe('switch-on graph installs and title authority', () => {
 
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test inspects protected runtime method.
     const internal = runtime as unknown as {
-      captureSessionTitleAuthority: () => ReadonlyMap<string, ReadonlySet<string>>
+      sessionTitles: { capture: () => ReadonlyMap<string, ReadonlySet<string>> }
     }
-    expect(
-      internal.captureSessionTitleAuthority().get(RENDERER_WT)?.has(`${TAB_R}::${LEAF_R}`)
-    ).toBe(true)
+    expect(internal.sessionTitles.capture().get(RENDERER_WT)?.has(`${TAB_R}::${LEAF_R}`)).toBe(true)
 
     const prevOracle = process.env.APIMES_STUDIO_LAYOUT_CACHE_ORACLE
     // Without the oracle forcing a full recompute for verification, steady syncs must stay scoped.
-    const captureSpy = vi.spyOn(internal, 'captureSessionTitleAuthority')
+    const captureSpy = vi.spyOn(internal.sessionTitles, 'capture')
 
     // Steady-state unchanged sync: scoped path runs without scanning all workspaces.
     await runtime.syncWindowGraph(1, {
@@ -150,7 +148,7 @@ describe('switch-on graph installs and title authority', () => {
     }
     captureSpy.mockRestore()
     expect(
-      internal.captureSessionTitleAuthority().get(RENDERER_WT)?.has(`${TAB_R}::${LEAF_R}`) ?? false
+      internal.sessionTitles.capture().get(RENDERER_WT)?.has(`${TAB_R}::${LEAF_R}`) ?? false
     ).toBe(false)
     expect(runtime.mobileSessionTabsByWorktree.get(RENDERER_WT)?.snapshotVersion).toBeGreaterThan(
       beforeRemote!.snapshotVersion
@@ -538,13 +536,15 @@ describe('switch-on graph installs and title authority', () => {
 
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test exercises protected title authority helper directly.
     const internal = runtime as unknown as {
-      beginScopedSessionTitleAuthority: (
-        windowId: number,
-        rendererGeneration: string
-      ) => {
-        recordOwnershipChange: (prev: ReadonlySet<string>, next: ReadonlySet<string>) => void
-        republish: (alreadyChanged?: ReadonlySet<string>) => void
-      } | null
+      sessionTitles: {
+        beginScoped: (
+          windowId: number,
+          rendererGeneration: string
+        ) => {
+          recordOwnershipChange: (prev: ReadonlySet<string>, next: ReadonlySet<string>) => void
+          republish: (alreadyChanged?: ReadonlySet<string>) => void
+        } | null
+      }
       mainSurfaces: () => {
         ownedWorkspaces: () => ReadonlySet<string>
         terminalChanged: (worktreeIds?: Iterable<string>) => void
@@ -557,7 +557,7 @@ describe('switch-on graph installs and title authority', () => {
     // Flip ownership off main without calling storeMobileSessionSnapshot (kills M2).
     const ownedBefore = internal.mainSurfaces().ownedWorkspaces()
     expect(ownedBefore.has(WORKTREE_ID)).toBe(true)
-    const scopedLeave = internal.beginScopedSessionTitleAuthority(1, 'gen-1')!
+    const scopedLeave = internal.sessionTitles.beginScoped(1, 'gen-1')!
     expect(scopedLeave).not.toBeNull()
     routeSpy.mockReturnValue(null)
     internal.mainSurfaces().terminalChanged([WORKTREE_ID])
@@ -569,7 +569,7 @@ describe('switch-on graph installs and title authority', () => {
 
     // Flip ownership back onto main without calling storeMobileSessionSnapshot.
     touchSpy.mockClear()
-    const scopedEnter = internal.beginScopedSessionTitleAuthority(1, 'gen-1')!
+    const scopedEnter = internal.sessionTitles.beginScoped(1, 'gen-1')!
     routeSpy.mockReturnValue(LOCAL_EXECUTION_HOST_ID)
     internal.mainSurfaces().terminalChanged([WORKTREE_ID])
     const ownedAfterEnter = internal.mainSurfaces().ownedWorkspaces()

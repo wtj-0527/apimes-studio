@@ -9,7 +9,10 @@ import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remot
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { joinRemotePath, type RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
-import { APIMES_DAEMON_READINESS_FILENAME, APIMES_DAEMON_READINESS_MAX_BYTES } from './orcad-remote-host-support'
+import {
+  APIMES_DAEMON_READINESS_FILENAME,
+  APIMES_DAEMON_READINESS_MAX_BYTES
+} from './orcad-remote-host-support'
 import {
   LEFTOVER_OWNER_SCRIPT,
   LOOPBACK_OWNER_GONE_SCRIPT,
@@ -29,11 +32,11 @@ const GUARD_SHARED_SHELL_NAMES = new Set(
   ).split(' ')
 )
 
-/** Shortens guard-internal `orcad_*` shell identifiers at emit time so WSL launches stay well within Windows command budgets. */
+/** Shortens guard-internal `apimes_studio_*` shell identifiers at emit time so WSL launches stay well within Windows command budgets. */
 export function compactPosixGuardShell(parts: readonly string[]): string {
   const map = new Map<string, string>()
   let idx = 0
-  return parts.join(' ').replace(/(?<![/.])\borcad_[a-z0-9_]+\b/gu, (name) => {
+  return parts.join(' ').replace(/(?<![/.])\bapimes_studio_[a-z0-9_]+\b/gu, (name) => {
     if (GUARD_SHARED_SHELL_NAMES.has(name)) {
       return name
     }
@@ -126,9 +129,9 @@ export function posixCrossNamespaceDeadProbeCommand(
     options.useSlotRuntimeFn ??
     selectOrcadSlotRuntimeCommand(host, remoteInstallDir, legacyNodePath)
   const aotProbe =
-    '"$orcad_runtime" --orca-internal-child cross-ns-socket-probe "$orcad_np_m" "$orcad_np_l" "$orcad_np_r"'
+    '"$apimes_studio_runtime" --apimes-studio-internal-child cross-ns-socket-probe "$apimes_studio_np_m" "$apimes_studio_np_l" "$apimes_studio_np_r"'
   // The compiled probe can't tell a dropped connect from a live server; the script can. The "(" is for old bash inside $().
-  const checkedAotProbe = `orcad_np_a=$(${aotProbe}) && case "$orcad_np_a" in ("" | *UNKNOWN*) false ;; (*) printf "%s\\n" "$orcad_np_a" ;; esac ||`
+  const checkedAotProbe = `apimes_studio_np_a=$(${aotProbe}) && case "$apimes_studio_np_a" in ("" | *UNKNOWN*) false ;; (*) printf "%s\\n" "$apimes_studio_np_a" ;; esac ||`
   const aotFirst = { ssh: `${aotProbe} ||`, wsl: checkedAotProbe, 'wsl-set-aside': '' }[
     options.mode ?? 'ssh'
   ]
@@ -137,7 +140,7 @@ export function posixCrossNamespaceDeadProbeCommand(
     'if [ -f "$(dirname "$apimes_studio_runtime")/.aot" ] && [ "$(cat "$(dirname "$apimes_studio_runtime")/.aot" 2>/dev/null)" = "1" ]; then ' +
     `${aotFirst} ` +
     '{ apimes_studio_np_f="${apimes_studio_llock:-$(dirname "$apimes_studio_np_m")/.apimes-studiod-probe}.p.$$.cjs"; trap \'rm -f "$apimes_studio_np_f" 2>/dev/null\' EXIT; printf "%s" "$apimes_studio_np_js" > "$apimes_studio_np_f" 2>/dev/null && ' +
-    '"$apimes_studio_runtime" --orca-internal-child run-script "$apimes_studio_np_f" "$apimes_studio_np_m" "$apimes_studio_np_l" "$apimes_studio_np_r"; }; ' +
+    '"$apimes_studio_runtime" --apimes-studio-internal-child run-script "$apimes_studio_np_f" "$apimes_studio_np_m" "$apimes_studio_np_l" "$apimes_studio_np_r"; }; ' +
     'else BUN_BE_BUN=1 "$apimes_studio_runtime" -e "$apimes_studio_np_js" "$apimes_studio_np_m" "$apimes_studio_np_l" "$apimes_studio_np_r"; fi; }'
   return (
     `apimes_studio_np_m=${metaPath}; apimes_studio_np_l=${lockPath}; apimes_studio_np_r=${readinessPath}; ` +

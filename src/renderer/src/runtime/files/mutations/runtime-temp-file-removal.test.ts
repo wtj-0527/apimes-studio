@@ -1,9 +1,12 @@
 // @vitest-environment happy-dom
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { createCompatibleRuntimeStatusResponse } from '../../rpc/testing/runtime-compatibility-test-fixture'
 import { readRuntimeHostContact } from '../../hosts/connections/runtime-host-contact-regained'
 import { replaceRuntimeEnvironmentRevisions } from '../../rpc/environment-revisions/runtime-environment-revision'
+import { setApimesUpstreamTestMode } from '../../../../../shared/branding/apimes-fork-mode'
+beforeEach(() => setApimesUpstreamTestMode(false))
+afterEach(() => setApimesUpstreamTestMode(true))
 import { uploadRuntimeFileWithoutClobber } from '../imports/runtime-file-upload-client'
 import { removeRuntimeTempFile } from './runtime-temp-file-removal'
 

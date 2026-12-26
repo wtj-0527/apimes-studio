@@ -22,7 +22,9 @@ export function YoloPermissionsControl({
 }): React.JSX.Element {
   const t = useTranslate()
   const switchId = useId()
-  const fullAccessBlocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.agentFullAccess)
+  const fullAccessBlocked = useOrcaTeamFeatureBlocked(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.agentFullAccess
+  )
   const overrides = useAppStoreKey('settings', (settings) => settings?.agentPermissionOverrides)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(false)

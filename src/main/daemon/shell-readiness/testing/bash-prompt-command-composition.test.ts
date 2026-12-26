@@ -43,7 +43,7 @@ function runInteractiveBash(
       env: {
         ...inheritedEnv,
         HOME: tempHome,
-        ORCA_SHELL_FEATURES: 'ready',
+        APIMES_STUDIO_SHELL_FEATURES: 'ready',
         TERM: 'xterm',
         ...extraEnv
       },
@@ -109,7 +109,7 @@ PROMPT_COMMAND=(__status_a __status_b)
     expect(output.split('PROMPT_BACKSLASH:<\\>')).toHaveLength(
       bashPreservesOddTerminalBackslash ? 4 : 1
     )
-    expect(output).not.toContain('PROMPT_BACKSLASH:<__orca_')
+    expect(output).not.toContain('PROMPT_BACKSLASH:<__apimes_studio_')
     expectLifecycle(output)
   })
 
@@ -152,7 +152,7 @@ PROMPT_COMMAND='printf "PROMPT_REMATCH:<%s>\\n" "\${BASH_REMATCH[1]-unset}"'
       // Why: recursion then fails fast with a nesting error instead of exhausting the stack.
       'FUNCNEST=100',
       // Why: wait for Orca's preexec to exist; earlier, every rcfile command runs the system command-not-found handler.
-      `trap 'declare -F __orca_osc133_preexec >/dev/null && trap '\\''__orca_osc133_preexec'\\'' DEBUG 2>/dev/null; printf "PRIVATE_TRAP\\n"' DEBUG`,
+      `trap 'declare -F __apimes_studio_osc133_preexec >/dev/null && trap '\\''__apimes_studio_osc133_preexec'\\'' DEBUG 2>/dev/null; printf "PRIVATE_TRAP\\n"' DEBUG`,
       'PROMPT_COMMAND=\'printf "HOOK_PRIVATE\\n"\''
     ].join('\n')
     const output = runInteractiveBash(profile, tempHome)

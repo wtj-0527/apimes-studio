@@ -130,7 +130,8 @@ export function workersByHome(info: HostWorktreeInfo | undefined, ownInstallatio
     rows,
     ownInstallationId ? { ownInstallationId, servers: [] } : undefined,
     hostOf,
-    new Map([[LOCAL_EXECUTION_HOST_ID, info?.workspaceLineage ?? {}]])
+    new Map([[LOCAL_EXECUTION_HOST_ID, info?.workspaceLineage ?? {}]]),
+    rows.length
   )
   return (homeWorktreeId: string, bot: PhoneBot, others?: BotOthersWork) => {
     const home = homes.get(homeWorktreeId)

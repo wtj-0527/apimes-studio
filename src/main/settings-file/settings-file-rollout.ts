@@ -22,4 +22,3 @@ export async function settingsFileEnabled(store: Pick<Store, 'getSettings'>): Pr
     installId: store.getSettings().telemetry?.installId ?? null
   })
 }
-

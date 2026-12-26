@@ -2,7 +2,12 @@
 // scrolls. A run opens its result on a page inside the sheet; runs that didn't finish can be shown alone.
 import { useState, type ReactNode } from 'react'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { ChevronRight, CircleAlert, CircleCheck, Clock } from '../../../../components/icons/app-icons'
+import {
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  Clock
+} from '../../../../components/icons/app-icons'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
 import type { AutomationResultNote } from '../../../../../../src/shared/bots/bot-automation-result-note'
 import { nativeChatBotUpdateLine } from '../../../../../../src/shared/native-chat/transcript/bot-chat/native-chat-bot-update-line'

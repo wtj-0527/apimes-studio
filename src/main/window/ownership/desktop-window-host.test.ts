@@ -202,7 +202,8 @@ function createFakeCore() {
   ]
 
   const core: DesktopWindowOwnershipCore = {
-    isTransferring: () => false, currentClaimsSnapshot: () => snapshot,
+    isTransferring: () => false,
+    currentClaimsSnapshot: () => snapshot,
     ownerOf: () => MAIN_WINDOW_KEY,
     ownerOfTab: () => MAIN_WINDOW_KEY,
     hasNonMainOwners: () => true,

@@ -1,4 +1,5 @@
-import { legacyMachine } from '../../shared/branding/apimes-legacy-machine'
+import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
+import { APIMES_STUDIO_DOWNLOAD_ORIGIN } from '../../shared/apimes/apimes-studio-downloads'
 import { chmod, mkdir, rename, rm, access, constants as fsConstants, stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { release } from 'node:os'
@@ -146,6 +147,13 @@ export function createBunAotCliMarkerSync(options: {
 }
 
 export function releaseAssetUrl(appVersion: string, assetName: string): string {
+  if (isApimesForkActive()) {
+    const version = appVersion.replace(/^v/, '')
+    const channel = /-nightly[.]/.test(version) ? 'nightly' : 'stable'
+    return [APIMES_STUDIO_DOWNLOAD_ORIGIN, 'desktop', channel, version, 'runtime', assetName].join(
+      '/'
+    )
+  }
   const channel = releaseChannel.getVersionChannel(appVersion)
   const repo = channel
     ? releaseChannel.getReleaseRepoForChannel(channel)
@@ -168,7 +176,7 @@ export function bunAotRuntimeDownloadUrl(
     return apimesUrl
   }
   const exeSuffix = platform === 'win32' ? '.exe' : ''
-  return releaseAssetUrl(appVersion, `${legacyMachine.runtime}-${platform}-${arch}${exeSuffix}`)
+  return releaseAssetUrl(appVersion, `apimes-studio-runtime-${platform}-${arch}${exeSuffix}`)
 }
 
 type BunAotFileDownload = {

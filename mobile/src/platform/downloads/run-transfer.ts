@@ -108,17 +108,16 @@ export async function runTransfer(
           const last = task.progress
           task.progress = { bytes, total }
           if (
-            !last ||
-            Math.floor((last.bytes * 100) / total) !== Math.floor((bytes * 100) / total)
+            (!last ||
+              Math.floor((last.bytes * 100) / total) !== Math.floor((bytes * 100) / total)) &&
+            hasLease(task.id)
           ) {
-            if (hasLease(task.id)) {
-              const live = androidJobs?.progress(
-                task.id,
-                total ? Math.floor((bytes * 100) / total) : 0
-              )
-              if (background && !live) {
-                throw new Error('Job stopped')
-              }
+            const live = androidJobs?.progress(
+              task.id,
+              total ? Math.floor((bytes * 100) / total) : 0
+            )
+            if (background && !live) {
+              throw new Error('Job stopped')
             }
           }
         },

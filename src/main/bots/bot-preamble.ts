@@ -1,5 +1,5 @@
-import { botOrcaCliCommand, type BotSessionPlace } from './bot-orca-cli-command'
-import { APIMES_STUDIO_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
+import { BOT_ORCA_CLI, botOrcaCliCommand, type BotSessionPlace } from './bot-orca-cli-command'
+
 // What every session in a bot's home is told before its first message: how it works, who it is, and what it remembers.
 import { join } from 'node:path'
 import {
@@ -16,7 +16,7 @@ import {
   type ChatAppSource
 } from '../../shared/connectors/chat-app-registry'
 import { botNameLine } from '../../shared/bots/bot-rules-update-text'
-import { renderBotBlockWithChatApps } from './connectors/bot-preamble-chat-apps'
+import * as chatAppRules from './connectors/bot-preamble-chat-apps'
 
 export { botNameLine }
 import {
@@ -33,12 +33,11 @@ import { BOT_SHELL_QUOTING, type BotHomeFilesystem, localBotHomeFilesystem } fro
 import { botBackgroundCompletionStartsTurn } from './bot-background-completion-wakeup'
 import { teamSharingOn } from './team-share/team-sharing-switch'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
-import { cliCommandName } from '../../shared/branding/apimes-machine-names'
+import { cliCommandName, orcaFileName } from '../../shared/branding/apimes-machine-names'
 import { applyApimesAgentBrand, verbatim } from '../../shared/branding/apimes-brand'
 
 // Windows shells don't expand the launcher's form.
-export const BOT_ORCA_CLI =
-  process.platform === 'win32' ? cliCommandName('orca') : APIMES_STUDIO_CLI_SHELL_LAUNCHER
+export { BOT_ORCA_CLI }
 
 // Bounded to the notes: a checkout left under memory/ made a recursive grep crawl for an hour.
 // Windows resolves `find` to find.exe, so grep prunes there instead.
@@ -48,7 +47,7 @@ const BOT_MEMORY_SEARCH =
     : "find memory -maxdepth 2 -name '*.md' -exec grep -iHE 'word1|word2' {} +"
 
 const botCliAlias = (cli: string): string =>
-  cli === 'orca' ? '' : `Run \`${cliCommandName('orca')}\` as \`${cli}\`.`
+  cli === cliCommandName('orca') ? '' : `Run \`${cliCommandName('orca')}\` as \`${cli}\`.`
 
 const botDelegation = (agent: BotAgent): string =>
   `**Delegate code work to workers:** You are a coordinator: hand repo code work (bugs, file reads, builds/tests, scripts) to a worker unless \`SOUL.md\` says otherwise; vague bugs get an investigating worker, not questions. Check \`orca repo list\`/\`orca worktree ps\` (\`--environment <server>\`), \`orca bot work list\` (workers/PR links); without reading repo files (incl. \`ls\`/\`git log\`), continue a worker you started on that work (live/finished/closed) via \`orca orchestration send --to dispatch:<id> --subject '<title>' --body '...'\` (reopens saved chat; default/\`handoff\`, no \`--on\`), or start one (\`orca orchestration worker-start --worktree new-child --repo <project> --agent ${agent} --spec '...'\`, or \`--worktree <selector>\` omitting \`--repo\` for an existing workspace/PR with no worker to continue or named by owner/\`SOUL.md\`; \`--on <server>\` on a paired server; never touch unrelated active workspaces; \`orca skills get orchestration\`). Unrelated work, blind reviews, or fresh starts get a new worker. Ask one short question only if project is unclear (\`orca bot list\` first). Say what you started/sent in 1 line. End your turn. Do yourself: questions, quick service lookups/edits (\`orca\`, \`gh\`, \`linear\`, \`slack\`), your notes/skills, and small, clear local file edits or renames in a folder the user names (no repo lookup or worker message needed unless a live worker edits those files).`
@@ -147,7 +146,7 @@ const APPEND_SOUL_RULE =
 // pending sign-off. The tags mark where the rules end and the owner's own words begin.
 const firstRunText = (soulRule: string, cli: string): string =>
   [
-    '<orca-first-run>',
+    orcaFileName('<orca-first-run>'),
     "[Orca: you are in your first run until your owner's first message here is handled. These rules are for this turn; once first run ends Orca stops sending them, and they no longer apply.]",
     `## First run\n\n${[
       "- You are new. When Orca tells you that you were just created, run no commands and read nothing. Reply with one short sentence: a greeting that ends with the first question, e.g. 'Hi! What should I start on?' (use your own words for your job). Don't restate your name, your purpose, or who set you up; the chat already shows them. Nothing else: no list of what you can do, no ideas, no choices.",
@@ -158,7 +157,7 @@ const firstRunText = (soulRule: string, cli: string): string =>
       soulRule,
       "- Don't ask how to check in or what is off-limits, and don't give a tour. Explain a feature when it comes up."
     ].join('\n')}`,
-    '</orca-first-run>'
+    orcaFileName('</orca-first-run>')
   ].join('\n\n')
 
 /** The first run's rules. When SOUL.md may be its owner's, the bot keeps what is in it and only adds to it. */
@@ -167,6 +166,7 @@ export const botFirstRunRules = (mayWriteSoul: boolean, cli = BOT_ORCA_CLI): str
 
 /** What a new bot's Chat turn carries while first run lasts when it may write SOUL.md. */
 export const BOT_FIRST_RUN_RULES = botFirstRunRules(true)
+export const BOT_APPEND_FIRST_RUN_RULES = botFirstRunRules(false)
 
 /** Keeps the first `cap` lines and says how many were left out. */
 function capBotMemoryIndex(text: string, cap = BOT_MEMORY_INDEX_LINE_CAP): string {
@@ -192,7 +192,7 @@ export type BotRulesOwner = Pick<Bot, 'name'> & BotChatAppLinks & BotWakeConnect
 
 /** Short lines for connected non-Slack chat apps with an available entry point, built per bot outside the shared cache. */
 export const botChatAppLines = (chatApps: readonly ChatAppSource[] | undefined): string[] =>
-  buildNonSlackChatAppLines(cliCommandName('orca'), chatApps)
+  chatAppRules.buildNonSlackChatAppLines(cliCommandName('orca'), chatApps)
 
 export function buildBotPreamble(
   input: {
@@ -279,7 +279,7 @@ export function botRulesBlock(
 ): string {
   const hasWakeConnection =
     bot === null || botHasWakeConnection(bot) || (chatApps !== undefined && chatApps.length > 0)
-  return renderBotBlockWithChatApps(
+  return chatAppRules.renderBotBlockWithChatApps(
     cachedBotRulesSections(agent, bot, hasWakeConnection, cliCommand),
     chatApps,
     {

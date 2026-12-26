@@ -16,7 +16,7 @@ const WINDOWS_RUNNER_SHEBANG_REFUSAL = [
   `echo ${orcaMarkerText('Orca')} setup: at least one script starts with a "#!" interpreter line and needs a POSIX shell. 1>&2`,
   `echo ${orcaMarkerText('Orca')} setup: this worktree runs setup through cmd.exe, which cannot execute it. 1>&2`,
   `echo ${orcaMarkerText('Orca')} setup: all linked repositories must use the same setup shell. 1>&2`,
-  'echo Orca setup: select Git Bash and start every script with "#!/usr/bin/env bash", or use cmd syntax throughout. 1>&2',
+  'echo APIMes Studio setup: select Git Bash and start every script with "#!/usr/bin/env bash", or use cmd syntax throughout. 1>&2',
   'exit /b 1',
   ''
 ].join('\r\n')

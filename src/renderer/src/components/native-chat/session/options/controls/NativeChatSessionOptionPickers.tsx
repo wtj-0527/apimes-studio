@@ -39,10 +39,7 @@ import { NativeChatSessionOptionPickerTrigger } from './NativeChatSessionOptionP
 import { structuredAgentLabel } from '@/lib/agent-session/launch/structured-agent-session-launch-label'
 import { NativeChatHarnessSwitcherPopover } from './NativeChatHarnessSwitcherPopover'
 import { pendingSwitchWords } from './HarnessPendingSwitchNotice'
-import {
-  harnessSwitchOptionsLabel,
-  sessionOptionTriggerCopy
-} from './native-chat-harness-switcher-options'
+import * as harnessCopy from './native-chat-harness-switcher-options'
 import type { NativeChatHarnessSwitchControl } from '../structured/use-native-chat-harness-switch'
 import { isAgentSessionProviderSwitchReleased } from '../../../../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
 import { useNativeChatViewGuard } from '../../../pane/ownership/native-chat-view-memory'
@@ -139,7 +136,7 @@ function SessionOptionPopover(props: {
     (pendingSwitch ? (pendingSwitch.model ?? shownAgentLabel ?? liveModelLabel) : liveModelLabel)
   const liveOptionsLabel = nativeChatOptionValuesLabel(options, say)
   const optionsLabel = harnessSwitch
-    ? harnessSwitchOptionsLabel(pendingSwitch, liveOptionsLabel, say)
+    ? harnessCopy.harnessSwitchOptionsLabel(pendingSwitch, liveOptionsLabel, say)
     : liveOptionsLabel
   const effortLabel = effortChoice
     ? nativeChatSessionChoiceLabel(effortChoice, say, 'effort')
@@ -159,7 +156,7 @@ function SessionOptionPopover(props: {
     accessibleName,
     tooltipLabel: baseTooltipLabel,
     ariaDescription
-  } = sessionOptionTriggerCopy(
+  } = harnessCopy.sessionOptionTriggerCopy(
     Boolean(harnessSwitch),
     modelLabel,
     optionsLabel,

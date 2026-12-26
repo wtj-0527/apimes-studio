@@ -1,6 +1,6 @@
 ## Linked Issue
 
-**Required for outside contributors: a PR with no linked issue will not be reviewed.** Use `Fixes #123`; `Refs #123` does not count. No issue yet? [Open one first](https://github.com/stablyai/orca/issues/new/choose).
+**Required for outside contributors: a PR with no linked issue will not be reviewed.** Use `Fixes #123`; `Refs #123` does not count. No issue yet? [Open one first](https://github.com/wtj-0527/apimes-studio/issues/new/choose).
 
 <!-- SPECIAL CASE: If you are a maintainer (member of stablyai org) AVOID opening needless issues. Only attach pre-existing ones -->
 

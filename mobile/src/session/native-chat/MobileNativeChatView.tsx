@@ -11,10 +11,7 @@ import { useReplyNavigation } from './use-reply-navigation'
 import { useCallback, useContext, useMemo } from 'react'
 import { MobileNativeChatBotIdentityContext } from './mobile-native-chat-bot-identity'
 import { nativeChatTaskListPredecessors } from '../../../../src/shared/native-chat/input/task-lists/native-chat-task-list-history'
-import {
-  MobileNativeChatDisclosureContext,
-  useMobileNativeChatDisclosures
-} from './transcript/viewport/mobile-native-chat-disclosure-store'
+import * as disclosuresStore from './transcript/viewport/mobile-native-chat-disclosure-store'
 import { type NativeScrollEvent, type NativeSyntheticEvent, View } from 'react-native'
 import { MobileNativeChatSendErrorBanner } from './status/MobileNativeChatSendErrorBanner'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -255,7 +252,7 @@ export function MobileNativeChatView({
 
   const workerReceipts = useMobileWorkerApprovalReceiptPlacement(turns, workerApprovals?.receipts)
   const rowKeys = useMobileNativeChatRowKeys(folded, messages, sendSurfaceId, turns.presentation)
-  const disclosures = useMobileNativeChatDisclosures(sendSurfaceId)
+  const disclosures = disclosuresStore.useMobileNativeChatDisclosures(sendSurfaceId)
   const taskListPredecessors = useMemo(() => nativeChatTaskListPredecessors(data), [data])
   const renderItem = useMobileNativeChatRowRenderer({
     scope: sendSurfaceId,
@@ -376,7 +373,7 @@ export function MobileNativeChatView({
       <MobileBotFirstScreen firstScreen={firstScreen} />
     ) : (
       <View style={styles.listWrap}>
-        <MobileNativeChatDisclosureContext.Provider value={disclosures}>
+        <disclosuresStore.MobileNativeChatDisclosureContext.Provider value={disclosures}>
           <MobileBotCardContexts
             typed={handleSend}
             {...{ sessionId, fontScale }}
@@ -399,7 +396,7 @@ export function MobileNativeChatView({
               </MobileWorkerApprovalReceiptsContext>
             </MobileNativeChatScrollRootsBoundary>
           </MobileBotCardContexts>
-        </MobileNativeChatDisclosureContext.Provider>
+        </disclosuresStore.MobileNativeChatDisclosureContext.Provider>
         <MobileNativeChatFloatingControls
           canvasFades
           {...{ showJumpToTail: tail.showJumpToTail, onJumpToTail: jumpToTail }}

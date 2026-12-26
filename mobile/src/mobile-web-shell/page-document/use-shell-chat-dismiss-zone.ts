@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { Platform } from 'react-native'
-import type { OrcaMobileWebShellViewProps } from '../../../modules/apimes-mobile-web-shell/src/index'
+import type { ApimesMobileWebShellViewProps } from '../../../modules/apimes-mobile-web-shell/src/index'
 import { setInteractiveKeyboardDragActive } from '../../platform/keyboard/keyboard-occlusion'
 import {
   sameChatDismissZone,
@@ -40,7 +40,7 @@ export function useShellChatDismissZone(sessionId: string | null) {
   if (Platform.OS !== 'ios') {
     return { hold: undefined, viewProps: undefined }
   }
-  const viewProps: Partial<OrcaMobileWebShellViewProps> = {
+  const viewProps: Partial<ApimesMobileWebShellViewProps> = {
     chatDismissZone: held !== null && held.sessionId === sessionId ? held.zone : null,
     onInteractiveKeyboardDragChange: (event) => setDragging(event.nativeEvent.active)
   }

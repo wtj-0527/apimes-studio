@@ -69,7 +69,7 @@ const KEPT_RETIRED_APP_AT_KEY = appKey('appUpdate:keptRetiredAppAt')
 export const { load: loadKeptRetiredAppAt, save: saveKeptRetiredAppAt } = createStoredSetting<
   number | null
 >({
-  key: 'orca:appUpdate:keptRetiredAppAt',
+  key: KEPT_RETIRED_APP_AT_KEY,
   decode: (raw) => {
     const keptAt = raw === null ? null : Number(raw)
     return keptAt !== null && Number.isFinite(keptAt) ? keptAt : null

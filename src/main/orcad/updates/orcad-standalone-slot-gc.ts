@@ -51,7 +51,9 @@ async function slotVersionOwning(path: string, remoteRoot: string): Promise<Slot
   if (below === '' || below === '..' || below.startsWith(`..${sep}`) || isAbsolute(below)) {
     return below === '' ? 'unknown' : 'outside'
   }
-  const version = remoteInstallVersionDirRegex(APIMES_DAEMON_INSTALL_MODEL).exec(below.split(sep)[0])?.[1]
+  const version = remoteInstallVersionDirRegex(APIMES_DAEMON_INSTALL_MODEL).exec(
+    below.split(sep)[0]
+  )?.[1]
   return version ? { version } : 'unknown'
 }
 
@@ -63,7 +65,12 @@ async function readSlotRuntimePins(
   const pins = new Set<string>()
   for (const version of versions) {
     signal?.throwIfAborted()
-    const slotDir = computeRemoteInstallDir(APIMES_DAEMON_INSTALL_MODEL, userDataPath, version, 'posix')
+    const slotDir = computeRemoteInstallDir(
+      APIMES_DAEMON_INSTALL_MODEL,
+      userDataPath,
+      version,
+      'posix'
+    )
     const sha = await readFile(join(slotDir, APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME), {
       encoding: 'utf8',
       signal

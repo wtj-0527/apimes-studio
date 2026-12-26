@@ -47,9 +47,7 @@ function isAddition(entry: JournalEntry): entry is AdditionEntry {
   return 'addition' in entry
 }
 
-function isOrdinary(entry: JournalEntry): boolean {
-  return isAddition(entry) || !entry.transfer
-}
+const isOrdinary = (entry: JournalEntry) => isAddition(entry) || !entry.transfer
 
 function draftCost(entry: JournalEntry): number {
   if (isAddition(entry) || (entry.transfer && !entry.draft)) {

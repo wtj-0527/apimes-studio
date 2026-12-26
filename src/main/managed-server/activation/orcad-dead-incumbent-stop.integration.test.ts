@@ -99,7 +99,10 @@ describeOnPosix('stopping an incumbent with a dead PID and zero-byte readiness',
       join(remoteDir, APIMES_DAEMON_READINESS_FILENAME),
       JSON.stringify({ type: 'orca_server_ready', health: { pid } })
     )
-    writeFileSync(join(root, '.orca', APIMES_DAEMON_LOCK_FILE_NAME), JSON.stringify({ pid: process.pid }))
+    writeFileSync(
+      join(root, '.orca', APIMES_DAEMON_LOCK_FILE_NAME),
+      JSON.stringify({ pid: process.pid })
+    )
     expect(await stopOrcadSlot(options(), remoteDir, false)).toBe('already-exited')
     expect(await stopTransactionIncumbent(options(), oldSlot(), lockControl())).toMatchObject({
       stopMayBeUnderway: false

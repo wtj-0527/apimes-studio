@@ -15,7 +15,16 @@ import {
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
+vi.mock('../../daemon/endpoint/publication/short-socket-prefix', () => ({
+  SHORT_DAEMON_SOCKET_DIR_PREFIX: `/tmp/rz-socket-${process.pid}-`
+}))
+afterAll(async () => {
+  const uid = process.getuid?.()
+  if (uid !== undefined) {
+    await rmdir(`/tmp/rz-socket-${process.pid}-${uid}`).catch(() => {})
+  }
+})
 import type { OrcadTerminalCensus } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-terminal-census'
 import { RELAY_INSTALL_LOCK_NAME } from '../../../shared/remote-runtime/relay/relay-install-lock-name'
 import { APIMES_DAEMON_TARBALL_CORE_ARTIFACTS } from '../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
@@ -213,7 +222,10 @@ describe.skipIf(process.platform === 'win32')('standalone slot collection', () =
     const alias = join(await realpath(await mkdtemp(join(tmpdir(), 'orcad-alias-'))), 'data')
     cleanups.push(() => rm(dirname(alias), { recursive: true, force: true }))
     await symlink(profile.userDataPath, alias)
-    await profile.daemon(9001, join(alias, '.apimes-studio-remote', `apimes-studiod-${A}`, 'daemon-entry.js'))
+    await profile.daemon(
+      9001,
+      join(alias, '.apimes-studio-remote', `apimes-studiod-${A}`, 'daemon-entry.js')
+    )
 
     await profile.gc()
 
@@ -512,7 +524,9 @@ describe.skipIf(process.platform !== 'linux')('staging a release on a real profi
       ).rejects.toThrow(/does not support supervised updates/)
 
       expect(existsSync(profile.slotDir(D))).toBe(false)
-      expect(existsSync(join(profile.remoteRoot, 'apimes-studiod-pending-activation.json'))).toBe(false)
+      expect(existsSync(join(profile.remoteRoot, 'apimes-studiod-pending-activation.json'))).toBe(
+        false
+      )
       expect(existsSync(profile.slotDir(C))).toBe(true)
     }
   )

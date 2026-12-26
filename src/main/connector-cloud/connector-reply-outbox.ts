@@ -8,16 +8,7 @@ import {
   type ConnectorEvent,
   type ConnectorFailure
 } from '../../shared/connectors/connector-cloud-contract'
-import type {
-  JournalConnectorFilledReply,
-  JournalConnectorReplyCut,
-  JournalConnectorReplyCutRows,
-  JournalConnectorReplyFill,
-  JournalConnectorReplyKey,
-  JournalConnectorReplyReader,
-  JournalConnectorReplyRetryRows,
-  JournalConnectorReplyRow
-} from '../../shared/agent-session/journal/journal-connector-reply'
+import type * as Reply from '../../shared/agent-session/journal/journal-connector-reply'
 import { JOURNAL_CONNECTOR_REPLY_PROSE_BYTES } from '../../shared/agent-session/journal/journal-connector-reply'
 import type { ConnectorResult } from './connector-cloud-request'
 import { flushPendingSentReplies } from './connector-event-wire'
@@ -25,7 +16,7 @@ import { capAnswer } from './connector-snapshot'
 import { outcomeSentence } from './connector-reply-outcome-sentence'
 import type { ConnectorReplyBody } from './connector-replies'
 
-export type ConnectorReplyJournal = JournalConnectorReplyReader & {
+export type ConnectorReplyJournal = Reply.JournalConnectorReplyReader & {
   /** True when the underlying journal database is opened read-only and cannot accept writes. */
   readonly readOnly?: boolean
   /** One page of an account's filled, unsent rows after a delivery id, in delivery id order. */
@@ -33,22 +24,22 @@ export type ConnectorReplyJournal = JournalConnectorReplyReader & {
     account: string,
     after: string | null,
     limit: number
-  ): Promise<JournalConnectorReplyRow[]>
-  fillOutcomes(fills: readonly JournalConnectorReplyFill[]): Promise<boolean>
-  enqueueFilled?(row: JournalConnectorFilledReply): Promise<boolean>
-  sent(keys: readonly JournalConnectorReplyKey[]): Promise<void>
+  ): Promise<Reply.JournalConnectorReplyRow[]>
+  fillOutcomes(fills: readonly Reply.JournalConnectorReplyFill[]): Promise<boolean>
+  enqueueFilled?(row: Reply.JournalConnectorFilledReply): Promise<boolean>
+  sent(keys: readonly Reply.JournalConnectorReplyKey[]): Promise<void>
 }
 
 /** The rows' cut and claim writes: what restart and usage-limit recovery change. */
 export type ConnectorReplyCutJournal = ConnectorReplyJournal & {
-  cut(rows: JournalConnectorReplyCutRows): Promise<boolean>
+  cut(rows: Reply.JournalConnectorReplyCutRows): Promise<boolean>
   recut(
     claimMessageId: string,
-    cut: JournalConnectorReplyCut,
+    cut: Reply.JournalConnectorReplyCut,
     failure?: ConnectorFailure
   ): Promise<boolean>
   releaseClaim(claimMessageId: string): Promise<boolean>
-  holdForRetry(rows: JournalConnectorReplyRetryRows): Promise<boolean>
+  holdForRetry(rows: Reply.JournalConnectorReplyRetryRows): Promise<boolean>
 }
 
 export type ConnectorReplyEvent = Extract<ConnectorEvent, { kind: 'reply' }>
@@ -84,8 +75,8 @@ export function drainReplyId(deliveryId: string): string {
   return `outcome-${createHash('sha256').update(deliveryId).digest('base64url')}`
 }
 
-type Filled = JournalConnectorReplyRow & {
-  fill: NonNullable<JournalConnectorReplyRow['fill']>
+type Filled = Reply.JournalConnectorReplyRow & {
+  fill: NonNullable<Reply.JournalConnectorReplyRow['fill']>
 }
 
 // A prose an older build kept whole is cut to the cap, with the note a cut answer carries, so one
@@ -232,7 +223,7 @@ export class ConnectorReplyOutbox {
     let after: string | null = null
     let kept = 0
     for (;;) {
-      let page: JournalConnectorReplyRow[]
+      let page: Reply.JournalConnectorReplyRow[]
       try {
         page = await journal.readOwed(this.account, after, PAGE_ROWS)
       } catch (error) {

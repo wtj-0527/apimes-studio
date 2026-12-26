@@ -1,3 +1,4 @@
+import { all, serialize, storage } from '../../incoming-share/share-storage'
 import { useEffect, useEffectEvent } from 'react'
 import { AppState } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -87,15 +88,29 @@ export function LaunchPlaceRestore({ stored }: { stored: Promise<string | null> 
       const byNotification = openedByNotification()
       await whenForeground()
       setTimeout(() => decideLaunchPlace(null), RESTORE_DEADLINE_MS)
-      const [raw, url, hosts] = await Promise.all([
+      const [raw, url, hosts, sharing] = await Promise.all([
         stored,
         Linking.getInitialURL(),
-        loadStoredHostProfiles().then((all) => withoutOtherSignIns(all ?? []))
+        loadStoredHostProfiles().then((all) => withoutOtherSignIns(all ?? [])),
+        storage
+          ? serialize(all)
+              .then((batches) =>
+                batches.some(
+                  (batch) =>
+                    !batch.opened &&
+                    (batch.intent ||
+                      batch.presentation === 'new' ||
+                      batch.presentation === 'shown' ||
+                      (batch.presentation === 'choosing' && !batch.target))
+                )
+              )
+              .catch(() => false)
+          : false
       ])
       const place = launchPlaceToRestore({
         place: readLaunchPlace(raw),
         now: Date.now(),
-        explicitLaunch: byNotification || namesScreen(url),
+        explicitLaunch: sharing || byNotification || namesScreen(url),
         pairedHostIds: new Set(hosts.map((host) => host.id))
       })
       // Anything opened meanwhile is newer than the stored place.

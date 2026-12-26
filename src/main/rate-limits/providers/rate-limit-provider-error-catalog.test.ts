@@ -29,6 +29,16 @@ const AG_NO_QUOTA = `${NA} The Antigravity CLI did not report a quota\${exitDeta
 
 const CASES: Case[] = [
   [
+    MUSE,
+    'museUsageNotReported',
+    'Muse has not reported usage in this window yet. Usage appears after you next use Muse.'
+  ],
+  [
+    '../../../shared/agent-usage/rate-limits/antigravity-unconfirmed-usage.ts',
+    'antigravityAccountUnconfirmed',
+    'Antigravity usage is not available. Orca could not confirm which account it belongs to. Refresh usage to try again.'
+  ],
+  [
     'codex/codex-backend-usage-client.ts',
     'codexTemporarilyRateLimited',
     'Codex usage is temporarily rate limited.'

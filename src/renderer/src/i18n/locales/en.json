@@ -12136,7 +12136,8 @@
           "connectedNewProjectsRowMenuHint": "Connected to {{value0}}. To create new projects there by default, choose Open new projects here in its ⋯ menu.",
           "removeDefaultServerRowMenuBlocked": "This server is the default host for new projects. Change the default from a server’s ⋯ menu before removing it.",
           "actionErrors": {
-            "switchBlocked": "Could not switch servers. Fix the issue and try again."
+            "switchBlocked": "Could not switch servers. Fix the issue and try again.",
+            "switchFailed": "Failed to switch servers."
           }
         },
         "RuntimePairingGeneratedUrlRows": {
@@ -16441,7 +16442,8 @@
           "add": "Add",
           "noServers": "No servers",
           "makeLocalDefault": "Set as default (create new projects here)",
-          "updateArrow": "→ {{version}}"
+          "updateArrow": "→ {{version}}",
+          "copyFailed": "Couldn’t copy the error."
         },
         "sshBulkRemove": {
           "removedCount": "{{count}} removed",

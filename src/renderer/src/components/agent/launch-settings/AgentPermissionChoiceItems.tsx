@@ -93,7 +93,9 @@ export function AgentPermissionChoiceItems({
   onSelect: (choice: AgentPermissionChoice) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const fullAccessBlocked = useOrcaTeamFeatureBlocked(APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.agentFullAccess)
+  const fullAccessBlocked = useOrcaTeamFeatureBlocked(
+    APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS.agentFullAccess
+  )
   const modes = choices
     .filter((choice) => choice !== 'own')
     .filter((mode) => !(fullAccessBlocked && mode === 'full-access'))

@@ -49,28 +49,28 @@ device.
 | List worktree's sessions | `STUDIO emulator list --json`                                 | The worktree's attached sessions, iOS and Android; `--worktree all` lists every worktree's. Use a row's `deviceUdid` for `--device`.                                  |
 | List devices everywhere  | `STUDIO emulator devices --json`                              | Every backend's devices with a platform column, booted and shutdown.                                                                                                  |
 | Attach / make active     | `STUDIO emulator attach "iPhone 16 Pro" --json`               | Starts the helper if needed and makes the device active for the worktree. `--focus` switches the UI; it does not by default.                                          |
-| Tap by label             | `ORCA emulator tap --label "Log in" --json`                 | Exact label. Fails when none or several on-screen elements match, or the element is disabled.                                                                         |
-| Wait for a label         | `ORCA emulator wait --label "Welcome" --json`               | 10 s by default, `--timeout-ms` changes it; `--gone` waits until it leaves the screen.                                                                                |
+| Tap by label             | `STUDIO emulator tap --label "Log in" --json`                 | Exact label. Fails when none or several on-screen elements match, or the element is disabled.                                                                         |
+| Wait for a label         | `STUDIO emulator wait --label "Welcome" --json`               | 10 s by default, `--timeout-ms` changes it; `--gone` waits until it leaves the screen.                                                                                |
 | Single tap               | `STUDIO emulator tap <x> <y> --json`                          | Normalized 0..1 coordinates.                                                                                                                                          |
 | Multi-step gesture       | `STUDIO emulator gesture '<json>' --json`                     | Begin/move/end points. Use `tap` for a single tap.                                                                                                                    |
 | Type text                | `STUDIO emulator type "text" --json`                          | Any text. US keyboard text on a US hardware layout is typed as keys; other text is pasted via the simulator pasteboard.                                               |
-| Type a password          | `ORCA emulator type --text-stdin --device <udid> --json`    | Pipe the text in. See "Typing a password".                                                                                                                            |
-| Press keyboard key       | `ORCA emulator key ArrowUp --json`                          | `Backspace`, `Delete`, `Enter`, `Tab`, `Escape`, `Space`, `ArrowUp` (and the other arrows), `Home`, `End`, `PageUp`, `PageDown`. Needs an attached session.           |
+| Type a password          | `STUDIO emulator type --text-stdin --device <udid> --json`    | Pipe the text in. See "Typing a password".                                                                                                                            |
+| Press keyboard key       | `STUDIO emulator key ArrowUp --json`                          | `Backspace`, `Delete`, `Enter`, `Tab`, `Escape`, `Space`, `ArrowUp` (and the other arrows), `Home`, `End`, `PageUp`, `PageDown`. Needs an attached session.           |
 | Hardware button          | `STUDIO emulator button home --json`                          | `home` and `side_button` are documented by the CLI spec; other names such as `swipe_home`, `app_switcher`, `lock`, and `siri` are forwarded to serve-sim unvalidated. |
 | Rotate device            | `STUDIO emulator rotate landscape_left --json`                | The orientation persists for subsequent gestures.                                                                                                                     |
-| Install an app           | `ORCA emulator install ./build/MyApp.app --json`            | A `.app` built for the simulator, not an `.ipa`. Replaces an installed copy and keeps its data. On a paired host, pass an absolute path on that host.                 |
-| Launch an app            | `ORCA emulator launch com.acme.app --json`                  | Takes the bundle id; `--activity` is Android-only.                                                                                                                    |
-| Shake                    | `ORCA emulator shake --json`                                | One real device shake.                                                                                                                                                |
-| Open a link              | `ORCA emulator open-url 'myapp://path?a=1' --json`          | Web or deep link. Fails with `emulator_url_unhandled` when no app opens it.                                                                                           |
-| Screenshot               | `ORCA emulator screenshot --json`                           | Saves a full-resolution PNG where the CLI runs and returns `path`; `--out <path>` picks the file.                                                                     |
+| Install an app           | `STUDIO emulator install ./build/MyApp.app --json`            | A `.app` built for the simulator, not an `.ipa`. Replaces an installed copy and keeps its data. On a paired host, pass an absolute path on that host.                 |
+| Launch an app            | `STUDIO emulator launch com.acme.app --json`                  | Takes the bundle id; `--activity` is Android-only.                                                                                                                    |
+| Shake                    | `STUDIO emulator shake --json`                                | One real device shake.                                                                                                                                                |
+| Open a link              | `STUDIO emulator open-url 'myapp://path?a=1' --json`          | Web or deep link. Fails with `emulator_url_unhandled` when no app opens it.                                                                                           |
+| Screenshot               | `STUDIO emulator screenshot --json`                           | Saves a full-resolution PNG where the CLI runs and returns `path`; `--out <path>` picks the file.                                                                     |
 | Accessibility tree       | `STUDIO emulator ax --json`                                   | serve-sim node tree, capped at 500 nodes, frames normalized 0..1 with a top-left origin. Needs an active session.                                                     |
 | Raw passthrough          | `STUDIO emulator exec --command "ca-debug blended on" --json` | serve-sim subcommand string, without a `serve-sim` prefix.                                                                                                            |
-| Stop the helper          | `STUDIO emulator kill --json`                                 | Leaves the device booted and drops Orca's session, so nothing shuts it down later. For a device that was already running.                                             |
+| Stop the helper          | `STUDIO emulator kill --json`                                 | Leaves the device booted and drops APIMes Studio's session, so nothing shuts it down later. For a device that was already running.                                             |
 | Stop and power off       | `STUDIO emulator shutdown --json`                             | Stops the helper and shuts the simulator down. For a device `attach` booted for you.                                                                                  |
-| List emulator tabs       | `ORCA emulator tabs --worktree all --json`                  | Every open emulator tab; one without a `deviceUdid` has no session.                                                                                                   |
-| Close the tab            | `ORCA emulator close-tab --json`                            | Closes this worktree's emulator tab as the user would; `tab_pinned` means leave it.                                                                                   |
-| Stop, close tab          | `ORCA emulator kill --close-tab --json`                     | `shutdown` takes it too. A pinned tab refuses the command before anything stops.                                                                                      |
-| Show it in a split       | `ORCA emulator attach <device> --split --json`              | Opens the tab beside your terminal. `--direction horizontal` stacks them; an open tab stays put.                                                                      |
+| List emulator tabs       | `STUDIO emulator tabs --worktree all --json`                  | Every open emulator tab; one without a `deviceUdid` has no session.                                                                                                   |
+| Close the tab            | `STUDIO emulator close-tab --json`                            | Closes this worktree's emulator tab as the user would; `tab_pinned` means leave it.                                                                                   |
+| Stop, close tab          | `STUDIO emulator kill --close-tab --json`                     | `shutdown` takes it too. A pinned tab refuses the command before anything stops.                                                                                      |
+| Show it in a split       | `STUDIO emulator attach <device> --split --json`              | Opens the tab beside your terminal. `--direction horizontal` stacks them; an open tab stays put.                                                                      |
 
 ## Targeting
 
@@ -112,9 +112,9 @@ and retry.
 - The pane and the CLI share one stream and one helper, so closing the pane can stop the
   stream.
 - Leave each device as you found it. Before `attach`, note the device's `state` in
-  `ORCA emulator devices --json`. When you are done, run `shutdown` if it was `shutdown`, because
+  `STUDIO emulator devices --json`. When you are done, run `shutdown` if it was `shutdown`, because
   `attach` booted it for you, and `kill` if it was already `booted`: someone else may be using it.
-- Do not end with `kill` on a device you booted. Orca loses track of it, so closing the pane or
+- Do not end with `kill` on a device you booted. APIMes Studio loses track of it, so closing the pane or
   quitting APIMes Studio no longer shuts it down and it keeps using memory.
 - The iOS backend drives private simulator APIs, so an Xcode update can change its behavior.
 - While Xcode's Device Hub is running, the simulator drops APIMes Studio's touch and keyboard input, so
@@ -127,25 +127,25 @@ and retry.
 
 ## Typing a password
 
-`pass show test-app/login | ORCA emulator type --text-stdin --device <udid> --json` types a password.
-Orca keeps the text out of process arguments, its own output and logs, and the clipboard.
+`pass show test-app/login | STUDIO emulator type --text-stdin --device <udid> --json` types a password.
+APIMes Studio keeps the text out of process arguments, its own output and logs, and the clipboard.
 Screenshots, `ax` and live viewers still show whatever the field shows, and the app receives the
 text. Pipe it from a password manager or a file only you can read. A shell command that contains the
-password, or an environment variable that holds it, can expose it before Orca reads it.
+password, or an environment variable that holds it, can expose it before APIMes Studio reads it.
 
 - `--device` must be the exact UDID of a booted simulator, not a name.
 - Only US keyboard characters are accepted. Other text, or a simulator whose hardware keyboard is not
   U.S., fails with `emulator_unsupported` and nothing is typed.
 - One trailing newline is dropped; submit with
-  `ORCA emulator key Enter --device <udid>`.
+  `STUDIO emulator key Enter --device <udid>`.
 - If typing fails partway, the error says part of the text may have been entered. Clear the field
   before you try again.
 
 Check the route with harmless text first. Success means the keys were sent, not that a field took
 them:
 
-1. Find a plain text field with `ORCA emulator ax --device <udid> --json` and tap its center.
-2. `printf 'smoke-test' | ORCA emulator type --text-stdin --device <udid> --json`.
+1. Find a plain text field with `STUDIO emulator ax --device <udid> --json` and tap its center.
+2. `printf 'smoke-test' | STUDIO emulator type --text-stdin --device <udid> --json`.
 3. Run `ax` again and check that the field's `value` is `smoke-test`.
 4. Only then focus the password field and pipe the password.
 

@@ -1,9 +1,5 @@
 import { recordMobileSighting } from './mobile-socket-sighting'
-import {
-  registerSignaling,
-  unregisterSignaling,
-  type SessionSocket,
-} from './peer-session'
+import { registerSignaling, unregisterSignaling, type SessionSocket } from './peer-session'
 import { randomBytes } from 'node:crypto'
 import type { DeviceEntry } from '../server/pairing/device-entry'
 import type { DeviceRegistry } from '../server/pairing/device-registry'

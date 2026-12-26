@@ -1,4 +1,4 @@
-import { HelpMenuItems, MilestonesMenuItemContent } from "@/components/sidebar/chrome/HelpMenuItems"
+import { HelpMenuItems, MilestonesMenuItemContent } from '@/components/sidebar/chrome/HelpMenuItems'
 import React from 'react'
 import { useStudioPlan } from '@/lib/use-studio-plan'
 import { connectorPlanDate } from '../bots/connector-plan/connector-plan-copy'
@@ -16,9 +16,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut
 } from '@/components/ui/dropdown-menu'
-import {
-  type HelpMenuController,
-  type SetupMilestones
+import type {
+  HelpMenuController,
+  SetupMilestones
 } from '@/components/sidebar/chrome/help-menu-controller'
 import { refocusTriggerIfFocusLost } from './app-rail-menu-focus'
 import type { AppRailAccount } from './AppRailAccountMenu'

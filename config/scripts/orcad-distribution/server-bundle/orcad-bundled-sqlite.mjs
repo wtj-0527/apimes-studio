@@ -21,7 +21,7 @@ export async function stageOrcadMacosSqlite({ orcadBinPath, serverTarget, target
 
 /** Returns the SQLite version the compiled server loads. */
 export function verifyOrcadSqlite(orcadBinPath, { cwd, timeout }) {
-  const probe = spawnSync(orcadBinPath, ['--orca-internal-child', 'sqlite-probe'], {
+  const probe = spawnSync(orcadBinPath, ['--apimes-studio-internal-child', 'sqlite-probe'], {
     cwd,
     encoding: 'utf8',
     timeout

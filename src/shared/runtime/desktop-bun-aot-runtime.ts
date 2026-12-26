@@ -5,7 +5,8 @@ import type { BunAotStagedHelper } from './bun-aot-rollout-policy'
 export const APIMES_STUDIO_APP_RESOURCES_PATH_ENV = 'APIMES_STUDIO_APP_RESOURCES_PATH'
 export const APIMES_STUDIO_DESKTOP_BUN_AOT_RUNTIME_ENV = 'APIMES_STUDIO_DESKTOP_BUN_AOT_RUNTIME'
 /** Path of a `build:desktop:bun-aot-core` binary; unpackaged apps only. */
-export const APIMES_STUDIO_DESKTOP_BUN_AOT_CORE_RUNTIME_ENV = 'APIMES_STUDIO_DESKTOP_BUN_AOT_CORE_RUNTIME'
+export const APIMES_STUDIO_DESKTOP_BUN_AOT_CORE_RUNTIME_ENV =
+  'APIMES_STUDIO_DESKTOP_BUN_AOT_CORE_RUNTIME'
 /** Path of a `build:desktop:daemon-jit` binary; unpackaged apps only. */
 export const APIMES_STUDIO_DAEMON_JIT_RUNTIME_ENV = 'APIMES_STUDIO_DAEMON_JIT_RUNTIME'
 export const APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV = 'APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME'

@@ -104,7 +104,7 @@ function startSidecar() {
     APIMES_STUDIO_COMPUTER_MACOS_HELPER_APP_PATH: helperAppPath
   }
   const child = bunRuntime
-    ? spawn(bunRuntime, ['--orca-internal-child', 'computer-sidecar'], { stdio, env })
+    ? spawn(bunRuntime, ['--apimes-studio-internal-child', 'computer-sidecar'], { stdio, env })
     : fork(sidecarPath, [], { stdio, env: { ...env, ELECTRON_RUN_AS_NODE: '1' } })
   child.on('error', (error) => errors.push(error.stack ?? error.message))
   child.stderr?.on('data', (chunk) => errors.push(String(chunk)))

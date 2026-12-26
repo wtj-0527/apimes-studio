@@ -324,7 +324,7 @@ async function verifyPackagedMacDaemonJitHostBoots(bundle, { arch, required }) {
   await verifyClonedBundleServesPty({
     bundle: paths.bundle,
     executable: paths.executable,
-    leadingArgs: ['--orca-internal-child'],
+    leadingArgs: ['--apimes-studio-internal-child'],
     entry: () => 'daemon-entry',
     arch,
     required,

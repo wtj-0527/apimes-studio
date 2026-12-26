@@ -15,7 +15,7 @@ import {
   TASK_ENV_TO_DELETE
 } from './acp-text-task-policy'
 
-const SIDECAR_CLIENT_INFO = { name: 'orca-prompt-suggestion', version: '1' }
+const SIDECAR_CLIENT_INFO = { name: 'apimes-studio-prompt-suggestion', version: '1' }
 
 export type WarmSidecarWorker = {
   key: string
@@ -199,7 +199,7 @@ export async function openWarmSidecarWorker(input: {
       release()
       return null
     }
-    cwd = await mkdtemp(join(tmpdir(), 'orca-suggest-'))
+    cwd = await mkdtemp(join(tmpdir(), 'apimes-studio-suggest-'))
     const extraArgs =
       spec.agent === 'antigravity'
         ? ['--include-default-customizations=false', '--disable-telemetry']

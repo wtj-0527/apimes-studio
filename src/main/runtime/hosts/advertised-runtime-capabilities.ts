@@ -125,8 +125,7 @@ export class AdvertisedRuntimeCapabilities {
       process.env.APIMES_STUDIO_E2E_DISABLE_AUTHORITATIVE_SESSION_TABS_INVENTORY === '1'
     const durablePromptDelivery = supportsDurableTerminalPromptDelivery()
     const remoteUpdater = isRemoteServerUpdaterConfigured()
-    const updatePreferences =
-      remoteUpdater && facts.canUpdatePreferences === true
+    const updatePreferences = remoteUpdater && facts.canUpdatePreferences === true
     const hostAccountSignIn = hostAccountSignInRunsOn(process.platform)
     const hasBrowserIdentity =
       isBrowserIdentityModeStoreInitialized() || Boolean(runtimeBrowserEngineIdentity())

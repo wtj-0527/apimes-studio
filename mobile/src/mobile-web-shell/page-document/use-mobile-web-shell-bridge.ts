@@ -13,7 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type {
   MobileWebShellBridgeMessagePayload,
   ApimesMobileWebShellViewHandle,
-  OrcaMobileWebShellViewProps
+  ApimesMobileWebShellViewProps
 } from '../../../modules/apimes-mobile-web-shell/src/index'
 import { useHostClient } from '../../transport/connection/host-client-hooks'
 import { createBridgeDiagnosticReporter } from '../diagnostics/bridge-diagnostic-log'
@@ -63,7 +63,7 @@ export type MobileWebShellBridgeView = {
   readonly bridgeEnabled: boolean
   readonly viewRef: (handle: ApimesMobileWebShellViewHandle | null) => void
   /** Spread onto the native view: page frames in, and on iOS the chat dismiss zone. */
-  readonly viewProps: Partial<OrcaMobileWebShellViewProps> & {
+  readonly viewProps: Partial<ApimesMobileWebShellViewProps> & {
     readonly onBridgeMessage: (event: MobileWebShellBridgeMessageEvent) => void
   }
   /**

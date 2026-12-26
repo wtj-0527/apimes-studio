@@ -2,7 +2,7 @@
 // Composio state (the key and the bot's sign-ins), so it moves on as things change on any device.
 // Composio's own pages are ordinary web pages, so the phone opens them in the browser.
 import { useState } from 'react'
-import { KeyRound, Plug, Unplug } from '../../../../components/icons/app-icons'
+import { KeyRound, Plug } from '../../../../components/icons/app-icons'
 import { COMPOSIO_PAGES } from '../../../../../../src/shared/composio/composio-apps'
 import type { ComposioSetupCardRef } from '../../../../../../src/shared/composio/composio-setup-card'
 import { useHostBotById } from '../../../../bots/core/host-bot-store'
@@ -148,7 +148,7 @@ function ReadyCard({ scope }: { scope: MobileComposioScope }): React.JSX.Element
   if (gone) {
     return (
       <MobileNativeChatStatusCard
-        icon={Unplug}
+        icon={Plug}
         tone="amber"
         title={t('chat.botCards.composio.goneTitle', '{{bot}} can’t use {{app}} now', {
           bot: botName,

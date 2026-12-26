@@ -2,7 +2,8 @@ import { useRef, useState, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import {
   Check,
-  ChevronRight, Clock,
+  ChevronRight,
+  Clock,
   MessageCircleQuestion,
   X
 } from '../../../../components/icons/app-icons'

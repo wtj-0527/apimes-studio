@@ -21,7 +21,7 @@ import {
   type ConnectorGitHubInstallation
 } from '../../../../src/shared/connector-bot-github-contract'
 import type { BotUpdateParams } from '../../../../src/shared/rpc-contract/bots-params'
-import { ListRow } from '../../components/list/ListGroup'
+import { ListRow, LIST_LEADING_INSET } from '../../components/list/ListGroup'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
@@ -44,7 +44,7 @@ import {
   gitHubGlobalFirstNote
 } from './mobile-connector-account-copy'
 import type { PhoneGitHubView } from './use-phone-connector-account'
-import { GitHubAccountSection, GitHubRepositoriesSection } from './MobileBotGitHubSections'
+import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 
 export function MobileBotGitHubPage(props: {
   client: RpcClient | null
@@ -65,6 +65,7 @@ export function MobileBotGitHubPage(props: {
   removeMember: (member: BotMember) => void
   onBack: () => void
 }) {
+  const colors = useMobileColors()
   const t = useMobileTranslation()
   const { bot, installation, github, hostName } = props
   const [menuOpen, setMenuOpen] = useState(false)

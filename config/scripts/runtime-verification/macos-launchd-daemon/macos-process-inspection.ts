@@ -29,7 +29,7 @@ export const startTimeSkewMs = (pid: number, recordedMs: number): number =>
   Math.abs(recordedMs - Date.parse(run('/bin/ps', ['-o', 'lstart=', '-p', String(pid)])))
 
 export const runtimeOf = (pid: number): Runtime =>
-  commandLine(pid).includes('--orca-internal-child') ? 'bun-jit' : 'node'
+  commandLine(pid).includes('--apimes-studio-internal-child') ? 'bun-jit' : 'node'
 
 export function codeIdentity(pid: number): Record<string, string | undefined> {
   const result = execFileSync('/bin/sh', ['-c', `/usr/bin/codesign -d -vv -r- +${pid} 2>&1`], {

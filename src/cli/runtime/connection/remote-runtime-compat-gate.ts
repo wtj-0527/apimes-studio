@@ -5,14 +5,7 @@ import {
   pairedRuntimeConnectionToken,
   type PairedRuntimeConnection
 } from '../../../shared/remote-runtime/pairing/paired-runtime-connection'
-import {
-  describeRuntimeCompatBlock,
-  evaluateRuntimeCompat
-} from '../../../shared/remote-runtime/protocol/protocol-compat'
-import {
-  MIN_COMPATIBLE_RUNTIME_SERVER_VERSION,
-  RUNTIME_PROTOCOL_VERSION
-} from '../../../shared/remote-runtime/protocol/protocol-version'
+import { assertRuntimeCompatible } from './assert-runtime-compatible'
 import type {
   RuntimeRequestSelection,
   RuntimeOrchestrationEnvelope,
@@ -341,17 +334,4 @@ function relayedProbeRefusal<TResult>(
   }
   const message = `${machineName} can’t reach this WSL host right now: it is idle or stopped. A command that names it wakes an idle host; start a stopped one in Orca on ${machineName}.`
   return { ...response, error: { ...response.error, message } }
-}
-
-function assertRuntimeCompatible(status: RuntimeStatus): void {
-  const verdict = evaluateRuntimeCompat({
-    clientProtocolVersion: RUNTIME_PROTOCOL_VERSION,
-    minCompatibleServerProtocolVersion: MIN_COMPATIBLE_RUNTIME_SERVER_VERSION,
-    serverProtocolVersion: status.runtimeProtocolVersion ?? status.protocolVersion,
-    serverMinCompatibleClientProtocolVersion:
-      status.minCompatibleRuntimeClientVersion ?? status.minCompatibleMobileVersion
-  })
-  if (verdict.kind === 'blocked') {
-    throw new RuntimeClientError('incompatible_runtime', describeRuntimeCompatBlock(verdict))
-  }
 }

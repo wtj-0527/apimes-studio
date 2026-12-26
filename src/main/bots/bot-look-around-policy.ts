@@ -1,3 +1,4 @@
+import { withBareOrcaName } from './bot-orca-cli-command'
 // What a look-around run may do: read. Enforced where tools are called and where Orca's own
 // commands are answered, never by asking the model. Anything not listed is refused.
 import type { ConnectorActionArgs } from '../../shared/connector-action-contract'
@@ -173,10 +174,7 @@ function unparsedCommandRefusal(command: string): string {
 /** Why one part of a chain is not a read the run may make, or null when it is. */
 function partRefusal(part: string, shell: syntax.LookAroundShell): string | null {
   const read = part.replace(syntax.TRAILING_REDIRECT[shell], '')
-  const inner =
-    shell === 'bash' && read.startsWith(syntax.BOT_CLI_PREFIX)
-      ? `orca ${read.slice(syntax.BOT_CLI_PREFIX.length)}`
-      : read
+  const inner = shell === 'bash' ? withBareOrcaName(read) : read
   const parsed = syntax.words(inner)
   if (!parsed) {
     return unparsedCommandRefusal(inner)

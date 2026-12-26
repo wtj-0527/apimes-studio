@@ -70,7 +70,8 @@ export const REMOTE_OUTCOME_MAX_DAILY_COUNT = 1_000_000
 export const classifyManagedUpdateDeferral = (code: string): RemoteServerUpdateReason =>
   isOrcadUpdateChatsDeferral(code)
     ? 'chat_handoff'
-    : code === APIMES_DAEMON_UPDATE_TERMINALS_RUNNING_CODE || isOrcadUncountedTerminalsDeferral(code)
+    : code === APIMES_DAEMON_UPDATE_TERMINALS_RUNNING_CODE ||
+        isOrcadUncountedTerminalsDeferral(code)
       ? 'live_terminals'
       : 'managed_deferred'
 

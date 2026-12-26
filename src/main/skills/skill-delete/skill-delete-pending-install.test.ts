@@ -102,7 +102,7 @@ async function deleteDemo(at: Fixture, filesystem = nativeSkillInstallFilesystem
 it('keeps the record of a skill installed where an unfinished delete left its journal', async () => {
   const at = await fixture()
   await install(at, 'v1')
-  expect(await deleteDemo(at, filesystemKeeping(/orca-skill-delete-/))).toBe('partial')
+  expect(await deleteDemo(at, filesystemKeeping(/apimes-studio-skill-delete-/))).toBe('partial')
   await install(at, 'v2')
 
   await recoverPendingSkillTransactions(at.stateDirectory)
@@ -116,7 +116,7 @@ it('does not bring a deleted skill back from an unfinished update', async () => 
   const at = await fixture()
   await install(at, 'v1')
   await expect(
-    install(at, 'v2', filesystemKeeping(/orca-(placement-staging|backup)-/))
+    install(at, 'v2', filesystemKeeping(/apimes-studio-(placement-staging|backup)-/))
   ).rejects.toThrow('EBUSY')
   expect(await readdir(join(at.stateDirectory, 'placement-journals'))).toHaveLength(1)
   expect(await readFile(join(at.skill, 'SKILL.md'), 'utf8')).toContain('v2')

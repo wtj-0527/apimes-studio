@@ -76,7 +76,9 @@ if (process.platform === 'linux') {
 
 /** The JIT daemon's own file is outside the copy whose resources it uses, so it names that copy's Node. */
 function ownExecPath(): string {
-  const resourcesPath = isBunStandaloneRuntime() ? process.env[APIMES_STUDIO_APP_RESOURCES_PATH_ENV] : null
+  const resourcesPath = isBunStandaloneRuntime()
+    ? process.env[APIMES_STUDIO_APP_RESOURCES_PATH_ENV]
+    : null
   return resourcesPath ? join(resourcesPath, ...APPIMAGE_NODE_RUNTIME_SEGMENTS) : process.execPath
 }
 

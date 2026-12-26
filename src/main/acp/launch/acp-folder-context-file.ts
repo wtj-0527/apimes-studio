@@ -36,8 +36,9 @@ type ContextFile = { text: string; mode: number }
 type Restore = { mode: number | null; noFinalNewline: boolean }
 
 /** First line of a block: what taking it out must put back, kept in the file so a crash can't lose it. */
-const RESTORE_LINE =
-  new RegExp(String.raw`^<!-- ${MARK_NAME}:begin -->\r?\n<!-- ${MARK_NAME}:restore(?: mode=([4-7][0-7]{2}))?( no-final-newline)? -->\r?\n`)
+const RESTORE_LINE = new RegExp(
+  String.raw`^<!-- ${MARK_NAME}:begin -->\r?\n<!-- ${MARK_NAME}:restore(?: mode=([4-7][0-7]{2}))?( no-final-newline)? -->\r?\n`
+)
 
 function blockRestore(block: string): Restore {
   const found = RESTORE_LINE.exec(block)
@@ -60,7 +61,10 @@ function userMode(mode: number): number | null {
 
 /** Orca's own file is replaced whole; a file the user wrote keeps their text and gets Orca's block. */
 function withOrcaText(file: ContextFile | null, rawText: string, agentName: string): string {
-  const text = rawText.replace(new RegExp(String.raw`<!--\s*${MARK_NAME}:(begin|end|restore)\b[^>]*-->`, 'g'), '')
+  const text = rawText.replace(
+    new RegExp(String.raw`<!--\s*${MARK_NAME}:(begin|end|restore)\b[^>]*-->`, 'g'),
+    ''
+  )
   if (file === null || file.text.startsWith(header(agentName))) {
     return `${header(agentName)}\n\n${text}\n`
   }

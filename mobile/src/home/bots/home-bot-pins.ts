@@ -137,3 +137,13 @@ export function withPinMoved(pins: Pins, key: string, by: number, listed: Listed
   const keys = pins.keys.map((pin) => (pin === key ? other : pin === other ? key : pin))
   return { ...pins, keys }
 }
+
+export const folderPinKey = (id: string) => id + '\nfolder'
+
+export function toggleHomeBotPin(key: string) {
+  return editHomeBotPins(new Map(), (pins) =>
+    pins.keys.includes(key)
+      ? { ...pins, keys: pins.keys.filter((item) => item !== key) }
+      : withPin(pins, key, new Set())
+  )
+}

@@ -36,7 +36,7 @@ export const {
   load: loadNotificationDeliveryPreferences,
   save: saveNotificationDeliveryPreferences
 } = createStoredSetting<NotificationDeliveryPreferences>({
-  key: 'orca:notificationDeliveryPreferences',
+  key: KEY,
   decode: decodeNotificationDelivery,
   encode: JSON.stringify
 })

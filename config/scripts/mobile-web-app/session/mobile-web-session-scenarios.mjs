@@ -4,7 +4,7 @@ import { MOBILE_WEB_PAGE_ROUTES } from '../../build/mobile-web-app/mobile-web-pa
 const DEFAULT_WORKTREE_ID = 'repo-1::/tmp/apimes-studio-mobile-repro/orca/worktrees/manta-1'
 const FORKED_WORKTREE_ID = 'repo-1::/tmp/apimes-studio-mobile-repro/orca/worktrees/forks'
 
-const SECOND_WORKTREE_ID = 'repo-1::/tmp/orca-mobile-repro/orca/worktrees/narwhal-2'
+const SECOND_WORKTREE_ID = 'repo-1::/tmp/apimes-studio-mobile-repro/orca/worktrees/narwhal-2'
 const encodedDefaultWorktree = encodeURIComponent(DEFAULT_WORKTREE_ID)
 const encodedSecondWorktree = encodeURIComponent(SECOND_WORKTREE_ID)
 const encodedForkedWorktree = encodeURIComponent(FORKED_WORKTREE_ID)

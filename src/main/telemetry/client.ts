@@ -1,3 +1,4 @@
+import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 // All main/IPC telemetry shares shutdown → sampling → burst cap → consent → validation → capture ordering. Cap before settings reads to bound renderer flood cost; disable person profiles per capture because the Node SDK lacks an init-time equivalent.
 
 import { randomUUID } from 'node:crypto'
@@ -45,16 +46,13 @@ export { shouldOptOutSdkAtInit } from './posthog-transport'
 // NOTE: config/scripts/desktop-build/telemetry-contracts/verify-telemetry-constants.mjs greps `const TELEMETRY_ENABLED = true|false`; keep that shape or update its regex.
 const TELEMETRY_ENABLED = true
 
-// Require both CI-injected official build identity and write key; contributor builds fail closed. Vitest bypasses defines and uses globalThis fallbacks.
+// Require both CI-injected official build identity and write key; contributor builds fail closed.
 const BUILD_IDENTITY: 'stable' | 'rc' | null =
-  typeof APIMES_STUDIO_BUILD_IDENTITY !== 'undefined'
-    ? APIMES_STUDIO_BUILD_IDENTITY
-    : (globalThis.APIMES_STUDIO_BUILD_IDENTITY ?? null)
+  typeof APIMES_STUDIO_BUILD_IDENTITY !== 'undefined' ? APIMES_STUDIO_BUILD_IDENTITY : null
 const WRITE_KEY: string | null =
-  typeof APIMES_STUDIO_POSTHOG_WRITE_KEY !== 'undefined'
-    ? APIMES_STUDIO_POSTHOG_WRITE_KEY
-    : (globalThis.APIMES_STUDIO_POSTHOG_WRITE_KEY ?? null)
+  typeof APIMES_STUDIO_POSTHOG_WRITE_KEY !== 'undefined' ? APIMES_STUDIO_POSTHOG_WRITE_KEY : null
 const IS_OFFICIAL_BUILD: boolean =
+  !isApimesForkActive() &&
   (BUILD_IDENTITY === 'stable' || BUILD_IDENTITY === 'rc') &&
   typeof WRITE_KEY === 'string' &&
   WRITE_KEY.length > 0

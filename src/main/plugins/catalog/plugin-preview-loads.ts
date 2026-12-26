@@ -97,7 +97,9 @@ export async function inspectPreviewFiles(
   imageCache: PluginImageCache | null
 ): Promise<PreviewFiles> {
   const { pluginKey } = listing
-  const stagingDirectory = await mkdtemp(join(tmpdir(), 'orca-plugin-marketplace-preview-'))
+  const stagingDirectory = await mkdtemp(
+    join(tmpdir(), 'apimes-studio-plugin-marketplace-preview-')
+  )
   try {
     const [
       { checkoutPluginGitSource },

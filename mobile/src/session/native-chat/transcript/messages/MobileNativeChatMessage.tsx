@@ -38,10 +38,7 @@ import {
   type MobileNativeChatMessageProps
 } from './mobile-native-chat-message-props'
 import { stylesSheet } from './mobile-native-chat-message-styles'
-import {
-  mobileNativeChatGap,
-  mobileNativeChatRowParts
-} from '../projection/mobile-native-chat-row-gaps'
+import * as rowGaps from '../projection/mobile-native-chat-row-gaps'
 import { MobileNativeChatAgentMessageCard } from '../agent-messages/MobileNativeChatAgentMessageCard'
 import { mobileAutomationRow } from '../MobileAutomationSavedRow'
 import { MobileNativeChatVisualContext } from '../../visual/mobile-native-chat-visual-context'
@@ -250,7 +247,7 @@ function MobileNativeChatMessageImpl({
     )
   }
   const isChatTurn = message.role === 'user' || message.role === 'assistant'
-  const parts = mobileNativeChatRowParts(rowMessage, workRun)
+  const parts = rowGaps.mobileNativeChatRowParts(rowMessage, workRun)
   // Paced prose calls this from its own renders too, so the key must not depend on earlier calls.
   const proseRow = (block: Chat.NativeChatBlock, key: number, text: string, revealing = false) => {
     const textKey = `${message.id}:text:${key}`
@@ -357,7 +354,7 @@ function MobileNativeChatMessageImpl({
             <View
               style={
                 parts.lead && !(turnStatusWithin && statusRow)
-                  ? { paddingTop: mobileNativeChatGap(parts.lead, 'line') }
+                  ? { paddingTop: rowGaps.mobileNativeChatGap(parts.lead, 'line') }
                   : undefined
               }
             >

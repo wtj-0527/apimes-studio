@@ -195,7 +195,9 @@ export class LoadedCohortMigrationOperations {
   /** Orca chats follow a deleted workspace on new profiles; saved ones keep the older combined switch's choice. */
   seedDeleteOrcaChatsWithWorkspace(state: PersistedState, savedProfile: unknown): PersistedState {
     const saved =
-      isPlainRecord(savedProfile) && isPlainRecord(savedProfile.settings) ? savedProfile.settings : undefined
+      isPlainRecord(savedProfile) && isPlainRecord(savedProfile.settings)
+        ? savedProfile.settings
+        : undefined
     const combined = saved?.deleteChatHistoryWithWorkspace === true
     if (typeof saved?.deleteOrcaChatsWithWorkspace === 'boolean') {
       const both =
@@ -293,7 +295,7 @@ export class LoadedCohortMigrationOperations {
         telemetry: {
           ...existing,
           existedBeforeTelemetryRelease: resolvedExistedBefore,
-          optedIn: typeof existing?.optedIn === "boolean" ? existing.optedIn : null,
+          optedIn: typeof existing?.optedIn === 'boolean' ? existing.optedIn : null,
           installId: validId ? installId : randomUUID(),
           onboardingAgentSurfaceCohort: validId
             ? inherited

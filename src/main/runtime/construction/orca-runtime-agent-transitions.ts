@@ -29,10 +29,7 @@ import { TerminalWorkerTurnStops } from '../orchestration/workers/turn-stops/ter
 import { createRuntimeTerminalWorkerApprovals } from '../orchestration/workers/approvals/terminal-worker-approvals'
 import type { WorkerTerminalResourceRow } from '../orchestration/terminal-authority/release/worker-terminal-ownership'
 import { resolveStructuredWorkerIdentity } from '../orchestration/terminal-authority/structured-sessions/structured-worker-authority'
-import {
-  openChatInTurn,
-  terminalPhaseInTurn
-} from '../orchestration/terminal-authority/release/worker-auto-release-activity'
+import * as turns from '../orchestration/terminal-authority/release/worker-auto-release-activity'
 import { APIMES_STUDIO_SIDEBAR_INPUTS_IS_MAIN } from '../../../shared/sidebar-list/feed/sidebar-inputs-switch'
 import { WorktreeRowsChanges } from '../client/events/worktree-rows-change-events'
 import { readTerminalAgentWorkspaceLabels } from '../push/notifications/terminal-agent-workspace-labels'
@@ -290,11 +287,11 @@ export abstract class OrcaRuntimeWithAgentTransitions extends OrcaRuntimeWithTer
       this._orchestrationDb
     )
     if (structured) {
-      return openChatInTurn(structured.sessionId)
+      return turns.openChatInTurn(structured.sessionId)
     }
     return (
       resource.pane_key !== null &&
-      terminalPhaseInTurn(this.agentTransitions.phaseOf(resource.pane_key))
+      turns.terminalPhaseInTurn(this.agentTransitions.phaseOf(resource.pane_key))
     )
   }
 

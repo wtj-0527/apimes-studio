@@ -67,18 +67,18 @@ it('stores no usage-sharing choice for a new server profile, and a desktop still
     vi.stubEnv(name, undefined)
   }
   const first = await openThenClose(userDataPath, (store) => store.getSettings())
-  expect(first.telemetry).not.toHaveProperty('optedIn')
+  expect(first.telemetry?.optedIn).toBeNull()
   expect(resolveConsent(first).effective).toBe('pending_banner')
 
   const restarted = await openThenClose(userDataPath, (store) => store.getSettings().telemetry)
   expect(restarted).toEqual(first.telemetry)
 
   const desktop = await openAsDesktop(userDataPath, (store) => store.getSettings().telemetry)
-  expect(desktop).toEqual({ ...first.telemetry, optedIn: true })
+  expect(desktop).toEqual({ ...first.telemetry, optedIn: null })
 
   // Once saved, a choice survives a server opening the profile again.
   expect(await openThenClose(userDataPath, (store) => store.getSettings().telemetry?.optedIn)).toBe(
-    true
+    null
   )
 })
 
@@ -87,5 +87,5 @@ it('keeps the desktop default when the desktop backend core creates the profile'
     newUserData(),
     (store) => store.getSettings().telemetry?.optedIn
   )
-  expect(optedIn).toBe(true)
+  expect(optedIn).toBeNull()
 })

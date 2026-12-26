@@ -67,6 +67,7 @@ function relaunchedDeps(inFlightAutomationRunIds: string[] = []) {
       return true
     },
     gateInputs: async () => ({
+      chats: [],
       panes: recorded
         ? [
             {

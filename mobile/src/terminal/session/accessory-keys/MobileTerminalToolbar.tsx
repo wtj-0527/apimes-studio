@@ -65,7 +65,7 @@ const ACTION_ICONS: Record<TerminalToolbarActionId, AppIcon> = {
   paste: Clipboard,
   history: History
 }
-const KEY_ICONS = new Map<string, LucideIcon>([
+const KEY_ICONS = new Map<string, AppIcon>([
   ['backspace', Delete],
   ['enter', CornerDownLeft]
 ])

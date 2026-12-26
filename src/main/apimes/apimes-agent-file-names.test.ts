@@ -1,6 +1,6 @@
 // APIMes fork layer (docs/apimes/FORK.md): the files APIMes Studio writes into folders it shares with the
 // user and their agents carry its own name; Orca's files are never touched.
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { chmodSync, statSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -32,11 +32,20 @@ describe('folder context files', () => {
     const { writeFolderContextFile, removeFolderContextFile } =
       await import('../acp/launch/acp-folder-context-file')
     writeFileSync(join(dir, 'QWEN.md'), 'mine\n')
+    const path = join(dir, 'QWEN.md')
+    const windows = process.platform === 'win32'
+    if (!windows) {
+      chmodSync(path, 0o644)
+    }
+    const restore = windows ? '' : '<!-- apimes-studio:restore mode=644 -->\n'
     await writeFolderContextFile(dir, 'QWEN.md', 'Qwen Code', 'new')
     expect(readFileSync(join(dir, 'QWEN.md'), 'utf8')).toBe(
-      'mine\n\n<!-- apimes-studio:begin -->\nnew\n<!-- apimes-studio:end -->\n'
+      `mine\n\n<!-- apimes-studio:begin -->\n${restore}new\n<!-- apimes-studio:end -->\n`
     )
     await removeFolderContextFile(dir, 'QWEN.md', 'Qwen Code')
+    if (!windows) {
+      expect(statSync(path).mode & 0o777).toBe(0o644)
+    }
     expect(readFileSync(join(dir, 'QWEN.md'), 'utf8')).toBe('mine\n')
   })
 })

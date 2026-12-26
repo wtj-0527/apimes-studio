@@ -60,7 +60,11 @@ function normalizeCodexScript(value: unknown): string {
   if (typeof value !== 'string' || !isSetupScriptImportFieldWithinLimit(value)) {
     return ''
   }
-  const script = renameCodexVariable(value.trim(), 'CODEX_SOURCE_TREE_PATH', 'APIMES_STUDIO_ROOT_PATH')
+  const script = renameCodexVariable(
+    value.trim(),
+    'CODEX_SOURCE_TREE_PATH',
+    'APIMES_STUDIO_ROOT_PATH'
+  )
   return renameCodexVariable(script, 'CODEX_WORKTREE_PATH', 'APIMES_STUDIO_WORKTREE_PATH')
 }
 

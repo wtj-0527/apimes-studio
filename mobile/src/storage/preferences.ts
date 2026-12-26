@@ -182,7 +182,7 @@ export function clampHostDockWidth(width: number): number {
 }
 
 export const { load: loadHostDockWidth, save: saveHostDockWidth } = createStoredSetting<number>({
-  key: 'orca:hostDockWidth',
+  key: DOCK_WIDTH_KEY,
   decode: (raw) => (raw === null ? HOST_DOCK_DEFAULT_WIDTH : clampHostDockWidth(Number(raw))),
   encode: (width) => String(clampHostDockWidth(width)),
   write: persistMirrored
@@ -230,7 +230,7 @@ function stringArray(value: unknown): string[] {
 
 function pinnedIds(hostId: string) {
   return createStoredSetting<Set<string>>({
-    key: `orca:pins:${hostId}`,
+    key: `${PINS_PREFIX}${hostId}`,
     decode: (raw) => new Set(raw ? stringArray(JSON.parse(raw)) : []),
     encode: (ids) => JSON.stringify([...ids]),
     write: persistMirrored

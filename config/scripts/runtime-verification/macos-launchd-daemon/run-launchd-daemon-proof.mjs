@@ -38,7 +38,7 @@ const {
   giveMacExecutableUniqueUuid
 } = require('../../desktop-distribution/macos/macos-executable-uuid.cjs')
 
-const APP_ID = 'com.stablyai.orca'
+const APP_ID = 'com.apimes.studio'
 const APP_VERSION = '1.0.0'
 const { arch } = process
 const run = (program, args, options = {}) =>
@@ -266,7 +266,7 @@ run('/usr/bin/plutil', [
   entitlementsPath
 ])
 const appPath = await assembleApp(scratch, identity, entitlementsPath, 'next')
-const nodeHelper = join(appPath, 'Contents/Helpers/Orca Agents.app')
+const nodeHelper = join(appPath, 'Contents/Helpers/APIMes Studio Agents.app')
 const ranMarker = join(scratch, 'refused-code-ran')
 const { assets, jitHelper } = await buildProofAssets({
   scratch,
@@ -278,7 +278,10 @@ const { assets, jitHelper } = await buildProofAssets({
   ranMarker,
   pack: packDaemonJitAsset
 })
-Object.assign(process.env, { APIMES_STUDIO_PROOF_ASSETS: assets, APIMES_STUDIO_PROOF_RAN_MARKER: ranMarker })
+Object.assign(process.env, {
+  APIMES_STUDIO_PROOF_ASSETS: assets,
+  APIMES_STUDIO_PROOF_RAN_MARKER: ranMarker
+})
 await verifyPackagedMacDaemonJitHostBoots(jitHelper, { arch, required: true })
 reportHelperSizes(
   nodeHelper,

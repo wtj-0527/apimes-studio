@@ -1,8 +1,5 @@
 import type { MobileRelayRpcSession } from './mobile-relay-rpc-session-contract'
-import {
-  throwIfSignalAborted,
-  waitForPromiseWithSignal
-} from '../../../../src/shared/concurrency/abort-signal-reason'
+import * as abort from '../../../../src/shared/concurrency/abort-signal-reason'
 import { sharedPromiseSettlementWaiters } from '../../../../src/shared/concurrency/promise-settlement-waiters'
 import type { MobileRelayEndpoint } from '../../../../src/shared/remote-runtime/relay/mobile-relay-credential-contract'
 import { RelayE2eeLink } from '../../../../src/shared/remote-runtime/relay/client/relay-e2ee-link'
@@ -14,11 +11,7 @@ import { MobileRelayRpcStreams } from './mobile-relay-rpc-streams'
 import { PairedE2EEAuthenticationError } from '../../../../src/shared/remote-runtime/relay/client/paired-e2ee-v2-physical-channel'
 import type { PrepareMobileDeviceKeyAuth } from '../encryption/mobile-device-key-auth-contract'
 import { markRpcDeliveryUnknown } from '../rpc/rpc-delivery-ambiguity'
-import {
-  withRpcEnvelopeFields,
-  type RpcEnvelopeFields,
-  type RpcRequestFrame
-} from '../rpc/rpc-envelope-fields'
+import * as fields from '../rpc/rpc-envelope-fields'
 import { openRpcRequestBudget, resolvePostConnectRequestTimeout } from '../rpc/rpc-request-budget'
 import { isRpcResponse } from '../../../../src/shared/remote-runtime/rpc/rpc-response-shape'
 import { RelayDialStageTracker } from './relay-dial-stage'
@@ -153,13 +146,13 @@ export function connectMobileRelayRpcSession(args: {
       if (options?.failWhenDisconnected && state !== 'connected') {
         throw new Error(`Not connected: ${method}`)
       }
-      throwIfSignalAborted(options?.signal)
+      abort.throwIfSignalAborted(options?.signal)
       const budget = openRpcRequestBudget(options)
-      await waitForPromiseWithSignal(
+      await abort.waitForPromiseWithSignal(
         connectWaiters.wait(budget.timeoutMs ?? requestTimeoutMs),
         options?.signal
       )
-      throwIfSignalAborted(options?.signal)
+      abort.throwIfSignalAborted(options?.signal)
       options?.beforeSend?.()
       return sendRpc(
         method,
@@ -245,7 +238,7 @@ export function connectMobileRelayRpcSession(args: {
     params: unknown,
     timeoutMs = requestTimeoutMs,
     beforeConnected = false,
-    envelope?: RpcEnvelopeFields,
+    envelope?: fields.RpcEnvelopeFields,
     signal?: AbortSignal,
     onFrameRefused?: () => void
   ): Promise<RpcResponse> {
@@ -280,11 +273,14 @@ export function connectMobileRelayRpcSession(args: {
       : response
   }
 
-  function sendFrame({ envelope, ...request }: RpcRequestFrame, allowEarly = false): boolean {
+  function sendFrame(
+    { envelope, ...request }: fields.RpcRequestFrame,
+    allowEarly = false
+  ): boolean {
     const wireRequest = link.isDeviceKeyAuthenticated()
       ? request
       : { ...request, deviceToken: args.deviceToken }
-    const json = JSON.stringify(withRpcEnvelopeFields(wireRequest, envelope))
+    const json = JSON.stringify(fields.withRpcEnvelopeFields(wireRequest, envelope))
     return allowEarly ? link.sendEarlyText(json) : link.sendText(json)
   }
 

@@ -75,6 +75,9 @@
     "updateAllCount_one": "Update all ({{count}})",
     "updateAllCount_other": "Update all ({{count}})"
   },
+  "agentHooks": {
+    "noticeBody": "APIMes Studio set up CLI hooks so you can see when agents are working, waiting for your input, or done."
+  },
   "agentLaunch": {
     "opencode": {
       "invalidConfig": "OpenCode could not apply this model choice to the launch configuration. Check the OpenCode launch configuration and try again, or omit the model choice.",
@@ -118,6 +121,18 @@
       "wslTranscriptFsProcessFailed": "WSL transcript files are temporarily unavailable because the filesystem helper process failed ({{detail}}). Try again shortly or restart Orca if the issue continues.",
       "wslTranscriptFsSlow": "WSL transcript files are temporarily unavailable because filesystem access is taking too long. Try again shortly or restart Orca if the issue continues."
     }
+  },
+  "apimes": {
+    "apimes": {
+      "search": {
+        "signIn": "sign in",
+        "tokenPlan": "token plan",
+        "usage": "usage"
+      }
+    }
+  },
+  "appRail": {
+    "resources": "Resources"
   },
   "auto": {
     "components": {
@@ -748,6 +763,9 @@
         }
       },
       "settings": {
+        "AppearancePane": {
+          "b707773a0d": "Agents and bots keep running, and your phone can still connect. On Linux without a system tray, the window minimizes."
+        },
         "ComputerUsePane": {
           "07bbe4c4cb": "Screenshots",
           "0c9a33f468": "Capture app windows so agents can inspect visual state.",
@@ -882,7 +900,8 @@
           "linkedProjects_other": "This host’s Orca server already had {{paths}}, so this desktop now uses the server’s copy. This desktop’s tabs and {{count}} automations there were not moved, and worktrees it created there show as external worktrees.",
           "olderTerminals": "{{count}} terminals started by an older version of Orca are still running on this host, and they don’t stop on their own. Close them in that version of Orca or end them on the host, then reconnect.",
           "olderTerminals_one": "{{count}} terminal started by an older version of Orca is still running on this host, and it doesn’t stop on its own. Close it in that version of Orca or end it on the host, then reconnect.",
-          "olderTerminals_other": "{{count}} terminals started by an older version of Orca are still running on this host, and they don’t stop on their own. Close them in that version of Orca or end them on the host, then reconnect."
+          "olderTerminals_other": "{{count}} terminals started by an older version of Orca are still running on this host, and they don’t stop on their own. Close them in that version of Orca or end them on the host, then reconnect.",
+          "runtimeMissingLibrary": "This host is missing a system library that Orca’s server needs, usually libstdc++. Install it on the host (Alpine: apk add libstdc++; Debian or Ubuntu: apt install libstdc++6), then connect again."
         },
         "task": {
           "tracker": {
@@ -1178,6 +1197,10 @@
             "labelCount_other": "{{count}} agents to resume",
             "resumedLabelCount_one": "{{count}} agent resumed",
             "resumedLabelCount_other": "{{count}} agents resumed"
+          },
+          "PetStatusSegment": {
+            "outsideUnavailable": "Not on Wayland",
+            "showOutsideWindow": "Show outside Orca window"
           },
           "PortsStatusSegment": {
             "portsAria_one": "Ports, {{count}} workspace port",
@@ -3499,6 +3522,13 @@
     "unhide": "Show All",
     "zoom": "Zoom"
   },
+  "native": {
+    "pet": {
+      "hide": "Hide pet",
+      "moveInside": "Move back into Orca",
+      "openOrca": "Open Orca"
+    }
+  },
   "newWorkspace": {
     "memberBaseBranches": {
       "selected_one": "{{count}} of {{total}}",
@@ -4027,9 +4057,9 @@
     "wslHosts": {
       "addErrors": {
         "alreadyAdded": "{{distro}} is already a host.",
+        "distroListUnavailable": "Windows didn’t give Orca its list of installed WSL distros. Try again in a moment.",
         "distroStopped": "{{distro}} stopped since the list was read. Choose Start and add to start it.",
         "distroUnverifiable": "WSL didn’t answer whether {{distro}} is running. Refresh the list, or add it from the dialog, which starts it if needed.",
-        "distroListUnavailable": "Windows didn’t give Orca its list of installed WSL distros. Try again in a moment.",
         "notRegistered": "{{distro}} is not an installed WSL distro. Run {{command}} in a Windows terminal to see the installed ones, or reinstall it and try again.",
         "sshManaged": "{{distro}} already runs the Orca server for “{{server}}”, which this computer reaches over SSH. Remove that server first; moving it to a WSL host isn’t supported yet.",
         "wsl1": "{{distro}} runs WSL 1, which Orca no longer supports. Convert it to WSL 2 in a Windows terminal with: {{command}}"
@@ -4071,6 +4101,8 @@
       "dirty_other": "Commit or discard {{count}} changed files before switching branches."
     },
     "createReviewFailure": {
+      "authRequiredGitea": "Gitea is not authenticated. Next step: set APIMES_STUDIO_GITEA_TOKEN and your Gitea server URL in Settings > Integrations (or APIMES_STUDIO_GITEA_API_BASE_URL) in this environment.",
+      "signInHintGitea": "Set APIMES_STUDIO_GITEA_TOKEN and your Gitea server URL in Settings > Integrations",
       "stacked": {
         "stackConflict": "The pull request already belongs to a different GitHub stack.",
         "stackCreationUnconfirmed": "Pull request creation may have completed. Retry to finish stack registration.",

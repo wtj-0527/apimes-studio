@@ -93,7 +93,7 @@ describe('Windows Claude-compatible hook ownership', () => {
     ({ profile, direct }) => {
       const agentHooks = win32.join(profile, '.orca', 'agent-hooks')
       const scriptPath = win32.join(agentHooks, 'claude-hook.cmd')
-      const exePath = win32.join(agentHooks, 'orca-agent-hook.exe')
+      const exePath = win32.join(agentHooks, 'apimes-studio-agent-hook.exe')
       const directHook: HookCommandConfig = {
         type: 'command',
         command: exePath,

@@ -9,7 +9,7 @@ import {
 } from '../agent-history/mobile-agent-history-operations'
 import { mobileAiVaultScanScopeArgs } from '../agent-history/agent-history-scope-paths'
 import { MOBILE_AI_VAULT_CAPABILITY } from '../agent-history/agent-history-capability'
-import { botPlaceClient } from '../bots/use-open-bot-home'
+import { botPlaceClient } from '../bots/chats/use-open-bot-home'
 import { readWorkspaceRouteExecutionHost } from '../navigation/route-param-reader'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { projectHistory, type Project } from './share-directory'

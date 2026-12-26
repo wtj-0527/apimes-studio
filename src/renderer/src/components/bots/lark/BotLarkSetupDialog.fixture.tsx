@@ -101,7 +101,8 @@ function stubInvalidEndpointSetting(): void {
       result: {
         ok: false,
         error: 'invalid_endpoint_setting',
-        detail: 'Invalid APIMES_STUDIO_LARK_API_BASE_URL: value must not be empty or whitespace-only.'
+        detail:
+          'Invalid APIMES_STUDIO_LARK_API_BASE_URL: value must not be empty or whitespace-only.'
       }
     })
   })

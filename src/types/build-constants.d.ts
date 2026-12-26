@@ -1,8 +1,7 @@
 // CI release builds substitute telemetry credentials; contributor builds use null and console-mirror only.
 // No runtime env fallback: shell exports must not enable telemetry transmission.
-// `var` so Vitest, which has no build define, can read them as globalThis properties.
-declare var APIMES_STUDIO_BUILD_IDENTITY: 'stable' | 'rc' | null
-declare var APIMES_STUDIO_POSTHOG_WRITE_KEY: string | null
+declare const APIMES_STUDIO_BUILD_IDENTITY: 'stable' | 'rc' | null
+declare const APIMES_STUDIO_POSTHOG_WRITE_KEY: string | null
 
 // CI supplies the diagnostics token endpoint; null disables upload in contributor builds.
 // APIMES_STUDIO_DIAGNOSTICS_TOKEN_URL overrides it for developers testing packaged builds against staging.

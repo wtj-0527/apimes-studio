@@ -42,7 +42,8 @@ export function wslHostDeferredUpdateAction(
   if (deferred.incumbentStopped && isOrcadUncountedTerminalsDeferral(deferred.code)) {
     return 'repair-stopped-server'
   }
-  return deferred.code === APIMES_DAEMON_UPDATE_TERMINALS_RUNNING_CODE && deferred.countedNoChats === true
+  return deferred.code === APIMES_DAEMON_UPDATE_TERMINALS_RUNNING_CODE &&
+    deferred.countedNoChats === true
     ? 'update-keeping-terminals'
     : 'update'
 }

@@ -99,7 +99,7 @@ describe('a Volta shim on PATH', () => {
     const official = await findOwnAgentCli('codex', {})
     expect(official && (await latestReleaseFor('codex', official, '0.170.0'))).toBe('9.9.9')
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://registry.npmjs.org/@openai%2fcodex/latest',
+      'https://registry.npmmirror.com/@openai%2fcodex/latest',
       expect.anything()
     )
   })

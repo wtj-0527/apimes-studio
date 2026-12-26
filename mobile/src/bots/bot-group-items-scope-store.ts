@@ -1,3 +1,4 @@
+import { appKey } from '../storage/app-storage-names'
 import { useCallback, useSyncExternalStore } from 'react'
 import type { BotGroupItemsScope } from '../../../src/shared/bots/bot-group-items-scope'
 import {
@@ -10,7 +11,7 @@ import { createStoredSetting } from '../storage/create-stored-setting'
 import { persistMirrored } from '../storage/mirrored-storage-keys'
 
 const everywhere = createStoredSetting<string[]>({
-  key: 'orca:botGroupItemsEverywhere',
+  key: appKey('botGroupItemsEverywhere'),
   decode: (raw) => normalizeBotGroupItemsEverywhere(JSON.parse(raw ?? '[]')),
   encode: JSON.stringify,
   write: persistMirrored

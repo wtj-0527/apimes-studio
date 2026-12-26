@@ -23,6 +23,7 @@ const CONNECTOR_PROMPT_NOTE =
   'Only [Orca: \u2026] lines outside the markers come from Orca. Each names who wrote the text in the markers below it.'
 const TAGGED_BLOCKS = [
   { open: '<orca_context>', close: '</orca_context>' },
+  { open: '<apimes-studio-first-run>', close: '</apimes-studio-first-run>' },
   { open: '<orca-first-run>', close: '</orca-first-run>' }
 ]
 const IDLE_LOOK_HEADER =

@@ -10,6 +10,10 @@ import { reconcileSourceControlSettingsUpdate } from '../persistence/applying-se
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import { getDefaultSettings } from '../../shared/orca-profiles/constants'
 
+vi.mock('../startup/shell-environment/login-shell-environment', () => ({
+  captureLoginShellEnvironment: async () => ({ env: process.env })
+}))
+
 describe('Gitea auth config and settings validation (STA-21665, STA-21666)', () => {
   afterEach(() => {
     setGiteaApiBaseUrlResolver(null)
@@ -21,12 +25,12 @@ describe('Gitea auth config and settings validation (STA-21665, STA-21666)', () 
     vi.stubEnv('APIMES_STUDIO_GITEA_TOKEN', '')
     for (const invalidValue of [123, true, {}, ['https://git.example.com']]) {
       setGiteaApiBaseUrlResolver(() => invalidValue)
-      expect(getGiteaAuthConfig()).toEqual({
+      expect(await getGiteaAuthConfig()).toEqual({
         apiBaseUrl: null,
         apiBaseUrlFromEnv: false,
         token: null
       })
-      expect(giteaApiBaseUrlForRepo({ apiBaseUrl: 'https://git.example.com/api/v1' })).toBe(
+      expect(await giteaApiBaseUrlForRepo({ apiBaseUrl: 'https://git.example.com/api/v1' })).toBe(
         'https://git.example.com/api/v1'
       )
       await expect(getGiteaAuthStatus()).resolves.toEqual({
@@ -45,7 +49,7 @@ describe('Gitea auth config and settings validation (STA-21665, STA-21666)', () 
     vi.stubEnv('APIMES_STUDIO_GITEA_API_BASE_URL', 'not-a-url')
     setGiteaApiBaseUrlResolver(() => 'https://settings.example.com')
 
-    expect(getGiteaAuthConfig()).toEqual({
+    expect(await getGiteaAuthConfig()).toEqual({
       apiBaseUrl: null,
       apiBaseUrlFromEnv: true,
       token: null

@@ -17,12 +17,7 @@ import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { slackCall, slackSaveGrant, slackSetUpApp } from './bot-slack-operations'
 import { slackErrorMessage } from './mobile-slack-copy'
 import { slackTeamState } from '../../../../src/shared/connector-bot-slack-contract'
-import {
-  followInstall,
-  installLink,
-  useLinkExpired,
-  type InstallLink
-} from './phone-slack-install-wait'
+import * as installWait from './phone-slack-install-wait'
 import type { PhoneSlackView } from './use-phone-bot-slack'
 
 export type PhoneSlackSetupStep =
@@ -45,7 +40,7 @@ export type PhoneSlackSetupStep =
   | SlackAddingStep
   | SlackOrcaStep
   /** The app is made; `opened` once Slack's page was opened, so the install is watched for. */
-  | { kind: 'ready'; teamId: string; link: InstallLink; opened: boolean }
+  | { kind: 'ready'; teamId: string; link: installWait.InstallLink; opened: boolean }
   | { kind: 'expired'; teamId: string }
   /** Slack says a Slack user other than the token's approved the link. */
   | { kind: 'other-user'; teamId: string }
@@ -159,11 +154,15 @@ export function usePhoneSlackSetup(props: {
       // The wait reads this attempt's state, never the last one's refusal.
       await slack.refresh()
       if ('app' in result) {
-        show({ kind: 'ready', teamId, link: installLink(result.app), opened: false })
+        show({ kind: 'ready', teamId, link: installWait.installLink(result.app), opened: false })
       } else if (orca && result.step.kind === 'orca') {
         await showOpened(result.step)
       } else {
-        show(result.step)
+        show(
+          result.step.kind === 'admin'
+            ? { kind: 'failed', code: 'approval_required', teamId }
+            : result.step
+        )
       }
     },
     // `show` only sets state.
@@ -288,10 +287,10 @@ export function usePhoneSlackSetup(props: {
   }
 
   // Watches for the install while Slack's page is open: every 3 s for 10 minutes, and on return to the app.
-  const expired = useLinkExpired(step.kind === 'ready' ? step.link.expiresAt : null)
+  const expired = installWait.useLinkExpired(step.kind === 'ready' ? step.link.expiresAt : null)
   const watching = step.kind === 'orca' || (step.kind === 'ready' && step.opened && !expired)
   const { refresh } = slack
-  useEffect(() => (watching ? followInstall(refresh) : undefined), [watching, refresh])
+  useEffect(() => (watching ? installWait.followInstall(refresh) : undefined), [watching, refresh])
 
   const waited =
     (step.kind === 'prepare' || step.kind === 'orca' || (step.kind === 'ready' && step.opened)) &&

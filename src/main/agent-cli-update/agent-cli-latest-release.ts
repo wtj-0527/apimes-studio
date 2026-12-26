@@ -129,8 +129,8 @@ async function npmDistTagVersion(pkg: string, tag = 'latest'): Promise<string> {
     try {
       const url = `${registry}/${pkg.replace('/', '%2f')}/${tag}`
       const { version, engines } = npmManifestSchema.parse(await fetchJson(url))
-  npmNodeRanges.set(`${pkg}@${version}`, engines?.node)
-  return version
+      npmNodeRanges.set(`${pkg}@${version}`, engines?.node)
+      return version
     } catch (error) {
       failure = error
     }

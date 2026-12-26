@@ -78,8 +78,8 @@ it("links to the terminal's own workspace when several share its folder", async 
     return response
   })
   vi.spyOn(console, 'log').mockImplementation(() => {})
-  vi.stubEnv('ORCA_WORKTREE_ID', SECOND)
-  vi.stubEnv('ORCA_WORKSPACE_ID', SECOND)
+  vi.stubEnv('APIMES_STUDIO_WORKTREE_ID', SECOND)
+  vi.stubEnv('APIMES_STUDIO_WORKSPACE_ID', SECOND)
 
   await REFERENCE_HANDLERS['reference add']({
     flags: new Map([

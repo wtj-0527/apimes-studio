@@ -99,7 +99,12 @@ export async function stageAndPreflightOrcadRelease(options: {
     const target = { conn, host: options.host, remoteHome: options.userDataPath, signal }
     type Build = ExtractedNodeOrcad | Exclude<typeof extracted, { runtime: 'node' }>
     const slotDirOf = (build: Build): string =>
-      computeRemoteInstallDir(APIMES_DAEMON_INSTALL_MODEL, options.userDataPath, build.fullVersion, 'posix')
+      computeRemoteInstallDir(
+        APIMES_DAEMON_INSTALL_MODEL,
+        options.userDataPath,
+        build.fullVersion,
+        'posix'
+      )
     const install = async (build: Build): Promise<void> => {
       installedSlotDir = slotDirOf(build)
       await installBundle(

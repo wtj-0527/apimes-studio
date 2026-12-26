@@ -24,9 +24,13 @@ export const LAZY_REPOSITORY_RPC_METHOD_GROUPS = [
     },
     { streamingNames: ACCOUNT_STREAMING_METHOD_NAMES }
   ),
-  group(['orcaAccount.'], async () => (await import('./orca-account')).APIMES_STUDIO_ACCOUNT_METHODS, {
-    streamingNames: ['orcaAccount.subscribe']
-  }),
+  group(
+    ['orcaAccount.'],
+    async () => (await import('./orca-account')).APIMES_STUDIO_ACCOUNT_METHODS,
+    {
+      streamingNames: ['orcaAccount.subscribe']
+    }
+  ),
   group(['github.'], async () => (await import('./source-control/github/github')).GITHUB_METHODS),
   group(['stats.'], async () => (await import('./host-management/stats')).STATS_METHODS),
   group(

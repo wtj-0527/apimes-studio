@@ -62,7 +62,9 @@ const CHAT_AGENT_IDS = [
 ] as const
 
 export type NativeChatAgent = (typeof CHAT_AGENT_IDS)[number]
-export const NATIVE_CHAT_AGENTS: readonly NativeChatAgent[] = CHAT_AGENT_IDS.filter((agent) => agent !== 'muse')
+export const NATIVE_CHAT_AGENTS: readonly NativeChatAgent[] = CHAT_AGENT_IDS.filter(
+  (agent) => agent !== 'muse'
+)
 
 const AGENT_CHAT_PERMISSION_MODES_BY_AGENT: Record<
   NativeChatAgent,

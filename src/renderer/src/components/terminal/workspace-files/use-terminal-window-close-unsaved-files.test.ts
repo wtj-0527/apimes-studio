@@ -105,7 +105,9 @@ it("voids Don't Save when another window cancels the quit, and asks again at the
   await quit()
   await settled(() => result.current.handleSaveDialogDiscard())
   expect(result.current.saveDialogFileId).toBe('/repo/b.txt')
-  await settled(() => window.dispatchEvent(new Event(APIMES_STUDIO_RENDERER_UNLOAD_PREVENTED_EVENT)))
+  await settled(() =>
+    window.dispatchEvent(new Event(APIMES_STUDIO_RENDERER_UNLOAD_PREVENTED_EVENT))
+  )
   expect(result.current.saveDialogFileId).toBeNull()
   expect(nativeAnswers).toEqual([])
   expect(storedFiles()).toEqual([

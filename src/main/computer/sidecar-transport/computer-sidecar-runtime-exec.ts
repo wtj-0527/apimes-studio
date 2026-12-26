@@ -24,7 +24,9 @@ export async function resolveComputerSidecarRuntime(): Promise<ComputerSidecarRu
   }
   const helperApp = isRuntimeTrustedByMacOSHelper(execPath) ? await findMacOSHelperApp() : null
   // A Bun sidecar has no resourcesPath, so it cannot find the helper app itself.
-  return helperApp ? { execPath, env: { APIMES_STUDIO_COMPUTER_MACOS_HELPER_APP_PATH: helperApp } } : null
+  return helperApp
+    ? { execPath, env: { APIMES_STUDIO_COMPUTER_MACOS_HELPER_APP_PATH: helperApp } }
+    : null
 }
 
 // A release helper only accepts code signed by its own team, and the downloadable runtime is not signed.

@@ -1,3 +1,4 @@
+import { openInFileManager } from './open-in-file-manager'
 import { translateMain } from '../../i18n/main-i18n'
 import { apimesOpensExternalUrl } from '../../../shared/branding/apimes-links'
 import { BrowserWindow, ipcMain, shell } from 'electron'
@@ -44,23 +45,6 @@ import { registerShellUncConfirmationHandler } from './shell-unc-confirmation-ha
 
 const REPO_ICON_IMAGE_MIME_TYPES: Record<string, string> = {
   '.png': 'image/png'
-}
-
-async function openInFileManager(
-  store: ShellHandlerStore,
-  pathValue: string,
-  ownerHostId: unknown
-): Promise<ShellOpenLocalPathResult> {
-  const target = await resolveOwnedPathTarget(pathValue, ownerHostId, store)
-  if (!target.ok) {
-    return target
-  }
-  try {
-    shell.showItemInFolder(target.path)
-    return { ok: true }
-  } catch {
-    return { ok: false, reason: 'launch-failed' }
-  }
 }
 
 type ShellHandlerStore = Pick<Store, 'getSshTarget' | 'getSettings'> &

@@ -1,26 +1,12 @@
 // General Orca CLI dispatcher, lazy-loaded by `src/cli/index.ts` so lightweight subcommands like
 // `orca mcp stdio-bridge` never import command specs, host selectors, or environment stores.
-import {
-  findCommandSpec,
-  isCommandGroup,
-  normalizeCommandPositionals,
-  parseArgs,
-  resolveHelpPath,
-  validateCommandAndFlags
-} from './arguments/args'
+import * as cliArgs from './arguments/args'
 import { specPaths } from './discovery/command-spec'
 import { readOrcaCliVersion } from './cli-version'
 import { dispatch } from './dispatch/dispatch'
-import {
-  resolveEnvironmentSelectorForStore,
-  resolveHostFlagEnvironmentId
-} from './hosts/execution-host-flag'
+import * as hostFlags from './hosts/execution-host-flag'
 import { fetchSshTargetSummaries, listSshTargets } from './hosts/host-selector-alternatives'
-import {
-  describeRemoteServerSelection,
-  environmentFlag,
-  followUpServerFlag
-} from './hosts/remote-server-selection'
+import * as flagsApi from './hosts/remote-server-selection'
 import { cliErrorCode, reportCliError } from './output/cli-error'
 import { RuntimeClientError } from './runtime/connection/types'
 import { cliErrorExitCode } from './output/cli-exit-code'
@@ -29,11 +15,7 @@ import type { RuntimeClient } from './runtime/client'
 import { COMMAND_SPECS } from './specs'
 import { resolveOrchestrationCliExecutable } from './orchestration/recovery/orchestration-recovery-command'
 import { refuseConflictingSessionCallerFlags } from './orchestration/identity/session-caller-flags'
-import {
-  adoptSessionToolCaller,
-  isInertAntigravityMcpConnect,
-  tradeSessionToolToken
-} from './runtime/session-tool-caller'
+import * as callerInfo from './runtime/session-tool-caller'
 import { ignoresRemoteSelection } from './dispatch/remote-selection-scope'
 import {
   isLocalEnvironmentSelector,
@@ -91,17 +73,17 @@ export async function runCliMain(
   // Why: tools that use orca as BROWSER run it with the URL as the only argument (#21956).
   const commandArgv =
     argv.length === 1 && /^https?:\/\//i.test(argv[0]) ? ['open-url', '--url', argv[0]] : argv
-  const parsed = normalizeCommandPositionals(
+  const parsed = cliArgs.normalizeCommandPositionals(
     COMMAND_SPECS,
-    parseArgs(commandArgv, COMMAND_PATHS, COMMAND_SPECS)
+    cliArgs.parseArgs(commandArgv, COMMAND_PATHS, COMMAND_SPECS)
   )
-  const helpPath = resolveHelpPath(parsed)
+  const helpPath = cliArgs.resolveHelpPath(parsed)
   if (helpPath !== null) {
     printHelp(COMMAND_SPECS, helpPath)
     if (
       helpPath.length > 0 &&
-      !findCommandSpec(COMMAND_SPECS, helpPath) &&
-      !isCommandGroup(COMMAND_SPECS, helpPath)
+      !cliArgs.findCommandSpec(COMMAND_SPECS, helpPath) &&
+      !cliArgs.isCommandGroup(COMMAND_SPECS, helpPath)
     ) {
       process.exitCode = 1
     }
@@ -113,8 +95,8 @@ export async function runCliMain(
   }
   if (
     parsed.flags.size === 0 &&
-    !findCommandSpec(COMMAND_SPECS, parsed.commandPath) &&
-    isCommandGroup(COMMAND_SPECS, parsed.commandPath)
+    !cliArgs.findCommandSpec(COMMAND_SPECS, parsed.commandPath) &&
+    cliArgs.isCommandGroup(COMMAND_SPECS, parsed.commandPath)
   ) {
     printHelp(COMMAND_SPECS, parsed.commandPath)
     return
@@ -126,18 +108,18 @@ export async function runCliMain(
 
   try {
     // Report invalid commands before runtime lookup can mask them with connection errors.
-    validateCommandAndFlags(COMMAND_SPECS, parsed)
-    if (isInertAntigravityMcpConnect(parsed.commandPath, parsed.flags, process.env)) {
+    cliArgs.validateCommandAndFlags(COMMAND_SPECS, parsed)
+    if (callerInfo.isInertAntigravityMcpConnect(parsed.commandPath, parsed.flags, process.env)) {
       const { serveNoTools } = await import('../main/mcp-servers/agent-files/mcp-connect-bridge.js')
       await serveNoTools(readOrcaCliVersion() ?? '0.0.0')
       process.exitCode = 0
       return
     }
     configureExecutable?.(parsed.commandPath)
-    const commandSpec = findCommandSpec(COMMAND_SPECS, parsed.commandPath)
+    const commandSpec = cliArgs.findCommandSpec(COMMAND_SPECS, parsed.commandPath)
     // A local client only: the token names a session on this host.
-    await adoptSessionToolCaller(process.env, async (token) =>
-      tradeSessionToolToken(
+    await callerInfo.adoptSessionToolCaller(process.env, async (token) =>
+      callerInfo.tradeSessionToolToken(
         new (await loadRuntimeClientClass())(undefined, undefined, null, null),
         token
       )
@@ -178,13 +160,16 @@ export async function runCliMain(
       listSshTargets(new RuntimeClientClass(undefined, undefined, null, null))
     const storeEnvironment =
       typeof environmentSelector === 'string' && !explicitLocal
-        ? await resolveEnvironmentSelectorForStore(environmentSelector, listSshTargetsForSuggestion)
+        ? await hostFlags.resolveEnvironmentSelectorForStore(
+            environmentSelector,
+            listSshTargetsForSuggestion
+          )
         : null
     environmentId = storeEnvironment?.id
     // Select the paired connection before constructing the client; reject conflicting environments.
     const hostEnvironmentId = ignoreRemoteSelection
       ? null
-      : await resolveHostFlagEnvironmentId(parsed.flags, {
+      : await hostFlags.resolveHostFlagEnvironmentId(parsed.flags, {
           // SSH targets belong to this machine, even when the missing name was a paired server.
           listSshTargets: listSshTargetsForSuggestion,
           verifySshTargets: async () =>
@@ -239,9 +224,9 @@ export async function runCliMain(
     const repoSelector = parsed.flags.get('repo')
     const terminal = parsed.flags.get('terminal')
     const hostFlag = parsed.flags.get('host')
-    const serverFlag = followUpServerFlag(parsed.flags)
+    const serverFlag = flagsApi.followUpServerFlag(parsed.flags)
     // open --new-window filters the local catalog by host without routing the command to it.
-    let worktreeServerFlag = localOnly ? environmentFlag(LOCAL_ENVIRONMENT) : serverFlag
+    let worktreeServerFlag = localOnly ? flagsApi.environmentFlag(LOCAL_ENVIRONMENT) : serverFlag
     const on = onCallersOrca ? parsed.flags.get('on') : undefined
     if (
       typeof on === 'string' &&
@@ -249,10 +234,12 @@ export async function runCliMain(
       cliErrorCode(error) === 'selector_not_found'
     ) {
       // --on starts here, but the server resolves --worktree. Its saved name may even be "local".
-      const server = await resolveEnvironmentSelectorForStore(on.trim(), async () => []).catch(
-        () => undefined
-      )
-      worktreeServerFlag = server ? environmentFlag(server.id) : '--environment <server-id>'
+      const server = await hostFlags
+        .resolveEnvironmentSelectorForStore(on.trim(), async () => [])
+        .catch(() => undefined)
+      worktreeServerFlag = server
+        ? flagsApi.environmentFlag(server.id)
+        : '--environment <server-id>'
     }
     reportCliError(error, json, {
       commandPath: parsed.commandPath,
@@ -270,7 +257,7 @@ export async function runCliMain(
             process.env.APIMES_STUDIO_ENVIRONMENT?.trim() ||
             process.env.APIMES_STUDIO_PAIRING_CODE?.trim()
           )),
-      remoteServer: describeRemoteServerSelection(parsed.flags),
+      remoteServer: flagsApi.describeRemoteServerSelection(parsed.flags),
       conciseOrchestration: parsed.commandPath[0] === 'orchestration' && !parsed.flags.has('full')
     })
     process.exitCode = cliErrorExitCode(error, parsed.commandPath)
@@ -317,11 +304,11 @@ async function runClaudeTeams(argv: string[], cwd: string): Promise<void> {
 }
 
 // Serialized parallel teammate splits/respawns share a per-team queue, so leave headroom past one split.
-const AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS = 30_000
+const TMUX_SHIM_TIMEOUT_MS = 30_000
 
 async function runAgentTeamsTmuxShim(argv: string[]): Promise<void> {
   try {
-    const client = new (await loadRuntimeClientClass())(undefined, AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS)
+    const client = new (await loadRuntimeClientClass())(undefined, TMUX_SHIM_TIMEOUT_MS)
     const response = await client.call<{
       tmux: { stdout: string; stderr: string; exitCode: number }
     }>(
@@ -333,7 +320,7 @@ async function runAgentTeamsTmuxShim(argv: string[]): Promise<void> {
         cwd: process.cwd(),
         argv
       },
-      { timeoutMs: AGENT_TEAMS_TMUX_SHIM_TIMEOUT_MS }
+      { timeoutMs: TMUX_SHIM_TIMEOUT_MS }
     )
     process.stdout.write(response.result.tmux.stdout)
     process.stderr.write(response.result.tmux.stderr)

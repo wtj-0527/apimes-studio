@@ -55,26 +55,26 @@ export const LEFTOVER_OWNER_SCRIPT =
   'function sock(v){try{for(const l of R("/proc/net/unix").split("\\n")){const c=l.trim().split(/\\s+/);if(c.slice(7).join(" ")===s){const o=who(c[6]);if(o.startsWith("S:"))return "HELD:"+o;}}}catch{}' +
   'try{if(v==="BUSY"&&w)return "HELD:P:"+Number(new URL(w).port||80)+":either";}catch{}return "HELD:X:unanswered";}'
 
-/** Splits `REFUSED@1A90` (an answer proven by the tables, with the hex port) into the answer and `orcad_dport`. */
+/** Splits `REFUSED@1A90` (an answer proven by the tables, with the hex port) into the answer and `apimes_studio_dport`. */
 function splitDroppedPortCommand(answer: string): string {
-  return `case "$${answer}" in *@*) orcad_dport=\${${answer}#*@}; ${answer}=\${${answer}%@*} ;; esac;`
+  return `case "$${answer}" in *@*) apimes_studio_dport=\${${answer}#*@}; ${answer}=\${${answer}%@*} ;; esac;`
 }
 
-/** `orcad_port_still_free`: rereads the tables just before the spawn, so a server that took the port since is not missed. */
+/** `apimes_studio_port_still_free`: rereads the tables just before the spawn, so a server that took the port since is not missed. */
 export const portStillFreeShellFunction = (procNet = '/proc/net'): string =>
-  'orcad_port_still_free() { [ -n "$orcad_dport" ] || return 0; ' +
-  `for orcad_tf in ${procNet}/tcp ${procNet}/tcp6; do ` +
-  '[ -e "$orcad_tf" ] || { case "$orcad_tf" in *6) continue ;; esac; return 1; }; ' +
-  'orcad_tt=$(cat "$orcad_tf" 2>/dev/null) || return 1; case "$orcad_tt" in *local_address*) ;; *) return 1 ;; esac; ' +
+  'apimes_studio_port_still_free() { [ -n "$apimes_studio_dport" ] || return 0; ' +
+  `for apimes_studio_tf in ${procNet}/tcp ${procNet}/tcp6; do ` +
+  '[ -e "$apimes_studio_tf" ] || { case "$apimes_studio_tf" in *6) continue ;; esac; return 1; }; ' +
+  'apimes_studio_tt=$(cat "$apimes_studio_tf" 2>/dev/null) || return 1; case "$apimes_studio_tt" in *local_address*) ;; *) return 1 ;; esac; ' +
   // State 06 is TIME_WAIT.
-  'printf "%s\\n" "$orcad_tt" | LC_ALL=C grep -Eiq ":$orcad_dport [0-9A-F]+:[0-9A-F]+ (0[0-57-9A-F]|[1-9A-F])"; [ "$?" -eq 1 ] || return 1; done; };'
+  'printf "%s\\n" "$apimes_studio_tt" | LC_ALL=C grep -Eiq ":$apimes_studio_dport [0-9A-F]+:[0-9A-F]+ (0[0-57-9A-F]|[1-9A-F])"; [ "$?" -eq 1 ] || return 1; done; };'
 
 /** Guard step after a set-aside probe: any answer that isn't proof stops here with its reason. */
 function abortUnprovenSetAsideCommand(answer: string): string {
   return (
-    `case "$${answer}" in HELD:D:data) printf "%s=%s\\n" ${APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY} "$orcad_ud" ;; ` +
-    `HELD:D:slot) printf "%s=%s\\n" ${APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY} "$orcad_sd" ;; esac; ` +
-    `case "$${answer}" in HELD:*) orcad_guard_abort "$${answer}" ;; BUSY | UNKNOWN | OTHER) orcad_guard_abort HELD:X:unanswered ;; esac;`
+    `case "$${answer}" in HELD:D:data) printf "%s=%s\\n" ${APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY} "$apimes_studio_ud" ;; ` +
+    `HELD:D:slot) printf "%s=%s\\n" ${APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY} "$apimes_studio_sd" ;; esac; ` +
+    `case "$${answer}" in HELD:*) apimes_studio_guard_abort "$${answer}" ;; BUSY | UNKNOWN | OTHER) apimes_studio_guard_abort HELD:X:unanswered ;; esac;`
   )
 }
 
@@ -83,22 +83,22 @@ export const APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER_KEY = 'APIMES_DAEMON_LAUNCH_BLO
 
 /** Runs the guard's data-root probe into `answer`; a set-aside fingerprints the files it reads first. */
 export function runOwnerProbeCommand(answer: string, setAside = false): string {
-  const run = `${answer}=$(orcad_ns_probe_fn); ${splitDroppedPortCommand(answer)}`
+  const run = `${answer}=$(apimes_studio_ns_probe_fn); ${splitDroppedPortCommand(answer)}`
   return setAside
-    ? `orcad_sa_was=$(orcad_sa_sig); ${run} ${abortUnprovenSetAsideCommand(answer)}`
+    ? `apimes_studio_sa_was=$(apimes_studio_sa_sig); ${run} ${abortUnprovenSetAsideCommand(answer)}`
     : run
 }
 
 /** The last WSL steps before the launch writes anything: the port is still free, then the files move. */
 export const settleLeftoversCommand = (setAside: boolean): string =>
-  `{ orcad_port_still_free || orcad_guard_abort U:UNKNOWN; } &&${setAside ? ' orcad_set_aside &&' : ''}`
+  `{ apimes_studio_port_still_free || apimes_studio_guard_abort U:UNKNOWN; } &&${setAside ? ' apimes_studio_set_aside &&' : ''}`
 
 /**
- * `orcad_sa_sig` fingerprints the files the proof was read from; `orcad_set_aside` renames the
+ * `apimes_studio_sa_sig` fingerprints the files the proof was read from; `apimes_studio_set_aside` renames the
  * endpoint files to one fixed name each, which nothing reads and the next set-aside replaces.
  */
 export const setAsideLeftoversShellFunctions = (): string =>
-  'orcad_sa_was=; orcad_sa_sig() { cat "$orcad_meta_file" "$orcad_inst_lock" "$orcad_rfile" 2>/dev/null | cksum; }; ' +
-  'orcad_set_aside() { [ -n "$orcad_sa_was" ] || return 0; [ "$(orcad_sa_sig)" = "$orcad_sa_was" ] || orcad_guard_abort HELD:X:changed; ' +
-  'orcad_sa_r=; if [ -s "$orcad_rfile" ]; then command mv -f "$orcad_rfile" "$orcad_rfile.set-aside" || orcad_guard_abort HELD:X:move; orcad_sa_r=1; fi; ' +
-  'if [ -s "$orcad_meta_file" ]; then command mv -f "$orcad_meta_file" "$orcad_meta_file.set-aside" || { [ -z "$orcad_sa_r" ] || command mv -f "$orcad_rfile.set-aside" "$orcad_rfile"; orcad_guard_abort HELD:X:move; }; fi; };'
+  'apimes_studio_sa_was=; apimes_studio_sa_sig() { cat "$apimes_studio_meta_file" "$apimes_studio_inst_lock" "$apimes_studio_rfile" 2>/dev/null | cksum; }; ' +
+  'apimes_studio_set_aside() { [ -n "$apimes_studio_sa_was" ] || return 0; [ "$(apimes_studio_sa_sig)" = "$apimes_studio_sa_was" ] || apimes_studio_guard_abort HELD:X:changed; ' +
+  'apimes_studio_sa_r=; if [ -s "$apimes_studio_rfile" ]; then command mv -f "$apimes_studio_rfile" "$apimes_studio_rfile.set-aside" || apimes_studio_guard_abort HELD:X:move; apimes_studio_sa_r=1; fi; ' +
+  'if [ -s "$apimes_studio_meta_file" ]; then command mv -f "$apimes_studio_meta_file" "$apimes_studio_meta_file.set-aside" || { [ -z "$apimes_studio_sa_r" ] || command mv -f "$apimes_studio_rfile.set-aside" "$apimes_studio_rfile"; apimes_studio_guard_abort HELD:X:move; }; fi; };'

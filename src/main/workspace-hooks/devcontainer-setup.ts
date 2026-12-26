@@ -44,7 +44,9 @@ export function devcontainerSetup(
     return
   }
   // Group hooks run in the parent, while APIMES_STUDIO_WORKTREE_PATH identifies the child workspace.
-  const directory = isProjectGroupHookTrustKey(repo.id) ? 'APIMES_STUDIO_ROOT_PATH' : 'APIMES_STUDIO_WORKTREE_PATH'
+  const directory = isProjectGroupHookTrustKey(repo.id)
+    ? 'APIMES_STUDIO_ROOT_PATH'
+    : 'APIMES_STUDIO_WORKTREE_PATH'
   return { before, commands, directory }
 }
 

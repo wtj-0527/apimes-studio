@@ -56,7 +56,7 @@ it('asks only as the account a removed phone belongs to, and counts only its ans
 
 it('keeps a saved sign-out counted as saved when a later write fails', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {})
-  const file = join(root, 'orca-account-phones.json')
+  const file = join(root, 'apimes-studio-account-phones.json')
   answer = async () => {
     renameSync(file, `${file}.kept`)
     mkdirSync(file)

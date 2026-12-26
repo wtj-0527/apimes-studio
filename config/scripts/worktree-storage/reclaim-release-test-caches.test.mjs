@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it } from 'vitest'
@@ -13,6 +13,7 @@ afterEach(async () => {
 })
 
 const OLD_COMMIT = '75ea50273328d9bd5465170d10a098711d61b5a4'
+const RECENT_COMMIT = '9dd8812384db85d0b4ede2d1e37f9d73bdb4ea8c'
 
 async function seedStampedCheckout(dir, commit, format, ageDays) {
   await mkdir(dir, { recursive: true })

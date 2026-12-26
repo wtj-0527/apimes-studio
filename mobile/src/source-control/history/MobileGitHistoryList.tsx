@@ -337,7 +337,9 @@ export const MobileGitHistoryList = memo(function MobileGitHistoryList({
   const view = resolveMobileHistoryScreenView({ connected, rows: items, error })
   // The branch's next step sits in the same bottom bar as on Changes, while there is something to push.
   const push =
-    view.kind === 'rows' && onPush && pushLabel && hasUnpushedSection(items) ? onPush : null
+    view.kind === 'rows' && onPush && pushLabel && items?.[0]?.kind === 'section' && items[0].push
+      ? onPush
+      : null
   const listBottom = push ? pushBarHeight : bottomInset
   let body
   if (view.kind === 'waiting') {
@@ -426,10 +428,6 @@ export const MobileGitHistoryList = memo(function MobileGitHistoryList({
 })
 
 // "Not pushed" is always the first item when there is one, so this never walks the history.
-function hasUnpushedSection(items: MobileCommitsListItem[] | null): boolean {
-  const first = items?.[0]
-  return first?.kind === 'section' && first.push
-}
 
 const stylesSheet = themedStyleSheet((colors) => ({
   screen: { flex: 1 },

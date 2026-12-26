@@ -12,7 +12,9 @@ export async function readMachineBoot(slot: OrcadSlotOptions): Promise<MachineBo
   }
   try {
     const { execOrcadRemote } = await import('../install/orcad-remote-runtime-control')
-    const lines = (await execOrcadRemote(slot, APIMES_DAEMON_MACHINE_BOOT_COMMAND)).trim().split('\n')
+    const lines = (await execOrcadRemote(slot, APIMES_DAEMON_MACHINE_BOOT_COMMAND))
+      .trim()
+      .split('\n')
     const [bootId, hostname, machineId, bootedAt, readAt] = lines.map((line) => line.trim())
     const seconds = (value: string | undefined): number | null =>
       value && /^\d+$/.test(value) ? Number(value) : null
@@ -30,5 +32,5 @@ export async function readMachineBoot(slot: OrcadSlotOptions): Promise<MachineBo
 export const APIMES_DAEMON_MACHINE_BOOT_COMMAND =
   '{ cat /proc/sys/kernel/random/boot_id && uname -n && cat /etc/machine-id && ' +
   // Builtins: minimal distros ship no awk (#65477).
-  'while read -r orcad_key orcad_value; do if [ "$orcad_key" = btime ]; then ' +
-  'printf "%s\\n" "$orcad_value"; break; fi; done < /proc/stat && date +%s; } 2>/dev/null || :'
+  'while read -r apimes_studio_key apimes_studio_value; do if [ "$apimes_studio_key" = btime ]; then ' +
+  'printf "%s\\n" "$apimes_studio_value"; break; fi; done < /proc/stat && date +%s; } 2>/dev/null || :'

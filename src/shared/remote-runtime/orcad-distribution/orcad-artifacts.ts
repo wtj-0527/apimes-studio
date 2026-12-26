@@ -21,7 +21,8 @@ export const orcadTargetShipsTerminalHost = (target: string): boolean =>
   target.startsWith('linux-') && target.endsWith('-glibc')
 /** native/worktree-cow-clone: reflinks a new worktree; without it every create is a full checkout. */
 export const APIMES_DAEMON_WORKTREE_COW_CLONE_FILENAME = 'bin/apimes-studio-worktree-cow-clone'
-export const APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE = 'worktree-cow-clone/apimes-studio-worktree-cow-clone'
+export const APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE =
+  'worktree-cow-clone/apimes-studio-worktree-cow-clone'
 export const orcadTargetShipsWorktreeCowClone = (target: string): boolean =>
   target.startsWith('linux-') && target.endsWith('-glibc')
 
@@ -361,7 +362,9 @@ export function orcadArtifactFilenames(
     : [
         APIMES_DAEMON_PROVIDER_EXEC_FILENAME,
         ...(orcadTargetShipsTerminalHost(target) ? [APIMES_DAEMON_TERMINAL_HOST_FILENAME] : []),
-        ...(orcadTargetShipsWorktreeCowClone(target) ? [APIMES_DAEMON_WORKTREE_COW_CLONE_FILENAME] : [])
+        ...(orcadTargetShipsWorktreeCowClone(target)
+          ? [APIMES_DAEMON_WORKTREE_COW_CLONE_FILENAME]
+          : [])
       ]
   return [
     ...APIMES_DAEMON_ARTIFACTS.filter((artifact) => !artifact.optional).map((a) => a.filename),

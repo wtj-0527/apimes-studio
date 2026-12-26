@@ -1,3 +1,4 @@
+import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 /**
  * `wsl --terminate` ends a distro instance but keeps the WSL VM's kernel and boot id; the restarted
  * instance runs in a new PID namespace, so the lock its predecessor left reads as "same boot,
@@ -195,7 +196,7 @@ export type OrcadEndedNamespaceReclaimHooks = Pick<
 /** The app's WSL connection serves only `~/.orca`, so no other data root's lock is reclaimed by it. */
 async function isAppManagedWslDataRoot(dataRoot: string): Promise<boolean> {
   try {
-    return (await realpath(dataRoot)) === (await realpath(join(homedir(), '.orca')))
+    return (await realpath(dataRoot)) === (await realpath(join(homedir(), orcaHomeDirName())))
   } catch {
     return false
   }

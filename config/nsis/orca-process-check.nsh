@@ -138,10 +138,10 @@
   ${If} $installMode == "all"
     SetShellVarContext current
   ${EndIf}
-  CreateDirectory "$LOCALAPPDATA\Orca"
+  CreateDirectory "$LOCALAPPDATA\APIMes Studio"
   ClearErrors
   ; w truncates any stale marker from an earlier blocked attempt.
-  FileOpen $R4 "$LOCALAPPDATA\Orca\update-blocked.txt" w
+  FileOpen $R4 "$LOCALAPPDATA\APIMes Studio\update-blocked.txt" w
   ${IfNot} ${Errors}
     FileWriteUTF16LE /BOM $R4 "pid=${PID_REG}$\r$\nimage=${IMAGE_REG}$\r$\n"
     FileClose $R4

@@ -21,7 +21,10 @@ import { ListGroup, ListRow } from '../../components/list/ListGroup'
 import { ConfirmContent } from '../../components/sheets/ConfirmModal'
 import { mobileBotAvatarSource } from '../../bots/host-bot-row-facts'
 import { MobileBotAvatar } from '../../bots/avatars/MobileBotAvatar'
-import { MobileConnectorSourceIcon, MobileGoogleMark } from '../../bots/connectors/MobileConnectorSourceIcon'
+import {
+  MobileConnectorSourceIcon,
+  MobileGoogleMark
+} from '../../bots/connectors/MobileConnectorSourceIcon'
 import { phoneSharedAgents } from '../../bots/shared-agents/phone-shared-agents'
 import { watchPhoneSharedAgents } from '../../bots/shared-agents/phone-shared-agent-watch'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'

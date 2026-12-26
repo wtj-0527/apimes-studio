@@ -8,10 +8,7 @@ import { getMainHttpClient } from '../network/http-client'
 import { mainSessionFetch } from '../network/main-session-fetch'
 import { REDIRECT_STATUSES, wrapDecodedStream } from '../network/node-env-proxy-request'
 import { onProxySessionReadinessChanged } from '../network/proxy-session-readiness-listeners'
-import {
-  isProxySessionApplicationReady,
-  proxySessionPolicyGeneration
-} from '../network/proxy-settings'
+import * as proxySettings from '../network/proxy-settings'
 import { readPageMetadata } from '../network/page-metadata/page-metadata-client'
 import type { LinkPreviewPageMetadata } from './link-preview-page-metadata'
 import { createHeadCutoff } from './link-preview-head-cutoff'
@@ -264,8 +261,8 @@ async function requestProxied(
     let stopPolicyWatch: (() => void) | undefined
     if (guard) {
       const policyDrifted = (): boolean =>
-        proxySessionPolicyGeneration(guard.session) !== guard.generation ||
-        !isProxySessionApplicationReady(guard.session)
+        proxySettings.proxySessionPolicyGeneration(guard.session) !== guard.generation ||
+        !proxySettings.isProxySessionApplicationReady(guard.session)
       if (policyDrifted()) {
         return null
       }

@@ -19,7 +19,7 @@ import { getEmulatorCommandTarget } from './emulator-command-target'
 
 const EMULATOR_SCREENSHOT_TEMP_DIR = {
   envVar: 'APIMES_STUDIO_EMULATOR_SCREENSHOT_TMPDIR',
-  dirName: 'orca-emulator-screenshots'
+  dirName: 'apimes-studio-emulator-screenshots'
 }
 const SCREENSHOT_TIMEOUT_MS = 120_000
 

@@ -282,7 +282,9 @@ function chatHold(legacy: boolean): ComponentFixture {
           updateAnyway: legacy ? orcadUpdateConsent(version, 'legacy-chats') : undefined,
           error: managedServerOutcomeLabel({
             outcome: 'deferred',
-            code: legacy ? APIMES_DAEMON_UPDATE_LEGACY_CHATS_CODE : APIMES_DAEMON_UPDATE_CHATS_RUNNING_CODE,
+            code: legacy
+              ? APIMES_DAEMON_UPDATE_LEGACY_CHATS_CODE
+              : APIMES_DAEMON_UPDATE_CHATS_RUNNING_CODE,
             firstBlockingChatTitle: legacy ? undefined : 'Review the release checklist'
           })
         })

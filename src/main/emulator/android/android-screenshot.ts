@@ -11,7 +11,7 @@ export async function captureAndroidScreenshot(
   sdk: AndroidSdkPaths,
   serial: string
 ): Promise<Buffer> {
-  const devicePath = `/data/local/tmp/orca-screenshot-${randomUUID()}.png`
+  const devicePath = `/data/local/tmp/apimes-studio-screenshot-${randomUUID()}.png`
   try {
     ensureAdbOk(
       await runner(sdk.adb, androidShellArgs(serial, ['screencap', '-p', devicePath]), {

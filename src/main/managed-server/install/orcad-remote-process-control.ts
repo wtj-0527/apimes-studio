@@ -122,7 +122,7 @@ export function stopOrcadCommand(
           'stop_mode=${runtime_answer#*:};',
           posixSlotPidReusedShellFunction(),
           // Only the slot's own orcad reads a stop request, but a signal would reach whatever reused the PID.
-          '[ "$stop_mode" = request ] || ! orcad_reused "$pid" || { echo ALREADY_EXITED; exit 0; };'
+          '[ "$stop_mode" = request ] || ! apimes_studio_reused "$pid" || { echo ALREADY_EXITED; exit 0; };'
         ]),
     'apimes_studio_alive "$pid" || { echo ALREADY_EXITED; exit 0; };',
     'apimes_studio_used_request=0;',
@@ -142,9 +142,9 @@ export function stopOrcadCommand(
       ? [
           // Bun only: a stuck server would otherwise hold the host for good, and its terminals live elsewhere.
           'case "$(ps -o stat= -p "$pid" 2>/dev/null)" in [Tt]*) echo STILL_RUNNING; exit 0;; esac;',
-          'if [ -x "$orcad_standalone" ] && orcad_ma=$(orcad_args "$pid") && orcad_matches_args "$orcad_ma"; then',
+          'if [ -x "$apimes_studio_standalone" ] && apimes_studio_ma=$(apimes_studio_args "$pid") && apimes_studio_matches_args "$apimes_studio_ma"; then',
           'kill -KILL "$pid" 2>/dev/null || :; i=0; while [ "$i" -lt 5 ]; do',
-          'orcad_alive "$pid" || { echo KILLED; exit 0; }; sleep 1; i=$((i + 1)); done; fi;'
+          'apimes_studio_alive "$pid" || { echo KILLED; exit 0; }; sleep 1; i=$((i + 1)); done; fi;'
         ]
       : []),
     'echo STILL_RUNNING'

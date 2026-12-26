@@ -115,7 +115,8 @@ async function installNodePartner(input: DeployInput, fullVersion: string): Prom
     fullVersion
   )
   const cacheRoot =
-    input.runtimeCacheRoot ?? join(getAppEnvironment().getPath('userData'), 'apimes-studiod-artifacts')
+    input.runtimeCacheRoot ??
+    join(getAppEnvironment().getPath('userData'), 'apimes-studiod-artifacts')
   try {
     await installOrcadBundle(
       { ...input, ...orcadNodeRuntimeInstallOptions(input.target, cacheRoot, input) },

@@ -76,7 +76,9 @@ export function recordOrcadBunFailure(
       ? [
           ...state.crashes.filter(
             (crash) =>
-              crash.bun === bun && crash.at <= now && now - crash.at < APIMES_DAEMON_BUN_CRASH_WINDOW_MS
+              crash.bun === bun &&
+              crash.at <= now &&
+              now - crash.at < APIMES_DAEMON_BUN_CRASH_WINDOW_MS
           ),
           { bun, at: now, early: failure.uptimeMs < APIMES_DAEMON_BUN_EARLY_EXIT_MS }
         ]

@@ -124,7 +124,9 @@ async function readExtractedNodeOrcad(
 }
 
 async function readSlotVersion(orcadDir: string, expected: string, signal?: AbortSignal) {
-  const found = (await readReleaseMarker(join(orcadDir, APIMES_DAEMON_VERSION_FILENAME), signal)).trim()
+  const found = (
+    await readReleaseMarker(join(orcadDir, APIMES_DAEMON_VERSION_FILENAME), signal)
+  ).trim()
   if (found !== expected || !FULL_VERSION_PATTERN.test(found)) {
     throw new Error(
       `Release archive apimes-studiod/.version (${found}) does not match VERSION (${expected}).`

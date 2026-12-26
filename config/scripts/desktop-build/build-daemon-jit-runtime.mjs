@@ -66,7 +66,7 @@ if (process.platform === 'darwin') {
   assertMacBunUuid(outFile)
 }
 verifyNativeBinaryFormat(outFile, process.platform, process.arch)
-const loadCheck = spawnSync(outFile, ['--orca-internal-child', 'daemon-entry'], {
+const loadCheck = spawnSync(outFile, ['--apimes-studio-internal-child', 'daemon-entry'], {
   encoding: 'utf8',
   timeout: 30_000,
   env: { ...process.env, APIMES_STUDIO_DAEMON_ENTRY_LOAD_CHECK: '1' }

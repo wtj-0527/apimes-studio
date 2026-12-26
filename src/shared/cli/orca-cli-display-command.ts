@@ -6,7 +6,7 @@ import { cliCommandName } from '../branding/apimes-machine-names'
 export const APIMES_STUDIO_CLI_SHELL_LAUNCHER = `"\${APIMES_STUDIO_CLI_COMMAND:-${cliCommandName('orca')}}"`
 
 /** The launcher's absolute path as one plain word, as a local Codex bot is given it. */
-const APIMES_STUDIO_CLI_PATH = String.raw`/(?:[\w./:=@,+-]*/)?orca(?:-dev|-ide)?`
+const APIMES_STUDIO_CLI_PATH = String.raw`/(?:[\w./:=@,+-]*/)?(?:apimes|orca(?:-dev|-ide)?)`
 const WHOLE_ORCA_CLI_PATH = new RegExp(`^${APIMES_STUDIO_CLI_PATH}$`)
 
 /** By name only: a client can't know its host's launcher path, so this never approves a command. */

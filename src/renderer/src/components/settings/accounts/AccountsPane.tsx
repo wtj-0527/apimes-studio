@@ -23,13 +23,7 @@ import { RemoteCliUsageAccountsSection } from './providers/RemoteCliUsageAccount
 import { AntigravityAccountsSection } from './providers/AntigravityAccountsSection'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { renderAccountsUsageSections } from './accounts-pane-usage-sections'
-import type {
-  AccountsPaneProps,
-  AccountsPaneSectionModel,
-  ProviderAccountAction,
-  RemoveAccountTarget,
-  RenameAccountTarget
-} from './accounts-pane-types'
+import type * as Account from './accounts-pane-types'
 import { EMPTY_WSL_DISTROS, getSelectedAccountRuntime } from './scope/accounts-pane-runtime'
 import { getRuntimeSentenceLabel } from '../../../lib/provider-accounts/account-runtime-label'
 import { createAccountsPaneRunners, createRetryTarget } from './accounts-pane-account-actions'
@@ -65,7 +59,7 @@ export function AccountsPane({
   wslCapabilitiesLoading = false,
   accountOwnerPlatform = null,
   wslHostDistro = null
-}: AccountsPaneProps): React.JSX.Element {
+}: Account.AccountsPaneProps): React.JSX.Element {
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const searchQuery = useAppStoreKey('settingsSearchQuery')
@@ -116,8 +110,8 @@ export function AccountsPane({
       ? roster.ownerUsage.rateLimits
       : null
   const usage = useProviderSummaryUsage(accountRuntime, isRemoteAccountScope, remoteRateLimits)
-  const [codexAction, setCodexAction] = useState<ProviderAccountAction>('idle')
-  const [claudeAction, setClaudeAction] = useState<ProviderAccountAction>('idle')
+  const [codexAction, setCodexAction] = useState<Account.ProviderAccountAction>('idle')
+  const [claudeAction, setClaudeAction] = useState<Account.ProviderAccountAction>('idle')
   const accountOrder = useAccountsPaneOrder(
     scopeEnvironmentId,
     settings,
@@ -151,17 +145,21 @@ export function AccountsPane({
     [roster.ownerClaudeAccounts, localNames]
   )
   // Capture runtime slots at dialog opening; roster updates could remove the slot needed for restart diffs.
-  const [removeCodexTarget, setRemoveCodexTarget] = useState<RemoveAccountTarget | null>(null)
-  const [removeClaudeTarget, setRemoveClaudeTarget] = useState<RemoveAccountTarget | null>(null)
+  const [removeCodexTarget, setRemoveCodexTarget] = useState<Account.RemoveAccountTarget | null>(
+    null
+  )
+  const [removeClaudeTarget, setRemoveClaudeTarget] = useState<Account.RemoveAccountTarget | null>(
+    null
+  )
   const [renameSession, setRenameSession] = useState<{
     ownerKey: string
-    target: RenameAccountTarget
+    target: Account.RenameAccountTarget
   } | null>(null)
   const [renamingAccountKeys, setRenamingAccountKeys] = useState<ReadonlySet<string>>(
     () => new Set()
   )
   const renameTarget = renameSession?.ownerKey === accountOwnerKey ? renameSession.target : null
-  const setRenameTarget = (next: SetStateAction<RenameAccountTarget | null>): void =>
+  const setRenameTarget = (next: SetStateAction<Account.RenameAccountTarget | null>): void =>
     setRenameSession((current) => {
       const active = current?.ownerKey === accountOwnerKey ? current.target : null
       const resolved = typeof next === 'function' ? next(active) : next
@@ -231,7 +229,7 @@ export function AccountsPane({
     currentAccountOwnerKeyRef.current = accountOwnerKey
     return register({ codex: runCodexAccountAction, claude: runClaudeAccountAction }, roster)
   })
-  const baseModel: AccountsPaneSectionModel = {
+  const baseModel: Account.AccountsPaneSectionModel = {
     settings,
     accountOrder: accountOrder && {
       ...accountOrder,
@@ -302,7 +300,7 @@ export function AccountsPane({
     wslHostDistro,
     roster
   })
-  const model: AccountsPaneSectionModel = { ...baseModel, usageActions }
+  const model: Account.AccountsPaneSectionModel = { ...baseModel, usageActions }
   const managedData = { target: accountOwner, pausedAccounts: model.pausedAccounts }
   // A desktop reads Grok/Cursor/Copilot from its own files; the web client gets its server's meter.
   const readsOwnerLocalAccounts = !isRemoteAccountScope || isWebClientLocation()

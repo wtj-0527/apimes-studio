@@ -1,18 +1,18 @@
 # Search past agent sessions
 
-`ORCA search` runs a full-text search over the agent sessions indexed on one Orca host: this machine, or the paired server named by `--environment` or `--pairing-code`. There is no all-computers search.
+`STUDIO search` runs a full-text search over the agent sessions indexed on one APIMes Studio host: this machine, or the paired server named by `--environment` or `--pairing-code`. There is no all-computers search.
 
 Common commands:
 
 ```text
-ORCA search "exact sentence an agent said" --json
-ORCA search "resolveTerminalPath" --scope conversation --json
-ORCA search "blank restore" --agent codex --since 2026-09-01T00:00:00Z --json
-ORCA search "blank restore" --path /abs/worktree --sort newest --limit 50 --json
-ORCA search "blank restore" --cursor <cursor> --json
-ORCA search "blank restore" --environment <environmentId> --json
-ORCA search "blank restore" --fresh --debug --json
-ORCA search --index-status --json
+STUDIO search "exact sentence an agent said" --json
+STUDIO search "resolveTerminalPath" --scope conversation --json
+STUDIO search "blank restore" --agent codex --since 2026-09-01T00:00:00Z --json
+STUDIO search "blank restore" --path /abs/worktree --sort newest --limit 50 --json
+STUDIO search "blank restore" --cursor <cursor> --json
+STUDIO search "blank restore" --environment <environmentId> --json
+STUDIO search "blank restore" --fresh --debug --json
+STUDIO search --index-status --json
 ```
 
 Search rules:

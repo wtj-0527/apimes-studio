@@ -9,6 +9,7 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { canonicalOrcaSessionId } from '../runtime/orchestration/addressing/session-lineage/canonical-orca-session-id'
 import { mailTakerKey, sessionMailTaker } from '../runtime/orchestration/db/messages/mail-taker'
 import type { OrchestrationDb } from '../runtime/orchestration/db/orchestration-db'
+import { cliCommandName } from '../../shared/branding/apimes-machine-names'
 import { clipTitle } from './bot-side-chat-active-runs'
 
 /** Already read in the replaced Chat, so the new one is told of it and never sent it again. */
@@ -215,7 +216,7 @@ export function readRequestsLine(read: readonly ReadBotRequest[], mailbox: strin
     )
     .join(', ')
   const more = read.length > LISTED ? ` (+${read.length - LISTED} more)` : ''
-  return `Incoming requests you already read there and haven't answered: ${shown}${more}. They are not sent again: read them in full with \`orca orchestration inbox --terminal ${mailbox} --full\`. They may already be done, so check before redoing any; answer each with \`orca orchestration reply --id <msg> --body '<answer>'\`.`
+  return `Incoming requests you already read there and haven't answered: ${shown}${more}. They are not sent again: read them in full with \`${cliCommandName('orca')} orchestration inbox --terminal ${mailbox} --full\`. They may already be done, so check before redoing any; answer each with \`${cliCommandName('orca')} orchestration reply --id <msg> --body '<answer>'\`.`
 }
 
 /** Call before the replaced Chat's Runs move, while they still name it. Requests that could not move

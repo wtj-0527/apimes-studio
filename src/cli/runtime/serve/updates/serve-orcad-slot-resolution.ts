@@ -47,7 +47,11 @@ export async function resolveSupervisedOrcadSlot(
   appVersion: string,
   onMissing: (what: string) => void
 ): Promise<ResolvedActiveOrcadSlot | null> {
-  const slotDir = computeRemoteInstallDir(APIMES_DAEMON_INSTALL_MODEL, options.userDataPath, version)
+  const slotDir = computeRemoteInstallDir(
+    APIMES_DAEMON_INSTALL_MODEL,
+    options.userDataPath,
+    version
+  )
   const resolved = await resolveOrcadSlotRuntime(options, slotDir)
   if (!resolved) {
     onMissing('its runtime executable')

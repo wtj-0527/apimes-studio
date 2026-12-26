@@ -15,7 +15,9 @@ export function installedOrcadRuntime(): OrcadServerTarballManifest['runtime'] {
 export function orcadCoreArtifacts(
   runtime: OrcadServerTarballManifest['runtime']
 ): readonly string[] {
-  return runtime === 'node' ? APIMES_DAEMON_TARBALL_CORE_ARTIFACTS : APIMES_DAEMON_STANDALONE_TARBALL_CORE_ARTIFACTS
+  return runtime === 'node'
+    ? APIMES_DAEMON_TARBALL_CORE_ARTIFACTS
+    : APIMES_DAEMON_STANDALONE_TARBALL_CORE_ARTIFACTS
 }
 
 export function orcadReleaseRuntimeIdentity(

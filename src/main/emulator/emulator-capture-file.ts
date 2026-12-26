@@ -8,7 +8,7 @@ export async function withEmulatorCaptureFile(
   extension: string,
   write: (path: string) => Promise<void>
 ): Promise<Buffer> {
-  const dir = await mkdtemp(join(tmpdir(), 'orca-emulator-capture-'))
+  const dir = await mkdtemp(join(tmpdir(), 'apimes-studio-emulator-capture-'))
   try {
     const path = join(dir, `capture.${extension}`)
     await write(path)

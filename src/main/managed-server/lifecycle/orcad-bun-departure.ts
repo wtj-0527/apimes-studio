@@ -112,7 +112,7 @@ async function silentBunServerPid(
   const pidFile = joinRemotePath(options.host, bunDir, APIMES_DAEMON_PID_FILENAME)
   const output = await execCommand(
     options.conn,
-    `${orcadNodeSlotRuntimeCommand(options.host, nodeDir)}"$orcad_runtime" -e ${quotePosixShell(script)} ${quotePosixShell(pidFile)}`,
+    `${orcadNodeSlotRuntimeCommand(options.host, nodeDir)}"$apimes_studio_runtime" -e ${quotePosixShell(script)} ${quotePosixShell(pidFile)}`,
     { signal: options.signal, timeoutMs: SILENT_FOR_MS + 45_000 }
   )
   const pid = /^SILENT (\d+)$/u.exec(output.trim())?.[1]
