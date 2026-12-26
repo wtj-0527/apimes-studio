@@ -3,7 +3,8 @@ import { resumeSecret, type DesktopPath } from './desktop-path'
 import { desktopFeature } from './desktop-link-features'
 import { authenticate, exchange, type Socket } from './desktop-authenticate'
 export { authenticate } from './desktop-authenticate'
-import { randomUUID } from 'node:crypto'
+import { newDesktopSessionId } from './desktop-authorization'
+import { serverNow } from '../../network/server-clock'
 import { DesktopRelayInterrupted } from './desktop-links'
 import {
   confirmDirect,
@@ -34,7 +35,9 @@ async function dial(
   const signalHandshake = await authenticate(control, signaling, [], true)
   const c = signalHandshake.channel
   const sessionId =
-    control.correlated && control.api.authority?.enabled() ? randomUUID() : undefined
+    control.correlated && control.api.authority?.enabled()
+      ? newDesktopSessionId(serverNow())
+      : undefined
   const key = sessionId && desktopFeature('resume') ? resumeSecret() : undefined
   let session: { id: string; secret: string } | undefined
   const request = async (method: string, offerSdp?: string) => {

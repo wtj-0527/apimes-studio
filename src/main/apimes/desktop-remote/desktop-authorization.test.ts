@@ -1,6 +1,8 @@
 import { authorizationBody } from './desktop-authorization-response'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
+  newDesktopSessionId,
+  sessionOffer,
   DesktopAuthorization,
   AuthorizationUnavailable,
   checkAuthorizationResponse
@@ -372,3 +374,10 @@ it.each([20000, 60000, 90000, -1])(
     access.close()
   }
 )
+it('binds first registration to the server millisecond and excludes legacy session IDs', () => {
+  const value = newDesktopSessionId(0x019b12345678)
+  expect(value).toMatch(/^019b1234-5678-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+  expect(sessionOffer(value)).toBe(value)
+  expect(sessionOffer(value.replace('-7', '-4'))).toBeUndefined()
+  expect(newDesktopSessionId(0x019b12345678)).not.toBe(value)
+})
