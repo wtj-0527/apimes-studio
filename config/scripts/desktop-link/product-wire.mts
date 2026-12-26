@@ -2,6 +2,7 @@ import { once } from 'node:events'
 import { createHash, randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:http'
+import type { ServerResponse } from 'node:http'
 import nacl from 'tweetnacl'
 import { WebSocket, WebSocketServer } from 'ws'
 import { desktopRelay } from '../../../cloud/apps/relay/src/desktop/desktop-relay.ts'
@@ -29,6 +30,13 @@ export async function network(fast = false) {
   const issuer = 'https://issuer.invalid'
   let leases = 0
   let mode: 'ok' | '429' | '502' | 'timeout' | 'revoke' = 'ok'
+  const pending = new Set<ServerResponse>()
+  const release = () => {
+    for (const response of pending) {
+      response.end(JSON.stringify({ serverNow: Date.now(), revoked: [], suspended: [] }))
+    }
+    pending.clear()
+  }
   const server = createServer((req, res) => {
     req.resume()
     const watch = req.url === '/desktop-watch'
@@ -183,6 +191,7 @@ export async function network(fast = false) {
       client.close()
       remote.close()
       relay?.stop()
+      release()
       server.closeAllConnections()
       server.close()
     }
