@@ -1,3 +1,4 @@
+import { reportPeerNetwork } from '../../transport/connection/peer-lan'
 import { useRef, useSyncExternalStore } from 'react'
 import { View } from 'react-native'
 import { WebView } from 'react-native-webview'
@@ -18,6 +19,8 @@ type Entry = {
   id: string
   socket: PeerSocket
   client: StableLogicalRpcClient
+  lan?: boolean
+  generation?: number
   write?: (frame: string) => void
 }
 let sessions: Entry[] = []
@@ -72,7 +75,10 @@ export function upgradePeer(
   })
   signal.addEventListener('abort', cancel)
   publish([...sessions, entry])
-  return client.migrateTo(next, 'p2p', 45000, stale)
+  return client.migrateTo(next, 'p2p', 45000, stale).then(() => {
+    entry.generation = generation + 1
+    reportPeerNetwork(client, entry.generation, entry.lan === true)
+  })
 }
 const source = {
   html: `<script>${SESSION_PAGE};startPeer().then(sdp=>window.ReactNativeWebView.postMessage(JSON.stringify({sdp}))).catch(()=>window.ReactNativeWebView.postMessage(JSON.stringify("closed")))</script>`,
@@ -85,6 +91,13 @@ function Channel({ entry }: { entry: Entry }) {
   function receive(raw: string) {
     try {
       const event: unknown = JSON.parse(raw)
+      if (event && typeof event === 'object' && 'lan' in event && typeof event.lan === 'boolean') {
+        entry.lan = event.lan
+        if (entry.generation !== undefined) {
+          reportPeerNetwork(entry.client, entry.generation, event.lan)
+        }
+        return
+      }
       if (typeof event === 'string') {
         return socket.receive(event)
       }

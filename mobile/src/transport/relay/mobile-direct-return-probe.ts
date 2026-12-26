@@ -51,7 +51,6 @@ export class DirectReturnProbe {
         path: MobileConnectionPath,
         shouldAbort: () => boolean
       ) => Promise<void>
-      onDirectMigrated: () => Promise<void>
       afterProbe: () => void
     }
   ) {}
@@ -118,6 +117,7 @@ export class DirectReturnProbe {
       this.schedule(this.hooks.hysteresis.isArrival() ? ARRIVAL_BLOCKED_RETRY_MS : undefined)
       return
     }
+    const path = this.deps.directPath
     const startedAt = this.deps.now()
     const controller = new AbortController()
     this.activeProbe = controller
@@ -150,18 +150,19 @@ export class DirectReturnProbe {
       // Migration owns the candidate, including closing it if cutover is canceled.
       successful = null
       try {
-        await this.hooks.migrate(candidate, this.deps.directPath, () => this.stopped)
-      } catch (error) {
-        if (this.stopped) {
-          return
-        }
-        throw error
+        await this.hooks.migrate(
+          candidate,
+          path,
+          () => this.stopped || !this.hooks.canSchedule() || path !== this.deps.directPath
+        )
+      } catch {
+        // Another authenticated route won or the current session is still busy.
+        return
       }
       if (this.stopped) {
         return
       }
       this.hooks.hysteresis.recordDirectMigration()
-      await this.hooks.onDirectMigrated()
     } finally {
       this.activeProbe = null
       successful?.close()

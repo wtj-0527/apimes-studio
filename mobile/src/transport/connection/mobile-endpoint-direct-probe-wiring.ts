@@ -26,8 +26,6 @@ export function createSupervisorDirectReturnProbe(args: {
   directGrace: () => MobileRelayDirectGraceTimer
   onBeginOperation: () => void
   onEndOperation: () => void
-  onDirectMigrated: () => Promise<void>
-  logRelay: RelayRecoveryLog
 }): DirectReturnProbe {
   return new DirectReturnProbe(args.dependencies, {
     hysteresis: args.hysteresis,
@@ -43,10 +41,6 @@ export function createSupervisorDirectReturnProbe(args: {
     onProbeResult: (reachable) => args.directGrace().recordDirectProbe(reachable),
     beginOperation: args.onBeginOperation,
     migrate: (client, path, abort) => args.logical.migrateTo(client, path, undefined, abort),
-    onDirectMigrated: () => {
-      relayDiagnosticLog.logDirectAdopted(args.logRelay, args.dependencies.directPath)
-      return args.onDirectMigrated()
-    },
     afterProbe: args.onEndOperation
   })
 }
@@ -151,7 +145,7 @@ export type SupervisorRuntime = {
   relayReconnect: RelayReconnectController
   credentialRotator: MobileEndpointCredentialRotator
   getBundle: () => MobileRelayCredentialBundle | null
-  clearPendingReplace: () => void
+  retireRelay: () => void
   logRelay: RelayRecoveryLog
 }
 
@@ -159,9 +153,17 @@ export function bindSupervisorLogicalState(
   runtime: SupervisorRuntime,
   connectedGenerationAtStart: number | null
 ): () => void {
-  const unsubscribe = runtime.logical.onStateChange((state) =>
+  let previousPath = runtime.logical.getActivePath()
+  const unsubscribe = runtime.logical.onStateChange((state) => {
+    if (state === 'connected') {
+      const path = runtime.logical.getActivePath()
+      if (path !== 'relay' && path !== previousPath) {
+        relayDiagnosticLog.logDirectAdopted(runtime.logRelay, path)
+      }
+      previousPath = path
+    }
     handleSupervisorLogicalStateChange({ state, ...runtime })
-  )
+  })
   if (
     runtime.logical.getState() === 'connected' &&
     runtime.logical.getGeneration() !== connectedGenerationAtStart
@@ -171,23 +173,14 @@ export function bindSupervisorLogicalState(
   return unsubscribe
 }
 
-export function handleSupervisorLogicalStateChange(args: {
-  state: ConnectionState
-  logical: StableLogicalRpcClient
-  backgroundGrace: MobileRelayBackgroundGrace
-  directGrace: MobileRelayDirectGraceTimer
-  directProbe: DirectReturnProbe
-  relayReconnect: RelayReconnectController
-  credentialRotator: MobileEndpointCredentialRotator
-  getBundle: () => MobileRelayCredentialBundle | null
-  clearPendingReplace: () => void
-  logRelay: RelayRecoveryLog
-}): void {
+function handleSupervisorLogicalStateChange(
+  args: SupervisorRuntime & { state: ConnectionState }
+): void {
   if (args.state === 'connected') {
     args.backgroundGrace.clearHedge()
     args.directGrace.onConnected()
     if (args.logical.getActivePath() !== 'relay') {
-      args.clearPendingReplace()
+      args.retireRelay()
       void args.credentialRotator.rotateIfNeeded(args.relayReconnect.resetForDirectConnection())
     }
     args.directProbe.schedule()
