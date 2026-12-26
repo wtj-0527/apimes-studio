@@ -24,7 +24,13 @@ let retained = 0
 // A generation owns one ordered transport. Its successor resumes at the receiver's dispatch cursor.
 export class DesktopDelivery {
   private out = new Map<number, Item>()
-  private incoming?: { seq: number; bytes: Buffer; used: number; kind: Item['kind'] }
+  private incoming?: {
+    seq: number
+    bytes: Buffer
+    used: number
+    kind: Item['kind']
+    operationSeq?: number
+  }
   private sent = 0
   private ack = 0
   private highest = 0
@@ -82,7 +88,10 @@ export class DesktopDelivery {
     const bytes = Buffer.from(body)
     const cost = length + 512
     this.account(cost)
-    const operationSeq = id ? this.operations.assign(id) : undefined
+    const operationSeq = id ? this.operations.assign(id, (delta) => this.account(delta)) : undefined
+    if (id && !operationSeq) {
+      return false
+    }
     if (id) {
       this.pending.add(id)
     }
@@ -132,7 +141,7 @@ export class DesktopDelivery {
     this.detach()
     this.out.clear()
     this.pending.clear()
-    this.operations.clear()
+    this.operations.clear((delta) => this.account(delta))
     this.account(-this.used)
   }
   validate(cursor: number) {
@@ -217,7 +226,12 @@ export class DesktopDelivery {
       return
     }
     const { seq, kind, size, offset, data, operationSeq } = frame
-    if (!Number.isSafeInteger(seq) || seq < 1 || seq > this.received + 1) {
+    if (
+      !Number.isSafeInteger(seq) ||
+      seq < 1 ||
+      seq > this.received + 1 ||
+      (operationSeq !== undefined && (!Number.isSafeInteger(operationSeq) || operationSeq < 1))
+    ) {
       throw new Error('invalid_sequence')
     }
     if (seq <= this.received) {
@@ -245,12 +259,13 @@ export class DesktopDelivery {
     }
     if (!this.incoming) {
       this.account(size + 512)
-      this.incoming = { seq, bytes: Buffer.alloc(size), used: 0, kind }
+      this.incoming = { seq, bytes: Buffer.alloc(size), used: 0, kind, operationSeq }
     }
     const item = this.incoming
     const chunk = Buffer.from(data, 'base64')
     if (
       item.kind !== kind ||
+      item.operationSeq !== operationSeq ||
       item.bytes.length !== size ||
       offset !== item.used ||
       chunk.length !== Math.min(fragment, size - offset) ||
@@ -267,7 +282,15 @@ export class DesktopDelivery {
     this.account(-size - 512)
     const body = kind === 'text' ? item.bytes.toString() : item.bytes
     this.received = seq
-    if (this.accept(body, operationSeq ?? seq)) {
+    if (
+      this.side === 'host' &&
+      typeof body === 'string' &&
+      operationId(body) &&
+      operationSeq === undefined
+    ) {
+      throw new Error('missing_operation_sequence')
+    }
+    if (this.accept(body, operationSeq as number)) {
       this.dispatch(body)
     }
     this.write?.({ ack: seq })

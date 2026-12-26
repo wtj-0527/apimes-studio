@@ -43,7 +43,6 @@ export function clientPath(
   let sequence = 0
   const cooldown = new CandidateCooldown()
   let allowed = control.preferredRoutes ?? plan
-  let last = performance.now()
   let brief: NodeJS.Timeout | undefined
   let waiting: NodeJS.Timeout | undefined
   const notice = desktopFeature('notice') ? events.onDesktopNotice : undefined
@@ -84,7 +83,6 @@ export function clientPath(
       clearNotice()
       control.connected(carrier.route)
       control.stage = 'active'
-      last = performance.now()
       stats.authenticated(carrier.route)
       onRoute(carrier.route)
       events.onAnswer()
@@ -241,7 +239,13 @@ export function clientPath(
     sequence++
     path.pause()
   }
-  control.onNetwork = () => schedule(false)
+  control.onNetwork = () => {
+    if (path.active && desktopFeature('migration') && path.active.route !== allowed[0]) {
+      schedule(true, true)
+    } else {
+      schedule(false)
+    }
+  }
   control.migrate = (routes, force) => {
     sequence++
     allowed = routes
@@ -253,24 +257,10 @@ export function clientPath(
       schedule(true)
     }
   }
-  const monitor = setInterval(() => {
-    if (ready && !path.active) {
-      schedule(false)
-    } else if (
-      path.active &&
-      desktopFeature('migration') &&
-      performance.now() - last >= 60000 &&
-      path.active.route !== allowed[0]
-    ) {
-      last = performance.now()
-      schedule(true, true)
-    }
-  }, 1000)
   signal.addEventListener(
     'abort',
     () => {
       clearTimeout(timer)
-      clearInterval(monitor)
       clearTimeout(brief)
       clearTimeout(waiting)
       path.close()

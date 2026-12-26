@@ -18,7 +18,7 @@ type Hooks = {
   suspect: () => void
 }
 type Candidate = { path: Carrier; epoch: number; key: Buffer; timer: NodeJS.Timeout }
-const controlStrikes = new WeakMap<object, number>()
+const controlStrikes = new WeakMap<object, { count: number; started: number }>()
 export const resumeSecret = () => randomBytes(32).toString('base64url')
 export function validSecret(value: unknown): value is string {
   return typeof value === 'string' && /^[\w-]{43}$/.test(value)
@@ -103,9 +103,14 @@ export class DesktopPath {
       if (path === this.current) {
         this.releaseOld()
         if (msg.type === 'bind') {
-          const strikes = (controlStrikes.get(path) ?? 0) + 1
+          const now = performance.now()
+          const old = controlStrikes.get(path)
+          const strikes =
+            !old || now - old.started >= 10000
+              ? { count: 1, started: now }
+              : { count: old.count + 1, started: old.started }
           controlStrikes.set(path, strikes)
-          if (strikes >= 5) {
+          if (strikes.count > 5) {
             throw new Error('control_flood')
           }
           return

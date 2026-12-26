@@ -13,17 +13,27 @@ export function operationId(body: OperationBody) {
   }
 }
 export class DesktopOperations {
+  static readonly maxNumbers = 10000
   private summaries = new Map<string, { digest: string; sequence: number }>()
   private numbers = new Map<string, number>()
   private next = 0
   private floor = 0
-  assign(id: string) {
-    const sequence = this.numbers.get(id) ?? this.next + 1
+  assign(id: string, account: (delta: number) => void) {
+    const existing = this.numbers.get(id)
+    if (existing) {
+      return existing
+    }
+    if (this.numbers.size >= DesktopOperations.maxNumbers) {
+      return undefined
+    }
+    const sequence = this.next + 1
     this.numbers.set(id, sequence)
     this.next = Math.max(this.next, sequence)
+    account(64)
     return sequence
   }
-  clear() {
+  clear(account?: (delta: number) => void) {
+    account?.(-this.numbers.size * 64)
     this.summaries.clear()
     this.numbers.clear()
   }

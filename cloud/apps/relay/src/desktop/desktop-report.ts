@@ -32,16 +32,15 @@ export async function postDesktop(
       : AbortSignal.timeout(4000)
   })
   if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: unknown } | null
     if (
       continuity &&
       action === 'consume' &&
       response.status === 409 &&
-      ((await response.json().catch(() => null)) as { error?: unknown } | null)?.error ===
-        'device_limit'
+      body?.error === 'device_limit'
     ) {
       throw new DeviceLimit()
     }
-    const body = await response.json().catch(() => null)
     throw new DesktopReportError('desktop denied', permanentStatus(response.status, body?.error))
   }
   const result = (await response.json()) as {
