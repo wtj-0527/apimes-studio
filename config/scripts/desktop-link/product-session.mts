@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict'
+import { setTimeout as delay } from 'node:timers/promises'
+import { network } from './product-wire.mts'
+import { DesktopPath, resumeSecret } from '../../../src/main/apimes/desktop-remote/desktop-path.ts'
+import { DesktopDelivery } from '../../../src/main/apimes/desktop-remote/desktop-delivery.ts'
+import { DesktopAuthorization } from '../../../src/main/apimes/desktop-remote/desktop-authorization.ts'
+import { authenticate } from '../../../src/main/apimes/desktop-remote/desktop-authenticate.ts'
+import { E2EEChannel } from '../../../src/main/runtime/rpc/mobile/e2ee/e2ee-channel.ts'
+export async function session(dispatch) {
+  const net = await network()
+  const secret = resumeSecret()
+  let next = 0,
+    renewals = 0,
+    disconnects = 0,
+    expected = false
+  const pending = new Map()
+  const fail = () => {
+    throw new Error('session ended')
+  }
+  function endpoint(side) {
+    const control = side === 'host' ? net.remote : net.client
+    const auth = new DesktopAuthorization(
+      {
+        enabled: () => true,
+        async request(action, body, operationId) {
+          const serverNow = Date.now()
+          if (action === 'watch') {
+            await delay(10000, undefined, { ref: false })
+            return { serverNow, changed: false }
+          }
+          renewals++
+          return {
+            ...body,
+            operationId,
+            side,
+            serverNow,
+            expiresAt: serverNow + 30000,
+            planExpiresAt: serverNow + 300000,
+            offlineUntil: serverNow + 300000
+          }
+        }
+      },
+      'grant',
+      'session',
+      side,
+      () => path.active?.route,
+      fail
+    )
+    const delivery = new DesktopDelivery(
+      side,
+      (raw) => {
+        assert(auth.live)
+        const { id, method, params, result, error } = JSON.parse(raw)
+        if (side === 'device') {
+          const item = pending.get(id)
+          assert(item)
+          pending.delete(id)
+          if (error) {
+            item.reject(new Error(error))
+          } else {
+            item.resolve(result)
+          }
+          return
+        }
+        const respond = (value) => assert(delivery.send(JSON.stringify({ id, ...value })))
+        void dispatch(method, params).then(
+          (result) => respond({ result }),
+          (e) => respond({ error: e.message })
+        )
+      },
+      fail
+    )
+    const path = new DesktopPath(side, 'session', secret, delivery, {
+      active() {},
+      lost() {
+        assert(expected)
+        disconnects++
+      },
+      expire: fail,
+      suspect: fail,
+      live: () => control.live() && auth.live,
+      online: () => auth.online
+    })
+    auth.start()
+    return { delivery, path, auth }
+  }
+  const a = endpoint('device'),
+    b = endpoint('host')
+  await Promise.all([a.auth.approved.promise, b.auth.approved.promise])
+  async function change(route: string, hard = false) {
+    if (hard) {
+      expected = true
+      a.path.pause()
+      b.path.pause()
+      await delay(200)
+      expected = false
+    }
+    const [left, right] = await net.pair(route)
+    let write
+    const channel = new E2EEChannel(right, {
+      requireV2: true,
+      serverSecretKey: net.box.secretKey,
+      resolveAuthenticatedDevice: () => null,
+      resolveAuthenticatedDeviceKey: (deviceId) => ({
+        kind: 'found',
+        device: {
+          deviceId,
+          scope: 'runtime',
+          clientId: deviceId,
+          callerFingerprint: 'test',
+          credentialRevision: 0
+        },
+        devicePublicKeyB64: Buffer.from(net.device.publicKey).toString('base64')
+      }),
+      onReady() {},
+      onError: fail
+    })
+    right.onmessage = (e) => channel.handleRawMessage(e.data)
+    const h = await authenticate(net.client, left, [])
+    const carrier = (socket, control, send, transcript) => ({
+      route,
+      send,
+      transcript,
+      busy: () => socket.bufferedAmount > 65536 || (route === 'relay' && control.congested()),
+      close: () => socket.close()
+    })
+    const host = carrier(right, net.remote, (value) => write(value), channel.transcriptHashB64)
+    const device = carrier(
+      left,
+      net.client,
+      (value) => left.send(h.channel.sealText(value)),
+      h.transcriptHashB64()
+    )
+    channel.onMessage((value, reply) => {
+      write = reply
+      b.path.receive(host, value)
+    })
+    left.onmessage = (e) => a.path.receive(device, h.channel.openText(e.data))
+    right.onclose = () => {
+      channel.destroy()
+      b.path.drop(host)
+    }
+    left.onclose = () => a.path.drop(device)
+    a.path.propose(device)
+    const end = Date.now() + 15000
+    while (a.path.active !== device) {
+      assert(Date.now() < end)
+      await delay(10)
+    }
+  }
+  return {
+    change,
+    call(method, params) {
+      const id = String(++next)
+      const task = Promise.withResolvers()
+      pending.set(id, task)
+      assert(a.delivery.send(JSON.stringify({ id, method, params })))
+      const expiry = setTimeout(() => task.reject(new Error('No RPC receipt')), 30000)
+      return task.promise.finally(() => clearTimeout(expiry))
+    },
+    stats: () => ({ renewals, disconnects, leases: net.leases() }),
+    close() {
+      for (const end of [a, b]) {
+        end.path.close()
+        end.auth.close()
+      }
+      net.close()
+    }
+  }
+}
