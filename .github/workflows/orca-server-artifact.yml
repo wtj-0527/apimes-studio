@@ -129,12 +129,13 @@ jobs:
         if: steps.supported.outputs.supported == 'true' && inputs.template_artifact == ''
         run: |
           set -euo pipefail
-          if ! command -v cargo >/dev/null 2>&1; then
-            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          if ! command -v rustup >/dev/null 2>&1; then
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
             echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
             export PATH="$HOME/.cargo/bin:$PATH"
           fi
-          rustup target add "$(uname -m)-unknown-linux-musl" || true
+          if [ -f native/rust-toolchain.toml ]; then (cd native && rustup toolchain install); else rustup default stable; fi
+          (cd native && rustup target add "$(uname -m)-unknown-linux-musl") || true
       # The template verifies this same host slot before using it.
       - name: Build Node host slot during the mobile export
         if: steps.supported.outputs.supported == 'true' && !inputs.ref && !inputs.template_artifact && !inputs.standalone_bun

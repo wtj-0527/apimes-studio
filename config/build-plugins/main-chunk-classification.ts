@@ -154,10 +154,6 @@ export function classifyMainBuildModule(
     return `${groups.UNPACKED_CHUNK_PREFIX}cli-zod-light`
   }
   if (sets.zodLightWorkerIds.has(id)) {
-    // Keep the bots database and environment store out of the foreign reader's static imports.
-    if (sets.foreignReaderIds.has(id) && !isMainStatic && !sets.zodIsolatedStaticIds.has(id)) {
-      return `${groups.UNPACKED_CHUNK_PREFIX}session-scanner`
-    }
     return isMainStatic || sets.zodIsolatedStaticIds.has(id)
       ? `${groups.UNPACKED_CHUNK_PREFIX}workers-zod-light-startup`
       : `${groups.UNPACKED_CHUNK_PREFIX}workers-zod-light`

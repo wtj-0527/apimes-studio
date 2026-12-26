@@ -2,7 +2,6 @@ import { APIMES_PRODUCT_NAME } from '../../../shared/branding/apimes-brand'
 import { conversationNameTaskPrompt } from '../../../shared/source-control/ai/generation/conversation-name-generation'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, realpath } from 'node:fs/promises'
-import { ownTempPath } from '../../apimes/apimes-machine-paths'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import type { StructuredAgentSessionAdapter } from '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { ProviderAcquisitionStarts } from '../../provider-process/provider-acquisition-starts'
@@ -135,6 +134,7 @@ export class AcpTextTasks {
       if (!launch) {
         return null
       }
+      const { ownTempPath } = await import('../../apimes/apimes-machine-paths')
       cwd = await mkdtemp(ownTempPath('chat-name-'))
       if (spec.agent === 'grok') {
         cwd = await realpath(cwd)

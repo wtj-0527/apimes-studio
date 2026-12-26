@@ -5,9 +5,29 @@ import { getPlanUsageStatusBarToggles } from './appearance-status-bar-plan-usage
 import { getTokenUsageStatusBarToggles } from './appearance-status-bar-token-usage-search'
 import type { StatusBarToggleEntry } from './status-bar-toggle-entry'
 
+const APIMES_HIDDEN_STATUS_BAR_TOGGLES: ReadonlySet<StatusBarToggleEntry['id']> = new Set<
+  StatusBarToggleEntry['id']
+>([
+  'claude',
+  'codex',
+  'opencode-go',
+  'kimi',
+  'minimax',
+  'antigravity',
+  'grok',
+  'cursor',
+  'zcode',
+  'muse',
+  'copilot',
+  'deepseek',
+  'mistral-vibe',
+  'gemini'
+])
+
 export const getStatusBarToggles = createLocalizedCatalog((): readonly StatusBarToggleEntry[] => [
-  ...getTokenUsageStatusBarToggles(),
-  ...getPlanUsageStatusBarToggles(),
+  ...[...getTokenUsageStatusBarToggles(), ...getPlanUsageStatusBarToggles()].filter(
+    ({ id }) => !APIMES_HIDDEN_STATUS_BAR_TOGGLES.has(id)
+  ),
   {
     id: 'ssh',
     title: translate('auto.components.settings.appearance.search.20b33a61c8', 'Remote hosts'),

@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { BOT_ITEM_NO_FILTER } from '../../../../src/shared/bots/bot-item-groups'
 import { makeTestBotItem } from '../../../../src/shared/bots/bot-item.test-fixture'
 import { feedback } from '../../theme/mobile-theme'
-import type { PhoneBot } from '../host-bots-operations'
+import type { PhoneBot } from '../core/host-bots-operations'
 import { MobileBotItemsTab } from './MobileBotItemsTab'
 import type { PhoneBotItems } from './use-phone-bot-items'
 

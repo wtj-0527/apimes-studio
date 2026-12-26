@@ -499,7 +499,10 @@ jobs:
       - uses: ./.github/actions/install-mobile-dependencies
 
       - name: Add the x64 Rust target
-        run: rustup target add x86_64-apple-darwin
+        working-directory: native
+        run: |
+          rustup toolchain install
+          rustup target add x86_64-apple-darwin
 
       # Helper apps, their executables and bundle ids get APIMes Studio names (docs/apimes/FORK.md).
       # Signed builds also swap Orca's pinned team id for APIMes' (APPLE_TEAM_ID).
