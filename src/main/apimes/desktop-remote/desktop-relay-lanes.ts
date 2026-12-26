@@ -9,6 +9,10 @@ export class DesktopRelayLanes {
   private pending: Buffer[] = []
   private background: Buffer[] = []
   private credits = 4
+  queuedBytes() {
+    const size = (total: number, frame: Buffer) => total + frame.length
+    return this.pending.reduce(size, 0) + this.background.reduce(size, 0)
+  }
   congested = () => this.pending.length > 0 || this.background.length > 0 || this.credits < 4
   probeBusy = () => this.pending.length > 0 || this.background.length >= 48
   private partial = ['', '']

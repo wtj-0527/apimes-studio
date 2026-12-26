@@ -119,7 +119,7 @@ export class E2EEChannel {
     this.binaryMessageHandler = handler
   }
 
-  handleRawMessage(raw: string | Uint8Array<ArrayBufferLike>): void {
+  handleRawMessage(raw: string | Uint8Array, unmatched?: () => void): void {
     if (this.state === 'awaiting_hello') {
       if (typeof raw !== 'string') {
         this.onError(4001, 'Invalid handshake message')
@@ -129,7 +129,7 @@ export class E2EEChannel {
       return
     }
     if (this.v2Session) {
-      this.handleV2RawMessage(raw)
+      this.handleV2RawMessage(raw, unmatched)
       return
     }
     const sharedKey = this.sharedKey
@@ -276,12 +276,12 @@ export class E2EEChannel {
     )
   }
 
-  private handleV2RawMessage(raw: string | Uint8Array<ArrayBufferLike>): void {
+  private handleV2RawMessage(raw: string | Uint8Array, unmatched?: () => void): void {
     handleDesktopMobileE2EEV2Inbound({
       session: this.v2Session!,
       raw,
       awaitingAuth: this.state === 'awaiting_auth',
-      onDecryptFailure: () => this.trackDecryptFailure(),
+      onDecryptFailure: unmatched ?? (() => this.trackDecryptFailure()),
       onDecryptSuccess: () => (this.consecutiveFailures = 0),
       onAuth: (plaintext) => this.handleAuth(plaintext),
       onBinary: (plaintext) => this.binaryMessageHandler?.(plaintext),

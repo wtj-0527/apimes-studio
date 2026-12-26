@@ -22,8 +22,11 @@ export function heartbeat(ws: WebSocket, live: () => boolean, lost: (reason: str
   }
   ws.on('pong', answered)
   answered()
-  return () => {
-    clearTimeout(timer)
-    ws.off('pong', answered)
+  return {
+    renewed: answered,
+    stop() {
+      clearTimeout(timer)
+      ws.off('pong', answered)
+    }
   }
 }

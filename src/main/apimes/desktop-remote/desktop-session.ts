@@ -131,6 +131,7 @@ export class DesktopSession {
       first
     )
     this.track(g, control)
+    control.directResult = (ok) => this.changes.directResult(g.grantId, ok)
     return desktopOpener(control, caps, plan, (r) => this.connected(g.grantId, r))
   }
   protected invalidate() {}

@@ -277,3 +277,27 @@ it.each(['relay', 'direct', 'peer'] as const)(
     expect(state.leases).toBe(1)
   }
 )
+
+it('replaces a one-way control socket despite inbound credits, keeping data until revocation', async () => {
+  const { state, server, control, peer } = await setup('direct')
+  state.pong = false
+  state.ack = false
+  const [old] = server.clients
+  for (let i = 0; i < 3; i++) {
+    await vi.advanceTimersByTimeAsync(4000)
+    const received = once(control['ws']!, 'message')
+    old!.send(JSON.stringify({ type: 'credit' }))
+    await received
+  }
+  await vi.advanceTimersByTimeAsync(4000)
+  await settle(() => old!.readyState === WebSocket.CLOSED)
+  expect(peer.readyState).toBe(1)
+  state.ack = true
+  await vi.advanceTimersByTimeAsync(250)
+  await settle(() => control['authenticated'])
+  for (const ws of server.clients) {
+    ws.close(4004)
+  }
+  await settle(() => control.signal.aborted)
+  expect(peer.readyState).toBe(3)
+})

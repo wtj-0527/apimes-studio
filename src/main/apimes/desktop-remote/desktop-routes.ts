@@ -29,13 +29,54 @@ export function routePlan(settings: DesktopPreferences, cooling: boolean) {
   )
 }
 
+export async function confirmDirect(
+  control: { stage: string; directResult?: (success: boolean) => void },
+  request: (method: string) => Promise<unknown>
+) {
+  control.directResult?.(true)
+  control.stage = 'direct_confirmation'
+  if ((await request('direct')) !== true) {
+    throw new Error('signal')
+  }
+}
+
+export function dialFailure(stage: string, error: unknown) {
+  const timeout = error instanceof Error && error.message === 'timeout'
+  if (
+    stage === 'signal_handshake' ||
+    stage === 'signal_authentication' ||
+    stage === 'addresses' ||
+    stage === 'direct_confirmation'
+  ) {
+    return timeout ? 'signaling_timeout' : 'signaling_failed'
+  }
+  return timeout ? 'exchange_timeout' : 'dial_failed'
+}
+
 export const failedPeers = new Map<string, number>()
 export class RouteChanges {
+  private directFailures = new Map<string, { count: number; until: number }>()
+  directResult(id: string, success: boolean) {
+    if (success) {
+      this.directFailures.delete(id)
+      return
+    }
+    const last = this.directFailures.get(id)
+    const count = last && last.until > performance.now() ? last.count + 1 : 1
+    this.directFailures.set(id, { count, until: performance.now() + 30000 })
+  }
   plan(id: string, settings: DesktopPreferences) {
     const manual = this.pending(id)
     this.manual.delete(id)
     const cooling = !manual && (failedPeers.get(id) ?? 0) > performance.now()
-    return routePlan(settings, cooling)
+    const plan = routePlan(settings, cooling)
+    const direct = this.directFailures.get(id)
+    if (direct && direct.until <= performance.now()) {
+      this.directFailures.delete(id)
+    } else if (!manual && direct && direct.count >= 2 && plan.length > 1 && plan[0] === 'direct') {
+      return [...plan.slice(1), plan[0]]
+    }
+    return plan
   }
   connected(id: string, route: DesktopRoute, settings: DesktopPreferences) {
     if (route === 'relay' && settings.peer && (failedPeers.get(id) ?? 0) > performance.now()) {
