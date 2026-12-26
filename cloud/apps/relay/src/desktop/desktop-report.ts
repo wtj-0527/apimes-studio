@@ -1,0 +1,38 @@
+import type { RelayConfig } from '../config.js'
+export class DeviceLimit extends Error {}
+export async function postDesktop(
+  api: NonNullable<RelayConfig['accountReport']>,
+  action: string,
+  body: object,
+  signal?: AbortSignal
+) {
+  const response = await fetch(new URL(`./desktop-${action}`, api.url), {
+    method: 'POST',
+    redirect: 'error',
+    headers: { authorization: `Bearer ${api.secret}`, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(13000)])
+      : AbortSignal.timeout(4000)
+  })
+  if (!response.ok) {
+    if (
+      action === 'consume' &&
+      response.status === 409 &&
+      ((await response.json().catch(() => null)) as { error?: unknown } | null)?.error ===
+        'device_limit'
+    ) {
+      throw new DeviceLimit()
+    }
+    throw new Error('desktop denied')
+  }
+  const result = (await response.json()) as {
+    serverNow: number
+    revoked?: { grantId: string; revision: number }[]
+    suspended?: { grantId: string; revision: number }[]
+  }
+  if (!Number.isSafeInteger(result.serverNow)) {
+    throw new Error('invalid time')
+  }
+  return result
+}

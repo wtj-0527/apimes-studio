@@ -1,3 +1,4 @@
+import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import { DesktopAuthorization, type DesktopAuthority } from './desktop-authorization'
 import type WebSocket from 'ws'
 import { DesktopRelayLanes } from './desktop-relay-lanes'
@@ -86,6 +87,13 @@ export abstract class DesktopRecovery {
     this.trace('connected')
     this.started = performance.now()
   }
+  bindPeer(peer: PeerSocket) {
+    if (!this.live()) {
+      peer.close()
+    } else {
+      this.signal.addEventListener('abort', () => peer.close(), { once: true })
+    }
+  }
   stage = 'lease'
   constructor(private side: 'host' | 'device') {}
   protected ws?: WebSocket
@@ -93,7 +101,7 @@ export abstract class DesktopRecovery {
   protected lanes = new DesktopRelayLanes(
     () =>
       this.authenticated && performance.now() < this.deadline && this.live() ? this.ws : undefined,
-    () => this.close()
+    () => this.disconnected('relay_queue_closed')
   )
   congested = () => this.lanes.congested()
   probeBusy = () => this.lanes.probeBusy()

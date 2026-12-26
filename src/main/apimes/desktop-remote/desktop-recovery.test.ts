@@ -22,7 +22,7 @@ async function settle(until: () => boolean) {
   }
   expect(until()).toBe(true)
 }
-async function setup(route: 'peer' | 'direct' | 'relay' = 'peer') {
+async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = false) {
   vi.useFakeTimers({
     toFake: ['performance', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval']
   })
@@ -51,24 +51,39 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer') {
   if (!auth.configured) {
     throw new Error('config')
   }
-  const state = { failure: '', enabled: true, ack: true, pong: true, leases: 0, ready: true }
+  const state = {
+    stale: false,
+    failure: '',
+    enabled: true,
+    ack: true,
+    pong: true,
+    leases: 0,
+    ready: true
+  }
   server.on('connection', (ws) => {
     let paired = false
-    ws.on('message', () => {
+    let serial = 0
+    ws.on('message', (data) => {
       if (state.ack) {
-        ws.send(JSON.stringify({ type: 'leased', nonce: 'next' }))
+        ws.send(
+          JSON.stringify({
+            type: 'leased',
+            nonce: `next${++serial}`,
+            requestId: state.stale ? 'first' : JSON.parse(String(data)).requestId
+          })
+        )
         if (!paired && state.ready) {
           ws.send(JSON.stringify({ type: 'ready' }))
           paired = true
         }
       }
     })
-    ws.on('ping', () => {
+    ws.on('ping', (challenge) => {
       if (state.pong) {
-        ws.pong()
+        ws.pong(challenge)
       }
     })
-    ws.send(JSON.stringify({ type: 'challenge', nonce: 'first' }))
+    ws.send(JSON.stringify({ type: 'challenge', nonce: 'first', correlated }))
   })
   const control = new DesktopControl(
     {
@@ -227,7 +242,7 @@ it.each(['revoked', 'studio_plan_required', 'expired', 'desktop_account_limit', 
   }
 )
 
-it('tolerates delayed pong and detects a silent relay', async () => {
+it('ignores unsolicited pong and detects a silent relay', async () => {
   const { control, state, server } = await setup('relay')
   state.pong = false
   await vi.advanceTimersByTimeAsync(12000)
@@ -237,7 +252,7 @@ it('tolerates delayed pong and detects a silent relay', async () => {
     socket.pong()
   }
   await pong
-  await vi.advanceTimersByTimeAsync(16000)
+  await vi.advanceTimersByTimeAsync(4000)
   expect(control.signal.aborted).toBe(true)
 })
 
@@ -300,4 +315,12 @@ it('replaces a one-way control socket despite inbound credits, keeping data unti
   }
   await settle(() => control.signal.aborted)
   expect(peer.readyState).toBe(3)
+})
+it('rejects an old lease reply on a correlated relay', async () => {
+  const { control, state } = await setup('peer', true)
+  state.stale = true
+  const message = once(control['ws']!, 'message')
+  await vi.advanceTimersByTimeAsync(10000)
+  await message
+  expect(control['deadline']).toBe(30000)
 })

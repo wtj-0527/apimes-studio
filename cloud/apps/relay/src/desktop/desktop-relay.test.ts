@@ -139,11 +139,14 @@ it.each([
     meter
   )!
   server.on('upgrade', (r, s, b) => relay.sockets.handleUpgrade(r, s, b, relay.admit))
+  let requestId: string | undefined
   async function open(token: string, isHost = false, sign = proof) {
     const ws = new WebSocket(url.replace('http', 'ws'))
     const [message] = await once(ws, 'message')
+    const challenge = JSON.parse(String(message))
+    requestId = isHost && challenge.correlated ? challenge.nonce : undefined
     ws.send(
-      JSON.stringify(sign(token, JSON.parse(String(message)).nonce, isHost ? host : undefined))
+      JSON.stringify({ ...sign(token, challenge.nonce, isHost ? host : undefined), requestId })
     )
     if (isHost) {
       const [packet] = await once(ws, 'message')
@@ -184,7 +187,11 @@ it.each([
     const unrelated = await open(await ticket('host', '2'), true)
     expect((await once(unrelated, 'close'))[0]).toBe(1006)
     const paired = await open(await ticket('host'), true)
-    expect(JSON.parse(String((await once(paired, 'message'))[0])).type).toBe('leased')
+    expect(requestId).toBeTruthy()
+    expect(JSON.parse(String((await once(paired, 'message'))[0]))).toMatchObject({
+      type: 'leased',
+      requestId
+    })
     const hostClosed = once(paired, 'close')
     const closed = once(first, 'close')
     release()

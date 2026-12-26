@@ -65,9 +65,16 @@ export function authenticateRelay(
   ws.send(
     JSON.stringify({
       signature,
+      requestId: control.correlated ? nonce : undefined,
       ticket,
       publicKey: control.api.publicKey,
       hostPublicKeyB64: control.grant.hostPublicKeyB64
     })
   )
 }
+
+import type { DesktopApi } from './desktop-api'
+export type LeaseApi = Partial<Pick<DesktopApi, 'authority'>> &
+  Pick<DesktopApi, 'userId' | 'publicKey' | 'sign' | 'current' | 'config'> & {
+    call(action: 'lease', data: object, operationId?: string, signal?: AbortSignal): Promise<Lease>
+  }

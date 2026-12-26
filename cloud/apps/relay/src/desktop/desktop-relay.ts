@@ -6,7 +6,8 @@ import type { RelayConfig } from '../config.js'
 import { verifyDesktopLease, type DesktopLease } from './desktop-auth.js'
 import { DesktopBandwidth } from './desktop-bandwidth.js'
 
-type Endpoint = { ws: WebSocket; id: DesktopLease; until: number }
+import { DeviceLimit, postDesktop } from './desktop-report.js'
+type Endpoint = { correlated: boolean; ws: WebSocket; id: DesktopLease; until: number }
 type Pair = { id: DesktopLease; host?: Endpoint; device?: Endpoint }
 function binding(id: DesktopLease) {
   return JSON.stringify([
@@ -24,16 +25,13 @@ function send(ws: WebSocket, data: object) {
     ws.send(JSON.stringify(data))
   }
 }
-export function desktopRelay(
-  config: RelayConfig,
-  jwks: JWTVerifyGetKey,
-  meter: RelayAccountMeter
-) {
+export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: RelayAccountMeter) {
   const limits = config.desktop,
     api = config.accountReport
   if (!limits || !api || config.role !== 'combined') {
     return null
   }
+  const continuity = process.env.STUDIO_DESKTOP_CONTINUITY_DISABLED !== '1'
   const sockets = new WebSocketServer({
     noServer: true,
     maxPayload: 16384,
@@ -47,29 +45,7 @@ export function desktopRelay(
   let pending = 0
   const tick = setInterval(() => bandwidth.tick(), 10)
   tick.unref()
-  async function post(action: string, body: object, signal?: AbortSignal) {
-    const response = await fetch(new URL(`./desktop-${action}`, api!.url), {
-      method: 'POST',
-      redirect: 'error',
-      headers: { authorization: `Bearer ${api!.secret}`, 'content-type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(13000)])
-        : AbortSignal.timeout(4000)
-    })
-    if (!response.ok) {
-      throw new Error('desktop denied')
-    }
-    const result = (await response.json()) as {
-      serverNow: number
-      revoked?: { grantId: string; revision: number }[]
-      suspended?: { grantId: string; revision: number }[]
-    }
-    if (!Number.isSafeInteger(result.serverNow)) {
-      throw new Error('invalid time')
-    }
-    return result
-  }
+  const post = postDesktop.bind(null, api)
   function cut(pair: Pair, code = 4001) {
     if (pairs.get(pair.id.grantId) !== pair) {
       return
@@ -79,7 +55,7 @@ export function desktopRelay(
     for (const end of [pair.host, pair.device]) {
       if (end) {
         end.until = 0
-        end.ws.close(code, 'desktop closed')
+        end.ws.close(code === 4006 && !end.correlated ? 4003 : code, 'desktop closed')
         setTimeout(() => end.ws.terminate(), 500).unref()
       }
     }
@@ -147,7 +123,8 @@ export function desktopRelay(
         cut(pair)
       }
     })
-    send(ws, { type: 'challenge', nonce })
+    let requestId: string | undefined
+    send(ws, { type: 'challenge', nonce, correlated: continuity || undefined })
     async function control(raw: string) {
       if (checking || Date.now() < nextAuth || raw.length > 8192) {
         throw new Error('invalid control')
@@ -155,6 +132,7 @@ export function desktopRelay(
       checking = true
       const msg = JSON.parse(raw)
       if (!verified) {
+        requestId = continuity && msg.requestId === nonce ? nonce : undefined
         verified = await verifyDesktopLease(msg, nonce, config, jwks)
         if (verified.proof) {
           send(ws, verified.proof.message)
@@ -193,7 +171,7 @@ export function desktopRelay(
           throw new Error('wrong pair')
         }
         pair = current
-        end = { ws, id, until }
+        end = { ws, id, until, correlated: !!requestId }
         pair[id.side] = end
         release()
         void watch()
@@ -203,11 +181,11 @@ export function desktopRelay(
       clearTimeout(expiry)
       expiry = setTimeout(() => {
         if (pair) {
-          cut(pair, 4003)
+          cut(pair, 4006)
         }
       }, until - performance.now())
       nonce = randomBytes(32).toString('base64url')
-      send(ws, { type: 'leased', nonce })
+      send(ws, { type: 'leased', nonce, requestId })
       if (pre === false && nextAuth === 0 && pair?.host && pair.device) {
         for (const e of [pair.host, pair.device]) {
           send(e.ws, { type: 'ready' })
@@ -219,7 +197,17 @@ export function desktopRelay(
     }
     ws.on('message', (data, binary) => {
       if (!binary) {
-        void control(data.toString()).catch(fail)
+        void control(data.toString()).catch((error) => {
+          if (error instanceof DeviceLimit) {
+            if (pair) {
+              cut(pair, 4005)
+            } else {
+              ws.close(4005, 'desktop_account_limit')
+            }
+          } else {
+            fail()
+          }
+        })
         return
       }
       const p = pair
