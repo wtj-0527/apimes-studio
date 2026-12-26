@@ -1,11 +1,9 @@
 import { pathSignaling } from './desktop-path-signaling'
-import { CandidateCooldown, verifyCandidate } from './desktop-candidate'
+import { CandidateCooldown, verifyCandidate, waitForGap } from './desktop-candidate'
 import { DesktopPath, type Carrier } from './desktop-path'
 import { DesktopDelivery } from './desktop-delivery'
 import { authenticate, type Socket } from './desktop-authenticate'
-import { selectDirect } from './desktop-direct'
-import { dialPeer } from './desktop-peer'
-import { discoverRoutes } from './desktop-routes'
+import { dialCandidate } from './desktop-candidate-dial'
 import { desktopFeature } from './desktop-link-features'
 import { createDesktopRetry } from './desktop-retry'
 import type { DesktopStats } from './desktop-stats'
@@ -71,7 +69,8 @@ export function clientPath(
       notice?.('unknown')
       close()
     },
-    suspect: () => retry.request(false),
+    suspect: () => retry.request(false, true),
+    recovered: () => retry.recovered(),
     lost: () => {
       brief = setTimeout(() => notice?.('restoring'), 2000)
       waiting = setTimeout(() => notice?.('waiting'), 15000)
@@ -119,13 +118,18 @@ export function clientPath(
     socket.onclose = () => path.drop(carrier)
     path.propose(carrier)
   }
-  async function recover(force: boolean, upgrade: boolean) {
+  async function recover(force: boolean, upgrade: boolean, suspect = false) {
     if (signal.aborted || !control.online || !control.paired || (!force && path.active)) {
       return
     }
     if (dialing || path.busy) {
       retry.plan()
       return
+    }
+    // A suspected route is replaced only while it stays silent.
+    const needed = () => !suspect || !path.active || path.suspected
+    if (!needed()) {
+      return retry.plan()
     }
     dialing = true
     const generation = sequence
@@ -141,10 +145,14 @@ export function clientPath(
         return response
       }
       async function promote(socket: Socket, route: DesktopRoute, h: Handshake) {
-        const current = () => generation === sequence && control.online && allowed.includes(route)
+        const current = () =>
+          generation === sequence && control.online && allowed.includes(route) && needed()
         try {
+          if ((upgrade || suspect) && path.active) {
+            await verifyCandidate(socket, h, signal, current, suspect ? 1 : 3)
+          }
           if (upgrade && path.active) {
-            await verifyCandidate(socket, h, signal, current)
+            await waitForGap(() => !!path.active && path.delivery.transferring, signal)
           }
           if (!current()) {
             throw new Error('stale_candidate')
@@ -156,45 +164,20 @@ export function clientPath(
         }
       }
       for (const route of cooldown.routes(allowed, path.active?.route, upgrade)) {
-        if (!control.online || generation !== sequence) {
+        if (!control.online || generation !== sequence || !needed()) {
           return
         }
         if (path.active?.route === route) {
           continue
         }
         try {
-          if (route === 'direct') {
-            const { addresses } = discoverRoutes(await request('rediscover'))
-            const value = await selectDirect(addresses, signal, (s) =>
-              authenticate(control, s, caps)
-            )
-            if (!value) {
-              cooldown.fail(route)
-              continue
-            }
-            await promote(value.socket, route, value.handshake)
-            return
+          const value = await dialCandidate(route, control, caps, stats, request)
+          if (!value) {
+            cooldown.fail(route)
+            continue
           }
-          let socket: Socket
-          if (route === 'peer') {
-            const peer = await dialPeer(control, stats, request)
-            if (!peer) {
-              cooldown.fail(route)
-              continue
-            }
-            socket = peer.socket
-          } else {
-            if ((await request('relay')) !== true) {
-              continue
-            }
-            socket = control.dataLane()
-          }
-          try {
-            await promote(socket, route, await authenticate(control, socket, caps))
-            return
-          } catch {
-            socket.close()
-          }
+          await promote(value.socket, route, value.handshake)
+          return
         } catch {
           continue
         }
@@ -215,7 +198,7 @@ export function clientPath(
       preferred: allowed[0],
       migration: desktopFeature('migration')
     }),
-    (force, upgrade) => void recover(force, upgrade)
+    (...args) => void recover(...args)
   )
   control.continuity = true
   control.onDataLost = () => {

@@ -1,8 +1,6 @@
 import { once } from 'node:events'
 import { createHash, randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
-import { createServer } from 'node:http'
-import type { ServerResponse } from 'node:http'
 import nacl from 'tweetnacl'
 import { WebSocket, WebSocketServer } from 'ws'
 import { desktopRelay } from '../../../cloud/apps/relay/src/desktop/desktop-relay.ts'
@@ -10,6 +8,7 @@ import { RelayAccountMeter } from '../../../cloud/apps/relay/src/accounts/relay-
 import { DesktopControl } from '../../../src/main/apimes/desktop-remote/desktop-control.ts'
 import { PeerSocket } from '../../../src/shared/apimes/p2p/peer-socket.ts'
 import { rtc } from './rtc.mts'
+import { reportService } from './product-backend.mts'
 const { generateKeyPair, createLocalJWKSet, exportJWK, SignJWT } = createRequire(
   new URL('../../../cloud/apps/relay/package.json', import.meta.url)
 )('jose')
@@ -28,51 +27,7 @@ export async function network(fast = false) {
     keys: [{ ...(await exportJWK(publicKey)), kid: 'local', alg: 'ES256' }]
   })
   const issuer = 'https://issuer.invalid'
-  let leases = 0
-  let mode: 'ok' | '429' | '502' | 'timeout' | 'revoke' = 'ok'
-  const pending = new Set<ServerResponse>()
-  const release = () => {
-    for (const response of pending) {
-      response.destroy()
-    }
-    pending.clear()
-  }
-  const server = createServer((req, res) => {
-    req.resume()
-    const watch = req.url === '/desktop-watch'
-    if (mode === 'timeout') {
-      pending.add(res)
-      res.once('close', () => pending.delete(res))
-      return
-    }
-    if (mode === '429') {
-      res.writeHead(429, { 'retry-after': '1' })
-      res.end(JSON.stringify({ error: 'rate_limited' }))
-      return
-    }
-    if (mode === '502') {
-      res.writeHead(502)
-      res.end()
-      return
-    }
-    if (!watch) {
-      leases++
-    }
-    setTimeout(
-      () =>
-        res.end(
-          JSON.stringify({
-            serverNow: Date.now(),
-            revoked: mode === 'revoke' ? [{ grantId: grant.grantId, revision: 2 }] : [],
-            suspended: []
-          })
-        ),
-      watch ? 1000 : 0
-    )
-  })
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  const url = `http://127.0.0.1:${server.address().port}`
+  const { server, url, ...reports } = await reportService(grant.grantId)
   const startRelay = () =>
     desktopRelay(
       {
@@ -182,11 +137,8 @@ export async function network(fast = false) {
     device,
     client,
     remote,
-    leases: () => leases,
-    backend(next: typeof mode) {
-      mode = next
-      release()
-    },
+    leases: reports.leases,
+    backend: reports.backend,
     outage(down: boolean) {
       if (down) {
         relay?.stop()
@@ -199,9 +151,7 @@ export async function network(fast = false) {
       client.close()
       remote.close()
       relay?.stop()
-      release()
-      server.closeAllConnections()
-      server.close()
+      reports.close()
     }
   }
 }

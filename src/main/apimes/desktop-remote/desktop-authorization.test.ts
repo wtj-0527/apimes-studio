@@ -1,4 +1,4 @@
-import { authorizationBody } from './desktop-authorization-response'
+import { authorizationBody, leaseBody, requestFailure } from './desktop-authorization-response'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   newDesktopSessionId,
@@ -94,6 +94,36 @@ it.each([
   await expect(
     authorizationBody(new Response(body, { status, headers: { 'Retry-After': '120' } }))
   ).rejects.toMatchObject({ retryMs: 120000, uncertain: status === 403 })
+})
+it.each([200, 401, 410])('retries a %i answer that breaks off', async (status) => {
+  const broken = () =>
+    new Response(
+      new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"error":"revoked"'))
+          controller.error(new Error('net::ERR_CONTENT_LENGTH_MISMATCH'))
+        }
+      }),
+      { status }
+    )
+  for (const read of [authorizationBody, leaseBody]) {
+    await expect(read(broken())).rejects.toMatchObject({
+      message: 'authorization_unavailable',
+      uncertain: false
+    })
+  }
+})
+// Messages recorded from session.fetch in Electron.
+it.each<[Error, boolean]>([
+  [new Error('net::ERR_TUNNEL_CONNECTION_FAILED'), true],
+  [new Error('net::ERR_SOCKS_CONNECTION_FAILED'), true],
+  [new Error('net::ERR_EMPTY_RESPONSE'), true],
+  [new Error('net::ERR_HTTP2_PROTOCOL_ERROR'), true],
+  [new TypeError('fetch failed'), true],
+  [new Error("Attempted to redirect, but redirect policy was 'error'"), false],
+  [new TypeError('Cannot convert argument to a ByteString'), false]
+])('treats %s as temporary: %s', (error, temporary) => {
+  expect(requestFailure(error) instanceof AuthorizationUnavailable).toBe(temporary)
 })
 it('rejects malformed successes and matching denials', async () => {
   await expect(authorizationBody(new Response(''))).rejects.toThrow('invalid_authorization')

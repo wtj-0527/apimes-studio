@@ -7,7 +7,7 @@ base=config/scripts/desktop-link
 dir=$(mktemp -d /tmp/desktop-link.XXXXXXXX)
 namespaces=()
 diagnostics(){
- for ns in r1 r2; do echo "namespace=$ns routes"; sudo ip -n "$ns" route; echo "namespace=$ns conntrack"; sudo ip netns exec "$ns" conntrack -L -p udp 2>&1 || true; echo "namespace=$ns nft"; sudo ip netns exec "$ns" nft list ruleset -a 2>&1 || true; echo "namespace=$ns nat"; sudo ip netns exec "$ns" iptables -t nat -nvx -L || true; echo "namespace=$ns filter"; sudo ip netns exec "$ns" iptables -nvx -L || true; done
+ for ns in r1 r2; do echo "namespace=$ns routes"; sudo ip -n "$ns" route; echo "namespace=$ns conntrack"; sudo ip netns exec "$ns" conntrack -L -p udp 2>&1 || true; echo "namespace=$ns nft"; sudo ip netns exec "$ns" nft -a list ruleset 2>&1 || true; echo "namespace=$ns nat"; sudo ip netns exec "$ns" iptables -t nat -nvx -L || true; echo "namespace=$ns filter"; sudo ip netns exec "$ns" iptables -nvx -L || true; done
 }
 cleanup(){
  for ns in "${namespaces[@]}"; do

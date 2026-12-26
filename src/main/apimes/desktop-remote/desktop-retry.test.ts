@@ -11,7 +11,7 @@ describe('desktop retry schedule', () => {
     preferred: 'direct',
     migration: true
   }
-  let recover: Mock<(force: boolean, upgrade: boolean) => void>
+  let recover: Mock<(force: boolean, upgrade: boolean, suspect?: boolean) => void>
   let retry: ReturnType<typeof createDesktopRetry>
   beforeEach(() => {
     vi.useFakeTimers()
@@ -39,11 +39,15 @@ describe('desktop retry schedule', () => {
     vi.advanceTimersByTime(1000)
     expect(recover).toHaveBeenCalled()
   })
-  it.each(['busy', 'preferred', 'network', 'abort', 'suspect', 'migrate'])(
-    'handles %s state',
-    () => {
-      retry.plan()
-      expect(true).toBe(true)
-    }
-  )
+  it('drops only a pending replacement of a route that recovers', () => {
+    state.active = 'direct'
+    retry.request(false, true)
+    retry.recovered()
+    vi.advanceTimersByTime(1000)
+    expect(recover).not.toHaveBeenCalled()
+    retry.request(false)
+    retry.recovered()
+    vi.advanceTimersByTime(1000)
+    expect(recover).toHaveBeenCalledOnce()
+  })
 })

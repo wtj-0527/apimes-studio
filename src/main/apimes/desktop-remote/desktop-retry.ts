@@ -9,12 +9,12 @@ export function createDesktopRetry(
     preferred?: string
     migration: boolean
   },
-  recover: (force: boolean, upgrade: boolean) => void
+  recover: (force: boolean, upgrade: boolean, suspect?: boolean) => void
 ) {
   let timer: NodeJS.Timeout | undefined
   let retries = 0
   let upgrades = 0
-  let urgent: { upgrade: boolean } | undefined
+  let urgent: { upgrade: boolean; suspect: boolean } | undefined
   function plan() {
     clearTimeout(timer)
     timer = undefined
@@ -30,7 +30,7 @@ export function createDesktopRetry(
       timer = setTimeout(() => {
         const next = urgent
         urgent = undefined
-        recover(true, next!.upgrade)
+        recover(true, next!.upgrade, next!.suspect)
       }, 0)
       return
     }
@@ -48,9 +48,18 @@ export function createDesktopRetry(
   }
   return {
     plan,
-    request(upgrade: boolean) {
-      urgent = { upgrade }
+    request(upgrade: boolean, suspect = false) {
+      if (suspect && urgent) {
+        return
+      }
+      urgent = { upgrade, suspect }
       plan()
+    },
+    recovered() {
+      if (urgent?.suspect) {
+        urgent = undefined
+        plan()
+      }
     },
     connected() {
       urgent = undefined

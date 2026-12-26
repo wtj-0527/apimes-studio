@@ -14,11 +14,15 @@ export class DesktopPathHeartbeat {
   private since = 0
   private rtt = 0
   private stalls = 0
-  private suspected = false
+  private silent = false
   constructor(
     private suspect: () => void,
+    private recovered: () => void,
     private lost: (path: Carrier) => void
   ) {}
+  get suspected() {
+    return this.silent
+  }
   start(path: Carrier) {
     this.stop()
     this.path = path
@@ -29,6 +33,7 @@ export class DesktopPathHeartbeat {
     clearTimeout(this.timer)
     this.path = undefined
     this.challenge = undefined
+    this.silent = false
   }
   pong(id: unknown) {
     if (!this.challenge || id !== this.challenge) {
@@ -39,13 +44,21 @@ export class DesktopPathHeartbeat {
     const sample = Math.min(1000, elapsed, Math.max(50, 2 * this.rtt))
     this.rtt = this.rtt ? 0.75 * this.rtt + 0.25 * sample : sample
     this.challenge = undefined
+    this.answered()
     // A late answer says little about the present, so ask again at once.
     this.wait(elapsed > 1000 ? 0 : 2000, this.ping)
   }
   // Only for proof that the peer received something sent on this binding.
   progress() {
     if (this.challenge) {
+      this.answered()
       this.watch()
+    }
+  }
+  private answered() {
+    if (this.silent) {
+      this.silent = false
+      this.recovered()
     }
   }
   private wait(ms: number, run: (late: number) => void) {
@@ -67,7 +80,6 @@ export class DesktopPathHeartbeat {
   }
   private watch() {
     this.since = performance.now()
-    this.suspected = false
     this.wait(Math.max(2500, 8 * this.rtt), this.check)
   }
   private check = (late: number) => {
@@ -79,11 +91,11 @@ export class DesktopPathHeartbeat {
     }
     const limit = Math.min(13000, allowance[path.route] + 7 * this.rtt)
     const remaining = this.since + limit - performance.now()
-    if (this.suspected && remaining <= 0) {
+    if (this.silent && remaining <= 0) {
       return this.lost(path)
     }
-    if (!this.suspected) {
-      this.suspected = true
+    if (!this.silent) {
+      this.silent = true
       this.suspect()
     }
     if (this.path === path && this.challenge) {

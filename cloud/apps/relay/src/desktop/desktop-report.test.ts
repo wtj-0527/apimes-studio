@@ -8,6 +8,7 @@ function response(status: number, body: unknown) {
 
 it.each([
   [429, { code: 'RATE_LIMITED' }],
+  [401, { error: 'invalid_token' }],
   [403, '<gateway html>'],
   [502, '<gateway html>']
 ])('classifies gateway response %i as temporary', async (status, body) => {

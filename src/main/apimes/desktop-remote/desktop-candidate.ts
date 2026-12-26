@@ -7,9 +7,10 @@ export async function verifyCandidate(
   socket: Socket,
   h: Awaited<ReturnType<typeof authenticate>>,
   signal: AbortSignal,
-  current: () => boolean
+  current: () => boolean,
+  rounds = 3
 ) {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < rounds; i++) {
     if (i) {
       await wait(5000, undefined, { signal })
     }
@@ -26,6 +27,13 @@ export async function verifyCandidate(
     if (echo?.type !== 'checked' || echo.id !== id || performance.now() - start > 2000) {
       throw new Error('candidate_timeout')
     }
+  }
+}
+
+// The host closes a candidate that is not in use after 30 seconds.
+export async function waitForGap(transferring: () => boolean, signal: AbortSignal) {
+  for (const end = performance.now() + 12000; transferring() && performance.now() < end;) {
+    await wait(20, undefined, { signal })
   }
 }
 

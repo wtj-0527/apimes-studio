@@ -103,6 +103,9 @@ result = {
     "route": route,
     "pid": os.getpid(),
     "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+    "uncommitted": subprocess.check_output(
+        ["git", "status", "--porcelain"], text=True
+    ).splitlines(),
     "seconds": args.seconds,
     "fault": args.fault,
 }

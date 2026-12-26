@@ -13,5 +13,6 @@ export type Hooks = {
   lost: () => void
   expire: () => void
   suspect: () => void
+  recovered?: () => void
 }
 export type Candidate = { path: Carrier; epoch: number; key: Buffer; timer: NodeJS.Timeout }

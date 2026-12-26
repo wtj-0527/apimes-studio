@@ -17,7 +17,8 @@ export const temporary = (error: unknown) =>
       (error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name))
 function permanentStatus(status: number, error: unknown) {
   const known: Record<number, string[]> = {
-    401: ['invalid_token', 'account_inactive'],
+    // invalid_token here means the relay's own secret was refused, not a session.
+    401: ['account_inactive'],
     402: ['studio_plan_required', 'relay_daily_limit'],
     403: ['forbidden', 'invalid_proof', 'desktop_disabled'],
     409: ['conflict', 'device_limit'],

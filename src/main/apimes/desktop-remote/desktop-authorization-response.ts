@@ -6,6 +6,25 @@ export class AuthorizationUnavailable extends Error {
     super('authorization_unavailable')
   }
 }
+// Without a complete response nothing was decided. Only requests that this side refused to send,
+// or stopped at a redirect, are final.
+export function requestFailure(error: unknown) {
+  const refused =
+    !(error instanceof Error) ||
+    (error instanceof TypeError && error.message !== 'fetch failed') ||
+    error.message.startsWith('Attempted to redirect')
+  return refused ? error : new AuthorizationUnavailable()
+}
+async function completeBody(response: Response): Promise<unknown> {
+  const text = await response.text().catch(() => {
+    throw new AuthorizationUnavailable()
+  })
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
 const denials = new Map([
   [401, ['invalid_token', 'account_inactive']],
   [402, ['studio_plan_required', 'relay_daily_limit']],
@@ -46,7 +65,7 @@ export async function authorizationBody(response: Response) {
       response.headers.get('retry-after') ?? ''
     )
   }
-  const body: unknown = await response.json().catch(() => undefined)
+  const body = await completeBody(response)
   checkAuthorizationResponse(response.status, body, response.headers.get('retry-after') ?? '')
   return body
 }
@@ -55,7 +74,7 @@ export async function leaseBody(response: Response) {
   if (response.status === 429 || response.status >= 500) {
     return authorizationBody(response)
   }
-  const body: unknown = await response.json().catch(() => undefined)
+  const body = await completeBody(response)
   if (response.status === 200) {
     if (
       body &&

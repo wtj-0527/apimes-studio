@@ -1,3 +1,4 @@
+import { DesktopBudget } from './desktop-budget'
 import { checkSequence, DesktopOperations, operationId } from './desktop-operations'
 export type Payload = string | Uint8Array
 type Item = {
@@ -17,10 +18,7 @@ type Fragment = {
   operationSeq?: number
 }
 export type DeliveryFrame = Fragment | { ack: number }
-const sessionLimit = 8 * 1024 * 1024 - 65536
-const processLimit = 32 * 1024 * 1024
 const fragment = 8192
-let retained = 0
 // A generation owns one ordered transport. Its successor resumes at the receiver's dispatch cursor.
 export class DesktopDelivery {
   private out = new Map<number, Item>()
@@ -37,8 +35,7 @@ export class DesktopDelivery {
   private offset = 0
   private next = 1
   private received = 0
-  private used = 0
-  private paused = false
+  private budget = new DesktopBudget()
   private closed = false
   private operations = new DesktopOperations()
   private pending = new Set<string>()
@@ -58,23 +55,14 @@ export class DesktopDelivery {
     return this.ack
   }
   get bytes() {
-    return this.used
+    return this.budget.sending
   }
   get congested() {
-    return this.paused
+    return this.budget.congested
   }
-  private account(delta: number) {
-    if (this.used + delta > sessionLimit || retained + delta > processLimit) {
-      throw new Error('desktop_overflow')
-    }
-    retained += delta
-    this.used += delta
-    if (this.used >= sessionLimit * 0.75) {
-      this.paused = true
-    }
-    if (this.used <= sessionLimit * 0.5) {
-      this.paused = false
-    }
+  // Moving to another route now would send a message again from its start.
+  get transferring() {
+    return !!this.incoming || this.offset > 0 || this.highest > this.ack
   }
   send(body: Payload) {
     if (this.closed || this.out.size >= 256) {
@@ -84,13 +72,12 @@ export class DesktopDelivery {
     if (id && (this.pending.has(id) || this.pending.size >= 256)) {
       return false
     }
-    const length = Buffer.byteLength(body)
-    if (length + 512 + this.used > sessionLimit || retained + length + 512 > processLimit) {
+    const cost = Buffer.byteLength(body) + 512
+    if (!this.budget.fits(cost)) {
       return false
     }
     const bytes = Buffer.from(body)
-    const cost = length + 512
-    this.account(cost)
+    this.budget.send(cost)
     const operationSeq = id ? this.operations.assign() : undefined
     if (id) {
       this.pending.add(id)
@@ -112,7 +99,7 @@ export class DesktopDelivery {
     for (const item of this.out.values()) {
       if (item.id === id) {
         item.kind = 'skip'
-        this.account(512 - item.cost)
+        this.budget.send(512 - item.cost)
         item.cost = 512
         item.bytes = Buffer.alloc(0)
         if (item.seq === this.next) {
@@ -129,7 +116,7 @@ export class DesktopDelivery {
     clearTimeout(this.timer)
     this.timer = undefined
     if (this.incoming) {
-      this.account(-this.incoming.bytes.length - 512)
+      this.budget.receive(-this.incoming.bytes.length - 512)
       this.incoming = undefined
     }
   }
@@ -142,7 +129,7 @@ export class DesktopDelivery {
     this.out.clear()
     this.pending.clear()
     this.operations.clear()
-    this.account(-this.used)
+    this.budget.clear()
   }
   validate(cursor: number) {
     if (!Number.isSafeInteger(cursor) || cursor < this.ack || cursor > this.highest) {
@@ -166,7 +153,7 @@ export class DesktopDelivery {
     this.validate(cursor)
     while (this.ack < cursor) {
       const item = this.out.get(++this.ack)!
-      this.account(-item.cost)
+      this.budget.send(-item.cost)
       this.out.delete(this.ack)
     }
   }
@@ -244,14 +231,14 @@ export class DesktopDelivery {
         throw new Error('invalid_cancel')
       }
       if (this.incoming) {
-        this.account(-this.incoming.bytes.length - 512)
+        this.budget.receive(-this.incoming.bytes.length - 512)
       }
       this.incoming = undefined
       this.received = seq
       return this.write({ ack: seq })
     }
     if (!this.incoming) {
-      this.account(size + 512)
+      this.budget.receive(size + 512)
       this.incoming = { seq, bytes: Buffer.alloc(size), used: 0, kind, operationSeq }
     }
     const item = this.incoming
@@ -272,7 +259,7 @@ export class DesktopDelivery {
       return
     }
     this.incoming = undefined
-    this.account(-size - 512)
+    this.budget.receive(-size - 512)
     const body = kind === 'text' ? item.bytes.toString() : item.bytes
     this.received = seq
     if (
@@ -293,6 +280,6 @@ export class DesktopDelivery {
       this.pending.delete(typeof body === 'string' ? JSON.parse(body)?.id : undefined)
       return true
     }
-    return this.operations.accept(body, seq, (delta) => this.account(delta))
+    return this.operations.accept(body, seq, (delta) => this.budget.receive(delta))
   }
 }

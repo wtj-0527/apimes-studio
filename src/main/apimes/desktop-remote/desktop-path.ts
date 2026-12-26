@@ -3,6 +3,7 @@ import { mac } from './desktop-path-proof'
 export { resumeSecret, validSecret } from './desktop-path-proof'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import type { DesktopDelivery } from './desktop-delivery'
+import { DesktopPathWindow } from './desktop-path-window'
 import { DesktopPathHeartbeat } from './desktop-path-heartbeat'
 import { desktopFeature } from './desktop-link-features'
 import { DesktopControlStrikes } from './desktop-control-strikes'
@@ -25,6 +26,7 @@ export class DesktopPath {
   private uncertain?: { epoch: number; key: Buffer }
   private expiry?: NodeJS.Timeout
   private heartbeat: DesktopPathHeartbeat
+  private window?: DesktopPathWindow
   private closed = false
   private controlStrikes = new WeakMap<object, DesktopControlStrikes>()
   constructor(
@@ -35,13 +37,20 @@ export class DesktopPath {
     private hooks: Hooks
   ) {
     this.key = Buffer.from(secret, 'base64url')
-    this.heartbeat = new DesktopPathHeartbeat(hooks.suspect, (path) => this.drop(path))
+    this.heartbeat = new DesktopPathHeartbeat(
+      hooks.suspect,
+      () => hooks.recovered?.(),
+      (path) => this.drop(path)
+    )
   }
   get active() {
     return this.current
   }
   get busy() {
     return !!this.pending
+  }
+  get suspected() {
+    return this.heartbeat.suspected
   }
   get recovering() {
     return !!this.expiry
@@ -167,7 +176,11 @@ export class DesktopPath {
       return path.send(JSON.stringify({ type: 'pong', id: msg.id }))
     }
     if (msg.type === 'pong') {
-      this.heartbeat.pong(msg.id)
+      if (this.window?.pong(msg.id)) {
+        this.heartbeat.progress()
+      } else {
+        this.heartbeat.pong(msg.id)
+      }
       return
     }
     if (this.uncertain) {
@@ -191,7 +204,19 @@ export class DesktopPath {
     this.key = key
     this.epoch = epoch
     this.hooks.active(path)
-    this.delivery.attach(cursor, (frame) => path.send(JSON.stringify(frame)), path.busy)
+    const window = desktopFeature('heartbeat')
+      ? new DesktopPathWindow((id) => path.send(JSON.stringify({ type: 'ping', id })))
+      : undefined
+    this.window = window
+    this.delivery.attach(
+      cursor,
+      (frame) => {
+        const text = JSON.stringify(frame)
+        path.send(text)
+        window?.wrote(text.length)
+      },
+      () => path.busy() || !!window?.full()
+    )
     this.releaseOld()
     if (this.side === 'host' && old) {
       this.draining = old

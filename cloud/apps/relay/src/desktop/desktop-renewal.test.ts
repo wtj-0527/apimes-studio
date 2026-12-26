@@ -1,68 +1,8 @@
 // @orca-isolated-worker
-import { once } from 'node:events'
-import type { ServerResponse } from 'node:http'
 import { setTimeout as delay } from 'node:timers/promises'
-import type { WebSocket } from 'ws'
-import { expect, it, vi, type TestContext } from 'vitest'
-import { credentials, relayFixture } from './desktop-relay.test-support.js'
+import { expect, it, vi } from 'vitest'
+import { reply, session, type Reply } from './desktop-renewal.test-support.js'
 
-type Reply = (res: ServerResponse, spend: () => void) => void
-const reply =
-  (status: number, error?: string, headers = {}): Reply =>
-  (res) =>
-    res.writeHead(status, headers).end(JSON.stringify({ error }))
-
-async function session({ onTestFinished }: TestContext, life = '30s', side = 'device') {
-  const owner = await credentials()
-  const faults: Reply[] = []
-  const attempts: { ticket: string; at: number }[] = []
-  const spent = new Set<string>()
-  const fixture = await relayFixture(owner, async (req, res) => {
-    let body = ''
-    for await (const data of req) {
-      body += data
-    }
-    if (req.url !== '/desktop-consume') {
-      return
-    }
-    const { ticket } = JSON.parse(body)
-    attempts.push({ ticket, at: performance.now() })
-    const fault = faults.shift()
-    if (fault) {
-      return fault(res, () => spent.add(ticket))
-    }
-    if (spent.has(ticket)) {
-      return reply(409, 'conflict')(res, () => {})
-    }
-    spent.add(ticket)
-    res.end(JSON.stringify({ serverNow: Date.now() }))
-  })
-  onTestFinished(fixture.close)
-  const messages: { type: string; nonce: string; requestId: string }[] = []
-  const { ws, requestId } = await fixture.open(await owner.ticket(side, '1', life), side === 'host')
-  ws.on('message', (raw) => messages.push(JSON.parse(String(raw))))
-  const closed = once(ws, 'close').then(([code]) => code as number)
-  await vi.waitFor(() => expect(messages).toHaveLength(1), 7000)
-  await delay(1600)
-  async function renew(nonce = messages.at(-1)!.nonce, requestId: string | undefined = nonce) {
-    const ticket = await owner.ticket(side)
-    const signer = side === 'host' ? owner.host : undefined
-    ws.send(
-      JSON.stringify({ ...owner.proof(ticket, nonce, signer), requestId: requestId || undefined })
-    )
-    return { ticket, nonce }
-  }
-  return {
-    ws: ws as WebSocket,
-    requestId,
-    faults,
-    attempts,
-    messages,
-    closed,
-    renew,
-    prove: () => fixture.prove(ws)
-  }
-}
 it.concurrent.for<[string, Reply, number]>([
   ['429', reply(429, 'rate_limited', { 'retry-after': '1' }), 1000],
   ['502', reply(502), 150],
@@ -144,7 +84,7 @@ it.concurrent(
   { timeout: 15000 },
   async (context) => {
     const started = Date.now()
-    const { faults, renew, closed } = await session(context, '5s')
+    const { faults, renew, closed } = await session(context, { life: '5s' })
     faults.push(...Array.from({ length: 50 }, () => reply(502)))
     await renew()
     expect(await closed).toBe(4006)
@@ -230,7 +170,7 @@ it.concurrent(
   'keeps a host whose renewals arrive in a burst',
   { timeout: 15000 },
   async (context) => {
-    const { attempts, messages, renew, prove, ws } = await session(context, '30s', 'host')
+    const { attempts, messages, renew, prove, ws } = await session(context, { side: 'host' })
     const proven = prove()
     const { nonce } = await renew()
     await renew(nonce)

@@ -7,7 +7,7 @@ type Post = (
   signal?: AbortSignal
 ) => ReturnType<typeof postDesktop>
 
-// Retries renewals of an established session only, and never past the time already granted.
+// Retries renewals of an established session only, and never past the given time.
 export function desktopConsumer(post: Post) {
   let current: AbortController | undefined
   let started = 0
@@ -53,7 +53,7 @@ export function desktopConsumer(post: Post) {
               throw error
             }
             const denied = error instanceof DesktopReportError ? error : undefined
-            unclear ||= denied?.status !== 429
+            unclear ||= denied?.status !== 429 && denied?.status !== 401
             const backoff = Math.min(1000, 250 * 2 ** tries++) * (0.8 + Math.random() * 0.4)
             retryAt = performance.now() + Math.max(backoff, denied?.retryMs ?? 0)
             if (retryAt >= until) {

@@ -7,7 +7,8 @@ import { binding, verifyDesktopLease, type DesktopLease } from './desktop-auth.j
 import { DesktopBandwidth } from './desktop-bandwidth.js'
 
 import { desktopConsumer } from './desktop-consume.js'
-import { DeviceLimit, DesktopReportError, postDesktop, temporary } from './desktop-report.js'
+import { desktopWatcher } from './desktop-watch.js'
+import { DeviceLimit, postDesktop, temporary } from './desktop-report.js'
 type Endpoint = { correlated: boolean; ws: WebSocket; id: DesktopLease; until: number }
 type Pair = { id: DesktopLease; host?: Endpoint; device?: Endpoint }
 function send(ws: WebSocket, data: object) {
@@ -30,10 +31,8 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
   const pairs = new Map<string, Pair>()
   const bandwidth = new DesktopBandwidth(limits)
   let traffic = new Map<string, number>()
-  let watching: AbortController | undefined
   let stopped = false
   let pending = 0
-  let watchAttempt = 0
   const tick = setInterval(() => bandwidth.tick(), 10)
   tick.unref()
   const post = postDesktop.bind(null, api, continuity)
@@ -51,44 +50,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
       }
     }
   }
-  async function watch() {
-    if (watching || !pairs.size || stopped) {
-      return
-    }
-    const controller = new AbortController()
-    watching = controller
-    const snapshot = new Map(pairs)
-    try {
-      const { revoked, suspended } = await post(
-        'watch',
-        { grants: [...snapshot.keys()].map((grantId) => ({ grantId, revision: 1 })) },
-        controller.signal
-      )
-      if (!Array.isArray(revoked) || !Array.isArray(suspended)) {
-        throw new Error('invalid watch')
-      }
-      watchAttempt = 0
-      for (const row of [...revoked, ...suspended]) {
-        const pair = snapshot.get(row.grantId)
-        if (pair) {
-          cut(pair, row.revision === 2 ? 4004 : 4003)
-        }
-      }
-    } catch (error) {
-      if (!controller.signal.aborted && error instanceof DesktopReportError && error.permanent) {
-        for (const pair of snapshot.values()) {
-          cut(pair, 4003)
-        }
-        watchAttempt = 0
-      } else if (!controller.signal.aborted) {
-        watchAttempt = Math.min(watchAttempt + 1, 6)
-      }
-    } finally {
-      watching = undefined
-      const delay = Math.min(5000, 250 * 2 ** watchAttempt) * (0.8 + Math.random() * 0.4)
-      setTimeout(() => void watch(), delay).unref()
-    }
-  }
+  const watcher = desktopWatcher(post, pairs, cut)
   function admit(ws: WebSocket) {
     pending++
     let pre = true
@@ -162,8 +124,15 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
         }
         verified = undefined
         checking = false
-        const until = await consumer.run(ticket, id.exp, end?.until)
+        // Without request ids the client waits forever, so leave it time to pair again.
+        const limit = end?.correlated
+          ? end.until
+          : end && Math.min(end.until, performance.now() + 10000)
+        const until = await consumer.run(ticket, id.exp, limit)
         if (until === undefined) {
+          if (end && !end.correlated) {
+            fail()
+          }
           return
         }
         if (until <= performance.now() || ws.readyState !== 1 || stopped) {
@@ -182,7 +151,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
             }
             current = { id }
             pairs.set(id.grantId, current)
-            watching?.abort()
+            watcher.restart()
           }
           if (binding(current.id) !== binding(id) || current[id.side]) {
             throw new Error('wrong pair')
@@ -191,7 +160,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
           end = { ws, id, until, correlated: !!requestId }
           pair[id.side] = end
           release()
-          void watch()
+          void watcher.watch()
         } else {
           end.until = until
         }
@@ -286,7 +255,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
     },
     stop() {
       stopped = true
-      watching?.abort()
+      watcher.stop()
       clearInterval(tick)
       for (const pair of pairs.values()) {
         cut(pair)

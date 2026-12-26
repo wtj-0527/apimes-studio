@@ -72,7 +72,7 @@ export async function session(dispatch, fast = false, binary?: (bytes: Uint8Arra
           return
         }
         const respond = (value) => assert(delivery.send(JSON.stringify({ id, ...value })))
-        void dispatch(method, params).then(
+        void dispatch(method, params, control.live()).then(
           (result) => respond({ result }),
           (e) => respond({ error: e.message })
         )

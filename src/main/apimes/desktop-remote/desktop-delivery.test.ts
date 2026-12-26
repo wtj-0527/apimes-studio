@@ -1,5 +1,5 @@
 import { deliverDesktopReply } from './desktop-reply'
-import { expect, it, afterEach } from 'vitest'
+import { expect, it, afterEach, vi } from 'vitest'
 import { DesktopDelivery, type DeliveryFrame } from './desktop-delivery'
 const live = new Set<DesktopDelivery>()
 afterEach(() => {
@@ -7,6 +7,7 @@ afterEach(() => {
     endpoint.close()
   }
   live.clear()
+  vi.useRealTimers()
 })
 function link() {
   const requests: DeliveryFrame[] = []
@@ -110,6 +111,29 @@ it('refuses new data at capacity while retaining unconfirmed operations', () => 
   expect(client.send(new Uint8Array(1))).toBe(false)
   resume()
   expect(requests[0]).toMatchObject({ seq: 1, data: Buffer.from(operation).toString('base64') })
+})
+it('finishes messages in both directions while both queues are full', () => {
+  vi.useFakeTimers()
+  const { client, host, requests, replies, writes, results } = link()
+  const body = (name: string) => JSON.stringify(name + 'x'.repeat(3.9e6))
+  for (const name of ['a', 'b']) {
+    expect(client.send(body(name))).toBe(true)
+    expect(host.send(body(name))).toBe(true)
+  }
+  expect(host.send(body('c'))).toBe(false)
+  for (let i = 0; i < 20000 && (writes.length < 2 || results.length < 4); i++) {
+    vi.advanceTimersByTime(1)
+    for (const [frames, end] of [
+      [requests, host],
+      [replies, client]
+    ] as const) {
+      while (frames.length) {
+        end.receive(frames.shift()!)
+      }
+    }
+  }
+  expect(results.filter((text) => text.length > 100).map((text) => text[1])).toEqual(['a', 'b'])
+  expect(writes.map((text) => text[1])).toEqual(['a', 'b'])
 })
 it('does not execute the first operation again after the digest window rolls over', () => {
   const { client, host, requests, replies, writes } = link()

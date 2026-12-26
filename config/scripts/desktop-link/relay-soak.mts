@@ -7,8 +7,8 @@ const duration = Number(seconds) * 1000
 const outages = ['429', '502', 'timeout'] as const
 const progress = { completed: 0, issued: 0, writes: 0, checkpoint: 0, outages: 0 }
 let begin = performance.now()
-const link = await session(async (_, { id, verify }) => {
-  progress.writes = host.execute(String(id), progress.writes, true, fault)
+const link = await session(async (_, { id, verify }, live) => {
+  progress.writes = host.execute(String(id), progress.writes, live, fault)
   if (verify) {
     progress.checkpoint = progress.writes
   }

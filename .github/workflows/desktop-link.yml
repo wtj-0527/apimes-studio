@@ -47,6 +47,29 @@ jobs:
           name: desktop-link-${{ matrix.scenario }}
           path: ${{ runner.temp }}/desktop-results/*.json
           retention-days: 3
+  relay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: ./.github/actions/setup-pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: cloud
+      - run: pnpm build:libs
+        working-directory: cloud
+      - run: node config/scripts/workspace-package-build/build-workspace-packages.mjs
+      - run: node --import tsx config/scripts/desktop-link/relay-revoke.mts
+      # Long enough for one round of rate limits, gateway errors and lost answers.
+      - run: python3 config/scripts/desktop-link/soak.py run relay 160
+      - if: failure()
+        run: tail -n 40 /tmp/link-soak-*/*.log /tmp/link-soak-*/status.json
   extended:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'desktop-link-30m')
     runs-on: ubuntu-24.04

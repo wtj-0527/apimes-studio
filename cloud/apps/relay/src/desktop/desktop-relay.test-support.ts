@@ -107,11 +107,11 @@ export async function relayFixture(
       .digest('base64')
     ws.send(JSON.stringify({ proof: mac }))
   }
-  async function open(token: string, isHost = false, sign = proof) {
+  async function open(token: string, isHost = false, sign = proof, legacy = false) {
     const ws = new WebSocket(url.replace('http', 'ws'))
     const [message] = await once(ws, 'message')
     const challenge = JSON.parse(String(message))
-    const requestId = challenge.correlated ? challenge.nonce : undefined
+    const requestId = challenge.correlated && !legacy ? challenge.nonce : undefined
     ws.send(
       JSON.stringify({ ...sign(token, challenge.nonce, isHost ? host : undefined), requestId })
     )

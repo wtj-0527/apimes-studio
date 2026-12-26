@@ -1,6 +1,6 @@
 import { startSpan } from '../../observability/tracer'
-import { authorizationBody, leaseBody } from './desktop-authorization-response'
-import { AuthorizationUnavailable, type DesktopAuthority } from './desktop-authorization'
+import { authorizationBody, leaseBody, requestFailure } from './desktop-authorization-response'
+import type { DesktopAuthority } from './desktop-authorization'
 import { desktopFeature } from './desktop-link-features'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
@@ -161,17 +161,7 @@ export class DesktopApi {
         signal: signal ?? AbortSignal.timeout(14000)
       }
     ).catch((error: unknown) => {
-      if (
-        independent &&
-        error instanceof Error &&
-        (error.message === 'fetch failed' ||
-          /^net::ERR_(INTERNET_DISCONNECTED|CONNECTION_(RESET|CLOSED|REFUSED|TIMED_OUT)|ADDRESS_UNREACHABLE|NAME_NOT_RESOLVED|NETWORK_CHANGED|TIMED_OUT|PROXY_CONNECTION_FAILED)\b/.test(
-            error.message
-          ))
-      ) {
-        throw new AuthorizationUnavailable()
-      }
-      throw error
+      throw independent ? requestFailure(error) : error
     })
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each reader validates the fields its action returns.
     const result = (await (independent
