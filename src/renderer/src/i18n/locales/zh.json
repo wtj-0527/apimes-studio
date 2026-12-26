@@ -59,6 +59,14 @@
     "readFailed": "无法读取这台电脑上的插件。"
   },
   "desktopAccess": {
+    "restoring": "正在重新连接电脑…",
+    "waiting": "仍在尝试连接",
+    "waitingHint": "请检查两台电脑的网络。等待期间可以继续编辑。",
+    "unknown": "连接已断开。请先核对上次操作的结果，再决定是否重试。",
+    "accessEnded": "访问已终止。请检查账号和设备权限。",
+    "control": "中继正在恢复，当前连接仍可用。",
+    "retryPath": "立即重试",
+    "stopPath": "断开连接",
     "connecting": "正在连接…",
     "shared": "已共享",
     "join": "连接电脑",

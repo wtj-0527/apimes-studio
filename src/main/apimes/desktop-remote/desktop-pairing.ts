@@ -133,6 +133,15 @@ export class DesktopService extends DesktopInvitations {
     if (this.stopped || this.suspended || !api.current()) {
       throw new Error('forbidden')
     }
+    if (cmd.action === 'retryPath') {
+      const grant = local.grants.find(
+        (g) => g.environmentId === cmd.environmentId && !!g.environmentId
+      )
+      if (grant) {
+        this.controls.get(grant.grantId)?.retryNow()
+      }
+      return result
+    }
     if (cmd.action === 'setRoute' || cmd.action === 'reconnect') {
       const previous = this.preferences
       const next = { ...previous }

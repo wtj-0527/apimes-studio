@@ -142,6 +142,9 @@ export function desktopOpener(
         }
         stats.finish(control.networkFailure)
         if (!stopped) {
+          if (path && control.denied && desktopFeature('notice')) {
+            events.onDesktopNotice?.('denied')
+          }
           if (control.route === 'relay' && control.networkFailure && !control.denied) {
             return events.onClosed(new DesktopRelayInterrupted(), 'socket_error')
           }

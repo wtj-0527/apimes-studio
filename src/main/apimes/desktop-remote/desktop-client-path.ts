@@ -37,6 +37,15 @@ export function clientPath(
   let sequence = 0
   let allowed = plan
   let last = performance.now()
+  let brief: NodeJS.Timeout | undefined
+  let waiting: NodeJS.Timeout | undefined
+  const notice = desktopFeature('notice') ? events.onDesktopNotice : undefined
+  function clearNotice() {
+    clearTimeout(brief)
+    clearTimeout(waiting)
+    notice?.(control.paired ? undefined : 'control')
+  }
+
   const delivery = new DesktopDelivery(
     'device',
     (body) => {
@@ -51,10 +60,18 @@ export function clientPath(
   const path: DesktopPath = new DesktopPath('device', session.id, session.secret, delivery, {
     online: () => control.online,
     live,
-    expire: close,
+    expire: () => {
+      notice?.('unknown')
+      close()
+    },
     suspect: () => schedule(true),
-    lost: () => schedule(false),
+    lost: () => {
+      brief = setTimeout(() => notice?.('restoring'), 2000)
+      waiting = setTimeout(() => notice?.('waiting'), 15000)
+      schedule(false)
+    },
     active: (carrier) => {
+      clearNotice()
       control.connected(carrier.route)
       control.stage = 'active'
       last = performance.now()
@@ -167,6 +184,9 @@ export function clientPath(
   control.onDataLost = () => {
     sequence++
     channel = undefined
+    if (path.active && path.active.route !== 'relay') {
+      notice?.('control')
+    }
     if (path.active?.route === 'relay') {
       path.drop(path.active)
     }
@@ -177,6 +197,9 @@ export function clientPath(
       .then((next) => {
         if (generation === sequence) {
           channel = next
+          if (path.active) {
+            notice?.()
+          }
           schedule(false)
         }
       })
@@ -219,6 +242,8 @@ export function clientPath(
     () => {
       clearTimeout(timer)
       clearInterval(monitor)
+      clearTimeout(brief)
+      clearTimeout(waiting)
       path.close()
     },
     { once: true }

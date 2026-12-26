@@ -83,7 +83,9 @@ export type RemoteRuntimeSharedSubscription = {
   ) => Promise<RuntimeRpcResponse<unknown>>
 }
 
+export type DesktopNotice = 'restoring' | 'waiting' | 'unknown' | 'denied' | 'control'
 export type RemoteRuntimeSharedConnectionDiagnostics = {
+  desktopNotice?: DesktopNotice
   state: SharedControlConnectionState | 'reconnecting'
   pendingRequestCount: number
   subscriptionCount: number

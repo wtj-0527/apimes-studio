@@ -1,3 +1,4 @@
+import { desktopNoticeText } from '@/runtime/hosts/connections/desktop-notices'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SshConnectionStatus } from '../../../../../shared/remote-runtime/ssh/ssh-types'
@@ -121,6 +122,9 @@ export function runtimeHostConnectionDetail(
   remoteControl?: RemoteRuntimeSharedConnectionDiagnostics | null,
   t: Translate = translate
 ): string | undefined {
+  if (remoteControl?.desktopNotice) {
+    return desktopNoticeText(remoteControl.desktopNotice, t)
+  }
   if (!remoteControl) {
     return undefined
   }
