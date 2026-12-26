@@ -16,29 +16,11 @@ const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{1
 export function sessionOffer(value: unknown) {
   return typeof value === 'string' && uuid.test(value) ? value : undefined
 }
-export class AuthorizationUnavailable extends Error {}
-
-export function checkAuthorizationResponse(status: number, body: unknown) {
-  if (!body || typeof body !== 'object') {
-    throw new Error('invalid_authorization')
-  }
-  if (status === 202 && !('error' in body) && 'pending' in body && body.pending === true) {
-    return
-  }
-  if (status === 200 && !('pending' in body) && !('error' in body)) {
-    return
-  }
-  const reason = 'error' in body ? body.error : undefined
-  if (
-    (status === 429 && reason === 'rate_limited') ||
-    (status === 503 && reason === 'relay_unavailable') ||
-    (status === 500 && reason === 'server_error')
-  ) {
-    throw new AuthorizationUnavailable()
-  }
-  throw new Error(status === 410 && reason === 'revoked' ? 'revoked' : 'authorization_denied')
-}
-
+import { AuthorizationUnavailable } from './desktop-authorization-response'
+export {
+  AuthorizationUnavailable,
+  checkAuthorizationResponse
+} from './desktop-authorization-response'
 export class DesktopAuthorization {
   private readonly lifetime = new AbortController()
   private renewal?: NodeJS.Timeout
@@ -48,6 +30,8 @@ export class DesktopAuthorization {
   private offlineUntil = 0
   private unavailable = false
   private attempt = 0
+  private watchAttempt = 0
+  private uncertain = new Set<string>()
   private readonly started = performance.now()
   constructor(
     private api: DesktopAuthority,
@@ -106,7 +90,7 @@ export class DesktopAuthorization {
   }
   private verifying = false
   get online() {
-    if (this.verifying || this.sleeping) {
+    if (this.uncertain.size || this.verifying || this.sleeping) {
       return false
     }
     return !this.lifetime.signal.aborted && performance.now() < this.onlineUntil
@@ -176,6 +160,8 @@ export class DesktopAuthorization {
         return this.deny('invalid_authorization')
       }
       if (action === 'watch') {
+        this.watchAttempt = 0
+        this.uncertain.delete(action)
         if (!('changed' in value) || value.changed !== false) {
           return this.deny('authorization_changed')
         }
@@ -199,11 +185,21 @@ export class DesktopAuthorization {
           error instanceof Error && error.message === 'revoked' ? 'revoked' : 'authorization_denied'
         )
       }
-      if (action === 'renew' && this.confirmed) {
+      if (error.uncertain) {
+        this.uncertain.add(action)
+      } else if (action === 'renew' && this.confirmed && !this.uncertain.size) {
         this.unavailable = true
         this.arm()
       }
-      this.schedule(action, action === 'renew' ? Math.min(4000, 250 * 2 ** this.attempt++) : 1000)
+      const attempt = action === 'renew' ? this.attempt++ : this.watchAttempt++
+      const delay = Math.min(4000, 250 * 2 ** attempt)
+      this.schedule(
+        action,
+        Math.min(
+          2147483647,
+          Math.max(error.retryMs, delay) + Math.ceil((Math.random() * delay) / 4)
+        )
+      )
     } finally {
       clearTimeout(timer)
     }
@@ -226,6 +222,7 @@ export class DesktopAuthorization {
     ) {
       return this.deny('invalid_authorization')
     }
+    this.uncertain.delete('renew')
     const first = !this.confirmed
     this.onlineUntil = started + Math.min(30000, expiresAt - serverNow, planExpiresAt - serverNow)
     this.offlineUntil = Math.max(

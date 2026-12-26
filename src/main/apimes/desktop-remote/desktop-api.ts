@@ -1,8 +1,5 @@
-import {
-  AuthorizationUnavailable,
-  checkAuthorizationResponse,
-  type DesktopAuthority
-} from './desktop-authorization'
+import { authorizationBody } from './desktop-authorization-response'
+import { AuthorizationUnavailable, type DesktopAuthority } from './desktop-authorization'
 import { desktopFeature } from './desktop-link-features'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
@@ -172,10 +169,9 @@ export class DesktopApi {
       }
       throw error
     })
-    const result: T & { serverNow: number; error?: string } = await response.json()
-    if (independent) {
-      checkAuthorizationResponse(response.status, result)
-    }
+    const result: T & { serverNow: number; error?: string } = independent
+      ? ((await authorizationBody(response)) as T & { serverNow: number; error?: string })
+      : await response.json()
     if (!response.ok) {
       throw new Error(
         response.status >= 500 ? 'relay_unavailable' : (result.error ?? 'relay_unavailable')

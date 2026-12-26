@@ -1,3 +1,4 @@
+import { authorizationBody } from './desktop-authorization-response'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   DesktopAuthorization,
@@ -80,15 +81,22 @@ it('ends a still valid session on watch refusal', async () => {
   await vi.advanceTimersByTimeAsync(100)
   expect(access.live).toBe(false)
 })
-it('never treats ambiguous API errors as temporary authorization', () => {
-  expect(() => checkAuthorizationResponse(403, { error: 'relay_unavailable' })).toThrow(
+it.each([
+  [429, '{"code":"RATE_LIMITED"}'],
+  [502, '<html>'],
+  [504, ''],
+  [503, '{"error":"forbidden"}'],
+  [403, '<html>'],
+  [403, '{"error":"relay_unavailable"}']
+] as const)('handles gateway %i without accepting a grant', async (status, body) => {
+  await expect(
+    authorizationBody(new Response(body, { status, headers: { 'Retry-After': '120' } }))
+  ).rejects.toMatchObject({ retryMs: 120000, uncertain: status === 403 })
+})
+it('rejects malformed successes and matching denials', async () => {
+  await expect(authorizationBody(new Response(''))).rejects.toThrow('invalid_authorization')
+  expect(() => checkAuthorizationResponse(403, { error: 'forbidden' })).toThrow(
     'authorization_denied'
-  )
-  expect(() => checkAuthorizationResponse(503, { error: 'forbidden' })).toThrow(
-    'authorization_denied'
-  )
-  expect(() => checkAuthorizationResponse(503, { error: 'relay_unavailable' })).toThrow(
-    AuthorizationUnavailable
   )
 })
 it('waits for the other device without moving the original joint deadline', async () => {
