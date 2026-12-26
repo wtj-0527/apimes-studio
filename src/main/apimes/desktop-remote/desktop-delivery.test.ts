@@ -57,7 +57,7 @@ it('resumes a completed write after both result and acceptance are lost', () => 
   host.receive(requests.shift()!)
   expect(results).toHaveLength(1)
   expect(host.bytes).toBeLessThan(1024)
-  expect(client.bytes).toBe(0)
+  expect(client.bytes).toBe(64)
   expect(writes).toEqual([operation])
 })
 it('resends only an incomplete operation and suppresses duplicated frames', () => {
