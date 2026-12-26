@@ -23,13 +23,19 @@ function encodeRow(row: ShareTarget) {
     icon: row.icon?.type === 'lucide' ? row.icon.name : undefined
   }
 }
-type Computer = { id: string; name: string; updated: number; rows: ReturnType<typeof encodeRow>[] }
+type Computer = {
+  displayIndex?: number
+  id: string
+  name: string
+  updated: number
+  rows: ReturnType<typeof encodeRow>[]
+}
 export function snapshotHosts(
   hosts: ShareHost[],
   targets: ShareTarget[],
   online: string[],
   now: number
-) {
+): Computer[] {
   return hosts.map(({ id, name }) => {
     const groups = new Map<string, ShareTarget[]>()
     const choices = targets.filter((t) => t.hostId === id)
@@ -64,8 +70,8 @@ export function snapshotJSON(hosts: Computer[], previous: string | null) {
   const next = hosts.map((h) => {
     const cached = old.find((o) => o?.id === h.id && Array.isArray(o.rows))
     return !h.updated && cached
-      ? { ...cached, name: label(h.name) ?? '' }
-      : { ...h, name: label(h.name) ?? '' }
+      ? { ...cached, name: label(h.name) ?? '', displayIndex: undefined }
+      : { ...h, name: label(h.name) ?? '', displayIndex: undefined }
   })
   const chats = next.flatMap((h) => h.rows.filter((r) => !r.home && !r.fresh))
   const allowed = new Set(limitShareChats(chats, 500, (r) => r.worker))
@@ -94,5 +100,11 @@ export function snapshotJSON(hosts: Computer[], previous: string | null) {
     largest.rows.length = Math.floor(largest.rows.length * 0.8)
     json = JSON.stringify(snapshot)
   }
-  return json
+  // Preserve the original default target and chat budget, even for a full snapshot.
+  const ordered = snapshot.hosts.map((host, i) => ({
+    ...host,
+    displayIndex: hosts[i].displayIndex ?? old.find((o) => o?.id === host.id)?.displayIndex
+  }))
+  const display = JSON.stringify({ ...snapshot, hosts: ordered })
+  return bytes(display) <= 1024 * 1024 ? display : json
 }

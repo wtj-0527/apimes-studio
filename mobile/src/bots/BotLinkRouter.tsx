@@ -3,6 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { Alert } from 'react-native'
 import { useRouter } from 'expo-router'
 import { PickerModal } from '../components/sheets/PickerModal'
+import { usePickerOrder } from '../host-catalog/selection/use-picker-order'
+import { sortHostsForDisplay } from '../host-catalog/host-catalog-selection'
 import { hostPickerOptions } from '../host-catalog/selection/use-connected-host-picker'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { getUiIntlLocale } from '../i18n/ui-intl-locale'
@@ -328,13 +330,26 @@ function BotLinkResolver({
     t
   ])
 
+  const states = Object.fromEntries(hosts.map(({ id }) => [id, clientFor(id)?.getState()]))
+  const { items: choices } = usePickerOrder(
+    resolution?.kind === 'pick'
+      ? sortHostsForDisplay(
+          resolution.matches.map((choice) => {
+            const id = computers.get(choice.hostId)?.pairedHostId ?? ''
+            return { id, lastConnected: hostsById.get(id)?.lastConnected ?? 0, choice }
+          }),
+          states
+        ).map((entry) => entry.choice)
+      : [],
+    (choice) => choice.hostId,
+    'open'
+  )
   if (resolution?.kind !== 'pick') {
     // The same waiting drawer Home's New Workspace shows over Home; backdrop or drag cancels.
     return (
       <NewWorkspaceLoadingDrawer visible={resolution === null} download={null} onCancel={onDone} />
     )
   }
-  const choices = resolution.matches
   return (
     <PickerModal
       title={t('bots.link.openOn', 'Open {{name}} On', { name: choices[0].bot.name })}

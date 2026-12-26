@@ -1,3 +1,4 @@
+import { useSettingsHostOrder } from '../src/settings/use-settings-host-order'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { installedVersion } from '../src/installed-version'
@@ -51,6 +52,7 @@ export default function NativeConnectionLogRoute() {
     }
   }, [])
 
+  const displayHosts = useSettingsHostOrder(hosts)
   const selectedId = resolveDiagnosticsHostId(hosts, params.hostId, manualSelection, routeKey)
   const selected = hosts.find((host) => host.id === selectedId) ?? null
   const { client, state } = useHostClient(selected?.id)
@@ -116,7 +118,7 @@ export default function NativeConnectionLogRoute() {
         )
       }
       onBack={() => router.back()}
-      hosts={hosts}
+      hosts={displayHosts}
       onSelectHost={(hostId) =>
         setManualSelection({ hostId, requestedHostId: params.hostId, routeKey })
       }

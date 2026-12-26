@@ -93,7 +93,12 @@ export function refreshInbox(trigger: 'foreground' | 'cleanup' = 'cleanup') {
     return {
       targets,
       batches: first ? [first] : [],
-      hosts: hosts.map(({ id, name }) => ({ id, name }))
+      hosts: hosts.map(({ id, name, lastConnected, credentialStatus }) => ({
+        id,
+        name,
+        lastConnected,
+        credentialStatus
+      }))
     }
   })
 }
