@@ -1,3 +1,4 @@
+import { pendingAutomationList } from './automation-fired-waits'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { getPairedWebClientEnvironmentId } from '@/app-shell/platform/paired-web-client-host'
 import { botTarget, type BotOnHost } from '@/lib/bot-hosts'
@@ -128,7 +129,8 @@ export function toRuntimeAutomationUpdateInput(
 }
 
 export async function listAutomationsForTarget(
-  target: AutomationHostTarget
+  target: AutomationHostTarget,
+  { omitFiredWaits = false } = {}
 ): Promise<Automation[]> {
   const result = await callRuntimeRpc<{ automations: Automation[] }>(
     target,
@@ -136,7 +138,7 @@ export async function listAutomationsForTarget(
     undefined,
     { timeoutMs: 15_000 }
   )
-  return result.automations
+  return omitFiredWaits ? pendingAutomationList(result.automations, result) : result.automations
 }
 
 /** Fetch one automation’s history; list usage comes from authority projections so page cost cannot scale with all retained runs. */

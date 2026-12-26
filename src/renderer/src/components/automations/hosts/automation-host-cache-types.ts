@@ -18,6 +18,7 @@ export type AutomationHostRow = {
   owner: AutomationOwnerRef | null
   authority?: AutomationAuthorityRef
   selector: AutomationHostRowSelector
+  firedWait?: boolean
   usageSummary: AutomationUsageSummary | null
   /** False on the legacy path, where the authority sends no projection and none may be fetched. */
   usageKnown: boolean

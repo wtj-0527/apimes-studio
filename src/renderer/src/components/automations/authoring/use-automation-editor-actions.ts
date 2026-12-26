@@ -119,7 +119,7 @@ export function useAutomationEditorActions({
       return false
     }
     const latest = (reread.ok ? reread.value : null) ?? row.automation
-    if (requestId !== editRequestRef.current) {
+    if (latest.once || requestId !== editRequestRef.current) {
       return false
     }
     setEditingAutomationId(latest.id)

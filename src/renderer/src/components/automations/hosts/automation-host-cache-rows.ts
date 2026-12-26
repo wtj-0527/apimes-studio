@@ -51,6 +51,7 @@ export function toScopedAutomationHostRows(
       owner: ownerForItem(authority, item),
       authority,
       selector: item.selector,
+      firedWait: result.firedWaits?.has(automation.id),
       usageSummary,
       // An absent or unreadable projection reads as unavailable rather than as zero usage.
       usageKnown: usageSummary !== null
