@@ -13,6 +13,8 @@ function matchesDomain(hostname: string, domains: readonly string[]): boolean {
 /** `hostname` is lowercase. */
 export function isChromeShapedSiteHost(hostname: string): boolean {
   return (
+    // WeChat Channels redirects Electron tabs to login before checking the session.
+    hostname === 'channels.weixin.qq.com' ||
     matchesDomain(hostname, CHROME_SHAPED_PAGE_AND_FRAME_DOMAINS) ||
     matchesDomain(hostname, CHROME_SHAPED_TOP_LEVEL_ONLY_DOMAINS)
   )
