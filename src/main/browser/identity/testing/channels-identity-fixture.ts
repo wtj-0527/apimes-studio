@@ -1,5 +1,6 @@
 import { once } from 'node:events'
 import { app, BrowserWindow, session } from 'electron'
+import { APIMES_PRODUCT_NAME } from '../../../../shared/branding/apimes-brand'
 import { applyBackgroundActivationPolicy } from '../../../window/activation/foreground-activation-policy'
 import { writeElectronFixtureResult } from '../../electron-fixtures/electron-fixture-result'
 import { BrowserManager } from '../../guest-lifecycle/manager/browser-manager'
@@ -22,6 +23,7 @@ async function run(): Promise<void> {
   )
   function tab(): BrowserWindow {
     const window = new BrowserWindow({
+      title: APIMES_PRODUCT_NAME,
       show: false,
       webPreferences: { session: isolated, offscreen: true, sandbox: true }
     })
