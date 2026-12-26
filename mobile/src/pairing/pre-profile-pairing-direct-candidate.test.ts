@@ -207,6 +207,7 @@ describe.each(['ios', 'android'])('%s pairing with one stalled route', (platform
 it('accepts LAN success after the relay has rejected its own invite', async () => {
   vi.useFakeTimers()
   try {
+    let answer = () => {}
     const result = racePairingCandidates([
       {
         path: 'relay',
@@ -223,12 +224,13 @@ it('accepts LAN success after the relay has rejected its own invite', async () =
           close() {},
           sendRequest: () =>
             new Promise((resolve) => {
-              setTimeout(() => resolve({ id: 'probe', ok: true, result: {} }), 2000)
+              answer = () => resolve({ id: 'probe', ok: true, result: {} })
             })
         }
       }
     ])
     await vi.advanceTimersByTimeAsync(2000)
+    answer()
     await expect(result).resolves.toMatchObject({ path: 'direct' })
     expect(vi.getTimerCount()).toBe(0)
   } finally {
