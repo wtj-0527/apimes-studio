@@ -130,13 +130,14 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
       }
       const msg = JSON.parse(raw)
       // A repeated renewal can cross with an acknowledgement or arrive in a burst after a stall.
-      const unready = checking || verified || (consumer.busy() && consumer.recent())
-      if (
-        end?.correlated &&
-        msg.requestId &&
-        (msg.requestId === previousNonce || (msg.requestId === nonce && unready))
-      ) {
-        return
+      if (end?.correlated) {
+        const unready = checking || verified || consumer.recent()
+        if (msg.requestId === previousNonce || (msg.requestId === nonce && unready)) {
+          return
+        }
+        if (msg.requestId !== nonce && !verified) {
+          throw new Error('invalid control')
+        }
       }
       if (checking || Date.now() < nextAuth || (consumer.busy() && !end?.correlated)) {
         throw new Error('invalid control')

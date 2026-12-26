@@ -12,6 +12,7 @@ export function desktopConsumer(post: Post) {
   let current: AbortController | undefined
   let started = 0
   let retryAt = 0
+  let tries = 0
   return {
     busy: () => current !== undefined,
     recent: () => performance.now() - started < 1500,
@@ -25,15 +26,21 @@ export function desktopConsumer(post: Post) {
       started = performance.now()
       let unclear = false
       try {
-        for (let tries = 0; ; tries++) {
+        for (;;) {
           const wait = retryAt - performance.now()
           if (wait > 0) {
             await delay(wait, undefined, { signal: attempt.signal })
           }
           const start = performance.now()
+          // Replacing an attempt must not reset the pace.
+          retryAt = start + 250
           try {
             const { serverNow } = await post('consume', { ticket }, attempt.signal)
-            return attempt.signal.aborted ? undefined : start + exp * 1000 - serverNow
+            if (attempt.signal.aborted) {
+              return undefined
+            }
+            tries = 0
+            return start + exp * 1000 - serverNow
           } catch (error) {
             if (attempt.signal.aborted) {
               return undefined
@@ -47,7 +54,7 @@ export function desktopConsumer(post: Post) {
             }
             const denied = error instanceof DesktopReportError ? error : undefined
             unclear ||= denied?.status !== 429
-            const backoff = Math.min(1000, 250 * 2 ** tries) * (0.8 + Math.random() * 0.4)
+            const backoff = Math.min(1000, 250 * 2 ** tries++) * (0.8 + Math.random() * 0.4)
             retryAt = performance.now() + Math.max(backoff, denied?.retryMs ?? 0)
             if (retryAt >= until) {
               return undefined

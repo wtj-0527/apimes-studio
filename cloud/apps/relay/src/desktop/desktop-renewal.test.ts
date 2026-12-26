@@ -12,7 +12,7 @@ const reply =
   (res) =>
     res.writeHead(status, headers).end(JSON.stringify({ error }))
 
-async function session({ onTestFinished }: TestContext, life = '30s') {
+async function session({ onTestFinished }: TestContext, life = '30s', side = 'device') {
   const owner = await credentials()
   const faults: Reply[] = []
   const attempts: { ticket: string; at: number }[] = []
@@ -39,17 +39,29 @@ async function session({ onTestFinished }: TestContext, life = '30s') {
   })
   onTestFinished(fixture.close)
   const messages: { type: string; nonce: string; requestId: string }[] = []
-  const { ws, requestId } = await fixture.open(await owner.ticket('device', '1', life))
+  const { ws, requestId } = await fixture.open(await owner.ticket(side, '1', life), side === 'host')
   ws.on('message', (raw) => messages.push(JSON.parse(String(raw))))
   const closed = once(ws, 'close').then(([code]) => code as number)
   await vi.waitFor(() => expect(messages).toHaveLength(1), 7000)
   await delay(1600)
-  async function renew(nonce = messages.at(-1)!.nonce) {
-    const ticket = await owner.ticket('device')
-    ws.send(JSON.stringify({ ...owner.proof(ticket, nonce), requestId: nonce }))
+  async function renew(nonce = messages.at(-1)!.nonce, requestId: string | undefined = nonce) {
+    const ticket = await owner.ticket(side)
+    const signer = side === 'host' ? owner.host : undefined
+    ws.send(
+      JSON.stringify({ ...owner.proof(ticket, nonce, signer), requestId: requestId || undefined })
+    )
     return { ticket, nonce }
   }
-  return { ws: ws as WebSocket, requestId, faults, attempts, messages, closed, renew }
+  return {
+    ws: ws as WebSocket,
+    requestId,
+    faults,
+    attempts,
+    messages,
+    closed,
+    renew,
+    prove: () => fixture.prove(ws)
+  }
 }
 it.concurrent.for<[string, Reply, number]>([
   ['429', reply(429, 'rate_limited', { 'retry-after': '1' }), 1000],
@@ -138,5 +150,97 @@ it.concurrent(
     expect(await closed).toBe(4006)
     // Ticket times are whole seconds.
     expect(Date.now() - started).toBeLessThanOrEqual(5250)
+  }
+)
+
+it.concurrent.for([
+  ['wrong', 'x'.repeat(43)],
+  ['missing', '']
+])('never consumes for a %s request id', { timeout: 15000 }, async ([, id], context) => {
+  const { faults, attempts, messages, renew, closed } = await session(context)
+  faults.push(...Array.from({ length: 50 }, () => () => {}))
+  const { nonce } = await renew()
+  await vi.waitFor(() => expect(attempts).toHaveLength(2), 7000)
+  for (let i = 0; i < 20; i++) {
+    await renew(nonce, id)
+    await delay(50)
+  }
+  expect(attempts).toHaveLength(2)
+  expect(messages).toHaveLength(1)
+  await closed
+})
+
+it.concurrent.for<[string, Reply[], number]>([
+  ['hung', [() => {}], 3],
+  [
+    'spent its ticket',
+    [
+      (res, spend) => {
+        spend()
+        res.destroy()
+      },
+      reply(409, 'conflict')
+    ],
+    6
+  ]
+])(
+  'paces repeated renewals after an attempt %s',
+  { timeout: 15000 },
+  async ([, replies, most], context) => {
+    const { faults, attempts, messages, renew, ws } = await session(context)
+    const { nonce } = messages[0]!
+    const end = performance.now() + 3300
+    while (performance.now() < end) {
+      if (!faults.length) {
+        faults.push(...replies)
+      }
+      await renew(nonce)
+      await delay(50)
+    }
+    expect(attempts.length - 1).toBeGreaterThan(1)
+    expect(attempts.length - 1).toBeLessThanOrEqual(most)
+    faults.length = 0
+    await delay(1600)
+    await renew(nonce)
+    await vi.waitFor(() => expect(messages).toHaveLength(2), 7000)
+    expect(ws.readyState).toBe(1)
+  }
+)
+
+it.concurrent(
+  'renews with the ticket sent after 5 silent seconds',
+  { timeout: 15000 },
+  async (context) => {
+    const { faults, attempts, messages, renew, ws } = await session(context)
+    faults.push(
+      () => {},
+      () => {}
+    )
+    const { nonce } = await renew()
+    await delay(5000)
+    expect(messages).toHaveLength(1)
+    const { ticket } = await renew(nonce)
+    await vi.waitFor(() => expect(messages).toHaveLength(2), 7000)
+    expect(attempts.at(-1)!.ticket).toBe(ticket)
+    expect(ws.readyState).toBe(1)
+  }
+)
+
+it.concurrent(
+  'keeps a host whose renewals arrive in a burst',
+  { timeout: 15000 },
+  async (context) => {
+    const { attempts, messages, renew, prove, ws } = await session(context, '30s', 'host')
+    const proven = prove()
+    const { nonce } = await renew()
+    await renew(nonce)
+    await renew(nonce)
+    await proven
+    await vi.waitFor(() => expect(messages.at(-1)!.type).toBe('leased'), 7000)
+    expect(messages.at(-1)!.requestId).toBe(nonce)
+    await renew(nonce)
+    await delay(300)
+    expect(attempts).toHaveLength(2)
+    expect(ws.readyState).toBe(1)
   }
 )

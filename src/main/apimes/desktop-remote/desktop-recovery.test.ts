@@ -51,7 +51,11 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = f
   if (!auth.configured) {
     throw new Error('config')
   }
-  const state = {
+  const state: { late?: PromiseWithResolvers<never> } & Record<
+    'stale' | 'enabled' | 'ack' | 'pong' | 'ready',
+    boolean
+  > &
+    Record<'leases' | 'received', number> & { failure: string } = {
     stale: false,
     failure: '',
     enabled: true,
@@ -96,6 +100,9 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = f
       sign: () => new Uint8Array(64),
       call: async () => {
         state.leases++
+        if (state.late) {
+          return state.late.promise
+        }
         if (state.failure === 'stalled') {
           return new Promise<never>(() => {})
         }
@@ -331,6 +338,31 @@ it('replaces an unanswered renewal without counting on the newer ticket', async 
   await vi.advanceTimersByTimeAsync(2000)
   await settle(() => control['deadline'] === 44000)
   expect(control.live()).toBe(true)
+})
+it.each([
+  ['revoked', true],
+  ['device_limit', true],
+  ['fetch failed', false],
+  ['authorization_unavailable', false]
+])('handles %s arriving after another ticket was acknowledged', async (reason, ends) => {
+  const { control, state, server } = await setup('relay', true)
+  state.ack = false
+  await vi.advanceTimersByTimeAsync(7000)
+  await settle(() => state.received === 2)
+  state.late = Promise.withResolvers<never>()
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(state.leases).toBe(3)
+  const [socket] = server.clients
+  socket!.send(JSON.stringify({ type: 'leased', nonce: 'later', requestId: control['nonce'] }))
+  await settle(() => control['nonce'] === 'later')
+  state.late.reject(new Error(reason))
+  await turn()
+  expect(control.signal.aborted).toBe(ends)
+  if (!ends) {
+    expect(control['pendingRetry']).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(state.leases).toBe(3)
+  }
 })
 it('rejects an old lease reply on a correlated relay', async () => {
   const { control, state } = await setup('peer', true)
