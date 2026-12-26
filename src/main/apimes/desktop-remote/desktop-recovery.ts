@@ -28,7 +28,7 @@ export abstract class DesktopRecovery {
     if (!sleep || !this.continuity || !this.independent || !this.onPause) {
       return this.close()
     }
-    this.asleep = Date.now()
+    this.asleep ??= Date.now()
     this.onPause()
     this.authorization?.pause()
   }
@@ -47,10 +47,7 @@ export abstract class DesktopRecovery {
     return this.authorization?.approved.promise
   }
   get online() {
-    if (this.asleep !== undefined) {
-      return false
-    }
-    return !!this.authorization?.online && this.live()
+    return this.asleep === undefined && !!this.authorization?.online && this.live()
   }
   dataLane() {
     return this.lanes.replaceData()
@@ -118,6 +115,7 @@ export abstract class DesktopRecovery {
         return false
       }
       const replacing = this.authorization === old
+      next.onHold = () => this.onPause?.()
       this.authorization = next
       old.close()
       if (replacing) {
@@ -149,7 +147,7 @@ export abstract class DesktopRecovery {
   }
   get authorized() {
     return this.independent
-      ? !!this.authorization?.live
+      ? !!(this.authorization?.live || this.authorization?.holding)
       : performance.now() < (this.pendingUntil || this.deadline)
   }
   mayOpen = () =>
@@ -189,6 +187,7 @@ export abstract class DesktopRecovery {
         (reason) => this.refused(reason),
         this.deadline - performance.now()
       )
+      this.authorization.onHold = this.continuity ? () => this.onPause?.() : undefined
       this.authorization.start()
     }
     this.trace('connected')

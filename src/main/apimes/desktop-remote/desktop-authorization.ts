@@ -50,11 +50,23 @@ export class DesktopAuthorization {
   private generation = 0
   private sleeping = false
   private remaining = 0
+  private sleepingLimit = 0
+  private requests = new AbortController()
+  private holdUntil = 0
+  onHold?: () => void
+  get holding() {
+    return !this.lifetime.signal.aborted && (this.sleeping || performance.now() < this.holdUntil)
+  }
   pause() {
+    if (this.sleeping) {
+      return
+    }
     this.generation++
+    this.requests.abort()
     this.sleeping = true
     this.verifying = true
-    this.remaining = this.deadline - performance.now()
+    this.remaining = this.onlineUntil - performance.now()
+    this.sleepingLimit = this.offlineUntil - performance.now()
     clearTimeout(this.renewal)
     clearTimeout(this.watch)
     clearTimeout(this.expiry)
@@ -64,11 +76,13 @@ export class DesktopAuthorization {
       return
     }
     this.sleeping = false
-    if (this.remaining <= elapsed) {
+    this.requests = new AbortController()
+    if (elapsed < 0 || elapsed >= 90000 || this.sleepingLimit <= elapsed) {
       return this.deny('authorization_expired')
     }
     this.onlineUntil = performance.now() + this.remaining - elapsed
-    this.offlineUntil = this.onlineUntil
+    this.offlineUntil = performance.now() + this.sleepingLimit - elapsed
+    this.holdUntil = Math.min(this.offlineUntil, performance.now() + 90000 - elapsed)
     this.unavailable = false
     this.arm()
     void this.call('renew')
@@ -105,7 +119,12 @@ export class DesktopAuthorization {
       : this.onlineUntil
   }
   get live() {
-    return !this.lifetime.signal.aborted && performance.now() < this.deadline
+    return (
+      !this.sleeping &&
+      !this.verifying &&
+      !this.lifetime.signal.aborted &&
+      performance.now() < this.deadline
+    )
   }
   private deny(reason: string) {
     if (!this.lifetime.signal.aborted) {
@@ -115,7 +134,20 @@ export class DesktopAuthorization {
   }
   private arm = () => {
     clearTimeout(this.expiry)
-    const remaining = this.deadline - performance.now()
+    if (
+      !this.holdUntil &&
+      this.onHold &&
+      this.confirmed &&
+      this.unavailable &&
+      this.route() === 'relay' &&
+      this.onlineUntil <= performance.now() &&
+      this.offlineUntil > performance.now()
+    ) {
+      this.verifying = true
+      this.holdUntil = Math.min(this.offlineUntil, performance.now() + 90000)
+      this.onHold()
+    }
+    const remaining = (this.holdUntil || this.deadline) - performance.now()
     if (remaining <= 0) {
       return this.deny('authorization_expired')
     }
@@ -144,7 +176,7 @@ export class DesktopAuthorization {
       () => timeout.abort(new AuthorizationUnavailable()),
       action === 'renew' ? 4000 : 15000
     )
-    const signal = AbortSignal.any([this.lifetime.signal, timeout.signal])
+    const signal = AbortSignal.any([this.lifetime.signal, this.requests.signal, timeout.signal])
     const body = { grantId: this.grantId, revision: 1, sessionId: this.sessionId }
     try {
       const value = await waitForPromiseWithSignal(
@@ -229,7 +261,9 @@ export class DesktopAuthorization {
       typeof serverNow !== 'number' ||
       typeof offlineUntil !== 'number' ||
       ![expiresAt, planExpiresAt, offlineUntil].every(Number.isSafeInteger) ||
-      (this.confirmed ? !this.live : performance.now() - this.started >= this.initialRemaining)
+      (this.confirmed
+        ? !this.live && !this.holding
+        : performance.now() - this.started >= this.initialRemaining)
     ) {
       return this.deny('invalid_authorization')
     }
@@ -245,6 +279,7 @@ export class DesktopAuthorization {
     )
     this.unavailable = false
     this.verifying = false
+    this.holdUntil = 0
     this.attempt = 0
     this.arm()
     if (first && this.online) {

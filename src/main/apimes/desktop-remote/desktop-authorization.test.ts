@@ -336,3 +336,39 @@ it('detects revocation within 14.5s when watch is blocked and renew is reachable
   await vi.advanceTimersByTimeAsync(2)
   expect(access.live).toBe(false)
 })
+it('freezes relay work without lending a single offline second to forwarding', async () => {
+  const { access, state } = fixture('relay', 300000)
+  let paused = 0
+  access.onHold = () => {
+    paused++
+  }
+  access.start()
+  await vi.advanceTimersByTimeAsync(1)
+  state.outage = true
+  await vi.advanceTimersByTimeAsync(60000)
+  expect(paused).toBe(1)
+  expect(access.holding).toBe(true)
+  expect(access.live || access.online).toBe(false)
+  state.outage = false
+  await vi.advanceTimersByTimeAsync(6000)
+  expect(access.online).toBe(true)
+  access.close()
+})
+it.each([20000, 60000, 90000, -1])(
+  'requires new joint proof after sleep of %i ms',
+  async (elapsed) => {
+    const { access, state } = fixture('direct', 300000)
+    access.start()
+    await vi.advanceTimersByTimeAsync(1)
+    access.pause()
+    expect(access.live).toBe(false)
+    state.pending = true
+    access.wake(elapsed)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(access.live || access.online).toBe(false)
+    state.pending = false
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(access.online).toBe(elapsed >= 0 && elapsed < 90000)
+    access.close()
+  }
+)
