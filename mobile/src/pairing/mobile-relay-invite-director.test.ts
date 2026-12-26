@@ -128,7 +128,7 @@ it('recognizes an invite reservation when the director also serves a cell', asyn
       type: 'relay-hello',
       ok: true,
       credentialKind: 'invite',
-      leaseExpiresAt: Date.now() + 15000
+      leaseExpiresAt: 2_000_000_000_000
     })
   })
   await expect(resolving).rejects.toBeInstanceOf(RelayDirectorAcceptedInvite)
