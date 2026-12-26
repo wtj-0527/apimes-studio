@@ -28,14 +28,30 @@ export async function network(fast = false) {
   })
   const issuer = 'https://issuer.invalid'
   let leases = 0
+  let mode: 'ok' | '429' | '502' | 'timeout' | 'revoke' = 'ok'
   const server = createServer((req, res) => {
     req.resume()
     const watch = req.url === '/desktop-watch'
+    if (mode === 'timeout') {
+      return
+    }
+    if (mode === '429' || mode === '502') {
+      res.writeHead(Number(mode))
+      res.end()
+      return
+    }
     if (!watch) {
       leases++
     }
     setTimeout(
-      () => res.end(JSON.stringify({ serverNow: Date.now(), revoked: [], suspended: [] })),
+      () =>
+        res.end(
+          JSON.stringify({
+            serverNow: Date.now(),
+            revoked: mode === 'revoke' ? [{ grantId: grant.grantId, revision: 2 }] : [],
+            suspended: []
+          })
+        ),
       watch ? 1000 : 0
     )
   })
@@ -152,6 +168,9 @@ export async function network(fast = false) {
     client,
     remote,
     leases: () => leases,
+    backend(next: typeof mode) {
+      mode = next
+    },
     outage(down: boolean) {
       if (down) {
         relay?.stop()

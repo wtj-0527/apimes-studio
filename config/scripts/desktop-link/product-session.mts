@@ -183,6 +183,7 @@ export async function session(dispatch, fast = false, binary?: (bytes: Uint8Arra
     change,
     binary: (bytes: Uint8Array) => a.delivery.send(bytes),
     outage: net.outage,
+    backend: net.backend,
     async restart(seconds: number) {
       const before = disconnects
       expected = true
