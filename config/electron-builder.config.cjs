@@ -544,6 +544,13 @@ module.exports = {
     orcadTemplateDir = join(__dirname, '..', orcadTemplateExtraResource.from),
     ensureProviderExec = ensureBundledProviderExec
   ) => {
+    if (context.electronPlatformName === 'win32') {
+      const template = require.resolve('app-builder-lib/templates/nsis/installSection.nsh')
+      const section = readFileSync(template, 'utf8')
+      if (/SpiderBanner::Show/i.test(section) || !section.includes('!insertmacro apimesLog')) {
+        throw new Error('Restore the APIMes native progress page patch in app-builder-lib')
+      }
+    }
     // The template is the server every SSH host gets, so a dark test template must never ship.
     assertNotDarkBuild([join(__dirname, '..', 'out', 'main'), mobileWebBundleDir, orcadTemplateDir])
     assertPackagedNativeVariantsInstalled(context.electronPlatformName, context.arch)
