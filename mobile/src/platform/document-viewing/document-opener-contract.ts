@@ -1,3 +1,5 @@
+import { applyApimesBrand } from '../../../../src/shared/branding/apimes-brand'
+
 /** PDFs go through native.pdf.view; Office files through native.document.view, which only newer shells grant. */
 export type DocumentKind = 'pdf' | 'office'
 
@@ -21,7 +23,7 @@ export class DocumentOpenRefusedError extends Error {
 /** The workspace's host is too old to hand the phone a file; the preview offers the update instead. */
 export class DocumentHostOutdatedError extends DocumentOpenRefusedError {
   constructor() {
-    super('Update Orca where this workspace runs to open this file on mobile')
+    super(applyApimesBrand('Update Orca where this workspace runs to open this file on mobile'))
     this.name = 'DocumentHostOutdatedError'
   }
 }

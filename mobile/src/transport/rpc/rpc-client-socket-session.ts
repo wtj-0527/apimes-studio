@@ -5,6 +5,7 @@ import type { PairedE2EEFramingPolicy } from '../../../../src/shared/remote-runt
 import { createDirectSocketFraming, type DirectSocketFraming } from './direct-socket-framing'
 import type { PrepareMobileDeviceKeyAuth } from '../encryption/mobile-device-key-auth-contract'
 import { isRpcResponse } from '../../../../src/shared/remote-runtime/rpc/rpc-response-shape'
+import { parseHostReply } from './host-reply-brand'
 import { AUTH_REJECTED } from './rpc-client-authentication-retry'
 import { isStaleRpcSocketEvent, logRpcSocketClose } from './rpc-socket-close-evidence'
 import {
@@ -277,7 +278,7 @@ export class RpcClientSocketSession {
   private deliverRpcText(plaintext: string): void {
     let response: unknown
     try {
-      response = JSON.parse(plaintext)
+      response = parseHostReply(plaintext)
     } catch {
       return
     }

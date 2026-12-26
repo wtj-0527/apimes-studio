@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { appSentences, catalogEntries, missingAppSentences } from './app-sentences.mjs'
 import { outputs, stale, translation } from './audit-brand.mjs'
 
 function findings(source, file = 'page.tsx') {
@@ -282,4 +283,29 @@ assert.deepEqual(
     'src/main/browser/hidden-helper-window.ts'
   ),
   ['BrowserWindow missing explicit title']
+)
+
+// A reason the main process returns as data is caught until the catalog renames it.
+const returned = appSentences(
+  'worker.ts',
+  `
+  settle({ error: "The worker's chat was closed in Orca" })
+  const next = \`Orca reached \${endpoint}, but it did not answer.\`
+  const vague = { reason: \`Orca: \${why}\` }
+  console.warn('Orca could not read the saved file')
+  const title = translateMain('key', 'Open Orca to see this agent')
+`
+)
+assert.deepEqual(returned.map(catalogEntries), [
+  ["The worker's chat was closed in Orca"],
+  ['Orca reached {{}}, but it did not answer.'],
+  null
+])
+assert.deepEqual(
+  returned.map(({ reason }) => reason),
+  [true, false, true]
+)
+assert.deepEqual(
+  missingAppSentences(new Map([['Orca is closing now', { file: 'a.ts', line: 1 }]]), []),
+  [{ text: 'Orca is closing now', file: 'a.ts', line: 1 }]
 )

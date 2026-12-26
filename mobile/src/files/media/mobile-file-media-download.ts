@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../src/shared/branding/apimes-brand'
 import { translate } from '../../i18n/mobile-i18n'
 
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
@@ -44,7 +45,7 @@ export type MobileMediaSink = {
 // Typed so the shell can tell the page an update is needed; retrying cannot help.
 export class MobileMediaHostOutdatedError extends Error {
   constructor() {
-    super('Update Orca on your desktop to preview media files on mobile')
+    super(applyApimesBrand('Update Orca on your desktop to preview media files on mobile'))
     this.name = 'MobileMediaHostOutdatedError'
   }
 }

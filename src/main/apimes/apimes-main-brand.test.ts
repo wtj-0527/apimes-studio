@@ -8,7 +8,8 @@ const calls = vi.hoisted(() => {
   const tooltips: unknown[] = []
   const shown: Record<string, unknown>[] = []
   const handlers = new Map<string, (...args: unknown[]) => unknown>()
-  return { messageBox, errorBox, menus, tooltips, shown, handlers }
+  const created: ((event: unknown, contents: unknown) => void)[] = []
+  return { messageBox, errorBox, menus, tooltips, shown, handlers, created }
 })
 
 vi.mock('electron', () => {
@@ -32,6 +33,10 @@ vi.mock('electron', () => {
     }
   }
   return {
+    app: {
+      on: (_name: string, listener: (event: unknown, contents: unknown) => void) =>
+        calls.created.push(listener)
+    },
     dialog: {
       showMessageBox: (...args: unknown[]) => {
         calls.messageBox.push(args)
@@ -133,5 +138,15 @@ describe('APIMes main-process copy', () => {
       'Update APIMes on that host, then retry.'
     )
     await expect(calls.handlers.get('y')!({})).resolves.toBe('Orca stays in results')
+
+    const lost = { reason: "The worker's chat was closed in Orca" }
+    const branded = { reason: "The worker's chat was closed in APIMes" }
+    electron.ipcMain.handle('z', () => lost)
+    await expect(calls.handlers.get('z')!({})).resolves.toEqual(branded)
+    const sent: unknown[][] = []
+    const contents = { send: (...args: unknown[]) => sent.push(args) }
+    calls.created[0]?.({}, contents)
+    contents.send('worker:lost', lost)
+    expect(sent).toEqual([['worker:lost', branded]])
   })
 })

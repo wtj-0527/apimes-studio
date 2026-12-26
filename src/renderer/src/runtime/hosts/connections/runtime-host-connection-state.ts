@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import type { RuntimeHostStatusSnapshot } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import { REMOTE_RUNTIME_CONNECT_FAILURE_PHRASE } from '../../../../../shared/remote-runtime/remote-runtime-connect-bound'
 import { RuntimeRpcCallError } from '../../rpc/calls/runtime-rpc-result'
@@ -33,7 +34,7 @@ export function knownUnreachableRuntimeHostError(method: string): RuntimeRpcCall
     ok: false,
     error: {
       code: 'remote_runtime_unavailable',
-      message: `${REMOTE_RUNTIME_CONNECT_FAILURE_PHRASE}.`
+      message: applyApimesBrand(`${REMOTE_RUNTIME_CONNECT_FAILURE_PHRASE}.`)
     }
   })
 }

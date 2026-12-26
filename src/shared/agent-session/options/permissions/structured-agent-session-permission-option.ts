@@ -1,4 +1,5 @@
 // Saved choices describe requested policy; runtime observations never replace that intent.
+import { applyApimesBrand } from '../../../branding/apimes-brand'
 import { allowedAgentPermission } from '../../../agent-launch/permissions/agent-full-access-policy'
 import type { AgentChatPermissionMode } from '../../../agent-launch/permissions/agent-chat-permission-mode'
 import { AGENT_CHAT_PERMISSION_MODE_OPTION_ID } from '../../../agent-launch/permissions/agent-chat-permission-mode-option-id'
@@ -138,8 +139,9 @@ export function legacyHostPermissionDescriptor(): SessionOptionDescriptor {
         {
           value: LEGACY_HOST_PERMISSION_VALUE,
           label: "Host's Agent Permissions",
-          description:
+          description: applyApimesBrand(
             "This host runs an older Orca that applies its Agent Permissions to every chat and can't ask per chat. Update Orca on the host to choose a mode here."
+          )
         }
       ]
     },

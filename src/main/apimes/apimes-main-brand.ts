@@ -2,9 +2,10 @@
 // notifications, the tray, menus, errors a renderer gets back from IPC) keeps upstream's word
 // "Orca" so upstream merges stay clean. APIMes Studio rewrites it where it leaves the process, the
 // way the CLI rewrites its output (apimes-cli-output-brand.ts) and i18n rewrites translated copy.
-import { dialog, ipcMain, Menu, Notification, Tray } from 'electron'
+import { app, dialog, ipcMain, Menu, Notification, Tray } from 'electron'
 import type { MenuItem, MenuItemConstructorOptions } from 'electron'
 import { applyApimesBrand } from '../../shared/branding/apimes-brand'
+import { brandResultReasons } from '../../shared/branding/apimes-app-sentences'
 import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 
 // Option fields a person reads. Paths (defaultPath) and filters keep their exact value.
@@ -113,7 +114,7 @@ type IpcHandler = Parameters<typeof ipcMain.handle>[1]
 function brandedIpcHandler(listener: IpcHandler): IpcHandler {
   return async (...args) => {
     try {
-      return await listener(...args)
+      return brandResultReasons(await listener(...args))
     } catch (error) {
       throw brandThrownError(error)
     }
@@ -173,6 +174,13 @@ export function installApimesMainBrand(): void {
     }
     return show.call(this)
   }
+
+  // Pushed events (update status, plugin and host changes) carry the same reasons results do.
+  app.on('web-contents-created', (_event, contents) => {
+    const send = contents.send
+    contents.send = (channel, ...args) =>
+      send.call(contents, channel, ...args.map((arg: unknown) => brandResultReasons(arg)))
+  })
 
   const handle = ipcMain.handle.bind(ipcMain)
   ipcMain.handle = (channel, listener) => handle(channel, brandedIpcHandler(listener))
