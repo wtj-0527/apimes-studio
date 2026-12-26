@@ -212,7 +212,14 @@ export function createChatAttachmentReader(
         signal,
         timeoutMs: 15_000
       })
-      const host = await wait(status, signal)
+      const host = await wait(status, signal).catch((error: unknown) => {
+        signal?.throwIfAborted()
+        assertCurrent()
+        if (owner.kind === 'local') {
+          throw error
+        }
+        throw new Error('The attachment host is unavailable. Reconnect and retry.')
+      })
       signal?.throwIfAborted()
       assertCurrent()
       if (!host.capabilities?.includes(AGENT_SESSION_TEXT_ATTACHMENT_READ_CAPABILITY)) {
@@ -230,8 +237,37 @@ export function createChatAttachmentReader(
           }),
           signal
         )
-      } catch {
+      } catch (error) {
         signal?.throwIfAborted()
+        assertCurrent()
+        if (owner.kind === 'environment' && error instanceof Error) {
+          const message = error.message
+          if (/unknown method|method not found|unsupported method/i.test(message)) {
+            throw new Error(
+              'This host cannot open text attachments yet. Update APIMes on that host, then retry.'
+            )
+          }
+          if (/ENOENT|ENOTDIR|no such file/i.test(message)) {
+            throw new Error('The attachment was moved or deleted.')
+          }
+          if (message === 'file_too_large') {
+            throw new AttachmentOverSizeLimitError(
+              request.download
+                ? 'The file exceeds the download limit on the other computer.'
+                : 'This file is too large to preview.'
+            )
+          }
+          if (/offline|disconnect|timed? ?out|connection closed|unavailable/i.test(message)) {
+            throw new Error('The attachment host is unavailable. Reconnect and retry.')
+          }
+          if (
+            /EACCES|EPERM|not a committed chat attachment|doc_preview_path_unauthorized|permission denied|access denied/i.test(
+              message
+            )
+          ) {
+            throw new Error('The other computer denied access to this attachment.')
+          }
+        }
         throw new Error(
           'Unable to read this attachment on its host. Reconnect and try again. The file may have been removed or changed.'
         )

@@ -11,6 +11,7 @@ import {
 } from '../../../../../../shared/attachment-text/download-progress'
 import { chatFileBaseName } from '../../../../../../shared/native-chat/attachments/chat-file-name'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { formatAttachmentPreviewError } from '../text/native-chat-text-attachment-error'
 import { createChatAttachmentReader } from '../text/native-chat-text-attachment-read'
 import { saveNativeChatAttachment } from './native-chat-attachment-save'
 
@@ -63,8 +64,12 @@ export function botFileSize(
   return size
 }
 
-function failure(error: unknown): { reason: string; detail: string } {
+function failure(error: unknown, remote: boolean): { reason: string; detail: string } {
   const detail = error instanceof Error ? error.message : String(error)
+  if (remote && detail) {
+    const reason = formatAttachmentPreviewError(detail)
+    return { reason, detail: reason }
+  }
   return error instanceof AttachmentOverSizeLimitError
     ? {
         reason: translate(
@@ -94,8 +99,12 @@ export function cancelBotFileDownload(path: string, target: RuntimeClientTarget 
   }
 }
 
-/** Saves the file straight to Downloads, publishing progress for its card. */
-export function startBotFileDownload(path: string, target: RuntimeClientTarget | null): void {
+/** The card saves to Downloads. A preview can ask for a destination instead. */
+export function startBotFileDownload(
+  path: string,
+  target: RuntimeClientTarget | null,
+  direct = true
+): void {
   const key = JSON.stringify([path, target])
   if (jobs.has(key)) {
     return
@@ -108,7 +117,7 @@ export function startBotFileDownload(path: string, target: RuntimeClientTarget |
   const live = (): boolean => jobs.get(key) === controller
   async function* chunks(): AsyncGenerator<string> {
     for await (const part of attachmentBase64Ranges(
-      (request) => read({ ...request, download: true }),
+      (request) => read({ ...request, download: true }, controller.signal),
       path,
       ITEM_FILE_MAX_MIB * 1048576,
       { download: true, concurrency: 3 }
@@ -134,18 +143,18 @@ export function startBotFileDownload(path: string, target: RuntimeClientTarget |
       controller.signal.throwIfAborted()
       read.assertCurrent?.()
     },
-    true
+    direct
   ).then(
     (savedPath) => {
       if (live()) {
         jobs.delete(key)
-        publish(key, { status: 'done', savedPath })
+        publish(key, !direct && !savedPath ? IDLE : { status: 'done', savedPath })
       }
     },
     (error: unknown) => {
       if (live()) {
         jobs.delete(key)
-        publish(key, { status: 'failed', ...failure(error) })
+        publish(key, { status: 'failed', ...failure(error, target?.kind === 'environment') })
       }
     }
   )

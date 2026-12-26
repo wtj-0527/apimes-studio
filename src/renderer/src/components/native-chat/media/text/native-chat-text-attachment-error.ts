@@ -7,6 +7,21 @@ import {
 
 export function formatAttachmentPreviewError(message: string, t: Translate = translate): string {
   switch (message) {
+    case 'The attachment was moved or deleted.':
+      return t(
+        'components.native-chat.textAttachmentPreview.missing',
+        'The attachment was moved or deleted.'
+      )
+    case 'The other computer denied access to this attachment.':
+      return t(
+        'components.native-chat.textAttachmentPreview.denied',
+        'The other computer denied access to this attachment.'
+      )
+    case 'The file exceeds the download limit on the other computer.':
+      return t(
+        'components.native-chat.textAttachmentPreview.downloadLimit',
+        'The file exceeds the download limit on the other computer.'
+      )
     case 'Unreadable attachment reply. Try again.':
       return t(
         'components.native-chat.textAttachmentPreview.unreadableReply',
@@ -36,9 +51,10 @@ export function formatAttachmentPreviewError(message: string, t: Translate = tra
     case applyApimesAgentBrand(
       'This host cannot open text attachments yet. Update Orca on that host, then retry.'
     ):
+    case 'This host cannot open text attachments yet. Update APIMes on that host, then retry.':
       return t(
         'components.native-chat.textAttachmentPreview.hostUpdate',
-        'This host cannot open text attachments yet. Update Orca on that host, then retry.'
+        'Update APIMes on the other computer to open attachments.'
       )
     case 'This file is too large to copy. Save it instead.':
       return t(
