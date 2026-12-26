@@ -4,6 +4,7 @@ import {
   safeDefaultProxySession
 } from '../../network/system-proxy-lookup-cache'
 import { app, ipcMain, powerMonitor } from 'electron'
+import { recordDesktopLink } from '../../observability/desktop-link-history'
 import { DesktopApi, enabled } from './desktop-api'
 import { desktopLinks } from './desktop-links'
 import { getOrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
@@ -115,9 +116,10 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
   desktopLinks.checkProxy = checkProxy
   const sleep = () => {
     sleeping = true
-    service?.suspend()
+    service?.suspend(true)
   }
   const wake = () => {
+    recordDesktopLink('computer-woke')
     sleeping = false
     void refresh().then(() => {
       if (!sleeping) {

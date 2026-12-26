@@ -20,6 +20,11 @@ type SharedControlDiagnosticsCounts = {
 }
 
 export class SharedControlDiagnosticsTracker {
+  private notice?: RemoteRuntimeSharedConnectionDiagnostics['desktopNotice']
+  desktop(notice?: RemoteRuntimeSharedConnectionDiagnostics['desktopNotice']) {
+    this.notice = notice
+    this.publish()
+  }
   private lastConnectedAt: number | null = null
   private lastClose: DiagnosticClose = null
   private lastError: string | null = null
@@ -38,6 +43,7 @@ export class SharedControlDiagnosticsTracker {
   }
 
   markReady(): void {
+    this.notice = undefined
     this.lastConnectedAt = Date.now()
     this.lastError = null
     this.lastClose = null
@@ -72,6 +78,9 @@ export class SharedControlDiagnosticsTracker {
       pendingRequestCount: counts.pendingRequestCount,
       subscriptionCount: counts.subscriptionCount
     }
+    if (this.notice === 'restoring' || this.notice === 'waiting' || this.notice === 'control') {
+      this.notice = undefined
+    }
     this.lastCloseCause = close.cause
     this.socketOpenedAt = null
     try {
@@ -88,6 +97,7 @@ export class SharedControlDiagnosticsTracker {
   get(): RemoteRuntimeSharedConnectionDiagnostics {
     const args = this.counts()
     return {
+      ...(this.notice ? { desktopNotice: this.notice } : {}),
       state: args.reconnecting ? 'reconnecting' : args.state,
       pendingRequestCount: args.pendingRequestCount,
       subscriptionCount: args.subscriptionCount,
@@ -109,6 +119,7 @@ export class SharedControlDiagnosticsTracker {
       previous?.lastClose?.reason === diagnostics.lastClose?.reason
     if (
       previous &&
+      previous.desktopNotice === diagnostics.desktopNotice &&
       previous.state === diagnostics.state &&
       previous.pendingRequestCount === diagnostics.pendingRequestCount &&
       previous.subscriptionCount === diagnostics.subscriptionCount &&

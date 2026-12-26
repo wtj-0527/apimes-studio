@@ -63,7 +63,7 @@ export class SharedControlReadinessTimer {
         ? new SharedControlAppHeartbeat(options.appHeartbeat, {
             probe,
             // clear() stops the heartbeat whenever the socket changes, so only readiness needs checking.
-            isCurrent: () => args.getState() === 'ready',
+            isCurrent: () => args.getState() === 'ready' && args.isOpen(),
             // The same hold that stops reconnects: a disconnected or sleeping host is never probed.
             shouldProbe: async () => {
               const held = await prepareRetryHold(options)

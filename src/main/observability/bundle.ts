@@ -24,6 +24,7 @@ export type CollectBundleOptions = {
   readonly orcaChannel: 'stable' | 'rc' | 'dev'
   readonly nativeHangRecord?: Record<string, unknown>
   readonly relayHistoryRecord?: Record<string, unknown>
+  readonly desktopLinkHistoryRecord?: Record<string, unknown>
 }
 
 export type CollectedBundle = {
@@ -174,7 +175,7 @@ export function collectBundle(opts: CollectBundleOptions): CollectedBundle {
 
   const headerLine = JSON.stringify({ type: 'bundle-header', ...header })
   const headerBytes = Buffer.byteLength(`${headerLine}\n`)
-  const fixedLines = [opts.nativeHangRecord, opts.relayHistoryRecord]
+  const fixedLines = [opts.nativeHangRecord, opts.relayHistoryRecord, opts.desktopLinkHistoryRecord]
     .filter((record) => record !== undefined)
     .map((record) => JSON.stringify(redactValue(record, 'server')))
   const fixedBytes = fixedLines.reduce((sum, line) => sum + Buffer.byteLength(line) + 1, 0)

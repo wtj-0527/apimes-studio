@@ -4,6 +4,7 @@ export class DesktopRegistry extends DeviceRegistrySightings {
   protected desktop?: {
     entry: DeviceEntry
     live: () => boolean
+    mayOpen: () => boolean
     connected: (name?: string) => void
   }
 
@@ -25,9 +26,10 @@ export class DesktopRegistry extends DeviceRegistrySightings {
     entry: DeviceEntry,
     live: () => boolean,
     signal: AbortSignal,
-    connected: (name?: string) => void
+    connected: (name?: string) => void,
+    mayOpen: () => boolean = live
   ): void {
-    const binding = { entry, live, connected }
+    const binding = { entry, live, connected, mayOpen }
     this.desktop = binding
     signal.addEventListener(
       'abort',

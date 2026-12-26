@@ -1,7 +1,11 @@
 import { TerminalEventStreamIds } from '../frames/terminal-event-stream-ids'
 import type { RuntimeRpcResponse } from '../../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { pairingEnvironmentId } from '../../../../../../shared/remote-runtime/relay/relayed-wsl-host-id'
-import { isRecoverableRemoteRuntimeConnectionError } from '../../../../../../shared/remote-runtime/remote-runtime-client-error-classification'
+import {
+  isRecoverableRemoteRuntimeConnectionError,
+  isRuntimeReplyLostError,
+  toRemoteRuntimeClientErrorLike
+} from '../../../../../../shared/remote-runtime/remote-runtime-client-error-classification'
 import {
   encodeTerminalStreamFrame,
   type TerminalStreamOpcode
@@ -12,6 +16,7 @@ import {
   unsubscribeRuntimeEnvironmentForE2e
 } from '../diagnostics/remote-runtime-terminal-e2e-control'
 import { disposeRemoteTerminalStreamState } from '../remote-terminal-stream-disposal'
+import type { RemoteTerminalTransportCloseEvent } from '../remote-terminal-stream-contracts'
 import type { RemoteRuntimeMultiplexedTerminalState } from '../remote-terminal-stream-state'
 import type { RuntimeEnvironmentSubscriptionHandle } from '../../../rpc/subscriptions/runtime-environment-subscription-handle'
 import {
@@ -71,7 +76,9 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
   }
 
   closeForEnvironmentRetirement(): void {
-    this.handleClose('Runtime environment was removed or replaced by another machine.', false)
+    this.handleClose('Runtime environment was removed or replaced by another machine.', {
+      recoverable: false
+    })
   }
 
   protected allocateStreamId(): number {
@@ -200,16 +207,24 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
     this.readyRejecter?.(error)
     this.readyResolver = null
     this.readyRejecter = null
+    if (isRuntimeReplyLostError(toRemoteRuntimeClientErrorLike(error))) {
+      // The connection is healthy but its queue is full, so opening again at once would only add to it.
+      this.handleClose(error.message, { recoverable: true, retryWithBackoff: true })
+      return
+    }
     for (const stream of this.streams.values()) {
       // Why: a stream still awaiting ensureConnected receives this failure through its rejected promise.
       if (stream.subscriptionRequested) {
         stream.callbacks.onError?.(error.message)
       }
     }
-    this.handleClose(undefined, false)
+    this.handleClose(undefined, { recoverable: false })
   }
 
-  protected handleClose(message?: string, recoverable = true): void {
+  protected handleClose(
+    message?: string,
+    event: RemoteTerminalTransportCloseEvent = { recoverable: true }
+  ): void {
     const streams = Array.from(this.streams.values())
     const closingSubscription = this.subscription
     this.ready = false
@@ -227,8 +242,12 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
     this.releaseIfCurrent(this.environmentId, this)
     for (const stream of streams) {
       disposeRemoteTerminalStreamState(stream, message ?? remoteConnectionClosed())
+      if (event.retryWithBackoff && !stream.subscriptionRequested) {
+        // Its rejected subscribe already schedules the retry; a second one would skip a backoff step.
+        continue
+      }
       const canHandleClose = Boolean(stream.callbacks.onTransportClose)
-      stream.callbacks.onTransportClose?.({ recoverable })
+      stream.callbacks.onTransportClose?.(event)
       if (message && !canHandleClose) {
         stream.callbacks.onError?.(message)
       }

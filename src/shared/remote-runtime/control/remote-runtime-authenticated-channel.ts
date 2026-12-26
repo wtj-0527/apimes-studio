@@ -1,5 +1,8 @@
 import type { RemoteRuntimeClientError } from '../remote-runtime-client-error'
-import type { SharedControlSocketCloseCause } from './remote-runtime-shared-control-types'
+import type {
+  SharedControlSocketCloseCause,
+  DesktopNotice
+} from './remote-runtime-shared-control-types'
 
 /**
  * What the control connection talks to once a host has authenticated it: plaintext in and out,
@@ -13,6 +16,8 @@ export type AuthenticatedRuntimeChannel = {
   sendText: (plaintext: string) => boolean
   sendBinary: (plaintext: Uint8Array<ArrayBufferLike>) => boolean
   /** Bytes taken but not yet on the wire, where the channel can tell. */
+  retireRequest?: (id: string) => void
+  recovering?: () => boolean
   backlogBytes?: () => number
   close: () => void
 }
@@ -26,6 +31,7 @@ export type AuthenticatedRuntimeChannelEvents = {
   onText: (plaintext: string) => void
   onBinary: (plaintext: Uint8Array<ArrayBufferLike>) => void
   /** Any frame the runtime itself sent, before or after authentication. */
+  onDesktopNotice?: (notice?: DesktopNotice) => void
   onAnswer: () => void
   /** Any inbound traffic, transport pings and pongs included. */
   onActivity?: () => void

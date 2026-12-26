@@ -23,6 +23,7 @@ export type DesktopPairing = {
 export type DesktopCommand =
   | { action: 'setRoute'; route: DesktopRoute; allowed: boolean }
   | { action: 'reconnect'; id: string }
+  | { action: 'retryPath'; environmentId: string }
   | { action: 'measure'; id: string; route: 'peer' | 'relay'; token: string }
   | { action: 'cancelMeasure'; token: string }
   | { action: 'list' | 'create' }

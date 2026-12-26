@@ -45,6 +45,10 @@ export type SharedControlLogicalSubscription<TResult = unknown> = {
   sent: boolean
   closed: boolean
   closeAfterReady: boolean
+  /** Times started again after a dropped delivery with nothing arriving since. */
+  restarts?: number
+  /** A channel stream that starts again in place after a dropped delivery: a pure read, text only. */
+  restartsInPlace?: boolean
   remoteSubscriptionId: string | null
   // Tag the first replay response as an authoritative snapshot so freshness gates accept it (#7718).
   pendingReplayTag?: boolean
@@ -83,7 +87,9 @@ export type RemoteRuntimeSharedSubscription = {
   ) => Promise<RuntimeRpcResponse<unknown>>
 }
 
+export type DesktopNotice = 'restoring' | 'waiting' | 'unknown' | 'denied' | 'control'
 export type RemoteRuntimeSharedConnectionDiagnostics = {
+  desktopNotice?: DesktopNotice
   state: SharedControlConnectionState | 'reconnecting'
   pendingRequestCount: number
   subscriptionCount: number

@@ -33,6 +33,72 @@ export function createSharedControlSubscription<TResult>(args: {
   }
 }
 
+const RESTART_DELAYS_MS = [1000, 2000, 4000, 8000, 15_000, 30_000] as const
+
+/**
+ * The host dropped part of this stream. Its other streams go on, so only this one starts again: at
+ * once, then ever more slowly while the host's queue stays too full for its first answer.
+ */
+export function restartSharedControlSubscription(args: {
+  subscriptions: Map<string, SharedControlLogicalSubscription<unknown>>
+  subscription: SharedControlLogicalSubscription<unknown>
+  retire: (requestId: string) => void
+  request: (method: string, params: unknown, idlePassive?: boolean) => void
+  reopenChannel: (subscription: SharedControlLogicalSubscription<unknown>) => void
+  send: (subscription: SharedControlLogicalSubscription<unknown>) => void
+}): void {
+  const { subscriptions, subscription } = args
+  const onChannel = subscription.binaryChannel !== undefined
+  // Closing a channel already ended its stream on the host.
+  const cleanup = onChannel ? null : getCleanupRequest(subscription)
+  if (cleanup) {
+    args.request(cleanup.method, cleanup.params, subscription.idlePassive)
+  }
+  // The host runs each request id once per session.
+  subscriptions.delete(subscription.requestId)
+  args.retire(subscription.requestId)
+  subscription.requestId = randomUUID()
+  const restarts = subscription.restarts ?? 0
+  subscription.restarts = restarts + 1
+  subscriptions.set(subscription.requestId, subscription)
+  if (onChannel) {
+    args.reopenChannel(subscription)
+  }
+  subscription.sent = false
+  if (restarts === 0) {
+    sendRestart(args)
+  } else {
+    waitToRestart(args, RESTART_DELAYS_MS[Math.min(restarts, RESTART_DELAYS_MS.length) - 1])
+  }
+}
+
+type SubscriptionRestart = Pick<
+  Parameters<typeof restartSharedControlSubscription>[0],
+  'subscriptions' | 'subscription' | 'send'
+>
+
+function sendRestart(args: SubscriptionRestart): void {
+  replaySubscription(args.subscription, args.send, true)
+  if (!args.subscription.sent) {
+    waitToRestart(args, RESTART_DELAYS_MS[0])
+  }
+}
+
+function waitToRestart(args: SubscriptionRestart, delayMs: number): void {
+  const { subscriptions, subscription } = args
+  const { requestId } = subscription
+  subscription.remoteSubscriptionId = null
+  // Nothing is in flight, so a close while waiting has no answer to wait for.
+  subscription.awaitingResubscribe = false
+  const timer = setTimeout(() => {
+    // A reconnect may have sent it already.
+    if (subscriptions.get(requestId) === subscription && !subscription.sent) {
+      sendRestart(args)
+    }
+  }, delayMs)
+  timer.unref?.()
+}
+
 export function handleSharedControlLogicalResponse(args: {
   subscriptions: Map<string, SharedControlLogicalSubscription<unknown>>
   subscription: SharedControlLogicalSubscription<unknown>
@@ -115,15 +181,23 @@ export function replaySharedControlSubscriptions(args: {
     if (subscription.closeAfterReady || subscription.binaryChannel !== undefined) {
       continue
     }
-    subscription.sent = false
-    subscription.remoteSubscriptionId = null
-    // Defer a racing close until the replay response supplies the new server ID.
-    subscription.awaitingResubscribe = true
-    if (args.tagReplayedResponses) {
-      subscription.pendingReplayTag = true
-    }
-    args.send(subscription)
+    replaySubscription(subscription, args.send, args.tagReplayedResponses)
   }
+}
+
+function replaySubscription(
+  subscription: SharedControlLogicalSubscription<unknown>,
+  send: (subscription: SharedControlLogicalSubscription<unknown>) => void,
+  tagReplayedResponses?: boolean
+): void {
+  subscription.sent = false
+  subscription.remoteSubscriptionId = null
+  // Defer a racing close until the replay response supplies the new server ID.
+  subscription.awaitingResubscribe = true
+  if (tagReplayedResponses) {
+    subscription.pendingReplayTag = true
+  }
+  send(subscription)
 }
 
 export function finishCloseAfterReadySubscriptions(

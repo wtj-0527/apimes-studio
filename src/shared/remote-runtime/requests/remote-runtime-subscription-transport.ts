@@ -29,7 +29,8 @@ export async function subscribeRemoteRuntimeTransport<TResult>(
     return await oneLink.subscribe(method, params, timeoutMs, callbacks, options?.signal, {
       binaryChannel: true,
       channelCapabilities: remoteRuntimeClientCapabilities(options?.clientCapabilities),
-      idlePassive: options?.idlePassive
+      idlePassive: options?.idlePassive,
+      restartsInPlace: options?.restartsInPlace
     })
   }
   oneLinks.refuseRelayOnlyHostWithoutLink(connection)

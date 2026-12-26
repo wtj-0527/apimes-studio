@@ -69,7 +69,10 @@ export class SharedControlRequests {
           requestId,
           pendingRequests: this.host.pendingRequests
         }),
-      retireRequestId: (requestId) => this.host.retiredRequestIds.retire(requestId),
+      retireRequestId: (requestId) => {
+        this.host.wire().channel?.retireRequest?.(requestId)
+        this.host.retiredRequestIds.retire(requestId)
+      },
       signal
     })
     if (method !== 'status.get') {
@@ -98,7 +101,7 @@ export class SharedControlRequests {
      *  `idlePassive`: background traffic; neither its opening nor its cleanup is use of an idle host. */
     stream?: Pick<
       SharedControlTypes.SharedControlLogicalSubscription<unknown>,
-      'channelCapabilities' | 'idlePassive' | 'personAsked' | 'executionHost'
+      'channelCapabilities' | 'idlePassive' | 'personAsked' | 'executionHost' | 'restartsInPlace'
     > & { binaryChannel?: true }
   ): Promise<SharedControlTypes.RemoteRuntimeSharedSubscription> {
     const binaryChannels = stream?.binaryChannel ? this.host.binaryChannels() : null

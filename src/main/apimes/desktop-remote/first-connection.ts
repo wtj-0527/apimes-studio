@@ -62,3 +62,8 @@ export class FirstConnection {
     throw new Error('closed')
   }
 }
+
+export function nextHold(previous: number) {
+  const count = Math.min(5, previous + 1)
+  return { until: performance.now() + offlineDelay(count), count }
+}

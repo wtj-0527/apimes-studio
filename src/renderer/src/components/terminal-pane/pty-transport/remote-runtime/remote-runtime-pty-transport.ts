@@ -44,6 +44,7 @@ import { terminalCreateThemeParams } from '../../appearance/terminal-view-attrib
 import type { RuntimeRpcResponse } from '../../../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import {
   isRecoverableRemoteRuntimeConnectionError,
+  isRuntimeReplyLostError,
   isRuntimeRpcQueueOverloadError,
   toRemoteRuntimeClientErrorLike
 } from '../../../../../../shared/remote-runtime/remote-runtime-client-error-classification'
@@ -225,6 +226,7 @@ function isRetryableUnboundAttachError(error: unknown): boolean {
     isSshSignInPendingTerminalError(runtimeTerminalErrorMessage(error)) ||
     isRecoverableRemoteRuntimeConnectionError(clientError) ||
     isRuntimeRpcQueueOverloadError(clientError) ||
+    isRuntimeReplyLostError(clientError) ||
     isRemoteTerminalStaleMessage(runtimeTerminalErrorMessage(error))
   )
 }
@@ -234,6 +236,14 @@ function isRecoverablePaneBindingError(error: unknown): boolean {
   return (
     isRecoverableRemoteRuntimeConnectionError(toRemoteRuntimeClientErrorLike(error)) ||
     isRuntimeEnvironmentPairingChangedError(error)
+  )
+}
+
+// A lost reply may repeat a pane's reads and subscribe, but never a create, which may have run.
+function isRecoverablePaneReadError(error: unknown): boolean {
+  return (
+    isRecoverablePaneBindingError(error) ||
+    isRuntimeReplyLostError(toRemoteRuntimeClientErrorLike(error))
   )
 }
 
@@ -1091,7 +1101,7 @@ export function createRemoteRuntimePtyTransport(
         }
         return hostHandle
       } catch (error) {
-        if (!isRecoverablePaneBindingError(error) || !isCurrent()) {
+        if (!isRecoverablePaneReadError(error) || !isCurrent()) {
           throw error
         }
         if (recoveryEpoch !== undefined && !recovery.isCurrent(recoveryEpoch)) {
@@ -1828,7 +1838,7 @@ export function createRemoteRuntimePtyTransport(
         }
         if (runtimeTerminalErrorMessage(error).includes(ownerChanged)) {
           exhaust()
-        } else if (isRecoverablePaneBindingError(error)) {
+        } else if (isRecoverablePaneReadError(error)) {
           recovery.parkOwnerRefresh(epoch)
           connecting = false
           emitRecoveryState(true)
@@ -2620,7 +2630,7 @@ export function createRemoteRuntimePtyTransport(
     })()
       .catch((error) => {
         const delayMs = REMOTE_RUNTIME_RECOVERY_DELAYS_MS[attempt]
-        if (delayMs === undefined || !stillAsks() || !isRecoverablePaneBindingError(error)) {
+        if (delayMs === undefined || !stillAsks() || !isRecoverablePaneReadError(error)) {
           return
         }
         // Why: lost contact proves nothing, and a pane waiting for a replacement never asks again by itself.
@@ -2955,7 +2965,7 @@ export function createRemoteRuntimePtyTransport(
       return
     }
     const clientError = toRemoteRuntimeClientErrorLike(error)
-    if (isRuntimeRpcQueueOverloadError(clientError)) {
+    if (isRuntimeRpcQueueOverloadError(clientError) || isRuntimeReplyLostError(clientError)) {
       scheduleResubscribeAfterBackoff()
       return
     }
@@ -2985,7 +2995,7 @@ export function createRemoteRuntimePtyTransport(
       closeMultiplexedStream()
     }
     clearPendingViewportClaim()
-    if (!isRecoverablePaneBindingError(error)) {
+    if (!isRecoverablePaneReadError(error)) {
       return false
     }
     if (recovery.currentPhase === 'disconnected') {
@@ -3191,14 +3201,14 @@ export function createRemoteRuntimePtyTransport(
           handle &&
           recovery.currentPhase === 'disconnected' &&
           recovery.ownsEpoch(recoveryEpoch) &&
-          isRecoverableRemoteRuntimeConnectionError(toRemoteRuntimeClientErrorLike(error))
+          isRecoverablePaneReadError(error)
         ) {
           parkResubscribeAfterDeadline(handle)
           return
         }
         if (!destroyed && connected && handle && recovery.isCurrent(recoveryEpoch)) {
           clearPendingViewportClaim()
-          if (isRecoverablePaneBindingError(error)) {
+          if (isRecoverablePaneReadError(error)) {
             retryScheduled = recovery.schedule(recoveryEpoch, (nextEpoch) => {
               const currentReplacementPolicy = handle
                 ? getRecoveryReplacementPolicy(handle)

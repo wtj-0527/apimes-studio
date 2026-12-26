@@ -2,13 +2,18 @@ import {
   invalidRemoteRuntimeResponseError,
   parseRemoteRuntimeRpcFrame
 } from '../requests/remote-runtime-request-frames'
+import { isRuntimeReplyLostError } from '../remote-runtime-client-error-classification'
 import type { RemoteRuntimeClientError } from '../remote-runtime-client-error'
 import { SEALED_FRAME_FAILURE_MESSAGES } from '../remote-runtime-sealed-frame'
 import type { SharedControlBinaryChannels } from './remote-runtime-shared-control-binary-channels'
 import { logUnknownSharedControlResponse } from './remote-runtime-shared-control-diagnostics-log'
 import type { SharedControlRetiredRequestIds } from '../requests/remote-runtime-shared-control-retired-request-ids'
 import { sendRetiredSharedControlCleanupRequest } from '../requests/remote-runtime-shared-control-subscription-close'
-import { handleSharedControlLogicalResponse } from '../requests/remote-runtime-shared-control-subscriptions'
+import {
+  handleSharedControlLogicalResponse,
+  restartSharedControlSubscription
+} from '../requests/remote-runtime-shared-control-subscriptions'
+import { sendSharedControlSubscription } from './remote-runtime-shared-control-send'
 import {
   refreshSharedControlPendingRequestTimeouts,
   resolveSharedControlPendingResponse
@@ -28,6 +33,7 @@ export function dispatchSharedControlFrame(args: {
   retiredRequestIds: SharedControlRetiredRequestIds
   deviceToken: string
   send: (payload: unknown) => boolean
+  binaryChannels?: SharedControlBinaryChannels | null
 }): void {
   if (args.frame.type === 'keepalive') {
     refreshSharedControlPendingRequestTimeouts(args.pendingRequests)
@@ -37,19 +43,54 @@ export function dispatchSharedControlFrame(args: {
   const response = args.frame.response
   const subscription = args.subscriptions.get(response.id)
   if (subscription) {
+    const request = (method: string, params: unknown, idlePassive?: boolean): void =>
+      sendRetiredSharedControlCleanupRequest({
+        retiredRequestIds: args.retiredRequestIds,
+        deviceToken: args.deviceToken,
+        method,
+        params,
+        idlePassive,
+        send: args.send
+      })
+    const lost = !response.ok && isRuntimeReplyLostError(response.error)
+    if (lost) {
+      // The host dropped the stream's output, not the stream: end it there too.
+      args.binaryChannels?.close(subscription)
+    }
+    if (
+      lost &&
+      (subscription.binaryChannel === undefined || subscription.restartsInPlace) &&
+      !subscription.closeAfterReady
+    ) {
+      restartSharedControlSubscription({
+        subscriptions: args.subscriptions,
+        subscription,
+        retire: (id) => args.retiredRequestIds.retire(id),
+        request,
+        reopenChannel: (stream) => args.binaryChannels?.assign(stream, stream),
+        send: (stream) => {
+          // A failed send must leave the stream waiting, where the usual send would end it.
+          let sent = false
+          sendSharedControlSubscription({
+            subscriptions: args.subscriptions,
+            subscription: stream,
+            deviceToken: args.deviceToken,
+            send: (payload) => {
+              sent = args.send(payload)
+              return true
+            }
+          })
+          stream.sent = sent
+        }
+      })
+      return
+    }
+    subscription.restarts = 0
     handleSharedControlLogicalResponse({
       subscriptions: args.subscriptions,
       subscription,
       response,
-      request: (method, params, idlePassive) =>
-        sendRetiredSharedControlCleanupRequest({
-          retiredRequestIds: args.retiredRequestIds,
-          deviceToken: args.deviceToken,
-          method,
-          params,
-          idlePassive,
-          send: args.send
-        })
+      request
     })
     if (!args.subscriptions.has(response.id)) {
       args.retiredRequestIds.retire(response.id)

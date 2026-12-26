@@ -46,7 +46,9 @@ export function closeSharedControlSocket(args: {
   // streams replay on the next socket. The caller tells their owners (the returned function) once
   // the close settled, so an owner reopening its stream finds this socket closed.
   const endedStreams = Array.from(args.subscriptions.values()).filter(
-    (subscription) => subscription.binaryChannel !== undefined && subscription.sent
+    // One waiting to start again was open too, and its owner must hear as well.
+    (subscription) =>
+      subscription.binaryChannel !== undefined && (subscription.sent || !!subscription.restarts)
   )
   for (const stream of endedStreams) {
     finishSharedControlSubscription(args.subscriptions, stream, false)
@@ -68,7 +70,9 @@ export function channelStreamsEndedByClose(
 ): () => void {
   const streams = Array.from(subscriptions.values()).filter(
     (subscription) =>
-      subscription.binaryChannel !== undefined && subscription.sent && !subscription.closed
+      subscription.binaryChannel !== undefined &&
+      (subscription.sent || !!subscription.restarts) &&
+      !subscription.closed
   )
   return () => notifyChannelStreamsEnded(streams)
 }

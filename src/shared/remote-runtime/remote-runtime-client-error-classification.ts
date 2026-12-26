@@ -39,6 +39,11 @@ export function isRuntimeRpcQueueOverloadError(error: RemoteRuntimeClientErrorLi
   return error.message.toLowerCase().includes(RUNTIME_RPC_QUEUE_OVERLOAD_MESSAGE_FRAGMENT)
 }
 
+/** The host's reply queue was full. The call may have run, so only a read or a subscription may repeat. */
+export function isRuntimeReplyLostError(error: { code?: string }): boolean {
+  return error.code === 'delivery_unknown'
+}
+
 export function isRecoverableRemoteRuntimeConnectionError(
   error: RemoteRuntimeClientErrorLike
 ): boolean {

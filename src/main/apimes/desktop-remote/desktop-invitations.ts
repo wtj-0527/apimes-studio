@@ -14,6 +14,11 @@ export function matchesGrant(p: DesktopPairing) {
     digest(p.hostPublicKeyB64).slice(0, 16) === p.hostId
   )
 }
+export const sameClaim = (previous: DesktopPairing, p: DesktopPairing) =>
+  previous.claimId === p.claimId &&
+  previous.inviteId === p.inviteId &&
+  previous.hostKey === p.hostKey &&
+  previous.hostPublicKeyB64 === p.hostPublicKeyB64
 
 export class DesktopInvitations extends DesktopSession {
   private invite?: DesktopInvite

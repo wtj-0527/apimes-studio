@@ -1,4 +1,4 @@
-import { readPreferences, RouteChanges } from './desktop-routes'
+import { readPreferences, routePlan, RouteChanges } from './desktop-routes'
 import { unavailableDesktop } from './desktop-links'
 import type { DesktopApi, Grant } from './desktop-api'
 import { DesktopControl } from './desktop-control'
@@ -9,7 +9,7 @@ import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-envir
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
 import { removeEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
-import { FirstConnection, offlineDelay } from './first-connection'
+import { FirstConnection, nextHold } from './first-connection'
 
 export class DesktopSession {
   protected changes = new RouteChanges()
@@ -69,9 +69,7 @@ export class DesktopSession {
     }
   }
   private offline(g: Grant) {
-    const count = Math.min(5, (this.holds.get(g.grantId)?.count ?? 0) + 1)
-    const until = performance.now() + offlineDelay(count)
-    this.holds.set(g.grantId, { until, count })
+    this.holds.set(g.grantId, nextHold(this.holds.get(g.grantId)?.count ?? 0))
   }
   private connected(id: string, route: DesktopRoute) {
     this.holds.delete(id)
@@ -131,18 +129,17 @@ export class DesktopSession {
       first
     )
     this.track(g, control)
+    control.preferredRoutes = routePlan(this.preferences, false)
     control.directResult = (ok) => this.changes.directResult(g.grantId, ok)
     return desktopOpener(control, caps, plan, (r) => this.connected(g.grantId, r))
   }
   protected invalidate() {}
   protected pollInvite() {}
-  suspend = () => {
+  suspend = (sleep = false) => {
     this.invalidate()
     this.suspended = true
     this.first.forEach((attempt) => attempt.stop())
-    for (const c of this.controls.values()) {
-      c.close()
-    }
+    this.controls.forEach((c) => c.suspend(sleep))
   }
   networkChanged() {
     for (const hold of this.holds.values()) {
@@ -154,6 +151,7 @@ export class DesktopSession {
     this.checkIncoming()
   }
   resume = () => {
+    this.controls.forEach((c) => c.wake())
     this.suspended = false
   }
   stop() {

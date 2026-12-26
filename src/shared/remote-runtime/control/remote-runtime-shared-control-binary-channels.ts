@@ -30,7 +30,10 @@ export class SharedControlBinaryChannels {
 
   assign(
     subscription: SharedControlLogicalSubscription<unknown>,
-    stream: Pick<SharedControlLogicalSubscription<unknown>, 'channelCapabilities' | 'idlePassive'>
+    stream: Pick<
+      SharedControlLogicalSubscription<unknown>,
+      'channelCapabilities' | 'idlePassive' | 'restartsInPlace'
+    >
   ): void {
     if (this.owners.size >= STALE_OWNER_SWEEP_AT) {
       for (const [channel, requestId] of this.owners) {
@@ -43,6 +46,7 @@ export class SharedControlBinaryChannels {
     subscription.binaryChannel = this.lastChannel
     subscription.channelCapabilities = stream.channelCapabilities
     subscription.idlePassive = stream.idlePassive
+    subscription.restartsInPlace = stream.restartsInPlace
     this.owners.set(this.lastChannel, subscription.requestId)
   }
 

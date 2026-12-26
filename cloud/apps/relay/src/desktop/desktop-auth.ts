@@ -30,6 +30,17 @@ const lease = z.object({
   exp: z.number().int()
 })
 export type DesktopLease = z.infer<typeof lease>
+export function binding(id: DesktopLease) {
+  return JSON.stringify([
+    id.sub,
+    id.hostId,
+    id.hostKeyHash,
+    id.hostPublicKeyHash,
+    id.deviceId,
+    id.grantId,
+    id.revision
+  ])
+}
 const auth = z.object({
   ticket: z.string().max(4096),
   publicKey: keyHash,

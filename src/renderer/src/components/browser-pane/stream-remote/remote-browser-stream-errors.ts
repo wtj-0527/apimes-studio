@@ -144,7 +144,9 @@ export function resolveRemoteBrowserStreamFailure(
         ? remoteBrowserStreamUnreachableNotice()
         : remoteBrowserStreamLostNotice(),
     shouldRetry: code === 'browser_error' || !code?.startsWith('browser_'),
-    transport: isRecoverableRemoteRuntimeConnectionError(toRemoteRuntimeClientErrorLike(error)),
+    transport:
+      isRecoverableRemoteRuntimeConnectionError(toRemoteRuntimeClientErrorLike(error)) ||
+      code === 'delivery_unknown',
     logRawError: true
   }
 }

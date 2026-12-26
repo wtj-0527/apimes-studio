@@ -1,5 +1,6 @@
-import { randomBytes } from 'node:crypto'
-import { mkdtemp, readFile, readdir, rm, truncate, writeFile } from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { createHash, randomBytes } from 'node:crypto'
+import { mkdtemp, statfs, readFile, readdir, rm, truncate, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -32,7 +33,7 @@ afterEach(async () => {
   }
 })
 
-async function connectStore({ dropEnd = false } = {}) {
+async function connectStore({ dropEnd = false, dropAt = 0 } = {}) {
   const path = await mkdtemp(join(tmpdir(), 'orca-attachment-stream-'))
   roots.push(path)
   const root = join(path, 'attachments')
@@ -86,6 +87,11 @@ async function connectStore({ dropEnd = false } = {}) {
           emit(event) {
             if (event.type === 'progress') {
               written = event.written
+              if (dropAt && written >= dropAt) {
+                dropAt = 0
+                callbacks.onClose()
+                return
+              }
             }
             if (event.type === 'end') {
               hostEnded.resolve()
@@ -238,3 +244,33 @@ it('localizes streamed attachment upload and over-limit errors via main UI langu
     "'large.bin' is 200.1 MB, over the 200 MB chat attachment limit"
   )
 })
+it.runIf(process.env.APIMES_TEST_CHAT_BOUNDARY === '1')(
+  'abandons a partial attachment and retries the full decimal 256 MB batch without corruption',
+  async () => {
+    const disk = await statfs(tmpdir())
+    expect(disk.bavail * disk.bsize).toBeGreaterThan(2 ** 30)
+    const { path, root, target } = await connectStore({ dropAt: 100000000 })
+    const paths = [join(path, 'a.mov'), join(path, 'b.mov')]
+    for (const [i, file] of paths.entries()) {
+      await writeFile(file, randomBytes(10000))
+      await truncate(file, i === 0 ? 200000000 : 56000000)
+    }
+    const failed = await uploadExternalPathsToAgentSessionAttachments(target, [paths[0]!])
+    expect(failed.failed[0]?.reason).toContain('connection to the host closed')
+    await vi.waitFor(async () => expect(await readdir(root)).toEqual([]))
+    const result = await uploadExternalPathsToAgentSessionAttachments(target, paths)
+    expect(result.failed).toEqual([])
+    expect(result.uploaded).toHaveLength(2)
+    async function digest(file: string) {
+      const hash = createHash('sha256')
+      for await (const chunk of createReadStream(file)) {
+        hash.update(chunk)
+      }
+      return hash.digest('hex')
+    }
+    const expected = await Promise.all(paths.map(digest))
+    const stored = await Promise.all(result.uploaded.map((f) => digest(f.path)))
+    expect(stored.sort()).toEqual(expected.sort())
+  },
+  60000
+)
