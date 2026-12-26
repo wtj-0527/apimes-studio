@@ -90,6 +90,11 @@ export async function session(dispatch, fast = false, binary?: (bytes: Uint8Arra
       live: control.live,
       online: () => control.online
     })
+    control.onDataLost = () => {
+      if (path.active?.route === 'relay') {
+        path.drop(path.active)
+      }
+    }
     return { delivery, path, control }
   }
   const a = endpoint('device'),
@@ -178,16 +183,32 @@ export async function session(dispatch, fast = false, binary?: (bytes: Uint8Arra
     change,
     binary: (bytes: Uint8Array) => a.delivery.send(bytes),
     outage: net.outage,
+    async restart(seconds: number) {
+      const before = disconnects
+      expected = true
+      net.outage(true)
+      await delay(seconds * 1000)
+      assert.equal(disconnects, before + 2)
+      expected = false
+      const start = performance.now()
+      net.outage(false)
+      while (!net.client.paired || !net.remote.paired) {
+        assert(performance.now() - start < 10000)
+        await delay(10)
+      }
+      await change('relay')
+      return performance.now() - start
+    },
     paired: () => net.remote.paired && net.client.paired,
     interruptReceipt(lost: () => void) {
       loseReceipt = lost
     },
-    call(method, params) {
+    call(method, params, deadline = 30000) {
       const id = String(++next)
       const task = Promise.withResolvers()
       pending.set(id, task)
       assert(a.delivery.send(JSON.stringify({ id, method, params })))
-      const expiry = setTimeout(() => task.reject(new Error('No RPC receipt')), 30000)
+      const expiry = setTimeout(() => task.reject(new Error('No RPC receipt')), deadline)
       return task.promise.finally(() => clearTimeout(expiry))
     },
     stats: () => ({ renewals, disconnects, leases: net.leases() }),

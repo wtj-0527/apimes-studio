@@ -15,4 +15,35 @@ Disable the backend feature uniformly, then drain the relay cells and restore th
 
 ## Isolation checks
 
-Run the Desktop link isolation workflow including the desktop-link-30m label before merging. Only use disposable GitHub-hosted runners for network faults. For a separate local soak use `bash config/scripts/desktop-link/local.sh soak 86400` or 259200 seconds. It uses synthetic authority and local transports. It cannot establish NAT traversal or production service availability.
+Run the Desktop link isolation workflow including the desktop-link-30m label before merging. Only use disposable GitHub-hosted runners for network faults.
+
+## Local qualification
+
+Use an isolated macOS or Linux checkout pinned to the reviewed commit with Node 24, installed workspace dependencies, Python 3.10+ and the Playwright Chromium headless shell. Run from the repository root. The supervisor sets APIMES_STUDIO_BACKGROUND_LAUNCH=1. Each group gets a private /tmp directory, ephemeral ports, two Node endpoints and a loopback test hub. The peer group also launches two headless browsers with no STUN servers. Use synthetic data only. No Studio profile or production services are needed.
+
+Start the three groups together. Keep the printed paths if you change shells.
+
+```sh
+soak=config/scripts/desktop-link/soak.py
+for route in direct peer relay; do seconds=86400; if [ "$route" = direct ]; then seconds=259200; fi; python3 "$soak" start "$route" "$seconds"; done
+```
+
+For each printed path set DIR to that path. Read progress and the final result with one command.
+
+```sh
+python3 config/scripts/desktop-link/soak.py status "$DIR"
+```
+
+Archive the final status JSON outside the run directory. To stop and remove one group use the following command.
+
+```sh
+python3 config/scripts/desktop-link/soak.py clean "$DIR"
+```
+
+For a blocking run use `python3 config/scripts/desktop-link/soak.py run direct 900`. Only a passing run exits zero. Background start returns once status exists. Status exits zero while running or passed. Check state before accepting a result. A dead supervisor with a stale running record reports interrupted. A controlled stop also marks interrupted. Never treat a missing report as a pass. Fault checks with `run direct 3 --fault loss`, duplicate and leak must each exit nonzero. Verify the host ledger or timer growth in status.
+
+Endpoints update counts every five seconds, sample RSS and active timers each minute and rebind a logical carrier about every five minutes over the same transport. Status includes the commit, duration, route, writes, completions, duplicate, missing and unauthorized writes, disconnections and reason, peak queue size, memory and timer curves. The supervisor samples process trees every two seconds. The first hour is warmup. Compare final hour median endpoint RSS with hour two, allowing 10% growth. Allow at most five extra timers, no disconnects or ledger errors, at least 10,000 acknowledged writes and exact final reconciliation. A continuous 72-hour run records checkpoint24h after an acknowledged matching write and resource checks. Check this milestone and the other two 24-hour passes before merging. Require the final 72-hour pass before release. Restart affected groups after changes to connection, authorization, migration, replay or relay behavior.
+
+Reserve three CPU cores and 4.5 GiB of RSS for the three groups plus OS headroom. Per group the watchdog aborts above 1536 MiB RSS or over one core for seven consecutive samples. Node old space is limited to 192 MiB per process. Allow 1 GiB of temporary disk for Chromium profiles and reports in addition to dependencies. The supervisor overwrites JSON reports and discards child console output. Sample counts are bounded by 72 hours.
+
+The soak exercises DesktopPath and DesktopDelivery with synthetic authorization and transcripts over real loopback WebSocket, Chromium host UDP or local WebSocket forwarding. It does not measure public NAT traversal, mobile performance or the cloud control plane. The isolated workflow verifies external ICE candidates and symmetric fallback. Use `bash config/scripts/desktop-link/local.sh switch 1` for 600 directed migrations. Use the separate product scripts for authenticated encryption and a local production relay instance. They need the cloud workspace dependencies and a built relay contract. Set APIMES_STUDIO_BACKGROUND_LAUNCH=1 before launching them with Node and --import tsx. Run outage.mts with direct or peer and 60 or 1800 seconds, relay-restart.mts for interrupted receipts, and product-files.mts or drop-import.mts with direct, peer or relay. The --quick option on file scripts reduces payload size. Keep all test files under /tmp and check available space first.
