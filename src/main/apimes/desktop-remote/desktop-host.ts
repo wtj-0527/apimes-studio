@@ -46,6 +46,7 @@ export async function serveDesktop(
   api: Pick<DesktopApi, 'current' | 'local' | 'save'>
 ) {
   const { signaling, data } = await control.open()
+  control.stage = 'signal_hello'
   const { grant, signal, live, close } = control
   const registry = server.getDeviceRegistry(),
     wiring = server.getMobileSocketWiring(),
@@ -115,6 +116,7 @@ export async function serveDesktop(
           }
         },
         setClientId() {
+          control.stage = 'active'
           control.connected(route)
           selected = route
           if (route === 'peer') {
@@ -143,12 +145,25 @@ export async function serveDesktop(
         ? { kind: 'found', device: toAuthenticatedDevice(entry), devicePublicKeyB64: publicKey }
         : { kind: 'refused' },
     onReady: () => {
+      control.stage = 'route_selection'
       registry.bindDesktop(entry, live, signal, connected)
     },
-    onError: close
+    onError: () => control.stopWith('signal_error')
   })
   signal.addEventListener('abort', () => channel.destroy(), { once: true })
-  signaling.onmessage = (e) => channel.handleRawMessage(e.data)
+  signaling.onmessage = ({ data: frame }) => {
+    // Relay rendezvous can pair a resumed host with a fresh client after one lease expires.
+    if (selected && typeof frame === 'string' && frame.length <= 8192 && frame.startsWith('{')) {
+      try {
+        if (JSON.parse(frame).type === 'e2ee_hello') {
+          return control.stopWith('signal_session_replaced')
+        }
+      } catch {
+        // Let the channel handle malformed input.
+      }
+    }
+    channel.handleRawMessage(frame)
+  }
   const probe = serveProbe(signal, control.probeBusy)
   channel.onMessage((raw, reply, sendBinary) => {
     if (!live()) {
@@ -178,6 +193,7 @@ export async function serveDesktop(
         return
       }
       if (msg.method === 'direct') {
+        control.stage = 'active'
         control.connected('direct')
         selected = 'direct'
         peer?.close()

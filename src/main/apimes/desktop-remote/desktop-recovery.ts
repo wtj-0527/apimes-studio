@@ -1,3 +1,5 @@
+import type WebSocket from 'ws'
+import { DesktopRelayLanes } from './desktop-relay-lanes'
 import { startSpan } from '../../observability/tracer'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { refusals } from './desktop-lease'
@@ -29,11 +31,45 @@ export abstract class DesktopRecovery {
     this.trace('connected')
     this.started = performance.now()
   }
+  stage = 'lease'
+  constructor(private side: 'host' | 'device') {}
+  protected ws?: WebSocket
+  protected authenticated = false
+  protected lanes = new DesktopRelayLanes(
+    () => (this.authenticated && this.live() ? this.ws : undefined),
+    () => this.close()
+  )
+  congested = () => this.lanes.congested()
+  probeBusy = () => this.lanes.probeBusy()
+  protected relayStage = 'idle'
+  protected relayCloseCode?: number
+  dataCloseCode?: number
+  directResult?: (success: boolean) => void
+  dataBuffered = () => 0
+  private diagnostics() {
+    return {
+      side: this.side,
+      ...(this.dataCloseCode === undefined ? {} : { dataCloseCode: this.dataCloseCode }),
+      relayStage: this.relayStage,
+      relayBufferedBytes: this.ws?.bufferedAmount ?? 0,
+      queuedBytes: this.lanes.queuedBytes(),
+      dataBufferedBytes: this.dataBuffered(),
+      ...(this.relayCloseCode === undefined ? {} : { relayCloseCode: this.relayCloseCode })
+    }
+  }
+  stopWith(reason: string) {
+    if (!this.signal.aborted) {
+      this.trace(reason)
+      this.close()
+    }
+  }
   protected trace(reason: string) {
     startSpan('desktop.control', {
       kind: 'client',
       attributes: {
         reason,
+        stage: this.stage,
+        ...this.diagnostics(),
         route: this.route ?? 'connecting',
         durationMs: Math.round(performance.now() - this.started),
         recoveryMs:

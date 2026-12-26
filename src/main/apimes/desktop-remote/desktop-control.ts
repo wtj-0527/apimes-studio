@@ -7,7 +7,6 @@ import {
   type Lease,
   type Ticket
 } from './desktop-lease'
-import { DesktopRelayLanes } from './desktop-relay-lanes'
 import { agentFor, heartbeat } from './desktop-heartbeat'
 import type { RunProbe } from './desktop-probe'
 import type { FirstConnection } from './first-connection'
@@ -51,15 +50,7 @@ export class DesktopControl extends DesktopRecovery {
   private deadline = 0
   private timer?: NodeJS.Timeout
   private renewal?: NodeJS.Timeout
-  private ws?: WebSocket
-  private authenticated = false
   private nonce = ''
-  private lanes = new DesktopRelayLanes(
-    () => (this.authenticated && this.live() ? this.ws : undefined),
-    () => this.close()
-  )
-  congested = () => this.lanes.congested()
-  probeBusy = () => this.lanes.probeBusy()
   private stopHeartbeat?: () => void
   constructor(
     readonly api: Pick<DesktopApi, 'userId' | 'publicKey' | 'sign' | 'current' | 'config'> & {
@@ -76,7 +67,7 @@ export class DesktopControl extends DesktopRecovery {
     readonly offline?: () => void,
     private first?: FirstConnection
   ) {
-    super()
+    super(host ? 'host' : 'device')
   }
   revoke() {
     this.end('revoked')
@@ -145,6 +136,8 @@ export class DesktopControl extends DesktopRecovery {
       throw new Error('expired')
     }
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+    this.relayStage = 'opening'
+    this.relayCloseCode = undefined
     const ws = (this.ws = new WebSocket(url, {
       agent: url.protocol === 'wss:' ? agentFor(url.href) : undefined,
       maxPayload: 16384,
@@ -183,6 +176,7 @@ export class DesktopControl extends DesktopRecovery {
       if (!active()) {
         return
       }
+      this.relayCloseCode = code
       if (code === 4005 && !this.signal.aborted) {
         this.failure = 'desktop_account_limit'
         return this.end(this.failure)
@@ -199,7 +193,13 @@ export class DesktopControl extends DesktopRecovery {
     })
     ws.once('open', () => {
       if (active()) {
-        this.stopHeartbeat = heartbeat(ws, this.live, lost)
+        this.relayStage = 'challenge'
+        this.stopHeartbeat = heartbeat(
+          ws,
+          this.live,
+          lost,
+          () => this.route === 'direct' || this.route === 'peer'
+        )
       }
     })
     ws.on('message', (raw, binary) => {
@@ -222,6 +222,7 @@ export class DesktopControl extends DesktopRecovery {
             this.lanes.credit()
             break
           case 'challenge':
+            this.relayStage = 'authenticating'
             if (this.nonce || typeof msg.nonce !== 'string' || !msg.nonce) {
               return this.close()
             }
@@ -262,6 +263,9 @@ export class DesktopControl extends DesktopRecovery {
             if (opened || this.authenticated) {
               this.arm(candidate.deadline)
             }
+            if (!this.authenticated) {
+              this.relayStage = 'pairing'
+            }
             confirmed = candidate.deadline
             candidate = undefined
             if (this.authenticated && this.attempts) {
@@ -276,6 +280,7 @@ export class DesktopControl extends DesktopRecovery {
             if (this.authenticated || confirmed <= performance.now()) {
               return this.close()
             }
+            this.relayStage = 'paired'
             this.authenticated = true
             clearTimeout(this.readyTimeout)
             if (!opened) {

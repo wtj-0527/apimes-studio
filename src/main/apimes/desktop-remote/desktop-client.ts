@@ -33,6 +33,7 @@ export async function authenticate(
   control: {
     grant: Pick<DesktopControl['grant'], 'hostId' | 'hostPublicKeyB64' | 'grantId'>
     api: Pick<DesktopControl['api'], 'sign'>
+    stage?: string
   },
   s: Socket,
   caps: readonly string[],
@@ -48,6 +49,9 @@ export async function authenticate(
   })
   if (h.acceptReadyText(await exchange(s, h.helloText())) !== 'accepted') {
     throw new Error('identity')
+  }
+  if (signal) {
+    control.stage = 'signal_authentication'
   }
   const auth = await h.sealAuth(
     {
@@ -70,6 +74,7 @@ async function dial(
   stats: ReturnType<DesktopStats['dial']>
 ) {
   const { signaling, data } = await control.open()
+  control.stage = 'signal_handshake'
   const signalHandshake = await authenticate(control, signaling, [], true)
   const c = signalHandshake.channel
   const request = async (method: string, offerSdp?: string) => {
@@ -91,6 +96,7 @@ async function dial(
     }
     return JSON.parse(plain)
   }
+  control.stage = 'addresses'
   const response = await request('addresses')
   control.resumable = supportsResume(response)
   const { addresses, supportsProbe } = discoverRoutes(response)
@@ -101,22 +107,40 @@ async function dial(
     plan,
     {
       async direct() {
+        control.stage = 'direct_handshake'
         const first = await selectDirect(addresses, control.signal, (s) =>
           authenticate(control, s, caps)
         )
-        if (first) {
-          await request('direct')
+        if (!first) {
+          if (!control.signal.aborted && addresses.length) {
+            control.directResult?.(false)
+          }
+          return null
         }
+        control.stage = 'direct_confirmation'
+        try {
+          await request('direct')
+        } catch (error) {
+          if (!control.signal.aborted) {
+            control.directResult?.(false)
+          }
+          throw error
+        }
+        control.directResult?.(true)
         return first
       },
       async relay() {
         if (!control.live()) {
           throw new Error('expired')
         }
+        control.stage = 'relay_selection'
         await request('relay')
         return { socket: data }
       },
-      peer: () => dialPeer(control, stats, request)
+      peer: () => {
+        control.stage = 'peer_selection'
+        return dialPeer(control, stats, request)
+      }
     },
     control.signal
   )
@@ -124,6 +148,7 @@ async function dial(
     throw new Error('expired')
   }
   const selected = value.socket
+  control.stage = `${route}_authentication`
   const handshake = value.handshake ?? (await authenticate(control, selected, caps))
   return {
     selected,
@@ -176,17 +201,20 @@ export function desktopOpener(
         if (!control.live()) {
           return control.close()
         }
+        control.stage = 'active'
+        control.dataBuffered = () => result.selected.bufferedAmount
         control.connected(result.route)
         stats.authenticated(result.route)
         transport = result
         const { selected, route, handshake } = result
         bindSignaling(control, result, events.onBinary)
-        selected.onclose = () => {
+        selected.onclose = (event) => {
           if (route === 'peer' && control.live()) {
             stats.finish(true)
             failedPeers.set(id, performance.now() + 30000)
           }
-          control.close()
+          control.dataCloseCode = event.code
+          control.stopWith('data_socket_close')
         }
         selected.onmessage = (e) => {
           if (!control.live()) {
@@ -227,7 +255,9 @@ export function desktopOpener(
         } catch {
           /* Always close the control, even if the failure cannot be classified. */
         }
-        control.close()
+        control.stopWith(
+          error instanceof Error && error.message === 'timeout' ? 'exchange_timeout' : 'dial_failed'
+        )
       })
     const send = (body: string | Uint8Array) => {
       if (!transport || !control.live()) {
