@@ -267,7 +267,7 @@ describe('phone: invite move over WS /v1/connect/<host> through the shipped clie
   it('an invalid invite is refused, as the legacy director refuses it', async () => {
     const d = director()
     await assign(d)
-    await expect(resolvePairingInviteThroughDirector({ relay: pairing('I'.repeat(43)), createSocket: phoneSocketFactory(d.fetch) })).rejects.toThrow('invalid relay director move')
+    await expect(resolvePairingInviteThroughDirector({ relay: pairing('I'.repeat(43)), createSocket: phoneSocketFactory(d.fetch) })).rejects.toThrow('relay_outer_4401')
   })
 })
 
