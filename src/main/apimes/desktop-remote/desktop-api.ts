@@ -1,3 +1,4 @@
+import { startSpan } from '../../observability/tracer'
 import { authorizationBody } from './desktop-authorization-response'
 import { AuthorizationUnavailable, type DesktopAuthority } from './desktop-authorization'
 import { desktopFeature } from './desktop-link-features'
@@ -107,6 +108,7 @@ export class DesktopApi {
     return getActiveOrcaSessionAccount() === this.userId && enabled()
   }
   readonly authority: DesktopAuthority = {
+    blockedWatch: () => startSpan('desktop.authorization.watch_blocked', { kind: 'client' }).end(),
     enabled: () =>
       this.current() && desktopFeature('renew') && isActiveCloudFlagOn('desktopRenewV1'),
     request: (action, body, id, signal) => this.call(action, body, id, signal)

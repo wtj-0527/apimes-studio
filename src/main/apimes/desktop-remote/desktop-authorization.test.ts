@@ -244,3 +244,95 @@ it.each(['host', 'device'] as const)(
     access.close()
   }
 )
+it.each(['recover', 'revoked', 'pending'])(
+  'fences late renew responses after watch interception: %s',
+  async (mode) => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
+    const late = Promise.withResolvers<void>()
+    let count = 0,
+      blocked = 0
+    const access = new DesktopAuthorization(
+      {
+        enabled: () => true,
+        blockedWatch: () => blocked++,
+        request: async (action, body, operationId) => {
+          const serverNow = Math.floor(performance.now())
+          if (action === 'watch') {
+            if (serverNow < 10000) {
+              return { serverNow, changed: false }
+            }
+            if (mode === 'revoked' && serverNow >= 11000) {
+              throw new Error('revoked')
+            }
+            throw new AuthorizationUnavailable(0, true)
+          }
+          count++
+          if (count === 2) {
+            await late.promise
+          }
+          if (count > 2 && mode === 'pending') {
+            return { serverNow, pending: true }
+          }
+          return {
+            ...body,
+            operationId,
+            side: 'host',
+            serverNow,
+            expiresAt: serverNow + 30000,
+            offlineUntil: serverNow + 300000,
+            planExpiresAt: 900000
+          }
+        }
+      },
+      'grant',
+      'session',
+      'host',
+      () => 'direct',
+      () => {}
+    )
+    access.start()
+    await vi.advanceTimersByTimeAsync(12000)
+    expect(access.online).toBe(false)
+    late.resolve()
+    await vi.advanceTimersByTimeAsync(18001)
+    expect(blocked).toBe(1)
+    expect(access.live).toBe(mode === 'recover')
+    access.close()
+  }
+)
+it('detects revocation within 14.5s when watch is blocked and renew is reachable', async () => {
+  vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
+  const access = new DesktopAuthorization(
+    {
+      enabled: () => true,
+      request: async (action, body, operationId) => {
+        if (action === 'watch') {
+          throw new AuthorizationUnavailable(0, true)
+        }
+        if (performance.now() > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 3999))
+          throw new Error('revoked')
+        }
+        return {
+          ...body,
+          operationId,
+          side: 'device',
+          serverNow: 0,
+          expiresAt: 30000,
+          offlineUntil: 300000,
+          planExpiresAt: 900000
+        }
+      }
+    },
+    'grant',
+    'session',
+    'device',
+    () => 'peer',
+    () => {}
+  )
+  access.start()
+  await vi.advanceTimersByTimeAsync(14498)
+  expect(access.live).toBe(true)
+  await vi.advanceTimersByTimeAsync(2)
+  expect(access.live).toBe(false)
+})

@@ -4,6 +4,7 @@ import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-sign
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 
 export type DesktopAuthority = {
+  blockedWatch?(): void
   enabled(): boolean
   request(
     action: 'renew' | 'watch',
@@ -31,7 +32,9 @@ export class DesktopAuthorization {
   private unavailable = false
   private attempt = 0
   private watchAttempt = 0
-  private uncertain = new Set<string>()
+  private uncertain = false
+  private barrier = 0
+  private blocked = false
   private readonly started = performance.now()
   constructor(
     private api: DesktopAuthority,
@@ -90,7 +93,7 @@ export class DesktopAuthorization {
   }
   private verifying = false
   get online() {
-    if (this.uncertain.size || this.verifying || this.sleeping) {
+    if (this.uncertain || this.verifying || this.sleeping) {
       return false
     }
     return !this.lifetime.signal.aborted && performance.now() < this.onlineUntil
@@ -130,6 +133,7 @@ export class DesktopAuthorization {
   }
   private async call(action: 'renew' | 'watch') {
     const generation = this.generation
+    const barrier = this.barrier
     if (!this.api.enabled()) {
       return this.deny('authorization_disabled')
     }
@@ -161,7 +165,7 @@ export class DesktopAuthorization {
       }
       if (action === 'watch') {
         this.watchAttempt = 0
-        this.uncertain.delete(action)
+        this.blocked = false
         if (!('changed' in value) || value.changed !== false) {
           return this.deny('authorization_changed')
         }
@@ -169,13 +173,15 @@ export class DesktopAuthorization {
       }
       if ('pending' in value && value.pending === true) {
         if (this.confirmed) {
-          this.unavailable = true
+          if (!this.uncertain) {
+            this.unavailable = true
+          }
           this.arm()
           return this.schedule(action, Math.min(5000, 1000 * 2 ** this.attempt++))
         }
         return this.schedule(action, 1000)
       }
-      this.accept(value, operationId, started)
+      this.accept(value, operationId, started, barrier)
     } catch (error) {
       if (this.lifetime.signal.aborted || generation !== this.generation) {
         return
@@ -186,13 +192,18 @@ export class DesktopAuthorization {
         )
       }
       if (error.uncertain) {
-        this.uncertain.add(action)
-      } else if (action === 'renew' && this.confirmed && !this.uncertain.size) {
+        this.uncertain = true
+        this.barrier++
+        if (action === 'watch' && !this.blocked) {
+          this.blocked = true
+          this.api.blockedWatch?.()
+        }
+      } else if (action === 'renew' && this.confirmed && !this.uncertain) {
         this.unavailable = true
         this.arm()
       }
       const attempt = action === 'renew' ? this.attempt++ : this.watchAttempt++
-      const delay = Math.min(4000, 250 * 2 ** attempt)
+      const delay = Math.min(action === 'watch' ? 24000 : 4000, 250 * 2 ** attempt)
       this.schedule(
         action,
         Math.min(
@@ -204,7 +215,7 @@ export class DesktopAuthorization {
       clearTimeout(timer)
     }
   }
-  private accept(value: object, operationId: string, started: number) {
+  private accept(value: object, operationId: string, started: number, barrier: number) {
     const data: Record<string, unknown> = { ...value }
     const { expiresAt, planExpiresAt, serverNow, offlineUntil = expiresAt } = data
     if (
@@ -222,7 +233,10 @@ export class DesktopAuthorization {
     ) {
       return this.deny('invalid_authorization')
     }
-    this.uncertain.delete('renew')
+    if (barrier !== this.barrier) {
+      return this.schedule('renew', 0)
+    }
+    this.uncertain = false
     const first = !this.confirmed
     this.onlineUntil = started + Math.min(30000, expiresAt - serverNow, planExpiresAt - serverNow)
     this.offlineUntil = Math.max(
