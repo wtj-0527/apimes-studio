@@ -1,3 +1,4 @@
+import { appCheckStatus } from '../app-attestation/app-token-source'
 import { isTailscaleEndpoint } from '../../../src/shared/remote-runtime/remote-runtime-tailscale-hint'
 import { clampUtf8TextPrefix } from '../../../src/shared/text/utf8-byte-limits'
 import type {
@@ -97,7 +98,7 @@ export function buildConnectionDiagnosticsReport(args: {
 }
 
 export function formatConnectionLogHistory(entries: readonly ConnectionLogEntry[]): string {
-  const lines: string[] = []
+  const lines = [`Official app check: ${appCheckStatus()}`]
   if (entries.length === 0) {
     lines.push('No connection events recorded.')
   } else {

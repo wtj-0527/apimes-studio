@@ -1,4 +1,5 @@
 // The words a command's row says on every screen: what the agent said it was for, else what it runs.
+import { orcaCliDisplayToolInput } from '../../cli/orca-cli-display-command'
 import { ellipsizeCodeUnits, sliceAtCodeUnitLimit } from '../../text/surrogate-safe-text-slice'
 import { LEADING_CD } from './native-chat-tidy-command'
 import {
@@ -64,7 +65,9 @@ export function nativeChatCommandRow(name: string, input: unknown): NativeChatCo
     return { text: rowText(description), described: true, command, detail }
   }
   const script = name === 'shell' ? unwrapPowerShellCommand(command) : command
-  const text = rowText(firstRealLine(sliceAtCodeUnitLimit(script, MAX_TIDIED_LENGTH)))
+  const text = rowText(
+    firstRealLine(orcaCliDisplayToolInput(name, sliceAtCodeUnitLimit(script, MAX_TIDIED_LENGTH)))
+  )
   return {
     text,
     described: false,

@@ -17,7 +17,14 @@ import {
   keptHomeComputers,
   subscribeKeptHomeComputers
 } from '../home/bots/kept-home-computers'
-import { HOST_LIST_TARGET, NO_HOST_LIST_INPUT } from '../host-screen/catalog/host-list-queries'
+import { mergeDirectory, projectsFor } from './share-directory'
+import { useShareHistory } from './use-share-history'
+import {
+  hostRepoCatalogQuery,
+  type HostRepoCatalog,
+  HOST_LIST_TARGET,
+  NO_HOST_LIST_INPUT
+} from '../host-screen/catalog/host-list-queries'
 import { hostObserverOptions } from '../query/host-query'
 import { hostConnectionEpoch } from '../query/host-status-query'
 import { botChatTreeRead } from '../bots/chat-tree/use-phone-bot-chat-tree'
@@ -57,14 +64,15 @@ function useBotChats(entries: HomeComputerEntry[], clients: Clients) {
           return
         }
         const chats = botOwnChatTree(answer.value).chats.flatMap((chat) =>
-          chat.closed || chat.run || chat.homeOf || chat.origin === 'automation'
+          chat.run || chat.homeOf || chat.origin === 'automation'
             ? []
             : [
                 {
                   sessionId: chat.liveSessionId ?? chat.chatId,
                   title: chat.title,
+                  closed: !!chat.closed,
                   used: chat.lastActiveAt,
-                  home: chat.origin === 'home',
+                  home: chat.origin === 'home' && !chat.closed,
                   workers: [...chat.running, ...chat.finished].flatMap((w) =>
                     w.paneKey && !w.run ? [{ paneKey: w.paneKey, hostId: w.hostId }] : []
                   )
@@ -91,9 +99,16 @@ function useBotChats(entries: HomeComputerEntry[], clients: Clients) {
   return trees
 }
 
-export function useShareTargets(hosts: ShareHost[], recent: Target[]) {
+const catalogs = (results: QueryObserverResult<HostRepoCatalog>[]) =>
+  results.map((r) => r.data?.catalog)
+export function useShareTargets(
+  hosts: ShareHost[],
+  recent: Target[],
+  requested: readonly string[],
+  background = false
+) {
   const ids = useMemo(() => hosts.map((h) => h.id), [hosts])
-  const clients = useAllHostClients(ids)
+  const clients = useAllHostClients(ids, background ? { autoConnectHostIds: [] } : undefined)
   const ctx = useRpcClientContext()
   const [probe, setProbe] = useState<{ clients: Clients; results: ReadonlyMap<string, boolean> }>()
   useEffect(
@@ -154,13 +169,41 @@ export function useShareTargets(hosts: ShareHost[], recent: Target[]) {
     [home, records, reads]
   )
   const trees = useBotChats(entries, clients)
-  const targets = useMemo(
+  const base = useMemo(
     () => hosts.flatMap((host) => shareTargets(host, entries, info[host.id], recent, trees)),
     [hosts, entries, info, recent, trees]
+  )
+  const repos = useQueries({
+    queries: home.map((h) =>
+      hostObserverOptions(
+        hostRepoCatalogQuery,
+        h.client,
+        h.hostId,
+        HOST_LIST_TARGET,
+        NO_HOST_LIST_INPUT
+      )
+    ),
+    combine: catalogs
+  })
+  const projects = useMemo(
+    () => hosts.flatMap((h, i) => projectsFor(h, info[h.id], repos[i] ?? [], base)),
+    [hosts, info, repos, base]
+  )
+  const history = useShareHistory(projects, home, requested, background)
+  const targets = mergeDirectory(
+    base,
+    projects,
+    history.map(
+      (r, i) =>
+        r.data ??
+        (r.isError || states[projects[i].entry.hostId] !== 'connected'
+          ? { modern: false, chats: [] }
+          : undefined)
+    )
   )
   const versionOf = (id: string) => {
     const client = home.find((h) => h.hostId === id)?.client
     return client ? readRuntimeStatusProbe(client)?.appVersion : undefined
   }
-  return { targets, support, states, versionOf }
+  return { targets, loading: history.some((r) => r.isFetching), support, states, versionOf }
 }

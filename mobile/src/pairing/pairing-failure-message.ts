@@ -1,6 +1,9 @@
 import { RelayOuterError } from '../../../src/shared/remote-runtime/relay/client/relay-e2ee-link'
 import { relayHostCopy } from '../transport/connection/connection-health'
-import { relayHostReachabilityForCloseCode } from '../transport/relay/relay-host-reachability'
+import {
+  isAppCheckVerdict,
+  relayHostReachabilityForCloseCode
+} from '../transport/relay/relay-host-reachability'
 import type { Translate } from '../i18n/mobile-i18n'
 import { PairingCodeRejectedError } from './pairing-candidate-race'
 import { RuntimeAccessLinkError } from './mobile-pairing-offer-scope'
@@ -42,7 +45,7 @@ export function getPairingFailureMessage(args: {
       verdict === 'host-offline' ||
       verdict === 'daily-limit' ||
       verdict === 'plan-required' ||
-      verdict === 'app-update-required'
+      isAppCheckVerdict(verdict)
     ) {
       return relayHostCopy(t)[verdict].label(t('app.pairing.computer', 'This computer'))
     }
@@ -55,5 +58,13 @@ export function getPairingFailureMessage(args: {
     : t('app.pairing.noReply', 'Your computer did not respond.')
 }
 export function canRetryPairing(error: unknown) {
+  if (error instanceof RelayOuterError) {
+    const verdict = relayHostReachabilityForCloseCode(
+      error.code,
+      error.rejectedByRelayHello,
+      error.closeReason
+    )
+    return verdict !== 'app-update-required' && verdict !== 'app-check-rejected'
+  }
   return !(error instanceof PairingCodeRejectedError || error instanceof RuntimeAccessLinkError)
 }

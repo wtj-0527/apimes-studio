@@ -1,4 +1,5 @@
 // What a look-around run is asked: find what waits on the owner and suggest next steps, reading only.
+import { applyApimesAgentBrand, verbatim } from '../../shared/branding/apimes-brand'
 import { BOT_QUIET_MARKER } from '../../shared/bot-quiet-result'
 import type { BotAgent } from '../../shared/bot-types'
 import type { BotItemStatus } from '../../shared/bots/bot-items'
@@ -19,7 +20,7 @@ function historyLines(heading: string, list: readonly LookHistoryEntry[]): strin
     : [
         heading,
         ...list.map((entry) =>
-          entry.link ? `- ${entry.title} (${entry.link})` : `- ${entry.title}`
+          verbatim(entry.link ? `- ${entry.title} (${entry.link})` : `- ${entry.title}`)
         )
       ]
 }
@@ -66,7 +67,7 @@ export function lookAroundPrompt(input: {
   cliCommand?: string
 }): string {
   const cli = input.cliCommand ?? BOT_ORCA_CLI
-  return [
+  const prompt = [
     `${LOOK_AROUND_PROMPT_OPENING} and suggest up to ${SUGGESTION_LIMITS.perRun} next steps for their Suggestions list.`,
     '',
     'Orca started this background run. This run only reads. Read files, run read-only commands (`gh pr view|list|checks|diff`, `gh issue|run view|list`, `git log|show|diff|status|rev-parse|ls-files`, ' +
@@ -78,7 +79,7 @@ export function lookAroundPrompt(input: {
         ]
       : []),
     '',
-    `Look for: ${input.focus.trim() || DEFAULT_FOCUS}`,
+    `Look for: ${verbatim(input.focus.trim() || DEFAULT_FOCUS)}`,
     '',
     `Also look at \`${cli} worktree ps --since 7d\` for workspaces with an open agent that fit your purpose and the focus above, and aren't already under a bot. Judge the work from the agents' recent activity, group related workspaces, and suggest taking them over only when you can name a concrete next step and what your owner could stop keeping track of. Check \`${cli} bot list\` for other bots' purposes and point to the right bot when appropriate. Put the offer in Suggestions with \`bot suggest\`; its ask should name the bot and workspace IDs to hand over.`,
     '',
@@ -109,4 +110,5 @@ export function lookAroundPrompt(input: {
   ]
     .filter((line, index, lines) => line !== '' || lines[index - 1] !== '')
     .join('\n')
+  return applyApimesAgentBrand(prompt)
 }

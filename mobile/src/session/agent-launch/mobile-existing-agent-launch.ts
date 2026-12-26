@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../src/shared/branding/apimes-brand'
 // Send launch intent to the host, which selects terminal versus structured execution and prompt delivery.
 
 import {
@@ -31,8 +32,9 @@ import {
 // so a prompted launch must outlive that wait or the phone reports a launch that is still running.
 export const PROMPTED_AGENT_LAUNCH_TIMEOUT_MS = 90_000
 
-export const AGENT_LAUNCH_UPDATE_REQUIRED_MESSAGE =
+export const AGENT_LAUNCH_UPDATE_REQUIRED_MESSAGE = applyApimesBrand(
   'Update Orca on this host to start an agent from your phone.'
+)
 
 export function agentLaunchUnconfirmedMessage(): string {
   return translate(

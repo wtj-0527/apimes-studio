@@ -1,7 +1,6 @@
+import { ShareSnapshot } from './use-share-snapshot'
 import { ShareNote } from './ShareNote'
-import { ensureBotHomeChat } from '../bots/core/host-bots-read'
-import { botPlaceClient } from '../bots/chats/use-open-bot-home'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
+import { openShare, SavedOffline } from './open-share'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Modal, ScrollView, Text, View } from 'react-native'
 import { usePathname, useRouter } from 'expo-router'
@@ -17,7 +16,7 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { type, spacing } from '../theme/mobile-theme'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
-import { dismissShare, waitForPairing, choose, refreshInbox, storage, updateNote } from './inbox'
+import { dismissShare, waitForPairing, refreshInbox, storage, updateNote } from './inbox'
 import { ShareSheet } from './ShareSheet'
 import { type Batch, type Target, appendBatch } from './model'
 
@@ -97,6 +96,14 @@ function OfflineDraft({
 }
 
 export function IncomingShareRouter() {
+  return (
+    <>
+      {storage?.pickerVersion === 2 ? <ShareSnapshot /> : null}
+      <ShareArrivals />
+    </>
+  )
+}
+function ShareArrivals() {
   const [inbox, set] = useState<Inbox>()
   const [uris, setUris] = useState<Record<string, string>>({})
   const router = useRouter()
@@ -142,7 +149,7 @@ export function IncomingShareRouter() {
         setUris(images)
         set(next)
       })
-      .catch(() => undefined)
+      .catch(() => console.warn('[share] inbox read failed'))
   }, [ctx, open])
   useEffect(() => {
     refresh()
@@ -199,28 +206,14 @@ export function IncomingShareRouter() {
             router.push('/pair-scan')
           }}
           submit={async (b, choice) => {
-            let t: Target = choice
-            if (choice.home && choice.bot && !choice.sessionId) {
-              const paired = ctx.getExistingClient(choice.hostId)
-              if (!paired) {
-                throw new Error('Offline')
+            try {
+              open(await openShare(b, choice, ctx.getExistingClient(choice.hostId)))
+            } catch (error) {
+              if (error instanceof SavedOffline) {
+                hide()
+                return
               }
-              const client = botPlaceClient(paired, {
-                pairedHostId: choice.hostId,
-                executionHost:
-                  readWorkspaceRouteExecutionHost(choice.executionHost) ?? LOCAL_EXECUTION_HOST_ID
-              })
-              const { sessionId } = await ensureBotHomeChat(client, choice.bot.id)
-              if (!sessionId) {
-                throw new Error('No chat')
-              }
-              t = { ...choice, sessionId }
-            }
-            await choose(b, t)
-            if (ctx.getKnownState(t.hostId) === 'connected') {
-              open(t)
-            } else {
-              set({ ...inbox, batches: [{ ...b, target: t }] })
+              throw error
             }
           }}
         />

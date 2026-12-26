@@ -60,6 +60,7 @@ void phoneInstallId.ensure()
 
 setAppTokenSource({
   token: appAttestation.token,
-  refresh: () => void appAttestation.refresh(),
+  refresh: appAttestation.refresh,
+  status: appAttestation.status,
   installId: phoneInstallId.current
 })

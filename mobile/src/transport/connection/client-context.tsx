@@ -1,4 +1,5 @@
-// Share one host client across screens.
+import { requestAppToken } from '../../app-attestation/app-token-source'
+// Share one host client across screens; see docs/mobile-shared-client-per-host.md.
 import { useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import type { RpcClient } from '../rpc/rpc-client-contract'
 import type { StableLogicalRpcClient } from './stable-logical-rpc-client'
@@ -349,6 +350,9 @@ export function RpcClientProvider({ children }: { children: ReactNode }) {
   // Use OS revival signals to recover live sessions without restart.
   useEffect(() => {
     return subscribeConnectionRevivalTriggers((reason) => {
+      if (reason === 'network-change') {
+        requestAppToken(true)
+      }
       for (const hostId of pendingAcquisitionsRef.current.keys()) {
         retrySchedulerRef.current?.expedite(hostId)
       }

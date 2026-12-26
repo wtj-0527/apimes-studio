@@ -29,6 +29,9 @@ export const BRIDGE_RELAY_HOST_REACHABILITIES = [
   'unreachable',
   'plan-required',
   'daily-limit',
+  'app-check-rejected',
+  'app-check-temporary',
+  'app-check-offline',
   'app-update-required'
 ] as const satisfies readonly RelayHostReachability[]
 

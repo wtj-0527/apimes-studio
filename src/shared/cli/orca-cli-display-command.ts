@@ -1,4 +1,4 @@
-import { isCommandToolName } from '../native-chat/tools/native-chat-tool-activity'
+import { isCommandToolName } from '../native-chat/tools/command-tool-names'
 import { escapeRegex } from '../text/regex-escaping'
 import { cliCommandName } from '../branding/apimes-machine-names'
 
@@ -31,11 +31,10 @@ const SHELL_LAUNCHER_AT_RUN_POSITION = atRunPosition(SHELL_LAUNCHER)
 const LAUNCHER_AT_RUN_POSITION = atRunPosition(`${SHELL_LAUNCHER}|${APIMES_STUDIO_CLI_PATH}`)
 
 function plainLauncher(match: string, runPrefix: string | undefined): string {
-  return runPrefix === undefined ? match : `${runPrefix}orca`
+  return runPrefix === undefined ? match : `${runPrefix}${cliCommandName('orca')}`
 }
 
-/** A shell tool's command as the owner reads it: the launcher reads `orca` where it runs, and a search for it stays as written. Display only.
- *  Never pass `shortensPath` for a permission ask: a repo can ship its own `orca`, so an ask shows which one runs. */
+/** A shell tool's command as the owner reads it: the launcher uses the CLI name where it runs, and a search for it stays as written. Display only. */
 export function orcaCliDisplayToolInput(
   toolName: string | null | undefined,
   input: string,

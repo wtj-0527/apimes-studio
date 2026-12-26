@@ -10674,6 +10674,12 @@
       "recheck": "重新检查"
     },
     "appAttestation": {
+      "temporary": "应用校验暂时无法完成，请稍后重试。",
+      "temporaryDetail": "如果一直无法完成，请附上连接日志反馈问题。",
+      "offline": "连不上应用校验服务器，请重试。",
+      "offlineDetail": "请检查网络后重试。",
+      "rejected": "这台手机没通过官方应用校验，请反馈问题。",
+      "rejectedDetail": "反馈时请附上连接日志。",
       "requiredLabel": "更新 APIMes 后才能使用 Relay",
       "requiredDetail": "Relay 只接受最新的官方 App，请更新 App；在同一网络下仍可直接连接。"
     },
@@ -10769,7 +10775,14 @@
   "incomingShare": {
     "title": "分享到",
     "remove": "移除",
-    "search": "搜索 Bot、聊天或电脑",
+    "search": "搜索 Bot、项目、聊天或电脑",
+    "newChat": "新建聊天",
+    "worker": "派工聊天",
+    "more": "更多聊天",
+    "projects": "项目",
+    "closed": "已关闭",
+    "reselect": "聊天已变更，请重新选择",
+    "retryChoice": "未能打开聊天，请重试或重新选择",
     "online": "在线",
     "offline": "离线",
     "addNote": "加一句话（选填）",

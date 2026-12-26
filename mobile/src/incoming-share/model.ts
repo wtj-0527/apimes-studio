@@ -36,6 +36,12 @@ export const batchSchema = z.object({
   items: z.array(itemSchema),
   note: z.string().optional(),
   target: targetSchema.optional(),
+  attempts: z
+    .record(z.string().length(64), z.object({ created: z.number().int(), agent: z.string() }))
+    .optional(),
+  intent: z
+    .object({ key: z.string().length(64), hostId: z.string(), project: z.string().optional() })
+    .optional(),
   presentation: z.enum(['new', 'shown', 'choosing']).optional(),
   opened: z.boolean().optional()
 })
@@ -82,10 +88,23 @@ export function sameChat(
   )
 }
 export function retainedBatch(batch: Batch, hosts: ReadonlySet<string>, now: number): Batch | null {
+  if (batch.intent && !hosts.has(batch.intent.hostId)) {
+    return {
+      ...batch,
+      created: now,
+      intent: undefined,
+      target: undefined,
+      opened: false,
+      presentation: 'choosing'
+    }
+  }
   if (batch.target) {
     return hosts.has(batch.target.hostId)
       ? batch
       : { ...batch, created: now, target: undefined, opened: false, presentation: 'choosing' }
+  }
+  if (batch.intent && now - batch.created < 7 * 86400000) {
+    return batch
   }
   return !batch.presentation || now - batch.created >= 86400000 ? null : batch
 }

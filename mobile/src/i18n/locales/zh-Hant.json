@@ -10708,6 +10708,12 @@
       "recheck": "重新檢查"
     },
     "appAttestation": {
+      "temporary": "暫時無法完成應用程式驗證，請稍後重試。",
+      "temporaryDetail": "如果一直無法完成，請附上連線記錄回報問題。",
+      "offline": "無法連上應用程式驗證伺服器，請重試。",
+      "offlineDetail": "請檢查網路後重試。",
+      "rejected": "這台手機未通過官方應用程式驗證，請回報問題。",
+      "rejectedDetail": "回報時請附上連線記錄。",
       "requiredLabel": "更新 APIMes 後才能使用 Relay",
       "requiredDetail": "Relay 只接受最新的官方 App，請更新 App；在同一網路下仍可直接連線。"
     },
@@ -10799,7 +10805,14 @@
     "send": "傳送",
     "title": "分享到",
     "remove": "移除",
-    "search": "搜尋 Bot、聊天或電腦",
+    "search": "搜尋 Bot、專案、聊天或電腦",
+    "newChat": "新增聊天",
+    "worker": "派工聊天",
+    "more": "更多聊天",
+    "projects": "專案",
+    "closed": "已關閉",
+    "reselect": "聊天已變更，請重新選擇",
+    "retryChoice": "無法開啟聊天，請重試或重新選擇",
     "online": "線上",
     "offline": "離線",
     "addNote": "加一句話（選填）",

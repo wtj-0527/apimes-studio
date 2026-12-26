@@ -333,6 +333,7 @@ const BotGroupTurnContent = memo(function BotGroupTurnContent({
   }
   return (
     <BotGroupTranscriptOwner
+      hostId={hostId}
       context={files}
       sessionId={turn.sessionId}
       tabId={tabId}

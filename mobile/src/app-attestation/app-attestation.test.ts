@@ -130,3 +130,151 @@ describe('APIMes app attestation', () => {
     expect(a.token()).toBeNull()
   })
 })
+
+it.each([400, 403, 426])('honors HTTP %i even on forced checks and foreground', async (status) => {
+  const h = harness({}, [
+    Response.json({ challenge: 'valid' }),
+    Response.json({ error: 'other' }, { status })
+  ])
+  const a = createAppAttestation(h.deps)
+  a.start()
+  await a.refresh()
+  h.advance(60_000)
+  h.foreground()
+  await a.refresh(true)
+  expect(a.status()).toBe(`rejected ${status}`)
+  expect(h.calls).toHaveLength(2)
+})
+
+it('backs off transient failures, stops automatic retries and recovers on foreground', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-12-09T10:00:00Z'))
+  try {
+    const h = harness(
+      { now: Date.now },
+      [503, 408, 500].map((status) => new Response(null, { status }))
+    )
+    const a = createAppAttestation(h.deps)
+    a.start()
+    await a.refresh()
+    expect(a.status()).toBe('network failure')
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(h.calls).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(14_999)
+    expect(h.calls).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(h.calls).toHaveLength(3)
+    h.foreground()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(a.token()).toBe('token-5')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('releases a timed out request and coalesces recovery signals', async () => {
+  vi.useFakeTimers()
+  try {
+    let requests = 0
+    const h = harness({
+      fetch: async (_, init) => {
+        requests++
+        return new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('timeout')))
+        })
+      }
+    })
+    const a = createAppAttestation(h.deps)
+    a.start()
+    const pending = a.refresh()
+    await vi.advanceTimersByTimeAsync(15_000)
+    await pending
+    expect(a.status()).toBe('network failure')
+    h.foreground()
+    h.foreground()
+    expect(requests).toBe(2)
+    await vi.advanceTimersByTimeAsync(15_000)
+    h.foreground()
+    expect(requests).toBe(2)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it.each(['ios', 'android'] as const)(
+  'keeps %s proof failures private and out of network recovery',
+  async (platform) => {
+    const attest = async (): Promise<never> => {
+      throw Object.assign(new Error('sensitive message'), {
+        code: platform === 'ios' ? 'ERR_APP_ATTEST_KEY' : 'unknown-private-code'
+      })
+    }
+    const h = harness({ native: { platform, attest } })
+    const check = createAppAttestation(h.deps)
+    await check.refresh()
+    expect(check.status()).toBe(
+      platform === 'ios'
+        ? 'device failure ERR_APP_ATTEST_KEY'
+        : 'device failure ERR_KEY_ATTESTATION'
+    )
+    await check.refresh(true)
+    expect(h.calls).toHaveLength(1)
+  }
+)
+
+it('replaces an expired challenge before submitting another proof', async () => {
+  vi.useFakeTimers()
+  try {
+    const h = harness({}, [
+      Response.json({ challenge: 'old' }),
+      Response.json({ error: 'challenge_expired' }, { status: 400 })
+    ])
+    const check = createAppAttestation(h.deps)
+    await check.refresh()
+    expect(check.status()).toBe('service failure 400 challenge_expired')
+    h.advance(5000)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(h.calls[3]?.body).toMatchObject({ challenge: 'c3', chain: ['leaf-for-c3', 'root'] })
+    expect(check.token()).toBe('token-4')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('retries Apple service outages but caps automatic attempts', async () => {
+  vi.useFakeTimers()
+  try {
+    const h = harness({
+      native: {
+        platform: 'ios',
+        attest: async () => {
+          throw Object.assign(new Error('Apple unavailable'), {
+            code: 'ERR_APP_ATTEST_SERVER_UNAVAILABLE'
+          })
+        }
+      }
+    })
+    const check = createAppAttestation(h.deps)
+    await check.refresh()
+    expect(check.status()).toBe('service failure ERR_APP_ATTEST_SERVER_UNAVAILABLE')
+    for (const delay of [5000, 15000, 120000]) {
+      h.advance(delay)
+      await vi.advanceTimersByTimeAsync(delay)
+    }
+    expect(h.calls).toHaveLength(3)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it.each(['{', '{}'])('classifies malformed challenge %s as a service error', async (body) => {
+  vi.useFakeTimers()
+  try {
+    const h = harness({}, [new Response(body)])
+    const check = createAppAttestation(h.deps)
+    await check.refresh()
+    expect(check.status()).toBe('service failure invalid_response')
+  } finally {
+    vi.useRealTimers()
+  }
+})

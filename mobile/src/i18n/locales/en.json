@@ -10774,6 +10774,12 @@
       "recheck": "Check again"
     },
     "appAttestation": {
+      "temporary": "App verification couldn’t finish. Try again shortly.",
+      "temporaryDetail": "If this keeps happening, report the issue with the connection log.",
+      "offline": "Couldn’t reach the app verification server. Try again.",
+      "offlineDetail": "Check your internet connection and try again.",
+      "rejected": "This phone failed the official app check. Please report the issue.",
+      "rejectedDetail": "Include the connection log in your report.",
       "requiredLabel": "Update APIMes to use Relay",
       "requiredDetail": "Relay accepts only the latest official app. Update the app; on the same network you can still connect directly."
     },
@@ -10885,7 +10891,14 @@
     "send": "Send",
     "title": "Share to",
     "remove": "Remove",
-    "search": "Search bots, chats or computers",
+    "search": "Search bots, projects, chats or computers",
+    "newChat": "New chat",
+    "worker": "Worker chat",
+    "more": "More chats",
+    "projects": "Projects",
+    "closed": "Closed",
+    "reselect": "Chat changed. Choose again.",
+    "retryChoice": "Could not open chat. Retry or choose another chat.",
     "online": "Online",
     "offline": "Offline",
     "addNote": "Add a note (optional)",

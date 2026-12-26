@@ -34,7 +34,7 @@ import { botBackgroundCompletionStartsTurn } from './bot-background-completion-w
 import { teamSharingOn } from './team-share/team-sharing-switch'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
 import { cliCommandName } from '../../shared/branding/apimes-machine-names'
-import { applyApimesAgentBrand } from '../../shared/branding/apimes-brand'
+import { applyApimesAgentBrand, verbatim } from '../../shared/branding/apimes-brand'
 
 // Windows shells don't expand the launcher's form.
 export const BOT_ORCA_CLI =
@@ -163,7 +163,7 @@ const firstRunText = (soulRule: string, cli: string): string =>
 
 /** The first run's rules. When SOUL.md may be its owner's, the bot keeps what is in it and only adds to it. */
 export const botFirstRunRules = (mayWriteSoul: boolean, cli = BOT_ORCA_CLI): string =>
-  firstRunText(mayWriteSoul ? WRITE_SOUL_RULE : APPEND_SOUL_RULE, cli)
+  applyApimesAgentBrand(firstRunText(mayWriteSoul ? WRITE_SOUL_RULE : APPEND_SOUL_RULE, cli))
 
 /** What a new bot's Chat turn carries while first run lasts when it may write SOUL.md. */
 export const BOT_FIRST_RUN_RULES = botFirstRunRules(true)
@@ -190,6 +190,10 @@ export function botSessionAgent(botAgent: BotAgent, provider: string | undefined
 
 export type BotRulesOwner = Pick<Bot, 'name'> & BotChatAppLinks & BotWakeConnectionOwner
 
+/** Short lines for connected non-Slack chat apps with an available entry point, built per bot outside the shared cache. */
+export const botChatAppLines = (chatApps: readonly ChatAppSource[] | undefined): string[] =>
+  buildNonSlackChatAppLines(cliCommandName('orca'), chatApps)
+
 export function buildBotPreamble(
   input: {
     name: string
@@ -204,7 +208,7 @@ export function buildBotPreamble(
   const soul = input.soul?.trim() ?? ''
   return [
     applyApimesAgentBrand(
-      `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`
+      `You are ${verbatim(input.name)}, a bot that runs in Orca. Your home is the current folder.`
     ),
     block,
     `## SOUL.md\n\n${soul || '(empty)'}`,
@@ -285,8 +289,8 @@ export function botRulesBlock(
       workLine: WHO_YOU_ACT_AS_WORK,
       slackLine: WHO_YOU_ACT_AS_SLACK,
       afterSlackLines: WHO_YOU_ACT_AS_AFTER_SLACK,
-      slackLeaveThreadRule: SLACK_LEAVE_THREAD_RULE,
-      slackGuideLine: SLACK_GUIDE_LINE
+      slackLeaveThreadRule: applyApimesAgentBrand(SLACK_LEAVE_THREAD_RULE),
+      slackGuideLine: applyApimesAgentBrand(SLACK_GUIDE_LINE)
     }
   )
 }

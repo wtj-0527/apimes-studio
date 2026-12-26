@@ -9,6 +9,12 @@ import {
   MoreHorizontal,
   X
 } from 'lucide-react'
+import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import {
+  cancelBotFileDownload,
+  startBotFileDownload,
+  useBotFileDownloadState
+} from './bot-file-download-store'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
 import { Button } from '@/components/ui/button'
 import { DialogClose, DialogTitle } from '@/components/ui/dialog'
@@ -37,6 +43,7 @@ export type NativeChatAttachmentPreviewSaveAction = {
   onSave: () => void
   disabled?: boolean
   saving?: boolean
+  streamFrom?: RuntimeClientTarget
 }
 
 function menuActionIcon(id: NativeChatAttachmentPreviewMenuAction['id']): React.JSX.Element {
@@ -171,9 +178,13 @@ export function NativeChatAttachmentPreviewHeader({
             )}
           </HeaderIconButton>
         ) : null}
-        <HeaderIconButton label={saveLabel} disabled={save.disabled} onClick={save.onSave}>
-          {save.saving ? <LoadingSpinner className="size-4" /> : <Download className="size-4" />}
-        </HeaderIconButton>
+        {save.streamFrom ? (
+          <StreamSave path={filePath} target={save.streamFrom} label={saveLabel} />
+        ) : (
+          <HeaderIconButton label={saveLabel} disabled={save.disabled} onClick={save.onSave}>
+            {save.saving ? <LoadingSpinner className="size-4" /> : <Download className="size-4" />}
+          </HeaderIconButton>
+        )}
         {menu?.hasMenu ? (
           <DropdownMenu
             open={menuOpen}
@@ -236,5 +247,53 @@ export function NativeChatAttachmentPreviewHeader({
         </Tooltip>
       </div>
     </header>
+  )
+}
+
+function StreamSave({
+  path,
+  target,
+  label
+}: {
+  path: string
+  target: RuntimeClientTarget
+  label: string
+}) {
+  const t = useTranslate()
+  const state = useBotFileDownloadState(path, target)
+  if (state.status === 'running') {
+    return (
+      <>
+        <span className="text-xs tabular-nums" role="status">
+          {state.total > 0 ? (
+            `${Math.floor((state.bytes * 100) / state.total)}%`
+          ) : (
+            <LoadingSpinner className="size-4" />
+          )}
+        </span>
+        <HeaderIconButton
+          label={t('components.native-chat.botFile.cancel', 'Cancel download')}
+          onClick={() => cancelBotFileDownload(path, target)}
+        >
+          <X className="size-4" />
+        </HeaderIconButton>
+      </>
+    )
+  }
+  return (
+    <>
+      {state.status === 'failed' && (
+        <span
+          role="alert"
+          title={state.detail}
+          className="max-w-48 truncate text-xs text-destructive"
+        >
+          {state.reason}
+        </span>
+      )}
+      <HeaderIconButton label={label} onClick={() => startBotFileDownload(path, target, false)}>
+        {state.status === 'done' ? <Check className="size-4" /> : <Download className="size-4" />}
+      </HeaderIconButton>
+    </>
   )
 }

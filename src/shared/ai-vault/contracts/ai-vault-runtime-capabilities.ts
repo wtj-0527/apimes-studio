@@ -16,7 +16,9 @@ export const AI_VAULT_SESSION_HANDOFF_RUNTIME_CAPABILITY = 'aiVault.session-hand
 /** Sent by a client that counts `hiddenRowCount` toward History depth, so the host may list each chat once. */
 export const AI_VAULT_CHAT_ROWS_CLIENT_CAPABILITY = 'aiVault.chat-rows.v1' as const
 
+export const SHARE_DIRECTORY_CAPABILITY = 'aiVault.share-directory.v1'
 export const AI_VAULT_RUNTIME_CAPABILITIES = [
+  SHARE_DIRECTORY_CAPABILITY,
   AI_VAULT_RUNTIME_CAPABILITY,
   AI_VAULT_SESSION_TITLES_RUNTIME_CAPABILITY,
   AI_VAULT_SESSION_TITLE_REFRESH_RUNTIME_CAPABILITY,

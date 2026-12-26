@@ -289,7 +289,11 @@
         !insertmacro APIMES_STUDIO_ACQUIRE_OWNED_INSTALL_LOCK $6
         !insertmacro APIMES_STUDIO_SET_BUSY_FILE_GRACE $R8 $5
       ${EndIf}
-      DetailPrint "$(appClosing)"
+      !ifdef BUILD_UNINSTALLER
+        DetailPrint "$(appClosing)"
+      !else
+        !insertmacro apimesLog "Closing APIMes" "正在关闭 APIMes"
+      !endif
     ${ElseIf} $2 != ""
       ; A fresh scan 2 s after the first termination still finds something: TerminateProcess was
       ; refused or the app keeps starting again.
@@ -314,6 +318,7 @@
         ${EndIf}
 !endif
         ${If} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDCANCEL`
+          !insertmacro apimesAbortVisible
           !insertmacro APIMES_STUDIO_RELEASE_OWNED_INSTALL_LOCK
           Quit
         ${EndIf}
@@ -326,6 +331,7 @@
     ${AndIf} $1 >= 2000
       ; The process list cannot be read at all.
       ${If} ${Cmd} `MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(appCannotBeClosed)" /SD IDCANCEL IDCANCEL`
+        !insertmacro apimesAbortVisible
         !insertmacro APIMES_STUDIO_RELEASE_OWNED_INSTALL_LOCK
         Quit
       ${EndIf}

@@ -18,7 +18,11 @@ import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import { useLatestHandler } from '@/lib/use-latest-handler'
 import { useAppStore } from '@/store'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
-import { routeNativeChatHref } from '../../../../../shared/native-chat/file-access/native-chat-href-routing'
+import { isChatAttachmentStorePath } from '../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
+import {
+  createNativeChatFileHref,
+  routeNativeChatHref
+} from '../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { resolveNativeChatFileLink } from '../../native-chat/links/actions/native-chat-file-link'
 import type { NativeChatFileLinkContext } from '../../native-chat/links/actions/native-chat-file-link-context'
 import { nativeChatPlainLinkClickBehavior } from '../../native-chat/links/actions/native-chat-link-click-behavior'
@@ -67,7 +71,13 @@ export function useOpenBotItemFile(
 ): (path: string, event: MouseEvent<HTMLElement>) => void {
   const linkActionHost = useNativeChatLinkActionRequest()
   const onLinkOpened = useBotItemLinkOpened()
+  const onLinkClick = useNativeChatLinkClick()
   return (path, event) => {
+    const remote = !fileContext || fileContext.runtimeContext.target.kind === 'environment'
+    if (remote && onLinkClick && isChatAttachmentStorePath(path)) {
+      onLinkClick(event, createNativeChatFileHref(path, 'literal'))
+      return
+    }
     if (fileContext && handleBotItemFileLinkClick(path, fileContext, event, linkActionHost)) {
       onLinkOpened?.()
     }

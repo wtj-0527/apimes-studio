@@ -2,6 +2,7 @@ import { RelayOuterError } from '../../../../src/shared/remote-runtime/relay/cli
 import { isExplicitCredentialRejection } from './relay-credential-eligibility'
 import { RelayDirectorHttpError } from '../../../../src/shared/remote-runtime/relay/client/relay-director-resolve'
 import {
+  isAppCheckVerdict,
   isRelayPlanVerdict,
   relayHostReachabilityForCloseCode,
   type RelayHostReachability
@@ -58,6 +59,7 @@ export class RelayHostReachabilityLatch {
     // refusal is APIMes' verdict on the account, named outright.
     if (
       isExplicitCredentialRejection(error) ||
+      isAppCheckVerdict(next) ||
       isRelayPlanVerdict(next) ||
       this.streak >= RELAY_HOST_REACHABILITY_STREAK
     ) {

@@ -16,7 +16,7 @@ const SCREENSHOT_CLEANUP_INTERVAL_MS = 60 * 60 * 1000
 const SCREENSHOT_CLEANUP_MARKER = '.last-cleanup'
 const SCREENSHOT_FILE_SUFFIX = /-(screenshot\.(png|jpg|img)|page\.pdf)$/
 
-export type CliScreenshotTempDir = { envVar: string; dirName: string }
+export type CliScreenshotTempDir = { envVar: string; dirName: string; legacyDirName?: string }
 
 /** Saves a base64 capture (screenshot or PDF) where the CLI runs, so the agent can open the file. */
 export function writeCliScreenshotTempFile(
@@ -26,7 +26,10 @@ export function writeCliScreenshotTempFile(
   extension: 'png' | 'jpg' | 'img' | 'pdf'
 ): { path: string; expiresAt: string } {
   const outputDir = screenshotTempDir(dir)
-  cleanupExpiredScreenshots(outputDir)
+  cleanupExpiredScreenshots(
+    outputDir,
+    process.env[dir.envVar] || dir.legacyDirName === dir.dirName ? undefined : dir.legacyDirName
+  )
   const name = extension === 'pdf' ? 'page' : 'screenshot'
   const path = join(outputDir, `${safeCliFileStem(requestId)}-${name}.${extension}`)
   writeFileSync(path, Buffer.from(data, 'base64'), { mode: 0o600 })
@@ -40,6 +43,12 @@ export function writeCliScreenshotTempFile(
 function screenshotTempDir(dir: CliScreenshotTempDir): string {
   const outputDir = process.env[dir.envVar] || join(tmpdir(), dir.dirName)
   mkdirSync(outputDir, { recursive: true, mode: 0o700 })
+  assertOwnedDirectory(outputDir)
+  chmodSync(outputDir, 0o700)
+  return outputDir
+}
+
+function assertOwnedDirectory(outputDir: string): void {
   const stat = lstatSync(outputDir)
   if (!stat.isDirectory() || stat.isSymbolicLink()) {
     throw new Error(`Unsafe screenshot temp path: ${outputDir}`)
@@ -47,11 +56,9 @@ function screenshotTempDir(dir: CliScreenshotTempDir): string {
   if (typeof process.getuid === 'function' && stat.uid !== process.getuid()) {
     throw new Error(`Screenshot temp path is not owned by the current user: ${outputDir}`)
   }
-  chmodSync(outputDir, 0o700)
-  return outputDir
 }
 
-function cleanupExpiredScreenshots(outputDir: string): void {
+function cleanupExpiredScreenshots(outputDir: string, legacyDirName?: string): void {
   const now = Date.now()
   const markerPath = join(outputDir, SCREENSHOT_CLEANUP_MARKER)
   try {
@@ -64,6 +71,24 @@ function cleanupExpiredScreenshots(outputDir: string): void {
   }
 
   const cutoff = now - SCREENSHOT_TTL_MS
+  removeExpiredFiles(outputDir, cutoff)
+  if (legacyDirName) {
+    const legacy = join(tmpdir(), legacyDirName)
+    try {
+      assertOwnedDirectory(legacy)
+      removeExpiredFiles(legacy, cutoff)
+    } catch {
+      // Never create a missing legacy directory or follow an unsafe one.
+    }
+  }
+  try {
+    writeFileSync(markerPath, `${now}\n`, { mode: 0o600 })
+  } catch {
+    // A failed cleanup marker must not hide the screenshot.
+  }
+}
+
+function removeExpiredFiles(outputDir: string, cutoff: number): void {
   for (const entry of readdirSync(outputDir)) {
     if (!SCREENSHOT_FILE_SUFFIX.test(entry)) {
       continue
@@ -76,11 +101,6 @@ function cleanupExpiredScreenshots(outputDir: string): void {
     } catch {
       // A raced temp file must not fail screenshot formatting.
     }
-  }
-  try {
-    writeFileSync(markerPath, `${now}\n`, { mode: 0o600 })
-  } catch {
-    // A failed cleanup marker must not hide the screenshot.
   }
 }
 
