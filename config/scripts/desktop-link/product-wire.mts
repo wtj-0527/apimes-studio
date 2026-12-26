@@ -42,23 +42,31 @@ export async function network(fast = false) {
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   const url = `http://127.0.0.1:${server.address().port}`
-  const relay = desktopRelay(
-    {
-      role: 'combined',
-      desktop: {
-        sessionMbps: fast ? 120 : 3,
-        accountMbps: fast ? 140 : 4,
-        nodeMbps: fast ? 400 : 80,
-        sessions: 2
+  const startRelay = () =>
+    desktopRelay(
+      {
+        role: 'combined',
+        desktop: {
+          sessionMbps: fast ? 120 : 3,
+          accountMbps: fast ? 140 : 4,
+          nodeMbps: fast ? 400 : 80,
+          sessions: 2
+        },
+        authIssuer: issuer,
+        publicUrl: url,
+        accountReport: { url: `${url}/report`, secret: 'fixture' }
       },
-      authIssuer: issuer,
-      publicUrl: url,
-      accountReport: { url: `${url}/report`, secret: 'fixture' }
-    },
-    jwks,
-    new RelayAccountMeter()
-  )
-  server.on('upgrade', (r, s, b) => relay.sockets.handleUpgrade(r, s, b, relay.admit))
+      jwks,
+      new RelayAccountMeter()
+    )
+  let relay = startRelay()
+  server.on('upgrade', (r, s, b) => {
+    if (!relay) {
+      s.destroy()
+      return
+    }
+    relay.sockets.handleUpgrade(r, s, b, relay.admit)
+  })
   function control(side: string, key) {
     const api = {
       config: { relayDirectorUrl: url },
@@ -144,10 +152,18 @@ export async function network(fast = false) {
     client,
     remote,
     leases: () => leases,
+    outage(down: boolean) {
+      if (down) {
+        relay?.stop()
+        relay = null
+      } else {
+        relay ??= startRelay()
+      }
+    },
     close() {
       client.close()
       remote.close()
-      relay.stop()
+      relay?.stop()
       server.closeAllConnections()
       server.close()
     }

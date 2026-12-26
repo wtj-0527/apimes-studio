@@ -3,13 +3,14 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { network } from './product-wire.mts'
 import { DesktopPath, resumeSecret } from '../../../src/main/apimes/desktop-remote/desktop-path.ts'
 import { DesktopDelivery } from '../../../src/main/apimes/desktop-remote/desktop-delivery.ts'
-import { DesktopAuthorization } from '../../../src/main/apimes/desktop-remote/desktop-authorization.ts'
+import { newDesktopSessionId } from '../../../src/main/apimes/desktop-remote/desktop-authorization.ts'
 import { authenticate } from '../../../src/main/apimes/desktop-remote/desktop-authenticate.ts'
 import { E2EEChannel } from '../../../src/main/runtime/rpc/mobile/e2ee/e2ee-channel.ts'
 export async function session(dispatch, fast = false) {
   const net = await network(fast)
   let loseReceipt: (() => void) | undefined
   const secret = resumeSecret()
+  const sessionId = newDesktopSessionId(Date.now())
   let next = 0,
     renewals = 0,
     disconnects = 0,
@@ -21,7 +22,9 @@ export async function session(dispatch, fast = false) {
   }
   function endpoint(side) {
     const control = side === 'host' ? net.remote : net.client
-    const auth = new DesktopAuthorization(
+    control.continuity = true
+    control.resumable = true
+    control.negotiate(
       {
         enabled: () => true,
         async request(action, body, operationId) {
@@ -42,16 +45,13 @@ export async function session(dispatch, fast = false) {
           }
         }
       },
-      'grant',
-      'session',
-      side,
-      () => path.active?.route,
-      fail
+      control.grant.grantId,
+      sessionId
     )
     const delivery = new DesktopDelivery(
       side,
       (raw) => {
-        assert(auth.live)
+        assert(control.live())
         const { id, method, params, result, error } = JSON.parse(raw)
         if (side === 'device') {
           const item = pending.get(id)
@@ -72,8 +72,9 @@ export async function session(dispatch, fast = false) {
       },
       fail
     )
-    const path = new DesktopPath(side, 'session', secret, delivery, {
+    const path = new DesktopPath(side, sessionId, secret, delivery, {
       active(carrier) {
+        control.connected(carrier.route)
         activated.add(carrier)
       },
       lost() {
@@ -82,15 +83,14 @@ export async function session(dispatch, fast = false) {
       },
       expire: fail,
       suspect: fail,
-      live: () => control.live() && auth.live,
-      online: () => auth.online
+      live: control.live,
+      online: () => control.online
     })
-    auth.start()
-    return { delivery, path, auth }
+    return { delivery, path, control }
   }
   const a = endpoint('device'),
     b = endpoint('host')
-  await Promise.all([a.auth.approved.promise, b.auth.approved.promise])
+
   async function change(route: string, hard = false) {
     if (hard) {
       expected = true
@@ -121,6 +121,11 @@ export async function session(dispatch, fast = false) {
     })
     right.onmessage = (e) => channel.handleRawMessage(e.data)
     const h = await authenticate(net.client, left, [])
+    if (!net.remote.approved) {
+      net.remote.connected(route)
+      net.client.connected(route)
+      assert((await Promise.all([net.remote.approved, net.client.approved])).every(Boolean))
+    }
     const carrier = (socket, control, send, transcript) => ({
       route,
       send,
@@ -167,6 +172,8 @@ export async function session(dispatch, fast = false) {
   }
   return {
     change,
+    outage: net.outage,
+    paired: () => net.remote.paired && net.client.paired,
     interruptReceipt(lost: () => void) {
       loseReceipt = lost
     },
@@ -182,7 +189,6 @@ export async function session(dispatch, fast = false) {
     close() {
       for (const end of [a, b]) {
         end.path.close()
-        end.auth.close()
       }
       net.close()
     }
