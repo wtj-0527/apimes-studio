@@ -1,9 +1,16 @@
+import { extractExecutableToken } from './daemon-executable-token'
 import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
 import { readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { getDaemonPidPath } from '../../launch/daemon-spawner'
 import { parseDaemonPidFile, type ParsedDaemonPid } from './daemon-pid-file-parse'
-import { getPsProcessIdentityAsync, type ProcessIdentity } from './daemon-process-identity-query'
-import { queryWindowsProcess } from './daemon-process-inspection'
+import { getPsProcessIdentityAsync } from './daemon-process-identity-query'
+import { queryWindowsProcessIdentity as inspectWindowsIdentity } from './windows-daemon-process-identity'
+import {
+  isStartupDiagnosticsEnabled,
+  logStartupDiagnostic
+} from '../../../startup/diagnostics/startup-diagnostics'
+
 import {
   START_TIME_TOLERANCE_MS,
   getProcessStartedAtMs,
@@ -11,58 +18,11 @@ import {
 } from './daemon-process-start-time'
 import { readDaemonProcessIncarnation } from './daemon-ready-identity'
 import { PROTOCOL_VERSION } from '../../protocol/daemon-protocol-version'
-import {
-  isStartupDiagnosticsEnabled,
-  logStartupDiagnostic
-} from '../../../startup/diagnostics/startup-diagnostics'
 
 // Windows OS creation precedes Node self-report; allow bootstrap delays from antivirus or disk pressure.
 const WIN32_START_TIME_TOLERANCE_MS = 10_000
-
-// Packaged macOS staged the Rust daemon under `Application Support`; its own argv names that path again,
-// which tells one spaced executable path apart from a wrapper followed by a relative argument.
-function argvRepeatsExecutablePath(commandLine: string, candidate: string): boolean {
-  return ['--entry-path', '--spawner-exec-path'].some((flag) =>
-    commandLine.includes(`${flag} ${candidate}`)
-  )
-}
-
-function extractExecutableToken(commandLine: string): string {
-  const trimmed = commandLine.trimStart()
-  if (trimmed.length === 0) {
-    return ''
-  }
-  if (trimmed.startsWith('"') || trimmed.startsWith("'")) {
-    const quote = trimmed[0]
-    const closingQuote = trimmed.indexOf(quote, 1)
-    return closingQuote === -1 ? trimmed.slice(1) : trimmed.slice(1, closingQuote)
-  }
-  const nulIndex = trimmed.indexOf('\0')
-  if (nulIndex !== -1) {
-    return trimmed.slice(0, nulIndex)
-  }
-  // Unquoted Windows absolute executable paths may contain spaces (e.g., C:\Program Files\...).
-  if (/^[a-z]:\\/i.test(trimmed)) {
-    const exeMatch = /^([a-z]:\\(?:(?!\s+[-/]).)*?\.exe)(?=\s|$)/i.exec(trimmed)
-    if (exeMatch) {
-      return exeMatch[1]
-    }
-  }
-  // Unquoted macOS `ps` output may contain spaces inside `.app/` bundle paths before CLI flags.
-  if (trimmed.startsWith('/')) {
-    const argIndex = trimmed.search(/\s+(?:-|\/)/)
-    const candidate = (argIndex === -1 ? trimmed : trimmed.slice(0, argIndex)).trimEnd()
-    if (
-      !/\s/.test(candidate) ||
-      candidate.includes('.app/') ||
-      argvRepeatsExecutablePath(trimmed, candidate)
-    ) {
-      return candidate
-    }
-  }
-  const spaceIndex = trimmed.search(/\s/)
-  return spaceIndex === -1 ? trimmed : trimmed.slice(0, spaceIndex)
-}
+// macOS ps drops fractions of a second, so a healthy host's own report can trail it by about 2 s.
+const PS_START_TIME_TOLERANCE_MS = 3_000
 
 function isRustTerminalHostExecutable(commandLine: string): boolean {
   const executable = extractExecutableToken(commandLine)
@@ -140,25 +100,6 @@ export function isNoSuchProcessError(error: unknown): boolean {
 /** Inspection failures are unknown, never proof that a live daemon lost ownership. */
 export type DaemonProcessIdentity = 'match' | 'mismatch' | 'unknown'
 
-async function queryWindowsProcessIdentity(pid: number): Promise<ProcessIdentity | null> {
-  const startedAt = performance.now()
-  try {
-    const evidence = await queryWindowsProcess(pid)
-    // A signal-live PID with an absent or denied table row has unknown identity.
-    return evidence.status === 'present' && evidence.commandLine
-      ? { commandLine: evidence.commandLine, startedAtMs: evidence.startedAtMs }
-      : null
-  } finally {
-    if (isStartupDiagnosticsEnabled()) {
-      logStartupDiagnostic('daemon-pid-check', {
-        t: Math.round(performance.now()),
-        pid,
-        ms: Math.round(performance.now() - startedAt)
-      })
-    }
-  }
-}
-
 type RecordedDaemonStart = Pick<ParsedDaemonPid, 'startedAtMs'> &
   Partial<Pick<ParsedDaemonPid, 'linuxStartTicks' | 'bootId'>>
 
@@ -180,16 +121,23 @@ async function matchRecordedLinuxIncarnation(
     : 'mismatch'
 }
 
+type ExpectedDaemonProcess = {
+  socketPath: string
+  tokenPath: string
+  recorded: RecordedDaemonStart
+  launchSocketPath?: string | null
+  launchTokenPath?: string | null
+  requiredLaunchNonce?: string
+  expectedLaunchNonce?: string
+  /** How far the report may trail `ps`. Only for callers that never signal the pid. */
+  psToleranceMs?: number
+}
+
 export async function inspectDaemonProcessIdentity(
   pid: number,
-  socketPath: string,
-  tokenPath: string,
-  recorded: RecordedDaemonStart,
-  launchSocketPath?: string | null,
-  launchTokenPath?: string | null,
-  requiredLaunchNonce?: string,
-  expectedLaunchNonce?: string
+  expected: ExpectedDaemonProcess
 ): Promise<DaemonProcessIdentity> {
+  const { recorded, requiredLaunchNonce, psToleranceMs = START_TIME_TOLERANCE_MS } = expected
   const probeSignalZero = (): 'alive' | 'exited' | 'denied' => {
     try {
       process.kill(pid, 0)
@@ -208,12 +156,12 @@ export async function inspectDaemonProcessIdentity(
   const matches = (commandLine: string) =>
     commandLineMatchesDaemon(
       commandLine,
-      socketPath,
-      tokenPath,
-      launchSocketPath,
-      launchTokenPath,
+      expected.socketPath,
+      expected.tokenPath,
+      expected.launchSocketPath,
+      expected.launchTokenPath,
       requiredLaunchNonce,
-      expectedLaunchNonce
+      expected.expectedLaunchNonce
     )
   const verdict = async (
     cmdMatches: boolean,
@@ -250,14 +198,16 @@ export async function inspectDaemonProcessIdentity(
   }
 
   try {
-    const cmdline = readFileSync(`/proc/${pid}/cmdline`, 'utf8')
+    const cmdline = await readFile(`/proc/${pid}/cmdline`, 'utf8')
     return await verdict(matches(cmdline), getProcessStartedAtMs(pid), START_TIME_TOLERANCE_MS)
   } catch {
     const identity = await getPsProcessIdentityAsync(pid)
     if (!identity) {
       return probeSignalZero() === 'exited' ? 'mismatch' : 'unknown'
     }
-    return verdict(matches(identity.commandLine), identity.startedAtMs, START_TIME_TOLERANCE_MS)
+    const trailsPs = Number(recorded.startedAtMs) > Number(identity.startedAtMs)
+    const toleranceMs = trailsPs ? psToleranceMs : START_TIME_TOLERANCE_MS
+    return verdict(matches(identity.commandLine), identity.startedAtMs, toleranceMs)
   }
 }
 
@@ -316,17 +266,32 @@ export async function readVerifiedDaemonPid(
 
   if (
     !parsedPid ||
-    (await inspectDaemonProcessIdentity(
-      parsedPid.pid,
+    (await inspectDaemonProcessIdentity(parsedPid.pid, {
       socketPath,
       tokenPath,
-      parsedPid,
-      parsedPid.launchSocketPath,
-      parsedPid.launchTokenPath
-    )) !== 'match'
+      recorded: parsedPid,
+      launchSocketPath: parsedPid.launchSocketPath,
+      launchTokenPath: parsedPid.launchTokenPath,
+      psToleranceMs: PS_START_TIME_TOLERANCE_MS
+    })) !== 'match'
   ) {
     return null
   }
 
   return parsedPid
+}
+
+async function queryWindowsProcessIdentity(pid: number) {
+  const startedAt = performance.now()
+  try {
+    return await inspectWindowsIdentity(pid)
+  } finally {
+    if (isStartupDiagnosticsEnabled()) {
+      logStartupDiagnostic('daemon-pid-check', {
+        t: Math.round(performance.now()),
+        pid,
+        ms: Math.round(performance.now() - startedAt)
+      })
+    }
+  }
 }

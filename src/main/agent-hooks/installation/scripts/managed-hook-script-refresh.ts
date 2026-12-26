@@ -5,25 +5,22 @@ import { grantDirAclAsync } from '../../../windows/windows-directory-acl'
 import { isPermissionError } from '../../../filesystem/permission-errors'
 import { renameOverLockedTargetAsync } from './locked-executable-rename'
 import { orcaScriptVariables } from '../../../apimes/apimes-hook-script-names'
+import { isFileMissing } from '../../../../shared/errors/errno-code'
 
 type ExistingScript = { exists: false } | { exists: true; content: Buffer | null }
-
-function isMissingPathError(error: unknown): boolean {
-  return error instanceof Error && 'code' in error && error.code === 'ENOENT'
-}
 
 async function readExistingScript(scriptPath: string): Promise<ExistingScript> {
   try {
     return { exists: true, content: await readFile(scriptPath) }
   } catch (error) {
-    if (isMissingPathError(error)) {
+    if (isFileMissing(error)) {
       return { exists: false }
     }
     try {
       await stat(scriptPath)
       return { exists: true, content: null }
     } catch (statError) {
-      if (isMissingPathError(statError)) {
+      if (isFileMissing(statError)) {
         return { exists: false }
       }
       throw error
@@ -36,7 +33,7 @@ export async function scriptStillExists(scriptPath: string): Promise<boolean> {
     await stat(scriptPath)
     return true
   } catch (error) {
-    if (isMissingPathError(error)) {
+    if (isFileMissing(error)) {
       return false
     }
     throw error

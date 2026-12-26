@@ -1,29 +1,10 @@
-import {
-  orderActivityInboxEntries,
-  sameActivityInboxRanks,
-  type ActivityInboxRanks
-} from './activity-inbox-order'
-import { useEffect, useMemo } from 'react'
+import { orderActivityInboxEntries } from './activity-inbox-order'
+import { useMemo } from 'react'
 import { useComputerFilter } from '../../sidebar/chrome/ComputerFilterPill'
 import type { ActivityInboxEntry } from './activity-inbox-entries'
 import { getWorktreeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-export function useComputerInboxEntries(
-  all: ActivityInboxEntry[],
-  committedRanks: ActivityInboxRanks,
-  setCommittedRanks: (ranks: ActivityInboxRanks) => void
-) {
-  // On every entry, filtered or not, so a filter or search never drops a row's group.
-  const ordering = useMemo(
-    () => orderActivityInboxEntries(committedRanks, all),
-    [committedRanks, all]
-  )
-  useEffect(() => {
-    // Only a change commits: committing equal ranks would render again for nothing.
-    if (!sameActivityInboxRanks(committedRanks, ordering.ranks)) {
-      setCommittedRanks(ordering.ranks)
-    }
-  }, [committedRanks, ordering.ranks, setCommittedRanks])
-  const entries = ordering.ordered
+export function useComputerInboxEntries(all: ActivityInboxEntry[]) {
+  const entries = useMemo(() => orderActivityInboxEntries(all), [all])
 
   const computer = useComputerFilter(true)
   return useMemo(() => {

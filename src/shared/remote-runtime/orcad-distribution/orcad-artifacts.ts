@@ -1,6 +1,6 @@
 /** Build, hash and install probe share this manifest; order determines the hash. Keep erasable-only TypeScript:
  * Node build scripts import via type stripping, which rejects enums, namespaces and parameter properties. */
-// Bun-era slots only: kept so a client can still launch one for rollback (design D7.1 R5).
+// Bun-era slots only: kept so a client can still launch one for rollback.
 export const APIMES_DAEMON_BUN_RUNTIME_FILENAME = 'bun-runtime'
 export const APIMES_DAEMON_WINDOWS_BUN_RUNTIME_FILENAME = 'bun-runtime.exe'
 export const APIMES_DAEMON_BUILD_TARGET_FILENAME = '.build-target'
@@ -19,10 +19,16 @@ export const APIMES_DAEMON_TERMINAL_HOST_FILENAME = 'bin/apimes-studio-terminal-
 export const APIMES_DAEMON_TERMINAL_HOST_SLOT_FILE = 'terminal-host/apimes-studio-terminal-host'
 export const orcadTargetShipsTerminalHost = (target: string): boolean =>
   target.startsWith('linux-') && target.endsWith('-glibc')
+/** native/worktree-cow-clone: reflinks a new worktree; without it every create is a full checkout. */
+export const APIMES_DAEMON_WORKTREE_COW_CLONE_FILENAME = 'bin/apimes-studio-worktree-cow-clone'
+export const APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE =
+  'worktree-cow-clone/apimes-studio-worktree-cow-clone'
+export const orcadTargetShipsWorktreeCowClone = (target: string): boolean =>
+  target.startsWith('linux-') && target.endsWith('-glibc')
 
 /** Files every install path must mark executable; SFTP and plain copies drop the mode. */
 export const isOrcadExecutableArtifact = (filename: string): boolean =>
-  /(?:^|\/)(?:apimes-studiod|rg|spawn-helper|apimes-studio-provider-exec|apimes-studio-process-query|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar)$/.test(
+  /(?:^|\/)(?:apimes-studiod|rg|spawn-helper|apimes-studio-provider-exec|apimes-studio-process-query|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar|apimes-studio-worktree-cow-clone)$/.test(
     filename
   )
 
@@ -38,9 +44,9 @@ export const orcadBunRuntimeFilename = (target: string): string =>
 export const APIMES_DAEMON_SERVER_TARGET_FILENAME = '.server-target'
 
 /** The pinned Node executableSha256 enters the version hash here. Never ship .build-target in Node slots:
- * Bun-era selectors exit 78 without bun-runtime (design D7.1 R5). */
+ * Bun-era selectors exit 78 without bun-runtime. */
 export const APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME = '.runtime-node'
-/** Beside the slot dirs and shared across Orca versions (design D2): `runtimes/node-<sha256>/bin/node`. */
+/** Beside the slot dirs and shared across Orca versions: `runtimes/node-<sha256>/bin/node`. */
 export const APIMES_DAEMON_RUNTIMES_DIRNAME = 'runtimes'
 export const APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX = 'node-'
 export const APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE = 'bin/node'
@@ -63,9 +69,6 @@ export const orcadNodeRuntimeRelativePath = (
   ...orcadNodeRuntimeExecutable(target).split('/')
 ]
 
-/** N-API level the slot addons are built for; equals SLOT_NAPI_VERSION in the prebuild script. */
-export const APIMES_DAEMON_ADDON_NAPI_VERSION = 8
-
 export const APIMES_DAEMON_NODE_PTY_DIR = 'node_modules/node-pty'
 export const APIMES_DAEMON_CLI_ENTRY_FILENAME = 'out/cli/index.js'
 export const APIMES_DAEMON_CLI_PACKAGE_FILENAME = 'out/package.json'
@@ -87,7 +90,7 @@ export const APIMES_DAEMON_NODE_PTY_JS_ARTIFACTS = [
   'lib/worker/conoutSocketWorker.js'
 ].map((file) => `${APIMES_DAEMON_NODE_PTY_DIR}/${file}`)
 
-/** The prebuild slot's files (config/scripts/orcad-prebuild-slot-contents.mjs), relative to build/Release. */
+/** The prebuild slot's files (config/scripts/orcad-distribution/prebuilds/orcad-prebuild-slot-contents.mjs), relative to build/Release. */
 export function orcadNodePtySlotFiles(target: string): string[] {
   if (isWindowsTarget(target)) {
     return [
@@ -145,7 +148,7 @@ export const APIMES_DAEMON_RIPGREP_ARTIFACTS = [
   'ripgrep/win32-arm64/rg.exe'
 ] as const
 
-/** Only the target's own ripgrep ships (design D2); both libcs share one static build. */
+/** Only the target's own ripgrep ships; both libcs share one static build. */
 export function orcadRipgrepArtifact(target: string): string {
   const [platform, arch] = target.split('-')
   const artifact = APIMES_DAEMON_RIPGREP_ARTIFACTS.find((candidate) =>
@@ -279,6 +282,7 @@ export const APIMES_DAEMON_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: 'codex-rollout-history-references-worker-entry.js' },
   // Orchestration read queries (connector worker activity) run in this worker thread, off the event loop.
   { filename: 'orchestration-reader-entry.js' },
+  { filename: 'page-metadata-worker-entry.js' },
   { filename: APIMES_DAEMON_PORT_SCAN_COMMAND_WORKER_ENTRY },
   // Forked so transcript parsing stays off the server's event loop.
   { filename: APIMES_DAEMON_SESSION_SCANNER_SERVICE_ENTRY },
@@ -288,6 +292,7 @@ export const APIMES_DAEMON_ARTIFACTS: readonly OrcadArtifact[] = [
   { filename: APIMES_DAEMON_SESSION_SEARCH_WORKER_ENTRY },
   // Account worker threads keep CLI probes and Claude setup off the event loop.
   { filename: 'worker-thread-child-process-entry.js' },
+  { filename: 'speech-migration-worker-entry.js' },
   { filename: 'claude-profile-setup-worker-entry.js' },
   // Claude fork and rewind copy a transcript in a worker thread, off the event loop.
   { filename: 'claude-conversation-fork-worker-entry.js' },
@@ -356,7 +361,10 @@ export function orcadArtifactFilenames(
       ]
     : [
         APIMES_DAEMON_PROVIDER_EXEC_FILENAME,
-        ...(orcadTargetShipsTerminalHost(target) ? [APIMES_DAEMON_TERMINAL_HOST_FILENAME] : [])
+        ...(orcadTargetShipsTerminalHost(target) ? [APIMES_DAEMON_TERMINAL_HOST_FILENAME] : []),
+        ...(orcadTargetShipsWorktreeCowClone(target)
+          ? [APIMES_DAEMON_WORKTREE_COW_CLONE_FILENAME]
+          : [])
       ]
   return [
     ...APIMES_DAEMON_ARTIFACTS.filter((artifact) => !artifact.optional).map((a) => a.filename),

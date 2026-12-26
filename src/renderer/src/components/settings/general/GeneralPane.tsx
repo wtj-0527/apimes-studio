@@ -43,6 +43,9 @@ import { GeneralConfirmationsSection } from './GeneralConfirmationsSection'
 import { ApimesChinaMirrorsSetting } from './apimes/ApimesChinaMirrorsSetting'
 import { ApimesOpenAtLoginSetting } from './apimes/ApimesOpenAtLoginSetting'
 import { GeneralSearchResults } from './GeneralSearchResults'
+import { isSettingsFileActive } from '../../../../../shared/settings/settings-file/settings-file-types'
+import { getSettingsFileSearchEntry } from './settings-file-search'
+import { SettingsFileSetting } from './SettingsFileSetting'
 import { getGeneralSubPageTitle, type GeneralSubPage } from './general-sub-pages'
 import { useOpenInMenuDraft } from './OpenInMenuSetting'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
@@ -86,6 +89,9 @@ type GeneralPaneProps = {
   wslCapabilitiesLoading?: boolean
   subPage?: GeneralSubPage | null
   onSelectSubPage: (page: GeneralSubPage, sectionId?: string) => void
+  /** Sections with their own page, listed last. */
+  nestedSections: readonly { id: string; title: string; description?: string }[]
+  onOpenSection: (id: string) => void
   /** The host whose workspace creates read Folder per project. */
   hostScope?: SettingsHostScope
 }
@@ -173,6 +179,8 @@ function GeneralRootSettings({
   settings,
   updateSettings,
   onSelectSubPage,
+  nestedSections,
+  onOpenSection,
   wslSupportedPlatform,
   wslAvailable,
   wslCapabilitiesLoading,
@@ -344,6 +352,23 @@ function GeneralRootSettings({
           wslAvailable={wslAvailable}
           wslCapabilitiesLoading={wslCapabilitiesLoading}
         />
+      ) : null}
+      {showNavigation && nestedSections.length > 0 ? (
+        <SettingsGroup>
+          {nestedSections.map(({ id, title, description }) => (
+            <SettingsNavigationRow
+              key={id}
+              title={title}
+              description={description}
+              onClick={() => onOpenSection(id)}
+            />
+          ))}
+        </SettingsGroup>
+      ) : null}
+      {window.api.settings.getFileStatus &&
+      isSettingsFileActive(settings.settingsFileState) &&
+      matchesSettingsSearch(query, getSettingsFileSearchEntry()) ? (
+        <SettingsFileSetting />
       ) : null}
     </>
   )

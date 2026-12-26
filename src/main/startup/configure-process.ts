@@ -16,6 +16,7 @@ import { isWindowsAppendOnlySeedDir } from '../../shared/shell/command-resolutio
 import { applyWindowsAppPath } from '../pty/environment/windows-app-path'
 import { getMainE2EConfig } from './testing/e2e-config'
 
+export { configureDisabledChromiumFeatures } from './configure-disabled-chromium-features'
 import { readHttp1CompatibilityMarker } from './network-compatibility/http1-compatibility-marker'
 import { checkServeUserDataPath } from './serve-launch/serve-user-data-path-guard'
 import { stampRuntimeSourceEnv } from '../../shared/remote-runtime/host-catalog/runtime-source-env'
@@ -27,7 +28,6 @@ import {
   readPersistedHttp1CompatibilityMode
 } from './network-compatibility/http1-compatibility-profile-state'
 import { declineBackgroundClientCertificates } from './network-compatibility/background-client-certificate-guard'
-export { configureDisabledChromiumFeatures } from './disabled-chromium-features'
 
 const DEV_PARENT_SHUTDOWN_GRACE_MS = 3000
 const HTTP1_COMPATIBILITY_ENV_VAR = 'APIMES_STUDIO_DISABLE_HTTP2'

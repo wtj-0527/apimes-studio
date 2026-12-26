@@ -15,8 +15,10 @@ import { cliCommandName } from '../../../shared/branding/apimes-machine-names'
 import {
   createVirtualDisplayAuthFile,
   readRunningXvfbAuthPath,
+  removeAbandonedVirtualDisplayAuthFiles,
   removeVirtualDisplayAuthFile
 } from './xvfb-xauthority'
+import { errorMessage } from '../../../shared/errors/error-message'
 
 // Linux offscreen serve needs X11 before ready; Electron headless/Ozone-headless also crash on page load, so provision Xvfb when absent.
 
@@ -280,10 +282,7 @@ function startVirtualDisplay(displayNumber: number): DisplayStart | 'unavailable
   } catch (error) {
     removeVirtualDisplayAuthFile(authFilePath)
     xvfbAuthFilePath = null
-    console.warn(
-      '[serve] Could not start Xvfb:',
-      error instanceof Error ? error.message : String(error)
-    )
+    console.warn('[serve] Could not start Xvfb:', errorMessage(error))
     return 'unavailable'
   }
 
@@ -310,7 +309,12 @@ function startVirtualDisplay(displayNumber: number): DisplayStart | 'unavailable
 
   // -terminate waits for a first client; retain explicit cleanup until Electron is ready.
   process.once('exit', stopVirtualDisplay)
-  app.once('ready', () => process.removeListener('exit', stopVirtualDisplay))
+  app.once('ready', () => {
+    process.removeListener('exit', stopVirtualDisplay)
+    void removeAbandonedVirtualDisplayAuthFiles(authFilePath).catch((error: unknown) => {
+      console.warn('[serve] Could not clear old Xauthority files:', errorMessage(error))
+    })
+  })
 
   return 'ready'
 }

@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { chmod, copyFile, lstat, mkdir, readlink, rename, rm, symlink } from 'node:fs/promises'
 import path from 'node:path'
-import { isAbsentFsError } from './git-checkpoint-attributes-guard'
 import {
   assertParentContainedInRoot,
   canSafelyOverwriteForRollback,
@@ -15,6 +14,7 @@ import {
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const BACKUP = orcaFileName('orca-rewind-backup-')
+import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
 
 export type ApprovedDirectorySnapshot = {
   rootIdentity: string
@@ -106,7 +106,7 @@ export class RawWorkspaceBackup {
     try {
       info = await lstat(hostPath, { bigint: true })
     } catch (error) {
-      if (isAbsentFsError(error)) {
+      if (isDefinitiveAbsence(error)) {
         await this.captureBlockingAncestor(baseDir, relPath, wslDistro)
       }
       this.entries.set(hostPath, {

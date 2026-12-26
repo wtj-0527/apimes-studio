@@ -47,6 +47,8 @@ import {
   APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE,
   APIMES_DAEMON_TERMINAL_HOST_FILENAME,
   APIMES_DAEMON_TERMINAL_HOST_SLOT_FILE,
+  APIMES_DAEMON_WORKTREE_COW_CLONE_FILENAME,
+  APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE,
   APIMES_DAEMON_SERVER_TARGET_FILENAME,
   APIMES_DAEMON_VERSION_FILENAME,
   orcadNodePtySlotFiles,
@@ -60,7 +62,8 @@ import {
 import {
   findSlotProblems,
   readManifest,
-  slotNeedsTerminalHost
+  slotNeedsTerminalHost,
+  slotNeedsWorktreeCowClone
 } from '../prebuilds/orcad-prebuild-slot-contents.mjs'
 import {
   agentBrowserDependencyBinaryPath,
@@ -151,7 +154,10 @@ function stagePrebuildSlot(target) {
   const expected = orcadNodePtySlotFiles(target).sort()
   const providerExec = targetIsWindows ? [] : [APIMES_DAEMON_PROVIDER_EXEC_SLOT_FILE]
   const terminalHost = slotNeedsTerminalHost(target) ? [APIMES_DAEMON_TERMINAL_HOST_SLOT_FILE] : []
-  const expectedAll = [...expected, ...providerExec, ...terminalHost].sort()
+  const cowClone = slotNeedsWorktreeCowClone(target)
+    ? [APIMES_DAEMON_WORKTREE_COW_CLONE_SLOT_FILE]
+    : []
+  const expectedAll = [...expected, ...providerExec, ...terminalHost, ...cowClone].sort()
   if (slotFiles.join('\0') !== expectedAll.join('\0')) {
     throw new Error(
       `[build-orcad] ${target} prebuild ships ${slotFiles.join(', ')}; orcad-artifacts.ts expects ${expectedAll.join(', ')}`
@@ -189,6 +195,12 @@ function stagePrebuildSlot(target) {
   }
   for (const file of terminalHost) {
     const destination = join(OUT_DIR, ...APIMES_DAEMON_TERMINAL_HOST_FILENAME.split('/'))
+    mkdirSync(dirname(destination), { recursive: true })
+    copyFileSync(join(PREBUILDS_DIR, target, ...file.split('/')), destination)
+    chmodSync(destination, 0o755)
+  }
+  for (const file of cowClone) {
+    const destination = join(OUT_DIR, ...APIMES_DAEMON_WORKTREE_COW_CLONE_FILENAME.split('/'))
     mkdirSync(dirname(destination), { recursive: true })
     copyFileSync(join(PREBUILDS_DIR, target, ...file.split('/')), destination)
     chmodSync(destination, 0o755)

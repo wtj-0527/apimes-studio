@@ -2,6 +2,19 @@ import { mkdirSync, realpathSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+// The released desktop and Node CLI read these before the test can attach.
+const offlineOrigin = 'https://127.0.0.1:1'
+export const offlineApimesEnv = {
+  APIMES_STUDIO_NO_HEARTBEAT: '1',
+  DO_NOT_TRACK: '1',
+  APIMES_BASE_URL: offlineOrigin,
+  APIMES_STUDIO_CLOUD_API_URL: offlineOrigin,
+  APIMES_STUDIO_CONNECTOR_URL: offlineOrigin,
+  APIMES_STUDIO_RELAY_URL: offlineOrigin,
+  APIMES_STUDIO_PUSH_GATEWAY_URL: offlineOrigin,
+  APIMES_STUDIO_ARTIFACTS_API_URL: offlineOrigin
+} as const
+
 const RESTRICTED_ENV_KEYS = new Set([
   'HOME',
   'USERPROFILE',
@@ -9,6 +22,9 @@ const RESTRICTED_ENV_KEYS = new Set([
   'HOMEPATH',
   'CODEX_HOME',
   'APIMES_STUDIO_CODEX_HOME',
+  'APIMES_STUDIO_CLI_BIN_DIR',
+  'APIMES_STUDIO_CLI_COMMAND',
+  'APIMES_STUDIO_CLI_INSTALL_PATH',
   'ZCODE_DATA_BASE_DIR',
   'ZCODE_PERSONAL_PROVIDER_CONFIG_FILE',
   // Why: Orca's spawn hook writes Claude folder trust into the config this names.
@@ -63,9 +79,16 @@ function definedEnvEntries(env: NodeJS.ProcessEnv): [string, string][] {
 }
 
 function stripAmbientHomeAndCodexEnv(env: NodeJS.ProcessEnv): Record<string, string> {
-  return Object.fromEntries(
+  const clean = Object.fromEntries(
     definedEnvEntries(env).filter(([key]) => !RESTRICTED_ENV_KEYS.has(key.toUpperCase()))
   )
+  const hostBin = env.APIMES_STUDIO_CLI_BIN_DIR
+  if (hostBin && clean.PATH) {
+    clean.PATH = clean.PATH.split(path.delimiter)
+      .filter((dir) => !areSameHomePath(dir, hostBin))
+      .join(path.delimiter)
+  }
+  return clean
 }
 
 export function createElectronHomeIsolation({
@@ -99,6 +122,11 @@ export function createElectronHomeIsolation({
       ...stripAmbientHomeAndCodexEnv(inheritedEnv),
       ...Object.fromEntries(definedEnvEntries(launchEnv)),
       ...extraEnv,
+      ...offlineApimesEnv,
+      // Packaged serve otherwise replaces the first Studio launcher it finds on PATH.
+      ...(process.platform !== 'win32'
+        ? { APIMES_STUDIO_CLI_INSTALL_PATH: path.join(isolatedHome, '.local', 'bin', 'apimes') }
+        : {}),
       HOME: isolatedHome,
       USERPROFILE: isolatedHome,
       APIMES_STUDIO_E2E_USER_DATA_DIR: userDataDir,

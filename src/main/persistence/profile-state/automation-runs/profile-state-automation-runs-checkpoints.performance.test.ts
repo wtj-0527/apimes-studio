@@ -1,7 +1,7 @@
 // Perf contract: warm appends must retain bounded hash checkpoints as the saved history grows.
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { isRecord } from '../documents/profile-state-document-validation'
+import { isRecord } from '../../../../shared/validation/record'
 import { openProfileStateDatabase } from '../database/profile-state-database'
 import { PROFILE_STATE_DOCUMENT_VERSION } from '../database/profile-state-database-schema'
 import { readProfileStateRevision } from '../database/profile-state-revision'

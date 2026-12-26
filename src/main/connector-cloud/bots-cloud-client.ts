@@ -10,6 +10,7 @@ import {
   ConnectorBotSlackPostAsResponse,
   ConnectorBotSlackStateResponse,
   ConnectorBotSlackViaOrcaResponse,
+  type SlackAdminRequest,
   ConnectorSlackGrantResponse,
   BOT_SLACK_SIGN_IN_OFF,
   type BotSlackResult,
@@ -105,17 +106,17 @@ export function botsCloudClient(cloud: Pick<ConnectorCloud, 'call'>) {
           { method: 'DELETE' }
         )
       ),
-    /** Creates or resumes the bot's app; the link installs it. `viaOrca`: APIMes Studio may add it instead. */
+    /** Creates or resumes the bot's app; the link installs it. `orca`: APIMes Studio may add it instead. */
     setUpSlackApp: async (
       botId: string,
       teamId: string,
-      viaOrca = false,
+      orca?: { viaOrca: true; adminRequest?: SlackAdminRequest },
       beforeSend?: ConnectorCallOptions['beforeSend']
     ) =>
       answer(
         await cloud.call(
           `${botSlack(botId)}/apps`,
-          { v: 1, teamId, ...(viaOrca ? { viaOrca } : {}) },
+          { v: 1, teamId, ...orca },
           ConnectorBotSlackViaOrcaResponse,
           { timeoutMs: APP_SETUP_TIMEOUT_MS, beforeSend }
         )

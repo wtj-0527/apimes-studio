@@ -8,7 +8,7 @@ import type {
 import { NativeChatBotCreateOfferCard } from './NativeChatBotCreateOfferCard'
 import { NativeChatBotRequestCard } from './NativeChatBotRequestCard'
 import { NativeChatConnectorOfferCard } from './NativeChatConnectorOfferCard'
-import { connectorOffered } from '../bots/bot-connectors'
+import { connectorOffered } from '../bots/connectors/bot-connectors'
 import { NativeChatImportDoneCard } from './NativeChatImportDoneCard'
 import { NativeChatImportPlanCard } from './NativeChatImportPlanCard'
 import { NativeChatMemoryUpdatedRow } from './NativeChatMemoryUpdatedRow'

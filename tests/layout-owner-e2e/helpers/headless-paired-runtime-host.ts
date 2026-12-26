@@ -7,7 +7,7 @@ import path from 'node:path'
 import { _electron as electron, type ElectronApplication } from '@stablyai/playwright-test'
 import { RuntimeClient } from '../../../src/cli/runtime/client'
 import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
-import { getOrcaElectronLaunchArgs } from './electron-launch-args'
+import { getIsolatedElectronArgs, getOrcaElectronLaunchArgs } from './electron-launch-args'
 import {
   cleanupE2EDaemons,
   closeElectronAppForE2E,
@@ -147,6 +147,9 @@ export async function launchHeadlessPairedRuntimeHost(
       isolation.env.AGENT_BROWSER_SOCKET_DIR = agentBrowserSocketDir
     }
     const mainPath = path.join(process.cwd(), 'out', 'main', 'index.js')
+    const electronArgs = options.executablePath
+      ? getIsolatedElectronArgs()
+      : getOrcaElectronLaunchArgs(mainPath, false)
     const launchServeProcess = (
       launchEnv: Record<string, string> = isolation.env
     ): Promise<ElectronApplication> =>
@@ -154,7 +157,7 @@ export async function launchHeadlessPairedRuntimeHost(
         .launch({
           ...(options.executablePath ? { executablePath: options.executablePath } : {}),
           args: [
-            ...(options.executablePath ? [] : getOrcaElectronLaunchArgs(mainPath, false)),
+            ...electronArgs,
             '--serve',
             '--serve-json',
             '--serve-port',
@@ -188,7 +191,7 @@ export async function launchHeadlessPairedRuntimeHost(
       offer,
       userDataDir,
       env: isolation.env,
-      electronArgs: options.executablePath ? [] : getOrcaElectronLaunchArgs(mainPath, false),
+      electronArgs,
       restartServeProcess: async (restartOptions = {}) => {
         if (options.pinnedServePort !== true) {
           throw new Error(

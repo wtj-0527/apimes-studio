@@ -10,6 +10,7 @@ import {
 } from './startup-command-submission'
 import { quoteStartupArg } from '../../agent-launch/startup/tui-agent-startup-shell'
 import { orcaFileName } from '../../branding/apimes-machine-names'
+import { errorMessage } from '../../errors/error-message'
 
 export const STAGED_STARTUP_COMMAND_PREFIX = orcaFileName('orca-launch-')
 
@@ -114,7 +115,7 @@ export function stageStartupCommand(args: {
     return {
       command: args.command,
       delivery: 'typed-after-stage-failed',
-      failure: error instanceof Error ? error.message : String(error)
+      failure: errorMessage(error)
     }
   }
   return {

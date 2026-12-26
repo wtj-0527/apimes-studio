@@ -8,8 +8,8 @@ import { realFolderUnderRoot } from '../filesystem/real-folder-under-root'
 import { createSettledFileCache, type RecordedSkillTreeStat } from './bot-skill-copy-stat-cache'
 import { compareCodeUnits, digestSkillTree, inspectPathState } from './bot-skill-copy-tree'
 import { orcaFileName } from '../../shared/branding/apimes-machine-names'
+import { isPlainRecord } from '../../shared/validation/plain-record'
 
-const COPIES_MANIFEST_DIR = orcaFileName('.orca')
 const COPIES_MANIFEST_FILE = 'bot-skill-copies.json'
 const COPIES_MANIFEST_VERSION = 1
 const SHA256_HEX = /^[a-f0-9]{64}$/u
@@ -110,12 +110,8 @@ function isValidSkillEntryName(name: string): boolean {
   )
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function parseTreeStat(value: unknown): RecordedSkillTreeStat | undefined {
-  if (!isRecord(value)) {
+  if (!isPlainRecord(value)) {
     return undefined
   }
   const { fingerprint, fileCount, totalBytes, maxTimestampMs, verifiedAtMs } = value
@@ -168,7 +164,11 @@ function parseCleanupBackups(
   }
   const byName = new Map<string, ManagedSkillCopyBackupCleanup>()
   for (const item of value) {
-    if (!isRecord(item) || typeof item.name !== 'string' || !isValidBackupName(item.name, name)) {
+    if (
+      !isPlainRecord(item) ||
+      typeof item.name !== 'string' ||
+      !isValidBackupName(item.name, name)
+    ) {
       return null
     }
     if (item.name === pendingBackup) {
@@ -193,7 +193,7 @@ function parseCopyEntry(name: string, value: unknown): ManagedSkillCopyEntry | n
   if (typeof value === 'string' && SHA256_HEX.test(value)) {
     return { digest: value }
   }
-  if (!isRecord(value)) {
+  if (!isPlainRecord(value)) {
     return null
   }
   const { digest, previousDigest, pendingBackup, cleanupBackups } = value
@@ -239,18 +239,18 @@ export async function readManagedSkillCopies(
   home: string,
   realHome: string
 ): Promise<ReadManagedSkillCopiesResult> {
-  const manifestPath = join(realHome, COPIES_MANIFEST_DIR, COPIES_MANIFEST_FILE)
+  const manifestPath = join(realHome, orcaFileName('.orca'), COPIES_MANIFEST_FILE)
   const miss = (ok: boolean): ReadManagedSkillCopiesResult => {
     manifestCache.delete(manifestPath)
     return ok ? { status: 'ok', entries: new Map() } : { status: 'unreadable' }
   }
-  const dirState = await inspectPathState(join(home, COPIES_MANIFEST_DIR))
+  const dirState = await inspectPathState(join(home, orcaFileName('.orca')))
   if (dirState.state === 'missing') {
     return miss(true)
   }
   if (
     dirState.state === 'unreadable' ||
-    (await realFolderUnderRoot(home, realHome, [COPIES_MANIFEST_DIR])) !== 'real'
+    (await realFolderUnderRoot(home, realHome, [orcaFileName('.orca')])) !== 'real'
   ) {
     return miss(false)
   }
@@ -272,9 +272,9 @@ export async function readManagedSkillCopies(
     return miss(isDefinitiveAbsence(error))
   }
   if (
-    !isRecord(parsed) ||
+    !isPlainRecord(parsed) ||
     parsed.version !== COPIES_MANIFEST_VERSION ||
-    !isRecord(parsed.entries)
+    !isPlainRecord(parsed.entries)
   ) {
     return miss(false)
   }
@@ -294,8 +294,8 @@ export async function writeManagedSkillCopies(
   realHome: string,
   entries: ReadonlyMap<string, ManagedSkillCopyEntry>
 ): Promise<void> {
-  const state = await realFolderUnderRoot(home, realHome, [COPIES_MANIFEST_DIR])
-  const manifestPath = join(realHome, COPIES_MANIFEST_DIR, COPIES_MANIFEST_FILE)
+  const state = await realFolderUnderRoot(home, realHome, [orcaFileName('.orca')])
+  const manifestPath = join(realHome, orcaFileName('.orca'), COPIES_MANIFEST_FILE)
   manifestCache.delete(manifestPath)
   if (entries.size === 0) {
     if (state === 'real') {
@@ -311,7 +311,7 @@ export async function writeManagedSkillCopies(
     throw new Error('bot-skill-copies-manifest-unavailable')
   }
   if (state === 'missing') {
-    await mkdir(join(realHome, COPIES_MANIFEST_DIR)).catch((error: NodeJS.ErrnoException) => {
+    await mkdir(join(realHome, orcaFileName('.orca'))).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'EEXIST') {
         throw error
       }

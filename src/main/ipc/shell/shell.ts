@@ -1,3 +1,4 @@
+import { openInFileManager } from './open-in-file-manager'
 import { translateMain } from '../../i18n/main-i18n'
 import { apimesOpensExternalUrl } from '../../../shared/branding/apimes-links'
 import { BrowserWindow, ipcMain, shell } from 'electron'
@@ -30,6 +31,7 @@ import {
   openPathInDefaultApp
 } from '../../external-editors/default-app-location-open'
 import { registerForwardedUrlOpenHandler } from './forwarded-url-open-handler'
+import { safeMailtoUrl } from './safe-mailto-url'
 import { toSshExecutionHostId } from '../../../shared/execution-host/execution-host'
 import {
   isEditorSshHostForOwner,
@@ -43,23 +45,6 @@ import { registerShellUncConfirmationHandler } from './shell-unc-confirmation-ha
 
 const REPO_ICON_IMAGE_MIME_TYPES: Record<string, string> = {
   '.png': 'image/png'
-}
-
-async function openInFileManager(
-  store: ShellHandlerStore,
-  pathValue: string,
-  ownerHostId: unknown
-): Promise<ShellOpenLocalPathResult> {
-  const target = await resolveOwnedPathTarget(pathValue, ownerHostId, store)
-  if (!target.ok) {
-    return target
-  }
-  try {
-    shell.showItemInFolder(target.path)
-    return { ok: true }
-  } catch {
-    return { ok: false, reason: 'launch-failed' }
-  }
 }
 
 type ShellHandlerStore = Pick<Store, 'getSshTarget' | 'getSettings'> &
@@ -129,7 +114,7 @@ async function openWithSystemDefault(
   textInEditor: boolean,
   location?: RuntimeFileOpenPosition
 ): Promise<ShellOpenFileResult> {
-  // Why owned resolution: a WSL host's file opens in place through its `\\wsl.localhost` share (D5).
+  // Why owned resolution: a WSL host's file opens in place through its `\\wsl.localhost` share.
   const target = await resolveOwnedPathTarget(pathValue, ownerHostId, store)
   if (!target.ok) {
     return 'failed'
@@ -199,6 +184,11 @@ export function registerShellHandlers(
     }
 
     return shell.openExternal(parsed.toString())
+  })
+
+  ipc.handle('shell:openMailto', (_event, rawUrl: string) => {
+    const url = safeMailtoUrl(rawUrl)
+    return url ? shell.openExternal(url) : undefined
   })
 
   ipc.handle(

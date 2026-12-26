@@ -20,6 +20,7 @@ import {
   type OtherAutomaticWork
 } from '../../../shared/terminal/pty/admission/host-automatic-work-budget'
 import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
+import { errorMessage } from '../../../shared/errors/error-message'
 
 // Leave roughly half the default macOS PTY limit for other terminals and agent-owned PTYs.
 export const DEFAULT_MAX_HOST_TERMINALS = 256
@@ -191,7 +192,7 @@ export class HostTerminalLedger {
       } catch (error) {
         this.dirFailed = true
         this.options.log('host-terminal-ledger-unavailable', {
-          error: error instanceof Error ? error.message : String(error)
+          error: errorMessage(error)
         })
         return null
       }

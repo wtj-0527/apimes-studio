@@ -23,7 +23,7 @@ import Database from '../sqlite/sync-database'
 
 export const dbName = /\.(?:db|sqlite3?)$/i
 const legacy =
-  /^(?:apimes-studio-(?:data|profile-index)|agent-session-journal|mobile-notification-dismissals|browser-session-meta)\.jsonl?$/
+  /^(?:apimes-studio-(?:data|profile-index)|agent-session-journal|mobile-notification-dismissals|browser-session-meta|settings)\.jsonl?$/
 const roots = new Set([
   'profiles',
   'ai-vault',

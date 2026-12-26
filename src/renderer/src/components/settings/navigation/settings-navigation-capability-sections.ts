@@ -154,6 +154,7 @@ export function buildSetupSettingsSections(
     isWebClient,
     defaultWorktreeHostAvailable = false,
     showUpdateDelay = true,
+    showSettingsFile = false,
     showRemoteServerUpdates = false
   }: SettingsNavigationBuildOptions,
   t: Translate = translate
@@ -227,6 +228,7 @@ export function buildSetupSettingsSections(
         includeDefaultWorktreeHost: defaultWorktreeHostAvailable,
         includeAutomaticUpdates: showDesktopOnlySettings,
         includeUpdateDelay: showUpdateDelay,
+        includeSettingsFile: showSettingsFile,
         includeRemoteServerUpdates: showRemoteServerUpdates
       }),
       group: 'interface'

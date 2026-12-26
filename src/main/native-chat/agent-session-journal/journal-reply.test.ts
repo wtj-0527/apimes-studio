@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import { message, messageFixture, target } from './journal-sql-message.test-fixture'
-import { readJournalDomainClientForms } from './journal-domain-item-presentation'
+import { message, messageFixture, target } from './writing/journal-sql-message.test-fixture'
+import { readJournalDomainClientForms } from './items/journal-domain-item-presentation'
 import { storedMessageBody } from './durable-rows/journal-storage-schema'
 import { SendBody } from '../../../shared/rpc-contract/structured-agent-session/structured-agent-session-message-params'
 import { projectStructuredItemToNativeChat } from '../../../shared/agent-session/view/structured-agent-session-projection'

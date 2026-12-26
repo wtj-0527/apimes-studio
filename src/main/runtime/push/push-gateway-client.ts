@@ -31,7 +31,8 @@ const SendResponseSchema = lazyZodSchema(() =>
       .array(
         z.object({
           registrationId: z.string().min(1).max(512),
-          status: z.enum(['queued', 'dead', 'rate_limited', 'error'])
+          status: z.enum(['queued', 'dead', 'rate_limited', 'error']),
+          receiptId: z.string().uuid().optional()
         })
       )
       .max(64)
@@ -130,6 +131,7 @@ export class PushGatewayClient {
   async send(input: {
     registrationIds: readonly string[]
     notification: PushSendNotification
+    receipts?: 'request' | readonly (string | undefined)[]
   }): Promise<PushGatewayResult<{ results: readonly PushSendResult[] }>> {
     // The queue and Android delivery use local deadlines. Translate only on the gateway boundary.
     let notification = input.notification

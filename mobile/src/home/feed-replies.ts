@@ -1,6 +1,6 @@
 import type { AgentListRow } from '../agents/agent-list-rows'
-import type { BotFaceState } from '../bots/BotFace'
-import { hostBotsKey } from '../bots/host-bots-read'
+import type { BotFaceState } from '../bots/avatars/BotFace'
+import { hostBotsKey } from '../bots/core/host-bots-read'
 import type { HomeBotRow } from './bots/home-bot-rows'
 
 export type FeedReply =

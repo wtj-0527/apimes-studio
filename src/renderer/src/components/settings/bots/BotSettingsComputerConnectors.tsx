@@ -5,8 +5,8 @@ import {
   type BotConnector,
   botsLinkSummary,
   useBotConnectorAvailable
-} from '@/components/bots/bot-connectors'
-import { BotHostSignInNotice } from '@/components/bots/BotConnectorsHostNotice'
+} from '@/components/bots/connectors/bot-connectors'
+import { BotHostSignInNotice } from '@/components/bots/connectors/BotConnectorsHostNotice'
 import {
   ConnectorPlanNotice,
   useConnectorPlanRow

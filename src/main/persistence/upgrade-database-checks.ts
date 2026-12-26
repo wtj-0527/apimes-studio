@@ -1,13 +1,13 @@
 import { lstatSync } from 'node:fs'
 import { basename, dirname, join, sep } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
-import { legacyDestinationFileIdentity } from '../native-chat/agent-session-journal/journal-legacy-retirement-files'
+import { legacyDestinationFileIdentity } from '../native-chat/agent-session-journal/legacy-retirement/journal-legacy-retirement-files'
 import {
   JOURNAL_LEGACY_RETIREMENT,
   isLegacyProofLayout
-} from '../native-chat/agent-session-journal/journal-legacy-retirement-state'
+} from '../native-chat/agent-session-journal/legacy-retirement/journal-legacy-retirement-state'
 import { isTransientSqliteContention } from '../sqlite/sqlite-read-failure'
-import { isRecord } from './profile-state/documents/profile-state-document-validation'
+import { isRecord } from '../../shared/validation/record'
 import { dbName } from './pre-upgrade-backup'
 import { AGENT_IDENTITY_SCHEMA_VERSION } from '../agent-hooks/identity/agent-provider-key'
 import { BOT_ITEMS_SCHEMA_VERSION } from '../bots/bot-items-schema-version'

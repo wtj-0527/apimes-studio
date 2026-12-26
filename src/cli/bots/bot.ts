@@ -24,13 +24,10 @@ import {
   type BotChatsCloseResult,
   type BotChatsResult
 } from './bot-chats-format'
+import { followUpServerFlag } from '../hosts/remote-server-selection'
 import { formatBotAsks, type BotAsksResult } from './bot-asks-format'
 import { readInjectedBotToken } from '../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import { orcaCloudNeedsSignIn } from '../../shared/bots/host-orca-sign-in'
-
-export function formatBot(bot: Bot): string {
-  return `${bot.name} (${bot.agent}${bot.paused ? ', paused' : ''})  id: ${bot.id}`
-}
 
 export function callBots<TResult>(
   client: HandlerContext['client'],
@@ -149,7 +146,7 @@ export const BOT_HANDLERS: Record<string, CommandHandler> = {
       ...(botId ? { botId } : {}),
       ...(flags.has('all') ? { all: true } : {})
     })
-    printResult(result, json, (value) => formatBotChats(value))
+    printResult(result, json, (value) => formatBotChats(value, followUpServerFlag(flags)))
   },
   'bot asks': async ({ client, json }) => {
     const botToken = readInjectedBotToken()
@@ -170,7 +167,7 @@ export const BOT_HANDLERS: Record<string, CommandHandler> = {
       if (error instanceof RuntimeClientError && error.code === 'method_not_found') {
         throw new RuntimeClientError(
           'incompatible_runtime',
-          'This APIMes Studio cannot close chats yet. Update APIMes Studio and try again.'
+          'This Orca cannot close chats yet. Update Orca and try again.'
         )
       }
       throw error

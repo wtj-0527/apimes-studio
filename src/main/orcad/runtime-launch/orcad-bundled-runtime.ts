@@ -25,10 +25,8 @@ export function resolveBundledOrcadRuntime(directory: string): string | null {
   if (!hasMarker && isBunCompiledExecutable()) {
     return join(directory, orcadStandaloneExecutable(process.platform))
   }
-  if (!hasMarker && !hasTarget) {
-    if (!existsSync(join(directory, APIMES_DAEMON_VERSION_FILENAME))) {
-      return null
-    }
+  if (!hasMarker && !hasTarget && !existsSync(join(directory, APIMES_DAEMON_VERSION_FILENAME))) {
+    return null
   }
   if (!hasTarget) {
     throw new OrcadBundledRuntimeError('The bundled APIMes Studio runtime target is missing')

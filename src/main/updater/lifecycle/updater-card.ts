@@ -144,7 +144,7 @@ export abstract class UpdaterCard extends UpdaterDownloadInstall {
   }
 
   dismissNudge(): void {
-    super.dismissNudge()
+    this.nudgeCampaign.dismiss()
   }
 
   dismissAvailableUpdate(): void {

@@ -1,7 +1,7 @@
 import { retryUpgradeBackup } from '../../pre-upgrade-backup'
 import { parentPort, workerData } from 'node:worker_threads'
 import { writeProfileStateBackup } from './profile-state-backup-job'
-import { isRecord } from '../documents/profile-state-document-validation'
+import { isPlainRecord } from '../../../../shared/validation/plain-record'
 import { installWorkerSendLedger } from '../../../worker-threads/worker-send-ledger'
 
 installWorkerSendLedger('orca-profile-state-backup')
@@ -12,7 +12,7 @@ if (!parentPort) {
 const port = parentPort
 const request: unknown = workerData
 if (
-  isRecord(request) &&
+  isPlainRecord(request) &&
   request.kind === 'cleanup-upgrade' &&
   typeof request.root === 'string' &&
   typeof request.latestTime === 'number'
@@ -31,7 +31,7 @@ if (
     )
     .finally(() => port.close())
 } else if (
-  isRecord(request) &&
+  isPlainRecord(request) &&
   request.kind === 'upgrade' &&
   typeof request.root === 'string' &&
   typeof request.version === 'string'
@@ -44,7 +44,7 @@ if (
     .finally(() => port.close())
 } else {
   if (
-    !isRecord(request) ||
+    !isPlainRecord(request) ||
     typeof request.databasePath !== 'string' ||
     typeof request.profileId !== 'string' ||
     typeof request.targetPath !== 'string' ||

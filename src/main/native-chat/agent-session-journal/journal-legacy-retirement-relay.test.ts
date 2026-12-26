@@ -22,12 +22,12 @@ import {
   setOptIn,
   shutdownTelemetry
 } from '../../telemetry/client'
-import { LegacyJournalRetirementReporter } from './journal-legacy-retirement-outcome'
-import { installLegacyJournalRetirementReporting } from './journal-legacy-retirement-reporting'
+import { LegacyJournalRetirementReporter } from './legacy-retirement/journal-legacy-retirement-outcome'
+import { installLegacyJournalRetirementReporting } from './legacy-retirement/journal-legacy-retirement-reporting'
 import {
   getLegacyJournalRetirementRelay,
   installLegacyJournalRetirementRelay
-} from './journal-legacy-retirement-relay'
+} from './legacy-retirement/journal-legacy-retirement-relay'
 
 const capture = vi.hoisted(() => {
   vi.stubGlobal('APIMES_STUDIO_BUILD_IDENTITY', 'stable')

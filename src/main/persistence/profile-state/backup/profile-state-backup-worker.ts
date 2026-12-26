@@ -10,7 +10,7 @@ import {
   resolveWorkerThreadEntryPath
 } from '../../../worker-threads/worker-thread-entry-path'
 import { type ProfileStateBackupJob, writeProfileStateBackup } from './profile-state-backup-job'
-import { isRecord } from '../documents/profile-state-document-validation'
+import { isPlainRecord } from '../../../../shared/validation/plain-record'
 
 const WORKER_FILENAME = 'profile-state-backup-worker-entry.js'
 const BACKUP_TIMEOUT_MS = 10 * 60_000
@@ -95,7 +95,7 @@ async function runBackupJob(
       options.timeoutMs ?? BACKUP_TIMEOUT_MS
     )
     worker.on('message', (response: unknown) => {
-      if (!isRecord(response) || typeof response.ok !== 'boolean') {
+      if (!isPlainRecord(response) || typeof response.ok !== 'boolean') {
         failure = new Error('Invalid profile state backup worker response')
       } else if (!response.ok) {
         failure = new Error(String(response.error))

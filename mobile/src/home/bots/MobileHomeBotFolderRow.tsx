@@ -35,6 +35,7 @@ import {
   Lightbulb,
   Lock,
   Mail,
+  Pin,
   MapPin,
   MapPinned,
   Megaphone,
@@ -167,6 +168,8 @@ export function MobileHomeBotFolderRow(props: {
   folded: boolean
   t: Translate
   fontScale: number
+  pinned: boolean
+  onLongPress: () => void
   onToggle: () => void
 }) {
   const colors = useMobileColors()
@@ -191,6 +194,7 @@ export function MobileHomeBotFolderRow(props: {
   return (
     <Pressable
       onPress={props.onToggle}
+      onLongPress={props.onLongPress}
       accessibilityRole="button"
       accessibilityState={{ expanded: !folded }}
       accessibilityLabel={[
@@ -223,6 +227,7 @@ export function MobileHomeBotFolderRow(props: {
           <Text numberOfLines={1} style={[styles.title, unread && styles.unread]}>
             {props.name}
           </Text>
+          {props.pinned ? <Pin size={14} color={colors.textMuted} /> : null}
           {waiting > 0 ? <CountBadge count={waiting} /> : null}
         </View>
         {hostLabel ? (

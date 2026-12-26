@@ -9,14 +9,7 @@ import {
 } from '../sqlite/sqlite-schema-write-floor'
 import { ensureActiveItemLinksTable } from './bot-items-cleanup-holds-read'
 import { ensureItemSlackIntentsTable } from './bot-item-slack-intents'
-import {
-  BOT_ITEMS_NEEDS_YOU_ACCOUNTS_INDEX_STEP,
-  BOT_ITEMS_PR_WATCH_STEP,
-  BOT_ITEMS_REASSIGN_STEP,
-  ensureItemsAccountsColumn,
-  NEEDS_YOU_COVERING_INDEXES_SQL,
-  SHARING_PREVIEW_CATCHUP_STEP
-} from './bot-items-accounts-column'
+import * as accounts from './bot-items-accounts-column'
 import type {
   BotItemActor,
   BotItemChatKind,
@@ -163,17 +156,17 @@ const BOT_ITEMS_STEPS_THROUGH_4 = [
  *  step 8 rebuilds the Needs you covering indexes to include acts_for_accounts. */
 export const BOT_ITEMS_MIGRATIONS: readonly SqliteMigration[] = [
   ...BOT_ITEMS_STEPS_THROUGH_4,
-  BOT_ITEMS_REASSIGN_STEP,
-  BOT_ITEMS_PR_WATCH_STEP,
-  SHARING_PREVIEW_CATCHUP_STEP,
-  BOT_ITEMS_NEEDS_YOU_ACCOUNTS_INDEX_STEP
+  accounts.BOT_ITEMS_REASSIGN_STEP,
+  accounts.BOT_ITEMS_PR_WATCH_STEP,
+  accounts.SHARING_PREVIEW_CATCHUP_STEP,
+  accounts.BOT_ITEMS_NEEDS_YOU_ACCOUNTS_INDEX_STEP
 ] as const satisfies { readonly length: typeof BOT_ITEMS_SCHEMA_VERSION }
 
 // Indexes only, applied on every open rather than as a step: a step would make this file read-only
 // to the previous release. Cross-bot queries read live items of one status from the index alone.
 const BOT_ITEMS_INDEX_SQL = `
   DROP INDEX IF EXISTS idx_items_needs_you;
-  ${NEEDS_YOU_COVERING_INDEXES_SQL}
+  ${accounts.NEEDS_YOU_COVERING_INDEXES_SQL}
   CREATE INDEX IF NOT EXISTS idx_items_working ON items(uid) WHERE status = 'working';
   CREATE INDEX IF NOT EXISTS idx_items_waiting ON items(wait_event, uid) WHERE status = 'waiting';
   CREATE INDEX IF NOT EXISTS idx_items_planned_activity ON items(owner_bot_id, MAX(last_activity_at, COALESCE(snoozed_until, last_activity_at)) ASC, number ASC) WHERE status = 'planned';
@@ -267,7 +260,7 @@ const ACTIVE_ITEM_LINKS_TRIGGERS_SQL = `
 export function migrateBotItems(db: SyncDatabase): SqliteSchemaAccess {
   const access = migrateSqliteSchema(db, BOT_ITEMS_MIGRATIONS)
   if (access === 'current') {
-    ensureItemsAccountsColumn(db)
+    accounts.ensureItemsAccountsColumn(db)
     db.exec(BOT_ITEMS_INDEX_SQL)
     ensureActiveItemLinksTable(db, ACTIVE_ITEM_LINKS_TRIGGERS_SQL)
     ensureItemSlackIntentsTable(db)
@@ -330,6 +323,8 @@ export type BotItemMail = {
   id: number
   ownerBotId: string
   chatId: string
+  /** The bot's other chat whose question this answers: the mail goes there while it takes mail. */
+  askedByChatId?: string | null
   changes: { event: BotItemEventRecord; item: BotItemRecord }[]
 }
 

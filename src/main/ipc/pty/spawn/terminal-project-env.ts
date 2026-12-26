@@ -54,7 +54,7 @@ export async function injectTerminalLaunchEnv(
     spawnOptions: { env?: Record<string, string> }
     env: Record<string, string> | undefined
   }
-): Promise<void> {
+): Promise<Record<string, string>> {
   const env = args.env
   if (args.localDaemonAgent && env?.APIMES_STUDIO_TERMINAL_HANDLE) {
     const preparation = prepareAgentPluginCli()
@@ -64,7 +64,7 @@ export async function injectTerminalLaunchEnv(
     Object.assign(env, agentPluginCliEnv(env, { terminal: env.APIMES_STUDIO_TERMINAL_HANDLE }))
   }
   if (!args.worktreeId || !hasProjectSecretStoreMethods(store)) {
-    return
+    return {}
   }
   const repoId = getRepoIdFromWorktreeId(args.worktreeId)
   const { env: projectEnv } = await resolveProjectRuntimeContext({
@@ -79,4 +79,5 @@ export async function injectTerminalLaunchEnv(
     forwardProjectEnvToWsl(projectEnv, args.spawnOptions.env)
     forwardProjectEnvToWsl(projectEnv, args.env)
   }
+  return projectEnv
 }

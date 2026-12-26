@@ -7,8 +7,8 @@ import {
   Server
 } from '../../../../components/icons/app-icons'
 import { deriveBotMentionHostBadge } from '../../../../../../src/shared/bots/bot-mention-targets'
-import { MobileBotAvatar } from '../../../../bots/MobileBotAvatar'
-import { ChatBadgedIcon } from '../../../../bots/MobileBotChatLeading'
+import { MobileBotAvatar } from '../../../../bots/avatars/MobileBotAvatar'
+import { ChatBadgedIcon } from '../../../../bots/chat-tree/MobileBotChatLeading'
 import { useTimeAgo } from '../../../../hooks/use-time-ago'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { spacing, type } from '../../../../theme/mobile-theme'

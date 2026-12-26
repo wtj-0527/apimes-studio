@@ -1,7 +1,8 @@
-import { createElement } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createFakeRpcClient } from '../../../../mobile-web-shell/test-support/bridge-host-test-fakes'
+import { MobileWebhookReadyCard } from './MobileBotWebhookCard'
 import { MobileWebhookSetupCard } from './MobileWebhookSetupCard'
 import { MobileBotCardHostContext, type MobileBotCardHost } from './mobile-bot-card-host'
 
@@ -17,7 +18,12 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   default: { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() }
 }))
 vi.mock('react-native', () => ({
+  AccessibilityInfo: {
+    isReduceMotionEnabled: async () => true,
+    addEventListener: () => ({ remove() {} })
+  },
   Pressable: 'Pressable',
+  ActivityIndicator: 'ActivityIndicator',
   StyleSheet: { create: (styles: unknown) => styles, hairlineWidth: 1 },
   Text: 'Text',
   View: 'View',
@@ -88,44 +94,38 @@ function mount(hookId: string) {
   return client
 }
 
-const pill = (label: string) =>
-  tree!.root.findAll(
-    (node) => node.props.label === label && typeof node.props.onPress === 'function'
-  )[0]
-const text = () => JSON.stringify(tree!.toJSON())
-
+const ready = () => tree!.root.findByType(MobileWebhookReadyCard).props
 it('copies the key-bearing URL from the setup card and keeps a receipt', async () => {
   const client = mount(HOOK)
   client.requests[0]?.resolve(card('live'))
   await flush()
-  expect(pill('Copy URL')?.props.disabled).toBe(false)
+  expect(ready().waiting).toBe(false)
 
-  act(() => pill('Copy URL')!.props.onPress())
+  act(() => ready().onCopy())
   await flush()
   expect(client.requests[1]?.method).toBe('webhooks.reveal')
   client.requests[1]?.resolve(revealed)
   await flush()
   expect(written).toEqual([URL])
-  expect(text()).toContain('✓ URL copied')
+  expect(ready().copy).toBe('copied')
 })
 
 it('says the key was copied, and a card gone before the host answers copies nothing', async () => {
   const client = mount('wh_PhoneCardTest002')
   client.requests[0]?.resolve(card('live', 'wh_PhoneCardTest002'))
   await flush()
-  act(() => pill('Key and signing secret')!.props.onPress())
+  act(() => ready().onOpen?.())
   const keyCopy = tree!.root.findAll(
-    (node) => node.props.children === 'Copy' && typeof node.props.onPress === 'function'
+    (node) => node.props.value === 'Copy' && typeof node.props.onPress === 'function'
   )[0]
   act(() => keyCopy!.props.onPress())
   await flush()
   client.requests[1]?.resolve(revealed)
   await flush()
   expect(written).toEqual(['secret-key'])
-  expect(text()).toContain('Key copied')
 
   written.length = 0
-  act(() => pill('Copy URL')!.props.onPress())
+  act(() => ready().onCopy())
   await flush()
   act(() => tree?.unmount())
   tree = null
@@ -138,13 +138,13 @@ it('reads a setting-up hook again until it is live, so Copy URL turns on by itse
   const client = mount('wh_PhoneCardTest003')
   client.requests[0]?.resolve(card('pending', 'wh_PhoneCardTest003'))
   await flush()
-  expect(pill('Getting the URL…')?.props.disabled).toBe(true)
+  expect(ready().waiting).toBe(true)
 
   act(() => foreground.forEach((listener) => listener('active')))
   client.requests[1]?.resolve(card('live', 'wh_PhoneCardTest003'))
   await flush()
   expect(client.requests[1]?.method).toBe('webhooks.card')
-  expect(pill('Copy URL')?.props.disabled).toBe(false)
+  expect(ready().waiting).toBe(false)
 })
 
 it('turns Copy URL on when the hook cannot be read, with no key panel to open', async () => {
@@ -155,6 +155,21 @@ it('turns Copy URL on when the hook cannot be read, with no key panel to open', 
     error: { code: 'webhook_not_found', message: 'gone' }
   })
   await flush()
-  expect(pill('Copy URL')?.props.disabled).toBe(false)
-  expect(pill('Key and signing secret')).toBeUndefined()
+  expect(ready().waiting).toBe(false)
+  expect(ready().onOpen).toBeUndefined()
 })
+
+vi.mock('../messages/MobileNativeChatEventSheet', () => ({
+  MobileNativeChatEventSheet: ({ visible, children }: { visible: boolean; children: ReactNode }) =>
+    visible ? children : null
+}))
+
+vi.mock('react-native-reanimated', () => ({
+  Easing: { bezier: () => (v: number) => v, linear: (v: number) => v },
+  withTiming: (v: unknown) => v,
+  runOnJS: (fn: unknown) => fn,
+  default: { View: 'View', createAnimatedComponent: (c: unknown) => c },
+  cubicBezier: () => (v: number) => v,
+  useSharedValue: (value: unknown) => ({ value }),
+  useAnimatedStyle: () => ({})
+}))

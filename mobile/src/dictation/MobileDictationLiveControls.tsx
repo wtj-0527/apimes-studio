@@ -9,8 +9,8 @@ import {
   Square,
   X
 } from '../components/icons/app-icons'
-import type { MobileDictationMeter } from '../hooks/mobile-dictation-meter'
-import type { MobileDictationEngineShown } from '../hooks/mobile-dictation-session-state'
+import type { MobileDictationMeter } from './recording/mobile-dictation-meter'
+import type { MobileDictationEngineShown } from './recording/mobile-dictation-session-state'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import {
   COMPOSER_CONTROL_HIT_SLOP,

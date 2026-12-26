@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Builds one orcad package for a server target and, for the build host's own target, places the
-// pinned Node it references at `<out>/../runtimes/node-<sha256>/` (design D2).
+// pinned Node it references at `<out>/../runtimes/node-<sha256>/`.
 import { chmodSync, copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import {
@@ -98,7 +98,7 @@ export async function buildOrcadNode({ target, outputDir, sharedJavaScript, env 
       APIMES_DAEMON_TEMPLATE_JAVASCRIPT: sharedJavaScript ?? '',
       APIMES_DAEMON_BUILD_TARGET: target,
       APIMES_DAEMON_OUT_DIR: outputDir,
-      APIMES_DAEMON_PREBUILDS_DIR: APIMES_DAEMON_PREBUILDS_DIR,
+      APIMES_DAEMON_PREBUILDS_DIR,
       ...(runtimePath ? { APIMES_DAEMON_NODE_RUNTIME_PATH: runtimePath } : {})
     },
     stdio: 'inherit',

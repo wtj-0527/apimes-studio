@@ -137,15 +137,16 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
         ? 'command'
         : 'none'
   const choiceList = useRef<HTMLDivElement>(null)
+  const flatModelList = isSwitcher && Boolean(props.browseOnTab)
   const [legacyExpanded, toggleLegacy] = useLegacyModelsExpanded(
-    models.some((model) => model.id === currentModel && model.isLegacy)
+    !flatModelList && models.some((model) => model.id === currentModel && model.isLegacy)
   )
   const modelRows = agentLaunchSetupModelRows(
     entry.agent,
     searching ? [] : models,
     currentModel,
     modelQuery,
-    legacyExpanded,
+    flatModelList || legacyExpanded,
     modelInArguments
   )
   const modelList = useRef<HTMLDivElement>(null)
@@ -332,15 +333,17 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
                       ) : null}
                       {[
                         ...modelRows.rows.filter(normal).map(renderModelRow),
-                        ...modelRows.legacyRows.filter(normal).map(renderModelRow),
-                        <AgentPickerLegacyModelsToggle
-                          key="legacy-toggle"
-                          total={modelRows.legacyCount}
-                          expanded={legacyExpanded}
-                          disabled={disabled}
-                          selection="palette"
-                          onToggle={toggleLegacy}
-                        />
+                        flatModelList ? null : (
+                          <AgentPickerLegacyModelsToggle
+                            key="legacy-toggle"
+                            total={modelRows.legacyCount}
+                            expanded={legacyExpanded}
+                            disabled={disabled}
+                            selection="palette"
+                            onToggle={toggleLegacy}
+                          />
+                        ),
+                        ...modelRows.legacyRows.filter(normal).map(renderModelRow)
                       ]}
                     </>
                   )}

@@ -19,7 +19,7 @@ import {
 } from '../runtime/orchestration/addressing/session-lineage/structured-session-lineage'
 import { resolveStructuredWorkerIdentityForSession } from '../runtime/orchestration/terminal-authority/structured-sessions/structured-worker-authority'
 import { sessionTabPlaceCheck } from '../runtime/orchestration/mailbox/routing/structured-session-mail-address'
-import { isBotBackgroundRun } from './bot-background-run-records'
+import { isBotBackgroundRun } from './automations/bot-background-run-records'
 import { isThreadLinkedChat, sideChatOwesNothingSync } from './bot-finished-chat-close'
 import { hasQueuedRecoverableSubmission } from './bot-finished-chat-eligibility'
 import { sideChatBoundAutomations } from './bot-side-chat-handover'
@@ -51,7 +51,7 @@ export async function closeBotChatOnRequest(
     return { chatId, title: null, status: 'refused', reason: `${bot.name} has no such chat here.` }
   }
   if (host.deps.store.readOnly) {
-    throw new Error('APIMes Studio cannot close chats on this computer right now.')
+    throw new Error('Orca cannot close chats on this computer right now.')
   }
   const { sessionId } = resolved
   const title = resolved.record.conversationName ?? null
@@ -106,10 +106,12 @@ export async function closeBotChatOnRequest(
     return host.reads.subscriberCount(sessionId) > 0 ? 'Someone is looking at it.' : null
   }
 
-  if (askingChatId && isOrcaSessionId(askingChatId)) {
-    if (canonicalOrcaSessionId(askingChatId, store) === rootId) {
-      return refused('It is the chat you are asking from.')
-    }
+  if (
+    askingChatId &&
+    isOrcaSessionId(askingChatId) &&
+    canonicalOrcaSessionId(askingChatId, store) === rootId
+  ) {
+    return refused('It is the chat you are asking from.')
   }
   const place = sessionTabPlaceCheck(store)
   if (place(sessionId) === 'closed') {
@@ -126,9 +128,8 @@ export async function closeBotChatOnRequest(
       return refused('It has open items.')
     }
   } catch {
-    return refused('APIMes Studio could not read its items. Try again.')
+    return refused('Orca could not read its items. Try again.')
   }
-  // Read without loading the chat: loaded after a restart, it never counts as idle.
   if (await hasQueuedRecoverableSubmission(host, sessionId)) {
     return refused(WORKING)
   }
@@ -158,8 +159,6 @@ export async function closeBotChatOnRequest(
   const cameBack = host.hasSession(sessionId) || host.reads.agentStarting(sessionId)
   return refused(
     late.reason ??
-      (cameBack
-        ? CHANGED
-        : 'Its agent stopped, but APIMes Studio could not close the chat. Try again.')
+      (cameBack ? CHANGED : 'Its agent stopped, but Orca could not close the chat. Try again.')
   )
 }

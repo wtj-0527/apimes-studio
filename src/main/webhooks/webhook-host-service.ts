@@ -23,6 +23,7 @@ import type {
 import type { EventStartGate } from '../automations/automation-trigger-runs'
 import type { ConnectorCloud } from '../connector-cloud/connector-cloud'
 import { checkWebhookCalls, webhookCallText } from './webhook-call-inspection'
+import { WebhookCallEnds, type WebhookEndReporter } from './webhook-call-ends'
 import { WebhookRecoverySweep } from './webhook-recovery-sweep'
 import { WebhookCallRuns, type WebhookCallRunsDeps } from './webhook-call-runs'
 import {
@@ -83,6 +84,7 @@ export type WebhookHostServiceDeps = {
 
 export class WebhookHostService {
   private readonly ledger: WebhookHostLedger
+  private readonly ends: WebhookCallEnds
   private readonly routes: WebhookCloudCalls
   private readonly hooks: WebhookHooks
   private readonly runs: WebhookCallRuns
@@ -92,6 +94,7 @@ export class WebhookHostService {
 
   constructor(private readonly deps: WebhookHostServiceDeps) {
     this.ledger = new WebhookHostLedger(deps.userDataPath, deps.account, deps.newerAgentBotIds)
+    this.ends = new WebhookCallEnds(this.ledger)
     this.routes = deps.routes ?? webhookCloudCalls(() => (this.advertised() ? deps.cloud() : null))
     this.hooks = new WebhookHooks({
       ledger: this.ledger,
@@ -153,9 +156,10 @@ export class WebhookHostService {
     return this.deps.cloud()?.cloudFeatures()?.has(CLOUD_WEBHOOKS_FEATURE) === true
   }
 
-  /** A hello was answered: drop hooks deleted while this host was away. */
-  helloAnswered(answer: { webhookTombstones?: string[] }): void {
+  /** A hello was answered: drop hooks deleted while this host was away, and say which calls are over. */
+  helloAnswered(answer: { webhookTombstones?: string[] }, endsTo: WebhookEndReporter): void {
     this.hooks.dropTombstoned(answer.webhookTombstones ?? [])
+    this.ends.reportTo(endsTo)
     if (this.advertised()) {
       void this.hooks.retryNow()
     }

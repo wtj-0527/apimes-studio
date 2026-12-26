@@ -1,3 +1,4 @@
+import type { BunAotStagedHelper } from '../../shared/runtime/bun-aot-rollout-policy'
 import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 import { legacyMachine } from '../../shared/branding/apimes-legacy-machine'
 import { link, rm } from 'node:fs/promises'
@@ -53,8 +54,10 @@ export function bunAotRuntimeBundledPath(
 }
 export function bunAotDisabledAfterFailureMarkerPath(
   userDataPath: string,
-  appVersion: string
+  appVersion: string,
+  stagedHelper?: BunAotStagedHelper
 ): string {
   // Stored outside `runtime/bun-aot/<version>` so pruning superseded binaries preserves rollback protection.
-  return join(userDataPath, 'runtime', 'bun-aot-failures', `${appVersion}.marker`)
+  const name = stagedHelper ? `${appVersion}.${stagedHelper}` : appVersion
+  return join(userDataPath, 'runtime', 'bun-aot-failures', `${name}.marker`)
 }

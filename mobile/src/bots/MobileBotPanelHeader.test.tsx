@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SectionHeader } from '../components/list/ListGroup'
 import { NavBar, useNavBarScrollDivider } from '../components/nav-bar/NavBar'
 import { applyMobileColorScheme, paletteForScheme } from '../theme/mobile-theme'
-import { MobileBotPanelHeader, type PanelTab } from './MobileBotPanelHeader'
+import { MobileBotPanelHeader, type PanelTab } from './panel/MobileBotPanelHeader'
 
 type MockAnimatedInterpolation = {
   read: () => number

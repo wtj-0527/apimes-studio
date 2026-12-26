@@ -8,9 +8,6 @@ export const APIMES_DAEMON_SNAPSHOT_MEMBERS = [
   'profile-move-intents'
 ] as const
 
-/** Live daemon ownership and regenerable logs must survive restore untouched. */
-export const APIMES_DAEMON_SNAPSHOT_EXCLUDED = ['daemon', 'logs'] as const
-
 export const APIMES_DAEMON_STATE_RESTORE_STAGE_DIRNAME = '.apimes-studiod-state-restore-stage'
 
 export const APIMES_DAEMON_STATE_MUTATION_LOCK_DIRNAME = 'apimes-studiod-state-mutation.lock'

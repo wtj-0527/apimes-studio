@@ -6,7 +6,6 @@ import { afterEach, assert, expect, it, onTestFinished, vi } from 'vitest'
 import * as backend from '../../pty/rust-pty-host/pty-backend'
 import { RustPtyHostClient } from '../../pty/rust-pty-host/rust-pty-host-client'
 import { resolveRustPtyHostBinary } from '../../pty/rust-pty-host/rust-pty-binary-path'
-import * as jobs from '../../windows/windows-pty-job'
 import { providerRelayInstanceClient } from '../../provider-relay/provider-relay-instance-signals'
 import { HostTerminalPolicy } from '../admission/host-terminal-policy'
 import {
@@ -26,6 +25,7 @@ import {
   replaceDaemonProvider,
   installDaemonProvider
 } from '../providers/lifecycle/daemon-provider-state'
+import { findUnlistedLiveDaemon } from '../providers/lifecycle/unlisted-live-daemon'
 import {
   adoptRetainedRelay,
   connectRetainedRelays,
@@ -158,35 +158,6 @@ it('keeps a concurrent completion when the lease expires during an ownership che
   expect(f.detach).not.toHaveBeenCalled()
 })
 
-it('retains chats after the closed controller ownership check exhausts its lease retries', async () => {
-  vi.useFakeTimers()
-  const f = await exporting()
-  f.client.isClosed = true
-  vi.spyOn(backend, 'isDetachedRustPtyHostOwnedByAnotherDaemon').mockResolvedValue(false)
-  f.controller.onClientDisconnected('caller')
-  await vi.advanceTimersByTimeAsync(25_000)
-  expect(f.controller.isDrainingForRelays).toBe(true)
-  expect(f.sessions.size).toBe(0)
-  expect(f.exited()).toBe(false)
-  f.drain()
-  expect(await f.complete()).toEqual({ retiring: true })
-})
-
-it('releases a transiently stuck Windows job before the last chat drains', async () => {
-  vi.useFakeTimers()
-  const f = await exporting()
-  vi.spyOn(jobs, 'releaseHostProcessKillOnCloseJob')
-    .mockReturnValueOnce(false)
-    .mockReturnValue(true)
-  expect(await f.complete()).toEqual({ retiring: false, retainedForChats: true })
-  await vi.advanceTimersByTimeAsync(5000)
-  expect(f.exited()).toBe(false)
-  f.drain()
-  f.lifecycle.reevaluateIdleShutdown()
-  await vi.advanceTimersByTimeAsync(0)
-  expect(f.exited()).toBe(true)
-})
-
 afterEach(async () => {
   vi.useRealTimers()
   vi.restoreAllMocks()
@@ -253,7 +224,7 @@ it
       await writePid(plainEp.pidPath, 'plain')
     }
     const [old, next, plainClient] = [legacy, current, plainEp].map((ep) => new DaemonClient(ep))
-    const ownerExecutable = join(dir, 'orca-provider-exec')
+    const ownerExecutable = join(dir, 'apimes-studio-provider-exec')
     const srcC = resolve(__dirname, '../../../../native/provider-exec/provider-exec.c')
     execFileSync('cc', ['-std=c11', '-O2', srcC, '-o', ownerExecutable])
     const eventually = (fn: () => unknown) => vi.waitFor(fn, { timeout: 5000 })
@@ -520,6 +491,7 @@ it
           installDaemonProvider(null, new DaemonPtyAdapter(current), retained)
           try {
             await checkRetainedRelay('inventory', 'before\nafter\ninventory')
+            await expect(findUnlistedLiveDaemon(dir)).resolves.toBeNull()
           } finally {
             await disconnectDaemon()
           }

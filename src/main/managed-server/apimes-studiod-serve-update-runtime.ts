@@ -21,6 +21,11 @@ export {
   readOrcadActivationRecordStrict,
   writeOrcadActivationRecord
 } from './activation/orcad-activation-record-store'
+export {
+  moveOrcadRecordToNode,
+  noteOrcadBunFailure,
+  readOrcadRuntimeFallbackState
+} from './activation/orcad-runtime-fallback-store'
 export { recoverInterruptedOrcadActivation } from './activation/orcad-activation-recovery'
 export { writeOrcadActivationTransaction } from './activation/orcad-activation-transaction-store'
 export {
@@ -35,6 +40,7 @@ export {
   APIMES_DAEMON_HELD_FENCE_TOKENS_FILE_NAME
 } from './activation/orcad-held-fence-tokens'
 export { orcadSnapshotPath, recoverOrcadIncumbent } from './activation/orcad-incumbent-recovery'
+export { APIMES_DAEMON_EXIT_CONFIGURATION } from '../orcad/serve-startup/orcad-configuration-exit'
 export { APIMES_DAEMON_SHUTDOWN_DEADLINE_MS } from '../orcad/host-lifecycle/managed-stop/orcad-stop-deadlines'
 export { resolveOrcadSlotIdentity } from './activation/orcad-recovery-slot'
 export { rollBackUnchangedOrcadActivation } from './activation/orcad-unchanged-state-rollback'

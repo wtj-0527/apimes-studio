@@ -30,19 +30,20 @@ it('opens and reopens paired Google sign-in in the regular browser and finishes 
   const finished = Promise.withResolvers<unknown>()
   vi.stubGlobal('api', { shell: { openUrl } })
   vi.mocked(callRuntimeRpc).mockImplementation(async (_target, method) => {
-    switch (method) {
-      case 'google.signIn.start':
-        return { flowId: 'flow', revision: 1, phase: 'waiting', prompt }
-      case 'google.finishSignIn':
-        finished.resolve({ flowId: 'flow', revision: 2, phase: 'signedIn', account })
-        return finished.promise
-      case 'google.signIn.wait':
-        return finished.promise
-      case 'google.status':
-        return {}
-      default:
-        throw new Error(`Unexpected method ${method}`)
+    if (method === 'google.signIn.start') {
+      return { flowId: 'flow', revision: 1, phase: 'waiting', prompt }
     }
+    if (method === 'google.finishSignIn') {
+      finished.resolve({ flowId: 'flow', revision: 2, phase: 'signedIn', account })
+      return finished.promise
+    }
+    if (method === 'google.signIn.wait') {
+      return finished.promise
+    }
+    if (method === 'google.status') {
+      return {}
+    }
+    throw new Error(`Unexpected method ${method}`)
   })
 
   const prompted = Promise.withResolvers<{ way: string }>()
@@ -67,20 +68,19 @@ it('rejects a failed sign-in with the host English and its HOST_COPY code', asyn
   const target = { kind: 'environment', environmentId: 'server' } as const
   const english = 'The Google sign-in expired. Start again in APIMes.'
   vi.mocked(callRuntimeRpc).mockImplementation(async (_target, method) => {
-    switch (method) {
-      case 'google.signIn.start':
-        return {
-          flowId: 'flow',
-          revision: 1,
-          phase: 'failed',
-          error: english,
-          errorCode: 'googleSignInExpired'
-        }
-      case 'google.status':
-        return {}
-      default:
-        throw new Error(`Unexpected method ${method}`)
+    if (method === 'google.signIn.start') {
+      return {
+        flowId: 'flow',
+        revision: 1,
+        phase: 'failed',
+        error: english,
+        errorCode: 'googleSignInExpired'
+      }
     }
+    if (method === 'google.status') {
+      return {}
+    }
+    throw new Error(`Unexpected method ${method}`)
   })
   const failure = await connectGoogle(target, { services: ['gmail'] }, () => {}).catch(
     (error: unknown) => error
@@ -107,30 +107,31 @@ it('relays remote Google OAuth through desktop oauthLoopback without paste', asy
   }
   vi.stubGlobal('api', { shell: { openUrl }, oauthLoopback })
   vi.mocked(callRuntimeRpc).mockImplementation(async (_target, method, params) => {
-    switch (method) {
-      case 'google.signIn.start':
-        expect(params).toEqual({ services: ['gmail'], callerLoopbackPort: 45123 })
-        return {
-          flowId: 'flow-relay',
-          revision: 1,
-          phase: 'waiting',
-          prompt: {
-            authorizeUrl,
-            redirectUri,
-            expiresAt: 1_700_000_000_000,
-            browserOpened: false
-          }
+    if (method === 'google.signIn.start') {
+      expect(params).toEqual({ services: ['gmail'], callerLoopbackPort: 45123 })
+      return {
+        flowId: 'flow-relay',
+        revision: 1,
+        phase: 'waiting',
+        prompt: {
+          authorizeUrl,
+          redirectUri,
+          expiresAt: 1_700_000_000_000,
+          browserOpened: false
         }
-      case 'google.finishSignIn':
-        finished.resolve({ flowId: 'flow-relay', revision: 2, phase: 'signedIn', account })
-        return { flowId: 'flow-relay', revision: 2, phase: 'verifying' }
-      case 'google.signIn.wait':
-        return finished.promise
-      case 'google.status':
-        return {}
-      default:
-        throw new Error(`Unexpected method ${method}`)
+      }
     }
+    if (method === 'google.finishSignIn') {
+      finished.resolve({ flowId: 'flow-relay', revision: 2, phase: 'signedIn', account })
+      return { flowId: 'flow-relay', revision: 2, phase: 'verifying' }
+    }
+    if (method === 'google.signIn.wait') {
+      return finished.promise
+    }
+    if (method === 'google.status') {
+      return {}
+    }
+    throw new Error(`Unexpected method ${method}`)
   })
 
   const ways: string[] = []
@@ -188,29 +189,30 @@ it('falls back to paste when the remote Google loopback listener ends early', as
   }
   vi.stubGlobal('api', { shell: { openUrl }, oauthLoopback })
   vi.mocked(callRuntimeRpc).mockImplementation(async (_target, method) => {
-    switch (method) {
-      case 'google.signIn.start':
-        return {
-          flowId: 'flow-drop',
-          revision: 1,
-          phase: 'waiting',
-          prompt: {
-            authorizeUrl,
-            redirectUri,
-            expiresAt: 1_700_000_000_000,
-            browserOpened: false
-          }
+    if (method === 'google.signIn.start') {
+      return {
+        flowId: 'flow-drop',
+        revision: 1,
+        phase: 'waiting',
+        prompt: {
+          authorizeUrl,
+          redirectUri,
+          expiresAt: 1_700_000_000_000,
+          browserOpened: false
         }
-      case 'google.finishSignIn':
-        finished.resolve({ flowId: 'flow-drop', revision: 2, phase: 'signedIn', account })
-        return { flowId: 'flow-drop', revision: 2, phase: 'verifying' }
-      case 'google.signIn.wait':
-        return finished.promise
-      case 'google.status':
-        return {}
-      default:
-        throw new Error(`Unexpected method ${method}`)
+      }
     }
+    if (method === 'google.finishSignIn') {
+      finished.resolve({ flowId: 'flow-drop', revision: 2, phase: 'signedIn', account })
+      return { flowId: 'flow-drop', revision: 2, phase: 'verifying' }
+    }
+    if (method === 'google.signIn.wait') {
+      return finished.promise
+    }
+    if (method === 'google.status') {
+      return {}
+    }
+    throw new Error(`Unexpected method ${method}`)
   })
 
   const ways: string[] = []
@@ -243,32 +245,33 @@ it('falls back to paste without cancelling when remote google.finishSignIn fails
   }
   vi.stubGlobal('api', { shell: { openUrl }, oauthLoopback })
   vi.mocked(callRuntimeRpc).mockImplementation(async (_target, method) => {
-    switch (method) {
-      case 'google.signIn.start':
-        return {
-          flowId: 'flow-retry',
-          revision: 1,
-          phase: 'waiting',
-          prompt: {
-            authorizeUrl,
-            redirectUri,
-            expiresAt: 1_700_000_000_000,
-            browserOpened: false
-          }
+    if (method === 'google.signIn.start') {
+      return {
+        flowId: 'flow-retry',
+        revision: 1,
+        phase: 'waiting',
+        prompt: {
+          authorizeUrl,
+          redirectUri,
+          expiresAt: 1_700_000_000_000,
+          browserOpened: false
         }
-      case 'google.finishSignIn':
-        if (++finishCalls === 1) {
-          throw new Error('Temporary disconnect')
-        }
-        finished.resolve({ flowId: 'flow-retry', revision: 2, phase: 'signedIn', account })
-        return { flowId: 'flow-retry', revision: 2, phase: 'verifying' }
-      case 'google.signIn.wait':
-        return finished.promise
-      case 'google.status':
-        return {}
-      default:
-        throw new Error(`Unexpected method ${method}`)
+      }
     }
+    if (method === 'google.finishSignIn') {
+      if (++finishCalls === 1) {
+        throw new Error('Temporary disconnect')
+      }
+      finished.resolve({ flowId: 'flow-retry', revision: 2, phase: 'signedIn', account })
+      return { flowId: 'flow-retry', revision: 2, phase: 'verifying' }
+    }
+    if (method === 'google.signIn.wait') {
+      return finished.promise
+    }
+    if (method === 'google.status') {
+      return {}
+    }
+    throw new Error(`Unexpected method ${method}`)
   })
 
   const ways: string[] = []
@@ -298,27 +301,27 @@ it('does not open desktop oauthLoopback for local Google sign-in', async () => {
   }
   vi.stubGlobal('api', { shell: { openUrl }, oauthLoopback })
   vi.mocked(callRuntimeRpc).mockImplementation(async (_target, method, params) => {
-    switch (method) {
-      case 'google.signIn.start':
-        expect(params).toEqual({ services: ['gmail'] })
-        return {
-          flowId: 'flow-local',
-          revision: 1,
-          phase: 'waiting',
-          prompt: {
-            authorizeUrl,
-            redirectUri,
-            expiresAt: 1_700_000_000_000,
-            browserOpened: true
-          }
+    if (method === 'google.signIn.start') {
+      expect(params).toEqual({ services: ['gmail'] })
+      return {
+        flowId: 'flow-local',
+        revision: 1,
+        phase: 'waiting',
+        prompt: {
+          authorizeUrl,
+          redirectUri,
+          expiresAt: 1_700_000_000_000,
+          browserOpened: true
         }
-      case 'google.signIn.wait':
-        return { flowId: 'flow-local', revision: 2, phase: 'signedIn', account }
-      case 'google.status':
-        return {}
-      default:
-        throw new Error(`Unexpected method ${method}`)
+      }
     }
+    if (method === 'google.signIn.wait') {
+      return { flowId: 'flow-local', revision: 2, phase: 'signedIn', account }
+    }
+    if (method === 'google.status') {
+      return {}
+    }
+    throw new Error(`Unexpected method ${method}`)
   })
 
   const ways: string[] = []
@@ -344,25 +347,23 @@ it('does not publish a prompt or open the browser when cancelled while arming re
   }
   vi.stubGlobal('api', { shell: { openUrl }, oauthLoopback })
   vi.mocked(callRuntimeRpc).mockImplementation(async (_target, method) => {
-    switch (method) {
-      case 'google.signIn.start':
-        return {
-          flowId: 'flow-cancel-arm',
-          revision: 1,
-          phase: 'waiting',
-          prompt: {
-            authorizeUrl,
-            redirectUri,
-            expiresAt: 1_700_000_000_000,
-            browserOpened: false
-          }
+    if (method === 'google.signIn.start') {
+      return {
+        flowId: 'flow-cancel-arm',
+        revision: 1,
+        phase: 'waiting',
+        prompt: {
+          authorizeUrl,
+          redirectUri,
+          expiresAt: 1_700_000_000_000,
+          browserOpened: false
         }
-      case 'google.signIn.cancel':
-      case 'google.status':
-        return {}
-      default:
-        throw new Error(`Unexpected method ${method}`)
+      }
     }
+    if (method === 'google.signIn.cancel' || method === 'google.status') {
+      return {}
+    }
+    throw new Error(`Unexpected method ${method}`)
   })
 
   const onPrompt = vi.fn()

@@ -24,25 +24,21 @@ import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styl
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { openExternalLink } from '../../../../platform/external-links/external-link'
-import {
-  canEditComment,
-  isResolvableComment,
-  prCommentAuthorName,
-  prCommentLocation
-} from './pr-comment-actions'
+import * as prActions from './pr-comment-actions'
 import { ConfirmModal } from '../../../../components/sheets/ConfirmModal'
 import { PullDownMenu } from '../../../../components/nav-bar/PullDownMenu'
 import { LIST_ROW_PADDING } from '../../../../components/list/ListGroup'
 import type { ActionSheetAction } from '../../../../components/sheets/ActionSheetModal'
 import { PRCommentComposer } from './PRCommentComposer'
 import { PrCommentAvatar } from './PrCommentAvatar'
+import { PrHiddenCommentReason } from './PrHiddenCommentReason'
 import { PrTextLink } from '../PrTextLink'
 import { PrMarkdown } from '../PrMarkdown'
 import { commentRelativeTime } from './pr-comment-relative-time'
 import { prCommentSeverity, type PrCommentSeverity } from './pr-comment-severity'
 import { prCommentPreview, type PrCommentPreview } from './pr-comment-preview'
 
-export { prCommentAuthorName, prCommentLocation }
+export { prCommentAuthorName, prCommentLocation } from './pr-comment-actions'
 
 export type PRCommentRepoSlug = { owner: string; repo: string; host?: string }
 
@@ -112,16 +108,16 @@ export function PrThreadRow({
   const lastReply = replies.at(-1)
   const bot = isBotPRComment(root, botAuthorOverrides)
   const severity = bot ? prCommentSeverity(root.body) : null
-  const location = atLine ? null : prCommentLocation(root)
+  const location = atLine ? null : prActions.prCommentLocation(root)
   const filePath = root.path
-  const canResolve = actions !== undefined && isResolvableComment(root)
+  const canResolve = actions !== undefined && prActions.isResolvableComment(root)
   const resolveBusy = Boolean(canResolve && root.threadId && actions.isResolveBusy(root.threadId))
   const isGitLab = actions?.provider === 'gitlab'
   const canMutate =
     !isGitLab &&
     actions !== undefined &&
     group.kind === 'standalone' &&
-    canEditComment(root, actions.prRepo)
+    prActions.canEditComment(root, actions.prRepo)
   const openThread = onOpenThread && !editing ? () => onOpenThread(false) : undefined
   const ask =
     askToFix && bot && group.kind === 'thread' && root.isResolved !== true ? askToFix : null
@@ -181,7 +177,7 @@ export function PrThreadRow({
           {/* The time on the name's baseline; a long name gives way first. */}
           <View style={styles.byline}>
             <Text style={styles.author} numberOfLines={1}>
-              {prCommentAuthorName(root.author)}
+              {prActions.prCommentAuthorName(root.author)}
             </Text>
             <Text style={styles.time} numberOfLines={1}>
               {commentRelativeTime(root.createdAt, now, t)}
@@ -203,6 +199,7 @@ export function PrThreadRow({
             </Pressable>
           ) : null}
         </View>
+        <PrHiddenCommentReason comment={root} />
         {location ? (
           <PrCommentFileLink
             location={location}
@@ -237,7 +234,9 @@ export function PrThreadRow({
         ) : null}
         {lastReply ? (
           <Text style={styles.reply} numberOfLines={1}>
-            <Text style={styles.replyAuthor}>{prCommentAuthorName(lastReply.author)}</Text>{' '}
+            <Text style={styles.replyAuthor}>
+              {prActions.prCommentAuthorName(lastReply.author)}
+            </Text>{' '}
             {replies.length > 1
               ? t('pullRequest.screens.replyAndMore', '{{body}} (+{{count}} more)', {
                   body: replyPreview,

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import {
   orcadUpdateAnywayConfirmation,
+  orcadUpdateConsent,
+  readOrcadUpdateConsent,
   APIMES_DAEMON_RECOVERY_CHANGED_STATE_CODE,
   type OrcadManagedPastLiveTerminals,
   type OrcadManagedRuntimeStatus
@@ -32,7 +34,7 @@ export type ManagedServerLifecycle = {
   recovery: OrcadManagedRuntimeStatus['recovery']
   busy: ManagedServerAction | 'status' | null
   confirmingRestore: boolean
-  /** An Update deferred only by running or uncounted terminals, which Update anyway restarts past. */
+  /** The warning and the incumbent version the operator is confirming. */
   confirmingForceUpdate: HeldUpdate | null
   setConfirmingForceUpdate: (value: HeldUpdate | null) => void
   setConfirmingRestore: (value: boolean) => void
@@ -137,10 +139,7 @@ export function useManagedServerLifecycle({
               pastLiveTerminals
                 ? {
                     ...selector,
-                    pastLiveTerminals: {
-                      incumbentVersion: pastLiveTerminals.incumbentVersion,
-                      ...(pastLiveTerminals.uncounted ? { uncounted: true as const } : {})
-                    }
+                    pastLiveTerminals: readOrcadUpdateConsent(pastLiveTerminals)
                   }
                 : selector
             )
@@ -171,12 +170,10 @@ export function useManagedServerLifecycle({
       if (mountedRef.current) {
         if (forceable) {
           setConfirmingForceUpdate({
-            incumbentVersion,
-            ...(forceable === 'uncounted'
-              ? { uncounted: true as const }
-              : 'liveTerminals' in result && result.liveTerminals !== undefined
-                ? { liveTerminals: result.liveTerminals }
-                : {})
+            ...orcadUpdateConsent(incumbentVersion, forceable),
+            ...(forceable === 'counted' && 'liveTerminals' in result
+              ? { liveTerminals: result.liveTerminals }
+              : {})
           })
         } else if (action === 'update' || action === 'forceUpdate') {
           setConfirmingForceUpdate(null)

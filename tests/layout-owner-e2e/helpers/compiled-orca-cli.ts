@@ -1,6 +1,7 @@
 // Run the bundled CLI as a separate process discovering this E2E runtime through its user-data directory.
 import path from 'node:path'
 import { runProcess } from '@orca/process-host'
+import { offlineApimesEnv } from './electron-home-isolation'
 
 export type OrcaCliResult = {
   args: string[]
@@ -25,6 +26,7 @@ export async function runCompiledOrcaCli(
     args: [path.join(process.cwd(), 'out', 'cli', 'index.js'), ...args],
     env: {
       ...process.env,
+      ...offlineApimesEnv,
       APIMES_STUDIO_USER_DATA_PATH: userDataDir,
       APIMES_STUDIO_DEV_CLI_INVOCATION: '1'
     },

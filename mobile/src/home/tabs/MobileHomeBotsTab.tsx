@@ -1,10 +1,10 @@
 import { Bot, Plus, Users } from '../../components/icons/app-icons'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Animated as ScrollAnimated, View, type HostInstance } from 'react-native'
-import { BOT_HERO_FACE } from '../../bots/MobileBotAvatar'
-import { MobileBotFaceStack } from '../../bots/MobileBotFaceStack'
+import { BOT_HERO_FACE } from '../../bots/avatars/MobileBotAvatar'
+import { MobileBotFaceStack } from '../../bots/avatars/MobileBotFaceStack'
 import { MobileBotsListEnd } from '../../bots/MobileBotsSectionHeader'
-import { pairedHostIdOfBotsKey } from '../../bots/host-bots-read'
+import { pairedHostIdOfBotsKey } from '../../bots/core/host-bots-read'
 import { ListGroup } from '../../components/list/ListGroup'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
 import {

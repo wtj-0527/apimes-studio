@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { runProcess } from '@orca/process-host'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
+import { errorMessage } from '../../../shared/errors/error-message'
 
 export type OnePasswordRefQuery = {
   name: string
@@ -138,7 +139,7 @@ export async function resolveOnePasswordBatch(
       try {
         resolved.set(query.name, await runSingleOpRead(query))
       } catch (error) {
-        errors.set(query.name, error instanceof Error ? error.message : String(error))
+        errors.set(query.name, errorMessage(error))
       }
     }
   }

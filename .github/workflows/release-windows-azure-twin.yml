@@ -351,11 +351,8 @@ jobs:
       - name: Ensure Rust toolchain for Windows native helpers
         shell: bash
         run: |
-          if ! command -v cargo >/dev/null 2>&1; then
-            rustup toolchain install stable --profile minimal
-            rustup default stable
-          fi
-          cargo --version
+          if [ -f native/rust-toolchain.toml ]; then (cd native && rustup toolchain install); else rustup default stable; fi
+          (cd native && cargo --version)
 
       - name: Setup pnpm
         uses: pnpm/setup@v2

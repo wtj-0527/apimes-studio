@@ -81,14 +81,14 @@ vi.mock('../../../../components/icons/app-icons', () => ({
   Terminal: () => null
 }))
 
-vi.mock('../../../../bots/MobileBotAvatar', () => ({
+vi.mock('../../../../bots/avatars/MobileBotAvatar', () => ({
   MobileBotAvatar: () => {
     counts.botRowsMounted += 1
     return null
   }
 }))
 
-vi.mock('../../../../bots/MobileBotChatLeading', () => ({
+vi.mock('../../../../bots/chat-tree/MobileBotChatLeading', () => ({
   ChatBadgedIcon: () => null
 }))
 

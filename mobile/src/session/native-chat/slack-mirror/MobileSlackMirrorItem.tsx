@@ -1,7 +1,7 @@
 // The phone's composer under-row Slack item ("#eng thread"); a press opens the chat's Slack sheet.
 import { Pressable, Text, View } from 'react-native'
 import { ChevronDown } from '../../../components/icons/app-icons'
-import { MobileConnectorSourceIcon } from '../../../bots/MobileConnectorSourceIcon'
+import { MobileConnectorSourceIcon } from '../../../bots/connectors/MobileConnectorSourceIcon'
 import { spacing, typography } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'

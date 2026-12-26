@@ -29,6 +29,7 @@ export type AutomaticMobilePairingArgs = {
   address?: string | null
   name?: string
   rotate?: boolean
+  rotateFromDeviceId?: string
   offerTtlMs?: number
   createdByDeviceId?: string
   reach: RuntimePairingReach
@@ -122,7 +123,10 @@ export async function mintAutomaticMobilePairingOffer(
     )
   // Unbound legacy automatic rows cannot be re-shown.
   const needsRotation = Boolean(
-    args.rotate || switchingPendingPolicy || (pending != null && pending.relayBinding === undefined)
+    args.rotate ||
+    switchingPendingPolicy ||
+    (pending != null &&
+      (pending.deviceId === args.rotateFromDeviceId || pending.relayBinding === undefined))
   )
   const reusingPending = !needsRotation && pending != null
   const candidateDeviceId = reusingPending ? pending.deviceId : randomUUID()

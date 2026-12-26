@@ -67,6 +67,45 @@ function ExternalMenuItem({
   )
 }
 
+/** External docs and community links shared between Help and the rail's Resources submenu. */
+export function HelpExternalMenuItems({
+  showInnerSeparator = false
+}: {
+  showInnerSeparator?: boolean
+} = {}): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <>
+      <ExternalMenuItem
+        label={t('auto.components.sidebar.SidebarSettingsHelpMenu.cdc87f897e', 'Docs')}
+        url={DOCS_URL}
+        icon={<BookOpen className="size-3.5" />}
+      />
+      <ExternalMenuItem
+        label={t('auto.components.sidebar.SidebarSettingsHelpMenu.5f83d86d92', 'Changelog')}
+        url={CHANGELOG_URL}
+        icon={<ScrollText className="size-3.5" />}
+      />
+      {showInnerSeparator ? <DropdownMenuSeparator /> : null}
+      <ExternalMenuItem
+        label={t('auto.components.sidebar.SidebarSettingsHelpMenu.5687ab246a', 'GitHub')}
+        url={GITHUB_URL}
+        icon={<Github className="size-3.5" />}
+      />
+      <ExternalMenuItem
+        label={t('auto.components.sidebar.SidebarSettingsHelpMenu.eb9884e55b', 'Discord')}
+        url={DISCORD_URL}
+        icon={<DiscordIcon className="size-3.5" />}
+      />
+      <ExternalMenuItem
+        label={t('auto.components.sidebar.SidebarSettingsHelpMenu.c4f8e1b72a', 'X')}
+        url={X_URL}
+        icon={<XIcon />}
+      />
+    </>
+  )
+}
+
 /** Help's Milestones row (opens the setup guide). `badge` shows done/total as text (the rail's account menu). */
 export function MilestonesMenuItemContent({
   milestones,

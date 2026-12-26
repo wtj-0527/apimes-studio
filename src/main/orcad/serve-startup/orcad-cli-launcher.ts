@@ -21,6 +21,7 @@ import {
   resolveOrcadInstallRoot,
   resolveUserDataPath
 } from '../host-runtime/orcad-app-paths'
+import { orcadCompileCacheEnv } from '../runtime-launch/orcad-compile-cache'
 
 const RETIRED_LAUNCHER_SUFFIX = '.retired'
 
@@ -56,7 +57,9 @@ export async function prepareOrcadCliLauncher(
     process.execPath,
     entry,
     userDataPath,
-    aotRuntime ? 'bun-aot' : isBunCompiledExecutable() ? 'bun-compiled' : 'node'
+    aotRuntime ? 'bun-aot' : isBunCompiledExecutable() ? 'bun-compiled' : 'node',
+    undefined,
+    orcadCompileCacheEnv(installRoot).NODE_COMPILE_CACHE
   )
   await mkdir(binDir, { recursive: true })
   const names = new Set([cliInstallCommandName(platform), cliCommandName('orca')])

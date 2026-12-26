@@ -6,7 +6,7 @@ import { RuntimeClient } from '../../../src/cli/runtime/client'
 import { resolveElectronExecutable } from './daemon-generation-runtime-fixture'
 import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
 import { createElectronHomeIsolation } from './electron-home-isolation'
-import { getOrcaElectronLaunchArgs } from './electron-launch-args'
+import { getIsolatedElectronArgs, getOrcaElectronLaunchArgs } from './electron-launch-args'
 import { cleanupE2EDaemons } from './electron-process-shutdown'
 import {
   isHeadlessPairedRuntimeServeReadyLine,
@@ -119,10 +119,13 @@ export async function launchPackagedServeHost(executablePath: string): Promise<P
       args: [
         ...(useCurrentBuild
           ? getOrcaElectronLaunchArgs(mainPath, false)
-          : process.platform === 'linux'
-            ? // Raw spawn needs --no-sandbox because extracted Linux chrome-sandbox lacks root ownership.
-              ['--no-sandbox']
-            : []),
+          : [
+              ...getIsolatedElectronArgs(),
+              ...(process.platform === 'linux'
+                ? // Raw spawn needs --no-sandbox because extracted Linux chrome-sandbox lacks root ownership.
+                  ['--no-sandbox']
+                : [])
+            ]),
         ...serveFlags
       ],
       env: useCurrentBuild ? currentBuildEnv : packagedEnv,

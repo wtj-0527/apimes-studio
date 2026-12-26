@@ -1,16 +1,5 @@
-import {
-  PACKED_BACKEND_AGENT_SESSION_CHUNK,
-  PACKED_BACKEND_ORCHESTRATION_DB_CHUNK,
-  PACKED_BACKEND_WORKSPACE_CLEANUP_CHUNK,
-  TERMINAL_EMULATION_CHUNK
-} from './main-chunk-classification-rules'
-import {
-  classifyMainLazyChunk,
-  classifyPackedBackendLazyChunk,
-  normalizeModulePath,
-  PACKED_LAZY_CHUNK_PREFIX,
-  UNPACKED_CHUNK_PREFIX
-} from './main-chunk-entry-groups'
+import * as rules from './main-chunk-classification-rules'
+import * as groups from './main-chunk-entry-groups'
 
 export type MainChunkGraphSets = {
   rawMainStaticIds: Set<string>
@@ -23,9 +12,11 @@ export type MainChunkGraphSets = {
   agentSessionStartupRpcIds: Set<string>
   orchestrationDbIds: Set<string>
   workspaceCleanupRunnerIds: Set<string>
+  pluginHostStaticIds: Set<string>
   terminalEmulationIds: Set<string>
   workerCoreIds: Set<string>
   lightweightWorkerIds: Set<string>
+  pageMetadataParserIds: Set<string>
   watchdogWorkerIds: Set<string>
   sttWorkerIds: Set<string>
   sessionScannerIds: Set<string>
@@ -69,14 +60,14 @@ export function classifyMainBuildModule(
 ): string {
   const isMainStatic = sets.rawMainStaticIds.has(id)
   const isDesktopStatic = isDesktopStartupStatic(id, sets)
-  const normalizedId = normalizeModulePath(id)
+  const normalizedId = groups.normalizeModulePath(id)
   if (
     sets.workerCoreIds.has(id) ||
     normalizedId.endsWith('/src/main/diagnostics/main-blocking-call-slot.ts') ||
     normalizedId.endsWith('/src/main/diagnostics/main-sync-calls.ts') ||
     normalizedId.endsWith('/src/shared/remote-runtime/wsl-hosts/wsl-host-internal-gate.ts')
   ) {
-    return `${UNPACKED_CHUNK_PREFIX}worker-core`
+    return `${groups.UNPACKED_CHUNK_PREFIX}worker-core`
   }
   if (
     normalizedId.includes('/node_modules/zod/') ||
@@ -84,11 +75,11 @@ export function classifyMainBuildModule(
     // Bot proposals need only this schema, not the CLI lock and process-query stack.
     normalizedId.endsWith('/src/shared/remote-runtime/host-status/runtime-host-descriptor.ts')
   ) {
-    return `${UNPACKED_CHUNK_PREFIX}zod`
+    return `${groups.UNPACKED_CHUNK_PREFIX}zod`
   }
   // The Warp theme worker and CLI both use YAML. Keep it out of shared worker startup.
   if (normalizedId.includes('/node_modules/yaml/')) {
-    return `${UNPACKED_CHUNK_PREFIX}yaml`
+    return `${groups.UNPACKED_CHUNK_PREFIX}yaml`
   }
   if (
     sets.watchdogWorkerIds.has(id) &&
@@ -100,7 +91,11 @@ export function classifyMainBuildModule(
       sets.zodLightWorkerIds.has(id) ||
       sets.zodIsolatedWorkerIds.has(id))
   ) {
-    return `${UNPACKED_CHUNK_PREFIX}worker-watchdog`
+    return `${groups.UNPACKED_CHUNK_PREFIX}worker-watchdog`
+  }
+  // The journal reader also imports parse5. Keep it off unrelated workers' startup paths.
+  if (sets.pageMetadataParserIds.has(id)) {
+    return `${groups.UNPACKED_CHUNK_PREFIX}worker-page-parser`
   }
   if (
     sets.lightweightWorkerIds.has(id) &&
@@ -112,38 +107,38 @@ export function classifyMainBuildModule(
       sets.zodLightWorkerIds.has(id) ||
       sets.zodIsolatedWorkerIds.has(id))
   ) {
-    return `${UNPACKED_CHUNK_PREFIX}worker-shared`
+    return `${groups.UNPACKED_CHUNK_PREFIX}worker-shared`
   }
   if (sets.sessionScannerIds.has(id) && sets.daemonIds.has(id)) {
-    return `${UNPACKED_CHUNK_PREFIX}daemon-scanner-shared`
+    return `${groups.UNPACKED_CHUNK_PREFIX}daemon-scanner-shared`
   }
   if (sets.sessionScannerIds.has(id) && sets.zodFreeWorkerIds.has(id)) {
-    return `${UNPACKED_CHUNK_PREFIX}scanner-zodfree-shared`
+    return `${groups.UNPACKED_CHUNK_PREFIX}scanner-zodfree-shared`
   }
   if (sets.sessionScannerIds.has(id)) {
     if (isMainStatic || sets.zodIsolatedStaticIds.has(id)) {
-      return `${UNPACKED_CHUNK_PREFIX}scanner-startup`
+      return `${groups.UNPACKED_CHUNK_PREFIX}scanner-startup`
     }
     return isDesktopStatic
-      ? `${UNPACKED_CHUNK_PREFIX}session-scanner-desktop`
-      : `${UNPACKED_CHUNK_PREFIX}session-scanner`
+      ? `${groups.UNPACKED_CHUNK_PREFIX}session-scanner-desktop`
+      : `${groups.UNPACKED_CHUNK_PREFIX}session-scanner`
   }
   // The daemon's shared helpers (and backend bootstrap's Zod-free lock deps) stay Zod-free.
   if (
     (sets.daemonIds.has(id) && (sets.zodFreeWorkerIds.has(id) || sets.zodLightWorkerIds.has(id))) ||
     (sets.backendStaticIds.has(id) && sets.zodFreeWorkerIds.has(id))
   ) {
-    return `${UNPACKED_CHUNK_PREFIX}daemon-zodfree-shared`
+    return `${groups.UNPACKED_CHUNK_PREFIX}daemon-zodfree-shared`
   }
   if (sets.zodFreeWorkerIds.has(id) && (sets.cliIds.has(id) || sets.unpackedWorkerIds.has(id))) {
     // Keep secure storage and journal helpers off the profile writer's backup chunk.
     if (normalizedId.endsWith('/src/shared/secure-storage/secure-file.ts')) {
-      return `${UNPACKED_CHUNK_PREFIX}daemon-zodfree-shared`
+      return `${groups.UNPACKED_CHUNK_PREFIX}daemon-zodfree-shared`
     }
     if (sets.zodIsolatedStaticIds.has(id)) {
-      return `${UNPACKED_CHUNK_PREFIX}scanner-zodfree-shared`
+      return `${groups.UNPACKED_CHUNK_PREFIX}scanner-zodfree-shared`
     }
-    return `${UNPACKED_CHUNK_PREFIX}worker-zodfree`
+    return `${groups.UNPACKED_CHUNK_PREFIX}worker-zodfree`
   }
   if (
     sets.cliIds.has(id) &&
@@ -154,18 +149,14 @@ export function classifyMainBuildModule(
   ) {
     // SQLite readers share URL helpers with the CLI, but need no CLI startup code.
     if (sets.foreignReaderIds.has(id) || sets.zodIsolatedStaticIds.has(id)) {
-      return `${UNPACKED_CHUNK_PREFIX}workers-zod-light-startup`
+      return `${groups.UNPACKED_CHUNK_PREFIX}workers-zod-light-startup`
     }
-    return `${UNPACKED_CHUNK_PREFIX}cli-zod-light`
+    return `${groups.UNPACKED_CHUNK_PREFIX}cli-zod-light`
   }
   if (sets.zodLightWorkerIds.has(id)) {
-    // Keep the bots database and environment store out of the foreign reader's static imports.
-    if (sets.foreignReaderIds.has(id) && !isMainStatic && !sets.zodIsolatedStaticIds.has(id)) {
-      return `${UNPACKED_CHUNK_PREFIX}session-scanner`
-    }
     return isMainStatic || sets.zodIsolatedStaticIds.has(id)
-      ? `${UNPACKED_CHUNK_PREFIX}workers-zod-light-startup`
-      : `${UNPACKED_CHUNK_PREFIX}workers-zod-light`
+      ? `${groups.UNPACKED_CHUNK_PREFIX}workers-zod-light-startup`
+      : `${groups.UNPACKED_CHUNK_PREFIX}workers-zod-light`
   }
   if (
     sets.terminalEmulationIds.has(id) &&
@@ -176,56 +167,64 @@ export function classifyMainBuildModule(
     !sets.unpackedWorkerIds.has(id) &&
     !sets.packedWorkerIds.has(id)
   ) {
-    return TERMINAL_EMULATION_CHUNK
+    return rules.TERMINAL_EMULATION_CHUNK
   }
   if (sets.daemonIds.has(id) && sets.zodIsolatedWorkerIds.has(id)) {
-    return `${UNPACKED_CHUNK_PREFIX}daemon-zod-isolated`
+    return `${groups.UNPACKED_CHUNK_PREFIX}daemon-zod-isolated`
   }
   if (sets.daemonIds.has(id)) {
     if (isMainStatic) {
-      return `${UNPACKED_CHUNK_PREFIX}daemon-startup`
+      return `${groups.UNPACKED_CHUNK_PREFIX}daemon-startup`
     }
     // Only the two daemon entries may reach the bootstrap chunk. Shared helpers include the Firefox LZ4 decoder.
     return sets.nonDaemonIds.has(id)
-      ? `${UNPACKED_CHUNK_PREFIX}daemon-desktop`
-      : `${UNPACKED_CHUNK_PREFIX}daemon`
+      ? `${groups.UNPACKED_CHUNK_PREFIX}daemon-desktop`
+      : `${groups.UNPACKED_CHUNK_PREFIX}daemon`
+  }
+  if (sets.pluginHostStaticIds.has(id) && sets.zodIsolatedWorkerIds.has(id)) {
+    return `${groups.UNPACKED_CHUNK_PREFIX}plugin-host-zod`
+  }
+  if (sets.pluginHostStaticIds.has(id)) {
+    return isMainStatic
+      ? `${groups.UNPACKED_CHUNK_PREFIX}plugin-host-startup`
+      : `${groups.UNPACKED_CHUNK_PREFIX}plugin-host`
   }
   if (sets.cliIds.has(id) && sets.zodIsolatedWorkerIds.has(id)) {
-    return `${UNPACKED_CHUNK_PREFIX}cli-zod-shared`
+    return `${groups.UNPACKED_CHUNK_PREFIX}cli-zod-shared`
   }
   if (sets.zodIsolatedWorkerIds.has(id)) {
     if (isMainStatic) {
-      return `${UNPACKED_CHUNK_PREFIX}workers-zod-startup`
+      return `${groups.UNPACKED_CHUNK_PREFIX}workers-zod-startup`
     }
     if (isDesktopStatic || isZodIsolatedEagerLeaf(normalizedId)) {
-      return `${UNPACKED_CHUNK_PREFIX}workers-zod-desktop`
+      return `${groups.UNPACKED_CHUNK_PREFIX}workers-zod-desktop`
     }
     return sets.zodIsolatedStaticIds.has(id)
-      ? `${UNPACKED_CHUNK_PREFIX}workers-zod`
-      : `${UNPACKED_CHUNK_PREFIX}workers-zod-lazy`
+      ? `${groups.UNPACKED_CHUNK_PREFIX}workers-zod`
+      : `${groups.UNPACKED_CHUNK_PREFIX}workers-zod-lazy`
   }
   if (sets.cliIds.has(id) && isMainStatic && sets.profileIndexIds.has(id)) {
-    return `${UNPACKED_CHUNK_PREFIX}cli-profile-startup`
+    return `${groups.UNPACKED_CHUNK_PREFIX}cli-profile-startup`
   }
   if (sets.cliIds.has(id)) {
     if (isMainStatic) {
-      return `${UNPACKED_CHUNK_PREFIX}cli-startup`
+      return `${groups.UNPACKED_CHUNK_PREFIX}cli-startup`
     }
     if (sets.packedWorkerIds.has(id) || sets.unpackedWorkerIds.has(id)) {
-      return `${UNPACKED_CHUNK_PREFIX}cli-workers`
+      return `${groups.UNPACKED_CHUNK_PREFIX}cli-workers`
     }
     if (isDesktopStatic) {
-      return `${UNPACKED_CHUNK_PREFIX}cli-desktop`
+      return `${groups.UNPACKED_CHUNK_PREFIX}cli-desktop`
     }
-    return `${UNPACKED_CHUNK_PREFIX}cli`
+    return `${groups.UNPACKED_CHUNK_PREFIX}cli`
   }
   if (sets.unpackedWorkerIds.has(id)) {
     if (isMainStatic) {
-      return `${UNPACKED_CHUNK_PREFIX}workers-startup`
+      return `${groups.UNPACKED_CHUNK_PREFIX}workers-startup`
     }
     return isDesktopStatic
-      ? `${UNPACKED_CHUNK_PREFIX}workers-desktop`
-      : `${UNPACKED_CHUNK_PREFIX}workers`
+      ? `${groups.UNPACKED_CHUNK_PREFIX}workers-desktop`
+      : `${groups.UNPACKED_CHUNK_PREFIX}workers`
   }
   if (sets.lightweightWorkerIds.has(id)) {
     return 'packed-worker-light'
@@ -275,36 +274,36 @@ export function classifyMainBuildModule(
       return 'packed-backend-deferred'
     }
     if (sets.agentSessionStartupRpcIds.has(id)) {
-      return PACKED_BACKEND_AGENT_SESSION_CHUNK
+      return rules.PACKED_BACKEND_AGENT_SESSION_CHUNK
     }
     if (sets.orchestrationDbIds.has(id)) {
-      return PACKED_BACKEND_ORCHESTRATION_DB_CHUNK
+      return rules.PACKED_BACKEND_ORCHESTRATION_DB_CHUNK
     }
     if (sets.workspaceCleanupRunnerIds.has(id)) {
-      return PACKED_BACKEND_WORKSPACE_CLEANUP_CHUNK
+      return rules.PACKED_BACKEND_WORKSPACE_CLEANUP_CHUNK
     }
-    return sharedCount === 1 ? 'packed-backend-runtime' : classifyPackedBackendLazyChunk(id)
+    return sharedCount === 1 ? 'packed-backend-runtime' : groups.classifyPackedBackendLazyChunk(id)
   }
   if (isMainStatic) {
     return 'main-startup'
   }
   if (sets.mainPreReadyLeafStaticIds.has(id)) {
-    return `${PACKED_LAZY_CHUNK_PREFIX}pre-ready`
+    return `${groups.PACKED_LAZY_CHUNK_PREFIX}pre-ready`
   }
   if (sets.mainBackendReadyStaticIds.has(id)) {
-    return `${PACKED_LAZY_CHUNK_PREFIX}backend-ready`
+    return `${groups.PACKED_LAZY_CHUNK_PREFIX}backend-ready`
   }
   if (sets.mainBootStaticIds.has(id)) {
-    return `${PACKED_LAZY_CHUNK_PREFIX}boot`
+    return `${groups.PACKED_LAZY_CHUNK_PREFIX}boot`
   }
   if (sets.mainDeferredStartupStaticIds.has(id)) {
-    return `${PACKED_LAZY_CHUNK_PREFIX}deferred`
+    return `${groups.PACKED_LAZY_CHUNK_PREFIX}deferred`
   }
   if (sets.mainPluginStartupStaticIds.has(id)) {
-    return `${PACKED_LAZY_CHUNK_PREFIX}plugin-startup`
+    return `${groups.PACKED_LAZY_CHUNK_PREFIX}plugin-startup`
   }
   if (sets.mainPluginCatalogStaticIds.has(id)) {
-    return `${PACKED_LAZY_CHUNK_PREFIX}plugin-catalog`
+    return `${groups.PACKED_LAZY_CHUNK_PREFIX}plugin-catalog`
   }
-  return classifyMainLazyChunk(id)
+  return groups.classifyMainLazyChunk(id)
 }

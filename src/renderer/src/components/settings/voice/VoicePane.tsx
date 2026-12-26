@@ -1,6 +1,6 @@
 import { useInlineSuccess } from '@/hooks/use-inline-success'
 import { UnsealedCredentialNotice } from '../../provider-accounts/UnsealedCredentialNotice'
-import type { SecretAtRestProtection } from '../../../../../shared/secure-storage/secret-at-rest-protection'
+import type { SecretAtRestProtection as KeyProtection } from '../../../../../shared/secure-storage/secret-at-rest-protection'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { getDefaultVoiceSettings } from '../../../../../shared/orca-profiles/constants'
@@ -11,10 +11,7 @@ import { OpenAiTranscriptionKeyDialog } from './OpenAiTranscriptionKeyDialog'
 import { OpenAiCompatibleProviderDialog } from './OpenAiCompatibleProviderDialog'
 import { DoubaoProviderDialog } from './DoubaoProviderDialog'
 import { OpenAiTranscriptionSettingsRow } from './OpenAiTranscriptionSettingsRow'
-import {
-  handleVoiceDictationToggle,
-  voiceDictationPermissionToasts
-} from './voice-dictation-toggle'
+import * as toggle from './voice-dictation-toggle'
 import { VoiceWordsSettings } from './VoiceWordsSettings'
 import { VoiceCleanupSettings } from './VoiceCleanupSettings'
 import type { SourceControlAiSettingsPatch } from '../../../../../shared/source-control/ai/settings/source-control-ai-settings-types'
@@ -30,13 +27,12 @@ import { useTranslate } from '@/i18n/use-translate'
 import { readIpcErrorMessage } from '@/runtime/errors/ipc-error'
 import { useLanguageReadiness } from '@/i18n/language-readiness'
 import { speechModelRatingLanguage } from '../../../../../shared/speech/models/speech-model-quality'
-import {
-  favorsAccurateSpeechModel,
-  suggestSpeechModel
-} from '../../../../../shared/speech/models/speech-model-suggestion'
+import * as suggestion from '../../../../../shared/speech/models/speech-model-suggestion'
 import { appStoreActions } from '@/store/actions'
+import { useOrcaTeamFeatureBlocked } from '@/lib/orca-team-policy'
+import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS as teamFlags } from '../../../../../shared/orca-profiles/orca-cloud-team-policy'
 
-type VoicePaneProps = {
+type VoiceProps = {
   settings: GlobalSettings
   updateSettings: (updates: Partial<GlobalSettings>) => void
   writeSourceControlAiSettings: (patch: SourceControlAiSettingsPatch) => Promise<void>
@@ -46,26 +42,24 @@ export function VoicePane({
   settings,
   updateSettings,
   writeSourceControlAiSettings
-}: VoicePaneProps): React.JSX.Element {
+}: VoiceProps): React.JSX.Element {
   const t = useTranslate()
   // Keep fallback identity stable so parent renders cannot repeat fetch effects.
   const [defaultVoiceSettings] = useState(getDefaultVoiceSettings)
   const voiceSettings = settings.voice ?? defaultVoiceSettings
   const modelStates = useAppStoreKey('modelStates')
-  const refreshModelStates = appStoreActions.refreshModelStates
-  const markFeatureTipsSeen = appStoreActions.markFeatureTipsSeen
+  const { refreshModelStates, markFeatureTipsSeen } = appStoreActions
   const systemLanguageTag = useLanguageReadiness((s) => s.detection?.detectedTag)
   // null until main answers, so the status and list never show a state the catalog would contradict.
   const [loadedCatalog, setCatalog] = useState<SpeechModelManifest[] | null>(null)
-  const catalog = loadedCatalog ?? []
+  const cloudBlocked = useOrcaTeamFeatureBlocked(teamFlags.cloudVoice)
+  const catalog = (loadedCatalog ?? []).filter((m) => !cloudBlocked || m.provider === 'local')
   const permission = useInlineSuccess()
   const [permissionPending, setPermissionPending] = useState(false)
   const [openAiDialogOpen, setOpenAiDialogOpen] = useState(false)
   const [openAiApiKeyDraft, setOpenAiApiKeyDraft] = useState('')
   const [openAiKeyPending, setOpenAiKeyPending] = useState(false)
-  const [openAiKeyProtection, setOpenAiKeyProtection] = useState<SecretAtRestProtection | null>(
-    null
-  )
+  const [openAiKeyProtection, setOpenAiKeyProtection] = useState<KeyProtection | null>(null)
   const [pendingCloudModelId, setPendingCloudModelId] = useState<string | null>(null)
   const [compatibleDialogOpen, setCompatibleDialogOpen] = useState(false)
   const [doubaoDialogOpen, setDoubaoDialogOpen] = useState(false)
@@ -130,7 +124,7 @@ export function VoicePane({
 
   const toggleVoiceDictation = async (alongside?: Partial<VoiceSettings>): Promise<void> => {
     permission.clear()
-    await handleVoiceDictationToggle({
+    await toggle.handleVoiceDictationToggle({
       voiceEnabled: voiceSettings.enabled,
       markFeatureTipsSeen,
       updateVoiceSettings: (updates) => updateVoiceSettings({ ...alongside, ...updates }),
@@ -142,7 +136,7 @@ export function VoicePane({
         permission.confirm(
           t('auto.components.settings.VoicePane.cd9fe37556', 'Microphone permission granted')
         ),
-      ...voiceDictationPermissionToasts
+      ...toggle.voiceDictationPermissionToasts
     })
   }
 
@@ -276,7 +270,9 @@ export function VoicePane({
     }
   }
 
-  const selectedState = modelStates.find((s) => s.id === voiceSettings.sttModel)
+  const selectedState = selectedModel
+    ? modelStates.find((s) => s.id === selectedModel.id)
+    : undefined
   const ratingLanguage =
     speechModelRatingLanguage(
       voiceSettings.dictationLanguage,
@@ -284,9 +280,9 @@ export function VoicePane({
       settings.uiLanguage
     ) ?? 'en'
   const platform = window.api.platform?.get()
-  const suggestedModel = suggestSpeechModel(catalog, ratingLanguage, {
+  const suggestedModel = suggestion.suggestSpeechModel(catalog, ratingLanguage, {
     selectedModelId: voiceSettings.sttModel,
-    favorAccuracy: favorsAccurateSpeechModel(platform, voiceSettings.speechGpu)
+    favorAccuracy: suggestion.favorsAccurateSpeechModel(platform, voiceSettings.speechGpu)
   })
 
   const setUpDictation = (): void => {
@@ -332,6 +328,7 @@ export function VoicePane({
           ratingLanguage={ratingLanguage}
           setUpModelId={setUpModelId}
           setUpPending={permissionPending}
+          cloudBlocked={cloudBlocked}
           onSetUp={setUpDictation}
           onUpdateVoiceSettings={updateVoiceSettings}
           onOpenCloudSetup={openCloudSetup}
@@ -391,12 +388,14 @@ export function VoicePane({
         onUpdateVoiceSettings={updateVoiceSettings}
       />
 
-      <VoiceCleanupSettings
-        settings={settings}
-        voiceSettings={voiceSettings}
-        onUpdateVoiceSettings={updateVoiceSettings}
-        writeSourceControlAiSettings={writeSourceControlAiSettings}
-      />
+      {cloudBlocked ? null : (
+        <VoiceCleanupSettings
+          settings={settings}
+          voiceSettings={voiceSettings}
+          onUpdateVoiceSettings={updateVoiceSettings}
+          writeSourceControlAiSettings={writeSourceControlAiSettings}
+        />
+      )}
 
       <SettingsGroup title={t('components.settings.voice.advanced.title', 'Advanced')}>
         <VoiceSpeechGpuSetting

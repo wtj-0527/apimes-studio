@@ -17,7 +17,9 @@ import {
 } from './orcad-remote-host-support'
 import { posixCurrentBootIdentityAssignment } from './remote-install-lock-boot-identity'
 import { posixEndedPidNamespaceShellFunction } from './orcad-ended-pid-namespace-shell'
+import { openPosixLockDescriptor } from './posix-lock-descriptor'
 import { posixLaunchMutexOwnerGoneFunction } from './orcad-launch-mutex-owner'
+import { runOwnerProbeCommand } from './orcad-loopback-owner-gone-script'
 import {
   APIMES_DAEMON_PROBE_ANSWERS,
   posixRelaunchProbeVerdictCases
@@ -155,6 +157,8 @@ export function posixSlotLaunchGuardCommands(args: {
   server: string
   standalone: string
   legacyNodePath?: string
+  /** The user asked to set the last server's files aside: only proof passes, and it is fingerprinted. */
+  setAside?: boolean
 }): string[] {
   const machineIdAssignment = posixMachineIdAssignment(args.host)
   const dataRootOwnedCheck =
@@ -192,7 +196,7 @@ export function posixSlotLaunchGuardCommands(args: {
   const flockAcquire =
     args.host.os === 'darwin'
       ? ''
-      : 'if apimes_studio_path_is_local "$apimes_studio_sd" && command -v flock >/dev/null 2>&1 && { command exec 9>>"$apimes_studio_llock.flk"; } 2>/dev/null; then while :; do apimes_studio_fe=$(LC_ALL=C flock -x -n 9 2>&1); apimes_studio_fr=$?; if [ "$apimes_studio_fr" -eq 0 ]; then apimes_studio_flk=flock; break; elif [ "$apimes_studio_fr" -eq 1 ] && [ -z "$apimes_studio_fe" ]; then [ "$(date +%s)" -ge "$apimes_studio_lend" ] && apimes_studio_guard_abort M1; apimes_studio_wstep; else exec 9>&-; break; fi; done; fi; '
+      : `if apimes_studio_path_is_local "$apimes_studio_sd" && command -v flock >/dev/null 2>&1 && ${openPosixLockDescriptor(9, '>>', '"$apimes_studio_llock.flk"')}; then while :; do apimes_studio_fe=$(LC_ALL=C flock -x -n 9 2>&1); apimes_studio_fr=$?; if [ "$apimes_studio_fr" -eq 0 ]; then apimes_studio_flk=flock; break; elif [ "$apimes_studio_fr" -eq 1 ] && [ -z "$apimes_studio_fe" ]; then [ "$(date +%s)" -ge "$apimes_studio_lend" ] && apimes_studio_guard_abort M1; apimes_studio_wstep; else exec 9>&-; break; fi; done; fi; `
   const localRebootCheck =
     `apimes_studio_pm_mt=$(${fileMtimeExpr('apimes_studio_need_reboot_check')}); ` +
     'apimes_studio_is_local_fs=0; apimes_studio_path_is_local "$apimes_studio_need_reboot_check" && apimes_studio_is_local_fs=1; ' +
@@ -200,7 +204,7 @@ export function posixSlotLaunchGuardCommands(args: {
     'if [ "$apimes_studio_is_local_fs" = 1 ]; then ' +
     'case "$apimes_studio_pm_mt:$apimes_studio_bt" in [0-9]*:[0-9]*) [ "$apimes_studio_pm_mt" -lt "$apimes_studio_bt" ] && apimes_studio_local_reboot=1 ;; esac; fi; ' +
     'if [ "$apimes_studio_local_reboot" = 0 ]; then ' +
-    `${dataRootOwnedCheck} apimes_studio_ns_probe=$(apimes_studio_ns_probe_fn); ` +
+    `${dataRootOwnedCheck} ${runOwnerProbeCommand('apimes_studio_ns_probe', args.setAside)} ` +
     `case "$apimes_studio_ns_probe" in ${posixRelaunchProbeVerdictCases(args.host, fileMtimeExpr)} esac; fi;`
   const inData = (name: string): string => `"$apimes_studio_ud/${name}"`
   return [
@@ -208,7 +212,7 @@ export function posixSlotLaunchGuardCommands(args: {
     `apimes_studio_host_inst_file=${inData(HOST_INSTALLATION_FILENAME)}; apimes_studio_keypair_file=${inData(E2EE_KEYPAIR_FILENAME)}; apimes_studio_meta_file=${inData(PRIMARY_RUNTIME_METADATA_FILE)}; apimes_studio_inst_lock=${inData(APIMES_DAEMON_LOCK_FILE_NAME)};`,
     // Define once so WSL direct-exec commands stay well under MAX_COMMAND_LINE_CHARS.
     // The answer is the probe's last non-empty line (a runtime may warn on stdout first); only a known answer is echoed.
-    `apimes_studio_ns_probe_fn() { apimes_studio_npo=$( { ${args.crossNsProbe}; } | LC_ALL=C tr -d '\\r' | LC_ALL=C sed -n '/[^[:space:]]/h; \${x;p;}'); case "$apimes_studio_npo" in ${APIMES_DAEMON_PROBE_ANSWERS}) echo "$apimes_studio_npo" ;; *) echo OTHER ;; esac; }; apimes_studio_login_umask=$(umask); umask 077; ` +
+    `apimes_studio_ns_probe_fn() { apimes_studio_npo=$( { ${args.crossNsProbe}; } | LC_ALL=C tr -d '\\r' | LC_ALL=C sed -n '/[^[:space:]]/h; \${x;p;}'); case "$apimes_studio_npo" in ${APIMES_DAEMON_PROBE_ANSWERS} | CLEAN@???? | REFUSED@???? | MISSING_SOCK@????${args.setAside ? ' | HELD:[DPSX]:*' : ''}) echo "$apimes_studio_npo" ;; *) echo OTHER ;; esac; }; apimes_studio_login_umask=$(umask); umask 077; ` +
       `apimes_studio_rfile_ready() { [ -s "$apimes_studio_rfile" ] || return 1; [ "$(head -c ${APIMES_DAEMON_READINESS_MAX_BYTES + 1} "$apimes_studio_rfile" 2>/dev/null | wc -c)" -le ${APIMES_DAEMON_READINESS_MAX_BYTES} ] || return 2; head -c ${APIMES_DAEMON_READINESS_MAX_BYTES} "$apimes_studio_rfile" 2>/dev/null | grep -q '"orca_server_ready"'; };`,
     'apimes_studio_jstr() { sed -n \'s/.*"\'"$1"\'"[[:space:]]*:[[:space:]]*"\\([^"]*\\)".*/\\1/p\' ${2:+"$2"} 2>/dev/null | head -n 1; }; ' +
       'apimes_studio_legacy_data_owned() { ' +
@@ -310,9 +314,9 @@ export function posixSlotLaunchGuardCommands(args: {
     // Defer .apimes-studiod-pid repair until the caller validates runtime metadata ownership so stale readiness is never promoted to LIVE.
     `if [ "$apimes_studio_scan_st" -eq 0 ] && [ -n "$apimes_studio_live_pid" ]; then printf "%s\\n%s\\n" ${APIMES_DAEMON_LAUNCH_REUSED_MARKER} "$apimes_studio_live_pid"; exit 0; fi;`,
     'case "$apimes_studio_scan_st" in 2) apimes_studio_guard_abort S1 ;; 3) apimes_studio_guard_abort S2 ;; esac;',
-    // Unmarked slots, legacy .apimes-studiod-pid-machine, or Linux hosts without PID-ns ID lack namespace identity; probe the data root before replacing markers.
+    // Unmarked slots, legacy .orcad-pid-machine, or Linux hosts without PID-ns ID lack namespace identity; probe the data root before replacing markers.
     'if { [ -z "$apimes_studio_pb" ] || { [ -r /proc/self/cmdline ] && [ -z "$apimes_studio_pns" ]; }; } && [ -z "$apimes_studio_need_reboot_check" ]; then ' +
-      'apimes_studio_leg_probe=$(apimes_studio_ns_probe_fn); ' +
+      `${runOwnerProbeCommand('apimes_studio_leg_probe', args.setAside)} ` +
       'case "$apimes_studio_leg_probe" in CLEAN | REFUSED | MISSING_SOCK) ' +
       'apimes_studio_rfile_ready; case $? in 0) apimes_studio_legacy_data_owned || apimes_studio_guard_abort U1 ;; 2) apimes_studio_guard_abort U2 ;; esac; ' +
       'if [ "$apimes_studio_leg_probe" = REFUSED ]; then { apimes_studio_path_is_local "$apimes_studio_meta_file" && { [ ! -e "$apimes_studio_inst_lock" ] || { apimes_studio_path_is_local "$apimes_studio_inst_lock" && apimes_studio_inst_lock_dead; }; }; } || apimes_studio_guard_abort U:REFUSED; fi; ' +

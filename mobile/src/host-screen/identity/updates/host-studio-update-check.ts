@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../../src/shared/errors/error-message'
 // APIMes fork layer: the phone's Check for updates on the computer's own updater. Upstream's flow
 // only reads the updater; this asks it to check, and keeps what came of that per computer.
 import { useCallback, useSyncExternalStore } from 'react'
@@ -86,7 +87,7 @@ export async function checkHostStudioUpdate(
       }
     })
   } catch (error) {
-    failure = error instanceof Error ? error.message : String(error)
+    failure = errorMessage(error)
   }
   setCheck(hostId, failure === null ? { state: 'done' } : { state: 'failed', error: failure })
 }

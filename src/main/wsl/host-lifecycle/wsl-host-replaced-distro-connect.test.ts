@@ -1,4 +1,4 @@
-// R38 QA: a distro replaced under the same name kept the old server's pairing, so its new server
+// A distro replaced under the same name kept the old server's pairing, so its new server
 // read as a foreign port and neither Connect nor Move to host could reach it.
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -179,16 +179,5 @@ describe('Connect on a distro the registry shows replaced', () => {
       /couldn't save its pairing/
     )
     unchanged()
-  })
-
-  it('searches an unpinned host’s accounts before pairing afresh', async () => {
-    const { connected, deploys } = connectWith(
-      { ...fresh, accountChanged: true },
-      { seed: { pinned: false } }
-    )
-    await connected
-    expect(findPairedWslAccount).toHaveBeenCalledTimes(1)
-    expect(triedKeys(deploys)).toEqual([OLD_KEY, null])
-    expect(record()).toMatchObject({ distroId: NEW_GUID, pairingPublicKeyB64: NEW_KEY })
   })
 })

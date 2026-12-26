@@ -288,6 +288,7 @@ it('prevents re-entry immediately after local removal even if the remote revoke 
   local.grants.push({ ...grant, grantId: 'retry' })
   service = new DesktopService(api, server)
   expect(service.connect('desk', hostPublicKeyB64, [])).toBeDefined()
+  vi.useRealTimers()
   const removed = service.command({ action: 'revoke', id: 'retry' })
   expect(service.connect('desk', hostPublicKeyB64, [])).toBeUndefined()
   await removed

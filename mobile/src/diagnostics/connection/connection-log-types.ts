@@ -7,6 +7,7 @@ export const connectionDiagnosticCodes = [
   'native-render-failed',
   'js-thread-stalled',
   'client-session-started',
+  'direct-adopted',
   'app-resumed',
   'network-changed',
   'suspended-dial',

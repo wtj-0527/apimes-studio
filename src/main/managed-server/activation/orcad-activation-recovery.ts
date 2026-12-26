@@ -180,13 +180,20 @@ async function reconcileOrcadTransaction(
   if (plan.action === 'refuse') {
     return { outcome: 'refused', verdict: 'unverifiable', code: plan.code, reason: plan.reason }
   }
-  if (plan.action === 'undo' && transaction.operation === 'rollback' && transaction.stopRequest) {
+  if (
+    plan.action === 'undo' &&
+    transaction.operation !== 'decommission' &&
+    transaction.stopRequest
+  ) {
     const stop = await recoverFencedOrcadStop(options, transaction.stopRequest)
     if (stop.state === 'unsettled') {
       return {
         outcome: 'refused',
         verdict: stop.verdict,
-        code: 'orcad_recovery_rollback_stop_unsettled',
+        code:
+          transaction.operation === 'rollback'
+            ? 'orcad_recovery_rollback_stop_unsettled'
+            : 'orcad_recovery_update_stop_unsettled',
         reason: stop.reason
       }
     }
@@ -195,13 +202,13 @@ async function reconcileOrcadTransaction(
       return {
         outcome: 'recovered',
         resolution: 'restored-incumbent',
-        activeVersion: transaction.incumbentVersion,
+        activeVersion: transaction.stopRequest.version,
         readiness: null
       }
     }
     return reconcileOrcadDecommission(options, {
       action: 'keep-serving',
-      version: transaction.incumbentVersion
+      version: transaction.stopRequest.version
     })
   }
   if (

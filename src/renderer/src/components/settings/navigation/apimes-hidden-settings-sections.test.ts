@@ -8,6 +8,7 @@ import { buildSetupSettingsSections } from './settings-navigation-capability-sec
 import { buildRemoteSettingsSections } from './settings-navigation-remote-sections'
 
 const options: SettingsNavigationBuildOptions = {
+  sidebarAppearanceInSettings: false,
   isMac: true,
   isWindows: false,
   isLocalWindowsHost: false,
