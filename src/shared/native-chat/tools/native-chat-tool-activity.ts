@@ -1,4 +1,6 @@
 // Shared tool activity/copy for direct English mobile rows and desktop i18n fallbacks.
+import { isCommandToolName } from './command-tool-names'
+import { orcaCliDisplayToolInput } from '../../cli/orca-cli-display-command'
 
 import { nativeChatCommandRow } from './native-chat-command-row'
 import { describeToolInput } from './native-chat-tool-summary'
@@ -25,25 +27,7 @@ export const NATIVE_CHAT_TOOL_ACTIVITY_COPY = {
   interruptedCallsLabel: 'Interrupted tool calls: {{value0}}'
 } as const
 
-/** Shell-command rows use terminal activity wording/glyphs rather than named-tool presentation. */
-export const COMMAND_TOOL_NAMES: ReadonlySet<string> = new Set([
-  'bash',
-  'shell',
-  'powershell',
-  'terminal',
-  'execute',
-  'run_command',
-  'run_commands',
-  'run_shell_command',
-  'shell_command',
-  'exec_command',
-  'run_terminal_cmd',
-  'run_terminal_command'
-])
-
-export function isCommandToolName(name: string): boolean {
-  return COMMAND_TOOL_NAMES.has(name.trim().toLowerCase())
-}
+export { COMMAND_TOOL_NAMES, isCommandToolName } from './command-tool-names'
 
 export type NativeChatActiveToolDescriptor = {
   key: 'runningPreview' | 'runningCommand' | 'runningNamedPreview' | 'runningNamed'
@@ -56,7 +40,7 @@ export type NativeChatActiveToolDescriptor = {
 export function describeActiveToolCall(
   call: NativeChatToolCallBlock
 ): NativeChatActiveToolDescriptor {
-  const preview = describeToolInput(call.input)
+  const preview = orcaCliDisplayToolInput(call.name, describeToolInput(call.input))
   const isCommand = isCommandToolName(call.name)
   const key = isCommand
     ? preview

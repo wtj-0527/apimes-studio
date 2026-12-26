@@ -1,4 +1,5 @@
 // Typed registry of chat apps shared by the CLI engine, host routing, discovery, and bot rules.
+import { applyApimesAgentBrand } from '../branding/apimes-brand'
 import {
   botDiscordServers,
   botLarkApps,
@@ -154,7 +155,9 @@ export function wrongSourceRefusal(
   if (detected === 'github' || detected === 'linear') {
     return {
       code: 'invalid_argument',
-      message: `${expectedCommand} works only in ${expectedLabel}. On GitHub use \`gh\`, on Linear \`orca linear\`; to answer where you were woken, \`orca bot reply\`.`
+      message: applyApimesAgentBrand(
+        `${expectedCommand} works only in ${expectedLabel}. On GitHub use \`gh\`, on Linear \`orca linear\`; to answer where you were woken, \`orca bot reply\`.`
+      )
     }
   }
   const detectedLabel = CONNECTOR_SOURCE_NAMES[detected]
@@ -169,7 +172,9 @@ export function wrongSourceRefusal(
       : ' Run `orca bot connectors` to see available commands.'
   return {
     code: 'wrong_source',
-    message: `That is ${article} ${detectedLabel} ref. ${expectedCommand} works only in ${expectedLabel}. Nothing sent.${nextStep}`
+    message: applyApimesAgentBrand(
+      `That is ${article} ${detectedLabel} ref. ${expectedCommand} works only in ${expectedLabel}. Nothing sent.${nextStep}`
+    )
   }
 }
 
