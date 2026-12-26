@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createFakeRpcClient } from '../../../../mobile-web-shell/test-support/bridge-host-test-fakes'
@@ -160,13 +160,8 @@ it('turns Copy URL on when the hook cannot be read, with no key panel to open', 
 })
 
 vi.mock('../messages/MobileNativeChatEventSheet', () => ({
-  MobileNativeChatEventSheet: ({
-    visible,
-    children
-  }: {
-    visible: boolean
-    children: import('react').ReactNode
-  }) => (visible ? children : null)
+  MobileNativeChatEventSheet: ({ visible, children }: { visible: boolean; children: ReactNode }) =>
+    visible ? children : null
 }))
 
 vi.mock('react-native-reanimated', () => ({

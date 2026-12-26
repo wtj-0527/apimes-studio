@@ -229,7 +229,7 @@ export abstract class DaemonPtyRuntimeState {
       protocolVersion: opts.protocolVersion
     })
     const client = this.client
-    meterDaemonBusyReply(client)
+    const removeBusyMeter = meterDaemonBusyReply(client)
     this.historyManager = opts.historyPath
       ? new HistoryManager(opts.historyPath, { resizeModel: () => client.getDaemonResizeModel() })
       : null
@@ -270,6 +270,7 @@ export abstract class DaemonPtyRuntimeState {
     })
     const removeClose = this.client.onConnectionClosed(() => this.focusTracker.reset())
     this.removeRuntimeDisconnectListener = () => {
+      removeBusyMeter()
       removeConnect()
       removeDisconnect()
       removeClose()

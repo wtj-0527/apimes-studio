@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../src/shared/errors/error-message'
 import { randomSecureBytes } from '../platform/random-secure-bytes'
 import * as z from 'zod'
 import {
@@ -48,11 +49,7 @@ export async function exchangePairingTicket(args: {
     args.log('info', 'Pairing code exchanged for a token held only by this phone')
     return deviceToken
   } catch (error) {
-    args.log(
-      'info',
-      'Keeping the scanned pairing code',
-      error instanceof Error ? error.message : String(error)
-    )
+    args.log('info', 'Keeping the scanned pairing code', errorMessage(error))
     return args.ticket
   }
 }

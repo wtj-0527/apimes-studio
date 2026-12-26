@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BotItemNoteView } from '../../../../../../src/shared/bots/bot-item-note'
@@ -419,13 +419,8 @@ describe('MobileNativeChatBotItemNoteRow comment images', () => {
 })
 
 vi.mock('../messages/MobileNativeChatEventSheet', () => ({
-  MobileNativeChatEventSheet: ({
-    visible,
-    children
-  }: {
-    visible: boolean
-    children: import('react').ReactNode
-  }) => (visible ? children : null)
+  MobileNativeChatEventSheet: ({ visible, children }: { visible: boolean; children: ReactNode }) =>
+    visible ? children : null
 }))
 
 vi.mock('react-native-reanimated', () => ({

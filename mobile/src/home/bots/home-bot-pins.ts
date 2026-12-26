@@ -138,7 +138,7 @@ export function withPinMoved(pins: Pins, key: string, by: number, listed: Listed
   return { ...pins, keys }
 }
 
-export const folderPinKey = (id: string) => id + '\nfolder'
+export const folderPinKey = (id: string) => `${id}\nfolder`
 
 export function toggleHomeBotPin(key: string) {
   return editHomeBotPins(new Map(), (pins) =>

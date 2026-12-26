@@ -144,7 +144,8 @@ export const MOBILE_WEB_SESSION_SCENARIOS = [
     },
     async run(ctx) {
       const { page } = ctx
-      const shown = (name) => page.getByText(name, { exact: true }).locator('visible=true').first()
+      const shown = (name) =>
+        page.getByText(`Mock Mac · ${name}`, { exact: true }).locator('visible=true').first()
       await shown('narwhal-2').waitFor()
       await page
         .getByRole('button', { name: 'Back to worktrees' })
@@ -174,7 +175,8 @@ export const MOBILE_WEB_SESSION_SCENARIOS = [
     },
     async run(ctx) {
       const { page } = ctx
-      const shown = (name) => page.getByText(name, { exact: true }).locator('visible=true').first()
+      const shown = (name) =>
+        page.getByText(`Mock Mac · ${name}`, { exact: true }).locator('visible=true').first()
       await shown('narwhal-2').waitFor()
       await page
         .getByRole('button', { name: 'Back to worktrees' })
