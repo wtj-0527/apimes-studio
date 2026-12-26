@@ -15579,6 +15579,7 @@
             "files": "{{value0}} 个文件"
           },
           "fullAccessTitle": "完全访问权限，如同你安装的任意应用",
+          "launchWarning": "可修改智能体启动命令和参数，包括跳过权限确认。",
           "fullAccessSummary": "运行自身代码。它可以读取你的文件、使用你保存的登录信息、SSH 密钥和网络、运行其他程序，以及控制 Orca（包括你的终端和智能体）。更新可能会更改其代码。",
           "allPermissions_one": "{{count}} 项权限",
           "allPermissions_other": "全部 {{count}} 项权限",

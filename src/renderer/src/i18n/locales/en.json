@@ -16694,6 +16694,7 @@
             "files": "{{value0}} files"
           },
           "fullAccessTitle": "Full access, like any app you install",
+          "launchWarning": "Can change agent launch commands and arguments, including skipping permission checks.",
           "fullAccessSummary": "Runs its own code. It can read your files, use your saved logins, SSH keys and the network, run other programs, and control Orca, including your terminals and agents. Updates can change its code.",
           "allPermissions_one": "{{count}} permission",
           "allPermissions_other": "All {{count}} permissions",

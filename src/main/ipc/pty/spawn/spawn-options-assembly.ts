@@ -25,7 +25,7 @@ import { applyTerminalImageEnvironment } from './terminal-image-environment'
 import type { TerminalMcpPaneLaunch } from '../../../mcp-servers/terminal/terminal-mcp-launch'
 import { withSpawnTerminalMcpServers } from '../../../mcp-servers/terminal/terminal-mcp-spawn-step'
 import { planClaudeRootLaunch } from '../../../../shared/agent-launch/permissions/claude-root-bypass-launch'
-import { injectTerminalProjectEnv } from './terminal-project-env'
+import { injectTerminalLaunchEnv } from './terminal-project-env'
 import { withClaudeForkResumeFallback } from './claude-fork-resume-fallback'
 import type { PtySpawnIpcArgs } from '../ipc/spawn-types'
 
@@ -88,16 +88,16 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
   const connectionId = args.connectionId ?? undefined
   const launchAgent = isTuiAgent(args.launchAgent) ? args.launchAgent : undefined
   const isLocalHostShell = !connectionId && input.codexRuntime !== 'wsl'
-  const shouldResolveLocalGitBash = isLocalHostShell && input.expectedWslDistro === null
+  const isLocalNonWslShell = isLocalHostShell && input.expectedWslDistro === null
   const resolveLocalShell = (shell: string | undefined) =>
     process.platform === 'win32' && input.gitBashAvailable !== undefined
       ? (resolveAvailableWindowsTerminalShell(shell, input.gitBashAvailable) ?? shell)
       : resolveEffectiveWindowsTerminalShellAsync(shell)
   const effectiveShellOverride =
-    shouldResolveLocalGitBash && input.shellOverride !== undefined
+    isLocalNonWslShell && input.shellOverride !== undefined
       ? await resolveLocalShell(input.shellOverride)
       : input.shellOverride
-  const effectiveWindowsShell = shouldResolveLocalGitBash
+  const effectiveWindowsShell = isLocalNonWslShell
     ? (effectiveShellOverride ??
       (await resolveLocalShell(input.getSettings?.()?.terminalWindowsShell)))
     : (input.shellOverride ?? input.getSettings?.()?.terminalWindowsShell)
@@ -151,7 +151,7 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
     command: viewedCommand,
     agent: launchAgent,
     shell,
-    isRoot: !connectionId && input.codexRuntime !== 'wsl' && process.getuid?.() === 0,
+    isRoot: isLocalHostShell && process.getuid?.() === 0,
     env: [env, process.env]
   })
   const launchCommand = rootLaunch?.command ?? viewedCommand
@@ -182,7 +182,7 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
   }
   const noDaemonLaunch = planCodexNoDaemonLaunch({
     command: launchCommand,
-    executesOnThisHost: !connectionId && input.codexRuntime !== 'wsl',
+    executesOnThisHost: isLocalHostShell,
     shellOverride: effectiveShellOverride,
     env,
     envToDelete: input.envToDelete,
@@ -226,9 +226,9 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
     spawnOptions.sessionId = input.sessionId
   }
   if (!connectionId) {
-    await injectTerminalProjectEnv({
-      store: input.store,
+    await injectTerminalLaunchEnv(input.store, {
       worktreeId: args.worktreeId,
+      localDaemonAgent: input.isDaemonHostSpawn && isLocalNonWslShell && !!launchAgent,
       spawnOptions,
       env
     })
@@ -250,7 +250,7 @@ export async function assemblePtySpawnLaunchOptions(input: PtySpawnLaunchOptions
         : undefined
       // Inherited ORIGINAL_PATH makes login Git Bash discard this launch's prepended PATH.
       if (
-        shouldResolveLocalGitBash &&
+        isLocalNonWslShell &&
         (input.isDaemonHostSpawn || !getWslContextFromWorktreeId(args.worktreeId)) &&
         spawnOptions.env?.ORIGINAL_PATH === undefined &&
         !input.envToDelete.includes('ORIGINAL_PATH')
