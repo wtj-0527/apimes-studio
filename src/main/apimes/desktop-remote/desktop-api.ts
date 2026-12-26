@@ -1,5 +1,5 @@
 import { startSpan } from '../../observability/tracer'
-import { authorizationBody } from './desktop-authorization-response'
+import { authorizationBody, leaseBody } from './desktop-authorization-response'
 import { AuthorizationUnavailable, type DesktopAuthority } from './desktop-authorization'
 import { desktopFeature } from './desktop-link-features'
 import { mainSessionFetch } from '../../network/main-session-fetch'
@@ -173,9 +173,11 @@ export class DesktopApi {
       }
       throw error
     })
-    const result: T & { serverNow: number; error?: string } = independent
-      ? ((await authorizationBody(response)) as T & { serverNow: number; error?: string })
-      : await response.json()
+    const result = (await (independent
+      ? authorizationBody(response)
+      : action === 'lease'
+        ? leaseBody(response)
+        : response.json())) as T & { serverNow: number; error?: string }
     if (!response.ok) {
       throw new Error(
         response.status >= 500 ? 'relay_unavailable' : (result.error ?? 'relay_unavailable')

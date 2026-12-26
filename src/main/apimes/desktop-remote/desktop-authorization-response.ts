@@ -50,3 +50,36 @@ export async function authorizationBody(response: Response) {
   checkAuthorizationResponse(response.status, body, response.headers.get('retry-after') ?? '')
   return body
 }
+
+export async function leaseBody(response: Response) {
+  if (response.status === 429 || response.status >= 500) {
+    return authorizationBody(response)
+  }
+  const body: unknown = await response.json().catch(() => undefined)
+  if (response.status === 200) {
+    if (
+      body &&
+      typeof body === 'object' &&
+      'ticket' in body &&
+      typeof body.ticket === 'string' &&
+      body.ticket &&
+      !('error' in body)
+    ) {
+      return body
+    }
+    throw new Error('invalid_proof')
+  }
+  const reason = body && typeof body === 'object' && 'error' in body ? body.error : undefined
+  if (
+    typeof reason === 'string' &&
+    (denials.get(response.status)?.includes(reason) ||
+      (reason === 'peer_offline' && response.status >= 400))
+  ) {
+    throw new Error(reason)
+  }
+  return checkAuthorizationResponse(
+    response.status,
+    undefined,
+    response.headers.get('retry-after') ?? ''
+  )
+}

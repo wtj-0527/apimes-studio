@@ -1,4 +1,4 @@
-import { authorizationBody } from './desktop-authorization-response'
+import { authorizationBody, leaseBody } from './desktop-authorization-response'
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   newDesktopSessionId,
@@ -89,11 +89,14 @@ it.each([
   [504, ''],
   [503, '{"error":"forbidden"}'],
   [403, '<html>'],
+  [403, '{"error":"revoked"}'],
   [403, '{"error":"relay_unavailable"}']
 ] as const)('handles gateway %i without accepting a grant', async (status, body) => {
-  await expect(
-    authorizationBody(new Response(body, { status, headers: { 'Retry-After': '120' } }))
-  ).rejects.toMatchObject({ retryMs: 120000, uncertain: status === 403 })
+  for (const read of [authorizationBody, leaseBody]) {
+    await expect(
+      read(new Response(body, { status, headers: { 'Retry-After': '120' } }))
+    ).rejects.toMatchObject({ retryMs: 120000, uncertain: status === 403 })
+  }
 })
 it('rejects malformed successes and matching denials', async () => {
   await expect(authorizationBody(new Response(''))).rejects.toThrow('invalid_authorization')

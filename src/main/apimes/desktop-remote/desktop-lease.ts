@@ -1,3 +1,4 @@
+import { AuthorizationUnavailable } from './desktop-authorization-response'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import type WebSocket from 'ws'
 import type { DesktopControl } from './desktop-control'
@@ -17,7 +18,12 @@ export const refusals = new Set([
 ])
 export type Ticket = { ticket: string; deadline: number }
 export type Lease = { serverNow: number; ticket: string; planExpiresAt: number; expiresAt: number }
+const retryAfter = new WeakMap<DesktopControl, number>()
 export async function acquireTicket(control: DesktopControl, renewal = false) {
+  const wait = (retryAfter.get(control) ?? 0) - performance.now()
+  if (wait > 0) {
+    throw new AuthorizationUnavailable(wait)
+  }
   const start = performance.now()
   // Four 4s attempts plus 250/500/1000ms backoff fit inside the remaining 20s.
   const timeout = new AbortController()
@@ -31,6 +37,12 @@ export async function acquireTicket(control: DesktopControl, renewal = false) {
   )
     .finally(() => clearTimeout(timer))
     .catch((error) => {
+      if (error instanceof AuthorizationUnavailable && error.retryMs > 0) {
+        retryAfter.set(
+          control,
+          performance.now() + Math.min(2147483646, error.retryMs + Math.random() * 250)
+        )
+      }
       if (
         error instanceof Error &&
         error.message === 'peer_offline' &&
