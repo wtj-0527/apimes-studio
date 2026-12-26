@@ -25,6 +25,15 @@ export function relayAssignRateKey(directorUrl: string, relayHostId: string): st
 }
 
 export class RelayAssignRateGate {
+  constructor(
+    private readonly options: { now?: () => number; sleep?: (ms: number) => Promise<void> } = {}
+  ) {}
+
+  private newFloor(): RetryAfterFloor {
+    const { now } = this.options
+    return now ? new RetryAfterFloor({ wall: now, monotonic: now }) : new RetryAfterFloor()
+  }
+
   private readonly floors = new Map<string, RetryAfterFloor>()
   private readonly tails = new Map<string, Promise<void>>()
 
@@ -58,7 +67,8 @@ export class RelayAssignRateGate {
           throw new RelayAssignRateLimitedError(waitMs)
         }
         const sliceMs = Math.min(waitMs, ASSIGN_WAIT_SLICE_MS)
-        await new Promise<void>((resolve) => setTimeout(resolve, sliceMs))
+        await (this.options.sleep?.(sliceMs) ??
+          new Promise<void>((resolve) => setTimeout(resolve, sliceMs)))
       }
       if (!stale) {
         this.book(key)
@@ -87,7 +97,7 @@ export class RelayAssignRateGate {
   }
 
   private extend(key: string, ms: number): void {
-    const floor = this.floors.get(key) ?? new RetryAfterFloor()
+    const floor = this.floors.get(key) ?? this.newFloor()
     floor.extend(ms)
     this.floors.set(key, floor)
   }

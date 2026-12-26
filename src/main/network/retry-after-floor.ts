@@ -4,14 +4,20 @@
  * a wall clock set back from extending the wait.
  */
 export class RetryAfterFloor {
+  private readonly wall: () => number
+  private readonly monotonic: () => number
+  constructor(options: { wall?: () => number; monotonic?: () => number } = {}) {
+    this.wall = options.wall ?? (() => Date.now())
+    this.monotonic = options.monotonic ?? (() => performance.now())
+  }
   private wallDueAt = 0
   private monotonicDueAt = 0
 
   /** Milliseconds left; 0 once it has passed. */
   remainingMs(): number {
     // Whole milliseconds, so a timer never fires just short of the monotonic deadline.
-    const monotonicMs = Math.ceil(this.monotonicDueAt - performance.now())
-    const ms = Math.min(this.wallDueAt - Date.now(), monotonicMs)
+    const monotonicMs = Math.ceil(this.monotonicDueAt - this.monotonic())
+    const ms = Math.min(this.wallDueAt - this.wall(), monotonicMs)
     if (ms > 0) {
       return ms
     }
@@ -22,8 +28,8 @@ export class RetryAfterFloor {
 
   /** Starts over at `ms` from now. */
   set(ms: number): void {
-    this.wallDueAt = Date.now() + ms
-    this.monotonicDueAt = performance.now() + ms
+    this.wallDueAt = this.wall() + ms
+    this.monotonicDueAt = this.monotonic() + ms
   }
 
   /** Moves it to `ms` from now, never earlier. */
