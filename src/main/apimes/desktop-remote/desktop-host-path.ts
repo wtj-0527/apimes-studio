@@ -1,3 +1,4 @@
+import { deliverDesktopReply } from './desktop-reply'
 import { DesktopPath, type Carrier } from './desktop-path'
 import { DesktopDelivery } from './desktop-delivery'
 import type { MobileSocketWiring } from '../../runtime/rpc/mobile/mobile-socket-wiring'
@@ -61,7 +62,7 @@ export function hostPath(
       runtime.text(
         body,
         (value) => {
-          if (live() && !delivery.send(value)) {
+          if (live() && !deliverDesktopReply(delivery, value)) {
             control.stopWith('result_overflow')
           }
         },

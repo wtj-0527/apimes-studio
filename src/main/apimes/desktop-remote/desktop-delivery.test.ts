@@ -1,3 +1,4 @@
+import { deliverDesktopReply } from './desktop-reply'
 import { expect, it, afterEach } from 'vitest'
 import { DesktopDelivery, type DeliveryFrame } from './desktop-delivery'
 const live = new Set<DesktopDelivery>()
@@ -109,4 +110,25 @@ it('refuses new data at capacity while retaining unconfirmed operations', () => 
   expect(client.send(new Uint8Array(1))).toBe(false)
   resume()
   expect(requests[0]).toMatchObject({ seq: 1, data: Buffer.from(operation).toString('base64') })
+})
+it('replays a bounded unknown result after a large reply hits the queue limit', () => {
+  const { host, client, replies, requests, results, resume } = link()
+  const meta = { runtimeId: 'fixture' }
+  expect(
+    deliverDesktopReply(
+      host,
+      JSON.stringify({ id: 'write', ok: true, result: 'x'.repeat(8 * 1024 * 1024), _meta: meta })
+    )
+  ).toBe(true)
+  resume()
+  client.receive(replies.shift()!)
+  host.receive(requests.shift()!)
+  expect(JSON.parse(results[0]!)).toMatchObject({
+    id: 'write',
+    ok: false,
+    error: { code: 'delivery_unknown' },
+    _meta: meta
+  })
+  expect(host.bytes).toBe(0)
+  expect(host.send(JSON.stringify({ id: 'read', ok: true }))).toBe(true)
 })
