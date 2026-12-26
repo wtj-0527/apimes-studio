@@ -1,5 +1,7 @@
 import { it, expect } from 'vitest'
 import {
+  confirmDirect,
+  dialFailure,
   failedPeers,
   chooseRoute,
   discoverRoutes,
@@ -93,4 +95,24 @@ it('new host preserves both legacy controller reply shapes', () => {
   expect(describeRoutes([], {})).toEqual([])
   expect(JSON.stringify(describeRoutes([], { probe: 1 }))).toBe('{"addresses":[],"probe":1}')
   expect(supportsResume(describeRoutes([], { probe: 1, resume: 1 }))).toBe(true)
+})
+
+it('keeps LAN first when the signaling confirmation fails after data authentication', async () => {
+  const changes = new RouteChanges()
+  const control = {
+    stage: 'direct_handshake',
+    directResult: (ok: boolean) => changes.directResult('lan', ok)
+  }
+  changes.directResult('lan', false)
+  const timeout = new Error('timeout')
+  await expect(
+    confirmDirect(control, async () => {
+      throw timeout
+    })
+  ).rejects.toBe(timeout)
+  expect(dialFailure(control.stage, timeout)).toBe('signaling_timeout')
+  await expect(confirmDirect(control, async () => false)).rejects.toThrow('signal')
+  expect(dialFailure(control.stage, new Error('signal'))).toBe('signaling_failed')
+  changes.directResult('lan', false)
+  expect(changes.plan('lan', all)).toEqual(['direct', 'peer', 'relay'])
 })

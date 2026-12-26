@@ -1,5 +1,6 @@
 import { DesktopRelayInterrupted } from './desktop-links'
 import {
+  confirmDirect,
   dialFailure,
   supportsResume,
   chooseRoute,
@@ -123,16 +124,7 @@ async function dial(
           }
           return null
         }
-        control.stage = 'direct_confirmation'
-        try {
-          await request('direct')
-        } catch (error) {
-          if (!control.signal.aborted) {
-            control.directResult?.(false)
-          }
-          throw error
-        }
-        control.directResult?.(true)
+        await confirmDirect(control, request)
         return first
       },
       async relay() {
