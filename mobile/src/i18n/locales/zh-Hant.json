@@ -1247,9 +1247,8 @@
           "guideHere": "在這裡指導我",
           "guideBrowser": "在我的瀏覽器中指導我",
           "doItNote": "由 {{bot}} 替你點選完成",
-          "guideHereNote": "你在 APIMes 中點選操作",
           "stays": "你的登入資訊會保留在你的電腦上。",
-          "guideHereHow": "你在 Orca 中點選操作",
+          "guideHereHow": "你在 APIMes 中點選操作",
           "guideBrowserHow": "在這裡一步步跟著指引點選操作"
         },
         "progress": {
@@ -1266,7 +1265,6 @@
         },
         "continue": "繼續",
         "connect": {
-          "onComputer": "請在電腦上的 APIMes 中登入 Google。",
           "signIn": "登入 Google",
           "inOrca": "在電腦上的 Orca 中操作",
           "whichAccount": "{{bot}} 應該使用哪個帳戶？",
@@ -1279,7 +1277,6 @@
         },
         "copied": "已複製。請傳送給你的 Google 管理員。",
         "action": {
-          "onComputer": "如需「{{action}}」，請使用電腦上的 APIMes。",
           "makeNewKey": "新增金鑰",
           "importKey": "匯入金鑰檔案",
           "allow": "授權 {{services}}",
@@ -1322,7 +1319,6 @@
             "enable": "點選<b>下一步</b>，然後點選<b>啟用</b>。"
           },
           "branding": {
-            "name": "應用程式名稱填寫 <b>APIMes</b>，使用者支援電子郵件選擇你的電子郵件位址。",
             "begin": "點選<b>開始</b>",
             "app": "應用程式名稱 <b>Orca</b>",
             "emails": "<b>支援</b>與<b>聯絡資訊</b>填寫你自己的電子郵件位址",
@@ -1409,14 +1405,10 @@
         "checkAgain": "重新檢查",
         "connectTitle": "連線 {{app}}",
         "connecting": "正在等待你在瀏覽器中完成登入",
-        "connectKeyNote": "將開啟 Composio，以輸入你的 {{app}} API 金鑰。該金鑰由 Composio 保管，而非 APIMes。",
-        "connectNote": "將在瀏覽器中開啟 Composio 提供的 {{app}} 登入頁面。此登入資訊由 Composio 保管，而非 APIMes。",
         "openAgain": "再次開啟",
         "keyFirst": "請先新增你的 Composio 金鑰。",
         "byHandOpen": "開啟 Composio",
         "byHandDone": "完成",
-        "byHandDoneNote": "隨後 APIMes 會啟用 {{trigger}}，並儲存 Composio 的簽名金鑰。",
-        "eventsOneAddressNote": "APIMes 會為你登入的帳戶啟用 {{trigger}}。你的 Composio 專案的事件都會傳送到 APIMes 的同一個位址，再分別轉給對應的機器人。",
         "eventsReplace": "取代並設定",
         "keyRejectedTitle": "取代你的 Composio 金鑰",
         "keyTitle": "新增你的 Composio 金鑰",
@@ -3312,12 +3304,7 @@
       "pairTitle": "在手機上使用 bots",
       "firstBody": "選擇範本，或描述你想讓 bot 做的事。",
       "discoveryFailed": "無法載入 {{host}} 上的伺服器。",
-      "readFailed": "無法載入 {{host}} 上的 bots。",
-      "listedElsewhere": "另外列出：{{names}}",
-      "pinPlace": "已固定，第 {{position}} 個，共 {{count}} 個",
-      "pinnedOne": "已固定 {{name}}",
-      "pinsNotSaved": "無法儲存固定項目",
-      "unpinnedOne": "已取消固定 {{name}}"
+      "readFailed": "無法載入 {{host}} 上的 bots。"
     },
     "computers": {
       "pairComputer": "配對電腦",
@@ -7696,9 +7683,6 @@
     },
     "connectorOffer": {
       "paused": "已暫停，直到 {{host}} 登入 APIMes 為止。",
-      "onComputer": "請在電腦上的 APIMes 中，透過此聊天中的卡片連線。",
-      "addGitHubAccess": "請在電腦上的 APIMes 中，透過此聊天中的卡片新增存放庫或組織。",
-      "addWorkspace": "請在電腦上的 APIMes 中，透過此聊天中的卡片新增其他工作區。",
       "connect": "連線 {{service}}",
       "slackWhy": "從 Slack 傳訊息給 {{bot}}。",
       "googleWhy": "讓 {{bot}} 使用你的郵件、日曆和檔案。",
@@ -8380,7 +8364,8 @@
         "label": "篩選項目",
         "clear": "查看全部事項",
         "clearAll": "清除篩選",
-        "owner": "擁有者"
+        "owner": "擁有者",
+        "clearOne": "清除篩選"
       },
       "tab": "項目",
       "field": {
@@ -10034,7 +10019,8 @@
       "repoBot": "儲存庫 Bot",
       "repoUsers": "預設僅自己可提問。新增 GitHub 數字使用者 ID 可允許其他人提問（逗號分隔，最多 50 人）",
       "explicitOnly": "必須指定 Bot",
-      "defaultUnavailable": "此主機無法使用該預設 Bot。請重新整理 GitHub 並檢查 Bot 權限。"
+      "defaultUnavailable": "此主機無法使用該預設 Bot。請重新整理 GitHub 並檢查 Bot 權限。",
+      "addMore": "新增儲存庫或組織"
     },
     "connect": {
       "finishOnHost": "請在 {{host}} 上的 APIMes 中完成 {{service}} 的連線。",

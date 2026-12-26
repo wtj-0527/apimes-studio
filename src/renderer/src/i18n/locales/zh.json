@@ -6478,9 +6478,7 @@
             "6d0a8cd179": "显示宠物",
             "1fbc51cc77": "隐藏宠物",
             "petFallbackLabel": "宠物",
-            "petHiddenLabel": "{{pet}} 已隐藏",
-            "showOutsideWindow": "在 Orca 窗口外显示",
-            "outsideUnavailable": "Wayland 不支持"
+            "petHiddenLabel": "{{pet}} 已隐藏"
           },
           "PortsStatusSegment": {
             "4ebf90c12e": "未检测到外部端口",
@@ -15080,8 +15078,7 @@
           "olderTerminals": "由旧版本 Orca 启动的 {{count}} 个终端仍在此主机上运行，且不会自行停止，请在该版本的 Orca 中关闭它们，或在主机上结束它们，然后重新连接",
           "setupFreeHostSpace": "此主机的可用磁盘空间不足，Orca 无法在启动服务器时备份服务器数据，请释放主机上的空间，然后重新连接",
           "setupStopUnmanagedRuntime": "一个并非由此应用启动的 Orca 服务器似乎仍在使用此主机的 Orca 数据，请在主机上停止它，然后重新连接，可在“设置 > SSH 主机”中此主机的“详情”里查看该进程的名称",
-          "setupSeeDetails": "Orca 无法在此主机上启动其服务器，可在“设置 > SSH 主机”中此主机的“详情”里查看原因",
-          "runtimeMissingLibrary": "此主机缺少 Orca 服务器所需的系统库，通常是 libstdc++。请在主机上安装（Alpine：apk add libstdc++；Debian 或 Ubuntu：apt install libstdc++6），然后重新连接"
+          "setupSeeDetails": "Orca 无法在此主机上启动其服务器，可在“设置 > SSH 主机”中此主机的“详情”里查看原因"
         },
         "deltaMove": {
           "action": "迁移新项目…",
@@ -30259,11 +30256,7 @@
       "pickAppIcon": "选择应用程序图标",
       "appIconImage": "应用程序图标图片"
     },
-    "pet": {
-      "openOrca": "打开 Orca",
-      "moveInside": "移回 Orca 窗口内",
-      "hide": "隐藏宠物"
-    }
+    "pet": {}
   },
   "taskProviders": {
     "linear": {
@@ -36104,7 +36097,6 @@
     "toolsLabel": "应用工具",
     "workspaces": "工作区",
     "more": "更多",
-    "resources": "资源",
     "customize": "自定义",
     "account": "账户",
     "pageRegion": "页面",

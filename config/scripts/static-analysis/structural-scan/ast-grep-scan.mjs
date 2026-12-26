@@ -18,6 +18,13 @@ export function resolveAstGrepBinary() {
 
 /** Runs `ast-grep scan` and returns its JSON matches; exit status 1 only means error findings. */
 export function scanAstGrep(root, { filter, paths = AST_GREP_SCAN_PATHS } = {}) {
+  if (paths.length > 1 && paths.join(' ').length > 24000) {
+    const mid = Math.floor(paths.length / 2)
+    return [
+      ...scanAstGrep(root, { filter, paths: paths.slice(0, mid) }),
+      ...scanAstGrep(root, { filter, paths: paths.slice(mid) })
+    ]
+  }
   const args = ['scan', '--config', AST_GREP_CONFIG, '--json=stream', '--color', 'never']
   if (filter) {
     args.push('--filter', filter)

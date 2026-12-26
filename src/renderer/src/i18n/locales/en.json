@@ -7633,9 +7633,7 @@
             "6d0a8cd179": "Show pet",
             "1fbc51cc77": "Hide pet",
             "petFallbackLabel": "Pet",
-            "petHiddenLabel": "{{pet}} hidden",
-            "showOutsideWindow": "Show outside Orca window",
-            "outsideUnavailable": "Not on Wayland"
+            "petHiddenLabel": "{{pet}} hidden"
           },
           "PortsStatusSegment": {
             "4ebf90c12e": "No external ports detected",
@@ -13014,7 +13012,7 @@
         },
         "appearance": {
           "search": {
-            "4d5b9427b5": "Close the window to keep Orca running in the tray. On Linux without a detected tray, Orca minimizes.",
+            "4d5b9427b5": "Close the window to keep APIMes Studio running in the tray. On Linux without a detected tray, APIMes Studio minimizes.",
             "468448bba4": "watercolor",
             "f586abfa35": "blue",
             "651f35b2c6": "switcher",
@@ -16115,8 +16113,7 @@
           "windowsBuildUnsupported": "This host runs a version of Windows older than Windows 10 and Windows Server 2016, so it can’t run Orca’s server. Use a host with a newer version of Windows, or a Linux or macOS host.",
           "windowsNoExtractor": "This Windows host has neither tar.exe nor PowerShell’s Expand-Archive, so Orca can’t unpack its server there. Install Windows PowerShell 5.1 on the host, then connect again.",
           "linkedProjects": "This host’s Orca server already had {{paths}}, so this desktop now uses the server’s copy. This desktop’s tabs and {{count}} automations there were not moved, and worktrees it created there show as external worktrees.",
-          "olderTerminals": "{{count}} terminals started by an older version of Orca are still running on this host, and they don’t stop on their own. Close them in that version of Orca or end them on the host, then reconnect.",
-          "runtimeMissingLibrary": "This host is missing a system library that Orca’s server needs, usually libstdc++. Install it on the host (Alpine: apk add libstdc++; Debian or Ubuntu: apt install libstdc++6), then connect again."
+          "olderTerminals": "{{count}} terminals started by an older version of Orca are still running on this host, and they don’t stop on their own. Close them in that version of Orca or end them on the host, then reconnect."
         },
         "ZcodeCliSetupSection": {
           "title": "Use GLM with ZCode",
@@ -27784,11 +27781,11 @@
     "createReviewFailure": {
       "authRequiredCommand": "{{providerName}} is not authenticated. Next step: run {{command}} in this environment.",
       "authRequiredVariable": "{{providerName}} is not authenticated. Next step: set {{variable}} in this environment.",
-      "authRequiredGitea": "Gitea is not authenticated. Next step: set APIMES_STUDIO_GITEA_TOKEN and your Gitea server URL in Settings > Integrations (or APIMES_STUDIO_GITEA_API_BASE_URL) in this environment.",
+      "authRequiredGitea": "Gitea is not authenticated. Next step: set APIMES_STUDIO_GITEA_TOKEN in this environment (on macOS and Linux, in your shell profile) and restart APIMes Studio. In Settings > Integrations, enter only your Gitea server URL (or set APIMES_STUDIO_GITEA_API_BASE_URL).",
       "authRequiredBitbucket": "Bitbucket is not authenticated. Next step: connect Bitbucket in Settings > Integrations, or set APIMES_STUDIO_BITBUCKET_* in this environment.",
       "signInHintCommand": "Run {{command}} in this environment",
       "signInHintVariable": "Set {{variable}} in this environment",
-      "signInHintGitea": "Set APIMES_STUDIO_GITEA_TOKEN and your Gitea server URL in Settings > Integrations",
+      "signInHintGitea": "Set APIMES_STUDIO_GITEA_TOKEN in this environment and your Gitea server URL in Settings > Integrations",
       "signInHintBitbucket": "Connect Bitbucket in Settings > Integrations",
       "dirty": "commit or discard local changes before creating a {{reviewLabel}}.",
       "detachedHead": "switch to a branch before creating a {{reviewLabel}}.",
@@ -30713,11 +30710,7 @@
       "pickAppIcon": "Choose app icon",
       "appIconImage": "App icon image"
     },
-    "pet": {
-      "openOrca": "Open Orca",
-      "moveInside": "Move back into Orca",
-      "hide": "Hide pet"
-    }
+    "pet": {}
   },
   "taskProviders": {
     "linear": {
@@ -36254,8 +36247,7 @@
       "openSettings": "Open Settings",
       "declinedTitle": "App rail stays off",
       "declinedDescription": "You can turn on App rail anytime in Settings › Appearance."
-    },
-    "resources": "Resources"
+    }
   },
   "chats": {
     "delete": {

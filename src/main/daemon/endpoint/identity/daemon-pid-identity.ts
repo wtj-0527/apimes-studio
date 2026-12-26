@@ -1,10 +1,16 @@
+import { extractExecutableToken } from './daemon-executable-token'
 import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine'
 import { readFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { getDaemonPidPath } from '../../launch/daemon-spawner'
 import { parseDaemonPidFile, type ParsedDaemonPid } from './daemon-pid-file-parse'
 import { getPsProcessIdentityAsync } from './daemon-process-identity-query'
-import { queryWindowsProcessIdentity } from './windows-daemon-process-identity'
+import { queryWindowsProcessIdentity as inspectWindowsIdentity } from './windows-daemon-process-identity'
+import {
+  isStartupDiagnosticsEnabled,
+  logStartupDiagnostic
+} from '../../../startup/diagnostics/startup-diagnostics'
+
 import {
   START_TIME_TOLERANCE_MS,
   getProcessStartedAtMs,
@@ -17,51 +23,6 @@ import { PROTOCOL_VERSION } from '../../protocol/daemon-protocol-version'
 const WIN32_START_TIME_TOLERANCE_MS = 10_000
 // macOS ps drops fractions of a second, so a healthy host's own report can trail it by about 2 s.
 const PS_START_TIME_TOLERANCE_MS = 3_000
-
-// Packaged macOS staged the Rust daemon under `Application Support`; its own argv names that path again,
-// which tells one spaced executable path apart from a wrapper followed by a relative argument.
-function argvRepeatsExecutablePath(commandLine: string, candidate: string): boolean {
-  return ['--entry-path', '--spawner-exec-path'].some((flag) =>
-    commandLine.includes(`${flag} ${candidate}`)
-  )
-}
-
-function extractExecutableToken(commandLine: string): string {
-  const trimmed = commandLine.trimStart()
-  if (trimmed.length === 0) {
-    return ''
-  }
-  if (trimmed.startsWith('"') || trimmed.startsWith("'")) {
-    const quote = trimmed[0]
-    const closingQuote = trimmed.indexOf(quote, 1)
-    return closingQuote === -1 ? trimmed.slice(1) : trimmed.slice(1, closingQuote)
-  }
-  const nulIndex = trimmed.indexOf('\0')
-  if (nulIndex !== -1) {
-    return trimmed.slice(0, nulIndex)
-  }
-  // Unquoted Windows absolute executable paths may contain spaces (e.g., C:\Program Files\...).
-  if (/^[a-z]:\\/i.test(trimmed)) {
-    const exeMatch = /^([a-z]:\\(?:(?!\s+[-/]).)*?\.exe)(?=\s|$)/i.exec(trimmed)
-    if (exeMatch) {
-      return exeMatch[1]
-    }
-  }
-  // Unquoted macOS `ps` output may contain spaces inside `.app/` bundle paths before CLI flags.
-  if (trimmed.startsWith('/')) {
-    const argIndex = trimmed.search(/\s+(?:-|\/)/)
-    const candidate = (argIndex === -1 ? trimmed : trimmed.slice(0, argIndex)).trimEnd()
-    if (
-      !/\s/.test(candidate) ||
-      candidate.includes('.app/') ||
-      argvRepeatsExecutablePath(trimmed, candidate)
-    ) {
-      return candidate
-    }
-  }
-  const spaceIndex = trimmed.search(/\s/)
-  return spaceIndex === -1 ? trimmed : trimmed.slice(0, spaceIndex)
-}
 
 function isRustTerminalHostExecutable(commandLine: string): boolean {
   const executable = extractExecutableToken(commandLine)
@@ -318,4 +279,19 @@ export async function readVerifiedDaemonPid(
   }
 
   return parsedPid
+}
+
+async function queryWindowsProcessIdentity(pid: number) {
+  const startedAt = performance.now()
+  try {
+    return await inspectWindowsIdentity(pid)
+  } finally {
+    if (isStartupDiagnosticsEnabled()) {
+      logStartupDiagnostic('daemon-pid-check', {
+        t: Math.round(performance.now()),
+        pid,
+        ms: Math.round(performance.now() - startedAt)
+      })
+    }
+  }
 }

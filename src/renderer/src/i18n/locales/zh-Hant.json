@@ -7601,9 +7601,7 @@
             "6d0a8cd179": "顯示寵物",
             "1fbc51cc77": "隱藏寵物",
             "petFallbackLabel": "寵物",
-            "petHiddenLabel": "{{pet}} 已隱藏",
-            "showOutsideWindow": "顯示在 Orca 視窗外",
-            "outsideUnavailable": "Wayland 不支援"
+            "petHiddenLabel": "{{pet}} 已隱藏"
           },
           "PortsStatusSegment": {
             "4ebf90c12e": "未偵測到外部連接埠",
@@ -16109,8 +16107,7 @@
           "windowsBuildUnsupported": "此主機的 Windows 版本早於 Windows 10 與 Windows Server 2016，因此無法執行 Orca 伺服器。請使用 Windows 版本較新的主機，或改用 Linux 或 macOS 主機。",
           "windowsNoExtractor": "此 Windows 主機既沒有 tar.exe，也沒有 PowerShell 的 Expand-Archive，因此 Orca 無法在該處解壓縮伺服器。請在主機上安裝 Windows PowerShell 5.1，再重新連線。",
           "linkedProjects": "此主機的 Orca 伺服器已有 {{paths}}，因此此桌面現在使用伺服器的副本。此桌面在那裡的分頁和 {{count}} 個自動化未被遷移，它在那裡建立的工作樹會顯示為外部工作樹。",
-          "olderTerminals": "由舊版本 Orca 啟動的 {{count}} 個終端機仍在此主機上執行，且不會自行停止。請在該版本的 Orca 中關閉它們，或在主機上結束它們，然後重新連線。",
-          "runtimeMissingLibrary": "此主機缺少 Orca 伺服器所需的系統函式庫，通常是 libstdc++。請在主機上安裝（Alpine：apk add libstdc++；Debian 或 Ubuntu：apt install libstdc++6），然後重新連線。"
+          "olderTerminals": "由舊版本 Orca 啟動的 {{count}} 個終端機仍在此主機上執行，且不會自行停止。請在該版本的 Orca 中關閉它們，或在主機上結束它們，然後重新連線。"
         },
         "ZcodeCliSetupSection": {
           "title": "透過 ZCode 使用 GLM",
@@ -30290,11 +30287,7 @@
       "spaceTitle": "Orca 空間 Beta",
       "warpThemeYaml": "Warp 主題 YAML"
     },
-    "pet": {
-      "openOrca": "開啟 Orca",
-      "moveInside": "移回 Orca 內",
-      "hide": "隱藏寵物"
-    }
+    "pet": {}
   },
   "runtime": {
     "compat": {
@@ -36039,7 +36032,6 @@
     "toolsLabel": "應用程式工具",
     "workspaces": "工作區",
     "more": "更多",
-    "resources": "資源",
     "customize": "自訂",
     "pageRegion": "頁面",
     "account": "帳戶",

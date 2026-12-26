@@ -3,7 +3,13 @@
 // request waiting.
 import { useEffect, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Laptop, Mail, ShieldAlert, ShieldOff, type AppIcon } from '../../components/icons/app-icons'
+import {
+  Laptop,
+  Mail,
+  ShieldAlert,
+  ShieldOff,
+  type AppIcon
+} from '../../components/icons/app-icons'
 import type { ConnectorAccessRequest } from '../../../../src/shared/connector-bot-access-contract'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'

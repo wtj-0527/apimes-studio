@@ -359,9 +359,11 @@ it('preserves 0.0.5 settings and pairing storage before the first 0.0.6 launch',
           .get()
       ).toEqual({ environment_id: 'desktop-1', state: 'dismissed' })
       const columns = db.prepare('PRAGMA table_info(replaced_client_pairings)').all()
-      expect(columns.map((column) => (column as { name: string }).name)).toEqual(
-        dir === root ? ['installation_id', 'pairing_fingerprint', 'replaced_by'] : []
-      )
+      expect(
+        columns.map((column) =>
+          column && typeof column === 'object' && 'name' in column ? column.name : undefined
+        )
+      ).toEqual(dir === root ? ['installation_id', 'pairing_fingerprint', 'replaced_by'] : [])
     } finally {
       db.close()
     }

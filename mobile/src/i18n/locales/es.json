@@ -1210,9 +1210,8 @@
           "guideHere": "Guíame aquí",
           "guideBrowser": "Guíame en mi navegador",
           "doItNote": "{{bot}} hace los clics",
-          "guideHereNote": "Haces clic tú, en APIMes",
           "guideBrowserHow": "Haces clic tú, paso a paso desde aquí",
-          "guideHereHow": "Haces clic tú, en Orca",
+          "guideHereHow": "Haces clic tú, en APIMes",
           "stays": "Tu inicio de sesión se queda en tu equipo."
         },
         "progress": {
@@ -1229,7 +1228,6 @@
         },
         "continue": "Continuar",
         "connect": {
-          "onComputer": "Inicia sesión en Google en APIMes, en tu equipo.",
           "signIn": "Iniciar sesión en Google",
           "finish": "Inicia sesión para terminar",
           "inOrca": "En Orca en tu equipo",
@@ -1242,7 +1240,6 @@
         },
         "copied": "Copiado. Envíalo a tu administrador de Google.",
         "action": {
-          "onComputer": "Para «{{action}}», usa APIMes en tu equipo.",
           "makeNewKey": "Crear una clave nueva",
           "importKey": "Importar un archivo de clave",
           "allow": "Permitir {{services}}",
@@ -1285,7 +1282,6 @@
             "enable": "Haz clic en <b>Siguiente</b> y luego en <b>Habilitar</b>."
           },
           "branding": {
-            "name": "Nombre de la app: <b>APIMes</b>, y tu correo como correo de asistencia.",
             "accept": "Marca <b>Acepto</b> y luego <b>Crear</b>",
             "app": "Nombre de la app <b>Orca</b>",
             "begin": "Haz clic en <b>Comenzar</b>",
@@ -1354,14 +1350,10 @@
         "checkAgain": "Verificar de nuevo",
         "connectTitle": "Conectar {{app}}",
         "connecting": "Esperando a que termines de iniciar sesión en tu navegador",
-        "connectKeyNote": "Abre Composio para introducir tu clave de API de {{app}}. La guarda Composio, no APIMes.",
-        "connectNote": "Abre el inicio de sesión de {{app}} desde Composio en tu navegador. Composio guarda este inicio de sesión, no APIMes.",
         "openAgain": "Abrir de nuevo",
         "keyFirst": "Primero añade tu clave de Composio.",
         "byHandOpen": "Abrir Composio",
         "byHandDone": "Listo",
-        "byHandDoneNote": "Después, APIMes activa {{trigger}} y guarda el secreto de firma de Composio.",
-        "eventsOneAddressNote": "APIMes activa {{trigger}} para tu inicio de sesión. Los eventos de tu proyecto de Composio llegan a APIMes en una sola dirección, y cada uno va al bot al que corresponde.",
         "eventsReplace": "Reemplazar y configurar",
         "keyRejectedTitle": "Reemplazar tu clave de Composio",
         "keyTitle": "Añadir tu clave de Composio",
@@ -7669,9 +7661,6 @@
     },
     "connectorOffer": {
       "paused": "En pausa hasta que {{host}} inicie sesión en APIMes.",
-      "onComputer": "Conéctalo en APIMes, en tu equipo, desde la tarjeta de este chat.",
-      "addGitHubAccess": "Añade repositorios u organizaciones en APIMes, en tu equipo, desde la tarjeta de este chat.",
-      "addWorkspace": "Añade otro espacio de trabajo en APIMes, en tu equipo, desde la tarjeta de este chat.",
       "connect": "Conectar {{service}}"
     },
     "groups": {
@@ -8325,7 +8314,8 @@
         "label": "Filtrar elementos",
         "clear": "Borrar filtro",
         "clearAll": "Borrar filtros",
-        "owner": "Propietario"
+        "owner": "Propietario",
+        "clearOne": "Borrar filtros"
       },
       "tab": "Elementos",
       "field": {

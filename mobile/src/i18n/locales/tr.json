@@ -1292,9 +1292,8 @@
           "guideHere": "Burada bana yol göster",
           "guideBrowser": "Tarayıcımda bana yol göster",
           "doItNote": "{{bot}} adımları uygular",
-          "guideHereNote": "APIMes içinden siz tıklarsınız",
           "guideBrowserHow": "Buradan adım adım izleyerek siz tıklarsınız",
-          "guideHereHow": "Orca içinden siz tıklarsınız",
+          "guideHereHow": "APIMes içinden siz tıklarsınız",
           "stays": "Oturum bilgileriniz bilgisayarınızda kalır."
         },
         "progress": {
@@ -1311,7 +1310,6 @@
         },
         "continue": "Devam et",
         "connect": {
-          "onComputer": "Bilgisayarınızdaki APIMes’da Google hesabınızla oturum açın.",
           "signIn": "Google’da oturum aç",
           "finish": "Tamamlamak için oturum açın",
           "inOrca": "Bilgisayarınızdaki Orca’da",
@@ -1324,7 +1322,6 @@
         },
         "copied": "Kopyalandı. Google yöneticinize gönderin.",
         "action": {
-          "onComputer": "“{{action}}” işlemi için bilgisayarınızdaki APIMes’yı kullanın.",
           "makeNewKey": "Yeni anahtar oluştur",
           "importKey": "Anahtar dosyasını içe aktar",
           "allow": "{{services}} için izin ver",
@@ -1367,7 +1364,6 @@
             "enable": "Önce <b>Next</b>, ardından <b>Enable</b> düğmesine tıklayın."
           },
           "branding": {
-            "name": "Uygulama adı olarak <b>APIMes</b>, destek e-postası olarak kendi e-posta adresinizi girin.",
             "accept": "<b>I agree</b> kutusunu işaretleyin, ardından <b>Create</b> düğmesine tıklayın",
             "app": "Uygulama adı <b>Orca</b>",
             "begin": "<b>Get started</b> düğmesine tıklayın",
@@ -1436,14 +1432,10 @@
         "checkAgain": "Yeniden kontrol et",
         "connectTitle": "{{app}} uygulamasına bağlan",
         "connecting": "Tarayıcınızda oturum açmanız bekleniyor",
-        "connectKeyNote": "{{app}} API anahtarınızı girmeniz için Composio açılır. Anahtarınızı yalnızca Composio saklar; APIMes saklamaz.",
-        "connectNote": "Composio üzerinden tarayıcınızda {{app}} oturum açma sayfası açılır. Oturum bilgilerinizi Composio saklar; APIMes saklamaz.",
         "openAgain": "Yeniden aç",
         "keyFirst": "Önce Composio anahtarınızı ekleyin.",
         "byHandOpen": "Composio’yu aç",
         "byHandDone": "Tamam",
-        "byHandDoneNote": "Ardından APIMes, {{trigger}} tetikleyicisini etkinleştirir ve Composio’nun imzalama anahtarını kaydeder.",
-        "eventsOneAddressNote": "APIMes, oturumunuz için {{trigger}} tetikleyicisini etkinleştirir. Composio projenizdeki tüm olaylar tek bir adresten APIMes’ya ulaşır ve her biri ilgili bota iletilir.",
         "eventsReplace": "Değiştir ve kur",
         "keyRejectedTitle": "Composio anahtarınızı değiştirin",
         "keyTitle": "Composio anahtarınızı ekleyin",
@@ -8028,9 +8020,6 @@
     },
     "connectorOffer": {
       "paused": "{{host}} üzerinde APIMes oturumu açılana kadar duraklatıldı.",
-      "onComputer": "Bağlantıyı kurmak için bilgisayarınızda APIMes’yı açıp bu sohbetteki kartı kullanın.",
-      "addGitHubAccess": "Repository veya kuruluş eklemek için bilgisayarınızda APIMes’yı açıp bu sohbetteki kartı kullanın.",
-      "addWorkspace": "Başka bir çalışma alanı eklemek için bilgisayarınızda APIMes’yı açıp bu sohbetteki kartı kullanın.",
       "connect": "{{service}} hizmetine bağlan"
     },
     "groups": {
@@ -8603,7 +8592,8 @@
         "needsYou": "Yalnızca sizi bekleyenler",
         "label": "Öğeleri filtrele",
         "clear": "Filtreyi temizle",
-        "owner": "Sahip"
+        "owner": "Sahip",
+        "clearOne": "Filtreleri temizle"
       },
       "tab": "Öğeler",
       "activity": {

@@ -143,15 +143,6 @@
     "return": "回到应用后继续",
     "waiting": "等待连接"
   },
-  "home": {
-    "bots": {
-      "listedElsewhere": "单独列出：{{names}}",
-      "pinPlace": "已置顶，第 {{position}} 项，共 {{count}} 项",
-      "pinnedOne": "已置顶 {{name}}",
-      "pinsNotSaved": "无法保存置顶项",
-      "unpinnedOne": "已取消置顶 {{name}}"
-    }
-  },
   "onboarding": {
     "sessionViewPreview": {
       "chatCaption": "Claude Code、Codex 等的对话显示成聊天气泡，直接打字发消息。",

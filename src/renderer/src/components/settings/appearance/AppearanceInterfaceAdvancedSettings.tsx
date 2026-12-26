@@ -75,7 +75,7 @@ export function AppearanceInterfaceAdvancedSettings({
             // Explain the non-obvious platform restriction and keep-running consequence.
             description={t(
               'auto.components.settings.AppearancePane.b707773a0d',
-              'Close the window to keep Orca running in the tray. On Linux without a detected tray, Orca minimizes.'
+              'Agents and bots keep running, and your phone can still connect. On Linux without a system tray, the window minimizes.'
             )}
             checked={settings.minimizeToTrayOnClose === true}
             onChange={() =>

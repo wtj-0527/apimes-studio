@@ -1103,12 +1103,7 @@
       "pairTitle": "Bots on your phone",
       "firstBody": "Start with a template or describe what you want your bot to do.",
       "discoveryFailed": "Couldn’t load the servers on {{host}}.",
-      "readFailed": "Couldn’t load bots on {{host}}.",
-      "listedElsewhere": "Listed separately: {{names}}",
-      "pinPlace": "Pinned, {{position}} of {{count}}",
-      "pinnedOne": "Pinned {{name}}",
-      "pinsNotSaved": "Couldn’t save pins",
-      "unpinnedOne": "Unpinned {{name}}"
+      "readFailed": "Couldn’t load bots on {{host}}."
     },
     "computers": {
       "pairComputer": "Pair a computer",
@@ -5000,9 +4995,8 @@
           "guideHere": "Guide me here",
           "guideBrowser": "Guide me in my browser",
           "doItNote": "{{bot}} clicks through it",
-          "guideHereNote": "You click, in APIMes",
           "stays": "Your sign-in stays on your computer.",
-          "guideHereHow": "You click, in Orca",
+          "guideHereHow": "You click, in APIMes",
           "guideBrowserHow": "You click, with a step at a time here"
         },
         "progress": {
@@ -5019,7 +5013,6 @@
         },
         "continue": "Continue",
         "connect": {
-          "onComputer": "Sign in to Google in APIMes on your computer.",
           "signIn": "Sign in to Google",
           "inOrca": "In Orca on your computer",
           "whichAccount": "Which account should {{bot}} use?",
@@ -5032,7 +5025,6 @@
         },
         "copied": "Copied. Send it to your Google admin.",
         "action": {
-          "onComputer": "For “{{action}}”, use APIMes on your computer.",
           "makeNewKey": "Make a new key",
           "importKey": "Import a key file",
           "allow": "Allow {{services}}",
@@ -5075,7 +5067,6 @@
             "enable": "Click <b>Next</b>, then <b>Enable</b>."
           },
           "branding": {
-            "name": "App name <b>APIMes</b>, and your email as the support email.",
             "begin": "Click <b>Get started</b>",
             "app": "App name <b>Orca</b>",
             "emails": "Your own email for <b>support</b> and <b>contact</b>",
@@ -5163,14 +5154,10 @@
         "checkAgain": "Check again",
         "connectTitle": "Connect {{app}}",
         "connecting": "Waiting for you to finish signing in, in your browser",
-        "connectKeyNote": "Opens Composio to enter your {{app}} API key. Composio keeps it, not APIMes.",
-        "connectNote": "Opens {{app}}’s sign-in from Composio in your browser. Composio keeps this sign-in, not APIMes.",
         "openAgain": "Open again",
         "keyFirst": "Add your Composio key first.",
         "byHandOpen": "Open Composio",
         "byHandDone": "Done",
-        "byHandDoneNote": "APIMes then turns on {{trigger}} and saves Composio’s signing secret.",
-        "eventsOneAddressNote": "APIMes turns on {{trigger}} for your sign-in. Your Composio project’s events come to APIMes at one address, and each goes to the bot it’s for.",
         "eventsReplace": "Replace and set up",
         "keyRejectedTitle": "Replace your Composio key",
         "keyTitle": "Add your Composio key",
@@ -7158,9 +7145,6 @@
     },
     "connectorOffer": {
       "paused": "Paused until {{host}} signs in to APIMes.",
-      "onComputer": "Connect it in APIMes on your computer, from the card in this chat.",
-      "addGitHubAccess": "Add repositories or organizations in APIMes on your computer, from the card in this chat.",
-      "addWorkspace": "Add another workspace in APIMes on your computer, from the card in this chat.",
       "connect": "Connect {{service}}",
       "slackWhy": "Message {{bot}} from Slack.",
       "googleWhy": "So {{bot}} can use your mail, calendar and files.",
@@ -7927,7 +7911,8 @@
         "label": "Filter items",
         "clear": "View all items",
         "clearAll": "Clear filters",
-        "owner": "Owner"
+        "owner": "Owner",
+        "clearOne": "Clear filter"
       },
       "tab": "Items",
       "field": {
@@ -9357,7 +9342,8 @@
       "repos": {
         "title": "Repositories it works in",
         "tooMany": "Pick at most {{max}} repositories, or all of them."
-      }
+      },
+      "addMore": "Add repositories or an organization"
     },
     "connect": {
       "finishOnHost": "Finish connecting {{service}} in APIMes on {{host}}.",

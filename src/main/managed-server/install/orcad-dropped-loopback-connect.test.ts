@@ -254,9 +254,9 @@ describe.skipIf(process.platform === 'win32')('moving the leftover files', () =>
     nodeFs.writeFileSync(path.join(dir, 'ready'), 'old readiness')
     nodeFs.writeFileSync(path.join(dir, 'meta.set-aside'), 'an earlier copy')
     const script =
-      `cd '${dir}'; orcad_meta_file=meta; orcad_rfile=ready; orcad_inst_lock=lock; ` +
-      'orcad_guard_abort() { echo "$1"; exit 1; }; orcad_ns_probe_fn() { echo REFUSED@1A90; }; ' +
-      `${setAsideLeftoversShellFunctions()} ${runOwnerProbeCommand('answer', true)} ${between} orcad_set_aside`
+      `cd '${dir}'; apimes_studio_meta_file=meta; apimes_studio_rfile=ready; apimes_studio_inst_lock=lock; ` +
+      'apimes_studio_guard_abort() { echo "$1"; exit 1; }; apimes_studio_ns_probe_fn() { echo REFUSED@1A90; }; ' +
+      `${setAsideLeftoversShellFunctions()} ${runOwnerProbeCommand('answer', true)} ${between} apimes_studio_set_aside`
     const { stdout, status } = spawnSync('/bin/sh', ['-c', script], { encoding: 'utf8' })
     return { dir, stdout, status }
   }

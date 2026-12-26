@@ -1304,9 +1304,8 @@
           "guideHere": "在这里指导我",
           "guideBrowser": "在我的浏览器中指导我",
           "doItNote": "由 {{bot}} 替你点击完成",
-          "guideHereNote": "你在 APIMes 中点击操作",
           "guideBrowserHow": "在这里一步步跟着指引点击操作",
-          "guideHereHow": "你在 Orca 中点击操作",
+          "guideHereHow": "你在 APIMes 中点击操作",
           "stays": "你的登录信息会保留在你的电脑上"
         },
         "progress": {
@@ -1323,7 +1322,6 @@
         },
         "continue": "继续",
         "connect": {
-          "onComputer": "请在电脑上的 APIMes 中登录 Google",
           "signIn": "登录 Google",
           "finish": "登录以完成",
           "inOrca": "在电脑上的 Orca 中操作",
@@ -1336,7 +1334,6 @@
         },
         "copied": "已复制。请发送给你的 Google 管理员",
         "action": {
-          "onComputer": "如需“{{action}}”，请使用电脑上的 APIMes",
           "makeNewKey": "新建密钥",
           "importKey": "导入密钥文件",
           "allow": "授权 {{services}}",
@@ -1379,7 +1376,6 @@
             "enable": "点击<b>下一步</b>，然后点击<b>启用</b>"
           },
           "branding": {
-            "name": "应用名称填写 <b>APIMes</b>，用户支持电子邮件选择你的邮箱",
             "accept": "勾选<b>我同意</b>，然后点击<b>创建</b>",
             "app": "应用名称 <b>Orca</b>",
             "begin": "点击<b>开始</b>",
@@ -1467,14 +1463,10 @@
         "checkAgain": "重新检查",
         "connectTitle": "连接 {{app}}",
         "connecting": "正在等待你在浏览器中完成登录",
-        "connectKeyNote": "将打开 Composio，以输入你的 {{app}} API 密钥。该密钥由 Composio 保管，而非 APIMes",
-        "connectNote": "将在浏览器中打开 Composio 提供的 {{app}} 登录页面。此登录信息由 Composio 保管，而非 APIMes",
         "openAgain": "再次打开",
         "keyFirst": "请先添加你的 Composio 密钥",
         "byHandOpen": "打开 Composio",
         "byHandDone": "完成",
-        "byHandDoneNote": "随后 APIMes 会启用 {{trigger}}，并保存 Composio 的签名密钥",
-        "eventsOneAddressNote": "APIMes 会为你登录的账户启用 {{trigger}}。你的 Composio 项目的事件都会发送到 APIMes 的同一个地址，再分别转给对应的 bot",
         "eventsReplace": "替换并设置",
         "keyRejectedTitle": "替换你的 Composio 密钥",
         "keyTitle": "添加你的 Composio 密钥",
@@ -7605,9 +7597,6 @@
     },
     "connectorOffer": {
       "paused": "已暂停，等待 {{host}} 登录 APIMes",
-      "onComputer": "请在电脑上的 APIMes 中，通过此聊天里的卡片进行连接",
-      "addGitHubAccess": "请在电脑上的 APIMes 中，通过此聊天里的卡片添加仓库或组织",
-      "addWorkspace": "请在电脑上的 APIMes 中，通过此聊天里的卡片添加其他工作区",
       "connect": "连接 {{service}}",
       "slackWhy": "从 Slack 向 {{bot}} 发消息",
       "googleWhy": "让 {{bot}} 使用你的邮件、日历和文件",
@@ -8293,7 +8282,8 @@
         "label": "筛选事项",
         "clear": "查看全部事项",
         "clearAll": "清除筛选",
-        "owner": "所有者"
+        "owner": "所有者",
+        "clearOne": "清除筛选"
       },
       "tab": "事项",
       "field": {
@@ -9805,7 +9795,8 @@
       "repoBot": "仓库 Bot",
       "repoUsers": "默认仅自己可提问。添加 GitHub 数字用户 ID 可允许其他人提问（逗号分隔，最多 50 人）",
       "explicitOnly": "必须指定 Bot",
-      "defaultUnavailable": "此主机无法使用该默认 Bot。请刷新 GitHub 并检查 Bot 权限。"
+      "defaultUnavailable": "此主机无法使用该默认 Bot。请刷新 GitHub 并检查 Bot 权限。",
+      "addMore": "添加仓库或组织"
     },
     "connect": {
       "finishOnHost": "请在 {{host}} 上的 APIMes 中完成 {{service}} 的连接",

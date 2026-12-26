@@ -1226,9 +1226,8 @@
           "guideHere": "ここで案内してもらう",
           "guideBrowser": "ブラウザで案内してもらう",
           "doItNote": "{{bot}} が操作します",
-          "guideHereNote": "APIMes であなたが操作します",
           "guideBrowserHow": "ここで1つずつ手順を見ながら操作します",
-          "guideHereHow": "Orca であなたが操作します",
+          "guideHereHow": "APIMes であなたが操作します",
           "stays": "サインイン情報はコンピュータに残ります。"
         },
         "progress": {
@@ -1245,7 +1244,6 @@
         },
         "continue": "続行",
         "connect": {
-          "onComputer": "コンピュータの APIMes で Google にサインインしてください。",
           "signIn": "Google にサインイン",
           "finish": "サインインして完了",
           "inOrca": "コンピュータの Orca で操作",
@@ -1258,7 +1256,6 @@
         },
         "copied": "コピーしました。Google 管理者に送信してください。",
         "action": {
-          "onComputer": "「{{action}}」はコンピュータの APIMes で行ってください。",
           "makeNewKey": "新規キーを作成",
           "importKey": "キーファイルをインポート",
           "allow": "{{services}} を許可",
@@ -1301,7 +1298,6 @@
             "enable": "<b>次へ</b>、<b>有効にする</b>の順にクリックしてください。"
           },
           "branding": {
-            "name": "アプリ名に <b>APIMes</b>、サポートメールにあなたのメールアドレスを指定してください。",
             "accept": "<b>同意します</b>にチェックを入れ、<b>作成</b>をクリック",
             "app": "アプリ名 <b>Orca</b>",
             "begin": "<b>スタートガイド</b>をクリック",
@@ -1370,14 +1366,10 @@
         "checkAgain": "再確認",
         "connectTitle": "{{app}} を接続",
         "connecting": "ブラウザでのサインインの完了を待っています",
-        "connectKeyNote": "Composio を開いて {{app}} の API キーを入力します。キーは APIMes ではなく Composio が保管します。",
-        "connectNote": "Composio から {{app}} のサインインをブラウザで開きます。このサインイン情報は APIMes ではなく Composio が保管します。",
         "openAgain": "もう一度開く",
         "keyFirst": "先に Composio のキーを追加してください。",
         "byHandOpen": "Composio を開く",
         "byHandDone": "完了",
-        "byHandDoneNote": "その後、APIMes が {{trigger}} をオンにし、Composio の署名シークレットを保存します。",
-        "eventsOneAddressNote": "APIMes はあなたのサインインに対して {{trigger}} をオンにします。Composio プロジェクトのイベントは 1 つのアドレスで APIMes に届き、それぞれ対象のボットに送られます。",
         "eventsReplace": "置き換えて設定",
         "keyRejectedTitle": "Composio のキーを置き換え",
         "keyTitle": "Composio のキーを追加",
@@ -7491,9 +7483,6 @@
     },
     "connectorOffer": {
       "paused": "{{host}} で APIMes にサインインするまで一時停止中です。",
-      "onComputer": "コンピュータの APIMes で、このチャットのカードから接続してください。",
-      "addGitHubAccess": "コンピュータの APIMes で、このチャットのカードからリポジトリまたは組織を追加してください。",
-      "addWorkspace": "コンピュータの APIMes で、このチャットのカードから別のワークスペースを追加してください。",
       "connect": "{{service}} に接続"
     },
     "groups": {
@@ -8128,7 +8117,8 @@
         "label": "項目をフィルター",
         "clear": "フィルターをクリア",
         "clearAll": "フィルターをクリア",
-        "owner": "オーナー"
+        "owner": "オーナー",
+        "clearOne": "フィルターをクリア"
       },
       "tab": "アイテム",
       "field": {

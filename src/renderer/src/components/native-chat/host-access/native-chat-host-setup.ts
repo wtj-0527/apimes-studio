@@ -45,37 +45,13 @@ import { useNativeChatTerminalSignIn } from './native-chat-terminal-sign-in'
 import { useSavedAccountChat } from './use-native-chat-failed-turn-setup'
 import { nativeChatSignInHostLabel } from '../pane/ownership/use-structured-agent-session-host-label'
 
-const SIGN_IN_FAILURE_KINDS: ReadonlySet<string> = new Set([
-  'notSignedIn',
-  'claudeAccountFolderMissing'
-])
-
-export function isNativeChatSignInFailureKind(
-  kind: string | undefined,
-  signIn?: NativeChatSignIn | null
-): boolean {
-  // The current no-model producer names /login; recheck this if another dialect adopts the kind.
-  return (
-    kind !== undefined &&
-    (SIGN_IN_FAILURE_KINDS.has(kind) ||
-      (kind === 'modelNotSelected' && Boolean(signIn?.loginCommand)))
-  )
-}
+import { isNativeChatSignInFailureKind } from './native-chat-sign-in-failure'
+export { isNativeChatSignInFailureKind }
 
 /** Failure kinds a host setup step can fix; rows check this before subscribing to the setup context. */
 export const isNativeChatSetupFailureKind = isAgentSessionSetupFailureKind
 
-/** Whether a later successful turn resolved the setup failure this row reports. */
-export function isNativeChatFailureRowResolved(
-  setup: NativeChatHostSetup | null,
-  rowId: string | undefined
-): boolean {
-  return (
-    rowId !== undefined &&
-    setup?.unresolvedFailureRows !== undefined &&
-    !setup.unresolvedFailureRows.has(rowId)
-  )
-}
+export { isNativeChatFailureRowResolved } from './native-chat-sign-in-failure'
 
 export type NativeChatSignIn = ext.SignInCopy & {
   signingIn: boolean

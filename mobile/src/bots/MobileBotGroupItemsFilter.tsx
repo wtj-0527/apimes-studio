@@ -101,7 +101,7 @@ export function MobileBotGroupScopeChip({ onRemove }: { onRemove: () => void }) 
         active
         icon={X}
         label={name}
-        accessibilityLabel={`${name}, ${t('bots.items.filter.clear', 'Clear filter')}`}
+        accessibilityLabel={`${name}, ${t('bots.items.filter.clearOne', 'Clear filter')}`}
         onPress={onRemove}
       />
     </View>

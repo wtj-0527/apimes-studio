@@ -318,9 +318,6 @@ export function reportedCodexPermissionMode(reply: Record<string, unknown>): str
   if (readOnly) {
     return 'read-only'
   }
-  if (full && approval === 'never') {
-    return 'full-access'
-  }
-  // Orca's Ask is read-only, so a writable workspace is never named Ask: it edits without asking.
-  return null
+  // A writable workspace can edit without asking.
+  return full && approval === 'never' ? 'full-access' : null
 }

@@ -4,14 +4,14 @@ import { pathToFileURL } from 'node:url'
 import { runCountRatchet } from '../../ratchet-baseline/ratchet-baseline.mjs'
 import { resolveOxlintInvocation } from '../../../tool-invocation/oxlint-cli-invocation.mjs'
 
-// cloud/.oxlintrc.json turns max-lines off, so this applies the root config's caps there, less the baseline.
+// The desktop config ignores cloud. Apply its caps separately to the unchanged fork cloud tree.
 
 /** Code lines of each cloud file over its cap. */
 function collectOversizedFiles(root) {
   const { command, prefixArgs } = resolveOxlintInvocation(root)
   const args = [
     '--config',
-    '.oxlintrc.json',
+    'config/.cloud-size.json',
     '--disable-nested-config',
     '--format',
     'json',

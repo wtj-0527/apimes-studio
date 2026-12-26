@@ -1230,9 +1230,8 @@
           "guideHere": "Mich hier anleiten",
           "guideBrowser": "Mich im Browser anleiten",
           "doItNote": "{{bot}} klickt sich durch",
-          "guideHereNote": "Du klickst, in APIMes",
           "guideBrowserHow": "Du klickst, Schritt für Schritt hier angeleitet",
-          "guideHereHow": "Du klickst, in Orca",
+          "guideHereHow": "Du klickst, in APIMes",
           "stays": "Deine Anmeldung bleibt auf deinem Computer."
         },
         "progress": {
@@ -1249,7 +1248,6 @@
         },
         "continue": "Fortfahren",
         "connect": {
-          "onComputer": "Melde dich in APIMes auf deinem Computer bei Google an.",
           "signIn": "Bei Google anmelden",
           "finish": "Zum Abschließen anmelden",
           "inOrca": "In Orca auf deinem Computer",
@@ -1262,7 +1260,6 @@
         },
         "copied": "Kopiert. Sende es an deinen Google-Administrator.",
         "action": {
-          "onComputer": "Für „{{action}}“ nutze APIMes auf deinem Computer.",
           "makeNewKey": "Neuen Schlüssel erstellen",
           "importKey": "Schlüsseldatei importieren",
           "allow": "{{services}} erlauben",
@@ -1305,7 +1302,6 @@
             "enable": "Klicke auf <b>Weiter</b> und dann auf <b>Aktivieren</b>."
           },
           "branding": {
-            "name": "App-Name <b>APIMes</b> und deine E-Mail-Adresse als Support-E-Mail.",
             "accept": "Setze ein Häkchen bei <b>Ich stimme zu</b> und klicke dann auf <b>Erstellen</b>",
             "app": "App-Name <b>Orca</b>",
             "begin": "Klicke auf <b>Jetzt starten</b>",
@@ -1374,14 +1370,10 @@
         "checkAgain": "Erneut prüfen",
         "connectTitle": "{{app}} verbinden",
         "connecting": "Wartet, bis du die Anmeldung in deinem Browser abschließt",
-        "connectKeyNote": "Öffnet Composio, um deinen {{app}}-API-Schlüssel einzugeben. Composio speichert ihn, nicht APIMes.",
-        "connectNote": "Öffnet die Anmeldung von {{app}} über Composio in deinem Browser. Composio speichert diese Anmeldung, nicht APIMes.",
         "openAgain": "Erneut öffnen",
         "keyFirst": "Füge zuerst deinen Composio-Schlüssel hinzu.",
         "byHandOpen": "Composio öffnen",
         "byHandDone": "Fertig",
-        "byHandDoneNote": "APIMes aktiviert dann {{trigger}} und speichert das Signatur-Secret von Composio.",
-        "eventsOneAddressNote": "APIMes aktiviert {{trigger}} für deine Anmeldung. Die Ereignisse deines Composio-Projekts kommen an einer einzigen Adresse bei APIMes an, und jedes geht an den Bot, für den es bestimmt ist.",
         "eventsReplace": "Ersetzen und einrichten",
         "keyRejectedTitle": "Composio-Schlüssel ersetzen",
         "keyTitle": "Composio-Schlüssel hinzufügen",
@@ -7497,9 +7489,6 @@
     },
     "connectorOffer": {
       "paused": "Pausiert, bis {{host}} bei APIMes angemeldet ist.",
-      "onComputer": "Stelle die Verbindung in APIMes auf deinem Computer über die Karte in diesem Chat her.",
-      "addGitHubAccess": "Füge in APIMes auf deinem Computer über die Karte in diesem Chat Repositorys oder Organisationen hinzu.",
-      "addWorkspace": "Füge in APIMes auf deinem Computer über die Karte in diesem Chat einen weiteren Workspace hinzu.",
       "connect": "{{service}} verbinden"
     },
     "groups": {
@@ -8138,7 +8127,8 @@
         "label": "Einträge filtern",
         "clear": "Filter zurücksetzen",
         "clearAll": "Filter zurücksetzen",
-        "owner": "Inhaber"
+        "owner": "Inhaber",
+        "clearOne": "Filter zurücksetzen"
       },
       "tab": "Einträge",
       "field": {

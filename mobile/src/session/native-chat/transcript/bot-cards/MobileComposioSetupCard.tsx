@@ -171,7 +171,7 @@ function ReadyCard({ scope }: { scope: MobileComposioScope }): React.JSX.Element
     : t('chat.botCards.composio.custody', 'Your app sign-ins are held by Composio.')
   const browseOnComputer = t(
     'chat.botCards.composio.browseOnComputer',
-    'Browse more apps from the bot’s Tools in Orca on your computer.'
+    'Browse more apps from the bot’s Tools in APIMes on your computer.'
   )
   // The desktop's Browse more apps opens the bot's app catalog: the phone's is in Add a connector.
   return panel ? (

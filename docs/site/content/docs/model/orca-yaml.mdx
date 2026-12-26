@@ -96,12 +96,12 @@ The setup runner receives:
 
 | Variable                                                        | Value                                                                   |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `APIMES_STUDIO_ROOT_PATH`                                                | Primary checkout path for the repository running setup.                 |
-| `APIMES_STUDIO_WORKTREE_PATH`                                            | New checkout path for that repository.                                  |
-| `APIMES_STUDIO_WORKSPACE_NAME`                                           | Worktree directory basename, or the display name of a folder workspace. |
-| `CONDUCTOR_ROOT_PATH`, `GHOSTX_ROOT_PATH`, `SUPERSET_ROOT_PATH` | Aliases for `APIMES_STUDIO_ROOT_PATH`.                                           |
-| `CONDUCTOR_WORKSPACE_PATH`, `SUPERSET_WORKSPACE_PATH`           | Aliases for `APIMES_STUDIO_WORKTREE_PATH`.                                       |
-| `CONDUCTOR_WORKSPACE_NAME`, `SUPERSET_WORKSPACE_NAME`           | Aliases for `APIMES_STUDIO_WORKSPACE_NAME`.                                      |
+| `APIMES_STUDIO_ROOT_PATH`                                       | Primary checkout path for the repository running setup.                 |
+| `APIMES_STUDIO_WORKTREE_PATH`                                   | New checkout path for that repository.                                  |
+| `APIMES_STUDIO_WORKSPACE_NAME`                                  | Worktree directory basename, or the display name of a folder workspace. |
+| `CONDUCTOR_ROOT_PATH`, `GHOSTX_ROOT_PATH`, `SUPERSET_ROOT_PATH` | Aliases for `APIMES_STUDIO_ROOT_PATH`.                                  |
+| `CONDUCTOR_WORKSPACE_PATH`, `SUPERSET_WORKSPACE_PATH`           | Aliases for `APIMES_STUDIO_WORKTREE_PATH`.                              |
+| `CONDUCTOR_WORKSPACE_NAME`, `SUPERSET_WORKSPACE_NAME`           | Aliases for `APIMES_STUDIO_WORKSPACE_NAME`.                             |
 
 Paths and shell syntax differ by platform. Use `$APIMES_STUDIO_WORKTREE_PATH` in Bash and `%APIMES_STUDIO_WORKTREE_PATH%` in `.cmd` scripts. `wait-for-setup` waits for successful setup before agent startup; either the YAML or local wait setting enables it. This controls startup order, not whether setup runs.
 

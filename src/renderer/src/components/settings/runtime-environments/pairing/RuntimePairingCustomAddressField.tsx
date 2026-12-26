@@ -28,7 +28,7 @@ export function RuntimePairingCustomAddressField({
           'auto.components.settings.RuntimePairingUrlGenerator.45cf476df3',
           'host, host:port, or wss://host/path'
         )}
-        className="font-mono"
+        variant="code"
         aria-invalid={invalid}
         aria-describedby="runtime-pairing-custom-address-help"
         autoFocus

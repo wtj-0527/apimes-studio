@@ -163,7 +163,7 @@ export function MobileNativeChatConnectorOfferRow({
       <MobileNativeChatNotificationRow
         leading={mark}
         title={named}
-        warning={t('bots.connectorOffer.paused', 'Paused until {{host}} signs in to Orca.', {
+        warning={t('bots.connectorOffer.paused', 'Paused until {{host}} signs in to APIMes.', {
           host: host?.hostLabel
         })}
         wraps

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/errors/error-message'
 import { createHash, randomUUID } from 'node:crypto'
 import { constants, createReadStream, createWriteStream } from 'node:fs'
 import {
@@ -66,10 +67,7 @@ function asDownloadError(
     return error
   }
   const isFull = error instanceof Error && 'code' in error && error.code === 'ENOSPC'
-  return new BunAotDownloadError(
-    isFull ? 'no_space' : code,
-    error instanceof Error ? error.message : String(error)
-  )
+  return new BunAotDownloadError(isFull ? 'no_space' : code, errorMessage(error))
 }
 
 async function unpack(packedPath: string, outPath: string, signal: AbortSignal): Promise<string> {
@@ -155,7 +153,7 @@ export async function selfCheckDaemonJitRuntime(
     }
   } catch (error) {
     throwIfAborted(signal)
-    answer = error instanceof Error ? error.message : String(error)
+    answer = errorMessage(error)
   }
   if (answer !== expected) {
     throw new BunAotDownloadError(
