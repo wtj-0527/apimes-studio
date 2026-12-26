@@ -4,10 +4,13 @@ import { createStableLogicalRpcClient } from './stable-logical-rpc-client'
 import { FakeSession, host } from './mobile-endpoint-supervisor-test-fakes'
 import { loadRoutes, saveRoutes } from './route-settings'
 
-const routes = vi.hoisted(() => ({
-  saved: { endpoint: 'ws://100.101.1.2:6768', directEndpointOrigin: 'host' as const },
-  dials: [] as string[]
-}))
+const routes = vi.hoisted(() => {
+  const dials: string[] = []
+  return {
+    saved: { endpoint: 'ws://100.101.1.2:6768', directEndpointOrigin: 'host' as const },
+    dials
+  }
+})
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: { getItem: async () => null, setItem: async () => {} }
 }))
