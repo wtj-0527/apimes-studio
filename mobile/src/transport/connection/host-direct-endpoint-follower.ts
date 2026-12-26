@@ -22,7 +22,7 @@ import { directProbeTimeoutMsForEndpoint } from '../relay/mobile-direct-return-p
 import { bindDeferredRpcOperation, defineRpcOperation } from '../rpc/rpc-operation'
 import { rpcResultVariant } from '../rpc/rpc-operation-result-reader'
 import type { RpcClient } from '../rpc/rpc-client-contract'
-import type { StableLogicalRpcClient } from './stable-logical-rpc-client'
+import type { MobileConnectionPath, StableLogicalRpcClient } from './stable-logical-rpc-client'
 
 const pairingDirectEndpointsRead = bindDeferredRpcOperation(
   defineRpcOperation({
@@ -52,8 +52,29 @@ export type HostDirectEndpointFollower = {
   stop(): void
 }
 
-// Keep discovery alive across route changes. Only an authenticated replacement can move a host-owned row.
-export function createHostDirectEndpointFollower(args: {
+function directProbeCandidates(
+  saved: HostDirectEndpointFields,
+  endpoints: readonly string[],
+  options: {
+    crossPaths: boolean
+    localNetwork?: string | null
+    managedPath?: MobileConnectionPath
+  }
+): readonly string[] {
+  const ranked = directEndpointCandidates(saved, endpoints, options)
+  const { managedPath } = options
+  if (!managedPath) {
+    return ranked
+  }
+  const candidates = !ranked.length && managedPath === 'p2p' ? [saved.endpoint] : ranked
+  return candidates.filter(
+    (endpoint) =>
+      !isUnreachableFromPhone(endpoint) &&
+      (managedPath !== 'tailscale' || directPathForEndpoint(endpoint) === 'lan')
+  )
+}
+
+type HostDirectEndpointFollowerOptions = {
   client: StableLogicalRpcClient
   hostId: string
   saved: HostDirectEndpointFields
@@ -65,7 +86,12 @@ export function createHostDirectEndpointFollower(args: {
   onRelay: () => boolean
   preferLan?: { readNetwork: () => Promise<string | null>; log: (result: string) => void }
   now: () => number
-}): HostDirectEndpointFollower {
+}
+
+// Keep discovery alive across route changes. Only an authenticated replacement can move a host-owned row.
+export function createHostDirectEndpointFollower(
+  args: HostDirectEndpointFollowerOptions
+): HostDirectEndpointFollower {
   const { client, hostId } = args
   // The last settled host list is storage as of its read, until a write clears it; the opener's copy may be older.
   const settledRow = peekHosts()?.find((host) => host.id === hostId)
@@ -182,20 +208,11 @@ export function createHostDirectEndpointFollower(args: {
     }
     const crossing = discovering()
     const localNetwork = crossing ? await managed?.readNetwork().catch(() => null) : null
-    let candidates = directEndpointCandidates(saved, endpoints, {
+    const candidates = directProbeCandidates(saved, endpoints, {
       crossPaths: crossing,
-      localNetwork
+      localNetwork,
+      managedPath: managed && crossing ? client.getActivePath() : undefined
     })
-    if (managed && crossing) {
-      if (!candidates.length && client.getActivePath() === 'p2p') {
-        candidates = [saved.endpoint]
-      }
-      candidates = candidates.filter(
-        (endpoint) =>
-          !isUnreachableFromPhone(endpoint) &&
-          (client.getActivePath() !== 'tailscale' || directPathForEndpoint(endpoint) === 'lan')
-      )
-    }
     if (candidates.length) {
       await tryReplacements(candidates, crossing)
     }
