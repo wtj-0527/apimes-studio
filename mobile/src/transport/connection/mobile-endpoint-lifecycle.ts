@@ -1,3 +1,4 @@
+import { translate } from '../../i18n/mobile-i18n'
 import type { RoutePreferences } from './peer-route-policy'
 import { randomSecureBytes } from '../../platform/random-secure-bytes'
 import type { ConnectionLogSink } from '../../diagnostics/connection/connection-log-types'
@@ -81,8 +82,8 @@ export function startMobileEndpointLifecycle(
                 ts: Date.now(),
                 level: 'info',
                 path: 'lan',
-                message: 'LAN probe',
-                detail
+                message: translate('apimes.route.lan', 'LAN direct'),
+                detail: `probe ${detail}`
               })
           },
     now: Date.now
