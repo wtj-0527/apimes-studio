@@ -1,10 +1,9 @@
 import { randomV4Uuid } from '../platform/random-v4-uuid'
 import { getDocumentAsync } from 'expo-document-picker'
 import { File, Paths } from 'expo-file-system'
-import { requireOptionalNativeModule } from 'expo-modules-core'
-import * as z from 'zod'
+import { serialize, read, index, all, saveSnapshot } from './share-storage'
+export { storage, publishSnapshot } from './share-storage'
 import {
-  decodePublishedBatch,
   retainedBatch,
   sameChat,
   shareVerb,
@@ -16,54 +15,10 @@ import {
 } from './model'
 import { loadHostCatalog } from '../host-catalog/host-store'
 
-type Storage = {
-  adopt(id: string, key: string, uri: string, expected: number): Promise<void>
-  discard(id: string, key: string): Promise<void>
-  list(): Promise<string[]>
-  read(id: string): Promise<string | null>
-  write(id: string, value: string): Promise<void>
-  remove(id: string): Promise<void>
-  uri(id: string, key: string): Promise<string>
-  chunk(id: string, key: string, offset: number, size: number): Promise<string>
-}
-export const storage = requireOptionalNativeModule<Storage>('IncomingShare')
-let tail = Promise.resolve()
-function serialize<T>(work: (store: Storage) => Promise<T>) {
-  const next = tail.then(() => {
-    if (!storage) {
-      throw new Error('Share storage unavailable')
-    }
-    return work(storage)
-  })
-  tail = next.then(
-    () => {},
-    () => {}
-  )
-  return next
-}
-async function index(store: Storage) {
-  return targetSchema.array().parse(JSON.parse((await store.read('index')) ?? '[]'))
-}
-async function read(store: Storage, id: string) {
-  if (!z.uuid().safeParse(id).success) {
-    return null
-  }
-  return decodePublishedBatch(id, await store.read(id))
-}
-async function all(store: Storage) {
-  const batches: Batch[] = []
-  for (const id of await store.list()) {
-    const batch = await read(store, id)
-    if (batch) {
-      batches.push(batch)
-    }
-  }
-  return batches.sort((a, b) => a.created - b.created)
-}
 export function dismissShare(id: string) {
   return serialize(async (store) => {
     const batch = await read(store, id)
-    if (batch && !batch.target) {
+    if (batch && !batch.target && !batch.intent) {
       await store.remove(id)
     }
   })
@@ -96,6 +51,10 @@ export function removeSharedItem(id: string, index: number) {
 export function refreshInbox(trigger: 'foreground' | 'cleanup' = 'cleanup') {
   return serialize(async (store) => {
     const hosts = await loadHostCatalog()
+    await saveSnapshot(
+      store,
+      hosts.map(({ id, name }) => ({ id, name, updated: 0, rows: [] }))
+    ).catch(() => console.warn('[share] snapshot cleanup failed'))
     const names = new Map(hosts.map((h) => [h.id, h.name]))
     const targets = (await index(store)).flatMap((t) =>
       names.has(t.hostId) ? [{ ...t, computer: names.get(t.hostId)! }] : []
@@ -113,6 +72,7 @@ export function refreshInbox(trigger: 'foreground' | 'cleanup' = 'cleanup') {
         if (
           !next.opened &&
           (next.presentation === 'new' ||
+            (trigger === 'foreground' && !!next.intent) ||
             (trigger === 'foreground' &&
               hosts.length &&
               next.presentation === 'choosing' &&
@@ -135,6 +95,20 @@ export function refreshInbox(trigger: 'foreground' | 'cleanup' = 'cleanup') {
       batches: first ? [first] : [],
       hosts: hosts.map(({ id, name }) => ({ id, name }))
     }
+  })
+}
+export function stageChoice(batch: Batch) {
+  return serialize(async (store) => {
+    const existing = await read(store, batch.id)
+    if (
+      !existing ||
+      existing.target ||
+      !batch.intent ||
+      !(await loadHostCatalog()).some((h) => h.id === batch.intent?.hostId)
+    ) {
+      throw new Error('Share unavailable')
+    }
+    await store.write(batch.id, JSON.stringify({ ...batch, presentation: 'choosing' }))
   })
 }
 export function choose(batch: Batch, target: Target) {
@@ -171,7 +145,14 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
         await store.write('index', JSON.stringify(others))
         for (const b of await all(store)) {
           if (b.target && sameChat(b.target, dest)) {
-            await store.remove(b.id)
+            if (b.intent && !b.opened) {
+              await store.write(
+                b.id,
+                JSON.stringify({ ...b, target: undefined, presentation: 'choosing' })
+              )
+            } else {
+              await store.remove(b.id)
+            }
           }
         }
         return {}
@@ -188,7 +169,9 @@ export function serveShare(hostId: string, input: unknown): Promise<ShareReply> 
         used: Date.now(),
         computer: host.name
       })
-      await store.write('index', JSON.stringify([target, ...others].slice(0, 100)))
+      await store
+        .write('index', JSON.stringify([target, ...others].slice(0, 100)))
+        .catch(() => console.warn('[share] visit write failed'))
       return { batches }
     }
     if (request.action === 'pick') {

@@ -227,15 +227,12 @@ export function useChatInbox(args: {
         )
       }
       const load = async () => {
-        if (!(await loadMobileNativeChatDrafts(hostId, worktreeId)) || !live()) {
-          return
-        }
         const { batches } = await call({
           ...target,
           action: 'visit',
           title: (title || sessionId).slice(0, 512)
         })
-        if (!live()) {
+        if (!live() || !(await loadMobileNativeChatDrafts(hostId, worktreeId)) || !live()) {
           return
         }
         change({
@@ -271,7 +268,10 @@ export function useChatInbox(args: {
           call: fileCall
         })
       }
-      void recomputeOn([paneIntent, attempt], load).catch(() => report(issue('read', t)))
+      void recomputeOn([paneIntent, attempt], load).catch(() => {
+        console.warn('[share] visit unavailable')
+        report(issue('read', t))
+      })
       return () => {
         active = false
         watchers.forEach((stop) => stop())

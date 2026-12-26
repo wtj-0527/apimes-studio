@@ -14,17 +14,6 @@ private func label(_ key: String) -> String {
   labels[key] ?? key
 }
 
-private struct Destination: Codable, Identifiable {
-  let hostId: String
-  let computer: String
-  let worktreeId: String
-  let executionHost: String?
-  let sessionId: String
-  let title: String
-  let used: Double
-  var id: [String] { [hostId, executionHost ?? "", worktreeId, sessionId] }
-}
-
 private struct Item: Codable, Identifiable {
   var key: String = UUID().uuidString
   var name: String?
@@ -54,6 +43,7 @@ private struct Batch: Codable {
   var items = [Item]()
   var note = ""
   var target: Destination?
+  var intent: ShareIntent?
 }
 
 private func inbox() throws -> URL {
@@ -68,10 +58,27 @@ private func inbox() throws -> URL {
   return root
 }
 
-private func destinations() -> [Destination] {
-  guard let data = try? Data(contentsOf: inbox().appendingPathComponent("index.json")),
-        let list = try? JSONDecoder().decode([Destination].self, from: data) else { return [] }
-  return list.sorted { $0.used > $1.used }
+private struct DirectoryRead {
+  var snapshot: ShareDirectory?
+  var legacy = [Destination]()
+  var failed = false
+
+  static func read() -> Self {
+    do {
+      let root = try inbox()
+      let url = root.appendingPathComponent("picker-v2.json")
+      do {
+        return Self(snapshot: try ShareDirectory.decode(Data(contentsOf: url)))
+      } catch CocoaError.fileReadNoSuchFile {
+        do {
+          return Self(legacy: try ShareDirectory.legacy(Data(contentsOf: root.appendingPathComponent("index.json"))))
+        } catch CocoaError.fileReadNoSuchFile { return Self() }
+      }
+    } catch {
+      NSLog("[share] directory read failed (%ld)", (error as NSError).code)
+      return Self(failed: true)
+    }
+  }
 }
 
 private func sharedFileName(_ value: String) -> String {
@@ -152,7 +159,12 @@ private func thumbnail(_ url: URL) -> UIImage? {
 
 @MainActor private final class ShareState: ObservableObject {
   @Published var batch = Batch()
-  @Published var targets = destinations()
+  @Published var directoryRead = DirectoryRead.read()
+  var targets: [Destination] { directoryRead.legacy }
+  var computers: [ShareComputer] { directoryRead.snapshot?.hosts ?? [] }
+  var canChoose: Bool { !targets.isEmpty || computers.contains { $0.rows.contains { !$0.disabled } } }
+  var hasRows: Bool { !targets.isEmpty || computers.contains { !$0.rows.isEmpty } }
+  var chosen: ShareRow? { batch.intent.flatMap { directoryRead.snapshot?.find($0) } }
   @Published var selected: Destination?
   @Published var ready = false
   @Published var status = ""
@@ -163,6 +175,12 @@ private func thumbnail(_ url: URL) -> UIImage? {
   func load(_ context: NSExtensionContext) async {
     self.context = context
     selected = targets.first
+    for computer in computers {
+      if let row = computer.rows.first(where: { $0.home && !$0.disabled && !$0.worker }) {
+        batch.intent = ShareIntent(key: row.key, hostId: computer.id, project: row.project)
+        break
+      }
+    }
     do {
       let dir = try inbox().appendingPathComponent(batch.id, isDirectory: true)
       try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -190,7 +208,7 @@ private func thumbnail(_ url: URL) -> UIImage? {
       }
       if batch.items.isEmpty { batch.items.append(Item(error: "read")) }
       ready = true
-    } catch { status = label("saveError") }
+    } catch { NSLog("[share] staging failed (%ld)", (error as NSError).code); status = label("saveError") }
   }
 
   func remove(_ item: Item) {
@@ -200,10 +218,17 @@ private func thumbnail(_ url: URL) -> UIImage? {
 
   func save() {
     guard let directory, ready, !saved else { return }
-    let current = destinations()
+    let read = DirectoryRead.read()
+    if let intent = batch.intent, read.snapshot?.find(intent) == nil {
+      directoryRead = read
+      batch.intent = nil
+      status = label(read.failed ? "listError" : "reselect")
+      return
+    }
+    let current = read.legacy
     if let selected, !current.contains(where: { $0.id == selected.id }) {
-      targets = current
-      self.selected = current.first
+      directoryRead = read
+      self.selected = nil
       status = label("changed")
       return
     }
@@ -215,13 +240,14 @@ private func thumbnail(_ url: URL) -> UIImage? {
                                            options: [.atomic, .completeFileProtection])
       saved = true
       DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { self.context?.completeRequest(returningItems: nil) }
-    } catch { status = label("saveError") }
+    } catch { NSLog("[share] staging failed (%ld)", (error as NSError).code); status = label("saveError") }
   }
 }
 
 private struct ShareView: View {
   @ObservedObject var state: ShareState
   @State private var query = ""
+  @State private var expanded = Set<String>()
   let cancel: () -> Void
   var filtered: [Destination] {
     state.targets.filter { query.isEmpty || $0.computer.localizedCaseInsensitiveContains(query) || $0.title.localizedCaseInsensitiveContains(query) }
@@ -240,20 +266,25 @@ private struct ShareView: View {
           Text(ByteCountFormatter.string(fromByteCount: Int64(item.size ?? 0), countStyle: .file)).font(.caption).foregroundStyle(.secondary)
         }.frame(width: 168, alignment: .leading)
       }
-      Button { state.remove(item) } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-    }.padding(8).background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+    }.clipShape(RoundedRectangle(cornerRadius: 12))
+      .overlay(alignment: .topTrailing) {
+        Button { state.remove(item) } label: {
+          Image(systemName: "xmark").font(.caption2.bold()).frame(width: 20, height: 20)
+            .background(Color(uiColor: .systemBackground), in: Circle())
+        }.buttonStyle(.plain).foregroundStyle(.primary).offset(x: 5, y: -5)
+      }.padding(6)
   }
 
   var body: some View {
     VStack(spacing: 12) {
       Text(label("title")).font(.headline).frame(maxWidth: .infinity)
         .overlay(alignment: .trailing) {
-          if !state.saved { Button(action: cancel) { Image(systemName: "xmark").foregroundStyle(.primary) } }
+          if !state.saved { Button(action: cancel) { Image(systemName: "xmark").foregroundStyle(.primary) }.buttonStyle(.plain) }
         }
       if state.saved {
         Spacer()
         Image(systemName: "checkmark.circle").font(.largeTitle)
-        Text(state.selected == nil ? label("saved") : label("draft")).font(.headline)
+        Text(label("saved")).font(.headline)
         Text(label("continue")).foregroundStyle(.secondary)
         Spacer()
       } else {
@@ -262,7 +293,7 @@ private struct ShareView: View {
           HStack { ForEach(state.batch.items.filter { $0.error == nil }) { preview($0) } }
         }.fixedSize(horizontal: false, vertical: true)
         if !state.ready { ProgressView() }
-        if !state.targets.isEmpty {
+        if state.hasRows {
           HStack {
             Image(systemName: "magnifyingglass")
             TextField(label("search"), text: $query)
@@ -274,11 +305,17 @@ private struct ShareView: View {
               HStack {
                 Text((item.name ?? "") + " · " + item.reason).font(.footnote)
                 Spacer()
-                Button { state.remove(item) } label: { Image(systemName: "xmark") }
+                Button { state.remove(item) } label: { Image(systemName: "xmark") }.buttonStyle(.plain).foregroundStyle(.primary)
               }
             }
-            if state.targets.isEmpty {
-              Text(label("firstOpen"))
+            if !state.hasRows {
+              VStack(spacing: 12) {
+                Image(systemName: "desktopcomputer").font(.title)
+                Text(label(emptyText)).multilineTextAlignment(.center)
+              }.foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 40)
+            }
+            ForEach(state.computers.filter { !$0.rows.isEmpty }) { computer in
+              computerRows(computer)
             }
             ForEach(filtered.reduce(into: [String]()) { if !$0.contains($1.hostId) { $0.append($1.hostId) } }, id: \.self) { host in
               let rows = filtered.filter { $0.hostId == host }
@@ -298,19 +335,23 @@ private struct ShareView: View {
             }
           }.frame(maxWidth: .infinity, alignment: .leading)
         }
+        if let chosen = state.chosen, let intent = state.batch.intent {
+          let name = state.computers.first { $0.id == intent.hostId }?.name
+          Label([name, chosen.home ? nil : chosen.bot ?? chosen.repo, rowTitle(chosen)].compactMap { $0 }.joined(separator: " · "), systemImage: "checkmark")
+            .font(.footnote).lineLimit(1).truncationMode(.middle)
+        } else if let selected = state.selected {
+          Label(selected.title, systemImage: "checkmark").font(.footnote).lineLimit(1)
+        }
         TextField(label("addNote"), text: $state.batch.note)
-          .padding(10).background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+          .padding(12).background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
         Button { state.save() } label: {
-          Text(state.selected == nil ? label("save") : label("addToDraft"))
+          Text(!state.canChoose ? label("save") : label("addToDraft"))
             .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
             .foregroundStyle(Color(uiColor: .systemBackground))
             .background(Color.primary, in: RoundedRectangle(cornerRadius: 12))
-        }.disabled(!state.ready || (!state.targets.isEmpty && state.selected == nil) || !state.batch.items.contains { $0.error == nil })
+        }.disabled(!state.ready || (state.canChoose && state.selected == nil && state.chosen == nil) || !state.batch.items.contains { $0.error == nil })
       }
     }.padding().background(Color(uiColor: .systemGroupedBackground))
-      .onChange(of: query) { _ in
-        if !filtered.contains(where: { $0.id == state.selected?.id }) { state.selected = filtered.first }
-      }
   }
 }
 
@@ -319,7 +360,7 @@ final class ShareController: UIViewController {
   private var loading: Task<Void, Never>?
   override func viewDidLoad() {
     super.viewDidLoad()
-    preferredContentSize = CGSize(width: 390, height: 500)
+    preferredContentSize = CGSize(width: 390, height: 760)
     let host = UIHostingController(rootView: ShareView(state: state) { [weak self] in
       self?.loading?.cancel()
       if let directory = self?.state.directory { try? FileManager.default.removeItem(at: directory) }
@@ -331,5 +372,108 @@ final class ShareController: UIViewController {
     view.addSubview(host.view)
     host.didMove(toParent: self)
     if let context = extensionContext { loading = Task { await state.load(context) } }
+  }
+}
+
+private extension ShareView {
+  var emptyText: String {
+    if state.directoryRead.failed { return "listError" }
+    guard state.directoryRead.snapshot != nil else { return "sync" }
+    return state.computers.isEmpty ? "noComputer" : "waiting"
+  }
+
+  func rowTitle(_ row: ShareRow) -> String { row.fresh ? label("newChat") : row.title }
+
+  func matches(_ row: ShareRow, _ name: String) -> Bool {
+    if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return !row.worker }
+    let fields = [name, rowTitle(row), row.bot, row.repo, row.workspace, row.worker ? label("worker") : nil]
+    return fields.compactMap { $0 }.contains { $0.localizedCaseInsensitiveContains(query) }
+  }
+
+  func heading(_ text: String) -> some View {
+    Text(text).font(.subheadline.weight(.medium)).foregroundStyle(.secondary).padding(.vertical, 8)
+  }
+
+  func fold(_ id: String, _ title: String, _ icon: String) -> some View {
+    Button {
+      if !expanded.insert(id).inserted { expanded.remove(id) }
+    } label: {
+      HStack(spacing: 12) {
+        Image(systemName: icon).frame(width: 40).foregroundStyle(.secondary)
+        Text(title).lineLimit(1)
+        Spacer()
+        Image(systemName: expanded.contains(id) || !query.isEmpty ? "chevron.down" : "chevron.right")
+          .font(.footnote).foregroundStyle(.secondary)
+      }.padding(.horizontal).frame(minHeight: 48).contentShape(Rectangle())
+    }.buttonStyle(.plain)
+  }
+
+  @ViewBuilder func face(_ row: ShareRow) -> some View {
+    let rgb = UInt32(String((row.color ?? "").dropFirst()), radix: 16) ?? 0xb3dbf4
+    ZStack {
+      Color(red: Double(rgb >> 16) / 255, green: Double(rgb >> 8 & 255) / 255, blue: Double(rgb & 255) / 255)
+      if let mascot = row.mascot, let image = UIImage(named: mascot + ".webp") {
+        Image(uiImage: image).resizable().scaledToFit()
+      } else { Text(String(row.title.prefix(1))).foregroundStyle(.black) }
+    }.frame(width: 32, height: 32).clipShape(Circle())
+  }
+
+  func leaf(_ row: ShareRow, _ host: String) -> some View {
+    let subtitle = [row.worker ? label("worker") : nil, row.home ? nil : row.bot ?? row.workspace,
+                    row.closed ? label("closed") : nil].compactMap { $0 }.joined(separator: " · ")
+    return Button {
+      state.status = ""
+      state.batch.intent = ShareIntent(key: row.key, hostId: host, project: row.project)
+    } label: {
+      HStack(spacing: 12) {
+        Group {
+          if row.home { face(row) }
+          else { Image(systemName: row.fresh ? "plus" : "message").foregroundStyle(.secondary) }
+        }.frame(width: 40)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(rowTitle(row)).lineLimit(1)
+          if !subtitle.isEmpty && !row.fresh { Text(subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
+        }
+        Spacer()
+        if state.batch.intent?.key == row.key { Image(systemName: "checkmark") }
+      }.padding(.horizontal).padding(.leading, row.home ? 0 : 24)
+        .frame(minHeight: row.home || row.fresh ? 48 : 56).contentShape(Rectangle())
+    }.buttonStyle(.plain).disabled(row.disabled)
+  }
+
+  @ViewBuilder func computerRows(_ computer: ShareComputer) -> some View {
+    let rows = computer.rows.filter { matches($0, computer.name) }
+    let bots = rows.filter { $0.bot != nil }
+    let more = bots.filter { !$0.home }
+    let projects = computer.rows.filter { $0.bot == nil && $0.fresh }
+    let key = "more-" + computer.id
+    if !rows.isEmpty || query.isEmpty {
+      VStack(alignment: .leading, spacing: 0) {
+        HStack {
+          Label(computer.name, systemImage: "desktopcomputer").lineLimit(1)
+          Spacer()
+          if computer.updated > 0 {
+            Text(Date(timeIntervalSince1970: computer.updated / 1000), style: .relative)
+          }
+        }.font(.footnote).foregroundStyle(.secondary).padding(.vertical, 8)
+        if !bots.isEmpty || query.isEmpty { heading("Bot") }
+        ForEach(bots.filter { $0.home }) { leaf($0, computer.id) }
+        if !more.isEmpty && query.isEmpty { fold(key, label("more"), "message") }
+        if expanded.contains(key) || !query.isEmpty {
+          ForEach(more) { leaf($0, computer.id) }
+        }
+        if rows.contains(where: { $0.bot == nil }) || query.isEmpty { heading(label("projects")) }
+        ForEach(projects) { project in
+          let children = rows.filter { $0.project == project.project }
+          if !children.isEmpty {
+            let icons = ["Palette": "paintpalette", "Layers": "square.3.layers.3d", "Code2": "chevron.left.forwardslash.chevron.right", "Globe": "globe"]
+            fold(project.key, project.title, icons[project.icon ?? ""] ?? "folder")
+            if expanded.contains(project.key) || !query.isEmpty {
+              ForEach(children) { leaf($0, computer.id) }
+            }
+          }
+        }
+      }.font(.body)
+    }
   }
 }

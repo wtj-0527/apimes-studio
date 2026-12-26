@@ -1,0 +1,65 @@
+import Foundation
+
+struct Destination: Codable, Identifiable {
+  let hostId: String
+  let computer: String
+  let worktreeId: String
+  let executionHost: String?
+  let sessionId: String
+  let title: String
+  let used: Double
+  var id: [String] { [hostId, executionHost ?? "", worktreeId, sessionId] }
+}
+
+struct ShareIntent: Codable, Equatable {
+  let key: String
+  let hostId: String
+  let project: String?
+}
+
+struct ShareRow: Decodable, Identifiable {
+  let key: String
+  let project: String?
+  let title: String
+  let bot: String?
+  let repo: String?
+  let workspace: String?
+  let home: Bool
+  let fresh: Bool
+  let closed: Bool
+  let worker: Bool
+  let disabled: Bool
+  let mascot: String?
+  let color: String?
+  let icon: String?
+  var id: String { key }
+}
+
+struct ShareComputer: Decodable, Identifiable {
+  let id: String
+  let name: String
+  let updated: Double
+  let rows: [ShareRow]
+}
+
+struct ShareDirectory: Decodable {
+  let version: Int
+  let hosts: [ShareComputer]
+
+  static func decode(_ data: Data) throws -> ShareDirectory {
+    guard data.count <= 1_048_576 else { throw CocoaError(.fileReadTooLarge) }
+    let directory = try JSONDecoder().decode(Self.self, from: data)
+    guard directory.version == 2,
+          directory.hosts.allSatisfy({ $0.rows.allSatisfy { $0.key.count == 64 } })
+    else { throw CocoaError(.fileReadCorruptFile) }
+    return directory
+  }
+
+  static func legacy(_ data: Data) throws -> [Destination] {
+    try JSONDecoder().decode([Destination].self, from: data).sorted { $0.used > $1.used }
+  }
+
+  func find(_ intent: ShareIntent) -> ShareRow? {
+    hosts.first { $0.id == intent.hostId }?.rows.first { $0.key == intent.key && !$0.disabled }
+  }
+}

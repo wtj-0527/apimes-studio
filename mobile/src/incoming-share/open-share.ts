@@ -1,0 +1,83 @@
+import { isAgentSessionHandleProvider } from '../../../src/shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
+import { ensureBotHomeChat } from '../bots/host-bots-read'
+import { botPlaceClient } from '../bots/use-open-bot-home'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
+import { readWorkspaceRouteExecutionHost } from '../navigation/route-param-reader'
+import { createMobileStructuredAgentSession } from '../session/native-chat/agent-session/mobile-structured-agent-session-launch'
+import { openMobileStructuredSession } from '../session/native-chat/agent-session/open-mobile-structured-session'
+import {
+  loadMobileAgentLaunchContext,
+  newTabAgentOptionsFrom
+} from '../session/agent-launch/mobile-new-tab-agent-loader'
+import type { RpcClient } from '../transport/rpc/rpc-client-contract'
+import { creationIdentity, resolveOnce } from './share-resolution'
+import { choose, stageChoice } from './inbox'
+import type { Batch, Target } from './model'
+import type { ShareTarget } from './share-targets'
+import { selectionKey } from './share-directory'
+
+export class SavedOffline extends Error {}
+
+export function openShare(batch: Batch, choice: ShareTarget, paired: RpcClient | undefined | null) {
+  return resolveOnce(batch.id, async () => {
+    const intent = { key: selectionKey(choice), project: choice.projectKey, hostId: choice.hostId }
+    await stageChoice({ ...batch, intent })
+    if (!paired || paired.getState() !== 'connected') {
+      throw new SavedOffline()
+    }
+    const executionHost =
+      readWorkspaceRouteExecutionHost(choice.executionHost) ?? LOCAL_EXECUTION_HOST_ID
+    const client = botPlaceClient(paired, { pairedHostId: choice.hostId, executionHost })
+    let target: Target = choice
+    if (choice.home && choice.bot) {
+      const { sessionId } = await ensureBotHomeChat(client, choice.bot.id)
+      if (!sessionId) {
+        throw new Error('Chat unavailable')
+      }
+      target = { ...choice, sessionId }
+    } else if (choice.fresh) {
+      const context = await loadMobileAgentLaunchContext({
+        client,
+        worktreeId: choice.worktreeId,
+        executionHostId: executionHost
+      })
+      const options = newTabAgentOptionsFrom(context.settings, context.detectedAgents).filter((o) =>
+        isAgentSessionHandleProvider(o.agent)
+      )
+      const agent = options.find((o) => o.agent === choice.agentType)?.agent ?? options[0]?.agent
+      if (!agent) {
+        throw new Error('No agent')
+      }
+      const created = await createMobileStructuredAgentSession(
+        client,
+        choice.worktreeId,
+        agent,
+        creationIdentity(batch, choice)
+      )
+      if (created.kind !== 'created') {
+        throw new Error('Chat unavailable')
+      }
+      target = { ...choice, sessionId: created.sessionId, agentType: agent }
+    } else if (choice.closed) {
+      const result = await openMobileStructuredSession({
+        client,
+        source: {
+          kind: 'history',
+          structuredSession: { sessionId: choice.sessionId, workspaceId: choice.worktreeId },
+          agent: choice.agentType
+        },
+        current: () => paired.getState() === 'connected'
+      })
+      if (result.kind !== 'opened') {
+        throw new Error('Chat unavailable')
+      }
+      target = {
+        ...choice,
+        sessionId: result.target.sessionId,
+        worktreeId: result.target.worktreeId
+      }
+    }
+    await choose({ ...batch, intent }, target)
+    return target
+  })
+}

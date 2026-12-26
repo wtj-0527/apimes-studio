@@ -14,12 +14,19 @@ export type ShareTarget = Target & {
   computerKey?: string
   home?: boolean
   offline?: boolean
+  fresh?: boolean
+  worker?: boolean
+  closed?: boolean
+  projectKey?: string
+  unavailable?: boolean
+  icon?: import('../host-screen/host-screen-reply-schema').MobileRenderableRepoIcon | null
 }
 export type BotChat = {
   sessionId: string
   title: string
   used: number
   home: boolean
+  closed?: boolean
   workers?: { paneKey: string; hostId?: string }[]
 }
 export const botKey = (computerKey: string, id: string) => JSON.stringify([computerKey, id])

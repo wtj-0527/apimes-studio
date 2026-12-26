@@ -1,3 +1,6 @@
+import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
+import { isStructuredWorkerChat } from '../../../orchestration/terminal-authority/structured-sessions/structured-worker-custody'
+import { isBotGroupMemberSession } from '../../../../../shared/bots/bot-group'
 import { prepareStructuredChatCliFork } from '../../../../ai-vault/structured-sessions/structured-chat-cli-fork'
 import { writeAiVaultSessionHandoffSnapshot } from '../../../../ai-vault/session-handoff-snapshot'
 import { prepareAiVaultSessionHandoffPrompts } from '../../../../ai-vault/session-handoff-prompt'
@@ -121,6 +124,42 @@ export const AI_VAULT_METHODS = [
       await ensurePersistedStructuredAgentSessionHostUnlessRefused(() =>
         runtime.ensureStructuredAgentSessionHost()
       )
+      if (params.shareWorkspaces) {
+        const host = getStructuredAgentSessionHost()
+        if (!host) {
+          throw new Error('Chat directory unavailable')
+        }
+        const workspaces = new Set(params.shareWorkspaces)
+        const db = runtime.getOrchestrationDb()
+        const visible = new Set(host.deps.store.listVisibleSessionIds())
+        const sessions = host.deps.store
+          .listConversations()
+          .flatMap((record) => {
+            const { sessionId, location, provider, lastTurn, forkedFrom } = record
+            if (
+              location.executionHostId !== LOCAL_EXECUTION_HOST_ID ||
+              !workspaces.has(location.workspaceId) ||
+              isBotGroupMemberSession(sessionId) ||
+              host.deps.store.deletedChats.hasSession(sessionId) ||
+              (!lastTurn && !forkedFrom && !record.providerHandleChain.length)
+            ) {
+              return []
+            }
+            return [
+              {
+                structuredSession: { sessionId, workspaceId: location.workspaceId },
+                title: record.conversationName || provider,
+                agent: provider,
+                used: lastTurn?.at ?? record.updatedAt,
+                closed: !visible.has(sessionId),
+                worker: isStructuredWorkerChat(db, record)
+              }
+            ]
+          })
+          .sort((a, b) => b.used - a.used)
+          .slice(0, 500)
+        return { sessions, issues: [], shareDirectory: true }
+      }
       let result
       try {
         result = await runtime.listAiVaultSessions(
