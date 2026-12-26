@@ -1,5 +1,11 @@
 import { DesktopRelayInterrupted } from './desktop-links'
-import { supportsResume, chooseRoute, discoverRoutes, failedPeers } from './desktop-routes'
+import {
+  dialFailure,
+  supportsResume,
+  chooseRoute,
+  discoverRoutes,
+  failedPeers
+} from './desktop-routes'
 import { bindSignaling } from './desktop-probe'
 import { desktopStats, type DesktopStats } from './desktop-stats'
 import type WebSocket from 'ws'
@@ -248,16 +254,19 @@ export function desktopOpener(
             error instanceof Error &&
             ['peer_offline', 'relay_unavailable', 'fetch failed'].includes(error.message)
           const failed = !control.signal.aborted && (unavailable || control.live())
-          if (failed && error instanceof Error && error.message === 'timeout') {
+          if (
+            failed &&
+            control.stage === 'peer_selection' &&
+            error instanceof Error &&
+            error.message === 'timeout'
+          ) {
             stats.peerFailed('connect_timeout')
           }
           stats.finish(failed)
         } catch {
           /* Always close the control, even if the failure cannot be classified. */
         }
-        control.stopWith(
-          error instanceof Error && error.message === 'timeout' ? 'exchange_timeout' : 'dial_failed'
-        )
+        control.stopWith(dialFailure(control.stage, error))
       })
     const send = (body: string | Uint8Array) => {
       if (!transport || !control.live()) {

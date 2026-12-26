@@ -7,7 +7,7 @@ import { desktopRelays, relaySockets, desktopVideoSenders } from './desktop-vide
 import { answerPeer } from '../../host/electron-peer-session'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
-import { E2EEChannel } from '../../runtime/rpc/mobile/e2ee/e2ee-channel'
+import { serveSignaling } from './desktop-signaling'
 import { toAuthenticatedDevice } from '../../runtime/rpc/server/pairing/device-principal'
 import type { DeviceEntry } from '../../runtime/rpc/server/pairing/device-entry'
 import type { DesktopControl } from './desktop-control'
@@ -135,103 +135,110 @@ export async function serveDesktop(
       () => ({ transport: 'direct', offComputer: true, peerDeviceId: deviceId })
     )
   }
-  const channel = new E2EEChannel(signaling, {
-    requireV2: true,
-    transportContext: { transport: 'relay', relayHostId: grant.hostId },
-    serverSecretKey: key.secretKey,
-    resolveAuthenticatedDevice: () => null,
-    resolveAuthenticatedDeviceKey: (id) =>
-      id === deviceId && live()
-        ? { kind: 'found', device: toAuthenticatedDevice(entry), devicePublicKeyB64: publicKey }
-        : { kind: 'refused' },
-    onReady: () => {
-      control.stage = 'route_selection'
-      registry.bindDesktop(entry, live, signal, connected)
+  let generation = 0
+  let probes = new AbortController()
+  signal.addEventListener('abort', () => probes.abort(), { once: true })
+  let probe = serveProbe(probes.signal, control.probeBusy)
+  serveSignaling(
+    control,
+    signaling,
+    {
+      requireV2: true,
+      transportContext: { transport: 'relay', relayHostId: grant.hostId },
+      serverSecretKey: key.secretKey,
+      resolveAuthenticatedDevice: () => null,
+      resolveAuthenticatedDeviceKey: (id) =>
+        id === deviceId && live()
+          ? { kind: 'found', device: toAuthenticatedDevice(entry), devicePublicKeyB64: publicKey }
+          : { kind: 'refused' }
     },
-    onError: () => control.stopWith('signal_error')
-  })
-  signal.addEventListener('abort', () => channel.destroy(), { once: true })
-  signaling.onmessage = ({ data: frame }) => {
-    // Relay rendezvous can pair a resumed host with a fresh client after one lease expires.
-    if (selected && typeof frame === 'string' && frame.length <= 8192 && frame.startsWith('{')) {
-      try {
-        if (JSON.parse(frame).type === 'e2ee_hello') {
-          return control.stopWith('signal_session_replaced')
-        }
-      } catch {
-        // Let the channel handle malformed input.
-      }
-    }
-    channel.handleRawMessage(frame)
-  }
-  const probe = serveProbe(signal, control.probeBusy)
-  channel.onMessage((raw, reply, sendBinary) => {
-    if (!live()) {
-      return close()
-    }
-    try {
-      const msg = JSON.parse(raw)
-      if (selected) {
-        if (msg.method === 'probe') {
-          return probe(msg, reply)
-        }
-        return close()
-      }
-      if (msg.method === 'relay') {
-        control.route = 'relay'
-        selected = 'relay'
-        attach(data, 'relay')
+    (replacement) => {
+      if (replacement) {
+        generation++
+        selected = undefined
+        control.route = undefined
+        control.resumable = false
         peer?.close()
+        peer = undefined
+        wiring.closeSockets((s) => s.device.deviceId === deviceId)
+        probes.abort()
+        probes = new AbortController()
+        probe = serveProbe(probes.signal, control.probeBusy)
         desktopRelays.set(deviceId, control.congested)
-        desktopVideoSenders.set(data, sendBinary)
-        reply('true')
-        return
+      } else {
+        registry.bindDesktop(entry, live, signal, connected)
       }
-      if (msg.method === 'addresses') {
-        control.resumable = supportsResume(msg)
-        reply(JSON.stringify(describeRoutes(addresses(server), msg)))
-        return
-      }
-      if (msg.method === 'direct') {
-        control.stage = 'active'
-        control.connected('direct')
-        selected = 'direct'
-        peer?.close()
-        desktopRelays.delete(deviceId)
-        onRoute('direct')
-        reply('true')
-        return
-      }
-      if (
-        msg.method !== 'peer' ||
-        peer ||
-        typeof msg.offerSdp !== 'string' ||
-        msg.offerSdp.length > 65536
-      ) {
+      control.stage = 'route_selection'
+    },
+    (raw, reply, sendBinary) => {
+      if (!live()) {
         return close()
       }
-      void answerPeer(msg.offerSdp, (s) => {
+      try {
+        const msg = JSON.parse(raw)
         if (selected) {
-          return s.close()
+          if (msg.method === 'probe') {
+            return probe(msg, reply)
+          }
+          return close()
         }
-        peer = s
-        control.bindPeer(s)
-        attach(s, 'peer')
-      })
-        .then((answer) => {
-          if (live()) {
-            reply(JSON.stringify(answer))
+        if (msg.method === 'relay') {
+          control.route = 'relay'
+          selected = 'relay'
+          attach(data, 'relay')
+          peer?.close()
+          desktopRelays.set(deviceId, control.congested)
+          desktopVideoSenders.set(data, sendBinary)
+          reply('true')
+          return
+        }
+        if (msg.method === 'addresses') {
+          control.resumable = supportsResume(msg)
+          reply(JSON.stringify(describeRoutes(addresses(server), msg)))
+          return
+        }
+        if (msg.method === 'direct') {
+          control.stage = 'active'
+          control.connected('direct')
+          selected = 'direct'
+          peer?.close()
+          desktopRelays.delete(deviceId)
+          onRoute('direct')
+          reply('true')
+          return
+        }
+        if (
+          msg.method !== 'peer' ||
+          peer ||
+          typeof msg.offerSdp !== 'string' ||
+          msg.offerSdp.length > 65536
+        ) {
+          return close()
+        }
+        const current = generation
+        void answerPeer(msg.offerSdp, (s) => {
+          if (!live() || current !== generation || selected) {
+            return s.close()
           }
+          peer = s
+          control.bindPeer(s)
+          attach(s, 'peer')
         })
-        .catch(() => {
-          if (live()) {
-            reply('null')
-          }
-        })
-    } catch {
-      close()
+          .then((answer) => {
+            if (live() && current === generation) {
+              reply(JSON.stringify(answer))
+            }
+          })
+          .catch(() => {
+            if (live() && current === generation) {
+              reply('null')
+            }
+          })
+      } catch {
+        close()
+      }
     }
-  })
+  )
 }
 
 export function hostGrants(api: DesktopApi, publicKey: string) {

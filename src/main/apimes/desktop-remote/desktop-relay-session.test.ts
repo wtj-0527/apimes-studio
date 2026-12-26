@@ -4,7 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import nacl from 'tweetnacl'
 import { WebSocketServer, type WebSocket } from 'ws'
-import { it, expect, afterEach } from 'vitest'
+import {
+  legacyController,
+  selectLan,
+  openLegacy,
+  abandonedHello
+} from './desktop-replacement.test-support'
+import { it, expect, afterEach, vi } from 'vitest'
 import { DesktopControl } from './desktop-control'
 import { authenticate, desktopOpener } from './desktop-client'
 import { serveDesktop } from './desktop-host'
@@ -26,6 +32,7 @@ afterEach(async () => {
     await stop()
   }
   cleanup.clear()
+  vi.useRealTimers()
 })
 
 async function fixture() {
@@ -57,7 +64,7 @@ async function fixture() {
     throw new Error('config')
   }
   const host = nacl.box.keyPair()
-  const device = nacl.sign.keyPair()
+  const device = nacl.sign.keyPair.fromSeed(new Uint8Array(32).fill(7))
   const hostPublicKeyB64 = Buffer.from(host.publicKey).toString('base64')
   const grant = {
     grantId: 'grant',
@@ -128,8 +135,11 @@ async function fixture() {
     getBoundWebSocketHost: () => null,
     getWebSocketEndpoint: () => null
   }
-  const make = () => {
-    const control = new DesktopControl(api, grant)
+  const make = (expiresAt = 30000) => {
+    const control = new DesktopControl(
+      { ...api, call: async () => ({ ...(await api.call()), expiresAt }) },
+      grant
+    )
     cleanup.add(control.close)
     return control
   }
@@ -234,19 +244,10 @@ it('serves an encrypted request from a pre-resume controller and closes with its
   const host = startHost()
   const client = make()
   const { signaling, data } = await client.open()
-  async function open(socket: PeerSocket, signal: boolean) {
-    const h = await authenticate(client, socket, [], signal)
-    return (request: object) =>
-      new Promise<unknown>((resolve, reject) => {
-        socket.onmessage = (e) => resolve(JSON.parse(h.channel.openText(String(e.data))!))
-        socket.onclose = () => reject(new Error('closed'))
-        socket.send(h.channel.sealText(JSON.stringify(request)))
-      })
-  }
-  const negotiate = await open(signaling, true)
+  const negotiate = await openLegacy(client, signaling, true)
   expect(await negotiate({ method: 'addresses', probe: 1 })).toEqual({ addresses: [], probe: 1 })
   expect(await negotiate({ method: 'relay' })).toBe(true)
-  const request = await open(data, false)
+  const request = await openLegacy(client, data, false)
   expect(await request({ id: 'legacy', method: 'repo.list' })).toMatchObject({
     id: 'legacy',
     ok: true
@@ -255,4 +256,47 @@ it('serves an encrypted request from a pre-resume controller and closes with its
   const closed = once(host.signal, 'abort')
   drop()
   await closed
+})
+
+it('accepts a fresh legacy controller in one handshake after only the device lease expires', async () => {
+  vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
+  const { startHost, make, drop } = await fixture()
+  const host = startHost()
+  const first = make(1000)
+  await selectLan(first)
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(first.live()).toBe(false)
+  expect(host.live()).toBe(true)
+  const closed = once(host['ws']!, 'close')
+  drop()
+  await closed
+  await vi.advanceTimersByTimeAsync(250)
+  const next = make()
+  const { signaling, data } = await next.open()
+  expect(await legacyController(signaling, next.grant.hostPublicKeyB64, host.signal)).toBe(true)
+  const request = await openLegacy(next, data, false)
+  expect(await request({ id: 'fresh', method: 'repo.list' })).toMatchObject({
+    id: 'fresh',
+    ok: true
+  })
+  expect(host.resumable).toBe(false)
+})
+
+it('keeps encrypted probes working through duplicate hellos and invalid replacement credentials', async () => {
+  const { startHost, make } = await fixture()
+  const host = startHost()
+  const first = make()
+  const { signaling, request, hello } = await selectLan(first)
+  signaling.send(hello)
+  signaling.send(JSON.stringify({ type: 'e2ee_hello', v: 2 }))
+  const before = request({ method: 'probe', id: 'before' })
+  expect(await Promise.race([before, once(host.signal, 'abort')])).toBe('before:x')
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await abandonedHello(signaling, hello)
+  expect(await request({ method: 'probe', id: 'during' })).toBe('during:x')
+  await vi.advanceTimersByTimeAsync(10000)
+  const impostor = { grant: first.grant, api: { sign: () => new Uint8Array(64) } }
+  await expect(authenticate(impostor, signaling, [], true)).rejects.toThrow('identity')
+  expect(await request({ method: 'probe', id: 'after' })).toBe('after:x')
+  expect(host.live()).toBe(true)
 })

@@ -29,6 +29,14 @@ export function routePlan(settings: DesktopPreferences, cooling: boolean) {
   )
 }
 
+export function dialFailure(stage: string, error: unknown) {
+  const timeout = error instanceof Error && error.message === 'timeout'
+  if (stage === 'signal_handshake' || stage === 'signal_authentication' || stage === 'addresses') {
+    return timeout ? 'signaling_timeout' : 'signaling_failed'
+  }
+  return timeout ? 'exchange_timeout' : 'dial_failed'
+}
+
 export const failedPeers = new Map<string, number>()
 export class RouteChanges {
   private directFailures = new Map<string, { count: number; until: number }>()
@@ -47,13 +55,9 @@ export class RouteChanges {
     const cooling = !manual && (failedPeers.get(id) ?? 0) > performance.now()
     const plan = routePlan(settings, cooling)
     const direct = this.directFailures.get(id)
-    if (
-      !manual &&
-      direct &&
-      direct.count >= 2 &&
-      direct.until > performance.now() &&
-      plan[0] === 'direct'
-    ) {
+    if (direct && direct.until <= performance.now()) {
+      this.directFailures.delete(id)
+    } else if (!manual && direct && direct.count >= 2 && plan.length > 1 && plan[0] === 'direct') {
       return [...plan.slice(1), plan[0]]
     }
     return plan

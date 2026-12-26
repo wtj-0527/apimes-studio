@@ -39,10 +39,11 @@ export class DesktopControl extends DesktopRecovery {
     old?.terminate()
     this.authenticated = false
     this.nonce = ''
-    this.stopHeartbeat?.()
+    this.pulse?.stop()
     for (const timer of [this.renewal, this.readyTimeout, this.retry]) {
       clearTimeout(timer)
     }
+    this.onRelayLost?.()
     this.lanes.reset()
     this.schedule(this.reconnect)
   }
@@ -51,7 +52,8 @@ export class DesktopControl extends DesktopRecovery {
   private timer?: NodeJS.Timeout
   private renewal?: NodeJS.Timeout
   private nonce = ''
-  private stopHeartbeat?: () => void
+  onRelayLost?: () => void
+  private pulse?: ReturnType<typeof heartbeat>
   constructor(
     readonly api: Pick<DesktopApi, 'userId' | 'publicKey' | 'sign' | 'current' | 'config'> & {
       call(
@@ -87,7 +89,7 @@ export class DesktopControl extends DesktopRecovery {
     }
     this.pendingRetry = undefined
     this.lifetime.abort()
-    this.stopHeartbeat?.()
+    this.pulse?.stop()
     for (const timer of [this.timer, this.retry, this.readyTimeout, this.renewal]) {
       clearTimeout(timer)
     }
@@ -194,12 +196,7 @@ export class DesktopControl extends DesktopRecovery {
     ws.once('open', () => {
       if (active()) {
         this.relayStage = 'challenge'
-        this.stopHeartbeat = heartbeat(
-          ws,
-          this.live,
-          lost,
-          () => this.route === 'direct' || this.route === 'peer'
-        )
+        this.pulse = heartbeat(ws, this.live, lost)
       }
     })
     ws.on('message', (raw, binary) => {
@@ -262,6 +259,9 @@ export class DesktopControl extends DesktopRecovery {
             }
             if (opened || this.authenticated) {
               this.arm(candidate.deadline)
+            }
+            if (this.authenticated && (this.route === 'direct' || this.route === 'peer')) {
+              this.pulse?.renewed()
             }
             if (!this.authenticated) {
               this.relayStage = 'pairing'

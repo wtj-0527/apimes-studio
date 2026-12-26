@@ -4,12 +4,7 @@ import {
 } from '../../network/websocket-proxy-route'
 import type WebSocket from 'ws'
 export const agentFor = createRoutedWebSocketAgentSelector(lookupWebSocketRoute)
-export function heartbeat(
-  ws: WebSocket,
-  live: () => boolean,
-  lost: (reason: string) => void,
-  independentData: () => boolean
-) {
+export function heartbeat(ws: WebSocket, live: () => boolean, lost: (reason: string) => void) {
   let timer: NodeJS.Timeout
   const probe = (missed: number) => {
     if (!live()) {
@@ -25,18 +20,13 @@ export function heartbeat(
     clearTimeout(timer)
     timer = setTimeout(() => probe(0), 4000)
   }
-  // On a separate data path, relay traffic (including lease acknowledgments) proves liveness.
-  const traffic = () => {
-    if (independentData()) {
-      answered()
-    }
-  }
-  ws.on('message', traffic)
   ws.on('pong', answered)
   answered()
-  return () => {
-    clearTimeout(timer)
-    ws.off('message', traffic)
-    ws.off('pong', answered)
+  return {
+    renewed: answered,
+    stop() {
+      clearTimeout(timer)
+      ws.off('pong', answered)
+    }
   }
 }
