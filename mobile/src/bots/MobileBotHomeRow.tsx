@@ -192,7 +192,11 @@ export function MobileBotHomeRow({
                 // The status of its most urgent live workspace, then how many it has in all.
                 <>
                   {bot.foldLive ? <AgentSpinner status={bot.foldLive} /> : null}
-                  {count > 0 ? <Text style={styles.count}>{count}</Text> : null}
+                  {count > 0 ? (
+                    <Text numberOfLines={1} style={styles.count}>
+                      {count}
+                    </Text>
+                  ) : null}
                 </>
               ) : null}
               <Chevron size={14} color={colors.textMuted} />
@@ -289,5 +293,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
     alignItems: 'center',
     justifyContent: 'flex-end'
   },
-  count: { ...type.meta, color: colors.textMuted }
+  count: { flexShrink: 0, ...type.meta, color: colors.textMuted }
 }))

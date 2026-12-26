@@ -44,11 +44,13 @@ export function routeTone(status: NetworkStatus, colors: MobilePalette): string 
 /** A computer's route as an icon and its name; `iconOnly` keeps the name for screen readers. */
 export function RouteBadge({
   status,
+  detail,
   iconOnly = false,
   size = 12,
   variant = 'row'
 }: {
   status: NetworkStatus
+  detail?: string | null
   iconOnly?: boolean
   size?: number
   /** `nav` matches a bar's subtitle line; `row` a list row's. */
@@ -58,7 +60,8 @@ export function RouteBadge({
   const colors = useMobileColors()
   const Icon = ROUTE_ICONS[status]
   const color = routeTone(status, colors)
-  const label = routeStatusLabel(status, t)
+  const route = routeStatusLabel(status, t)
+  const label = detail ? `${route} · ${detail}` : route
   return (
     <View style={styles.badge} accessible accessibilityLabel={label}>
       <Icon size={size} color={color} />

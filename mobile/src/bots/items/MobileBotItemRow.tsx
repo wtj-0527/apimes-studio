@@ -124,7 +124,7 @@ export function MobileBotItemRow({
           <View style={askImages ? styles.trailingWithThumb : styles.trailing}>
             <View style={styles.trailing}>
               {unseen ? <View style={styles.unseen} /> : null}
-              <Text style={styles.age}>
+              <Text numberOfLines={1} style={styles.age}>
                 {snoozed && item.snoozedUntil !== null
                   ? t('bots.items.snooze.rowUntil', 'until {{when}}', {
                       when: formatPhoneSnoozeTime(item.snoozedUntil, now, intlLocale)
@@ -189,14 +189,22 @@ export function itemQuestionLine(item: BotItem, t: Translate): string | undefine
 export function MobileBotRowAge({ at, now }: { at: number; now: number }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
-  return <Text style={styles.age}>{formatTimeAgo(at, now, t)}</Text>
+  return (
+    <Text numberOfLines={1} style={styles.age}>
+      {formatTimeAgo(at, now, t)}
+    </Text>
+  )
 }
 
 export const MobileBotChatAge = memo(function MobileBotChatAge({ at }: { at: number }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const age = useTimeAgo(at, t, 60_000)
-  return <Text style={styles.age}>{age}</Text>
+  return (
+    <Text numberOfLines={1} style={styles.age}>
+      {age}
+    </Text>
+  )
 })
 
 /** In a group's list: the member a row is from, its face and name, optional outside source, then the row's own line. */
@@ -271,7 +279,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   owner: { flexDirection: 'row', alignItems: 'center', gap: spacing.xsm },
   ownerText: { ...type.rowSubtitle, flexShrink: 1, color: colors.textSecondary },
   ownerSource: { color: colors.textPrimary, fontWeight: '500' },
-  age: { ...type.meta, color: colors.textMuted },
+  age: { flexShrink: 0, ...type.meta, color: colors.textMuted },
   bar: {
     position: 'absolute',
     left: spacing.md,
