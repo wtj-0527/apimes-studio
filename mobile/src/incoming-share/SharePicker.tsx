@@ -82,7 +82,7 @@ export function SharePicker({
     const leaf = (target: ShareTarget, nested = false) =>
       rows.push({ key: selectionKey(target), title: title(target), target, nested })
     if (!term || bots.length) {
-      rows.push({ key: 'bots' + host.id, title: 'Bot' })
+      rows.push({ key: 'bots' + host.id, title: t('bots.groups.items.filterBot', 'Bot') })
       for (const item of bots) {
         if (item.home) {
           leaf(item)

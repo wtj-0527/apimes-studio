@@ -62,7 +62,7 @@ export function ShareSheet({
   const [items, set] = useState(batch.items)
   const [note, edit] = useState(batch.note ?? '')
   const [busy, setBusy] = useState(false)
-  const [error, fail] = useState(false)
+  const [error, fail] = useState<false | true | 'save'>(false)
   const colors = useMobileColors()
   const row = { flexDirection: 'row', alignItems: 'center', gap: spacing.sm } as const
   const small = { ...type.footnote, color: colors.textSecondary }
@@ -108,7 +108,7 @@ export function ShareSheet({
           set(remaining)
         }
       })
-      .catch(() => fail(true))
+      .catch(() => fail('save'))
       .finally(() => setBusy(false))
   }
   const remove = (id: string) => removeAt(items.findIndex((i) => i.key === id))
@@ -243,10 +243,12 @@ export function ShareSheet({
             ) : null}
             {error ? (
               <Text style={small}>
-                {t(
-                  'incomingShare.retryChoice',
-                  'Could not open chat. Retry or choose another chat.'
-                )}
+                {error === 'save'
+                  ? t('incomingShare.saveError', 'Could not save. Try again.')
+                  : t(
+                      'incomingShare.retryChoice',
+                      'Could not open chat. Retry or choose another chat.'
+                    )}
               </Text>
             ) : null}
             <View
