@@ -16,6 +16,11 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
   const send = (raw: string) => page.evaluate((v) => window.writePeer(`t${v}`), raw)
   const started = Promise.withResolvers<void>()
   let stopped = false
+  const unlessStopped = (error: unknown) => {
+    if (!stopped) {
+      throw error
+    }
+  }
   async function pump() {
     while (!stopped) {
       const frames = await page.evaluate('readPeer()')
@@ -57,6 +62,7 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
       }
     | undefined
   const states: string[] = []
+  let sampling: NodeJS.Timeout | undefined
   async function diagnostics() {
     return page.evaluate(async () => {
       const report = await window.pc.getStats()
@@ -90,7 +96,10 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
     })
   }
   async function sample() {
-    const value = await diagnostics()
+    const value = await diagnostics().catch(unlessStopped)
+    if (!value) {
+      return
+    }
     if (value.connectionState !== 'closed' && value.iceConnectionState !== 'closed') {
       lastDiagnostics = value
     }
@@ -102,15 +111,17 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
   return {
     send,
     ready: started.promise,
+    post: (raw: string) => void send(raw).catch(unlessStopped),
     stop: async () => {
       stopped = true
+      clearInterval(sampling)
       await browser.close()
     },
     offer: async (offer = '') => {
       const result = candidates(await page.evaluate((sdp) => window.startPeer(sdp), offer))
       void sample()
-      const timer = setInterval(() => void sample(), 1000)
-      timer.unref()
+      sampling = setInterval(() => void sample(), 1000)
+      sampling.unref()
       return result
     },
     answer: (answer: string) => page.evaluate((sdp) => window.answerPeer(sdp), answer),

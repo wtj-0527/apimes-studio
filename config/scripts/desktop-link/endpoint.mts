@@ -1,4 +1,5 @@
 import { measure } from './measure.mts'
+import { finish } from './finish.mts'
 import { WebSocket, WebSocketServer } from 'ws'
 import { once } from 'node:events'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -183,7 +184,7 @@ if (useDirect) {
 if (usePeer) {
   const stun = isolated ? [`stun:${hub}:3478`] : []
   browser = await rtc(stun, (body) => receive('peer', body))
-  register('peer', (body) => void browser.send(body))
+  register('peer', browser.post)
   relay.send(JSON.stringify({ start: 'browser' }))
   while (!pending.length) {
     await delay(20)
@@ -290,6 +291,7 @@ if (p95) {
   assert(p95 < 500)
 }
 record(p95)
+await finish(dir, host, path)
 auth.close()
 await browser?.stop()
 listener?.close()
