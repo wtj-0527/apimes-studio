@@ -45,7 +45,8 @@ export function isRecoverableRemoteRuntimeConnectionError(
   if (error.code) {
     return RECOVERABLE_CODES.has(error.code)
   }
-  const message = error.message.toLowerCase()
+  // The app names itself in messages it sends (apimes-app-sentences.ts); both names match.
+  const message = error.message.toLowerCase().replace(/\bapimes\b/g, 'orca')
   return RECOVERABLE_MESSAGE_FRAGMENTS.some((fragment) => message.includes(fragment))
 }
 

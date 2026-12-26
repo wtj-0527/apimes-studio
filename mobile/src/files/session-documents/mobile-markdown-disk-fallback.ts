@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../src/shared/branding/apimes-brand'
 import { isRendererUnavailableReply } from '../../transport/rpc/renderer-unavailable-reply'
 import type { RpcFailure } from '../../transport/rpc/rpc-wire-types'
 import type { MarkdownDocState } from './session-document-state'
@@ -14,7 +15,7 @@ export function buildMarkdownDiskFallbackDoc(args: {
 }): Extract<MarkdownDocState, { status: 'ready' }> {
   const readOnlyReason = args.tabIsDirty
     ? 'Desktop has unsaved changes. Showing disk content.'
-    : 'Editing needs Orca desktop running.'
+    : applyApimesBrand('Editing needs Orca desktop running.')
   return {
     status: 'ready',
     content: args.content,

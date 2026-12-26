@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../../../src/shared/branding/apimes-brand'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { formatList } from '../../i18n/list-format'
 import type { StructuredSessionOpenFailure } from '../../../../src/shared/agent-session/view/open-structured-agent-session'
@@ -141,12 +142,12 @@ export function accessRequestRefusalLine(
 ): string {
   switch (refusal.kind) {
     case 'not-owner':
-      return BOT_ACCESS_LINK_COPY.notOwner
+      return applyApimesBrand(BOT_ACCESS_LINK_COPY.notOwner)
     case 'expired':
       return BOT_ACCESS_LINK_COPY.expired
     case 'failed':
       return BOT_ACCESS_LINK_COPY.failed
     case 'unsupported':
-      return BOT_ACCESS_LINK_COPY.unsupportedFromPhone
+      return applyApimesBrand(BOT_ACCESS_LINK_COPY.unsupportedFromPhone)
   }
 }

@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 import type { JournalConnectorReplyOutcome } from '../../shared/agent-session/journal/journal-connector-reply'
 
 // The kill-switch drain's own words for a row with no prose; the cloud words the outbox's.
@@ -24,9 +25,9 @@ export function outcomeSentence(
     case 'stop_covered':
       return `Stopped on ${hostName}.`
     case 'cleared':
-      return 'The chat was cleared in Orca before this was answered. Ask again.'
+      return applyApimesBrand('The chat was cleared in Orca before this was answered. Ask again.')
     case 'not_found':
-      return `Orca on ${hostName} no longer has this request. Ask again.`
+      return `${applyApimesBrand('Orca')} on ${hostName} no longer has this request. Ask again.`
     case 'unattributed':
       return `Done on ${hostName}, answered together with the earlier messages.`
   }
