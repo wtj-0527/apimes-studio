@@ -11,7 +11,7 @@ import {
 import { runProcess } from '@orca/process-host'
 import { forwardElectronProcessLogs } from './orca-app'
 import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
-import { getElectronIsolatedKeychainArgs } from './electron-launch-args'
+import { getIsolatedElectronArgs } from './electron-launch-args'
 import { cleanupE2EDaemons, closeElectronAppForE2E } from './electron-process-shutdown'
 import {
   assertElectronResolvedIsolatedHome,
@@ -68,7 +68,7 @@ export async function launchPackagedDesktopOnProfile(
   })
   const app = await electron.launch({
     executablePath,
-    args: getElectronIsolatedKeychainArgs(),
+    args: getIsolatedElectronArgs(),
     env: {
       ...homeIsolation.env,
       NODE_ENV: 'production',
@@ -116,7 +116,7 @@ export async function launchPackagedPairedClient(args: {
     })
     app = await electron.launch({
       executablePath: args.executablePath,
-      args: [],
+      args: getIsolatedElectronArgs(),
       env: {
         ...homeIsolation.env,
         NODE_ENV: 'production',
@@ -206,10 +206,16 @@ export async function runPackagedOrcaCli(
   args: string[],
   timeoutMs = 120_000
 ): Promise<OrcaCliResult> {
+  const { env } = createElectronHomeIsolation({
+    inheritedEnv: cleanPackagedInheritedEnv(),
+    launchEnv: { ELECTRON_RUN_AS_NODE: '1', APIMES_STUDIO_USER_DATA_PATH: userDataDir },
+    extraEnv: {},
+    userDataDir
+  })
   const result = await runProcess({
     program: executablePath,
     args: [packagedCliEntry(executablePath), ...args],
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', APIMES_STUDIO_USER_DATA_PATH: userDataDir },
+    env,
     timeoutMs,
     maxOutputBytes: 4 * 1024 * 1024
   })

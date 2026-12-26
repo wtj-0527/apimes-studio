@@ -2,6 +2,19 @@ import { mkdirSync, realpathSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+// The released desktop and Node CLI read these before the test can attach.
+const offlineOrigin = 'https://127.0.0.1:1'
+export const offlineApimesEnv = {
+  APIMES_STUDIO_NO_HEARTBEAT: '1',
+  DO_NOT_TRACK: '1',
+  APIMES_BASE_URL: offlineOrigin,
+  APIMES_STUDIO_CLOUD_API_URL: offlineOrigin,
+  APIMES_STUDIO_CONNECTOR_URL: offlineOrigin,
+  APIMES_STUDIO_RELAY_URL: offlineOrigin,
+  APIMES_STUDIO_PUSH_GATEWAY_URL: offlineOrigin,
+  APIMES_STUDIO_ARTIFACTS_API_URL: offlineOrigin
+} as const
+
 const RESTRICTED_ENV_KEYS = new Set([
   'HOME',
   'USERPROFILE',
@@ -99,6 +112,7 @@ export function createElectronHomeIsolation({
       ...stripAmbientHomeAndCodexEnv(inheritedEnv),
       ...Object.fromEntries(definedEnvEntries(launchEnv)),
       ...extraEnv,
+      ...offlineApimesEnv,
       HOME: isolatedHome,
       USERPROFILE: isolatedHome,
       APIMES_STUDIO_E2E_USER_DATA_DIR: userDataDir,
