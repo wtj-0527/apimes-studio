@@ -10656,6 +10656,10 @@
       "recheck": "Check again"
     },
     "appAttestation": {
+      "offline": "Couldn’t reach the app verification server. Try again.",
+      "offlineDetail": "Check your internet connection and try again.",
+      "rejected": "This phone failed the official app check. Please report the issue.",
+      "rejectedDetail": "Include the connection log in your report.",
       "requiredLabel": "Update APIMes to use Relay",
       "requiredDetail": "Relay accepts only the latest official app. Update the app; on the same network you can still connect directly."
     },

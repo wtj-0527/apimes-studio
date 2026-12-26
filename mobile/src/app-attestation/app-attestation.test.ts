@@ -130,3 +130,70 @@ describe('APIMes app attestation', () => {
     expect(a.token()).toBeNull()
   })
 })
+
+it.each([403, 426])('honors HTTP %i even on forced checks and foreground', async (status) => {
+  const h = harness({}, [new Response(null, { status })])
+  const a = createAppAttestation(h.deps)
+  a.start()
+  await a.refresh()
+  h.advance(60_000)
+  h.foreground()
+  await a.refresh(true)
+  expect(a.status()).toBe(`rejected ${status}`)
+  expect(h.calls).toHaveLength(1)
+})
+
+it('backs off transient failures, stops automatic retries and recovers on foreground', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-12-09T10:00:00Z'))
+  try {
+    const h = harness(
+      { now: Date.now },
+      [503, 408, 500].map((status) => new Response(null, { status }))
+    )
+    const a = createAppAttestation(h.deps)
+    a.start()
+    await a.refresh()
+    expect(a.status()).toBe('network failure')
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(h.calls).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(14_999)
+    expect(h.calls).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(h.calls).toHaveLength(3)
+    h.foreground()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(a.token()).toBe('token-5')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('releases a timed out request and coalesces recovery signals', async () => {
+  vi.useFakeTimers()
+  try {
+    let requests = 0
+    const h = harness({
+      fetch: async (_, init) => {
+        requests++
+        return new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('timeout')))
+        })
+      }
+    })
+    const a = createAppAttestation(h.deps)
+    a.start()
+    const pending = a.refresh()
+    await vi.advanceTimersByTimeAsync(15_000)
+    await pending
+    expect(a.status()).toBe('network failure')
+    h.foreground()
+    h.foreground()
+    expect(requests).toBe(2)
+    await vi.advanceTimersByTimeAsync(15_000)
+    h.foreground()
+    expect(requests).toBe(2)
+  } finally {
+    vi.useRealTimers()
+  }
+})

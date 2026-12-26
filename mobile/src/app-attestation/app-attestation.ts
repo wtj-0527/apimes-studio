@@ -2,7 +2,7 @@
 // (iOS App Attest, Android hardware key attestation) and keeps the day-long app token APIMes
 // returns. The relay asks for it (header x-apimes-app-token) when APIMes requires official apps;
 // without one the relay refuses the phone with 4429 app-attestation-required. LAN pairing never
-// needs it. Failures are quiet: the next launch or foreground tries again.
+// needs it.
 
 import * as z from 'zod'
 
@@ -10,7 +10,7 @@ export const APIMES_APP_ATTEST_URL = 'https://www.apimes.com/api/v1/studio-cloud
 
 /** Renew this long before the token expires (tokens last 24 hours). */
 const RENEW_BEFORE_MS = 2 * 60 * 60 * 1000
-/** After a failure, wait this long before trying again on foreground. */
+const TRANSIENT_DELAYS = [5_000, 15_000, 60_000]
 const RETRY_AFTER_MS = 30 * 60 * 1000
 const REQUEST_TIMEOUT_MS = 15_000
 
@@ -34,7 +34,21 @@ export type AppAttestationDeps = {
   subscribeForeground: (onForeground: () => void) => () => void
 }
 
+export type AppCheckStatus =
+  | 'not started'
+  | 'pending'
+  | 'success'
+  | 'network failure'
+  | `rejected ${number}`
+
+class Refusal extends Error {
+  constructor(readonly status: number) {
+    super()
+  }
+}
+
 export type AppAttestation = {
+  status: () => AppCheckStatus
   start: () => void
   /** The current app token, or null (none yet, expired, or this device cannot attest). */
   token: () => string | null
@@ -56,18 +70,30 @@ export function createAppAttestation(deps: AppAttestationDeps): AppAttestation {
   let loaded = false
   let started = false
   let inFlight: Promise<void> | null = null
-  let lastFailure = Number.NEGATIVE_INFINITY
+  let status: AppCheckStatus = 'not started'
+  let retryAt = 0
+  let failures = 0
+  let retry: ReturnType<typeof setTimeout> | undefined
+  let loading: Promise<void> | undefined
+  let lastForced = -Infinity
 
   const fresh = (): boolean => current !== null && current.expiresAt - deps.now() > RENEW_BEFORE_MS
 
-  const request = async (path: string, init?: RequestInit): Promise<Response> => {
+  const request = async (path: string, init?: RequestInit): Promise<unknown> => {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
     try {
-      return await deps.fetch(`${APIMES_APP_ATTEST_URL}${path}`, {
+      const reply = await deps.fetch(`${APIMES_APP_ATTEST_URL}${path}`, {
         ...init,
         signal: controller.signal
       })
+      if (!reply.ok) {
+        if (reply.status >= 400 && reply.status < 500 && ![408, 429].includes(reply.status)) {
+          throw new Refusal(reply.status)
+        }
+        throw new Error('temporary failure')
+      }
+      return await reply.json()
     } finally {
       clearTimeout(timer)
     }
@@ -79,10 +105,7 @@ export function createAppAttestation(deps: AppAttestationDeps): AppAttestation {
       return
     }
     const challengeReply = await request('/challenge', { cache: 'no-store' })
-    if (!challengeReply.ok) {
-      throw new Error(`challenge ${challengeReply.status}`)
-    }
-    const { challenge } = ChallengeSchema.parse(await challengeReply.json())
+    const { challenge } = ChallengeSchema.parse(challengeReply)
     const proof =
       native.platform === 'ios'
         ? await native
@@ -99,28 +122,53 @@ export function createAppAttestation(deps: AppAttestationDeps): AppAttestation {
         ...proof
       })
     })
-    if (!reply.ok) {
-      throw new Error(`attest ${reply.status}`)
-    }
-    const body = AnswerSchema.parse(await reply.json())
+    const body = AnswerSchema.parse(reply)
     const expiresAt = Date.parse(body.expires_at)
-    if (!Number.isFinite(expiresAt)) {
+    if (!Number.isFinite(expiresAt) || expiresAt <= deps.now()) {
       throw new Error('bad attest answer')
     }
     current = { token: body.token, expiresAt }
-    await deps.save(current)
+    status = 'success'
+    failures = 0
+    retryAt = 0
+    await deps.save(current).catch(() => {})
   }
 
   const refresh = (force = false): Promise<void> => {
+    if (loading && !loaded) {
+      return loading.then(() => refresh(force))
+    }
     if (inFlight) {
       return inFlight
     }
-    if (!force && (fresh() || deps.now() - lastFailure < RETRY_AFTER_MS)) {
+    const now = deps.now()
+    const canExpedite = force && status === 'network failure' && now - lastForced >= 15_000
+    if ((!force && fresh()) || (now < retryAt && !canExpedite)) {
       return Promise.resolve()
     }
+    if (force) {
+      lastForced = now
+    }
+    clearTimeout(retry)
+    if (!deps.native || !deps.appVersion) {
+      return Promise.resolve()
+    }
+    if (!current || current.expiresAt <= now) {
+      status = 'pending'
+    }
     inFlight = attest()
-      .catch(() => {
-        lastFailure = deps.now()
+      .catch((error: unknown) => {
+        if (error instanceof Refusal) {
+          status = `rejected ${error.status}`
+          retryAt = deps.now() + RETRY_AFTER_MS
+          return
+        }
+        status = 'network failure'
+        const delay = TRANSIENT_DELAYS[failures++] ?? 60_000
+        retryAt = deps.now() + delay
+        if (failures < TRANSIENT_DELAYS.length) {
+          retry = setTimeout(() => void refresh(), delay)
+        }
       })
       .finally(() => {
         inFlight = null
@@ -134,10 +182,13 @@ export function createAppAttestation(deps: AppAttestationDeps): AppAttestation {
         return
       }
       started = true
-      void deps
+      loading = deps
         .load()
         .then((stored) => {
           current ??= parseStored(stored)
+          if (current && current.expiresAt > deps.now()) {
+            status = 'success'
+          }
         })
         .catch(() => {})
         .finally(() => {
@@ -146,10 +197,11 @@ export function createAppAttestation(deps: AppAttestationDeps): AppAttestation {
         })
       deps.subscribeForeground(() => {
         if (loaded) {
-          void refresh()
+          void refresh(status === 'network failure')
         }
       })
     },
+    status: () => status,
     token() {
       return current !== null && current.expiresAt > deps.now() ? current.token : null
     },

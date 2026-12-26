@@ -1,9 +1,10 @@
+import { appCheckStatus } from '../../app-attestation/app-token-source'
 import {
   MOBILE_RELAY_CLOSE_CODE,
   MOBILE_RELAY_PHONE_CLOSE_REASON
 } from '../../../../src/shared/remote-runtime/relay/mobile-relay-close-codes'
 
-// Keep pure for diagnostics consumers outside React Native.
+// No native imports: diagnostics also run in the browser.
 
 // Unknown failures remain connecting; only named relay evidence establishes a desktop verdict.
 export type RelayHostReachability =
@@ -18,6 +19,8 @@ export type RelayHostReachability =
   // APIMes fork layer: 4429 app-attestation-required; APIMes admits only the official app through the
   // relay and this one could not prove it is (outdated, modified, or no hardware attestation).
   | 'app-update-required'
+  | 'app-check-offline'
+  | 'app-check-rejected'
 
 // Only the cell's close reason can name a sign-out; a close code never does.
 export type RelayHostReachabilityFromCloseCode = Exclude<RelayHostReachability, 'signed-out'>
@@ -25,17 +28,17 @@ export type RelayHostReachabilityFromCloseCode = Exclude<RelayHostReachability, 
 // Transport close: the socket errored or closed without a cell-issued code.
 const TRANSPORT_CLOSE_CODE = 1006
 
-// The subscription verdicts the relay names in its 4429 close reason.
-const RELAY_PLAN_VERDICTS: Readonly<Record<string, RelayHostReachabilityFromCloseCode>> = {
+// The known verdicts the relay names in its 4429 close reason.
+const RELAY_LIMIT_VERDICTS: Readonly<Record<string, RelayHostReachabilityFromCloseCode>> = {
   [MOBILE_RELAY_PHONE_CLOSE_REASON.STUDIO_PLAN_REQUIRED]: 'plan-required',
   [MOBILE_RELAY_PHONE_CLOSE_REASON.RELAY_DAILY_LIMIT]: 'daily-limit',
-  [MOBILE_RELAY_PHONE_CLOSE_REASON.APP_ATTESTATION_REQUIRED]: 'app-update-required'
+  [MOBILE_RELAY_PHONE_CLOSE_REASON.APP_ATTESTATION_REQUIRED]: 'app-check-rejected'
 }
 
-/** The subscription reason a 4429 close named, or '' for any other close. */
+/** The known reason a 4429 close named, or '' for any other close. */
 export function relayPlanReasonOf(code: number, closeReason: string): string {
   return code === MOBILE_RELAY_CLOSE_CODE.LIMIT_EXCEEDED &&
-    Object.hasOwn(RELAY_PLAN_VERDICTS, closeReason)
+    Object.hasOwn(RELAY_LIMIT_VERDICTS, closeReason)
     ? closeReason
     : ''
 }
@@ -52,9 +55,19 @@ export function relayHostReachabilityForCloseCode(
 ): RelayHostReachabilityFromCloseCode {
   switch (code) {
     case MOBILE_RELAY_CLOSE_CODE.LIMIT_EXCEEDED:
+      if (closeReason === MOBILE_RELAY_PHONE_CLOSE_REASON.APP_ATTESTATION_REQUIRED) {
+        const status = appCheckStatus()
+        if (status === 'rejected 426') {
+          return 'app-update-required'
+        }
+        if (status === 'network failure' || status === 'pending') {
+          return 'app-check-offline'
+        }
+        return 'app-check-rejected'
+      }
       // Close reasons are free text; only exact known members count.
-      return Object.hasOwn(RELAY_PLAN_VERDICTS, closeReason)
-        ? RELAY_PLAN_VERDICTS[closeReason]!
+      return Object.hasOwn(RELAY_LIMIT_VERDICTS, closeReason)
+        ? RELAY_LIMIT_VERDICTS[closeReason]!
         : 'connecting'
     case MOBILE_RELAY_CLOSE_CODE.HOST_OFFLINE:
       return 'host-offline'
@@ -65,4 +78,14 @@ export function relayHostReachabilityForCloseCode(
     default:
       return 'connecting'
   }
+}
+
+export function isAppCheckVerdict(
+  verdict: RelayHostReachability
+): verdict is 'app-update-required' | 'app-check-offline' | 'app-check-rejected' {
+  return (
+    verdict === 'app-update-required' ||
+    verdict === 'app-check-offline' ||
+    verdict === 'app-check-rejected'
+  )
 }
