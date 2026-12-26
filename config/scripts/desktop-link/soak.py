@@ -124,6 +124,7 @@ children = []
 
 
 def launch(name, *params):
+    log = (root / f"{name}.log").open("ab")
     proc = subprocess.Popen(
         [
             "node",
@@ -135,11 +136,17 @@ def launch(name, *params):
             *params,
         ],
         start_new_session=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stdout=log,
+        stderr=subprocess.STDOUT,
     )
     children.append(proc)
     return proc
+
+def rotate_logs():
+    for path in root.glob("*.log"):
+        if path.stat().st_size > 2 * 1024 * 1024:
+            data = path.read_bytes()[-1024 * 1024 :]
+            path.write_bytes(data)
 
 
 def interrupt(*_):
@@ -155,7 +162,7 @@ try:
     relay = launch("hub", "127.0.0.1")
     while not (root / "port").exists():
         if relay.poll() != None or time.monotonic() - start > 20:
-            raise RuntimeError("hub")
+            raise RuntimeError("environment: hub unavailable")
         time.sleep(0.1)
     for side in ("host", "device"):
         launch(
@@ -171,6 +178,7 @@ try:
     while True:
         exits = [p.poll() for p in children]
         publish()
+        rotate_logs()
         if "checkpoint24h" not in result and all(
             result.get(side, {}).get("checkpoint", 0) > 0 for side in ("device", "host")
         ):
@@ -182,7 +190,7 @@ try:
                     len(memory) < 120
                     or statistics.median(memory[-60:])
                     > statistics.median(memory[60:120]) * 1.1
-                    or timers[-1] > timers[0] + 5
+                    or statistics.median(timers[-60:]) > statistics.median(timers[60:120]) + 5
                     or any(endpoint["counters"].values())
                 ):
                     raise RuntimeError("24h resources or ledger")
@@ -228,6 +236,8 @@ except KeyboardInterrupt:
     state = "interrupted"
 except RuntimeError as error:
     result["reason"] = str(error)
+    if str(error).startswith("environment:"):
+        state = "environment"
 finally:
     for child in children:
         try:

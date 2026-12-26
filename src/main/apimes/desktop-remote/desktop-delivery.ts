@@ -41,7 +41,8 @@ export class DesktopDelivery {
   private used = 0
   private paused = false
   private closed = false
-  private operations = new Map<string, string>()
+  private operations = new Map<string, { digest: string; seq: number }>()
+  private operationFloor = 0
   private pending = new Set<string>()
   private write?: (frame: DeliveryFrame) => void
   private blocked?: () => boolean
@@ -279,18 +280,23 @@ export class DesktopDelivery {
     }
     const digest = createHash('sha256').update(body).digest('hex')
     const old = this.operations.get(id)
-    if (old && old !== digest) {
+    if (old && old.digest !== digest) {
       throw new Error('operation_conflict')
     }
     if (old) {
       return false
     }
+    if (this.received <= this.operationFloor) {
+      return false
+    }
     if (this.operations.size === 2048) {
+      const oldest = this.operations.values().next().value!
+      this.operationFloor = Math.max(this.operationFloor, oldest.seq)
       this.operations.delete(this.operations.keys().next().value!)
     } else {
       this.account(512)
     }
-    this.operations.set(id, digest)
+    this.operations.set(id, { digest, seq: this.received })
     return true
   }
 }

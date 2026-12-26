@@ -6,7 +6,7 @@ import type { RelayConfig } from '../config.js'
 import { verifyDesktopLease, type DesktopLease } from './desktop-auth.js'
 import { DesktopBandwidth } from './desktop-bandwidth.js'
 
-import { DeviceLimit, postDesktop } from './desktop-report.js'
+import { DeviceLimit, DesktopReportError, postDesktop } from './desktop-report.js'
 type Endpoint = { correlated: boolean; ws: WebSocket; id: DesktopLease; until: number }
 type Pair = { id: DesktopLease; host?: Endpoint; device?: Endpoint }
 function binding(id: DesktopLease) {
@@ -43,6 +43,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
   let watching: AbortController | undefined
   let stopped = false
   let pending = 0
+  let watchAttempt = 0
   const tick = setInterval(() => bandwidth.tick(), 10)
   tick.unref()
   const post = postDesktop.bind(null, api, continuity)
@@ -82,15 +83,19 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
           cut(pair, row.revision === 2 ? 4004 : 4003)
         }
       }
-    } catch {
-      if (!controller.signal.aborted) {
+    } catch (error) {
+      if (!controller.signal.aborted && error instanceof DesktopReportError && error.permanent) {
         for (const pair of snapshot.values()) {
-          cut(pair, 1013)
+          cut(pair, 4003)
         }
+        watchAttempt = 0
+      } else if (!controller.signal.aborted) {
+        watchAttempt = Math.min(watchAttempt + 1, 6)
       }
     } finally {
       watching = undefined
-      setTimeout(() => void watch(), 50).unref()
+      const delay = Math.min(5000, 250 * 2 ** watchAttempt) * (0.8 + Math.random() * 0.4)
+      setTimeout(() => void watch(), delay).unref()
     }
   }
   function admit(ws: WebSocket) {
@@ -204,7 +209,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
             } else {
               ws.close(4005, 'desktop_account_limit')
             }
-          } else {
+          } else if (!(error instanceof DesktopReportError) || error.permanent || !pair) {
             fail()
           }
         })

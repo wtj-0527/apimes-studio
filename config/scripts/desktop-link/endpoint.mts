@@ -200,7 +200,10 @@ if (usePeer) {
     route = await fallbackRoute(open, peers)
     assert.equal(route, 'relay')
   } else {
-    assert(open)
+    if (!open) {
+      console.error(JSON.stringify({ side, route, peerDiagnostics: await browser.diagnostics() }))
+      throw new Error('peer_open_failed')
+    }
     selected = await browser.selected()
     if (isolated) {
       assert(selected.external)

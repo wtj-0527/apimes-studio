@@ -1,5 +1,10 @@
 import type { RelayConfig } from '../config.js'
 export class DeviceLimit extends Error {}
+export class DesktopReportError extends Error {
+  constructor(message: string, readonly permanent: boolean) {
+    super(message)
+  }
+}
 export async function postDesktop(
   api: NonNullable<RelayConfig['accountReport']>,
   continuity: boolean,
@@ -26,7 +31,7 @@ export async function postDesktop(
     ) {
       throw new DeviceLimit()
     }
-    throw new Error('desktop denied')
+    throw new DesktopReportError('desktop denied', response.status >= 400 && response.status < 500)
   }
   const result = (await response.json()) as {
     serverNow: number
@@ -34,7 +39,7 @@ export async function postDesktop(
     suspended?: { grantId: string; revision: number }[]
   }
   if (!Number.isSafeInteger(result.serverNow)) {
-    throw new Error('invalid time')
+    throw new DesktopReportError('invalid time', false)
   }
   return result
 }

@@ -6,6 +6,9 @@ outage=$2
 base=config/scripts/desktop-link
 dir=$(mktemp -d /tmp/desktop-link.XXXXXXXX)
 namespaces=()
+diagnostics(){
+ for ns in r1 r2; do echo "namespace=$ns routes"; sudo ip -n "$ns" route; echo "namespace=$ns nat"; sudo ip netns exec "$ns" iptables -t nat -nvx -L || true; done
+}
 cleanup(){
  for ns in "${namespaces[@]}"; do
    sudo ip netns pids "$ns" | xargs -r sudo kill -KILL 2>/dev/null || true
@@ -13,7 +16,7 @@ cleanup(){
  done
  rm -r "$dir"
 }
-trap cleanup EXIT
+trap 'code=$?; if [[ $code != 0 ]]; then diagnostics; fi; cleanup; exit $code' EXIT
 trap 'exit 1' INT TERM
 for ns in hub r1 r2 host device; do
  sudo ip netns add "$ns"
@@ -40,7 +43,7 @@ for n in 1 2; do
  sudo ip -n "r$n" addr add "10.$n.0.1/24" dev lan
  sudo ip -n "$side" addr add "10.$n.0.2/24" dev eth0
  sudo ip -n "$side" route add default via "10.$n.0.1"
- inside "r$n" sysctl -q -w net.ipv4.ip_forward=1
+ inside "r$n" sysctl -q -w net.ipv4.ip_forward=1 net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.default.rp_filter=0
  if [[ $scenario == symmetric ]]; then
    inside "r$n" iptables -t nat -A POSTROUTING -o wan -p udp --dport 3478 -j SNAT --to-source "198.18.0.1$n:31000-31999"
    inside "r$n" iptables -t nat -A POSTROUTING -o wan -p udp -j SNAT --to-source "198.18.0.1$n:41000-41999"

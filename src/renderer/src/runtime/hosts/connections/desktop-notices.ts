@@ -16,12 +16,12 @@ export function desktopNoticeText(notice: DesktopNotice, t = translate) {
     case 'denied':
       return t(
         'desktopAccess.accessEnded',
-        'Access ended. Check your account and device permissions.'
+        'Connection disabled. Check your account, or allow access again on the other computer.'
       )
     case 'control':
       return t(
         'desktopAccess.control',
-        'Restoring the relay. Your current connection is still working.'
+        'Your connection is working. The backup route is being restored.'
       )
   }
 }
