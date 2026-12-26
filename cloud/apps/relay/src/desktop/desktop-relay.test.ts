@@ -85,6 +85,7 @@ it('binds the Ed25519 proof to the challenge, ticket and side, then requires pos
 it.each([
   ['suspended', 4003],
   ['revoked', 4004],
+  ['quota rejected', 4005],
   ['account limit', 4005]
 ] as const)('enforces desktop leases on %s', async (kind, code) => {
   const keys = signingKeys()
@@ -101,7 +102,15 @@ it.each([
       body += data
     }
     const value = JSON.parse(body)
+    if (value.desktopRenewV1 !== true) {
+      res.writeHead(400).end()
+      return
+    }
     if (req.url === '/desktop-consume') {
+      if (kind === 'quota rejected') {
+        res.writeHead(409).end(JSON.stringify({ error: 'device_limit' }))
+        return
+      }
       if (spent.has(value.ticket)) {
         res.writeHead(409).end()
         return
@@ -171,6 +180,10 @@ it.each([
   try {
     const token = await ticket('device')
     const first = await open(token)
+    if (kind === 'quota rejected') {
+      expect((await once(first, 'close'))[0]).toBe(code)
+      return
+    }
     expect(JSON.parse(String((await once(first, 'message'))[0])).type).toBe('leased')
     if (kind === 'account limit') {
       const second = await credentials(keys)

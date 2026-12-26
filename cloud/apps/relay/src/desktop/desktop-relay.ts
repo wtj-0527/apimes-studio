@@ -45,7 +45,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
   let pending = 0
   const tick = setInterval(() => bandwidth.tick(), 10)
   tick.unref()
-  const post = postDesktop.bind(null, api)
+  const post = postDesktop.bind(null, api, continuity)
   function cut(pair: Pair, code = 4001) {
     if (pairs.get(pair.id.grantId) !== pair) {
       return

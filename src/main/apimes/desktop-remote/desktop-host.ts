@@ -214,7 +214,7 @@ export async function serveDesktop(
           control.resumable = supportsResume(msg)
           const routes = describeRoutes(addresses(server), msg)
           const id =
-            control.resumable && control.api.authority?.enabled()
+            control.resumable && control.correlated && control.api.authority?.enabled()
               ? sessionOffer(msg.desktopRenewV1)
               : undefined
           control.negotiate(control.api.authority, grant.grantId, id)

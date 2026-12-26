@@ -33,7 +33,8 @@ async function dial(
   control.stage = 'signal_handshake'
   const signalHandshake = await authenticate(control, signaling, [], true)
   const c = signalHandshake.channel
-  const sessionId = control.api.authority?.enabled() ? randomUUID() : undefined
+  const sessionId =
+    control.correlated && control.api.authority?.enabled() ? randomUUID() : undefined
   const key = sessionId && desktopFeature('resume') ? resumeSecret() : undefined
   let session: { id: string; secret: string } | undefined
   const request = async (method: string, offerSdp?: string) => {

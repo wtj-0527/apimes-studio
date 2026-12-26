@@ -70,13 +70,20 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
   }
   let pair: WebSocket[] = []
   relay.on('connection', (ws) => {
+    let serial = 0
     ws.on('message', (raw, binary) => {
       if (binary) {
         pair.find((other) => other !== ws)?.send(raw)
         ws.send(JSON.stringify({ type: 'credit' }))
         return
       }
-      ws.send(JSON.stringify({ type: 'leased', nonce: 'next' }))
+      ws.send(
+        JSON.stringify({
+          type: 'leased',
+          nonce: `next${++serial}`,
+          requestId: JSON.parse(String(raw)).requestId
+        })
+      )
       if (!pair.includes(ws)) {
         pair.push(ws)
         if (pair.length === 2) {
@@ -86,7 +93,7 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
         }
       }
     })
-    ws.send(JSON.stringify({ type: 'challenge', nonce: 'initial' }))
+    ws.send(JSON.stringify({ type: 'challenge', nonce: 'initial', correlated: continuity }))
   })
   function drop() {
     for (const end of pair) {
