@@ -1,5 +1,6 @@
 import { expect, type Page } from '@stablyai/playwright-test'
 import type { ArtifactListItem } from '../../../src/shared/artifacts/artifacts'
+import { APIMES_PRODUCT_NAME } from '../../../src/shared/branding/apimes-brand'
 import { waitForSessionReady } from '../desktop/renderer-probes/store'
 import {
   bands,
@@ -755,7 +756,9 @@ test('The floating terminal and editor keep Find when Tasks is open', async ({ o
     state.openSettingsTarget({ pane: 'shortcuts', repoId: null })
     state.openSettingsPage()
   })
-  await orcaPage.getByRole('button', { name: 'Edit file in APIMes Studio', exact: true }).click()
+  await orcaPage
+    .getByRole('button', { name: `Edit file in ${APIMES_PRODUCT_NAME}`, exact: true })
+    .click()
   const editor = panel.locator('.monaco-editor').first()
   await expect(editor).toBeVisible()
   await rail(orcaPage, 'tasks').click()
