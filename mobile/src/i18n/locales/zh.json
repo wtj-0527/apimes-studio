@@ -10562,6 +10562,12 @@
       "recheck": "重新检查"
     },
     "appAttestation": {
+      "temporary": "应用校验暂时无法完成，请稍后重试。",
+      "temporaryDetail": "如果一直无法完成，请附上连接日志反馈问题。",
+      "offline": "连不上应用校验服务器，请重试。",
+      "offlineDetail": "请检查网络后重试。",
+      "rejected": "这台手机没通过官方应用校验，请反馈问题。",
+      "rejectedDetail": "反馈时请附上连接日志。",
       "requiredLabel": "更新 APIMes 后才能使用 Relay",
       "requiredDetail": "Relay 只接受最新的官方 App，请更新 App；在同一网络下仍可直接连接。"
     },

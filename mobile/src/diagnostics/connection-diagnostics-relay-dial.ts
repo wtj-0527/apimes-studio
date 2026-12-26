@@ -1,4 +1,4 @@
-import { isUndialableLinkLocal } from '../transport/connection/connection-health'
+import { relayHostCopy, isUndialableLinkLocal } from '../transport/connection/connection-health'
 import {
   relayHostReachabilityForCloseCode,
   type RelayHostReachabilityFromCloseCode
@@ -48,9 +48,20 @@ const RELAY_DIAL_ADVICE: Record<
     nextStep: () => 'Connect on the same network; Relay is back tomorrow.'
   },
   'app-update-required': {
-    likelyCause: (code) =>
-      `Relay admits only the official APIMes app, and this one could not prove it is (close code ${code}).`,
-    nextStep: () => 'Update to the latest APIMes, or connect on the same network.'
+    likelyCause: (_, t) => relayHostCopy(t)['app-update-required'].label(''),
+    nextStep: (t) => relayHostCopy(t)['app-update-required'].detail
+  },
+  'app-check-temporary': {
+    likelyCause: (_, t) => relayHostCopy(t)['app-check-temporary'].label(''),
+    nextStep: (t) => relayHostCopy(t)['app-check-temporary'].detail
+  },
+  'app-check-offline': {
+    likelyCause: (_, t) => relayHostCopy(t)['app-check-offline'].label(''),
+    nextStep: (t) => relayHostCopy(t)['app-check-offline'].detail
+  },
+  'app-check-rejected': {
+    likelyCause: (_, t) => relayHostCopy(t)['app-check-rejected'].label(''),
+    nextStep: (t) => relayHostCopy(t)['app-check-rejected'].detail
   },
   unreachable: {
     likelyCause: (code, t) =>
@@ -109,7 +120,8 @@ export function relayDialFailure(
   }
   const reachability = relayHostReachabilityForCloseCode(
     code,
-    failure.relayCredentialRejected === true
+    failure.relayCredentialRejected === true,
+    failure.relayPlanReason
   )
   const advice = RELAY_DIAL_ADVICE[reachability]
   const nextStep =

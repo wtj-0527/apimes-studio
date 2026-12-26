@@ -10558,6 +10558,12 @@
       "recheck": "重新檢查"
     },
     "appAttestation": {
+      "temporary": "暫時無法完成應用程式驗證，請稍後重試。",
+      "temporaryDetail": "如果一直無法完成，請附上連線記錄回報問題。",
+      "offline": "無法連上應用程式驗證伺服器，請重試。",
+      "offlineDetail": "請檢查網路後重試。",
+      "rejected": "這台手機未通過官方應用程式驗證，請回報問題。",
+      "rejectedDetail": "回報時請附上連線記錄。",
       "requiredLabel": "更新 APIMes 後才能使用 Relay",
       "requiredDetail": "Relay 只接受最新的官方 App，請更新 App；在同一網路下仍可直接連線。"
     },
