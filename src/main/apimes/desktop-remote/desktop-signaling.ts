@@ -47,7 +47,11 @@ export function serveSignaling(
         if (channel === pending) {
           discard()
         } else if (channel === active) {
-          control.stopWith('signal_error')
+          if (control.independent && control.continuity) {
+            control.refreshRelay()
+          } else {
+            control.stopWith('signal_error')
+          }
         }
       }
     })

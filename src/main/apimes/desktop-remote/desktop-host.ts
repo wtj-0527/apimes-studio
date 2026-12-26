@@ -218,6 +218,9 @@ export async function serveDesktop(
           reply(JSON.stringify(id ? { ...routes, desktopRenewV1: id } : routes))
           return
         }
+        if (continuity && !control.mayOpen()) {
+          return reply('null')
+        }
         if (continuity && msg.method !== 'probe') {
           if (msg.method === 'rediscover') {
             return reply(JSON.stringify(addresses(server)))
@@ -278,6 +281,9 @@ export async function serveDesktop(
             }
           })
       } catch {
+        if (continuity) {
+          return control.refreshRelay()
+        }
         close()
       }
     }

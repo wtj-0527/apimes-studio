@@ -1,7 +1,8 @@
+import { pathSignaling } from './desktop-path-signaling'
 import { CandidateCooldown, verifyCandidate } from './desktop-candidate'
 import { DesktopPath, type Carrier } from './desktop-path'
 import { DesktopDelivery } from './desktop-delivery'
-import { authenticate, exchange, type Socket } from './desktop-authenticate'
+import { authenticate, type Socket } from './desktop-authenticate'
 import { selectDirect } from './desktop-direct'
 import { dialPeer } from './desktop-peer'
 import { discoverRoutes } from './desktop-routes'
@@ -31,7 +32,11 @@ export function clientPath(
 ) {
   const { signal, live, close } = control
   const { signaling } = initial
-  let channel: Handshake | undefined = initial.signalHandshake
+  let channel: ReturnType<typeof pathSignaling> | undefined = pathSignaling(
+    control,
+    signaling,
+    initial.signalHandshake
+  )
   let dialing = false
   let ready = false
   let timer: NodeJS.Timeout | undefined
@@ -130,12 +135,11 @@ export function clientPath(
         if (!channel || !control.paired || generation !== sequence) {
           throw new Error('signaling')
         }
-        const { channel: c } = channel
-        const response = await exchange(signaling, c.sealText(JSON.stringify({ method, offerSdp })))
+        const response = await channel.request(method, offerSdp)
         if (generation !== sequence) {
           throw new Error('stale')
         }
-        return JSON.parse(c.openText(response) ?? 'null')
+        return response
       }
       async function promote(socket: Socket, route: DesktopRoute, h: Handshake) {
         const current = () => generation === sequence && control.online && allowed.includes(route)
@@ -203,6 +207,7 @@ export function clientPath(
   control.continuity = true
   control.onDataLost = () => {
     sequence++
+    channel?.close()
     channel = undefined
     if (path.active && path.active.route !== 'relay') {
       notice?.('control')
@@ -212,11 +217,11 @@ export function clientPath(
     }
   }
   control.onPaired = () => {
-    const generation = sequence
+    const epoch = control.pairEpoch
     void authenticate(control, signaling, [], true)
       .then((next) => {
-        if (generation === sequence) {
-          channel = next
+        if (epoch === control.pairEpoch && control.paired && !signal.aborted) {
+          channel = pathSignaling(control, signaling, next)
           if (path.active) {
             notice?.()
           }
@@ -224,7 +229,7 @@ export function clientPath(
         }
       })
       .catch(() => {
-        if (generation === sequence) {
+        if (epoch === control.pairEpoch && control.paired && !signal.aborted) {
           control.refreshRelay()
         }
       })
