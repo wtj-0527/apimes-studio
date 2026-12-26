@@ -6,7 +6,7 @@ import { DesktopDelivery } from '../../../src/main/apimes/desktop-remote/desktop
 import { newDesktopSessionId } from '../../../src/main/apimes/desktop-remote/desktop-authorization.ts'
 import { authenticate } from '../../../src/main/apimes/desktop-remote/desktop-authenticate.ts'
 import { E2EEChannel } from '../../../src/main/runtime/rpc/mobile/e2ee/e2ee-channel.ts'
-export async function session(dispatch, fast = false) {
+export async function session(dispatch, fast = false, binary?: (bytes: Uint8Array) => void) {
   const net = await network(fast)
   let loseReceipt: (() => void) | undefined
   const secret = resumeSecret()
@@ -52,6 +52,10 @@ export async function session(dispatch, fast = false) {
       side,
       (raw) => {
         assert(control.live())
+        if (typeof raw !== 'string') {
+          assert(binary && side === 'host')
+          return binary(raw)
+        }
         const { id, method, params, result, error } = JSON.parse(raw)
         if (side === 'device') {
           const item = pending.get(id)
@@ -172,6 +176,7 @@ export async function session(dispatch, fast = false) {
   }
   return {
     change,
+    binary: (bytes: Uint8Array) => a.delivery.send(bytes),
     outage: net.outage,
     paired: () => net.remote.paired && net.client.paired,
     interruptReceipt(lost: () => void) {
