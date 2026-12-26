@@ -55,17 +55,6 @@ diff --git a/out/targets/nsis/NsisTarget.js b/out/targets/nsis/NsisTarget.js
 +            `/LANG=${localeId} FileDescription "${(0, nsisScriptGenerator_1.nsisEscapeString)(appInfo.displayName)}"`,
              `/LANG=${localeId} FileVersion "${(0, nsisScriptGenerator_1.nsisEscapeString)(appInfo.buildVersion)}"`,
          ];
-diff --git a/templates/nsis/installSection.nsh b/templates/nsis/installSection.nsh
---- a/templates/nsis/installSection.nsh
-+++ b/templates/nsis/installSection.nsh
-@@ -67,3 +67,7 @@
- !insertmacro registryAddInstallInfo
-+!ifmacrodef customInstallShortcuts
-+  !insertmacro customInstallShortcuts
-+!else
- !insertmacro addStartMenuLink $keepShortcuts
- !insertmacro addDesktopLink $keepShortcuts
-+!endif
 diff --git a/templates/nsis/uninstaller.nsh b/templates/nsis/uninstaller.nsh
 --- a/templates/nsis/uninstaller.nsh
 +++ b/templates/nsis/uninstaller.nsh
@@ -78,3 +67,80 @@ diff --git a/templates/nsis/uninstaller.nsh b/templates/nsis/uninstaller.nsh
        ${endIf}
 +    !endif
      !endif
+diff --git a/templates/nsis/common.nsh b/templates/nsis/common.nsh
+--- a/templates/nsis/common.nsh
++++ b/templates/nsis/common.nsh
+@@ -5 +5,5 @@
+-ShowInstDetails nevershow
++!ifdef BUILD_UNINSTALLER
++  ShowInstDetails nevershow
++!else
++  ShowInstDetails show
++!endif
+diff --git a/templates/nsis/installSection.nsh b/templates/nsis/installSection.nsh
+--- a/templates/nsis/installSection.nsh
++++ b/templates/nsis/installSection.nsh
+@@ -15,3 +14,0 @@
+-  !ifdef HEADER_ICO
+-    File /oname=$PLUGINSDIR\installerHeaderico.ico "${HEADER_ICO}"
+-  !endif
+@@ -19,11 +16 @@
+-    !ifdef HEADER_ICO
+-      SpiderBanner::Show /MODERN /ICON "$PLUGINSDIR\installerHeaderico.ico"
+-    !else
+-      SpiderBanner::Show /MODERN
+-    !endif
+-
+-    FindWindow $0 "#32770" "" $hwndparent
+-    FindWindow $0 "#32770" "" $hwndparent $0
+-    GetDlgItem $0 $0 1000
+-    SendMessage $0 ${WM_SETTEXT} 0 "STR:$(installing)"
+-
++    !insertmacro apimesLog "Checking for an installed version" "正在检查已安装的版本"
+@@ -65,0 +53 @@
++!insertmacro apimesLog "Preparing the installation package" "正在准备安装包"
+@@ -66,0 +55,4 @@
++!insertmacro apimesLog "Registering the uninstaller" "正在注册卸载信息"
++${IfNot} ${Silent}
++  ClearErrors
++${EndIf}
+@@ -68,2 +60,11 @@
+-!insertmacro addStartMenuLink $keepShortcuts
+-!insertmacro addDesktopLink $keepShortcuts
++${IfNot} ${Silent}
++${AndIf} ${Errors}
++  !insertmacro apimesFail
++${EndIf}
++!insertmacro apimesLog "Setting up shortcuts" "正在配置快捷方式"
++!ifmacrodef customInstallShortcuts
++  !insertmacro customInstallShortcuts
++!else
++  !insertmacro addStartMenuLink $keepShortcuts
++  !insertmacro addDesktopLink $keepShortcuts
++!endif
+@@ -81,0 +83 @@
++  !insertmacro apimesLog "Registering file types" "正在注册文件类型"
+@@ -83,0 +86 @@
++!insertmacro apimesLog "Installation complete" "安装完成"
+diff --git a/templates/nsis/include/extractAppPackage.nsh b/templates/nsis/include/extractAppPackage.nsh
+--- a/templates/nsis/include/extractAppPackage.nsh
++++ b/templates/nsis/include/extractAppPackage.nsh
+@@ -97 +97 @@
+-  Nsis7z::Extract "${FILE}"
++  !insertmacro apimesExtract "${FILE}"
+@@ -100,0 +101 @@
++  !insertmacro apimesLog "Writing application files" "正在写入程序文件"
+@@ -127 +128 @@
+-    Nsis7z::Extract "${FILE}"
++    !insertmacro apimesExtract "${FILE}"
+@@ -131 +132 @@
+-    Quit
++    !insertmacro apimesFail
+diff --git a/templates/nsis/include/installUtil.nsh b/templates/nsis/include/installUtil.nsh
+--- a/templates/nsis/include/installUtil.nsh
++++ b/templates/nsis/include/installUtil.nsh
+@@ -132 +132 @@
+-    Quit
++    !insertmacro apimesFail
+@@ -214,0 +215 @@
++  !insertmacro apimesLog "Removing the previous version" "正在移除旧版本"
