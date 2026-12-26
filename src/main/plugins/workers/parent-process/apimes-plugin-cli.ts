@@ -7,11 +7,17 @@ import {
   WINDOWS_SAFE_PATH_MAX_CHARS
 } from '../../../../shared/shell/launch/windows-path-budget'
 import type { PluginWorkerLogSink } from './plugin-host-process-types'
-import type { AppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
 import { resolveDesktopAppResourcesPath } from '../../../../shared/runtime/desktop-bun-aot-runtime'
 import { quotePosixShell } from '../../../../shared/shell/launch/shell-argument-quoting'
 import { getBundledLauncherPath } from '../../../cli/packaged-assets/bundled-cli-launcher-path'
+import {
+  type AppEnvironment,
+  getAppEnvironment,
+  hasAppEnvironment
+} from '../../../../shared/app-lifecycle/app-environment'
+import { pluginAgentCliWanted } from '../../hooks/plugin-hook-dispatch'
 
+const readyDirectories = new Map<string, string>()
 const directories = new Map<string, Promise<string>>()
 
 async function publish(path: string, data: string | Uint8Array): Promise<void> {
@@ -104,6 +110,7 @@ async function prepare(env: Record<string, string>, app: CliHost): Promise<void>
     directories.set(profile, pending)
   }
   const dir = await pending
+  readyDirectories.set(profile, dir)
   if (!devRoot) {
     env.APIMES_STUDIO_PLUGIN_CLI_TARGET = launcher
   }
@@ -122,4 +129,55 @@ async function prepare(env: Record<string, string>, app: CliHost): Promise<void>
         }).join(';')
       : env.PATH
   env.PATH = [dir, inherited].filter(Boolean).join(delimiter)
+}
+
+const terminalKey = 'ORCA_TERMINAL_HANDLE'
+const chatKey = 'ORCA_AGENT_SESSION_ID'
+const workspaceKey = 'ORCA_WORKSPACE_ID'
+const worktreeKey = 'ORCA_WORKTREE_ID'
+const providerKey = 'ORCA_SHARED_TOOL_PROCESS_PROVIDER'
+
+const callerKeys = [terminalKey, chatKey, workspaceKey, worktreeKey]
+
+export function pluginCallerKeys(env: Readonly<Record<string, string>>): string[] {
+  const dir = env.ORCA_CLI_BIN_DIR
+  if (
+    !dir ||
+    !hasAppEnvironment() ||
+    readyDirectories.get(getAppEnvironment().getPath('userData')) !== dir
+  ) {
+    return []
+  }
+  return callerKeys.filter((key) => key in env)
+}
+
+export function agentPluginCliEnv(
+  env: Readonly<Record<string, string>>,
+  caller: { sessionId: string } | { terminal: string } | { shared: true }
+): Record<string, string> {
+  if (readyDirectories.size === 0 || !pluginAgentCliWanted() || !hasAppEnvironment()) {
+    return {}
+  }
+  const dir = readyDirectories.get(getAppEnvironment().getPath('userData'))
+  if (!dir) {
+    return {}
+  }
+  const cli = {
+    ORCA_CLI_BIN_DIR: dir,
+    ORCA_CLI_COMMAND: join(dir, pluginCliNames(process.platform)[0])
+  }
+  // Shared tools resolve the caller through CLI status. Only the native CLI receives credentials.
+  if ('shared' in caller) {
+    return { ...cli, [providerKey]: 'shared' }
+  }
+  if ('sessionId' in caller) {
+    return { ...cli, [chatKey]: caller.sessionId }
+  }
+  const workspace = env.APIMES_STUDIO_WORKSPACE_ID ?? env.APIMES_STUDIO_WORKTREE_ID
+  return {
+    ...cli,
+    [terminalKey]: caller.terminal,
+    ...(workspace ? { [workspaceKey]: workspace } : {}),
+    ...(env.APIMES_STUDIO_WORKTREE_ID ? { [worktreeKey]: env.APIMES_STUDIO_WORKTREE_ID } : {})
+  }
 }

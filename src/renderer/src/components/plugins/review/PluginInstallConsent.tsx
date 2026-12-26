@@ -44,6 +44,7 @@ import {
 export const PLUGIN_CONSENT_ANCHOR_ID = 'plugin-consent'
 
 type PluginInstallConsentProps = {
+  modifiesLaunch?: boolean
   trust: PluginTrust
   /** Null until the plugin's own files were read; the button stays off until then. */
   capabilities: readonly { kind: string; description: string }[] | null
@@ -89,6 +90,7 @@ function formatFileTypeList(fileTypes: readonly string[]): string {
  */
 export function PluginInstallConsent({
   trust,
+  modifiesLaunch,
   capabilities: requested,
   shortcuts,
   replacements,
@@ -130,7 +132,11 @@ export function PluginInstallConsent({
   const disclosedReplacements = (replacements ?? []).filter((replacement) =>
     isPluginReplacedActionDisclosed(replacement.action, floatingWorkspaceInSettings)
   )
-  const warnings = pluginTrustWarnings(trust, t)
+  const warnings = pluginTrustWarnings(
+    trust,
+    t,
+    settled && (modifiesLaunch || installed?.hooks?.includes('agent.launch.before'))
+  )
   const editorOnly = !trust.worker && !trust.declarative && (editorFileTypes?.length ?? 0) > 0
   // Why settled: an unread listing's worker flag is the catalog's word, not the files'.
   const fullAccess = trust.worker && settled

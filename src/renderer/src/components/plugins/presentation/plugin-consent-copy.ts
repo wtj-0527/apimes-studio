@@ -27,7 +27,11 @@ export function pluginTrustLabel(trust: PluginTrust, t: Translate = translate): 
 }
 
 /** Every warning that applies. Panels and editors are the publisher's code, not a sandbox. */
-export function pluginTrustWarnings(trust: PluginTrust, t: Translate = translate): string[] {
+export function pluginTrustWarnings(
+  trust: PluginTrust,
+  t: Translate = translate,
+  modifiesLaunch = false
+): string[] {
   const warnings: string[] = []
   if (trust.worker) {
     warnings.push(
@@ -63,6 +67,14 @@ export function pluginTrustWarnings(trust: PluginTrust, t: Translate = translate
       t(
         'auto.components.settings.PluginConsentDialog.declarativeWarning',
         'Content only. No code runs.'
+      )
+    )
+  }
+  if (modifiesLaunch) {
+    warnings.push(
+      t(
+        'auto.components.settings.PluginInstallConsent.launchWarning',
+        'Can change agent launch commands and arguments, including skipping permission checks.'
       )
     )
   }

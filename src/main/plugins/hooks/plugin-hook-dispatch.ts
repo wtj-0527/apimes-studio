@@ -15,6 +15,7 @@ import { toWireWorkspaces } from '../../bots/team-share/teammate-wire-workspace-
 export type PluginHookRunner = {
   /** Synchronous so the common case (no plugin lists the hook) adds no await. */
   wants(event: PluginHookName): boolean
+  needsAgentCli?(): boolean
   run(event: PluginHookName, payload: unknown): Promise<PluginHookChainOutcome>
 }
 
@@ -22,6 +23,10 @@ let runner: PluginHookRunner | null = null
 
 export function setPluginHookRunner(next: PluginHookRunner | null): void {
   runner = next
+}
+
+export function pluginAgentCliWanted(): boolean {
+  return runner?.needsAgentCli?.() === true
 }
 
 export function pluginHookWanted(event: PluginHookName): boolean {

@@ -276,6 +276,11 @@ export function usePluginPageAction({
     consent: (
       <PluginInstallConsent
         trust={trust ?? installedPluginTrust({ panels: [], hasWorker: false }, null)}
+        modifiesLaunch={
+          preview?.manifest.contributes.hooks.some(
+            (hook) => hook.event === 'agent.launch.before'
+          ) ?? false
+        }
         capabilities={model.capabilities}
         shortcuts={model.shortcuts}
         replacements={model.replacements}

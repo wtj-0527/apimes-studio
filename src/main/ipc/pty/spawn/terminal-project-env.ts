@@ -1,3 +1,4 @@
+import { agentPluginCliEnv } from '../../../plugins/workers/parent-process/apimes-plugin-cli'
 import { addWslEnvKeys } from '../../../../shared/shell/wsl/wsl-env'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
 import type { Store } from '../../../persistence/loading-store/store'
@@ -42,18 +43,25 @@ function forwardProjectEnvToWsl(
   }
 }
 
-export async function injectTerminalProjectEnv(args: {
-  store: unknown
-  worktreeId: string | undefined
-  spawnOptions: { env?: Record<string, string> }
-  env: Record<string, string> | undefined
-}): Promise<void> {
-  if (!args.worktreeId || !hasProjectSecretStoreMethods(args.store)) {
+export async function injectTerminalLaunchEnv(
+  store: unknown,
+  args: {
+    localDaemonAgent: boolean
+    worktreeId: string | undefined
+    spawnOptions: { env?: Record<string, string> }
+    env: Record<string, string> | undefined
+  }
+): Promise<void> {
+  const env = args.env
+  if (args.localDaemonAgent && env?.APIMES_STUDIO_TERMINAL_HANDLE) {
+    Object.assign(env, agentPluginCliEnv(env, { terminal: env.APIMES_STUDIO_TERMINAL_HANDLE }))
+  }
+  if (!args.worktreeId || !hasProjectSecretStoreMethods(store)) {
     return
   }
   const repoId = getRepoIdFromWorktreeId(args.worktreeId)
   const { env: projectEnv } = await resolveProjectRuntimeContext({
-    store: args.store,
+    store,
     repoId,
     principal: { kind: 'user-terminal' },
     stage: 'runtime',

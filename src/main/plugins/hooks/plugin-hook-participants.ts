@@ -59,6 +59,13 @@ function isSamePluginStillEnabled(
 
 export function createPluginHookRunner(context: PluginHookHostContext): PluginHookRunner {
   return {
+    needsAgentCli: () =>
+      context.isEnabled() &&
+      pluginHookParticipants('agent.launch.before', context).some(
+        ({ manifest }) =>
+          manifest.contributes.hooks.some((hook) => hook.event === 'agent.prompt.before') &&
+          manifest.capabilities.some((capability) => capability.kind === 'agent:launch')
+      ),
     wants: (event) => context.isEnabled() && pluginHookParticipants(event, context).length > 0,
     run: (event, payload): Promise<PluginHookChainOutcome> => {
       const participants = new Map(
