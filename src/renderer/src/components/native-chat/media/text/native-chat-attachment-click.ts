@@ -1,3 +1,5 @@
+import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
+import { nativeChatAttachmentPreviewKind } from '../../../../../../shared/native-chat/attachments/native-chat-attachment-preview-kind'
 import type { MouseEvent } from 'react'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
@@ -46,6 +48,14 @@ export function isChatAttachmentHtmlPage(
   return text === undefined && Boolean(onLinkClick) && isHtmlFilePath(path)
 }
 
+export function prefersAttachmentPreview(path: string) {
+  return (
+    nativeChatAttachmentPreviewKind(path) !== 'none' &&
+    detectLanguage(path) !== 'markdown' &&
+    !/\.apk$/i.test(path)
+  )
+}
+
 /** Shared click rule for chat attachment cards, composer pills, and item comment files. */
 export function handleChatAttachmentClick(
   event: MouseEvent<HTMLElement>,
@@ -53,7 +63,10 @@ export function handleChatAttachmentClick(
 ): void {
   const stored = text !== undefined || previewOnly === true || isChatAttachmentStorePath(path)
   if (stored) {
-    // Stored files open like any chat file link (editor tab); the preview is only for unsaved pastes, staged files, and surfaces without links.
+    if (openPreview && isTerminalLinkActionActivation(event) && prefersAttachmentPreview(path)) {
+      openPreview()
+      return
+    }
     if (text === undefined && !previewOnly && linkHandlerHandlesEvent(event, onLinkClick)) {
       onLinkClick(event, createNativeChatFileHref(path, 'literal'))
       return

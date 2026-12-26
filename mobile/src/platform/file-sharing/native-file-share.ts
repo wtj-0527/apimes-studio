@@ -1,3 +1,4 @@
+import type { AttachmentTextChunk } from '../../../../src/shared/attachment-text/attachment-text-source'
 import type { FileProgress } from './file-sharer-contract'
 import { traceSavedFile } from '../../diagnostics/transfer-failures'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
@@ -93,8 +94,17 @@ export function createNativeFileSharer(
     present: (uri, file) => shareFile(uri, file.type || UNKNOWN_FILE_MIME)
   })
   return {
-    serve: async (params: unknown): Promise<{ progress?: FileProgress }> => {
+    serve: async (
+      params: unknown
+    ): Promise<{ progress?: FileProgress; media?: AttachmentTextChunk }> => {
       const request = fileShareParamsSchema.parse(params)
+      if (request.action === 'readSavedMedia') {
+        if (!hostId || !isFocused()) {
+          return {}
+        }
+        const { readSavedMedia } = await import('../downloads/saved-media')
+        return { media: await readSavedMedia(hostId, request) }
+      }
       if (hostId && 'target' in request && request.target) {
         const { downloadKey } = await import('../downloads/download-file')
         const { cancelDownload, downloadStatus } = await import('../downloads/downloads')

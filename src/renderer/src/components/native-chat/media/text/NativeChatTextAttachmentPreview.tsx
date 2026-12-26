@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState, useEffect, useCallback } from 'react'
+import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
+import { lazy, Suspense, useMemo, useRef, useState, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { saveNativeChatAttachment } from '../files/native-chat-attachment-save'
@@ -18,6 +19,26 @@ import { AttachmentTextScrollView } from './AttachmentTextScrollView'
 import { formatAttachmentPreviewError } from './native-chat-text-attachment-error'
 import { createChatAttachmentReader } from './native-chat-text-attachment-read'
 import { chatTextAttachmentName } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
+
+const Markdown = lazy(() => import('@/components/comment-markdown/CommentMarkdown'))
+const Diagram = lazy(() => import('@/components/comment-markdown/CommentMermaidBlock'))
+const Highlight = lazy(async () => ({
+  default: (await import('../../markdown/code/NativeChatHighlightedCode')).NativeChatHighlightedCode
+}))
+
+function formattedAttachment(content: string, language: string) {
+  if (language === 'markdown') {
+    return <Markdown variant="document" content={content} />
+  }
+  if (language === 'mermaid') {
+    return <Diagram content={content} />
+  }
+  return (
+    <pre className="font-mono text-sm">
+      <Highlight code={content} language={language} />
+    </pre>
+  )
+}
 
 const useAttachmentTextPreview = createAttachmentTextPreviewHook({
   useState,
@@ -106,6 +127,38 @@ export function NativeChatTextAttachmentPreview({
   )
   const { source, revision, busy, error, setError, setBusy, demand, retry } =
     useAttachmentTextPreview(path, read)
+  const language = /\.(mmd|mermaid)$/i.test(path) ? 'mermaid' : detectLanguage(path)
+  const size = source.size
+  const format =
+    text === undefined && language !== 'plaintext' && size !== null && size <= 512 * 1024
+  const [documentText, setDocumentText] = useState<{
+    source: AttachmentTextSource
+    content: string
+  } | null>(null)
+  useEffect(() => {
+    if (!format || source.blockCount === 1) {
+      return
+    }
+    let live = true
+    void source
+      .copyText()
+      .then((content) => {
+        if (live && !content.includes('\0')) {
+          setDocumentText({ source, content })
+        }
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [format, source])
+  const content = !format
+    ? undefined
+    : source.blockCount === 1
+      ? source.cachedBlock(0)?.join('')
+      : documentText?.source === source
+        ? documentText.content
+        : undefined
   const [busyAction, setBusyAction] = useState<'copy' | 'save' | null>(null)
   const [copied, setCopied] = useState(false)
   const copiedTimerRef = useRef<number | null>(null)
@@ -226,7 +279,15 @@ export function NativeChatTextAttachmentPreview({
           </div>
         ) : null}
         <div className="flex min-h-0 flex-1 flex-col bg-editor-surface pt-2">
-          <AttachmentTextScrollView source={source} revision={revision} demand={demand} />
+          {content ? (
+            <div className="scrollbar-editor min-h-0 flex-1 overflow-auto p-4">
+              <Suspense fallback={<pre>{content}</pre>}>
+                {formattedAttachment(content, language)}
+              </Suspense>
+            </div>
+          ) : (
+            <AttachmentTextScrollView source={source} revision={revision} demand={demand} />
+          )}
         </div>
       </DialogContent>
     </Dialog>

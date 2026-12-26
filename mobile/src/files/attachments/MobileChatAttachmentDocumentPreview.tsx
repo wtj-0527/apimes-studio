@@ -6,6 +6,8 @@ import { Check, ChevronLeft, Copy, FileText } from '../../components/icons/app-i
 import { NavBar } from '../../components/nav-bar/NavBar'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { withFrontMatterAsCode } from '../markdown/mobile-markdown-front-matter'
+import { MermaidDiagram } from '../../components/mermaid/MermaidDiagram'
+import { detectMobileFileLanguage } from '../session-documents/mobile-file-language'
 import { MobileMarkdown } from '../../components/markdown/MobileMarkdown'
 import { MOBILE_MARKDOWN_DOCUMENT_SCALE } from '../../components/markdown/mobile-markdown-styles'
 import {
@@ -30,6 +32,7 @@ import type { AttachmentTextRead } from '../../../../src/shared/attachment-text/
 import { useMobileMarkdownFileLinkOpener } from '../markdown/use-mobile-markdown-file-link-opener'
 import { formatPreviewByteLength } from '../preview/mobile-file-preview-response'
 import { MobileFilePreviewSourceText } from '../preview/MobileFilePreviewSourceText'
+import { MobileSvgPreview } from '../preview/documents/MobileSvgPreview'
 import { MobileHtmlPreview } from '../preview/documents/MobileHtmlPreview'
 import {
   MobilePreviewSourceTabs,
@@ -105,7 +108,7 @@ export function MobileChatAttachmentDocumentPreview({
   kind
 }: {
   params: MobileFilePreviewRouteParams
-  kind: 'markdown' | 'html'
+  kind: 'markdown' | 'html' | 'svg' | 'text'
 }) {
   const styles = useThemedStyles(filePreviewStylesSheet)
   const t = useMobileTranslation()
@@ -234,7 +237,7 @@ export function MobileChatAttachmentDocumentPreview({
     body = (
       <MobileStateView icon={FileText} title={t('files.filePreviewBody.emptyFile', 'Empty file')} />
     )
-  } else if (state.truncated && (kind === 'html' || mode === 'source')) {
+  } else if (state.truncated && (kind !== 'markdown' || mode === 'source')) {
     body = (
       <ChatAttachmentPagedSource
         path={path}
@@ -243,7 +246,13 @@ export function MobileChatAttachmentDocumentPreview({
         hostId={params.hostId}
       />
     )
-  } else if (kind === 'html' || mode === 'source') {
+  } else if (kind === 'text' && detectMobileFileLanguage(name) === 'mermaid') {
+    body = (
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.markdownContent}>
+        <MermaidDiagram source={state.content} base={13} />
+      </ScrollView>
+    )
+  } else if (kind !== 'markdown' || mode === 'source') {
     const renderSource = () => (
       <MobileFilePreviewSourceText
         relativePath={name}
@@ -253,7 +262,14 @@ export function MobileChatAttachmentDocumentPreview({
       />
     )
     body =
-      kind === 'html' ? (
+      kind === 'svg' ? (
+        <MobileSvgPreview
+          markup={state.content}
+          title={name}
+          mode={mode}
+          renderSource={renderSource}
+        />
+      ) : kind === 'html' ? (
         <MobileHtmlPreview html={state.content} mode={mode} renderSource={renderSource} />
       ) : (
         renderSource()

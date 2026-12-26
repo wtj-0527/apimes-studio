@@ -1,3 +1,5 @@
+import type { AttachmentTextChunk } from '../../../../src/shared/attachment-text/attachment-text-source'
+
 // cancel stops a download the user walked away from, so no share sheet opens over the next screen.
 export type FileProgress = {
   bytes: number
@@ -6,6 +8,11 @@ export type FileProgress = {
 }
 export type DownloadTarget = string | { worktreeId: string; relativePath: string }
 export type FileSharer = {
+  readSavedMedia?: (
+    path: string,
+    offset: number,
+    length: number
+  ) => Promise<AttachmentTextChunk | undefined>
   status?: (path: DownloadTarget) => Promise<FileProgress | undefined>
   progress: (target?: DownloadTarget) => Promise<FileProgress | undefined>
   share: (

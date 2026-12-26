@@ -1,3 +1,9 @@
+import { MAX_FILE_RANGE_READ_BYTES } from '../../../../../src/shared/file-content/file-range-read'
+import { attachmentTextChunkSchema } from '../../../../../src/shared/attachment-text/attachment-text-source'
+import {
+  filePreviewForPath,
+  streamsPreviewByRange
+} from '../../../../../src/shared/file-preview/file-preview-kind'
 import * as z from 'zod'
 import { isChatAttachmentStorePath } from '../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 
@@ -20,6 +26,7 @@ export type BridgeFileOpenSavedParams =
   | Omit<z.infer<typeof workspaceFolder>, 'action'>
 
 export const fileShareResultSchema = z.strictObject({
+  media: attachmentTextChunkSchema.optional(),
   progress: z
     .strictObject({
       bytes: z.number().int().nonnegative(),
@@ -43,6 +50,13 @@ const downloadTarget = z
   ])
   .optional()
 export const fileShareParamsSchema = z.union([
+  fileOpenSavedParamsSchema
+    .extend({
+      action: z.literal('readSavedMedia'),
+      offset: z.number().int().nonnegative(),
+      length: z.number().int().positive().max(MAX_FILE_RANGE_READ_BYTES)
+    })
+    .refine(({ attachmentPath }) => streamsPreviewByRange(filePreviewForPath(attachmentPath))),
   z.strictObject({ action: z.literal('progress'), target: downloadTarget }),
   fileOpenSavedParamsSchema.extend({ action: z.literal('open') }),
   z.strictObject({

@@ -7,6 +7,7 @@ import { useThemedStyles } from '../../theme/themed-styles'
 import type { MobileProgressiveMediaStream } from './mobile-progressive-media-source'
 
 export type MobileMediaPlaybackProps = {
+  autoPlay?: boolean
   uri?: string
   stream?: MobileProgressiveMediaStream
   mimeType: string
@@ -23,6 +24,7 @@ const unsupportedCodecMessage = (): string =>
   )
 
 export function MobileMediaPlayback({
+  autoPlay = false,
   uri,
   stream,
   mimeType,
@@ -77,6 +79,9 @@ export function MobileMediaPlayback({
         }
       })
       detachRef.current = detach
+      if (autoPlay) {
+        void media.play().catch(() => {})
+      }
       return () => {
         document.removeEventListener('securitypolicyviolation', blockedMedia)
         detachRef.current = null
@@ -94,12 +99,13 @@ export function MobileMediaPlayback({
         media.load()
       }
     }
-  }, [playbackSrc, stream])
+  }, [autoPlay, playbackSrc, stream])
   if (failure) {
     return <MobileLoadErrorState error={failure} onRetry={onRetry} />
   }
   const props = {
     ...(playbackSrc ? { src: playbackSrc } : {}),
+    autoPlay,
     controls: true,
     // The shell drops WebView downloads, so Chromium's Download menu item would do nothing.
     controlsList: 'nodownload',

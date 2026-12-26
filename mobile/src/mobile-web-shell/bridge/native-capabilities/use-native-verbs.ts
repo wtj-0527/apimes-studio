@@ -72,6 +72,12 @@ export type NativeVerbs = {
   canOpenDocuments: boolean
   openDocument: (params: BridgeDocumentOpenParams) => Promise<void>
   cancelDocument: () => Promise<void>
+  readSavedMedia: (params: {
+    attachmentPath: string
+    executionHost?: `runtime:${string}`
+    offset: number
+    length: number
+  }) => Promise<z.infer<typeof fileShareResultSchema>['media']>
   canShareFiles: boolean
   shareFile: (params: BridgeFileShareParams) => Promise<void>
   fileShareProgress: (
@@ -229,6 +235,14 @@ export function useNativeVerbs(): NativeVerbs {
       cancelDocument: async () => {
         await call('native.document.view', { action: 'cancel' }, documentViewResultSchema)
       },
+      readSavedMedia: async (params) =>
+        (
+          await call(
+            'native.file.share',
+            { action: 'readSavedMedia', ...params },
+            fileShareResultSchema
+          )
+        ).media,
       canShareFiles: has('native.file.share'),
       shareFile: async (params) => {
         await call('native.file.share', { action: 'open', ...params }, fileShareResultSchema)
