@@ -358,7 +358,7 @@ function assembleMacTerminalHost({ appPath, nodeExecutable, iconPath, info }) {
 
 /** Copies the Rust host in with the app's UUID, because macOS holds it responsible for its terminals. */
 function placeTerminalHost(appPath, target, appId) {
-  cpSync(join(appPath, 'Contents', 'Resources', 'bin', 'orca-terminal-host'), target)
+  cpSync(join(appPath, 'Contents', 'Resources', 'bin', 'apimes-studio-terminal-host'), target)
   chmodSync(target, 0o755)
   giveMacExecutableUniqueUuid(target, appId, macAppExecutableName(appPath))
 }
@@ -372,7 +372,7 @@ function privacyEntitlements(entitlements) {
 
 /** Signs the host as the app itself: macOS judges a terminal's access by this signature. */
 async function signTerminalHost(binary, { appId, entitlementsPath, signCode }) {
-  const staging = mkdtempSync(join(tmpdir(), 'orca-terminal-host-entitlements-'))
+  const staging = mkdtempSync(join(tmpdir(), 'apimes-studio-terminal-host-entitlements-'))
   try {
     const entitlements = join(staging, 'entitlements.plist')
     writePlist(entitlements, privacyEntitlements(readPlist(entitlementsPath)))
