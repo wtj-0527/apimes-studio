@@ -22014,6 +22014,7 @@
           "result": "Result"
         },
         "listGroups": {
+          "reminders": "One-time reminders",
           "attention": "Needs attention",
           "active": "Active",
           "paused": "Paused"
@@ -31012,6 +31013,7 @@
       "listSkipped": "Setup skipped",
       "listSkippedTitle": "The last run skipped setup because its branch's orca.yaml setup commands changed. Review them from the actions menu."
     },
+    "reminderDeadline": "By {{time}}",
     "once": "Once",
     "botTarget": {
       "chat": "{{name}}'s Chat",

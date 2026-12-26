@@ -1,5 +1,6 @@
 /** Pin runtime pairing revisions and SSH registration generations to captured owners. Validate responses: an old host may ignore selectors and return other hosts’ rows. */
 
+import { firedWaitIds, pendingAutomationList } from './automation-fired-waits'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import type { RpcMethodName } from '../../../../../shared/rpc-contract/rpc-params-catalog.generated'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -57,6 +58,7 @@ export class AutomationListResponseError extends Error {
 export type ScopedAutomationList = AutomationListResult & {
   /** Rows dropped because their metadata was missing, duplicated, or scoped elsewhere. */
   invalidRows: number
+  firedWaits?: ReadonlySet<string>
 }
 
 function runtimeTarget(authority: AutomationAuthorityRef): RuntimeClientTarget {
@@ -114,7 +116,8 @@ function validated(raw: unknown, selector: AutomationListScopeSelector): ScopedA
       ? new AutomationHostScopeUnsupportedError(validation.error.message)
       : new AutomationListResponseError(validation.error.message)
   }
-  return { ...validation.result, invalidRows: validation.invalidRows }
+  const { result, invalidRows } = validation
+  return { ...result, invalidRows, firedWaits: firedWaitIds(raw) }
 }
 
 export async function listScopedAutomations(
@@ -143,7 +146,7 @@ export async function listLegacyAutomations(
   if (!Array.isArray(automations)) {
     throw new AutomationListResponseError('The host returned an unreadable automation list.')
   }
-  return automations as Automation[]
+  return pendingAutomationList(automations as Automation[], raw)
 }
 
 /** Convenience wrapper for a row's own host; orphan scopes are requested with the selector form. */

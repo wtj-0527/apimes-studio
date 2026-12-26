@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { stubBots } from '../../../component-fixtures/fixture-bots'
@@ -83,6 +84,7 @@ function Page({
   unchecked?: boolean
   rows?: ReturnType<typeof rowsOf>
 }): React.JSX.Element {
+  const [expanded, setExpanded] = useState(false)
   const items = buildAutomationListViewItems({ rows, externalEntries: [] })
   return (
     <div style={{ height }}>
@@ -116,6 +118,8 @@ function Page({
           notice={null}
           hasListItems={count > 0}
           hasFilteredListItems={count > 0}
+          remindersExpanded={expanded}
+          onRemindersExpandedChange={setExpanded}
           listSearchQuery=""
           isListSearchQueryTooLarge={false}
           onListSearchQueryChange={noop}

@@ -20652,6 +20652,7 @@
           "result": "結果"
         },
         "listGroups": {
+          "reminders": "1 回限りのリマインダー",
           "attention": "対応が必要",
           "active": "アクティブ",
           "paused": "一時停止中"
@@ -30705,6 +30706,7 @@
     "webhooksOffScheduled": "スケジュールでのみ実行されます: Orca Cloud はまだ Webhook に対応していません",
     "openConnectors": "コネクターを開く",
     "hostUnreachable": "{{host}} に接続できませんでした。復旧したらもう一度お試しください。",
+    "reminderDeadline": "{{time}} までに",
     "once": "1 回のみ",
     "externalManagers": {
       "onThisComputer": "このコンピュータの {{providerLabel}}",

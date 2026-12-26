@@ -1,3 +1,4 @@
+import { automationMenuMode } from '../listing/automation-list-view'
 import React from 'react'
 import { Copy, Link, Loader2, MoreHorizontal, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -43,6 +44,7 @@ export function AutomationDetailActions({
   onCopyUrl: (() => void) | null
 }): React.JSX.Element {
   const t = useTranslate()
+  const fullMenu = automationMenuMode(automation) === 'full'
   const unavailable = runNowAvailability?.canRunNow === false
   const toggleLabel = automation.enabled
     ? t('auto.components.automations.AutomationsPage.b457436d6a', 'Pause')
@@ -56,61 +58,70 @@ export function AutomationDetailActions({
   )
   return (
     <>
-      {compact ? null : (
+      {fullMenu && (
         <>
-          {onCopyUrl ? (
-            <Button type="button" variant="outline" size="sm" onClick={onCopyUrl}>
-              <Copy className="size-4" />
-              {copyUrlLabel}
-            </Button>
-          ) : null}
-          <Button type="button" variant="outline" size="sm" onClick={() => onToggle(automation)}>
-            <ToggleIcon className="size-4" />
-            {toggleLabel}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onPointerEnter={preloadAutomationsEditorDialog}
-            onFocus={preloadAutomationsEditorDialog}
-            onClick={() => onEdit(automation)}
-          >
-            <Pencil className="size-4" />
-            {editLabel}
-          </Button>
+          {compact ? null : (
+            <>
+              {onCopyUrl ? (
+                <Button type="button" variant="outline" size="sm" onClick={onCopyUrl}>
+                  <Copy className="size-4" />
+                  {copyUrlLabel}
+                </Button>
+              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onToggle(automation)}
+              >
+                <ToggleIcon className="size-4" />
+                {toggleLabel}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onPointerEnter={preloadAutomationsEditorDialog}
+                onFocus={preloadAutomationsEditorDialog}
+                onClick={() => onEdit(automation)}
+              >
+                <Pencil className="size-4" />
+                {editLabel}
+              </Button>
+            </>
+          )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => onRunNow(automation)}
+                  disabled={unavailable || isRunNowPending}
+                  aria-busy={isRunNowPending || undefined}
+                >
+                  {isRunNowPending ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <Play className="size-4" />
+                  )}
+                  {isRunNowPending
+                    ? t('auto.components.automations.AutomationDetail.runNowStarting', 'Starting…')
+                    : t('auto.components.automations.AutomationDetail.2fb1605beb', 'Run Now')}
+                </Button>
+              </span>
+            </TooltipTrigger>
+            {unavailable ? (
+              <TooltipContent side="bottom" sideOffset={4}>
+                {runNowAvailability.message}
+              </TooltipContent>
+            ) : null}
+          </Tooltip>
         </>
       )}
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => onRunNow(automation)}
-              disabled={unavailable || isRunNowPending}
-              aria-busy={isRunNowPending || undefined}
-            >
-              {isRunNowPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Play className="size-4" />
-              )}
-              {isRunNowPending
-                ? t('auto.components.automations.AutomationDetail.runNowStarting', 'Starting…')
-                : t('auto.components.automations.AutomationDetail.2fb1605beb', 'Run Now')}
-            </Button>
-          </span>
-        </TooltipTrigger>
-        {unavailable ? (
-          <TooltipContent side="bottom" sideOffset={4}>
-            {runNowAvailability.message}
-          </TooltipContent>
-        ) : null}
-      </Tooltip>
       <DropdownMenu
         onOpenChange={(open) => {
-          if (open) {
+          if (open && fullMenu) {
             preloadAutomationsEditorDialog()
           }
         }}
@@ -128,7 +139,7 @@ export function AutomationDetailActions({
           </TooltipContent>
         </Tooltip>
         <DropdownMenuContent align="end" className="w-48">
-          {compact ? (
+          {compact && fullMenu ? (
             <>
               {onCopyUrl ? (
                 <DropdownMenuItem onSelect={onCopyUrl}>

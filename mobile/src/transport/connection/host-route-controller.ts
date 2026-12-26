@@ -1,31 +1,32 @@
+import { peekHosts } from '../../host-catalog/host-store'
 import type { ConnectionLogSink } from '../../diagnostics/connection/connection-log-types'
 import type { HostProfile } from '../../host-catalog/host-profile'
 import { upgradePeer } from '../../diagnostics/p2p/PeerSessions'
 import { directPathForEndpoint } from '../relay/mobile-direct-endpoint-probe'
-import type { RpcClient } from '../rpc/rpc-client-contract'
 import type { StableLogicalRpcClient } from './stable-logical-rpc-client'
-import { openHostDirect, startMobileEndpointLifecycle } from './mobile-endpoint-lifecycle'
+import {
+  openHostDirect,
+  startMobileEndpointLifecycle,
+  type EndpointLifecycle
+} from './mobile-endpoint-lifecycle'
 import { skipsDirectEndpoint, createUndialableDirectClient } from './undialable-direct-endpoint'
 import { loadRoutes, onRoutesChanged, routeSettings } from './route-settings'
 import { routePlan } from './peer-route-policy'
 
-type Lifecycle = ReturnType<typeof startMobileEndpointLifecycle>
-
 export function startHostRoutes(
   client: StableLogicalRpcClient,
-  host: HostProfile,
+  initialHost: HostProfile,
   log: ConnectionLogSink
-): Lifecycle {
-  let owner: Lifecycle | undefined
+): EndpointLifecycle {
+  let host = initialHost
+  let owner: ReturnType<typeof startMobileEndpointLifecycle> | undefined
   let peer: AbortController | undefined
-  let candidate: RpcClient | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let stopped = false
   let foreground = true
   let held = true
   let changing = false
   let retry = 0
-  const path = directPathForEndpoint(host.endpoint)
   const connected = () => {
     if (client.getState() !== 'connected') {
       return null
@@ -35,8 +36,6 @@ export function startHostRoutes(
   }
   function cancelPending() {
     clearTimeout(timer)
-    candidate?.close()
-    candidate = undefined
     if (connected() !== 'p2p') {
       peer?.abort()
       peer = undefined
@@ -50,36 +49,9 @@ export function startHostRoutes(
     }
     const active = connected()
     const plan = routePlan(prefs, active)
-    if (active === 'p2p') {
-      owner?.stop()
-      owner = undefined
-      if (plan.probeDirect && !candidate && !skipsDirectEndpoint(host)) {
-        timer = setTimeout(probe, 30000)
-      }
-    } else if (plan.negotiatePeer && !peer) {
+    if (plan.negotiatePeer && !peer) {
       timer = setTimeout(negotiate, Math.min(120000, 2000 * 2 ** retry))
     }
-  }
-  function probe() {
-    if (stopped || !foreground || connected() !== 'p2p' || !routeSettings()?.direct) {
-      return
-    }
-    const next = openHostDirect(host, host.endpoint, log)
-    candidate = next
-    void client
-      .migrateTo(next, path, 10000, () => candidate !== next || connected() !== 'p2p')
-      .then(
-        () => {
-          candidate = undefined
-          configure()
-        },
-        () => {
-          if (candidate === next) {
-            candidate = undefined
-            schedule()
-          }
-        }
-      )
   }
   function negotiate() {
     const prefs = routeSettings()
@@ -107,6 +79,11 @@ export function startHostRoutes(
       return
     }
     changing = true
+    // A successful write invalidates the catalog cache before the next list load.
+    const saved = peekHosts()?.find((row) => row.id === host.id) ?? owner?.savedDirectEndpoint()
+    if (saved) {
+      host = { ...host, endpoint: saved.endpoint, directEndpointOrigin: saved.directEndpointOrigin }
+    }
     owner?.stop()
     owner = undefined
     cancelPending()
@@ -115,6 +92,7 @@ export function startHostRoutes(
       peer?.abort()
       peer = undefined
       if (!plan.active) {
+        const path = directPathForEndpoint(host.endpoint)
         client.suspendActiveSession()
         if (prefs.direct && !skipsDirectEndpoint(host)) {
           client.resumeDial(openHostDirect(host, host.endpoint, log), path)
@@ -122,11 +100,11 @@ export function startHostRoutes(
           client.resumeDial(createUndialableDirectClient(), path)
         }
       }
-      if (prefs.relay && (prefs.direct || host.relay)) {
-        owner = startMobileEndpointLifecycle(client, host, log, prefs.direct)
-        owner.setForeground(foreground)
-        owner.setHeld?.(held)
-      }
+    }
+    if (prefs.direct || (prefs.relay && host.relay)) {
+      owner = startMobileEndpointLifecycle(client, host, log, prefs)
+      owner.setForeground(foreground)
+      owner.setHeld?.(held)
     }
     changing = false
     schedule()
@@ -143,8 +121,9 @@ export function startHostRoutes(
       }
       return
     }
-    if (connected() === 'direct') {
-      candidate = undefined
+    if (connected() === 'p2p') {
+      // The authenticated session now owns the socket until physical close.
+      peer = undefined
     }
     if (state !== 'connected' || connected() === 'direct') {
       cancelPending()

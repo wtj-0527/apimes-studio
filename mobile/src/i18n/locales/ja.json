@@ -10380,11 +10380,15 @@
     "dontSend": "送信しない"
   },
   "apimes": {
+    "route": {
+      "lan": "LAN 直接接続"
+    },
     "relayPlan": {
       "trialEnding": "Relay の無料トライアルは{{date}}に終了します。",
       "trialEnded": "Relay の無料トライアルは終了しました。同じネットワークでは引き続き直接接続できます。詳細はパソコンでご確認ください。"
     },
     "network": {
+      "peer": "P2P 直接接続",
       "saveFailed": "保存できませんでした。もう一度お試しください。",
       "current": "現在の経路",
       "retry": "P2P を再テスト",

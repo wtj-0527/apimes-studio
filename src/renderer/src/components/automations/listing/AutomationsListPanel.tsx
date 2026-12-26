@@ -3,7 +3,6 @@ import type { RuntimeEnvironmentSshBucket } from '../../../store/slices/ssh/runt
 import React, { useRef } from 'react'
 import { RailPageBody, RAIL_PAGE_GUTTER_X, RailPageScroll } from '@/components/rail-page/RailPage'
 import { RailPageToolbar } from '@/components/rail-page/RailPageToolbar'
-import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'
 import type {
   ExternalAutomationAction,
   ExternalAutomationJob,
@@ -65,12 +64,13 @@ import { LIST_TABLE_SCROLL_EDGE_SENTINEL_CLASS } from '@/lib/list-interaction/li
 import { useScrolledUnder } from '@/lib/list-interaction/use-scrolled-under'
 import { AUTOMATIONS_FLUSH_TABS_CLASS } from '../use-automations-list-chrome'
 
-const EMPTY_AUTOMATION_RUNS: ReadonlyMap<string, AutomationRun> = new Map()
 export type AutomationsListPanelProps = {
   tabs: React.ReactNode
   notice: React.ReactNode
   hasListItems: boolean
   hasFilteredListItems: boolean
+  remindersExpanded: boolean
+  onRemindersExpandedChange: (expanded: boolean) => void
   listSearchQuery: string
   isListSearchQueryTooLarge: boolean
   onListSearchQueryChange: (query: string) => void
@@ -164,21 +164,15 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
   const toolbarRef = useRef<HTMLDivElement>(null)
   const pendingKeyboardScrollRef = useRef(false)
   const [sentinel, scrolledUnder] = useScrolledUnder()
-  const { groups, showHost, orderedItems } = useAutomationListGroups({
+  const { groups, showHost, rowKeys, visibleItems } = useAutomationListGroups({
+    remindersExpanded: props.remindersExpanded,
+    searchActive: searchCounts.searchActive,
     sortedListItems,
     needsMigration,
     repoForRow,
     repoMap,
     hostLabelById
   })
-  const rowKeys = React.useMemo(
-    () => orderedItems.filter((item) => item.kind === 'local').map((item) => item.id),
-    [orderedItems]
-  )
-  const visibleItems = React.useMemo(
-    () => orderedItems.map((item) => ({ kind: item.kind, id: item.id })),
-    [orderedItems]
-  )
   useAutomationListFocusRecovery({
     rowKeys,
     containerRef: listRef,
@@ -280,7 +274,6 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
   )
   const rowProps = {
     capturedOwners: hostCatalog.rows.capturedOwners,
-    lastRunByAutomationId: EMPTY_AUTOMATION_RUNS,
     relativeNow,
     repoMap,
     worktreeMap: props.worktreeMap,
@@ -364,6 +357,11 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
                 <AutomationListGroupSection
                   key={group.id}
                   group={group}
+                  onToggle={
+                    group.id === 'reminders' && !searchCounts.searchActive
+                      ? () => props.onRemindersExpandedChange(group.collapsed)
+                      : undefined
+                  }
                   isFirst={groupIndex === 0}
                   renderItem={(item) =>
                     item.kind === 'local' ? (

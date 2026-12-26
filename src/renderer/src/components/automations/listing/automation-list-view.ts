@@ -12,6 +12,12 @@ import type { Translate } from '../../../i18n/use-translate'
 import type { AutomationListBotFilter } from '../../../store/slices/ui/automations-page-location'
 import { rowOnBotHost, type AutomationListBotHost } from './automation-list-bot-host'
 
+export function automationMenuMode(
+  automation: AutomationListRow['automation']
+): 'delete-only' | 'full' {
+  return automation.once ? 'delete-only' : 'full'
+}
+
 export type AutomationListStatusFilter = 'all' | 'enabled' | 'paused'
 export type AutomationListLastRunFilter = 'all' | 'failed' | 'succeeded' | 'never'
 export type AutomationListSortField = 'name' | 'lastRun'
@@ -189,11 +195,12 @@ function externalEntryHostStableKey(entry: ExternalAutomationListEntry): string 
   })
 }
 
-/** Waits run once and are listed in their bot's sidebar, never with automations; they stay selectable. */
+/** A claimed wait stays selectable until cleanup, but is no longer a pending reminder. */
 export function listedAutomationRows(
   rows: readonly AutomationListRow[]
 ): readonly AutomationListRow[] {
-  return rows.some((row) => row.automation.once) ? rows.filter((row) => !row.automation.once) : rows
+  const fired = (row: AutomationListRow): boolean => Boolean(row.automation.once && row.firedWait)
+  return rows.some(fired) ? rows.filter((row) => !fired(row)) : rows
 }
 
 /** The attribute filter over catalog rows; identity-stable when the filter is inactive. A bot filter

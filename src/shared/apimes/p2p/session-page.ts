@@ -1,5 +1,45 @@
 import { P2P_DIAGNOSTICS_STUN_URLS } from './p2p-diagnostics-contract'
 
+// Only the verdict leaves the mobile WebView. Masked addresses and unselected pairs are inconclusive.
+const mobileRoute = `
+ function prefix(candidate) {
+   if (!candidate || !['host','srflx','prflx'].includes(candidate.candidateType)) return
+   const ip = candidate.address || candidate.ip
+   if (typeof ip !== 'string') return
+   if (/^(10[.]|192[.]168[.]|172[.](1[6-9]|2[0-9]|3[01])[.])/.test(ip) &&
+       ip.split('.').length === 4 && ip.split('.').every(n=>/^[0-9]{1,3}$/.test(n) && +n<256)) {
+     return ip.slice(0,ip.lastIndexOf('.'))
+   }
+   if (!/^[a-f0-9:]+$/i.test(ip) || !ip.includes(':')) return
+   const v6 = new URL('http://['+ip+']/').hostname.slice(1,-1)
+   if (!/^(?:[23][a-f0-9]{3}|f[cd][a-f0-9]{2}):/.test(v6) || v6.startsWith('fd7a:115c:a1e0:')) return
+   const [left,right] = v6.split('::')
+   const head = left.split(':')
+   const tail = right ? right.split(':') : []
+   return [...head,...Array(8-head.length-tail.length).fill('0'),...tail].slice(0,4).join(':')
+ }
+ let revision = 0
+ async function inspectRoute() {
+   const current = ++revision
+   let lan = false
+   try {
+     const stats = await pc.getStats()
+     const transport = Array.from(stats.values()).find(row=>row.type==='transport' && row.selectedCandidatePairId)
+     const pair = stats.get(transport?.selectedCandidatePairId)
+     if (pair?.type==='candidate-pair' && pair.state==='succeeded') {
+       const local = prefix(stats.get(pair.localCandidateId))
+       lan = !!local && local === prefix(stats.get(pair.remoteCandidateId))
+     }
+   } catch {}
+   if(current===revision) emit({lan})
+ }
+ dc.addEventListener('open',()=>{
+   pc.sctp?.transport?.iceTransport?.addEventListener('selectedcandidatepairchange',inspectRoute)
+   inspectRoute()
+ })
+ pc.addEventListener('iceconnectionstatechange',()=>{if(dc.readyState==='open') inspectRoute()})
+`
+
 // The WebViews handle ciphertext only. Both peers use ordered, reliable SCTP.
 export function sessionPage(
   desktop = false,
@@ -9,7 +49,7 @@ export function sessionPage(
   return `(() => {
  const pc = new RTCPeerConnection({iceServers:${JSON.stringify(stun.length ? [{ urls: stun }] : [])}})
  const dc = pc.createDataChannel('paired-v1',{negotiated:true,id:0,ordered:true})
- ${desktop ? "const stats = globalThis.observeChannel?.('session',pc); stats?.attach(dc)" : ''}
+ ${desktop ? "const stats = globalThis.observeChannel?.('session',pc); stats?.attach(dc)" : mobileRoute}
  const pending = []
  let size = 0, wake, stopped = false, partial = '', queued = 0
  function emit(value) {

@@ -72,7 +72,6 @@ function Rows(): React.JSX.Element {
           key={row.key}
           row={row}
           isSelected={false}
-          lastRunByAutomationId={new Map()}
           relativeNow={NOW}
           repoMap={new Map()}
           worktreeMap={new Map()}

@@ -1,3 +1,4 @@
+import { displayRoute } from './peer-lan'
 import type { RpcClient } from '../rpc/rpc-client-contract'
 import type { HostClientOpenRegistry } from './host-client-open-registry'
 import type { HostClientStoreEntry } from './host-entry-opener'
@@ -108,7 +109,7 @@ function clientActivePath(client: RpcClient | undefined): MobileConnectionPath {
     return 'lan'
   }
   // Why: during migration the pending path is what the user is waiting on.
-  return logical.getPendingPath?.() ?? logical.getActivePath()
+  return logical.getPendingPath?.() ?? displayRoute(logical) ?? 'lan'
 }
 
 function clientPendingPath(client: RpcClient | undefined): MobileConnectionPath | null {

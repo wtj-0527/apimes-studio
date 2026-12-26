@@ -2,11 +2,18 @@ import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { botAutomationWhen } from '../../bots/bot-automation-when'
 import { hasAutomationSchedule } from '../../../../../shared/automation-event-triggers'
-import { waitRunsAt } from '../../../../../shared/automation-once'
 import type { Automation } from '../../../../../shared/automations/automation-definition'
-import { formatAutomationNextRun } from '../automation-page-parts'
+import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
+import { formatAutomationDateTime, formatAutomationNextRun } from '../automation-page-parts'
 import { formatUiAutomationSchedule } from './automation-schedule-label'
 import { shownNextRunAt } from '../../../../../shared/automations/scheduling/automation-schedule-spread'
+
+const REMINDER_TIME: Intl.DateTimeFormatOptions = {
+  month: 'short',
+  day: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit'
+}
 
 export type AutomationNextRunDisplay = {
   label: string
@@ -20,8 +27,7 @@ export function automationCadenceLabel(
   t: Translate = translate,
   intlLocale?: string
 ): string {
-  // A wait stores a schedule no Orca reaches: it reads "Once", then any events it waits for.
-  if (automation.once && !hasAutomationSchedule(automation)) {
+  if (automation.once) {
     return [t('automations.once', 'Once'), botAutomationWhen(automation)]
       .filter(Boolean)
       .join(' · ')
@@ -44,8 +50,21 @@ export function automationNextRunDisplay(
       scheduledAt: null
     }
   }
-  // Without a reachable schedule only a wait has a next run: when its host runs it.
-  const dueAt = hasAutomationSchedule(automation) ? automation.nextRunAt : waitRunsAt(automation)
+  if (automation.once?.by !== undefined) {
+    const scheduledAt = automation.once.by
+    const formatter = uiDateTimeFormat(REMINDER_TIME, intlLocale)
+    const time = formatter.resolvedOptions().hour12
+      ? formatAutomationDateTime(scheduledAt, t, intlLocale)
+      : formatter.format(scheduledAt)
+    return {
+      scheduledAt,
+      label: automation.on?.length
+        ? t('automations.reminderDeadline', 'By {{time}}', { time })
+        : time
+    }
+  }
+  const dueAt =
+    !automation.once && hasAutomationSchedule(automation) ? automation.nextRunAt : undefined
   if (dueAt === undefined) {
     return { label: t('automations.botEvents.nextRun', 'Runs on events'), scheduledAt: null }
   }
@@ -53,4 +72,21 @@ export function automationNextRunDisplay(
     label: formatAutomationNextRun(shownNextRunAt(dueAt, now), now, t, intlLocale),
     scheduledAt: dueAt || null
   }
+}
+
+export function formatGrace(minutes: number, t: Translate = translate): string {
+  if (minutes <= 0) {
+    return t('auto.components.automations.AutomationDetail.noGrace', 'No grace')
+  }
+  if (minutes < 60) {
+    return t('auto.components.automations.AutomationDetail.graceMinutes', '{{count}} minutes', {
+      count: minutes,
+      defaultValue_one: '{{count}} minute'
+    })
+  }
+  const hours = minutes / 60
+  return t('auto.components.automations.AutomationDetail.graceHours', '{{count}} hours', {
+    count: hours,
+    defaultValue_one: '{{count}} hour'
+  })
 }

@@ -37,6 +37,7 @@ export type AutomationListRow = {
   /** The host this row actually came from; empty for unscoped legacy rows. */
   hostLabel: string
   /** What the owning authority reported; null means unknown, never zero. */
+  firedWait?: boolean
   usageSummary: AutomationUsageSummary | null
 }
 

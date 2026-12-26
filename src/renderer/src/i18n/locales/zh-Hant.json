@@ -21970,6 +21970,7 @@
           "result": "結果"
         },
         "listGroups": {
+          "reminders": "一次性提醒",
           "attention": "需要處理",
           "active": "已啟用",
           "paused": "已暫停"
@@ -30982,6 +30983,7 @@
     "webhooksOffScheduled": "僅依排程執行：Orca Cloud 尚不支援 Webhook",
     "openConnectors": "開啟連接器",
     "hostUnreachable": "無法連線至 {{host}}。待其恢復後請再試一次。",
+    "reminderDeadline": "最晚 {{time}}",
     "once": "一次",
     "editor": {
       "replaceTitle": "要取代這份草稿嗎？",

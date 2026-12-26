@@ -266,8 +266,10 @@ export class MobileRelaySessionEstablisher {
           throw session.getFailure() ?? new Error('relay resume confirmation missing')
         }
       }
+      const previousPath = args.logical.getActivePath()
       fromLiveDirect =
-        args.logical.getActivePath() !== 'relay' && args.logical.getLastConnectedAt() !== null
+        (previousPath === 'lan' || previousPath === 'tailscale') &&
+        args.logical.getLastConnectedAt() !== null
       // Why: backgrounding, a direct winner, or a proven-live retained relay withdraws this dial before cutover.
       await args.logical.migrateTo(session, 'relay', undefined, aborted, args.subscribeAbort)
     } catch (error) {
