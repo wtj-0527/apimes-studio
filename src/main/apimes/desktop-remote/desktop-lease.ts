@@ -1,5 +1,10 @@
+import { serverNow } from '../../network/server-clock'
+import { answerRelayHostChallenge } from '../../runtime/mobile-cloud-relay/control-channel/relay-host-proof'
+import type { E2EEKeypair } from '../../runtime/rpc/server/pairing/e2ee-keypair'
+import { AuthorizationUnavailable } from './desktop-authorization-response'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import type WebSocket from 'ws'
+import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import type { DesktopControl } from './desktop-control'
 export const refusals = new Set([
   'expired',
@@ -10,11 +15,27 @@ export const refusals = new Set([
   'relay_daily_limit',
   'desktop_disabled',
   'forbidden',
-  'invalid_proof'
+  'invalid_proof',
+  'invalid_token',
+  'device_limit',
+  'conflict'
 ])
-export type Ticket = { ticket: string; deadline: number }
+export const isRefusal = (error: unknown) =>
+  error instanceof Error && error.message !== 'expired' && refusals.has(error.message)
+// Renewing a 30s ticket at 7s outlasts a 20s outage. The relay rejects renewals within 1.5s.
+export const renewalDelay = (start: number) => Math.max(2000, start + 7000 - performance.now())
+export const bypassesRelay = (route?: DesktopRoute) => route === 'direct' || route === 'peer'
+export type Ticket = { ticket: string; deadline: number; start: number }
+// The relay may acknowledge any ticket sent since its last answer, so count on the oldest.
+export const oldest = (sent: Ticket | undefined, next: Ticket) =>
+  sent && sent.deadline < next.deadline ? sent : next
 export type Lease = { serverNow: number; ticket: string; planExpiresAt: number; expiresAt: number }
+const retryAfter = new WeakMap<DesktopControl, number>()
 export async function acquireTicket(control: DesktopControl, renewal = false) {
+  const wait = (retryAfter.get(control) ?? 0) - performance.now()
+  if (wait > 0) {
+    throw new AuthorizationUnavailable(wait)
+  }
   const start = performance.now()
   // Four 4s attempts plus 250/500/1000ms backoff fit inside the remaining 20s.
   const timeout = new AbortController()
@@ -28,6 +49,12 @@ export async function acquireTicket(control: DesktopControl, renewal = false) {
   )
     .finally(() => clearTimeout(timer))
     .catch((error) => {
+      if (error instanceof AuthorizationUnavailable && error.retryMs > 0) {
+        retryAfter.set(
+          control,
+          performance.now() + Math.min(2147483646, error.retryMs + Math.random() * 250)
+        )
+      }
       if (
         error instanceof Error &&
         error.message === 'peer_offline' &&
@@ -48,7 +75,7 @@ export async function acquireTicket(control: DesktopControl, renewal = false) {
   if (!Number.isFinite(deadline) || deadline <= performance.now()) {
     throw new Error('expired')
   }
-  return { ticket: l.ticket, deadline }
+  return { ticket: l.ticket, deadline, start }
 }
 export function authenticateRelay(
   control: DesktopControl,
@@ -62,9 +89,35 @@ export function authenticateRelay(
   ws.send(
     JSON.stringify({
       signature,
+      requestId: control.correlated ? nonce : undefined,
       ticket,
       publicKey: control.api.publicKey,
       hostPublicKeyB64: control.grant.hostPublicKeyB64
     })
   )
 }
+export function answerChallenge(
+  control: DesktopControl,
+  host: E2EEKeypair,
+  relayOrigin: string,
+  challenge: Parameters<typeof answerRelayHostChallenge>[0]
+) {
+  return answerRelayHostChallenge(challenge, {
+    now: serverNow,
+    relayOrigin,
+    userId: control.api.userId,
+    profileId: control.grant.grantId,
+    organizationId: '',
+    relayHostId: control.grant.hostId,
+    hostPublicKey: host.publicKey,
+    hostSecretKey: host.secretKey,
+    assignmentEpoch: 1,
+    resumeRequested: false
+  })
+}
+
+import type { DesktopApi } from './desktop-api'
+export type LeaseApi = Partial<Pick<DesktopApi, 'authority'>> &
+  Pick<DesktopApi, 'userId' | 'publicKey' | 'sign' | 'current' | 'config'> & {
+    call(action: 'lease', data: object, operationId?: string, signal?: AbortSignal): Promise<Lease>
+  }

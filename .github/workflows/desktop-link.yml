@@ -1,0 +1,102 @@
+name: Desktop link isolation
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, ready_for_review]
+    paths:
+      - .github/workflows/desktop-link.yml
+      - config/scripts/desktop-link/**
+      - src/main/apimes/desktop-remote/**
+      - src/main/host/electron-peer-session.ts
+      - src/main/runtime/rpc/mobile/**
+      - src/shared/apimes/p2p/**
+      - src/shared/remote-runtime/control/**
+      - cloud/apps/relay/**
+permissions:
+  contents: read
+concurrency:
+  group: desktop-link-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
+jobs:
+  isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [nat, symmetric, tcp, udp, direct, peer]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: ./.github/actions/setup-pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm exec playwright install --only-shell chromium
+      - env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash config/scripts/desktop-link/isolated.sh "${{ matrix.scenario }}" 60
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-link-${{ matrix.scenario }}
+          path: ${{ runner.temp }}/desktop-results/*.json
+          retention-days: 3
+  relay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: ./.github/actions/setup-pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        working-directory: cloud
+      - run: pnpm build:libs
+        working-directory: cloud
+      - run: node config/scripts/workspace-package-build/build-workspace-packages.mjs
+      - run: node --import tsx config/scripts/desktop-link/relay-revoke.mts
+      # Long enough for one round of rate limits, gateway errors and lost answers.
+      - run: python3 config/scripts/desktop-link/soak.py run relay 160
+      # The production limit.
+      - run: python3 config/scripts/desktop-link/soak.py run relay 120 --mbps 3
+      - if: failure()
+        run: tail -n 40 /tmp/link-soak-*/*.log /tmp/link-soak-*/status.json
+  extended:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'desktop-link-30m')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [direct, peer]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: ./.github/actions/setup-pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm exec playwright install --only-shell chromium
+      - env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash config/scripts/desktop-link/isolated.sh "${{ matrix.scenario }}" 1800
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-link-30m-${{ matrix.scenario }}
+          path: ${{ runner.temp }}/desktop-results/*.json
+          retention-days: 3

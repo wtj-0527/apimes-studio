@@ -1,3 +1,7 @@
+import { startSpan } from '../../observability/tracer'
+import { authorizationBody, leaseBody, requestFailure } from './desktop-authorization-response'
+import type { DesktopAuthority } from './desktop-authorization'
+import { desktopFeature } from './desktop-link-features'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import { randomUUID, createHash } from 'node:crypto'
@@ -11,7 +15,8 @@ import type { OrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile
 import {
   getActiveOrcaSessionAccount,
   getActiveOrcaSessionProfile,
-  isActiveCloudFlagOn
+  isActiveCloudFlagOn,
+  isActiveCloudFlagOff
 } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
 
@@ -103,6 +108,13 @@ export class DesktopApi {
   current() {
     return getActiveOrcaSessionAccount() === this.userId && enabled()
   }
+  readonly authority: DesktopAuthority = {
+    disabled: () => this.current() && isActiveCloudFlagOff('desktopRenewV1'),
+    blockedWatch: () => startSpan('desktop.authorization.watch_blocked', { kind: 'client' }).end(),
+    enabled: () =>
+      this.current() && desktopFeature('renew') && isActiveCloudFlagOn('desktopRenewV1'),
+    request: (action, body, id, signal) => this.call(action, body, id, signal)
+  }
   async call<T>(
     action: string,
     data: object,
@@ -135,6 +147,7 @@ export class DesktopApi {
     const signature = Buffer.from(
       this.sign(Buffer.from(`apimes-desktop-v1\n${action}\n${payload}`))
     ).toString('base64url')
+    const independent = action === 'renew' || action === 'watch'
     const response = await mainSessionFetch(
       new URL(`/v1/desktop-pairing/${action}`, this.config.apiBaseUrl),
       {
@@ -147,8 +160,15 @@ export class DesktopApi {
         body: JSON.stringify({ payload, signature, publicKey: this.publicKey }),
         signal: signal ?? AbortSignal.timeout(14000)
       }
-    )
-    const result: T & { serverNow: number; error?: string } = await response.json()
+    ).catch((error: unknown) => {
+      throw independent ? requestFailure(error) : error
+    })
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each reader validates the fields its action returns.
+    const result = (await (independent
+      ? authorizationBody(response)
+      : action === 'lease'
+        ? leaseBody(response)
+        : response.json())) as T & { serverNow: number; error?: string }
     if (!response.ok) {
       throw new Error(
         response.status >= 500 ? 'relay_unavailable' : (result.error ?? 'relay_unavailable')

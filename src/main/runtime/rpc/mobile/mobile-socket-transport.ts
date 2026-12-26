@@ -1,9 +1,13 @@
+import type { DeviceEntry } from '../server/pairing/device-entry'
+import type { DeviceRegistry } from '../server/pairing/device-registry'
+import type { BotShareDeviceStore, BotShareGrant } from '../server/pairing/bot-share-device-store'
+import type { E2EEKeypair } from '../server/pairing/e2ee-keypair'
+import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 // What carries a device's socket, and what the wiring keeps of one that signed in.
 import type { SessionSocket } from './peer-session'
 import type { RuntimeCapability } from '../../../../shared/remote-runtime/protocol/protocol-version'
 import type { RuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
 import type { E2EEAuthenticatedDevice } from '../server/mobile-e2ee-authenticated-device'
-import type { BotShareGrant } from '../server/pairing/bot-share-device-store'
 import type { DirectSocketSource } from '../transports/websocket/ws-transport'
 
 export type MobileSocketPayload = string | Uint8Array<ArrayBufferLike>
@@ -52,4 +56,25 @@ export type AuthenticatedMobileSocket = {
   clientCapabilities: readonly RuntimeCapability[]
   capabilitySource?: RuntimeClientCapabilities
   transport: MobileSocketTransportMetadata
+}
+
+export type MobileSocketWiringOptions = {
+  deviceRegistry: DeviceRegistry
+  // Teammates' one-bot devices; absent, none sign in.
+  botShareDevices?: BotShareDeviceStore
+  e2eeKeypair: E2EEKeypair
+  /** Whether a teammate's link may carry their other shares, read at each lane; absent, none may. */
+  takesLanes?: () => boolean
+  onText: (
+    socket: AuthenticatedMobileSocket,
+    plaintext: string,
+    reply: (response: string, method?: string) => void,
+    sendBinary: RpcBinarySender
+  ) => void
+  onBinary: (socket: AuthenticatedMobileSocket, bytes: Uint8Array<ArrayBufferLike>) => void
+  onClose: (socket: AuthenticatedMobileSocket | null, hasOtherConnections: boolean) => void
+  onReady?: (socket: AuthenticatedMobileSocket) => void
+  onPaired?: (socket: AuthenticatedMobileSocket, firstPairedDevice: DeviceEntry) => void
+  // Why: stale keys and missing registry entries both fail before RPC can explain the re-pair action.
+  onUnpairedDeviceAuthFailure?: (metadata: MobileSocketTransportMetadata) => void
 }

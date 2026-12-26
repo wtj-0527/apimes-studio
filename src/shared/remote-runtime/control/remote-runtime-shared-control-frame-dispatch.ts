@@ -8,7 +8,11 @@ import type { SharedControlBinaryChannels } from './remote-runtime-shared-contro
 import { logUnknownSharedControlResponse } from './remote-runtime-shared-control-diagnostics-log'
 import type { SharedControlRetiredRequestIds } from '../requests/remote-runtime-shared-control-retired-request-ids'
 import { sendRetiredSharedControlCleanupRequest } from '../requests/remote-runtime-shared-control-subscription-close'
-import { handleSharedControlLogicalResponse } from '../requests/remote-runtime-shared-control-subscriptions'
+import {
+  handleSharedControlLogicalResponse,
+  restartSharedControlSubscription
+} from '../requests/remote-runtime-shared-control-subscriptions'
+import { sendSharedControlSubscription } from './remote-runtime-shared-control-send'
 import {
   refreshSharedControlPendingRequestTimeouts,
   resolveSharedControlPendingResponse
@@ -37,19 +41,43 @@ export function dispatchSharedControlFrame(args: {
   const response = args.frame.response
   const subscription = args.subscriptions.get(response.id)
   if (subscription) {
+    const request = (method: string, params: unknown, idlePassive?: boolean): void =>
+      sendRetiredSharedControlCleanupRequest({
+        retiredRequestIds: args.retiredRequestIds,
+        deviceToken: args.deviceToken,
+        method,
+        params,
+        idlePassive,
+        send: args.send
+      })
+    if (
+      !response.ok &&
+      response.error.code === 'delivery_unknown' &&
+      subscription.binaryChannel === undefined &&
+      !subscription.restarting &&
+      !subscription.closeAfterReady
+    ) {
+      restartSharedControlSubscription({
+        subscriptions: args.subscriptions,
+        subscription,
+        retire: (id) => args.retiredRequestIds.retire(id),
+        request,
+        send: (stream) =>
+          sendSharedControlSubscription({
+            subscriptions: args.subscriptions,
+            subscription: stream,
+            deviceToken: args.deviceToken,
+            send: args.send
+          })
+      })
+      return
+    }
+    subscription.restarting = false
     handleSharedControlLogicalResponse({
       subscriptions: args.subscriptions,
       subscription,
       response,
-      request: (method, params, idlePassive) =>
-        sendRetiredSharedControlCleanupRequest({
-          retiredRequestIds: args.retiredRequestIds,
-          deviceToken: args.deviceToken,
-          method,
-          params,
-          idlePassive,
-          send: args.send
-        })
+      request
     })
     if (!args.subscriptions.has(response.id)) {
       args.retiredRequestIds.retire(response.id)

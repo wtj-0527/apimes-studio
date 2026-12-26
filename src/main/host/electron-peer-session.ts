@@ -9,7 +9,8 @@ export async function answerPeer(
   offer: string,
   attach: (socket: PeerSocket) => void,
   attempt?: Attempt,
-  receiveOffer?: (sdp: string) => Promise<string>
+  receiveOffer?: (sdp: string) => Promise<string>,
+  resilient = false
 ) {
   const win = openHiddenHelperWindow(session.fromPartition('apimes-peer'))
   const run = (script: string) => win.webContents.executeJavaScript(script)
@@ -46,7 +47,7 @@ export async function answerPeer(
   try {
     attach(socket)
     await win.loadURL('about:blank')
-    await run(CHANNEL_STATS + sessionPage(true))
+    await run(CHANNEL_STATS + sessionPage(true, resilient))
     if (attempt) {
       watchChannel(run, 'session', attempt)
     }

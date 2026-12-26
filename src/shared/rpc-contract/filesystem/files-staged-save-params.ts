@@ -10,7 +10,14 @@ import {
 const SaveId = lazyZodSchema(() => z.string().uuid())
 
 export const FileSaveBegin = FileMutationOpen.extend({
-  totalBytes: z.number().int().nonnegative().max(STAGED_FILE_SAVE_LIMITS.maxBytesPerSave)
+  totalBytes: z
+    .number()
+    .int()
+    .nonnegative()
+    .max(
+      STAGED_FILE_SAVE_LIMITS.maxBytesPerSave,
+      'File exceeds the 50 MiB upload limit. 单个文件不能超过 50 MiB。'
+    )
 })
 
 export const FileSaveChunk = lazyZodSchema(() =>

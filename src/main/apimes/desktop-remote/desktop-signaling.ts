@@ -12,6 +12,8 @@ export function serveSignaling(
   let pending: E2EEChannel | undefined
   let activeHello: string | undefined
   let lastAttempt: string | undefined
+  let pair = control.pairEpoch
+  let attempts: number[] = []
   const discard = () => {
     pending?.destroy()
     pending = undefined
@@ -45,7 +47,11 @@ export function serveSignaling(
         if (channel === pending) {
           discard()
         } else if (channel === active) {
-          control.stopWith('signal_error')
+          if (control.independent && control.continuity) {
+            control.refreshRelay()
+          } else {
+            control.stopWith('signal_error')
+          }
         }
       }
     })
@@ -53,7 +59,10 @@ export function serveSignaling(
     return channel
   }
   let active = create()
-  control.onRelayLost = discard
+  control.onRelayLost = () => {
+    discard()
+    lastAttempt = undefined
+  }
   control.signal.addEventListener(
     'abort',
     () => {
@@ -68,14 +77,26 @@ export function serveSignaling(
         activeHello = data
       } else {
         if (
-          pending ||
+          !control.mayOpen() ||
           data.length > 8192 ||
           data === activeHello ||
           data === lastAttempt ||
-          (control.route !== 'direct' && control.route !== 'peer')
+          (!control.continuity && control.route !== 'direct' && control.route !== 'peer')
         ) {
           return
         }
+        const now = performance.now()
+        attempts = attempts.filter((time) => now - time < 10000)
+        if (pair === control.pairEpoch && attempts.length >= 3) {
+          return
+        }
+        if (pair !== control.pairEpoch) {
+          discard()
+          attempts = []
+          pair = control.pairEpoch
+        }
+        discard()
+        attempts.push(now)
         lastAttempt = data
         pending = create(data)
         candidateFrame(data)

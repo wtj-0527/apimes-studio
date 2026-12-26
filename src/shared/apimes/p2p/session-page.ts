@@ -41,9 +41,13 @@ const mobileRoute = `
 `
 
 // The WebViews handle ciphertext only. Both peers use ordered, reliable SCTP.
-export function sessionPage(desktop = false) {
+export function sessionPage(
+  desktop = false,
+  resilient = false,
+  stun: readonly string[] = P2P_DIAGNOSTICS_STUN_URLS
+) {
   return `(() => {
- const pc = new RTCPeerConnection({iceServers:[{urls:${JSON.stringify(P2P_DIAGNOSTICS_STUN_URLS)}}]})
+ const pc = new RTCPeerConnection({iceServers:${JSON.stringify(stun.length ? [{ urls: stun }] : [])}})
  const dc = pc.createDataChannel('paired-v1',{negotiated:true,id:0,ordered:true})
  ${desktop ? "const stats = globalThis.observeChannel?.('session',pc); stats?.attach(dc)" : mobileRoute}
  const pending = []
@@ -71,7 +75,7 @@ export function sessionPage(desktop = false) {
  }
  dc.onclose = dc.onerror = stop
  pc.onconnectionstatechange = () => {
-   if(['failed','closed','disconnected'].includes(pc.connectionState)) stop()
+   if(['failed','closed'${resilient ? '' : ",'disconnected'"}].includes(pc.connectionState)) stop()
  }
  dc.onopen = () => emit('ready')
  dc.onmessage = ({data}) => {

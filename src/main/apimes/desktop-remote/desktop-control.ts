@@ -2,20 +2,24 @@ import { desktopLinks } from './desktop-links'
 import { DesktopRecovery } from './desktop-recovery'
 import {
   refusals,
+  answerChallenge,
+  bypassesRelay,
+  isRefusal,
+  oldest,
+  renewalDelay,
   acquireTicket,
   authenticateRelay,
-  type Lease,
+  type LeaseApi,
   type Ticket
 } from './desktop-lease'
 import { agentFor, heartbeat } from './desktop-heartbeat'
 import type { RunProbe } from './desktop-probe'
 import type { FirstConnection } from './first-connection'
-import { serverNow, ensureServerClock } from '../../network/server-clock'
+import { ensureServerClock } from '../../network/server-clock'
 import WebSocket from 'ws'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
-import { answerRelayHostChallenge } from '../../runtime/mobile-cloud-relay/control-channel/relay-host-proof'
 import type { E2EEKeypair } from '../../runtime/rpc/server/pairing/e2ee-keypair'
-import type { DesktopApi, Grant } from './desktop-api'
+import type { Grant } from './desktop-api'
 
 export class DesktopControl extends DesktopRecovery {
   probe?: RunProbe
@@ -24,13 +28,13 @@ export class DesktopControl extends DesktopRecovery {
       .then((candidate) => this.connect(candidate))
       .catch((error) => this.failed(error, this.reconnect))
   }
-  private disconnected(reason: string) {
-    if (this.signal.aborted) {
+  protected disconnected(reason: string) {
+    if (this.signal.aborted || !this.ws) {
       return
     }
     this.interrupt(reason)
     desktopLinks.checkProxy?.()
-    if (!this.live() || !this.resumable || (this.route !== 'direct' && this.route !== 'peer')) {
+    if (!this.live() || !this.resumable || (!this.continuity && !bypassesRelay(this.route))) {
       this.networkFailure = performance.now() < this.deadline
       return this.close()
     }
@@ -43,26 +47,14 @@ export class DesktopControl extends DesktopRecovery {
     for (const timer of [this.renewal, this.readyTimeout, this.retry]) {
       clearTimeout(timer)
     }
+    this.onDataLost?.()
     this.onRelayLost?.()
     this.lanes.reset()
     this.schedule(this.reconnect)
   }
-  private readyTimeout?: NodeJS.Timeout
-  private deadline = 0
-  private timer?: NodeJS.Timeout
-  private renewal?: NodeJS.Timeout
-  private nonce = ''
-  onRelayLost?: () => void
   private pulse?: ReturnType<typeof heartbeat>
   constructor(
-    readonly api: Pick<DesktopApi, 'userId' | 'publicKey' | 'sign' | 'current' | 'config'> & {
-      call(
-        action: 'lease',
-        data: object,
-        operationId?: string,
-        signal?: AbortSignal
-      ): Promise<Lease>
-    },
+    readonly api: LeaseApi,
     readonly grant: Grant,
     private host?: E2EEKeypair,
     private revoked?: () => void,
@@ -75,20 +67,14 @@ export class DesktopControl extends DesktopRecovery {
     this.end('revoked')
     this.revoked?.()
   }
-  bindPeer(peer: PeerSocket) {
-    if (!this.live()) {
-      peer.close()
-    } else {
-      this.signal.addEventListener('abort', () => peer.close(), { once: true })
-    }
-  }
-  live = () => !this.signal.aborted && performance.now() < this.deadline && this.api.current()
+  live = () => !this.signal.aborted && this.authorized && this.api.current()
   close = () => {
     if (this.signal.aborted) {
       return
     }
     this.pendingRetry = undefined
     this.lifetime.abort()
+    this.negotiate()
     this.pulse?.stop()
     for (const timer of [this.timer, this.retry, this.readyTimeout, this.renewal]) {
       clearTimeout(timer)
@@ -97,11 +83,6 @@ export class DesktopControl extends DesktopRecovery {
     this.lanes.destroy()
   }
   private lease = () => acquireTicket(this)
-  private arm(deadline: number) {
-    this.deadline = deadline
-    clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.end('expired'), deadline - performance.now())
-  }
   async open() {
     const initial = await (this.first?.acquire(this.lease, this.signal) ?? this.lease()).catch(
       (error: unknown) => {
@@ -147,7 +128,7 @@ export class DesktopControl extends DesktopRecovery {
       handshakeTimeout: 5000
     }))
     let candidate: Ticket | undefined = initial
-    let confirmed = 0
+    let confirmed = { deadline: 0, start: 0 }
     const active = () => this.ws === ws && !this.signal.aborted
     const lost = (reason: string) => {
       if (active()) {
@@ -156,19 +137,24 @@ export class DesktopControl extends DesktopRecovery {
     }
     this.readyTimeout = setTimeout(() => lost('ready_timeout'), opened ? 25000 : 12000)
     const renew = () => {
+      const nonce = this.nonce
       void acquireTicket(this, true)
         .then((next) => {
-          if (!active()) {
+          if (!active() || nonce !== this.nonce) {
             return
           }
           if (!this.live()) {
             return this.end('expired')
           }
-          candidate = next
-          authenticateRelay(this, ws, this.nonce, next.ticket)
+          candidate = oldest(candidate, next)
+          authenticateRelay(this, ws, nonce, next.ticket)
+          if (this.correlated) {
+            // Longer than the relay's 4s check. Its previous attempt may have spent the ticket.
+            this.renewal = setTimeout(renew, 5000)
+          }
         })
         .catch((error) => {
-          if (active()) {
+          if (active() && (nonce === this.nonce || isRefusal(error))) {
             this.failed(error, renew)
           }
         })
@@ -191,7 +177,13 @@ export class DesktopControl extends DesktopRecovery {
         this.end('peer_offline')
         return this.offline?.()
       }
-      lost(code === 1013 ? 'relay_unavailable' : 'socket_close')
+      lost(
+        code === 4006
+          ? 'relay_ticket_elapsed'
+          : code === 1013
+            ? 'relay_unavailable'
+            : 'socket_close'
+      )
     })
     ws.once('open', () => {
       if (active()) {
@@ -209,7 +201,7 @@ export class DesktopControl extends DesktopRecovery {
         }
         if (binary) {
           if (!this.authenticated) {
-            return this.close()
+            return lost('relay_protocol_error')
           }
           return this.lanes.receive(raw)
         }
@@ -221,80 +213,79 @@ export class DesktopControl extends DesktopRecovery {
           case 'challenge':
             this.relayStage = 'authenticating'
             if (this.nonce || typeof msg.nonce !== 'string' || !msg.nonce) {
-              return this.close()
+              return lost('relay_protocol_error')
             }
+            this.correlated = msg.correlated === true
             this.nonce = msg.nonce
             authenticateRelay(this, ws, this.nonce, initial.ticket)
             break
           case 'host-challenge': {
             if (!this.host) {
-              return this.close()
+              return lost('relay_protocol_error')
             }
-            const proof = answerRelayHostChallenge(msg, {
-              now: serverNow,
-              relayOrigin: origin,
-              userId: this.api.userId,
-              profileId: this.grant.grantId,
-              organizationId: '',
-              relayHostId: this.grant.hostId,
-              hostPublicKey: this.host.publicKey,
-              hostSecretKey: this.host.secretKey,
-              assignmentEpoch: 1,
-              resumeRequested: false
-            })
+            const proof = answerChallenge(this, this.host, origin, msg)
             if (!proof) {
-              return this.close()
+              return lost('relay_protocol_error')
             }
             ws.send(JSON.stringify({ proof }))
             break
           }
-          case 'leased':
-            // A replacement must rendezvous with the other endpoint before it extends access.
+          case 'leased': {
+            if (
+              this.correlated &&
+              (!candidate || msg.requestId !== this.nonce || msg.nonce === this.nonce)
+            ) {
+              return
+            }
             if (!this.nonce || typeof msg.nonce !== 'string' || !msg.nonce) {
-              return this.close()
+              return lost('relay_protocol_error')
             }
             this.nonce = msg.nonce
             if (!candidate || candidate.deadline <= performance.now()) {
-              return this.end('expired')
+              return lost('invalid_lease_ack')
             }
-            if (opened || this.authenticated) {
+            const renewable = opened || this.authenticated
+            if (renewable) {
               this.arm(candidate.deadline)
             }
-            if (this.authenticated && (this.route === 'direct' || this.route === 'peer')) {
+            if (this.correlated && this.authenticated && bypassesRelay(this.route)) {
               this.pulse?.renewed()
             }
             if (!this.authenticated) {
               this.relayStage = 'pairing'
             }
-            confirmed = candidate.deadline
+            confirmed = candidate
             candidate = undefined
             if (this.authenticated && this.attempts) {
               this.restored('renewed')
             }
             clearTimeout(this.renewal)
-            if (opened || this.authenticated) {
-              this.renewal = setTimeout(renew, 10000)
+            if (renewable) {
+              this.renewal = setTimeout(renew, renewalDelay(confirmed.start))
             }
             break
+          }
           case 'ready':
-            if (this.authenticated || confirmed <= performance.now()) {
-              return this.close()
+            if (this.authenticated || confirmed.deadline <= performance.now()) {
+              return lost('relay_protocol_error')
             }
+            this.pairEpoch++
             this.relayStage = 'paired'
             this.authenticated = true
             clearTimeout(this.readyTimeout)
             if (!opened) {
-              this.arm(confirmed)
-              this.renewal = setTimeout(renew, 10000)
+              this.arm(confirmed.deadline)
+              this.renewal = setTimeout(renew, renewalDelay(confirmed.start))
               this.restored('reconnected')
+              this.onPaired?.()
             }
             opened?.()
             break
           default:
-            this.close()
+            lost('relay_protocol_error')
         }
       } catch {
-        this.close()
+        lost('relay_protocol_error')
       }
     })
   }

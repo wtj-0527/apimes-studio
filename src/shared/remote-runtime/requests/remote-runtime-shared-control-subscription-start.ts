@@ -78,8 +78,10 @@ export async function startSharedControlSubscription<TResult>(args: {
   args.sendSubscription(logical)
   const channel = args.binaryChannel
   return {
-    requestId,
-    close: () => args.closeSubscription(requestId),
+    get requestId() {
+      return subscription.requestId
+    },
+    close: () => args.closeSubscription(subscription.requestId),
     sendBinary: (bytes) => channel?.sendBinary(logical, bytes) ?? false,
     ...(channel
       ? {

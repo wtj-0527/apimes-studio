@@ -1,8 +1,12 @@
+import { hostPath } from './desktop-host-path'
+import { desktopFeature } from './desktop-link-features'
+import { validSecret } from './desktop-path'
+import { sessionOffer } from './desktop-authorization'
 import { describeRoutes, supportsResume } from './desktop-routes'
 import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
 import type { DesktopApi } from './desktop-api'
 import { serveProbe } from './desktop-probe'
-import { networkInterfaces } from 'node:os'
+import { addresses } from './desktop-addresses'
 import { desktopRelays, relaySockets, desktopVideoSenders } from './desktop-video'
 import { answerPeer } from '../../host/electron-peer-session'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
@@ -13,7 +17,7 @@ import type { DeviceEntry } from '../../runtime/rpc/server/pairing/device-entry'
 import type { DesktopControl } from './desktop-control'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 
-type DesktopServer = Pick<
+export type DesktopServer = Pick<
   OrcaRuntimeRpcServer,
   | 'getDeviceRegistry'
   | 'getMobileSocketWiring'
@@ -21,24 +25,6 @@ type DesktopServer = Pick<
   | 'getWebSocketEndpoint'
   | 'getBoundWebSocketHost'
 >
-function addresses(server: DesktopServer) {
-  const endpoint = server.getWebSocketEndpoint()
-  if (!endpoint) {
-    return []
-  }
-  const port = new URL(endpoint).port
-  const bound = server.getBoundWebSocketHost()
-  return Object.values(networkInterfaces())
-    .flatMap((list) => list ?? [])
-    .filter(
-      (a) =>
-        !a.internal &&
-        a.family === 'IPv4' &&
-        (bound === '0.0.0.0' || bound === '::' || bound === a.address)
-    )
-    .slice(0, 6)
-    .map((a) => `ws://${a.address}:${port}`)
-}
 export async function serveDesktop(
   control: DesktopControl,
   server: DesktopServer,
@@ -110,12 +96,15 @@ export async function serveDesktop(
           socket.onclose = () => {
             detach()
             handler(deviceId, socket, false)
-            if (route === 'peer' && selected === 'peer') {
+            if (!control.continuity && route === 'peer' && selected === 'peer') {
               close()
             }
           }
         },
         setClientId() {
+          if (control.continuity) {
+            return
+          }
           control.stage = 'active'
           control.connected(route)
           selected = route
@@ -135,6 +124,7 @@ export async function serveDesktop(
       () => ({ transport: 'direct', offComputer: true, peerDeviceId: deviceId })
     )
   }
+  let continuity: ReturnType<typeof hostPath> | undefined
   let generation = 0
   let probes = new AbortController()
   signal.addEventListener('abort', () => probes.abort(), { once: true })
@@ -148,12 +138,16 @@ export async function serveDesktop(
       serverSecretKey: key.secretKey,
       resolveAuthenticatedDevice: () => null,
       resolveAuthenticatedDeviceKey: (id) =>
-        id === deviceId && live()
+        id === deviceId && control.mayOpen()
           ? { kind: 'found', device: toAuthenticatedDevice(entry), devicePublicKeyB64: publicKey }
           : { kind: 'refused' }
     },
     (replacement) => {
+      if (replacement && continuity) {
+        return
+      }
       if (replacement) {
+        control.negotiate()
         generation++
         selected = undefined
         control.route = undefined
@@ -166,7 +160,7 @@ export async function serveDesktop(
         probe = serveProbe(probes.signal, control.probeBusy)
         desktopRelays.set(deviceId, control.congested)
       } else {
-        registry.bindDesktop(entry, live, signal, connected)
+        registry.bindDesktop(entry, live, signal, connected, control.mayOpen)
       }
       control.stage = 'route_selection'
     },
@@ -176,6 +170,63 @@ export async function serveDesktop(
       }
       try {
         const msg = JSON.parse(raw)
+        if (msg.method === 'addresses') {
+          const previous = continuity
+          if (!previous) {
+            control.resumable = supportsResume(msg)
+          }
+          const routes = describeRoutes(addresses(server), msg)
+          const id =
+            control.resumable && control.correlated && control.api.authority?.enabled()
+              ? sessionOffer(msg.desktopRenewV1)
+              : undefined
+          if (
+            previous &&
+            (!previous.available() ||
+              !control.mayOpen() ||
+              !id ||
+              id === previous.id ||
+              !validSecret(msg.resumeKey))
+          ) {
+            return reply('null')
+          }
+          if (!previous) {
+            control.negotiate(control.api.authority, grant.grantId, id)
+          }
+          if (id && desktopFeature('resume') && validSecret(msg.resumeKey)) {
+            continuity = hostPath(
+              control,
+              wiring,
+              id,
+              msg.resumeKey,
+              (r) => {
+                selected = r
+                onRoute(r)
+              },
+              attach,
+              previous
+                ? {
+                    retire: previous.retire,
+                    restore: () => {
+                      continuity = previous
+                    }
+                  }
+                : undefined
+            )
+            return reply(JSON.stringify({ ...routes, desktopRenewV1: id, continuity: 1 }))
+          }
+          reply(JSON.stringify(id ? { ...routes, desktopRenewV1: id } : routes))
+          return
+        }
+        if (continuity && !control.mayOpen()) {
+          return reply('null')
+        }
+        if (continuity && msg.method !== 'probe') {
+          if (msg.method === 'rediscover') {
+            return reply(JSON.stringify(addresses(server)))
+          }
+          return continuity.handle(msg, reply)
+        }
         if (selected) {
           if (msg.method === 'probe') {
             return probe(msg, reply)
@@ -190,11 +241,6 @@ export async function serveDesktop(
           desktopRelays.set(deviceId, control.congested)
           desktopVideoSenders.set(data, sendBinary)
           reply('true')
-          return
-        }
-        if (msg.method === 'addresses') {
-          control.resumable = supportsResume(msg)
-          reply(JSON.stringify(describeRoutes(addresses(server), msg)))
           return
         }
         if (msg.method === 'direct') {
@@ -235,6 +281,9 @@ export async function serveDesktop(
             }
           })
       } catch {
+        if (continuity) {
+          return control.refreshRelay()
+        }
         close()
       }
     }

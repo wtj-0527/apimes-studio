@@ -1,3 +1,10 @@
+import { clientPath } from './desktop-client-path'
+import { resumeSecret, type DesktopPath } from './desktop-path'
+import { desktopFeature } from './desktop-link-features'
+import { authenticate, exchange, type Socket } from './desktop-authenticate'
+export { authenticate } from './desktop-authenticate'
+import { newDesktopSessionId } from './desktop-authorization'
+import { serverNow } from '../../network/server-clock'
 import { DesktopRelayInterrupted } from './desktop-links'
 import {
   confirmDirect,
@@ -9,71 +16,14 @@ import {
 } from './desktop-routes'
 import { bindSignaling } from './desktop-probe'
 import { desktopStats, type DesktopStats } from './desktop-stats'
-import type WebSocket from 'ws'
 import { openSealedFrame } from '../../../shared/remote-runtime/remote-runtime-sealed-frame'
 import { selectDirect } from './desktop-direct'
 import { dialPeer } from './desktop-peer'
-import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
-import { createPairedE2EEClientHandshake } from '../../../shared/remote-runtime/e2ee/paired-e2ee-client-handshake'
-import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import type { AuthenticatedRuntimeChannelOpener } from '../../../shared/remote-runtime/control/remote-runtime-authenticated-channel'
 import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
 import type { DesktopControl } from './desktop-control'
 
-type Socket = WebSocket | PeerSocket
-function exchange(s: Socket, text: string) {
-  return new Promise<string>((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('timeout')), 12000)
-    s.onmessage = (e) => {
-      clearTimeout(t)
-      resolve(String(e.data))
-    }
-    s.onclose = () => {
-      clearTimeout(t)
-      reject(new Error('closed'))
-    }
-    s.send(text)
-  })
-}
-export async function authenticate(
-  control: {
-    grant: Pick<DesktopControl['grant'], 'hostId' | 'hostPublicKeyB64' | 'grantId'>
-    api: Pick<DesktopControl['api'], 'sign'>
-    stage?: string
-  },
-  s: Socket,
-  caps: readonly string[],
-  signal = false
-) {
-  const h = createPairedE2EEClientHandshake({
-    primitives: NODE_PAIRED_E2EE_PRIMITIVES,
-    hostPublicKeyB64: control.grant.hostPublicKeyB64,
-    framing: 'v2',
-    ...(signal
-      ? { transport: 'relay', relayHostId: control.grant.hostId }
-      : { transport: 'direct' })
-  })
-  if (h.acceptReadyText(await exchange(s, h.helloText())) !== 'accepted') {
-    throw new Error('identity')
-  }
-  if (signal) {
-    control.stage = 'signal_authentication'
-  }
-  const auth = await h.sealAuth(
-    {
-      kind: 'device-key',
-      deviceId: `desktop:${control.grant.grantId}`,
-      sign: async (bytes) => control.api.sign(bytes)
-    },
-    { clientCapabilities: caps }
-  )
-  const reply = h.channel.openText(await exchange(s, auth))
-  if (!reply || h.classifyAuthReply(reply).kind !== 'authenticated') {
-    throw new Error('identity')
-  }
-  return h
-}
 async function dial(
   control: DesktopControl,
   caps: readonly string[],
@@ -84,6 +34,12 @@ async function dial(
   control.stage = 'signal_handshake'
   const signalHandshake = await authenticate(control, signaling, [], true)
   const c = signalHandshake.channel
+  const sessionId =
+    control.correlated && control.api.authority?.enabled()
+      ? newDesktopSessionId(serverNow())
+      : undefined
+  const key = sessionId && desktopFeature('resume') ? resumeSecret() : undefined
+  let session: { id: string; secret: string } | undefined
   const request = async (method: string, offerSdp?: string) => {
     control.signal.throwIfAborted()
     const frame = await exchange(
@@ -91,6 +47,8 @@ async function dial(
       c.sealText(
         JSON.stringify({
           method,
+          resumeKey: method === 'addresses' ? key : undefined,
+          desktopRenewV1: method === 'addresses' ? sessionId : undefined,
           offerSdp,
           resume: method === 'addresses' ? 1 : undefined,
           probe: method === 'addresses' ? 1 : undefined
@@ -107,6 +65,13 @@ async function dial(
   const response = await request('addresses')
   control.resumable = supportsResume(response)
   const { addresses, supportsProbe } = discoverRoutes(response)
+  if (sessionId && control.resumable && response.desktopRenewV1 === sessionId) {
+    control.negotiate(control.api.authority, control.grant.grantId, sessionId)
+    if (key && response.continuity === 1) {
+      control.continuity = true
+      session = { id: sessionId, secret: key }
+    }
+  }
   const { route, value } = await chooseRoute<{
     socket: Socket
     handshake?: Awaited<ReturnType<typeof authenticate>>
@@ -133,7 +98,7 @@ async function dial(
         }
         control.stage = 'relay_selection'
         await request('relay')
-        return { socket: data }
+        return { socket: session ? control.dataLane() : data }
       },
       peer: () => {
         control.stage = 'peer_selection'
@@ -149,6 +114,7 @@ async function dial(
   control.stage = `${route}_authentication`
   const handshake = value.handshake ?? (await authenticate(control, selected, caps))
   return {
+    session,
     selected,
     route,
     channel: handshake.channel,
@@ -167,6 +133,7 @@ export function desktopOpener(
 ): AuthenticatedRuntimeChannelOpener {
   return (events) => {
     let transport: Awaited<ReturnType<typeof dial>> | undefined
+    let path: DesktopPath | undefined
     let stopped = false
     const stats = desktopStats.dial()
     const id = control.grant.grantId
@@ -178,6 +145,9 @@ export function desktopOpener(
         }
         stats.finish(control.networkFailure)
         if (!stopped) {
+          if (path && control.denied && desktopFeature('notice')) {
+            events.onDesktopNotice?.('denied')
+          }
           if (control.route === 'relay' && control.networkFailure && !control.denied) {
             return events.onClosed(new DesktopRelayInterrupted(), 'socket_error')
           }
@@ -202,6 +172,11 @@ export function desktopOpener(
         control.stage = 'active'
         control.dataBuffered = () => result.selected.bufferedAmount
         control.connected(result.route)
+        if (result.session) {
+          transport = result
+          path = clientPath(control, result, result.session, caps, plan, stats, events, onRoute)
+          return
+        }
         stats.authenticated(result.route)
         transport = result
         const { selected, route, handshake } = result
@@ -265,6 +240,9 @@ export function desktopOpener(
         return false
       }
       try {
+        if (path) {
+          return !!path.active && path.delivery.send(body)
+        }
         const { selected, channel } = transport
         const frame = typeof body === 'string' ? channel.sealText(body) : channel.sealBinary(body)
         selected.send(frame)
@@ -279,6 +257,9 @@ export function desktopOpener(
       ok: true,
       channel: {
         state: () => (control.signal.aborted ? 'closed' : transport ? 'open' : 'connecting'),
+        retireRequest: (id) => path?.delivery.retire(id),
+        recovering: () => !!path?.recovering,
+        backlogBytes: () => path?.delivery.bytes ?? control.dataBuffered(),
         onStatusRoundTrip: stats.roundTrip,
         sendText: send,
         sendBinary: send,

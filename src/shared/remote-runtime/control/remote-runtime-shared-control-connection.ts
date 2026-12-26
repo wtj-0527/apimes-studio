@@ -72,7 +72,7 @@ export class RemoteRuntimeSharedControlConnection {
     }))
     this.readiness = new SharedControlReadinessTimer(options, {
       getState: () => this.state,
-      isOpen: () => this.channel?.state() === 'open',
+      isOpen: () => this.channel?.state() === 'open' && !this.channel.recovering?.(),
       resetAttempt: () => this.reconnect.resetAttempt(),
       retire: this.handleSocketClosed,
       probe: (timeoutMs) => this.request('status.get', { probe: true }, timeoutMs),
@@ -126,8 +126,7 @@ export class RemoteRuntimeSharedControlConnection {
   isReady(): boolean {
     return sharedControlReady.isSharedControlReady({ state: this.state, channel: this.channel })
   }
-  getDiagnostics = (): SharedControlTypes.RemoteRuntimeSharedConnectionDiagnostics =>
-    this.diagnostics.get()
+  getDiagnostics = () => this.diagnostics.get()
   reconnectNow(): void {
     refreshRemoteRuntimeSharedControl({
       intentionallyClosed: this.intentionallyClosed,
@@ -186,6 +185,7 @@ export class RemoteRuntimeSharedControlConnection {
         onAuthenticated: () => current() && this.markAuthenticated(generation),
         onText: read,
         onBinary: read,
+        onDesktopNotice: (n) => current() && this.diagnostics.desktop(n),
         onAnswer: () => current() && this.readiness.noteAnswer(),
         onActivity: () => current() && this.options.onAnswered?.(),
         onRoundTrip: (rttMs) => current() && this.diagnostics.markRoundTrip(rttMs),

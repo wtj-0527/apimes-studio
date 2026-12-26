@@ -33,6 +33,32 @@ export function createSharedControlSubscription<TResult>(args: {
   }
 }
 
+/** The host dropped part of this stream. Its other streams go on, so only this one starts again. */
+export function restartSharedControlSubscription(args: {
+  subscriptions: Map<string, SharedControlLogicalSubscription<unknown>>
+  subscription: SharedControlLogicalSubscription<unknown>
+  retire: (requestId: string) => void
+  request: (method: string, params: unknown, idlePassive?: boolean) => void
+  send: (subscription: SharedControlLogicalSubscription<unknown>) => void
+}): void {
+  const { subscriptions, subscription } = args
+  const cleanup = getCleanupRequest(subscription)
+  if (cleanup) {
+    args.request(cleanup.method, cleanup.params, subscription.idlePassive)
+  }
+  // The host runs each request id once per session.
+  subscriptions.delete(subscription.requestId)
+  args.retire(subscription.requestId)
+  subscription.requestId = randomUUID()
+  subscription.restarting = true
+  subscriptions.set(subscription.requestId, subscription)
+  replaySharedControlSubscriptions({
+    subscriptions: new Map([[subscription.requestId, subscription]]),
+    send: args.send,
+    tagReplayedResponses: true
+  })
+}
+
 export function handleSharedControlLogicalResponse(args: {
   subscriptions: Map<string, SharedControlLogicalSubscription<unknown>>
   subscription: SharedControlLogicalSubscription<unknown>

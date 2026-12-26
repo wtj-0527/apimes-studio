@@ -69,7 +69,10 @@ export class SharedControlRequests {
           requestId,
           pendingRequests: this.host.pendingRequests
         }),
-      retireRequestId: (requestId) => this.host.retiredRequestIds.retire(requestId),
+      retireRequestId: (requestId) => {
+        this.host.wire().channel?.retireRequest?.(requestId)
+        this.host.retiredRequestIds.retire(requestId)
+      },
       signal
     })
     if (method !== 'status.get') {

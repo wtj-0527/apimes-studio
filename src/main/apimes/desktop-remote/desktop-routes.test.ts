@@ -1,3 +1,4 @@
+import { CandidateCooldown } from './desktop-candidate'
 import { it, expect } from 'vitest'
 import {
   confirmDirect,
@@ -115,4 +116,14 @@ it('keeps LAN first when the signaling confirmation fails after data authenticat
   expect(dialFailure(control.stage, new Error('signal'))).toBe('signaling_failed')
   changes.directResult('lan', false)
   expect(changes.plan('lan', all)).toEqual(['direct', 'peer', 'relay'])
+})
+it('never downgrades a healthy peer while a higher priority candidate is cooling', () => {
+  const cooldown = new CandidateCooldown()
+  cooldown.fail('direct')
+  cooldown.fail('direct')
+  expect(cooldown.routes(['direct', 'peer', 'relay'], 'peer', true)).toEqual([])
+  expect(cooldown.routes(['direct', 'peer', 'relay'], 'peer', false)).toEqual(['relay'])
+  expect(cooldown.routes(['direct'], undefined, false)).toEqual(['direct'])
+  cooldown.reset('direct')
+  expect(cooldown.routes(['direct', 'peer', 'relay'], 'peer', true)).toEqual(['direct'])
 })

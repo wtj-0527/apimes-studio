@@ -1,3 +1,4 @@
+import { desktopNotices } from './desktop-notices'
 import { useEffect } from 'react'
 import { retryAllRemoteRuntimePtyRecoveriesNow } from '@/components/terminal-pane/pty-transport/remote-runtime/recovery/remote-runtime-pty-recovery-state'
 import { reviveRemoteRuntimePtyRecoveriesForEnvironment } from '@/components/terminal-pane/pty-transport/remote-runtime/recovery/remote-runtime-pty-control-ready-revivers'
@@ -14,11 +15,13 @@ export function useRemoteRuntimeRecoveryTriggers(): void {
       typeof window.api?.ui?.onSystemResumed === 'function'
         ? window.api.ui.onSystemResumed(advanceRemoteRuntimeRecoveryBackoffs)
         : null
+    const notices = desktopNotices()
     const readyByEnvironment = new Map<string, boolean>()
     const unsubscribeControlDiagnostics =
       typeof window.api?.runtimeEnvironments?.onSharedControlDiagnostics === 'function'
         ? window.api.runtimeEnvironments.onSharedControlDiagnostics(
             ({ environmentId, diagnostics }) => {
+              notices.update(environmentId, diagnostics.desktopNotice)
               const ready = diagnostics.state === 'ready'
               const wasReady = readyByEnvironment.get(environmentId) ?? false
               readyByEnvironment.set(environmentId, ready)
@@ -31,6 +34,7 @@ export function useRemoteRuntimeRecoveryTriggers(): void {
     return () => {
       window.removeEventListener('online', advanceRemoteRuntimeRecoveryBackoffs)
       unsubscribeSystemResumed?.()
+      notices.dispose()
       unsubscribeControlDiagnostics?.()
     }
   }, [])
