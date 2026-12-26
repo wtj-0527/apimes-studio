@@ -28,7 +28,6 @@ it('continues on the chosen account without replaying ciphertext or rolled-back 
       .join('\n')}\n`
     await writeFile(path, rows)
     for (const [source, target] of [
-      ['mes_apimes', 'apimes'],
       ['openai', 'apimes'],
       ['apimes', 'openai']
     ] as const) {
@@ -62,6 +61,122 @@ it('continues on the chosen account without replaying ciphertext or rolled-back 
       expect(opened).toMatchObject({ threadId: 'continued', forkedFrom: 'original' })
     }
     expect(await readFile(path, 'utf8')).toBe(rows)
+  } finally {
+    await rm(home, { recursive: true, force: true })
+  }
+})
+
+it('retries the original after interruption and resumes the renamed provider twice without copying again', async () => {
+  const launch = {
+    cwd: 'workspace',
+    codexHome: 'home',
+    resumeThreadId: 'original',
+    configRead: { config: { model_provider: 'apimes' } }
+  }
+  const controller = new AbortController()
+  let copies = 0
+  const server = {
+    async request(method: string, params?: Record<string, unknown>) {
+      const id = params?.threadId
+      if (method === 'thread/read') {
+        if (id === 'original') {
+          return { thread: { id, modelProvider: 'mes_apimes', path: 'unreadable' } }
+        }
+        return {
+          thread: { id, modelProvider: 'apimes', forkedFromId: 'original', path: 'unreadable' }
+        }
+      }
+      if (method === 'thread/fork' && id === 'original' && params?.modelProvider === 'apimes') {
+        copies++
+        return { thread: { id: 'continued', modelProvider: 'apimes' } }
+      }
+      if (method === 'thread/resume' && id === 'continued') {
+        return { thread: { id, modelProvider: 'apimes' } }
+      }
+      throw new Error('Unexpected conversation')
+    }
+  }
+  const interrupted = openCodexThread(server, launch, null, controller.signal)
+  controller.abort()
+  await expect(interrupted).rejects.toMatchObject({ name: 'AbortError' })
+  expect(copies).toBe(0)
+  const next = await openCodexThread(server, launch, null)
+  expect(next.forkedFrom).toBe('original')
+  for (let i = 0; i < 2; i++) {
+    const cold = await openCodexThread(server, { ...launch, resumeThreadId: next.threadId }, null)
+    expect(cold.threadId).toBe('continued')
+    expect(cold.forkedFrom).toBeUndefined()
+  }
+  expect(copies).toBe(1)
+})
+
+it('bounds encrypted checkpoints and refuses an oversized latest turn before creating a thread', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'codex-route-'))
+  try {
+    await mkdir(join(home, 'sessions'))
+    const path = join(home, 'sessions', 'test.jsonl')
+    const launch = {
+      cwd: home,
+      codexHome: home,
+      resumeThreadId: 'original',
+      configRead: { config: { model_provider: 'apimes', model_context_window: 4096 } }
+    }
+    const message = (text: string) => ({
+      type: 'message',
+      role: 'user',
+      content: [{ type: 'input_text', text }]
+    })
+    const checkpoint = {
+      type: 'compacted',
+      payload: {
+        message: 'summary',
+        replacement_history: [{ type: 'compaction', encrypted_content: 'old' }]
+      }
+    }
+    const started = { type: 'event_msg', payload: { type: 'task_started' } }
+    const save = async (text: string) =>
+      writeFile(
+        path,
+        [
+          { type: 'session_meta', payload: { id: 'original' } },
+          started,
+          { type: 'response_item', payload: message('x'.repeat(5000)) },
+          checkpoint,
+          started,
+          { type: 'response_item', payload: message(text) },
+          { type: 'response_item', payload: { type: 'function_call', call_id: 'unfinished' } }
+        ]
+          .map((row) => JSON.stringify(row))
+          .join('\n')
+      )
+    let created = 0
+    const server = {
+      async request(method: string, params?: Record<string, unknown>) {
+        if (method === 'thread/read') {
+          return { thread: { id: 'original', modelProvider: 'openai', path } }
+        }
+        expect(params?.history).toEqual([
+          {
+            type: 'message',
+            role: 'assistant',
+            content: [{ type: 'output_text', text: 'summary' }]
+          },
+          message('recent')
+        ])
+        created++
+        return { thread: { id: 'new', modelProvider: 'apimes' } }
+      }
+    }
+    await save('x'.repeat(5000))
+    await expect(openCodexThread(server, launch, null)).rejects.toMatchObject({
+      reason: 'codexProviderHistoryUnavailable'
+    })
+    expect(created).toBe(0)
+    await save('recent')
+    await expect(openCodexThread(server, launch, null)).resolves.toMatchObject({
+      forkedFrom: 'original'
+    })
+    expect(created).toBe(1)
   } finally {
     await rm(home, { recursive: true, force: true })
   }

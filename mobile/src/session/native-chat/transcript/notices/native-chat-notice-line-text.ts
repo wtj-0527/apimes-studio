@@ -95,6 +95,7 @@ export function noticeLineText(
     failure &&
     [
       'antigravityAuthUnreachable',
+      'codexProviderHistoryUnavailable',
       'savedConversationMissing',
       'autoPermissionUnavailable',
       'claudeBackgroundSessionOwned',

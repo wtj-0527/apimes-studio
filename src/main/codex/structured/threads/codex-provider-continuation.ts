@@ -1,16 +1,16 @@
-import { join } from 'node:path'
+import { portableHistory } from './codex-portable-history'
 import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
 import type { openCodexThread } from './codex-structured-thread-open'
 import { LEGACY_CODEX_PROVIDER_ID } from '../../../../shared/apimes/apimes-legacy-names'
-import { CODEX_PROVIDER_ID } from '../../../../shared/apimes/apimes/apimes-agent-routing'
+import {
+  APIMES_DEFAULT_BASE_URL,
+  CODEX_PROVIDER_ID
+} from '../../../../shared/apimes/apimes/apimes-agent-routing'
 import { extractString } from '../../../../shared/text/trimmed-string'
 import { asRecord } from '../../../ai-vault/parsing/session-record-fields'
 import { AgentSessionAcquisitionRefusal } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
-import { readCodexLocalHistory } from '../../../native-chat/transcript-history/codex/codex-local-history'
 import { isCodexAppServerRequestError } from '../../app-server/codex-app-server-request-error'
 import type { CodexAppServerConnection } from '../../app-server/codex-app-server-connection-types'
-
-type Item = Record<string, unknown>
 
 function providerHistoryUnavailable(cause: unknown): AgentSessionAcquisitionRefusal {
   return Object.assign(
@@ -26,82 +26,16 @@ function managed(provider: string): boolean {
   return provider === CODEX_PROVIDER_ID || provider === LEGACY_CODEX_PROVIDER_ID
 }
 
-// A native fork carries encrypted reasoning verbatim. Replay only portable response items
-// when the destination cannot use the source provider's ciphertext.
-async function portableHistory(home: string, path: string, id: string, signal?: AbortSignal) {
-  const history: Item[] = []
-  const turns: number[] = []
-  let encrypted = false
-  let bytes = 0
-  let verified = false
-  function append(item: Item) {
-    if (item.encrypted_content) {
-      encrypted = true
-      if (
-        item.type === 'reasoning' ||
-        item.type === 'compaction' ||
-        item.type === 'context_compaction'
-      ) {
-        return
-      }
-      item = { ...item }
-      delete item.encrypted_content
-    }
-    bytes += Buffer.byteLength(JSON.stringify(item))
-    if (bytes > 16 * 1024 * 1024) {
-      throw AgentSessionAcquisitionRefusal.historyTooLarge('Codex history exceeds the replay limit')
-    }
-    history.push(item)
+// Both shipped provider names use the same Responses endpoint. Respect custom endpoints.
+function renamedProvider(config: Record<string, unknown>, source: string, target: string): boolean {
+  if (source !== LEGACY_CODEX_PROVIDER_ID || target !== CODEX_PROVIDER_ID) {
+    return false
   }
-  await readCodexLocalHistory({
-    filePath: path,
-    roots: [join(home, 'sessions')],
-    visit: () => {},
-    visitRecord: ({ record, selected }) => {
-      signal?.throwIfAborted()
-      const payload = asRecord(record?.payload)
-      if (!record || !payload) {
-        throw new Error('Invalid Codex history record')
-      }
-      if (selected && record.type === 'session_meta') {
-        verified = payload.id === id
-      }
-      if (record.type === 'response_item') {
-        append(payload)
-      }
-      if (record.type === 'event_msg' && payload.type === 'task_started') {
-        turns.push(history.length)
-      }
-      if (record.type === 'event_msg' && payload.type === 'thread_rolled_back') {
-        const count = Number(payload.num_turns)
-        if (!Number.isSafeInteger(count) || count < 1 || count > turns.length) {
-          throw new Error('Invalid Codex rollback')
-        }
-        history.length = turns[turns.length - count]!
-        turns.length -= count
-      }
-      if (record.type === 'compacted' && Array.isArray(payload.replacement_history)) {
-        const items = payload.replacement_history.map(asRecord)
-        if (
-          items.some((item) => item?.type === 'compaction' || item?.type === 'context_compaction')
-        ) {
-          encrypted = true
-          return
-        }
-        history.length = turns.length = bytes = 0
-        for (const item of items) {
-          if (!item) {
-            throw new Error('Invalid Codex compaction')
-          }
-          append(item)
-        }
-      }
-    }
-  })
-  if (!verified || !history.length) {
-    throw new Error('Missing Codex history')
-  }
-  return encrypted ? history : null
+  const providers = asRecord(config.model_providers)
+  const endpoint = (id: string) =>
+    extractString(asRecord(providers?.[id])?.base_url)?.replace(/\/+$/, '') ??
+    `${APIMES_DEFAULT_BASE_URL}/v1`
+  return endpoint(source) === endpoint(target)
 }
 
 async function codexProviderContinuation(
@@ -146,16 +80,7 @@ async function codexProviderContinuation(
     throw new Error('Codex did not report its current configuration')
   }
   const modelProvider = extractString(config.model_provider) ?? 'openai'
-  if (modelProvider === provider) {
-    const parent = extractString(source.forkedFromId)
-    if (!parent) {
-      return null
-    }
-    const previous = await read(parent).catch(() => null)
-    if (previous?.modelProvider !== LEGACY_CODEX_PROVIDER_ID) {
-      return null
-    }
-  } else if (!managed(provider) && !managed(modelProvider)) {
+  if (modelProvider === provider || (!managed(provider) && !managed(modelProvider))) {
     return null
   }
   signal?.throwIfAborted()
@@ -165,18 +90,21 @@ async function codexProviderContinuation(
       'conversationOpenElsewhere'
     )
   }
-  const history =
-    typeof source.path === 'string'
-      ? await portableHistory(home, source.path, threadId, signal).catch((error: unknown) => {
-          signal?.throwIfAborted()
-          throw providerHistoryUnavailable(error)
-        })
-      : null
-  if (provider === modelProvider && !history) {
-    return null
-  }
   const model = input.model ?? extractString(source.model)
-  return { modelProvider, ...(model ? { model } : {}), history }
+  const route = { modelProvider, ...(model ? { model } : {}) }
+  if (renamedProvider(config, provider, modelProvider)) {
+    return { ...route, history: null }
+  }
+  if (typeof source.path !== 'string') {
+    throw providerHistoryUnavailable(new Error('Codex did not return a saved history path'))
+  }
+  try {
+    const history = await portableHistory(home, source.path, threadId, config, signal)
+    return { ...route, history }
+  } catch (error) {
+    signal?.throwIfAborted()
+    throw providerHistoryUnavailable(error)
+  }
 }
 
 export async function openProviderContinuation(
