@@ -91,3 +91,148 @@ it('never treats ambiguous API errors as temporary authorization', () => {
     AuthorizationUnavailable
   )
 })
+it('waits for the other device without moving the original joint deadline', async () => {
+  const { state, access } = fixture('direct', 45000)
+  access.start()
+  await vi.advanceTimersByTimeAsync(100)
+  state.pending = true
+  await vi.advanceTimersByTimeAsync(30000)
+  expect(access.online).toBe(false)
+  expect(access.live).toBe(true)
+  await vi.advanceTimersByTimeAsync(14900)
+  expect(access.live).toBe(false)
+})
+
+function joint(offlineSeconds = 300, planExpiresAt = 900000) {
+  vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
+  const proof = { host: 0, device: 0 }
+  const state = { offline: '', revoked: false, pending: 0 }
+  function endpoint(side: 'host' | 'device') {
+    const access = new DesktopAuthorization(
+      {
+        enabled: () => true,
+        async request(action, body, operationId) {
+          if (state.offline === side) {
+            throw new AuthorizationUnavailable()
+          }
+          if (state.revoked) {
+            throw new Error('revoked')
+          }
+          const serverNow = Math.floor(performance.now())
+          if (action === 'watch') {
+            return { serverNow, changed: false }
+          }
+          proof[side] = serverNow
+          const earlier = Math.min(proof.host, proof.device)
+          if (earlier + 30000 - serverNow < 15000) {
+            state.pending++
+            return { pending: true, serverNow }
+          }
+          const expiresAt = Math.min(earlier + 30000, planExpiresAt)
+          const offlineUntil = Math.min(earlier + (offlineSeconds || 30) * 1000, planExpiresAt)
+          return { ...body, operationId, side, serverNow, expiresAt, offlineUntil, planExpiresAt }
+        }
+      },
+      'grant',
+      'session',
+      side,
+      () => 'direct',
+      () => {}
+    )
+    access.start()
+    return access
+  }
+  return { host: endpoint('host'), device: endpoint('device'), state }
+}
+it.each(['host', 'device'] as const)(
+  'survives one-sided HTTPS loss on %s without refreshing the joint grant',
+  async (side) => {
+    for (const duration of [20000, 60000, 300000]) {
+      const { state, host, device } = joint()
+      await vi.advanceTimersByTimeAsync(1)
+      state.offline = side
+      await vi.advanceTimersByTimeAsync(duration - 1)
+      if (duration > 30000) {
+        expect(state.pending).toBeGreaterThan(0)
+      }
+      expect(state.pending).toBeLessThan(70)
+      for (const access of [host, device]) {
+        expect(access.live).toBe(duration < 300000)
+        expect(access.online).toBe(duration < 30000)
+      }
+      state.offline = ''
+      await vi.advanceTimersByTimeAsync(11000)
+      for (const access of [host, device]) {
+        expect(access.online).toBe(duration < 300000)
+        access.close()
+      }
+      vi.useRealTimers()
+    }
+  }
+)
+it.each([
+  [0, 900000, 30000],
+  [300, 14000, 14000]
+])('respects grace %i and subscription %i', async (grace, plan, end) => {
+  const { host, device, state } = joint(grace, plan)
+  await vi.advanceTimersByTimeAsync(1)
+  state.offline = 'device'
+  await vi.advanceTimersByTimeAsync(end - 2)
+  expect(host.live && device.live).toBe(true)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(host.live || device.live).toBe(false)
+})
+it('honors revocation while waiting for the other proof', async () => {
+  const { host, state, device } = joint()
+  await vi.advanceTimersByTimeAsync(1)
+  state.offline = 'device'
+  await vi.advanceTimersByTimeAsync(35000)
+  expect(host.live).toBe(true)
+  state.revoked = true
+  await vi.advanceTimersByTimeAsync(250)
+  expect(host.live).toBe(false)
+  device.close()
+})
+it.each(['host', 'device'] as const)(
+  'bounds the %s renewal cycle including a stalled request inside the early warning window',
+  async (side) => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
+    let requests = 0
+    let aborted = false
+    const access = new DesktopAuthorization(
+      {
+        enabled: () => true,
+        async request(action, body, operationId, signal) {
+          if (action === 'watch') {
+            return { serverNow: 0, changed: false }
+          }
+          if (requests++ === 0) {
+            await new Promise((resolve) => setTimeout(resolve, 3900))
+            return {
+              ...body,
+              operationId,
+              side,
+              serverNow: 0,
+              expiresAt: 30000,
+              planExpiresAt: 900000,
+              offlineUntil: 300000
+            }
+          }
+          signal.addEventListener('abort', () => {
+            aborted = true
+          })
+          return new Promise<never>(() => {})
+        }
+      },
+      'grant',
+      'session',
+      side,
+      () => 'peer',
+      () => {}
+    )
+    access.start()
+    await vi.advanceTimersByTimeAsync(14999)
+    expect(aborted).toBe(true)
+    access.close()
+  }
+)

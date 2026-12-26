@@ -147,12 +147,12 @@ export class DesktopAuthorization {
         }
         return this.schedule(action, Math.max(0, 250 - (performance.now() - started)))
       }
-      if (
-        'pending' in value &&
-        value.pending === true &&
-        !this.confirmed &&
-        performance.now() - this.started < 30000
-      ) {
+      if ('pending' in value && value.pending === true) {
+        if (this.confirmed) {
+          this.unavailable = true
+          this.arm()
+          return this.schedule(action, Math.min(5000, 1000 * 2 ** this.attempt++))
+        }
         return this.schedule(action, 1000)
       }
       this.accept(value, operationId, started)
@@ -206,7 +206,7 @@ export class DesktopAuthorization {
     }
     this.schedule(
       'renew',
-      Math.min(this.side === 'host' ? 9500 : 10500, (this.onlineUntil - performance.now()) / 2)
+      Math.max(0, started + (this.side === 'host' ? 9500 : 10500) - performance.now())
     )
   }
 }
