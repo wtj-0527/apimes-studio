@@ -1,3 +1,9 @@
+import {
+  AuthorizationUnavailable,
+  checkAuthorizationResponse,
+  type DesktopAuthority
+} from './desktop-authorization'
+import { desktopFeature } from './desktop-link-features'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import { randomUUID, createHash } from 'node:crypto'
@@ -103,6 +109,11 @@ export class DesktopApi {
   current() {
     return getActiveOrcaSessionAccount() === this.userId && enabled()
   }
+  readonly authority: DesktopAuthority = {
+    enabled: () =>
+      this.current() && desktopFeature('renew') && isActiveCloudFlagOn('desktopRenewV1'),
+    request: (action, body, id, signal) => this.call(action, body, id, signal)
+  }
   async call<T>(
     action: string,
     data: object,
@@ -135,6 +146,7 @@ export class DesktopApi {
     const signature = Buffer.from(
       this.sign(Buffer.from(`apimes-desktop-v1\n${action}\n${payload}`))
     ).toString('base64url')
+    const independent = action === 'renew' || action === 'watch'
     const response = await mainSessionFetch(
       new URL(`/v1/desktop-pairing/${action}`, this.config.apiBaseUrl),
       {
@@ -147,8 +159,23 @@ export class DesktopApi {
         body: JSON.stringify({ payload, signature, publicKey: this.publicKey }),
         signal: signal ?? AbortSignal.timeout(14000)
       }
-    )
+    ).catch((error: unknown) => {
+      if (
+        independent &&
+        error instanceof Error &&
+        (error.message === 'fetch failed' ||
+          /^net::ERR_(INTERNET_DISCONNECTED|CONNECTION_(RESET|CLOSED|REFUSED|TIMED_OUT)|ADDRESS_UNREACHABLE|NAME_NOT_RESOLVED|NETWORK_CHANGED|TIMED_OUT|PROXY_CONNECTION_FAILED)\b/.test(
+            error.message
+          ))
+      ) {
+        throw new AuthorizationUnavailable()
+      }
+      throw error
+    })
     const result: T & { serverNow: number; error?: string } = await response.json()
+    if (independent) {
+      checkAuthorizationResponse(response.status, result)
+    }
     if (!response.ok) {
       throw new Error(
         response.status >= 500 ? 'relay_unavailable' : (result.error ?? 'relay_unavailable')

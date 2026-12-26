@@ -1,0 +1,212 @@
+import { desktopFeature } from './desktop-link-features'
+import { randomUUID } from 'node:crypto'
+import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
+import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
+
+export type DesktopAuthority = {
+  enabled(): boolean
+  request(
+    action: 'renew' | 'watch',
+    body: object,
+    id: string,
+    signal: AbortSignal
+  ): Promise<unknown>
+}
+const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
+export function sessionOffer(value: unknown) {
+  return typeof value === 'string' && uuid.test(value) ? value : undefined
+}
+export class AuthorizationUnavailable extends Error {}
+
+export function checkAuthorizationResponse(status: number, body: unknown) {
+  if (!body || typeof body !== 'object') {
+    throw new Error('invalid_authorization')
+  }
+  if (status === 202 && !('error' in body) && 'pending' in body && body.pending === true) {
+    return
+  }
+  if (status === 200 && !('pending' in body) && !('error' in body)) {
+    return
+  }
+  const reason = 'error' in body ? body.error : undefined
+  if (
+    (status === 429 && reason === 'rate_limited') ||
+    (status === 503 && reason === 'relay_unavailable') ||
+    (status === 500 && reason === 'server_error')
+  ) {
+    throw new AuthorizationUnavailable()
+  }
+  throw new Error(status === 410 && reason === 'revoked' ? 'revoked' : 'authorization_denied')
+}
+
+export class DesktopAuthorization {
+  private readonly lifetime = new AbortController()
+  private renewal?: NodeJS.Timeout
+  private watch?: NodeJS.Timeout
+  private expiry?: NodeJS.Timeout
+  private onlineUntil = 0
+  private offlineUntil = 0
+  private unavailable = false
+  private attempt = 0
+  private readonly started = performance.now()
+  constructor(
+    private api: DesktopAuthority,
+    private grantId: string,
+    readonly sessionId: string,
+    private side: 'host' | 'device',
+    private route: () => DesktopRoute | undefined,
+    private stop: (reason: string) => void,
+    private initialRemaining = 30000
+  ) {}
+
+  start() {
+    this.expiry = setTimeout(
+      () => this.deny('authorization_expired'),
+      Math.min(30000, this.initialRemaining)
+    )
+    void this.call('renew')
+  }
+  close() {
+    this.lifetime.abort()
+    clearTimeout(this.renewal)
+    clearTimeout(this.watch)
+    clearTimeout(this.expiry)
+  }
+  get confirmed() {
+    return this.onlineUntil > 0
+  }
+  get online() {
+    return !this.lifetime.signal.aborted && performance.now() < this.onlineUntil
+  }
+  private get deadline() {
+    const route = this.route()
+    return desktopFeature('grace') && this.unavailable && (route === 'direct' || route === 'peer')
+      ? this.offlineUntil
+      : this.onlineUntil
+  }
+  get live() {
+    return !this.lifetime.signal.aborted && performance.now() < this.deadline
+  }
+  private deny(reason: string) {
+    if (!this.lifetime.signal.aborted) {
+      this.close()
+      this.stop(reason)
+    }
+  }
+  private arm = () => {
+    clearTimeout(this.expiry)
+    const remaining = this.deadline - performance.now()
+    if (remaining <= 0) {
+      return this.deny('authorization_expired')
+    }
+    this.expiry = setTimeout(this.arm, Math.ceil(remaining))
+  }
+  private schedule(action: 'renew' | 'watch', ms: number) {
+    if (!this.lifetime.signal.aborted) {
+      const timer = setTimeout(() => void this.call(action), ms)
+      if (action === 'watch') {
+        this.watch = timer
+      } else {
+        this.renewal = timer
+      }
+    }
+  }
+  private async call(action: 'renew' | 'watch') {
+    if (!this.api.enabled()) {
+      return this.deny('authorization_disabled')
+    }
+    const started = performance.now()
+    const operationId = randomUUID()
+    const timeout = new AbortController()
+    const timer = setTimeout(
+      () => timeout.abort(new AuthorizationUnavailable()),
+      action === 'renew' ? 4000 : 15000
+    )
+    const signal = AbortSignal.any([this.lifetime.signal, timeout.signal])
+    const body = { grantId: this.grantId, revision: 1, sessionId: this.sessionId }
+    try {
+      const value = await waitForPromiseWithSignal(
+        this.api.request(action, body, operationId, signal),
+        signal
+      )
+      if (this.lifetime.signal.aborted) {
+        return
+      }
+      if (
+        !this.api.enabled() ||
+        !value ||
+        typeof value !== 'object' ||
+        !('serverNow' in value) ||
+        !Number.isSafeInteger(value.serverNow)
+      ) {
+        return this.deny('invalid_authorization')
+      }
+      if (action === 'watch') {
+        if (!('changed' in value) || value.changed !== false) {
+          return this.deny('authorization_changed')
+        }
+        return this.schedule(action, Math.max(0, 250 - (performance.now() - started)))
+      }
+      if (
+        'pending' in value &&
+        value.pending === true &&
+        !this.confirmed &&
+        performance.now() - this.started < 30000
+      ) {
+        return this.schedule(action, 1000)
+      }
+      this.accept(value, operationId, started)
+    } catch (error) {
+      if (this.lifetime.signal.aborted) {
+        return
+      }
+      if (!(error instanceof AuthorizationUnavailable)) {
+        return this.deny(
+          error instanceof Error && error.message === 'revoked' ? 'revoked' : 'authorization_denied'
+        )
+      }
+      if (action === 'renew' && this.confirmed) {
+        this.unavailable = true
+        this.arm()
+      }
+      this.schedule(action, action === 'renew' ? Math.min(4000, 250 * 2 ** this.attempt++) : 1000)
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+  private accept(value: object, operationId: string, started: number) {
+    const data: Record<string, unknown> = { ...value }
+    const { expiresAt, planExpiresAt, serverNow, offlineUntil = expiresAt } = data
+    if (
+      data.grantId !== this.grantId ||
+      data.revision !== 1 ||
+      data.sessionId !== this.sessionId ||
+      data.operationId !== operationId ||
+      data.side !== this.side ||
+      typeof expiresAt !== 'number' ||
+      typeof planExpiresAt !== 'number' ||
+      typeof serverNow !== 'number' ||
+      typeof offlineUntil !== 'number' ||
+      ![expiresAt, planExpiresAt, offlineUntil].every(Number.isSafeInteger) ||
+      (this.confirmed ? !this.live : performance.now() - this.started >= this.initialRemaining)
+    ) {
+      return this.deny('invalid_authorization')
+    }
+    const first = !this.confirmed
+    this.onlineUntil = started + Math.min(30000, expiresAt - serverNow, planExpiresAt - serverNow)
+    this.offlineUntil = Math.max(
+      this.onlineUntil,
+      started + Math.min(300000, offlineUntil - serverNow, planExpiresAt - serverNow)
+    )
+    this.unavailable = false
+    this.attempt = 0
+    this.arm()
+    if (first && this.online) {
+      void this.call('watch')
+    }
+    this.schedule(
+      'renew',
+      Math.min(this.side === 'host' ? 9500 : 10500, (this.onlineUntil - performance.now()) / 2)
+    )
+  }
+}

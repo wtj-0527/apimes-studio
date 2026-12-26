@@ -10,7 +10,10 @@ export const refusals = new Set([
   'relay_daily_limit',
   'desktop_disabled',
   'forbidden',
-  'invalid_proof'
+  'invalid_proof',
+  'invalid_token',
+  'device_limit',
+  'conflict'
 ])
 export type Ticket = { ticket: string; deadline: number }
 export type Lease = { serverNow: number; ticket: string; planExpiresAt: number; expiresAt: number }

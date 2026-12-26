@@ -1,3 +1,4 @@
+import { DesktopAuthorization, type DesktopAuthority } from './desktop-authorization'
 import type WebSocket from 'ws'
 import { DesktopRelayLanes } from './desktop-relay-lanes'
 import { startSpan } from '../../observability/tracer'
@@ -26,8 +27,62 @@ export abstract class DesktopRecovery {
   }
   protected retry?: NodeJS.Timeout
   protected attempts = 0
+  protected abstract disconnected(reason: string): void
+  protected deadline = 0
+  protected timer?: NodeJS.Timeout
+  private authorization?: DesktopAuthorization
+  private pendingUntil = 0
+  private offer?: { api: DesktopAuthority; grantId: string; sessionId: string }
+  negotiate(api?: DesktopAuthority, grantId?: string, sessionId?: string) {
+    this.authorization?.close()
+    this.authorization = undefined
+    this.pendingUntil = 0
+    this.offer = api && grantId && sessionId ? { api, grantId, sessionId } : undefined
+  }
+  get independent() {
+    return this.authorization?.confirmed === true
+  }
+  get authorized() {
+    return this.independent
+      ? !!this.authorization?.live
+      : performance.now() < (this.pendingUntil || this.deadline)
+  }
+  mayOpen = () =>
+    this.live() &&
+    performance.now() < this.deadline &&
+    (!this.independent || !!this.authorization?.online)
+  protected arm(deadline: number) {
+    this.deadline = deadline
+    clearTimeout(this.timer)
+    this.timer = setTimeout(
+      () => {
+        if (this.independent && this.live() && this.resumable && this.route !== 'relay') {
+          if (this.ws) {
+            this.disconnected('relay_ticket_elapsed')
+          }
+        } else {
+          this.end('expired')
+        }
+      },
+      Math.ceil(deadline - performance.now())
+    )
+  }
   connected(route: DesktopRoute) {
     this.route = route
+    if (this.offer && !this.authorization) {
+      const { api, grantId, sessionId } = this.offer
+      this.pendingUntil = this.deadline
+      this.authorization = new DesktopAuthorization(
+        api,
+        grantId,
+        sessionId,
+        this.side,
+        () => this.route,
+        (reason) => this.end(reason),
+        this.deadline - performance.now()
+      )
+      this.authorization.start()
+    }
     this.trace('connected')
     this.started = performance.now()
   }
@@ -36,7 +91,8 @@ export abstract class DesktopRecovery {
   protected ws?: WebSocket
   protected authenticated = false
   protected lanes = new DesktopRelayLanes(
-    () => (this.authenticated && this.live() ? this.ws : undefined),
+    () =>
+      this.authenticated && performance.now() < this.deadline && this.live() ? this.ws : undefined,
     () => this.close()
   )
   congested = () => this.lanes.congested()

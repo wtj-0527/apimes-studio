@@ -1,3 +1,4 @@
+import { sessionOffer } from './desktop-authorization'
 import { describeRoutes, supportsResume } from './desktop-routes'
 import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
 import type { DesktopApi } from './desktop-api'
@@ -148,12 +149,13 @@ export async function serveDesktop(
       serverSecretKey: key.secretKey,
       resolveAuthenticatedDevice: () => null,
       resolveAuthenticatedDeviceKey: (id) =>
-        id === deviceId && live()
+        id === deviceId && control.mayOpen()
           ? { kind: 'found', device: toAuthenticatedDevice(entry), devicePublicKeyB64: publicKey }
           : { kind: 'refused' }
     },
     (replacement) => {
       if (replacement) {
+        control.negotiate()
         generation++
         selected = undefined
         control.route = undefined
@@ -166,7 +168,7 @@ export async function serveDesktop(
         probe = serveProbe(probes.signal, control.probeBusy)
         desktopRelays.set(deviceId, control.congested)
       } else {
-        registry.bindDesktop(entry, live, signal, connected)
+        registry.bindDesktop(entry, live, signal, connected, control.mayOpen)
       }
       control.stage = 'route_selection'
     },
@@ -194,7 +196,13 @@ export async function serveDesktop(
         }
         if (msg.method === 'addresses') {
           control.resumable = supportsResume(msg)
-          reply(JSON.stringify(describeRoutes(addresses(server), msg)))
+          const routes = describeRoutes(addresses(server), msg)
+          const id =
+            control.resumable && control.api.authority?.enabled()
+              ? sessionOffer(msg.desktopRenewV1)
+              : undefined
+          control.negotiate(control.api.authority, grant.grantId, id)
+          reply(JSON.stringify(id ? { ...routes, desktopRenewV1: id } : routes))
           return
         }
         if (msg.method === 'direct') {

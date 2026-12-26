@@ -24,7 +24,7 @@ export class DesktopControl extends DesktopRecovery {
       .then((candidate) => this.connect(candidate))
       .catch((error) => this.failed(error, this.reconnect))
   }
-  private disconnected(reason: string) {
+  protected disconnected(reason: string) {
     if (this.signal.aborted) {
       return
     }
@@ -48,21 +48,20 @@ export class DesktopControl extends DesktopRecovery {
     this.schedule(this.reconnect)
   }
   private readyTimeout?: NodeJS.Timeout
-  private deadline = 0
-  private timer?: NodeJS.Timeout
   private renewal?: NodeJS.Timeout
   private nonce = ''
   onRelayLost?: () => void
   private pulse?: ReturnType<typeof heartbeat>
   constructor(
-    readonly api: Pick<DesktopApi, 'userId' | 'publicKey' | 'sign' | 'current' | 'config'> & {
-      call(
-        action: 'lease',
-        data: object,
-        operationId?: string,
-        signal?: AbortSignal
-      ): Promise<Lease>
-    },
+    readonly api: Partial<Pick<DesktopApi, 'authority'>> &
+      Pick<DesktopApi, 'userId' | 'publicKey' | 'sign' | 'current' | 'config'> & {
+        call(
+          action: 'lease',
+          data: object,
+          operationId?: string,
+          signal?: AbortSignal
+        ): Promise<Lease>
+      },
     readonly grant: Grant,
     private host?: E2EEKeypair,
     private revoked?: () => void,
@@ -82,13 +81,14 @@ export class DesktopControl extends DesktopRecovery {
       this.signal.addEventListener('abort', () => peer.close(), { once: true })
     }
   }
-  live = () => !this.signal.aborted && performance.now() < this.deadline && this.api.current()
+  live = () => !this.signal.aborted && this.authorized && this.api.current()
   close = () => {
     if (this.signal.aborted) {
       return
     }
     this.pendingRetry = undefined
     this.lifetime.abort()
+    this.negotiate()
     this.pulse?.stop()
     for (const timer of [this.timer, this.retry, this.readyTimeout, this.renewal]) {
       clearTimeout(timer)
@@ -97,11 +97,6 @@ export class DesktopControl extends DesktopRecovery {
     this.lanes.destroy()
   }
   private lease = () => acquireTicket(this)
-  private arm(deadline: number) {
-    this.deadline = deadline
-    clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.end('expired'), deadline - performance.now())
-  }
   async open() {
     const initial = await (this.first?.acquire(this.lease, this.signal) ?? this.lease()).catch(
       (error: unknown) => {

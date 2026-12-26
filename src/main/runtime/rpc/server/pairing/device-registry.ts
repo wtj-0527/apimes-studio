@@ -287,6 +287,9 @@ export class DeviceRegistry extends DesktopRegistry {
 
   // Clients erase keys on unknown; reserve that verdict for readable absence.
   lookupDeviceKey(deviceId: string): DeviceKeyLookup {
+    if (this.desktop?.entry.deviceId === deviceId && !this.desktop.mayOpen()) {
+      return { kind: 'refused' }
+    }
     this.adoptExternalEdits()
     const lookup = lookupDeviceKeyRow(this.getDevice(deviceId), this.devices)
     return lookup.kind === 'unknown' && (this.registryUnreadable || this.registryDoubtful)
