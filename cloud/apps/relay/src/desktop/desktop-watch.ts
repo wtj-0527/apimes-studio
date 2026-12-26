@@ -41,7 +41,7 @@ export function desktopWatcher<Pair>(
     } catch (error) {
       if (!controller.signal.aborted) {
         attempt = Math.min(attempt + 1, 6)
-        retryMs = error instanceof DesktopReportError ? error.retryMs : 0
+        retryMs = error instanceof DesktopReportError ? Math.min(30000, error.retryMs) : 0
       }
     } finally {
       current = undefined

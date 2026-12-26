@@ -18,7 +18,8 @@ export class DesktopPathHeartbeat {
   constructor(
     private suspect: () => void,
     private recovered: () => void,
-    private lost: (path: Carrier) => void
+    private lost: (path: Carrier) => void,
+    private pinged: (id: string) => void = () => {}
   ) {}
   get suspected() {
     return this.silent
@@ -37,7 +38,7 @@ export class DesktopPathHeartbeat {
   }
   pong(id: unknown) {
     if (!this.challenge || id !== this.challenge) {
-      return
+      return false
     }
     const elapsed = performance.now() - this.sent
     // One answer delayed by loss must not make a later outage slow to find.
@@ -47,6 +48,7 @@ export class DesktopPathHeartbeat {
     this.answered()
     // A late answer says little about the present, so ask again at once.
     this.wait(elapsed > 1000 ? 0 : 2000, this.ping)
+    return true
   }
   // Only for proof that the peer received something sent on this binding.
   progress() {
@@ -73,6 +75,7 @@ export class DesktopPathHeartbeat {
     this.stalls = 0
     try {
       path.send(JSON.stringify({ type: 'ping', id: this.challenge }))
+      this.pinged(this.challenge)
     } catch {
       return this.lost(path)
     }

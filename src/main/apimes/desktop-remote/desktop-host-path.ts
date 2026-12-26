@@ -1,5 +1,6 @@
 import { deliverDesktopReply } from './desktop-reply'
 import { DesktopPath, type Carrier } from './desktop-path'
+import { socketCarrier } from './desktop-carrier'
 import { DesktopDelivery } from './desktop-delivery'
 import type { MobileSocketWiring } from '../../runtime/rpc/mobile/mobile-socket-wiring'
 import type { Runtime } from '../../runtime/rpc/mobile/desktop-runtime-channel'
@@ -139,18 +140,13 @@ export function hostPath(
       }
       let authorized = false
       let write: ((s: string) => void) | undefined
-      const carrier: Carrier = {
+      const carrier = socketCarrier(
         route,
-        transcript: socket.transcriptHashB64 ?? '',
-        send: (value) => {
-          if (!write || ws.readyState !== 1) {
-            throw new Error('closed')
-          }
-          write(value)
-        },
-        busy: () => ws.bufferedAmount > 65536 || (route === 'relay' && control.congested()),
-        close: () => ws.close()
-      }
+        socket.transcriptHashB64 ?? '',
+        ws,
+        (value) => write!(value),
+        control.congested
+      )
       buffered.set(carrier, () => ws.bufferedAmount)
       contexts.set(carrier, context)
       const timer = setTimeout(() => {

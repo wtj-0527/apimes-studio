@@ -1,6 +1,7 @@
 import { pathSignaling } from './desktop-path-signaling'
 import { CandidateCooldown, verifyCandidate, waitForGap } from './desktop-candidate'
 import { DesktopPath, type Carrier } from './desktop-path'
+import { socketCarrier } from './desktop-carrier'
 import { DesktopDelivery } from './desktop-delivery'
 import { authenticate, type Socket } from './desktop-authenticate'
 import { dialCandidate } from './desktop-candidate-dial'
@@ -97,13 +98,13 @@ export function clientPath(
       socket.close()
       throw new Error('unavailable')
     }
-    const carrier: Carrier = {
+    const carrier = socketCarrier(
       route,
-      transcript: h.transcriptHashB64() ?? '',
-      send: (value) => socket.send(h.channel.sealText(value)),
-      busy: () => socket.bufferedAmount > 65536 || (route === 'relay' && control.congested()),
-      close: () => socket.close()
-    }
+      h.transcriptHashB64() ?? '',
+      socket,
+      (value) => socket.send(h.channel.sealText(value)),
+      control.congested
+    )
     buffered.set(carrier, () => socket.bufferedAmount)
     socket.onmessage = (event) => {
       const message = typeof event.data === 'string' && h.channel.openText(event.data)

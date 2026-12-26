@@ -28,11 +28,23 @@ async function slowLink(mbps: number, first: DesktopRoute) {
   const results = new Map<string, number>()
   function direction() {
     let busy = 0
-    return (text: string, deliver: () => void) => {
+    let held: (() => void)[] | undefined
+    function send(text: string, deliver: () => void) {
       const now = performance.now()
       busy = Math.max(busy, now) + (text.length * 1.34 * 8) / (mbps * 1000)
-      setTimeout(deliver, busy + 15 - now)
+      setTimeout(() => (held ? held.push(deliver) : deliver()), busy + 15 - now)
     }
+    send.stall = (ms: number) => {
+      held ??= []
+      setTimeout(() => {
+        const ready = held ?? []
+        held = undefined
+        for (const deliver of ready) {
+          deliver()
+        }
+      }, ms)
+    }
+    return send
   }
   const up = direction()
   const down = direction()
@@ -127,7 +139,7 @@ async function slowLink(mbps: number, first: DesktopRoute) {
   }
   await vi.advanceTimersByTimeAsync(3000)
   expect(switches).toEqual([first])
-  return { path, host, state, typed, switches, results }
+  return { path, host, state, typed, switches, results, up, down }
 }
 
 it.each([1, 2, 5, 10].flatMap((mbps) => [1.5, 3.9].map((mb) => [mbps, mb])))(
@@ -177,3 +189,33 @@ it('waits for a large reply to finish before upgrading', async () => {
   expect(changed).toBeGreaterThanOrEqual(results.get('big')!)
   expect(switches).toEqual(['peer', 'direct'])
 })
+
+it('finishes large transfers both ways whatever stalls interrupt them', async () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const next = (n: number) => ((Math.sin(seed * 97 + n * 31) + 1) * 5000) % 1
+    const { path, host, results, up, down } = await slowLink(100, 'direct')
+    const start = performance.now()
+    path.delivery.send(JSON.stringify({ id: 'big', method: 'read', size: 7e6 }))
+    path.delivery.send(JSON.stringify({ id: 'up', method: 'write', size: 1, x: 'x'.repeat(3e6) }))
+    let stalled = 0
+    for (let n = 0; n < 3; n++) {
+      await vi.advanceTimersByTimeAsync(next(4 * n) * 700)
+      const ms = 1000 + next(4 * n + 1) * 1400
+      const side = next(4 * n + 2)
+      for (const lane of side < 0.4 ? [up, down] : side < 0.7 ? [up] : [down]) {
+        lane.stall(ms)
+      }
+      await vi.advanceTimersByTimeAsync(ms)
+      stalled += ms
+    }
+    while (results.size < 2 && performance.now() - start < 60000) {
+      await vi.advanceTimersByTimeAsync(50)
+    }
+    expect([...results.keys()].sort(), `seed ${seed}`).toEqual(['big', 'up'])
+    // Two seconds at full rate.
+    expect(performance.now() - start - stalled, `seed ${seed}`).toBeLessThan(6000)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(host.delivery.bytes + path.delivery.bytes, `seed ${seed}`).toBe(0)
+    stop()
+  }
+}, 60000)

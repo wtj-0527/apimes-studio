@@ -1,4 +1,9 @@
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
+export class CarrierClosed extends Error {
+  constructor() {
+    super('closed')
+  }
+}
 export type Carrier = {
   route: DesktopRoute
   transcript: string

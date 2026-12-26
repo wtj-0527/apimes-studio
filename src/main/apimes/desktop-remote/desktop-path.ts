@@ -7,7 +7,7 @@ import { DesktopPathWindow } from './desktop-path-window'
 import { DesktopPathHeartbeat } from './desktop-path-heartbeat'
 import { desktopFeature } from './desktop-link-features'
 import { DesktopControlStrikes } from './desktop-control-strikes'
-import type { Carrier, Candidate, Hooks } from './desktop-path-types'
+import { CarrierClosed, type Carrier, type Candidate, type Hooks } from './desktop-path-types'
 export type { Carrier } from './desktop-path-types'
 type ActiveMessage = Parameters<DesktopDelivery['receive']>[0] & { type?: string; id?: string }
 export class DesktopPath {
@@ -40,7 +40,8 @@ export class DesktopPath {
     this.heartbeat = new DesktopPathHeartbeat(
       hooks.suspect,
       () => hooks.recovered?.(),
-      (path) => this.drop(path)
+      (path) => this.drop(path),
+      (id) => this.window?.note(id)
     )
   }
   get active() {
@@ -176,11 +177,11 @@ export class DesktopPath {
       return path.send(JSON.stringify({ type: 'pong', id: msg.id }))
     }
     if (msg.type === 'pong') {
-      if (this.window?.pong(msg.id)) {
+      const known = this.window?.pong(msg.id)
+      if (!this.heartbeat.pong(msg.id) && known) {
         this.heartbeat.progress()
-      } else {
-        this.heartbeat.pong(msg.id)
       }
+      this.delivery.wake()
       return
     }
     if (this.uncertain) {
@@ -212,8 +213,15 @@ export class DesktopPath {
       cursor,
       (frame) => {
         const text = JSON.stringify(frame)
-        path.send(text)
-        window?.wrote(text.length)
+        try {
+          path.send(text)
+          window?.wrote(text.length)
+        } catch (error) {
+          if (!(error instanceof CarrierClosed)) {
+            throw error
+          }
+          this.drop(path)
+        }
       },
       () => path.busy() || !!window?.full()
     )
@@ -222,10 +230,10 @@ export class DesktopPath {
       this.draining = old
       this.drainTimeout = setTimeout(() => this.releaseOld(), 12000)
     } else if (old) {
-      path.send(JSON.stringify({ ack: this.delivery.cursor }))
       old.close()
+      path.send(JSON.stringify({ ack: this.delivery.cursor }))
     }
-    if (desktopFeature('heartbeat')) {
+    if (desktopFeature('heartbeat') && this.current === path) {
       this.heartbeat.start(path)
     }
   }

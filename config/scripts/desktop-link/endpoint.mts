@@ -1,12 +1,13 @@
 import { measure } from './measure.mts'
 import { finish } from './finish.mts'
+import { authorization } from './endpoint-authorization.mts'
+import { largeTransfers } from './large-transfers.mts'
 import { WebSocket, WebSocketServer } from 'ws'
 import { once } from 'node:events'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { DesktopDelivery } from '../../../src/main/apimes/desktop-remote/desktop-delivery.ts'
 import { DesktopPath, type Carrier } from '../../../src/main/apimes/desktop-remote/desktop-path.ts'
-import { DesktopAuthorization } from '../../../src/main/apimes/desktop-remote/desktop-authorization.ts'
 import { rtc, fallbackRoute } from './rtc.mts'
 import assert from 'node:assert/strict'
 const [dir, side, scenario, hub, direct, seconds] = process.argv.slice(2)
@@ -17,6 +18,7 @@ const isolated = hub !== '127.0.0.1'
 const duration = Number(seconds) * 1000
 const soak = scenario === 'soak' || (!isolated && ['peer', 'direct', 'relay'].includes(scenario))
 const fault = process.argv[8]
+const large = largeTransfers()
 const { execute, sample, record, qualify, counters } = measure(dir, side, soak, () => ({
   side,
   scenario,
@@ -28,6 +30,7 @@ const { execute, sample, record, qualify, counters } = measure(dir, side, soak, 
   writes,
   activations,
   peak,
+  ...large.stats,
   ms: performance.now() - begin
 }))
 let outageStart: number | undefined
@@ -51,43 +54,19 @@ const started = Promise.withResolvers<void>()
 const fail = () => {
   throw new Error('continuity failure')
 }
-const auth = new DesktopAuthorization(
-  {
-    enabled: () => true,
-    async request(action, body, operationId) {
-      const serverNow = Date.now()
-      if (action === 'watch') {
-        await delay(10000)
-        return { serverNow, changed: false }
-      }
-      return {
-        ...body,
-        side,
-        operationId,
-        serverNow,
-        expiresAt: serverNow + 30000,
-        planExpiresAt: serverNow + 300000,
-        offlineUntil: serverNow + 300000
-      }
-    }
-  },
-  'fixture',
-  'fixture',
-  side,
-  () => route,
-  fail
-)
+const auth = authorization(side, () => route, fail)
 auth.start()
 const delivery = new DesktopDelivery(
   side,
   (body) => {
-    const { id, verify } = JSON.parse(String(body))
+    const { id, verify, size, data } = JSON.parse(String(body))
+    large.verify(id, data)
     if (host) {
       writes = execute(id, writes, auth.live, fault)
       if (verify) {
         checkpoint = writes
       }
-      assert(delivery.send(JSON.stringify({ id, ok: true, verify })))
+      assert(delivery.send(JSON.stringify({ id, ok: true, verify, ...large.reply(id, size) })))
     } else {
       assert.equal(id, String(++completed))
       if (verify) {
@@ -125,7 +104,9 @@ function register(name, send) {
     busy: () => false
   })
 }
-function receive(name, body) {
+const receive = (name, body) =>
+  soak ? large.receive(body, () => arrive(name, body)) : arrive(name, body)
+function arrive(name, body) {
   const wire = JSON.parse(body)
   if (wire.type === 'bind') {
     register(name, peers.get(name).send)
@@ -244,7 +225,9 @@ if (host) {
     ) {
       assert(auth.live && path.active)
       const verify = !checkpoint && performance.now() - begin >= 86400000
-      assert(delivery.send(JSON.stringify({ id: String(++issued), method: 'write', verify })))
+      const id = String(++issued)
+      const load = soak ? large.request(issued) : {}
+      assert(delivery.send(JSON.stringify({ id, method: 'write', verify, ...load })))
       peak = Math.max(peak, delivery.bytes)
       next = performance.now() + (scenario === 'switch' ? 0 : 250)
     }
@@ -261,12 +244,15 @@ if (host) {
       samples.push(performance.now() - start)
       switched++
     }
+    if (issued !== completed) {
+      large.unstuck()
+    }
     if (performance.now() - begin > duration + 300000) {
       fail()
     }
     await delay(scenario === 'switch' ? 1 : 10)
   }
-  for (let i = 0; i < 500 && issued !== completed; i++) {
+  for (let i = 0; i < 3000 && issued !== completed; i++) {
     await delay(10)
   }
   assert(issued > 0 && completed === issued)
@@ -281,6 +267,7 @@ if (isolated && (scenario === 'direct' || scenario === 'peer')) {
   assert(host ? writes >= duration / 1000 : completed >= duration / 1000)
 }
 if (soak) {
+  assert(duration < 60000 || large.stats.stalls, 'no stalls')
   qualify(duration, host ? writes : completed)
 }
 if (host) {

@@ -157,6 +157,12 @@ export class DesktopDelivery {
       this.out.delete(this.ack)
     }
   }
+  // Something that held data back has changed.
+  wake() {
+    clearTimeout(this.timer)
+    this.timer = undefined
+    this.flush()
+  }
   private flush = () => {
     if (this.immediate || this.timer || !this.write) {
       return
@@ -187,6 +193,10 @@ export class DesktopDelivery {
           data: data.toString('base64'),
           operationSeq: item.operationSeq
         })
+        // The write may have found its link closed and detached.
+        if (!this.write) {
+          return
+        }
       }
       if (!this.blocked?.()) {
         this.immediate = setImmediate(() => {

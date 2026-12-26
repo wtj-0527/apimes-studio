@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { setTimeout as delay } from 'node:timers/promises'
 import { network } from './product-wire.mts'
 import { DesktopPath, resumeSecret } from '../../../src/main/apimes/desktop-remote/desktop-path.ts'
+import { socketCarrier } from '../../../src/main/apimes/desktop-remote/desktop-carrier.ts'
 import { DesktopDelivery } from '../../../src/main/apimes/desktop-remote/desktop-delivery.ts'
 import { newDesktopSessionId } from '../../../src/main/apimes/desktop-remote/desktop-authorization.ts'
 import { authenticate } from '../../../src/main/apimes/desktop-remote/desktop-authenticate.ts'
@@ -28,7 +29,13 @@ function authority(side: string, renewed: () => void) {
     }
   }
 }
-export async function session(dispatch, fast = false, binary?: (bytes: Uint8Array) => void) {
+type Gate = { receive: (raw: string, deliver: () => void) => void }
+export async function session(
+  dispatch,
+  fast = false,
+  binary?: (bytes: Uint8Array) => void,
+  stalls?: Record<'host' | 'device', Gate>
+) {
   const net = await network(fast)
   let loseReceipt: (() => void) | undefined
   const secret = resumeSecret()
@@ -89,7 +96,7 @@ export async function session(dispatch, fast = false, binary?: (bytes: Uint8Arra
         disconnects++
       },
       expire: fail,
-      suspect: fail,
+      suspect: stalls ? () => {} : fail,
       live: control.live,
       online: () => control.online
     })
@@ -138,16 +145,12 @@ export async function session(dispatch, fast = false, binary?: (bytes: Uint8Arra
       net.client.connected(route)
       assert((await Promise.all([net.remote.approved, net.client.approved])).every(Boolean))
     }
-    const carrier = (socket, control, send, transcript) => ({
+    const receive = (side: string, raw: string, deliver: () => void) =>
+      stalls ? stalls[side].receive(raw, deliver) : deliver()
+    const host = socketCarrier(
       route,
-      send,
-      transcript,
-      busy: () => socket.bufferedAmount > 65536 || (route === 'relay' && control.congested()),
-      close: () => socket.close()
-    })
-    const host = carrier(
+      channel.transcriptHashB64,
       right,
-      net.remote,
       (value) => {
         if (loseReceipt && JSON.parse(value).kind === 'text') {
           const lost = loseReceipt
@@ -157,19 +160,23 @@ export async function session(dispatch, fast = false, binary?: (bytes: Uint8Arra
         }
         write(value)
       },
-      channel.transcriptHashB64
+      net.remote.congested
     )
-    const device = carrier(
+    const device = socketCarrier(
+      route,
+      h.transcriptHashB64(),
       left,
-      net.client,
       (value) => left.send(h.channel.sealText(value)),
-      h.transcriptHashB64()
+      net.client.congested
     )
     channel.onMessage((value, reply) => {
       write = reply
-      b.path.receive(host, value)
+      receive('host', value, () => b.path.receive(host, value))
     })
-    left.onmessage = (e) => a.path.receive(device, h.channel.openText(e.data))
+    left.onmessage = (e) => {
+      const value = h.channel.openText(e.data)
+      receive('device', value, () => a.path.receive(device, value))
+    }
     right.onclose = () => {
       channel.destroy()
       b.path.drop(host)
