@@ -1,27 +1,22 @@
 import { ShareNote } from './ShareNote'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
-import { useRef, useState } from 'react'
-import { ScrollView, SectionList, View, Text, Pressable } from 'react-native'
+import { SharePicker } from './SharePicker'
+import { selectedTarget, selectionKey } from './share-directory'
+import { useEffect, useRef, useState } from 'react'
+import { ScrollView, View, Text, Pressable } from 'react-native'
 import { ShareFrame } from './ShareFrame'
-import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
-import { projectLine } from './share-projects'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
-import { MobileSearchField } from '../components/controls/MobileSearchField'
-import { ListRow } from '../components/list/ListGroup'
-import { BOT_LANE, BotFace } from '../bots/BotFace'
-import { MobileBotAvatar } from '../bots/MobileBotAvatar'
-import { mobileBotAvatarSource } from '../bots/host-bot-row-facts'
 import { useShareTargets } from './use-share-targets'
 import type { ShareHost } from './share-status'
-import { targetKey, type ShareTarget } from './share-targets'
+import type { ShareTarget } from './share-targets'
 import { Monitor, X, AlertCircle } from '../components/icons/app-icons'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import { type, spacing } from '../theme/mobile-theme'
 import { MobileNativeChatComposerAttachments } from '../session/native-chat/composer/attachments/MobileNativeChatComposerAttachments'
 import { removeSharedItem } from './inbox'
 import { issue, shareIssueText } from './copy'
-import { needsNewerSharePage, sameChat, type Batch, type Target } from './model'
+import { needsNewerSharePage, type Batch, type Target } from './model'
 
 export function ShareSheet({
   batch,
@@ -43,7 +38,15 @@ export function ShareSheet({
   uris: Record<string, string>
 }) {
   const t = useMobileTranslation()
-  const { targets, support, states, versionOf } = useShareTargets(hosts, recent)
+  const [query, search] = useState('')
+  const [expanded, expand] = useState<string[]>(batch.intent?.project ? [batch.intent.project] : [])
+  const [picked, pick] = useState<string | undefined>(batch.intent?.key)
+  const [pickedProject, setPickedProject] = useState(batch.intent?.project)
+  const { targets, support, states, versionOf, loading } = useShareTargets(
+    hosts,
+    recent,
+    query.trim() ? ['*'] : pickedProject ? [...expanded, pickedProject] : expanded
+  )
   const paired = hosts.length > 0
   const updateRequired = support === 'update'
   const online = (id: string) =>
@@ -56,41 +59,40 @@ export function ShareSheet({
     /\b(?:\d{1,3}\.){3}\d{1,3}\b|::|(?:[a-f\d]{1,4}:){3}/i.test(name)
       ? t('bots.settings.computer', 'Computer')
       : name
-  const [query, search] = useState('')
-  const [picked, pick] = useState<ShareTarget>()
   const [items, set] = useState(batch.items)
   const [note, edit] = useState(batch.note ?? '')
   const [busy, setBusy] = useState(false)
-  const [error, fail] = useState(false)
+  const [error, fail] = useState<false | true | 'save'>(false)
   const colors = useMobileColors()
   const row = { flexDirection: 'row', alignItems: 'center', gap: spacing.sm } as const
   const small = { ...type.footnote, color: colors.textSecondary }
-  const list = useRef<SectionList<ShareTarget, { key: string; data: ShareTarget[] }>>(null)
-  const worker = t('bots.chats.untitledWorker', 'Worker')
-  const term = query.trim().toLowerCase()
-  const shown = targets.filter((item) =>
-    term
-      ? [item.computer, item.bot?.name, item.title, projectLine(item, worker), item.workspaceName]
-          .join(' ')
-          .toLowerCase()
-          .includes(term)
-      : !item.workerOf
-  )
-  const groups = new Map<string, ShareTarget[]>()
-  for (const target of shown) {
-    const rows = groups.get(target.hostId) ?? []
-    rows.push(target)
-    groups.set(target.hostId, rows)
-  }
-  if (!query.trim()) {
-    for (const host of hosts) {
-      if (!groups.has(host.id) && online(host.id) === undefined) {
-        groups.set(host.id, [])
-      }
+  const selected = selectedTarget(targets, picked)
+  const attempted = useRef(false)
+  useEffect(() => {
+    if (selected && selected.projectKey !== pickedProject) {
+      setPickedProject(selected.projectKey)
     }
-  }
-  const match = shown.find((target) => picked && sameChat(target, picked))
-  const selected = match ?? (picked && !query.trim() ? undefined : shown[0])
+    if (!picked && selected) {
+      pick(selectionKey(selected))
+    }
+    if (
+      !attempted.current &&
+      batch.intent &&
+      selected &&
+      picked === batch.intent.key &&
+      online(selected.hostId) &&
+      !busy &&
+      !loading &&
+      !needsNewerSharePage(versionOf(selected.hostId), items)
+    ) {
+      attempted.current = true
+      setBusy(true)
+      void submit({ ...batch, items, note }, selected).catch(() => {
+        fail(true)
+        setBusy(false)
+      })
+    }
+  })
   const needsUpdate = selected && needsNewerSharePage(versionOf(selected.hostId), items)
   const removeAt = (index: number) => {
     if (index < 0 || busy) {
@@ -106,7 +108,7 @@ export function ShareSheet({
           set(remaining)
         }
       })
-      .catch(() => fail(true))
+      .catch(() => fail('save'))
       .finally(() => setBusy(false))
   }
   const remove = (id: string) => removeAt(items.findIndex((i) => i.key === id))
@@ -173,7 +175,7 @@ export function ShareSheet({
                       accessibilityLabel={t('incomingShare.remove', 'Remove')}
                       onPress={() => removeAt(items.indexOf(item))}
                     >
-                      <X size={16} color={colors.textSecondary} />
+                      <X size={16} color={colors.textPrimary} />
                     </Pressable>
                   </View>
                 ) : null
@@ -181,99 +183,26 @@ export function ShareSheet({
             </ScrollView>
             {targets.length ? (
               <>
-                <MobileSearchField
-                  value={query}
-                  onChangeText={search}
-                  placeholder={t('incomingShare.search', 'Search bots, chats or computers')}
-                  onClear={() => search('')}
-                />
-                <SectionList
-                  ref={list}
-                  onScrollToIndexFailed={() => {}}
-                  onLayout={() => {
-                    if (compact && selected) {
-                      const data = groups.get(selected.hostId)
-                      if (data) {
-                        list.current?.scrollToLocation({
-                          sectionIndex: [...groups.keys()].indexOf(selected.hostId),
-                          itemIndex: data.indexOf(selected) + 1,
-                          viewPosition: 0.5,
-                          animated: false
-                        })
-                      }
-                    }
+                <SharePicker
+                  targets={targets}
+                  hosts={hosts.map((h) => ({ ...h, name: computerName(h.name) }))}
+                  selected={selected}
+                  invalid={!!picked && !loading}
+                  pick={(key) => {
+                    attempted.current = true
+                    pick(key)
+                    fail(false)
                   }}
-                  keyboardShouldPersistTaps="handled"
-                  style={{ flex: 1 }}
-                  initialNumToRender={12}
-                  maxToRenderPerBatch={12}
-                  stickySectionHeadersEnabled={false}
-                  sections={[...groups].map(([key, data]) => ({ key, data }))}
-                  keyExtractor={targetKey}
-                  renderSectionHeader={({ section }) => {
-                    const state = online(section.key)
-                    return (
-                      <View style={[row, { paddingVertical: spacing.sm }]}>
-                        <Monitor size={16} color={colors.textSecondary} />
-                        <Text numberOfLines={1} style={[small, { flex: 1 }]}>
-                          {computerName(
-                            section.data[0]?.computer ??
-                              hosts.find((h) => h.id === section.key)?.name ??
-                              ''
-                          )}
-                        </Text>
-                        <Text style={small}>
-                          {state === undefined
-                            ? t('session.contentState.connecting', 'Connecting…')
-                            : state
-                              ? t('incomingShare.online', 'Online')
-                              : t('incomingShare.offline', 'Offline')}
-                        </Text>
-                      </View>
+                  query={query}
+                  search={search}
+                  expanded={expanded}
+                  toggle={(key) =>
+                    expand((prev) =>
+                      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
                     )
-                  }}
-                  renderItem={({ item }) => {
-                    const bot = item.bot
-                    const subtitle = bot
-                      ? item.home
-                        ? undefined
-                        : item.title
-                      : projectLine(item, worker) || undefined
-                    return (
-                      <ListRow
-                        title={bot?.name ?? item.title}
-                        subtitle={
-                          item.offline && online(item.hostId)
-                            ? [subtitle, t('incomingShare.offline', 'Offline')]
-                                .filter(Boolean)
-                                .join(' · ')
-                            : subtitle
-                        }
-                        subtitleLines={1}
-                        leading={
-                          bot ? (
-                            <BotFace size="row" state="idle">
-                              {(size) => (
-                                <MobileBotAvatar
-                                  avatar={mobileBotAvatarSource(bot, item.computerKey)}
-                                  size={size}
-                                  circular
-                                />
-                              )}
-                            </BotFace>
-                          ) : (
-                            <View style={{ width: BOT_LANE, alignItems: 'center' }}>
-                              {item.agentType ? (
-                                <MobileAgentIcon agentId={item.agentType} size={20} />
-                              ) : null}
-                            </View>
-                          )
-                        }
-                        selected={selected === item}
-                        onPress={() => pick(item)}
-                      />
-                    )
-                  }}
+                  }
+                  online={online}
+                  loading={loading}
                 />
                 {!compact && selected && online(selected.hostId) === false ? (
                   <Text style={small}>
@@ -314,7 +243,12 @@ export function ShareSheet({
             ) : null}
             {error ? (
               <Text style={small}>
-                {t('incomingShare.saveError', 'Could not save. Try again.')}
+                {error === 'save'
+                  ? t('incomingShare.saveError', 'Could not save. Try again.')
+                  : t(
+                      'incomingShare.retryChoice',
+                      'Could not open chat. Retry or choose another chat.'
+                    )}
               </Text>
             ) : null}
             <View
@@ -337,20 +271,11 @@ export function ShareSheet({
               <SheetPrimaryButton
                 size={short ? 'compact' : 'default'}
                 busy={busy}
-                disabled={
-                  !!needsUpdate ||
-                  (!valid.length && !note.trim()) ||
-                  (!!targets.length &&
-                    (!selected ||
-                      (!selected.sessionId &&
-                        (online(selected.hostId) !== true || !!selected.offline))))
-                }
+                disabled={!!needsUpdate || (!valid.length && !note.trim()) || (paired && !selected)}
                 label={
                   !paired
                     ? t('incomingShare.connect', 'Connect computer')
-                    : !targets.length
-                      ? t('common.done', 'Done')
-                      : t('incomingShare.addToDraft', 'Add to draft')
+                    : t('incomingShare.addToDraft', 'Add to draft')
                 }
                 onPress={() => {
                   if (!paired) {
@@ -359,6 +284,7 @@ export function ShareSheet({
                   if (!selected) {
                     return close()
                   }
+                  attempted.current = true
                   setBusy(true)
                   void submit({ ...batch, items, note }, selected).catch(() => {
                     fail(true)

@@ -14,11 +14,13 @@ public final class IncomingShareModule: Module {
   }
 
   private func manifest(_ id: String) throws -> URL {
-    try root().appendingPathComponent(id == "index" ? "index.json" : "\(id)/batch.json")
+    if id == "picker" { return try root().appendingPathComponent("picker-v2.json") }
+    return try root().appendingPathComponent(id == "index" ? "index.json" : "\(id)/batch.json")
   }
 
   public func definition() -> ModuleDefinition {
     Name("IncomingShare")
+    Constant("pickerVersion") { 2 }
     AsyncFunction("list") { () -> [String] in
       let root = try self.root()
       return try FileManager.default.contentsOfDirectory(atPath: root.path).filter { id in

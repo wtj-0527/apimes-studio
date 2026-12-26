@@ -26,7 +26,14 @@ module.exports = function withIncomingShare(config) {
     const project = cfg.modResults
     const dir = path.join(cfg.modRequest.platformProjectRoot, name)
     fs.mkdirSync(dir, { recursive: true })
+    const faces = fs
+      .readdirSync(path.join(__dirname, '../../assets/bot-mascots'))
+      .filter((file) => file.endsWith('.webp'))
+    for (const face of faces) {
+      fs.copyFileSync(path.join(__dirname, '../../assets/bot-mascots', face), path.join(dir, face))
+    }
     for (const file of [
+      'ShareDirectory.swift',
       'Share.swift',
       'Info.plist',
       'Share.entitlements',
@@ -55,13 +62,17 @@ module.exports = function withIncomingShare(config) {
         `${cfg.ios.bundleIdentifier}.${name}`
       )
       project.addBuildPhase(
-        [`${name}/PrivacyInfo.xcprivacy`, `${name}/ShareLabels.json`],
+        [
+          ...faces.map((face) => `${name}/${face}`),
+          `${name}/PrivacyInfo.xcprivacy`,
+          `${name}/ShareLabels.json`
+        ],
         'PBXResourcesBuildPhase',
         'Resources',
         uuid
       )
       project.addBuildPhase(
-        [`${name}/Share.swift`, `${name}/Limits.swift`],
+        [`${name}/ShareDirectory.swift`, `${name}/Share.swift`, `${name}/Limits.swift`],
         'PBXSourcesBuildPhase',
         'Sources',
         uuid
