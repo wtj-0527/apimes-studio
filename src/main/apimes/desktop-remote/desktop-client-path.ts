@@ -64,6 +64,7 @@ export function clientPath(
     },
     close
   )
+  const buffered = new WeakMap<Carrier, () => number>()
   const path: DesktopPath = new DesktopPath('device', session.id, session.secret, delivery, {
     online: () => control.online,
     live,
@@ -78,6 +79,7 @@ export function clientPath(
       schedule(false)
     },
     active: (carrier) => {
+      control.dataBuffered = buffered.get(carrier) ?? (() => 0)
       cooldown.reset(carrier.route)
       clearNotice()
       control.connected(carrier.route)
@@ -104,6 +106,7 @@ export function clientPath(
       busy: () => socket.bufferedAmount > 65536 || (route === 'relay' && control.congested()),
       close: () => socket.close()
     }
+    buffered.set(carrier, () => socket.bufferedAmount)
     socket.onmessage = (event) => {
       const message = typeof event.data === 'string' && h.channel.openText(event.data)
       if (!message) {

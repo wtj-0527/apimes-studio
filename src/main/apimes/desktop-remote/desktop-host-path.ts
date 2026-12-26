@@ -78,6 +78,7 @@ export function hostPath(
     },
     close
   )
+  const buffered = new WeakMap<Carrier, () => number>()
   const path: DesktopPath = new DesktopPath('host', id, secret, delivery, {
     live,
     online: () => control.online,
@@ -85,6 +86,7 @@ export function hostPath(
     suspect: () => {},
     lost: () => {},
     active: (carrier) => {
+      control.dataBuffered = buffered.get(carrier) ?? (() => 0)
       runtime = contexts.get(carrier)
       runtime?.activate()
       control.connected(carrier.route)
@@ -134,6 +136,7 @@ export function hostPath(
           approved = control.approved
         }
       }
+      let authorized = false
       let write: ((s: string) => void) | undefined
       const carrier: Carrier = {
         route,
@@ -147,6 +150,7 @@ export function hostPath(
         busy: () => ws.bufferedAmount > 65536 || (route === 'relay' && control.congested()),
         close: () => ws.close()
       }
+      buffered.set(carrier, () => ws.bufferedAmount)
       contexts.set(carrier, context)
       const timer = setTimeout(() => {
         if (path.active !== carrier) {
@@ -162,12 +166,16 @@ export function hostPath(
             write = reply
             void approved?.then((ok) => {
               if (ok && live() && ws.readyState === 1) {
+                authorized = true
                 path.receive(carrier, value)
               } else {
                 ws.close()
               }
             })
             return
+          }
+          if (!authorized) {
+            return ws.close()
           }
           path.receive(carrier, value)
         },
