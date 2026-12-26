@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { setApimesUpstreamTestMode } from '../../../../shared/branding/apimes-fork-mode'
 import { openCodexThread } from './codex-structured-thread-open'
 
+import { portableHistory } from './codex-portable-history'
 beforeEach(() => setApimesUpstreamTestMode(false))
 afterEach(() => setApimesUpstreamTestMode(true))
 
@@ -181,3 +182,69 @@ it('bounds encrypted checkpoints and refuses an oversized latest turn before cre
     await rm(home, { recursive: true, force: true })
   }
 })
+
+it.each(['latest', 'earlier', 'tool'])(
+  'retains text around an oversized %s image',
+  async (location) => {
+    const home = await mkdtemp(join(tmpdir(), 'codex-route-'))
+    try {
+      await mkdir(join(home, 'sessions'))
+      const path = join(home, 'sessions', 'test.jsonl')
+      const image = {
+        type: 'input_image',
+        image_url: `data:image/png;base64,${'A'.repeat(90000)}`
+      }
+      const small = { type: 'input_image', image_url: 'data:image/png;base64,AAAA' }
+      const omitted = { type: 'input_text', text: '[Image omitted from chat history]' }
+      const started = { type: 'event_msg', payload: { type: 'task_started' } }
+      const text = (value: string) => ({ type: 'input_text', text: value })
+      const message = (value: string) => ({
+        type: 'message',
+        role: 'user',
+        content: [text(value), small, ...(location === value ? [image] : [])]
+      })
+      const call = { type: 'function_call', call_id: 'pair' }
+      const result = {
+        type: 'function_call_output',
+        call_id: 'pair',
+        output: [text('result'), ...(location === 'tool' ? [image] : [])]
+      }
+      const response = (payload: unknown) => ({ type: 'response_item', payload })
+      await writeFile(
+        path,
+        [
+          { type: 'session_meta', payload: { id: 'original' } },
+          started,
+          response(message('earlier')),
+          started,
+          response(message('latest')),
+          response(call),
+          response(result)
+        ]
+          .map((row) => JSON.stringify(row))
+          .join('\n')
+      )
+      const history = await portableHistory(home, path, 'original', {})
+      expect(history).toEqual([
+        {
+          type: 'message',
+          role: 'user',
+          content: [text('earlier'), small, ...(location === 'earlier' ? [omitted] : [])]
+        },
+        {
+          type: 'message',
+          role: 'user',
+          content: [text('latest'), small, ...(location === 'latest' ? [omitted] : [])]
+        },
+        call,
+        {
+          type: 'function_call_output',
+          call_id: 'pair',
+          output: [text('result'), ...(location === 'tool' ? [omitted] : [])]
+        }
+      ])
+    } finally {
+      await rm(home, { recursive: true, force: true })
+    }
+  }
+)

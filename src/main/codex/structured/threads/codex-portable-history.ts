@@ -3,10 +3,11 @@ import { asRecord } from '../../../ai-vault/parsing/session-record-fields'
 import { readCodexLocalHistory } from '../../../native-chat/transcript-history/codex/codex-local-history'
 
 type Item = Record<string, unknown>
-type Turn = { items: Item[]; bytes: number; trimmed: boolean }
+type Image = { parts: unknown[]; index: number; savings: number }
+type Turn = { items: Item[]; bytes: number; trimmed: boolean; images: Image[] }
 
 function emptyTurn(): Turn {
-  return { items: [], bytes: 0, trimmed: false }
+  return { items: [], bytes: 0, trimmed: false, images: [] }
 }
 
 // A history resume can send the entire input before Codex checks auto-compaction.
@@ -30,6 +31,37 @@ function portable(item: Item): Item | null {
   const copy = { ...item }
   delete copy.encrypted_content
   return copy
+}
+
+const omittedImage = { type: 'input_text', text: '[Image omitted from chat history]' }
+const placeholderBytes = Buffer.byteLength(JSON.stringify(omittedImage))
+
+function trackImages(turn: Turn, item: Item): void {
+  const key = item.type === 'message' ? 'content' : 'output'
+  const parts = item[key]
+  if (!Array.isArray(parts)) {
+    return
+  }
+  parts.forEach((part, index) => {
+    if (asRecord(part)?.type === 'input_image') {
+      const savings = Buffer.byteLength(JSON.stringify(part)) - placeholderBytes
+      if (savings > 0) {
+        turn.images.push({ parts, index, savings })
+      }
+    }
+  })
+}
+
+// Prefer replacing one large image to losing the text or an entire turn.
+function shrinkImages(turn: Turn, excess: number): number {
+  let saved = 0
+  turn.images.sort((a, b) => a.savings - b.savings)
+  while (saved < excess && turn.images.length) {
+    const image = turn.images.pop()!
+    image.parts[image.index] = omittedImage
+    saved += image.savings
+  }
+  return saved
 }
 
 function isMessage(item: Item): boolean {
@@ -86,28 +118,48 @@ export async function portableHistory(
     if (current.bytes > budget || (current.trimmed && !isMessage(item))) {
       return
     }
-    const size = Buffer.byteLength(JSON.stringify(item)) + 1
-    if (current.bytes + size > budget) {
-      current.trimmed = replay = true
+    let total = current.bytes + Buffer.byteLength(JSON.stringify(item)) + 1
+    trackImages(current, item)
+    if (total > budget) {
+      replay = true
+      total -= shrinkImages(current, total - budget)
+    }
+    if (total > budget) {
+      current.trimmed = true
       current.items = current.items.filter(isMessage)
       current.bytes = Buffer.byteLength(JSON.stringify(current.items))
       if (!isMessage(item)) {
         return
       }
+      total = current.bytes + Buffer.byteLength(JSON.stringify(item)) + 1
     }
-    if (current.bytes + size > budget) {
+    if (total > budget) {
       current.items = []
       current.bytes = budget + 1
       return
     }
     current.items.push(item)
-    current.bytes += size
+    current.bytes = total
   }
 
   function finish() {
     turns.push(current)
     bytes += current.bytes
     current = emptyTurn()
+    if (bytes > budget && turns.length > 1) {
+      for (const turn of turns) {
+        if (!turn.images.length) {
+          continue
+        }
+        const saved = shrinkImages(turn, bytes - budget)
+        turn.bytes -= saved
+        bytes -= saved
+        if (bytes <= budget) {
+          replay = true
+          break
+        }
+      }
+    }
     while (bytes > budget && turns.length > 1) {
       replay = true
       bytes -= turns.shift()!.bytes
