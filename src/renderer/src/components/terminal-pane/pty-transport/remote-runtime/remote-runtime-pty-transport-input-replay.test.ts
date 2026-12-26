@@ -101,6 +101,18 @@ function emitInputAck(streamId: number, seq: number, payload = new Uint8Array())
   )
 }
 
+const ACKS: Record<string, 1> = { inputAck: 1 }
+const NO_ACKS: Record<string, 1> = {}
+
+/** The host's reply queue was full: it ends this stream only, and the connection stays up. */
+function overflowStream(callbacks = subscriptionCallbacks, code = 'delivery_unknown'): void {
+  callbacks?.onResponse({
+    ok: false,
+    error: { code, message: 'The reply queue is full. Check the result before trying again.' }
+  })
+  callbacks?.onClose?.()
+}
+
 /** Makes the `failAt`-th Input frame sent from now on throw, as a socket that died mid-write does. */
 function failInputFrame(failAt: number): void {
   let inputs = 0
@@ -151,7 +163,11 @@ function chunkedPastePlan(body: string): TerminalPastePlan {
 
 async function connectPane(
   capabilities: Record<string, 1>,
-  callbacks: { onWriteUnavailable?: () => void } = {},
+  callbacks: {
+    onWriteUnavailable?: () => void
+    onReplayData?: (data: string) => void
+    onError?: (message: string) => void
+  } = {},
   environmentId = 'env-1'
 ) {
   const { createRemoteRuntimePtyTransport } = await import('./remote-runtime-pty-transport')
@@ -327,4 +343,82 @@ describe('remote pane input across a silent outage', () => {
       transport.destroy?.()
     }
   )
+
+  it.each([
+    { capabilities: ACKS, resent: ['unanswered\r', 'held\r'] },
+    // Without acks nobody can tell whether the bytes ran, so they are never sent again.
+    { capabilities: NO_ACKS, resent: ['held\r'] }
+  ])(
+    'restores a terminal the host cut for a full queue without running input twice: $resent',
+    async ({ capabilities, resent }) => {
+      const onReplayData = vi.fn()
+      const { transport, streamId } = await connectPane(capabilities, { onReplayData })
+      transport.sendInput('applied\r', 'driving')
+      await vi.waitFor(() => expect(sentInputs()).toHaveLength(1))
+      if (capabilities.inputAck) {
+        emitInputAck(streamId, sentInputs()[0].seq)
+      }
+      transport.sendInput('unanswered\r', 'driving')
+      await vi.waitFor(() => expect(sentInputs()).toHaveLength(2))
+      const unanswered = sentInputs()[1]
+      onReplayData.mockClear()
+
+      overflowStream()
+      expect(transport.sendInput('held\r', 'driving')).toBe(true)
+      await reconnect(capabilities, 2)
+
+      await vi.waitFor(() =>
+        expect(
+          sentInputs(2)
+            .map((input) => input.text)
+            .join('')
+        ).toBe(resent.join(''))
+      )
+      if (capabilities.inputAck) {
+        // The same number lets the host drop it when it already ran.
+        expect(sentInputs(2)[0]).toEqual(unanswered)
+      }
+      expect(onReplayData.mock.calls.map(([data]) => data).join('')).toContain('prompt$ ')
+      expect(transport.isConnected()).toBe(true)
+    }
+  )
+
+  it('keeps recovering, at a slowing pace, while the queue stays full', async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    const onError = vi.fn()
+    const { transport } = await connectPane({ inputAck: 1 }, { onError })
+    const accept = runtimeSubscribe.getMockImplementation()!
+    runtimeSubscribe.mockImplementation(async (_args, callbacks) => {
+      queueMicrotask(() => overflowStream(callbacks))
+      return { unsubscribe: vi.fn(), sendBinary: subscriptionSendBinary }
+    })
+    overflowStream()
+    transport.sendInput('held\r', 'driving')
+    await vi.advanceTimersByTimeAsync(10_000)
+    const refused = runtimeSubscribe.mock.calls.length - 1
+    expect(refused).toBeGreaterThanOrEqual(5)
+    expect(refused).toBeLessThanOrEqual(7)
+
+    runtimeSubscribe.mockImplementation(accept)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(subscribeFrameCount()).toBe(2)
+    attachStream(latestSubscribePayload().streamId, { inputAck: 1 })
+    await vi.advanceTimersByTimeAsync(50)
+    expect(sentInputs(2).map((input) => input.text)).toEqual(['held\r'])
+    expect(onError).not.toHaveBeenCalled()
+  })
+
+  it('still gives up on a stream the host refuses for good', async () => {
+    vi.useFakeTimers()
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
+    await connectPane({ inputAck: 1 })
+    overflowStream(subscriptionCallbacks, 'forbidden')
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(runtimeSubscribe).toHaveBeenCalledTimes(1)
+  })
 })

@@ -45,8 +45,10 @@ export type SharedControlLogicalSubscription<TResult = unknown> = {
   sent: boolean
   closed: boolean
   closeAfterReady: boolean
-  /** Started again after a dropped delivery, and nothing has arrived since. */
-  restarting?: boolean
+  /** Times started again after a dropped delivery with nothing arriving since. */
+  restarts?: number
+  /** A channel stream that starts again in place after a dropped delivery: a pure read, text only. */
+  restartsInPlace?: boolean
   remoteSubscriptionId: string | null
   // Tag the first replay response as an authoritative snapshot so freshness gates accept it (#7718).
   pendingReplayTag?: boolean

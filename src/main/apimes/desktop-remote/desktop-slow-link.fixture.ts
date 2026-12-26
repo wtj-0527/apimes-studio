@@ -1,3 +1,4 @@
+import { DesktopLinkLog } from './desktop-link-log'
 import { expect, vi, type Mock } from 'vitest'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { clientPath } from './desktop-client-path'
@@ -56,7 +57,8 @@ export async function slowLink(
   const up = direction()
   const down = direction()
   const ended: string[] = []
-  const control = (side: string) => ({
+  const control = (side: 'host' | 'device') => ({
+    log: new DesktopLinkLog(side),
     grant: { grantId: 'grant' },
     signal: lifetime.signal,
     online: true,

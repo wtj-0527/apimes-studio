@@ -36,6 +36,7 @@ export class DesktopControl extends DesktopRecovery {
     desktopLinks.checkProxy?.()
     if (!this.live() || !this.resumable || (!this.continuity && !bypassesRelay(this.route))) {
       this.networkFailure = performance.now() < this.deadline
+      this.log.end(reason, this.relayCloseCode)
       return this.close()
     }
     const old = this.ws
@@ -88,7 +89,9 @@ export class DesktopControl extends DesktopRecovery {
       (error: unknown) => {
         if (!this.signal.aborted) {
           const reason = error instanceof Error ? error.message : ''
-          this.trace(reason === 'peer_offline' || refusals.has(reason) ? reason : 'lease_failed')
+          const known = reason === 'peer_offline' || refusals.has(reason) ? reason : 'lease_failed'
+          this.log.end(known)
+          this.trace(known)
           if (reason === 'desktop_account_limit') {
             this.failure = reason
           }

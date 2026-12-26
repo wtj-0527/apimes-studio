@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
+import { DesktopLinkLog } from './desktop-link-log'
 import { clientPath } from './desktop-client-path'
 import { DesktopDelivery } from './desktop-delivery'
 import { DesktopPath, resumeSecret, type Carrier } from './desktop-path'
@@ -146,6 +147,8 @@ async function link(plan: DesktopRoute[], first: DesktopRoute) {
     pairEpoch: 0,
     live: () => !lifetime.signal.aborted,
     close: vi.fn(),
+    stopWith: vi.fn(),
+    log: new DesktopLinkLog('device'),
     approved: Promise.resolve(true),
     connected: () => {},
     congested: () => false,

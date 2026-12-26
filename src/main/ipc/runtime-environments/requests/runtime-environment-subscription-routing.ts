@@ -20,10 +20,12 @@ import { isTimedPRRead } from '../../../../shared/remote-runtime/rpc/runtime-rpc
 import { enqueueRuntimeSubscription } from '../../../../shared/remote-runtime/rpc/runtime-rpc-subscription-queue'
 import { CLAIM_LEGACY_JOURNAL_RETIREMENT } from '../../../../shared/remote-runtime/protocol/legacy-journal-retirement-relay'
 import { isTelemetryEnabled } from '../../../telemetry/client'
+import { watchDesktopTerminals } from '../subscriptions/desktop-terminal-log'
 import { observeRemoteLegacyJournalRetirement } from '../subscriptions/remote-legacy-journal-retirement'
 import {
   executeSupportRoutedCall,
   shouldRouteSubscriptionBySupport,
+  subscriptionRestartsInPlace,
   subscribeSupportRoutedRuntimeEnvironment
 } from './runtime-environment-support-routing'
 import { pairedDesktopInstanceId } from '../connections/paired-desktop-instance-id'
@@ -131,8 +133,10 @@ export async function subscribeRuntimeEnvironment(
     markedUsed = true
     recordRuntimeEnvironmentUsage(userDataPath, environment.id, { runtimeId })
   }
+  const terminals = watchDesktopTerminals(environment.id, pairedConnection.endpoint, method)
   const callbacksWithMarkUsed = {
     onResponse: (response: Rpc.RuntimeRpcResponse<unknown>) => {
+      terminals?.onResponse(response)
       if (response.ok === true) {
         markUsedOnce(response._meta.runtimeId)
       }
@@ -147,6 +151,7 @@ export async function subscribeRuntimeEnvironment(
         message: withRuntimeUnreachableHint(environment, error.message, pairedConnection.endpoint)
       }),
     onClose: () => {
+      terminals?.onClose()
       callbacks.onEvent({ type: 'close' as const })
       callbacks.onClose()
     }
@@ -168,6 +173,7 @@ export async function subscribeRuntimeEnvironment(
             // its machine must not wake the host for it once Orca stopped it idle.
             idlePassive: preparation?.background === true || preparation?.wake !== true,
             personAsked: preparation?.background !== true && preparation?.personAsked === true,
+            restartsInPlace: subscriptionRestartsInPlace(method),
             signal
           }
         )
@@ -205,6 +211,7 @@ export async function subscribeRuntimeEnvironment(
               ? ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES
               : desktopRuntimeClientCapabilities(environment.id),
           idlePassive: preparation?.background,
+          restartsInPlace: subscriptionRestartsInPlace(method),
           signal
         }
       )

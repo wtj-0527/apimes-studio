@@ -2,6 +2,7 @@ import {
   invalidRemoteRuntimeResponseError,
   parseRemoteRuntimeRpcFrame
 } from '../requests/remote-runtime-request-frames'
+import { isRuntimeReplyLostError } from '../remote-runtime-client-error-classification'
 import type { RemoteRuntimeClientError } from '../remote-runtime-client-error'
 import { SEALED_FRAME_FAILURE_MESSAGES } from '../remote-runtime-sealed-frame'
 import type { SharedControlBinaryChannels } from './remote-runtime-shared-control-binary-channels'
@@ -32,6 +33,7 @@ export function dispatchSharedControlFrame(args: {
   retiredRequestIds: SharedControlRetiredRequestIds
   deviceToken: string
   send: (payload: unknown) => boolean
+  binaryChannels?: SharedControlBinaryChannels | null
 }): void {
   if (args.frame.type === 'keepalive') {
     refreshSharedControlPendingRequestTimeouts(args.pendingRequests)
@@ -50,11 +52,14 @@ export function dispatchSharedControlFrame(args: {
         idlePassive,
         send: args.send
       })
+    const lost = !response.ok && isRuntimeReplyLostError(response.error)
+    if (lost) {
+      // The host dropped the stream's output, not the stream: end it there too.
+      args.binaryChannels?.close(subscription)
+    }
     if (
-      !response.ok &&
-      response.error.code === 'delivery_unknown' &&
-      subscription.binaryChannel === undefined &&
-      !subscription.restarting &&
+      lost &&
+      (subscription.binaryChannel === undefined || subscription.restartsInPlace) &&
       !subscription.closeAfterReady
     ) {
       restartSharedControlSubscription({
@@ -62,17 +67,25 @@ export function dispatchSharedControlFrame(args: {
         subscription,
         retire: (id) => args.retiredRequestIds.retire(id),
         request,
-        send: (stream) =>
+        reopenChannel: (stream) => args.binaryChannels?.assign(stream, stream),
+        send: (stream) => {
+          // A failed send must leave the stream waiting, where the usual send would end it.
+          let sent = false
           sendSharedControlSubscription({
             subscriptions: args.subscriptions,
             subscription: stream,
             deviceToken: args.deviceToken,
-            send: args.send
+            send: (payload) => {
+              sent = args.send(payload)
+              return true
+            }
           })
+          stream.sent = sent
+        }
       })
       return
     }
-    subscription.restarting = false
+    subscription.restarts = 0
     handleSharedControlLogicalResponse({
       subscriptions: args.subscriptions,
       subscription,

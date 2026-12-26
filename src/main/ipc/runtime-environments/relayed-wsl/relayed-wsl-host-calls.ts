@@ -282,6 +282,7 @@ export function subscribeRelayedWslHost(
     callbacks: SharedControlSubscriptionCallbacks<unknown>
     idlePassive?: boolean
     personAsked?: boolean
+    restartsInPlace?: boolean
     signal?: AbortSignal
     /** What the stream's own socket would add, as a port forward's attach declares its tunnel. */
     channelCapabilities?: readonly RuntimeCapability[]
@@ -301,7 +302,8 @@ export function subscribeRelayedWslHost(
         ...(stream.channelCapabilities ?? [])
       ]),
       idlePassive: stream.idlePassive,
-      personAsked: stream.personAsked
+      personAsked: stream.personAsked,
+      restartsInPlace: stream.restartsInPlace
     }
   )
 }

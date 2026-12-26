@@ -9,7 +9,12 @@ function parse(value: string) {
 
 // Answers one request. When the queue is full a stream ends with an error, and the client starts it
 // again from a fresh snapshot. A plain reply uses the reserve. Only a full reserve ends the session.
-export function desktopReplies(delivery: DesktopDelivery, request: string, overflow: () => void) {
+export function desktopReplies(
+  delivery: DesktopDelivery,
+  request: string,
+  overflow: () => void,
+  dropped?: (kind: 'reply' | 'stream') => void
+) {
   let ended = false
   function unknown(meta?: unknown) {
     const id = operationId(request)
@@ -37,6 +42,7 @@ export function desktopReplies(delivery: DesktopDelivery, request: string, overf
         return
       }
       ended = !!streaming
+      dropped?.(ended ? 'stream' : 'reply')
       unknown(_meta)
     },
     binary(bytes: Payload) {
@@ -45,6 +51,7 @@ export function desktopReplies(delivery: DesktopDelivery, request: string, overf
       }
       if (!delivery.send(bytes)) {
         ended = true
+        dropped?.('stream')
         unknown()
       }
       return !ended

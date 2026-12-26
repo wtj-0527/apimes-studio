@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app } from 'electron'
 import { resolveObservabilityConsent } from '../../observability/index'
 import { getLogsDirectory } from '../../observability/logs-directory'
+import { openDesktopLinkHistory } from '../../observability/desktop-link-history'
 import { openRelayHistory } from '../../observability/relay-history'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
@@ -20,6 +21,7 @@ export function startMainProcessRelayService(runtimeRpc: OrcaRuntimeRpcServer): 
   }
   if (resolveObservabilityConsent().localFileEnabled) {
     void openRelayHistory(join(getLogsDirectory(), 'relay-history.json'))
+    void openDesktopLinkHistory(join(getLogsDirectory(), 'desktop-link-history.json'))
   }
   state.core.relayHost = installRelayHost({
     runtimeRpc,

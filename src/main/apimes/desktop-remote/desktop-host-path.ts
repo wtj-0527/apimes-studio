@@ -28,6 +28,11 @@ export function hostPath(
       control.close()
     }
   }
+  const end = (reason: string) => {
+    if (!signal.aborted) {
+      control.stopWith(reason)
+    }
+  }
   let approved: Promise<boolean> | undefined
   let committed = !previous
   const timeout = previous
@@ -60,7 +65,12 @@ export function hostPath(
       if (typeof body !== 'string') {
         return runtime.binary(body)
       }
-      const replies = desktopReplies(delivery, body, () => control.stopWith('result_overflow'))
+      const replies = desktopReplies(
+        delivery,
+        body,
+        () => control.stopWith('result_overflow'),
+        (kind) => control.log.queueFull(kind)
+      )
       runtime.text(
         body,
         (value) => {
@@ -79,20 +89,20 @@ export function hostPath(
         }
       )
     },
-    close
+    () => end('delivery_failed')
   )
   const buffered = new WeakMap<Carrier, () => number>()
   const path: DesktopPath = new DesktopPath('host', id, secret, delivery, {
     live,
     online: () => control.online,
-    expire: close,
+    expire: end,
     suspect: () => {},
-    lost: () => {},
-    active: (carrier) => {
+    lost: (reason) => control.log.pathLost(reason),
+    active: (carrier, reason) => {
       control.dataBuffered = buffered.get(carrier) ?? (() => 0)
       runtime = contexts.get(carrier)
       runtime?.activate()
-      control.connected(carrier.route)
+      control.connected(carrier.route, reason)
       control.stage = 'active'
       if (carrier.route === 'relay') {
         desktopRelays.set(deviceId, control.congested)
@@ -107,7 +117,7 @@ export function hostPath(
     control.onPause = () => path.pause()
     control.onDataLost = () => {
       if (path.active?.route === 'relay') {
-        path.drop(path.active)
+        path.drop(path.active, 'relay_lost')
       }
     }
   }

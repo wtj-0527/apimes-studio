@@ -33,6 +33,8 @@ export type RemoteRuntimeSubscriptionOptions = RemoteRuntimeSocketLivenessOption
   clientCapabilities?: readonly RuntimeCapability[]
   /** Background traffic (a poll): a host whose socket is passive doesn't count it as use. */
   idlePassive?: boolean
+  /** A pure read, text only: on one link it starts again in place when the host drops part of it. */
+  restartsInPlace?: boolean
   perMessageDeflate?: boolean
   outboundQueue?: RemoteRuntimeOutboundQueueOptions
   outboundMemoryBudget?: RemoteRuntimeOutboundMemoryBudget

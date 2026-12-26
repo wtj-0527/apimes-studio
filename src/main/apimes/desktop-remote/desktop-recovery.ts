@@ -3,7 +3,7 @@ import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import { DesktopAuthorization, type DesktopAuthority } from './desktop-authorization'
 import type WebSocket from 'ws'
 import { DesktopRelayLanes } from './desktop-relay-lanes'
-import { startSpan } from '../../observability/tracer'
+import { DesktopLinkLog, traceControl } from './desktop-link-log'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { refusals } from './desktop-lease'
 export abstract class DesktopRecovery {
@@ -59,14 +59,13 @@ export abstract class DesktopRecovery {
   route?: DesktopRoute
   resumable = false
   private started = performance.now()
-  private interrupted?: number
   protected interrupt(reason: string) {
-    this.interrupted ??= performance.now()
+    this.log.controlLost(reason, this.relayCloseCode)
     this.trace(reason)
   }
   protected restored(reason: string) {
     this.trace(reason)
-    this.interrupted = undefined
+    this.log.controlRestored(reason)
     this.attempts = 0
     clearTimeout(this.retry)
     this.pendingRetry = undefined
@@ -183,7 +182,8 @@ export abstract class DesktopRecovery {
       Math.ceil(deadline - performance.now())
     )
   }
-  connected(route: DesktopRoute) {
+  connected(route: DesktopRoute, reason?: string) {
+    this.log.connected(route, reason)
     this.route = route
     if (this.offer && !this.authorization) {
       const { api, grantId, sessionId } = this.offer
@@ -208,7 +208,10 @@ export abstract class DesktopRecovery {
     bindDesktopPeer(peer, this.signal, this.live)
   }
   stage = 'lease'
-  constructor(private side: 'host' | 'device') {}
+  constructor(
+    private side: 'host' | 'device',
+    readonly log = new DesktopLinkLog(side)
+  ) {}
   protected ws?: WebSocket
   protected authenticated = false
   get paired() {
@@ -229,30 +232,27 @@ export abstract class DesktopRecovery {
   dataBuffered = () => 0
   stopWith(reason: string) {
     if (!this.signal.aborted) {
+      this.log.end(reason, this.dataCloseCode ?? this.relayCloseCode)
       this.trace(reason)
       this.close()
     }
   }
   protected trace(reason: string) {
-    startSpan('desktop.control', {
-      kind: 'client',
-      attributes: {
-        reason,
-        stage: this.stage,
-        side: this.side,
-        dataCloseCode: this.dataCloseCode,
-        relayCloseCode: this.relayCloseCode,
-        relayStage: this.relayStage,
-        relayBufferedBytes: this.ws?.bufferedAmount ?? 0,
-        queuedBytes: this.lanes.queuedBytes(),
-        dataBufferedBytes: this.dataBuffered(),
-        route: this.route ?? 'connecting',
-        durationMs: Math.round(performance.now() - this.started),
-        recoveryMs:
-          this.interrupted === undefined ? 0 : Math.round(performance.now() - this.interrupted),
-        attempt: this.attempts
-      }
-    }).end()
+    traceControl({
+      reason,
+      stage: this.stage,
+      side: this.side,
+      dataCloseCode: this.dataCloseCode,
+      relayCloseCode: this.relayCloseCode,
+      relayStage: this.relayStage,
+      relayBufferedBytes: this.ws?.bufferedAmount ?? 0,
+      queuedBytes: this.lanes.queuedBytes(),
+      dataBufferedBytes: this.dataBuffered(),
+      route: this.route ?? 'connecting',
+      durationMs: Math.round(performance.now() - this.started),
+      recoveryMs: Math.round(this.log.controlLostMs ?? 0),
+      attempt: this.attempts
+    })
   }
   protected end(reason: string) {
     this.denied = true

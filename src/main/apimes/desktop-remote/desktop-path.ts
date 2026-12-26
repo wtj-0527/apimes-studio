@@ -40,7 +40,7 @@ export class DesktopPath {
     this.heartbeat = new DesktopPathHeartbeat(
       hooks.suspect,
       () => hooks.recovered?.(),
-      (path) => this.drop(path),
+      (path) => this.drop(path, 'heartbeat_timeout'),
       (id) => this.window?.note(id)
     )
   }
@@ -156,7 +156,7 @@ export class DesktopPath {
       }
       throw new Error('unexpected')
     } catch {
-      this.drop(path)
+      this.drop(path, 'protocol_error')
     }
   }
   private receiveActive(path: Carrier, msg: ActiveMessage) {
@@ -171,7 +171,7 @@ export class DesktopPath {
       return
     }
     if (msg.type === 'end') {
-      return this.hooks.expire()
+      return this.hooks.expire('peer_ended')
     }
     if (msg.type === 'ping') {
       return path.send(JSON.stringify({ type: 'pong', id: msg.id }))
@@ -204,7 +204,7 @@ export class DesktopPath {
     this.key.fill(0)
     this.key = key
     this.epoch = epoch
-    this.hooks.active(path)
+    this.hooks.active(path, this.heartbeat.suspected ? 'route_silent' : 'preferred_route')
     const window = desktopFeature('heartbeat')
       ? new DesktopPathWindow((id) => path.send(JSON.stringify({ type: 'ping', id })))
       : undefined
@@ -242,7 +242,7 @@ export class DesktopPath {
       this.drop(this.pending.path)
     }
     if (this.current && !routes.includes(this.current.route)) {
-      this.drop(this.current)
+      this.drop(this.current, 'route_disabled')
     }
   }
   pause() {
@@ -250,10 +250,10 @@ export class DesktopPath {
       this.drop(this.pending.path)
     }
     if (this.current) {
-      this.drop(this.current)
+      this.drop(this.current, 'paused')
     }
   }
-  drop(path: Carrier) {
+  drop(path: Carrier, reason = 'path_closed') {
     if (this.closed) {
       return
     }
@@ -268,8 +268,8 @@ export class DesktopPath {
       this.current = undefined
       this.heartbeat.stop()
       this.delivery.detach()
-      this.expiry ??= setTimeout(this.hooks.expire, 90000)
-      this.hooks.lost()
+      this.expiry ??= setTimeout(() => this.hooks.expire('recovery_expired'), 90000)
+      this.hooks.lost(reason)
     }
     path.close()
   }

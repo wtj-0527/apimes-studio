@@ -1,3 +1,4 @@
+import { AGENT_SESSION_AVAILABILITY_METHOD } from '../../../../shared/agent-session/agent-discovery/agent-session-agent-availability'
 import { waitForPromiseWithSignal } from '../../../../shared/concurrency/abort-signal-reason'
 import type { PairedRuntimeConnection } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
 import type { RuntimeRpcResponse } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
@@ -75,6 +76,12 @@ export function shouldRouteSubscriptionBySupport(method: string): boolean {
     // Every remote chat holds one; share the control socket rather than open a socket per pane.
     method === 'orchestration.workerApprovalsSubscribe'
   )
+}
+
+/** Streams whose owner opens again only when the host reconnects, so a dropped delivery alone would
+ *  stop them. Every one is a pure read that sends its whole state first. */
+export function subscriptionRestartsInPlace(method: string): boolean {
+  return shouldRouteSubscriptionBySupport(method) || method === AGENT_SESSION_AVAILABILITY_METHOD
 }
 
 export function executeSupportRoutedCall(

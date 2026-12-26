@@ -241,7 +241,11 @@ export function desktopOpener(
       }
       try {
         if (path) {
-          return !!path.active && path.delivery.send(body)
+          const sent = path.active && path.delivery.send(body)
+          if (sent === false) {
+            control.log.queueFull('request')
+          }
+          return !!sent
         }
         const { selected, channel } = transport
         const frame = typeof body === 'string' ? channel.sealText(body) : channel.sealBinary(body)

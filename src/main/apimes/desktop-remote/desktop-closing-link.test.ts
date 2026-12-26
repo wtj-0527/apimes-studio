@@ -2,6 +2,7 @@ import { once } from 'node:events'
 import { afterEach, expect, it, vi } from 'vitest'
 import { WebSocket, WebSocketServer } from 'ws'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
+import { DesktopLinkLog } from './desktop-link-log'
 import { clientPath } from './desktop-client-path'
 import { hostPath } from './desktop-host-path'
 import { resumeSecret } from './desktop-path'
@@ -30,13 +31,14 @@ async function connect() {
   await once(server, 'listening')
   const lifetime = new AbortController()
   const ended: string[] = []
-  const control = (side: string) => ({
+  const control = (side: 'host' | 'device') => ({
     grant: { grantId: 'grant' },
     signal: lifetime.signal,
     online: true,
     paired: true,
     pairEpoch: 0,
     live: () => !lifetime.signal.aborted,
+    log: new DesktopLinkLog(side),
     close: () => ended.push(side),
     stopWith: (reason: string) => ended.push(reason),
     approved: Promise.resolve(true),
@@ -154,5 +156,5 @@ it('still ends the session when the peer breaks the protocol', async () => {
     throw broken
   })
   path.delivery.send(JSON.stringify({ id: 2, method: 'write', size: 1 }))
-  expect(ended).toEqual(['device'])
+  expect(ended).toEqual(['delivery_failed'])
 })

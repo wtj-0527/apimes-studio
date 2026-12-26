@@ -60,29 +60,30 @@ export function clientPath(
         events.onBinary(body)
       }
     },
-    close
+    () => control.stopWith('delivery_failed')
   )
   const buffered = new WeakMap<Carrier, () => number>()
   const path: DesktopPath = new DesktopPath('device', session.id, session.secret, delivery, {
     online: () => control.online,
     live,
-    expire: () => {
+    expire: (reason) => {
       notice?.('unknown')
-      close()
+      control.stopWith(reason)
     },
     suspect: () => retry.request(false, true),
     recovered: () => retry.recovered(),
-    lost: () => {
+    lost: (reason) => {
+      control.log.pathLost(reason)
       brief = setTimeout(() => notice?.('restoring'), 2000)
       waiting = setTimeout(() => notice?.('waiting'), 15000)
       retry.plan()
     },
-    active: (carrier) => {
+    active: (carrier, reason) => {
       control.dataBuffered = buffered.get(carrier) ?? (() => 0)
       cooldown.reset(carrier.route)
       retry.connected()
       clearNotice()
-      control.connected(carrier.route)
+      control.connected(carrier.route, reason)
       control.stage = 'active'
       stats.authenticated(carrier.route)
       onRoute(carrier.route)
@@ -210,7 +211,7 @@ export function clientPath(
       notice?.('control')
     }
     if (path.active?.route === 'relay') {
-      path.drop(path.active)
+      path.drop(path.active, 'relay_lost')
     }
   }
   control.onPaired = () => {
