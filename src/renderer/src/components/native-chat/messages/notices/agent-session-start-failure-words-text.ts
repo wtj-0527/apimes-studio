@@ -6,6 +6,11 @@ import {
 } from '../../../../../../shared/agent-session/failures/agent-session-failure-copy'
 
 export const START_FAILURE_PIECES = {
+  codexProviderHistoryUnavailable: () =>
+    translate(
+      'components.native-chat.failureWords.codexProviderHistoryUnavailable',
+      COPY.codexProviderHistoryUnavailable
+    ),
   autoPermissionUnavailable: (values) =>
     translate(
       'components.native-chat.failureWords.autoPermissionUnavailable',

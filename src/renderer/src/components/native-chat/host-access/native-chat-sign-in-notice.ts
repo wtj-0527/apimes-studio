@@ -95,6 +95,14 @@ export function nativeChatSetupAction(
   setup: NativeChatHostSetup | null | undefined,
   t: Translate = translate
 ): { label: string; primary: true; disabled: boolean; onClick: () => void } | undefined {
+  if (kind === 'codexProviderHistoryUnavailable' && setup?.newCodexChat) {
+    return {
+      label: t('components.native-chat.failureWords.newCodexChat', 'Start a new chat'),
+      primary: true,
+      disabled: false,
+      onClick: setup.newCodexChat
+    }
+  }
   const signIn = setup?.signIn
   if (signIn && !signIn.signedIn && isNativeChatSignInFailureKind(kind, signIn)) {
     return {

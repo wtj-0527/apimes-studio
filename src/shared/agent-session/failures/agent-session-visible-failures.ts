@@ -39,6 +39,7 @@ const SETUP_FAILURE_KINDS: ReadonlySet<string> = new Set([
   'notSignedIn',
   'claudeAccountFolderMissing',
   'cliMissing',
+  'codexProviderHistoryUnavailable',
   'modelNotSelected'
 ])
 

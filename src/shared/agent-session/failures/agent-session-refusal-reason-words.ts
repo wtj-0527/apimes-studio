@@ -121,6 +121,10 @@ const REASON_WORDS = {
     notSignedIn: { fact: 'notSignedIn', action: 'actFirst' },
     antigravityAuthUnreachable: { fact: 'antigravityAuthUnreachable', action: 'retry' },
     cliMissing: { fact: 'cliMissing', action: 'actFirst' },
+    codexProviderHistoryUnavailable: {
+      fact: 'codexProviderHistoryUnavailable',
+      action: 'goElsewhere'
+    },
     historyTooLarge: { fact: 'historyTooLarge', action: 'goElsewhere' },
     managedAccountEnvOverride: { fact: 'managedAccountEnvOverride', action: 'actFirst' },
     accountSwitchInProgress: { fact: 'accountSwitchInProgress', action: 'wait' },

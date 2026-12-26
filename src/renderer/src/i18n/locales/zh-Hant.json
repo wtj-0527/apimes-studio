@@ -23274,6 +23274,8 @@
         "signInFirst": "請先登入。",
         "signInThenRunCommand": "請登入，然後重新執行 /{{command}}。",
         "signInThenSend": "請登入，然後重新傳送你的訊息。",
+        "codexProviderHistoryUnavailable": "Codex 無法在所選線路上還原這段對話。原聊天仍保留在這裡。",
+        "newCodexChat": "新增聊天",
         "historyTooLarge": "此對話的歷史記錄過大，無法在此恢復。",
         "managedAccountEnvOverride": "此次 Claude 啟動設定了自己的 Anthropic 登入變數。請移除這些變數以使用受管理的 Claude 帳戶。",
         "accountSwitchInProgress": "{{agent}} 在此主機上的設定正在變更。請在完成後重試。",

@@ -60,7 +60,7 @@ async function endClosedStructuredAgentSessionChild(
     expected: true,
     ...(closed === 'kill-delivered' ? { deathEvidenceKind: closed } : {}),
     ...(outcomeLost ? { outcomeLost: true as const } : {}),
-    reason: 'closed by Orca',
+    reason: 'closed by APIMes Studio',
     ...(unanswered ? { startupUnanswered: true } : {})
   })
   context.restartWitness?.stopped(sessionId)

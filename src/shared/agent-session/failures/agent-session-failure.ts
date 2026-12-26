@@ -41,6 +41,7 @@ export const AGENT_SESSION_FAILURE_KINDS = [
   'antigravityAuthUnreachable',
   /** The agent's CLI is not installed where the chat runs: its spawn found no such file. */
   'cliMissing',
+  'codexProviderHistoryUnavailable',
   'historyTooLarge',
   'managedAccountEnvOverride',
   'accountSwitchInProgress',
@@ -268,9 +269,8 @@ export function agentSessionFailureFact<TKind extends AgentSessionFailureKind>(
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 export function isProviderDiagnostic(value: unknown): value is ProviderDiagnostic {
   return (
