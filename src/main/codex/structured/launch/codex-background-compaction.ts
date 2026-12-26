@@ -115,7 +115,11 @@ export async function prepareCodexThreadLaunch(
     init: unknown
     log: { logger?: StructuredAgentSessionLogger; sessionId: string }
   }
-): Promise<{ launch: CodexStructuredLaunch; backgroundCompactionApplied?: boolean }> {
+): Promise<{
+  launch: CodexStructuredLaunch
+  configRead?: unknown
+  backgroundCompactionApplied?: boolean
+}> {
   const reattached = connection.relay?.reattached === true || connection.relay?.rebuilt === true
   const withSkills = await withCodexBotToolsAndSkills(connection, opening, options.log)
   const launch = await withCodexBackgroundCompaction(connection, withSkills.launch, {
@@ -129,6 +133,7 @@ export async function prepareCodexThreadLaunch(
   const trackApplied = !reattached && !launch.readOnly && codexSupportsAsyncCompaction(version)
   return {
     launch,
+    configRead: withSkills.configRead,
     ...(trackApplied
       ? { backgroundCompactionApplied: Boolean(launch.threadConfig?.['features.async_compaction']) }
       : {})

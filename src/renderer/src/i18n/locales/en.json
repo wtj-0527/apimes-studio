@@ -23311,6 +23311,8 @@
         "signInFirst": "Sign in first.",
         "signInThenRunCommand": "Sign in, then run /{{command}} again.",
         "signInThenSend": "Sign in, then send your message again.",
+        "codexProviderHistoryUnavailable": "Codex couldn’t load this chat’s history on the selected provider. Your original chat is still here.",
+        "newCodexChat": "Start a new chat",
         "historyTooLarge": "This conversation's history is too large to restore here.",
         "managedAccountEnvOverride": "This Claude launch sets its own Anthropic sign-in variables. Remove them to use a managed Claude account.",
         "accountSwitchInProgress": "{{agent}}'s setup is changing on this host. Try again after it finishes.",
