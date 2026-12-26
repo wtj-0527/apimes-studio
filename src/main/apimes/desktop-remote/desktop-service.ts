@@ -115,7 +115,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
   desktopLinks.checkProxy = checkProxy
   const sleep = () => {
     sleeping = true
-    service?.suspend()
+    service?.suspend(true)
   }
   const wake = () => {
     sleeping = false

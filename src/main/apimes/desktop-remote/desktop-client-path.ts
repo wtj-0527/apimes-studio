@@ -186,18 +186,26 @@ export function clientPath(
         }
       })
   }
-  control.migrate = (routes) => {
+  control.onPause = () => {
+    sequence++
+    path.pause()
+  }
+  control.onNetwork = () => schedule(false)
+  control.migrate = (routes, force) => {
     sequence++
     allowed = routes
     if (path.active && !allowed.includes(path.active.route)) {
       path.drop(path.active)
     }
-    schedule(true)
+    if (force || !path.active) {
+      schedule(true)
+    }
   }
   const monitor = setInterval(() => {
-    if (!path.active) {
+    if (ready && !path.active) {
       schedule(false)
     } else if (
+      path.active &&
       desktopFeature('migration') &&
       performance.now() - last >= 60000 &&
       path.active.route !== allowed[0]

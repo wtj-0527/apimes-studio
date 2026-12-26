@@ -70,6 +70,7 @@ export function hostPath(
     }
   })
   control.continuity = true
+  control.onPause = () => path.pause()
   control.onDataLost = () => {
     if (path.active?.route === 'relay') {
       path.drop(path.active)
@@ -151,13 +152,19 @@ export function hostPath(
     }
     if (msg.method === 'peer' && typeof msg.offerSdp === 'string' && msg.offerSdp.length <= 65536) {
       pending = true
-      void answerPeer(msg.offerSdp, (s) => {
-        if (!control.mayOpen()) {
-          return s.close()
-        }
-        control.bindPeer(s)
-        add(s, 'peer')
-      })
+      void answerPeer(
+        msg.offerSdp,
+        (s) => {
+          if (!control.mayOpen()) {
+            return s.close()
+          }
+          control.bindPeer(s)
+          add(s, 'peer')
+        },
+        undefined,
+        undefined,
+        true
+      )
         .then((answer) => reply(JSON.stringify(answer)))
         .catch(() => reply('null'))
         .finally(() => {

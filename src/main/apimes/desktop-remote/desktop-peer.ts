@@ -54,7 +54,8 @@ export async function dialPeer(
             throw new Error('peer refused')
           }
           return answer
-        }
+        },
+        control.continuity
       ).catch(reject)
     })
     return { socket }

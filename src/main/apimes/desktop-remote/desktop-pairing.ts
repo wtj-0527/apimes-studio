@@ -156,6 +156,14 @@ export class DesktopService extends DesktopInvitations {
           cmd.action === 'reconnect'
             ? cmd.id === id && this.changes.reconnect(id)
             : this.changes.update(id, this.routes.get(id), previous, next)
+        const link = this.controls.get(id)
+        const routes = desktopRoutes.filter((route) => next[route])
+        if (link?.migrate && routes.length) {
+          if (cmd.action === 'setRoute' || restart) {
+            link.migrate(routes, restart)
+          }
+          continue
+        }
         if (!restart) {
           continue
         }

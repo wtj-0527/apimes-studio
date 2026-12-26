@@ -214,6 +214,14 @@ export class DesktopPath {
     }
     this.pulse = setTimeout(this.tick, timeout)
   }
+  pause() {
+    if (this.pending) {
+      this.drop(this.pending.path)
+    }
+    if (this.current) {
+      this.drop(this.current)
+    }
+  }
   drop(path: Carrier) {
     if (this.closed) {
       return

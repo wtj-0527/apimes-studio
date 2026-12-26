@@ -18,7 +18,32 @@ export abstract class DesktopRecovery {
   onRelayLost?: () => void
   onPaired?: () => void
   onDataLost?: () => void
-  migrate?: (routes: DesktopRoute[]) => void
+  migrate?: (routes: DesktopRoute[], force: boolean) => void
+  onPause?: () => void
+  onNetwork?: () => void
+  private asleep?: number
+  suspend(sleep: boolean) {
+    if (!sleep) {
+      return this.close()
+    }
+    if (!this.continuity || !this.independent || !this.onPause) {
+      return this.close()
+    }
+    this.asleep = Date.now()
+    this.onPause()
+    this.authorization?.pause()
+  }
+  wake() {
+    if (this.asleep === undefined) {
+      return
+    }
+    const elapsed = Date.now() - this.asleep
+    this.asleep = undefined
+    if (elapsed < 0 || elapsed >= 90000) {
+      return this.close()
+    }
+    this.authorization?.wake(elapsed)
+  }
   get paired() {
     return this.authenticated
   }
@@ -26,6 +51,9 @@ export abstract class DesktopRecovery {
     return this.authorization?.approved.promise
   }
   get online() {
+    if (this.asleep !== undefined) {
+      return false
+    }
     return !!this.authorization?.online && this.live()
   }
   dataLane() {
@@ -74,9 +102,7 @@ export abstract class DesktopRecovery {
       : performance.now() < (this.pendingUntil || this.deadline)
   }
   mayOpen = () =>
-    this.live() &&
-    performance.now() < this.deadline &&
-    (!this.independent || !!this.authorization?.online)
+    this.live() && performance.now() < this.deadline && (!this.independent || this.online)
   protected arm(deadline: number) {
     this.deadline = deadline
     clearTimeout(this.timer)
@@ -197,6 +223,7 @@ export abstract class DesktopRecovery {
   }
   protected pendingRetry?: () => void
   retryNow() {
+    this.onNetwork?.()
     if (this.pendingRetry) {
       clearTimeout(this.retry)
       this.pendingRetry()
@@ -214,6 +241,9 @@ export abstract class DesktopRecovery {
         this.end('expired')
       }
     }
-    this.retry = setTimeout(this.pendingRetry, Math.min(4000, 250 * 2 ** this.attempts++))
+    this.retry = setTimeout(
+      this.pendingRetry,
+      Math.min(4000, 250 * 2 ** this.attempts++) * (this.continuity ? 0.8 + 0.2 * Math.random() : 1)
+    )
   }
 }

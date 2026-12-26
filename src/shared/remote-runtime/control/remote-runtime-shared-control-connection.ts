@@ -72,7 +72,7 @@ export class RemoteRuntimeSharedControlConnection {
     }))
     this.readiness = new SharedControlReadinessTimer(options, {
       getState: () => this.state,
-      isOpen: () => this.channel?.state() === 'open',
+      isOpen: () => this.channel?.state() === 'open' && !this.channel.recovering?.(),
       resetAttempt: () => this.reconnect.resetAttempt(),
       retire: this.handleSocketClosed,
       probe: (timeoutMs) => this.request('status.get', { probe: true }, timeoutMs),

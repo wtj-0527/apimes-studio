@@ -64,6 +64,7 @@ async function dial(
   if (sessionId && control.resumable && response.desktopRenewV1 === sessionId) {
     control.negotiate(control.api.authority, control.grant.grantId, sessionId)
     if (key && response.continuity === 1) {
+      control.continuity = true
       session = { id: sessionId, secret: key }
     }
   }

@@ -60,6 +60,33 @@ export class DesktopAuthorization {
   ) {}
 
   readonly approved = Promise.withResolvers<boolean>()
+  private generation = 0
+  private sleeping = false
+  private remaining = 0
+  pause() {
+    this.generation++
+    this.sleeping = true
+    this.verifying = true
+    this.remaining = this.deadline - performance.now()
+    clearTimeout(this.renewal)
+    clearTimeout(this.watch)
+    clearTimeout(this.expiry)
+  }
+  wake(elapsed: number) {
+    if (!this.sleeping || this.lifetime.signal.aborted) {
+      return
+    }
+    this.sleeping = false
+    if (this.remaining <= elapsed) {
+      return this.deny('authorization_expired')
+    }
+    this.onlineUntil = performance.now() + this.remaining - elapsed
+    this.offlineUntil = this.onlineUntil
+    this.unavailable = false
+    this.arm()
+    void this.call('renew')
+    void this.call('watch')
+  }
   start() {
     this.expiry = setTimeout(
       () => this.deny('authorization_expired'),
@@ -77,7 +104,11 @@ export class DesktopAuthorization {
   get confirmed() {
     return this.onlineUntil > 0
   }
+  private verifying = false
   get online() {
+    if (this.verifying || this.sleeping) {
+      return false
+    }
     return !this.lifetime.signal.aborted && performance.now() < this.onlineUntil
   }
   private get deadline() {
@@ -114,6 +145,7 @@ export class DesktopAuthorization {
     }
   }
   private async call(action: 'renew' | 'watch') {
+    const generation = this.generation
     if (!this.api.enabled()) {
       return this.deny('authorization_disabled')
     }
@@ -131,7 +163,7 @@ export class DesktopAuthorization {
         this.api.request(action, body, operationId, signal),
         signal
       )
-      if (this.lifetime.signal.aborted) {
+      if (this.lifetime.signal.aborted || generation !== this.generation) {
         return
       }
       if (
@@ -159,7 +191,7 @@ export class DesktopAuthorization {
       }
       this.accept(value, operationId, started)
     } catch (error) {
-      if (this.lifetime.signal.aborted) {
+      if (this.lifetime.signal.aborted || generation !== this.generation) {
         return
       }
       if (!(error instanceof AuthorizationUnavailable)) {
@@ -201,6 +233,7 @@ export class DesktopAuthorization {
       started + Math.min(300000, offlineUntil - serverNow, planExpiresAt - serverNow)
     )
     this.unavailable = false
+    this.verifying = false
     this.attempt = 0
     this.arm()
     if (first && this.online) {
