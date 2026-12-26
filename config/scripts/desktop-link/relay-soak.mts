@@ -1,53 +1,64 @@
-import { writeFileSync } from 'node:fs'
-import { setTimeout as delay } from 'node:timers/promises'
 import assert from 'node:assert/strict'
+import { setTimeout as delay } from 'node:timers/promises'
+import { measure } from './measure.mts'
 import { session } from './product-session.mts'
-const [dir, _side, seconds = '60', fault = ''] = process.argv.slice(2)
+const [dir, seconds, fault] = process.argv.slice(2)
 const duration = Number(seconds) * 1000
-let writes = 0
-const link = await session(async (_, { id }) => {
-  writes++
+const outages = ['429', '502', 'timeout'] as const
+const progress = { completed: 0, issued: 0, writes: 0, checkpoint: 0, outages: 0 }
+let begin = performance.now()
+const link = await session(async (_, { id, verify }) => {
+  progress.writes = host.execute(String(id), progress.writes, true, fault)
+  if (verify) {
+    progress.checkpoint = progress.writes
+  }
   return id
 })
-await link.change('relay')
-const started = Date.now()
-let completed = 0
-try {
-  while (Date.now() - started < duration) {
-    const id = writes + 1
-    const result = await link.call('write', { id })
-    assert.equal(result, id)
-    completed++
-    await delay(250)
-  }
-  if (fault === 'loss' || fault === 'duplicate') {
-    throw new Error(`fault:${fault}`)
-  }
-  const stats = {
-    side: 'host',
+const sides = ['host', 'device'].map((side) =>
+  measure(dir, side, true, () => ({
+    side,
     scenario: 'relay',
     route: 'relay',
-    selected: undefined,
-    checkpoint: completed,
-    completed,
-    issued: completed,
-    writes,
-    activations: 1,
-    peak: 0,
-    ms: Date.now() - started,
-    p95: undefined,
-    memory: [process.memoryUsage().rss],
-    timers: [],
-    counters: {
-      lost: 0,
-      duplicates: 0,
-      unauthorized: 0,
-      disconnects: link.stats().disconnects,
-      reason: ''
-    }
-  }
-  writeFileSync(`${dir}/host.json`, JSON.stringify(stats))
-  writeFileSync(`${dir}/device.json`, JSON.stringify({ ...stats, side: 'device' }))
-} finally {
-  link.close()
+    ...progress,
+    ...link.stats(),
+    ms: performance.now() - begin
+  }))
+)
+const [host] = sides
+await link.change('relay')
+begin = performance.now()
+for (const side of sides) {
+  side.sample()
+  setInterval(side.sample, 60000).unref()
+  setInterval(side.record, 5000).unref()
 }
+// The report service fails in every way it can, once per hour or once in a short run.
+async function interrupt() {
+  const period = duration >= 7200000 ? 3600000 : duration
+  while (duration >= 150000 && performance.now() - begin + 100000 < duration) {
+    const next = performance.now() + period
+    await delay(20000, undefined, { ref: false })
+    for (const mode of outages) {
+      link.backend(mode)
+      await delay(20000, undefined, { ref: false })
+      link.backend('ok')
+      progress.outages++
+      await delay(5000, undefined, { ref: false })
+    }
+    await delay(Math.max(0, next - performance.now()), undefined, { ref: false })
+  }
+}
+void interrupt()
+while (performance.now() - begin < duration) {
+  const verify = !progress.checkpoint && performance.now() - begin >= 86400000
+  const id = ++progress.issued
+  assert.equal(await link.call('write', { id, verify }), id)
+  progress.completed++
+  await delay(250)
+}
+assert.equal(link.stats().disconnects, 0)
+for (const side of sides) {
+  side.qualify(duration, progress.completed)
+}
+assert.equal(progress.writes, progress.completed)
+process.exit(0)

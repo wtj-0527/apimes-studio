@@ -159,12 +159,15 @@ state = "failed"
 try:
     os.nice(10)
     (root / "seed").write_text(secrets.token_urlsafe(32))
-    relay = launch("hub", "127.0.0.1")
-    while not (root / "port").exists():
-        if relay.poll() != None or time.monotonic() - start > 20:
-            raise RuntimeError("environment: hub unavailable")
-        time.sleep(0.1)
-    for side in ("host", "device"):
+    if route == "relay":
+        launch("relay-soak", str(args.seconds), args.fault or "")
+    else:
+        relay = launch("hub", "127.0.0.1")
+        while not (root / "port").exists():
+            if relay.poll() != None or time.monotonic() - start > 20:
+                raise RuntimeError("environment: hub unavailable")
+            time.sleep(0.1)
+    for side in () if route == "relay" else ("host", "device"):
         launch(
             "endpoint",
             side,
@@ -204,9 +207,10 @@ try:
                 "writes": host["checkpoint"],
                 "time": time.time(),
             }
-        if exits[0] != None or any(code not in (None, 0) for code in exits):
+        hub, ends = ([None], exits) if route == "relay" else (exits[:1], exits[1:])
+        if hub != [None] or any(code not in (None, 0) for code in ends):
             raise RuntimeError("endpoint failure")
-        if exits[1:] == [0, 0]:
+        if all(code == 0 for code in ends):
             if (
                 result["host"]["writes"] != result["device"]["completed"]
                 or not result["host"]["writes"]

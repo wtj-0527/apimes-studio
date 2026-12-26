@@ -33,7 +33,7 @@ export async function network(fast = false) {
   const pending = new Set<ServerResponse>()
   const release = () => {
     for (const response of pending) {
-      response.end(JSON.stringify({ serverNow: Date.now(), revoked: [], suspended: [] }))
+      response.destroy()
     }
     pending.clear()
   }
@@ -41,10 +41,17 @@ export async function network(fast = false) {
     req.resume()
     const watch = req.url === '/desktop-watch'
     if (mode === 'timeout') {
+      pending.add(res)
+      res.once('close', () => pending.delete(res))
       return
     }
-    if (mode === '429' || mode === '502') {
-      res.writeHead(Number(mode))
+    if (mode === '429') {
+      res.writeHead(429, { 'retry-after': '1' })
+      res.end(JSON.stringify({ error: 'rate_limited' }))
+      return
+    }
+    if (mode === '502') {
+      res.writeHead(502)
       res.end()
       return
     }
@@ -178,6 +185,7 @@ export async function network(fast = false) {
     leases: () => leases,
     backend(next: typeof mode) {
       mode = next
+      release()
     },
     outage(down: boolean) {
       if (down) {
