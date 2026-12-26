@@ -13,29 +13,16 @@ export function operationId(body: OperationBody) {
   }
 }
 export class DesktopOperations {
-  static readonly maxNumbers = 10000
   private summaries = new Map<string, { digest: string; sequence: number }>()
-  private numbers = new Map<string, number>()
   private next = 0
   private floor = 0
-  assign(id: string, account: (delta: number) => void) {
-    const existing = this.numbers.get(id)
-    if (existing) {
-      return existing
-    }
-    if (this.numbers.size >= DesktopOperations.maxNumbers) {
-      return undefined
-    }
+  assign(_id: string) {
     const sequence = this.next + 1
-    this.numbers.set(id, sequence)
-    this.next = Math.max(this.next, sequence)
-    account(64)
+    this.next = sequence
     return sequence
   }
-  clear(account?: (delta: number) => void) {
-    account?.(-this.numbers.size * 64)
+  clear() {
     this.summaries.clear()
-    this.numbers.clear()
   }
   accept(body: OperationBody, sequence: number, account: (delta: number) => void) {
     if (typeof body !== 'string') {

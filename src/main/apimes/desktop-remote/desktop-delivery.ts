@@ -88,10 +88,7 @@ export class DesktopDelivery {
     const bytes = Buffer.from(body)
     const cost = length + 512
     this.account(cost)
-    const operationSeq = id ? this.operations.assign(id, (delta) => this.account(delta)) : undefined
-    if (id && !operationSeq) {
-      return false
-    }
+    const operationSeq = id ? this.operations.assign(id) : undefined
     if (id) {
       this.pending.add(id)
     }
@@ -141,7 +138,7 @@ export class DesktopDelivery {
     this.detach()
     this.out.clear()
     this.pending.clear()
-    this.operations.clear((delta) => this.account(delta))
+    this.operations.clear()
     this.account(-this.used)
   }
   validate(cursor: number) {

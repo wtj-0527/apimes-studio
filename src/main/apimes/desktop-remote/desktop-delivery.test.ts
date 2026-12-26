@@ -57,7 +57,7 @@ it('resumes a completed write after both result and acceptance are lost', () => 
   host.receive(requests.shift()!)
   expect(results).toHaveLength(1)
   expect(host.bytes).toBeLessThan(1024)
-  expect(client.bytes).toBe(64)
+  expect(client.bytes).toBe(0)
   expect(writes).toEqual([operation])
 })
 it('resends only an incomplete operation and suppresses duplicated frames', () => {
@@ -114,11 +114,16 @@ it('refuses new data at capacity while retaining unconfirmed operations', () => 
 it('does not execute the first operation again after the digest window rolls over', () => {
   const { client, host, requests, replies, writes } = link()
   const first = JSON.stringify({ id: 'operation-1', method: 'write' })
-  for (let i = 1; i <= 2049; i++) {
+  let oldFrame
+  for (let i = 1; i <= 50000; i++) {
     const body = i === 1 ? first : JSON.stringify({ id: `operation-${i}`, method: 'write' })
     expect(client.send(body)).toBe(true)
     while (requests.length) {
-      host.receive(requests.shift()!)
+      const frame = requests.shift()!
+      if (i === 1) {
+        oldFrame = frame
+      }
+      host.receive(frame)
     }
     while (replies.length) {
       client.receive(replies.shift()!)
@@ -127,10 +132,7 @@ it('does not execute the first operation again after the digest window rolls ove
       host.receive(requests.shift()!)
     }
   }
-  expect(client.send(first)).toBe(true)
-  while (requests.length) {
-    host.receive(requests.shift()!)
-  }
+  host.receive(oldFrame)
   expect(writes.filter((body) => body === first)).toHaveLength(1)
 })
 it('replays a bounded unknown result after a large reply hits the queue limit', () => {

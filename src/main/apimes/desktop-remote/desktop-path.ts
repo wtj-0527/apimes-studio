@@ -2,6 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import type { DeliveryFrame, DesktopDelivery } from './desktop-delivery'
 import { desktopFeature } from './desktop-link-features'
+import { DesktopControlStrikes } from './desktop-control-strikes'
 export type Carrier = {
   route: DesktopRoute
   transcript: string
@@ -18,7 +19,6 @@ type Hooks = {
   suspect: () => void
 }
 type Candidate = { path: Carrier; epoch: number; key: Buffer; timer: NodeJS.Timeout }
-const controlStrikes = new WeakMap<object, { count: number; started: number }>()
 export const resumeSecret = () => randomBytes(32).toString('base64url')
 export function validSecret(value: unknown): value is string {
   return typeof value === 'string' && /^[\w-]{43}$/.test(value)
@@ -49,6 +49,7 @@ export class DesktopPath {
   private rtt = 200
   private misses = 0
   private closed = false
+  private controlStrikes = new WeakMap<object, DesktopControlStrikes>()
   constructor(
     private side: 'host' | 'device',
     private context: string,
@@ -103,14 +104,10 @@ export class DesktopPath {
       if (path === this.current) {
         this.releaseOld()
         if (msg.type === 'bind') {
-          const now = performance.now()
-          const old = controlStrikes.get(path)
-          const strikes =
-            !old || now - old.started >= 10000
-              ? { count: 1, started: now }
-              : { count: old.count + 1, started: old.started }
-          controlStrikes.set(path, strikes)
-          if (strikes.count > 5) {
+          const tracker = this.controlStrikes.get(path) ?? new DesktopControlStrikes()
+          const strikes = tracker.record(performance.now())
+          this.controlStrikes.set(path, tracker)
+          if (strikes > 5) {
             throw new Error('control_flood')
           }
           return

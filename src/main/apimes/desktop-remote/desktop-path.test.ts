@@ -170,3 +170,23 @@ it('rate limits late bind frames in a time window', () => {
   client.close()
   host.close()
 })
+it('closes after six binds in ten seconds but permits spaced binds', () => {
+  const first = pair()
+  const active = first.offer('direct')
+  active.drain()
+  for (let i = 0; i < 6; i++) {
+    first.host.receive(active.server, JSON.stringify({ type: 'bind', epoch: 99, proof: 'invalid' }))
+  }
+  expect(active.closed()).toBe(true)
+  const spaced = pair()
+  let now = 0
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => now)
+  const route = spaced.offer('direct')
+  route.drain()
+  for (let i = 0; i < 20; i++) {
+    spaced.host.receive(route.server, JSON.stringify({ type: 'bind', epoch: 99, proof: 'invalid' }))
+    now += 11000
+  }
+  expect(route.closed()).toBe(false)
+  clock.mockRestore()
+})
