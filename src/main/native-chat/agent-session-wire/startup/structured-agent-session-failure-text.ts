@@ -39,6 +39,7 @@ const TYPED_START_REFUSALS = [
   'notSignedIn',
   'antigravityAuthUnreachable',
   'cliMissing',
+  'codexProviderHistoryUnavailable',
   'historyTooLarge',
   'managedAccountEnvOverride',
   'accountSwitchInProgress',

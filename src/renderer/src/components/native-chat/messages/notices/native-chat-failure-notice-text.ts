@@ -14,6 +14,7 @@ const REWORDABLE_FAILURE_KINDS: ReadonlySet<AgentSessionFailureFact['kind']> = n
   'notSignedIn',
   'antigravityAuthUnreachable',
   'autoPermissionUnavailable',
+  'codexProviderHistoryUnavailable',
   'savedConversationMissing',
   'claudeBackgroundSessionOwned',
   'pluginInputRequired',

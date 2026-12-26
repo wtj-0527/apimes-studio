@@ -15,6 +15,8 @@ import { toWireWorkspaces } from '../../bots/team-share/teammate-wire-workspace-
 export type PluginHookRunner = {
   /** Synchronous so the common case (no plugin lists the hook) adds no await. */
   wants(event: PluginHookName): boolean
+  needsAgentCli?(): boolean
+  agentDiscovery?: Promise<void>
   run(event: PluginHookName, payload: unknown): Promise<PluginHookChainOutcome>
 }
 
@@ -22,6 +24,30 @@ let runner: PluginHookRunner | null = null
 
 export function setPluginHookRunner(next: PluginHookRunner | null): void {
   runner = next
+}
+
+export function pendingAgentDiscovery(): Promise<void> | undefined {
+  return runner?.agentDiscovery
+}
+
+export async function boundedAgentPreparation(work: Promise<unknown>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([
+      work,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, 2000)
+      })
+    ])
+  } catch {
+    // Optional compatibility must never prevent a native launch.
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export function pluginAgentCliWanted(): boolean {
+  return runner?.needsAgentCli?.() === true
 }
 
 export function pluginHookWanted(event: PluginHookName): boolean {

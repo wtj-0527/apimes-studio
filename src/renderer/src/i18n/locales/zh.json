@@ -15666,6 +15666,7 @@
             "files": "{{value0}} 个文件"
           },
           "fullAccessTitle": "完全访问权限，如同你安装的任意应用",
+          "launchWarning": "可修改智能体启动命令和参数，包括跳过权限确认。",
           "fullAccessSummary": "运行自身代码。它可以读取你的文件、使用你保存的登录信息、SSH 密钥和网络、运行其他程序，以及控制 Orca（包括你的终端和智能体）。更新可能会更改其代码。",
           "allPermissions_one": "{{count}} 项权限",
           "allPermissions_other": "全部 {{count}} 项权限",
@@ -22132,6 +22133,8 @@
         "signInFirst": "请先登录",
         "signInThenRunCommand": "请登录，然后重新运行 /{{command}}",
         "signInThenSend": "请登录，然后重新发送你的消息",
+        "codexProviderHistoryUnavailable": "Codex 无法在所选线路上恢复这段对话。原聊天仍保留在这里。",
+        "newCodexChat": "新建聊天",
         "historyTooLarge": "此对话的历史记录过大，无法在此恢复",
         "managedAccountEnvOverride": "此次 Claude 启动设置了自己的 Anthropic 登录变量，请移除这些变量以使用受管理的 Claude 账户",
         "accountSwitchInProgress": "正在此主机上更改 {{agent}} 的设置，请在完成后重试",

@@ -3,7 +3,11 @@ import { physicalWorkspaceOf } from '../../../../shared/workspace/identity/perso
 import { isRestoreSpawnIntent } from '../../../../shared/terminal/pty/admission/spawn-admission-contract'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import { workspaceKindForWorktreeId } from '../../../../shared/agent-launch/contracts/workspace-launch-kind'
-import { pluginHookWanted, runPluginHook } from '../../../plugins/hooks/plugin-hook-dispatch'
+import {
+  pendingAgentDiscovery,
+  pluginHookWanted,
+  runPluginHook
+} from '../../../plugins/hooks/plugin-hook-dispatch'
 import { assertLegacyAiVaultResumeCommandAllowed } from '../../../ai-vault/structured-sessions/structured-session-ownership'
 import { addWslEnvKeys } from '../../../../shared/shell/wsl/wsl-env'
 import { isWslUncPath } from '../../../../shared/file-access/wsl-paths'
@@ -40,9 +44,15 @@ export async function applyAgentLaunchPluginHook<Args extends AgentSpawnArgs>(
     !command ||
     isRestoreSpawnIntent(args.spawnIntent) ||
     args.resumeOrigin !== undefined ||
-    args.resumeProviderSession !== undefined ||
-    !pluginHookWanted('agent.launch.before')
+    args.resumeProviderSession !== undefined
   ) {
+    return args
+  }
+  const discovery = !args.connectionId && pendingAgentDiscovery()
+  if (discovery) {
+    await discovery
+  }
+  if (!pluginHookWanted('agent.launch.before')) {
     return args
   }
   // A teammate's own workspace is the kind of the Home it runs in; the hook runner names it so.

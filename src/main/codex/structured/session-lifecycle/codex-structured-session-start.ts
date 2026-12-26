@@ -107,7 +107,7 @@ export async function openCodexStructuredSession(
   const opened = await wait(
     codexBotTools.openCodexThreadFitted(
       connection,
-      { ...prepared.launch, commandEnv },
+      { ...prepared.launch, configRead: prepared.configRead, commandEnv },
       { timeoutMs: deps.requestTimeoutMs ?? null, signal: openInput.signal },
       log
     )
@@ -132,7 +132,7 @@ export async function openCodexStructuredSession(
     !keptRunning &&
     translator &&
     input.events &&
-    (returnedTurns.length > 0 || (launch.resumeThreadId !== null && !opened.supersededThreadId))
+    (returnedTurns.length > 0 || opened.threadId === launch.resumeThreadId)
   ) {
     await waitForPromiseWithSignal(
       catchUp(input.events, threadId, {
@@ -294,9 +294,11 @@ export async function openCodexStructuredSession(
     link: codexProviderHandleLink({
       threadId,
       ...(suffix ? { codexRolloutSuffix: suffix } : {}),
-      ...(opened.supersededThreadId
-        ? { resumed: false, supersedesThreadId: opened.supersededThreadId }
-        : { resumed: launch.resumeThreadId !== null }),
+      ...(opened.forkedFrom
+        ? { origin: 'forked' as const, resumed: false as const, forkedFrom: opened.forkedFrom }
+        : opened.supersededThreadId
+          ? { resumed: false, supersedesThreadId: opened.supersededThreadId }
+          : { resumed: launch.resumeThreadId !== null }),
       fence: input.fence,
       linkId: deps.mintLinkId?.(),
       observedAt: deps.now?.() ?? Date.now()

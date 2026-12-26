@@ -5,6 +5,11 @@
  * Omit pane identity: hooks and mobile status assume a live PTY leaf. Resolve worker identity at every spawn, including recovery and clear. */
 
 import {
+  prepareAgentPluginCli,
+  agentPluginCliEnv,
+  pluginCallerKeys
+} from '../../../plugins/workers/parent-process/apimes-plugin-cli'
+import {
   getAppEnvironment,
   hasAppEnvironment
 } from '../../../../shared/app-lifecycle/app-environment'
@@ -90,6 +95,10 @@ export async function sealStructuredSessionChildAsync(input: {
         platform: process.platform
       })
     : input.env
+  const preparation = prepareAgentPluginCli()
+  if (preparation) {
+    await preparation
+  }
   const identity = childIdentity(input.sessionId, paired)
   const named = new Set([
     ...Object.keys(identity.commandEnv),
@@ -113,7 +122,10 @@ function childIdentity(
     [APIMES_STUDIO_STRUCTURED_SESSION_ENV]: '1'
   }
   const env = { ...childEnv, ...named }
-  return { env, commandEnv: { ...named, ...applyThisAppCli(env) } }
+  const cli = applyThisAppCli(env)
+  const plugin = agentPluginCliEnv(env, { sessionId })
+  Object.assign(env, plugin)
+  return { env, commandEnv: { ...named, ...cli, ...plugin } }
 }
 
 /** Without an installed app environment, no user-data root is known; inventing one would write the CLI shim into the wrong directory. */
@@ -152,10 +164,12 @@ export function withoutCallerIdentity(
   env: Readonly<Record<string, string>>,
   envToDelete: readonly string[]
 ): { env: Record<string, string>; envToDelete: string[] } {
-  const kept = Object.fromEntries(
-    Object.entries(env).filter(([key]) => !CALLER_IDENTITY_ENV.includes(key))
-  )
-  return { env: kept, envToDelete: [...new Set([...envToDelete, ...CALLER_IDENTITY_ENV])] }
+  const keys = [...CALLER_IDENTITY_ENV, ...pluginCallerKeys(env)]
+  const kept = Object.fromEntries(Object.entries(env).filter(([key]) => !keys.includes(key)))
+  return {
+    env: { ...kept, ...agentPluginCliEnv(kept, { shared: true }) },
+    envToDelete: [...new Set([...envToDelete, ...keys])]
+  }
 }
 
 /** A chat's seal with no caller, for a shared tool process that a non-chat spawn may start: it keeps

@@ -1,5 +1,15 @@
 // apimes-rename: keep plugin CLI protocol
-import { access, constants, lstat, mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises'
+import {
+  access,
+  constants,
+  link,
+  lstat,
+  mkdir,
+  readFile,
+  writeFile,
+  rename,
+  rm
+} from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { delimiter, isAbsolute, join } from 'node:path'
 import {
@@ -7,11 +17,26 @@ import {
   WINDOWS_SAFE_PATH_MAX_CHARS
 } from '../../../../shared/shell/launch/windows-path-budget'
 import type { PluginWorkerLogSink } from './plugin-host-process-types'
-import type { AppEnvironment } from '../../../../shared/app-lifecycle/app-environment'
-import { resolveDesktopAppResourcesPath } from '../../../../shared/runtime/desktop-bun-aot-runtime'
+import { isBunAotExecutable } from '../../../../shared/runtime/bun-compiled-executable'
+import { isApimesForkActive } from '../../../../shared/branding/apimes-fork-mode'
+import {
+  resolveDesktopAppResourcesPath,
+  resolveDesktopBunAotRuntimePath
+} from '../../../../shared/runtime/desktop-bun-aot-runtime'
 import { quotePosixShell } from '../../../../shared/shell/launch/shell-argument-quoting'
 import { getBundledLauncherPath } from '../../../cli/packaged-assets/bundled-cli-launcher-path'
+import {
+  type AppEnvironment,
+  getAppEnvironment,
+  hasAppEnvironment
+} from '../../../../shared/app-lifecycle/app-environment'
+import {
+  boundedAgentPreparation,
+  pendingAgentDiscovery,
+  pluginAgentCliWanted
+} from '../../hooks/plugin-hook-dispatch'
 
+const readyDirectories = new Map<string, string>()
 const directories = new Map<string, Promise<string>>()
 
 async function publish(path: string, data: string | Uint8Array): Promise<void> {
@@ -104,6 +129,7 @@ async function prepare(env: Record<string, string>, app: CliHost): Promise<void>
     directories.set(profile, pending)
   }
   const dir = await pending
+  readyDirectories.set(profile, dir)
   if (!devRoot) {
     env.APIMES_STUDIO_PLUGIN_CLI_TARGET = launcher
   }
@@ -122,4 +148,114 @@ async function prepare(env: Record<string, string>, app: CliHost): Promise<void>
         }).join(';')
       : env.PATH
   env.PATH = [dir, inherited].filter(Boolean).join(delimiter)
+}
+
+const runtimeAliases = new Map<string, string>()
+const preparing = new Map<string, Promise<void>>()
+
+async function installRuntime(dir: string, runtime: string): Promise<string> {
+  if (process.platform !== 'win32') {
+    const target = join(dir, 'plugin-runtime')
+    await publish(
+      target,
+      `#!/bin/sh\nunset ELECTRON_RUN_AS_NODE\nexec ${quotePosixShell(runtime)} --apimes-studio-internal-child run-script "$@"\n`
+    )
+    return target
+  }
+  // The stock Windows script dispatches compiled runtimes by executable basename.
+  const target = join(dir, 'orca-runtime.exe')
+  const temp = `${target}.${randomUUID()}.tmp`
+  try {
+    await link(runtime, temp)
+    await rename(temp, target)
+  } finally {
+    await rm(temp, { force: true })
+  }
+  return target
+}
+
+function prepareAgentCli(): Promise<void> | undefined {
+  if (!pluginAgentCliWanted() || !hasAppEnvironment() || !isApimesForkActive()) {
+    return
+  }
+  const app = getAppEnvironment()
+  const profile = app.getPath('userData')
+  const runtime = isBunAotExecutable() ? process.execPath : resolveDesktopBunAotRuntimePath()
+  if (readyDirectories.has(profile) && (!runtime || runtimeAliases.has(profile))) {
+    return
+  }
+  let pending = preparing.get(profile)
+  if (!pending) {
+    pending = (async () => {
+      if (!readyDirectories.has(profile)) {
+        await prepare({ APIMES_STUDIO_USER_DATA_PATH: profile }, app)
+      }
+      const dir = readyDirectories.get(profile)
+      if (dir && runtime && pluginAgentCliWanted()) {
+        runtimeAliases.set(profile, await installRuntime(dir, runtime))
+      }
+    })().finally(() => preparing.delete(profile))
+    preparing.set(profile, pending)
+  }
+  return pending
+}
+
+export function prepareAgentPluginCli(): Promise<void> | undefined {
+  const discovery = pendingAgentDiscovery()
+  const work = discovery ? discovery.then(prepareAgentCli) : prepareAgentCli()
+  return work && boundedAgentPreparation(work)
+}
+
+const terminalKey = 'ORCA_TERMINAL_HANDLE'
+const chatKey = 'ORCA_AGENT_SESSION_ID'
+const workspaceKey = 'ORCA_WORKSPACE_ID'
+const worktreeKey = 'ORCA_WORKTREE_ID'
+const providerKey = 'ORCA_SHARED_TOOL_PROCESS_PROVIDER'
+
+const callerKeys = [terminalKey, chatKey, workspaceKey, worktreeKey]
+
+export function pluginCallerKeys(env: Readonly<Record<string, string>>): string[] {
+  const dir = env.ORCA_CLI_BIN_DIR
+  if (
+    !dir ||
+    !hasAppEnvironment() ||
+    readyDirectories.get(getAppEnvironment().getPath('userData')) !== dir
+  ) {
+    return []
+  }
+  return callerKeys.filter((key) => key in env)
+}
+
+export function agentPluginCliEnv(
+  env: Readonly<Record<string, string>>,
+  caller: { sessionId: string } | { terminal: string } | { shared: true }
+): Record<string, string> {
+  if (readyDirectories.size === 0 || !pluginAgentCliWanted() || !hasAppEnvironment()) {
+    return {}
+  }
+  const profile = getAppEnvironment().getPath('userData')
+  const dir = readyDirectories.get(profile)
+  if (!dir) {
+    return {}
+  }
+  const runtime = runtimeAliases.get(profile)
+  const cli = {
+    ...(runtime ? { AGENT_TEAM_NODE: runtime } : {}),
+    ORCA_CLI_BIN_DIR: dir,
+    ORCA_CLI_COMMAND: join(dir, pluginCliNames(process.platform)[0])
+  }
+  // Shared tools resolve the caller through CLI status. Only the native CLI receives credentials.
+  if ('shared' in caller) {
+    return { ...cli, [providerKey]: 'shared' }
+  }
+  if ('sessionId' in caller) {
+    return { ...cli, [chatKey]: caller.sessionId }
+  }
+  const workspace = env.APIMES_STUDIO_WORKSPACE_ID ?? env.APIMES_STUDIO_WORKTREE_ID
+  return {
+    ...cli,
+    [terminalKey]: caller.terminal,
+    ...(workspace ? { [workspaceKey]: workspace } : {}),
+    ...(env.APIMES_STUDIO_WORKTREE_ID ? { [worktreeKey]: env.APIMES_STUDIO_WORKTREE_ID } : {})
+  }
 }

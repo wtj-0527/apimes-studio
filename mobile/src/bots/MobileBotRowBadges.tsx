@@ -88,7 +88,9 @@ export function MobileBotUpNextCount({ count }: { count: number }) {
       accessibilityLabel={t('bots.upNext.newInUpNext', '{{count}} new in Suggestions', { count })}
     >
       <Lightbulb size={12} color={colors.textMuted} />
-      <Text style={styles.count}>{count}</Text>
+      <Text numberOfLines={1} style={styles.count}>
+        {count}
+      </Text>
     </View>
   )
 }
@@ -102,7 +104,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     backgroundColor: colors.bgBase,
     padding: 1
   },
-  count: { ...type.meta, color: colors.textMuted },
+  count: { flexShrink: 0, ...type.meta, color: colors.textMuted },
   upNext: { flexDirection: 'row', alignItems: 'center', gap: spacing.xxs },
   needsYou: { flexDirection: 'row' }
 }))

@@ -16707,6 +16707,7 @@
             "files": "{{value0}} 檔案"
           },
           "fullAccessTitle": "完整存取權限，如同你安裝的任何應用程式",
+          "launchWarning": "可修改代理程式啟動命令和參數，包括略過權限確認。",
           "fullAccessSummary": "會執行自身程式碼。它可以讀取你的檔案、使用你已儲存的登入資訊、SSH 金鑰與網路、執行其他程式，以及控制 Orca（包括你的終端機與代理程式）。更新可能會變更其程式碼。",
           "allPermissions_one": "{{count}} 項權限",
           "allPermissions_other": "全部 {{count}} 項權限",
@@ -23365,6 +23366,8 @@
         "signInFirst": "請先登入。",
         "signInThenRunCommand": "請登入，然後重新執行 /{{command}}。",
         "signInThenSend": "請登入，然後重新傳送你的訊息。",
+        "codexProviderHistoryUnavailable": "Codex 無法在所選線路上還原這段對話。原聊天仍保留在這裡。",
+        "newCodexChat": "新增聊天",
         "historyTooLarge": "此對話的歷史記錄過大，無法在此恢復。",
         "managedAccountEnvOverride": "此次 Claude 啟動設定了自己的 Anthropic 登入變數。請移除這些變數以使用受管理的 Claude 帳戶。",
         "accountSwitchInProgress": "{{agent}} 在此主機上的設定正在變更。請在完成後重試。",

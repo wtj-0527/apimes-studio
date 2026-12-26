@@ -1,4 +1,4 @@
-import { useCallback, useContext, useMemo, useRef, type ReactNode } from 'react'
+import { useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   Animated,
   Platform,
@@ -19,6 +19,8 @@ import { MiddleCutFileName } from '../text/MiddleCutFileName'
 import { NAV_BAR_BUTTON_SIZE, NAV_BAR_ICON_SIZE, NavBarButtonOnSheetContext } from './NavBarButton'
 
 export const NAV_BAR_HEIGHT = 52
+// Two equal action lanes leave less than 166 pt for the title below this width.
+const COMPACT_BAR_WIDTH = 360
 const HAIRLINE_FADE_PX = 12
 /** Puts a trailing icon's edge, not its button's, on the page margin. */
 const BAR_INSET = layout.screenInset - (NAV_BAR_BUTTON_SIZE - NAV_BAR_ICON_SIZE) / 2
@@ -77,7 +79,7 @@ type NavBarProps = {
   /** Usually the back button; a side-panel or close button where a screen has no back. */
   leading?: ReactNode
   /** Give a leading title the space left by the actions, including a labelled filter. */
-  startAligned?: boolean
+  startAligned?: boolean | 'compact'
   title?: string
   /** The title is a file name: a long one is cut in the middle so its extension stays. */
   fileTitle?: boolean
@@ -103,7 +105,7 @@ type NavBarProps = {
 // The one top bar: leading button, a centred compact title, and up to two trailing buttons.
 export function NavBar({
   leading,
-  startAligned = false,
+  startAligned: alignment = false,
   title,
   fileTitle = false,
   titleLeading,
@@ -117,6 +119,10 @@ export function NavBar({
   refreshing = false
 }: NavBarProps) {
   const styles = useThemedStyles(stylesSheet)
+  const [compact, setCompact] = useState(true)
+  const adaptive = alignment === 'compact'
+  const compactTitle = adaptive && compact
+  const startAligned = alignment === true || compactTitle
   const onSheet = useContext(NavBarButtonOnSheetContext)
   return (
     <NavBarButtonOnSheetContext value={grouped || onSheet}>
@@ -128,13 +134,20 @@ export function NavBar({
           style
         ]}
       >
-        <View style={styles.bar}>
+        <View
+          style={[styles.bar, compactTitle && styles.compactBar]}
+          onLayout={
+            adaptive
+              ? (event) => setCompact(event.nativeEvent.layout.width < COMPACT_BAR_WIDTH)
+              : undefined
+          }
+        >
           {startAligned && !leading ? null : (
             <View style={[startAligned ? styles.fitSide : styles.side, styles.leading]}>
               {leading}
             </View>
           )}
-          <View style={startAligned ? styles.start : styles.center}>
+          <View style={compactTitle ? styles.compact : startAligned ? styles.start : styles.center}>
             {center ?? (
               <>
                 {title !== undefined && titleLeading ? (
@@ -161,7 +174,7 @@ export function NavBar({
                       {subtitle}
                     </Text>
                   ) : (
-                    <View style={styles.subtitleRow}>{subtitle}</View>
+                    <View style={[styles.subtitleRow, adaptive && styles.bounded]}>{subtitle}</View>
                   )
                 ) : null}
               </>
@@ -332,6 +345,14 @@ const stylesSheet = themedStyleSheet((colors) => ({
     opacity: 0.45
   },
   fitSide: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: '60%' },
+  compactBar: { gap: spacing.xs },
+  compact: {
+    marginLeft: spacing.xs - BAR_INSET,
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'flex-start',
+    overflow: 'hidden'
+  },
   start: {
     flex: 1,
     minWidth: 0,
@@ -376,6 +397,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   subtitleKept: {
     flexShrink: 0
   },
+  bounded: { maxWidth: '100%' },
   subtitleRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -73,9 +73,10 @@ type CodexProviderHandleLinkInput = {
   observedAt: number
   codexRolloutSuffix?: string
 } & (
-  | { origin?: 'adopted'; resumed: boolean; supersedesThreadId?: never }
+  | { origin?: 'adopted'; forkedFrom?: never; resumed: boolean; supersedesThreadId?: never }
   /** Only a newly created thread can supersede an unsaved predecessor. */
-  | { origin?: never; resumed: false; supersedesThreadId: string }
+  | { origin?: never; resumed: false; supersedesThreadId: string; forkedFrom?: never }
+  | { origin: 'forked'; resumed: false; forkedFrom: string; supersedesThreadId?: never }
 )
 
 export function codexProviderHandleLink(
@@ -88,6 +89,9 @@ export function codexProviderHandleLink(
     mintedAtFence: input.fence,
     observedAt: input.observedAt,
     ...(input.codexRolloutSuffix ? { codexRolloutSuffix: input.codexRolloutSuffix } : {}),
+    ...(input.forkedFrom
+      ? { forkedFromKey: agentSessionProviderHandleKey(codexProviderHandle(input.forkedFrom)) }
+      : {}),
     ...(input.supersedesThreadId
       ? {
           supersedesKey: agentSessionProviderHandleKey(

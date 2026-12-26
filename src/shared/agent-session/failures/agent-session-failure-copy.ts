@@ -81,6 +81,8 @@ export const AGENT_SESSION_FAILURE_COPY = {
   signInThenRunCommand: 'Sign in, then run /{{command}} again.',
   signInThenSend: 'Sign in, then send your message again.',
   thenSendAgain: 'Then send your message again.',
+  codexProviderHistoryUnavailable:
+    'Codex couldn’t load this chat’s history on the selected provider. Your original chat is still here.',
   historyTooLarge: "This conversation's history is too large to restore here.",
   managedAccountEnvOverride:
     'This Claude launch sets its own Anthropic sign-in variables. Remove them to use a managed Claude account.',

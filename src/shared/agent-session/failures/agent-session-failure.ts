@@ -42,6 +42,7 @@ export const AGENT_SESSION_FAILURE_KINDS = [
   'antigravityAuthUnreachable',
   /** The agent's CLI is not installed where the chat runs: its spawn found no such file. */
   'cliMissing',
+  'codexProviderHistoryUnavailable',
   'historyTooLarge',
   'managedAccountEnvOverride',
   'accountSwitchInProgress',

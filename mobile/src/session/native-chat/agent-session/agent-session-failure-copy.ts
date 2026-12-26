@@ -12,6 +12,11 @@ export function mobileAgentSessionFailureSay(t: Translate): AgentSessionFailureS
   const copy: Record<AgentSessionFailureCopyId, (values: AgentSessionFailureCopyValues) => string> =
     {
       ...startFailureCopy(t),
+      codexProviderHistoryUnavailable: () =>
+        t(
+          'session.failure.codexProviderHistoryUnavailable',
+          'Codex couldn’t load this chat’s history on the selected provider. Your original chat is still here.'
+        ),
       antigravityAuthUnreachable: () =>
         t(
           'session.failure.antigravityAuthUnreachable',

@@ -114,8 +114,14 @@ export function HostConnectionStatus({
       ) : (
         <StatusDot state={connState} verdict={connectionVerdict} />
       )}
-      {showRoute ? <RouteBadge status={route} variant="nav" /> : null}
-      {showRoute && !machine ? null : (
+      {showRoute ? (
+        <RouteBadge
+          status={route}
+          variant="nav"
+          detail={controller.embedded ? machine : undefined}
+        />
+      ) : null}
+      {showRoute && (controller.embedded || !machine) ? null : (
         <NavBarSubtitleText>{showRoute ? `· ${machine}` : statusText}</NavBarSubtitleText>
       )}
       {reconnect ? (
@@ -252,6 +258,7 @@ export function HostScreenHeader({ controller }: { controller: HostScreenControl
   return (
     <>
       <NavBar
+        startAligned={embedded ? 'compact' : false}
         leading={
           <>
             <NavBarButton

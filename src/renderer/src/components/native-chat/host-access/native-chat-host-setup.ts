@@ -1,5 +1,8 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { useManagedAccountSignIn } from './native-chat-managed-account-sign-in'
+import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
+import { executionHostIdForStructuredTarget } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
+import { launchAgentInNewTabWithOutcome } from '@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
@@ -96,6 +99,7 @@ export type NativeChatHostSetup = ext.SetupSignIns & {
   update?: AgentCliUpdateView | null
   /** The chat's host, so setup links open Settings on it. */
   host?: RuntimeClientTarget
+  newCodexChat?: () => void
   /** Rows whose failure no later successful turn resolved; absent when the transcript is unknown. */
   unresolvedFailureRows?: ReadonlySet<string>
   /** The composer's notice shows Sign in, so transcript rows only say what wasn't sent. */
@@ -314,6 +318,19 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
       install,
       update,
       host: input.target,
+      newCodexChat:
+        input.agent === 'codex' && input.worktreeId
+          ? () => {
+              launchAgentInNewTabWithOutcome({
+                requestId: createNonSecureContextUuid(),
+                agent: 'codex',
+                requestedSurface: 'chat',
+                worktreeId: input.worktreeId!,
+                groupId: input.groupId,
+                workspaceExecutionHostId: executionHostIdForStructuredTarget(input.target)
+              })
+            }
+          : undefined,
       unresolvedFailureRows,
       ...(signInAccountLabel ? { signInAccountLabel } : {}),
       ...(savedAccountChat ? { savedAccountChat } : {}),
@@ -324,6 +341,9 @@ export function useNativeChatHostSetup(input: NativeChatHostSetupInput): NativeC
       extSetup,
       install,
       update,
+      input.agent,
+      input.worktreeId,
+      input.groupId,
       input.target,
       unresolvedFailureRows,
       signInAccountLabel,

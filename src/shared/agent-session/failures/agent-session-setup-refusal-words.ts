@@ -9,6 +9,8 @@ export function namingAgent(id: AgentSessionFailureCopyId): Sentence {
 }
 
 export const SETUP_REFUSAL_SENTENCES = {
+  codexProviderHistoryUnavailable: (_context, _fact, _surface, say) =>
+    say('codexProviderHistoryUnavailable'),
   managedAccountEnvOverride: (_context, _fact, _surface, say) => say('managedAccountEnvOverride'),
   accountSwitchInProgress: namingAgent('accountSwitchInProgress'),
   launchFolderMissing: (_context, _fact, _surface, say) => say('launchFolderMissing'),

@@ -340,6 +340,7 @@
     "auto.components.settings.PluginInstallConsent.fullAccessTitle",
     "auto.components.settings.PluginInstallConsent.install",
     "auto.components.settings.PluginInstallConsent.keepOff",
+    "auto.components.settings.PluginInstallConsent.launchWarning",
     "auto.components.settings.PluginInstallConsent.noOtherAccess",
     "auto.components.settings.PluginInstallConsent.permissionsList",
     "auto.components.settings.PluginInstallConsent.replacesAction",

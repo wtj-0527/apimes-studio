@@ -20,10 +20,12 @@ import {
   readCodexSandboxPolicy,
   type CodexSandboxPolicy
 } from '../launch/codex-structured-sandbox-policy'
+import { openProviderContinuation } from './codex-provider-continuation'
 
 export type CodexOpenedThread = {
   threadId: string
   reportedPermissionMode?: string | null
+  forkedFrom?: string
   supersededThreadId?: string
   thread?: Record<string, unknown>
   historyMode?: 'legacy' | 'paginated'
@@ -107,6 +109,8 @@ export async function openCodexThread(
   launch: {
     cwd: string
     resumeThreadId: string | null
+    codexHome?: string | null
+    configRead?: unknown
     supersedeIfUnsaved?: boolean
     permissionPolicy?: CodexStructuredPermissionPolicy
     /** Avoid a duplicate base prompt caused by switching models on the first turn. */
@@ -148,7 +152,16 @@ export async function openCodexThread(
   }
   let supersededThreadId: string | undefined
   let opened: unknown
-  if (!resumeThreadId) {
+  const continuation = await openProviderContinuation(
+    connection,
+    launch,
+    threadSettings,
+    timeoutMs,
+    signal
+  )
+  if (continuation) {
+    opened = continuation.opened
+  } else if (!resumeThreadId) {
     opened = await startThread()
   } else {
     // Omitting model preserves the resumed thread's model, provider and effort.
@@ -248,7 +261,12 @@ export async function openCodexThread(
   if (!threadId) {
     throw new Error('codex app-server did not name the thread it opened')
   }
-  if (supersededThreadId === undefined && resumeThreadId && threadId !== resumeThreadId) {
+  if (
+    !continuation &&
+    supersededThreadId === undefined &&
+    resumeThreadId &&
+    threadId !== resumeThreadId
+  ) {
     throw new Error(`codex app-server resumed ${threadId} instead of ${resumeThreadId}`)
   }
   const result = opened as Record<string, unknown>
@@ -266,6 +284,7 @@ export async function openCodexThread(
     (launch.ephemeral === true && (!resumeThreadId || supersededThreadId !== undefined))
   return {
     threadId,
+    ...(continuation && resumeThreadId ? { forkedFrom: resumeThreadId } : {}),
     reportedPermissionMode: reportedCodexPermissionMode(result),
     ...(supersededThreadId === undefined ? {} : { supersededThreadId }),
     thread,

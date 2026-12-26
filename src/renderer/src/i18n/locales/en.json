@@ -16785,6 +16785,7 @@
             "files": "{{value0}} files"
           },
           "fullAccessTitle": "Full access, like any app you install",
+          "launchWarning": "Can change agent launch commands and arguments, including skipping permission checks.",
           "fullAccessSummary": "Runs its own code. It can read your files, use your saved logins, SSH keys and the network, run other programs, and control Orca, including your terminals and agents. Updates can change its code.",
           "allPermissions_one": "{{count}} permission",
           "allPermissions_other": "All {{count}} permissions",
@@ -23404,6 +23405,8 @@
         "signInFirst": "Sign in first.",
         "signInThenRunCommand": "Sign in, then run /{{command}} again.",
         "signInThenSend": "Sign in, then send your message again.",
+        "codexProviderHistoryUnavailable": "Codex couldn’t load this chat’s history on the selected provider. Your original chat is still here.",
+        "newCodexChat": "Start a new chat",
         "historyTooLarge": "This conversation's history is too large to restore here.",
         "managedAccountEnvOverride": "This Claude launch sets its own Anthropic sign-in variables. Remove them to use a managed Claude account.",
         "accountSwitchInProgress": "{{agent}}'s setup is changing on this host. Try again after it finishes.",
