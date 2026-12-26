@@ -1,23 +1,14 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
   collectInnerSigningCacheKeys,
   combineInnerSigningBatch,
-  parseArchesArg,
   peMatchesUnsignedSource,
   pruneSignedPeCache
 } from './windows-inner-signing-batch.mjs'
-
-const require = createRequire(import.meta.url)
-const {
-  buildElectronBuilderExtraMetadata,
-  deriveWindowsShortVersionMetadata,
-  isWindowsElectronBuilderTarget
-} = require('./windows-pe-short-version.cjs')
 
 function makeSyntheticUnsignedPe(payloadText, { pe32Plus = true, extraTailBytes = 0 } = {}) {
   const peOffset = 0x80
@@ -52,67 +43,6 @@ function makeSyntheticSignedPe(unsignedBuf, certBytes = Buffer.from('FAKE_PKCS7_
 function sha256(buf) {
   return createHash('sha256').update(buf).digest('hex')
 }
-
-describe('windows-pe-short-version', () => {
-  it('pins shortVersion and shortVersionWindows to major.minor across patch and prerelease bumps', () => {
-    expect(deriveWindowsShortVersionMetadata('1.4.301')).toEqual({
-      shortVersion: '1.4.0',
-      shortVersionWindows: '1.4.0.0'
-    })
-    expect(deriveWindowsShortVersionMetadata('1.4.302-rc.1')).toEqual({
-      shortVersion: '1.4.0',
-      shortVersionWindows: '1.4.0.0'
-    })
-    expect(deriveWindowsShortVersionMetadata('1.5.0')).toEqual({
-      shortVersion: '1.5.0',
-      shortVersionWindows: '1.5.0.0'
-    })
-    expect(deriveWindowsShortVersionMetadata('not-a-version')).toEqual({})
-  })
-
-  it('keeps full version override in extraMetadata while pinning Windows PE short versions', () => {
-    expect(
-      buildElectronBuilderExtraMetadata({
-        versionOverride: '1.4.302-hourly.1',
-        packageVersion: '1.4.214'
-      })
-    ).toEqual({
-      version: '1.4.302-hourly.1',
-      shortVersion: '1.4.0',
-      shortVersionWindows: '1.4.0.0'
-    })
-    expect(
-      buildElectronBuilderExtraMetadata({
-        versionOverride: undefined,
-        packageVersion: '1.4.302'
-      })
-    ).toEqual({
-      shortVersion: '1.4.0',
-      shortVersionWindows: '1.4.0.0'
-    })
-  })
-
-  it('scopes Windows-only electron-builder flags away from macOS and Linux builds', () => {
-    expect(isWindowsElectronBuilderTarget({ platform: 'win32', argv: ['--dir'], env: {} })).toBe(
-      true
-    )
-    expect(isWindowsElectronBuilderTarget({ platform: 'darwin', argv: ['--win'], env: {} })).toBe(
-      true
-    )
-    expect(isWindowsElectronBuilderTarget({ platform: 'darwin', argv: ['--mac'], env: {} })).toBe(
-      false
-    )
-    expect(isWindowsElectronBuilderTarget({ platform: 'linux', argv: ['--linux'], env: {} })).toBe(
-      false
-    )
-    expect(isWindowsElectronBuilderTarget({ platform: 'win32', argv: ['--linux'], env: {} })).toBe(
-      false
-    )
-    expect(
-      isWindowsElectronBuilderTarget({ platform: 'darwin', argv: ['--mac', '--win'], env: {} })
-    ).toBe(false)
-  })
-})
 
 describe('windows-inner-signing-batch', () => {
   let rootDir

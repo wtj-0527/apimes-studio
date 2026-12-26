@@ -15,7 +15,7 @@ import {
   gitHubLinkedAccounts
 } from '../../../../../shared/connector-bot-github-contract'
 import { gitHubAskExample } from '../../../../../shared/bots/github-ask'
-import { BotConnectorSection } from '../bot-connector-people'
+import { BotConnectorSection } from '../connectors/bot-connector-people'
 import { useBotHostLabel } from '../use-bot-host-label'
 import { botGitHubErrorMessage } from './bot-github-copy'
 

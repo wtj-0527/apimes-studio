@@ -17,6 +17,7 @@ import {
 } from '../../orcad/instance-lock/orcad-instance-lock-record'
 import { readBoundedLockFile } from '../../orcad/instance-lock/orcad-instance-lock-reclaim'
 import {
+  isSameBootForeignLinuxPidNamespace,
   orcadLockHolderLocality,
   currentOrcadPeerMachine,
   type OrcadPeerMachine
@@ -27,11 +28,11 @@ import {
   orcadLockSelf
 } from '../../orcad/instance-lock/orcad-lock-clone-machine'
 import {
-  sameBootForeignNamespaceRefusal,
+  foreignNamespaceRefusal,
   type OrcadEndedNamespaceReclaimHooks
 } from '../../orcad/instance-lock/orcad-lock-ended-pid-namespace'
 import { orcadDataRootIsOnLocalDisk } from '../../orcad/instance-lock/orcad-data-root-locality'
-import { hasErrorCode } from '../../daemon/endpoint/identity/daemon-process-inspection'
+import { orcadLockHolderSocketIsDead } from '../../orcad/instance-lock/orcad-lock-holder-socket'
 import { resolveUserDataPath } from '../../orcad/host-runtime/orcad-app-paths'
 import { readRuntimeMetadata } from '../../runtime/rpc/server/runtime-metadata'
 import {
@@ -47,6 +48,9 @@ import {
   type OrcadStaleLockEvidence,
   type OrcadStaleLockReclaimStatus
 } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stale-lock-reclaim'
+
+import { isFileMissing } from '../../../shared/errors/errno-code'
+import { errorMessage } from '../../../shared/errors/error-message'
 
 export type OrcadStaleLockReclaimHooks = OrcadEndedNamespaceReclaimHooks & {
   now?: () => number
@@ -112,18 +116,24 @@ export async function reclaimStaleOrcadInstanceLock(
   if ('refusal' in checked) {
     return result('refused', `${checked.refusal} Not reclaiming ${lockPath}.`)
   }
-  const { evidence } = checked
-  const found =
+  const { evidence, holderExited } = checked
+  const took =
     `${holder.role === 'desktop' ? 'The Orca desktop app' : 'orcad'} pid ${evidence.pid} on ` +
-    `host ${evidence.host} took ${lockPath} ${evidence.ageMinutes} minutes ago, in boot ` +
-    `${evidence.bootId} (this machine is now in boot ${evidence.currentBootId}), and nothing ` +
-    'answers on this machine at its endpoints. The host name and boot checks cannot rule out ' +
-    'another machine with the same host name that shares this home.'
+    `host ${evidence.host} took ${lockPath} ${evidence.ageMinutes} minutes ago`
+  const found = holderExited
+    ? `${took}, in another PID namespace of this boot (such as a container since replaced). ` +
+      'The socket it served no longer has a listener, so it has stopped.'
+    : `${took}, in boot ${evidence.bootId} (this machine is now in boot ` +
+      `${evidence.currentBootId}), and nothing answers on this machine at its endpoints. The ` +
+      'host name and boot checks cannot rule out another machine with the same host name that ' +
+      'shares this home.'
   if (!options.yes) {
     return result(
       'eligible',
-      `${found}\nMake sure no other machine sharing this home runs Orca for this profile, then ` +
-        'run the same command again with --yes added.',
+      holderExited
+        ? `${found}\nTo clear the lock, run the same command again with --yes added.`
+        : `${found}\nMake sure no other machine sharing this home runs Orca for this profile, ` +
+            'then run the same command again with --yes added.',
       evidence
     )
   }
@@ -139,7 +149,7 @@ export async function reclaimStaleOrcadInstanceLock(
           : record.host === holder.host && !!record.bootId && record.bootId !== peerSelf.bootId
     }).release()
   } catch (error) {
-    return result('refused', error instanceof Error ? error.message : String(error), evidence)
+    return result('refused', errorMessage(error), evidence)
   }
   return result('reclaimed', `${found}\nReclaimed ${lockPath}. Orca can start now.`, evidence)
 }
@@ -150,7 +160,7 @@ async function checkStaleLock(
   holder: OrcadLockRecord,
   peerSelf: OrcadPeerMachine,
   hooks: OrcadStaleLockReclaimHooks
-): Promise<{ refusal: string } | { evidence: OrcadStaleLockEvidence }> {
+): Promise<{ refusal: string } | { evidence: OrcadStaleLockEvidence; holderExited: boolean }> {
   const bootId = peerSelf.bootId ?? null
   // Judge as a normal start does, so "a normal start reclaims it" stays true.
   const self = orcadLockSelf(peerSelf, (hooks.now ?? Date.now)(), hooks.bootStartedAtMs?.())
@@ -169,19 +179,23 @@ async function checkStaleLock(
   }
   const host = (hooks.hostname ?? hostname)()
   if (!holder.host) {
-    return {
-      refusal: 'The lock does not record which host wrote it (an older orcad wrote it).'
-    }
+    return { refusal: 'The lock does not record which host wrote it (an older orcad wrote it).' }
   }
-  if (holder.host !== host) {
+  const probe = hooks.probeEndpoint ?? probeOrcadEndpoint
+  const foreignNamespace = isSameBootForeignLinuxPidNamespace(peer, self, platform)
+  const holderExited =
+    foreignNamespace && (await orcadLockHolderSocketIsDead(dataRoot, holder, probe))
+  // Another host name with this boot id is another container here, which the socket already judged.
+  if (holder.host !== host && !holderExited) {
     return { refusal: `The lock was written on host ${holder.host}, not this host (${host}).` }
   }
   if (!holder.bootId || !bootId) {
     return { refusal: 'The lock or this machine has no boot id to compare.' }
   }
-  const nsRefusal = sameBootForeignNamespaceRefusal(peer, self, dataRoot, dataRootLocal, hooks)
-  if (nsRefusal) {
-    return nsRefusal
+  if (foreignNamespace && !holderExited) {
+    return {
+      refusal: await foreignNamespaceRefusal(peer, self, dataRoot, dataRootLocal, hooks)
+    }
   }
   const now = (hooks.now ?? Date.now)()
   const writtenMs = Math.max(Date.parse(holder.acquiredAt), statOrNull(lockPath)?.mtimeMs ?? now)
@@ -192,7 +206,6 @@ async function checkStaleLock(
   if (!endpoints) {
     return { refusal: 'The runtime record in the data root cannot be read.' }
   }
-  const probe = hooks.probeEndpoint ?? probeOrcadEndpoint
   for (const endpoint of endpoints) {
     const answer = await probe(endpoint)
     if (answer === 'answers') {
@@ -205,6 +218,7 @@ async function checkStaleLock(
     }
   }
   return {
+    holderExited,
     evidence: {
       pid: holder.pid,
       host: holder.host,
@@ -244,7 +258,7 @@ function lockIsAbsent(path: string): boolean {
     statSync(path)
     return false
   } catch (error) {
-    return hasErrorCode(error, 'ENOENT')
+    return isFileMissing(error)
   }
 }
 

@@ -19,7 +19,7 @@ import {
 } from '../../shared/bot-event-sources'
 import type { HandlerContext } from '../dispatch/dispatch'
 import {
-  getOptionalPositiveIntegerFlag,
+  getOptionalNonNegativeIntegerFlag,
   getOptionalStringFlag,
   getOptionalStringFlagAllowingEmpty,
   getPresentStringFlag,
@@ -51,7 +51,8 @@ const NOT_WITH_BOT_FLAGS = [
   'workspace-mode',
   'base-branch',
   'reuse-session',
-  'fresh-session'
+  'fresh-session',
+  'setup'
 ]
 
 const NOT_WITH_BOT_REFUSALS: Record<string, string> = {
@@ -301,7 +302,7 @@ export async function createBotAutomation(
     workspaceMode: 'existing',
     ...getTimezoneFlags(flags),
     enabled: getEnabledFlag(flags),
-    missedRunGraceMinutes: getOptionalPositiveIntegerFlag(flags, 'missed-run-grace-minutes'),
+    missedRunGraceMinutes: getOptionalNonNegativeIntegerFlag(flags, 'missed-run-grace-minutes'),
     ...schedule,
     ...(on?.length ? { on } : {}),
     ...(once ? { once } : {}),

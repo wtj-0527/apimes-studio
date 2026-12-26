@@ -16,8 +16,8 @@ Standalone native Rust filesystem watcher sidecar (`apimes-studio-sidecar watch`
 
 ```bash
 # Clippy + unit, fuzz, and integration tests
-cargo clippy --manifest-path native/orca-sidecar/Cargo.toml --all-targets --locked -- -D warnings
-cargo test --manifest-path native/orca-sidecar/Cargo.toml --locked
+(cd native/orca-sidecar && cargo clippy --all-targets --locked -- -D warnings)
+(cd native/orca-sidecar && cargo test --locked)
 
 # Build release binary for Orca
 node config/scripts/native-build/build-orca-sidecar.mjs

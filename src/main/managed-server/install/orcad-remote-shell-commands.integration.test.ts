@@ -32,7 +32,7 @@ import {
 } from './remote-install-gc-listing-command'
 import { APIMES_DAEMON_INSTALL_MODEL } from './remote-install-model'
 import { posixCurrentBootIdentityAssignment } from './remote-install-lock-boot-identity'
-import { APIMES_DAEMON_MACHINE_BOOT_COMMAND } from '../lifecycle/orcad-managed-crash-loop'
+import { APIMES_DAEMON_MACHINE_BOOT_COMMAND } from '../lifecycle/orcad-machine-boot'
 import { remoteOrcadBuildHashCommand } from './orcad-remote-build-hash'
 import { APIMES_DAEMON_LAUNCHER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { APIMES_DAEMON_BUILD_HASH_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-build-identity'

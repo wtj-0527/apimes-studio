@@ -110,6 +110,7 @@ describe("a planned move's terminal gate", () => {
         ...deps,
         refreshTerminals: async () => true,
         gateInputs: async () => ({
+          chats: [],
           panes: [],
           runningAutomationRunIds: [],
           activeDispatchIds: []

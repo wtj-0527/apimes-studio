@@ -1,4 +1,4 @@
-import { readBotUploadSrc } from '../bots/bot-avatar-upload-cache'
+import { readBotUploadSrc } from '../bots/avatars/bot-avatar-upload-cache'
 import type { PetUpload } from './pet-conversations'
 
 async function petUpload(upload: PetUpload) {

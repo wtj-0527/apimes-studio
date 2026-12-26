@@ -1,5 +1,6 @@
 // .orca/issue-command is local; orca.yaml supplies the tracked project default.
-import { readFileSync, existsSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readFileSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { lstat, readFile, realpath, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, relative, sep } from 'node:path'
 import { replaceLocalFileBytesIfUnchanged } from '../filesystem/local-file-io/local-disk-bytes-replace'
@@ -15,7 +16,7 @@ import {
   WslDistroStoppedError,
   WslDistroUnverifiableError
 } from '../wsl/filesystem/wsl-unc-access-gate'
-import { escapeForRegExp, orcaFileName } from '../../shared/branding/apimes-machine-names'
+import { orcaFileName } from '../../shared/branding/apimes-machine-names'
 
 type IssueCommandGitOptions = GitRuntimeOptions | (() => GitRuntimeOptions)
 
@@ -123,7 +124,7 @@ async function readIssueCommandAsync(repoPath: string): Promise<ResolvedIssueCom
 }
 
 /**
- * `readIssueCommand` that never starts a stopped WSL distro for a background read (E9): its
+ * `readIssueCommand` that never starts a stopped WSL distro for a background read: its
  * `\\wsl.localhost` touch is refused with the unreachable result. `wakeWslDistro` is a launch, a
  * user act that may start it.
  */
@@ -212,7 +213,7 @@ export async function writeIssueCommand(
       mkdirSync(orcaDir, { recursive: true })
     }
     if (!(await isIssueCommandIgnoredByGit(repoPath, options))) {
-      ensureOrcaDirIgnored(repoPath)
+      await ensureOrcaDirIgnored(repoPath)
     }
     // A partial in-place write would leave a truncated override; swap a complete temp file in instead.
     const written = await replaceLocalFileBytesIfUnchanged(
@@ -274,18 +275,29 @@ async function isIssueCommandIgnoredByGit(
   }
 }
 
-function ensureOrcaDirIgnored(repoPath: string): void {
+async function ensureOrcaDirIgnored(repoPath: string): Promise<void> {
   const gitignorePath = join(repoPath, '.gitignore')
   try {
-    if (existsSync(gitignorePath)) {
-      const content = readFileSync(gitignorePath, 'utf-8')
-      if (new RegExp(`^${escapeForRegExp(APIMES_STUDIO_DIR)}/?$`, 'm').test(content)) {
-        return
+    const current = await readFile(gitignorePath).catch(() => null)
+    const content = current?.toString('utf8') ?? ''
+    if (current && /^\.orca\/?$/m.test(content)) {
+      return
+    }
+    const separator = current && !content.endsWith('\n') ? '\n' : ''
+    // A partial in-place write would truncate the repo's .gitignore; swap a complete temp file in instead.
+    const written = await replaceLocalFileBytesIfUnchanged(
+      gitignorePath,
+      (tempPath, createOptions) =>
+        writeFile(tempPath, `${content}${separator}.orca\n`, createOptions),
+      {
+        expectedSha256: createHash('sha256')
+          .update(current ?? '')
+          .digest('hex'),
+        allowMissing: true
       }
-      const separator = content.endsWith('\n') ? '' : '\n'
-      writeFileSync(gitignorePath, `${content}${separator}${APIMES_STUDIO_DIR}\n`, 'utf-8')
-    } else {
-      writeFileSync(gitignorePath, `${APIMES_STUDIO_DIR}\n`, 'utf-8')
+    )
+    if (!written.ok) {
+      throw new Error('.gitignore changed while adding the .orca rule')
     }
   } catch {
     console.warn(`[hooks] Could not update .gitignore to exclude ${APIMES_STUDIO_DIR}`)

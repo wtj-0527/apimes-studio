@@ -3,9 +3,7 @@ import {
   registerSignaling,
   unregisterSignaling,
   type SessionSocket,
-  type MobileSocketTransportMetadata
 } from './peer-session'
-import type { RuntimeClientCapabilities } from '../callers/runtime-client-capabilities'
 import { randomBytes } from 'node:crypto'
 import type { DeviceEntry } from '../server/pairing/device-entry'
 import type { DeviceRegistry } from '../server/pairing/device-registry'
@@ -20,49 +18,32 @@ import {
   type PreparedEarlyRelayE2EE
 } from './mobile-e2ee-early-session'
 import { createMobileDeviceAuthResolvers } from './mobile-device-auth-resolvers'
-import type { E2EEAuthenticatedDevice } from '../server/mobile-e2ee-authenticated-device'
-import { createMobileE2EEOutboundMemoryBudget } from './e2ee/mobile-e2ee-outbound-memory-budget'
+import {
+  createMobileE2EEOutboundMemoryBudget,
+  laneOutboundMemoryBudget
+} from './e2ee/mobile-e2ee-outbound-memory-budget'
 import type { RuntimeCapability } from '../../../../shared/remote-runtime/protocol/protocol-version'
+import type {
+  AuthenticatedMobileSocket,
+  MobileSocketPayload,
+  MobileSocketTransport,
+  MobileSocketTransportMetadata
+} from './mobile-socket-transport'
+import { RelayLinkLanes } from './relay-link-lanes'
 import { countIdleBlockingConnections } from './mobile-socket-idle-passive'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 
-type MobileSocketPayload = string | Uint8Array<ArrayBufferLike>
-
-export type { MobileSocketTransportMetadata } from './peer-session'
 export type { PreparedEarlyRelayE2EE }
 
-export type MobileSocketTransport = {
-  onMessage(
-    handler: (
-      message: MobileSocketPayload,
-      reply: (response: string) => void,
-      ws: SessionSocket
-    ) => void
-  ): void
-  onConnectionClose(
-    handler: (clientId: string | null, ws: SessionSocket, hasOtherConnections: boolean) => void
-  ): void
-  setClientId(ws: SessionSocket, clientId: string): void
-  terminateClientConnections(clientId: string): number
-}
-
-export type AuthenticatedMobileSocket = {
-  confirmRelayInstall?: () => void
-  ws: SessionSocket
-  connectionId: string
-  device: E2EEAuthenticatedDevice
-  // Why: a device-key registration proves possession over this exact connection.
-  transcriptHashB64: string | null
-  clientCapabilities: readonly RuntimeCapability[]
-  capabilitySource?: RuntimeClientCapabilities
-  transport: MobileSocketTransportMetadata
-}
+export type { AuthenticatedMobileSocket, MobileSocketTransport, MobileSocketTransportMetadata }
 
 type MobileSocketWiringOptions = {
   deviceRegistry: DeviceRegistry
   // Teammates' one-bot devices; absent, none sign in.
   botShareDevices?: BotShareDeviceStore
   e2eeKeypair: E2EEKeypair
+  /** Whether a teammate's link may carry their other shares, read at each lane; absent, none may. */
+  takesLanes?: () => boolean
   onText: (
     socket: AuthenticatedMobileSocket,
     plaintext: string,
@@ -87,10 +68,18 @@ export class MobileSocketWiring {
   private readonly authenticatedSockets = new Map<SessionSocket, AuthenticatedMobileSocket>()
   private readonly transports = new Set<MobileSocketTransport>()
   private readonly outboundMemoryBudget = createMobileE2EEOutboundMemoryBudget()
+  private readonly laneMemoryBudget = laneOutboundMemoryBudget(this.outboundMemoryBudget)
+  private readonly lanes: RelayLinkLanes
 
   constructor(private readonly options: MobileSocketWiringOptions) {
     this.deviceStores = { registry: options.deviceRegistry, shares: options.botShareDevices }
     this.onClose = options.onClose
+    this.lanes = new RelayLinkLanes({
+      takesLanes: () => !this.closedWith && options.takesLanes?.() === true,
+      // At its opening, not its first message: the sign-in deadline starts here.
+      onOpened: (ws, metadata) => void this.createChannel(this.lanes, ws, metadata)
+    })
+    this.attachTransport(this.lanes, (ws) => this.lanes.metadataFor(ws))
     this.ephemeralSweep = setInterval(
       () => this.sweepIdleEphemeralDevices(Date.now()),
       EPHEMERAL_DEVICE_SWEEP_INTERVAL_MS
@@ -100,6 +89,11 @@ export class MobileSocketWiring {
   }
 
   dispose = (): void => clearInterval(this.ephemeralSweep)
+
+  /** Lanes are turned off: their shares sign in on links of their own. */
+  closeLanes(): void {
+    this.lanes.closeAll()
+  }
 
   /** Closes each signed-in socket `ended` names, at once, as a revoke closes its device's. */
   closeSockets(ended: (socket: AuthenticatedMobileSocket) => boolean): void {
@@ -223,7 +217,10 @@ export class MobileSocketWiring {
           ? { transport: 'relay', relayHostId: metadata.relayHostId }
           : { transport: 'direct' },
       requireV2: metadata.transport === 'relay' || !!metadata.peerDeviceId,
-      outboundMemoryBudget: this.outboundMemoryBudget,
+      outboundMemoryBudget:
+        metadata.transport === 'relay' && metadata.carrier
+          ? this.laneMemoryBudget
+          : this.outboundMemoryBudget,
       initialV2Session,
       ...createMobileDeviceAuthResolvers(this.deviceStores, metadata),
       onReady: (readyChannel, device) => {
@@ -271,7 +268,7 @@ export class MobileSocketWiring {
     })
     channel.onBinaryMessage((bytes) => {
       const socket = this.authenticatedSockets.get(ws)
-      if (socket) {
+      if (socket && !this.lanes.route(socket, bytes, channel.outbound)) {
         this.options.onBinary(socket, bytes)
       }
     })
@@ -300,6 +297,7 @@ export class MobileSocketWiring {
   }
 
   private handleClose(ws: SessionSocket): void {
+    this.lanes.closeLink(ws)
     const socket = this.authenticatedSockets.get(ws) ?? null
     if (socket) {
       unregisterSignaling(socket.connectionId)

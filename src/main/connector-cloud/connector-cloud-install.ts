@@ -21,14 +21,14 @@ import { refreshConnectorAccount } from './connector-account-refresh'
 import { connectorBots, displayText } from './connector-places'
 import { connectorAccount, desktopConnectorCredentials } from './connector-token-mint'
 import { getActiveCloudCapabilities } from '../orca-profiles/cloud-auth/active-team-capabilities'
-import * as shares from '../bots/bot-team-share-deliveries'
+import * as shares from '../bots/sharing/bot-team-share-deliveries'
 import { connectorTriggers, runTriggerDelivery } from './connector-triggers'
 import { hostNeedsConnector } from './connector-connection-need'
 
 import { botPlaceMigrationOnHello } from '../automations/bot-automation-ref-migration'
 import { turnAutomations } from './connector-turn-automations'
 import { eventRun, takingAutomation } from '../automations/automation-trigger-runs'
-import { BotPrWaker } from '../bots/bot-pr-events'
+import { BotPrWaker } from '../bots/automations/bot-pr-events'
 import {
   handleBotItemAnswerDelivery,
   runtimeBotItemAnswerDeps
@@ -251,8 +251,8 @@ export function createConnectorCloud({
       itemAnswer: (delivery) =>
         handleBotItemAnswerDelivery(runtimeBotItemAnswerDeps(runtime), delivery),
       itemAskCardsEnabled: () => store.getSettings().experimentalSlackQuestionCards === true,
-      helloAnswered: (answer) => {
-        webhooks.helloAnswered(answer)
+      helloAnswered: (answer, webhookEndsTo) => {
+        webhooks.helloAnswered(answer, webhookEndsTo)
         migratePlaces()
         slackDrain.onHello()
         if (teamSharingOn()) {

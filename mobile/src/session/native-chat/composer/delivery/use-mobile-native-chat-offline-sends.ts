@@ -3,6 +3,7 @@ import type { StructuredAgentSessionTargetSelection } from '../../../../../../sr
 import type { MobileNativeChatSendIntent } from './mobile-native-chat-send'
 import type { MobileNativeChatInputLockReason } from '../../MobileNativeChatView'
 import { useSettledMobileNativeChatInputLock } from '../field/use-mobile-native-chat-input-lease'
+import { readMobileNativeChatBoxQuestion } from '../drafts/mobile-native-chat-draft-table'
 import {
   mobileNativeChatDraftDestination,
   readMobileNativeChatDraftInputs,
@@ -11,7 +12,8 @@ import {
 import {
   readMobileNativeChatPickedSkills,
   readMobileNativeChatSkillOrigin,
-  setMobileNativeChatDraftText
+  readMobileNativeChatDraftEditGeneration,
+  clearMobileNativeChatDraftForSend
 } from '../drafts/mobile-native-chat-draft-store'
 import { recordTerminalInputHistory } from '../../../../terminal/history/terminal-input-history'
 import {

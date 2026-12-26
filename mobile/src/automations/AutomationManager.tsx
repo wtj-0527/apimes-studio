@@ -2,7 +2,7 @@ import { useLinkedAutomationRun } from './use-full-automation-run'
 import { useAutomationSetupConsent } from './use-automation-setup-consent'
 import { OrcaHookTrustDrawer } from '../components/hook-trust/OrcaHookTrustDrawer'
 import { useAutomationRuns, type AutomationRunScope } from './use-automation-runs'
-import { useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useAutomationCreateAttempt } from './use-automation-create-attempt'
 import { ScrollView, View } from 'react-native'
 import type { ExecutionHostId } from '../../../src/shared/execution-host/execution-host'
@@ -23,7 +23,7 @@ import { leaveThrough, type AutomationLeaveSlot } from './AutomationEditorNaviga
 import { AutomationRecentRuns, useAutomationRunFilters } from './AutomationRunList'
 import { useTransientToast } from '../components/feedback/TransientToast'
 import { AutomationRunDetails, automationRunBar } from './AutomationRunDetails'
-import type { MobileAutomationRow } from './automation-reply-schema'
+import type { MobileAutomationRow, MobileAutomationRun } from './automation-reply-schema'
 import {
   automationDeleteWrite,
   automationRunWrite,
@@ -67,9 +67,11 @@ export function AutomationManager(props: {
   const t = useMobileTranslation()
   const intlLocale = intlLocaleFor(useMobileUiLocale())
   const catalog = useAutomationCatalog(props.hostId, props.client, props.executionHost)
-  const [tab, setTab] = useState<'automations' | 'runs'>(props.startOnRuns ? 'runs' : 'automations')
-  const stack = useAutomationPageStack(() => setTab('automations'), !!props.onExit)
-  const { opened, openedRun, openDetail, closeDetail } = stack
+  const [tab, setTab] = useState<'automations' | 'runs'>('automations')
+  const stack = useAutomationPageStack(() => setTab('automations'))
+  const { opened, openedRun, detailVisit, openDetail, closeDetail } = stack
+  const { openRun, openDetailRun, closeRun } = stack
+  // Kept while the sheet slides away, so it leaves with what it showed.
   const [editor, setEditor] = useState<AutomationEditorRequest | null>(
     props.startInEditor ? { key: 0 } : null
   )
@@ -126,10 +128,16 @@ export function AutomationManager(props: {
   const row = currentRow ?? opened
   const removed = !!opened && !currentRow
   const disabled = !catalog.connected || catalog.busy
-  const rowScope = row ? scopeOf(row) : null
+  const rowScope = useMemo(() => (row ? scopeOf(row) : null), [row])
+  const { scope } = runFilters
+  const selectRun = useCallback((run: MobileAutomationRun) => openRun(run, scope), [openRun, scope])
+  const selectRecentRun = useCallback(
+    (run: MobileAutomationRun) => openDetailRun(detailVisit(), run, rowScope),
+    [detailVisit, openDetailRun, rowScope]
+  )
   const history = useAutomationRuns(
     props.client,
-    openedRun ? openedRun.scope : row ? rowScope : runFilters.scope,
+    openedRun ? openedRun.scope : row ? rowScope : scope,
     catalog.revision,
     catalog.connected,
     openedRun?.run,
@@ -275,25 +283,48 @@ export function AutomationManager(props: {
     />
   )
   const listPage = (
-    <AutomationListPage
-      search={listSearch}
-      catalog={catalog}
-      header={header}
-      notes={notes(loadFailed)}
-      direct={!!props.onExit}
-      runsTab={tab === 'runs'}
-      runFilters={runFilters}
-      history={history}
-      live={!stack.listCovered}
-      onRun={(run) => stack.openRun(run, runFilters.scope)}
-      linked={linked}
-      missingAutomation={missingAutomation}
-      disabled={disabled}
-      projectName={projectName}
-      onCreate={create}
-      onOpen={openDetail}
-      onToggle={toggle}
-    />
+    <View style={styles.screen}>
+      {header({
+        trailing: <AutomationNewButton disabled={disabled || !catalog.loaded} onPress={create} />
+      })}
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={[
+          styles.grouped,
+          // The bar's height counts the bottom inset the screen already pads.
+          barHeight !== null && { paddingBottom: Math.max(barHeight - insets.bottom, 0) }
+        ]}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
+        {notes(loadFailed)}
+        {loadFailed ? null : runsTab ? (
+          <AutomationRunsView
+            query={runFilters.query}
+            outcome={runFilters.outcome}
+            history={history}
+            connected={catalog.connected}
+            live={!stack.listCovered}
+            onSelect={selectRun}
+          />
+        ) : (
+          <AutomationList
+            rows={catalog.rows}
+            loaded={catalog.loaded}
+            search={listSearch}
+            disabled={disabled}
+            projectName={projectName}
+            onCreate={create}
+            onOpen={(selected) => openDetail(selected)}
+            onToggle={toggle}
+          />
+        )}
+      </ScrollView>
+      {runsTab && !loadFailed ? (
+        <AutomationRunsBar filters={runFilters} rows={catalog.rows} />
+      ) : null}
+      <AutomationListBar search={listSearch} covered={stack.listCovered} />
+    </View>
   )
   const run = openedRun?.run ?? linked?.run
   const runPage = run ? (
@@ -352,7 +383,7 @@ export function AutomationManager(props: {
           history={history}
           connected={catalog.connected}
           live={!stack.detailCovered}
-          onSelect={(run) => stack.openDetailRun(stack.detailVisit(), run, rowScope)}
+          onSelect={selectRecentRun}
         />
       </ScrollView>
       <AutomationRunNowBar

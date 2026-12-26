@@ -1,3 +1,4 @@
+import { orcaIdPrefix } from '../../../../../../../shared/branding/apimes-machine-names'
 import { agentJournalSubmissionKey } from '../../../../../../../shared/agent-session/journal/agent-session-journal-item-key'
 import type {
   AgentJournalMessageItem,
@@ -9,21 +10,17 @@ import type { RuntimeClientTarget } from '../../../../../../../shared/remote-run
 import { readStructuredAgentSessionConversationOutline } from '@/runtime/native-chat/journal/structured-agent-session-journal-reads'
 import { agentSessionWriteNoticeText } from '../../../messages/notices/agent-session-write-notice-text'
 import { handBackStructuredAgentSessionMessage } from './structured-agent-session-message-hand-back'
-import { setStructuredAgentSessionSendNotice } from './structured-agent-session-pending-sends'
-import { orcaIdPrefix } from '../../../../../../../shared/branding/apimes-machine-names'
+import { setStructuredAgentSessionSendNotice } from '@/lib/agent-session/messaging/structured-agent-session-pending-sends'
+import { isRecord } from '#shared/validation/record'
 // Return legacy unsent copies to the composer only if the host holds neither message nor card; delete only after durable hand-back.
 // On the first release on/after 2027-04-01, replace legacy recovery with one-time prefix-key removal.
 
-const LEGACY_OUTBOX_PREFIX = `${orcaIdPrefix()}desktopStructuredAgentSessionOutbox:v1:`
+const LEGACY_OUTBOX_PREFIX = orcaIdPrefix() + "desktopStructuredAgentSessionOutbox:v1:"
 
 type LegacyOutboxMessage = { clientMessageId: string; body: AgentJournalMessageItem }
 
 function legacyKey(sessionId: string): string {
   return `${LEGACY_OUTBOX_PREFIX}${encodeURIComponent(sessionId)}`
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
 }
 
 function readLegacyBody(value: unknown): AgentJournalMessageItem | null {

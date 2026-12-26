@@ -73,14 +73,6 @@ export async function deleteMobileRelayDirectUpgradeJournal(hostId: string): Pro
   await deletePairingKeychainItem(journalKey(hostId))
 }
 
-function encodeBase64Url(value: Uint8Array): string {
-  let binary = ''
-  for (const byte of value) {
-    binary += String.fromCharCode(byte)
-  }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
 function requireNativeSecretStore(): void {
   if (Platform.OS === 'web') {
     throw new Error('APIMes Relay upgrade state requires a native secret store')

@@ -7,12 +7,14 @@ import {
 } from '../mac-install/updater-mac-install'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { newDownloadCancel, type DownloadCancel } from './updater-download-cancel'
+import { prestageBunAotRuntimeForUpdate } from '../../runtime/bun-aot-runtime-lifecycle'
 import { isExternallyManagedLinuxInstall } from '../linux-package/linux-update-package-type'
 import type {
   QuitAndInstallAdmission,
   UpdateStatus
 } from '../../../shared/updater/update-status-types'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
+import { errorMessage } from '../../../shared/errors/error-message'
 import {
   AUTO_UPDATE_RETRY_INTERVAL_MS,
   MAC_DEFERRED_STAGING_TIMEOUT_MS,
@@ -57,7 +59,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterInstallAdmission {
       return { accepted: false, reason: 'unsupported-install' }
     }
     // A queued check must not repoint the feed while native staging or installation is pending.
-    this.finishActiveUpdateCheckAttempt()
+    this.checkAttempts.finish()
     this.clearBackgroundCheckLaunchPending()
     if (
       !this.isMacStagingDeferredToInstall() &&
@@ -242,6 +244,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterInstallAdmission {
         this.downloadInFlight = false
         return
       }
+      void prestageBunAotRuntimeForUpdate(version)
       try {
         prepareElectronUpdaterProxySession()
         await this.getAutoUpdater()
@@ -260,7 +263,7 @@ export abstract class UpdaterDownloadInstall extends UpdaterInstallAdmission {
           this.finishCancelledDownload(cancel)
           return
         }
-        const message = err instanceof Error ? err.message : String(err)
+        const message = errorMessage(err)
         if (localBuildDownload) {
           this.sendLocalBuildErrorAndRestore(message)
         } else {

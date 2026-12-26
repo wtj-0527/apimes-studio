@@ -23,6 +23,7 @@ import {
   posixSlotServerArgsMatchShellFunction,
   writeOrcadPidAtomicallyCommand
 } from './orcad-remote-pid-marker'
+import { openPosixLockDescriptor } from './posix-lock-descriptor'
 
 export const APIMES_DAEMON_RUNTIME_METADATA_MAX_BYTES = 64 * 1024
 
@@ -232,7 +233,7 @@ export function posixRepairVerifiedSlotPidCommand(input: {
     ...(input.host.os === 'darwin'
       ? []
       : [
-          'if command -v flock >/dev/null 2>&1 && { command exec 9>>"$apimes_studio_llock.flk"; } 2>/dev/null; then apimes_studio_fe=$(LC_ALL=C flock -x -n 9 2>&1); apimes_studio_fr=$?; if [ "$apimes_studio_fr" -eq 0 ]; then apimes_studio_flk=flock; elif [ "$apimes_studio_fr" -eq 1 ] && [ -z "$apimes_studio_fe" ]; then exit 0; else exec 9>&-; fi; fi;'
+          `if command -v flock >/dev/null 2>&1 && ${openPosixLockDescriptor(9, '>>', '"$apimes_studio_llock.flk"')}; then apimes_studio_fe=$(LC_ALL=C flock -x -n 9 2>&1); apimes_studio_fr=$?; if [ "$apimes_studio_fr" -eq 0 ]; then apimes_studio_flk=flock; elif [ "$apimes_studio_fr" -eq 1 ] && [ -z "$apimes_studio_fe" ]; then exit 0; else exec 9>&-; fi; fi;`
         ]),
     'if mkdir "$apimes_studio_ldir" 2>/dev/null; then',
     'if ( umask 077; printf "%s\\n%s\\n%s\\n%s\\n" "$apimes_studio_lboot" "$apimes_studio_self_start" "$apimes_studio_lid" "$apimes_studio_flk" > "$apimes_studio_ltmp" ) 2>/dev/null && { ln "$apimes_studio_ltmp" "$apimes_studio_ldir/$apimes_studio_ofile" 2>/dev/null || { [ ! -e "$apimes_studio_ldir/$apimes_studio_ofile" ] && command mv "$apimes_studio_ltmp" "$apimes_studio_ldir/$apimes_studio_ofile" 2>/dev/null; }; }; then',

@@ -60,6 +60,12 @@ export const RELEASE_LOOKUP_TIMEOUT_MS = 10_000
 const VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/
 
 const versionFieldSchema = lazyZodSchema(() => z.object({ version: z.string().regex(VERSION) }))
+// Old manifests can hold `engines` in another shape.
+const npmManifestSchema = lazyZodSchema(() =>
+  versionFieldSchema.extend({
+    engines: z.object({ node: z.string().optional() }).optional().catch(undefined)
+  })
+)
 const formulaSchema = lazyZodSchema(() =>
   z.object({ versions: z.object({ stable: z.string().regex(VERSION) }) })
 )
@@ -70,6 +76,14 @@ const acpRegistrySchema = lazyZodSchema(() =>
     agents: z.array(z.object({ id: z.string(), version: z.unknown() }))
   })
 )
+
+// `package@version` -> the Node range its manifest declares, kept beside the cached version.
+const npmNodeRanges = new Map<string, string | undefined>()
+
+/** The Node range a release read from npm declares, if any. */
+export function npmReleaseNodeRange(pkg: string, version: string): string | undefined {
+  return npmNodeRanges.get(`${pkg}@${version}`)
+}
 
 const versionLookups = new Map<string, AgentCliCachedLookup<string>>()
 
@@ -114,7 +128,9 @@ async function npmDistTagVersion(pkg: string, tag = 'latest'): Promise<string> {
   for (const registry of apimesNpmRegistries()) {
     try {
       const url = `${registry}/${pkg.replace('/', '%2f')}/${tag}`
-      return versionFieldSchema.parse(await fetchJson(url)).version
+      const { version, engines } = npmManifestSchema.parse(await fetchJson(url))
+  npmNodeRanges.set(`${pkg}@${version}`, engines?.node)
+  return version
     } catch (error) {
       failure = error
     }

@@ -7,7 +7,7 @@ import { TextField } from '../../components/composer-input/TextField'
 import { ListRow } from '../../components/list/ListGroup'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import type { PhoneBot } from '../host-bots-operations'
+import type { PhoneBot } from '../core/host-bots-operations'
 
 const useGitHubRepositoryRule = createGitHubRepositoryRuleHook(useState)
 

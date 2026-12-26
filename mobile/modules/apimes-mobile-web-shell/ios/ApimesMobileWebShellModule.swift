@@ -95,7 +95,7 @@ public class ApimesMobileWebShellModule: Module {
     }
 
     View(ApimesMobileWebShellView.self) {
-      Events("onLoadState", "onBridgeMessage", "onExternalNavigation", "onBackEdgeSwipe")
+      Events("onLoadState", "onBridgeMessage", "onExternalNavigation", "onBackEdgeSwipe", "onInteractiveKeyboardDragChange")
 
       Prop("generationDirectory") { (view: ApimesMobileWebShellView, value: String) in
         view.setGenerationDirectory(value)
@@ -111,6 +111,10 @@ public class ApimesMobileWebShellModule: Module {
 
       Prop("backEdgeSwipe") { (view: ApimesMobileWebShellView, value: Bool) in
         view.setBackEdgeSwipe(value)
+      }
+
+      Prop("chatDismissZone") { (view: OrcaMobileWebShellView, value: [String: Double]?) in
+        view.setChatDismissZone(value)
       }
 
       AsyncFunction("postBridgeMessage") {

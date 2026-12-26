@@ -3,7 +3,7 @@
 // once, in Settings › Bots on the computer; until then this page's settings are grayed.
 import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
 import { MobileConnectorAccessLine } from './MobileConnectorAccessLine'
-import { saveRemovingMembers } from '../bot-sheet-operations'
+import { saveRemovingMembers } from '../core/bot-sheet-operations'
 import { gitHubAskExample } from '../../../../src/shared/bots/github-ask'
 import { MobileGitHubRepositories, repositoryIds } from './MobileGitHubRepositories'
 import { RepositoryRow } from './MobileGitHubRepositoryRule'
@@ -21,7 +21,7 @@ import {
   type ConnectorGitHubInstallation
 } from '../../../../src/shared/connector-bot-github-contract'
 import type { BotUpdateParams } from '../../../../src/shared/rpc-contract/bots-params'
-import { ListRow, LIST_LEADING_INSET } from '../../components/list/ListGroup'
+import { ListRow } from '../../components/list/ListGroup'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
@@ -30,8 +30,8 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { SettingsNote, SettingsSection } from '../../settings/settings-screen-frame'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import type { PhoneBot } from '../host-bots-operations'
-import type { BotAccessRequests } from '../use-bot-access-requests'
+import type { PhoneBot } from '../core/host-bots-operations'
+import type { BotAccessRequests } from '../access/use-bot-access-requests'
 import {
   gitHubSetRepositoryRule,
   gitHubSetDefaultBot,
@@ -44,7 +44,7 @@ import {
   gitHubGlobalFirstNote
 } from './mobile-connector-account-copy'
 import type { PhoneGitHubView } from './use-phone-connector-account'
-import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { GitHubAccountSection, GitHubRepositoriesSection } from './MobileBotGitHubSections'
 
 export function MobileBotGitHubPage(props: {
   client: RpcClient | null
@@ -65,7 +65,6 @@ export function MobileBotGitHubPage(props: {
   removeMember: (member: BotMember) => void
   onBack: () => void
 }) {
-  const colors = useMobileColors()
   const t = useMobileTranslation()
   const { bot, installation, github, hostName } = props
   const [menuOpen, setMenuOpen] = useState(false)

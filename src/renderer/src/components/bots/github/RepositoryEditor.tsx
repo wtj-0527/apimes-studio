@@ -9,7 +9,7 @@ import { useBotHostLabel } from '../use-bot-host-label'
 import { useHostBots } from '@/lib/bot-catalog'
 import { botGitHubCalls } from '@/lib/bot-connector-host-calls'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { ConnectorDefaultBotPicker } from '../ConnectorDefaultBotPicker'
+import { ConnectorDefaultBotPicker } from '../connectors/ConnectorDefaultBotPicker'
 import { botGitHubErrorMessage } from './bot-github-copy'
 import type {
   ConnectorGitHubInstallation,

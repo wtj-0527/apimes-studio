@@ -35,13 +35,15 @@ export const APIMES_DAEMON_CHILD_ENTRY_POINTS = {
   botsDbWorker: 'src/main/bots/db-worker/bots-db-worker-entry.ts',
   orchestrationReader:
     'src/main/runtime/orchestration/db/reader-worker/orchestration-reader-entry.ts',
+  pageMetadataWorker: 'src/main/network/page-metadata/page-metadata-worker-entry.ts',
   portScanCommandWorker: 'src/main/ports/port-scan-command-worker-entry.ts',
-  commandPathDirectoryWorker: 'src/main/ipc/command-path/command-path-directory-worker-entry.ts',
+  commandPathDirectoryWorker: 'src/main/command-path/command-path-directory-worker-entry.ts',
   sessionScanner: 'src/main/ai-vault/scan-service/session-scanner-service-entry.ts',
   wslTranscriptFs:
     'src/main/native-chat/transcript-filesystem/process/wsl-transcript-fs-process-entry.ts',
   workerThreadChildProcess:
     'src/main/worker-thread-child-process/worker-thread-child-process-entry.ts',
+  speechMigration: 'src/main/speech/speech-migration-worker-entry.ts',
   claudeProfileSetup:
     'src/main/claude-accounts/profiles/setup/claude-profile-setup-worker-entry.ts',
   codexHistoryDiskUsage:
@@ -82,17 +84,21 @@ const APIMES_DAEMON_BUILD_MODE =
     ? 'e2e'
     : 'production'
 
+export const APIMES_DAEMON_PRODUCTION_DEFINES = {
+  'import.meta.env.MODE': JSON.stringify(APIMES_DAEMON_BUILD_MODE),
+  // Slot-only natives (the registry binding) fail closed instead of searching parent node_modules.
+  'process.env.APIMES_STUDIO_DAEMON_SLOT_BUNDLE': JSON.stringify('1'),
+  // Define every dark switch explicitly so shipped orcad builds fold dark-switch branches to false.
+  ...darkBuildDefines()
+}
+
 export const APIMES_DAEMON_COMMONJS_MODULE_OPTIONS = {
   banner: {
     js: 'var __orcadModuleUrl = require("node:url").pathToFileURL(__filename).href;'
   },
   define: {
     'import.meta.url': '__orcadModuleUrl',
-    'import.meta.env.MODE': JSON.stringify(APIMES_DAEMON_BUILD_MODE),
-    // Slot-only natives (the registry binding) fail closed instead of searching parent node_modules.
-    'process.env.APIMES_STUDIO_DAEMON_SLOT_BUNDLE': JSON.stringify('1'),
-    // Define every dark switch explicitly so shipped orcad builds fold dark-switch branches to false.
-    ...darkBuildDefines()
+    ...APIMES_DAEMON_PRODUCTION_DEFINES
   },
   logOverride: { 'empty-import-meta': 'error' }
 }

@@ -1,3 +1,4 @@
+import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { appStoreActions } from '@/store/actions'
 import { refreshDesktopAccess } from '../desktop-access'
 import { DESKTOP_ENDPOINT } from '../../../../../../shared/apimes/desktop-remote'
@@ -250,11 +251,12 @@ export function useSwitchDefault({
       }
       return false
     } catch (error) {
-      console.error('Server connection action failed', error)
-      const message = t(
-        'auto.components.settings.serverList.actionFailed',
-        'Action failed. Check the host and try again.'
-      )
+      const message =
+        readIpcErrorDetail(error) ??
+        t(
+          'auto.components.settings.RuntimeEnvironmentsPane.actionErrors.switchFailed',
+          'Failed to switch servers.'
+        )
       if (mountedRef.current) {
         setSwitchError(message)
         toast.error(message)

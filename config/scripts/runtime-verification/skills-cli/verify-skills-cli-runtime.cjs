@@ -224,7 +224,7 @@ function verifySkillsCliRuntime(outDir, artifactRoot = dirname(outDir), options 
       throw new Error(`[verify-skills-cli-runtime] skills list omitted ${topic}`)
     }
     const guide = runCli(absoluteOutDir, ['skills', 'get', topic])
-    if (!guide.includes(`name: ${topic}`)) {
+    if (!guide.includes(heading)) {
       throw new Error(`[verify-skills-cli-runtime] skills get ${topic} returned the wrong guide`)
     }
   }

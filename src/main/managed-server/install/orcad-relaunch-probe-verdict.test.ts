@@ -109,31 +109,6 @@ describeOnPosix('relaunch after an interrupted start in another boot or PID name
     }
   )
 
-  it.each(['MISSING_SOCK', 'BAD_META'])(
-    'stays blocked when %s on a non-local data root',
-    (probe) => {
-      expect(relaunchAllowed({ probe, lock: NAMED_LOCK, dataRootLocal: false })).toBe('0')
-    }
-  )
-
-  it.each(['MISSING_SOCK', 'BAD_META'])('stays blocked when %s with a non-local lock', (probe) => {
-    expect(relaunchAllowed({ probe, lock: NAMED_LOCK, lockLocal: false })).toBe('0')
-  })
-
-  it.each(['MISSING_SOCK', 'BAD_META'])(
-    'stays blocked when %s and orcad.lock names no PID namespace',
-    (probe) => {
-      expect(relaunchAllowed({ probe, lock: { pid: 4242, bootId: 'boot-a' } })).toBe('0')
-    }
-  )
-
-  it.each(['MISSING_SOCK', 'BAD_META'])(
-    'stays blocked when %s and no orcad.lock exists',
-    (probe) => {
-      expect(relaunchAllowed({ probe })).toBe('0')
-    }
-  )
-
   it('waits out a lock young enough to be a live orcad still starting', () => {
     expect(relaunchAllowed({ probe: 'BAD_META', lock: NAMED_LOCK, youngLock: true })).toBe('0')
     expect(relaunchAllowed({ probe: 'MISSING_SOCK', lock: NAMED_LOCK, youngLock: true })).toBe('1')

@@ -37,7 +37,10 @@ import { ORCHESTRATION_CONTRACT_RUNTIME_CAPABILITY } from '../../shared/orchestr
 import { buildRuntimeRequestEnvelope } from './connection/runtime-request-envelope'
 import type { RemoteRuntimeCompatGate } from './connection/remote-runtime-compat-gate'
 import { OrchestrationRequestEvidence } from '../orchestration/identity/orchestration-compatibility-envelope'
-import { resolveRuntimeMethodTimeoutMs } from './connection/runtime-request-timeout'
+import {
+  resolveRemoteReplyTimeoutMs,
+  resolveRuntimeMethodTimeoutMs
+} from './connection/runtime-request-timeout'
 import {
   buildOrchestrationRecoveryCommand,
   resolveOrchestrationCliExecutable
@@ -71,7 +74,9 @@ export class RuntimeClient {
     remotePairingCode = pairingCodeFromEnv(),
     environmentSelector = process.env.APIMES_STUDIO_ENVIRONMENT ?? null,
     private readonly cliExecutable = resolveOrchestrationCliExecutable(),
-    originalArgs?: readonly string[]
+    originalArgs?: readonly string[],
+    /** Off for listings, scripts' ambient servers and helpers: only a command that names its server asks. */
+    private readonly mayAskWslReconnect = false
   ) {
     this.userDataPath = userDataPath
     this.environmentSelector = environmentSelector
@@ -95,7 +100,8 @@ export class RuntimeClient {
               this.userDataPath,
               this.relayed?.pairedEnvironmentId ?? this.environmentSelector,
               this.relayed,
-              { fence: this.runtimeSourceFence, restartWait: this.restartWait }
+              { fence: this.runtimeSourceFence, restartWait: this.restartWait },
+              this.mayAskWslReconnect
             )
         )
         .catch((error: unknown) => {
@@ -181,10 +187,11 @@ export class RuntimeClient {
           method,
           params,
           timeoutMs: effectiveTimeoutMs,
+          responseTimeoutMs: resolveRemoteReplyTimeoutMs(method, effectiveTimeoutMs, options),
           signal: options?.signal,
           envelope,
           requestSelection: options?.requestSelection,
-          relayedStatusProbe: options?.relayedStatusProbe === true
+          statusProbe: options?.statusProbe === true
         })
       } catch (error) {
         throw recover(error, null)
@@ -219,7 +226,7 @@ export class RuntimeClient {
       const response = await this.call<RuntimeStatus>(
         'status.get',
         undefined,
-        options?.probe ? { relayedStatusProbe: true } : undefined
+        options?.probe ? { statusProbe: true } : undefined
       )
       ;(await this.getRemoteCompat()).noteVerifiedStatus(response.result)
       const graphState = response.result.graphStatus

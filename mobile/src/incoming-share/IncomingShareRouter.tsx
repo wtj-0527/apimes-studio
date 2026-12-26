@@ -1,6 +1,6 @@
 import { ShareNote } from './ShareNote'
-import { ensureBotHomeChat } from '../bots/host-bots-read'
-import { botPlaceClient } from '../bots/use-open-bot-home'
+import { ensureBotHomeChat } from '../bots/core/host-bots-read'
+import { botPlaceClient } from '../bots/chats/use-open-bot-home'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Modal, ScrollView, Text, View } from 'react-native'

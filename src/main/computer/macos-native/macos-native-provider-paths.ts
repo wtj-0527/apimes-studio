@@ -5,12 +5,8 @@ import {
   resolveDevCheckoutRoot
 } from '../../worker-threads/worker-thread-entry-path'
 
-export function resolveMacOSComputerUseAppPath(): string | null {
+export function macOSComputerUseAppCandidates(): string[] {
   const override = process.env.APIMES_STUDIO_COMPUTER_MACOS_HELPER_APP_PATH
-  if (override && existsSync(override)) {
-    return override
-  }
-
   const layout = currentWorkerEntryLayout(__dirname)
   const packaged = layout.resourcesPath
     ? [join(layout.resourcesPath, 'APIMes Studio Computer Use.app')]
@@ -25,9 +21,11 @@ export function resolveMacOSComputerUseAppPath(): string | null {
         )
       ]
     : []
-  const candidates = [...packaged, ...dev]
+  return [...(override ? [override] : []), ...packaged, ...dev]
+}
 
-  return candidates.find((candidate) => candidate && existsSync(candidate)) ?? null
+export function resolveMacOSComputerUseAppPath(): string | null {
+  return macOSComputerUseAppCandidates().find((candidate) => existsSync(candidate)) ?? null
 }
 
 export function resolveMacOSComputerUseExecutablePath(): string | null {

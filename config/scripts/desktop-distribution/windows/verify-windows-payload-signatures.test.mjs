@@ -5,8 +5,6 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   POWERSHELL_TIMEOUT_MS,
   findSignatureOffenders,
-  listWindowsPayloadBinaries,
-  main,
   verifyWindowsPayloadSignatures
 } from './verify-windows-payload-signatures.mjs'
 

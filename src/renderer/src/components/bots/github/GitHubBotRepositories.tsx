@@ -9,7 +9,7 @@ import type { Bot } from '../../../../../shared/bot-types'
 import type { ConnectorGitHubInstallation } from '../../../../../shared/connector-bot-github-contract'
 import { CONNECTOR_CLIENT_LIMITS } from '../../../../../shared/connectors/connector-client-limits'
 import { botErrorMessage } from '../bot-presentation'
-import { BotConnectorSection } from '../bot-connector-people'
+import { BotConnectorSection } from '../connectors/bot-connector-people'
 import { gitHubReposAfter, gitHubReposWith } from '../../../../../shared/bots/github-repo-scope'
 
 export function GitHubBotRepositories({

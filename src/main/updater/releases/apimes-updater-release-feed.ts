@@ -13,14 +13,14 @@ export abstract class ApimesUpdaterReleaseFeed extends UpdaterReleaseFeed {
     if (!isApimesForkActive()) {
       return super.pinDefaultReleaseFeed(variant)
     }
-    const attemptId = this.activeUpdateCheckAttemptId
+    const attemptId = this.checkAttempts.activeId
     const currentVersion = app.getVersion()
     const resolution = await resolveApimesReleaseFeed(currentVersion)
     // Timed-out preflight must never replace a newer attempt's feed.
-    if (attemptId === null || !this.isActiveUpdateCheckAttempt(attemptId)) {
+    if (attemptId === null || !this.checkAttempts.isActive(attemptId)) {
       return 'not-available'
     }
-    this.clearPrereleaseFallbackContext()
+    this.prereleaseFallback.clear()
     this.clearPublishingWindowLastGoodCheck()
     setApimesManualInstall(resolution)
     if (resolution.state === 'current') {

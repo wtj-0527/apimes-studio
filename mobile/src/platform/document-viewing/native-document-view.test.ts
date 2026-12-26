@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 const fsState = vi.hoisted(() => {
   let runSeq = 0
@@ -108,28 +108,6 @@ import {
   pdfViewParamsSchema,
   readBridgeNativeVerbCall
 } from '../../mobile-web-shell/bridge/native-capabilities/bridge-native-verbs'
-import { downloadMobileFileMedia } from '../../files/media/mobile-file-media-download'
-import { createNativeHostFileHandoff } from '../host-file-handoff/native-host-file-handoff'
-import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
-import type { MobileFilePreviewRpcSender } from '../../files/preview/mobile-file-preview-operations'
-import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import type { RpcResponse } from '../../transport/rpc/rpc-wire-types'
-import type { SendRequestOptions } from '../../transport/rpc/unvalidated-rpc-request-port'
-
-function makeFakeRpcClient(sendRequest: MobileFilePreviewRpcSender['sendRequest']): RpcClient {
-  return {
-    sendRequest,
-    subscribe: () => () => {},
-    updateTerminalSubscriptionViewport: () => {},
-    getState: () => 'connected',
-    getReconnectAttempt: () => 0,
-    getLastConnectedAt: () => null,
-    getGeneration: () => 1,
-    onStateChange: () => () => {},
-    notifyForeground: () => {},
-    close: () => {}
-  }
-}
 
 describe('document bridge verb schema boundary', () => {
   it('accepts allowlisted Office extensions case-insensitively and rejects traversal or non-Office paths', () => {

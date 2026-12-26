@@ -4,6 +4,10 @@ import {
   isInternalChildFlag
 } from '../../../../src/shared/runtime/orcad-internal-child'
 import { enableZodJitlessForBunAot } from '../../../../src/shared/schema/lazy-zod-schema'
+import { excludeReservedMemoryFromCoreDumps } from '../../desktop-build/orca-runtime-core-dump'
+import { loadBundledSqlite, probeSqlite } from '../../desktop-build/orca-runtime-sqlite'
+
+excludeReservedMemoryFromCoreDumps()
 
 declare const __ORCA_BUN_AOT__: boolean | undefined
 if (typeof __ORCA_BUN_AOT__ === 'boolean' && __ORCA_BUN_AOT__) {
@@ -14,11 +18,21 @@ async function bootOrcadBunBinary(): Promise<void> {
   if (isInternalChildFlag(process.argv[2])) {
     const childName = process.argv[3] ?? ''
     const remainingArgs = process.argv.slice(4)
+    if (childName === 'sqlite-probe') {
+      loadBundledSqlite()
+      process.stdout.write(`${probeSqlite()}\n`)
+      return
+    }
     if (!isOrcaInternalChildName(childName)) {
       process.stderr.write(`Unknown internal APIMes child target: ${childName}\n`)
       process.exit(1)
     }
     if (childName === 'cli') {
+      try {
+        loadBundledSqlite()
+      } catch {
+        // Most commands never open a database; Bun reports the failed library to any that does.
+      }
       process.argv = [process.argv[0] ?? process.execPath, process.execPath, ...remainingArgs]
       const cliCwd =
         typeof process.env.APIMES_STUDIO_CLI_CWD === 'string' &&
@@ -39,11 +53,13 @@ async function bootOrcadBunBinary(): Promise<void> {
     if (process.env.BUN_OPTIONS === '--smol') {
       delete process.env.BUN_OPTIONS
     }
+    loadBundledSqlite()
     const { dispatchOrcadInternalMainChild } = await import('./orcad-internal-child-dispatch')
     await dispatchOrcadInternalMainChild(childName, remainingArgs)
     return
   }
 
+  loadBundledSqlite()
   await import('../../../../src/main/orcad/main')
 }
 

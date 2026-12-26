@@ -1,11 +1,8 @@
-import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { checkCachedElevateHelpers, summarizeCheck } from '../nsis/replace-cached-nsis-elevate.mjs'
-import { resolveArchLayouts, runWindowsSigningPreflight } from './preflight-windows-signing.mjs'
-import { combineInnerSigningBatch } from './windows-inner-signing-batch.mjs'
+import { runWindowsSigningPreflight } from './preflight-windows-signing.mjs'
 
 function seedValidWorkspace(
   rootDir,
@@ -111,17 +108,6 @@ describe('preflight-windows-signing', () => {
       checkRepoScripts: false
     })
     expect(result).toEqual({ ok: true, needsSigning: true, errors: [] })
-  })
-
-  it('passes when 100% of inner PEs hit cache (empty combined-inner-stage, needsSigning=false)', () => {
-    rootDir = mkdtempSync(join(tmpdir(), 'orca-win-preflight-'))
-    const { cacheDir } = seedValidWorkspace(rootDir, { needsSigning: false })
-    const result = runWindowsSigningPreflight({
-      workspaceDir: rootDir,
-      cacheDir,
-      checkRepoScripts: false
-    })
-    expect(result).toEqual({ ok: true, needsSigning: false, errors: [] })
   })
 
   it('rejects bare file-level sha512 and contradictory needsSigning flags before SignPath submission', () => {

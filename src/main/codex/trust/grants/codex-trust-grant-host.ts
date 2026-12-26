@@ -1,4 +1,5 @@
 import { windowsSystem32Binary } from '@orca/process-host/windows-system-binary'
+import { CODEX_SHORT_LIVED_PROBE_APP_SERVER_ARGS } from '../../../codex-cli/codex-read-only-app-server-args'
 import { buildWslCodexAppServerArgs } from '../../../codex-cli/wsl-codex-command'
 import type { CodexHookTrustGrantRequest } from '../../app-server/codex-app-server-client'
 import {
@@ -38,7 +39,11 @@ export async function resolveCodexTrustGrantHost(
         // The guest resolves codex; a host CLI path cannot identify it.
         cliPath: null,
         codexVersion: binaryStamp?.version ?? null,
-        args: buildWslCodexAppServerArgs(host.distro, host.linuxRuntimeHome),
+        args: buildWslCodexAppServerArgs(
+          host.distro,
+          host.linuxRuntimeHome,
+          CODEX_SHORT_LIVED_PROBE_APP_SERVER_ARGS
+        ),
         timeoutMs: WSL_GRANT_TIMEOUT_MS
       },
       hooksListCwd: host.linuxRuntimeHome,

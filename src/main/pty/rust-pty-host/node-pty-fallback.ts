@@ -11,6 +11,7 @@ import {
   type DetachedRustPtyHostOptions,
   type RustPtyHostEndpoint
 } from './rust-pty-host-endpoint'
+import { errorMessage } from '../../../shared/errors/error-message'
 
 let ensureSpawnHelperPromise: Promise<void> | null = null
 
@@ -108,7 +109,7 @@ export async function connectCandidateRustPtyHost(params: {
     if (!(error instanceof Error) || !error.message.includes('controller_already_connected')) {
       console.warn(
         '[rust-pty-host] Detached host unavailable; falling back to private Rust host:',
-        error instanceof Error ? error.message : String(error)
+        errorMessage(error)
       )
     }
     client = new RustPtyHostClient(params.binaryPath, handleClosed)

@@ -7,6 +7,7 @@ import type {
 import { apimesCloud } from '../../../shared/branding/apimes-cloud'
 import { apimesFeedbackHeaders } from '../../apimes/feedback/apimes-feedback'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
+import { errorMessage } from '../../../shared/errors/error-message'
 
 // Main-process HTTP avoids CORS preflights rejected by feedback when packaged renderers use file origins.
 // APIMes: empty when no feedback service is hosted; submitFeedback then reports it as unavailable.
@@ -135,14 +136,10 @@ function appendFeedbackFormField(formData: FormData, key: string, value: string 
   }
 }
 
-export function messageFromError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
-}
-
 export function responseFailure(response: Response): FeedbackRequestFailure {
   return { status: response.status, error: `status ${response.status}` }
 }
 
 export function errorFailure(error: unknown): FeedbackRequestFailure {
-  return { status: null, error: messageFromError(error) }
+  return { status: null, error: errorMessage(error) }
 }

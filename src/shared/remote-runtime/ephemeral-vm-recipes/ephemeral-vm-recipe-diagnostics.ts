@@ -1,10 +1,8 @@
 import { parsePairingCode } from '../pairing/pairing'
-import { orcaUrlScheme } from '../../branding/apimes-machine-names'
 import { classifyRemotePairingHostname } from '../pairing/remote-pairing-address'
 
 import {
   getEphemeralVmRecipeResultConnection,
-  type EphemeralVmRecipeConnection,
   type EphemeralVmRecipeResult,
   type JsonValue
 } from './ephemeral-vm-recipes'
@@ -35,39 +33,6 @@ export function getEphemeralVmRecipeResultWarnings(
     })
   }
   return warnings
-}
-
-export function redactEphemeralVmRecipeResultForDiagnostics(
-  result: EphemeralVmRecipeResult
-): EphemeralVmRecipeResult {
-  const userData = result.userData ? redactJsonObject(result.userData) : undefined
-  if ('connection' in result) {
-    return {
-      ...result,
-      connection: redactConnection(result.connection),
-      ...(userData ? { userData } : {})
-    }
-  }
-  return {
-    ...result,
-    pairingCode: `${orcaUrlScheme()}://pair?code=[redacted]`,
-    ...(userData ? { userData } : {})
-  }
-}
-
-function redactConnection(connection: EphemeralVmRecipeConnection): EphemeralVmRecipeConnection {
-  if (connection.type === 'orca-server') {
-    return { ...connection, pairingCode: `${orcaUrlScheme()}://pair?code=[redacted]` }
-  }
-  return {
-    ...connection,
-    target: {
-      ...connection.target,
-      ...(connection.target.identityFile ? { identityFile: '[redacted-path]' } : {}),
-      ...(connection.target.identityAgent ? { identityAgent: '[redacted-path]' } : {}),
-      ...(connection.target.proxyCommand ? { proxyCommand: '[redacted]' } : {})
-    }
-  }
 }
 
 function isPublicInsecureWebSocketEndpoint(endpoint: string): boolean {

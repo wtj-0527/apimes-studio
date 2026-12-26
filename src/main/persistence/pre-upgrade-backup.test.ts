@@ -323,3 +323,37 @@ it('keeps the last pre-migration databases through the 0.0.5 rollout', async () 
   await cleanupUpgradeBackup(root, completed + 31 * 86400000)
   expect(existsSync(archived)).toBe(false)
 })
+
+it('preserves 0.0.5 settings and pairing storage before the first 0.0.6 launch', async () => {
+  root = temp()
+  const { OrchestrationDb } = await import('../runtime/orchestration/db/orchestration-db')
+  const file = 'orchestration.db'
+  const path = join(root, file)
+  const settings = '{"terminalFontSize":15,"confirmDeleteWorkspace":false}\n'
+  writeFileSync(join(root, 'settings.json'), settings)
+  new OrchestrationDb(path).close()
+  const old = new Database(path)
+  try {
+    old.exec('DROP TABLE replaced_client_pairings')
+  } finally {
+    old.close()
+  }
+  await retryUpgradeBackup(root, '0.0.5')
+  await retryUpgradeBackup(root, '0.0.6-test.1')
+  new OrchestrationDb(path).close()
+  writeFileSync(join(root, 'settings.json'), '{"terminal.fontSize":15}')
+  await retryUpgradeBackup(root, '0.0.6')
+  const archived = join(root, 'upgrade-backups/from-pre-0.0.6')
+  expect(readFileSync(join(archived, 'settings.json'), 'utf8')).toBe(settings)
+  for (const dir of [archived, root]) {
+    const db = new Database(join(dir, file), { readonly: true, fileMustExist: true })
+    try {
+      const columns = db.prepare('PRAGMA table_info(replaced_client_pairings)').all()
+      expect(columns.map((column) => (column as { name: string }).name)).toEqual(
+        dir === root ? ['installation_id', 'pairing_fingerprint', 'replaced_by'] : []
+      )
+    } finally {
+      db.close()
+    }
+  }
+})

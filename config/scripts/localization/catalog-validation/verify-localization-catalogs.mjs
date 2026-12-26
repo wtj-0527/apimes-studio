@@ -1,7 +1,7 @@
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import {
-  collectLocalizationSourceScan,
+  collectLocalizationReferences,
   main as verifyCatalog,
   reportRawElementTranslationViolations
 } from './verify-localization-catalog.mjs'
@@ -12,13 +12,12 @@ import { main as verifyApimesLocaleFill } from './verify-apimes-locale-fill.mjs'
 
 export async function main(root = process.cwd()) {
   // Share only this invocation's scan, never cached evidence from another checkout.
-  const scan = await collectLocalizationSourceScan(root)
-  if (reportRawElementTranslationViolations(scan)) {
+  const references = await collectLocalizationReferences(root)
+  if (reportRawElementTranslationViolations(references)) {
     return 1
   }
-  const { references, translatorAliases } = scan
   const results = await Promise.allSettled([
-    verifyCatalog(root, { translatorAliases }, references),
+    verifyCatalog(root, {}, references),
     verifyRuntimeCatalog(root, [], references),
     verifyProtectedCopyKeys(root, []),
     verifyApimesLocaleFill(root, [])

@@ -6,7 +6,7 @@ import { normalizeWindowsRemotePath } from '../../remote-host/ssh-remote-platfor
 // APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'
 
-/** Unique staging names avoid locks from prior writers: contact loss never proves their death (docs/reference/ssh-execution-boundary.md). */
+/** Unique staging names avoid locks from prior writers: contact loss never proves their death (docs/agents-md-refs/ssh-execution-boundary.md). */
 export const WINDOWS_STAGED_WRITE_SUFFIX = `${APIMES_STUDIO_DOT}-partial`
 
 export function makeWindowsStagingPath(remotePath: string): string {

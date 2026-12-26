@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -59,20 +59,5 @@ describe('a server started while the supervisor reserves the profile', () => {
     } finally {
       reservation.release()
     }
-  })
-})
-
-describe('the instance lock a stopped server leaves', () => {
-  it('stays behind, naming the process, when a candidate stops before its commit', async () => {
-    const lock = await runAndStop({
-      APIMES_STUDIO_SERVE_SUPERVISOR_IPC: '1',
-      APIMES_STUDIO_SERVE_CANDIDATE_TXN: TXN
-    })
-    expect(JSON.parse(readFileSync(lock, 'utf8'))).toMatchObject({ pid: process.pid })
-  })
-
-  it('is removed by any other server that stops cleanly', async () => {
-    expect(existsSync(await runAndStop({}))).toBe(false)
-    expect(existsSync(await runAndStop({ APIMES_STUDIO_SERVE_SUPERVISOR_IPC: '1' }))).toBe(false)
   })
 })

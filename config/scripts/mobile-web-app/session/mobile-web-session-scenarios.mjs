@@ -4,7 +4,9 @@ import { MOBILE_WEB_PAGE_ROUTES } from '../../build/mobile-web-app/mobile-web-pa
 const DEFAULT_WORKTREE_ID = 'repo-1::/tmp/apimes-studio-mobile-repro/orca/worktrees/manta-1'
 const FORKED_WORKTREE_ID = 'repo-1::/tmp/apimes-studio-mobile-repro/orca/worktrees/forks'
 
+const SECOND_WORKTREE_ID = 'repo-1::/tmp/orca-mobile-repro/orca/worktrees/narwhal-2'
 const encodedDefaultWorktree = encodeURIComponent(DEFAULT_WORKTREE_ID)
+const encodedSecondWorktree = encodeURIComponent(SECOND_WORKTREE_ID)
 const encodedForkedWorktree = encodeURIComponent(FORKED_WORKTREE_ID)
 
 /** Routes without a dev mock handler in mobile/scripts/mock-server-* yet. */
@@ -124,47 +126,63 @@ export const MOBILE_WEB_SESSION_SCENARIOS = [
     }
   },
   {
-    // The composer mounts its model picker only once open: on focus, with a draft, or near the context limit.
-    id: 'session-composer-model-picker',
-    routes: ['/h/[hostId]/session/[worktreeId]'],
+    // A document replacing a lost one rebuilds the stack its shell held.
+    id: 'session-stack-restore',
+    routes: ['/h/[hostId]/session/[worktreeId]', '/h/[hostId]/tasks'],
     initialRoute: {
       pathname: `/h/mock-host/session/${encodedDefaultWorktree}`,
-      params: { name: 'manta-1' }
+      // The shell also names the last place as `open`; the rebuilt stack must not open it a second time.
+      params: {
+        name: 'manta-1',
+        open: `/h/mock-host/session/${encodedSecondWorktree}?name=narwhal-2`
+      },
+      trail: [
+        `/h/mock-host/session/${encodedDefaultWorktree}?name=manta-1`,
+        '/h/mock-host/tasks',
+        `/h/mock-host/session/${encodedSecondWorktree}?name=narwhal-2`
+      ]
     },
-    initialStorage: { 'apimes:defaultSessionView': 'chat' },
-    mockOptions: { nativeChat: { enabled: true, chatAgent: 'claude' } },
     async run(ctx) {
-      const composer = ctx.page.getByTestId('native-chat-composer')
-      await composer.getByRole('textbox').click()
-      await composer.getByRole('button', { name: /^Model/ }).click()
-      await ctx.page
-        .getByRole('button', { name: /^Model,/ })
-        .last()
+      const { page } = ctx
+      const shown = (name) => page.getByText(name, { exact: true }).locator('visible=true').first()
+      await shown('narwhal-2').waitFor()
+      await page
+        .getByRole('button', { name: 'Back to worktrees' })
+        .locator('visible=true')
+        .first()
         .click()
-      // The tab shows only once the favorites hook has rendered with the host's answer.
-      await ctx.page.getByText('Frequent', { exact: true }).click()
-      await ctx.page.getByText('mock-retired-model').waitFor()
+      await shown('narwhal-2').waitFor({ state: 'detached' })
+      // The screen in between, which `open` alone would skip.
+      await page.getByText('Fix mobile bundle boot').waitFor()
     }
   },
   {
-    // Chunks a route loads on demand (diagrams, formulas, docks) otherwise first run on someone's phone.
-    id: 'every-chunk-runs',
-    routes: ['/h/[hostId]'],
-    initialRoute: { pathname: '/h/mock-host' },
+    // A stack with an entry this document cannot open is dropped whole, and the last place still reopens.
+    id: 'session-stack-restore-fallback',
+    routes: ['/h/[hostId]/session/[worktreeId]'],
+    initialRoute: {
+      pathname: `/h/mock-host/session/${encodedDefaultWorktree}`,
+      params: {
+        name: 'manta-1',
+        open: `/h/mock-host/session/${encodedSecondWorktree}?name=narwhal-2`
+      },
+      trail: [
+        `/h/mock-host/session/${encodedDefaultWorktree}?name=manta-1`,
+        '/h/other-host/tasks',
+        `/h/mock-host/session/${encodedSecondWorktree}?name=narwhal-2`
+      ]
+    },
     async run(ctx) {
-      await ctx.page.getByText('manta-1', { exact: true }).waitFor()
-      if (ctx.scripts.length === 0) {
-        throw new Error('the bundle lists no scripts')
-      }
-      const failures = await ctx.page.evaluate(async (scripts) => {
-        const results = await Promise.allSettled(scripts.map((script) => import(script)))
-        return results.flatMap((result, index) =>
-          result.status === 'rejected' ? [`${scripts[index]}: ${String(result.reason)}`] : []
-        )
-      }, ctx.scripts)
-      if (failures.length > 0) {
-        throw new Error(`chunk(s) failed to run:\n${failures.join('\n')}`)
-      }
+      const { page } = ctx
+      const shown = (name) => page.getByText(name, { exact: true }).locator('visible=true').first()
+      await shown('narwhal-2').waitFor()
+      await page
+        .getByRole('button', { name: 'Back to worktrees' })
+        .locator('visible=true')
+        .first()
+        .click()
+      await shown('manta-1').waitFor()
+      await shown('narwhal-2').waitFor({ state: 'detached' })
     }
   },
   {

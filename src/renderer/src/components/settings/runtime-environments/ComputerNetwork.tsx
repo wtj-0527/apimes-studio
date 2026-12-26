@@ -8,7 +8,7 @@ import {
   type DesktopPreferences,
   type ProbeResult
 } from '../../../../../shared/apimes/desktop-remote'
-import { connectRuntimeEnvironmentAndRecordStatus } from '../../status-bar/host-connections/runtime-environment-explicit-connect'
+import { connectRuntimeEnvironmentAndRecordStatus } from '../../../runtime/hosts/connections/runtime-environment-explicit-connect'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Button } from '@/components/ui/button'

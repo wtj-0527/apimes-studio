@@ -24,6 +24,7 @@ import {
   APIMES_DAEMON_CHILD_ENTRY_POINTS,
   APIMES_DAEMON_COMMONJS_MODULE_OPTIONS,
   APIMES_DAEMON_EXTERNAL_MODULES,
+  APIMES_DAEMON_PRODUCTION_DEFINES,
   APIMES_DAEMON_SERVER_BUILD_TARGET,
   orcadChildOutputFilename
 } from './orcad-entry-build.mjs'
@@ -35,14 +36,19 @@ import {
   APIMES_DAEMON_SERVER_TARGET_FILENAME,
   APIMES_DAEMON_VERSION_FILENAME,
   APIMES_DAEMON_WINDOWS_CLI_LAUNCHER_FILENAME,
-  orcadRipgrepArtifact
+  orcadRipgrepArtifact,
+  orcadTargetShipsWorktreeCowClone
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
 import {
   agentBrowserDependencyBinaryPath,
   orcadAgentBrowserNativeName
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-agent-browser-name.ts'
+import { buildWorktreeCowClone } from '../../native-build/build-worktree-cow-clone.mjs'
 import { computeOrcadFullVersion } from './orcad-artifact-version.mjs'
+import { detectBunAotSupport, detectHostLinuxLibc } from './orcad-bun-host-support.mjs'
+import { findOrcadNativeHelper } from './orcad-native-helper-lookup.mjs'
 import { assertSafeOrcadBunOutDir } from './orcad-bun-out-dir-guard.mjs'
+import { stageOrcadMacosSqlite, verifyOrcadSqlite } from './orcad-bundled-sqlite.mjs'
 import { stageOrcadMobileWebBundle } from './orcad-mobile-web-bundle.mjs'
 import { stageOrcadWindowsCliLauncher } from './orcad-windows-cli-launcher.mjs'
 import { stageOrcadWindowsProcessTree } from './orcad-windows-process-tree.mjs'
@@ -52,6 +58,7 @@ import { resolveBuildSourceCommit } from '../../build-identity/build-source-comm
 import { verifyNativeBinaryFormat } from '../../native-build/native-binary-format.mjs'
 import { windowsConptyRuntimeDir } from '../prebuilds/orcad-prebuild-slot-contents.mjs'
 import { recordOrcadAotOrderProfile, resolveOrcadAotOrderConfig } from './orcad-aot-order.mjs'
+import { BUN_AOT_TYPED_SOURCE_ARGS } from '../../desktop-build/bun-aot-typed-source.mjs'
 
 const ROOT = join(import.meta.dirname, '../../..', '..')
 const argv = process.argv.slice(2)
@@ -96,16 +103,6 @@ const targetPlatform = bunTarget
       : 'linux'
   : process.platform
 const targetArch = bunTarget ? (bunTarget.includes('arm64') ? 'arm64' : 'x64') : process.arch
-function detectHostLinuxLibc() {
-  if (process.platform !== 'linux') {
-    return null
-  }
-  const report = process.report?.getReport?.()
-  const header = report && typeof report === 'object' ? report.header : null
-  return header && typeof header.glibcVersionRuntime === 'string' && header.glibcVersionRuntime
-    ? 'glibc'
-    : 'musl'
-}
 
 const hostLibc = detectHostLinuxLibc()
 const targetLibc =
@@ -124,10 +121,7 @@ const isHostTarget =
   targetPlatform === process.platform &&
   targetArch === process.arch &&
   (targetPlatform !== 'linux' || targetLibc === hostLibc)
-function detectBunAotSupport(executable) {
-  const probe = spawnSync(executable, ['build', '--help'], { encoding: 'utf8', timeout: 10_000 })
-  return probe.status === 0 && `${probe.stdout ?? ''}${probe.stderr ?? ''}`.includes('--aot')
-}
+
 const bunSupportsAot =
   !explicitDisableAot && isHostTarget ? detectBunAotSupport(bunExecutable) : false
 if (explicitEnableAot && !isHostTarget) {
@@ -151,52 +145,14 @@ const formatOptions = targetLibc ? { libc: targetLibc } : {}
 const exeSuffix = isWindowsTarget ? '.exe' : ''
 const orcadBinPath = join(outDir, `apimes-studiod${exeSuffix}`)
 
-function resolveRustBinary(crateName, binName) {
-  const filename = `${binName}${exeSuffix}`
-  const explicitDir = process.env.APIMES_DAEMON_RUST_BIN_DIR
-  const targetQualified = [
-    ...(explicitDir
-      ? [join(explicitDir, serverTarget, filename), join(explicitDir, buildTargetKey, filename)]
-      : []),
-    join(ROOT, 'native', crateName, '.build', serverTarget, filename),
-    join(ROOT, 'native', crateName, '.build', buildTargetKey, filename),
-    ...(crateName === 'provider-exec'
-      ? [
-          ...(serverTarget === 'linux-x64-glibc'
-            ? [
-                join(
-                  ROOT,
-                  'out',
-                  'orcad-prebuilds',
-                  'linux-x64-glibc217',
-                  'provider-exec',
-                  filename
-                )
-              ]
-            : []),
-          join(ROOT, 'out', 'orcad-prebuilds', serverTarget, 'provider-exec', filename)
-        ]
-      : []),
-    ...(crateName === 'journal-file-lock'
-      ? [
-          ...(serverTarget === 'linux-x64-glibc'
-            ? [join(ROOT, 'out', 'orcad-prebuilds', 'linux-x64-glibc217', filename)]
-            : []),
-          join(ROOT, 'out', 'orcad-prebuilds', serverTarget, filename)
-        ]
-      : [])
-  ]
-  const hostFallbacks = isHostTarget
-    ? [
-        ...(explicitDir ? [join(explicitDir, filename)] : []),
-        join(ROOT, 'native', crateName, '.build', targetArch, filename),
-        join(ROOT, 'native', crateName, '.build', filename),
-        join(ROOT, 'native', crateName, 'target', 'release', filename),
-        join(ROOT, 'native', crateName, 'target', 'debug', filename)
-      ]
-    : []
-  return [...targetQualified, ...hostFallbacks].find((candidate) => existsSync(candidate)) ?? null
-}
+const resolveRustBinary = (crateName, binName) =>
+  findOrcadNativeHelper(crateName, `${binName}${exeSuffix}`, {
+    root: ROOT,
+    serverTarget,
+    buildTargetKey,
+    targetArch,
+    isHostTarget
+  })
 
 const allowUnsafeOutDir =
   argv.includes('--allow-unsafe-out-dir') ||
@@ -221,9 +177,15 @@ const baseBunArgs = [
   `__ORCA_CLI_VERSION__=${JSON.stringify(rootPackageVersion)}`,
   '--define',
   `__ORCA_BUN_AOT__=${enableAot ? 'true' : 'false'}`,
+  // Bun aliases import.meta.env to process.env, so an undefined MODE would follow the host's environment.
+  ...Object.entries(APIMES_DAEMON_PRODUCTION_DEFINES).flatMap(([name, value]) => [
+    '--define',
+    `${name}=${value}`
+  ]),
   ...(enableAot
     ? [
         '--aot',
+        ...BUN_AOT_TYPED_SOURCE_ARGS,
         ...(allowAotCodeFromDisk ? ['--aot-allow-code-from-disk'] : []),
         ...(enableTrim ? ['--trim'] : []),
         ...(!keepFunctionSource ? ['--no-compile-function-source'] : [])
@@ -275,6 +237,9 @@ for (const [crateName, binName, required] of [
   ['apimes-studio-sidecar', 'apimes-studio-sidecar', true],
   ['journal-file-lock', 'journal-file-lock', true],
   ['provider-exec', 'apimes-studio-provider-exec', !isWindowsTarget],
+  ...(orcadTargetShipsWorktreeCowClone(serverTarget)
+    ? [['worktree-cow-clone', 'apimes-studio-worktree-cow-clone', true]]
+    : []),
   ...(targetPlatform === 'darwin'
     ? [['process-query-macos', 'apimes-studio-process-query', true]]
     : [])
@@ -289,6 +254,13 @@ for (const [crateName, binName, required] of [
     if (buildLock.status === 0) {
       source = resolveRustBinary(crateName, binName)
     }
+  }
+  if (!source && crateName === 'worktree-cow-clone' && isHostTarget) {
+    source = buildWorktreeCowClone(
+      join(ROOT, 'native', crateName, '.build', serverTarget, binName),
+      targetArch,
+      { glibcFloor: 'server' }
+    )
   }
   if (!source && crateName === 'process-query-macos' && process.platform === 'darwin') {
     const buildQuery = spawnSync(
@@ -318,6 +290,15 @@ for (const [crateName, binName, required] of [
     chmodSync(dest, 0o755)
   }
   verifyNativeBinaryFormat(dest, targetPlatform, targetArch, formatOptions)
+}
+
+if (targetPlatform === 'darwin') {
+  await stageOrcadMacosSqlite({
+    orcadBinPath,
+    serverTarget,
+    targetArch,
+    binDir: process.env.APIMES_DAEMON_RUST_BIN_DIR ?? join(ROOT, 'out', 'orcad-rust-bins')
+  })
 }
 
 // 3. Build child worker scripts flat beside `orcad` and the bundled `orca` CLI entry.
@@ -424,7 +405,6 @@ if (process.env.APIMES_DAEMON_OMIT_AGENT_BROWSER === '0') {
   const browserName = orcadAgentBrowserNativeName(targetPlatform, targetArch, browserLibc)
   const browserSrc = join(
     ROOT,
-    'node_modules',
     ...agentBrowserDependencyBinaryPath(targetPlatform, targetArch, browserLibc)
   )
   if (existsSync(browserSrc)) {
@@ -433,7 +413,9 @@ if (process.env.APIMES_DAEMON_OMIT_AGENT_BROWSER === '0') {
     if (!isWindowsTarget) {
       chmodSync(browserDest, 0o755)
     }
-    verifyNativeBinaryFormat(browserDest, targetPlatform, targetArch, formatOptions)
+    // agent-browser has no win32-arm64 build; Windows ARM64 runs the x64 one.
+    const browserArch = isWindowsTarget ? 'x64' : targetArch
+    verifyNativeBinaryFormat(browserDest, targetPlatform, browserArch, formatOptions)
     stagedAgentBrowserFilename = browserName
   }
 }
@@ -499,6 +481,10 @@ if (shouldSmoke) {
         `Internal CLI version check failed (expected ${rootPackageVersion}): status=${cliVersionCheck.status} signal=${cliVersionCheck.signal} error=${cliVersionCheck.error?.message ?? 'none'} stdout=${cliVersionCheck.stdout} stderr=${cliVersionCheck.stderr}`
       )
     }
+    const sqliteVersion = verifyOrcadSqlite(orcadBinPath, {
+      cwd: isolatedCwd,
+      timeout: SMOKE_PROBE_TIMEOUT_MS
+    })
     const ownerAdmissionCheck = spawnSync(
       orcadBinPath,
       ['--apimes-studio-internal-child', 'owner-admission', '[]'],
@@ -614,9 +600,10 @@ if (shouldSmoke) {
       })
     })
     console.log(
-      '[build-orcad-bun] Smoke test PASSED (preflight + load-check + live `orcad serve`).'
+      `[build-orcad-bun] Smoke test PASSED (sqlite ${sqliteVersion} + preflight + load-check + live \`orcad serve\`).`
     )
   } finally {
-    rmSync(isolatedCwd, { recursive: true, force: true })
+    // On Windows the killed server's children can hold this folder briefly.
+    rmSync(isolatedCwd, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })
   }
 }

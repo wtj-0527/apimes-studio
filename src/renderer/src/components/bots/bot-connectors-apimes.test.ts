@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setApimesUpstreamTestMode } from '../../../../shared/branding/apimes-fork-mode'
-import { accountConnectors, connectorOffered, offeredBotConnectors } from './bot-connectors'
+import { accountConnectors, connectorOffered, offeredBotConnectors } from './connectors/bot-connectors'
 
 describe('connectors APIMes Studio offers', () => {
   // The test setup runs suites in upstream mode; this one checks the APIMes build.
