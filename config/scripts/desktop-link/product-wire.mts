@@ -13,7 +13,7 @@ const { generateKeyPair, createLocalJWKSet, exportJWK, SignJWT } = createRequire
   new URL('../../../cloud/apps/relay/package.json', import.meta.url)
 )('jose')
 const hash = (v: Uint8Array) => createHash('sha256').update(v).digest('base64url')
-export async function network() {
+export async function network(fast = false) {
   const device = nacl.sign.keyPair(),
     host = nacl.sign.keyPair(),
     box = nacl.box.keyPair()
@@ -45,7 +45,12 @@ export async function network() {
   const relay = desktopRelay(
     {
       role: 'combined',
-      desktop: { sessionMbps: 3, accountMbps: 4, nodeMbps: 80, sessions: 2 },
+      desktop: {
+        sessionMbps: fast ? 120 : 3,
+        accountMbps: fast ? 140 : 4,
+        nodeMbps: fast ? 400 : 80,
+        sessions: 2
+      },
       authIssuer: issuer,
       publicUrl: url,
       accountReport: { url: `${url}/report`, secret: 'fixture' }

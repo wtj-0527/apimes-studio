@@ -6,14 +6,16 @@ import { DesktopDelivery } from '../../../src/main/apimes/desktop-remote/desktop
 import { DesktopAuthorization } from '../../../src/main/apimes/desktop-remote/desktop-authorization.ts'
 import { authenticate } from '../../../src/main/apimes/desktop-remote/desktop-authenticate.ts'
 import { E2EEChannel } from '../../../src/main/runtime/rpc/mobile/e2ee/e2ee-channel.ts'
-export async function session(dispatch) {
-  const net = await network()
+export async function session(dispatch, fast = false) {
+  const net = await network(fast)
+  let loseReceipt: (() => void) | undefined
   const secret = resumeSecret()
   let next = 0,
     renewals = 0,
     disconnects = 0,
     expected = false
   const pending = new Map()
+  const activated = new WeakSet<object>()
   const fail = () => {
     throw new Error('session ended')
   }
@@ -71,7 +73,9 @@ export async function session(dispatch) {
       fail
     )
     const path = new DesktopPath(side, 'session', secret, delivery, {
-      active() {},
+      active(carrier) {
+        activated.add(carrier)
+      },
       lost() {
         assert(expected)
         disconnects++
@@ -124,7 +128,20 @@ export async function session(dispatch) {
       busy: () => socket.bufferedAmount > 65536 || (route === 'relay' && control.congested()),
       close: () => socket.close()
     })
-    const host = carrier(right, net.remote, (value) => write(value), channel.transcriptHashB64)
+    const host = carrier(
+      right,
+      net.remote,
+      (value) => {
+        if (loseReceipt && JSON.parse(value).kind === 'text') {
+          const lost = loseReceipt
+          loseReceipt = undefined
+          queueMicrotask(lost)
+          return
+        }
+        write(value)
+      },
+      channel.transcriptHashB64
+    )
     const device = carrier(
       left,
       net.client,
@@ -143,13 +160,16 @@ export async function session(dispatch) {
     left.onclose = () => a.path.drop(device)
     a.path.propose(device)
     const end = Date.now() + 15000
-    while (a.path.active !== device) {
+    while (!activated.has(device)) {
       assert(Date.now() < end)
       await delay(10)
     }
   }
   return {
     change,
+    interruptReceipt(lost: () => void) {
+      loseReceipt = lost
+    },
     call(method, params) {
       const id = String(++next)
       const task = Promise.withResolvers()
