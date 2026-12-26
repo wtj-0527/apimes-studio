@@ -1,3 +1,6 @@
+import { clientPath } from './desktop-client-path'
+import { resumeSecret, type DesktopPath } from './desktop-path'
+import { desktopFeature } from './desktop-link-features'
 import { authenticate, exchange, type Socket } from './desktop-authenticate'
 export { authenticate } from './desktop-authenticate'
 import { randomUUID } from 'node:crypto'
@@ -31,6 +34,8 @@ async function dial(
   const signalHandshake = await authenticate(control, signaling, [], true)
   const c = signalHandshake.channel
   const sessionId = control.api.authority?.enabled() ? randomUUID() : undefined
+  const key = sessionId && desktopFeature('resume') ? resumeSecret() : undefined
+  let session: { id: string; secret: string } | undefined
   const request = async (method: string, offerSdp?: string) => {
     control.signal.throwIfAborted()
     const frame = await exchange(
@@ -38,6 +43,7 @@ async function dial(
       c.sealText(
         JSON.stringify({
           method,
+          resumeKey: method === 'addresses' ? key : undefined,
           desktopRenewV1: method === 'addresses' ? sessionId : undefined,
           offerSdp,
           resume: method === 'addresses' ? 1 : undefined,
@@ -57,6 +63,9 @@ async function dial(
   const { addresses, supportsProbe } = discoverRoutes(response)
   if (sessionId && control.resumable && response.desktopRenewV1 === sessionId) {
     control.negotiate(control.api.authority, control.grant.grantId, sessionId)
+    if (key && response.continuity === 1) {
+      session = { id: sessionId, secret: key }
+    }
   }
   const { route, value } = await chooseRoute<{
     socket: Socket
@@ -84,7 +93,7 @@ async function dial(
         }
         control.stage = 'relay_selection'
         await request('relay')
-        return { socket: data }
+        return { socket: session ? control.dataLane() : data }
       },
       peer: () => {
         control.stage = 'peer_selection'
@@ -100,6 +109,7 @@ async function dial(
   control.stage = `${route}_authentication`
   const handshake = value.handshake ?? (await authenticate(control, selected, caps))
   return {
+    session,
     selected,
     route,
     channel: handshake.channel,
@@ -118,6 +128,7 @@ export function desktopOpener(
 ): AuthenticatedRuntimeChannelOpener {
   return (events) => {
     let transport: Awaited<ReturnType<typeof dial>> | undefined
+    let path: DesktopPath | undefined
     let stopped = false
     const stats = desktopStats.dial()
     const id = control.grant.grantId
@@ -153,6 +164,11 @@ export function desktopOpener(
         control.stage = 'active'
         control.dataBuffered = () => result.selected.bufferedAmount
         control.connected(result.route)
+        if (result.session) {
+          transport = result
+          path = clientPath(control, result, result.session, caps, plan, stats, events, onRoute)
+          return
+        }
         stats.authenticated(result.route)
         transport = result
         const { selected, route, handshake } = result
@@ -216,6 +232,9 @@ export function desktopOpener(
         return false
       }
       try {
+        if (path) {
+          return !!path.active && path.delivery.send(body)
+        }
         const { selected, channel } = transport
         const frame = typeof body === 'string' ? channel.sealText(body) : channel.sealBinary(body)
         selected.send(frame)
@@ -230,6 +249,9 @@ export function desktopOpener(
       ok: true,
       channel: {
         state: () => (control.signal.aborted ? 'closed' : transport ? 'open' : 'connecting'),
+        retireRequest: (id) => path?.delivery.retire(id),
+        recovering: () => !!path?.recovering,
+        backlogBytes: () => path?.delivery.bytes ?? control.dataBuffered(),
         onStatusRoundTrip: stats.roundTrip,
         sendText: send,
         sendBinary: send,

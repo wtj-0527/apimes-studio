@@ -74,11 +74,10 @@ export function serveSignaling(
       } else {
         if (
           !control.mayOpen() ||
-          (pending && pair === control.pairEpoch) ||
           data.length > 8192 ||
           data === activeHello ||
           data === lastAttempt ||
-          (control.route !== 'direct' && control.route !== 'peer')
+          (!control.continuity && control.route !== 'direct' && control.route !== 'peer')
         ) {
           return
         }
@@ -92,6 +91,7 @@ export function serveSignaling(
           attempts = []
           pair = control.pairEpoch
         }
+        discard()
         attempts.push(now)
         lastAttempt = data
         pending = create(data)

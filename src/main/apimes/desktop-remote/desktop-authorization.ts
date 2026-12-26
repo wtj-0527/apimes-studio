@@ -59,6 +59,7 @@ export class DesktopAuthorization {
     private initialRemaining = 30000
   ) {}
 
+  readonly approved = Promise.withResolvers<boolean>()
   start() {
     this.expiry = setTimeout(
       () => this.deny('authorization_expired'),
@@ -67,6 +68,7 @@ export class DesktopAuthorization {
     void this.call('renew')
   }
   close() {
+    this.approved.resolve(false)
     this.lifetime.abort()
     clearTimeout(this.renewal)
     clearTimeout(this.watch)
@@ -202,6 +204,7 @@ export class DesktopAuthorization {
     this.attempt = 0
     this.arm()
     if (first && this.online) {
+      this.approved.resolve(true)
       void this.call('watch')
     }
     this.schedule(

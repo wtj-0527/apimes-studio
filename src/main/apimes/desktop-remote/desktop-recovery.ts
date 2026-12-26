@@ -6,6 +6,31 @@ import { startSpan } from '../../observability/tracer'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { refusals } from './desktop-lease'
 export abstract class DesktopRecovery {
+  correlated = false
+  pairEpoch = 0
+  continuity = false
+  refreshRelay() {
+    this.disconnected('signal_lost')
+  }
+  protected readyTimeout?: NodeJS.Timeout
+  protected renewal?: NodeJS.Timeout
+  protected nonce = ''
+  onRelayLost?: () => void
+  onPaired?: () => void
+  onDataLost?: () => void
+  migrate?: (routes: DesktopRoute[]) => void
+  get paired() {
+    return this.authenticated
+  }
+  get approved() {
+    return this.authorization?.approved.promise
+  }
+  get online() {
+    return !!this.authorization?.online && this.live()
+  }
+  dataLane() {
+    return this.lanes.replaceData()
+  }
   abstract live: () => boolean
   abstract close: () => void
   readonly lifetime = new AbortController()
@@ -57,7 +82,12 @@ export abstract class DesktopRecovery {
     clearTimeout(this.timer)
     this.timer = setTimeout(
       () => {
-        if (this.independent && this.live() && this.resumable && this.route !== 'relay') {
+        if (
+          this.independent &&
+          this.live() &&
+          this.resumable &&
+          (this.route !== 'relay' || this.continuity)
+        ) {
           if (this.ws) {
             this.disconnected('relay_ticket_elapsed')
           }
@@ -154,7 +184,7 @@ export abstract class DesktopRecovery {
       return
     }
     const reason = error instanceof Error ? error.message : ''
-    if (refusals.has(reason)) {
+    if (refusals.has(reason) && !(this.independent && reason === 'expired')) {
       if (reason === 'desktop_account_limit') {
         this.failure = reason
       }

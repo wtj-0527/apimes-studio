@@ -1,12 +1,8 @@
 import { recordMobileSighting } from './mobile-socket-sighting'
 import { registerSignaling, unregisterSignaling, type SessionSocket } from './peer-session'
 import { randomBytes } from 'node:crypto'
-import type { DeviceEntry } from '../server/pairing/device-entry'
-import type { DeviceRegistry } from '../server/pairing/device-registry'
 import { EPHEMERAL_DEVICE_SWEEP_INTERVAL_MS } from '../server/pairing/ephemeral-device-rows'
-import type { BotShareDeviceStore } from '../server/pairing/bot-share-device-store'
 import { socketStillAuthenticated, type SocketDeviceStores } from './mobile-socket-device-key'
-import type { E2EEKeypair } from '../server/pairing/e2ee-keypair'
 import { E2EEChannel } from './e2ee/e2ee-channel'
 import type { DesktopMobileE2EEV2Session } from './e2ee/mobile-e2ee-v2-desktop-session'
 import {
@@ -18,41 +14,20 @@ import {
   createMobileE2EEOutboundMemoryBudget,
   laneOutboundMemoryBudget
 } from './e2ee/mobile-e2ee-outbound-memory-budget'
-import type { RuntimeCapability } from '../../../../shared/remote-runtime/protocol/protocol-version'
+import { DesktopRuntimeChannels, mobileIdentity } from './desktop-runtime-channel'
 import type {
   AuthenticatedMobileSocket,
+  MobileSocketWiringOptions,
   MobileSocketPayload,
   MobileSocketTransport,
   MobileSocketTransportMetadata
 } from './mobile-socket-transport'
 import { RelayLinkLanes } from './relay-link-lanes'
 import { countIdleBlockingConnections } from './mobile-socket-idle-passive'
-import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 
 export type { PreparedEarlyRelayE2EE }
 
 export type { AuthenticatedMobileSocket, MobileSocketTransport, MobileSocketTransportMetadata }
-
-type MobileSocketWiringOptions = {
-  deviceRegistry: DeviceRegistry
-  // Teammates' one-bot devices; absent, none sign in.
-  botShareDevices?: BotShareDeviceStore
-  e2eeKeypair: E2EEKeypair
-  /** Whether a teammate's link may carry their other shares, read at each lane; absent, none may. */
-  takesLanes?: () => boolean
-  onText: (
-    socket: AuthenticatedMobileSocket,
-    plaintext: string,
-    reply: (response: string, method?: string) => void,
-    sendBinary: RpcBinarySender
-  ) => void
-  onBinary: (socket: AuthenticatedMobileSocket, bytes: Uint8Array<ArrayBufferLike>) => void
-  onClose: (socket: AuthenticatedMobileSocket | null, hasOtherConnections: boolean) => void
-  onReady?: (socket: AuthenticatedMobileSocket) => void
-  onPaired?: (socket: AuthenticatedMobileSocket, firstPairedDevice: DeviceEntry) => void
-  // Why: stale keys and missing registry entries both fail before RPC can explain the re-pair action.
-  onUnpairedDeviceAuthFailure?: (metadata: MobileSocketTransportMetadata) => void
-}
 
 export class MobileSocketWiring {
   private closedWith: { code: number; reason: string } | null = null
@@ -67,8 +42,20 @@ export class MobileSocketWiring {
   private readonly laneMemoryBudget = laneOutboundMemoryBudget(this.outboundMemoryBudget)
   private readonly lanes: RelayLinkLanes
 
+  readonly desktop: DesktopRuntimeChannels
   constructor(private readonly options: MobileSocketWiringOptions) {
     this.deviceStores = { registry: options.deviceRegistry, shares: options.botShareDevices }
+    this.desktop = new DesktopRuntimeChannels(
+      options,
+      (socket) => {
+        this.connectionIds.set(socket.ws, socket.connectionId)
+        this.authenticatedSockets.set(socket.ws, socket)
+        registerSignaling(socket, this, options.deviceRegistry)
+        recordMobileSighting(socket, options.deviceRegistry, options.onPaired)
+        options.onReady?.(socket)
+      },
+      (ws) => this.handleClose(ws)
+    )
     this.onClose = options.onClose
     this.lanes = new RelayLinkLanes({
       takesLanes: () => !this.closedWith && options.takesLanes?.() === true,
@@ -220,20 +207,10 @@ export class MobileSocketWiring {
       initialV2Session,
       ...createMobileDeviceAuthResolvers(this.deviceStores, metadata),
       onReady: (readyChannel, device) => {
-        const socket: AuthenticatedMobileSocket = {
-          ws,
-          connectionId,
-          device,
-          transcriptHashB64: readyChannel.transcriptHashB64,
-          // Read/write capabilities through the connection-owned channel; getter-only updates throw and strand capable phones.
-          capabilitySource: readyChannel.capabilitySource,
-          get clientCapabilities() {
-            return readyChannel.capabilitySource.current
-          },
-          set clientCapabilities(next: readonly RuntimeCapability[]) {
-            readyChannel.capabilitySource.replace(next)
-          },
-          transport: metadata
+        const socket = mobileIdentity(ws, connectionId, device, readyChannel, metadata)
+        if (this.desktop.open(socket)) {
+          transport.setClientId(ws, device.deviceId)
+          return
         }
         this.authenticatedSockets.set(ws, socket)
         registerSignaling(socket, this, this.options.deviceRegistry)
@@ -257,6 +234,10 @@ export class MobileSocketWiring {
       }
     })
     channel.onMessage((plaintext, reply, sendBinary) => {
+      const link = this.desktop.get(ws)
+      if (link) {
+        return link.text(plaintext, reply)
+      }
       const socket = this.authenticatedSockets.get(ws)
       if (socket) {
         this.options.onText(socket, plaintext, reply, sendBinary)
@@ -302,6 +283,9 @@ export class MobileSocketWiring {
     this.channels.get(ws)?.destroy()
     this.channels.delete(ws)
     this.connectionIds.delete(ws)
+    if (this.desktop.close(ws)) {
+      return
+    }
     const hasOtherConnections =
       socket !== null &&
       Array.from(this.authenticatedSockets.values()).some(

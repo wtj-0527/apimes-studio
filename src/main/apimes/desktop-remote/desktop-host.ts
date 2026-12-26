@@ -1,3 +1,6 @@
+import { hostPath } from './desktop-host-path'
+import { desktopFeature } from './desktop-link-features'
+import { validSecret } from './desktop-path'
 import { sessionOffer } from './desktop-authorization'
 import { describeRoutes, supportsResume } from './desktop-routes'
 import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
@@ -111,12 +114,15 @@ export async function serveDesktop(
           socket.onclose = () => {
             detach()
             handler(deviceId, socket, false)
-            if (route === 'peer' && selected === 'peer') {
+            if (!control.continuity && route === 'peer' && selected === 'peer') {
               close()
             }
           }
         },
         setClientId() {
+          if (control.continuity) {
+            return
+          }
           control.stage = 'active'
           control.connected(route)
           selected = route
@@ -136,6 +142,7 @@ export async function serveDesktop(
       () => ({ transport: 'direct', offComputer: true, peerDeviceId: deviceId })
     )
   }
+  let continuity: ReturnType<typeof hostPath> | undefined
   let generation = 0
   let probes = new AbortController()
   signal.addEventListener('abort', () => probes.abort(), { once: true })
@@ -154,6 +161,9 @@ export async function serveDesktop(
           : { kind: 'refused' }
     },
     (replacement) => {
+      if (replacement && continuity) {
+        return
+      }
       if (replacement) {
         control.negotiate()
         generation++
@@ -178,6 +188,12 @@ export async function serveDesktop(
       }
       try {
         const msg = JSON.parse(raw)
+        if (continuity && msg.method !== 'probe') {
+          if (msg.method === 'rediscover') {
+            return reply(JSON.stringify(addresses(server)))
+          }
+          return continuity(msg, reply)
+        }
         if (selected) {
           if (msg.method === 'probe') {
             return probe(msg, reply)
@@ -202,6 +218,20 @@ export async function serveDesktop(
               ? sessionOffer(msg.desktopRenewV1)
               : undefined
           control.negotiate(control.api.authority, grant.grantId, id)
+          if (id && desktopFeature('resume') && validSecret(msg.resumeKey)) {
+            continuity = hostPath(
+              control,
+              wiring,
+              id,
+              msg.resumeKey,
+              (r) => {
+                selected = r
+                onRoute(r)
+              },
+              attach
+            )
+            return reply(JSON.stringify({ ...routes, desktopRenewV1: id, continuity: 1 }))
+          }
           reply(JSON.stringify(id ? { ...routes, desktopRenewV1: id } : routes))
           return
         }

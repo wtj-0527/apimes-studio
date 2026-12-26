@@ -73,8 +73,18 @@ export class DesktopRelayLanes {
       this.drain = setTimeout(this.flush, 5)
     }
   }
+  replaceable = false
+  replaceData() {
+    this.replaceable = true
+    const old = this.lanes[1]
+    this.pending = []
+    this.partial[1] = ''
+    const next = this.lane(1)
+    old?.close()
+    return next
+  }
   lane(index: number) {
-    const socket = new PeerSocket({
+    const socket: PeerSocket = new PeerSocket({
       encode: (b) => Buffer.from(b).toString('base64'),
       decode: (s) => Buffer.from(s, 'base64'),
       write: (frame) => {
@@ -97,10 +107,14 @@ export class DesktopRelayLanes {
           this.flush()
         }
       },
-      dispose: this.stop
+      dispose: () => {
+        if (this.lanes[index] === socket && (index !== 1 || !this.replaceable)) {
+          this.stop()
+        }
+      }
     })
     socket.receive('ready')
-    this.lanes.push(socket)
+    this.lanes[index] = socket
     return socket
   }
 }

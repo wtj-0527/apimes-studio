@@ -19,8 +19,6 @@ import type { Grant } from './desktop-api'
 
 export class DesktopControl extends DesktopRecovery {
   probe?: RunProbe
-  correlated = false
-  pairEpoch = 0
   private reconnect = () => {
     void acquireTicket(this, true)
       .then((candidate) => this.connect(candidate))
@@ -32,7 +30,11 @@ export class DesktopControl extends DesktopRecovery {
     }
     this.interrupt(reason)
     desktopLinks.checkProxy?.()
-    if (!this.live() || !this.resumable || (this.route !== 'direct' && this.route !== 'peer')) {
+    if (
+      !this.live() ||
+      !this.resumable ||
+      (!this.continuity && this.route !== 'direct' && this.route !== 'peer')
+    ) {
       this.networkFailure = performance.now() < this.deadline
       return this.close()
     }
@@ -45,14 +47,11 @@ export class DesktopControl extends DesktopRecovery {
     for (const timer of [this.renewal, this.readyTimeout, this.retry]) {
       clearTimeout(timer)
     }
+    this.onDataLost?.()
     this.onRelayLost?.()
     this.lanes.reset()
     this.schedule(this.reconnect)
   }
-  private readyTimeout?: NodeJS.Timeout
-  private renewal?: NodeJS.Timeout
-  private nonce = ''
-  onRelayLost?: () => void
   private pulse?: ReturnType<typeof heartbeat>
   constructor(
     readonly api: LeaseApi,
@@ -286,6 +285,7 @@ export class DesktopControl extends DesktopRecovery {
               this.arm(confirmed)
               this.renewal = setTimeout(renew, 10000)
               this.restored('reconnected')
+              this.onPaired?.()
             }
             opened?.()
             break
