@@ -21784,6 +21784,7 @@
           "result": "Sonuç"
         },
         "listGroups": {
+          "reminders": "Tek seferlik hatırlatıcılar",
           "attention": "Dikkat gerekiyor",
           "active": "Etkin",
           "paused": "Duraklatıldı"
@@ -30573,6 +30574,7 @@
     "webhooksOffScheduled": "Yalnızca zamanlamaya göre çalışır: Orca Cloud henüz webhook’ları desteklemiyor",
     "openConnectors": "Bağlayıcıları aç",
     "hostUnreachable": "{{host}} sunucusuna ulaşılamadı. Yeniden bağlandığında tekrar deneyin.",
+    "reminderDeadline": "En geç {{time}}",
     "once": "Bir kez",
     "externalManagers": {
       "onThisComputer": "Bu bilgisayarda {{providerLabel}}",

@@ -98,9 +98,9 @@ export function useAutomationsPageRefresh({
         refreshScopeKeys: options?.refreshExternalScopeKeys
       }).catch(() => undefined)
       try {
-        const nextAutomations = await listAutomationsForTarget(target)
-        // A bot's waits are listed in its sidebar, never with automations.
-        setAutomations(nextAutomations.filter((automation) => !automation.once))
+        // Match the catalog before it hydrates so a claimed wait never flashes on first load.
+        const nextAutomations = await listAutomationsForTarget(target, { omitFiredWaits: true })
+        setAutomations(nextAutomations)
         setAutomationHostTargetKey(getAutomationHostTargetKey(target))
         setFailedAuthorityKeys((current) => {
           if (!current.has(authorityKey)) {

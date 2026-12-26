@@ -7,7 +7,11 @@ import { Button } from '@/components/ui/button'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import type { Automation } from '../../../../../shared/automations/automation-definition'
 import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'
-import { automationCadenceLabel } from './automation-when-label'
+import {
+  automationCadenceLabel,
+  automationNextRunDisplay,
+  formatGrace
+} from './automation-when-label'
 import { formatUiNarrowDuration } from '@/i18n/relative-time-format'
 import {
   AUTOMATION_EDITOR_SECTION_LABEL_CLASS,
@@ -18,8 +22,7 @@ import type { AutomationTargetAvailability } from '../hosts/automation-target-av
 import type { AutomationHostCatalogEntry } from '../hosts/automation-host-catalog-types'
 import { getAutomationHostDetailDisplay } from '../hosts/automation-host-detail-display'
 import { getAutomationSourceDisplay } from './automation-source-display'
-import { translate } from '@/i18n/i18n'
-import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translate'
+import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { AutomationPromptDisclosure } from './AutomationPromptDisclosure'
 import { automationRunErrorText } from '../runs/automation-run-error-copy'
 import {
@@ -94,23 +97,6 @@ function DetailPropertySection({
       </dl>
     </section>
   )
-}
-
-function formatGrace(minutes: number, t: Translate = translate): string {
-  if (minutes <= 0) {
-    return t('auto.components.automations.AutomationDetail.noGrace', 'No grace')
-  }
-  if (minutes < 60) {
-    return t('auto.components.automations.AutomationDetail.graceMinutes', '{{count}} minutes', {
-      count: minutes,
-      defaultValue_one: '{{count}} minute'
-    })
-  }
-  const hours = minutes / 60
-  return t('auto.components.automations.AutomationDetail.graceHours', '{{count}} hours', {
-    count: hours,
-    defaultValue_one: '{{count}} hour'
-  })
 }
 
 const NO_HISTORY_RECOVERY = (): void => {}
@@ -190,36 +176,47 @@ export function AutomationDetail({
     { key: 'host', value: hostDisplay.label }
   ].filter((part) => Boolean(part.value))
 
-  const scheduleProperties: DetailProperty[] = [
-    {
-      key: 'schedule',
-      label: t('auto.components.automations.AutomationDetail.repeats', 'Repeats'),
-      value: whenLabel
-    },
-    {
-      key: 'grace',
-      label: t('auto.components.automations.AutomationDetail.missedRunGrace', 'Missed-run grace'),
-      value: formatGrace(automation.missedRunGraceMinutes, t)
-    },
-    {
-      key: 'precheck',
-      label: t('auto.components.automations.AutomationDetail.e353ab9516', 'Precheck'),
-      value: automation.precheck
-        ? t(
-            'auto.components.automations.AutomationDetail.precheckEnabled',
-            'Enabled, {{timeout}}',
-            {
-              timeout: formatUiNarrowDuration(
-                automation.precheck.timeoutSeconds,
-                'second',
-                intlLocale
+  const scheduleProperties: DetailProperty[] = automation.once
+    ? [
+        {
+          key: 'once',
+          label: t('automations.once', 'Once'),
+          value: automationNextRunDisplay(automation, now, t, intlLocale).label
+        }
+      ]
+    : [
+        {
+          key: 'schedule',
+          label: t('auto.components.automations.AutomationDetail.repeats', 'Repeats'),
+          value: whenLabel
+        },
+        {
+          key: 'grace',
+          label: t(
+            'auto.components.automations.AutomationDetail.missedRunGrace',
+            'Missed-run grace'
+          ),
+          value: formatGrace(automation.missedRunGraceMinutes, t)
+        },
+        {
+          key: 'precheck',
+          label: t('auto.components.automations.AutomationDetail.e353ab9516', 'Precheck'),
+          value: automation.precheck
+            ? t(
+                'auto.components.automations.AutomationDetail.precheckEnabled',
+                'Enabled, {{timeout}}',
+                {
+                  timeout: formatUiNarrowDuration(
+                    automation.precheck.timeoutSeconds,
+                    'second',
+                    intlLocale
+                  )
+                }
               )
-            }
-          )
-        : t('auto.components.automations.AutomationDetail.precheckNone', 'None'),
-      title: automation.precheck?.command
-    }
-  ]
+            : t('auto.components.automations.AutomationDetail.precheckNone', 'None'),
+          title: automation.precheck?.command
+        }
+      ]
 
   const executionProperties: DetailProperty[] = [
     {
@@ -335,7 +332,7 @@ export function AutomationDetail({
       </header>
 
       {automation.bot ? <AutomationWontFireNote automation={automation} /> : null}
-      {needsMigration ? (
+      {needsMigration && !automation.once ? (
         <DetailNotice>
           <span className="min-w-0">
             {t(

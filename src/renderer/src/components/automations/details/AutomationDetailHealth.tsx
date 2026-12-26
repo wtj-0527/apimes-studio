@@ -114,9 +114,10 @@ export function AutomationDetailHealth({
         : lastRunWhen
 
   const nextRun = automationNextRunDisplay(automation, now, t, intlLocale)
-  const nextRunDetail = nextRun.scheduledAt
-    ? formatAutomationDateTime(nextRun.scheduledAt, t, intlLocale)
-    : null
+  const nextRunDetail =
+    !automation.once && nextRun.scheduledAt
+      ? formatAutomationDateTime(nextRun.scheduledAt, t, intlLocale)
+      : null
 
   const usage = summarizeAutomationRunUsage(runs)
   const hasUsage = usage.knownRuns > 0

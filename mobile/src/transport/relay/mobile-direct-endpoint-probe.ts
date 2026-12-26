@@ -76,7 +76,8 @@ function waitForAuthenticatedSession(
 export async function openAuthenticatedDirectEndpoint(
   openDirect: () => RpcClient,
   timeoutMs: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onFailure?: (reason: string) => void
 ): Promise<RpcClient | null> {
   if (signal?.aborted) {
     return null
@@ -85,11 +86,21 @@ export async function openAuthenticatedDirectEndpoint(
   try {
     client = openDirect()
   } catch {
+    onFailure?.('open failed')
     return null
   }
   try {
     await waitForAuthenticatedSession(client, timeoutMs, signal)
-  } catch {
+  } catch (error) {
+    onFailure?.(
+      signal?.aborted
+        ? 'cancelled'
+        : client.getState() === 'auth-failed'
+          ? 'authentication rejected'
+          : error instanceof Error && error.message.includes('timed out')
+            ? 'timeout'
+            : 'disconnected'
+    )
     client.close()
     return null
   }

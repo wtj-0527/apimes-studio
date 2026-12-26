@@ -22602,6 +22602,7 @@
           "result": "Результат"
         },
         "listGroups": {
+          "reminders": "Разовые напоминания",
           "attention": "Требуют внимания",
           "active": "Активные",
           "paused": "Приостановленные"
@@ -32014,6 +32015,7 @@
     "webhooksOffScheduled": "Запускается только по расписанию: Orca Cloud пока не поддерживает вебхуки",
     "openConnectors": "Открыть коннекторы",
     "hostUnreachable": "Не удалось связаться с {{host}}. Повторите попытку, когда он снова будет доступен.",
+    "reminderDeadline": "До {{time}}",
     "once": "Однократно",
     "externalManagers": {
       "onThisComputer": "{{providerLabel}} на этом компьютере",

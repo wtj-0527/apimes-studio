@@ -19,3 +19,21 @@ internal fun primaryDownloadPath(root: String, documentId: String, name: String?
   if (parts.any { it.isBlank() || it == "." || it == ".." || '/' in it || '\u0000' in it }) return null
   return root.trimEnd('/') + "/" + parts.joinToString("/")
 }
+
+internal class PendingFolderLaunch {
+  private var resumed = false
+  private var pending: (() -> Unit)? = null
+
+  fun resume() {
+    resumed = true
+    val launch = pending
+    pending = null
+    launch?.invoke()
+  }
+
+  fun pause() { resumed = false }
+
+  fun ready(launch: () -> Unit) {
+    if (resumed) launch() else pending = launch
+  }
+}

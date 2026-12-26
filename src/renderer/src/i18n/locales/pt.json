@@ -18692,6 +18692,7 @@
           "result": "Resultado"
         },
         "listGroups": {
+          "reminders": "Lembretes únicos",
           "attention": "Precisam de atenção",
           "active": "Ativas",
           "paused": "Pausadas"
@@ -31210,6 +31211,7 @@
       "editDraft": "Altere a automação “{{name}}”: ",
       "nextRun": "Executa em eventos"
     },
+    "reminderDeadline": "Até {{time}}",
     "once": "Uma vez",
     "externalManagers": {
       "onThisComputer": "{{providerLabel}} neste computador",

@@ -1,9 +1,14 @@
+import { ChevronRight } from 'lucide-react'
 import React from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AutomationListGroup, AutomationListGroupId } from './automation-list-groups'
 import type { AutomationListViewItem } from './automation-list-view'
 
 const GROUP_LABELS: Record<AutomationListGroupId, { key: string; fallback: string }> = {
+  reminders: {
+    key: 'auto.components.automations.listGroups.reminders',
+    fallback: 'One-time reminders'
+  },
   attention: {
     key: 'auto.components.automations.listGroups.attention',
     fallback: 'Needs attention'
@@ -15,9 +20,11 @@ const GROUP_LABELS: Record<AutomationListGroupId, { key: string; fallback: strin
 /** One labelled group of rows; the label names the group for screen readers too. */
 export function AutomationListGroupSection({
   group,
+  onToggle,
   isFirst,
   renderItem
 }: {
+  onToggle?: () => void
   group: AutomationListGroup
   isFirst: boolean
   renderItem: (item: AutomationListViewItem) => React.ReactNode
@@ -25,6 +32,15 @@ export function AutomationListGroupSection({
   const t = useTranslate()
   const labelId = `automation-list-group-${group.id}`
   const label = GROUP_LABELS[group.id]
+  const heading = (
+    <>
+      {t(label.key, label.fallback)}
+      <span className="ml-1.5 font-normal tabular-nums">
+        <span aria-hidden="true">· </span>
+        {group.items.length}
+      </span>
+    </>
+  )
   return (
     // Why: rows are buttons, not grid cells, so a labelled group (not rowgroup) carries the context.
     <div
@@ -36,13 +52,26 @@ export function AutomationListGroupSection({
         id={labelId}
         className="sticky left-0 w-fit px-(--rail-page-gutter) pb-1 pt-3 text-xs font-semibold text-muted-foreground"
       >
-        {t(label.key, label.fallback)}
-        <span className="ml-1.5 font-normal tabular-nums">
-          <span aria-hidden="true">· </span>
-          {group.items.length}
-        </span>
+        {onToggle ? (
+          <button
+            type="button"
+            className="flex items-center hover:text-foreground"
+            aria-expanded={!group.collapsed}
+            onClick={onToggle}
+          >
+            <ChevronRight
+              aria-hidden
+              className={group.collapsed ? 'mr-1 size-3.5' : 'mr-1 size-3.5 rotate-90'}
+            />
+            {heading}
+          </button>
+        ) : (
+          heading
+        )}
       </div>
-      <div className="divide-y divide-border/50">{group.items.map(renderItem)}</div>
+      {!group.collapsed && (
+        <div className="divide-y divide-border/50">{group.items.map(renderItem)}</div>
+      )}
     </div>
   )
 }

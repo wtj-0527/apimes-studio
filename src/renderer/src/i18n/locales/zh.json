@@ -20849,6 +20849,7 @@
           "result": "结果"
         },
         "listGroups": {
+          "reminders": "一次性提醒",
           "attention": "需要处理",
           "active": "已启用",
           "paused": "已暂停"
@@ -30949,6 +30950,7 @@
     "webhooksOffScheduled": "仅按计划运行：Orca Cloud 尚不支持 Webhook",
     "openConnectors": "打开连接器",
     "hostUnreachable": "无法连接到 {{host}}，待其恢复后请重试",
+    "reminderDeadline": "最晚 {{time}}",
     "once": "一次",
     "externalManagers": {
       "onThisComputer": "此电脑上的 {{providerLabel}}",

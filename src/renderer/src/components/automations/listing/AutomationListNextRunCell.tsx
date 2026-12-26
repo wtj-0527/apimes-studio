@@ -11,6 +11,7 @@ export function AutomationListNextRunCell({
   enabled,
   nextRunLabel,
   nextRunTitle,
+  wrapTime = false,
   movedToDistro = null,
   needsMigration = false,
   setupSkipped = false
@@ -19,6 +20,7 @@ export function AutomationListNextRunCell({
   nextRunLabel: string
   /** The full date behind the compact label. */
   nextRunTitle?: string
+  wrapTime?: boolean
   /** A moved project's local copy: the host runs it, never this computer. */
   movedToDistro?: string | null
   /** A copy its host's Orca server now serves: it runs only once migrated. */
@@ -77,7 +79,10 @@ export function AutomationListNextRunCell({
   }
   return (
     <span
-      className={cn(CELL_CLASS, 'tabular-nums text-muted-foreground')}
+      className={cn(
+        wrapTime ? 'min-w-0 pr-1 whitespace-normal break-keep' : CELL_CLASS,
+        'tabular-nums text-muted-foreground'
+      )}
       title={nextRunTitle ?? nextRunLabel}
     >
       {nextRunLabel}

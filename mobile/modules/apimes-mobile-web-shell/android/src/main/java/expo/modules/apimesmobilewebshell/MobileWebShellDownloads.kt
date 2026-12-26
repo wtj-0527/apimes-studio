@@ -258,53 +258,76 @@ private fun Activity.hint(text: String) {
 }
 
 @Suppress("DEPRECATION")
-private fun Activity.launchVivoFolder(folder: Folder, file: Uri): Boolean {
-  if (!Build.MANUFACTURER.equals("vivo", true) || folder.uri.authority != STORAGE) return false
+private fun Activity.vivoFolderIntent(folder: Folder, file: Uri): Intent? {
+  if (!Build.MANUFACTURER.equals("vivo", true) || folder.uri.authority != STORAGE) return null
   val name = contentResolver.query(file, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use {
     if (it.moveToFirst()) it.getString(0) else null
   }
   val path = primaryDownloadPath(Environment.getExternalStorageDirectory().absolutePath,
-    DocumentsContract.getDocumentId(folder.uri), name) ?: return false
-  val intent = Intent("com.android.filemanager.FILE_OPEN").apply {
+    DocumentsContract.getDocumentId(folder.uri), name) ?: return null
+  return Intent("com.android.filemanager.FILE_OPEN").apply {
     setPackage("com.android.filemanager")
     putExtra("FilePathToBeOpenAfterScan", path)
     putExtra("OpenParentAndLocationDestFile", name != null)
   }
-  return systemHandlers(intent).any { tryLaunch(it) }
 }
 
-internal fun openSavedFolder(activity: Activity, file: Uri, tree: Uri?, labels: Map<String, String>): Boolean {
-  val folder = activity.savedFolder(file, tree, labels)
-  val direct = runCatching { activity.launchVivoFolder(folder, file) }.getOrDefault(false) || activity.launchFolder(folder)
-  if (!direct) activity.hint(labels.getValue("location").replace("%s", folder.label))
-  return direct
+private fun Activity.prepareFolder(file: Uri, tree: Uri?, labels: Map<String, String>): () -> Boolean {
+  val folder = savedFolder(file, tree, labels)
+  val vivo = runCatching { vivoFolderIntent(folder, file) }.getOrNull()
+  return {
+    val direct = (vivo != null && systemHandlers(vivo).any { tryLaunch(it) }) || launchFolder(folder)
+    if (!direct) {
+      val location = labels.getValue("location").replace("%s", folder.label)
+      hint(listOfNotNull(labels["folderFailed"], location).joinToString("\n"))
+    }
+    direct
+  }
 }
+
+internal fun openSavedFolder(activity: Activity, file: Uri, tree: Uri?, labels: Map<String, String>): Boolean =
+  activity.prepareFolder(file, tree, labels).invoke()
 
 class DownloadFolderActivity : Activity() {
+  private val pending = PendingFolderLaunch()
+
+  override fun onPostResume() {
+    super.onPostResume()
+    pending.resume()
+  }
+
+  override fun onPause() {
+    pending.pause()
+    super.onPause()
+  }
+
   override fun onCreate(state: android.os.Bundle?) {
     super.onCreate(state)
     val file = intent.getStringExtra("savedUri")?.let { Uri.parse(it) }
     val labels = intent.getBundleExtra("folderLabels")
-    if (file == null) {
-      finish()
-      return
-    }
     // Notifications posted before 503 carry just the saved URI.
-    val messages = labels?.keySet()?.associateWith { labels.getString(it).orEmpty() }
-      ?: mapOf("default" to "Download/APIMes", "location" to "%s", "selected" to "APIMes")
+    val messages = mapOf("default" to "Download/APIMes", "location" to "%s", "selected" to "APIMes",
+      "folderFailed" to "Unable to open folder") +
+      labels?.keySet()?.associateWith { labels.getString(it).orEmpty() }.orEmpty()
+    val failed = messages.getValue("folderFailed")
     val tree = intent.getStringExtra("folderUri")?.let { Uri.parse(it) }
-      ?: file.takeIf { labels == null && DocumentsContract.isTreeUri(it) }
+      ?: file?.takeIf { labels == null && DocumentsContract.isTreeUri(it) }
     Thread {
-      try {
-        val status = savedFileStatus(this, file)
-        if (!isFinishing && !isDestroyed) {
-          if (status == "readable") openSavedFolder(this, file, tree, messages)
-          else messages[status]?.let { hint(it) }
+      val status = file?.let { savedFileStatus(this, it) } ?: "unavailable"
+      val launch = if (file != null && status == "readable") {
+        runCatching { prepareFolder(file, tree, messages) }.getOrNull()
+      } else null
+      runOnUiThread {
+        if (isFinishing || isDestroyed) return@runOnUiThread
+        pending.ready {
+          try {
+            if (launch != null) launch() else hint(messages[status] ?: failed)
+          } catch (_: RuntimeException) {
+            hint(failed)
+          } finally {
+            finish()
+          }
         }
-      } catch (_: RuntimeException) {
-        messages["unavailable"]?.let { hint(it) }
-      } finally {
-        runOnUiThread { finish() }
       }
     }.start()
   }
