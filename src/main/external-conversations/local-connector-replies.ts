@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 import { createHash } from 'node:crypto'
 import { chatPaneKeySessionId } from '../../shared/agent-session/view/chat-pane-address'
 import {
@@ -224,7 +225,7 @@ export function localFailureText(
 export function localReplyText(
   fill: Filled['fill'],
   botName?: string,
-  hostName = 'Orca'
+  hostName = applyApimesBrand('Orca')
 ): string | null {
   const { outcome, prose, toolsRan } = fill
   if (outcome === 'quiet' || outcome === 'unattributed' || outcome === 'stop_covered') {

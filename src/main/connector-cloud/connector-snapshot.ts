@@ -1,4 +1,5 @@
 // What a hello's snapshot tells the cloud: recently active cloud conversations, within the contract's caps.
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 import {
   cloudConversation,
   CONNECTOR_CLIENT_LIMITS,
@@ -139,7 +140,7 @@ export function capUtf8(text: string, maxBytes: number): string {
   return bytes.subarray(0, end).toString('utf8')
 }
 
-export const ANSWER_CUT_NOTE = '_… cut short here. The full answer is in Orca._'
+const answerCutNote = () => applyApimesBrand('_… cut short here. The full answer is in Orca._')
 
 // The longest fence a cut answer is given room to close; a longer opener is rare enough to share it.
 const CLOSING_FENCE_ROOM = '\n```'
@@ -172,7 +173,7 @@ export function capAnswer(text: string, maxBytes: number): string {
   if (Buffer.byteLength(text) <= maxBytes) {
     return text
   }
-  const tail = `\n\n${ANSWER_CUT_NOTE}`
+  const tail = `\n\n${answerCutNote()}`
   const room = maxBytes - Buffer.byteLength(tail) - Buffer.byteLength(CLOSING_FENCE_ROOM)
   const cut = capUtf8(text, room)
   const lineEnd = cut.lastIndexOf('\n')

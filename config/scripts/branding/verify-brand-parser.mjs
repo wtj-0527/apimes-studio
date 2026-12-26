@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict'
-import { appSentences, catalogEntries, missingAppSentences } from './app-sentences.mjs'
+import {
+  appSentences,
+  catalogEntries,
+  chatAppSource,
+  missingAppSentences
+} from './app-sentences.mjs'
 import { outputs, stale, translation } from './audit-brand.mjs'
 
 function findings(source, file = 'page.tsx') {
@@ -308,4 +313,15 @@ assert.deepEqual(
 assert.deepEqual(
   missingAppSentences(new Map([['Orca is closing now', { file: 'a.ts', line: 1 }]]), []),
   [{ text: 'Orca is closing now', file: 'a.ts', line: 1 }]
+)
+
+// Words a chat app shows leave straight from their file, so there only applyApimesBrand() counts.
+assert.equal(chatAppSource('src/main/telegram/telegram-prompt-format.ts'), true)
+assert.equal(chatAppSource('src/main/telegram/telegram-action-refs.ts'), false)
+assert.deepEqual(
+  appSentences(
+    'worker.ts',
+    "send(applyApimesBrand('Answered in Orca')); send('Answer in Orca to continue.')"
+  ).map(({ whole }) => whole),
+  ['Answer in Orca to continue.']
 )

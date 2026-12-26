@@ -3,7 +3,9 @@ import { errorResponse, successResponse } from '../../main/runtime/rpc/responses
 import { AGENT_SESSION_RESTART_CONTINUATION_NOTE } from '../agent-session/lifecycle/stopping/agent-session-restart-continuation'
 import { isRecoverableRemoteRuntimeConnectionError } from '../remote-runtime/remote-runtime-client-error-classification'
 import { REMOTE_RUNTIME_UNREACHABLE_RE } from '../remote-runtime/remote-runtime-connection-hint'
+import { connectorOfferThreadNote } from '../bots/bot-connector-offer-thread-note'
 import { brandAppSentences, brandResultReasons } from './apimes-app-sentences'
+import catalog from './apimes-app-sentences.json'
 import { setApimesUpstreamTestMode } from './apimes-fork-mode'
 
 beforeEach(() => setApimesUpstreamTestMode(false))
@@ -65,5 +67,60 @@ describe('reasons the host returns as data', () => {
     expect(isRecoverableRemoteRuntimeConnectionError(dropped)).toBe(true)
     expect(REMOTE_RUNTIME_UNREACHABLE_RE.test(dropped.message)).toBe(true)
     expect(errorResponse('1', { runtimeId: 'r' }, 'orca_code', CLOSED).error.code).toBe('orca_code')
+  })
+
+  it('keeps what people and tools wrote in a reason field', () => {
+    const kept = {
+      message: 'Fix Orca login on Windows',
+      error: "fatal: couldn't find remote ref wtj/Orca-fix\nhint: see Orca docs",
+      detail: 'Review: Open Orca to test this, then merge Orca 2.'
+    }
+    expect(brandResultReasons(kept)).toBe(kept)
+    expect(brandResultReasons({ error: `Orca notes say: ${CLOSED}` }).error).toBe(
+      "Orca notes say: The worker's chat was closed in APIMes"
+    )
+  })
+
+  it('keeps the line a connector cloud matches to add its Slack link', () => {
+    const link = { source: 'slack' as const, bot: { kind: 'bot' as const, botId: 'b' } }
+    const message = connectorOfferThreadNote('b', link, { botId: 'b', source: 'github' })
+    expect(message).toContain('"Open Orca to connect GitHub."')
+    const result = { shown: true, message }
+    expect(successResponse('1', { runtimeId: 'r' }, result).result).toEqual(result)
+  })
+
+  it('returns a cyclic, very deep or unreadable result instead of failing', () => {
+    const cyclic: { reason: string; self?: unknown; list: unknown[] } = { reason: CLOSED, list: [] }
+    cyclic.self = cyclic
+    cyclic.list.push(cyclic.list, cyclic)
+    const sent = brandResultReasons(cyclic)
+    expect(sent.reason).toBe("The worker's chat was closed in APIMes")
+    expect(sent.self).toBe(cyclic)
+
+    let deep: unknown = { reason: CLOSED }
+    for (let level = 0; level < 100_000; level += 1) {
+      deep = level % 2 ? [deep] : { next: deep }
+    }
+    expect(brandResultReasons(deep)).toBe(deep)
+
+    const unreadable = {
+      reason: CLOSED,
+      get rows(): unknown {
+        throw new Error('unreadable')
+      }
+    }
+    expect(brandResultReasons(unreadable)).toBe(unreadable)
+  })
+
+  it('gives up quickly on long text that nearly matches a sentence', () => {
+    // A backtracking pattern takes seconds or more here; a forward search well under 1 ms.
+    const started = performance.now()
+    for (const template of catalog.filter((text) => text.includes('{{}}'))) {
+      const parts = template.split('{{}}')
+      const middle = parts.slice(1, -1).join('x') || ' '
+      const text = `${`${parts[0]}${middle.repeat(4_096)}`.slice(0, 4_090)} Orca`
+      brandAppSentences(text)
+    }
+    expect(performance.now() - started).toBeLessThan(1_000)
   })
 })

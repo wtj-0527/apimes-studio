@@ -1,4 +1,5 @@
 // Prompt card posting (with text fallback on send error) and resolved-card patching for LarkBridge.
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 import { randomUUID } from 'node:crypto'
 import type { ConnectorPrompt } from '../../shared/connectors/connector-cloud-contract'
 import type { ConversationEvent } from '../external-conversations/external-conversation-events'
@@ -104,8 +105,8 @@ export async function postLarkPromptCard(
     const shownTitle = card.header?.title.content
     const fallbackText =
       prompt.kind === 'approval'
-        ? `${shownTitle}: please approve or deny in Orca.`
-        : `${shownTitle}: please answer in Orca.`
+        ? `${shownTitle}: ${applyApimesBrand('please approve or deny in Orca.')}`
+        : `${shownTitle}: ${applyApimesBrand('please answer in Orca.')}`
     await deliverLarkMessage(
       client,
       target,

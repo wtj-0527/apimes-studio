@@ -9,7 +9,10 @@ import catalog from './apimes-app-sentences.json'
 const HOLE = '{{}}'
 // Bounds one result's walk; a reason sits near the top of any reply.
 const MAX_NODES = 20_000
-const MAX_TEMPLATE_TEXT = 4_096
+const MAX_DEPTH = 64
+const NAME = 'Orca'
+// Letters after the name that pick the pieces worth comparing.
+const KEY_LENGTH = 4
 
 // Never file contents, transcripts, titles or mail: those are other people's words.
 const REASON_FIELDS: ReadonlySet<string> = new Set([
@@ -56,61 +59,111 @@ const CONTENT_FIELDS: ReadonlySet<string> = new Set([
   'payload'
 ])
 
+type Piece = { text: string; branded: string; nameAt: number }
 type Rules = {
-  pieces: readonly (readonly [string, string])[]
+  /** Pieces by the letters after their first name, longest first. */
+  pieces: ReadonlyMap<string, readonly Piece[]>
   whole: ReadonlySet<string>
-  templates: readonly { match: RegExp; parts: readonly string[] }[]
+  templates: readonly { fixed: readonly string[]; branded: readonly string[] }[]
 }
 
 let rules: Rules | undefined
 
-const escaped = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-
 function readRules(): Rules {
-  const pieces: [string, string][] = []
+  const pieces = new Map<string, Piece[]>()
   const whole = new Set<string>()
-  const templates: { match: RegExp; parts: string[] }[] = []
+  const templates: { fixed: string[]; branded: string[] }[] = []
   for (const text of catalog) {
     if (text.includes(HOLE)) {
-      const parts = text.split(HOLE)
-      templates.push({
-        match: new RegExp(`^${parts.map(escaped).join('([\\s\\S]*?)')}$`),
-        parts: parts.map(applyApimesBrand)
-      })
-    } else if ((text.match(/[A-Za-z][\w'’-]*/g) ?? []).length >= 4) {
-      pieces.push([text, applyApimesBrand(text)])
+      const fixed = text.split(HOLE)
+      templates.push({ fixed, branded: fixed.map(applyApimesBrand) })
+    } else if ((text.match(/[A-Za-z][\w'\u2019-]*/g) ?? []).length >= 4) {
+      const nameAt = text.indexOf(NAME)
+      const after = nameAt + NAME.length
+      const key = text.slice(after, after + KEY_LENGTH)
+      const group = pieces.get(key) ?? []
+      group.push({ text, branded: applyApimesBrand(text), nameAt })
+      pieces.set(key, group)
     } else {
       whole.add(text)
     }
   }
-  pieces.sort((a, b) => b[0].length - a[0].length)
+  for (const group of pieces.values()) {
+    group.sort((a, b) => b.text.length - a.text.length)
+  }
   return { pieces, whole, templates }
+}
+
+/** What fills the variables when `text` is this sentence. A forward search, never a backtracking
+ *  pattern: this runs on the main process for every reply. */
+function templateHoles(text: string, fixed: readonly string[]): string[] | null {
+  const first = fixed[0] ?? ''
+  const last = fixed.at(-1) ?? ''
+  const end = text.length - last.length
+  if (end < first.length || !text.startsWith(first) || !text.endsWith(last)) {
+    return null
+  }
+  const holes: string[] = []
+  let cursor = first.length
+  for (const part of fixed.slice(1, -1)) {
+    const at = text.indexOf(part, cursor)
+    if (at === -1 || at + part.length > end) {
+      return null
+    }
+    holes.push(text.slice(cursor, at))
+    cursor = at + part.length
+  }
+  holes.push(text.slice(cursor, end))
+  return holes
+}
+
+function longestPieceAt(
+  text: string,
+  at: number,
+  from: number,
+  pieces: Rules['pieces']
+): Piece | undefined {
+  const after = at + NAME.length
+  let best: Piece | undefined
+  for (let length = KEY_LENGTH; length >= 0; length -= 1) {
+    const found = pieces
+      .get(text.slice(after, after + length))
+      ?.find((piece) => at - piece.nameAt >= from && text.startsWith(piece.text, at - piece.nameAt))
+    if (found && found.text.length > (best?.text.length ?? 0)) {
+      best = found
+    }
+  }
+  return best
 }
 
 /** `text` with the app's own sentences in the app's name; anything else in it stays as written. */
 export function brandAppSentences(text: string): string {
-  if (!text.includes('Orca') || !isApimesForkActive()) {
+  let at = text.indexOf(NAME)
+  if (at === -1 || !isApimesForkActive()) {
     return text
   }
   rules ??= readRules()
   if (rules.whole.has(text)) {
     return applyApimesBrand(text)
   }
-  if (text.length <= MAX_TEMPLATE_TEXT) {
-    for (const { match, parts } of rules.templates) {
-      const holes = match.exec(text)
-      if (holes) {
-        return parts.map((part, at) => part + (holes[at + 1] ?? '')).join('')
-      }
+  for (const { fixed, branded } of rules.templates) {
+    const holes = templateHoles(text, fixed)
+    if (holes) {
+      return branded.map((part, index) => part + (holes[index] ?? '')).join('')
     }
   }
-  let out = text
-  for (const [piece, branded] of rules.pieces) {
-    if (out.includes(piece)) {
-      out = out.split(piece).join(branded)
+  let out = ''
+  let from = 0
+  while (at !== -1) {
+    const piece = longestPieceAt(text, at, from, rules.pieces)
+    if (piece) {
+      const start = at - piece.nameAt
+      out += text.slice(from, start) + piece.branded
+      from = start + piece.text.length
     }
+    at = text.indexOf(NAME, Math.max(from, at + NAME.length))
   }
-  return out
+  return from === 0 ? text : out + text.slice(from)
 }
 
 function isPlainObject(value: object): value is Record<string, unknown> {
@@ -142,28 +195,43 @@ export function brandResultReasons(result: unknown): unknown {
     return result
   }
   let nodes = 0
+  // Structured clone carries cycles, so an object met inside itself is left as it is.
+  const inside: object[] = []
   const walk = (value: unknown, reason: boolean): unknown => {
     if (typeof value === 'string') {
-      return reason ? brandAppSentences(value) : value
+      return reason && (nodes += 1) <= MAX_NODES ? brandAppSentences(value) : value
     }
-    if (typeof value !== 'object' || value === null || (nodes += 1) > MAX_NODES) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      inside.length >= MAX_DEPTH ||
+      inside.includes(value) ||
+      (nodes += 1) > MAX_NODES
+    ) {
       return value
     }
-    if (Array.isArray(value)) {
-      if (!reason && typeof value[0] === 'string') {
-        return value
-      }
-      let copy: unknown[] | undefined
-      for (let at = 0; at < value.length && nodes <= MAX_NODES; at += 1) {
-        const item: unknown = value[at]
-        const next = walk(item, reason)
-        if (next !== item) {
-          copy ??= value.slice()
-          copy[at] = next
-        }
-      }
-      return copy ?? value
+    inside.push(value)
+    const next = Array.isArray(value) ? walkList(value, reason) : walkFields(value)
+    inside.pop()
+    return next
+  }
+  const walkList = (list: unknown[], reason: boolean): unknown[] => {
+    // A long list of plain values (paths, lines, numbers) holds no reasons.
+    if (!reason && typeof list[0] !== 'object') {
+      return list
     }
+    let copy: unknown[] | undefined
+    for (let at = 0; at < list.length && nodes <= MAX_NODES; at += 1) {
+      const item = list[at]
+      const next = walk(item, reason)
+      if (next !== item) {
+        copy ??= list.slice()
+        copy[at] = next
+      }
+    }
+    return copy ?? list
+  }
+  const walkFields = (value: object): object => {
     if (!isPlainObject(value)) {
       return value
     }
@@ -182,5 +250,10 @@ export function brandResultReasons(result: unknown): unknown {
     }
     return copy ?? value
   }
-  return walk(result, false)
+  try {
+    return walk(result, false)
+  } catch {
+    // Every reply and push passes here: a name left unchanged beats one that never arrives.
+    return result
+  }
 }

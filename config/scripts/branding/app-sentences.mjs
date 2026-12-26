@@ -11,8 +11,10 @@ export const CATALOG = 'src/shared/branding/apimes-app-sentences.json'
 const BRAND = /\bOrca\b/
 const SOURCE = /^src\/(?:main|shared)\/.*\.ts$/
 const PHONE_SOURCE = /^mobile\/(?:src|app)\/.*\.tsx?$/
+// bot-connector-offer-thread-note.ts: a line the agent copies word for word, which a connector cloud
+// matches to add its link; only that cloud may rename it.
 const NOT_PRODUCT =
-  /\.(?:test|test-support|test-fixtures?|fixture|spec|generated)\.|-test-|test-harness|\/testing\/|__fixtures__|^src\/shared\/(?:plugins|branding|feature-education)\//
+  /\/bot-connector-offer-thread-note\.ts$|\.(?:test|test-support|test-fixtures?|fixture|spec|generated)\.|-test-|test-harness|\/testing\/|__fixtures__|^src\/shared\/(?:plugins|branding|feature-education)\//
 // Copy with an exit of its own: i18n, an explicit rebrand, or a log no person reads in the app.
 const OWN_EXIT =
   /(?:^|\.)(?:t|translate|translateMain|applyApimes\w+|pluginFieldDoc|appMailInOwnName|log|debug|info|warn)$|^console\./
@@ -49,6 +51,18 @@ function ownExit(node) {
 // upstream-mode label and font family names may stay.
 const PHONE_EXEMPT =
   /\/(?:host-copy-text|mobile-connection-path-label)\.ts$|\/terminal\/preferences\/terminal-font-style\.ts$|\/host-bridge\/message-bridge\.ts$/
+
+// Telegram, Feishu / Lark and iMessage read these files' words straight from here: no exit renames
+// them, so each needs applyApimesBrand(). The exempt ones answer the agent, whose results are renamed.
+const CHAT_APP_SOURCE =
+  /^src\/main\/(?:telegram|lark|imessage|local-connectors|external-conversations)\/|^src\/main\/connector-cloud\/connector-(?:snapshot|reply-outcome-sentence)\.ts$|^src\/shared\/connectors\/connector-failure-copy\.ts$/
+const CHAT_APP_EXEMPT =
+  /-action-[\w-]+\.ts$|\/lark-(?:mentions|merge-forward|app-runtime-states)\.ts$/
+// Its only reader, lark-card-words.ts, renames every word.
+const LARK_WORD_TABLE = 'src/main/lark/lark-card-word-table.json'
+
+/** Whether a chat app shows this file's own words with no exit in between. */
+export const chatAppSource = (file) => CHAT_APP_SOURCE.test(file) && !CHAT_APP_EXEMPT.test(file)
 
 /** Each "Orca" text in `source`: its line, its whole form with `{{}}` for variables, its fixed pieces. */
 export function appSentences(file, source) {
@@ -152,7 +166,12 @@ export function collectAppSentences(files = trackedFiles()) {
   const sentences = new Map()
   const vague = []
   for (const file of files) {
+    if (file.endsWith('.json') && chatAppSource(file) && file !== LARK_WORD_TABLE) {
+      const lines = readFileSync(file, 'utf8').split('\n')
+      lines.forEach((text, at) => BRAND.test(text) && vague.push({ file, line: at + 1, text }))
+    }
     const phone = PHONE_SOURCE.test(file) && !PHONE_EXEMPT.test(file)
+    const chatApp = chatAppSource(file)
     if (!(phone || SOURCE.test(file)) || NOT_PRODUCT.test(file)) {
       continue
     }
@@ -160,7 +179,7 @@ export function collectAppSentences(files = trackedFiles()) {
       if (translated.has(shape(found.whole)) || compared.has(found.name)) {
         continue
       }
-      if (phone) {
+      if (phone || chatApp) {
         vague.push({ file, line: found.line, text: found.whole })
         continue
       }
