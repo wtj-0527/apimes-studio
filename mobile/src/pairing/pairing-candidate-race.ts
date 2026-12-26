@@ -1,3 +1,4 @@
+import { RelayOuterError } from '../../../src/shared/remote-runtime/relay/client/relay-e2ee-link'
 import { isExplicitCredentialRejection } from '../transport/relay/relay-credential-eligibility'
 import {
   hostAnsweredStatusProbe,
@@ -41,22 +42,30 @@ export type PairingCandidateWinner = PairingCandidate & {
   status: HostStatusReply | null
 }
 
+// Give the other route one handshake and status round trip after a definite refusal.
+const REFUSAL_GRACE_MS = 3_000
+
 export function racePairingCandidates(
-  candidates: readonly PairingCandidate[]
+  candidates: readonly PairingCandidate[],
+  signal?: AbortSignal
 ): Promise<PairingCandidateWinner> {
   return new Promise((resolve, reject) => {
     const successes: PairingCandidateWinner[] = []
     let failures = 0
-    let codeRejected = false
+    let failure: Error | undefined
+    let grace: ReturnType<typeof setTimeout> | undefined
     let settled = false
     let selectionQueued = false
+    if (signal?.aborted) {
+      finishFailure()
+      return
+    }
+    signal?.addEventListener('abort', finishFailure, { once: true })
     for (const candidate of candidates) {
       void hostStatusProbe.request(candidate.client).then(
         (reply) => {
           if (!hostAnsweredStatusProbe(reply)) {
-            failures++
-            codeRejected ||= isRefusedReply(reply)
-            rejectIfFinished()
+            failed(isRefusedReply(reply))
             return
           }
           successes.push({ ...candidate, status: readPairingCandidateStatus(reply) })
@@ -70,7 +79,7 @@ export function racePairingCandidates(
             if (settled) {
               return
             }
-            settled = true
+            settle()
             const winner = successes.find(({ path }) => path === 'direct') ?? successes[0]!
             for (const loser of candidates) {
               if (loser.client !== winner.client) {
@@ -81,21 +90,38 @@ export function racePairingCandidates(
           })
         },
         (error: unknown) => {
-          failures++
-          codeRejected ||= isRefusedError(error)
-          rejectIfFinished()
+          failed(isRefusedError(error), error)
         }
       )
     }
 
-    function rejectIfFinished(): void {
-      if (!settled && failures === candidates.length && successes.length === 0) {
-        settled = true
-        reject(
-          codeRejected
-            ? new PairingCodeRejectedError()
-            : new Error('direct and relay pairing paths both failed')
-        )
+    function settle(): void {
+      settled = true
+      clearTimeout(grace)
+      signal?.removeEventListener('abort', finishFailure)
+    }
+
+    function finishFailure(): void {
+      if (!settled) {
+        settle()
+        reject(failure ?? new Error('direct and relay pairing paths both failed'))
+      }
+    }
+
+    function failed(refused: boolean, error?: unknown): void {
+      if (settled || successes.length > 0) {
+        return
+      }
+      failures++
+      if (refused) {
+        failure = new PairingCodeRejectedError()
+      } else if (error instanceof RelayOuterError && (error.code === 4404 || error.code === 4429)) {
+        failure ??= error
+      }
+      if (failures === candidates.length) {
+        finishFailure()
+      } else if (refused && grace === undefined) {
+        grace = setTimeout(finishFailure, REFUSAL_GRACE_MS)
       }
     }
   })

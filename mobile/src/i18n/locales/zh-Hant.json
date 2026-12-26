@@ -248,6 +248,8 @@
       "predictiveEchoStyle": "預測文字樣式"
     },
     "pairing": {
+      "computer": "電腦",
+      "relayBusy": "中繼繁忙，請稍後再試。",
       "codeExpired": "配對碼已失效，請在電腦上取得新碼。"
     }
   },

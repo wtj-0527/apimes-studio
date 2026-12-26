@@ -518,6 +518,8 @@
       "noReply": "Your computer did not respond.",
       "retrying": "Slow network. Retrying…",
       "retry": "Retry",
+      "computer": "This computer",
+      "relayBusy": "Relay is busy. Try again shortly.",
       "codeExpired": "This pairing code is no longer valid. Get a new code on your computer."
     }
   },

@@ -1,3 +1,6 @@
+import { RelayOuterError } from '../../../src/shared/remote-runtime/relay/client/relay-e2ee-link'
+import { relayHostCopy } from '../transport/connection/connection-health'
+import { relayHostReachabilityForCloseCode } from '../transport/relay/relay-host-reachability'
 import type { Translate } from '../i18n/mobile-i18n'
 import { PairingCodeRejectedError } from './pairing-candidate-race'
 import { RuntimeAccessLinkError } from './mobile-pairing-offer-scope'
@@ -28,6 +31,24 @@ export function getPairingFailureMessage(args: {
   }
   if (error instanceof RuntimeAccessLinkError) {
     return t('app.pairing.wrongLink', 'Scan a mobile pairing code on your computer.')
+  }
+  if (error instanceof RelayOuterError) {
+    const verdict = relayHostReachabilityForCloseCode(
+      error.code,
+      error.rejectedByRelayHello,
+      error.closeReason
+    )
+    if (
+      verdict === 'host-offline' ||
+      verdict === 'daily-limit' ||
+      verdict === 'plan-required' ||
+      verdict === 'app-update-required'
+    ) {
+      return relayHostCopy(t)[verdict].label(t('app.pairing.computer', 'This computer'))
+    }
+    if (error.code === 4429) {
+      return t('app.pairing.relayBusy', 'Relay is busy. Try again shortly.')
+    }
   }
   return args.relayUnavailable
     ? t('app.pairing.noRelay', 'Could not connect to the relay.')

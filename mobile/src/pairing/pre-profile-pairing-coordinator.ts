@@ -1,3 +1,4 @@
+import { RelayOuterError } from '../../../src/shared/remote-runtime/relay/client/relay-e2ee-link'
 import type { ConnectOptions } from '../transport/rpc/direct-rpc-connect'
 import type { PairingCandidateClient } from './mobile-relay-physical-client'
 import { defaultDependencies, type Dependencies } from './pairing-dependencies'
@@ -29,7 +30,8 @@ export function startPreProfilePairing(args: {
   const trace = traceTransfer('pair')
   let relayUnavailable = false
   trace.stage('prepare')
-  let disposed = false
+  const controller = new AbortController()
+  const { signal } = controller
   let timedOut = false
   const deadline = createPairingStageDeadline(args.timeoutMs, () => {
     timedOut = true
@@ -37,10 +39,10 @@ export function startPreProfilePairing(args: {
   })
 
   const dispose = (): void => {
-    if (disposed) {
+    if (signal.aborted) {
       return
     }
-    disposed = true
+    controller.abort()
     deadline.stop()
     for (const client of clients) {
       client.close()
@@ -56,7 +58,7 @@ export function startPreProfilePairing(args: {
     if (delay > 0) {
       args.onRetry?.(true)
       await new Promise((resolve) => setTimeout(resolve, delay))
-      if (disposed) {
+      if (signal.aborted) {
         throw new Error('pairing cancelled')
       }
     }
@@ -65,10 +67,10 @@ export function startPreProfilePairing(args: {
       args.connectOptions,
       dependencies,
       clients,
-      () => disposed,
+      signal,
       deadline.arm,
       (stage, route) => {
-        if (disposed) {
+        if (signal.aborted) {
           return
         }
         trace.stage(stage, route)
@@ -92,7 +94,7 @@ export function startPreProfilePairing(args: {
   }
   const result = start()
     .catch(async (error: unknown) => {
-      if (savedJournalId && !disposed && error instanceof LostPairingReply) {
+      if (savedJournalId && !signal.aborted && error instanceof LostPairingReply) {
         dependencies.releaseJournal(savedJournalId)
         for (const client of clients) {
           client.close()
@@ -100,7 +102,7 @@ export function startPreProfilePairing(args: {
         trace.stage('resume', 'relay')
         args.onRetry?.(true)
         const hostId = await dependencies.recoverPendingJournal(args.offer).catch(() => undefined)
-        if (hostId && !disposed) {
+        if (hostId && !signal.aborted) {
           return { hostId }
         }
       }
@@ -111,7 +113,7 @@ export function startPreProfilePairing(args: {
           throw new PairingCodeRejectedError()
         }
       }
-      if (!disposed || timedOut) {
+      if (!signal.aborted || timedOut) {
         trace.fail(
           timedOut
             ? 'timeout'
@@ -122,7 +124,10 @@ export function startPreProfilePairing(args: {
                 : 'failed'
         )
       }
-      if (timedOut) {
+      if (
+        timedOut &&
+        !(error instanceof PairingCodeRejectedError || error instanceof RelayOuterError)
+      ) {
         throw new Error('mobile pairing timed out')
       }
       throw error
