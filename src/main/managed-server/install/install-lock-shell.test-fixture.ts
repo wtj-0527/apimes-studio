@@ -10,6 +10,10 @@ function signalGroup(pid: number, signal: 0 | 'SIGKILL'): boolean {
     process.kill(-pid, signal)
     return true
   } catch (error) {
+    // Darwin can deny a zero-signal probe during group teardown. Keep waiting until ESRCH.
+    if (signal === 0 && error instanceof Error && 'code' in error && error.code === 'EPERM') {
+      return true
+    }
     if (error instanceof Error && 'code' in error && error.code === 'ESRCH') {
       return false
     }

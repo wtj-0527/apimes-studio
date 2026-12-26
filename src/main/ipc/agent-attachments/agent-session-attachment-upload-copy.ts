@@ -1,6 +1,6 @@
 import { basename } from 'node:path'
-import { CHAT_UPLOAD_LIMITS } from '../../../shared/agent-session/agent-session-attachments'
-import { englishTranslate, type CopyTranslate } from '../../../shared/i18n/english-translate'
+import { CHAT_UPLOAD_LIMITS } from '#shared/agent-session/agent-session-attachments'
+import { englishTranslate, type CopyTranslate } from '#shared/i18n/english-translate'
 
 export const attachmentUploadHostStoppedReceivingMessage = (
   translate: CopyTranslate = englishTranslate

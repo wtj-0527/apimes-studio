@@ -6,7 +6,7 @@
 export const MAX_FEEDBACK_IMAGE_COUNT = 3
 
 // Every image may use its full 10 MB; a body the edge still refuses (413) falls back to text-only in
-// main/ipc/feedback.ts.
+// src/main/ipc/feedback/feedback.ts.
 export const MAX_FEEDBACK_IMAGE_TOTAL_BYTES = 30 * 1024 * 1024
 
 // Per-image limit, separate from the total so an oversized file is named.

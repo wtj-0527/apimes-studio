@@ -1,7 +1,13 @@
 // Webhooks fold under "Advanced" in a bot's Connectors list and in Add apps; Slack, Linear and GitHub stay up top.
 import { defineFixture } from '../../../component-fixtures/component-fixture'
-import { openBotConnectorPage } from '../bot-connector-page'
-import { base, clickWhenShown, Panel, settle, stub } from '../bot-connectors-host-fixture'
+import { openBotConnectorPage } from '../connectors/bot-connector-page'
+import {
+  base,
+  clickWhenShown,
+  Panel,
+  settle,
+  stub
+} from '../connectors/bot-connectors-host-fixture'
 import { webhookCallsFixture, webhookSummaryFixture } from './webhook-summary.test-fixture'
 
 // The frame follows the machine's language, so match the English and Chinese labels.

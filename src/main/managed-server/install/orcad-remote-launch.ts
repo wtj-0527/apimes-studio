@@ -1,5 +1,5 @@
 // Redirect detached candidate stdout to its version directory so readiness does not hold SSH open.
-import type { OrcadLaunchEnvEntry } from './orcad-host-transport'
+import type { OrcadLaunchEnvEntry, OrcadLaunchOptions } from './orcad-host-transport'
 import {
   APIMES_DAEMON_LAUNCHER_FILENAME,
   APIMES_DAEMON_SERVER_ENTRY_FILENAME
@@ -24,10 +24,12 @@ import {
   APIMES_DAEMON_READINESS_FILENAME,
   APIMES_DAEMON_READINESS_MAX_BYTES,
   posixProcessAliveShellFunction,
-  posixProcessArgsShellFunction
+  posixProcessArgsShellFunction,
+  posixSlotPidReusedShellFunction
 } from './orcad-remote-host-support'
 import * as pidMarker from './orcad-remote-pid-marker'
-import { buildCompactSlotLaunchGuard } from './orcad-cross-ns-probe'
+import { settleLeftoversCommand } from './orcad-loopback-owner-gone-script'
+import { buildCompactSlotLaunchGuard, orcadProbeMode } from './orcad-cross-ns-probe'
 import type { ServeReadiness } from '../../server/serve-readiness'
 import { selectOrcadSlotRuntimeCommand } from './orcad-remote-runtime'
 import { APIMES_DAEMON_STOP_REQUEST_FILENAME } from '../../../shared/remote-runtime/orcad-lifecycle/orcad-stop-request'
@@ -37,7 +39,7 @@ import {
   recordsOrcadLaunchSshSession,
   writeOrcadLaunchSshSessionCommand
 } from './orcad-launch-ssh-session'
-import { orcadLaunchSshAuthSockParts, type PreparedLaunchSshAuthSock } from './orcad-ssh-auth-sock'
+import { orcadLaunchSshAuthSockParts } from './orcad-ssh-auth-sock'
 import {
   APIMES_DAEMON_E2E_IDLE_TIMEOUT_ENV,
   readOrcadE2EIdleTimeoutMs
@@ -82,9 +84,10 @@ export function orcadLaunchCommand(
   spec: OrcadLaunchSpec,
   detach: OrcadLaunchDetach = 'nohup',
   hostEnv: readonly OrcadLaunchEnvEntry[] = [],
-  options: { preparedSshAuthSock?: PreparedLaunchSshAuthSock | null } = {}
+  options: OrcadLaunchOptions = {}
 ): string {
   assertPosixHost(host)
+  const probe = orcadProbeMode(detach === 'setsid', options.setAsideLeftovers)
   const authSock = orcadLaunchSshAuthSockParts(options.preparedSshAuthSock)
   // Relative artifact paths + single shell variables ($apimes_studio_sd/$apimes_studio_ud) keep long paths O(1) inside WSL command budgets.
   const dir = '"$apimes_studio_sd"'
@@ -111,10 +114,11 @@ export function orcadLaunchCommand(
   })
   return [
     `apimes_studio_sd=${quotePosixShell(spec.remoteInstallDir.replace(/\/+$/, '') || '/')}; apimes_studio_ud=${quotePosixShell(spec.userDataDir.replace(/\/+$/, '') || '/')}; apimes_studio_pid="$apimes_studio_sd/${APIMES_DAEMON_PID_FILENAME}"; apimes_studio_pick_rt() { ${selectRt}; }; apimes_studio_launch_fail() { printf '%s\\n' "$1" >&2; exit 1; };`,
-    buildCompactSlotLaunchGuard(host, spec),
+    buildCompactSlotLaunchGuard(host, spec, probe),
     `apimes_studio_wait_exec() { ${pidMarker.posixWaitForSlotExecCommand('"$1"')} }; { chmod 700 ${privateDirs.join(' ')} 2>/dev/null || :; } && cd ${dir} && apimes_studio_pick_rt &&`,
     `if [ -x ${standalone} ]; then apimes_studio_launch_entry=; apimes_studio_launch_v8_flags=; else apimes_studio_launch_entry=${entry}; apimes_studio_launch_v8_flags=${quotePosixShell(APIMES_DAEMON_RUNTIME_V8_FLAGS)}; fi &&`,
     '{ apimes_studio_lock_claim "$apimes_studio_ldir" || apimes_studio_guard_abort M3; } &&',
+    ...(probe === 'ssh' ? [] : [settleLeftoversCommand(probe === 'wsl-set-aside')]),
     // Atomically stage and replace boot ownership markers before truncating readiness or spawning, restoring original data-root marker on failure.
     '{ if [ -n "$apimes_studio_lboot" ]; then apimes_studio_dbt="$apimes_studio_data_boot.tmp.$$"; apimes_studio_pbt="$apimes_studio_pid-boot.tmp.$$"; apimes_studio_dbb="$apimes_studio_data_boot.bak.$$"; ' +
       'apimes_studio_we=$( { mkdir -p "$apimes_studio_ud" && { [ ! -d "$apimes_studio_data_boot" ] || { echo "$apimes_studio_data_boot is a directory"; false; }; } && { [ ! -d "$apimes_studio_pid-boot" ] || { echo "$apimes_studio_pid-boot is a directory"; false; }; } && { [ ! -e "$apimes_studio_data_boot" ] || ln "$apimes_studio_data_boot" "$apimes_studio_dbb" || cp -p "$apimes_studio_data_boot" "$apimes_studio_dbb"; } && ' +
@@ -247,14 +251,8 @@ export function orcadLivenessProbeCommand(
   return [
     posixProcessAliveShellFunction({ refuseUnverifiable: true }),
     posixProcessArgsShellFunction(),
-    // PID reuse needs argv identity; absent ps leaves conservative liveness checks to decide.
     `apimes_studio_launcher=${launcher}; apimes_studio_server=${server}; apimes_studio_standalone=${standalone};`,
-    // The probe's own shell, or the shell wrapping it, carries the slot paths in its argv; after a
-    // restart either can hold the old PID. A shell elsewhere may be an older launcher's live parent.
-    // Match standalone server flag `--json` so BUN_BE_BUN child workers (detached daemon/CLI) never mimic server liveness.
-    'apimes_studio_reused() { { [ "$1" = "$$" ] || [ "$1" = "$PPID" ]; } && return 0; ' +
-      'args=$(apimes_studio_args "$1") && [ -n "$args" ] && ' +
-      'case "$args" in *"$apimes_studio_launcher"* | *"$apimes_studio_server"* | *"$apimes_studio_standalone --json"*) return 1;; *) return 0;; esac; };',
+    posixSlotPidReusedShellFunction(),
     pidMarker.posixSlotProcessScanShellFunction(),
     `pid=$(cat ${pidFile} 2>/dev/null);`,
     'case "$pid" in',

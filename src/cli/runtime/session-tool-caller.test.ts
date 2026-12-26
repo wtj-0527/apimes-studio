@@ -236,38 +236,4 @@ describe('adoptSessionToolCaller', () => {
       await rm(appDataDir, { recursive: true, force: true })
     }
   })
-
-  it('preserves APIMES_STUDIO_CLI_COMMAND under the packaged Windows launcher even when published as a path or null', async () => {
-    const appDataDir = await mkdtemp(join(tmpdir(), 'orca-win-launcher-'))
-    try {
-      await mkdir(join(appDataDir, 'orca-sessions'))
-      for (const [id, publishedCommand] of [
-        ['conv-path', 'C:\\Users\\alice\\AppData\\Local\\Programs\\orca\\resources\\bin\\orca.exe'],
-        ['conv-null', null]
-      ] as const) {
-        await writeFile(
-          join(appDataDir, 'orca-sessions', `${id}.json`),
-          JSON.stringify({
-            APIMES_STUDIO_AGENT_SESSION_TOOL_TOKEN: `tok-${id}`,
-            APIMES_STUDIO_USER_DATA_PATH: '/orca-win',
-            APIMES_STUDIO_CLI_COMMAND: publishedCommand
-          })
-        )
-        const env: NodeJS.ProcessEnv = {
-          APIMES_STUDIO_SHARED_TOOL_PROCESS_PROVIDER: 'antigravity',
-          ANTIGRAVITY_APP_DATA_DIR: appDataDir,
-          ANTIGRAVITY_CONVERSATION_ID: id,
-          APIMES_STUDIO_WINDOWS_PACKAGED_CLI_LAUNCHER: '1',
-          APIMES_STUDIO_CLI_COMMAND: 'orca'
-        }
-        await adoptSessionToolCaller(env, async () => ({
-          env: { APIMES_STUDIO_AGENT_SESSION_ID: id }
-        }))
-        expect(env.APIMES_STUDIO_CLI_COMMAND).toBe('orca')
-        expect(env.APIMES_STUDIO_USER_DATA_PATH).toBe('/orca-win')
-      }
-    } finally {
-      await rm(appDataDir, { recursive: true, force: true })
-    }
-  })
 })

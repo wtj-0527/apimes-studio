@@ -25,7 +25,7 @@ import {
   waitForPaneCount
 } from './helpers/terminal'
 import { waitForActiveWorktree, waitForSessionReady } from './helpers/store'
-import { getElectronIsolatedKeychainArgs } from './helpers/electron-launch-args'
+import { getIsolatedElectronArgs } from './helpers/electron-launch-args'
 import { structuredAgentSessionCreateParams } from '../../src/shared/agent-session/lifecycle/operations/structured-agent-session-create'
 
 test.describe.configure({ mode: 'serial' })
@@ -120,7 +120,7 @@ test('a switch-on profile opens in the last release, and survives alternating bu
     electron.launch({
       executablePath: packagedExecutable!,
       // Without these the hidden release blocks on a keychain prompt for the isolated home.
-      args: getElectronIsolatedKeychainArgs(),
+      args: getIsolatedElectronArgs(),
       env: {
         ...releaseIsolation.env,
         NODE_ENV: 'production',

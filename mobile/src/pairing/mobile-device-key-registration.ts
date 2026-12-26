@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../src/shared/errors/error-message'
 import { Platform } from 'react-native'
 import {
   DEVICE_KEY_RUNTIME_CAPABILITY,
@@ -88,11 +89,7 @@ async function submitDeviceKeyRegistration(args: {
     args.log?.('success', 'Registered Ed25519 device key')
     return { ...args.keyPair, deviceId }
   } catch (error) {
-    args.log?.(
-      'warn',
-      'Device key registration failed; keeping token auth',
-      error instanceof Error ? error.message : String(error)
-    )
+    args.log?.('warn', 'Device key registration failed; keeping token auth', errorMessage(error))
     return null
   }
 }

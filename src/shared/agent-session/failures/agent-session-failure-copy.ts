@@ -1,3 +1,4 @@
+import type { AgentSessionFailureCopyValues } from './agent-session-failure-copy-values'
 import {
   CLAUDE_PROFILE_MISSING_MESSAGE,
   CLAUDE_PROFILE_SETUP_FAILED_MESSAGE
@@ -116,6 +117,8 @@ export const AGENT_SESSION_FAILURE_COPY = {
     "Orca couldn't prepare {{agent}} to start on the computer running this chat.",
   conversationOpenElsewhere:
     'Another Codex window, terminal or chat has this conversation open. Close it there and try again.',
+  conversationHeldByOrcaServer:
+    "Orca's own Codex server still holds this conversation. Close your other Codex chats, wait about two minutes, then try again.",
   claudeBackgroundSessionOwned:
     'Claude is already running this conversation in a background session; to continue here, find it with `claude agents` and stop it, which interrupts its work.',
   conversationOpenInTerminal:
@@ -203,6 +206,8 @@ export const AGENT_SESSION_FAILURE_COPY = {
   answerUnconfirmed: 'Your answer was recorded but the agent did not confirm it.',
   hostFault: "Orca ran into a problem, so this didn't go through.",
   hostFaultTryAgain: "Orca ran into a problem, so this didn't go through. Try again.",
+  hostDiskFull: '{{agent}} stopped because the disk on the computer running this chat was full.',
+  freeDiskSpace: 'Free up space on that disk, then try again.',
   hostStopped: '{{agent}} never finished starting, so Orca stopped it.',
   providerRateLimited: '{{agent}} is rate-limited and retrying.',
   providerRetrying: '{{agent}} hit a temporary problem and is retrying.',
@@ -238,37 +243,7 @@ export const AGENT_SESSION_FAILURE_COPY = {
 
 export type AgentSessionFailureCopyId = keyof typeof AGENT_SESSION_FAILURE_COPY
 
-export type AgentSessionFailureCopyValues = {
-  /** Where the agent runs: "this computer", or the host's name. */
-  host?: string
-  installedVersion?: string
-  minimumVersion?: string
-  agent?: string
-  targetAgent?: string
-  plugin?: string
-  command?: string
-  loginCommand?: string
-  slashCommand?: string
-  detail?: string
-  /** The WSL distro a WSL host runs in, as its host record names it. */
-  distro?: string
-  /** A usage limit's name, from the `usageLimitWindow*` pieces. */
-  window?: string
-  /** When a usage limit resets, in the reader's clock. */
-  when?: string
-  option?: string
-  limit?: string
-  size?: string
-  attempt?: string
-  maxRetries?: string
-  /** The MCP server the agent's own start rejection blamed (`failedMcpServer`). */
-  server?: string
-  /** A provider protocol method that got no answer, e.g. `thread/start`. */
-  method?: string
-  seconds?: string
-  /** Attachment file names, already listed for the sentence. */
-  names?: string
-}
+export type { AgentSessionFailureCopyValues }
 
 export type AgentSessionFailureSay = (
   id: AgentSessionFailureCopyId,

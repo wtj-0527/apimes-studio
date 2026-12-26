@@ -206,7 +206,7 @@ export class DesktopPushService {
       : { registered: true, registrationId: result.registrationId }
   }
 
-  coveredTokenDigests(request: PushCoverageRequest): Promise<string[]> {
+  coveredTokenDigests(request: PushCoverageRequest) {
     return this.dispatcher.coveredTokenDigests(request)
   }
 

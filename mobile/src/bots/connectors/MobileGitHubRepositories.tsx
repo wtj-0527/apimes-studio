@@ -10,7 +10,7 @@ import { ListRow, LIST_LEADING_INSET } from '../../components/list/ListGroup'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { SettingsSection } from '../../settings/settings-screen-frame'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
-import type { PhoneBot } from '../host-bots-operations'
+import type { PhoneBot } from '../core/host-bots-operations'
 
 /** The installation's repositories by id; none when it lets the app see the whole account. */
 export function repositoryIds(

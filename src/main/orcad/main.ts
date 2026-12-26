@@ -48,6 +48,7 @@ import { parseArgs } from './serve-startup/orcad-command-arguments'
 import { APIMES_DAEMON_RECLAIM_STALE_LOCK_FLAG } from '../../shared/remote-runtime/orcad-lifecycle/orcad-stale-lock-reclaim'
 import { installFatalSignalListenerGuard } from '../crash-reporting/fatal-signal-listener-guard'
 import { probeRustPtyHostReadiness } from '../pty/rust-pty-host/rust-pty-binary-path'
+import { startIdleMallocTrim } from '../memory/idle-malloc-trim'
 import { APIMES_DAEMON_STARTUP_FAILURE_PREFIX } from '../../shared/remote-runtime/orcad-lifecycle/orcad-startup-failure'
 
 function bootstrapOrcadHostProcess(): void {
@@ -177,6 +178,7 @@ function startOrcadProcess(): void {
           return main()
         })
         .then(confirmBundledOrcadStartupQualified)
+        .then(startIdleMallocTrim)
         .catch(failStartup)
     }
   } catch (error) {

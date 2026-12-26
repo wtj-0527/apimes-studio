@@ -3,7 +3,7 @@
 // once, in Settings › Bots on the computer; until then this page's settings are grayed.
 import type { ConnectorAccess } from '../../../../src/shared/bots/connector-access'
 import { MobileConnectorAccessLine } from './MobileConnectorAccessLine'
-import { saveRemovingMembers } from '../bot-sheet-operations'
+import { saveRemovingMembers } from '../core/bot-sheet-operations'
 import { gitHubAskExample } from '../../../../src/shared/bots/github-ask'
 import { MobileGitHubRepositories, repositoryIds } from './MobileGitHubRepositories'
 import { RepositoryRow } from './MobileGitHubRepositoryRule'
@@ -30,8 +30,8 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { SettingsNote, SettingsSection } from '../../settings/settings-screen-frame'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import type { PhoneBot } from '../host-bots-operations'
-import type { BotAccessRequests } from '../use-bot-access-requests'
+import type { PhoneBot } from '../core/host-bots-operations'
+import type { BotAccessRequests } from '../access/use-bot-access-requests'
 import {
   gitHubSetRepositoryRule,
   gitHubSetDefaultBot,

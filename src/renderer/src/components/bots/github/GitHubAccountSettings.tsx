@@ -1,7 +1,7 @@
 import React from 'react'
 import { RefreshCw } from 'lucide-react'
 import { repositoryEditor } from './RepositoryEditor'
-import { BotConnectorDetails } from '../BotConnectorRow'
+import { BotConnectorDetails } from '../connectors/BotConnectorRow'
 import { GitHubRepositoryGroups } from './github-repository-groups'
 
 import { useGitHubSettingsTarget } from './github-settings-target'
@@ -34,8 +34,8 @@ import {
   type ConnectorGitHubInstallation,
   gitHubLinkedAccounts
 } from '../../../../../shared/connector-bot-github-contract'
-import { STATUS_DOT_CLASSES } from '../bot-connector-row-parts'
-import { ConnectorPageBrowserPicker } from '../ConnectorPageBrowserPicker'
+import { STATUS_DOT_CLASSES } from '../connectors/bot-connector-row-parts'
+import { ConnectorPageBrowserPicker } from '../connectors/ConnectorPageBrowserPicker'
 import { botGitHubErrorMessage } from './bot-github-copy'
 import { GhSignedOutLine, useGhSignedOutHost } from './GhSignedOutLine'
 

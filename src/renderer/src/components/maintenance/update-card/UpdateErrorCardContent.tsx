@@ -94,6 +94,7 @@ export function UpdateErrorCardContent({
       {deferLabel}
     </Button>
   ) : null
+  const hasFooter = Boolean(primaryAction || deferLabel || releaseUrl || footnote)
   const isCompatibility = variant === 'http1Compatibility'
   const isSecurity = variant === 'security'
   const Icon = isCompatibility
@@ -196,7 +197,7 @@ export function UpdateErrorCardContent({
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-2">
+      <div className={hasFooter ? 'flex flex-col gap-2' : 'hidden'}>
         <div className={compactActions ? 'flex justify-end gap-2 *:flex-none' : 'flex gap-2'}>
           {compactActions && deferButton}
           {primaryAction && (

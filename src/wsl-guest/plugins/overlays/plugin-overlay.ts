@@ -27,6 +27,7 @@ import {
   openCodeTuiPluginDirName,
   writeOpenCodeTuiPlugin
 } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
+import { errorMessage } from '../../../shared/errors/error-message'
 type LegacyOverlayAgentKind = Exclude<PiAgentKind, 'prime-agent'>
 const RELAY_HOOKS_DIR = orcaFileName('.orca-relay')
 const OPENCODE_OVERLAY_SUBDIR = 'opencode-overlays'
@@ -178,7 +179,7 @@ export class PluginOverlayManager {
       return dir
     } catch (err) {
       process.stderr.write(
-        `[plugin-overlay] failed to materialize OpenCode overlay: ${err instanceof Error ? err.message : String(err)}\n`
+        `[plugin-overlay] failed to materialize OpenCode overlay: ${errorMessage(err)}\n`
       )
       return null
     }
@@ -201,7 +202,7 @@ export class PluginOverlayManager {
       return true
     } catch (error) {
       process.stderr.write(
-        `[plugin-overlay] failed to install OpenCode startup prompt: ${error instanceof Error ? error.message : String(error)}\n`
+        `[plugin-overlay] failed to install OpenCode startup prompt: ${errorMessage(error)}\n`
       )
       return false
     }
@@ -290,7 +291,7 @@ export class PluginOverlayManager {
       }
     } catch (err) {
       process.stderr.write(
-        `[plugin-overlay] failed to install ${kind} extension: ${err instanceof Error ? err.message : String(err)}\n`
+        `[plugin-overlay] failed to install ${kind} extension: ${errorMessage(err)}\n`
       )
       return null
     }
@@ -306,7 +307,7 @@ export class PluginOverlayManager {
         safeRemoveOverlay(join(root, safe), root)
       } catch (err) {
         process.stderr.write(
-          `[plugin-overlay] failed to remove overlay dir ${join(root, safe)}: ${err instanceof Error ? err.message : String(err)}\n`
+          `[plugin-overlay] failed to remove overlay dir ${join(root, safe)}: ${errorMessage(err)}\n`
         )
       }
     }

@@ -8,7 +8,7 @@ import { getAgentLaunchExecutableName } from '../../../../shared/agent-launch/st
 import {
   AGENT_HOOK_RUNTIME_ENV_KEYS,
   APIMES_STUDIO_AGENT_SESSION_CALLER_ENV_KEYS
-} from './spawn-env-keys'
+} from '../../../pty/host-env/spawn-env-keys'
 import {
   APIMES_STUDIO_HOST_CREDENTIAL_ENV_KEYS,
   PARENT_AGENT_SESSION_STAMP_ENV_KEYS

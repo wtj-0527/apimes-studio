@@ -13,7 +13,7 @@ import { EVENT_ONLY_SCHEDULE } from '../../../../../shared/automation-event-trig
 import { takeOverAutomations } from './github-take-over'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
 import { deleteBotAutomation } from '../../automations/hosts/automation-host-client'
-import { BotConnectorSection } from '../bot-connector-people'
+import { BotConnectorSection } from '../connectors/bot-connector-people'
 import { openBotAutomation, openBotAutomations } from '../bot-automation-open'
 import { botErrorMessage } from '../bot-presentation'
 import { useBotActivityAuthorityRead } from '../use-bot-activity'

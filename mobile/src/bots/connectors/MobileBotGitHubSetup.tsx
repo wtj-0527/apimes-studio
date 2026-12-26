@@ -13,8 +13,8 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { SettingsSection } from '../../settings/settings-screen-frame'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import type { PhoneBot } from '../host-bots-operations'
-import { MobileConnectorLogo } from '../MobileConnectorSourceIcon'
+import type { PhoneBot } from '../core/host-bots-operations'
+import { MobileConnectorLogo } from './MobileConnectorSourceIcon'
 import { useFollowHost } from './MobileConnectorAccountParts'
 import {
   connectorAccountErrorMessage,

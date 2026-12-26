@@ -1,5 +1,4 @@
 import { phoneStats, type Attempt } from '../../../apimes/p2p/phone-stats'
-import type { DirectSocketSource } from '../transports/websocket/ws-transport'
 import type { WebSocket } from 'ws'
 import type { PeerSocket } from '../../../../shared/apimes/p2p/peer-socket'
 import type { DeviceRegistry } from '../server/pairing/device-registry'
@@ -110,14 +109,6 @@ async function negotiate(device: string, connection: string, offer: string, atte
   return port.session(offer, attach, attempt)
 }
 
-export type MobileSocketTransportMetadata =
-  | (DirectSocketSource & { peerDeviceId?: string })
-  | {
-      transport: 'relay'
-      relayHostId: string
-      relayDeviceId: string
-      basisConnId: string
-      credentialKind: 'invite' | 'resume'
-    }
+export type { MobileSocketTransportMetadata } from './mobile-socket-transport'
 
 export type SessionSocket = WebSocket | PeerSocket

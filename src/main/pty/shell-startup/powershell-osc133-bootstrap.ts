@@ -7,74 +7,75 @@ import { getPowerShellAgentWrappers } from '../../../shared/shell/launch/agents/
 const POWERSHELL_OSC133_BOOTSTRAP = `# APIMes Studio OSC 133 shell integration for PowerShell.
 # Profiles have already loaded normally by the time -EncodedCommand runs.
 # Restore managed ownership before the shell-integration compatibility guard.
-if ($env:APIMES_STUDIO_OPENCODE_CONFIG_DIR) { $env:OPENCODE_CONFIG_DIR = $env:APIMES_STUDIO_OPENCODE_CONFIG_DIR }
+if ($env:APIMES_STUDIO_OPENCODE_CONFIG_DIR) { $env:OPENCODE_CONFIG_DIR=$env:APIMES_STUDIO_OPENCODE_CONFIG_DIR }
 ${MANAGED_DATA_ACCOUNT_POWERSHELL_RESTORE}
-if ($env:APIMES_STUDIO_MIMOCODE_CONFIG_DIR) { $env:MIMOCODE_CONFIG_DIR = $env:APIMES_STUDIO_MIMOCODE_CONFIG_DIR }
-if ($env:APIMES_STUDIO_CODEX_HOME) { $env:CODEX_HOME = $env:APIMES_STUDIO_CODEX_HOME }
+if ($env:APIMES_STUDIO_MIMOCODE_CONFIG_DIR) { $env:MIMOCODE_CONFIG_DIR=$env:APIMES_STUDIO_MIMOCODE_CONFIG_DIR }
+if ($env:APIMES_STUDIO_CODEX_HOME) { $env:CODEX_HOME=$env:APIMES_STUDIO_CODEX_HOME }
 
 if ($ExecutionContext.SessionState.LanguageMode -eq "FullLanguage" -and
-    ((-not (Test-Path variable:global:__OrcaOsc133State)) -or
-     $null -eq $Global:__OrcaOsc133State.OriginalPrompt)) {
+    ((-not (Test-Path variable:global:__Apimes133)) -or
+     $null -eq $Global:__Apimes133.Prompt)) {
     # Wrap the user's final prompt/readline state; do not source profiles here.
 
     # Preserve Windows CJK output by keeping ConPTY on UTF-8 without bypassing
     # profile loading or execution-policy checks.
     try {
-        [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new()
-        [Console]::InputEncoding = [System.Text.UTF8Encoding]::new()
-        $OutputEncoding = [Console]::OutputEncoding
-    } catch { Write-Error $_ -ErrorAction Continue }
+        [Console]::OutputEncoding=[Text.UTF8Encoding]::new()
+        [Console]::InputEncoding=[Text.UTF8Encoding]::new()
+        $OutputEncoding=[Console]::OutputEncoding
+    } catch { Write-Error $_ -ea Continue }
 
 ${getPowerShellOmpShellWrapper()}
 ${getPowerShellAgentWrappers()}
 
-    $Global:__OrcaOsc133State = @{
-        OriginalPrompt = $function:prompt
-        OriginalReadLine = $function:PSConsoleHostReadLine
-        HasSeenPrompt = $false
-        HasPSReadLine = $null -ne (Get-Module -Name PSReadLine)
-        Esc = [char]27
-        Bel = [char]7
+    $Global:__Apimes133=@{
+        Prompt=$function:prompt
+        ReadLine=$function:PSConsoleHostReadLine
+        Seen=$false
+        HasReadLine=$null -ne (Get-Module -Name PSReadLine)
+        Esc=[char]27
+        Bel=[char]7
     }
 
     function Global:prompt {
         # Capture FIRST; any other expression can clobber PowerShell's success bit.
-        $fakeExitCode = [int](!$global:?)
+        $status=[int](!$global:?)
         Set-StrictMode -Off
-        $result = ""
+        $osc=$Global:__Apimes133
+        $result=""
 
         if ($PWD.Provider.Name -eq 'FileSystem') {
-            $cwdPath = $PWD.ProviderPath
-            if ([System.IO.Path]::DirectorySeparatorChar -eq [char]92) {
-                $cwdPath = $cwdPath.Replace([char]92, [char]47)
-                $cwdPath = $cwdPath -replace '^//[?.]/UNC/', '//' -replace '^//[?.]/(?=[A-Za-z]:/)', ''
+            $cwd=$PWD.ProviderPath
+            if ([IO.Path]::DirectorySeparatorChar -eq [char]92) {
+                $cwd=$cwd.Replace([char]92, [char]47)
+                $cwd=$cwd -replace '^//[?.]/UNC/', '//' -replace '^//[?.]/(?=[A-Za-z]:/)', ''
             }
-            if ($cwdPath -match '^[A-Za-z]:/') { $cwdPath = '/' + $cwdPath }
-            $cwdPath = ($cwdPath.Split('/') | ForEach-Object { [System.Uri]::EscapeDataString($_) }) -join '/'
-            $result += "$($Global:__OrcaOsc133State.Esc)]7;file://localhost$cwdPath$($Global:__OrcaOsc133State.Bel)"
+            if ($cwd -match '^[A-Za-z]:/') { $cwd='/' + $cwd }
+            $cwd=($cwd.Split('/') | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/'
+            $result+="$($osc.Esc)]7;file://localhost$cwd$($osc.Bel)"
         }
 
         # Emit D from prompt, not readline state. Some profile setups bypass
         # PSConsoleHostReadLine; the consumer only needs completion.
-        if ($Global:__OrcaOsc133State.HasSeenPrompt) {
-            $result += "$($Global:__OrcaOsc133State.Esc)]133;D;$fakeExitCode$($Global:__OrcaOsc133State.Bel)"
+        if ($osc.Seen) {
+            $result+="$($osc.Esc)]133;D;$status$($osc.Bel)"
         }
-        $Global:__OrcaOsc133State.HasSeenPrompt = $true
+        $osc.Seen=$true
 
-        $result += "$($Global:__OrcaOsc133State.Esc)]133;A$($Global:__OrcaOsc133State.Bel)"
+        $result+="$($osc.Esc)]133;A$($osc.Bel)"
         # Preserve the previous success/failure value for prompts that inspect it.
-        if ($fakeExitCode -ne 0) { Write-Error "failure" -ea ignore }
-        $result += $Global:__OrcaOsc133State.OriginalPrompt.Invoke()
-        $result += "$($Global:__OrcaOsc133State.Esc)]133;B$($Global:__OrcaOsc133State.Bel)"
+        if ($status -ne 0) { Write-Error "failure" -ea ignore }
+        $result+=$osc.Prompt.Invoke()
+        $result+="$($osc.Esc)]133;B$($osc.Bel)"
         $result
     }
 
     # Local ConPTY delivers real Alt+Left/Right (#29177) and maps Shift+Enter's ESC+CR to Alt+Enter; mirror missing chords.
-    if ($Global:__OrcaOsc133State.HasPSReadLine) {
+    if ($Global:__Apimes133.HasReadLine) {
         & {
-            $bound = Get-PSReadLineKeyHandler -Bound -ErrorAction SilentlyContinue
+            $bound=Get-PSReadLineKeyHandler -Bound -ea 0
             foreach ($pair in ('Alt+LeftArrow', 'Alt+b'), ('Alt+RightArrow', 'Alt+f'), ('Alt+Enter', 'Shift+Enter')) {
-                $source = $bound | Where-Object Key -ceq $pair[1] | Select-Object -First 1
+                $source=$bound | Where-Object Key -ceq $pair[1] | Select-Object -First 1
                 if ($source -and -not ($bound | Where-Object Key -eq $pair[0])) {
                     try { Set-PSReadLineKeyHandler -Chord $pair[0] -Function $source.Function } catch {}
                 }
@@ -82,22 +83,25 @@ ${getPowerShellAgentWrappers()}
         }
     }
 
-    if ($Global:__OrcaOsc133State.HasPSReadLine -and
-        $null -ne $Global:__OrcaOsc133State.OriginalReadLine) {
+    if ($Global:__Apimes133.HasReadLine -and
+        $null -ne $Global:__Apimes133.ReadLine) {
         function Global:PSConsoleHostReadLine {
-            $commandLine = $Global:__OrcaOsc133State.OriginalReadLine.Invoke()
-            [Console]::Write("$($Global:__OrcaOsc133State.Esc)]133;C$($Global:__OrcaOsc133State.Bel)")
-            return $commandLine
+            # Invoke FIRST; an assignment before it resets the $? that PSReadLine reports to predictors.
+            $line=$Global:__Apimes133.ReadLine.Invoke()
+            [Console]::Write("$($Global:__Apimes133.Esc)]133;C$($Global:__Apimes133.Bel)")
+            return $line
         }
     }
 }
 `
 
-// Strip comments and indentation to leave command-line space for appended startup commands (no multi-line strings).
+// Strip comments, blank lines, indentation and line breaks inside braces to leave command-line space for appended startup commands (no multi-line strings).
 const POWERSHELL_OSC133_BOOTSTRAP_PAYLOAD = POWERSHELL_OSC133_BOOTSTRAP.replace(
-  /^[ \t]*#.*\n/gm,
+  /^[ \t]*(?:#.*)?\n/gm,
   ''
-).replace(/^[ \t]+/gm, '')
+)
+  .replace(/^[ \t]+/gm, '')
+  .replace(/(?<=\{)\n|\n(?=\})/g, '')
 
 export function getPowerShellOsc133Bootstrap(): string {
   return POWERSHELL_OSC133_BOOTSTRAP_PAYLOAD
@@ -105,7 +109,7 @@ export function getPowerShellOsc133Bootstrap(): string {
 
 // Startup commands run before the first prompt, which suppresses 133;D; mark them like typed commands.
 export function getPowerShellOsc133StartupCommandMark(): string {
-  return 'if (Test-Path variable:global:__OrcaOsc133State) { [Console]::Write("$([char]27)]133;C$([char]7)"); $Global:__OrcaOsc133State.HasSeenPrompt = $true }'
+  return 'if (Test-Path variable:global:__Apimes133) { [Console]::Write("$([char]27)]133;C$([char]7)"); $Global:__Apimes133.Seen = $true }'
 }
 
 export function isPowerShellExecutableName(shellName: string): boolean {

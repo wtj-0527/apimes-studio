@@ -1,5 +1,5 @@
-import { DressedBotMascotTile } from '../bots/BotMascotBitmapTile'
-import { BotAvatarTileFrame } from '../bots/BotAvatarTileFrame'
+import { DressedBotMascotTile } from '../bots/avatars/BotMascotBitmapTile'
+import { BotAvatarTileFrame } from '../bots/avatars/BotAvatarTileFrame'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ArrowUp, ChevronDown, ExternalLink, Minus, Check } from 'lucide-react'
 import { PetReply } from './PetReply'

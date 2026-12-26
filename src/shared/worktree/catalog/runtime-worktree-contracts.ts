@@ -186,6 +186,7 @@ export type RuntimeSpeechModelSummary = {
   provider: 'local' | 'openai' | 'doubao'
   sizeBytes: number | null
   recommended: boolean
+  restoring?: true
   status: 'ready' | 'not-downloaded' | 'downloading' | 'extracting' | 'error'
   progress: number | null
 }

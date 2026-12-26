@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 
-// Opt in because probe data can include typed text and local paths.
+// Opt in because probe data can include local paths.
 export const EMULATOR_PROBE_LOG = join(tmpdir(), `${orcaNamePrefix()}android-emu-probe.log`)
 const EMULATOR_PROBE_ENABLED = process.env.APIMES_STUDIO_EMULATOR_PROBE === '1'
 
@@ -14,11 +14,27 @@ function errorMessage(error: unknown): string {
   return typeof error === 'string' ? error : JSON.stringify(error)
 }
 
-function format(level: string, event: string, data?: unknown): string {
+const REDACTED = '[redacted]'
+
+/** What was typed reaches the probe as `text`, in an `emulator exec` command, or in adb's `input text`. */
+function withoutTypedText(key: string, value: unknown): unknown {
+  if (key === 'text') {
+    return REDACTED
+  }
+  if (key === 'command' && /\b(?:type|text|paste)\b/.test(String(value))) {
+    return REDACTED
+  }
+  if (key === 'args' && Array.isArray(value) && /\binput\s.*\btext\b/s.test(value.join(' '))) {
+    return REDACTED
+  }
+  return value
+}
+
+export function formatEmulatorProbe(level: string, event: string, data?: unknown): string {
   let payload = ''
   if (data !== undefined) {
     try {
-      payload = ` ${JSON.stringify(data)}`
+      payload = ` ${JSON.stringify(data, withoutTypedText)}`
     } catch {
       payload = ' [unserializable]'
     }
@@ -38,7 +54,7 @@ export function emulatorProbe(event: string, data?: unknown): void {
   if (!EMULATOR_PROBE_ENABLED) {
     return
   }
-  const text = format('info', event, data)
+  const text = formatEmulatorProbe('info', event, data)
   console.log(text)
   append(text)
 }
@@ -51,7 +67,7 @@ export function emulatorProbeError(event: string, error: unknown, data?: unknown
     ...(data && typeof data === 'object' ? (data as Record<string, unknown>) : {}),
     error: errorMessage(error)
   }
-  const text = format('error', event, detail)
+  const text = formatEmulatorProbe('error', event, detail)
   console.error(text)
   append(text)
 }

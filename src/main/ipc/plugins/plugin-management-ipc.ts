@@ -97,15 +97,15 @@ export function registerPluginManagementHandlers(
     assertTeamAllowsUncatalogedPlugin()
     await pluginService.whenReady()
     const parsed = parsePluginInstallArgs(args)
-    if (parsed.kind === 'git' && (parsed.expectedPluginKey || parsed.expectedContentHash)) {
-      if (
-        !pluginService.options.isPluginSystemEnabled() ||
+    if (
+      parsed.kind === 'git' &&
+      (parsed.expectedPluginKey || parsed.expectedContentHash) &&
+      (!pluginService.options.isPluginSystemEnabled() ||
         !shareableRepository(parsed.url) ||
         !parsed.expectedCommit ||
-        parsed.expectedCommit !== parsed.ref
-      ) {
-        return { ok: false, error: 'desktop_plugin_unavailable' }
-      }
+        parsed.expectedCommit !== parsed.ref)
+    ) {
+      return { ok: false, error: 'desktop_plugin_unavailable' }
     }
     const pluginsDir = getUserPluginsDir(pluginService.options.userDataPath)
     const hostVersion = pluginService.options.hostVersion

@@ -102,39 +102,41 @@ fi
 `
 }
 
+/**
+ * Compact: shares the pane's command line with the startup command (powershell-osc133-bootstrap.ts).
+ * A batch file ends its arguments at the first newline, so a multi-line prompt goes straight to the
+ * Bun entry point that npm's `omp.cmd` wraps, or is refused.
+ */
 export function getPowerShellOmpShellWrapper(): string {
-  const subcommands = OMP_SUBCOMMANDS.map((value) => `'${value}'`).join(', ')
+  const skip = ['help', '--help', '-h', '--version', '-v', ...OMP_SUBCOMMANDS].join(' ')
   return `# Why: OMP does not auto-load APIMes Studio's managed status extension; wrap only
 # interactive launch invocations so subcommands such as \`omp config\` keep
 # their normal argv shape.
-function Global:__ApimesStudioOmpShouldSkipExtension {
-    param([string]$Name)
-    $skip = @("help", "--help", "-h", "--version", "-v") + @(${subcommands})
-    return $skip -contains $Name
-}
-if ($env:APIMES_STUDIO_OMP_STATUS_EXTENSION) {
+if ($env:APIMES_STUDIO_OMP_STATUS_EXTENSION -or -not (Test-Path Function:omp)) {
     function Global:omp {
-        $apimesStudioUseExtension = -not (__ApimesStudioOmpShouldSkipExtension -Name ([string]($args[0])))
-        $apimesStudioStatus = 0
-        $apimesStudioCommand = Get-Command omp -CommandType Application,ExternalScript -ErrorAction SilentlyContinue | Select-Object -First 1
-        if (-not $apimesStudioCommand) {
-            Write-Error "omp executable not found"
-            $apimesStudioStatus = 127
-        } elseif ($apimesStudioUseExtension -and $env:APIMES_STUDIO_OMP_STATUS_EXTENSION -and
-            (Test-Path -LiteralPath $env:APIMES_STUDIO_OMP_STATUS_EXTENSION)) {
-            if ($args.Count -gt 0 -and $args[0] -eq "launch") {
-                $apimesStudioLaunchArgs = @($args | Select-Object -Skip 1)
-                & $apimesStudioCommand.Source launch --extension $env:APIMES_STUDIO_OMP_STATUS_EXTENSION @apimesStudioLaunchArgs
-            } else {
-                & $apimesStudioCommand.Source --extension $env:APIMES_STUDIO_OMP_STATUS_EXTENSION @args
-            }
-            $apimesStudioStatus = $LASTEXITCODE
-        } else {
-            & $apimesStudioCommand.Source @args
-            $apimesStudioStatus = $LASTEXITCODE
+        Set-StrictMode -Off
+        $ext = $env:APIMES_STUDIO_OMP_STATUS_EXTENSION
+        $exe = @(Get-Command omp -Type Application,ExternalScript -ea 0)[0].Source
+        $argv = $args
+        if ('${skip}'.Split(' ') -notcontains $args[0] -and [IO.File]::Exists($ext)) {
+            $argv = '--extension', $ext + $args
+            if ($args[0] -eq 'launch') { $argv[0], $argv[1], $argv[2] = 'launch', '--extension', $ext }
         }
-
-        $global:LASTEXITCODE = $apimesStudioStatus
+        if ($args -match '[\\r\\n]') {
+            if ($exe -match '\\.(bat|cmd)$') {
+                $dir = Split-Path $exe
+                $exe = if ([IO.File]::ReadAllText($exe) -match 'dp0%?\\\\([^"]*@oh-my-pi\\\\[^"]+)"' -and
+                    [IO.File]::Exists(($js = "$dir/$($Matches[1])"))) {
+                    @(Get-Command "$dir/bun.exe", bun.exe, "$dir/node_modules/bun/bin/bun.exe" -Type Application -ea 0)[0].Source
+                }
+                $argv = @($js) + $argv
+            }
+            $argv = @(__ApimesStudioEscapeNativeArgs $exe $argv)
+        }
+        if ($exe) { & $exe @argv } else {
+            $global:LASTEXITCODE = 127
+            Write-Error "omp not found, or its batch file cuts multi-line prompts"
+        }
     }
 }
 `

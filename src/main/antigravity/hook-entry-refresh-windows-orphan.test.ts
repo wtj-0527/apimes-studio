@@ -181,20 +181,17 @@ describe('Antigravity Windows startup refresh and upgrade', () => {
         expectedByEvent.PreInvocation
       ])
       expect(listEventCommands(refreshedBundle, ANTIGRAVITY_EVENTS[1])).toEqual([
-        expectedByEvent.PostInvocation
-      ])
-      expect(listEventCommands(refreshedBundle, ANTIGRAVITY_EVENTS[2])).toEqual([
         'echo user-stop',
         expectedByEvent.Stop,
         expectedByEvent.Stop
       ])
-      expect(listEventCommands(refreshedBundle, ANTIGRAVITY_EVENTS[3])).toEqual([
+      expect(listEventCommands(refreshedBundle, ANTIGRAVITY_EVENTS[2])).toEqual([
         userEditedPreTool,
         expectedByEvent.PreToolUse,
         expectedByEvent.PreToolUse,
         expectedByEvent.PreToolUse
       ])
-      expect(listEventCommands(refreshedBundle, ANTIGRAVITY_EVENTS[4])).toEqual([
+      expect(listEventCommands(refreshedBundle, ANTIGRAVITY_EVENTS[3])).toEqual([
         expectedByEvent.PostToolUse
       ])
 
@@ -212,11 +209,11 @@ describe('Antigravity Windows startup refresh and upgrade', () => {
         const owned = commands.filter((c) => c !== userEditedPreTool && c !== 'echo user-stop')
         expect(owned, ev.eventName).toEqual([expectedByEvent[ev.eventName]])
       }
-      expect(listEventCommands(installedBundle, ANTIGRAVITY_EVENTS[2])).toEqual([
+      expect(listEventCommands(installedBundle, ANTIGRAVITY_EVENTS[1])).toEqual([
         'echo user-stop',
         expectedByEvent.Stop
       ])
-      expect(listEventCommands(installedBundle, ANTIGRAVITY_EVENTS[3])).toEqual([
+      expect(listEventCommands(installedBundle, ANTIGRAVITY_EVENTS[2])).toEqual([
         userEditedPreTool,
         expectedByEvent.PreToolUse
       ])

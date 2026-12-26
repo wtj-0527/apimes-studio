@@ -1,7 +1,6 @@
 import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 import { ReverseIndexedMap } from '../../../../../shared/collections/reverse-indexed-map'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
-import { parsePaneKey } from '../../../../../shared/workspace-layout/stable-pane-id'
 import {
   deferredRemovals,
   dirtyScopes,
@@ -15,7 +14,7 @@ import {
 import { pruneNativeChatComposerDraftJournal } from './native-chat-composer-draft-journal'
 import { replayedPaneEdits } from './native-chat-pane-draft-edits'
 import type * as draftTypes from './native-chat-composer-draft-storage'
-import { nativeChatDraftScopeSupportsStagedRemoteUploads } from './native-chat-draft-scope'
+import { parseDraftPane } from './native-chat-draft-scope'
 
 const PREFIX = `${orcaIdPrefix()}nativeChatPendingPaneMoves:v1:`
 type DraftOwner = draftTypes.NativeChatComposerDraftOwner
@@ -116,11 +115,7 @@ function removeCheckpoint(key: string): void {
 }
 
 function isPaneScope(scope: unknown): scope is string {
-  return (
-    typeof scope === 'string' &&
-    !!parsePaneKey(scope) &&
-    !nativeChatDraftScopeSupportsStagedRemoteUploads(scope)
-  )
+  return typeof scope === 'string' && !!parseDraftPane(scope)
 }
 
 function readRecovery(): Recoveries {
@@ -166,7 +161,7 @@ function readRecovery(): Recoveries {
       if (
         isPaneScope(other) &&
         !candidates.has(other) &&
-        parsePaneKey(other)?.leafId === parsePaneKey(scope)?.leafId
+        parseDraftPane(other)?.leafId === parseDraftPane(scope)?.leafId
       ) {
         candidates.set(other, candidate)
       }

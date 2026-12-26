@@ -4,7 +4,7 @@ import {
   type ConnectorGitHubInstallation
 } from '../../../../../shared/connector-bot-github-contract'
 import type { Bot } from '../../../../../shared/bot-types'
-import { hostSetupErrorMessage } from '../bot-host-copy'
+import { hostSetupErrorMessage } from '../../../lib/host-copy/bot-host-copy'
 
 /** What to tell the owner for a GitHub error code, the cloud's or the host's; `hostName` names a server. */
 export function botGitHubErrorMessage(code: string, hostName: string | null): string {

@@ -1,16 +1,4 @@
 {
-  "downloads": {
-    "paused": "已暂停",
-    "background": "后台下载",
-    "limit": "文件超过下载限制。",
-    "changed": "文件已变化，已从头下载",
-    "waiting": "等待连接",
-    "resume": "继续下载",
-    "failed": "下载失败，请检查剩余空间后重试。",
-    "return": "回到应用后继续",
-    "done": "下载完成",
-    "cancel": "取消"
-  },
   "app": {
     "pairScan": {
       "reviewCodeFailed": "无法验证审核码，请检查网络后重试",
@@ -65,6 +53,12 @@
     },
     "settings": {
       "backToChat": "返回聊天"
+    },
+    "tools": {
+      "signInFailure": {
+        "noKeyring": "此电脑没有系统密钥环，APIMes 无法在此保存登录信息。",
+        "privateSignInServer": "此应用的登录服务器 {{origin}} 位于私有地址。APIMes 禁止公网应用使用私有地址登录。"
+      }
     }
   },
   "chat": {
@@ -76,7 +70,6 @@
     },
     "automation": {
       "created": "已创建",
-      "didNotStart": "{{name}} 未启动",
       "ran": "已运行",
       "updated": "已更新",
       "waitingUntil": "等待至 {{time}}"
@@ -105,9 +98,6 @@
     "lookAroundOff": {
       "meta_other": "最近 {{count}} 次巡视失败",
       "title": "已关闭巡视"
-    },
-    "notice": {
-      "opensDetails": "显示完整通知"
     },
     "piGoal": {
       "label": "目标",
@@ -141,6 +131,18 @@
       "waitingForYou": "等你回复"
     }
   },
+  "downloads": {
+    "background": "后台下载",
+    "cancel": "取消",
+    "changed": "文件已变化，已从头下载",
+    "done": "下载完成",
+    "failed": "下载失败，请检查剩余空间后重试。",
+    "limit": "文件超过下载限制。",
+    "paused": "已暂停",
+    "resume": "继续下载",
+    "return": "回到应用后继续",
+    "waiting": "等待连接"
+  },
   "onboarding": {
     "sessionViewPreview": {
       "chatCaption": "Claude Code、Codex 等的对话显示成聊天气泡，直接打字发消息。",
@@ -151,6 +153,11 @@
       "sampleTests": "✓ 12 项测试通过",
       "terminalCaption": "和电脑上的终端画面完全一样，可以按键操作。",
       "terminalTitle": "终端"
+    }
+  },
+  "session": {
+    "failure": {
+      "hostDiskFull": "运行此聊天的电脑磁盘已满，{{agent}} 已停止。"
     }
   }
 }

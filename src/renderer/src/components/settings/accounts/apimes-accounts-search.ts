@@ -11,9 +11,9 @@ export const getApimesAccountsPaneSearchEntries = createLocalizedCatalog(
       title: translate('apimes.apimes.title', 'APIMes'),
       description: translate('apimes.apimes.description', 'Your Token Plan key and usage.'),
       keywords: [
-        ...translateSearchKeyword('apimes.apimes.search.tokenPlan', 'token plan'),
-        ...translateSearchKeyword('apimes.apimes.search.usage', 'usage'),
-        ...translateSearchKeyword('apimes.apimes.search.signIn', 'sign in')
+        ...translateSearchKeyword(['apimes.apimes.search.tokenPlan', 'token plan'], translate),
+        ...translateSearchKeyword(['apimes.apimes.search.usage', 'usage'], translate),
+        ...translateSearchKeyword(['apimes.apimes.search.signIn', 'sign in'], translate)
       ]
     }
   ]

@@ -11,6 +11,7 @@ import {
   readFetchResponseBytesWithinLimit,
   readFetchResponseJsonWithinLimit
 } from '../../shared/network/fetch-response-body'
+import { errorMessage } from '../../shared/errors/error-message'
 
 // Electron's Chrome UA triggers Atlassian XSRF rejection on token-authenticated writes; no-check does not bypass it.
 const JIRA_API_USER_AGENT = APIMES_PRODUCT_NAME
@@ -99,7 +100,7 @@ export async function jiraFetch(
         }).catch((error) => {
           span.addEvent('jira.proxySetupFailed', {
             errorName: error instanceof Error ? error.name : typeof error,
-            errorMessage: error instanceof Error ? error.message : String(error)
+            errorMessage: errorMessage(error)
           })
         })
         // Desktop Chromium follows proxy/session state and VPN changes; headless hosts supply Node fetch.
@@ -109,10 +110,7 @@ export async function jiraFetch(
           'jira.transportErrorName',
           error instanceof Error ? error.name : typeof error
         )
-        span.setAttribute(
-          'jira.transportErrorMessage',
-          error instanceof Error ? error.message : String(error)
-        )
+        span.setAttribute('jira.transportErrorMessage', errorMessage(error))
         const cause = describeErrorCause(error)
         if (cause) {
           span.setAttribute('jira.transportErrorCause', cause)

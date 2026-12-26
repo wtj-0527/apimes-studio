@@ -38,7 +38,24 @@
       "subscribe": "訂閱"
     }
   },
+  "auto": {
+    "components": {
+      "settings": {
+        "RuntimeEnvironmentsPane": {
+          "actionErrors": {
+            "switchFailed": "切換伺服器失敗。"
+          }
+        },
+        "serverList": {
+          "copyFailed": "無法複製錯誤訊息。"
+        }
+      }
+    }
+  },
   "bots": {
+    "folders": {
+      "hiddenByHost": "主機篩選條件隱藏了 {{name}}。"
+    },
     "github": {
       "account": {
         "descriptionOnHostPluralV2": "{{host}} 的 Bot 在 GitHub 上以這些帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
@@ -112,6 +129,16 @@
       }
     }
   },
+  "components": {
+    "native-chat": {
+      "question": {
+        "backToDraft": "返回草稿",
+        "full": "完整內容",
+        "less": "收合",
+        "question": "問題"
+      }
+    }
+  },
   "connectors": {
     "callback": {
       "githubReturn": "返回應用程式查看 GitHub 授權結果"
@@ -125,6 +152,11 @@
     "navigation": {
       "browse": "瀏覽設定",
       "skip": "跳至設定內容"
+    }
+  },
+  "wslMove": {
+    "orchestrator": {
+      "distroReplacedWindowNotSaved": "未移動任何內容。請檢查所有視窗中未儲存的變更，分別備份各版本後再重試移至主機。"
     }
   }
 }

@@ -1,3 +1,8 @@
+import {
+  withoutBlockedFullAccess,
+  withoutBlockedFullAccessSpawn
+} from '../permissions/agent-full-access-args'
+import { isAgentFullAccessBlocked } from '../permissions/agent-full-access-policy'
 import { getAgentForkArgv, getAgentResumeArgv } from './agent-resume-argv'
 import type {
   AgentProviderSessionMetadata,
@@ -29,6 +34,7 @@ import { buildAiVaultResumeShellCommand } from '../../ai-vault/resume/ai-vault-r
 import { normalizeRuntimePathForComparison } from '../../file-access/cross-platform-path'
 import { parseWslUncPath } from '../../file-access/wsl-paths'
 import { withApimesCodexImageTool } from '../../apimes/apimes/apimes-agent-routing'
+import { readLaunchPermissionChoice } from '../permissions/tui-agent-permission-choice'
 import { dropRecordedAgentPermissionArgs } from '../permissions/tui-agent-permission-lift'
 import { claudeResumeFolderPrefix, type ClaudeResumeFolder } from './claude-resume-folder'
 import {
@@ -39,7 +45,7 @@ import {
 // These open their session by path (Hermes by store), which reads across the WSL boundary.
 const OPENS_SESSION_BY_PATH: ReadonlySet<TuiAgent> = new Set(['pi', 'prime-agent', 'omp', 'hermes'])
 
-export function buildAgentResumeStartupPlan(args: {
+export function buildAgentResumeStartupPlan(requested: {
   agent: ResumableTuiAgent
   providerSession: AgentProviderSessionMetadata
   cmdOverrides: Partial<Record<TuiAgent, string>>
@@ -69,6 +75,12 @@ export function buildAgentResumeStartupPlan(args: {
   /** The shell typing the launch line, by name (`zsh`, `fish`); unset when unknown. */
   typedLineShell?: string
 }): AgentStartupPlan | null {
+  const shell = resolveStartupShell(requested.platform, requested.shell)
+  const args = withoutBlockedFullAccess(requested, {
+    agent: requested.agent,
+    platform: requested.platform,
+    shell
+  })
   const sessionArgv = (session: AgentProviderSessionMetadata): string[] | null =>
     args.fork
       ? getAgentForkArgv(args.agent, session)
@@ -95,7 +107,9 @@ export function buildAgentResumeStartupPlan(args: {
   ) {
     return null
   }
-  const shell = resolveStartupShell(args.platform, args.shell)
+  const overridesSession = Boolean(
+    args.sessionOptionsOverrideRecordedCommand && args.sessionOptions
+  )
   // APIMes: a session recorded by an older version resumes with the current provider flags.
   const saved =
     args.agent === 'codex'
@@ -104,16 +118,15 @@ export function buildAgentResumeStartupPlan(args: {
           agentCommand: args.agentCommand && withApimesCodexImageTool(args.agentCommand)
         }
       : args
-  // Why: Codex restores a resumed thread's saved permissions unless the launch passes one, so
-  // replaying Orca's launch-time flag would undo a change made inside the session (#10886).
+  // A recorded Auto flag would suppress an explicit Ask on both resume and fork.
+  const explicitlyAsks =
+    overridesSession && readLaunchPermissionChoice(args.sessionOptions) === 'ask'
+  // Only ungoverned resumes can defer to the thread, which may have saved full access.
   const recorded =
-    args.agent === 'codex' && !args.fork
+    args.agent === 'codex' && (explicitlyAsks || (!args.fork && !isAgentFullAccessBlocked()))
       ? dropRecordedAgentPermissionArgs(args.agent, saved, shell)
       : saved
   const resolvedAgentCommand = recorded.agentCommand?.trim()
-  const overridesSession = Boolean(
-    args.sessionOptionsOverrideRecordedCommand && args.sessionOptions
-  )
   const peeled =
     resolvedAgentCommand && overridesSession
       ? peelRecordedAgentCommand(resolvedAgentCommand, recorded.agentArgs, shell)
@@ -198,7 +211,10 @@ export function buildAgentResumeStartupPlan(args: {
     : baseCommand.command
   // Last step on the agent line, so the head-parsing steps above see the program, not `&`.
   const agentLaunch = withPowerShellCallOperator(
-    buildAgentResumeLaunchCommand(args.agent, suppressedCommand, argv, shell),
+    withoutBlockedFullAccessSpawn(
+      { command: buildAgentResumeLaunchCommand(args.agent, suppressedCommand, argv, shell) },
+      { agent: args.agent, platform: args.platform, shell }
+    ).command,
     args.shell
   )
   const resumeCommand = `${claudeResumeFolderPrefix(args.claudeResumeFolder, shell, args.typedLineShell)}${agentLaunch}`

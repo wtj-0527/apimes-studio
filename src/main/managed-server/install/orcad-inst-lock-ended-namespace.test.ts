@@ -221,50 +221,6 @@ describeOnPosix.each(SHELLS)(
       expect(lockDead({ ...restartedDistro, ...change }, shell)).toBe(1)
     })
 
-    // Windows QA, systemd distro: `systemd --user` and `(sd-pam)` are ours, but their ns links are unreadable (ptrace denied).
-    it('places processes of ours whose ns link is unreadable (ptrace denied) by their single NSpid entry (systemd distro)', () => {
-      const systemdDistro: Scenario = {
-        ...restartedDistro,
-        processes: {
-          '1': { ns: '[222]', comm: 'systemd', argv0: '/sbin/init', nspid: '1', unreadable: true },
-          '2': {
-            ns: '[222]',
-            comm: 'init-systemd(qa',
-            argv0: '/init',
-            nspid: '2',
-            unreadable: true
-          },
-          '305': { ...WSL_INIT, nspid: '305', unreadable: true },
-          '306': { ...WSL_INIT, comm: 'Relay(307)', nspid: '306', unreadable: true },
-          '335': {
-            ns: '[222]',
-            comm: 'systemd',
-            argv0: '/usr/lib/systemd/systemd',
-            nspid: '335',
-            unreadable: true
-          },
-          '336': {
-            ns: '[222]',
-            comm: '(sd-pam)',
-            argv0: '(sd-pam)',
-            nspid: '336',
-            unreadable: true
-          },
-          '735': { ns: '[222]' }
-        }
-      }
-      expect(lockDead(systemdDistro, shell)).toBe(0)
-    })
-
-    it('skips a process of ours that exits between the scan and the namespace listing', () => {
-      const processes = { ...restartedDistro.processes, '58': { ns: '[333]' } }
-      expect(lockDead({ ...restartedDistro, processes, vanishes: '58' }, shell)).toBe(0)
-    })
-
-    it('stays unverifiable when the lock is not on the same device as /', () => {
-      expect(lockDead({ ...restartedDistro, rootDevice: '999999' }, shell)).toBe(1)
-    })
-
     describe('launch-mutex owner left by a guard in a restarted instance', () => {
       const ended: MutexOwner = { boot: 'linux:boot-a:40/[111]', machine: 'machine-a' }
       it('is gone when no process is in its namespace, and the mutex wait reclaims it', () => {

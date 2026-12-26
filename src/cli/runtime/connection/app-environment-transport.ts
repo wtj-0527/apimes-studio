@@ -73,18 +73,24 @@ export async function appEnvironmentTransport(
   }
   return {
     appOwned: true,
-    async sendWebSocketRequest<T>(_connection, method, params, timeoutMs, envelope, signal) {
+    async sendWebSocketRequest<T>(
+      ...[_connection, method, params, timeoutMs, envelope, signal]: Parameters<
+        RemoteTransport['sendWebSocketRequest']
+      >
+    ) {
       return (await send<T>(method, params, timeoutMs, envelope, signal)).response
     },
     async sendWebSocketRequestWithStatusPreflight<T>(
-      _connection,
-      method,
-      params,
-      timeoutMs,
-      validate,
-      envelope,
-      selection,
-      signal
+      ...[
+        _connection,
+        method,
+        params,
+        timeoutMs,
+        validate,
+        envelope,
+        selection,
+        signal
+      ]: Parameters<RemoteTransport['sendWebSocketRequestWithStatusPreflight']>
     ) {
       const { response: status, linkId } = await send<RuntimeStatus>(
         'status.get',

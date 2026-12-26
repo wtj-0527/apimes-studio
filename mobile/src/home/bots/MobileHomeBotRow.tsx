@@ -1,12 +1,13 @@
 import { Fragment, memo, useMemo, useState } from 'react'
-import { Users } from '../../components/icons/app-icons'
-import { botHomeWorktreeId } from '../../bots/host-bots-read'
+import { folderPinKey, toggleHomeBotPin, useHomeBotPinKeys } from './home-bot-pins'
+import { Pin, Users } from '../../components/icons/app-icons'
+import { botHomeWorktreeId } from '../../bots/core/host-bots-read'
 import { mobileBotRowLimitAndPane } from '../../bots/mobile-bot-row-line'
-import { useMobileBotUsageLimitStop } from '../../bots/use-mobile-bot-usage-limit-stop'
+import { useMobileBotUsageLimitStop } from '../../bots/core/use-mobile-bot-usage-limit-stop'
 import { useSharedNowSnapshot } from '../../hooks/use-now'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/execution-host'
 import { mobileBotAvatarSource } from '../../bots/host-bot-row-facts'
-import { MobileBotFaceStack } from '../../bots/MobileBotFaceStack'
+import { MobileBotFaceStack } from '../../bots/avatars/MobileBotFaceStack'
 import { MobileBotRowView } from '../../bots/MobileBotRowView'
 import {
   MobileBotNeedsYouCount,
@@ -39,6 +40,7 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
   onOpen: (row: HomeBotRow, paneKey?: string) => void
 }) {
   const colors = useMobileColors()
+  const pinned = useHomeBotPinKeys().includes(props.row.key)
   const t = useMobileTranslation()
   const intlLocale = intlLocaleFor(useMobileUiLocale())
   const { row } = props
@@ -94,9 +96,12 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
       age={row.age}
       dimmed={row.offline || (row.kind === 'bot' && row.bot.paused)}
       divider={props.divider}
+      onLongPress={() => void toggleHomeBotPin(row.key)}
       onPress={() => props.onOpen(row, previewPaneKey)}
       titleMark={
-        row.kind === 'shared' ? (
+        pinned ? (
+          <Pin size={14} color={colors.textSecondary} />
+        ) : row.kind === 'shared' ? (
           <Users size={14} color={colors.textSecondary} accessibilityLabel={row.preview} />
         ) : null
       }
@@ -169,9 +174,13 @@ export function MobileHomeBotList({
   const list = useThemedStyles(homeListStylesSheet)
   const t = useMobileTranslation()
   const { fontScale } = useWindowDimensions()
+  const pins = useHomeBotPinKeys()
   const arranged = useMemo(() => {
+    const rank = new Map(pins.map((key, index) => [key, index]))
+    const pinned = listedRows.filter((row) => rank.has(row.key))
+    pinned.sort((a, b) => pins.indexOf(a.key) - pins.indexOf(b.key))
     const { loose, folders: filed } = arrangeByFolders(
-      listedRows,
+      listedRows.filter((row) => !rank.has(row.key)),
       { folders: [...folders] },
       (row) => row.key
     )
@@ -182,15 +191,19 @@ export function MobileHomeBotList({
     }
     const needsYou = (row: HomeBotRow) => row.needsYou > 0 || waiting(row) > 0
     return {
+      pinned,
       first: loose.filter(needsYou),
       rest: loose.filter((row) => !needsYou(row)),
-      folders: filed.map((folder) => ({
-        ...folder,
-        waiting: folder.rows.reduce((sum, row) => sum + waiting(row), 0),
-        hostLabel: (names.get(folder.name) ?? 0) > 1 ? hostLabels.get(folder.id) : undefined
-      }))
+      folders: filed
+        .map((folder) => ({
+          ...folder,
+          pinKey: folderPinKey(folder.id),
+          waiting: folder.rows.reduce((sum, row) => sum + waiting(row), 0),
+          hostLabel: (names.get(folder.name) ?? 0) > 1 ? hostLabels.get(folder.id) : undefined
+        }))
+        .sort((a, b) => (rank.get(a.pinKey) ?? Infinity) - (rank.get(b.pinKey) ?? Infinity))
     }
-  }, [listedRows, folders])
+  }, [listedRows, folders, pins])
   const named = useMemo(() => {
     const keys = sameNameKeys(narrowed ? rows : listedRows)
     const words = query.trim().toLowerCase()
@@ -228,6 +241,7 @@ export function MobileHomeBotList({
         plainRows(rows)
       ) : (
         <>
+          {plainRows(arranged.pinned)}
           {plainRows(arranged.first)}
           {arranged.folders.map((folder) => {
             const folded = folds.get(folder.id) ?? folder.folded
@@ -235,6 +249,8 @@ export function MobileHomeBotList({
               <Fragment key={folder.id}>
                 <MobileHomeBotFolderRow
                   {...folder}
+                  pinned={pins.includes(folder.pinKey)}
+                  onLongPress={() => void toggleHomeBotPin(folder.pinKey)}
                   t={t}
                   fontScale={fontScale}
                   folded={folded}

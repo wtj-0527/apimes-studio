@@ -1,25 +1,26 @@
-import { APIMES_DAEMON_TARBALL_CORE_ARTIFACTS } from '../../../shared/remote-runtime/serve-supervisor/orcad-supervised-update-handoff'
 import { createLocalOrcadHostTransport } from '../../managed-server/install/orcad-local-host-transport'
 import { APIMES_DAEMON_INSTALL_MODEL } from '../../managed-server/install/remote-install-model'
 import { isRemoteInstallComplete } from '../../managed-server/install/remote-versioned-install'
 import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
+import { installedOrcadRuntime, orcadCoreArtifacts } from './orcad-release-runtime'
 
 /** Whether a staged slot still holds every artifact; a host stop ends the probe's process group. */
-export function probeOrcadSlotComplete(
+export async function probeOrcadSlotComplete(
   remoteDir: string,
   host: RemoteHostPlatform,
   signal: AbortSignal
 ): Promise<boolean> {
-  return isRemoteInstallComplete(
-    createLocalOrcadHostTransport({ signal }),
-    {
-      ...APIMES_DAEMON_INSTALL_MODEL,
-      requiredArtifacts: () => [...APIMES_DAEMON_TARBALL_CORE_ARTIFACTS]
-    },
-    remoteDir,
-    host,
-    { signal }
-  )
+  const holds = (runtime: Parameters<typeof orcadCoreArtifacts>[0]): Promise<boolean> =>
+    isRemoteInstallComplete(
+      createLocalOrcadHostTransport({ signal }),
+      { ...APIMES_DAEMON_INSTALL_MODEL, requiredArtifacts: () => [...orcadCoreArtifacts(runtime)] },
+      remoteDir,
+      host,
+      { signal }
+    )
+  const installed = installedOrcadRuntime()
+  // A Bun server may have staged the release's Node build instead of its own kind.
+  return (await holds(installed)) || (installed === 'standalone-bun' && (await holds('node')))
 }
 
 /** Single owned collector: coalesces follow-up sweeps, pauses while staging, and stops only on host shutdown. */

@@ -278,7 +278,8 @@ export function NativeChatModelCombobox({
                   expanded={legacyExpanded}
                   selection="palette"
                   onToggle={toggleLegacy}
-                />
+                />,
+                ...(sections.legacy?.rows ?? []).map((choice) => renderChoice(choice))
               ]}
             </CommandGroup>
           </NativeChatSessionOptionWriteGroup>

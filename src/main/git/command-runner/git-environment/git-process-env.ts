@@ -1,3 +1,4 @@
+import { orcaRefNamespace, orcaMarkerText } from '../../../../shared/branding/apimes-machine-names'
 import { addWslEnvKeys } from '../../../../shared/shell/wsl/wsl-env'
 import { gitCredentialPromptGuardEnv } from '../../../../shared/git/commands/git-credential-prompt-env'
 import { UNTRANSLATED_GIT_OUTPUT_ENV } from '../../../../shared/git/commands/git-output-locale'
@@ -51,6 +52,14 @@ export function offlineGitEnv(
     addWslEnvKeys(next, Object.keys(OFFLINE_GIT_ENV))
   }
   return next
+}
+
+/** Checkpoint commits carry an explicit identity; the value must win over a same-valued host env. */
+export const CHECKPOINT_IDENTITY_GIT_ENV = {
+  GIT_AUTHOR_NAME: orcaMarkerText('Orca'),
+  GIT_AUTHOR_EMAIL: `${orcaRefNamespace()}@users.noreply.github.com`,
+  GIT_COMMITTER_NAME: orcaMarkerText('Orca'),
+  GIT_COMMITTER_EMAIL: `${orcaRefNamespace()}@users.noreply.github.com`
 }
 
 /** An inherited pathspec mode would reinterpret every pathspec Orca writes; GIT_LITERAL_PATHSPECS=1 makes `:(literal)` match nothing. */

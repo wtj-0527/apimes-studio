@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useAppStore } from '@/store'
+import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   ALL_EXECUTION_HOSTS_SCOPE,
@@ -8,8 +8,6 @@ import {
 import { widenSavedExecutionHostIds } from '../../../../../../shared/execution-host/managed-orcad-execution-host'
 import type { SidebarHostOption } from '../controls/sidebar-host-options'
 import { useSidebarHostScopeOptions } from '../controls/use-sidebar-host-scope-options'
-
-const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 
 export function SidebarHostOptions({
   children
@@ -33,7 +31,7 @@ function WidenSavedFilters({ hostOptions }: { hostOptions: SidebarHostOption[] }
   const agentsVisibleHostIds = useAppStoreKey('agentsVisibleHostIds')
   const botsVisibleHostIds = useAppStoreKey('botsVisibleHostIds')
   const { setVisibleWorkspaceHostIds, setAgentsVisibleHostIds, setBotsVisibleHostIds } =
-    getAppStoreState()
+    appStoreActions
 
   useEffect(() => {
     const sidebarScope: readonly ExecutionHostId[] | null =

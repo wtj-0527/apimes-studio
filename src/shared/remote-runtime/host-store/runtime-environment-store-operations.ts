@@ -146,11 +146,18 @@ export function parseRemotePairingCode(userDataPath: string, pairingCode: string
   return offer
 }
 
-export function removeEnvironment(userDataPath: string, selector: string): KnownRuntimeEnvironment {
+export function removeEnvironment(
+  userDataPath: string,
+  selector: string,
+  expectedPairingRevision?: number
+): KnownRuntimeEnvironment {
   const environment = resolveEnvironmentFromStore(readEnvironmentStore(userDataPath), selector)
   pairingGuards.assertNoIndependentSshAccess(environment)
   const store = readPersistedEnvironmentStore(userDataPath)
   const persisted = resolveEnvironmentFromStore(store, environment.id)
+  const current = pairingGuards.currentPairing(userDataPath, persisted)
+  pairingGuards.assertNoIndependentSshAccess(current)
+  pairingGuards.assertExpectedPairingRevision(current, expectedPairingRevision, selector)
   const remaining = store.environments.filter((entry) => entry.id !== environment.id)
   writeEnvironmentStore(userDataPath, { version: 1, environments: remaining })
   // A leftover entry would read as stale anyway; dropping it keeps the sidecar from growing.
@@ -197,15 +204,7 @@ export function replaceEnvironmentPairing(
   const store = readPersistedEnvironmentStore(userDataPath)
   const existing = resolveEnvironmentFromStore(store, selector)
   const previousPairingRevision = existing.pairingRevision ?? existing.createdAt
-  if (
-    args.expectedPairingRevision !== undefined &&
-    previousPairingRevision !== args.expectedPairingRevision
-  ) {
-    throw new RuntimeEnvironmentStoreError(
-      'invalid_argument',
-      'Environment pairing changed before the update could be saved.'
-    )
-  }
+  pairingGuards.assertExpectedPairingRevision(existing, args.expectedPairingRevision)
   const environment = createEnvironmentFromPairingOffer({
     id: existing.id,
     name: existing.name,

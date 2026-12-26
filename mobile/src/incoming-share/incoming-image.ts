@@ -70,7 +70,7 @@ export async function incomingImage({
     }
     const ext = detectImageFileExtension(decodeBase64Bytes(image.base64.slice(0, 64)))
     const stored = await uploadMobileAgentSessionAttachment(sender, {
-      sessionId: sessionId,
+      sessionId,
       name: agentSessionPastedImageName(created, key, ext),
       base64: image.base64,
       ...(resume ? { pasteId: key } : {})

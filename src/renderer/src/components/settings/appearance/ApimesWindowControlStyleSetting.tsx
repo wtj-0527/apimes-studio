@@ -24,9 +24,11 @@ export function getWindowControlStyleEntry(t: Translate = translate): SettingsSe
     ),
     keywords: [
       ...translateSearchKeyword(
-        'auto.components.settings.appearance.search.bed343b03e',
-        'titlebar',
-        { aliases: ['macOS', 'GTK', 'traffic lights'] },
+        [
+          'auto.components.settings.appearance.search.bed343b03e',
+          'titlebar',
+          { aliases: ['macOS', 'GTK', 'traffic lights'] }
+        ],
         t
       )
     ]

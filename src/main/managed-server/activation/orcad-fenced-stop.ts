@@ -22,7 +22,8 @@ export function updateTerminalCounts(
       count({
         ...release,
         closeAdmissionForMs: APIMES_DAEMON_UPDATE_ADMISSION_FENCE_MS,
-        admissionFenceId
+        admissionFenceId,
+        pauseChatSends: true
       }),
     releaseIncumbentAdmission: async (admissionFenceId) => {
       await count({ closeAdmissionForMs: 0, admissionFenceId })

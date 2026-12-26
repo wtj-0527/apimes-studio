@@ -1,4 +1,5 @@
-import { legacyMachine } from '../../shared/branding/apimes-legacy-machine'
+import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
+import { APIMES_STUDIO_DOWNLOAD_ORIGIN } from '../../shared/apimes/apimes-studio-downloads'
 import { chmod, mkdir, rename, rm, access, constants as fsConstants, stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { release } from 'node:os'
@@ -13,16 +14,13 @@ import {
   syncBunAotCliMarker,
   type BunAotCliRevokeScope
 } from './bun-aot-runtime-cli-marker'
-import { mainSessionFetch } from '../network/main-session-fetch'
+import { fetchRequiredSha256 } from './bun-aot-runtime-checksum'
 import * as runtimeAssets from '../apimes/updates/apimes-bun-aot-runtime'
 import {
   BunAotDownloadError,
   DEFAULT_READ_IDLE_TIMEOUT_MS,
-  isRetriableHttpStatus,
-  RETRY_BACKOFF_MS,
   streamBinaryWithRetries,
   throwIfAborted,
-  waitForRetryDelay,
   type BunAotDownloadErrorCode
 } from './bun-aot-runtime-stream'
 import {
@@ -148,6 +146,22 @@ export function createBunAotCliMarkerSync(options: {
   })
 }
 
+export function releaseAssetUrl(appVersion: string, assetName: string): string {
+  if (isApimesForkActive()) {
+    const version = appVersion.replace(/^v/, '')
+    const channel = /-nightly[.]/.test(version) ? 'nightly' : 'stable'
+    return [APIMES_STUDIO_DOWNLOAD_ORIGIN, 'desktop', channel, version, 'runtime', assetName].join(
+      '/'
+    )
+  }
+  const channel = releaseChannel.getVersionChannel(appVersion)
+  const repo = channel
+    ? releaseChannel.getReleaseRepoForChannel(channel)
+    : releaseChannel.MAIN_RELEASE_REPO
+  const normalizedVersion = releaseChannel.normalizeTagToVersion(appVersion)
+  return `https://github.com/${repo}/releases/download/v${normalizedVersion}/${assetName}`
+}
+
 export function bunAotRuntimeDownloadUrl(
   appVersion: string,
   platform: SupportedBunAotPlatform,
@@ -161,13 +175,8 @@ export function bunAotRuntimeDownloadUrl(
   if (apimesUrl) {
     return apimesUrl
   }
-  const channel = releaseChannel.getVersionChannel(appVersion)
-  const repo = channel
-    ? releaseChannel.getReleaseRepoForChannel(channel)
-    : releaseChannel.MAIN_RELEASE_REPO
-  const normalizedVersion = releaseChannel.normalizeTagToVersion(appVersion)
   const exeSuffix = platform === 'win32' ? '.exe' : ''
-  return `https://github.com/${repo}/releases/download/v${normalizedVersion}/${legacyMachine.runtime}-${platform}-${arch}${exeSuffix}`
+  return releaseAssetUrl(appVersion, `apimes-studio-runtime-${platform}-${arch}${exeSuffix}`)
 }
 
 type BunAotFileDownload = {
@@ -266,54 +275,4 @@ async function downloadAndVerifyFile(
     await rm(tmpPath, { force: true }).catch(() => {})
     throw error
   }
-}
-
-async function fetchRequiredSha256(
-  url: string,
-  signal: AbortSignal,
-  retryDelayMs?: number
-): Promise<string> {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    throwIfAborted(signal)
-    try {
-      let res: Response
-      try {
-        res = await mainSessionFetch(url, { signal, redirect: 'follow' })
-      } catch (error: unknown) {
-        throwIfAborted(signal)
-        throw new BunAotDownloadError(
-          'checksum_missing',
-          error instanceof Error
-            ? `Checksum unavailable: ${error.message}`
-            : 'Checksum unavailable.'
-        )
-      }
-      throwIfAborted(signal)
-      if (!res.ok) {
-        throw new BunAotDownloadError(
-          'checksum_missing',
-          `Checksum unavailable (HTTP ${String(res.status)}).`,
-          res.status
-        )
-      }
-      const text = (await res.text()).trim()
-      throwIfAborted(signal)
-      const match = /^([a-fA-F0-9]{64})(?:\s|$)/.exec(text)
-      if (!match) {
-        throw new BunAotDownloadError('checksum_invalid', 'Invalid SHA-256 checksum format.')
-      }
-      return match[1].toLowerCase()
-    } catch (error: unknown) {
-      const retriable =
-        attempt === 0 &&
-        error instanceof BunAotDownloadError &&
-        error.code === 'checksum_missing' &&
-        isRetriableHttpStatus(error.httpStatus)
-      if (!retriable) {
-        throw error
-      }
-      await waitForRetryDelay(retryDelayMs ?? RETRY_BACKOFF_MS[0], signal)
-    }
-  }
-  throw new BunAotDownloadError('checksum_missing', 'Checksum unavailable.')
 }

@@ -11,10 +11,12 @@ import {
 } from '../../../../shared/bots/bot-items'
 import type { Bot } from '../../../../shared/bot-types'
 import {
+  BotItemChatOpenTarget,
   BotItemsList,
   BotItemsOwnerReassign,
   BotItemsReassign,
-  BotItemsShow
+  BotItemsShow,
+  type BotItemChatOpenTargetResult
 } from '../../../../shared/rpc-contract/bots-items-params'
 import { noteBotItemWrite } from '../../../bots/bot-item-chat-notes'
 import { BotItemError } from '../../../bots/bot-item-error'
@@ -23,7 +25,7 @@ import { botHomeFolder } from '../../../bots/bot-home'
 import { assertBotItemVersion } from '../../../bots/bot-items-edits'
 import type { BotItemReassignTarget, BotItemRecord } from '../../../bots/bot-items-schema'
 import { assertBotItemOwnerWrite } from '../../../bots/bot-items-tables'
-import { botHomeMailSession } from '../../../bots/bot-mail-chat'
+import { botHomeMailSession, botItemChatOpenTarget } from '../../../bots/bot-mail-chat'
 import { isBotOwnChat } from '../../../bots/bot-own-chat'
 import { actingTeammateOf } from '../../../bots/team-share/bot-share-chats'
 import { SHARE_BY_BOT } from '../../../../shared/bots/bot-share-rpc-methods'
@@ -43,12 +45,7 @@ import {
   writerOf
 } from './bots-items-write-support'
 import { botChatAddress } from './orchestration/messaging/bot-chat-address'
-import {
-  botItemCountsForClient,
-  botItemEventsForClient,
-  botItemsForClient,
-  botItemStatusesForClient
-} from './bots-items-waiting-compat'
+import * as waiting from './bots-items-waiting-compat'
 import {
   SESSION_ADDRESS_PREFIX,
   sessionAddressBody
@@ -64,7 +61,7 @@ const LIST = defineMethod({
     runtime.bots.assertEnabled()
     const bot = itemsReader(params, context)
     const statuses: readonly BotItemStatus[] = params.statuses?.length
-      ? botItemStatusesForClient(params.statuses, context)
+      ? waiting.botItemStatusesForClient(params.statuses, context)
       : params.all
         ? BOT_ITEM_STATUSES
         : BOT_ITEM_OPEN_STATUSES
@@ -90,8 +87,8 @@ const LIST = defineMethod({
     return {
       botId: bot.id,
       botName: bot.name,
-      items: botItemsForClient(await runtime.botItems.views(rows), context),
-      counts: botItemCountsForClient(page.counts, context),
+      items: waiting.botItemsForClient(await runtime.botItems.views(rows), context),
+      counts: waiting.botItemCountsForClient(page.counts, context),
       ...(more ? { nextCursor: `${last.lastActivityAt}:${last.number}` } : {})
     }
   }
@@ -113,13 +110,13 @@ const SHOW = defineMethod({
     }
     const limit = pageSize(params.limit, BOT_ITEM_LIMITS.eventsPage, BOT_ITEM_LIMITS.eventsPage)
     const view = await runtime.botItems.showView(record, after, limit + 1)
-    const [item] = botItemsForClient([view.item], context)
+    const [item] = waiting.botItemsForClient([view.item], context)
     const { events } = view
     const page = events.slice(0, limit)
     const last = page.at(-1)
     return {
       item: item!,
-      events: botItemEventsForClient(page, context),
+      events: waiting.botItemEventsForClient(page, context),
       ...(events.length > limit && last ? { nextCursor: last.id } : {})
     }
   }
@@ -194,7 +191,7 @@ async function runReassign(
     }
   }
   if (out.unchanged) {
-    const [shown] = botItemsForClient(await runtime.botItems.views([item]), context)
+    const [shown] = waiting.botItemsForClient(await runtime.botItems.views([item]), context)
     return { item: shown!, eventId: null, unchanged: true as const }
   }
   const updated = (await store.get(item.uid)) ?? item
@@ -204,7 +201,7 @@ async function runReassign(
   const prev = out.previousOwnerBotId
   const moved = prev && prev !== updated.ownerBotId
   runtime.botItems.changed(moved ? [{ uid: updated.uid, ownerBotId: prev }, updated] : [updated])
-  const [shown] = botItemsForClient(await runtime.botItems.views([updated]), context)
+  const [shown] = waiting.botItemsForClient(await runtime.botItems.views([updated]), context)
   if (writerSessionId && out.eventId !== null) {
     await noteBotItemWrite(store, writerSessionId, updated, out.eventId, shown!.links)
   }
@@ -288,11 +285,25 @@ const OWNER_REASSIGN = defineMethod({
   }
 })
 
+const CHAT_OPEN_TARGET = defineMethod({
+  name: 'bots.items.chatOpenTarget',
+  permission: 'workspace',
+  share: 'not-shared',
+  params: BotItemChatOpenTarget,
+  handler: async (params, { runtime }): Promise<BotItemChatOpenTargetResult> => {
+    runtime.bots.assertEnabled()
+    const item = await resolveItem(runtime.botItems.store(), params.item)
+    const bot = runtime.bots.list().find((entry) => entry.id === item.ownerBotId)
+    return { sessionId: bot ? await botItemChatOpenTarget(runtime, bot, item) : item.chatId }
+  }
+})
+
 export const BOT_ITEMS_METHODS = [
   ...BOT_ITEMS_WRITE_METHODS,
   REASSIGN,
   ...BOT_ITEMS_OWNER_METHODS,
   OWNER_REASSIGN,
   LIST,
-  SHOW
+  SHOW,
+  CHAT_OPEN_TARGET
 ]

@@ -1,4 +1,3 @@
-import '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
 import { AgentSessionAcquisitionRefusal } from '../../../native-chat/agent-session-wire/providers/structured-agent-session-adapter-errors'
 import {
   providerDiagnostic,
@@ -11,6 +10,7 @@ import {
 } from '../../app-server/codex-app-server-request-error'
 import type { CodexAppServerConnection } from '../../app-server/codex-app-server-connection-types'
 import {
+  codexThreadStuckOnOrcaServer,
   waitForCodexThreadClosings,
   waitForCodexWriterRelease
 } from '../../app-server/codex-thread-closings'
@@ -79,6 +79,19 @@ function isCodexActiveWriterError(
   )
 }
 
+/** Codex 0.174 keeps a thread's writer when saving fails at close, so this server can't reopen it. */
+function isCodexStuckWriterError(
+  error: unknown,
+  threadId: string
+): error is CodexAppServerRequestError {
+  return (
+    isCodexAppServerRequestError(error) &&
+    error.method === 'thread/resume' &&
+    error.code === -32603 &&
+    /\bthread\s+(\S+)\s+already has a live local writer\b/i.exec(error.message)?.[1] === threadId
+  )
+}
+
 /** Set keys merge after Codex's inheritance filter, preserving Orca identity under inherit = core. */
 function shellEnvironmentSetConfig(
   env: Record<string, string> | undefined
@@ -92,7 +105,7 @@ function shellEnvironmentSetConfig(
 export type CodexResumeEvidence = { archived: boolean }
 
 export async function openCodexThread(
-  connection: Pick<CodexAppServerConnection, 'request'>,
+  connection: Pick<CodexAppServerConnection, 'request' | 'markOutdated'>,
   launch: {
     cwd: string
     resumeThreadId: string | null
@@ -210,10 +223,19 @@ export async function openCodexThread(
       })
     } catch (error) {
       throwIfSignalAborted(signal)
-      if (isCodexActiveWriterError(error, resumeThreadId)) {
+      const stuckWriter = isCodexStuckWriterError(error, resumeThreadId)
+      if (stuckWriter) {
+        connection.markOutdated?.(resumeThreadId)
+      }
+      if (stuckWriter || isCodexActiveWriterError(error, resumeThreadId)) {
         throw withProviderDiagnostic(
           Object.assign(
-            new AgentSessionAcquisitionRefusal(error.message, 'conversationOpenElsewhere'),
+            new AgentSessionAcquisitionRefusal(
+              error.message,
+              stuckWriter || codexThreadStuckOnOrcaServer(resumeThreadId)
+                ? 'conversationHeldByOrcaServer'
+                : 'conversationOpenElsewhere'
+            ),
             { cause: error }
           ),
           providerDiagnostic(error.providerDiagnostic?.text ?? error.message, 'log')
@@ -296,9 +318,6 @@ export function reportedCodexPermissionMode(reply: Record<string, unknown>): str
   if (readOnly) {
     return 'read-only'
   }
-  if (full && approval === 'never') {
-    return 'full-access'
-  }
-  // Orca's Ask is read-only, so a writable workspace is never named Ask: it edits without asking.
-  return null
+  // A writable workspace can edit without asking.
+  return full && approval === 'never' ? 'full-access' : null
 }

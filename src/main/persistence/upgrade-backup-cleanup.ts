@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import fs, { lstatSync, readdirSync, readFileSync, rmdirSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { checkUpgradeDatabases } from './upgrade-database-checks'
-import { isRecord } from './profile-state/documents/profile-state-document-validation'
+import { isRecord } from '../../shared/validation/record'
 import { dbName, directory, isSnapshotPath, withUpgradeLock } from './pre-upgrade-backup'
 
 const retention = 30 * 24 * 60 * 60_000

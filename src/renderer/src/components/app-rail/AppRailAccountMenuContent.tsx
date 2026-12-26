@@ -1,3 +1,4 @@
+import { HelpMenuItems, MilestonesMenuItemContent } from '@/components/sidebar/chrome/HelpMenuItems'
 import React from 'react'
 import { useStudioPlan } from '@/lib/use-studio-plan'
 import { connectorPlanDate } from '../bots/connector-plan/connector-plan-copy'
@@ -15,10 +16,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuShortcut
 } from '@/components/ui/dropdown-menu'
-import {
-  MilestonesMenuItem,
-  type HelpMenuController,
-  type SetupMilestones
+import type {
+  HelpMenuController,
+  SetupMilestones
 } from '@/components/sidebar/chrome/help-menu-controller'
 import { refocusTriggerIfFocusLost } from './app-rail-menu-focus'
 import type { AppRailAccount } from './AppRailAccountMenu'
@@ -121,7 +121,7 @@ export function AppRailAccountMenuContent({
       ) : null}
       {account || canSignIn ? <DropdownMenuSeparator /> : null}
       {account ? <StudioPlanMenuItem /> : null}
-      {milestones ? <MilestonesMenuItem milestones={milestones} progress="badge" /> : null}
+      {milestones ? <MilestonesMenuItemContent milestones={milestones} progress="badge" /> : null}
       <DropdownMenuItem
         onSelect={onOpenSettings}
         aria-current={settingsActive ? 'page' : undefined}
@@ -131,7 +131,7 @@ export function AppRailAccountMenuContent({
         {settingsShortcut ? <DropdownMenuShortcut>{settingsShortcut}</DropdownMenuShortcut> : null}
       </DropdownMenuItem>
       <DropdownMenuSeparator />
-      {help.items}
+      <HelpMenuItems {...help.itemProps} />
       {account ? (
         <>
           <DropdownMenuSeparator />

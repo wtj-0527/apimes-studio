@@ -66,7 +66,12 @@ export type OrcadActivateTransaction = {
   schemaVersion: typeof APIMES_DAEMON_ACTIVATION_TRANSACTION_SCHEMA_VERSION
   transactionId: string
   operation: 'activate'
-  phase: 'prepared' | 'incumbent-stopped' | 'snapshot-captured' | 'candidate-ready'
+  phase:
+    | 'prepared'
+    | 'stop-requested'
+    | 'incumbent-stopped'
+    | 'snapshot-captured'
+    | 'candidate-ready'
   startedAt: string
   updatedAt: string
   candidateVersion: string
@@ -75,6 +80,8 @@ export type OrcadActivateTransaction = {
   recordBefore: OrcadActivationRecord
   recordAfter: OrcadActivationRecord | null
   snapshot: OrcadSnapshotVerdict
+  /** Recovery must settle this instance-bound stop before releasing the host. */
+  stopRequest?: OrcadManagedStopRequest
   /** A foreground candidate has no slot PID file; journaled before it may take the profile. */
   candidateProcess?: OrcadCandidateProcess
 }
@@ -163,6 +170,9 @@ export function parseOrcadActivationTransaction(
     return defect ? unreadable(defect) : { state: 'ok', transaction }
   }
   if (parsed.data.operation === 'activate') {
+    if (parsed.data.stopRequest && parsed.data.stopRequest.version !== recordBefore.record.active) {
+      return unreadable('activation stop does not match the incumbent')
+    }
     const recordAfter =
       parsed.data.recordAfter === null
         ? null

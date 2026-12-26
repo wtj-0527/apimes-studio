@@ -20,15 +20,15 @@ import {
   type ConnectorGitHubInstallation,
   gitHubLinkedAccounts
 } from '../../../../../shared/connector-bot-github-contract'
-import { signedOutHere } from '../bot-host-copy'
+import { signedOutHere } from '@/lib/host-copy/bot-host-copy'
 import { BOT_SLACK_DESKTOP_ERRORS } from '../../../../../shared/connector-bot-slack-contract'
 import { botErrorMessage } from '../bot-presentation'
 import {
   OrcaCloudSignInDialogBody,
   OrcaCloudSignInGate,
   orcaCloudSignInReason
-} from '../orca-cloud-sign-in'
-import { ConnectorSetupHeader, connectorSetupFor } from '../connector-connect-parts'
+} from '../connectors/orca-cloud-sign-in'
+import { ConnectorSetupHeader, connectorSetupFor } from '../connectors/connector-connect-parts'
 import { botGitHubErrorMessage, gitHubGlobalFirstMessage, gitHubPushesAs } from './bot-github-copy'
 import { GitHubTryItPreview } from './GitHubTryItPreview'
 import { useOtherGitHubBots } from './GitHubAskSection'

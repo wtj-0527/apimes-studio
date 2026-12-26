@@ -6,7 +6,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 
 import type { Bot } from '../../../../../shared/bot-types'
-import { BotAvatar } from '../BotAvatar'
+import { BotAvatar } from '../avatars/BotAvatar'
 import type { ConnectorGitHubState } from '../../../../../shared/connector-bot-github-contract'
 import { gitHubAskParts } from '../../../../../shared/bots/github-ask'
 

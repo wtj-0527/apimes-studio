@@ -10,7 +10,7 @@ import { createAutomationRunWriter } from '../../../automations/run-history/run-
 import { buildProfileStateCutoverFixture } from '../../profile-state-cutover-fixture'
 import { DelayedAuthority } from '../../loading-store/profile-writing/profile-state-delayed-authority-fixture'
 import { Store } from '../../loading-store/store'
-import { isRecord } from '../documents/profile-state-document-validation'
+import { isRecord } from '../../../../shared/validation/record'
 import { readProfileStateRevision } from '../database/profile-state-revision'
 import { forgetCommittedProfileStateDomains } from '../documents/profile-state-patched-domains'
 import { ProfileStateSqliteAuthority } from '../profile-state-sqlite-authority'

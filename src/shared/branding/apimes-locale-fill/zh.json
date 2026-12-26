@@ -1,61 +1,21 @@
 {
-  "accounts": {
-    "mistralVibe": {
-      "title": "Mistral Vibe"
-    }
-  },
   "auto": {
     "components": {
       "settings": {
-        "appearance": {
-          "search": {
-            "mistral": "mistral",
-            "vibe": "vibe"
+        "RuntimeEnvironmentsPane": {
+          "actionErrors": {
+            "switchFailed": "切换服务器失败。"
           }
-        }
-      },
-      "status": {
-        "bar": {
-          "tooltip": {
-            "copilot": {
-              "cached": {
-                "label": "缓存用量"
-              }
-            }
-          }
-        }
-      },
-      "worktree": {
-        "creation": {
-          "WorktreeCreationPanel": {
-            "openInTerminal": "正在终端中打开 {{agent}}",
-            "queueInChat": "等待时可以将消息加入队列。",
-            "switchToChat": "切换到聊天"
-          }
-        }
-      }
-    },
-    "lib": {
-      "rateLimits": {
-        "errors": {
-          "copilotCachedGhMismatch": "显示 @{{copilotLogin}} 的 Copilot CLI 缓存用量。GitHub CLI 当前登录为 @{{ghLogin}}。",
-          "copilotCachedGhMissing": "显示 Copilot CLI 的缓存用量。请安装 GitHub CLI 并登录以刷新。",
-          "copilotCachedGhSignedOut": "显示 Copilot CLI 的缓存用量。请通过 `gh auth login` 登录以刷新。",
-          "copilotCachedRefreshFailed": "GitHub CLI 无法刷新 Copilot CLI 的缓存用量。",
-          "copilotCachedWslGhSetup": "显示来自 WSL（{{distro}}）的 Copilot CLI 缓存用量。请在 Windows 的 GitHub CLI 中以 @{{login}} 登录以刷新。"
+        },
+        "serverList": {
+          "copyFailed": "无法复制错误信息。"
         }
       }
     }
   },
   "bots": {
-    "avatar": {
-      "generate": {
-        "checking": "正在检查…",
-        "discard": "放弃",
-        "readyFor": "{{name}} 的新图片已就绪",
-        "tryAgain": "重试",
-        "unsaved": "新图片尚未保存：{{description}}"
-      }
+    "folders": {
+      "hiddenByHost": "主机筛选条件隐藏了 {{name}}。"
     },
     "github": {
       "account": {
@@ -108,90 +68,43 @@
         "reviewPrompt": "有人评审了这个拉取请求。逐条处理评审意见。",
         "title": "自动接手"
       }
+    },
+    "pins": {
+      "also": "同时置顶：",
+      "last": "最后一个待处理决定",
+      "position": "{{name}}，第 {{at}} 项，共 {{count}} 项",
+      "removed": "已取消置顶 {{name}}",
+      "saveFailed": "无法在此设备保存置顶项。"
     }
   },
   "components": {
     "native-chat": {
-      "notices": {
-        "dshSandboxKept": "保存此聊天时已启用 DeepSeek Harness 沙箱，命令和文件更改会先在沙箱中执行。开启完全访问权限后，APIMes Studio 会自动批准在沙箱外运行的请求。如需停用沙箱，请新建聊天。"
-      },
-      "piGoal": {
-        "label": "目标",
-        "objectiveLabel": "目标",
-        "status": {
-          "active": "进行中",
-          "budgetLimited": "已达到预算上限",
-          "cleared": "已清除",
-          "complete": "已达成",
-          "continuation": "继续中",
-          "paused": "已暂停",
-          "resumed": "已恢复"
-        },
-        "statusLabel": "状态",
-        "tokenUsage": "{{used}} / {{budget}} 个令牌",
-        "usageLabel": "用量"
+      "question": {
+        "backToDraft": "返回草稿",
+        "full": "完整内容",
+        "less": "收起",
+        "question": "问题"
       }
     },
     "terminalPane": {
-      "copyPreviousDraft": "复制上一份聊天草稿",
-      "draftChanged": "窗格或草稿已更改。请重新打开菜单后重试。",
-      "draftCopied": "已复制草稿文本和文件引用",
-      "draftCopyFailed": "无法复制草稿",
-      "draftRestored": "已在聊天中恢复未发送的草稿",
-      "restoreDraft": "恢复上一份聊天草稿"
+      "TerminalContextMenu": {
+        "copyId": "复制 ID"
+      }
     }
   },
   "settings": {
     "integrations": {
-      "azureDevOps": {
-        "selfHostedBaseUrlHint": "使用自托管 Azure DevOps Server 时，还需设置 APIMES_STUDIO_AZURE_DEVOPS_API_BASE_URL。"
-      },
       "githubBotsOpen": "在 设置 › Bots 中设置",
       "githubBotsPointer": "Bot 在 GitHub 上用的是另一个账号授权。"
     },
     "navigation": {
       "browse": "浏览设置",
       "skip": "跳至设置内容"
-    },
-    "sidebarSections": {
-      "botsUnavailable": "助手已关闭。",
-      "customize": "自定义侧边栏",
-      "description": "至少保留一个可见分区。",
-      "hide": "隐藏此分区",
-      "intro": {
-        "body": "只显示常用分区，可选项目、助手和新增的讨论串视图。",
-        "failed": "无法保存侧边栏设置，请重试。",
-        "keptDescription": "你随时可以在“设置 › 外观”中更改。",
-        "keptTitle": "已保存侧边栏分区",
-        "laterDescription": "你随时可以在“设置 › 外观”中显示或隐藏分区。",
-        "laterTitle": "侧边栏保持原样",
-        "notNow": "暂不",
-        "preview": "试一下",
-        "previewBody": "侧边栏会随选择即时更新。返回即可撤销更改。",
-        "previewTitle": "选择分区",
-        "title": "自定义你的侧边栏"
-      },
-      "open": "侧边栏设置",
-      "title": "侧边栏分区"
     }
   },
-  "sidebar": {
-    "revealCurrent": {
-      "projectsHidden": "显示项目以查看此工作区"
-    }
-  },
-  "sourceControl": {
-    "createReviewFailure": {
-      "authRequiredAzureDevOps": "Azure DevOps 尚未认证。请在此环境中设置 APIMES_STUDIO_AZURE_DEVOPS_TOKEN（自托管服务器还需设置 APIMES_STUDIO_AZURE_DEVOPS_API_BASE_URL）。",
-      "signInHintAzureDevOps": "设置 APIMES_STUDIO_AZURE_DEVOPS_TOKEN（自托管服务器还需设置 APIMES_STUDIO_AZURE_DEVOPS_API_BASE_URL）"
-    }
-  },
-  "terminal": {
-    "paneMove": {
-      "draftsUnavailable": "请等 APIMes Studio 加载已保存的聊天草稿后再移动此窗格。",
-      "pending": "正在移动窗格，输入已暂停。",
-      "toTabFailed": "无法将窗格移入此标签页。",
-      "unconfirmed": "APIMes Studio 无法确认窗格是否已移动。请先检查标签页再重试。"
+  "wslMove": {
+    "orchestrator": {
+      "distroReplacedWindowNotSaved": "未移动任何内容。请检查所有窗口中未保存的更改，分别备份各版本后再重试移至主机。"
     }
   }
 }

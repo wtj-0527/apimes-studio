@@ -1,4 +1,4 @@
-import { MobileBotAvatar } from '../../../../bots/MobileBotAvatar'
+import { MobileBotAvatar } from '../../../../bots/avatars/MobileBotAvatar'
 import { useMobileAgentMessageBotAvatar } from './mobile-agent-message-bot-avatar'
 import { Bot, SquareTerminal } from '../../../../components/icons/app-icons'
 import type { AgentMessageSource } from '../../../../../../src/shared/agent-session/journal/agent-session-message-source'

@@ -36,9 +36,6 @@ export const AGENT_LAUNCH_UPDATE_REQUIRED_MESSAGE = applyApimesBrand(
   'Update Orca on this host to start an agent from your phone.'
 )
 
-// host-status-gates keeps re-reading a failed status in the background, so the user need not act.
-export const AGENT_LAUNCH_STATUS_UNREADABLE_MESSAGE = "Could not read this host's status. Retrying…"
-
 export function agentLaunchUnconfirmedMessage(): string {
   return translate(
     'session.agentLaunch.unconfirmed',
