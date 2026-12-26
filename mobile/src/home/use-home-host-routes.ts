@@ -42,7 +42,7 @@ export function useHomeHostRoutes(
               ? 'auth'
               : host.credentialStatus !== 'ready'
                 ? 'unknown'
-                : currentPath(state, entry?.client.getActivePath?.())
+                : currentPath(state, entry?.path)
           return {
             id: host.id,
             name: host.name,

@@ -10389,11 +10389,15 @@
     "dontSend": "Gönderme"
   },
   "apimes": {
+    "route": {
+      "lan": "Doğrudan LAN bağlantısı"
+    },
     "relayPlan": {
       "trialEnding": "Relay ücretsiz denemeniz {{date}} tarihinde sona erecek.",
       "trialEnded": "Relay ücretsiz denemeniz sona erdi. Aynı ağda doğrudan bağlanmaya devam edebilirsiniz. Ayrıntılar için bilgisayarınıza bakın."
     },
     "network": {
+      "peer": "Doğrudan P2P bağlantısı",
       "saveFailed": "Kaydedilemedi. Tekrar deneyin.",
       "current": "Geçerli yol",
       "retry": "P2P’yi yeniden test et",

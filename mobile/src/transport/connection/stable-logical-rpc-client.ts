@@ -1,6 +1,7 @@
-import { readWithPeer, disconnectPeer } from './peer-download'
+import { onPeerNetwork } from './peer-lan'
+import { LogicalRequests } from './logical-requests'
+import { disconnectPeer } from './peer-download'
 import type { ConnectionState } from './connection-state'
-import type { RpcResponse } from '../rpc/rpc-wire-types'
 import type { RpcClient } from '../rpc/rpc-client-contract'
 import {
   bindLogicalSessionListeners,
@@ -9,12 +10,8 @@ import {
   forwardMigrationDialState
 } from './migration-dial-state-forwarder'
 import { waitForAuthenticated } from '../relay/replacement-session-authentication'
-import { projectMobileRpcRequestParams } from '../rpc/mobile-rpc-request-projection'
-import { readMobileStagedReply } from '../rpc/rpc-staged-reply-read'
 import { LogicalClientConnectionPath } from './logical-client-connection-path'
 import type { StableLogicalRpcClient } from './logical-client-contract'
-import { isRpcDeliveryUnknown } from '../rpc/rpc-delivery-ambiguity'
-import { LogicalClientCutoverError } from './logical-client-cutover-error'
 import { LogicalClientSuspendedError } from './logical-client-suspended-error'
 import { attachLogicalSubscription } from '../rpc/rpc-client-terminal-subscription'
 
@@ -37,6 +34,7 @@ export function createStableLogicalRpcClient(
   let activeSession = initialSession
   let activePath = initialPath
   let generation = 1
+  const requests = new LogicalRequests()
   let closed = false
   let suspended = false
   let nextSubscriptionId = 0
@@ -57,30 +55,7 @@ export function createStableLogicalRpcClient(
       if (suspended) {
         return Promise.reject(new LogicalClientSuspendedError())
       }
-      const requestGeneration = generation
-      const session = activeSession
-      return new Promise<RpcResponse>((resolve, reject) => {
-        void readWithPeer(logical, method, params, options?.signal, (input) =>
-          session.sendRequest(method, projectMobileRpcRequestParams(method, input), options)
-        )
-          // A staged reply's parts live on the host that answered, so they are read on this session.
-          .then((response) => readMobileStagedReply(response, session, options))
-          .then(
-            // A correlated response remains definitive across a cutover.
-            resolve,
-            (error: unknown) => {
-              // Keep the physical error as cause: only that layer knows whether the frame reached the wire.
-              reject(
-                requestGeneration !== generation
-                  ? new LogicalClientCutoverError(error)
-                  : // Suspension retires the session under requests it never sent.
-                    suspended && !isRpcDeliveryUnknown(error)
-                    ? new LogicalClientSuspendedError()
-                    : error
-              )
-            }
-          )
-      })
+      return requests.send(logical, activeSession, () => suspended, method, params, options)
     },
 
     subscribe(method, params, listener, options) {
@@ -226,6 +201,13 @@ export function createStableLogicalRpcClient(
           ? createMigrationAbortSubscription(stateListeners, inboundListeners, extraSubscribeAbort)
           : undefined
         await waitForAuthenticated(nextSession, timeoutMs, shouldAbort, subscribeAbort)
+        // Optional upgrades wait for correlated replies, including staged and peer download chunks.
+        if (path !== 'relay' && state === 'connected' && shouldAbort && requests.busy()) {
+          await requests.waitForIdle()
+          if (requests.busy() || nextSession.getState() !== 'connected') {
+            throw new Error('Session changed')
+          }
+        }
         if (closed) {
           throw new Error('Client closed')
         }
@@ -278,7 +260,14 @@ export function createStableLogicalRpcClient(
     setRelayHostReachability: (reachability) =>
       connectionPath.setRelayHostReachability(reachability),
     getRelayHostReachability: () => connectionPath.getRelayHostReachability(),
-    onConnectionPathChange: (listener) => connectionPath.subscribe(listener),
+    onConnectionPathChange(listener) {
+      const off = connectionPath.subscribe(listener)
+      const offPeer = onPeerNetwork(logical, listener)
+      return () => {
+        off()
+        offPeer()
+      }
+    },
     getGeneration: () => generation
   }
 

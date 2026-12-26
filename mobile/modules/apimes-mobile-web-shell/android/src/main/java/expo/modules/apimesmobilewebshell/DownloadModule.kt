@@ -44,7 +44,11 @@ private fun Context.notification(id: String, percent: Int, message: String? = nu
     .setOnlyAlertOnce(true).setSilent(true).setShowWhen(false)
     .setContentTitle(name).setContentText(message ?: "$percent%")
     .setOngoing(message == null).setAutoCancel(message != null)
-  if (target != null) builder.setContentIntent(PendingIntent.getActivity(this, number(id), target, flags))
+  if (target != null) {
+    val tap = PendingIntent.getActivity(this, number(id), target, flags)
+    builder.setContentIntent(tap)
+    if (downloads != null) labels?.get("openFolder")?.let { builder.addAction(0, it, tap) }
+  }
   if (message == null) {
     val cancel = Intent(this, CancelDownload::class.java).putExtra(KEY, id)
     builder.setProgress(100, percent, false)
