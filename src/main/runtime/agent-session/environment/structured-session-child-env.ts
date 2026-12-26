@@ -5,6 +5,7 @@
  * Omit pane identity: hooks and mobile status assume a live PTY leaf. Resolve worker identity at every spawn, including recovery and clear. */
 
 import {
+  prepareAgentPluginCli,
   agentPluginCliEnv,
   pluginCallerKeys
 } from '../../../plugins/workers/parent-process/apimes-plugin-cli'
@@ -94,6 +95,10 @@ export async function sealStructuredSessionChildAsync(input: {
         platform: process.platform
       })
     : input.env
+  const preparation = prepareAgentPluginCli()
+  if (preparation) {
+    await preparation
+  }
   const identity = childIdentity(input.sessionId, paired)
   const named = new Set([
     ...Object.keys(identity.commandEnv),

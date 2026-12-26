@@ -9,7 +9,11 @@ import {
   runPluginHookChain,
   type PluginHookChainOutcome
 } from '../../../shared/plugins/workers/plugin-hook-chain'
-import { setPluginHookRunner, type PluginHookRunner } from './plugin-hook-dispatch'
+import {
+  boundedAgentPreparation,
+  setPluginHookRunner,
+  type PluginHookRunner
+} from './plugin-hook-dispatch'
 import type { PluginService } from '../plugin-service'
 import { setAgentToolHookTerminalResolver } from '../../agent-hooks/tool-events/agent-tool-call-reader'
 import type { PluginWorkerHandle } from '../workers/parent-process/plugin-host-process-types'
@@ -116,7 +120,7 @@ export function createPluginHookRunner(context: PluginHookHostContext): PluginHo
 
 /** Points Orca's hook sites at this service's plugins, through the same path events take. */
 export function installPluginHookRunner(
-  service: Pick<PluginService, 'eventDelivery' | 'options'>,
+  service: Pick<PluginService, 'eventDelivery' | 'options' | 'whenReady'>,
   runtime?: { getTerminalHandleForPaneKey(paneKey: string): string | null }
 ): void {
   setAgentToolHookTerminalResolver(
@@ -126,5 +130,19 @@ export function installPluginHookRunner(
     ...service.eventDelivery,
     isEnabled: () => service.options.isPluginSystemEnabled()
   }
-  setPluginHookRunner(createPluginHookRunner(context))
+  const runner = createPluginHookRunner(context)
+  const options = service.options
+  if (context.isEnabled()) {
+    const disabled = new Set(options.getDisabledPlugins())
+    const approved = Object.keys(options.getPluginConsents()).some((key) => !disabled.has(key))
+    if (approved || options.getRequiredPlugins?.()?.length) {
+      // Desktop starts discovery immediately after binding the runtime.
+      runner.agentDiscovery = boundedAgentPreparation(
+        Promise.resolve().then(() => service.whenReady())
+      ).finally(() => {
+        delete runner.agentDiscovery
+      })
+    }
+  }
+  setPluginHookRunner(runner)
 }

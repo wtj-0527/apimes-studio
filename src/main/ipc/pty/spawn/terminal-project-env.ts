@@ -1,4 +1,7 @@
-import { agentPluginCliEnv } from '../../../plugins/workers/parent-process/apimes-plugin-cli'
+import {
+  prepareAgentPluginCli,
+  agentPluginCliEnv
+} from '../../../plugins/workers/parent-process/apimes-plugin-cli'
 import { addWslEnvKeys } from '../../../../shared/shell/wsl/wsl-env'
 import { getRepoIdFromWorktreeId } from '../../../../shared/worktree/id'
 import type { Store } from '../../../persistence/loading-store/store'
@@ -54,6 +57,10 @@ export async function injectTerminalLaunchEnv(
 ): Promise<void> {
   const env = args.env
   if (args.localDaemonAgent && env?.APIMES_STUDIO_TERMINAL_HANDLE) {
+    const preparation = prepareAgentPluginCli()
+    if (preparation) {
+      await preparation
+    }
     Object.assign(env, agentPluginCliEnv(env, { terminal: env.APIMES_STUDIO_TERMINAL_HANDLE }))
   }
   if (!args.worktreeId || !hasProjectSecretStoreMethods(store)) {

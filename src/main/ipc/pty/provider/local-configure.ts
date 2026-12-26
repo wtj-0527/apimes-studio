@@ -1,4 +1,7 @@
-import { agentPluginCliEnv } from '../../../plugins/workers/parent-process/apimes-plugin-cli'
+import {
+  prepareAgentPluginCli,
+  agentPluginCliEnv
+} from '../../../plugins/workers/parent-process/apimes-plugin-cli'
 import { ptyHookSettings } from '../../../agent-hooks/installation/agent-hook-host-settings'
 import { readPersistedWindowsPathSegmentsAsync } from '../../../pty/environment/windows-environment-path'
 import { getClaudeAgentViewService } from '../../../claude/agent-view/agent-view-service'
@@ -162,6 +165,10 @@ export function configureLocalPtyProvider(args: {
     if (preAllocatedHandle) {
       env.APIMES_STUDIO_TERMINAL_HANDLE = preAllocatedHandle
       if (ctx?.launchAgent && !isWsl) {
+        const preparation = prepareAgentPluginCli()
+        if (preparation) {
+          await preparation
+        }
         Object.assign(env, agentPluginCliEnv(env, { terminal: preAllocatedHandle }))
       }
     }

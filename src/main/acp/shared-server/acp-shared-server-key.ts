@@ -1,6 +1,7 @@
 // Deterministic launch identity for a shared ACP server: chats share a process only when binary,
 // version/mtime generation, launch flags, auth/account selection, and shared environment match.
 import {
+  prepareAgentPluginCli,
   agentPluginCliEnv,
   pluginCallerKeys
 } from '../../plugins/workers/parent-process/apimes-plugin-cli'
@@ -155,6 +156,10 @@ export async function acpSharedServerSpec(input: {
     delete env[key]
   }
   if (input.sharedToolProvider) {
+    const preparation = prepareAgentPluginCli()
+    if (preparation) {
+      await preparation
+    }
     Object.assign(env, agentPluginCliEnv(env, { shared: true }))
     env[APIMES_STUDIO_SHARED_TOOL_PROCESS_PROVIDER_ENV] = input.sharedToolProvider
   }
