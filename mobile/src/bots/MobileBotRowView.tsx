@@ -1,5 +1,4 @@
 import type React from 'react'
-import { useContext } from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { BotSearchRange } from '../../../src/shared/bots/bot-sidebar-search'
 import { pressFeedbackStyle } from '../components/controls/press-feedback'
@@ -10,7 +9,6 @@ import { useReduceMotion } from '../platform/accessibility/use-reduced-motion'
 import { spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import { HostSidebarContext } from '../layout/host-sidebar-context'
 import { BOT_LANE } from './BotFace'
 import { BoldMatches } from './MobileBotPreviewMatches'
 
@@ -65,7 +63,6 @@ export function MobileBotRowView({
   /** A control inside the row offered as a screen reader action on the row itself. */
   accessibilityAction?: { label: string; run: () => void; expanded: boolean }
 }) {
-  const sidebar = useContext(HostSidebarContext)
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const reduceMotion = useReduceMotion()
@@ -97,7 +94,7 @@ export function MobileBotRowView({
       </View>
       <View style={styles.activity}>
         {previewLeading}
-        <Text numberOfLines={1} style={[styles.preview, sidebar && styles.sidebarPreview]}>
+        <Text numberOfLines={1} style={styles.preview}>
           {previewBold ? <BoldMatches text={line} ranges={previewBold} /> : line}
         </Text>
         {more ? (
@@ -105,12 +102,8 @@ export function MobileBotRowView({
             {more}
           </Text>
         ) : null}
-        {!sidebar ? <View style={styles.fill} /> : null}
         {age ? (
-          <Text
-            numberOfLines={sidebar ? 1 : undefined}
-            style={[styles.age, sidebar && styles.sidebarAge]}
-          >
+          <Text numberOfLines={1} style={styles.age}>
             {age}
           </Text>
         ) : null}
@@ -195,10 +188,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
   // Paused or offline: greyer text at full opacity, the line naming the state.
   titleDimmed: { color: colors.textSecondary },
   activity: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xxs },
-  preview: { ...type.rowSubtitle, flexShrink: 1, maxWidth: '80%', color: colors.textMuted },
-  sidebarPreview: { flex: 1, minWidth: 0, maxWidth: '100%' },
+  preview: { ...type.rowSubtitle, flex: 1, minWidth: 0, color: colors.textMuted },
   more: { ...type.rowSubtitle, flexShrink: 0, color: colors.textMuted },
-  sidebarAge: { flexShrink: 0 },
-  age: { ...type.meta, color: colors.textMuted },
+  age: { ...type.meta, flexShrink: 0, color: colors.textMuted },
   active: { backgroundColor: colors.bgPanel }
 }))

@@ -1,4 +1,3 @@
-import { HostSidebarContext } from '../../layout/host-sidebar-context'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { Platform, RefreshControl, SectionList, View } from 'react-native'
 import { useMobileBotsListParts } from '../../bots/use-mobile-bots-list-parts'
@@ -345,7 +344,7 @@ export function HostWorkspaceList({
   )
 
   return (
-    <HostSidebarContext value={embedded}>
+    <>
       {hasRows ? null : listHeader}
 
       {controller.feed?.kind === 'reopen' ? (
@@ -395,7 +394,7 @@ export function HostWorkspaceList({
           renderItem={renderItem}
         />
       )}
-    </HostSidebarContext>
+    </>
   )
 }
 
