@@ -51,7 +51,7 @@ ${getPowerShellAgentWrappers()}
                 $cwd=$cwd -replace '^//[?.]/UNC/', '//' -replace '^//[?.]/(?=[A-Za-z]:/)', ''
             }
             if ($cwd -match '^[A-Za-z]:/') { $cwd='/' + $cwd }
-            $cwd=($cwd.Split('/') | % { [Uri]::EscapeDataString($_) }) -join '/'
+            $cwd=($cwd.Split('/') | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/'
             $result+="$($osc.Esc)]7;file://localhost$cwd$($osc.Bel)"
         }
 
@@ -75,8 +75,8 @@ ${getPowerShellAgentWrappers()}
         & {
             $bound=Get-PSReadLineKeyHandler -Bound -ea 0
             foreach ($pair in ('Alt+LeftArrow', 'Alt+b'), ('Alt+RightArrow', 'Alt+f'), ('Alt+Enter', 'Shift+Enter')) {
-                $source=$bound | ? Key -ceq $pair[1] | select -First 1
-                if ($source -and -not ($bound | ? Key -eq $pair[0])) {
+                $source=$bound | Where-Object Key -ceq $pair[1] | Select-Object -First 1
+                if ($source -and -not ($bound | Where-Object Key -eq $pair[0])) {
                     try { Set-PSReadLineKeyHandler -Chord $pair[0] -Function $source.Function } catch {}
                 }
             }

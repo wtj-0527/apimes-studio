@@ -16,6 +16,7 @@ import { AgentBrowserBridgeTabs } from '../session-routing/agent-browser-bridge-
 import type { AgentBrowserExecOptions } from '../helper-process/agent-browser-exec-options'
 import type { QueuedCommand } from '../command-queue/agent-browser-queued-command'
 
+// class-chain-ok: Keep upstream route recovery on the same protected tab and session state as command execution.
 export abstract class AgentBrowserBridgeRoutes extends AgentBrowserBridgeTabs {
   // Enabled routes belong to the page and outlive any one guest or helper.
   protected readonly unconfirmedDisables = new Set<string>()
