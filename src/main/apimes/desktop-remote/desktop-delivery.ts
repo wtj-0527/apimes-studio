@@ -45,6 +45,7 @@ export class DesktopDelivery {
   private pending = new Set<string>()
   private write?: (frame: DeliveryFrame) => void
   private blocked?: () => boolean
+  private immediate?: NodeJS.Immediate
   private timer?: NodeJS.Timeout
   constructor(
     private side: 'host' | 'device',
@@ -113,6 +114,8 @@ export class DesktopDelivery {
   detach() {
     this.write = undefined
     this.blocked = undefined
+    clearImmediate(this.immediate)
+    this.immediate = undefined
     clearTimeout(this.timer)
     this.timer = undefined
     if (this.incoming) {
@@ -158,7 +161,7 @@ export class DesktopDelivery {
     }
   }
   private flush = () => {
-    if (this.timer || !this.write) {
+    if (this.immediate || this.timer || !this.write) {
       return
     }
     try {
@@ -180,6 +183,13 @@ export class DesktopDelivery {
           this.highest = Math.max(this.highest, seq)
         }
         this.write({ seq, kind, size: bytes.length, offset, data: data.toString('base64') })
+      }
+      if (!this.blocked?.()) {
+        this.immediate = setImmediate(() => {
+          this.immediate = undefined
+          this.flush()
+        })
+        return
       }
       this.timer = setTimeout(() => {
         this.timer = undefined
