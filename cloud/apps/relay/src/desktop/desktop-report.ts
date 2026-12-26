@@ -5,6 +5,16 @@ export class DesktopReportError extends Error {
     super(message)
   }
 }
+function permanentStatus(status: number, error: unknown) {
+  const known: Record<number, string[]> = {
+    401: ['invalid_token', 'account_inactive'],
+    402: ['studio_plan_required', 'relay_daily_limit'],
+    403: ['forbidden', 'invalid_proof', 'desktop_disabled'],
+    409: ['conflict', 'device_limit'],
+    410: ['revoked', 'expired']
+  }
+  return typeof error === 'string' && known[status]?.includes(error) === true
+}
 export async function postDesktop(
   api: NonNullable<RelayConfig['accountReport']>,
   continuity: boolean,
@@ -31,7 +41,8 @@ export async function postDesktop(
     ) {
       throw new DeviceLimit()
     }
-    throw new DesktopReportError('desktop denied', response.status >= 400 && response.status < 500)
+    const body = await response.json().catch(() => null)
+    throw new DesktopReportError('desktop denied', permanentStatus(response.status, body?.error))
   }
   const result = (await response.json()) as {
     serverNow: number

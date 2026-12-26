@@ -47,6 +47,8 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
   const tick = setInterval(() => bandwidth.tick(), 10)
   tick.unref()
   const post = postDesktop.bind(null, api, continuity)
+  const temporary = (error: unknown) =>
+    error instanceof DesktopReportError ? !error.permanent : error instanceof TypeError || (error instanceof Error && error.name === 'AbortError')
   function cut(pair: Pair, code = 4001) {
     if (pairs.get(pair.id.grantId) !== pair) {
       return
@@ -135,6 +137,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
         throw new Error('invalid control')
       }
       checking = true
+      try {
       const msg = JSON.parse(raw)
       if (!verified) {
         requestId = continuity && msg.requestId === nonce ? nonce : undefined
@@ -198,7 +201,12 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
       }
       verified = undefined
       nextAuth = Date.now() + 1500
-      checking = false
+      } catch (error) {
+        verified = undefined
+        throw error
+      } finally {
+        checking = false
+      }
     }
     ws.on('message', (data, binary) => {
       if (!binary) {
@@ -209,7 +217,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
             } else {
               ws.close(4005, 'desktop_account_limit')
             }
-          } else if (!(error instanceof DesktopReportError) || error.permanent || !pair) {
+          } else if (!pair || !temporary(error)) {
             fail()
           }
         })
