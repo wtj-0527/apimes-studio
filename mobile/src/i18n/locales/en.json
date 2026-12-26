@@ -10656,6 +10656,8 @@
       "recheck": "Check again"
     },
     "appAttestation": {
+      "temporary": "App verification couldn’t finish. Try again shortly.",
+      "temporaryDetail": "If this keeps happening, report the issue with the connection log.",
       "offline": "Couldn’t reach the app verification server. Try again.",
       "offlineDetail": "Check your internet connection and try again.",
       "rejected": "This phone failed the official app check. Please report the issue.",

@@ -51,6 +51,10 @@ const RELAY_DIAL_ADVICE: Record<
     likelyCause: (_, t) => relayHostCopy(t)['app-update-required'].label(''),
     nextStep: (t) => relayHostCopy(t)['app-update-required'].detail
   },
+  'app-check-temporary': {
+    likelyCause: (_, t) => relayHostCopy(t)['app-check-temporary'].label(''),
+    nextStep: (t) => relayHostCopy(t)['app-check-temporary'].detail
+  },
   'app-check-offline': {
     likelyCause: (_, t) => relayHostCopy(t)['app-check-offline'].label(''),
     nextStep: (t) => relayHostCopy(t)['app-check-offline'].detail

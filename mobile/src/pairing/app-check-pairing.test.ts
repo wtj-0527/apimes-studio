@@ -98,6 +98,11 @@ it('bounds the initial wait and spends only one extra reservation after verifica
 })
 
 it.each([
+  ['device failure ERR_KEY_ATTESTATION', 'app-check-rejected', false],
+  ['device failure ERR_APP_ATTEST', 'app-check-rejected', false],
+  ['service failure invalid_response', 'app-check-temporary', true],
+  ['service failure 400 challenge_expired', 'app-check-temporary', true],
+  ['service failure ERR_APP_ATTEST_SERVER_UNAVAILABLE', 'app-check-temporary', true],
   ['rejected 403', 'app-check-rejected', false],
   ['rejected 426', 'app-update-required', false],
   ['network failure', 'app-check-offline', true]

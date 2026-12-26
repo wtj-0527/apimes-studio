@@ -90,6 +90,18 @@ export function relayHostCopy(
         'Relay accepts only the latest official app. Update the app; on the same network you can still connect directly.'
       )
     },
+    'app-check-temporary': {
+      kind: 'unreachable',
+      label: () =>
+        t(
+          'apimes.appAttestation.temporary',
+          'App verification couldn’t finish. Try again shortly.'
+        ),
+      detail: t(
+        'apimes.appAttestation.temporaryDetail',
+        'If this keeps happening, report the issue with the connection log.'
+      )
+    },
     'app-check-offline': {
       kind: 'unreachable',
       label: () =>

@@ -39,11 +39,40 @@ export type AppCheckStatus =
   | 'pending'
   | 'success'
   | 'network failure'
+  | 'service failure ERR_APP_ATTEST_SERVER_UNAVAILABLE'
+  | 'service failure 400 challenge_expired'
+  | 'service failure invalid_response'
+  | 'device failure ERR_APP_ATTEST_KEY'
+  | 'device failure ERR_APP_ATTEST'
+  | 'device failure ERR_KEY_ATTESTATION'
   | `rejected ${number}`
 
-class Refusal extends Error {
-  constructor(readonly status: number) {
-    super()
+class CheckFailure extends Error {
+  constructor(readonly status: AppCheckStatus) {
+    super(status)
+  }
+}
+
+async function deviceProof(native: AttestationNative, challenge: string) {
+  try {
+    if (native.platform === 'android') {
+      return { chain: await native.attest(challenge) }
+    }
+    const { keyId, attestation } = await native.attest(challenge)
+    return { key_id: keyId, attestation }
+  } catch (error) {
+    if (native.platform === 'android') {
+      throw new CheckFailure('device failure ERR_KEY_ATTESTATION')
+    }
+    const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : null
+    if (code === 'ERR_APP_ATTEST_SERVER_UNAVAILABLE') {
+      throw new CheckFailure('service failure ERR_APP_ATTEST_SERVER_UNAVAILABLE')
+    }
+    throw new CheckFailure(
+      code === 'ERR_APP_ATTEST_KEY'
+        ? 'device failure ERR_APP_ATTEST_KEY'
+        : 'device failure ERR_APP_ATTEST'
+    )
   }
 }
 
@@ -89,11 +118,29 @@ export function createAppAttestation(deps: AppAttestationDeps): AppAttestation {
       })
       if (!reply.ok) {
         if (reply.status >= 400 && reply.status < 500 && ![408, 429].includes(reply.status)) {
-          throw new Refusal(reply.status)
+          if (reply.status === 400 && path === '') {
+            const body: unknown = await reply.json().catch(() => null)
+            if (
+              typeof body === 'object' &&
+              body !== null &&
+              'error' in body &&
+              body.error === 'challenge_expired'
+            ) {
+              throw new CheckFailure('service failure 400 challenge_expired')
+            }
+          }
+          throw new CheckFailure(`rejected ${reply.status}`)
         }
-        throw new Error('temporary failure')
+        throw new CheckFailure('network failure')
       }
       return await reply.json()
+    } catch (error) {
+      if (error instanceof CheckFailure) {
+        throw error
+      }
+      throw new CheckFailure(
+        error instanceof SyntaxError ? 'service failure invalid_response' : 'network failure'
+      )
     } finally {
       clearTimeout(timer)
     }
@@ -106,12 +153,7 @@ export function createAppAttestation(deps: AppAttestationDeps): AppAttestation {
     }
     const challengeReply = await request('/challenge', { cache: 'no-store' })
     const { challenge } = ChallengeSchema.parse(challengeReply)
-    const proof =
-      native.platform === 'ios'
-        ? await native
-            .attest(challenge)
-            .then(({ keyId, attestation }) => ({ key_id: keyId, attestation }))
-        : { chain: await native.attest(challenge) }
+    const proof = await deviceProof(native, challenge)
     const reply = await request('', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -142,7 +184,10 @@ export function createAppAttestation(deps: AppAttestationDeps): AppAttestation {
       return inFlight
     }
     const now = deps.now()
-    const canExpedite = force && status === 'network failure' && now - lastForced >= 15_000
+    const canExpedite =
+      force &&
+      (status === 'network failure' || status.startsWith('service failure ')) &&
+      now - lastForced >= 15_000
     if ((!force && fresh()) || (now < retryAt && !canExpedite)) {
       return Promise.resolve()
     }
@@ -158,12 +203,11 @@ export function createAppAttestation(deps: AppAttestationDeps): AppAttestation {
     }
     inFlight = attest()
       .catch((error: unknown) => {
-        if (error instanceof Refusal) {
-          status = `rejected ${error.status}`
+        status = error instanceof CheckFailure ? error.status : 'service failure invalid_response'
+        if (status.startsWith('rejected ') || status.startsWith('device failure ')) {
           retryAt = deps.now() + RETRY_AFTER_MS
           return
         }
-        status = 'network failure'
         const delay = TRANSIENT_DELAYS[failures++] ?? 60_000
         retryAt = deps.now() + delay
         if (failures < TRANSIENT_DELAYS.length) {

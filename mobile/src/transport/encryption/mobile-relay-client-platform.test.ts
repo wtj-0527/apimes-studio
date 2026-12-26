@@ -1,4 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { RelayOuterError } from '../../../../src/shared/remote-runtime/relay/client/relay-e2ee-link'
+import { createAppAttestation } from '../../app-attestation/app-attestation'
+import { LogicalClientConnectionPath } from '../connection/logical-client-connection-path'
+import { RelayReconnectController } from '../relay/mobile-relay-reconnect-controller'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setAppTokenSource } from '../../app-attestation/app-token-source'
 import { createMobileRelayClientPlatform } from './mobile-relay-client-platform'
 
@@ -41,4 +45,71 @@ describe('mobile relay client platform (APIMes Studio headers)', () => {
     expect(refreshed).toBe(1)
     expect(dial(undefined)).toBeUndefined()
   })
+})
+
+it('automatically redials a paired host with the recovered token while the offline verdict is held', async () => {
+  vi.useFakeTimers()
+  try {
+    let connected = false
+    const path = new LogicalClientConnectionPath(() => connected)
+    let online = false
+    const check = createAppAttestation({
+      native: { platform: 'android', attest: async () => ['leaf'] },
+      appVersion: '0.0.6',
+      now: Date.now,
+      load: async () => null,
+      save: async () => {},
+      subscribeForeground: () => () => {},
+      fetch: async (url) => {
+        if (!online) {
+          throw new Error('offline')
+        }
+        return String(url).endsWith('/challenge')
+          ? Response.json({ challenge: 'fresh' })
+          : Response.json({
+              token: 'verified',
+              expires_at: new Date(Date.now() + 86400000).toISOString()
+            })
+      }
+    })
+    setAppTokenSource(check)
+    await check.refresh()
+    const reconnect: RelayReconnectController = new RelayReconnectController(
+      {
+        now: Date.now,
+        randomBytes: () => new Uint8Array([255, 255]),
+        setTimer: (handler, ms) => setTimeout(handler, ms),
+        clearTimer: clearTimeout
+      },
+      () => {
+        if (reconnect.deferral() !== null) {
+          return
+        }
+        if (dial({ authorization: 'Bearer x' })?.['x-apimes-app-token'] === 'verified') {
+          connected = true
+          reconnect.setActiveSession({ getFailure: () => null, notifyForeground: () => {} })
+        } else {
+          reconnect.registerFailure(refusal)
+        }
+      }
+    )
+    reconnect.reportRecoveryTo({
+      setRelayHostReachability: (value) => path.setRelayHostReachability(value),
+      setRecoveryAttempt: (value) => path.setRecoveryAttempt(value),
+      setPairingRejected: (value) => path.setPairingRejected(value)
+    })
+    const refusal = new RelayOuterError(4429, true, 'app-attestation-required')
+    reconnect.registerFailure(refusal)
+    expect(path.getRelayHostReachability()).toBe('app-check-offline')
+    expect(path.holdsSteadyVerdict()).toBe(true)
+    online = true
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(check.token()).toBe('verified')
+    expect(connected).toBe(true)
+    expect(path.getRelayHostReachability()).toBe('connecting')
+    expect(path.holdsSteadyVerdict()).toBe(false)
+  } finally {
+    setAppTokenSource(null)
+    vi.useRealTimers()
+  }
 })

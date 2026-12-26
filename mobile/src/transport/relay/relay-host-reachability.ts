@@ -19,6 +19,7 @@ export type RelayHostReachability =
   // APIMes fork layer: 4429 app-attestation-required; APIMes admits only the official app through the
   // relay and this one could not prove it is (outdated, modified, or no hardware attestation).
   | 'app-update-required'
+  | 'app-check-temporary'
   | 'app-check-offline'
   | 'app-check-rejected'
 
@@ -60,7 +61,10 @@ export function relayHostReachabilityForCloseCode(
         if (status === 'rejected 426') {
           return 'app-update-required'
         }
-        if (status === 'network failure' || status === 'pending') {
+        if (status === 'pending' || status.startsWith('service failure ')) {
+          return 'app-check-temporary'
+        }
+        if (status === 'network failure') {
           return 'app-check-offline'
         }
         return 'app-check-rejected'
@@ -82,9 +86,14 @@ export function relayHostReachabilityForCloseCode(
 
 export function isAppCheckVerdict(
   verdict: RelayHostReachability
-): verdict is 'app-update-required' | 'app-check-offline' | 'app-check-rejected' {
+): verdict is
+  | 'app-check-temporary'
+  | 'app-update-required'
+  | 'app-check-offline'
+  | 'app-check-rejected' {
   return (
     verdict === 'app-update-required' ||
+    verdict === 'app-check-temporary' ||
     verdict === 'app-check-offline' ||
     verdict === 'app-check-rejected'
   )
