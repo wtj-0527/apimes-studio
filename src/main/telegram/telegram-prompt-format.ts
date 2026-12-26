@@ -1,6 +1,7 @@
 // Inline keyboard builders, posting, and retirement for Telegram prompt cards.
 import { randomBytes } from 'node:crypto'
 import type { ConnectorPrompt } from '../../shared/connectors/connector-cloud-contract'
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import type {
   ConnectorPromptCards,
@@ -82,13 +83,13 @@ export async function postTelegramPrompt(
   // Outside a private chat an Orca-raised prompt shows neither its text nor its option labels.
   const masked = prompt.raisedBy === 'orca' && !isPrivateTelegramChatId(target.chatId)
   const text = masked
-    ? 'Needs attention in Orca.'
+    ? applyApimesBrand('Needs attention in Orca.')
     : isApproval
       ? prompt.summary
         ? `${prompt.tool}\n\n${prompt.summary}`
         : `Approve ${prompt.tool}?`
       : prompt.kind === 'unsupported'
-        ? (prompt.text ?? 'Needs attention in Orca.')
+        ? (prompt.text ?? applyApimesBrand('Needs attention in Orca.'))
         : prompt.header
           ? `${prompt.header}\n\n${prompt.question}`
           : prompt.question
@@ -97,7 +98,7 @@ export async function postTelegramPrompt(
   const msg = await client.sendMessage({
     chatId: target.chatId,
     text: orcaOnly
-      ? promptWithStatus(text, 'Answer in Orca to continue.')
+      ? promptWithStatus(text, applyApimesBrand('Answer in Orca to continue.'))
       : sliceAtCodeUnitLimit(text, TELEGRAM_MAX_MESSAGE_CHARS),
     parseMode: orcaOnly ? 'HTML' : undefined,
     messageThreadId: target.kind === 'topic' ? target.threadId : undefined,
@@ -133,8 +134,8 @@ export async function retireTelegramPrompts(
           ? '✓ Answered here'
           : `✓ ${
               why.answeredWith
-                ? `${entry.isApproval ? '' : 'Selected: '}${why.answeredWith} in Orca`
-                : 'Answered in Orca'
+                ? `${entry.isApproval ? '' : 'Selected: '}${why.answeredWith} ${applyApimesBrand('in Orca')}`
+                : applyApimesBrand('Answered in Orca')
             }`
     await client
       .editMessageText({

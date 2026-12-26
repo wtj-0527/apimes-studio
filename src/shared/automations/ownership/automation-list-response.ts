@@ -1,5 +1,6 @@
 /** Validate scoped ownership instead of casting legacy authority-wide rows into one host. Drop/count malformed rows individually; duplicate IDs and mismatched selectors cannot establish ownership or become Self. */
 
+import { applyApimesBrand } from '../../branding/apimes-brand'
 import type { Automation } from '../automation-definition'
 import type { AutomationUsageSummary } from '../history/automation-usage-summary'
 import {
@@ -20,9 +21,12 @@ export type AutomationListResponseValidation =
   | { ok: true; result: AutomationListResult; invalidRows: number }
   | { ok: false; error: AutomationListResponseFailure }
 
-const UNSUPPORTED_HOST_SCOPE_MESSAGE =
+const UNSUPPORTED_HOST_SCOPE_MESSAGE = applyApimesBrand(
   'This host does not support per-host automation lists. Update the Orca server to filter by host.'
-const INVALID_RESPONSE_MESSAGE = 'This host returned an automation list Orca could not read.'
+)
+const INVALID_RESPONSE_MESSAGE = applyApimesBrand(
+  'This host returned an automation list Orca could not read.'
+)
 
 function parseAutomation(value: unknown): Automation | null {
   return isRecord(value) && typeof value.id === 'string' && value.id.length > 0

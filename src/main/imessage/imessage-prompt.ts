@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto'
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 import type { ConnectorPrompt } from '../../shared/connector-prompt-contract'
 import { isAsyncQuestionPrompt } from '../external-conversations/external-conversation-chat-prompts'
 
@@ -9,7 +10,7 @@ export function clipIMessage(text: string): string {
   return `${Buffer.from(text)
     .subarray(0, 4050)
     .toString()
-    .replace(/\uFFFD$/u, '')}… Open Orca for the rest.`
+    .replace(/\uFFFD$/u, '')}… ${applyApimesBrand('Open Orca for the rest.')}`
 }
 
 export function imessageChoice(prompt: ConnectorPrompt) {

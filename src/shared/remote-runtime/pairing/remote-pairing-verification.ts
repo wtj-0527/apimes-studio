@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../branding/apimes-brand'
 import { evaluateRuntimeCompat } from '../protocol/protocol-compat'
 import {
   MIN_COMPATIBLE_RUNTIME_SERVER_VERSION,
@@ -110,8 +111,8 @@ export function verifyRemotePairingRuntimeStatus(
       kind: 'protocol-incompatible',
       message:
         compatibility.reason === 'client-too-old'
-          ? 'Update this Orca client before adding the remote host.'
-          : 'Update Orca on the remote host before adding it.'
+          ? applyApimesBrand('Update this Orca client before adding the remote host.')
+          : applyApimesBrand('Update Orca on the remote host before adding it.')
     }
   }
   if (!hasValidRuntimeStatus(status)) {

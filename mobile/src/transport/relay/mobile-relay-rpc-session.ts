@@ -11,6 +11,7 @@ import { MobileRelayRpcStreams } from './mobile-relay-rpc-streams'
 import { PairedE2EEAuthenticationError } from '../../../../src/shared/remote-runtime/relay/client/paired-e2ee-v2-physical-channel'
 import type { PrepareMobileDeviceKeyAuth } from '../encryption/mobile-device-key-auth-contract'
 import { markRpcDeliveryUnknown } from '../rpc/rpc-delivery-ambiguity'
+import { parseHostReply } from '../rpc/host-reply-brand'
 import * as fields from '../rpc/rpc-envelope-fields'
 import { openRpcRequestBudget, resolvePostConnectRequestTimeout } from '../rpc/rpc-request-budget'
 import { isRpcResponse } from '../../../../src/shared/remote-runtime/rpc/rpc-response-shape'
@@ -286,7 +287,7 @@ export function connectMobileRelayRpcSession(args: {
 
   function handleText(plaintext: string): void {
     try {
-      const value: unknown = JSON.parse(plaintext)
+      const value = parseHostReply(plaintext)
       if (isRpcResponse(value)) {
         livenessWatchdog.noteProbeReply(livenessIdentity, value.id)
         if (!pending.settle(value)) {

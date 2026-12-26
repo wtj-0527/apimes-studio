@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../branding/apimes-brand'
 import type { AgentStatusEntry } from '../contracts/agent-status-types'
 import type { MigrationUnsupportedPtyEntry } from '../contracts/agent-status-ipc-payload'
 
@@ -26,8 +27,9 @@ export function migrationUnsupportedToAgentStatusEntry(
         paneKey: entry.paneKey,
         terminalTitle: 'Migration unsupported',
         stateHistory: [],
-        lastAssistantMessage:
+        lastAssistantMessage: applyApimesBrand(
           'Restart this terminal so Orca can attach a stable UUID pane key to agent hooks.'
+        )
       }
 
   cachedMigrationUnsupportedEntries.set(entry, converted)

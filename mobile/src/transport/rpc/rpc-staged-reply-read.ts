@@ -5,6 +5,7 @@ import {
   RUNTIME_RPC_REPLY_STAGED_CODE,
   type RuntimeRpcStagedReplyPart
 } from '../../../../src/shared/remote-runtime/rpc/runtime-rpc-staged-reply'
+import { parseHostReply } from './host-reply-brand'
 import type { RpcFailure, RpcResponse } from './rpc-wire-types'
 import type { SendRequestOptions, UnvalidatedRpcRequestPort } from './unvalidated-rpc-request-port'
 
@@ -55,7 +56,7 @@ async function readStagedParts(
         partOptions()
       )) as RuntimeRpcResponse<RuntimeRpcStagedReplyPart>,
     // One-frame replies parse without a structure budget too; the length cap bounds this one.
-    { parse: (text) => JSON.parse(text), maxLength: MOBILE_STAGED_REPLY_MAX_CHARS, code }
+    { parse: parseHostReply, maxLength: MOBILE_STAGED_REPLY_MAX_CHARS, code }
   )
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the reader validated the envelope; this is the same wire shape a one-frame reply has.
   return read as RpcResponse

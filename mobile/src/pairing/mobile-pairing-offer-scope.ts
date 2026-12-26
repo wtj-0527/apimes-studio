@@ -1,9 +1,10 @@
+import { applyApimesBrand } from '../../../src/shared/branding/apimes-brand'
 import type { PairingOffer } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 
 /** A runtime-scope link pairs as another Orca: the host refuses the phone's capabilities and hides its chats. */
 export class RuntimeAccessLinkError extends Error {
   constructor() {
-    super('pairing link is for another Orca client, not Orca Mobile')
+    super(applyApimesBrand('pairing link is for another Orca client, not Orca Mobile'))
   }
 }
 

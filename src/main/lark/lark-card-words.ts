@@ -1,4 +1,5 @@
 // Orca's own words on a card in every language: Lark shows a reader theirs.
+import { applyApimesBrand } from '../../shared/branding/apimes-brand'
 import type { PendingPromptOption } from '../../shared/agent-status/contracts/agent-pending-prompt'
 import type { ConnectorOwnActivity } from '../../shared/connectors/connector-turn-activity-contract'
 import { englishTranslate } from '../../shared/i18n/english-translate'
@@ -10,13 +11,25 @@ type LarkCardWords = (typeof table)['en_us']
 // Every language Orca and Feishu/Lark share; Lark has no Turkish.
 const LARK_CARD_WORDS: Record<string, LarkCardWords> = { ...table, zh_tw: table.zh_hk }
 
+/** The table's words with the app's name, before anyone else's words are filled in. */
+function inOwnName(words: LarkCardWords): LarkCardWords {
+  const own = { ...words }
+  for (const [key, line] of Object.entries(words)) {
+    Reflect.set(own, key, applyApimesBrand(line))
+  }
+  return own
+}
+
 /** `content` is for a client that reads no `i18n_content`. */
 export type LarkCardText = { content: string; i18n_content?: Record<string, string> }
 
 /** The same line in every language. */
 export function larkCardText(write: (words: LarkCardWords) => string): LarkCardText {
-  const lines = Object.entries(LARK_CARD_WORDS).map(([language, words]) => [language, write(words)])
-  return { content: write(table.en_us), i18n_content: Object.fromEntries(lines) }
+  const lines = Object.entries(LARK_CARD_WORDS).map(([language, words]) => [
+    language,
+    write(inOwnName(words))
+  ])
+  return { content: write(inOwnName(table.en_us)), i18n_content: Object.fromEntries(lines) }
 }
 
 /** `text` with `change` made in each language; a plain string is somebody's own words. */

@@ -1,3 +1,4 @@
+import { brandResultReasons } from '../../../../shared/branding/apimes-app-sentences'
 import { brandRpcError } from '../../../apimes/apimes-rpc-error-brand'
 import { BotFailureError } from '../../../../shared/bots/bot-failure-copy'
 import { HostCopyError } from '../../../../shared/host-copy/host-copy-error'
@@ -71,7 +72,7 @@ import { withReleasedPaneOwnerCode } from '../../../../shared/terminal/pty/lifec
 import { errorMessage } from '../../../../shared/errors/error-message'
 
 export function successResponse(id: string, meta: RpcEnvelopeMeta, result: unknown): RpcSuccess {
-  return { id, ok: true, result, _meta: meta }
+  return { id, ok: true, result: brandResultReasons(result), _meta: meta }
 }
 
 export function errorResponse(

@@ -1,5 +1,6 @@
 import { auditWindowTitles } from './audit-window-titles.mjs'
 import { isWorkerMetadataProbe, runtimeNameFindings } from './audit-runtime-names.mjs'
+import { appSentenceFindings } from './app-sentences.mjs'
 import { inAppMail, stale, unapprovedPluginCopy } from './brand-copy-policy.mjs'
 export { stale } from './brand-copy-policy.mjs'
 import { execFileSync } from 'node:child_process'
@@ -581,6 +582,17 @@ function audit() {
         check(i + 1, prose)
       })
     }
+  }
+  // Reasons returned as data are renamed by apimes-app-sentences.json: it must know each sentence.
+  const unknown = appSentenceFindings()
+  for (const [file, line, text] of unknown) {
+    findings++
+    console.error(file, line, `returned as data: ${text.slice(0, 130)}`)
+  }
+  if (unknown.length > 0) {
+    console.error(
+      'Run `node config/scripts/branding/app-sentences.mjs --write` and commit the catalog; wrap what it still lists in applyApimesBrand().'
+    )
   }
   console.log({ files: files.length, candidates, messages, findings })
   if (findings || !messages) {

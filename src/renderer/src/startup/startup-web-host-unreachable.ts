@@ -17,7 +17,7 @@ const WEB_CONNECTION_FAILURE_FRAGMENTS = [
 
 function isConnectionFailure(error: unknown): boolean {
   const like = toRemoteRuntimeClientErrorLike(error)
-  const message = like.message.toLowerCase()
+  const message = like.message.toLowerCase().replace(/\bapimes\b/g, 'orca')
   return (
     isRecoverableRemoteRuntimeConnectionError(like) ||
     WEB_CONNECTION_FAILURE_FRAGMENTS.some((fragment) => message.includes(fragment))

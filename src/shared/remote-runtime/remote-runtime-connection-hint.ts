@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../branding/apimes-brand'
 import { classifyRemotePairingHostname } from './pairing/remote-pairing-address'
 import { REMOTE_RUNTIME_CONNECT_FAILURE_PHRASE } from './remote-runtime-connect-bound'
 import { isTailscaleEndpoint } from './remote-runtime-tailscale-hint'
@@ -8,7 +9,7 @@ const TAILSCALE_DOWNLOAD_URL = 'https://tailscale.com/download'
 
 // Only unreachable-runtime errors have a Tailscale remedy; preserve auth/protocol errors.
 export const REMOTE_RUNTIME_UNREACHABLE_RE =
-  /could not connect to the remote orca runtime|remote orca runtime closed the connection|timed out (?:waiting for|while connecting to) the remote orca runtime/i
+  /could not connect to the remote (?:orca|apimes) runtime|remote (?:orca|apimes) runtime closed the connection|timed out (?:waiting for|while connecting to) the remote (?:orca|apimes) runtime/i
 
 /** Tailnet endpoints need reachability guidance; saved tokens survive restarts, so re-pair only for new devices. */
 const TAILNET_ENDPOINT_HINT =
@@ -56,8 +57,11 @@ export function withRemoteRuntimeConnectionHint(
   if (!origin) {
     return `${message} ${OTHER_NETWORK_HINT}`
   }
-  const named = message.startsWith(`${REMOTE_RUNTIME_CONNECT_FAILURE_PHRASE} at ${origin}:`)
+  const named = [
+    REMOTE_RUNTIME_CONNECT_FAILURE_PHRASE,
+    applyApimesBrand(REMOTE_RUNTIME_CONNECT_FAILURE_PHRASE)
+  ].some((phrase) => message.startsWith(`${phrase} at ${origin}:`))
     ? message
-    : `${message} Orca tried ${origin}.`
+    : `${message} ${applyApimesBrand('Orca')} tried ${origin}.`
   return `${named} ${LOCAL_NETWORK_HINT}`
 }
