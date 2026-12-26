@@ -36,7 +36,7 @@ import {
 } from './host-direct-endpoint-follower'
 import { prepareMobileDeviceKeyAuthSession } from '../encryption/mobile-device-key-auth-session'
 
-type EndpointLifecycle = {
+export type EndpointLifecycle = {
   setForeground(foreground: boolean, fromBackground?: boolean): void
   setHeld?(held: boolean): void
   demand?(): void
@@ -54,7 +54,7 @@ export function startMobileEndpointLifecycle(
   onLog: ConnectionLogSink,
   routes: RoutePreferences | boolean = true,
   downloadSignal?: AbortSignal
-): EndpointLifecycle {
+): EndpointLifecycle & Pick<HostDirectEndpointFollower, 'savedDirectEndpoint'> {
   const allowDirect = typeof routes === 'boolean' ? routes : routes.direct
   const allowRelay = typeof routes === 'boolean' || routes.relay
   let probeSequence = 0
@@ -145,6 +145,7 @@ export function startMobileEndpointLifecycle(
   }
 
   return {
+    savedDirectEndpoint: directEndpoints.savedDirectEndpoint,
     setForeground(next, fromBackground) {
       const resumed = next && !foreground
       foreground = next

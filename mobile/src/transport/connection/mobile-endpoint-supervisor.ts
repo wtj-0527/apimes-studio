@@ -114,14 +114,8 @@ export class MobileEndpointSupervisor {
     })
     this.directProbe = createSupervisorDirectReturnProbe({
       ...shared,
-      hysteresis: this.hysteresis,
       isOperationInFlight: () => this.operationOwner !== 'none',
       onBeginOperation: () => (this.operationOwner = 'direct-probe'),
-      onDirectMigrated: async () => {
-        this.leaseRotation.clear()
-        this.relayRotationPending = false
-        await this.credentialRotator.rotateIfNeeded(this.relayReconnect.resetForDirectConnection())
-      },
       onEndOperation: () => this.finishDirectProbeOperation()
     })
     this.backgroundGrace = new MobileRelayBackgroundGrace(
@@ -157,7 +151,11 @@ export class MobileEndpointSupervisor {
         relayReconnect: this.relayReconnect,
         credentialRotator: this.credentialRotator,
         getBundle: () => this.bundle,
-        clearPendingReplace: () => (this.pendingReplace = false),
+        retireRelay: () => {
+          this.leaseRotation.clear()
+          this.relayRotationPending = this.pendingReplace = false
+          this.clearQueuedWork()
+        },
         logRelay: this.logRelay
       },
       connectedGeneration

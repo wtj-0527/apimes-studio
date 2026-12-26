@@ -43,6 +43,7 @@ const LAN_PROBE_TIMEOUT_MS = 1_800
 export type HostDirectEndpointFollower = {
   /** The saved direct endpoint, moved once the desktop's replacement answered from this phone. */
   directEndpoint(): string
+  savedDirectEndpoint(): HostDirectEndpointFields
   onConnected(): void
   onNetworkMoved(): void
   refresh(): void
@@ -232,6 +233,7 @@ export function createHostDirectEndpointFollower(args: {
   }
   return {
     directEndpoint: () => saved.endpoint,
+    savedDirectEndpoint: () => saved,
     onConnected() {
       // Keep an authenticated upgrade in progress across a Relay to P2P change.
       unsupported = false

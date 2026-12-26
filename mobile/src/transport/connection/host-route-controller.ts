@@ -1,21 +1,25 @@
+import { peekHosts } from '../../host-catalog/host-store'
 import type { ConnectionLogSink } from '../../diagnostics/connection/connection-log-types'
 import type { HostProfile } from '../../host-catalog/host-profile'
 import { upgradePeer } from '../../diagnostics/p2p/PeerSessions'
 import { directPathForEndpoint } from '../relay/mobile-direct-endpoint-probe'
 import type { StableLogicalRpcClient } from './stable-logical-rpc-client'
-import { openHostDirect, startMobileEndpointLifecycle } from './mobile-endpoint-lifecycle'
+import {
+  openHostDirect,
+  startMobileEndpointLifecycle,
+  type EndpointLifecycle
+} from './mobile-endpoint-lifecycle'
 import { skipsDirectEndpoint, createUndialableDirectClient } from './undialable-direct-endpoint'
 import { loadRoutes, onRoutesChanged, routeSettings } from './route-settings'
 import { routePlan } from './peer-route-policy'
 
-type Lifecycle = ReturnType<typeof startMobileEndpointLifecycle>
-
 export function startHostRoutes(
   client: StableLogicalRpcClient,
-  host: HostProfile,
+  initialHost: HostProfile,
   log: ConnectionLogSink
-): Lifecycle {
-  let owner: Lifecycle | undefined
+): EndpointLifecycle {
+  let host = initialHost
+  let owner: ReturnType<typeof startMobileEndpointLifecycle> | undefined
   let peer: AbortController | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
   let stopped = false
@@ -23,7 +27,6 @@ export function startHostRoutes(
   let held = true
   let changing = false
   let retry = 0
-  const path = directPathForEndpoint(host.endpoint)
   const connected = () => {
     if (client.getState() !== 'connected') {
       return null
@@ -76,6 +79,11 @@ export function startHostRoutes(
       return
     }
     changing = true
+    // A successful write invalidates the catalog cache before the next list load.
+    const saved = peekHosts()?.find((row) => row.id === host.id) ?? owner?.savedDirectEndpoint()
+    if (saved) {
+      host = { ...host, endpoint: saved.endpoint, directEndpointOrigin: saved.directEndpointOrigin }
+    }
     owner?.stop()
     owner = undefined
     cancelPending()
@@ -84,6 +92,7 @@ export function startHostRoutes(
       peer?.abort()
       peer = undefined
       if (!plan.active) {
+        const path = directPathForEndpoint(host.endpoint)
         client.suspendActiveSession()
         if (prefs.direct && !skipsDirectEndpoint(host)) {
           client.resumeDial(openHostDirect(host, host.endpoint, log), path)

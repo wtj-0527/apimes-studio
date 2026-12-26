@@ -51,7 +51,6 @@ export class DirectReturnProbe {
         path: MobileConnectionPath,
         shouldAbort: () => boolean
       ) => Promise<void>
-      onDirectMigrated: () => Promise<void>
       afterProbe: () => void
     }
   ) {}
@@ -164,7 +163,6 @@ export class DirectReturnProbe {
         return
       }
       this.hooks.hysteresis.recordDirectMigration()
-      await this.hooks.onDirectMigrated()
     } finally {
       this.activeProbe = null
       successful?.close()
