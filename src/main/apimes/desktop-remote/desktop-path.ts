@@ -30,6 +30,14 @@ function mac(key: Buffer, ...fields: unknown[]) {
 export class DesktopPath {
   private epoch = 0
   private key: Buffer
+  private draining?: Carrier
+  private drainTimeout?: NodeJS.Timeout
+  private releaseOld() {
+    clearTimeout(this.drainTimeout)
+    const old = this.draining
+    this.draining = undefined
+    old?.close()
+  }
   private current?: Carrier
   private pending?: Candidate
   private uncertain?: { epoch: number; key: Buffer }
@@ -87,8 +95,12 @@ export class DesktopPath {
       if (this.closed || !this.hooks.live() || raw.length > 16384) {
         throw new Error('inactive')
       }
+      if (path === this.draining) {
+        return
+      }
       const msg = JSON.parse(raw)
       if (path === this.current) {
+        this.releaseOld()
         if (msg.type === 'end') {
           return this.hooks.expire()
         }
@@ -181,7 +193,14 @@ export class DesktopPath {
     this.epoch = epoch
     this.hooks.active(path)
     this.delivery.attach(cursor, (frame) => path.send(JSON.stringify(frame)), path.busy)
-    old?.close()
+    this.releaseOld()
+    if (this.side === 'host' && old) {
+      this.draining = old
+      this.drainTimeout = setTimeout(() => this.releaseOld(), 12000)
+    } else if (old) {
+      path.send(JSON.stringify({ ack: this.delivery.cursor }))
+      old.close()
+    }
     this.challenge = undefined
     this.misses = 0
     clearTimeout(this.pulse)
@@ -247,6 +266,7 @@ export class DesktopPath {
       return
     }
     this.closed = true
+    this.releaseOld()
     clearTimeout(this.expiry)
     clearTimeout(this.pulse)
     clearTimeout(this.pending?.timer)
