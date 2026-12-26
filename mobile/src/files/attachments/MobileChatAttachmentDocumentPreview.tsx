@@ -340,7 +340,9 @@ export function MobileChatAttachmentDocumentPreview({
         />
       </SafeAreaView>
       {body}
-      <SaveAttachment key={path} path={path} />
+      <SafeAreaView edges={['bottom']}>
+        <SaveAttachment key={path} path={path} />
+      </SafeAreaView>
       <TransientToast message={toast} bottomInset={insets.bottom} />
     </View>
   )

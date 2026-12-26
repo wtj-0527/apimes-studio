@@ -77,29 +77,18 @@ export function useFileSharer(): FileSharer | null {
     return {
       readSavedMedia: async (attachmentPath, offset, length) => {
         try {
-          const chunk = await verbs.readSavedMedia({
+          return await verbs.readSavedMedia({
             attachmentPath,
             executionHost,
             offset,
             length
           })
-          if (chunk || hostOs() !== 'android') {
-            return chunk
-          }
         } catch (error) {
-          if (!(error instanceof NativeVerbError && error.reason === 'native_verb_params')) {
-            throw new FileShareRefusedError(openRefusalCopy(error))
+          if (error instanceof NativeVerbError && error.reason === 'native_verb_params') {
+            return undefined
           }
+          throw new FileShareRefusedError(openRefusalCopy(error))
         }
-        const saved = await verbs
-          .fileShareProgress(paramsFor(attachmentPath))
-          .catch(() => undefined)
-        if (saved?.state === 'done') {
-          throw new FileShareRefusedError(
-            translate('chat.botFile.unavailable', 'Cannot read the saved file right now')
-          )
-        }
-        return undefined
       },
       status: async (target) => {
         if (typeof target === 'string') {

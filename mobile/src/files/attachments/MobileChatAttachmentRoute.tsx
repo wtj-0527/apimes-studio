@@ -1,8 +1,5 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
-import { onPageAppInactive } from '../../mobile-web-shell/bridge/page-lifecycle/bridge-app-inactive'
-import { AppState } from 'react-native'
-import { useWorkspaceRouteHandoff } from '../../navigation/workspace-route-handoff'
 import { detectMobileFileLanguage } from '../session-documents/mobile-file-language'
 import { mobileChatAttachmentPreviewKind } from './mobile-chat-attachment-document-read'
 import { attachmentKind } from './attachment-download'
@@ -15,31 +12,17 @@ export function MobileChatAttachmentRoute({ params }: { params: MobileFilePrevie
   const path = params.absolutePath ?? ''
   const documentKind = mobileChatAttachmentPreviewKind(path)
   const kind = attachmentKind(path)
-  const router = useWorkspaceRouteHandoff()
+  const [focused, setFocused] = useState(true)
   useFocusEffect(
     useCallback(() => {
-      if (kind !== 'audio' && kind !== 'video') {
-        return
-      }
-      let closed = false
-      const close = () => {
-        if (!closed) {
-          closed = true
-          router.back()
-        }
-      }
-      const unsubscribe = onPageAppInactive(close)
-      const subscription = AppState.addEventListener('change', (next) => {
-        if (next === 'background') {
-          close()
-        }
-      })
-      return () => {
-        unsubscribe()
-        subscription.remove()
-      }
-    }, [kind, router])
+      setFocused(true)
+      return () => setFocused(false)
+    }, [])
   )
+  // Hidden stack routes stay mounted. Release the player and its range reader on navigation.
+  if (!focused && (kind === 'audio' || kind === 'video')) {
+    return null
+  }
   if (documentKind === 'markdown' || documentKind === 'html') {
     return <MobileChatAttachmentDocumentPreview params={params} kind={documentKind} />
   }

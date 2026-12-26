@@ -178,18 +178,6 @@ function FilePreviewDialog({
   const t = useTranslate()
   const name = chatTextAttachmentName(path)
   const mimeType = filePreviewForPath(path)?.mimeType
-  useEffect(() => {
-    if (kind !== 'audio' && kind !== 'video') {
-      return
-    }
-    const closeWhenHidden = () => {
-      if (document.hidden) {
-        onClose()
-      }
-    }
-    document.addEventListener('visibilitychange', closeWhenHidden)
-    return () => document.removeEventListener('visibilitychange', closeWhenHidden)
-  }, [kind, onClose])
   const viewable = kind !== 'none'
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<LoadState>({ status: 'loading', bytes: 0, total: 0 })
