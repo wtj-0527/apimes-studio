@@ -13,7 +13,7 @@ import {
   APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME_ENV,
   setStagedBunAotHelperResolver
 } from '../../shared/runtime/desktop-bun-aot-runtime'
-import { MAIN_RELEASE_REPO } from '../../shared/updater/release-channel'
+import { serverReleaseRepo } from '../orcad/updates/server-release-identity'
 import { getMainHttpClient } from '../network/http-client'
 import {
   readCachedReleaseAssetPolicyAsync,
@@ -40,7 +40,7 @@ import {
 const STAGED_HELPER_POLICY_SPEC: ReleaseAssetPolicySpec<BunAotStagedHelperPolicy> = {
   name: 'bun-aot-staged-helpers-policy',
   assetUrl: (channel) =>
-    `https://raw.githubusercontent.com/${MAIN_RELEASE_REPO}/main/config/bun-aot-policy/staged-helpers/${channel}.json`,
+    `https://raw.githubusercontent.com/${serverReleaseRepo()}/main/config/bun-aot-policy/staged-helpers/${channel}.json`,
   maxBytes: BUN_AOT_POLICY_MAX_BYTES,
   parse: parseBunAotStagedHelperPolicy
 }
