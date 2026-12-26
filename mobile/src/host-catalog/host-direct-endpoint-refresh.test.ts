@@ -12,7 +12,10 @@ vi.mock('./host-store', () => ({ peekHosts: () => undefined }))
 
 import { directEndpointCandidates } from './host-direct-endpoint-refresh'
 import { createHostDirectEndpointFollower } from '../transport/connection/host-direct-endpoint-follower'
-import type { StableLogicalRpcClient } from '../transport/connection/stable-logical-rpc-client'
+import {
+  createStableLogicalRpcClient,
+  type StableLogicalRpcClient
+} from '../transport/connection/stable-logical-rpc-client'
 import { createFakeRpcClient } from '../mobile-web-shell/test-support/bridge-host-test-fakes'
 import {
   adoptHostDirectEndpoint,
@@ -88,6 +91,141 @@ describe('switching between LAN and Tailscale without re-pairing', () => {
       }
     ])
   }
+
+  it('keeps LAN verification across a fast P2P win and drains downloads before switching', async () => {
+    await savedRow(TAILNET)
+    const relay = createFakeRpcClient()
+    const peer = createFakeRpcClient()
+    const client = createStableLogicalRpcClient(relay, 'relay')
+    let authenticated = false
+    const lan = createFakeRpcClient({
+      getState: () => (authenticated ? 'connected' : 'handshaking')
+    })
+    const dialed: string[] = []
+    const follower = createHostDirectEndpointFollower({
+      client,
+      preferLan: { readNetwork: async () => null, log: () => {} },
+      hostId: 'h1',
+      saved: { endpoint: TAILNET, directEndpointOrigin: 'host' },
+      openDirect(endpoint) {
+        dialed.push(endpoint)
+        return endpoint === LAN ? lan : createFakeRpcClient({ getState: () => 'connecting' })
+      },
+      isForeground: () => true,
+      onRelay: () => client.getActivePath() === 'relay',
+      now: Date.now
+    })
+    follower.onConnected()
+    await vi.waitFor(() => expect(relay.requests).toHaveLength(1))
+    relay.requests[0]!.resolve({ id: '1', ok: true, result: { v: 1, endpoints: [TAILNET, LAN] } })
+    await vi.waitFor(() => expect(dialed).toEqual([LAN]))
+    await client.migrateTo(peer, 'p2p')
+    follower.onConnected()
+    const output: unknown[] = []
+    client.subscribe('terminal.subscribe', { terminal: 'term' }, (entry) => output.push(entry))
+    const chunk = client.sendRequest('files.readChunk', {})
+    expect(follower.directEndpoint()).toBe(TAILNET)
+    authenticated = true
+    lan.pushState('connected')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(client.getActivePath()).toBe('p2p')
+    peer.streams[0]!.emit('before')
+    peer.requests[0]!.resolve({ id: '2', ok: true, result: { bytesRead: 1 } })
+    expect(await chunk).toMatchObject({ ok: true, result: { bytesRead: 1 } })
+    await vi.waitFor(() => expect(follower.directEndpoint()).toBe(LAN))
+    expect(client.getActivePath()).toBe('lan')
+    peer.streams[0]!.emit('late')
+    lan.streams[0]!.emit('after')
+    expect(output).toEqual(['before', 'after'])
+    follower.stop()
+    client.close()
+  })
+
+  it('never dials with direct disabled or adopts a rejected LAN session', async () => {
+    await savedRow(TAILNET)
+    const peer = createFakeRpcClient()
+    const client = createStableLogicalRpcClient(peer, 'p2p')
+    const dialed: string[] = []
+    const options = {
+      client,
+      hostId: 'h1',
+      saved: { endpoint: TAILNET, directEndpointOrigin: 'host' as const },
+      preferLan: { readNetwork: async () => null, log: () => {} },
+      isForeground: () => true,
+      onRelay: () => false,
+      now: Date.now,
+      openDirect(endpoint: string) {
+        dialed.push(endpoint)
+        const direct = createFakeRpcClient({ getState: () => 'handshaking' })
+        queueMicrotask(() => direct.pushState('auth-failed'))
+        return direct
+      }
+    }
+    const disabled = createHostDirectEndpointFollower({ ...options, allowDirect: false })
+    disabled.onConnected()
+    disabled.onNetworkMoved()
+    disabled.refresh()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(peer.requests).toHaveLength(0)
+    expect(dialed).toEqual([])
+    disabled.stop()
+    const follower = createHostDirectEndpointFollower(options)
+    follower.onConnected()
+    await vi.waitFor(() => expect(peer.requests).toHaveLength(1))
+    peer.requests[0]!.resolve({ id: '1', ok: true, result: { v: 1, endpoints: [TAILNET, LAN] } })
+    await vi.waitFor(() => expect(dialed).toEqual([LAN, TAILNET]))
+    expect(client.getActivePath()).toBe('p2p')
+    expect(follower.directEndpoint()).toBe(TAILNET)
+    follower.stop()
+    client.close()
+  })
+
+  it('falls back from LAN through Relay to authenticated Tailscale and returns on network change', async () => {
+    await savedRow(LAN)
+    const relay = createFakeRpcClient()
+    const tail = createFakeRpcClient()
+    const client = createStableLogicalRpcClient(relay, 'relay')
+    let home = false
+    const follower = createHostDirectEndpointFollower({
+      client,
+      hostId: 'h1',
+      saved: { endpoint: LAN, directEndpointOrigin: 'host' },
+      preferLan: { readNetwork: async () => (home ? 'WIFI:192.168.1' : null), log: () => {} },
+      isForeground: () => true,
+      onRelay: () => client.getActivePath() === 'relay',
+      now: Date.now,
+      openDirect(endpoint) {
+        if (endpoint === TAILNET) {
+          return tail
+        }
+        if (home) {
+          return createFakeRpcClient()
+        }
+        const dead = createFakeRpcClient({ getState: () => 'connecting' })
+        queueMicrotask(() => dead.pushState('disconnected'))
+        return dead
+      }
+    })
+    const answer = async (session: typeof relay) => {
+      await vi.waitFor(() => expect(session.requests).toHaveLength(1))
+      session.requests[0]!.resolve({
+        id: '1',
+        ok: true,
+        result: { v: 1, endpoints: [TAILNET, 'ws://10.8.0.5:6768', LAN] }
+      })
+    }
+    follower.onConnected()
+    await answer(relay)
+    await vi.waitFor(() => expect(follower.directEndpoint()).toBe(TAILNET))
+    expect(client.getActivePath()).toBe('tailscale')
+    home = true
+    follower.onNetworkMoved()
+    await answer(tail)
+    await vi.waitFor(() => expect(follower.directEndpoint()).toBe(LAN))
+    expect(client.getActivePath()).toBe('lan')
+    follower.stop()
+    client.close()
+  })
 
   function follow(args: {
     saved: string

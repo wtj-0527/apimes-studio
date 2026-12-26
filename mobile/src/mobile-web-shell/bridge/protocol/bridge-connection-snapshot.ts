@@ -1,3 +1,4 @@
+import { displayRoute } from '../../../transport/connection/peer-lan'
 import * as z from 'zod'
 import { salvagedOptional } from '../../../../../src/shared/validation/zod-salvage'
 import type { RelayHostReachability } from '../../../transport/relay/relay-host-reachability'
@@ -68,7 +69,7 @@ export function readBridgeConnectionSnapshot(
     lastConnectedAt: client.getLastConnectedAt(),
     lastInboundAt: client.getLastInboundAt?.() ?? null,
     generation: client.getGeneration?.() ?? null,
-    activePath: client.getActivePath?.(),
+    activePath: displayRoute(client),
     pendingPath: client.getPendingPath?.(),
     relayHostReachability: client.getRelayHostReachability?.()
   }

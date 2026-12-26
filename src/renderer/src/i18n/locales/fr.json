@@ -21632,6 +21632,7 @@
           "result": "Résultat"
         },
         "listGroups": {
+          "reminders": "Rappels ponctuels",
           "attention": "Attention requise",
           "active": "Actives",
           "paused": "En pause"
@@ -31301,6 +31302,7 @@
     "webhooksOffScheduled": "S'exécute uniquement selon sa planification : Orca Cloud ne prend pas encore en charge les webhooks",
     "openConnectors": "Ouvrir les connecteurs",
     "hostUnreachable": "Impossible de joindre {{host}}. Réessayez une fois la connexion rétablie.",
+    "reminderDeadline": "Au plus tard le {{time}}",
     "once": "Une fois",
     "externalManagers": {
       "onThisComputer": "{{providerLabel}} sur cet ordinateur",

@@ -1,3 +1,4 @@
+import { automationMenuMode } from './automation-list-view'
 import { automationCadenceLabel, automationNextRunDisplay } from '../details/automation-when-label'
 import { useBots } from '@/lib/bot-catalog'
 import { automationWebhookUrlCopy } from '@/components/bots/webhooks/automation-webhook-url'
@@ -37,7 +38,6 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { cn } from '@/lib/class-names'
-import type { AutomationRun } from '../../../../../shared/automations/history/automation-run'
 import { getAutomationRunRepoId } from '../../../../../shared/automations/history/automation-run-identity'
 import type { SshConnectionState } from '../../../../../shared/remote-runtime/ssh/ssh-types'
 import type { ProjectHostSetup } from '../../../../../shared/project/project-types'
@@ -45,10 +45,7 @@ import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import type { RuntimeEnvironmentStatus } from '../../../../../shared/remote-runtime/host-status/runtime-host-status'
 import type { AutomationHostTarget } from '../hosts/automation-host-client'
-import {
-  getAutomationRowLastRunSnapshot,
-  getLocalAutomationLastRunSnapshot
-} from './automation-list-last-run'
+import { getAutomationRowLastRunSnapshot } from './automation-list-last-run'
 import { AutomationListLastRunCell } from './AutomationListLastRunCell'
 import { formatAutomationDateTime } from '../automation-page-parts'
 import { getAutomationTargetAvailability } from '../hosts/automation-target-availability'
@@ -74,7 +71,6 @@ export type AutomationListLocalRowProps = {
   row: AutomationListRow
   capturedOwners?: ReadonlyMap<string, AutomationCapturedOwner>
   isSelected: boolean
-  lastRunByAutomationId: ReadonlyMap<string, AutomationRun>
   relativeNow: number
   repoMap: ReadonlyMap<string, Repo>
   worktreeMap: ReadonlyMap<string, Worktree>
@@ -104,7 +100,6 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
   capturedOwners,
   row,
   isSelected,
-  lastRunByAutomationId,
   relativeNow,
   repoMap,
   worktreeMap,
@@ -131,6 +126,7 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
   const allows = (row: AutomationListRow, action: AutomationRowAction): boolean =>
     isActionEnabled?.(row, action) ?? true
   const { automation } = row
+  const fullMenu = automationMenuMode(automation) === 'full'
   const bots = useBots()
   const automationRepo = repoForRow
     ? repoForRow(row)
@@ -160,9 +156,10 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
       t('auto.components.automations.AutomationsPage.13118faadf', 'Unknown project'))
   const scheduleLabel = automationCadenceLabel(automation, t, intlLocale)
   const nextRun = automationNextRunDisplay(automation, relativeNow, t, intlLocale)
-  const nextRunTitle = nextRun.scheduledAt
-    ? formatAutomationDateTime(nextRun.scheduledAt, t, intlLocale)
-    : undefined
+  const nextRunTitle =
+    !automation.once && nextRun.scheduledAt
+      ? formatAutomationDateTime(nextRun.scheduledAt, t, intlLocale)
+      : undefined
   const movedToDistro = useAppStoreKey(
     'wslMovedProjects',
     (wslMovedProjects) => wslMovedProjectForAutomation(wslMovedProjects, automation)?.distro ?? null
@@ -172,11 +169,7 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
   const hostLabel = automationRowHostLabel(row, automationRepo, hostLabelById)
   const agentTooltipLabel = `${agentLabel} · ${hostLabel} · ${formatAutomationUsageSummary(row.usageSummary ?? undefined, t, intlLocale)}`
   const canRunNow = automationRunAvailability.canRunNow && allows(row, 'run')
-  const lastRun = lastRunByAutomationId.get(automation.id)
-  // Use the projected newest retained run when history is absent; the list does not download history.
-  const lastRunSnapshot = lastRun
-    ? getLocalAutomationLastRunSnapshot(automation, lastRun, t)
-    : getAutomationRowLastRunSnapshot(row, t)
+  const lastRunSnapshot = getAutomationRowLastRunSnapshot(row, t)
 
   const setupReview = pendingAutomationSetupReviewFromSummary(automation, row.usageSummary)
   const reviewContent = onReviewSetup && allows(row, 'save') ? setupReview?.content : null
@@ -185,65 +178,68 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
   const copyUrl = automationWebhookUrlCopy(automation, bots)
   const copyUrlLabel = t('bots.webhooks.copyUrl', 'Copy URL')
 
+  const runLabel = automationRunAvailability.canRunNow
+    ? t('auto.components.automations.AutomationsPage.2faecab10b', 'Run Now')
+    : automationRunAvailability.message
+  const runNow = () => {
+    if (canRunNow) {
+      onRunNow(row)
+    }
+  }
   const dropdownRunItem = (
-    <DropdownMenuItem
-      disabled={!canRunNow}
-      onSelect={() => {
-        if (canRunNow) {
-          onRunNow(row)
-        }
-      }}
-    >
+    <DropdownMenuItem disabled={!canRunNow} onSelect={runNow}>
       <Play className="size-3.5" />
-      <span className="min-w-0 truncate">
-        {automationRunAvailability.canRunNow
-          ? t('auto.components.automations.AutomationsPage.2faecab10b', 'Run Now')
-          : automationRunAvailability.message}
-      </span>
+      <span className="min-w-0 truncate">{runLabel}</span>
     </DropdownMenuItem>
   )
 
   const actionItems = (
     <>
-      <MenuRunItem
-        disabled={!canRunNow}
-        disabledReason={
-          automationRunAvailability.canRunNow ? undefined : automationRunAvailability.message
-        }
-        label={
-          automationRunAvailability.canRunNow
-            ? t('auto.components.automations.AutomationsPage.2faecab10b', 'Run Now')
-            : automationRunAvailability.message
-        }
-        onSelect={() => onRunNow(row)}
-      />
-      <MenuItem
-        disabled={!allows(row, 'edit')}
-        icon={<Pencil className="size-3.5" />}
-        label={t('auto.components.automations.AutomationsPage.f4612e3f78', 'Edit')}
-        onSelect={() => onEdit(row)}
-      />
-      {copyUrl ? (
-        <MenuItem icon={<Link className="size-3.5" />} label={copyUrlLabel} onSelect={copyUrl} />
-      ) : null}
-      <MenuItem
-        disabled={!allows(row, 'toggle')}
-        icon={automation.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-        label={
-          automation.enabled
-            ? t('auto.components.automations.AutomationsPage.b457436d6a', 'Pause')
-            : t('auto.components.automations.AutomationsPage.376631ef2b', 'Resume')
-        }
-        onSelect={() => onToggle(row)}
-      />
-      {reviewContent ? (
-        <MenuItem
-          icon={<ShieldCheck className="size-3.5" />}
-          label={reviewSetupLabel}
-          onSelect={() => onReviewSetup?.(row, reviewContent)}
-        />
-      ) : null}
-      <MenuSeparator />
+      {fullMenu && (
+        <>
+          <MenuRunItem
+            disabled={!canRunNow}
+            disabledReason={
+              automationRunAvailability.canRunNow ? undefined : automationRunAvailability.message
+            }
+            label={runLabel}
+            onSelect={runNow}
+          />
+          <MenuItem
+            disabled={!allows(row, 'edit')}
+            icon={<Pencil className="size-3.5" />}
+            label={t('auto.components.automations.AutomationsPage.f4612e3f78', 'Edit')}
+            onSelect={() => onEdit(row)}
+          />
+          {copyUrl ? (
+            <MenuItem
+              icon={<Link className="size-3.5" />}
+              label={copyUrlLabel}
+              onSelect={copyUrl}
+            />
+          ) : null}
+          <MenuItem
+            disabled={!allows(row, 'toggle')}
+            icon={
+              automation.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />
+            }
+            label={
+              automation.enabled
+                ? t('auto.components.automations.AutomationsPage.b457436d6a', 'Pause')
+                : t('auto.components.automations.AutomationsPage.376631ef2b', 'Resume')
+            }
+            onSelect={() => onToggle(row)}
+          />
+          {reviewContent ? (
+            <MenuItem
+              icon={<ShieldCheck className="size-3.5" />}
+              label={reviewSetupLabel}
+              onSelect={() => onReviewSetup?.(row, reviewContent)}
+            />
+          ) : null}
+          <MenuSeparator />
+        </>
+      )}
       <MenuItem
         disabled={!allows(row, 'delete')}
         icon={<Trash2 className="size-3.5" />}
@@ -299,8 +295,10 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
               </TooltipContent>
             </Tooltip>
             <span className="flex min-w-0 flex-col">
-              <span className="min-w-0 truncate font-medium">{automation.name}</span>
-              <AutomationWontFireMark automation={automation} bots={bots} />
+              <span className="flex min-w-0 items-center">
+                <span className="min-w-0 truncate font-medium">{automation.name}</span>
+                <AutomationWontFireMark automation={automation} bots={bots} />
+              </span>
               <span
                 className="min-w-0 truncate text-xs text-muted-foreground"
                 title={scheduleLabel}
@@ -321,9 +319,10 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
             enabled={automation.enabled}
             nextRunLabel={nextRun.label}
             nextRunTitle={nextRunTitle}
+            wrapTime={automation.once?.by !== undefined}
             movedToDistro={movedToDistro}
             needsMigration={needsMigration?.(row)}
-            setupSkipped={Boolean(setupReview)}
+            setupSkipped={fullMenu && Boolean(setupReview)}
           />
           <AutomationListLastRunCell snapshot={lastRunSnapshot} now={relativeNow} />
           <DropdownMenu>
@@ -337,46 +336,53 @@ export const AutomationListLocalRow = React.memo(function AutomationListLocalRow
                   'auto.components.automations.AutomationListLocalRows.c92c9463c6',
                   'Automation actions'
                 )}
-                onPointerEnter={preloadAutomationsEditorDialog}
-                onFocus={preloadAutomationsEditorDialog}
+                onPointerEnter={fullMenu ? preloadAutomationsEditorDialog : undefined}
+                onFocus={fullMenu ? preloadAutomationsEditorDialog : undefined}
                 onClick={(event) => event.stopPropagation()}
               >
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
-              {automationRunAvailability.canRunNow ? (
-                dropdownRunItem
-              ) : (
-                <div title={automationRunAvailability.message}>{dropdownRunItem}</div>
+              {fullMenu && (
+                <>
+                  {automationRunAvailability.canRunNow ? (
+                    dropdownRunItem
+                  ) : (
+                    <div title={automationRunAvailability.message}>{dropdownRunItem}</div>
+                  )}
+                  <DropdownMenuItem disabled={!allows(row, 'edit')} onSelect={() => onEdit(row)}>
+                    <Pencil className="size-3.5" />
+                    {t('auto.components.automations.AutomationsPage.f4612e3f78', 'Edit')}
+                  </DropdownMenuItem>
+                  {copyUrl ? (
+                    <DropdownMenuItem onSelect={copyUrl}>
+                      <Link className="size-3.5" />
+                      {copyUrlLabel}
+                    </DropdownMenuItem>
+                  ) : null}
+                  <DropdownMenuItem
+                    disabled={!allows(row, 'toggle')}
+                    onSelect={() => onToggle(row)}
+                  >
+                    {automation.enabled ? (
+                      <Pause className="size-3.5" />
+                    ) : (
+                      <Play className="size-3.5" />
+                    )}
+                    {automation.enabled
+                      ? t('auto.components.automations.AutomationsPage.b457436d6a', 'Pause')
+                      : t('auto.components.automations.AutomationsPage.376631ef2b', 'Resume')}
+                  </DropdownMenuItem>
+                  {reviewContent ? (
+                    <DropdownMenuItem onSelect={() => onReviewSetup?.(row, reviewContent)}>
+                      <ShieldCheck className="size-3.5" />
+                      {reviewSetupLabel}
+                    </DropdownMenuItem>
+                  ) : null}
+                  <DropdownMenuSeparator />
+                </>
               )}
-              <DropdownMenuItem disabled={!allows(row, 'edit')} onSelect={() => onEdit(row)}>
-                <Pencil className="size-3.5" />
-                {t('auto.components.automations.AutomationsPage.f4612e3f78', 'Edit')}
-              </DropdownMenuItem>
-              {copyUrl ? (
-                <DropdownMenuItem onSelect={copyUrl}>
-                  <Link className="size-3.5" />
-                  {copyUrlLabel}
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem disabled={!allows(row, 'toggle')} onSelect={() => onToggle(row)}>
-                {automation.enabled ? (
-                  <Pause className="size-3.5" />
-                ) : (
-                  <Play className="size-3.5" />
-                )}
-                {automation.enabled
-                  ? t('auto.components.automations.AutomationsPage.b457436d6a', 'Pause')
-                  : t('auto.components.automations.AutomationsPage.376631ef2b', 'Resume')}
-              </DropdownMenuItem>
-              {reviewContent ? (
-                <DropdownMenuItem onSelect={() => onReviewSetup?.(row, reviewContent)}>
-                  <ShieldCheck className="size-3.5" />
-                  {reviewSetupLabel}
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuSeparator />
               <DropdownMenuItem
                 variant="destructive"
                 disabled={!allows(row, 'delete')}

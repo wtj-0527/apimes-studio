@@ -100,6 +100,7 @@ export function resolveAutomationHostListRows(
         automation: row.automation,
         catalogRef: entry.stableRef,
         hostLabel: entry.label,
+        firedWait: row.firedWait,
         usageSummary: row.usageSummary ?? null
       }
       capturedRows.push({ rowKey: listRow.key, row })

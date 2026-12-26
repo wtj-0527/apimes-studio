@@ -13,20 +13,11 @@ export function directEndpointListedByHost(
   return row.directEndpointOrigin === undefined && endpoints.includes(row.endpoint)
 }
 
-/**
- * Where to try the desktop, in order, when it no longer lists a saved endpoint it once listed. Only the
- * desktop can say an address is no longer its own; a still-listed endpoint is kept even when it prefers
- * another. Candidates are dialed, never saved, until the phone authenticates at one: an address that
- * left for a moment (Wi-Fi reconnect, Tailscale restart) must not strand the row elsewhere.
- *
- * `crossPaths` is for a phone on Relay, where the saved endpoint may or may not answer: the desktop's
- * addresses on the other path (Tailscale for a LAN row, LAN for a Tailscale row) are tried too. A
- * still-listed row is re-dialed first, so a saved address that still answers is kept.
- */
+// Cross-path discovery tries every LAN adapter, preferring the phone's current /24.
 export function directEndpointCandidates(
   row: HostDirectEndpointFields,
   endpoints: readonly string[],
-  options: { crossPaths?: boolean } = {}
+  options: { crossPaths?: boolean; localNetwork?: string | null } = {}
 ): readonly string[] {
   const listed = endpoints.includes(row.endpoint)
   if (
@@ -39,18 +30,26 @@ export function directEndpointCandidates(
   const tailscale = isTailscaleEndpoint(row.endpoint)
   // The same address on two interfaces is one dial.
   const unique = [...new Set(endpoints)]
-  const sameKind = listed
-    ? [row.endpoint]
-    : nearestFirst(
-        row.endpoint,
-        unique.filter((candidate) => isTailscaleEndpoint(candidate) === tailscale)
-      )
   if (!options.crossPaths) {
-    return sameKind
+    return nearestFirst(
+      row.endpoint,
+      unique.filter((candidate) => isTailscaleEndpoint(candidate) === tailscale)
+    )
   }
-  const otherKind = unique.filter((candidate) => isTailscaleEndpoint(candidate) !== tailscale)
-  // An unlisted Tailscale row's replacements trail LAN: the phone's Tailscale may be off too.
-  return listed || !tailscale ? [...sameKind, ...otherKind] : [...otherKind, ...sameKind]
+  const subnet = options.localNetwork?.split(':')[1]
+  const rank = (endpoint: string) => {
+    if (isTailscaleEndpoint(endpoint)) {
+      return 2
+    }
+    if (
+      subnet &&
+      (endpoint.startsWith(`ws://${subnet}.`) || endpoint.startsWith(`wss://${subnet}.`))
+    ) {
+      return 0
+    }
+    return 1
+  }
+  return nearestFirst(row.endpoint, unique).sort((a, b) => rank(a) - rank(b))
 }
 
 // On a multi-homed desktop, the address nearest the old one (a DHCP move stays in its subnet) is

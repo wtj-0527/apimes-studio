@@ -4,6 +4,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DownloadFolderPolicyTest {
+  @Test fun aNotificationResolvedBeforeResumeOrDuringPauseLaunchesOnceWhenResumed() {
+    val pending = PendingFolderLaunch()
+    var launches = 0
+    pending.ready { launches++ }
+    assertEquals(0, launches)
+    pending.resume()
+    pending.pause()
+    pending.resume()
+    assertEquals(1, launches)
+    pending.pause()
+    pending.ready { launches++ }
+    assertEquals(1, launches)
+    pending.resume()
+    assertEquals(2, launches)
+  }
+
   @Test fun directoryRoutesPrecedeHomesAndOnlyDirectSuccessSuppressesTheHint() {
     val order = listOf(FolderRoute.DIRECTORY, FolderRoute.DOCUMENTS_UI, FolderRoute.MANAGER_HOME, FolderRoute.DOWNLOADS)
     for (success in order + null) {
