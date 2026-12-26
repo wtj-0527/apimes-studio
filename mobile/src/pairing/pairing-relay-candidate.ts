@@ -1,3 +1,4 @@
+import { relayConnectWebSocketUrl } from '../../../src/shared/remote-runtime/relay/client/relay-connect-url'
 import { PairedE2EEAuthenticationError } from '../../../src/shared/remote-runtime/relay/client/paired-e2ee-v2-physical-channel'
 import type { PairingRelay } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { hostStatusProbe } from '../transport/connection/host-status-probe-operations'
@@ -5,6 +6,7 @@ import type { MobileRelayPairingJournal } from './mobile-relay-pairing-journal'
 import { RelayOuterError } from '../../../src/shared/remote-runtime/relay/client/relay-e2ee-link'
 import type { PairingCandidateClient, RelayProgress } from './mobile-relay-physical-client'
 import {
+  RelayDirectorAcceptedInvite,
   RelayDirectorMoveNotNewerError,
   RelayDirectorUnavailable
 } from './mobile-relay-invite-director'
@@ -37,6 +39,7 @@ export function createRecoveringPairingRelayCandidate(args: {
   let closed = false
   let generation = 0
   let idle: ReturnType<typeof setTimeout> | undefined
+  let directorAcceptedInvite = false
   let sentInvite = false
   let client = dial()
 
@@ -125,16 +128,25 @@ export function createRecoveringPairingRelayCandidate(args: {
         throw lastError
       }
       client.close()
+      const combined =
+        directorAcceptedInvite ||
+        relayConnectWebSocketUrl(relay.directorUrl, relay.relayHostId) ===
+          relayConnectWebSocketUrl(relay.cellUrl, relay.relayHostId)
       args.onStage?.('director')
       log(
         'info',
-        `Relay: resolving director (attempt ${attempt + 1}/${maxAttempts})`,
+        combined
+          ? 'Relay: redialing current cell'
+          : `Relay: resolving director (attempt ${attempt + 1}/${maxAttempts})`,
         redactSocketEndpoint(relay.directorUrl)
       )
       try {
         let moved: PairingRelay | undefined
         try {
-          moved = await args.resolveDirector(relay, controller.signal)
+          // A combined server would reserve the invite and spend an attempt on discovery.
+          if (!combined) {
+            moved = await args.resolveDirector(relay, controller.signal)
+          }
         } catch (error) {
           if (!(
             error instanceof RelayDirectorMoveNotNewerError ||
@@ -142,13 +154,19 @@ export function createRecoveringPairingRelayCandidate(args: {
           )) {
             throw error
           }
+          if (error instanceof RelayDirectorAcceptedInvite) {
+            directorAcceptedInvite = true
+            sentInvite = true
+          }
           log(
             'info',
-            error instanceof RelayDirectorUnavailable
-              ? 'Relay: director unavailable'
-              : directorEchoedCurrentAssignment(error, relay)
-                ? 'Relay: director kept current assignment'
-                : 'Relay: director has no newer assignment',
+            directorAcceptedInvite
+              ? 'Relay: director accepted invite without a move'
+              : error instanceof RelayDirectorUnavailable
+                ? 'Relay: director unavailable'
+                : directorEchoedCurrentAssignment(error, relay)
+                  ? 'Relay: director kept current assignment'
+                  : 'Relay: director has no newer assignment',
             redactSocketEndpoint(relay.cellUrl)
           )
         }
@@ -161,7 +179,10 @@ export function createRecoveringPairingRelayCandidate(args: {
           relay = moved
         }
         // A reserved invite cools down for two seconds after the old socket closes.
-        await backOff(attempt, moved ? 0 : sentInvite ? 2_250 : NOT_NEWER_RETRY_FLOOR_MS)
+        await backOff(
+          attempt,
+          moved ? 0 : sentInvite ? INVITE_COOLDOWN_MS : NOT_NEWER_RETRY_FLOOR_MS
+        )
         if (closed || relay.inviteExpiresAt <= args.now()) {
           throw lastError
         }
@@ -185,6 +206,7 @@ export function createRecoveringPairingRelayCandidate(args: {
 }
 
 // Floor confirmed-assignment retries so near-zero jitter cannot hammer the refusing cell.
+export const INVITE_COOLDOWN_MS = 2_250
 const NOT_NEWER_RETRY_FLOOR_MS = 250
 
 function directorEchoedCurrentAssignment(error: unknown, relay: PairingRelay): boolean {
@@ -211,6 +233,6 @@ function isDirectorRecoverable(error: unknown): boolean {
   if (!(error instanceof RelayOuterError)) {
     return true
   }
-  // Retry only failures before invite reservation (4409/4503) or cell arrival (1006); 4429 consumes attempts and must not redial.
+  // Retry only failures before invite reservation (4409/4503) or cell arrival (1006); 4429 may indicate a busy invite or rate limit.
   return error.code === 4409 || error.code === 4503 || error.code === 1006
 }

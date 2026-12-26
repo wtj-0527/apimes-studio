@@ -1,8 +1,13 @@
 import type { PairingRelay } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { relayConnectWebSocketUrl } from '../../../src/shared/remote-runtime/relay/client/relay-connect-url'
-import { RelayMovedSchema } from '../../../src/shared/remote-runtime/relay/mobile-relay-phone-protocol'
+import { RelayOuterError } from '../../../src/shared/remote-runtime/relay/client/relay-e2ee-link'
+import {
+  RelayMovedSchema,
+  RelayPhoneHelloSchema
+} from '../../../src/shared/remote-runtime/relay/mobile-relay-phone-protocol'
 
 export class RelayDirectorUnavailable extends Error {}
+export class RelayDirectorAcceptedInvite extends RelayDirectorUnavailable {}
 
 export class RelayDirectorMoveNotNewerError extends Error {
   readonly cellUrl: string
@@ -73,7 +78,14 @@ export function resolvePairingInviteThroughDirector(args: {
       }
       const moved = RelayMovedSchema.safeParse(value)
       if (!moved.success) {
-        finish(new Error('invalid relay director move'))
+        const hello = RelayPhoneHelloSchema.safeParse(value)
+        if (hello.success && !hello.data.ok) {
+          finish(new RelayOuterError(hello.data.code, true))
+        } else if (hello.success && hello.data.ok && hello.data.credentialKind === 'invite') {
+          finish(new RelayDirectorAcceptedInvite('director accepted invite without a move'))
+        } else {
+          finish(new Error('invalid relay director move'))
+        }
         return
       }
       if (moved.data.assignmentEpoch <= args.relay.assignmentEpoch) {
@@ -100,7 +112,7 @@ export function resolvePairingInviteThroughDirector(args: {
     socket.onerror = () => finish(new RelayDirectorUnavailable('relay director transport error'))
     socket.onclose = (event) => {
       if (!settled) {
-        finish(new Error(`relay director closed before move: ${event.code || 1006}`))
+        finish(new RelayOuterError(event.code || 1006))
       }
     }
 

@@ -1,4 +1,5 @@
 import type { PairingOffer } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
+import { PairingCodeRejectedError } from './pairing-candidate-race'
 import { Platform } from 'react-native'
 import { connect } from '../transport/rpc/direct-rpc-connect'
 import { resolvePairingHostIdentity, savePairedHost } from '../host-catalog/host-store'
@@ -118,6 +119,9 @@ export async function settleMobileRelayPairingRecovery(
     ) {
       lateInstalls.delete(offer)
       return id
+    }
+    if (result === 'abandoned') {
+      throw new PairingCodeRejectedError()
     }
     throw new Error('pairing install not confirmed')
   } finally {

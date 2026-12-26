@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  RelayDirectorAcceptedInvite,
   RelayDirectorMoveNotNewerError,
   resolvePairingInviteThroughDirector
 } from './mobile-relay-invite-director'
@@ -104,4 +105,31 @@ describe('pairing invite director resolution', () => {
       currentAssignmentEpoch: relay.assignmentEpoch
     })
   })
+})
+
+it.each([4401, 4429])('preserves a director hello refusal %i', async (code) => {
+  const socket = new FakeSocket()
+  const resolving = resolvePairingInviteThroughDirector({
+    relay,
+    createSocket: () => socket as unknown as WebSocket
+  })
+  socket.onmessage?.({ data: JSON.stringify({ type: 'relay-hello', ok: false, code }) })
+  await expect(resolving).rejects.toMatchObject({ code, rejectedByRelayHello: true })
+})
+
+it('recognizes an invite reservation when the director also serves a cell', async () => {
+  const socket = new FakeSocket()
+  const resolving = resolvePairingInviteThroughDirector({
+    relay,
+    createSocket: () => socket as unknown as WebSocket
+  })
+  socket.onmessage?.({
+    data: JSON.stringify({
+      type: 'relay-hello',
+      ok: true,
+      credentialKind: 'invite',
+      leaseExpiresAt: Date.now() + 15000
+    })
+  })
+  await expect(resolving).rejects.toBeInstanceOf(RelayDirectorAcceptedInvite)
 })

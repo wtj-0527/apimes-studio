@@ -1,3 +1,4 @@
+import { MobileSourceCopyButton } from '../code-presentation/MobileSourceCopyButton'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
 import { CircleAlert, SearchX, WifiOff, type AppIcon } from '../icons/app-icons'
@@ -162,9 +163,16 @@ function MobileStateDetails({ details }: { details: string }) {
         </Text>
       </Pressable>
       {open ? (
-        <Text style={styles.details} selectable>
-          {details}
-        </Text>
+        <>
+          <MobileSourceCopyButton
+            text={details}
+            showLabel
+            accessibilityLabel={t('common.copy', 'Copy')}
+          />
+          <Text style={styles.details} selectable>
+            {details}
+          </Text>
+        </>
       ) : null}
     </>
   )
@@ -307,7 +315,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     fontSize: 11,
     lineHeight: 15,
     fontFamily: typography.monoFamily,
-    textAlign: 'center'
+    width: '100%',
+    textAlign: 'left'
   },
   action: {
     marginTop: spacing.sm,

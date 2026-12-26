@@ -19,9 +19,12 @@ vi.mock('expo-crypto', () => ({
 vi.mock('expo-constants', () => ({ default: {} }))
 vi.mock('../host-credentials/pairing-keychain', () => ({}))
 
-it.each(['pairing.provisionRelay', 'pairing.getEndpoints'])(
-  'recovers one committed device after losing %s on the 0.0.4 wire protocol',
-  async (lost) => {
+it.each([
+  ['ios', 'pairing.provisionRelay'],
+  ['android', 'pairing.getEndpoints']
+])(
+  '%s recovers one committed device after losing %s on the 0.0.4 wire protocol',
+  async (platform, lost) => {
     const offer = { ...pairingOffer(), endpoint: 'ws://localhost:6800' }
     let journal: MobileRelayPairingJournal | null = null
     let bundle: MobileRelayCredentialBundle | null = null
@@ -86,7 +89,7 @@ it.each(['pairing.provisionRelay', 'pairing.getEndpoints'])(
       offer,
       timeoutMs: 25000,
       dependencies: {
-        platform: 'ios',
+        platform,
         connectRelay,
         resolveHostIdentity: async () => ({ id: 'fixture', name: 'fixture' }),
         saveJournal: async (value) => {
@@ -100,7 +103,7 @@ it.each(['pairing.provisionRelay', 'pairing.getEndpoints'])(
         },
         recoverPendingJournal: async (input) =>
           settleMobileRelayPairingRecovery(input, 8000, {
-            platform: 'ios',
+            platform,
             connectRelay,
             clearJournal,
             loadJournal: async () => journal,

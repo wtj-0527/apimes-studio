@@ -251,33 +251,33 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
       onBinary: (socket, bytes) => {
         this.handleWebSocketBinaryMessage(bytes, socket.ws, socket)
       },
-      onReady: (socket, firstPairedDevice) => {
+      onPaired: (socket, firstPairedDevice) => {
+        const { accountPhone, deviceId, name, scope } = firstPairedDevice
+        const { transport } = socket
+        const tell = (): void =>
+          this.emitDesktopPairingNotification({
+            kind: 'device-paired',
+            deviceId,
+            deviceName: name,
+            scope,
+            source:
+              transport.transport === 'relay' ? 'relay' : (transport.sourceClass ?? 'private'),
+            pairedAt: Date.now(),
+            ...(accountPhone ? { viaAccount: true } : {})
+          })
+        if (accountPhone) {
+          const phones = this.runtime.phoneAccess?.phones
+          void phones?.announceOnce(accountPhone).then((first) => first && tell())
+        } else {
+          tell()
+        }
+      },
+      onReady: (socket) => {
         connectionLog.record('connected', socket)
         this.accountPhones.connected(socket)
         this.teammatePhones.connected(socket)
         if (socket.transport.transport === 'direct') {
           this.authenticatedSourceRecorder.note(socket.transport.sourceClass)
-        }
-        if (firstPairedDevice) {
-          const { accountPhone, deviceId, name, scope } = firstPairedDevice
-          const { transport } = socket
-          const tell = (): void =>
-            this.emitDesktopPairingNotification({
-              kind: 'device-paired',
-              deviceId,
-              deviceName: name,
-              scope,
-              source:
-                transport.transport === 'relay' ? 'relay' : (transport.sourceClass ?? 'private'),
-              pairedAt: Date.now(),
-              ...(accountPhone ? { viaAccount: true } : {})
-            })
-          if (accountPhone) {
-            const phones = this.runtime.phoneAccess?.phones
-            void phones?.announceOnce(accountPhone).then((first) => first && tell())
-          } else {
-            tell()
-          }
         }
         this.mobileRelayPairingProvider?.onDemandStateChanged?.()
         if (socket.clientCapabilities.includes(AGENT_LAUNCH_RUNTIME_CAPABILITY)) {
