@@ -1,5 +1,6 @@
 ; electron-builder accepts one nsis.include; keep every customInstall/customUnInstall hook here.
 
+!include "${__FILEDIR__}\apimes-progress.nsh"
 !include "${__FILEDIR__}\orca-process-check.nsh"
 !include "${__FILEDIR__}\orca-user-path-cleanup.nsh"
 !include "${__FILEDIR__}\orca-other-install-check.nsh"
@@ -10,6 +11,7 @@
   ; Capture the installed DisplayVersion before uninstallOldVersion removes the key so a bridge
   ; build can detect first launch right after updating from a pre-bridge release (< 1.4.307).
   !macro customInit
+    !insertmacro apimesInitProgress
     StrCpy $orcaPreviousDisplayVersion ""
     ReadRegStr $orcaPreviousDisplayVersion SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" "DisplayVersion"
     !ifdef UNINSTALL_REGISTRY_KEY_2

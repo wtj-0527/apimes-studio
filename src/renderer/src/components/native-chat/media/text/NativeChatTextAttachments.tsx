@@ -70,9 +70,10 @@ function StructuredAttachmentScope({
   const imageOwner = useContext(NativeChatMarkdownImageOwnerContext)
   const visualOwner = useNativeChatVisualOwner()
   const context = imageOwner?.runtimeContext ?? null
-  const effectiveTarget = context?.target ?? visualOwner?.target ?? null
+  const effectiveTarget =
+    imageOwner?.attachmentTarget ?? context?.target ?? visualOwner?.target ?? null
   const visible = imageOwner?.isVisible ?? true
-  const owner = JSON.stringify(context)
+  const owner = JSON.stringify([context, effectiveTarget])
   const fileOpen = useNativeChatFileOpen()
   const [selection, setSelection] = useState<{
     owner: string
@@ -104,7 +105,7 @@ function StructuredAttachmentScope({
         isPairedStaged(path)
           ? true
           : isChatAttachmentStorePath(path)
-            ? context !== null
+            ? context !== null || effectiveTarget?.kind === 'environment'
             : Boolean(fileOpen && isAbsoluteChatPath(path)),
       open: (path, text) => {
         if (!visible) {
@@ -157,7 +158,11 @@ function AttachmentButton({
   const onLinkClick = useNativeChatLinkClick()
   const visible = useContext(NativeChatMarkdownImageOwnerContext)?.isVisible ?? true
   const visualOwner = useNativeChatVisualOwner()
-  const effectiveTarget = runtimeContext?.target ?? visualOwner?.target ?? null
+  const effectiveTarget =
+    useContext(NativeChatMarkdownImageOwnerContext)?.attachmentTarget ??
+    runtimeContext?.target ??
+    visualOwner?.target ??
+    null
   const stagedInScope = useIsNativeChatStagedFileInScope(stagedScope, path)
   const staged = Boolean(
     stagedScope && stagedInScope && isPairedStagedAttachmentTarget(effectiveTarget, path)
@@ -267,7 +272,11 @@ export function NativeChatTextAttachments({
 }) {
   const stagedPaths = useNativeChatStagedScopePaths(stagedScope)
   const visualOwner = useNativeChatVisualOwner()
-  const effectiveTarget = runtimeContext?.target ?? visualOwner?.target ?? null
+  const effectiveTarget =
+    useContext(NativeChatMarkdownImageOwnerContext)?.attachmentTarget ??
+    runtimeContext?.target ??
+    visualOwner?.target ??
+    null
   const { paths, text } = useMemo(
     () =>
       structured

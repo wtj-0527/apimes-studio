@@ -294,6 +294,13 @@ function FilePreviewDialog({
           filePath={path}
           title={name}
           save={{
+            streamFrom:
+              !stagedScope &&
+              target?.kind === 'environment' &&
+              (!viewable ||
+                (state.status === 'error' && state.error instanceof AttachmentOverSizeLimitError))
+                ? target
+                : undefined,
             onSave: save,
             disabled: saving || (viewable && !loaded),
             saving

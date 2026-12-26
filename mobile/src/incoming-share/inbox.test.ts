@@ -244,3 +244,63 @@ it('prefers an unsent draft over an earlier timestamp, keeps different notes and
   })
   expect(data.has(`${note.id}/${note.key}`)).toBe(false)
 })
+
+it('persists first online creation and only renews an expired operation after confirmed absence', async () => {
+  const { stageChoice, refreshInbox } = await import('./inbox')
+  const { prepareCreation } = await import('./share-resolution')
+  const { selectionKey } = await import('./share-directory')
+  const { createStructuredAgentSessionOperationId } =
+    await import('../../../src/shared/agent-session/lifecycle/operations/structured-agent-session-mutation')
+  const first = 1766666666666
+  const day = 86400000
+  const choice = {
+    ...visit,
+    hostId: 'pc',
+    computer: 'PC',
+    used: 0,
+    fresh: true,
+    projectKey: 'project',
+    sessionId: ''
+  }
+  const batch = {
+    ...(await refreshInbox('foreground')).batches[0],
+    created: first - 2 * day,
+    intent: { key: selectionKey(choice), hostId: 'pc' }
+  }
+  await stageChoice(batch)
+  vi.setSystemTime(first)
+  const sessions = new Set<string>()
+  const attempt = async (recover: (id: string) => Promise<boolean>) => {
+    const previous = await stageChoice(batch)
+    const next = await prepareCreation(
+      batch,
+      choice,
+      previous,
+      async () => 'codex',
+      recover,
+      (a) => stageChoice(batch, a)
+    )
+    const op = createStructuredAgentSessionOperationId(() => next.id, next.created)
+    if (next.kind === 'create') {
+      sessions.add(op)
+    }
+    return { op, kind: next.kind }
+  }
+  const unavailable = async () => {
+    throw new Error('offline')
+  }
+  const initial = await attempt(unavailable)
+  expect(initial.op.split('-')[0]).toBe(String(first))
+  vi.setSystemTime(first + 1000)
+  expect(await attempt(unavailable)).toEqual(initial)
+  expect(sessions.size).toBe(1)
+  vi.setSystemTime(first + 2 * day)
+  await expect(attempt(unavailable)).rejects.toThrow('offline')
+  expect((await attempt(async () => true)).kind).toBe('recovered')
+  expect(sessions.size).toBe(1)
+  sessions.clear()
+  const renewed = await attempt(async () => false)
+  expect(renewed.op).toBe(`${first + 2 * day}-${initial.op.split('-')[1]}`)
+  expect(await attempt(unavailable)).toEqual(renewed)
+  expect(sessions.size).toBe(1)
+})

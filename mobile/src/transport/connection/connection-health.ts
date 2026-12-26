@@ -90,6 +90,42 @@ export function relayHostCopy(
         'Relay accepts only the latest official app. Update the app; on the same network you can still connect directly.'
       )
     },
+    'app-check-temporary': {
+      kind: 'unreachable',
+      label: () =>
+        t(
+          'apimes.appAttestation.temporary',
+          'App verification couldn’t finish. Try again shortly.'
+        ),
+      detail: t(
+        'apimes.appAttestation.temporaryDetail',
+        'If this keeps happening, report the issue with the connection log.'
+      )
+    },
+    'app-check-offline': {
+      kind: 'unreachable',
+      label: () =>
+        t(
+          'apimes.appAttestation.offline',
+          'Couldn’t reach the app verification server. Try again.'
+        ),
+      detail: t(
+        'apimes.appAttestation.offlineDetail',
+        'Check your internet connection and try again.'
+      )
+    },
+    'app-check-rejected': {
+      kind: 'unreachable',
+      label: () =>
+        t(
+          'apimes.appAttestation.rejected',
+          'This phone failed the official app check. Please report the issue.'
+        ),
+      detail: t(
+        'apimes.appAttestation.rejectedDetail',
+        'Include the connection log in your report.'
+      )
+    },
     // Cell reachability failure says nothing about desktop health, so keep it amber.
     unreachable: {
       kind: 'warning',

@@ -1,3 +1,5 @@
+import { currentAppToken, waitForAppToken } from '../app-attestation/app-token-source'
+import { MOBILE_RELAY_PHONE_CLOSE_REASON } from '../../../src/shared/remote-runtime/relay/mobile-relay-close-codes'
 import { relayConnectWebSocketUrl } from '../../../src/shared/remote-runtime/relay/client/relay-connect-url'
 import { PairedE2EEAuthenticationError } from '../../../src/shared/remote-runtime/relay/client/paired-e2ee-v2-physical-channel'
 import type { PairingRelay } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
@@ -38,14 +40,25 @@ export function createRecoveringPairingRelayCandidate(args: {
   const controller = new AbortController()
   let closed = false
   let generation = 0
+  let dials = 0
   let idle: ReturnType<typeof setTimeout> | undefined
   let directorAcceptedInvite = false
   let sentInvite = false
-  let client = dial()
+  // Share the existing redial budget so a check cannot spend the fifth invitation attempt.
+  const maxAttempts = args.maxRecoveryAttempts ?? 3
+  let retriedCheck = false
+  let sentToken = false
+  const pending = waitForAppToken()
+  let client = pending ? undefined : dial()
+  const sleep =
+    args.sleep ??
+    ((delayMs: number) => new Promise<void>((resolve) => setTimeout(resolve, delayMs)))
 
   function dial() {
+    dials++
     const current = ++generation
     sentInvite = false
+    sentToken = !!currentAppToken()
     args.onStage?.('dial')
     return args.connect(relay, args.onLog, (stage) => {
       if (closed || current !== generation) {
@@ -64,11 +77,11 @@ export function createRecoveringPairingRelayCandidate(args: {
     // Leave room for director lookup (5s), invite cooldown (2s) and another dial.
     idle = setTimeout(() => {
       args.onStage?.('idle')
-      client.close()
+      client?.close()
     }, 8_000)
   }
 
-  async function probe(method: string, params: unknown) {
+  async function probe(client: PairingCandidateClient, method: string, params: unknown) {
     arm()
     try {
       return await client.sendRequest(method, params)
@@ -86,32 +99,76 @@ export function createRecoveringPairingRelayCandidate(args: {
 
   return {
     async sendRequest(method, params) {
+      if (!client) {
+        await pending
+        if (closed || relay.inviteExpiresAt <= args.now()) {
+          throw new Error('pairing cancelled or expired')
+        }
+        client ??= dial()
+      }
       if (method !== hostStatusProbe.operation.method) {
         return client.sendRequest(method, params)
       }
       try {
-        return await probe(method, params)
+        return await probeWithRecovery(client, method, params)
       } catch (error) {
-        if (closed || relay.inviteExpiresAt <= args.now() || !isDirectorRecoverable(error)) {
+        if (
+          closed ||
+          retriedCheck ||
+          dials > maxAttempts ||
+          !(error instanceof RelayOuterError) ||
+          error.code !== 4429 ||
+          error.closeReason !== MOBILE_RELAY_PHONE_CLOSE_REASON.APP_ATTESTATION_REQUIRED ||
+          (sentToken && currentAppToken()) ||
+          relay.inviteExpiresAt <= args.now()
+        ) {
           throw error
         }
-        return recoverThroughDirector(method, params, error)
+        retriedCheck = true
+        client.close()
+        // The cell reserves and charges the invite before checking the app.
+        const readyAt = args.now() + INVITE_COOLDOWN_MS
+        await waitForAppToken(true)
+        if (closed || !currentAppToken()) {
+          throw error
+        }
+        const remaining = readyAt - args.now()
+        if (remaining > 0) {
+          await sleep(remaining)
+        }
+        if (closed || relay.inviteExpiresAt <= args.now() || !currentAppToken()) {
+          throw error
+        }
+        client = dial()
+        return probe(client, method, params)
       }
     },
-    getTranscriptHashB64: () => client.getTranscriptHashB64?.() ?? null,
+    getTranscriptHashB64: () => client?.getTranscriptHashB64?.() ?? null,
     close() {
       clearTimeout(idle)
       closed = true
       controller.abort()
-      client.close()
+      client?.close()
+    }
+  }
+
+  async function probeWithRecovery(
+    active: PairingCandidateClient,
+    method: string,
+    params: unknown
+  ) {
+    try {
+      return await probe(active, method, params)
+    } catch (error) {
+      if (closed || relay.inviteExpiresAt <= args.now() || !isDirectorRecoverable(error)) {
+        throw error
+      }
+      return recoverThroughDirector(method, params, error)
     }
   }
 
   async function recoverThroughDirector(method: string, params: unknown, initialError: unknown) {
-    const maxAttempts = args.maxRecoveryAttempts ?? 3
     const random = args.random ?? Math.random
-    const sleep =
-      args.sleep ?? ((delayMs) => new Promise((resolve) => setTimeout(resolve, delayMs)))
     const backOff = async (attempt: number, floorMs = 0): Promise<void> => {
       const capMs = Math.min(2_000, 100 * 2 ** attempt)
       const delayMs = Math.max(floorMs, Math.floor(random() * (capMs + 1)))
@@ -127,7 +184,7 @@ export function createRecoveringPairingRelayCandidate(args: {
         log('error', 'Relay: recovery gave up', closed ? 'pairing cancelled' : 'invite expired')
         throw lastError
       }
-      client.close()
+      client?.close()
       const combined =
         directorAcceptedInvite ||
         relayConnectWebSocketUrl(relay.directorUrl, relay.relayHostId) ===
@@ -187,7 +244,7 @@ export function createRecoveringPairingRelayCandidate(args: {
           throw lastError
         }
         client = dial()
-        return await probe(method, params)
+        return await probe(client, method, params)
       } catch (error) {
         lastError = error
         if (closed || relay.inviteExpiresAt <= args.now()) {

@@ -23,14 +23,13 @@ import {
   type NativeChatMarkdownImageOwner
 } from '../../native-chat/media/images/native-chat-markdown-image-owner'
 import { NativeChatTextAttachmentScope } from '../../native-chat/media/text/NativeChatTextAttachments'
+import { botTarget } from '@/lib/bot-hosts'
+import { ChatLinkClicks } from '../../native-chat/links/actions/NativeChatLinkProviders'
 import { botErrorMessage } from '../bot-presentation'
 import { useBotTranscriptFollow } from '../use-bot-transcript-follow'
 import { LinkActionPopover } from '@/components/link-actions/LinkActionPopover'
 import { NativeChatFileLinkExistenceContext } from '../../native-chat/links/actions/native-chat-file-link-existence'
-import {
-  NativeChatLinkActionRequestContext,
-  NativeChatLinkClickContext
-} from '../../native-chat/links/actions/native-chat-link-click-context'
+import { NativeChatLinkActionRequestContext } from '../../native-chat/links/actions/native-chat-link-click-context'
 import { NativeChatLinkPeekProvider } from '../../native-chat/links/previews/native-chat-link-peek-context'
 import { BotItemActivityList } from './BotItemActivityList'
 import { useBotItemStatusNotes } from './BotItemStatusNoteDialog'
@@ -229,13 +228,15 @@ export function BotItemBody(
     jumpToLatest()
   }) satisfies Parameters<typeof useBotItemQuestionSteps>[3])
   const fileLinkContext = fileContext?.fileLinkContext ?? null
+  const attachmentTarget = botTarget(bot)
   const imageOwner = useMemo(
     (): NativeChatMarkdownImageOwner => ({
       fileLinkContext,
+      attachmentTarget,
       runtimeContext: runtimeContext ?? null,
       isVisible: true
     }),
-    [fileLinkContext, runtimeContext]
+    [attachmentTarget, fileLinkContext, runtimeContext]
   )
   // `waitingLine`: the question the comment box names, until a reply is on its way.
   const { steps, sent, quick, fromBox, answerNone, answerWaiting, waitingLine, replyMark } =
@@ -303,7 +304,7 @@ export function BotItemBody(
               hostId={bot.hostId}
             >
               <NativeChatFileLinkExistenceContext value={fileContext?.existence ?? null}>
-                <NativeChatLinkClickContext value={links.onLinkClick}>
+                <ChatLinkClicks value={links.onLinkClick}>
                   <NativeChatLinkActionRequestContext value={links.linkActionHost}>
                     <div className="relative flex min-h-0 flex-1 flex-col">
                       <div
@@ -387,7 +388,7 @@ export function BotItemBody(
                       <NativeChatJumpToLatest visible={showJump} onJump={jumpToLatest} />
                     </div>
                   </NativeChatLinkActionRequestContext>
-                </NativeChatLinkClickContext>
+                </ChatLinkClicks>
               </NativeChatFileLinkExistenceContext>
             </NativeChatLinkPeekProvider>
             <LinkActionPopover

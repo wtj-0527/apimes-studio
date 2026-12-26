@@ -1,3 +1,4 @@
+import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { createContext, useMemo } from 'react'
 import {
   useNativeChatImageRuntimeContext,
@@ -12,6 +13,7 @@ export type NativeChatMarkdownImageOwner = {
   runtimeContext: NativeChatImageRuntimeContext
   isVisible: boolean
   sessionId?: string | null
+  attachmentTarget?: RuntimeClientTarget
 }
 
 export const NativeChatMarkdownImageOwnerContext =
@@ -20,13 +22,14 @@ export const NativeChatMarkdownImageOwnerContext =
 export function useNativeChatTabMarkdownImageOwner(
   tabId: string,
   isVisible: boolean,
-  sessionId: string | null
+  sessionId: string | null,
+  attachmentTarget?: RuntimeClientTarget
 ): NativeChatMarkdownImageOwner {
   const fileLinkContext = useNativeChatFileLinkContext(tabId)
   const runtimeContext = useNativeChatImageRuntimeContext(tabId)
   return useMemo(
-    () => ({ fileLinkContext, runtimeContext, isVisible, sessionId }),
-    [fileLinkContext, runtimeContext, isVisible, sessionId]
+    () => ({ fileLinkContext, runtimeContext, isVisible, sessionId, attachmentTarget }),
+    [fileLinkContext, runtimeContext, isVisible, sessionId, attachmentTarget]
   )
 }
 

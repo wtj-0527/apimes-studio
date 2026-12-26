@@ -31,7 +31,6 @@ import {
   structuredAgentSupportProbe
 } from './mobile-structured-create-operations'
 import { randomV4Uuid } from '../../../platform/random-v4-uuid'
-import { createOrcaSessionId } from '../../../../../src/shared/agent-session/identity/orca-session-address'
 import { rememberMobileCreatedStructuredSession } from './mobile-created-structured-sessions'
 
 // Partial: the reply is read before it is checked.
@@ -71,22 +70,6 @@ type CreateSource = {
 export type MobileStructuredResumePreflight = {
   providerSessionId: string
   closingPaneKeys?: string[]
-}
-
-function createParamsFor(
-  agent: TuiAgent,
-  worktree: string,
-  source: CreateSource,
-  tabPlacement: StructuredAgentSessionCreateParams['tabPlacement']
-): StructuredAgentSessionCreateParams {
-  return structuredAgentSessionCreateParams({
-    sessionId: createOrcaSessionId(randomV4Uuid),
-    worktree,
-    agent,
-    ...source,
-    ...(tabPlacement ? { tabPlacement } : {}),
-    randomUuid: randomV4Uuid
-  })
 }
 
 function unknownCreateResult(agent: TuiAgent, error: unknown): MobileStructuredAgentCreateResult {
@@ -181,12 +164,13 @@ async function createSupportRefusal(
 export async function createMobileStructuredAgentSession(
   client: RpcClient,
   worktreeId: string,
-  agent: TuiAgent
+  agent: TuiAgent,
+  replay?: { id: string; created: number }
 ): Promise<MobileStructuredAgentLaunchResult> {
   const worktree = `id:${worktreeId}`
   return (
     (await createSupportRefusal(client, worktree, agent)) ??
-    requestStructuredAgentSessionCreate(client, worktree, agent)
+    requestStructuredAgentSessionCreate(client, worktree, agent, {}, undefined, replay)
   )
 }
 
@@ -241,10 +225,19 @@ async function requestStructuredAgentSessionCreate(
   worktree: string,
   agent: TuiAgent,
   source: CreateSource = {},
-  tabPlacement?: StructuredAgentSessionCreateParams['tabPlacement']
+  tabPlacement?: StructuredAgentSessionCreateParams['tabPlacement'],
+  replay?: { id: string; created: number }
 ): Promise<MobileStructuredAgentCreateResult> {
   const { forkFrom, resumeFrom } = source
-  const params = createParamsFor(agent, worktree, source, tabPlacement)
+  const params = structuredAgentSessionCreateParams({
+    sessionId: replay?.id ?? randomV4Uuid(),
+    worktree,
+    agent,
+    ...source,
+    ...(tabPlacement ? { tabPlacement } : {}),
+    randomUuid: replay ? () => replay.id : randomV4Uuid,
+    now: replay?.created
+  })
   rememberMobileCreatedStructuredSession(params.envelope.sessionId, worktree)
   let response
   let priorCreateOutcomeUnknown = false

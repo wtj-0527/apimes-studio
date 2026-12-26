@@ -196,7 +196,10 @@ export function useNativeChatAttachmentPreviewActions({
   )
 
   const hasMenu =
-    Boolean(resolvedTarget) && Boolean(effectiveTarget) && (canEditInApp || isHtmlFilePath(path))
+    effectiveTarget?.kind !== 'environment' &&
+    Boolean(resolvedTarget) &&
+    Boolean(effectiveTarget) &&
+    (canEditInApp || isHtmlFilePath(path))
 
   const getActions = useCallback(
     () =>
