@@ -192,8 +192,16 @@ export function hostPath(
     routes.set(socket, route)
     attach(socket, route)
   }
+  const handle = pathRequests(control, path, add)
+  return { handle, retire, id, available: () => committed && live() }
+}
+function pathRequests(
+  control: DesktopControl,
+  path: DesktopPath,
+  add: (socket: PeerSocket, route: DesktopRoute) => void
+) {
   let pending = false
-  const handle = (msg: { method: string; offerSdp?: string }, reply: (s: string) => void) => {
+  return (msg: { method: string; offerSdp?: string }, reply: (s: string) => void) => {
     if (!control.mayOpen() || pending || path.busy) {
       return reply('null')
     }
@@ -228,5 +236,4 @@ export function hostPath(
     }
     reply('null')
   }
-  return { handle, retire, id, available: () => committed && live() }
 }

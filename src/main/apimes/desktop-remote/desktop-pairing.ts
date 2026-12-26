@@ -1,6 +1,6 @@
 import { desktopRoutes } from '../../../shared/apimes/desktop-remote'
 import { DesktopMeasurement } from './desktop-measurement'
-import { DesktopInvitations, matchesGrant } from './desktop-invitations'
+import { DesktopInvitations, matchesGrant, sameClaim } from './desktop-invitations'
 import { RuntimeEnvironmentStoreError } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { randomUUID } from 'node:crypto'
@@ -254,13 +254,7 @@ export class DesktopService extends DesktopInvitations {
           throw new Error('expired')
         }
         p = await api.call<DesktopPairing>('status', { claimId: cmd.id })
-        if (
-          !this.claims.has(cmd.id) ||
-          previous.claimId !== p.claimId ||
-          previous.inviteId !== p.inviteId ||
-          previous.hostKey !== p.hostKey ||
-          previous.hostPublicKeyB64 !== p.hostPublicKeyB64
-        ) {
+        if (!this.claims.has(cmd.id) || !sameClaim(previous, p)) {
           throw new Error('invalid_proof')
         }
       } else {

@@ -7,6 +7,7 @@ import { desktopFeature } from './desktop-link-features'
 import { DesktopControlStrikes } from './desktop-control-strikes'
 import type { Carrier, Candidate, Hooks } from './desktop-path-types'
 export type { Carrier } from './desktop-path-types'
+type ActiveMessage = Parameters<DesktopDelivery['receive']>[0] & { type?: string; id?: string }
 export class DesktopPath {
   private epoch = 0
   private key: Buffer
@@ -81,36 +82,7 @@ export class DesktopPath {
       }
       const msg = JSON.parse(raw)
       if (path === this.current) {
-        this.releaseOld()
-        if (msg.type === 'bind') {
-          const tracker = this.controlStrikes.get(path) ?? new DesktopControlStrikes()
-          const strikes = tracker.record(performance.now())
-          this.controlStrikes.set(path, tracker)
-          if (strikes > 5) {
-            throw new Error('control_flood')
-          }
-          return
-        }
-        if (msg.type === 'end') {
-          return this.hooks.expire()
-        }
-        if (msg.type === 'ping') {
-          return path.send(JSON.stringify({ type: 'pong', id: msg.id }))
-        }
-        if (msg.type === 'pong') {
-          if (this.challenge && this.challenge === msg.id) {
-            this.rtt = 0.75 * this.rtt + 0.25 * (performance.now() - this.sent)
-            this.misses = 0
-            this.challenge = undefined
-            clearTimeout(this.pulse)
-            this.pulse = setTimeout(this.tick, 2000)
-          }
-          return
-        }
-        if (this.uncertain) {
-          return
-        }
-        return this.delivery.receive(msg)
+        return this.receiveActive(path, msg)
       }
       if (
         this.side === 'host' &&
@@ -178,6 +150,38 @@ export class DesktopPath {
     } catch {
       this.drop(path)
     }
+  }
+  private receiveActive(path: Carrier, msg: ActiveMessage) {
+    this.releaseOld()
+    if (msg.type === 'bind') {
+      const tracker = this.controlStrikes.get(path) ?? new DesktopControlStrikes()
+      const strikes = tracker.record(performance.now())
+      this.controlStrikes.set(path, tracker)
+      if (strikes > 5) {
+        throw new Error('control_flood')
+      }
+      return
+    }
+    if (msg.type === 'end') {
+      return this.hooks.expire()
+    }
+    if (msg.type === 'ping') {
+      return path.send(JSON.stringify({ type: 'pong', id: msg.id }))
+    }
+    if (msg.type === 'pong') {
+      if (this.challenge && this.challenge === msg.id) {
+        this.rtt = 0.75 * this.rtt + 0.25 * (performance.now() - this.sent)
+        this.misses = 0
+        this.challenge = undefined
+        clearTimeout(this.pulse)
+        this.pulse = setTimeout(this.tick, 2000)
+      }
+      return
+    }
+    if (this.uncertain) {
+      return
+    }
+    return this.delivery.receive(msg)
   }
   private commit({ path, key, epoch, timer }: Candidate, cursor: number) {
     clearTimeout(timer)
