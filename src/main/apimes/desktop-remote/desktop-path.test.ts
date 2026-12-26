@@ -134,7 +134,7 @@ it('invalidates a disabled candidate even if the ready frame is already in fligh
   expect(client.active).toBe(active.device)
   expect(host.active).toBe(active.server)
 })
-it('ignores old and unsolicited replies on a one-way black hole', () => {
+it('ignores inbound traffic and unsolicited replies on a one-way black hole', () => {
   vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
   const { client, offer } = pair()
   const current = offer('direct')
@@ -142,7 +142,7 @@ it('ignores old and unsolicited replies on a one-way black hole', () => {
   vi.advanceTimersByTime(2000)
   current.frames.shift()!()
   vi.advanceTimersByTime(1100)
-  current.frames.at(-1)!()
+  current.frames[0]!()
   client.receive(current.device, JSON.stringify({ type: 'pong', id: 'stale' }))
   vi.advanceTimersByTime(3900)
   expect(client.recovering).toBe(true)

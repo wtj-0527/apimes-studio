@@ -1,8 +1,9 @@
 import { timingSafeEqual } from 'node:crypto'
-import { mac, resumeSecret } from './desktop-path-proof'
+import { mac } from './desktop-path-proof'
 export { resumeSecret, validSecret } from './desktop-path-proof'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import type { DesktopDelivery } from './desktop-delivery'
+import { DesktopPathHeartbeat } from './desktop-path-heartbeat'
 import { desktopFeature } from './desktop-link-features'
 import { DesktopControlStrikes } from './desktop-control-strikes'
 import type { Carrier, Candidate, Hooks } from './desktop-path-types'
@@ -23,11 +24,7 @@ export class DesktopPath {
   private pending?: Candidate
   private uncertain?: { epoch: number; key: Buffer }
   private expiry?: NodeJS.Timeout
-  private pulse?: NodeJS.Timeout
-  private challenge?: string
-  private sent = 0
-  private rtt = 200
-  private misses = 0
+  private heartbeat: DesktopPathHeartbeat
   private closed = false
   private controlStrikes = new WeakMap<object, DesktopControlStrikes>()
   constructor(
@@ -38,6 +35,7 @@ export class DesktopPath {
     private hooks: Hooks
   ) {
     this.key = Buffer.from(secret, 'base64url')
+    this.heartbeat = new DesktopPathHeartbeat(hooks.suspect, (path) => this.drop(path))
   }
   get active() {
     return this.current
@@ -169,19 +167,17 @@ export class DesktopPath {
       return path.send(JSON.stringify({ type: 'pong', id: msg.id }))
     }
     if (msg.type === 'pong') {
-      if (this.challenge && this.challenge === msg.id) {
-        this.rtt = 0.75 * this.rtt + 0.25 * (performance.now() - this.sent)
-        this.misses = 0
-        this.challenge = undefined
-        clearTimeout(this.pulse)
-        this.pulse = setTimeout(this.tick, 2000)
-      }
+      this.heartbeat.pong(msg.id)
       return
     }
     if (this.uncertain) {
       return
     }
-    return this.delivery.receive(msg)
+    const confirmed = this.delivery.confirmed
+    this.delivery.receive(msg)
+    if (this.current === path && this.delivery.confirmed > confirmed) {
+      this.heartbeat.progress()
+    }
   }
   private commit({ path, key, epoch, timer }: Candidate, cursor: number) {
     clearTimeout(timer)
@@ -204,37 +200,9 @@ export class DesktopPath {
       path.send(JSON.stringify({ ack: this.delivery.cursor }))
       old.close()
     }
-    this.challenge = undefined
-    this.misses = 0
-    clearTimeout(this.pulse)
     if (desktopFeature('heartbeat')) {
-      this.pulse = setTimeout(this.tick, 2000)
+      this.heartbeat.start(path)
     }
-  }
-  private tick = () => {
-    const path = this.current
-    if (!path) {
-      return
-    }
-    const timeout = () => Math.min(4000, Math.max(1000 + this.misses * 500, 4 * this.rtt))
-    const elapsed = performance.now() - this.sent
-    if (this.challenge && elapsed < timeout() + 1000) {
-      this.misses++
-      if (this.misses === 2) {
-        this.hooks.suspect()
-      }
-      if (this.misses >= 3) {
-        return this.drop(path)
-      }
-    }
-    this.challenge = resumeSecret()
-    this.sent = performance.now()
-    try {
-      path.send(JSON.stringify({ type: 'ping', id: this.challenge }))
-    } catch {
-      return this.drop(path)
-    }
-    this.pulse = setTimeout(this.tick, timeout())
   }
   restrict(routes: DesktopRoute[]) {
     if (this.pending && !routes.includes(this.pending.path.route)) {
@@ -265,7 +233,7 @@ export class DesktopPath {
     }
     if (this.current === path) {
       this.current = undefined
-      clearTimeout(this.pulse)
+      this.heartbeat.stop()
       this.delivery.detach()
       this.expiry ??= setTimeout(this.hooks.expire, 90000)
       this.hooks.lost()
@@ -279,7 +247,7 @@ export class DesktopPath {
     this.closed = true
     this.releaseOld()
     clearTimeout(this.expiry)
-    clearTimeout(this.pulse)
+    this.heartbeat.stop()
     clearTimeout(this.pending?.timer)
     this.key.fill(0)
     this.pending?.key.fill(0)

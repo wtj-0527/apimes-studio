@@ -54,6 +54,9 @@ export class DesktopDelivery {
   get cursor() {
     return this.received
   }
+  get confirmed() {
+    return this.ack
+  }
   get bytes() {
     return this.used
   }
