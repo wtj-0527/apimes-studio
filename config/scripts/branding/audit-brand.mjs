@@ -1,5 +1,6 @@
 import { auditWindowTitles } from './audit-window-titles.mjs'
 import { isWorkerMetadataProbe, runtimeNameFindings } from './audit-runtime-names.mjs'
+import { mobileNativeNameFindings } from './audit-mobile-native-names.mjs'
 import { appSentenceFindings } from './app-sentences.mjs'
 import { inAppMail, stale, unapprovedPluginCopy } from './brand-copy-policy.mjs'
 export { stale } from './brand-copy-policy.mjs'
@@ -493,7 +494,10 @@ function audit() {
       continue
     }
     const source = data.toString()
-    for (const [line, name] of runtimeNameFindings(file, source)) {
+    for (const [line, name] of [
+      ...runtimeNameFindings(file, source),
+      ...mobileNativeNameFindings(file, source)
+    ]) {
       findings++
       console.error(file, line, name)
     }
