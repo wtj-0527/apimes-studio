@@ -81,3 +81,42 @@ it.each(['revoked', 'rejected', 'accepted'])(
     control.close()
   }
 )
+it.each([true, false])(
+  'only an explicit capability shutdown can fall back to a live lease (%s)',
+  async (disabled) => {
+    vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
+    const control = new Recovery()
+    control['authenticated'] = true
+    let enabled = true
+    control.negotiate(
+      {
+        enabled: () => enabled,
+        disabled: () => disabled,
+        async request(action, body, operationId) {
+          if (action === 'watch') {
+            return { changed: false, serverNow: 0 }
+          }
+          return {
+            ...body,
+            operationId,
+            serverNow: 0,
+            side: 'host',
+            expiresAt: 30000,
+            offlineUntil: 300000,
+            planExpiresAt: 900000
+          }
+        }
+      },
+      'grant',
+      'old'
+    )
+    control.connected('direct')
+    await control.approved
+    enabled = false
+    await vi.advanceTimersByTimeAsync(251)
+    expect(control.independent).toBe(false)
+    expect(control.live()).toBe(disabled)
+    await vi.advanceTimersByTimeAsync(30000)
+    expect(control.live()).toBe(false)
+  }
+)

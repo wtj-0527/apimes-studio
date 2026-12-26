@@ -33,15 +33,11 @@ export abstract class DesktopRecovery {
     this.authorization?.pause()
   }
   wake() {
-    if (this.asleep === undefined) {
-      return
+    if (this.asleep !== undefined) {
+      const elapsed = Date.now() - this.asleep
+      this.asleep = undefined
+      this.authorization?.wake(elapsed)
     }
-    const elapsed = Date.now() - this.asleep
-    this.asleep = undefined
-    if (elapsed < 0 || elapsed >= 90000) {
-      return this.close()
-    }
-    this.authorization?.wake(elapsed)
   }
   get approved() {
     return this.authorization?.approved.promise
@@ -125,6 +121,16 @@ export abstract class DesktopRecovery {
     })
   }
   private refused(reason: string) {
+    if (
+      reason === 'rollback' &&
+      !this.replacement &&
+      this.paired &&
+      performance.now() < this.deadline
+    ) {
+      this.negotiate()
+      this.trace('lease_only')
+      return
+    }
     if (reason === 'revoked' && this.replacement) {
       this.retire?.()
       this.authorization = undefined
@@ -215,17 +221,6 @@ export abstract class DesktopRecovery {
   dataCloseCode?: number
   directResult?: (success: boolean) => void
   dataBuffered = () => 0
-  private diagnostics() {
-    return {
-      side: this.side,
-      ...(this.dataCloseCode === undefined ? {} : { dataCloseCode: this.dataCloseCode }),
-      relayStage: this.relayStage,
-      relayBufferedBytes: this.ws?.bufferedAmount ?? 0,
-      queuedBytes: this.lanes.queuedBytes(),
-      dataBufferedBytes: this.dataBuffered(),
-      ...(this.relayCloseCode === undefined ? {} : { relayCloseCode: this.relayCloseCode })
-    }
-  }
   stopWith(reason: string) {
     if (!this.signal.aborted) {
       this.trace(reason)
@@ -238,7 +233,13 @@ export abstract class DesktopRecovery {
       attributes: {
         reason,
         stage: this.stage,
-        ...this.diagnostics(),
+        side: this.side,
+        dataCloseCode: this.dataCloseCode,
+        relayCloseCode: this.relayCloseCode,
+        relayStage: this.relayStage,
+        relayBufferedBytes: this.ws?.bufferedAmount ?? 0,
+        queuedBytes: this.lanes.queuedBytes(),
+        dataBufferedBytes: this.dataBuffered(),
         route: this.route ?? 'connecting',
         durationMs: Math.round(performance.now() - this.started),
         recoveryMs:
@@ -249,10 +250,7 @@ export abstract class DesktopRecovery {
   }
   protected end(reason: string) {
     this.denied = true
-    if (!this.signal.aborted) {
-      this.trace(reason)
-    }
-    this.close()
+    this.stopWith(reason)
   }
   protected failed(error: unknown, retry: () => void) {
     if (this.signal.aborted) {

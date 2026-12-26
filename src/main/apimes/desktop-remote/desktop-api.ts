@@ -15,7 +15,8 @@ import type { OrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile
 import {
   getActiveOrcaSessionAccount,
   getActiveOrcaSessionProfile,
-  isActiveCloudFlagOn
+  isActiveCloudFlagOn,
+  isActiveCloudFlagOff
 } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
 
@@ -108,6 +109,7 @@ export class DesktopApi {
     return getActiveOrcaSessionAccount() === this.userId && enabled()
   }
   readonly authority: DesktopAuthority = {
+    disabled: () => this.current() && isActiveCloudFlagOff('desktopRenewV1'),
     blockedWatch: () => startSpan('desktop.authorization.watch_blocked', { kind: 'client' }).end(),
     enabled: () =>
       this.current() && desktopFeature('renew') && isActiveCloudFlagOn('desktopRenewV1'),
