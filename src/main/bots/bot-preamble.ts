@@ -33,7 +33,7 @@ import { teamSharingOn } from './team-share/team-sharing-switch'
 import { APIMES_STUDIO_CLI_SHELL_LAUNCHER } from '../../shared/cli/orca-cli-display-command'
 import { windowsSandboxCliEscalationRule } from '../../shared/cli/windows-sandbox-cli-escalation'
 import { cliCommandName } from '../../shared/branding/apimes-machine-names'
-import { applyApimesAgentBrand } from '../../shared/branding/apimes-brand'
+import { applyApimesAgentBrand, verbatim } from '../../shared/branding/apimes-brand'
 
 // Windows shells don't expand the launcher's form.
 export const BOT_ORCA_CLI =
@@ -159,9 +159,9 @@ const firstRunText = (soulRule: string): string =>
   ].join('\n\n')
 
 /** What a new bot's Chat turn carries while first run lasts when it may write SOUL.md. */
-export const BOT_FIRST_RUN_RULES = firstRunText(WRITE_SOUL_RULE)
+export const BOT_FIRST_RUN_RULES = applyApimesAgentBrand(firstRunText(WRITE_SOUL_RULE))
 /** The same, when SOUL.md may be its owner's: the bot keeps what is in it and only adds to it. */
-export const BOT_APPEND_FIRST_RUN_RULES = firstRunText(APPEND_SOUL_RULE)
+export const BOT_APPEND_FIRST_RUN_RULES = applyApimesAgentBrand(firstRunText(APPEND_SOUL_RULE))
 
 /** Keeps the first `cap` lines and says how many were left out. */
 export function capBotMemoryIndex(text: string, cap = BOT_MEMORY_INDEX_LINE_CAP): string {
@@ -187,7 +187,7 @@ export type BotRulesOwner = Pick<Bot, 'name'> & BotChatAppLinks & BotWakeConnect
 
 /** Short lines for connected non-Slack chat apps with an available entry point, built per bot outside the shared cache. */
 export const botChatAppLines = (chatApps: readonly ChatAppSource[] | undefined): string[] =>
-  buildNonSlackChatAppLines('orca', chatApps)
+  buildNonSlackChatAppLines(cliCommandName('orca'), chatApps)
 
 export function buildBotPreamble(
   input: {
@@ -203,7 +203,7 @@ export function buildBotPreamble(
   const soul = input.soul?.trim() ?? ''
   return [
     applyApimesAgentBrand(
-      `You are ${input.name}, a bot that runs in Orca. Your home is the current folder.`
+      `You are ${verbatim(input.name)}, a bot that runs in Orca. Your home is the current folder.`
     ),
     block,
     `## SOUL.md\n\n${soul || '(empty)'}`,
@@ -284,8 +284,8 @@ export function botRulesBlock(
       workLine: WHO_YOU_ACT_AS_WORK,
       slackLine: WHO_YOU_ACT_AS_SLACK,
       afterSlackLines: WHO_YOU_ACT_AS_AFTER_SLACK,
-      slackLeaveThreadRule: SLACK_LEAVE_THREAD_RULE,
-      slackGuideLine: SLACK_GUIDE_LINE
+      slackLeaveThreadRule: applyApimesAgentBrand(SLACK_LEAVE_THREAD_RULE),
+      slackGuideLine: applyApimesAgentBrand(SLACK_GUIDE_LINE)
     }
   )
 }

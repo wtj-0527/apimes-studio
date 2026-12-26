@@ -103,9 +103,11 @@ export type SavedBrowserScreenshot = Omit<BrowserScreenshotResult, 'data'> & {
   expiresAt?: string
 }
 
+const legacyDirName = 'orca-browser-screenshots'
 const BROWSER_SCREENSHOT_TEMP_DIR = {
   envVar: 'APIMES_STUDIO_BROWSER_SCREENSHOT_TMPDIR',
-  dirName: orcaFileName('orca-browser-screenshots')
+  dirName: orcaFileName(legacyDirName),
+  legacyDirName
 }
 
 // Base64 is unreadable to an agent and the host's disk may be another machine, so save it here.

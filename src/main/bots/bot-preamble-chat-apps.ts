@@ -1,4 +1,5 @@
 // Per-bot chat app tool lines rendered outside the shared bot-preamble rules cache.
+import { applyApimesAgentBrand } from '../../shared/branding/apimes-brand'
 import { CHAT_APPS, type ChatAppSource } from '../../shared/connectors/chat-app-registry'
 
 const LEAVE_APPS: Partial<Record<ChatAppSource, string>> = {
@@ -96,7 +97,7 @@ export function renderBotBlockWithChatApps(
     ...extraLines,
     ...options.afterSlackLines
   ]
-  const identity = `## Who you act as\n\n${identityLines.join('\n')}`
+  const identity = applyApimesAgentBrand(`## Who you act as\n\n${identityLines.join('\n')}`)
   const rules =
     leaveApps === 'Slack'
       ? sections.rules
