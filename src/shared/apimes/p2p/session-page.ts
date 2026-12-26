@@ -7,7 +7,7 @@ export function sessionPage(
   stun: readonly string[] = P2P_DIAGNOSTICS_STUN_URLS
 ) {
   return `(() => {
- const pc = new RTCPeerConnection({iceServers:[{urls:${JSON.stringify(stun)}}]})
+ const pc = new RTCPeerConnection({iceServers:${JSON.stringify(stun.length ? [{ urls: stun }] : [])}})
  const dc = pc.createDataChannel('paired-v1',{negotiated:true,id:0,ordered:true})
  ${desktop ? "const stats = globalThis.observeChannel?.('session',pc); stats?.attach(dc)" : ''}
  const pending = []
