@@ -97,7 +97,7 @@ export function refreshInbox(trigger: 'foreground' | 'cleanup' = 'cleanup') {
     }
   })
 }
-export function stageChoice(batch: Batch) {
+export function stageChoice(batch: Batch, attempt?: { created: number; agent: string }) {
   return serialize(async (store) => {
     const existing = await read(store, batch.id)
     if (
@@ -108,7 +108,10 @@ export function stageChoice(batch: Batch) {
     ) {
       throw new Error('Share unavailable')
     }
-    await store.write(batch.id, JSON.stringify({ ...batch, presentation: 'choosing' }))
+    const key = batch.intent.key
+    const attempts = attempt ? { ...existing.attempts, [key]: attempt } : existing.attempts
+    await store.write(batch.id, JSON.stringify({ ...batch, attempts, presentation: 'choosing' }))
+    return attempts?.[key]
   })
 }
 export function choose(batch: Batch, target: Target) {

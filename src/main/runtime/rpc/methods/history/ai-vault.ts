@@ -1,3 +1,4 @@
+import { limitShareChats } from '../../../../../shared/ai-vault/share-directory-limit'
 import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { isStructuredWorkerChat } from '../../../orchestration/terminal-authority/structured-sessions/structured-worker-custody'
 import { isBotGroupMemberSession } from '../../../../../shared/bots/bot-group'
@@ -157,8 +158,11 @@ export const AI_VAULT_METHODS = [
             ]
           })
           .sort((a, b) => b.used - a.used)
-          .slice(0, 500)
-        return { sessions, issues: [], shareDirectory: true }
+        return {
+          sessions: limitShareChats(sessions, 500, (row) => row.worker),
+          issues: [],
+          shareDirectory: true
+        }
       }
       let result
       try {

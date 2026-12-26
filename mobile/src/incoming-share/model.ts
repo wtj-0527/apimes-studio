@@ -36,6 +36,9 @@ export const batchSchema = z.object({
   items: z.array(itemSchema),
   note: z.string().optional(),
   target: targetSchema.optional(),
+  attempts: z
+    .record(z.string().length(64), z.object({ created: z.number().int(), agent: z.string() }))
+    .optional(),
   intent: z
     .object({ key: z.string().length(64), hostId: z.string(), project: z.string().optional() })
     .optional(),

@@ -1,3 +1,4 @@
+import { limitShareChats } from '../../../src/shared/ai-vault/share-directory-limit'
 import { expect, it } from 'vitest'
 import {
   projectsFor,
@@ -8,7 +9,7 @@ import {
   isWorker
 } from './share-directory'
 import { snapshotHosts, snapshotJSON } from './share-snapshot'
-import { creationIdentity, resolveOnce } from './share-resolution'
+import { creationSessionId, resolveOnce } from './share-resolution'
 import { retainedBatch, decodePublishedBatch } from './model'
 
 const pc = { id: 'pc', name: 'Studio' }
@@ -95,13 +96,13 @@ it('keeps only display fields and opaque choices through disconnect and drops re
 })
 it('shares one in-flight resolution and retries a failed create with its original identity', async () => {
   const batch = { id, created: 1766666666666 }
-  const original = creationIdentity(batch, project.entry)
+  const original = creationSessionId(batch, project.entry)
   const first = resolveOnce(id, async () => {
     throw new Error('lost')
   })
   expect(resolveOnce(id, async () => list[3])).toBe(first)
   await expect(first).rejects.toThrow('lost')
-  expect(creationIdentity({ ...batch }, { ...project.entry, title: 'renamed' })).toEqual(original)
+  expect(creationSessionId({ ...batch }, { ...project.entry, title: 'renamed' })).toEqual(original)
   await expect(resolveOnce(id, async () => list[3])).resolves.toMatchObject({ sessionId: 'one' })
 })
 it('preserves a pending note and file for reselection after unpairing', () => {
@@ -125,4 +126,32 @@ it('preserves a pending note and file for reselection after unpairing', () => {
     note: 'note',
     items: [{ key: id }]
   })
+})
+
+it('reserves project, desktop and global quotas for older ordinary chats', () => {
+  const workers = Array.from({ length: 600 }, (_, i) => ({
+    ...list[2],
+    sessionId: 'w' + i,
+    projectKey: String(Math.floor(i / 20))
+  }))
+  const ordinary = Array.from({ length: 5 }, (_, i) => ({
+    ...list[3],
+    sessionId: 's' + i,
+    projectKey: '0'
+  }))
+  const desktop = limitShareChats([...workers, ...ordinary], 500, isWorker)
+  expect(desktop).toHaveLength(500)
+  expect(desktop.slice(-5)).toEqual(ordinary)
+  const projectRows = snapshotHosts(
+    [pc],
+    [...workers.slice(0, 30).map((r) => ({ ...r, projectKey: '0' })), ...ordinary],
+    ['pc'],
+    100
+  )[0].rows
+  expect(projectRows).toHaveLength(20)
+  expect(projectRows.filter((r) => !r.worker).map((r) => r.key)).toEqual(ordinary.map(selectionKey))
+  const all = snapshotHosts([pc], [...workers, ...ordinary], ['pc'], 100)
+  const saved = JSON.parse(snapshotJSON(all, null)).hosts[0].rows
+  expect(saved).toHaveLength(500)
+  expect(saved.slice(-5)).toEqual(JSON.parse(JSON.stringify(projectRows.slice(-5))))
 })

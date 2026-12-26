@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { waitForHistorySlot } from './share-history-limit'
+import { useEffect, useRef, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { SHARE_DIRECTORY_CAPABILITY } from '../../../src/shared/ai-vault/contracts/ai-vault-runtime-capabilities'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
@@ -48,6 +49,7 @@ export function useShareHistory(
   requested: readonly string[],
   background: boolean
 ) {
+  const starts = useRef(new Map<string, number>())
   const [count, setCount] = useState(0)
   useEffect(() => {
     if (!background || count >= projects.length) {
@@ -65,7 +67,7 @@ export function useShareHistory(
         (i < count || requested.includes('*') || requested.includes(project.entry.projectKey ?? ''))
       return {
         queryKey: [
-          'share-directory',
+          background ? 'share-snapshot' : 'share-directory',
           project.entry.projectKey,
           project.rows.map((r) => [r.worktreeId, r.lastActivityAt])
         ],
@@ -74,13 +76,17 @@ export function useShareHistory(
           previous: { queryKey: readonly unknown[] } | undefined
         ) => (previous?.queryKey[1] === project.entry.projectKey ? prior : undefined),
         enabled,
-        queryFn: ({ signal }: { signal: AbortSignal }) => {
+        queryFn: async ({ signal }: { signal: AbortSignal }) => {
           if (!client) {
             throw new Error('Offline')
           }
+          if (background && project.entry.projectKey) {
+            await waitForHistorySlot(starts.current, project.entry.projectKey, signal)
+          }
           return readProject(project, client, signal)
         },
-        staleTime: 30000,
+        staleTime: background ? 60000 : 0,
+        refetchOnWindowFocus: !background,
         retry: false
       }
     })

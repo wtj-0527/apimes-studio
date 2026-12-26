@@ -1,3 +1,4 @@
+import { limitShareChats } from '../../../src/shared/ai-vault/share-directory-limit'
 import { parseBotAvatar } from '../../../src/shared/bot-avatar'
 import { selectionKey, isWorker } from './share-directory'
 import type { ShareTarget } from './share-targets'
@@ -30,19 +31,23 @@ export function snapshotHosts(
   now: number
 ) {
   return hosts.map(({ id, name }) => {
-    const counts = new Map<string, number>()
-    const rows = targets
-      .filter((t) => t.hostId === id)
-      .filter((t) => {
-        if (t.home || t.fresh) {
-          return true
-        }
-        const key = t.bot?.id ?? t.projectKey ?? ''
-        const count = counts.get(key) ?? 0
-        counts.set(key, count + 1)
-        return count < (t.bot ? 10 : 20)
-      })
-      .map(encodeRow)
+    const groups = new Map<string, ShareTarget[]>()
+    const choices = targets.filter((t) => t.hostId === id)
+    for (const row of choices) {
+      if (row.home || row.fresh) {
+        continue
+      }
+      const key = row.bot?.id ?? row.projectKey ?? ''
+      const group = groups.get(key) ?? []
+      group.push(row)
+      groups.set(key, group)
+    }
+    const allowed = new Set(
+      [...groups.values()].flatMap((group) =>
+        limitShareChats(group, group[0].bot ? 10 : 20, isWorker)
+      )
+    )
+    const rows = choices.filter((t) => t.home || t.fresh || allowed.has(t)).map(encodeRow)
     return { id, name: label(name) ?? '', updated: online.includes(id) ? now : 0, rows }
   })
 }
@@ -62,17 +67,25 @@ export function snapshotJSON(hosts: Computer[], previous: string | null) {
       ? { ...cached, name: label(h.name) ?? '' }
       : { ...h, name: label(h.name) ?? '' }
   })
-  let remaining = 500
+  const chats = next.flatMap((h) => h.rows.filter((r) => !r.home && !r.fresh))
+  const allowed = new Set(limitShareChats(chats, 500, (r) => r.worker))
   const snapshot = {
     version: 2,
     hosts: next.map((h) => ({
       ...h,
-      rows: h.rows.filter((r) => r.home || r.fresh || remaining-- > 0)
+      rows: h.rows.filter((r) => r.home || r.fresh || allowed.has(r))
     }))
   }
   const bytes = (value: string) => new TextEncoder().encode(value).length
   let json = JSON.stringify(snapshot)
   while (bytes(json) > 1024 * 1024) {
+    if (snapshot.hosts.some((h) => h.rows.some((r) => r.worker))) {
+      for (const h of snapshot.hosts) {
+        h.rows = h.rows.filter((r) => !r.worker)
+      }
+      json = JSON.stringify(snapshot)
+      continue
+    }
     const largest = snapshot.hosts.reduce((a, b) => (a.rows.length > b.rows.length ? a : b))
     if (!largest.rows.length) {
       throw new Error('Snapshot too large')
