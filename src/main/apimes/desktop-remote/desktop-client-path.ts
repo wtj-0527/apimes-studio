@@ -1,3 +1,4 @@
+import { CandidateCooldown, verifyCandidate } from './desktop-candidate'
 import { DesktopPath, type Carrier } from './desktop-path'
 import { DesktopDelivery } from './desktop-delivery'
 import { authenticate, exchange, type Socket } from './desktop-authenticate'
@@ -35,7 +36,8 @@ export function clientPath(
   let ready = false
   let timer: NodeJS.Timeout | undefined
   let sequence = 0
-  let allowed = plan
+  const cooldown = new CandidateCooldown()
+  let allowed = control.preferredRoutes ?? plan
   let last = performance.now()
   let brief: NodeJS.Timeout | undefined
   let waiting: NodeJS.Timeout | undefined
@@ -71,6 +73,7 @@ export function clientPath(
       schedule(false)
     },
     active: (carrier) => {
+      cooldown.reset(carrier.route)
       clearNotice()
       control.connected(carrier.route)
       control.stage = 'active'
@@ -109,14 +112,14 @@ export function clientPath(
     socket.onclose = () => path.drop(carrier)
     path.propose(carrier)
   }
-  function schedule(force: boolean) {
+  function schedule(force: boolean, upgrade = false) {
     if (signal.aborted) {
       return
     }
     clearTimeout(timer)
-    timer = setTimeout(() => void recover(force), force ? 0 : 250)
+    timer = setTimeout(() => void recover(force, upgrade), force ? 0 : 250)
   }
-  async function recover(force: boolean) {
+  async function recover(force: boolean, upgrade: boolean) {
     if (signal.aborted || dialing || path.busy || !control.online || (!force && path.active)) {
       return
     }
@@ -134,7 +137,22 @@ export function clientPath(
         }
         return JSON.parse(c.openText(response) ?? 'null')
       }
-      for (const route of allowed) {
+      async function promote(socket: Socket, route: DesktopRoute, h: Handshake) {
+        const current = () => generation === sequence && control.online && allowed.includes(route)
+        try {
+          if (upgrade && path.active) {
+            await verifyCandidate(socket, h, signal, current)
+          }
+          if (!current()) {
+            throw new Error('stale_candidate')
+          }
+          offer(socket, route, h)
+        } catch (error) {
+          socket.close()
+          throw error
+        }
+      }
+      for (const route of cooldown.routes(allowed, path.active?.route, upgrade)) {
         if (!control.online || generation !== sequence) {
           return
         }
@@ -148,15 +166,17 @@ export function clientPath(
               authenticate(control, s, caps)
             )
             if (!value) {
+              cooldown.fail(route)
               continue
             }
-            offer(value.socket, route, value.handshake)
+            await promote(value.socket, route, value.handshake)
             return
           }
           let socket: Socket
           if (route === 'peer') {
             const peer = await dialPeer(control, stats, request)
             if (!peer) {
+              cooldown.fail(route)
               continue
             }
             socket = peer.socket
@@ -167,7 +187,7 @@ export function clientPath(
             socket = control.dataLane()
           }
           try {
-            offer(socket, route, await authenticate(control, socket, caps))
+            await promote(socket, route, await authenticate(control, socket, caps))
             return
           } catch {
             socket.close()
@@ -217,8 +237,9 @@ export function clientPath(
   control.migrate = (routes, force) => {
     sequence++
     allowed = routes
-    if (path.active && !allowed.includes(path.active.route)) {
-      path.drop(path.active)
+    path.restrict(allowed)
+    for (const r of routes) {
+      cooldown.reset(r)
     }
     if (force || !path.active) {
       schedule(true)
@@ -234,7 +255,7 @@ export function clientPath(
       path.active.route !== allowed[0]
     ) {
       last = performance.now()
-      schedule(true)
+      schedule(true, true)
     }
   }, 1000)
   signal.addEventListener(

@@ -122,6 +122,15 @@ export class DesktopPath {
         }
         return this.delivery.receive(msg as DeliveryFrame)
       }
+      if (
+        this.side === 'host' &&
+        msg.type === 'check' &&
+        this.hooks.online() &&
+        typeof msg.id === 'string' &&
+        msg.id.length === 36
+      ) {
+        return path.send(JSON.stringify({ type: 'checked', id: msg.id }))
+      }
       const { epoch, proof, type, cursor } = msg
       const check = (key: Buffer, action: string, signature: unknown) => {
         const expected = mac(key, action).toString('base64url')
@@ -232,6 +241,14 @@ export class DesktopPath {
       return this.drop(path)
     }
     this.pulse = setTimeout(this.tick, timeout)
+  }
+  restrict(routes: DesktopRoute[]) {
+    if (this.pending && !routes.includes(this.pending.path.route)) {
+      this.drop(this.pending.path)
+    }
+    if (this.current && !routes.includes(this.current.route)) {
+      this.drop(this.current)
+    }
   }
   pause() {
     if (this.pending) {

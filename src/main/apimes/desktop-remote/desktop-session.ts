@@ -1,4 +1,4 @@
-import { readPreferences, RouteChanges } from './desktop-routes'
+import { readPreferences, routePlan, RouteChanges } from './desktop-routes'
 import { unavailableDesktop } from './desktop-links'
 import type { DesktopApi, Grant } from './desktop-api'
 import { DesktopControl } from './desktop-control'
@@ -129,6 +129,7 @@ export class DesktopSession {
       first
     )
     this.track(g, control)
+    control.preferredRoutes = routePlan(this.preferences, false)
     control.directResult = (ok) => this.changes.directResult(g.grantId, ok)
     return desktopOpener(control, caps, plan, (r) => this.connected(g.grantId, r))
   }

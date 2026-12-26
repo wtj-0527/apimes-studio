@@ -19,6 +19,7 @@ export abstract class DesktopRecovery {
   onRelayLost?: () => void
   onPaired?: () => void
   onDataLost?: () => void
+  preferredRoutes?: DesktopRoute[]
   migrate?: (routes: DesktopRoute[], force: boolean) => void
   onPause?: () => void
   onNetwork?: () => void
