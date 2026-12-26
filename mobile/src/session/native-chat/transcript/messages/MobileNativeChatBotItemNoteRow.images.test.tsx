@@ -417,3 +417,23 @@ describe('MobileNativeChatBotItemNoteRow comment images', () => {
     expect(calls).toHaveLength(1)
   })
 })
+
+vi.mock('../messages/MobileNativeChatEventSheet', () => ({
+  MobileNativeChatEventSheet: ({
+    visible,
+    children
+  }: {
+    visible: boolean
+    children: import('react').ReactNode
+  }) => (visible ? children : null)
+}))
+
+vi.mock('react-native-reanimated', () => ({
+  Easing: { bezier: () => (v: number) => v, linear: (v: number) => v },
+  withTiming: (v: unknown) => v,
+  runOnJS: (fn: unknown) => fn,
+  default: { View: 'View', createAnimatedComponent: (c: unknown) => c },
+  cubicBezier: () => (v: number) => v,
+  useSharedValue: (value: unknown) => ({ value }),
+  useAnimatedStyle: () => ({})
+}))

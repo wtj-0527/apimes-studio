@@ -5,9 +5,9 @@ import { botChatFoldKey, type BotChatTreeChat } from '../../../src/shared/bots/b
 import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
 import type { Worktree } from '../worktree/workspace-list/workspace-list-types'
 import { hostBotChatItems } from './host-bot-chat-items'
-import { MobileBotChatRow } from './MobileBotChatRows'
-import { setBotChatFold } from './bot-chat-fold-store'
-import type * as BotChatFoldStore from './bot-chat-fold-store'
+import { MobileBotChatRow } from './chat-tree/MobileBotChatRows'
+import { setBotChatFold } from './chat-tree/bot-chat-fold-store'
+import type * as BotChatFoldStore from './chat-tree/bot-chat-fold-store'
 import type { MobileBotChatRowFacts } from './host-bot-row-facts'
 
 vi.mock('react-native', async () => {
@@ -65,12 +65,12 @@ vi.mock('../components/icons/app-icons', () => ({
   Zap: 'Zap'
 }))
 
-vi.mock('./MobileBotChatLeading', () => ({
+vi.mock('./chat-tree/MobileBotChatLeading', () => ({
   ChatBadgedIcon: () => null,
   useMobileBotChatLabel: (_chat: unknown, title: string) => title
 }))
 
-vi.mock('./bot-chat-fold-store', async (importOriginal) => {
+vi.mock('./chat-tree/bot-chat-fold-store', async (importOriginal) => {
   const actual = await importOriginal<typeof BotChatFoldStore>()
   return {
     ...actual,

@@ -13,7 +13,8 @@ import {
   readHostOrcaUpdateState,
   recheckHostOrcaUpdate,
   refreshHostOrcaRestartImpact,
-  restartHostOrcaUpdate
+  restartHostOrcaUpdate,
+  settleHostOrcaUpdate
 } from './host-orca-update'
 import { readSnapshot } from './host-orca-update-transport'
 

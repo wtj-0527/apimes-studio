@@ -335,6 +335,9 @@ it('preserves 0.0.5 settings and pairing storage before the first 0.0.6 launch',
   const old = new Database(path)
   try {
     old.exec('DROP TABLE replaced_client_pairings')
+    old.exec(
+      "INSERT INTO paired_server_access(server_key, environment_id, state) VALUES ('server-a', 'desktop-1', 'dismissed')"
+    )
   } finally {
     old.close()
   }
@@ -348,6 +351,13 @@ it('preserves 0.0.5 settings and pairing storage before the first 0.0.6 launch',
   for (const dir of [archived, root]) {
     const db = new Database(join(dir, file), { readonly: true, fileMustExist: true })
     try {
+      expect(
+        db
+          .prepare(
+            "SELECT environment_id, state FROM paired_server_access WHERE server_key = 'server-a'"
+          )
+          .get()
+      ).toEqual({ environment_id: 'desktop-1', state: 'dismissed' })
       const columns = db.prepare('PRAGMA table_info(replaced_client_pairings)').all()
       expect(columns.map((column) => (column as { name: string }).name)).toEqual(
         dir === root ? ['installation_id', 'pairing_fingerprint', 'replaced_by'] : []
