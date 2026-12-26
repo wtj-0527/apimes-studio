@@ -111,6 +111,28 @@ it('refuses new data at capacity while retaining unconfirmed operations', () => 
   resume()
   expect(requests[0]).toMatchObject({ seq: 1, data: Buffer.from(operation).toString('base64') })
 })
+it('does not execute the first operation again after the digest window rolls over', () => {
+  const { client, host, requests, replies, writes } = link()
+  const first = JSON.stringify({ id: 'operation-1', method: 'write' })
+  for (let i = 1; i <= 2049; i++) {
+    const body = i === 1 ? first : JSON.stringify({ id: `operation-${i}`, method: 'write' })
+    expect(client.send(body)).toBe(true)
+    while (requests.length) {
+      host.receive(requests.shift()!)
+    }
+    while (replies.length) {
+      client.receive(replies.shift()!)
+    }
+    while (requests.length) {
+      host.receive(requests.shift()!)
+    }
+  }
+  expect(client.send(first)).toBe(true)
+  while (requests.length) {
+    host.receive(requests.shift()!)
+  }
+  expect(writes.filter((body) => body === first)).toHaveLength(1)
+})
 it('replays a bounded unknown result after a large reply hits the queue limit', () => {
   const { host, client, replies, requests, results, resume } = link()
   const meta = { runtimeId: 'fixture' }

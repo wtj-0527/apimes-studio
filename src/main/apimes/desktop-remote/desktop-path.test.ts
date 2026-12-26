@@ -95,6 +95,19 @@ it('keeps the original path until commit and recovers a lost commit receipt', ()
   replacement.drain()
   expect(writes).toHaveLength(1)
 })
+it('ignores a late bind on the active path and rate limits repeated control frames', () => {
+  const { client, host, offer } = pair()
+  const active = offer('direct')
+  active.drain()
+  for (let i = 0; i < 4; i++) {
+    host.receive(active.server, JSON.stringify({ type: 'bind', epoch: 99, proof: 'invalid' }))
+    expect(active.closed()).toBe(false)
+  }
+  host.receive(active.server, JSON.stringify({ type: 'bind', epoch: 99, proof: 'invalid' }))
+  expect(active.closed()).toBe(true)
+  client.close()
+  host.close()
+})
 it('rejects another session and disallows migration during grace', () => {
   const first = pair()
   const second = pair()

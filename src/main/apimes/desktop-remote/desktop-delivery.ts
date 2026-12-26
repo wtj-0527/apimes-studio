@@ -1,5 +1,4 @@
-import { createHash } from 'node:crypto'
-
+import { DesktopOperations, operationId } from './desktop-operations'
 export type Payload = string | Uint8Array
 type Item = {
   seq: number
@@ -7,27 +6,21 @@ type Item = {
   kind: 'text' | 'binary' | 'skip'
   id?: string
   cost: number
+  operationSeq?: number
 }
-type Fragment = { seq: number; kind: Item['kind']; size: number; offset: number; data: string }
+type Fragment = {
+  seq: number
+  kind: Item['kind']
+  size: number
+  offset: number
+  data: string
+  operationSeq?: number
+}
 export type DeliveryFrame = Fragment | { ack: number }
 const sessionLimit = 8 * 1024 * 1024 - 65536
 const processLimit = 32 * 1024 * 1024
 const fragment = 8192
 let retained = 0
-
-function requestId(body: Payload) {
-  if (typeof body !== 'string') {
-    return
-  }
-  const msg = JSON.parse(body)
-  if (typeof msg?.id === 'string' && typeof msg.method === 'string') {
-    if (!msg.id || msg.id.length > 128) {
-      throw new Error('invalid_operation')
-    }
-    return msg.id
-  }
-}
-
 // A generation owns one ordered transport. Its successor resumes at the receiver's dispatch cursor.
 export class DesktopDelivery {
   private out = new Map<number, Item>()
@@ -41,8 +34,7 @@ export class DesktopDelivery {
   private used = 0
   private paused = false
   private closed = false
-  private operations = new Map<string, { digest: string; seq: number }>()
-  private operationFloor = 0
+  private operations = new DesktopOperations()
   private pending = new Set<string>()
   private write?: (frame: DeliveryFrame) => void
   private blocked?: () => boolean
@@ -79,7 +71,7 @@ export class DesktopDelivery {
     if (this.closed || this.out.size >= 256) {
       return false
     }
-    const id = this.side === 'device' ? requestId(body) : undefined
+    const id = this.side === 'device' ? operationId(body) : undefined
     if (id && (this.pending.has(id) || this.pending.size >= 256)) {
       return false
     }
@@ -90,11 +82,19 @@ export class DesktopDelivery {
     const bytes = Buffer.from(body)
     const cost = length + 512
     this.account(cost)
+    const operationSeq = id ? this.operations.assign(id) : undefined
     if (id) {
       this.pending.add(id)
     }
     const seq = ++this.sent
-    this.out.set(seq, { seq, kind: typeof body === 'string' ? 'text' : 'binary', bytes, id, cost })
+    this.out.set(seq, {
+      seq,
+      kind: typeof body === 'string' ? 'text' : 'binary',
+      bytes,
+      id,
+      cost,
+      operationSeq
+    })
     this.flush()
     return true
   }
@@ -183,7 +183,14 @@ export class DesktopDelivery {
           this.next++
           this.highest = Math.max(this.highest, seq)
         }
-        this.write({ seq, kind, size: bytes.length, offset, data: data.toString('base64') })
+        this.write({
+          seq,
+          kind,
+          size: bytes.length,
+          offset,
+          data: data.toString('base64'),
+          operationSeq: item.operationSeq
+        })
       }
       if (!this.blocked?.()) {
         this.immediate = setImmediate(() => {
@@ -209,7 +216,7 @@ export class DesktopDelivery {
       this.flush()
       return
     }
-    const { seq, kind, size, offset, data } = frame
+    const { seq, kind, size, offset, data, operationSeq } = frame
     if (!Number.isSafeInteger(seq) || seq < 1 || seq > this.received + 1) {
       throw new Error('invalid_sequence')
     }
@@ -260,43 +267,16 @@ export class DesktopDelivery {
     this.account(-size - 512)
     const body = kind === 'text' ? item.bytes.toString() : item.bytes
     this.received = seq
-    if (this.accept(body)) {
+    if (this.accept(body, operationSeq ?? seq)) {
       this.dispatch(body)
     }
     this.write?.({ ack: seq })
   }
-  private accept(body: Payload) {
-    if (typeof body !== 'string') {
-      return true
-    }
+  private accept(body: Payload, seq: number) {
     if (this.side === 'device') {
-      const id = JSON.parse(body)?.id
-      this.pending.delete(id)
+      this.pending.delete(typeof body === 'string' ? JSON.parse(body)?.id : undefined)
       return true
     }
-    const id = requestId(body)
-    if (!id) {
-      return true
-    }
-    const digest = createHash('sha256').update(body).digest('hex')
-    const old = this.operations.get(id)
-    if (old && old.digest !== digest) {
-      throw new Error('operation_conflict')
-    }
-    if (old) {
-      return false
-    }
-    if (this.received <= this.operationFloor) {
-      return false
-    }
-    if (this.operations.size === 2048) {
-      const oldest = this.operations.values().next().value!
-      this.operationFloor = Math.max(this.operationFloor, oldest.seq)
-      this.operations.delete(this.operations.keys().next().value!)
-    } else {
-      this.account(512)
-    }
-    this.operations.set(id, { digest, seq: this.received })
-    return true
+    return this.operations.accept(body, seq, (delta) => this.account(delta))
   }
 }
