@@ -38,7 +38,9 @@ jobs:
       - uses: ./.github/actions/setup-pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm exec playwright install --only-shell chromium
-      - run: bash config/scripts/desktop-link/isolated.sh "${{ matrix.scenario }}" 60
+      - env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash config/scripts/desktop-link/isolated.sh "${{ matrix.scenario }}" 60
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -64,7 +66,9 @@ jobs:
       - uses: ./.github/actions/setup-pnpm
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: pnpm exec playwright install --only-shell chromium
-      - run: bash config/scripts/desktop-link/isolated.sh "${{ matrix.scenario }}" 1800
+      - env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: bash config/scripts/desktop-link/isolated.sh "${{ matrix.scenario }}" 1800
       - uses: actions/upload-artifact@v7
         if: always()
         with:
