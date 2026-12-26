@@ -48,6 +48,38 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
     }
     return lines.join('\r\n')
   }
+  async function diagnostics() {
+    return page.evaluate(async () => {
+      const report = await window.pc.getStats()
+      const candidates = []
+      for (const row of report.values()) {
+        if (['local-candidate', 'remote-candidate', 'candidate-pair'].includes(row.type)) {
+          candidates.push({
+            id: row.id,
+            type: row.type,
+            candidateType: row.candidateType,
+            state: row.state,
+            nominated: row.nominated,
+            address: row.address,
+            port: row.port,
+            protocol: row.protocol,
+            localCandidateId: row.localCandidateId,
+            remoteCandidateId: row.remoteCandidateId,
+            requestsSent: row.requestsSent,
+            responsesReceived: row.responsesReceived,
+            requestsReceived: row.requestsReceived,
+            responsesSent: row.responsesSent
+          })
+        }
+      }
+      return {
+        connectionState: window.pc.connectionState,
+        iceConnectionState: window.pc.iceConnectionState,
+        iceGatheringState: window.pc.iceGatheringState,
+        candidates
+      }
+    })
+  }
   return {
     send,
     ready: started.promise,
@@ -58,29 +90,7 @@ export async function rtc(stun: string[], incoming: (text: string) => void) {
     offer: async (offer = '') =>
       candidates(await page.evaluate((sdp) => window.startPeer(sdp), offer)),
     answer: (answer: string) => page.evaluate((sdp) => window.answerPeer(sdp), answer),
-    diagnostics: () =>
-      page.evaluate(async () => {
-        const report = await window.pc.getStats()
-        const candidates = []
-        for (const row of report.values()) {
-          if (['local-candidate', 'remote-candidate', 'candidate-pair'].includes(row.type)) {
-            candidates.push({
-              type: row.type,
-              candidateType: row.candidateType,
-              state: row.state,
-              nominated: row.nominated,
-              address: row.address,
-              protocol: row.protocol
-            })
-          }
-        }
-        return {
-          connectionState: window.pc.connectionState,
-          iceConnectionState: window.pc.iceConnectionState,
-          iceGatheringState: window.pc.iceGatheringState,
-          candidates
-        }
-      }),
+    diagnostics,
     selected: () =>
       page.evaluate(async () => {
         const report = await window.pc.getStats()

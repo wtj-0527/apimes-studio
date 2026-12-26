@@ -7,7 +7,7 @@ base=config/scripts/desktop-link
 dir=$(mktemp -d /tmp/desktop-link.XXXXXXXX)
 namespaces=()
 diagnostics(){
- for ns in r1 r2; do echo "namespace=$ns routes"; sudo ip -n "$ns" route; echo "namespace=$ns nat"; sudo ip netns exec "$ns" iptables -t nat -nvx -L || true; done
+ for ns in r1 r2; do echo "namespace=$ns routes"; sudo ip -n "$ns" route; echo "namespace=$ns conntrack"; sudo ip netns exec "$ns" conntrack -L -p udp 2>&1 || true; echo "namespace=$ns nft"; sudo ip netns exec "$ns" nft list ruleset -a 2>&1 || true; echo "namespace=$ns nat"; sudo ip netns exec "$ns" iptables -t nat -nvx -L || true; echo "namespace=$ns filter"; sudo ip netns exec "$ns" iptables -nvx -L || true; done
 }
 cleanup(){
  for ns in "${namespaces[@]}"; do
@@ -44,6 +44,10 @@ for n in 1 2; do
  sudo ip -n "$side" addr add "10.$n.0.2/24" dev eth0
  sudo ip -n "$side" route add default via "10.$n.0.1"
  inside "r$n" sysctl -q -w net.ipv4.ip_forward=1 net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.default.rp_filter=0
+ inside "r$n" iptables -P INPUT DROP
+ inside "r$n" iptables -P FORWARD DROP
+ inside "r$n" iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+ inside "r$n" iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
  if [[ $scenario == symmetric ]]; then
    inside "r$n" iptables -t nat -A POSTROUTING -o wan -p udp --dport 3478 -j SNAT --to-source "198.18.0.1$n:31000-31999"
    inside "r$n" iptables -t nat -A POSTROUTING -o wan -p udp -j SNAT --to-source "198.18.0.1$n:41000-41999"
