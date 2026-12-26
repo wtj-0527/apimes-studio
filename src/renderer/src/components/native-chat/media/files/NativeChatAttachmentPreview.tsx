@@ -178,7 +178,6 @@ function FilePreviewDialog({
   const t = useTranslate()
   const name = chatTextAttachmentName(path)
   const mimeType = filePreviewForPath(path)?.mimeType
-  // A file with no viewer loads only when saved.
   const viewable = kind !== 'none'
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<LoadState>({ status: 'loading', bytes: 0, total: 0 })
@@ -295,11 +294,8 @@ function FilePreviewDialog({
           title={name}
           save={{
             streamFrom:
-              !stagedScope &&
-              target?.kind === 'environment' &&
-              (!viewable ||
-                (state.status === 'error' && state.error instanceof AttachmentOverSizeLimitError))
-                ? target
+              !stagedScope && (!viewable || state.status === 'error')
+                ? (target ?? { kind: 'local' })
                 : undefined,
             onSave: save,
             disabled: saving || (viewable && !loaded),
@@ -337,7 +333,7 @@ function FilePreviewDialog({
               {loaded.csv !== null ? (
                 <CsvViewer content={loaded.csv} filePath={path} />
               ) : loaded.mediaUrl && mimeType ? (
-                <MediaViewer src={loaded.mediaUrl} mimeType={mimeType} filePath={path} />
+                <MediaViewer autoPlay src={loaded.mediaUrl} mimeType={mimeType} filePath={path} />
               ) : (
                 <ImageViewer
                   content={loaded.content}

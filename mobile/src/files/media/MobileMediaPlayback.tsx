@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Text, View } from 'react-native'
+import { AppState, Text, View } from 'react-native'
 import { MobileLoadErrorState } from '../../components/feedback/MobileStateView'
 import { translate } from '../../i18n/mobile-i18n'
 import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
@@ -7,6 +7,7 @@ import { useThemedStyles } from '../../theme/themed-styles'
 import type { MobileProgressiveMediaStream } from './mobile-progressive-media-source'
 
 export type MobileMediaPlaybackProps = {
+  autoPlay?: boolean
   uri?: string
   stream?: MobileProgressiveMediaStream
   mimeType: string
@@ -23,6 +24,7 @@ const unsupportedCodecMessage = (): string =>
   )
 
 export function MobileMediaPlayback({
+  autoPlay = false,
   uri,
   stream,
   mimeType,
@@ -40,6 +42,19 @@ export function MobileMediaPlayback({
     fallbackRef.current = onStreamFallback
     streamErrorRef.current = onStreamError
   }, [onStreamError, onStreamFallback])
+  useEffect(() => {
+    if (!autoPlay) {
+      return
+    }
+    const subscription = AppState.addEventListener('change', (state) => {
+      const media = mediaRef.current
+      if (state === 'background' && media) {
+        media.autoplay = false
+        media.pause()
+      }
+    })
+    return () => subscription.remove()
+  }, [autoPlay])
   const [failure, setFailure] = useState('')
   const isAudio = mimeType.startsWith('audio/')
   // A 1ms media fragment nudges mobile WebViews to paint the first video frame before Play is tapped.
@@ -77,6 +92,9 @@ export function MobileMediaPlayback({
         }
       })
       detachRef.current = detach
+      if (autoPlay && AppState.currentState !== 'background') {
+        void media.play().catch(() => {})
+      }
       return () => {
         document.removeEventListener('securitypolicyviolation', blockedMedia)
         detachRef.current = null
@@ -94,12 +112,13 @@ export function MobileMediaPlayback({
         media.load()
       }
     }
-  }, [playbackSrc, stream])
+  }, [autoPlay, playbackSrc, stream])
   if (failure) {
     return <MobileLoadErrorState error={failure} onRetry={onRetry} />
   }
   const props = {
     ...(playbackSrc ? { src: playbackSrc } : {}),
+    autoPlay: autoPlay && AppState.currentState !== 'background',
     controls: true,
     // The shell drops WebView downloads, so Chromium's Download menu item would do nothing.
     controlsList: 'nodownload',

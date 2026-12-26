@@ -75,6 +75,21 @@ export function useFileSharer(): FileSharer | null {
       ]
     }
     return {
+      readSavedMedia: async (attachmentPath, offset, length) => {
+        try {
+          return await verbs.readSavedMedia({
+            attachmentPath,
+            executionHost,
+            offset,
+            length
+          })
+        } catch (error) {
+          if (error instanceof NativeVerbError && error.reason === 'native_verb_params') {
+            return undefined
+          }
+          throw new FileShareRefusedError(openRefusalCopy(error))
+        }
+      },
       status: async (target) => {
         if (typeof target === 'string') {
           return verbs.fileShareProgress(paramsFor(target))

@@ -30,6 +30,7 @@ export default function MediaViewer({
   filePath,
   worktreeId,
   source,
+  autoPlay = false,
   playbackCacheKey = null,
   viewStateOwner
 }: {
@@ -39,6 +40,7 @@ export default function MediaViewer({
   worktreeId?: string
   /** Where the bytes were read from; a remote file is downloaded before the default app opens it. */
   source?: RuntimeFileReadArgs
+  autoPlay?: boolean
   playbackCacheKey?: string | null
   viewStateOwner?: EditorTabViewStateOwner
 }): React.JSX.Element {
@@ -145,6 +147,7 @@ export default function MediaViewer({
       mediaRef.current = element
     },
     src,
+    autoPlay,
     controls: true,
     preload: 'metadata',
     'aria-label': filePath.split(/[/\\]/).pop() || filePath,

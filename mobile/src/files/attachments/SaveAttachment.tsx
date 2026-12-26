@@ -4,7 +4,8 @@ import {
 } from '../../platform/file-sharing/file-sharer-contract'
 import { useRef, useState } from 'react'
 import { Text, View } from 'react-native'
-import { MobileStateButton } from '../../components/feedback/MobileStateView'
+import { SheetPrimaryButton } from '../../components/sheets/SheetPrimaryButton'
+import { layout, spacing } from '../../theme/mobile-theme'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useFileSharer } from '../../platform/file-sharing/file-sharer'
 import { useThemedStyles } from '../../theme/themed-styles'
@@ -53,19 +54,22 @@ export function SaveAttachment({ path }: { path: string }) {
     }
   }
   return (
-    <View>
-      {failure ? <Text style={styles.stateText}>{failure}</Text> : null}
-      {saving ? (
-        <MobileStateButton
-          label={t('chat.attachmentPreview.cancelSave', 'Saving… Cancel')}
-          onPress={() => pending.current?.()}
-        />
-      ) : (
-        <MobileStateButton
-          label={t('chat.attachmentPreview.saveFile', 'Save file')}
-          onPress={() => void save()}
-        />
-      )}
+    <View
+      style={{
+        paddingHorizontal: layout.screenInset,
+        paddingVertical: spacing.md,
+        gap: spacing.sm
+      }}
+    >
+      {failure ? <Text style={styles.errorText}>{failure}</Text> : null}
+      <SheetPrimaryButton
+        label={
+          saving
+            ? t('chat.attachmentPreview.cancelSave', 'Saving… Cancel')
+            : t('chat.attachmentPreview.saveFile', 'Save file')
+        }
+        onPress={saving ? () => pending.current?.() : () => void save()}
+      />
     </View>
   )
 }

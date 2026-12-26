@@ -1,6 +1,5 @@
 import { useContext, useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { detectLanguage } from '../../../../../../shared/editor-language/editor-language-detect'
 import { NativeChatAttachmentPreview } from './NativeChatAttachmentPreview'
 import { NativeChatMarkdownImageOwnerContext } from '../images/native-chat-markdown-image-owner'
 import { nativeChatAttachmentPreviewKind } from '../../../../../../shared/native-chat/attachments/native-chat-attachment-preview-kind'
@@ -41,17 +40,16 @@ export function BotFileCard({
   path: string
   runtimeContext: RuntimeFileOperationArgs | null | undefined
 }): React.JSX.Element {
-  const target =
-    useContext(NativeChatMarkdownImageOwnerContext)?.attachmentTarget ??
-    runtimeContext?.target ??
-    null
+  const owner = useContext(NativeChatMarkdownImageOwnerContext)
+  const target = owner?.attachmentTarget ?? runtimeContext?.target ?? null
   const onLinkClick = useNativeChatLinkClick()
   const [preview, setPreview] = useState(false)
+  if (preview && owner?.isVisible === false) {
+    setPreview(false)
+  }
   const t = useTranslate()
   const remote = target?.kind === 'environment'
-  const previewable = remote
-    ? nativeChatAttachmentPreviewKind(path) !== 'none'
-    : detectLanguage(path) === 'markdown'
+  const previewable = !/\.apk$/i.test(path) && nativeChatAttachmentPreviewKind(path) !== 'none'
   const state = useBotFileDownloadState(path, target)
   const [size, setSize] = useState<number | null>(null)
   useEffect(() => {

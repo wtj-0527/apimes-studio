@@ -6,6 +6,9 @@ export function onDownloadHostRemoved(fn: (id: string) => void) {
   }
 }
 export function removeHostDownloads(id: string) {
+  void import('./saved-media')
+    .then(({ clearSavedMedia }) => clearSavedMedia(id))
+    .catch(() => undefined)
   void import('./download-results')
     .then(({ forgetDownloads }) => forgetDownloads(id))
     .catch(() => undefined)
