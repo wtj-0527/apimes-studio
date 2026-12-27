@@ -20,6 +20,7 @@ import {
   homeHostWorktreeSummary,
   type HostWorktreeInfo
 } from '../worktree/catalog/home-worktree-info'
+import { pairingCredentialVerdict } from './home-host-connection-projection'
 import { homeListStylesSheet as stylesSheet } from './home-list-styles'
 import { useThemedStyles } from '../theme/themed-styles'
 import { connectedRouteLabel } from '../components/host-connection/route-status-label'
@@ -125,18 +126,13 @@ export function MobileHomeDesktopRow(props: {
     !credentialMissing &&
     props.credentialStatus !== 'temporarily-unavailable'
   const connected = props.state === 'connected' && !credentialUnavailable && !credentialMissing
-  const statusLabel = credentialMissing
-    ? t('components.hostCard.pairingInvalid', 'Pairing invalid')
-    : credentialUnavailable
-      ? t('components.hostCard.pairingTemporarilyUnavailable', 'Pairing temporarily unavailable')
-      : sameNetworkOnly
-        ? t('components.hostCard.offlineSameWifiOnly', 'Offline · same Wi-Fi only')
-        : verdictDisplayLabel(props.verdict, t)
-  const statusVerdict: ConnectionVerdict = credentialMissing
-    ? { kind: 'auth-failed', label: statusLabel }
-    : credentialUnavailable
-      ? { kind: 'warning', label: statusLabel }
-      : props.verdict
+  const credentialVerdict = pairingCredentialVerdict(props.credentialStatus, t)
+  const statusLabel = credentialVerdict
+    ? credentialVerdict.label
+    : sameNetworkOnly
+      ? t('components.hostCard.offlineSameWifiOnly', 'Offline · same Wi-Fi only')
+      : verdictDisplayLabel(props.verdict, t)
+  const statusVerdict = credentialVerdict ?? props.verdict
   const dotColor = statusDotColor(colors, props.state, statusVerdict)
   // The words take the dot's severity, so an amber warning never reads red.
   const statusColor = PROBLEM_VERDICTS.has(statusVerdict.kind) ? dotColor : colors.textMuted

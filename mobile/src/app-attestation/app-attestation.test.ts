@@ -158,11 +158,11 @@ it('backs off transient failures, stops automatic retries and recovers on foregr
     a.start()
     await a.refresh()
     expect(a.status()).toBe('network failure')
-    await vi.advanceTimersByTimeAsync(5_000)
+    await vi.advanceTimersByTimeAsync(2_000)
     expect(h.calls).toHaveLength(2)
-    await vi.advanceTimersByTimeAsync(14_999)
+    await vi.advanceTimersByTimeAsync(4_999)
     expect(h.calls).toHaveLength(2)
-    await vi.advanceTimersByTimeAsync(120_000)
+    await vi.advanceTimersByTimeAsync(14_000)
     expect(h.calls).toHaveLength(3)
     h.foreground()
     await vi.advanceTimersByTimeAsync(0)
@@ -255,13 +255,19 @@ it('retries Apple service outages but caps automatic attempts', async () => {
       }
     })
     const check = createAppAttestation(h.deps)
+    check.start()
     await check.refresh()
     expect(check.status()).toBe('service failure ERR_APP_ATTEST_SERVER_UNAVAILABLE')
-    for (const delay of [5000, 15000, 120000]) {
+    expect(check.retrying()).toBe(true)
+    for (const delay of [2000, 5000, 15000, 40000, 120000]) {
       h.advance(delay)
       await vi.advanceTimersByTimeAsync(delay)
     }
-    expect(h.calls).toHaveLength(3)
+    expect(h.calls).toHaveLength(5)
+    expect(check.retrying()).toBe(false)
+    // Coming back to the app starts over, so the old failure stops showing.
+    h.foreground()
+    expect(check.retrying()).toBe(true)
   } finally {
     vi.useRealTimers()
   }
@@ -274,6 +280,65 @@ it.each(['{', '{}'])('classifies malformed challenge %s as a service error', asy
     const check = createAppAttestation(h.deps)
     await check.refresh()
     expect(check.status()).toBe('service failure invalid_response')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('uses the stored token when a dial asks before start, and never attests over it', async () => {
+  const h = harness({
+    load: async () => ({ token: 'stored', expiresAt: Date.parse('2026-12-10T08:00:00Z') })
+  })
+  const check = createAppAttestation(h.deps)
+  await check.refresh()
+  expect(check.token()).toBe('stored')
+  expect(h.calls).toHaveLength(0)
+})
+
+it('retries after a device proof that never answers', async () => {
+  vi.useFakeTimers()
+  try {
+    let proofs = 0
+    const h = harness({
+      now: Date.now,
+      native: {
+        platform: 'ios',
+        attest: () =>
+          ++proofs === 1
+            ? new Promise(() => {})
+            : Promise.resolve({ keyId: 'a2V5', attestation: 'YXR0' })
+      },
+      fetch: async (input) =>
+        String(input).endsWith('/challenge')
+          ? Response.json({ challenge: 'c' })
+          : Response.json({ token: 'late', expires_at: new Date(Date.now() + HOUR).toISOString() })
+    })
+    const check = createAppAttestation(h.deps)
+    void check.refresh()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(check.status()).toBe('service failure proof_timeout')
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(check.token()).toBe('late')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it('waits as long as the server asks, even when the app returns to the foreground', async () => {
+  vi.useFakeTimers({ now: new Date('2026-12-09T10:00:00Z') })
+  try {
+    const h = harness({ now: Date.now }, [
+      new Response(null, { status: 429, headers: { 'retry-after': '90' } })
+    ])
+    const check = createAppAttestation(h.deps)
+    check.start()
+    await check.refresh()
+    await vi.advanceTimersByTimeAsync(30_000)
+    h.foreground()
+    await vi.advanceTimersByTimeAsync(59_000)
+    expect(h.calls).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(check.token()).not.toBeNull()
   } finally {
     vi.useRealTimers()
   }

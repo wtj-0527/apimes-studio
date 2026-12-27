@@ -47,7 +47,7 @@ describe('mobile relay client platform (APIMes Studio headers)', () => {
   })
 })
 
-it('automatically redials a paired host with the recovered token while the offline verdict is held', async () => {
+it('automatically redials a paired host with the recovered token without calling the check failed', async () => {
   vi.useFakeTimers()
   try {
     let connected = false
@@ -100,8 +100,8 @@ it('automatically redials a paired host with the recovered token while the offli
     })
     const refusal = new RelayOuterError(4429, true, 'app-attestation-required')
     reconnect.registerFailure(refusal)
-    expect(path.getRelayHostReachability()).toBe('app-check-offline')
-    expect(path.holdsSteadyVerdict()).toBe(true)
+    expect(path.getRelayHostReachability()).toBe('connecting')
+    expect(path.holdsSteadyVerdict()).toBe(false)
     online = true
     await vi.advanceTimersByTimeAsync(30_000)
     expect(check.token()).toBe('verified')

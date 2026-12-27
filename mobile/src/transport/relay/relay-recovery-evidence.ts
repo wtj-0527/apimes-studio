@@ -59,6 +59,8 @@ export class RelayRecoveryEvidence {
     this.hostReachability.assert(reachability)
   }
 
+  syncAppCheck = (): boolean => this.hostReachability.syncAppCheck()
+
   clear(): void {
     this.pairingRejection.clear()
     this.hostReachability.clear()

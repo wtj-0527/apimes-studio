@@ -1,5 +1,11 @@
 import { expect, it } from 'vitest'
-import { currentPath, networkSummary, latestForPair, pairingKey } from './home-network'
+import {
+  currentPath,
+  networkSummary,
+  latestForPair,
+  pairingKey,
+  type NetworkStatus
+} from './home-network'
 import type { P2pDiagnosticsRecord } from '../diagnostics/p2p/p2p-diagnostics-records'
 import { createStableLogicalRpcClient } from '../transport/connection/stable-logical-rpc-client'
 import { FakeSession } from '../transport/connection/mobile-endpoint-supervisor-test-fakes'
@@ -14,6 +20,20 @@ it('does not carry the previous session through reconnect or override the select
   rows[0]!.status = currentPath('reconnecting', 'relay')
   expect(networkSummary(rows, 'a', 'empty')).toBe('reconnecting')
   expect(networkSummary(rows, null, 'empty')).toBe('direct')
+  // All: one shared route shows itself, mixed routes follow p2p > relay > LAN, no link is never LAN.
+  const all = (...statuses: NetworkStatus[]) =>
+    networkSummary(
+      statuses.map((status, index) => ({ id: String(index), status })),
+      null,
+      'unknown'
+    )
+  expect(all('relay', 'relay')).toBe('relay')
+  expect(all('direct', 'direct')).toBe('direct')
+  expect(all('direct', 'relay')).toBe('relay')
+  expect(all('relay', 'p2p')).toBe('p2p')
+  expect(all('connecting', 'direct')).toBe('direct')
+  expect(all('connecting', 'offline')).toBe('connecting')
+  expect(all('offline', 'offline')).toBe('offline')
   expect(currentPath('connected', undefined)).toBe('unknown')
   expect(currentPath('disconnected', 'lan')).toBe('offline')
 })
