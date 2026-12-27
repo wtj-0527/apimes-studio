@@ -124,6 +124,131 @@ describe('bot packages', () => {
 })
 
 describe('share requests', () => {
+  it('open a bot link whose package is in APIMes’s own storage, and no other host', async () => {
+    asFork()
+    const archivePath = join(root, 'shared-bot.tar.gz')
+    const written = await botPackage(archivePath)
+    const bytes = new Uint8Array(await readFile(archivePath))
+    const { BotShareClient } = await import('../bots/sharing/bot-share-client')
+    const { fetchSharedBot } = await import('../bots/sharing/bot-share-receive')
+    const { skillPackageDownloadOrigins } =
+      await import('../skills/runtime-transfer/skill-package-download-origins')
+    const version = {
+      packageId: 'p1',
+      versionId: 'v1',
+      name: 'bot-crafted',
+      description: '',
+      packageDigest: written.transport.botDigest,
+      archiveSha256: written.archiveSha256,
+      compressedBytes: written.compressedBytes,
+      createdAt: '2026-12-27T05:00:28.388138Z',
+      manifest: { displayName: 'Crafted' },
+      publisher: { displayName: null },
+      publishedAt: '2026-12-27T05:00:28.388138Z'
+    }
+    const open = (url: string) => {
+      const fetcher = async (input: Parameters<typeof fetch>[0]): Promise<Response> => {
+        const asked = String(input)
+        if (asked === url) {
+          return new Response(bytes, {
+            headers: { 'content-type': 'application/vnd.apimes-studio.skill+tar+gzip' }
+          })
+        }
+        return asked.endsWith('/download-grants')
+          ? Response.json({ grant: { url, expiresAt: '2099-01-01T00:00:00Z' }, version })
+          : Response.json({ share: { id: 's1', version } })
+      }
+      const client = new BotShareClient({
+        fetcher,
+        auth: async () => {
+          throw new Error('not signed in')
+        }
+      })
+      return fetchSharedBot(
+        client,
+        {
+          temporaryRoot: join(root, 'downloads'),
+          allowedOrigins: skillPackageDownloadOrigins(false),
+          requireHttps: true,
+          fetcher
+        },
+        's1'
+      )
+    }
+    const storage = 'apimes-studio-share.42575acb5ba52cb3995fd7b09a9d3332.r2.cloudflarestorage.com'
+    const opened = await open(`https://${storage}/skills/uploads/u1?X-Amz-Signature=x`)
+    expect(opened && 'read' in opened ? opened.read.bot.name : null).toBe('Crafted')
+    for (const elsewhere of [
+      'https://apimes-studio-share.another-account.r2.cloudflarestorage.com/u1',
+      `https://${storage.replace('apimes-studio-share', 'another-bucket')}/u1`,
+      `https://${storage}.evil.example/u1`,
+      `https://${storage}:8443/u1`,
+      `http://${storage}/u1`,
+      'https://storage.googleapis.com/bucket/u1'
+    ]) {
+      await expect(open(elsewhere)).rejects.toThrow(/^skill-download-(?:origin|url)-rejected$/)
+    }
+  })
+
+  it('install a shared skill or bundle from APIMes’s own storage', async () => {
+    asFork()
+    const { setMainHttpClient } = await import('../network/http-client')
+    const { RuntimeSkillInstallCommands } =
+      await import('../runtime/integrations/skill/runtime-skill-install-commands')
+    const asked: string[] = []
+    setMainHttpClient({
+      fetch: async (asking) => {
+        asked.push(asking)
+        return new Response(null, { status: 404 })
+      },
+      proxySession: () => null
+    })
+    const host = {
+      getRuntimeId: () => 'runtime-1',
+      getUserDataPath: () => root,
+      isPackaged: () => true,
+      listRepos: () => [],
+      listFolderWorkspaces: () => []
+    }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the download stops at 404, before any other host method is read.
+    const commands = new RuntimeSkillInstallCommands(host as never)
+    const url =
+      'https://apimes-studio-share.42575acb5ba52cb3995fd7b09a9d3332.r2.cloudflarestorage.com/skills/uploads/u1'
+    const identity = {
+      packageId: 'p1',
+      versionId: 'v1',
+      archiveSha256: 'a'.repeat(64),
+      compressedBytes: 10
+    }
+    const ingress = { kind: 'download-grant' as const, url, expiresAt: '2099-01-01T00:00:00Z' }
+    const destination = { scope: 'global' as const }
+    try {
+      await expect(
+        commands.installSharedSkillRequest({
+          operationId: 'one',
+          package: { ...identity, packageDigest: 'b'.repeat(64) },
+          ingress,
+          destination,
+          conflictResolution: 'cancel'
+        })
+      ).rejects.toThrow('skill-download-transport-failed')
+      await expect(
+        commands.installSharedSkillBundleRequest({
+          operationId: 'two',
+          package: { ...identity, bundleDigest: 'b'.repeat(64) },
+          selectedSkillIds: ['s1'],
+          ingress,
+          destination,
+          conflictDecisions: []
+        })
+      ).rejects.toThrow('skill-download-transport-failed')
+    } finally {
+      setMainHttpClient(null)
+    }
+    // Storage is reached, then answers 404: nothing is installed here.
+    expect(asked).toEqual([url, url])
+  })
+
   it('send APIMes Studio’s header names and accept only its download type', async () => {
     asFork()
     const { orcaFileName } = await import('../../shared/branding/apimes-machine-names')

@@ -34234,6 +34234,9 @@
         "tooLarge": "Este bot é grande demais para compartilhar. Deixe de fora parte da memória ou das skills e tente de novo.",
         "unreachable": "Não foi possível acessar o Orca Cloud. Verifique sua conexão e tente novamente.",
         "newerSchema": "Atualize o Orca para abrir este bot compartilhado.",
+        "downloadRefused": "Esta versão do Orca não consegue baixar este bot compartilhado. Atualize o Orca e tente novamente.",
+        "downloadExpired": "O download expirou antes de terminar. Tente novamente.",
+        "downloadFailed": "Este bot compartilhado não foi baixado por completo. Tente novamente.",
         "packageInvalid": "Não foi possível abrir este bot compartilhado. Peça um novo link a quem compartilhou."
       },
       "none": "Nenhum",

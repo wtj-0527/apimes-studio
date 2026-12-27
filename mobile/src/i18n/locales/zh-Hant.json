@@ -2107,7 +2107,7 @@
       "openHost": "開啟 {{title}}",
       "pairingInvalid": "配對已失效",
       "pairingTemporarilyUnavailable": "配對暫時無法使用",
-      "unlockHint": "解鎖手機後，點一下以重試",
+      "retryHint": "點一下以重試。如果一直這樣，請重新啟動手機。",
       "worktreeAccessibilitySummary": "{{summary}}，{{activeCount}} 個使用中",
       "tapToPairAgain": "點一下重新配對",
       "serverTooLarge": "{{name}}：工作區過多，無法列出"
@@ -9797,7 +9797,11 @@
         "tooLarge": "此 bot 太大，無法分享。請去掉部分記憶或技能後重試。",
         "unreachable": "無法連線到 APIMes Cloud。請檢查網路連線，然後重試。",
         "newerSchema": "請更新 APIMes 以開啟這個分享的機器人。",
-        "packageInvalid": "無法開啟這個分享的 bot。請向分享者索取新連結。"
+        "downloadRefused": "電腦上的 APIMes 無法下載這個分享的 bot。請在電腦上更新後再試一次。",
+        "downloadExpired": "下載在完成前已過期。請再試一次。",
+        "downloadFailed": "這個分享的 bot 沒有下載完整。請再試一次。",
+        "computerOffline": "電腦未連線。請先連上電腦，然後再試一次。",
+        "packageInvalid": "無法開啟這個分享的 bot。請在電腦上更新 APIMes 後再試一次，或索取新連結。"
       },
       "reconnect": "請重新登入 APIMes 以分享。",
       "flag": {

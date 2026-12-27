@@ -1749,7 +1749,7 @@
       "worktreeAccessibilitySummary": "{{summary}}, {{activeCount}} active",
       "pairingInvalid": "Pairing invalid",
       "pairingTemporarilyUnavailable": "Pairing temporarily unavailable",
-      "unlockHint": "Unlock your phone, then tap to retry",
+      "retryHint": "Tap to retry. If this keeps happening, restart your phone.",
       "openHost": "Open {{title}}",
       "hostActions": "Actions for {{title}}",
       "needsYou_one": "{{count}} needs you",
@@ -9107,7 +9107,11 @@
         "tooLarge": "This bot is too large to share. Leave out some memory or skills, then try again.",
         "unreachable": "Couldn't reach APIMes Cloud. Check your connection and try again.",
         "newerSchema": "Update APIMes to open this shared bot.",
-        "packageInvalid": "This shared bot couldn't be opened. Ask the person who shared it for a new link."
+        "downloadRefused": "APIMes on your computer can't download this shared bot. Update it there, then try again.",
+        "downloadExpired": "The download expired before it finished. Try again.",
+        "downloadFailed": "This shared bot didn't download completely. Try again.",
+        "computerOffline": "Your computer isn't connected. Connect it, then try again.",
+        "packageInvalid": "This shared bot couldn't be opened. Update APIMes on your computer and try again, or ask for a new link."
       },
       "reconnect": "Sign in to APIMes again to share.",
       "flag": {

@@ -48,7 +48,9 @@ vi.mock('../transport/relay/mobile-relay-orphan-cleanup', () => ({
 }))
 
 import { dropSharedHostListLoad } from './host-list-load-sharing'
+import { connectionLogStore } from '../diagnostics/connection/persisted-connection-log-store'
 import { loadHostCatalog, updateHostNameAndEndpoint } from './host-store'
+import { hasUnreadPairing, startUnreadPairingRetry } from './unread-pairing-retry'
 import { writeStoredHostProfiles } from './host-metadata-store'
 import {
   clearPersistedHostInstallation,
@@ -72,6 +74,50 @@ describe('host-store cold-start catalog loading', () => {
 
   afterEach(() => {
     forgetHostInstallation('host-1')
+  })
+
+  it('reads a pairing again by itself once the phone lets it, keeping the pairing', async () => {
+    await writeStoredHostProfiles([
+      {
+        id: 'locked-host',
+        name: 'Studio',
+        endpoint: 'ws://192.168.1.10:6768',
+        publicKeyB64: 'pub-locked',
+        lastConnected: 0
+      }
+    ])
+    const locked = Promise.reject(
+      new Error(
+        "Calling the 'getValueWithKeyAsync' function has failed → Caused by: User interaction is not allowed."
+      )
+    )
+    tokenReads.set('locked-host', { promise: locked, resolve: () => {} })
+    const first = await loadHostCatalog()
+    expect(first[0]?.credentialStatus).toBe('temporarily-unavailable')
+    expect(connectionLogStore.get('locked-host')).toMatchObject([
+      { code: 'pairing-read-failed', detail: 'errSecInteractionNotAllowed' }
+    ])
+
+    let changed: (state: 'active' | 'background') => void = () => {}
+    let latest: Promise<typeof first> = Promise.resolve(first)
+    const stop = startUnreadPairingRetry(
+      {
+        currentState: 'background',
+        addEventListener: (_type, listener) => {
+          changed = listener
+          return { remove: () => {} }
+        }
+      },
+      () => {
+        latest = loadHostCatalog()
+      }
+    )
+    tokenReads.set('locked-host', { promise: Promise.resolve('token-1'), resolve: () => {} })
+    changed('active')
+    stop()
+    const second = await latest
+    expect(hasUnreadPairing(second)).toBe(false)
+    expect(second[0]?.profile?.deviceToken).toBe('token-1')
   })
 
   it('persists lastKnownInstallationId, seeds direct pairings on load, and clears it on endpoint change or revocation', async () => {

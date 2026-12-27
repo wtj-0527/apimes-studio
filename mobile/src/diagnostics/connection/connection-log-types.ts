@@ -25,6 +25,7 @@ export const connectionDiagnosticCodes = [
   'relay-hedge-fired',
   'relay-hedge-aborted',
   'host-open-failed',
+  'pairing-read-failed',
   // OTA web shell lifecycle; diagnostics only, never read as connection failures.
   'web-shell-flow',
   'web-shell-page',

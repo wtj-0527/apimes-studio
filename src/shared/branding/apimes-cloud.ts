@@ -58,6 +58,18 @@ const UPSTREAM_CLOUD: Readonly<ApimesCloudServices> = Object.freeze({
   whatsNewBaseUrl: 'https://orca.dev/whats-new'
 })
 
+// The bucket APIMes sharing signs downloads from (apimes `studioshare`, APIMES_STUDIO_SHARE_R2_*). To move
+// it, add the new origin here and ship desktops before the server switches; drop the old one afterwards.
+const APIMES_SHARE_STORAGE_ORIGINS = [
+  'https://apimes-studio-share.42575acb5ba52cb3995fd7b09a9d3332.r2.cloudflarestorage.com'
+] as const
+const UPSTREAM_SHARE_STORAGE_ORIGINS = ['https://storage.googleapis.com'] as const
+
+/** The exact origins a shared bot or skill package may be downloaded from. */
+export function shareStorageOrigins(): readonly string[] {
+  return isApimesForkActive() ? APIMES_SHARE_STORAGE_ORIGINS : UPSTREAM_SHARE_STORAGE_ORIGINS
+}
+
 export function apimesCloud(): Readonly<ApimesCloudServices> {
   return isApimesForkActive() ? APIMES_CLOUD : UPSTREAM_CLOUD
 }

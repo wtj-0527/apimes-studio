@@ -2068,7 +2068,7 @@
       "openHost": "打开 {{title}}",
       "pairingInvalid": "配对无效",
       "pairingTemporarilyUnavailable": "配对暂时不可用",
-      "unlockHint": "解锁手机后，轻点重试",
+      "retryHint": "轻点重试。如果一直这样，请重启手机。",
       "worktreeAccessibilitySummary": "{{summary}}，{{activeCount}} 个活跃",
       "tapToPairAgain": "轻点重新配对",
       "serverTooLarge": "{{name}}：工作区过多，无法列出"
@@ -9573,7 +9573,11 @@
         "tooLarge": "此 bot 太大，无法分享。请去掉部分记忆或技能后重试",
         "unreachable": "无法连接到 APIMes Cloud。请检查网络连接后重试。",
         "newerSchema": "请更新 APIMes 以打开这个共享 bot。",
-        "packageInvalid": "无法打开这个共享 bot。请向分享者索取新链接。"
+        "downloadRefused": "电脑上的 APIMes 无法下载这个共享 bot。请在电脑上更新后重试。",
+        "downloadExpired": "下载在完成前已过期。请重试。",
+        "downloadFailed": "这个共享 bot 没有下载完整。请重试。",
+        "computerOffline": "电脑未连接。请先连上电脑，然后重试。",
+        "packageInvalid": "无法打开这个共享 bot。请在电脑上更新 APIMes 后重试，或索取新链接。"
       },
       "reconnect": "请重新登录 APIMes 以分享",
       "flag": {

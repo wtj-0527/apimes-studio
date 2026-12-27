@@ -25,7 +25,7 @@ import type { ListedBot, PhoneBot } from '../core/host-bots-operations'
 import { mobileBotAvatarSource } from '../host-bot-row-facts'
 import { MobileBotAvatar } from '../avatars/MobileBotAvatar'
 import { MobileBotTextButton } from '../core/MobileBotTextButton'
-import { botShareDate, botShareErrorMessage } from './bot-share-copy'
+import { botShareComputerOffline, botShareDate, botShareErrorMessage } from './bot-share-copy'
 import { MobileBotSharePasteLink } from './MobileBotSharePasteLink'
 import {
   MobileBotShareCreate,
@@ -200,9 +200,13 @@ export function MobileBotShareReceiveSheet(props: {
               onPress: () => setStep({ kind: 'paste' })
             }}
           />
-          <View style={styles.loading}>
-            <LoadingSpinner size={20} color={colors.textMuted} />
-          </View>
+          {client ? (
+            <View style={styles.loading}>
+              <LoadingSpinner size={20} color={colors.textMuted} />
+            </View>
+          ) : (
+            <SettingsNote>{botShareComputerOffline(t)}</SettingsNote>
+          )}
         </>
       )
       break
