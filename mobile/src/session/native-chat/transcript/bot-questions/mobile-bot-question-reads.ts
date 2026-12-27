@@ -9,7 +9,13 @@ import { startHostBotRefresh } from '../../../../bots/core/host-bot-refresh'
 import { executionHostOfBotsKey } from '../../../../bots/core/host-bots-read'
 import { readBotItem } from '../../../../bots/items/bot-item-operations'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
-import { missingBotQuestions, readBotQuestionHistory } from './mobile-bot-question-history'
+import {
+  answeredBotQuestionRead,
+  type BotQuestionAnswerData,
+  missingBotQuestions,
+  readBotQuestionHistory,
+  sameBotQuestionRead
+} from './mobile-bot-question-history'
 import {
   mobileBotQuestionState,
   type MobileBotQuestionCache,
@@ -69,26 +75,6 @@ function noteFailed(key: string, ticket: number): void {
   }
 }
 
-function sameRead(left: Read | undefined, right: Read): boolean {
-  if (left === right) {
-    return true
-  }
-  if (left === undefined || left === 'gone' || right === 'gone') {
-    return false
-  }
-  return (
-    left.earlier === right.earlier &&
-    left.item.version === right.item.version &&
-    left.item.status === right.item.status &&
-    left.item.waitingAsk === right.item.waitingAsk &&
-    left.item.lastEventId === right.item.lastEventId &&
-    (left.events === right.events ||
-      (left.events.length === right.events.length &&
-        left.events.every((event, index) => event.id === right.events[index]?.id))) &&
-    JSON.stringify(left.item.question ?? null) === JSON.stringify(right.item.question ?? null)
-  )
-}
-
 /** Reads the item again, with its history back to `questionIds`, which an answer can push off the
  *  newest page. What was read before is kept, so a notice reads only what is new. */
 export async function rereadMobileBotQuestion(
@@ -115,7 +101,7 @@ export async function rereadMobileBotQuestion(
         failed.delete(key)
       }
       const prev = reads.get(key)
-      if (!sameRead(prev, read)) {
+      if (!sameBotQuestionRead(prev, read)) {
         publish(key, read, ticket)
       } else if (prev !== undefined) {
         reads.delete(key)
@@ -127,6 +113,26 @@ export async function rereadMobileBotQuestion(
     noteFailed(key, ticket)
     throw error
   }
+}
+
+/** Settles a question on its answer once the host stored it as `eventId`, so its card never waits on a
+ *  read that a weak connection can lose. Reads asked for before the answer no longer land. */
+export function settleMobileBotQuestion(
+  hostKey: string,
+  uid: string,
+  before: MobileBotQuestionRead,
+  eventId: string,
+  answer: BotQuestionAnswerData
+): void {
+  const key = readKey(hostKey, uid)
+  const current = reads.get(key)
+  if (current === 'gone' || current?.events.some((event) => event.id === eventId)) {
+    return
+  }
+  const ticket = ++asked
+  landed.set(key, ticket)
+  failed.delete(key)
+  publish(key, answeredBotQuestionRead(current ?? before, eventId, answer), ticket)
 }
 
 type Watch = {

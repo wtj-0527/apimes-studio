@@ -40,6 +40,8 @@ export function startHostBotRefresh({
   eventsFromThisHost?: boolean
 }): () => void {
   let streamReady = false
+  /** Polled while the stream was down: a change after that poll and before ready sent no event. */
+  let polledWhileDown = false
   const refreshInForeground = (changed?: BotChangeScope, reason?: HostBotRefreshReason): void => {
     if (appState.currentState === 'active') {
       refresh(changed, reason)
@@ -52,6 +54,7 @@ export function startHostBotRefresh({
   })
   const interval = setInterval(() => {
     if (!streamReady || !eventsFromThisHost) {
+      polledWhileDown = !streamReady
       refreshInForeground()
     } else if (!listed()) {
       refreshInForeground(undefined, 'unlisted')
@@ -60,7 +63,8 @@ export function startHostBotRefresh({
   const unsubscribe = subscribeRuntimeClientEvents(client, {
     onReady: (replayed) => {
       streamReady = true
-      if (replayed) {
+      if (replayed || polledWhileDown) {
+        polledWhileDown = false
         refreshInForeground()
       }
     },

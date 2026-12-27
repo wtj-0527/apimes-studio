@@ -7,6 +7,7 @@ import { hostBotsKey } from '../../../../bots/core/host-bots-read'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 import type { RpcResponse } from '../../../../transport/rpc/rpc-wire-types'
 import { HOST_REFRESH_FALLBACK_MS } from '../../../../worktree/execution-hosts/host-worktree-refresh'
+import { sendMobileBotQuestionAnswer } from './mobile-bot-question-send'
 import {
   rereadMobileBotQuestion,
   useMobileBotQuestion,
@@ -33,6 +34,12 @@ const { appStateListeners, mockAppState } = vi.hoisted(() => {
 
 vi.mock('react-native', () => ({
   AppState: mockAppState
+}))
+
+vi.mock('../../../../platform/haptics/haptics', () => ({
+  triggerError() {},
+  triggerSelection() {},
+  triggerSuccess() {}
 }))
 
 const event = (id: string, kind: 'bot' | 'owner', data: Record<string, unknown>): BotItemEvent => ({
@@ -254,4 +261,76 @@ it('does not drop a botsChanged notice that arrives while a read is in flight', 
     kind: 'answered',
     answers: [{ key: 'e2', requestId: 'req-1', text: 'Yes', images: [] }]
   })
+})
+
+it('settles on a stored answer while the read after it is lost and an older one lands late', async () => {
+  const uid = 'item-answered-reread-lost'
+  const hostKey = hostBotsKey('mac-1')
+  let answered = false
+  let shows = 0
+  let resolveOlder!: (res: RpcResponse) => void
+  const stub = makeFakeClient((method) => {
+    if (method === 'bots.items.owner.comment') {
+      answered = true
+      return Promise.resolve({ id: 'r', ok: true, result: { eventId: 'e2' } })
+    }
+    shows += 1
+    if (shows === 1) {
+      return new Promise<RpcResponse>((resolve) => {
+        resolveOlder = resolve
+      })
+    }
+    return answered ? new Promise<RpcResponse>(() => {}) : Promise.resolve(openShow(uid))
+  })
+  const probe = mountQuestion({ client: stub.client, hostKey, botId: 'b1', uid, questionId: 'e1' })
+
+  let failed: string | null | undefined
+  await act(async () => {
+    void sendMobileBotQuestionAnswer({
+      client: stub.client,
+      target: { hostKey, uid, questionId: 'e1' },
+      place: 'asking-chat',
+      text: 'Yes',
+      once: 'option-0',
+      requestIds: true,
+      hostName: 'Example host',
+      t: (_key, fallback) => fallback
+    }).then((result) => {
+      failed = result
+    })
+  })
+  await flushMicrotasks()
+  await flushMicrotasks()
+  expect(failed).toBeNull()
+  resolveOlder(openShow(uid))
+  await flushMicrotasks()
+
+  expect(probe.latest()).toMatchObject({
+    kind: 'answered',
+    answers: [{ key: 'e2', requestId: 'chat-question:e1:option-0', text: 'Yes' }]
+  })
+})
+
+it('reads again when the event stream comes up after a poll, as an answer in between sent no event', async () => {
+  vi.useFakeTimers()
+  const uid = 'item-answered-before-ready'
+  let answered = false
+  const stub = makeFakeClient(() => Promise.resolve(answered ? answeredShow(uid) : openShow(uid)))
+  const probe = mountQuestion({
+    client: stub.client,
+    hostKey: hostBotsKey('mac-1'),
+    botId: 'b1',
+    uid,
+    questionId: 'e1'
+  })
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(HOST_REFRESH_FALLBACK_MS)
+  })
+  expect(probe.latest().kind).toBe('open')
+
+  answered = true
+  act(() => stub.emit({ type: 'ready' }))
+  await flushMicrotasks()
+
+  expect(probe.latest().kind).toBe('answered')
 })

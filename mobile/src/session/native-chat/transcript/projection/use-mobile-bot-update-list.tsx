@@ -1,5 +1,5 @@
 import type { MobileSessionItemNavigation } from '../../../mobile-session-item-target'
-import { MobileNativeChatInBotChatContext } from '../../mobile-native-chat-bot-identity'
+import { MobileNativeChatWorkspaceBotContext } from '../../mobile-native-chat-bot-identity'
 import { useCallback, useMemo, useContext } from 'react'
 import { mobileNativeChatRowId } from '../viewport/mobile-native-chat-reading-place'
 import { useMobileFoldedRequestMail } from '../bot-cards/mobile-bot-request-folded-mail'
@@ -33,7 +33,7 @@ export function useMobileBotUpdateList(
     itemNavigation?: MobileSessionItemNavigation | null
   }
 ) {
-  const enabled = useContext(MobileNativeChatInBotChatContext)
+  const enabled = useContext(MobileNativeChatWorkspaceBotContext) !== null
   const foldedMail = useMobileFoldedRequestMail(enabled)
   const groups = useMemo(
     () =>
