@@ -1,5 +1,6 @@
 import {
   Copy,
+  Download,
   ExternalLink,
   FileText,
   Globe,
@@ -59,8 +60,16 @@ export function NativeChatContextMenuTargetItems({
   rewind: NativeChatRewindSurface | undefined
 }): React.JSX.Element {
   const t = useTranslate()
-  const { quoteText, link, codeText, messageText, rewindItemId, slackPostedItemId, replyTo } =
-    target
+  const {
+    quoteText,
+    link,
+    saveFileAs,
+    codeText,
+    messageText,
+    rewindItemId,
+    slackPostedItemId,
+    replyTo
+  } = target
   const slackMirror = useNativeChatSlackMirrorContext()
   const linkRows = link ? [link.primary, link.alternate, ...(link.secondaryActions ?? [])] : []
   return (
@@ -85,6 +94,12 @@ export function NativeChatContextMenuTargetItems({
           {link.kind === 'url'
             ? t('auto.components.terminal.pane.TerminalLinkActionPopover.copyLink', 'Copy link')
             : t('auto.components.activity.ActivityThreadContextMenu.copyPath', 'Copy Path')}
+        </DropdownMenuItem>
+      ) : null}
+      {saveFileAs ? (
+        <DropdownMenuItem onSelect={saveFileAs}>
+          <Download />
+          {t('components.native-chat.botFile.saveAs', 'Save as…')}
         </DropdownMenuItem>
       ) : null}
       {codeText ? (

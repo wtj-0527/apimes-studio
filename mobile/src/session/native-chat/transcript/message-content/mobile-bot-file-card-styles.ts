@@ -16,10 +16,6 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     flexDirection: 'row',
     alignItems: 'center'
   },
-  saved: {
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md
-  },
   body: {
     flex: 1,
     minWidth: 0,
@@ -28,9 +24,6 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     gap: 10,
     paddingVertical: spacing.md,
     paddingLeft: spacing.md
-  },
-  bodyAlone: {
-    paddingRight: spacing.md
   },
   icon: {
     width: ICON_SIZE,
@@ -67,6 +60,15 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     width: 44,
     height: 44,
     marginRight: spacing.xs,
+    borderRadius: radii.control,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  open: {
+    minWidth: 44,
+    height: 44,
+    flexShrink: 0,
+    paddingHorizontal: spacing.sm,
     borderRadius: radii.control,
     alignItems: 'center',
     justifyContent: 'center'

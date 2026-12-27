@@ -1,12 +1,11 @@
 import { useContext, useEffect, useState } from 'react'
-import { toast } from 'sonner'
 import { NativeChatAttachmentPreview } from './NativeChatAttachmentPreview'
 import { NativeChatMarkdownImageOwnerContext } from '../images/native-chat-markdown-image-owner'
 import { nativeChatAttachmentPreviewKind } from '../../../../../../shared/native-chat/attachments/native-chat-attachment-preview-kind'
 import { handleChatAttachmentClick } from '../text/native-chat-attachment-click'
 import { useNativeChatLinkClick } from '../../links/actions/native-chat-link-click-context'
 import { createNativeChatFileHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
-import { Download, ExternalLink, RotateCw, X } from 'lucide-react'
+import { Download, FolderOpen, RotateCw, X } from 'lucide-react'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -17,7 +16,9 @@ import {
   formatDownloadAmount,
   formatDownloadSpeed
 } from '../../../../../../shared/attachment-text/download-progress'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
+import { verbatim } from '#shared/branding/apimes-brand'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { basename, dirname } from '@/lib/path'
 import {
   chatFileBaseName,
   chatFileTypeLabel,
@@ -33,8 +34,10 @@ import {
   useBotFileDownloadState,
   type BotFileDownloadState
 } from './bot-file-download-store'
+import { chatFileSaveAsRef } from './chat-file-save-as'
+import { openSavedBotFile, showSavedBotFileInFolder } from './saved-bot-file-open'
 
-/** A file a bot sent to this chat: type icon, name, size and one action; saving shows progress in place. */
+/** A file a bot sent to this chat: type icon, name, size, Open and one action; saving shows progress in place. */
 export function BotFileCard({
   path,
   runtimeContext
@@ -63,47 +66,49 @@ export function BotFileCard({
   }, [path, target])
   const savedPath = state.status === 'done' ? state.savedPath : null
   const [problem, setProblem] = useState<InlineVideoProblem | null>(null)
-  const onStart = () => startBotFileDownload(path, target)
+  const onStart = () => void startBotFileDownload(path, target)
   const onCancel = () => cancelBotFileDownload(path, target)
-  const onOpen = savedPath
-    ? () =>
-        void window.api.shell
-          .openPath(savedPath, LOCAL_EXECUTION_HOST_ID)
-          .catch(() =>
-            toast.error(
-              t(
-                'components.native-chat.textAttachmentPreview.openFailed',
-                'Unable to open attachment. Try again.'
-              )
-            )
-          )
+  const onShowFolder = savedPath
+    ? () => void showSavedBotFileInFolder({ path, target, savedPath })
     : null
+  const saveAs = savedPath
+    ? { ref: chatFileSaveAsRef(onStart), 'data-chat-file-save-as': '' }
+    : undefined
   const video = nativeChatAttachmentPreviewKind(path) === 'video'
   if (video && target && !problem) {
     const name = chatFileBaseName(path)
     return (
-      <NativeChatInlineVideo
-        key={JSON.stringify([path, target])}
-        path={path}
-        target={target}
-        visible={owner?.isVisible !== false}
-        caption={botFileMeta(state, size, name, t)}
-        onProblem={setProblem}
-        action={
-          <BotFileAction
-            variant="media-tool"
-            state={state}
-            name={name}
-            onStart={onStart}
-            onCancel={onCancel}
-            onOpen={onOpen}
-          />
-        }
-      />
+      <div className="contents" {...saveAs}>
+        <NativeChatInlineVideo
+          key={JSON.stringify([path, target])}
+          path={path}
+          target={target}
+          visible={owner?.isVisible !== false}
+          caption={botFileMeta(state, size, name, t)}
+          onProblem={setProblem}
+          action={
+            <BotFileAction
+              variant="media-tool"
+              state={state}
+              name={name}
+              onStart={onStart}
+              onCancel={onCancel}
+              onShowFolder={onShowFolder}
+            />
+          }
+        />
+      </div>
     )
   }
+  // Only this computer's apps can show it, so it is saved here first.
+  const openOutside = async () => {
+    const copy = savedPath ?? (await startBotFileDownload(path, target))
+    if (copy) {
+      await openSavedBotFile({ path, target, savedPath: copy })
+    }
+  }
   return (
-    <>
+    <div className="contents" {...saveAs}>
       {preview && (
         <NativeChatAttachmentPreview
           runtimeContext={runtimeContext}
@@ -130,7 +135,8 @@ export function BotFileCard({
         size={size}
         onStart={onStart}
         onCancel={onCancel}
-        onOpen={onOpen}
+        onOpen={isWebClientLocation() ? null : () => void openOutside()}
+        onShowFolder={onShowFolder}
         note={
           problem?.kind === 'unsupported'
             ? {
@@ -152,7 +158,7 @@ export function BotFileCard({
               : undefined
         }
       />
-    </>
+    </div>
   )
 }
 
@@ -164,6 +170,7 @@ export function BotFileCardView({
   onStart,
   onCancel,
   onOpen,
+  onShowFolder,
   note
 }: {
   onPreview?: React.MouseEventHandler<HTMLButtonElement>
@@ -172,26 +179,28 @@ export function BotFileCardView({
   size: number | null
   onStart: () => void
   onCancel: () => void
-  /** Opens the saved copy; null when there is none to open (the web client hands it to the browser). */
+  /** Opens a file with no preview in its default app; null in the web client, which has none. */
   onOpen: (() => void) | null
+  /** Shows the saved copy in the file manager; null until there is one on this computer. */
+  onShowFolder: (() => void) | null
   /** Why a video is shown as a card instead of playing here. */
   note?: { text: string; onRetry?: () => void }
 }): React.JSX.Element {
   const t = useTranslate()
   const name = chatFileBaseName(path)
-  const systemOpenLabel = t('components.native-chat.botFile.systemOpen', 'Open with system app')
   const { stem, extension } = splitChatFileName(name)
   const failed = state.status === 'failed'
   const running = state.status === 'running'
   const percent = running && state.total > 0 ? Math.floor((state.bytes * 100) / state.total) : 0
   const href = onPreview ? createNativeChatFileHref(path, 'literal') : undefined
-  const primary = onPreview ?? (running ? null : state.status === 'done' ? onOpen : onStart)
-  const primaryLabel =
-    onPreview || state.status === 'done'
-      ? t('components.native-chat.botFile.open', 'Open')
-      : failed
-        ? t('components.native-chat.botFile.retry', 'Retry download')
-        : t('components.native-chat.botFile.download', 'Download')
+  const open = onPreview ?? (running || failed ? null : onOpen)
+  const openLabel = t('components.native-chat.botFile.open', 'Open')
+  const primary = open ?? (running ? null : onStart)
+  const primaryLabel = open
+    ? openLabel
+    : failed
+      ? t('components.native-chat.botFile.retry', 'Retry download')
+      : t('components.native-chat.botFile.download', 'Download')
   const body = (
     <>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-chat-code-surface">
@@ -223,7 +232,9 @@ export function BotFileCardView({
         'relative flex w-[min(20rem,100%)] items-center gap-1 overflow-hidden rounded-lg border pr-1.5',
         failed ? 'border-destructive/70' : 'border-chat-code-border'
       )}
-      title={failed ? state.detail : undefined}
+      title={
+        failed ? state.detail : state.status === 'done' ? (state.savedPath ?? undefined) : undefined
+      }
     >
       {primary ? (
         <button
@@ -238,38 +249,23 @@ export function BotFileCardView({
       ) : (
         <div className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-2.5">{body}</div>
       )}
-      {onPreview && (
+      {open && (
         <Button
           variant="ghost"
           size="xs"
           className="shrink-0"
           data-native-chat-link-href={href}
-          onClick={onPreview}
+          onClick={open}
         >
-          {primaryLabel}
+          {openLabel}
         </Button>
       )}
-      {onPreview && onOpen && (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost-muted"
-              size="icon-toolbar"
-              aria-label={systemOpenLabel}
-              onClick={onOpen}
-            >
-              <ExternalLink className="size-4" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{systemOpenLabel}</TooltipContent>
-        </Tooltip>
-      )}
       <BotFileAction
-        state={onPreview && state.status === 'done' ? { status: 'idle' } : state}
+        state={state}
         name={name}
         onStart={onStart}
         onCancel={onCancel}
-        onOpen={onOpen}
+        onShowFolder={onShowFolder}
       />
       {running ? (
         <span
@@ -312,34 +308,27 @@ function BotFileAction({
   name,
   onStart,
   onCancel,
-  onOpen
+  onShowFolder
 }: {
-  /** `media-tool` over a picture, where a finished download's Open is an icon too. */
+  /** `media-tool` over a picture. */
   variant?: 'ghost-muted' | 'media-tool'
   state: BotFileDownloadState
   name: string
   onStart: () => void
   onCancel: () => void
-  onOpen: (() => void) | null
-}): React.JSX.Element | null {
+  onShowFolder: (() => void) | null
+}): React.JSX.Element {
   const t = useTranslate()
-  if (state.status === 'done' && !(variant === 'media-tool' && onOpen)) {
-    return onOpen ? (
-      <Button variant="ghost" size="xs" className="shrink-0" onClick={onOpen}>
-        {t('components.native-chat.botFile.open', 'Open')}
-      </Button>
-    ) : null
-  }
   const [Icon, label, onClick] =
     state.status === 'running'
       ? [X, t('components.native-chat.botFile.cancel', 'Cancel download'), onCancel]
       : state.status === 'failed'
         ? [RotateCw, t('components.native-chat.botFile.retry', 'Retry download'), onStart]
-        : state.status === 'done' && onOpen
+        : state.status === 'done' && onShowFolder
           ? [
-              ExternalLink,
-              t('components.native-chat.botFile.systemOpen', 'Open with system app'),
-              onOpen
+              FolderOpen,
+              t('components.native-chat.botFile.openFolder', 'Open folder'),
+              onShowFolder
             ]
           : [Download, t('components.native-chat.botFile.download', 'Download'), onStart]
   return (
@@ -385,9 +374,7 @@ function botFileMeta(
         : t('components.native-chat.botFile.starting', 'Starting download…')
     case 'done':
       return state.savedPath
-        ? t('components.native-chat.botFile.savedToDownloads', 'Saved to Downloads · {{size}}', {
-            size: size === null ? type : formatBytes(size)
-          })
+        ? savedToFolder(state.savedPath, size === null ? type : formatBytes(size), t)
         : t('components.native-chat.botFile.saved', 'Saved · {{size}}', {
             size: size === null ? type : formatBytes(size)
           })
@@ -396,4 +383,18 @@ function botFileMeta(
     case 'idle':
       return described
   }
+}
+
+function savedToFolder(savedPath: string, size: string, t: Translate): string {
+  const parent = dirname(savedPath)
+  const folder = basename(parent) || parent
+  // macOS and Windows show this folder by its translated name.
+  return folder.toLowerCase() === 'downloads'
+    ? t('components.native-chat.botFile.savedToDownloads', 'Saved to Downloads · {{size}}', {
+        size
+      })
+    : t('components.native-chat.botFile.savedToFolder', 'Saved to {{folder}} · {{size}}', {
+        folder: verbatim(folder),
+        size
+      })
 }
