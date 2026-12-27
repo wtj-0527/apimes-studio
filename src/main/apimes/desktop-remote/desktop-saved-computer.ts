@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto'
 import type { Grant } from './desktop-api'
+import { desktopEndpoint } from '../../../shared/apimes/desktop-remote'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
 import {
   addEnvironmentFromPairingCode,
   listEnvironments,
   removeEnvironment,
+  replaceEnvironmentPairing,
   updateEnvironmentFromPairingCode
 } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { RuntimeEnvironmentStoreError } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
@@ -14,6 +16,7 @@ import {
   sameHostKeyB64
 } from '../../../shared/remote-runtime/host-catalog/runtime-environment-host-key-match'
 import {
+  getPreferredPairingOffer,
   runtimePairingRepairRoute,
   type KnownRuntimeEnvironment
 } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
@@ -33,6 +36,31 @@ export async function removeSavedComputer(environmentId: string) {
   publishRuntimeEnvironmentCatalogChanged()
 }
 
+export const usesAccount = (environment: KnownRuntimeEnvironment) =>
+  environment.endpoints.some(({ endpoint }) => desktopEndpoint(endpoint))
+
+/** False when the link could not be written, so the caller must keep its copy. */
+export async function restoreSavedLink(link: KnownRuntimeEnvironment) {
+  const root = getRuntimeEnvironmentRegistryRoot()
+  try {
+    const current = (await listEnvironments(root)).find((row) => row.id === link.id)
+    // The user may have removed the computer or given it another link since.
+    if (current && usesAccount(current)) {
+      await replaceEnvironmentPairing(root, link.id, getPreferredPairingOffer(link), {
+        now: Date.now(),
+        runtimeId: link.runtimeId ?? undefined,
+        hostPlatform: link.hostPlatform,
+        connectionDependency: link.connectionDependency,
+        expectedPairingRevision: current.pairingRevision
+      })
+    }
+  } catch {
+    return false
+  }
+  publishRuntimeEnvironmentCatalogChanged()
+  return true
+}
+
 /** The saved computer a claim re-pairs: the requested one, or the one this code turns out to be for. */
 export async function savedComputer(hostKey: string, requested?: string) {
   const saved = await listEnvironments(getRuntimeEnvironmentRegistryRoot())
@@ -40,7 +68,11 @@ export async function savedComputer(hostKey: string, requested?: string) {
   if (requested && match?.id !== requested) {
     throw new Error('different_computer')
   }
-  if (match && runtimePairingRepairRoute(match) !== 'access-link') {
+  // Only Re-pair may replace an access link, which works without an account.
+  if (
+    match &&
+    (runtimePairingRepairRoute(match) !== 'access-link' || (!requested && !usesAccount(match)))
+  ) {
     throw new Error('duplicate')
   }
   return match

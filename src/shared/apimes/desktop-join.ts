@@ -27,13 +27,17 @@ export class DesktopJoin {
     const { signal } = attempt
     let claimId = this.saved?.claimId
     let kept = !!this.saved
-    const finish = () => {
+    const finish = async () => {
       if (!claimId) {
         return
       }
       const id = claimId
       claimId = undefined
-      return request({ action: kept ? 'finishFirst' : 'revoke', id })
+      const result = await request({ action: kept ? 'finishFirst' : 'revoke', id })
+      if (result.restored) {
+        this.saved = undefined
+      }
+      return result
     }
     signal.addEventListener('abort', finish, { once: true })
     let error: string | undefined
@@ -71,7 +75,7 @@ export class DesktopJoin {
       }
       const ok = await connect(this.saved.id, signal)
       const result = await finish()
-      if (!ok) {
+      if (!ok || result?.restored) {
         error = result?.error ?? 'peer_offline'
       }
     } catch {

@@ -5,9 +5,10 @@ import { DesktopControl } from './desktop-control'
 import { desktopOpener } from './desktop-client'
 import { hostGrants, serveDesktop } from './desktop-host'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
-import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
+import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { FirstConnection, nextHold } from './first-connection'
-import { findGrant, removeSavedComputer } from './desktop-saved-computer'
+import { findGrant, removeSavedComputer, restoreSavedLink } from './desktop-saved-computer'
+import { DesktopRevocations } from './desktop-revocations'
 
 export class DesktopSession {
   protected changes = new RouteChanges()
@@ -23,10 +24,29 @@ export class DesktopSession {
         () => {
           this.first.delete(id)
           this.controls.get(id)?.close()
+          this.undoRepair(g)
         },
         () => this.api.current()
       )
     )
+  }
+  protected undone = new Map<string, Promise<void>>()
+  /** The first connection did not work, so an access link it replaced comes back. */
+  private undoRepair(g: Grant) {
+    if (!g.replacedLink) {
+      return
+    }
+    if (this.api.local.grants.includes(g)) {
+      this.api.local.revocations.push({ claimId: g.grantId })
+    }
+    const undo = this.forget(g)
+      .then(() => this.drain())
+      .catch(() => this.suspend())
+    this.undone.set(g.grantId, undo)
+  }
+  protected revocations: DesktopRevocations
+  protected drain() {
+    this.revocations.drain()
   }
   protected holds = new Map<
     string,
@@ -42,7 +62,8 @@ export class DesktopSession {
     protected server: OrcaRuntimeRpcServer,
     private checkNetwork?: () => void
   ) {
-    for (const g of api.local.grants.filter((g) => g.pending)) {
+    this.revocations = new DesktopRevocations(api, (g) => this.forget(g))
+    for (const g of api.local.grants.filter((g) => g.pending || g.replacedLink)) {
       api.local.revocations.push({ claimId: g.grantId })
       void this.forget(g).catch(() => this.suspend())
     }
@@ -73,6 +94,11 @@ export class DesktopSession {
     this.holds.delete(id)
     this.first.get(id)?.finish()
     this.first.delete(id)
+    const g = this.api.local.grants.find((g) => g.grantId === id)
+    if (g?.replacedLink) {
+      delete g.replacedLink
+      void this.api.save().catch(() => {})
+    }
     this.changes.connected(id, route, this.preferences)
     this.routes.set(id, route)
   }
@@ -166,9 +192,12 @@ export class DesktopSession {
     const current = local.grants.includes(g)
     this.controls.get(g.grantId)?.close()
     this.holds.delete(g.grantId)
+    if (current && g.replacedLink && !(await restoreSavedLink(g.replacedLink))) {
+      return
+    }
     local.grants = local.grants.filter((row) => row !== g)
     await this.api.save()
-    if (current && g.environmentId) {
+    if (current && g.environmentId && !g.replacedLink) {
       await removeSavedComputer(g.environmentId)
     }
   }
@@ -177,6 +206,7 @@ export class DesktopSession {
     if (!g) {
       return
     }
+    delete g.replacedLink
     this.api.local.revocations.push({ claimId: g.grantId })
     void this.forget(g)
       .then(() => this.drain())
@@ -187,55 +217,6 @@ export class DesktopSession {
     if (local.inviteId) {
       local.revocations.push({ inviteId: local.inviteId })
       delete local.inviteId
-      await this.api.save()
-    }
-  }
-  private draining = new Set<object>()
-  protected drain() {
-    for (const r of this.api.local.revocations) {
-      if (this.draining.has(r)) {
-        continue
-      }
-      this.draining.add(r)
-      void this.revokeOne(r)
-        .catch(() => {})
-        .finally(() => this.draining.delete(r))
-    }
-  }
-  private async revokeOne(r: { claimId?: string; inviteId?: string }) {
-    const { revocations } = this.api.local
-    try {
-      try {
-        await this.api.call('revoke', r)
-      } catch (e) {
-        if (!r.inviteId || !(e instanceof Error) || e.message !== 'conflict') {
-          throw e
-        }
-        const state = await this.api.call<DesktopPairing>('status', { inviteId: r.inviteId })
-        if (
-          state.inviteId !== r.inviteId ||
-          !state.claimId ||
-          state.hostKey !== this.api.publicKey
-        ) {
-          throw e
-        }
-        r.claimId = state.claimId
-        delete r.inviteId
-        const grant = this.api.local.grants.find((g) => g.grantId === r.claimId)
-        await (grant ? this.forget(grant) : this.api.save())
-        await this.api.call('revoke', r)
-      }
-    } catch (e) {
-      if (
-        !(e instanceof Error) ||
-        !['forbidden', 'revoked', 'expired', 'invite_invalid'].includes(e.message)
-      ) {
-        throw e
-      }
-    }
-    const i = revocations.indexOf(r)
-    if (i !== -1) {
-      revocations.splice(i, 1)
       await this.api.save()
     }
   }

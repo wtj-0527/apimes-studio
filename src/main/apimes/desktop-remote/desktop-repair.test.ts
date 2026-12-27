@@ -95,6 +95,22 @@ const savedMini = () =>
     desktop: { id: 'first', grantId: 'old', hostPublicKeyB64: key(1) }
   })
 
+const linkedMini = () =>
+  addEnvironmentFromPairingCode(root.path, {
+    name: 'Mini',
+    pairingCode: Buffer.from(
+      JSON.stringify({
+        v: 2,
+        endpoint: 'ws://192.168.1.9:7331',
+        deviceToken: 'sample-token',
+        publicKeyB64: key(1),
+        scope: 'runtime'
+      })
+    ).toString('base64url')
+  })
+const claim = (environmentId?: string) =>
+  ({ action: 'claim', code: 'code', environmentId }) as const
+
 let service: DesktopService | undefined
 beforeAll(useInlineEnvironmentStoreForCli)
 afterAll(closeEnvironmentStore)
@@ -158,4 +174,87 @@ it('keeps the saved pairing when the code is from another computer', async () =>
   ).rejects.toThrow('different_computer')
   expect(local.grants.map((row) => row.grantId)).toEqual(['old'])
   expect(await listEnvironments(root.path)).toMatchObject([{ pairedDeviceId: 'desktop:old' }])
+})
+
+it('leaves an access link pairing alone when the code is added without Re-pair', async () => {
+  const mini = await linkedMini()
+  const { api, local } = fakeApi([])
+  service = new DesktopService(api, server)
+  await expect(service.command(claim())).rejects.toThrow('duplicate')
+  expect(local.grants).toEqual([])
+  expect(await listEnvironments(root.path)).toEqual([mini])
+})
+
+it('keeps the access link when the new pairing cannot be saved', async () => {
+  const mini = await linkedMini()
+  const { api, local } = fakeApi([])
+  api.save = vi.fn(async () => {}).mockRejectedValueOnce(new Error('storage'))
+  service = new DesktopService(api, server)
+  await expect(service.command(claim(mini.id))).rejects.toThrow('storage')
+  expect(local.grants).toEqual([])
+  expect(await listEnvironments(root.path)).toEqual([mini])
+})
+
+it.each(['fails', 'is refused', 'is cut short by a restart'])(
+  'goes back to the access link when the first connection %s',
+  async (how) => {
+    const mini = await linkedMini()
+    const { api, local, revoked } = fakeApi([])
+    service = new DesktopService(api, server)
+    expect(await service.command(claim(mini.id))).toMatchObject({ repaired: true })
+    expect(await listEnvironments(root.path)).toMatchObject([{ pairedDeviceId: 'desktop:new' }])
+    if (how === 'is cut short by a restart') {
+      service['stopped'] = true
+      service['first'].get('new')?.finish()
+      service = new DesktopService(api, server)
+    } else {
+      if (how === 'is refused') {
+        void service['forget'](local.grants[0]!)
+      }
+      expect(await service.command({ action: 'finishFirst', id: 'new' })).toMatchObject({
+        restored: true
+      })
+      await vi.waitFor(() => expect(revoked).toContainEqual({ claimId: 'new' }))
+    }
+    await vi.waitFor(() => expect(local.grants).toEqual([]))
+    const [restored] = await listEnvironments(root.path)
+    expect(restored).toEqual({
+      ...mini,
+      updatedAt: expect.any(Number),
+      pairingRevision: expect.any(Number)
+    })
+    expect(restored!.pairingRevision).toBeGreaterThan(mini.pairingRevision!)
+  }
+)
+
+it('replaces the access link for good once the first connection works', async () => {
+  const mini = await linkedMini()
+  const { api, local } = fakeApi([])
+  service = new DesktopService(api, server)
+  await service.command(claim(mini.id))
+  service['connected']('new', 'peer')
+  expect((await service.command({ action: 'finishFirst', id: 'new' })).restored).toBeUndefined()
+  expect(local.grants).toMatchObject([{ grantId: 'new', environmentId: mini.id }])
+  expect(local.grants[0]).not.toHaveProperty('replacedLink')
+  expect(await listEnvironments(root.path)).toMatchObject([
+    { id: mini.id, name: 'Mini', pairedDeviceId: 'desktop:new' }
+  ])
+})
+
+it('keeps the earlier account pairing when the computer sleeps while the new one is saved', async () => {
+  const mini = await savedMini()
+  const { api, local, revoked } = fakeApi([grant('old', 1, mini.id)])
+  service = new DesktopService(api, server)
+  const sleeping = service
+  api.save = vi
+    .fn(async () => {})
+    .mockImplementationOnce(async () => {
+      sleeping.suspend(true)
+    })
+  await expect(service.command(claim(mini.id))).rejects.toThrow('forbidden')
+  service.resume()
+  service['drain']()
+  await vi.waitFor(() => expect(revoked).toEqual([{ claimId: 'new' }]))
+  expect(local.grants.map((row) => row.grantId)).toEqual(['old'])
+  expect(await listEnvironments(root.path)).toMatchObject([{ id: mini.id }])
 })

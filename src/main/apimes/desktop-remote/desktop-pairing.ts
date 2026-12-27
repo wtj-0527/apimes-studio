@@ -1,13 +1,9 @@
 import { desktopRoutes } from '../../../shared/apimes/desktop-remote'
 import { DesktopMeasurement } from './desktop-measurement'
-import { DesktopInvitations, matchesGrant, sameClaim } from './desktop-invitations'
+import { DesktopGrants } from './desktop-grants'
+import { matchesGrant, sameClaim } from './desktop-invitations'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { randomUUID } from 'node:crypto'
-import type { Grant } from './desktop-api'
-import { registerHost, savedComputer } from './desktop-saved-computer'
-import { removeEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
-import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
-import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
 import type {
   DesktopCommand,
   DesktopView,
@@ -33,70 +29,8 @@ export const errors = new Set([
   'peer_offline',
   'storage'
 ])
-export class DesktopService extends DesktopInvitations {
+export class DesktopService extends DesktopGrants {
   private joining = false
-  private claims = new Map<string, DesktopPairing>()
-  private repairs = new Map<string, string>()
-  protected override invalidate() {
-    for (const claimId of this.claims.keys()) {
-      this.api.local.revocations.push({ claimId })
-    }
-    if (this.claims.size) {
-      void this.api.save().catch(() => {})
-    }
-    this.claims.clear()
-    this.repairs.clear()
-    super.invalidate()
-  }
-  private async saveGrant(p: DesktopPairing) {
-    const { grantId, hostId, deviceKey, hostPublicKeyB64, hostKey, deviceId } = p
-    const g: Grant = {
-      grantId,
-      hostId,
-      deviceKey,
-      hostPublicKeyB64,
-      hostKey,
-      deviceId,
-      name: p.hostName
-    }
-    const epoch = this.epoch
-    const saved = await savedComputer(hostPublicKeyB64, this.repairs.get(grantId))
-    await registerHost(g, saved)
-    if (this.epoch !== epoch || !this.api.current() || !this.claims.has(grantId)) {
-      // A re-paired computer still opens with its earlier grant.
-      if (g.environmentId && !saved) {
-        await removeEnvironment(getRuntimeEnvironmentRegistryRoot(), g.environmentId)
-      }
-      throw new Error('forbidden')
-    }
-    await this.replaceGrants(g)
-    if (this.epoch !== epoch || !this.api.current() || !this.claims.has(grantId)) {
-      throw new Error('forbidden')
-    }
-    this.startFirst(g)
-    publishRuntimeEnvironmentCatalogChanged()
-    return { environmentId: g.environmentId, ...(saved ? { repaired: true as const } : {}) }
-  }
-  /** Saves the new grant in place of any the computer had, and revokes those. */
-  private async replaceGrants(g: Grant) {
-    const { local } = this.api
-    const replaced = local.grants.filter((row) => row.environmentId === g.environmentId)
-    const revoked: typeof local.revocations = replaced.map((row) => ({ claimId: row.grantId }))
-    local.grants = [...local.grants.filter((row) => !replaced.includes(row)), g]
-    local.revocations.push(...revoked)
-    try {
-      await this.api.save()
-    } catch (error) {
-      local.grants = [...local.grants.filter((row) => row !== g), ...replaced]
-      local.revocations = local.revocations.filter((row) => !revoked.includes(row))
-      throw error
-    }
-    for (const row of replaced) {
-      this.controls.get(row.grantId)?.close()
-      this.holds.delete(row.grantId)
-    }
-    this.drain()
-  }
   private measurement = new DesktopMeasurement()
   async command(cmd: DesktopCommand): Promise<DesktopView> {
     const api = this.api,
@@ -206,6 +140,12 @@ export class DesktopService extends DesktopInvitations {
       const attempt = this.first.get(cmd.id)
       const reason = this.holds.get(cmd.id)?.error ?? attempt?.error
       attempt?.stop()
+      const undone = this.undone.get(cmd.id)
+      if (undone) {
+        await undone
+        this.undone.delete(cmd.id)
+        result.restored = true
+      }
       if (reason && errors.has(reason)) {
         result.error = reason
       }

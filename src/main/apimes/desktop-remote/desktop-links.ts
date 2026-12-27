@@ -1,6 +1,6 @@
 import type { AuthenticatedRuntimeChannelOpener } from '../../../shared/remote-runtime/control/remote-runtime-authenticated-channel'
 import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
-import { DESKTOP_ENDPOINT } from '../../../shared/apimes/desktop-remote'
+export { desktopEndpoint } from '../../../shared/apimes/desktop-remote'
 export const desktopLinks: {
   pairing?: (environmentId: string) => boolean
   retry?: (environmentId: string) => void
@@ -17,9 +17,6 @@ export const desktopLinks: {
     caps: readonly string[]
   ) => AuthenticatedRuntimeChannelOpener | undefined
 } = {}
-export function desktopEndpoint(endpoint: string) {
-  return endpoint.startsWith(DESKTOP_ENDPOINT)
-}
 export function desktopChannel(
   environmentId: string,
   key: string,

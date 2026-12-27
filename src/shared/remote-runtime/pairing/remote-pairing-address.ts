@@ -119,7 +119,7 @@ function mapPairingCodeFailure(reason: PairingCodeParseFailureReason): ParseHost
       return {
         ok: false,
         kind: 'mobile-only',
-        message: 'This link grants mobile-only access. Generate a link for another Orca client.'
+        message: 'This link grants mobile-only access. Generate a link for another APIMes client.'
       }
     case 'expired-link':
       return {
@@ -146,7 +146,7 @@ function mapPairingCodeFailure(reason: PairingCodeParseFailureReason): ParseHost
       return {
         ok: false,
         kind: 'invalid-input',
-        message: 'Enter an Orca access link or bare pairing code.'
+        message: 'Enter an APIMes access link or bare pairing code.'
       }
   }
 }
@@ -161,7 +161,7 @@ export function parseHostAccessLink(input: string): ParseHostAccessLinkResult {
     return {
       ok: false,
       kind: 'mobile-only',
-      message: 'This link grants mobile-only access. Generate a link for another Orca client.'
+      message: 'This link grants mobile-only access. Generate a link for another APIMes client.'
     }
   }
   let endpoint: URL
