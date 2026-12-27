@@ -90,8 +90,11 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
       return
     }
     const change = network.check()
-    if (change && change !== 'offline') {
-      recover(change === 'moved')
+    if (change) {
+      recordDesktopLink('network-changed')
+      if (change !== 'offline') {
+        recover(change === 'moved')
+      }
     }
   }
   let previous: string | undefined
@@ -119,6 +122,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
         }
         const current = JSON.stringify(routes)
         if (previous !== undefined && previous !== current) {
+          recordDesktopLink('proxy-changed')
           recover(true)
         }
         previous = current

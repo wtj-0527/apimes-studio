@@ -161,6 +161,7 @@ export class DesktopPath {
   }
   private receiveActive(path: Carrier, msg: ActiveMessage) {
     this.releaseOld()
+    this.heartbeat.heard()
     if (msg.type === 'bind') {
       const tracker = this.controlStrikes.get(path) ?? new DesktopControlStrikes()
       const strikes = tracker.record(performance.now())
@@ -269,7 +270,7 @@ export class DesktopPath {
       this.heartbeat.stop()
       this.delivery.detach()
       this.expiry ??= setTimeout(() => this.hooks.expire('recovery_expired'), 90000)
-      this.hooks.lost(reason)
+      this.hooks.lost(reason, this.heartbeat.silentMs)
     }
     path.close()
   }

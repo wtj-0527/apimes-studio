@@ -73,6 +73,9 @@ async function dial(
       session = { id: sessionId, secret: key }
     }
   }
+  if (!plan.includes('direct')) {
+    control.log.lanMissed('lan_disabled')
+  }
   const { route, value } = await chooseRoute<{
     socket: Socket
     handshake?: Awaited<ReturnType<typeof authenticate>>
@@ -81,8 +84,12 @@ async function dial(
     {
       async direct() {
         control.stage = 'direct_handshake'
-        const first = await selectDirect(addresses, control.signal, (s) =>
-          authenticate(control, s, caps)
+        const first = await selectDirect(
+          addresses,
+          control.signal,
+          (s) => authenticate(control, s, caps),
+          undefined,
+          (reason) => control.log.lanMissed(reason)
         )
         if (!first) {
           if (!control.signal.aborted && addresses.length) {

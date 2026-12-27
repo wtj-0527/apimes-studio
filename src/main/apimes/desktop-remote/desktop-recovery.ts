@@ -5,7 +5,7 @@ import type WebSocket from 'ws'
 import { DesktopRelayLanes } from './desktop-relay-lanes'
 import { DesktopLinkLog, traceControl } from './desktop-link-log'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
-import { refusals } from './desktop-lease'
+import { refusals, ticketFailure } from './desktop-lease'
 import { DesktopControlState } from './desktop-control-state'
 export abstract class DesktopRecovery extends DesktopControlState {
   refreshRelay() {
@@ -48,7 +48,7 @@ export abstract class DesktopRecovery extends DesktopControlState {
   denied = false
   private started = performance.now()
   protected interrupt(reason: string) {
-    this.log.controlLost(reason, this.relayCloseCode)
+    this.log.controlLost(reason, this.relayCloseCode, this.pulse?.silentMs())
     this.trace(reason)
   }
   protected restored(reason: string) {
@@ -201,6 +201,7 @@ export abstract class DesktopRecovery extends DesktopControlState {
     readonly log = new DesktopLinkLog(side)
   ) {
     super()
+    log.relay = () => ({ relayResume: this.correlated, renewal: this.independent })
   }
   protected ws?: WebSocket
   protected authenticated = false
@@ -256,8 +257,8 @@ export abstract class DesktopRecovery extends DesktopControlState {
       }
       return this.end(reason)
     }
-    const known = reason === 'peer_offline' || reason === 'lease_timeout'
-    this.interrupt(known ? reason : 'lease_failed')
+    // The relay connection is still up, or its loss is already on record.
+    this.trace(ticketFailure(error))
     this.schedule(retry)
   }
   protected pendingRetry?: () => void

@@ -16,6 +16,7 @@ export class DesktopPathHeartbeat {
   private rtt = 0
   private stalls = 0
   private silent = false
+  private heardAt?: number
   private network = new NetworkProbe(() => this.path && this.lost(this.path, 'network_changed'))
   constructor(
     private suspect: () => void,
@@ -25,6 +26,12 @@ export class DesktopPathHeartbeat {
   ) {}
   get suspected() {
     return this.silent
+  }
+  get silentMs() {
+    return this.heardAt === undefined ? undefined : performance.now() - this.heardAt
+  }
+  heard() {
+    this.heardAt = performance.now()
   }
   // The network moved under this path, so do not wait out the allowance.
   probe() {
@@ -39,6 +46,7 @@ export class DesktopPathHeartbeat {
   start(path: Carrier) {
     this.stop()
     this.path = path
+    this.heard()
     this.rtt = 0
     this.wait(2000, this.ping)
   }

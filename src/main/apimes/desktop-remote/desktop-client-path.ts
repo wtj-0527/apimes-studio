@@ -72,8 +72,8 @@ export function clientPath(
     },
     suspect: () => retry.request(false, true),
     recovered: () => retry.recovered(),
-    lost: (reason) => {
-      control.log.pathLost(reason)
+    lost: (reason, silentMs) => {
+      control.log.pathLost(reason, silentMs)
       brief = setTimeout(() => notice?.('restoring'), 2000)
       waiting = setTimeout(() => notice?.('waiting'), 15000)
       retry.plan()

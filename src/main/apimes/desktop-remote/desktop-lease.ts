@@ -6,6 +6,7 @@ import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-sign
 import type WebSocket from 'ws'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import type { DesktopControl } from './desktop-control'
+import type { TicketTrace } from './desktop-ticket'
 export const refusals = new Set([
   'expired',
   'revoked',
@@ -30,6 +31,12 @@ export type Ticket = { ticket: string; deadline: number; start: number }
 export const oldest = (sent: Ticket | undefined, next: Ticket) =>
   sent && sent.deadline < next.deadline ? sent : next
 export type Lease = { serverNow: number; ticket: string; planExpiresAt: number; expiresAt: number }
+export function ticketFailure(error: unknown) {
+  const reason = error instanceof Error ? error.message : ''
+  return refusals.has(reason) || reason === 'peer_offline' || reason === 'lease_timeout'
+    ? reason
+    : 'lease_failed'
+}
 const retryAfter = new WeakMap<DesktopControl, number>()
 export async function acquireTicket(control: DesktopControl, renewal = false) {
   const wait = (retryAfter.get(control) ?? 0) - performance.now()
@@ -37,6 +44,7 @@ export async function acquireTicket(control: DesktopControl, renewal = false) {
     throw new AuthorizationUnavailable(wait)
   }
   const start = performance.now()
+  const trace: TicketTrace = { step: 'clock' }
   // Four 4s attempts plus 250/500/1000ms backoff fit inside the remaining 20s.
   const timeout = new AbortController()
   const timer = renewal
@@ -44,11 +52,20 @@ export async function acquireTicket(control: DesktopControl, renewal = false) {
     : undefined
   const signal = renewal ? AbortSignal.any([control.signal, timeout.signal]) : undefined
   const l = await waitForPromiseWithSignal(
-    control.api.call('lease', { grantId: control.grant.grantId, revision: 1 }, undefined, signal),
+    control.api.call(
+      'lease',
+      { grantId: control.grant.grantId, revision: 1 },
+      undefined,
+      signal,
+      trace
+    ),
     signal
   )
     .finally(() => clearTimeout(timer))
     .catch((error) => {
+      if (!control.signal.aborted) {
+        control.log?.ticketFailed(ticketFailure(error), trace, performance.now() - start)
+      }
       if (error instanceof AuthorizationUnavailable && error.retryMs > 0) {
         retryAfter.set(
           control,
@@ -70,6 +87,9 @@ export async function acquireTicket(control: DesktopControl, renewal = false) {
     })
   if (control.signal.aborted) {
     throw new Error('closed')
+  }
+  if (trace.direct) {
+    control.log?.ticketDirect(performance.now() - start)
   }
   const deadline = start + Math.min(30000, l.planExpiresAt - l.serverNow, l.expiresAt - l.serverNow)
   if (!Number.isFinite(deadline) || deadline <= performance.now()) {
@@ -119,5 +139,11 @@ export function answerChallenge(
 import type { DesktopApi } from './desktop-api'
 export type LeaseApi = Partial<Pick<DesktopApi, 'authority'>> &
   Pick<DesktopApi, 'userId' | 'publicKey' | 'sign' | 'current' | 'config'> & {
-    call(action: 'lease', data: object, operationId?: string, signal?: AbortSignal): Promise<Lease>
+    call(
+      action: 'lease',
+      data: object,
+      operationId?: string,
+      signal?: AbortSignal,
+      trace?: TicketTrace
+    ): Promise<Lease>
   }

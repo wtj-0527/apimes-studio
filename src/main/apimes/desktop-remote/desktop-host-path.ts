@@ -97,7 +97,7 @@ export function hostPath(
     online: () => control.online,
     expire: end,
     suspect: () => {},
-    lost: (reason) => control.log.pathLost(reason),
+    lost: (reason, silentMs) => control.log.pathLost(reason, silentMs),
     active: (carrier, reason) => {
       control.dataBuffered = buffered.get(carrier) ?? (() => 0)
       runtime = contexts.get(carrier)
