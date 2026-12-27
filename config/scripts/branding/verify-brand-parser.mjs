@@ -6,6 +6,7 @@ import {
   missingAppSentences
 } from './app-sentences.mjs'
 import { outputs, stale, translation } from './audit-brand.mjs'
+import { mobileNativeNameFindings } from './audit-mobile-native-names.mjs'
 
 function findings(source, file = 'page.tsx') {
   const values = []
@@ -325,3 +326,47 @@ assert.deepEqual(
   ).map(({ whole }) => whole),
   ['Answer in Orca to continue.']
 )
+
+// The upstream view type that broke the iPhone build after a sync, then the line that fixed it.
+const phoneModules = 'mobile/modules'
+const webShell = `${phoneModules}/apimes-mobile-web-shell`
+const dismissZone = (view) =>
+  `      Prop("chatDismissZone") { (view: ${view}, value: [String: Double]?) in`
+const webShellModule = `${webShell}/ios/ApimesMobileWebShellModule.swift`
+assert.deepEqual(mobileNativeNameFindings(webShellModule, dismissZone('OrcaMobileWebShellView')), [
+  [1, 'OrcaMobileWebShellView']
+])
+assert.deepEqual(
+  mobileNativeNameFindings(webShellModule, dismissZone('ApimesMobileWebShellView')),
+  []
+)
+for (const [file, source] of [
+  [`${webShell}/android/src/main/java/Shell.kt`, 'package expo.modules.orcamobilewebshell'],
+  [`${webShell}/android/build.gradle`, "  namespace 'expo.modules.orcamobilewebshell'"],
+  [`${webShell}/ios/ApimesMobileWebShell.podspec`, "  s.name = 'OrcaMobileWebShell'"],
+  [`${webShell}/expo-module.config.json`, '    "modules": ["OrcaMobileWebShellModule"]'],
+  [`${webShell}/src/index.ts`, "requireNativeModule('OrcaMobileWebShell')"],
+  [`${webShell}/ios/OrcaView.swift`, 'import UIKit'],
+  ['mobile/plugins/share/Share.swift', 'let view = OrcaShareView()'],
+  // A permitted name excuses neither the rest of its line nor another file.
+  [
+    `${webShell}/ios/MobileWebShellInteractiveKeyboardDismiss.swift`,
+    `eval("--orca-live-kb-inset", OrcaView.self)`
+  ],
+  [webShellModule, 'eval("--orca-live-kb-inset")'],
+  // The crash module's exception stops at its own folder.
+  [`${phoneModules}/orca-crash-capture-next/ios/Crash.swift`, 'import UIKit'],
+  [webShellModule, 'OrcaCrashCaptureModule.self']
+]) {
+  assert.equal(mobileNativeNameFindings(file, source).length, 1, `${file}: ${source}`)
+}
+for (const [file, source] of [
+  [
+    `${phoneModules}/orca-crash-capture/ios/OrcaCrashCaptureModule.swift`,
+    'Name("OrcaCrashCapture")'
+  ],
+  [webShellModule, '    // Orca is backgrounded here.'],
+  [webShellModule, 'if code == NSURLErrorCancelled {']
+]) {
+  assert.deepEqual(mobileNativeNameFindings(file, source), [], `${file}: ${source}`)
+}

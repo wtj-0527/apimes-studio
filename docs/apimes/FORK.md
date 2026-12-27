@@ -329,6 +329,7 @@ Static follow-up only for Ensemble (profile and private launcher), Usage Insight
 
 - [ ] Keep the trusted-worker check in `plugin-worker-spawn-spec.ts`, profile bot root lookup, pre-import `apimes-plugin-files.ts` binding and its tests. Recheck exact runtime and launcher paths, read-only flags, socket fields and the Mac metadata exception in `audit-brand.mjs` and `audit-runtime-names.mjs`.
 - [ ] Preserve the plugin CLI exception above. Keep the first-line marker in the compatibility modules and their tests so `apimes_rename.py` skips them. Check worker startup (Node and Bun), the Windows launcher, CLI argument and output adapters, and the file-specific environment exceptions in `audit-runtime-names.mjs`. Recheck the private paths and address round trip after merging upstream changes.
+- [ ] Rename upstream names in the phone's native code (Swift, Kotlin, podspecs, `expo-module.config.json`): PR checks do not compile it, so `audit-mobile-native-names.mjs` is what catches a leftover. `mobile/modules/orca-crash-capture` is its one whole-folder exception; delete that exception when the module is renamed.
 
 The fork renames Orca's environment variables (`ORCA_*` → `APIMES_STUDIO_*`, `ORCAD_*` → `APIMES_DAEMON_*`) and some on-disk names everywhere, so a plain merge conflicts wherever upstream touched a renamed line. `docs/apimes/upstream-sync/` replays that rename (R) instead of resolving by hand:
 
