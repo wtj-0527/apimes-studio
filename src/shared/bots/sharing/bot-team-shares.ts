@@ -25,8 +25,8 @@ export const BotShareEmailSchema = lazyZodSchema(() =>
 )
 
 /** `full`: the owner's account has as many teammates' devices as it takes; `busy`: too many asked at
- *  once, and it is tried again by itself. */
-export const BOT_SHARE_DEVICE_REFUSALS = ['full', 'busy'] as const
+ *  once, and it is tried again by itself; `off`: that account may not share now. */
+export const BOT_SHARE_DEVICE_REFUSALS = ['full', 'busy', 'off'] as const
 export type BotShareDeviceRefusal = (typeof BOT_SHARE_DEVICE_REFUSALS)[number]
 
 // shareId is minted on Add and kept when the invite resolves, so the cloud's row and a teammate's

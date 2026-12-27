@@ -9196,7 +9196,9 @@
         "ownWorkspace": "You get your own chats, terminals and browser tabs on {{owner}}’s computer, using {{owner}}’s accounts.",
         "everyoneSeesChats": "Everyone with access sees all of {{name}}’s chats.",
         "pausesThere": "It pauses while that computer is off.",
-        "uses": "Uses"
+        "uses": "Uses",
+        "deviceLimit": "You already use {{owner}}’s bots on 10 devices, the most allowed. Ask {{owner}} to stop sharing and share again, then accept.",
+        "deviceLimitShort": "Device limit reached"
       },
       "sameLinkShort": "Copies already made stay as they are.",
       "email": {

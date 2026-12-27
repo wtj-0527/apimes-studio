@@ -581,9 +581,6 @@
       "requests_other": "{{count}} requests"
     },
     "share": {
-      "email": {
-        "onComputer": "Verify your email once in APIMes Studio on {{name}} to use bots shared with you."
-      },
       "review": {
         "files": "{{count}} files",
         "files_one": "{{count}} file",

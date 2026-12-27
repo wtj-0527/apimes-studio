@@ -160,6 +160,15 @@ function InviteSheetContent({
               )
             })}
           </ListGroup>
+          {request.deviceLimit ? (
+            <Text style={styles.limit}>
+              {t(
+                'bots.share.invite.deviceLimit',
+                'You already use {{owner}}’s bots on 10 devices, the most allowed. Ask {{owner}} to stop sharing and share again, then accept.',
+                { owner }
+              )}
+            </Text>
+          ) : null}
           {services.length > 0 ? (
             <View style={styles.uses}>
               <Text style={styles.usesLabel}>{t('bots.share.invite.uses', 'Uses')}</Text>
@@ -198,13 +207,15 @@ function RequestRow({ pairedHostId, request, divider }: HostRequest & { divider:
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const [open, setOpen] = useState(false)
-  const [answering, setAnswering] = useState(false)
+  const [sent, setSent] = useState(false)
+  // Listed again with the limit, the request waits for another answer.
+  const answering = sent && !request.deviceLimit
   const answer = async (accept: boolean): Promise<void> => {
     setOpen(false)
-    setAnswering(true)
+    setSent(true)
     const done = await phoneSharedAgents().answerRequest(pairedHostId, request.shareId, accept)
     if (!done) {
-      setAnswering(false)
+      setSent(false)
       Alert.alert(t('bots.share.requestFailed', 'Couldn’t answer the request. Try again.'))
     }
   }
@@ -248,13 +259,19 @@ function RequestRow({ pairedHostId, request, divider }: HostRequest & { divider:
             <View style={styles.person}>
               <UserRound size={10} color={colors.textMuted} />
             </View>
-            <View style={styles.invited}>
-              {before ? <Text style={[styles.line, styles.fixed]}>{before}</Text> : null}
+            {request.deviceLimit ? (
               <Text numberOfLines={1} style={styles.line}>
-                {request.ownerName}
+                {t('bots.share.invite.deviceLimitShort', 'Device limit reached')}
               </Text>
-              {after ? <Text style={[styles.line, styles.fixed]}>{after}</Text> : null}
-            </View>
+            ) : (
+              <View style={styles.invited}>
+                {before ? <Text style={[styles.line, styles.fixed]}>{before}</Text> : null}
+                <Text numberOfLines={1} style={styles.line}>
+                  {request.ownerName}
+                </Text>
+                {after ? <Text style={[styles.line, styles.fixed]}>{after}</Text> : null}
+              </View>
+            )}
           </View>
         </View>
         {answering ? (
@@ -337,6 +354,11 @@ const stylesSheet = themedStyleSheet((colors) => ({
     textAlign: 'center',
     marginTop: spacing.sm,
     marginBottom: spacing.md
+  },
+  limit: {
+    fontSize: typography.metaSize,
+    color: colors.textSecondary,
+    marginTop: spacing.md
   },
   uses: {
     flexDirection: 'row',

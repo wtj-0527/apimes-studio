@@ -3,5 +3,6 @@
 export const RELAY_SHARE_DEVICE_CODES = {
   alreadyPaired: 'device_already_paired',
   limit: 'share_device_limit',
+  unavailable: 'share_devices_unavailable',
   tooOften: 'rate_limit_exceeded'
 } as const

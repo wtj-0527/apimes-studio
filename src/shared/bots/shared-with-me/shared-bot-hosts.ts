@@ -115,6 +115,8 @@ export type SharedBotRequestView = {
   botPurpose?: string
   /** Its mascot and services from its owner's hello; absent from an older host or cloud. */
   agentCard?: AgentCard
+  /** Accepted here, but the account already uses this owner's agents on as many devices as it may. */
+  deviceLimit?: true
 }
 
 // A new chat started while the host is away: its id until the host starts it from the first held message.

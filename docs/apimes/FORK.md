@@ -211,6 +211,8 @@ Settings → General → Startup → Open at login (`apimesOpenAtLogin`, off unl
 - Phone account deletion shows only once `GET /v1/desktop/auth/clients/apimes-studio-mobile` answers `accountDeletion: true`.
 - Sharing with teammates: the owner's account needs a Studio subscription (`sharingNeedsPlan`), the invited person's doesn't. An agent has at most five people (`BOT_MAX_PEOPLE`); the cloud drops the rest silently. Each computer verifies the account's email once before it lists anything shared with it (`emailVerified` in the capabilities is per sign-in; `account-email-verification.ts`). An unverified sign-in's empty list never drops kept shares or their keys.
 - A teammate's device is declared to the relay before its invite (`share-device-declare`), only on a control connection whose relay sent `share-device-offer`. The relay counts such devices apart from paired phones and skips the official-app check for computers. The owner's own phones are never declared.
+- The connector refuses an accept past ten devices per person (`share_device_limit`): the invite waits for another Accept (`SharedBotHosts.overDeviceLimit`), never retried by itself. The relay refuses a declaration when the account may not share (`share_devices_unavailable`), which the owner sees on that person's row.
+- A `pr_opened` event from the owner's account doesn't start an automation when its head is a branch of a workspace that bot created (`bot-own-pull-request.ts`). Anything missing or unreadable starts it.
 - Telegram setup starts with the QR code and opens the bot token step by itself when the service can't start a pairing.
 
 ## Links to Orca's sites (`src/shared/branding/apimes-links.ts`)

@@ -15,6 +15,7 @@ import {
 } from './bot-team-share-deliveries'
 import { botSharedWithAccount } from '../team-share/bot-share-access'
 import { BotShareDeviceStore } from '../../runtime/rpc/server/pairing/bot-share-device-store'
+import { resultOfError } from '../../connector-cloud/connector-deliver-again'
 import { connectorBots } from '../../connector-cloud/connector-places'
 import { makeTestBot } from '../core/bot.test-fixture'
 import { withTeamSharingOn } from '../team-share/team-sharing-switch.test-fixture'
@@ -108,6 +109,27 @@ describe('share accept on the host', () => {
       })
     expect(open(sealKeys.secretKey)).toEqual(offer)
     expect(open(device.secretKey)).toBeNull()
+  })
+
+  it('tells the owner when the relay takes no shared devices from the account, and doesn’t ask again', async () => {
+    const { value, putOffer } = deps({ ok: true })
+    const noteRefused = vi.fn(async () => {})
+    const mintOffer = async () => {
+      throw new Error('share_devices_unavailable')
+    }
+    const failed = await acceptBotShare(
+      { ...value, mintOffer, noteRefused },
+      accept('share-alice', 'acct-alice')
+    ).catch((error: unknown) => error)
+    expect(noteRefused).toHaveBeenCalledWith(
+      expect.objectContaining({ shareId: 'share-alice' }),
+      'off'
+    )
+    expect(resultOfError(failed)).toEqual({
+      outcome: 'refused',
+      reason: 'share_devices_unavailable'
+    })
+    expect(putOffer).not.toHaveBeenCalled()
   })
 
   it('ends the device it minted when the share was removed meanwhile, even if that revoke fails', async () => {

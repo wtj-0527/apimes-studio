@@ -127,6 +127,10 @@
     "share": {
       "email": {
         "onComputer": "請在電腦「{{name}}」的 APIMes Studio 裡驗證一次電子郵件，才能使用別人分享的 bot。"
+      },
+      "invite": {
+        "deviceLimit": "你已在 10 台裝置上使用 {{owner}} 分享的 bot，不能再加了。請讓 {{owner}} 停止分享後重新分享，再接受。",
+        "deviceLimitShort": "裝置數已滿"
       }
     }
   },

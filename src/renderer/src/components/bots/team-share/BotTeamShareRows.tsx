@@ -35,12 +35,23 @@ function PersonAvatar(): React.JSX.Element {
 function useSubline(person: TeamSharePerson): string {
   const t = useTranslate()
   if (person.kind === 'account' && person.deviceRefused) {
-    return person.deviceRefused === 'full'
-      ? t(
+    switch (person.deviceRefused) {
+      case 'full':
+        return t(
           'bots.teamShare.devicesFull',
           'Can’t connect: your account has reached its limit of shared devices. Remove someone you no longer share with.'
         )
-      : t('bots.teamShare.devicesBusy', 'Too many devices are connecting. Trying again soon.')
+      case 'busy':
+        return t(
+          'bots.teamShare.devicesBusy',
+          'Too many devices are connecting. Trying again soon.'
+        )
+      case 'off':
+        return t(
+          'bots.teamShare.devicesOff',
+          'Can’t connect: sharing is off for your account right now.'
+        )
+    }
   }
   switch (person.kind) {
     case 'account':

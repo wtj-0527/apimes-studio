@@ -94,6 +94,10 @@
     "share": {
       "email": {
         "onComputer": "请在电脑“{{name}}”的 APIMes Studio 里验证一次邮箱，才能使用别人分享的 bot。"
+      },
+      "invite": {
+        "deviceLimit": "你已在 10 台设备上使用 {{owner}} 分享的 bot，不能再加了。请让 {{owner}} 停止分享后重新分享，再接受。",
+        "deviceLimitShort": "设备数已满"
       }
     }
   },

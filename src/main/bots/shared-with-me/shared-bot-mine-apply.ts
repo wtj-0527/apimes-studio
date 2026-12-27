@@ -19,9 +19,15 @@ export function usableHere(store: SharedBotHostStore, shareId: string): boolean 
 }
 
 /** Whether this computer keeps (and pairs) a listed share: never once declined; else accepted here
- *  before, or by this account on another of its devices (the cloud says one reaches it). */
-function kept(store: SharedBotHostStore, share: MineShare): boolean {
+ *  before, or by this account on another of its devices (the cloud says one reaches it). `refused`: this
+ *  device was one too many, so it waits for another Accept. */
+function kept(
+  store: SharedBotHostStore,
+  share: MineShare,
+  refused: ReadonlySet<string> | undefined
+): boolean {
   return (
+    !refused?.has(share.shareId) &&
     !store.hasUnread(share.shareId) &&
     usableHere(store, share.shareId) &&
     (store.get(share.shareId) !== undefined || share.state === 'ready')
@@ -31,14 +37,17 @@ function kept(store: SharedBotHostStore, share: MineShare): boolean {
 /** The shares that wait for this account's Accept or Decline. */
 export function sharedBotRequests(
   store: SharedBotHostStore,
-  shares: ReadonlyMap<string, MineShare> | null
+  shares: ReadonlyMap<string, MineShare> | null,
+  refused?: ReadonlySet<string>
 ): SharedBotRequestView[] {
   return (
     [...(shares?.values() ?? [])]
       // One another build keeps here is that build's to answer, never offered again with new keys.
       .filter(
         (share) =>
-          !kept(store, share) && !store.hasUnread(share.shareId) && usableHere(store, share.shareId)
+          !kept(store, share, refused) &&
+          !store.hasUnread(share.shareId) &&
+          usableHere(store, share.shareId)
       )
       .map(({ shareId, botId, botName, ownerName, botPurpose, agentCard }) => ({
         shareId,
@@ -46,7 +55,8 @@ export function sharedBotRequests(
         botName,
         ownerName,
         ...(botPurpose ? { botPurpose } : {}),
-        ...(agentCard ? { agentCard } : {})
+        ...(agentCard ? { agentCard } : {}),
+        ...(refused?.has(shareId) ? { deviceLimit: true as const } : {})
       }))
   )
 }
@@ -57,6 +67,7 @@ export function applySharedBotMine(
     store: SharedBotHostStore
     held: Pick<SharedBotHeldSends, 'applyMine' | 'settle'>
     closeLink: (shareId: string) => void
+    refused?: ReadonlySet<string>
   },
   shares: readonly MineShare[],
   read: number
@@ -71,7 +82,7 @@ export function applySharedBotMine(
   const changed = new Map<string, SharedBotHostEntry>()
   const order = new Set<string>()
   // Pure loop: nothing here writes to the store, so the batch commits one snapshot.
-  for (const share of shares.filter((candidate) => kept(store, candidate))) {
+  for (const share of shares.filter((candidate) => kept(store, candidate, deps.refused))) {
     order.delete(share.shareId)
     order.add(share.shareId)
     const existing = changed.get(share.shareId) ?? store.get(share.shareId)

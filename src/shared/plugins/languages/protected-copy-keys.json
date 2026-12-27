@@ -1572,6 +1572,7 @@
     "bots.teamShare.declined",
     "bots.teamShare.devicesBusy",
     "bots.teamShare.devicesFull",
+    "bots.teamShare.devicesOff",
     "bots.teamShare.done",
     "bots.teamShare.emailNotSent",
     "bots.teamShare.full",

@@ -146,6 +146,15 @@ export function SharedBotInviteDialog({
             })}
           </div>
         ) : null}
+        {request.deviceLimit ? (
+          <p role="status" className="text-xs text-muted-foreground wrap-anywhere">
+            {t(
+              'bots.share.invite.deviceLimit',
+              'You already use {{owner}}’s bots on 10 devices, the most allowed. Ask {{owner}} to stop sharing and share again, then accept.',
+              { owner }
+            )}
+          </p>
+        ) : null}
         <DialogFooter>
           <Button
             variant="outline"

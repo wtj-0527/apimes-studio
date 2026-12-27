@@ -125,11 +125,16 @@ export async function markReachedBotShares(
 
 function deviceRefusalOf(error: unknown): BotShareDeviceRefusal | null {
   const code = error instanceof Error ? error.message : null
-  return code === RELAY_SHARE_DEVICE_CODES.limit
-    ? 'full'
-    : code === RELAY_SHARE_DEVICE_CODES.tooOften
-      ? 'busy'
-      : null
+  switch (code) {
+    case RELAY_SHARE_DEVICE_CODES.limit:
+      return 'full'
+    case RELAY_SHARE_DEVICE_CODES.tooOften:
+      return 'busy'
+    case RELAY_SHARE_DEVICE_CODES.unavailable:
+      return 'off'
+    default:
+      return null
+  }
 }
 
 /** Shows the owner why a teammate's device wasn't let in. */

@@ -114,11 +114,15 @@
         "verified": "邮箱已验证",
         "website": "打开网站",
         "wrongCode": "验证码不对或已过期。"
+      },
+      "invite": {
+        "deviceLimit": "你已在 10 台设备上使用 {{owner}} 分享的 bot，不能再加了。请让 {{owner}} 停止分享后重新分享，再接受。"
       }
     },
     "teamShare": {
       "devicesBusy": "同时连接的设备太多，稍后会自动重试。",
       "devicesFull": "连不上：你的账号可连接的分享设备已满。请移除不再需要分享的人。",
+      "devicesOff": "连不上：你的账号现在不能使用分享。",
       "full": "最多分享给 {{count}} 人。请先移除一个人。",
       "give": {
         "warningTrust": "对方会拥有和你一样的访问权，只邀请你信任的人。"

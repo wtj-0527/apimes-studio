@@ -180,11 +180,15 @@
         "verified": "電子郵件已驗證",
         "website": "開啟網站",
         "wrongCode": "驗證碼不正確或已過期。"
+      },
+      "invite": {
+        "deviceLimit": "你已在 10 台裝置上使用 {{owner}} 分享的 bot，不能再加了。請讓 {{owner}} 停止分享後重新分享，再接受。"
       }
     },
     "teamShare": {
       "devicesBusy": "同時連線的裝置太多，稍後會自動重試。",
       "devicesFull": "無法連線：你的帳號可連線的分享裝置已滿。請移除不再需要分享的人。",
+      "devicesOff": "連不上：你的帳號現在不能使用分享。",
       "full": "最多分享給 {{count}} 人。請先移除一個人。",
       "give": {
         "warningTrust": "對方會擁有和你一樣的存取權，只邀請你信任的人。"
