@@ -37,6 +37,19 @@ class DownloadFolderPolicyTest {
   }
 }
 
+class SavedCopyNameTest {
+  @Test fun renamedCopiesMatchAndOtherFilesDoNot() {
+    for (saved in listOf("报告.csv", "报告 (1).csv", "报告.csv.txt", "报告.csv (12).txt")) {
+      assertEquals(saved, true, isSavedCopyName(saved, "报告.csv"))
+    }
+    assertEquals(true, isSavedCopyName("a (1) (2).pdf", "a (1).pdf"))
+    assertEquals(true, isSavedCopyName("LICENSE (1)", "LICENSE"))
+    for (saved in listOf("报告2.csv", "报告.csv2", "新报告.csv", "报告 (a).csv", "")) {
+      assertEquals(saved, false, isSavedCopyName(saved, "报告.csv"))
+    }
+  }
+}
+
 class PrimaryDownloadPathTest {
   @Test fun onlyPrimaryDocumentsAndSingleFileNamesCanLocateADownload() {
     val root = "/storage/emulated/10"

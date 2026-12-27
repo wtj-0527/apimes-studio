@@ -33,20 +33,29 @@ private fun Context.notification(id: String, percent: Int, message: String? = nu
     notifications().createNotificationChannel(NotificationChannel(CHANNEL, "APIMes Studio", NotificationManager.IMPORTANCE_LOW))
   }
   val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-  val downloads = if (uri != null && labels != null) Intent(this, DownloadFolderActivity::class.java).apply {
+  // The action also keeps the two pending intents apart: extras alone do not.
+  fun saved(action: String) = if (uri != null && labels != null) Intent(this, DownloadFolderActivity::class.java).apply {
+    this.action = action
     putExtra("savedUri", uri)
+    putExtra("savedName", name)
     putExtra("folderUri", folder)
     putExtra("folderLabels", Bundle().apply { labels.forEach { (key, value) -> putString(key, value) } })
   } else null
+  val downloads = saved(SHOW_SAVED_FOLDER)
   val target = downloads ?: packageManager.getLaunchIntentForPackage(packageName)
+  // Phones hide the buttons until a notification is expanded, so its text says what a tap does.
+  val text = listOfNotNull(message ?: "$percent%", labels?.get("openFolder")?.takeIf { downloads != null })
   val builder = NotificationCompat.Builder(this, CHANNEL)
     .setSmallIcon(if (message == null) android.R.drawable.stat_sys_download else android.R.drawable.stat_sys_download_done)
     .setOnlyAlertOnce(true).setSilent(true).setShowWhen(false)
-    .setContentTitle(name).setContentText(message ?: "$percent%")
+    .setContentTitle(name).setContentText(text.joinToString(" · "))
     .setOngoing(message == null).setAutoCancel(message != null)
   if (target != null) {
     val tap = PendingIntent.getActivity(this, number(id), target, flags)
     builder.setContentIntent(tap)
+    labels?.get("open")?.let { label ->
+      saved(OPEN_SAVED_FILE)?.let { builder.addAction(0, label, PendingIntent.getActivity(this, number(id), it, flags)) }
+    }
     if (downloads != null) labels?.get("openFolder")?.let { builder.addAction(0, it, tap) }
   }
   if (message == null) {

@@ -180,6 +180,12 @@ export function useFileSharer(): FileSharer | null {
           })
           .catch(() => {})
       },
+      onReconnect: (listener) =>
+        client.onStateChange((state) => {
+          if (state === 'connected') {
+            listener()
+          }
+        }),
       // Saves land in a folder on Android; iOS hands the file to the share sheet instead.
       open:
         hostOs() !== 'android'

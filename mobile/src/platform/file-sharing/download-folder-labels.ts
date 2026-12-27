@@ -1,5 +1,25 @@
 import { translate } from '../../i18n/mobile-i18n'
 
+import type { SavedAndroidAttachment } from './save-android-attachment'
+
+/** An APK: this app may not install one, so it is shown in its folder instead of opened. */
+export function isAndroidPackage(file: Pick<SavedAndroidAttachment, 'name' | 'mime'>): boolean {
+  return (
+    /\.apk$/i.test(file.name) ||
+    file.mime.toLowerCase() === 'application/vnd.android.package-archive'
+  )
+}
+
+/** Copy for a finished download's notification; `open` is absent when the file has no Open. */
+export function savedFileLabels(file: SavedAndroidAttachment) {
+  return {
+    ...downloadFolderLabels(),
+    ...(isAndroidPackage(file) ? {} : { open: translate('chat.botFile.open', 'Open') }),
+    noApp: translate('chat.botFile.noAppToOpen', 'No app can open this type of file'),
+    openFailed: translate('chat.botFile.openFailed', "Couldn't open the file")
+  }
+}
+
 export function downloadFolderLabels() {
   return {
     openFolder: translate('chat.botFile.openFolder', 'Open folder'),

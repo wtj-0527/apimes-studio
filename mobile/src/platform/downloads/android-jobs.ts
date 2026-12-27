@@ -1,4 +1,4 @@
-import { downloadFolderLabels } from '../file-sharing/download-folder-labels'
+import { savedFileLabels } from '../file-sharing/download-folder-labels'
 import { requireOptionalNativeModule } from 'expo-modules-core'
 import { AppState, DeviceEventEmitter, Platform } from 'react-native'
 import { translate } from '../../i18n/mobile-i18n'
@@ -68,7 +68,7 @@ export function finish(
       message,
       file?.uri ?? null,
       file?.folderUri ?? null,
-      file ? downloadFolderLabels() : null
+      file ? savedFileLabels(file) : null
     )
   } catch {
     /* Job already stopped. */

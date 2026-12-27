@@ -20,6 +20,13 @@ internal fun primaryDownloadPath(root: String, documentId: String, name: String?
   return root.trimEnd('/') + "/" + parts.joinToString("/")
 }
 
+/** Whether a saved copy's name is `name` as MediaStore may have changed it: "a (1).csv" for a repeat, "a.log.txt" for its type. */
+internal fun isSavedCopyName(saved: String, name: String): Boolean {
+  if (saved == name) return true
+  val base = saved.replace(Regex(""" \(\d+\)(?=(\.[^.]*)?$)"""), "")
+  return base == name || base.startsWith("$name.")
+}
+
 internal class PendingFolderLaunch {
   private var resumed = false
   private var pending: (() -> Unit)? = null
