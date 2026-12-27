@@ -5,7 +5,7 @@ import type { ConnectionState } from '../../transport/connection/connection-stat
 import {
   MobileNativeChatBotIdentityContext,
   MobileNativeChatBotWaitsContext,
-  MobileNativeChatInBotChatContext
+  MobileNativeChatWorkspaceBotContext
 } from './mobile-native-chat-bot-identity'
 import { waitHostRead } from '../../../../src/shared/automations/automation-chat-row'
 import { useMobileBotChatIdentity } from './use-mobile-bot-chat-identity'
@@ -53,7 +53,7 @@ export function MobileSessionBotIdentity({
     openSheet
   )
   return (
-    <MobileNativeChatInBotChatContext.Provider value={controller.routeBot !== null}>
+    <MobileNativeChatWorkspaceBotContext.Provider value={controller.routeBot?.bot.id ?? null}>
       <MobileNativeChatBotIdentityContext.Provider value={turnBot}>
         <MobileNativeChatBotWaitsContext.Provider value={waits}>
           <MobileSlackMirrorContext.Provider value={slackMirror}>
@@ -66,6 +66,6 @@ export function MobileSessionBotIdentity({
           </MobileSlackMirrorContext.Provider>
         </MobileNativeChatBotWaitsContext.Provider>
       </MobileNativeChatBotIdentityContext.Provider>
-    </MobileNativeChatInBotChatContext.Provider>
+    </MobileNativeChatWorkspaceBotContext.Provider>
   )
 }

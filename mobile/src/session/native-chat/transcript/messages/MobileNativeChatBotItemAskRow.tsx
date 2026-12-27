@@ -11,7 +11,10 @@ import { pressedStyle, spacing } from '../../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { MobileBotItemImageThumb } from '../../../../bots/items/MobileBotItemImageThumb'
-import { MobileNativeChatBotIdentityContext } from '../../mobile-native-chat-bot-identity'
+import {
+  MobileNativeChatBotIdentityContext,
+  MobileNativeChatWorkspaceBotContext
+} from '../../mobile-native-chat-bot-identity'
 import { useMobileBotCardHost } from '../bot-cards/mobile-bot-card-host'
 import { MobileBotQuestionAnsweringContext } from '../bot-questions/mobile-bot-question-answering'
 import { useMobileBotQuestion } from '../bot-questions/mobile-bot-question-reads'
@@ -54,6 +57,7 @@ export function MobileNativeChatBotItemAskRow({
   const t = useMobileTranslation()
   const host = useMobileBotCardHost()
   const identity = useContext(MobileNativeChatBotIdentityContext)
+  const workspaceBotId = useContext(MobileNativeChatWorkspaceBotContext)
   const answering = useContext(MobileBotQuestionAnsweringContext)
   const openChat = useContext(BotChatOpenContext)
   const support = useMobileBotQuestionSupport()
@@ -67,7 +71,8 @@ export function MobileNativeChatBotItemAskRow({
   const { question, itemTitle, itemContext, chat } = botItemsCardFrom(row, note, t)
   const hostKey = host?.hostKey ?? ''
   const place: MobileBotQuestionPlace = note.by === 'bot' ? 'asking-chat' : 'item-chat'
-  const botId = note.owner?.botId ?? identity?.botId ?? null
+  // A bot's own note names no owner, and only its Home and linked chats have an identity.
+  const botId = note.owner?.botId ?? identity?.botId ?? workspaceBotId
   const [tried, setTried] = useState<string | null>(null)
   const live = useMobileBotQuestion({
     client: host?.client ?? null,

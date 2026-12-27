@@ -6,13 +6,13 @@ import {
   BOTS_ITEM_COMMENT_SKILLS_RUNTIME_CAPABILITY
 } from '../../../../../../src/shared/bot-runtime-capabilities'
 import type { BotItemCommentSkill } from '../../../../../../src/shared/bots/bot-items'
-import { commentOnBotItem } from '../../../../bots/items/bot-item-operations'
+import { botItemCommentEventId, commentOnBotItem } from '../../../../bots/items/bot-item-operations'
 import { botItemWriteFailure } from '../../../../bots/items/use-bot-item-moves'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import type { RpcClient } from '../../../../transport/rpc/rpc-client-contract'
 import { useOptionalRouteCapability } from '../../../../worktree/execution-hosts/use-route-capability'
 import { mobileBotQuestionState } from './mobile-bot-question-state'
-import { rereadMobileBotQuestion } from './mobile-bot-question-reads'
+import { rereadMobileBotQuestion, settleMobileBotQuestion } from './mobile-bot-question-reads'
 
 export type MobileBotQuestionTarget = { hostKey: string; uid: string; questionId: string }
 
@@ -107,7 +107,18 @@ export async function sendMobileBotQuestionAnswer({
   if (outcome.kind !== 'done') {
     return botItemWriteFailure(outcome, hostName, t)
   }
-  // The answer is the item's now: its row draws from the item, so read it back before letting go.
-  await rereadMobileBotQuestion(client, hostKey, uid, [questionId]).catch(() => null)
+  const eventId = botItemCommentEventId(outcome)
+  if (eventId) {
+    settleMobileBotQuestion(hostKey, uid, fresh, eventId, {
+      text,
+      answers: questionId,
+      ...(requestIds ? { requestId } : {})
+    })
+  }
+  const reread = rereadMobileBotQuestion(client, hostKey, uid, [questionId]).catch(() => null)
+  if (!eventId) {
+    // The host named no answer, so its row can only draw one from the item.
+    await reread
+  }
   return null
 }

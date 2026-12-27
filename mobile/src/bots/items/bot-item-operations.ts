@@ -268,6 +268,14 @@ export function commentOnBotItem(
   })
 }
 
+const ItemCommentedReply = z.object({ eventId: z.string() })
+
+/** The event the host stored a comment as; null when it named none. */
+export function botItemCommentEventId(outcome: BotItemWriteOutcome): string | null {
+  const reply = ItemCommentedReply.safeParse(outcome.kind === 'done' ? outcome.result : null)
+  return reply.success ? reply.data.eventId : null
+}
+
 /** One status for any number of items: one mail per chat, so one turn for the bot. `note`: Cancel's
  *  reason, or what Waiting waits on. */
 export function setBotItemsStatus(

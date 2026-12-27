@@ -18,14 +18,14 @@ export const MobileNativeChatBotIdentityContext = createContext<MobileNativeChat
   null
 )
 
-/** Whether a bot owns this chat's workspace: its Home Chat or any other chat there, which the
+/** The id of the bot whose workspace this chat is in: its Home Chat or any other chat there, which the
  *  identity above leaves out unless the bot owns the chat itself. */
-export const MobileNativeChatInBotChatContext = createContext(false)
+export const MobileNativeChatWorkspaceBotContext = createContext<string | null>(null)
 
 /** Whether agent rows here are a bot's answers: a bot owns the workspace, or a group room's turn
  *  names its bot. As desktop's useNativeChatBotAnswers. */
 export function useMobileNativeChatBotAnswers(): boolean {
-  const inBotChat = useContext(MobileNativeChatInBotChatContext)
+  const inBotChat = useContext(MobileNativeChatWorkspaceBotContext) !== null
   const identity = useContext(MobileNativeChatBotIdentityContext)
   return inBotChat || identity !== null
 }

@@ -3,7 +3,7 @@ import type { NativeChatMessage } from '../../../../../../src/shared/native-chat
 import type { NativeChatTurnStatus } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-status'
 import { nativeChatQuietTurns } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-quiet-turns'
 import { nativeChatEventPlan } from '../../../../../../src/shared/native-chat/transcript/events/native-chat-event-plan'
-import { MobileNativeChatInBotChatContext } from '../../mobile-native-chat-bot-identity'
+import { MobileNativeChatWorkspaceBotContext } from '../../mobile-native-chat-bot-identity'
 
 /** What the phone leaves out, as on desktop: the rows and the bar of a quiet turn (one with a diff
  *  or a PR stays), gone at once when it settles, and rows merged into a later row about the same
@@ -48,7 +48,7 @@ export function useMobileNativeChatQuietTurns(
   completedByTurn: Readonly<Record<string, NativeChatTurnStatus>>,
   turnDiffs: ReadonlyMap<string, unknown>
 ): ReturnType<typeof mobileNativeChatQuietTurns> | null {
-  const botChat = useContext(MobileNativeChatInBotChatContext)
+  const botChat = useContext(MobileNativeChatWorkspaceBotContext) !== null
   return useMemo(
     () =>
       enabled

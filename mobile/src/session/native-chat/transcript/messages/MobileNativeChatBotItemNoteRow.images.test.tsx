@@ -1,6 +1,7 @@
 import { createElement, type ReactNode } from 'react'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { makeTestBotItem } from '../../../../../../src/shared/bots/bot-item.test-fixture'
 import type { BotItemNoteView } from '../../../../../../src/shared/bots/bot-item-note'
 import {
   MobileNativeChatRowOverlaysContext,
@@ -12,9 +13,14 @@ import {
   createMobileNativeChatRowVisibilityStore,
   MobileNativeChatRowVisibilityContext
 } from '../viewport/mobile-native-chat-row-visibility'
+import { hostBotsKey } from '../../../../bots/core/host-bots-read'
+import { MobileNativeChatWorkspaceBotContext } from '../../mobile-native-chat-bot-identity'
+import { MobileBotCardHostContext, type MobileBotCardHost } from '../bot-cards/mobile-bot-card-host'
 import { MobileNativeChatBotItemNoteRow } from './MobileNativeChatBotItemNoteRow'
 
 vi.mock('react-native', () => ({
+  AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
+  useColorScheme: () => 'light',
   Image: 'Image',
   Pressable: 'Pressable',
   StyleSheet: { create: (styles: unknown) => styles, hairlineWidth: 1 },
@@ -25,13 +31,23 @@ vi.mock('react-native', () => ({
 vi.mock('../../../../components/icons/app-icons', () => ({
   CircleCheck: 'CircleCheck',
   CircleSlash: 'CircleSlash',
+  ChevronRight: 'ChevronRight',
   ListTodo: 'ListTodo',
-  MessageSquare: 'MessageSquare'
+  MessageSquare: 'MessageSquare',
+  X: 'X'
 }))
 vi.mock('react-native-svg', () => ({
   default: 'Svg',
   Circle: 'Circle',
   Path: 'Path'
+}))
+vi.mock('../../../../platform/accessibility/use-reduced-motion', () => ({
+  useReduceMotion: () => true
+}))
+vi.mock('../../../../platform/haptics/haptics', () => ({
+  triggerError() {},
+  triggerSelection() {},
+  triggerSuccess() {}
 }))
 vi.mock('../../../../i18n/use-mobile-translation', () => ({
   useMobileTranslation: () => (_key: string, fallback: string) => fallback
@@ -416,6 +432,94 @@ describe('MobileNativeChatBotItemNoteRow comment images', () => {
     expect(nodesByTag(renderer!.root, 'Image')).toHaveLength(1)
     expect(calls).toHaveLength(1)
   })
+})
+
+const cardHost = (client: RpcClient): MobileBotCardHost => ({
+  client,
+  hostKey: hostBotsKey('host-1'),
+  pairedHostId: 'host-1',
+  hostLabel: 'Example host',
+  openBotChat() {},
+  openBotHome() {},
+  editOffer() {}
+})
+
+it('settles a question answered elsewhere in a chat of the bot that is not its Home Chat', async () => {
+  const { client } = stubClient({})
+  const asked = {
+    id: 'e1',
+    kind: 'commented',
+    actor: { kind: 'bot', botId: 'b1', chatId: 'side' },
+    data: { text: 'Ship today?', ask: { questions: [{ prompt: 'Ship today?', options: [] }] } },
+    at: 1
+  }
+  const answer = {
+    id: 'e2',
+    kind: 'commented',
+    actor: { kind: 'owner' },
+    data: { text: 'Tomorrow', answers: 'e1' },
+    at: 2
+  }
+  let answered = false
+  let emit: (payload: unknown) => void = () => {}
+  client.sendRequest = async () => ({
+    id: 'r',
+    ok: true,
+    result: {
+      item: makeTestBotItem(1, {
+        uid: 'item-1',
+        status: answered ? 'working' : 'needs_you',
+        lastEventId: answered ? 'e2' : 'e1',
+        ...(answered ? {} : { waitingAsk: 'e1' })
+      }),
+      events: answered ? [asked, answer] : [asked]
+    }
+  })
+  client.subscribe = (_method, _params, onData) => {
+    emit = onData
+    return () => {}
+  }
+  // As the host writes a bot's own note: it names no owner.
+  const note: BotItemNoteView = {
+    noteId: 'w1',
+    by: 'bot',
+    entries: [
+      {
+        uid: 'item-1',
+        number: 1,
+        title: 'Release',
+        status: 'needs_you',
+        event: 'commented',
+        text: 'Ship today?',
+        question: { id: 'e1', text: 'Ship today?' }
+      }
+    ]
+  }
+  const host = cardHost(client)
+  await act(async () => {
+    renderer = create(
+      <MobileBotCardHostContext.Provider value={host}>
+        <MobileNativeChatWorkspaceBotContext.Provider value="b1">
+          <MobileNativeChatBotItemNoteRow note={note} rowId="row-1" fontScale={1} />
+        </MobileNativeChatWorkspaceBotContext.Provider>
+      </MobileBotCardHostContext.Provider>
+    )
+  })
+  const settled = () => renderer!.root.findAllByProps({ testID: 'bot-item-chat-answered' })
+  expect(settled()).toHaveLength(0)
+  expect(textValues(renderer!.root)).toContain('Ship today?')
+
+  answered = true
+  await act(async () => {
+    emit({ type: 'ready' })
+    emit({
+      type: 'botsChanged',
+      botIds: ['b1'],
+      kinds: ['items'],
+      itemUids: { b1: ['item-1'] }
+    })
+  })
+  expect(settled().length).toBeGreaterThan(0)
 })
 
 vi.mock('../messages/MobileNativeChatEventSheet', () => ({

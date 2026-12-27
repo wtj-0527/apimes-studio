@@ -99,3 +99,45 @@ export async function readBotQuestionHistory(
   }
   return back
 }
+
+/** Whether a read again says nothing new. */
+export function sameBotQuestionRead(
+  left: MobileBotQuestionRead | 'gone' | undefined,
+  right: MobileBotQuestionRead | 'gone'
+): boolean {
+  if (left === right) {
+    return true
+  }
+  if (left === undefined || left === 'gone' || right === 'gone') {
+    return false
+  }
+  return (
+    left.earlier === right.earlier &&
+    left.item.version === right.item.version &&
+    left.item.status === right.item.status &&
+    left.item.waitingAsk === right.item.waitingAsk &&
+    left.item.lastEventId === right.item.lastEventId &&
+    (left.events === right.events ||
+      (left.events.length === right.events.length &&
+        left.events.every((event, index) => event.id === right.events[index]?.id))) &&
+    JSON.stringify(left.item.question ?? null) === JSON.stringify(right.item.question ?? null)
+  )
+}
+
+export type BotQuestionAnswerData = { text: string; answers: string; requestId?: string }
+
+/** The read with the owner's answer on it, as the host stored it: the item moved on. */
+export function answeredBotQuestionRead(
+  { item: { waitingAsk: _answered, ...item }, events, earlier }: MobileBotQuestionRead,
+  eventId: string,
+  data: BotQuestionAnswerData
+): MobileBotQuestionRead {
+  return {
+    item: { ...item, status: 'working', question: null, lastEventId: eventId },
+    events: [
+      ...events,
+      { id: eventId, kind: 'commented', actor: { kind: 'owner' }, data, at: Date.now() }
+    ],
+    earlier
+  }
+}
