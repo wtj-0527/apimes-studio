@@ -31,9 +31,12 @@ export abstract class DesktopRecovery extends DesktopControlState {
     }
   }
   get approved() {
-    return this.authorization?.approved.promise
+    return this.leased ? Promise.resolve(true) : this.authorization?.approved.promise
   }
   get online() {
+    if (this.leased) {
+      return this.live()
+    }
     return this.asleep === undefined && !!this.authorization?.online && this.live()
   }
   dataLane() {
@@ -132,7 +135,13 @@ export abstract class DesktopRecovery extends DesktopControlState {
   }
   private pendingUntil = 0
   private offer?: { api: DesktopAuthority; grantId: string; sessionId: string }
+  leaseOnly() {
+    this.negotiate()
+    this.leased = true
+    this.continuity = true
+  }
   negotiate(api?: DesktopAuthority, grantId?: string, sessionId?: string) {
+    this.leased = false
     this.replacement?.close()
     this.authorization?.close()
     this.authorization = undefined
@@ -201,7 +210,11 @@ export abstract class DesktopRecovery extends DesktopControlState {
     readonly log = new DesktopLinkLog(side)
   ) {
     super()
-    log.relay = () => ({ relayResume: this.correlated, renewal: this.independent })
+    log.relay = () => ({
+      relayResume: this.correlated,
+      renewal: this.independent,
+      pathSwitching: this.continuity
+    })
   }
   protected ws?: WebSocket
   protected authenticated = false

@@ -10,6 +10,8 @@ export function pathSignaling(
 ) {
   const { channel } = handshake
   let pending: ReturnType<typeof Promise.withResolvers<unknown>> | undefined
+  // Answers carry no id, so one that is overdue keeps its place until it arrives.
+  let overdue = false
   const lifetime = new AbortController()
   const send = (raw: string) => {
     if (lifetime.signal.aborted || !control.online || !control.paired) {
@@ -43,6 +45,10 @@ export function pathSignaling(
         probe.receive(raw)
       } else if (pending) {
         pending.resolve(JSON.parse(raw))
+        if (overdue) {
+          overdue = false
+          pending = undefined
+        }
       }
     } catch {
       control.refreshRelay()
@@ -52,16 +58,29 @@ export function pathSignaling(
     close,
     async request(method: string, offerSdp?: string) {
       if (pending) {
+        if (overdue && !control.carrying()) {
+          control.refreshRelay()
+        }
         throw new Error('busy')
       }
-      pending = Promise.withResolvers<unknown>()
-      const timer = setTimeout(() => control.refreshRelay(), 12000)
+      const waiting = (pending = Promise.withResolvers<unknown>())
+      const timer = setTimeout(() => {
+        // Only a try for a better route failed; without the relay this link would end.
+        if (control.leased && control.carrying() && !control.outlivesRelay) {
+          overdue = true
+          waiting.reject(new Error('timeout'))
+        } else {
+          control.refreshRelay()
+        }
+      }, 12000)
       try {
         send(JSON.stringify({ method, offerSdp }))
-        return await pending.promise
+        return await waiting.promise
       } finally {
         clearTimeout(timer)
-        pending = undefined
+        if (!overdue) {
+          pending = undefined
+        }
       }
     }
   }

@@ -120,14 +120,14 @@ export async function relayFixture(
     const ws = new WebSocket(url.replace('http', 'ws'))
     const [message] = await once(ws, 'message')
     const challenge = JSON.parse(String(message))
-    const requestId = challenge.correlated && !legacy ? challenge.nonce : undefined
+    const requestId = challenge.desktopResumeV2 && !legacy ? challenge.nonce : undefined
     ws.send(
       JSON.stringify({ ...sign(token, challenge.nonce, isHost ? host : undefined), requestId })
     )
     if (isHost) {
       await prove(ws)
     }
-    return { ws, requestId }
+    return { ws, requestId, challenge }
   }
   return {
     relay,

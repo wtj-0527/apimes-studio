@@ -17,10 +17,14 @@ import {
   connectionDiagnostics,
   sharedRequest
 } from '../../ipc/runtime-environments/connections/runtime-environment-shared-request'
-import { DESKTOP_ENDPOINT } from '../../../shared/apimes/desktop-remote'
+import { DESKTOP_ENDPOINT, type DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 
-export async function fixture(cleanup: Set<() => void | Promise<void>>, continuity = false) {
+export async function fixture(
+  cleanup: Set<() => void | Promise<void>>,
+  continuity = false,
+  capability = 'desktopResumeV2'
+) {
   const dir = await mkdtemp(join(tmpdir(), 'desktop-session-'))
   cleanup.add(() => rm(dir, { recursive: true, force: true }))
   const relay = new WebSocketServer({ host: '127.0.0.1', port: 0 })
@@ -94,7 +98,7 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
         }
       }
     })
-    ws.send(JSON.stringify({ type: 'challenge', nonce: 'initial', correlated: continuity }))
+    ws.send(JSON.stringify({ type: 'challenge', nonce: 'initial', [capability]: continuity }))
   })
   function drop() {
     for (const end of pair) {
@@ -104,13 +108,21 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
   }
   const registry = new DeviceRegistry(dir)
   const requests: string[] = []
-  const service = { hostOnlineMs: 30000, hostDown: false }
+  const service = {
+    hostOnlineMs: 30000,
+    hostDown: false,
+    ticketMs: 30000,
+    deviceRenews: continuity,
+    hostRenews: continuity,
+    nightlyDevice: false,
+    answer: (_method: string, _socket: object): unknown => 'received'
+  }
   const wiring = new MobileSocketWiring({
     deviceRegistry: registry,
     e2eeKeypair: key,
     onBinary() {},
     onClose() {},
-    onText(_, raw, reply) {
+    onText({ ws }, raw, reply) {
       const { id, method } = JSON.parse(raw)
       requests.push(method)
       if (method === 'repo.remove' || (method === 'repo.list' && requests.length === 2)) {
@@ -119,7 +131,8 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
           return
         }
       }
-      reply(JSON.stringify({ id, ok: true, _meta: { runtimeId: 'fixture' }, result: 'received' }))
+      const result = service.answer(method, ws)
+      reply(JSON.stringify({ id, ok: true, _meta: { runtimeId: 'fixture' }, result }))
     }
   })
   cleanup.add(wiring.dispose)
@@ -130,13 +143,13 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
     getBoundWebSocketHost: () => null,
     getWebSocketEndpoint: () => null
   }
-  const make = (expiresAt = 30000, asHost = false) => {
+  const make = (expiresAt = service.ticketMs, asHost = false) => {
     const control = new DesktopControl(
       {
         ...api,
         authority: continuity
           ? {
-              enabled: () => true,
+              enabled: () => (asHost ? service.hostRenews : service.deviceRenews),
               async request(action, body, operationId) {
                 if (asHost && service.hostDown) {
                   throw new AuthorizationUnavailable()
@@ -161,11 +174,15 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
       grant,
       asHost ? key : undefined
     )
+    if (service.nightlyDevice && !asHost) {
+      // It looks only for the earlier capability name.
+      Object.defineProperty(control, 'correlated', { get: () => false, set() {} })
+    }
     cleanup.add(control.close)
     return control
   }
   function startHost() {
-    const control = make(30000, true)
+    const control = make(service.ticketMs, true)
     void serveDesktop(control, server, () => {}, {
       current: () => true,
       local: { secret: '', grants: [grant], revocations: [] },
@@ -176,7 +193,7 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
   const states: string[] = []
   const hosts: DesktopControl[] = []
   const devices: DesktopControl[] = []
-  function shared(legacy = false) {
+  function shared(legacy = false, plan: DesktopRoute[] = ['relay']) {
     const paired = {
       endpoint: `${DESKTOP_ENDPOINT}fixture`,
       hostPublicKeyB64,
@@ -193,7 +210,7 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
         }
         const control = make()
         devices.push(control)
-        return desktopOpener(control, caps, ['relay'], () => {})
+        return desktopOpener(control, caps, plan, () => {})
       }
     })
     cleanup.add(() => connection.close())
@@ -249,5 +266,19 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
     relay.clients.forEach((ws) => ws.pause())
     pair = []
   }
-  return { states, shared, requests, startHost, make, drop, hosts, devices, service, strand }
+  const revoke = () => relay.clients.forEach((ws) => ws.close(4004))
+  return {
+    states,
+    shared,
+    requests,
+    startHost,
+    make,
+    drop,
+    revoke,
+    hosts,
+    devices,
+    service,
+    strand,
+    wiring
+  }
 }

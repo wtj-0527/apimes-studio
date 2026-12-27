@@ -95,7 +95,13 @@ it.each([
     }
     const { ws: unrelated } = await open(await ticket('host', '2'), true)
     expect((await once(unrelated, 'close'))[0]).toBe(1006)
-    const { ws: paired, requestId } = await open(await ticket('host'), true)
+    const { ws: paired, requestId, challenge } = await open(await ticket('host'), true)
+    // `correlated`, the earlier name, would make 0.0.6 nightly builds drop their routes.
+    expect(challenge).toEqual({
+      type: 'challenge',
+      nonce: expect.any(String),
+      desktopResumeV2: true
+    })
     expect(requestId).toBeTruthy()
     expect(JSON.parse(String((await once(paired, 'message'))[0]))).toMatchObject({
       type: 'leased',

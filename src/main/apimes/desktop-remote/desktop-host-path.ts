@@ -7,7 +7,7 @@ import type { Runtime } from '../../runtime/rpc/mobile/desktop-runtime-channel'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import type { DesktopControl } from './desktop-control'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
-import { desktopRelays } from './desktop-video'
+import { desktopRelays, relaySockets } from './desktop-video'
 import { answerPeer } from '../../host/electron-peer-session'
 
 export function hostPath(
@@ -97,7 +97,12 @@ export function hostPath(
     online: () => control.online,
     expire: end,
     suspect: () => {},
-    lost: (reason, silentMs) => control.log.pathLost(reason, silentMs),
+    lost: (reason, silentMs) => {
+      control.log.pathLost(reason, silentMs)
+      if (control.leased && !control.paired) {
+        end(reason)
+      }
+    },
     active: (carrier, reason) => {
       control.dataBuffered = buffered.get(carrier) ?? (() => 0)
       runtime = contexts.get(carrier)
@@ -109,11 +114,16 @@ export function hostPath(
       } else {
         desktopRelays.delete(deviceId)
       }
+      // Requests keep one logical socket, so what the relay may not carry follows the route.
+      if (runtime) {
+        relaySockets[carrier.route === 'relay' ? 'add' : 'delete'](runtime.socket)
+      }
       activate(carrier.route)
     }
   })
   control.continuity = true
   const bind = () => {
+    control.carrying = () => !!path.active
     control.onPause = () => path.pause()
     control.probeData = () => path.heartbeat.probe()
     control.onDataLost = () => {

@@ -12,7 +12,8 @@ export async function dialCandidate(
   control: DesktopControl,
   caps: readonly string[],
   stats: ReturnType<DesktopStats['dial']>,
-  request: (method: string, offerSdp?: string) => Promise<unknown>
+  request: (method: string, offerSdp?: string) => Promise<unknown>,
+  patient = false
 ) {
   if (route === 'direct') {
     const { addresses } = discoverRoutes(await request('rediscover'))
@@ -21,7 +22,8 @@ export async function dialCandidate(
       control.signal,
       (s) => authenticate(control, s, caps),
       undefined,
-      (reason) => control.log.lanMissed(reason)
+      (miss) => control.log.lanMissed(miss),
+      patient
     )
   }
   if (route === 'relay' && (await request('relay')) !== true) {

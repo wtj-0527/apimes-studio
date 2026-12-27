@@ -1,3 +1,5 @@
+// A network that was just joined often reaches the other computer only a little later.
+const settle = [60000, 120000, 300000]
 export function createDesktopRetry(
   signal: AbortSignal,
   state: () => {
@@ -14,6 +16,7 @@ export function createDesktopRetry(
   let timer: NodeJS.Timeout | undefined
   let retries = 0
   let upgrades = 0
+  let joined = performance.now()
   let urgent: { upgrade: boolean; suspect: boolean } | undefined
   function plan() {
     clearTimeout(timer)
@@ -45,14 +48,27 @@ export function createDesktopRetry(
       return
     }
     if (s.migration && s.active !== s.preferred) {
-      timer = setTimeout(
-        () => recover(true, true),
-        60000 * 2 ** Math.min(upgrades, 1) + Math.random() * 5000
-      )
+      const since = performance.now() - joined
+      const next = settle.find((at) => at > since) ?? Infinity
+      const wait = Math.min(60000 * 2 ** Math.min(upgrades, 1), next - since)
+      timer = setTimeout(() => recover(true, true), wait + Math.random() * 5000)
     }
+  }
+  const wake = () => {
+    retries = 0
+    upgrades = 0
   }
   return {
     plan,
+    wake,
+    moved() {
+      wake()
+      joined = performance.now()
+    },
+    // The last of those tries can start up to 5s late.
+    get settling() {
+      return performance.now() - joined < settle.at(-1)! + 10000
+    },
     request(upgrade: boolean, suspect = false) {
       if (suspect && urgent) {
         return
@@ -71,10 +87,6 @@ export function createDesktopRetry(
       retries = 0
       upgrades = 0
       plan()
-    },
-    wake() {
-      retries = 0
-      upgrades = 0
     },
     finished(upgrade: boolean) {
       const s = state()

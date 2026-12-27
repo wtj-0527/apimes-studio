@@ -89,7 +89,7 @@ async function setup(route: 'peer' | 'direct' | 'relay' = 'peer', correlated = f
         ws.pong(challenge)
       }
     })
-    ws.send(JSON.stringify({ type: 'challenge', nonce: 'first', correlated }))
+    ws.send(JSON.stringify({ type: 'challenge', nonce: 'first', desktopResumeV2: correlated }))
   })
   const control = new DesktopControl(
     {
