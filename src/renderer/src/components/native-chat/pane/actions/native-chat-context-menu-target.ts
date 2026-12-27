@@ -1,3 +1,4 @@
+import { chatFileSaveAsAt } from '../../media/files/chat-file-save-as'
 import type { FileLinkActions } from '@/components/terminal-pane/links/files/terminal-file-link-actions'
 import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import type { NativeChatFileLinkContext } from '../../links/actions/native-chat-file-link-context'
@@ -10,6 +11,8 @@ export type NativeChatContextMenuTarget = {
   /** The selection the "Add to chat" offer would quote. */
   quoteText: string | null
   link: FileLinkActions | null
+  /** Saves another copy of the downloaded chat file under the pointer. */
+  saveFileAs: (() => void) | null
   codeText: string | null
   messageText: string | null
   rewindItemId: string | null
@@ -22,6 +25,7 @@ export type NativeChatContextMenuTarget = {
 export const noNativeChatContextMenuTarget: NativeChatContextMenuTarget = {
   quoteText: null,
   link: null,
+  saveFileAs: null,
   codeText: null,
   messageText: null,
   rewindItemId: null,
@@ -71,6 +75,7 @@ export function readNativeChatContextMenuTarget(
             typeof linkContext === 'function' ? linkContext(href, link) : linkContext
           )
         : null,
+    saveFileAs: element && chatFileSaveAsAt(element),
     codeText:
       element
         ?.closest('[data-native-chat-code-block]')

@@ -7,7 +7,6 @@ import type { SenderScopedRequestCancellations } from '../renderer-requests/send
 export type DownloadSession = {
   destinationPath: string
   tempPath: string
-  direct?: boolean
   destinationVersion: DownloadDestinationVersion | null
   handle: FileHandle
   cleanupTimer: ReturnType<typeof setTimeout>
@@ -20,6 +19,8 @@ export type DownloadSessionContext = {
     transferId: string,
     cleanupTemp: boolean
   ) => Promise<DownloadSession | null>
+  /** Lets the saved copy be opened later from a Windows network share the user picked. */
+  approvePickedPath?: (path: string) => Promise<void>
 }
 
 export type FilesystemHandlerContext = DownloadSessionContext & {
@@ -33,7 +34,9 @@ export type FilesystemHandlerContext = DownloadSessionContext & {
   gitStatusCancellations: SenderScopedRequestCancellations
 }
 
-export function createDownloadSessionContext(): DownloadSessionContext {
+export function createDownloadSessionContext(
+  approvePickedPath?: DownloadSessionContext['approvePickedPath']
+): DownloadSessionContext {
   const downloadSessions = new Map<string, DownloadSession>()
 
   const closeDownloadSession = async (
@@ -65,7 +68,7 @@ export function createDownloadSessionContext(): DownloadSessionContext {
     return session
   }
 
-  return { downloadSessions, closeDownloadSession }
+  return { downloadSessions, closeDownloadSession, approvePickedPath }
 }
 
 export function createFilesystemHandlerContext(
@@ -77,7 +80,11 @@ export function createFilesystemHandlerContext(
   return {
     store,
     commitMessageAgentEnv,
-    ...createDownloadSessionContext(),
+    ...createDownloadSessionContext(async (path) => {
+      const { approvePickedUncPaths, createStoreShellCorePort } =
+        await import('../shell/shell-core-port')
+      await approvePickedUncPaths([path], createStoreShellCorePort(store))
+    }),
     listFilesCancellations,
     gitStatusCancellations
   }

@@ -25781,7 +25781,6 @@
         "open": "New chat there"
       },
       "botFile": {
-        "systemOpen": "Open with system app",
         "open": "Open",
         "download": "Download",
         "retry": "Retry download",
@@ -25790,6 +25789,9 @@
         "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
         "starting": "Starting download…",
         "savedToDownloads": "Saved to Downloads · {{size}}",
+        "savedToFolder": "Saved to {{folder}} · {{size}}",
+        "saveAs": "Save as…",
+        "openFolder": "Open folder",
         "saved": "Saved · {{size}}",
         "overLimit": "Over the {{size}} MiB file limit",
         "failed": "Couldn't download. Retry when connected.",

@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import {
   attachmentBase64Ranges,
@@ -25,7 +26,9 @@ const IDLE: BotFileDownloadState = { status: 'idle' }
 
 // Module state, so a download keeps going and keeps its card's state while the transcript unmounts the row.
 const states = new Map<string, BotFileDownloadState>()
-const jobs = new Map<string, AbortController>()
+/** `before`: what a cancelled download goes back to; an earlier saved copy stays offered. */
+type DownloadJob = { controller: AbortController; before: BotFileDownloadState }
+const jobs = new Map<string, DownloadJob>()
 const listeners = new Set<() => void>()
 const sizes = new Map<string, Promise<number | null>>()
 
@@ -92,29 +95,42 @@ export function cancelBotFileDownload(path: string, target: RuntimeClientTarget 
   const key = JSON.stringify([path, target])
   const job = jobs.get(key)
   if (job) {
-    job.abort()
+    job.controller.abort()
     jobs.delete(key)
-    // Back to how the card was before the download, with nothing to say about it.
+    publish(key, job.before)
+  }
+}
+
+/** The saved copy is gone, so the file is offered as a download again. */
+export function forgetSavedBotFile(
+  path: string,
+  target: RuntimeClientTarget | null,
+  savedPath: string
+): void {
+  const key = JSON.stringify([path, target])
+  const state = states.get(key)
+  if (state?.status === 'done' && state.savedPath === savedPath) {
     publish(key, IDLE)
   }
 }
 
-/** The card saves to Downloads. A preview can ask for a destination instead. */
-export function startBotFileDownload(
+/** Saves the file where the user picks; resolves to that path, or null when nothing was saved here. */
+export async function startBotFileDownload(
   path: string,
-  target: RuntimeClientTarget | null,
-  direct = true
-): void {
+  target: RuntimeClientTarget | null
+): Promise<string | null> {
   const key = JSON.stringify([path, target])
   if (jobs.has(key)) {
-    return
+    return null
   }
   const controller = new AbortController()
-  jobs.set(key, controller)
+  const previous = states.get(key)
+  const before = previous?.status === 'done' ? previous : IDLE
+  jobs.set(key, { controller, before })
   const read = createChatAttachmentReader(target)
   // Throttled, so a fast local read neither re-renders per 384 KiB range nor flickers its figures.
   const readout = createDownloadReadout(() => performance.now())
-  const live = (): boolean => jobs.get(key) === controller
+  const live = (): boolean => jobs.get(key)?.controller === controller
   async function* chunks(): AsyncGenerator<string> {
     for await (const part of attachmentBase64Ranges(
       (request) => read({ ...request, download: true }, controller.signal),
@@ -136,26 +152,28 @@ export function startBotFileDownload(
     }
   }
   publish(key, { status: 'running', bytes: 0, total: 0, speed: 0 })
-  void saveNativeChatAttachment(
-    chatFileBaseName(path),
-    chunks(),
-    () => {
+  try {
+    const save = await saveNativeChatAttachment(chatFileBaseName(path), chunks(), () => {
       controller.signal.throwIfAborted()
       read.assertCurrent?.()
-    },
-    direct
-  ).then(
-    (savedPath) => {
-      if (live()) {
-        jobs.delete(key)
-        publish(key, !direct && !savedPath ? IDLE : { status: 'done', savedPath })
-      }
-    },
-    (error: unknown) => {
-      if (live()) {
-        jobs.delete(key)
-        publish(key, { status: 'failed', ...failure(error, target?.kind === 'environment') })
+    })
+    if (!live()) {
+      return null
+    }
+    jobs.delete(key)
+    publish(key, save.canceled ? before : { status: 'done', savedPath: save.savedPath })
+    return save.canceled ? null : save.savedPath
+  } catch (error) {
+    if (live()) {
+      jobs.delete(key)
+      const failed = failure(error, target?.kind === 'environment')
+      if (before.status === 'done') {
+        toast.error(failed.reason)
+        publish(key, before)
+      } else {
+        publish(key, { status: 'failed', ...failed })
       }
     }
-  )
+    return null
+  }
 }

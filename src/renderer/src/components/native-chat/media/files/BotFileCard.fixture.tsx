@@ -13,7 +13,11 @@ const cards: { path: string; size: number | null; state: BotFileDownloadState }[
     size: 245_000,
     state: { status: 'running', bytes: 15.2 * MIB, total: 36 * MIB, speed: 8.4 * MIB }
   },
-  { path: `${STORE}/metrics.csv`, size: 12, state: { status: 'done', savedPath: '/Downloads/m' } },
+  {
+    path: `${STORE}/metrics.csv`,
+    size: 12,
+    state: { status: 'done', savedPath: '/Users/demo/Client visits/metrics.csv' }
+  },
   {
     path: `${STORE}/design-review.png`,
     size: 1.4 * MIB,
@@ -22,6 +26,11 @@ const cards: { path: string; size: number | null; state: BotFileDownloadState }[
       reason: "Couldn't download. Retry when connected.",
       detail: 'Unable to read this attachment on its host.'
     }
+  },
+  {
+    path: `${STORE}/2026-Q4-desktop-and-mobile-performance-survey-results-final-v3.zip`,
+    size: 777_000,
+    state: { status: 'done', savedPath: '/Users/demo/Downloads/survey.zip' }
   },
   { path: `${STORE}/notes`, size: null, state: { status: 'idle' } }
 ]
@@ -39,6 +48,7 @@ function Cards(): React.JSX.Element {
           onStart={() => {}}
           onCancel={() => {}}
           onOpen={() => {}}
+          onShowFolder={card.state.status === 'done' ? () => {} : null}
         />
       ))}
     </div>
@@ -73,6 +83,7 @@ export const progress = defineFixture({
           onStart={() => {}}
           onCancel={() => {}}
           onOpen={() => {}}
+          onShowFolder={null}
         />
       ))}
     </div>

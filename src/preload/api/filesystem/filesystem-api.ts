@@ -118,7 +118,6 @@ export type FilesystemApi = {
       encoding: 'utf8' | 'base64'
     }) => Promise<{ canceled: true } | { canceled: false; destinationPath: string }>
     startDownloadedFile: (args: {
-      direct?: boolean
       suggestedName: string
     }) => Promise<
       { canceled: true } | { canceled: false; transferId: string; destinationPath: string }

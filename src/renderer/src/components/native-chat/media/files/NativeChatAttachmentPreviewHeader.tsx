@@ -291,7 +291,7 @@ function StreamSave({
           {state.reason}
         </span>
       )}
-      <HeaderIconButton label={label} onClick={() => startBotFileDownload(path, target, false)}>
+      <HeaderIconButton label={label} onClick={() => void startBotFileDownload(path, target)}>
         {state.status === 'done' ? <Check className="size-4" /> : <Download className="size-4" />}
       </HeaderIconButton>
     </>

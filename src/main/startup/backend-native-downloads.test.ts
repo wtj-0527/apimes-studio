@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const { ipcHandles, showSaveDialog, windowBySender } = vi.hoisted(() => ({
+const { appPaths, ipcHandles, showSaveDialog, windowBySender } = vi.hoisted(() => ({
+  appPaths: new Map<string, string>(),
   ipcHandles: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
   showSaveDialog: vi.fn(),
   windowBySender: new Map<object, object>()
@@ -13,7 +14,7 @@ const { ipcHandles, showSaveDialog, windowBySender } = vi.hoisted(() => ({
 vi.mock('electron', () => ({
   app: {
     isPackaged: false,
-    getPath: (name: string) => join(tmpdir(), `orca-native-dl-${name}`),
+    getPath: (name: string) => appPaths.get(name) ?? join(tmpdir(), `orca-native-dl-${name}`),
     getAppPath: () => process.cwd(),
     getVersion: () => '1.0.0-test',
     on: vi.fn(),
@@ -75,6 +76,7 @@ beforeEach(async () => {
   windowBySender.clear()
   const userData = join(root, 'userdata')
   await fs.mkdir(userData, { recursive: true })
+  appPaths.set('userData', userData).set('downloads', join(root, 'downloads'))
   dispose = registerBackendNativeIpc({
     nativeSettings: createDetachedNativeSettingsProjection(root),
     canonicalUserDataPath: userData,
@@ -143,4 +145,33 @@ it('preserves existing files and removes temp files when a backend-mode download
     })
   }
   expect(await fs.readFile(existing, 'utf8')).toBe('OLD-COMPLETE')
+})
+
+it('starts the save dialog in Downloads, then in the last picked folder while it exists', async () => {
+  const picked = join(root, 'client visits')
+  await fs.mkdir(picked)
+  await fs.mkdir(join(root, 'downloads'))
+  const { event } = makeSender(40)
+  const save = () =>
+    ipcHandles.get('fs:startDownloadedFile')!(event, { suggestedName: 'visit.pdf' })
+  const offered = () => showSaveDialog.mock.lastCall?.[1].defaultPath
+
+  showSaveDialog.mockResolvedValueOnce({ canceled: true, filePath: '' })
+  expect(await save()).toEqual({ canceled: true })
+  expect(offered()).toBe(join(root, 'downloads', 'visit.pdf'))
+
+  showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: join(picked, 'renamed.pdf') })
+  expect(await save()).toMatchObject({
+    canceled: false,
+    destinationPath: join(picked, 'renamed.pdf')
+  })
+  expect(offered()).toBe(join(root, 'downloads', 'visit.pdf'))
+
+  showSaveDialog.mockResolvedValue({ canceled: true, filePath: '' })
+  await save()
+  expect(offered()).toBe(join(picked, 'visit.pdf'))
+
+  await fs.rm(picked, { recursive: true, force: true })
+  await save()
+  expect(offered()).toBe(join(root, 'downloads', 'visit.pdf'))
 })
