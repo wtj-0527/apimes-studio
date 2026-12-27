@@ -1,5 +1,6 @@
 // A wait: an automation that runs at most once, on its first event or at its deadline, then is deleted.
 import {
+  ATTENTION_RUN_STATUSES,
   isFinalAutomationRunStatus,
   type AutomationRun
 } from './automations/history/automation-run'
@@ -20,6 +21,24 @@ export function onceDueAt(automation: Pick<Automation, 'once' | 'createdAt'>): n
     return null
   }
   return automation.once.by ?? automation.createdAt + WAIT_EXPIRY_MS
+}
+
+/** Nothing left to list: its run started, or its time passed. One whose start failed stays listed,
+ *  since the host may still retry it and someone may need to fix or delete it. */
+export function waitIsOver(
+  automation: Partial<Pick<Automation, 'once' | 'createdAt'>>,
+  state: { fired?: boolean; lastRunStatus?: string | null },
+  now: number
+): boolean {
+  const { once, createdAt } = automation
+  if (!once) {
+    return false
+  }
+  if (state.fired) {
+    return true
+  }
+  const dueAt = createdAt === undefined ? once.by : onceDueAt({ once, createdAt })
+  return dueAt != null && dueAt <= now && !ATTENTION_RUN_STATUSES.has(state.lastRunStatus ?? '')
 }
 
 /** When the host runs a wait: a bot's at its deadline or expiry; any other's only at its deadline,

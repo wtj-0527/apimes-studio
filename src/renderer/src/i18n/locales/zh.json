@@ -20857,7 +20857,6 @@
           "result": "结果"
         },
         "listGroups": {
-          "reminders": "一次性提醒",
           "attention": "需要处理",
           "active": "已启用",
           "paused": "已暂停"

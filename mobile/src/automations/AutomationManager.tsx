@@ -16,6 +16,8 @@ import {
   type AutomationHeaderBar
 } from './AutomationControls'
 import { useAutomationListSearch } from './AutomationList'
+import { useListedAutomationRows } from './listed-automation-rows'
+import { useNow } from '../hooks/use-now'
 import { AutomationDetail, AutomationRunNowBar, automationDetailBar } from './AutomationDetail'
 import type { AutomationEditorSection } from './AutomationEditor'
 import { AutomationEditorSheet, type AutomationEditorRequest } from './AutomationEditorSheet'
@@ -85,7 +87,8 @@ export function AutomationManager(props: {
     setEditorOpen(true)
   }
   const runFilters = useAutomationRunFilters(catalog.rows)
-  const listSearch = useAutomationListSearch(catalog, tab)
+  const listedRows = useListedAutomationRows(catalog.rows, useNow(60_000))
+  const listSearch = useAutomationListSearch({ loaded: catalog.loaded, rows: listedRows }, tab)
   const toast = useTransientToast()
   const missingAutomation = useStartOnAutomation(
     catalog,
@@ -277,6 +280,7 @@ export function AutomationManager(props: {
   const listPage = (
     <AutomationListPage
       search={listSearch}
+      rows={listedRows}
       catalog={catalog}
       header={header}
       notes={notes(loadFailed)}

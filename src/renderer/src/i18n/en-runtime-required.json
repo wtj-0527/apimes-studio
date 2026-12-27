@@ -302,8 +302,7 @@
         "listGroups": {
           "active": "Active",
           "attention": "Needs attention",
-          "paused": "Paused",
-          "reminders": "One-time reminders"
+          "paused": "Paused"
         },
         "recentRuns": {
           "allRuns": "All {{count}} runs",

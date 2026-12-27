@@ -22014,7 +22014,6 @@
           "result": "Result"
         },
         "listGroups": {
-          "reminders": "One-time reminders",
           "attention": "Needs attention",
           "active": "Active",
           "paused": "Paused"

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { stubBots } from '../../../component-fixtures/fixture-bots'
@@ -18,7 +17,13 @@ import {
 import type { AutomationHostCatalogView } from '../hosts/use-automation-host-catalog'
 import { ExternalAutomationUncheckedHostsLine } from '../external/ExternalAutomationUncheckedHostsLine'
 import { AUTOMATIONS_FLUSH_BAND_CLASS } from '../use-automations-list-chrome'
-import { buildAutomationListViewItems, EMPTY_AUTOMATION_LIST_FILTER } from './automation-list-view'
+import {
+  buildAutomationListViewItems,
+  EMPTY_AUTOMATION_LIST_FILTER,
+  listedAutomationRows
+} from './automation-list-view'
+import { getDefaultSettings } from '../../../../../shared/orca-profiles/constants'
+import { EVENT_ONLY_SCHEDULE } from '../../../../../shared/automation-event-triggers'
 import { AutomationsListPanel } from './AutomationsListPanel'
 
 const noop = (): void => {}
@@ -82,9 +87,8 @@ function Page({
   count: number
   height: number
   unchecked?: boolean
-  rows?: ReturnType<typeof rowsOf>
+  rows?: Readonly<ReturnType<typeof rowsOf>>
 }): React.JSX.Element {
-  const [expanded, setExpanded] = useState(false)
   const items = buildAutomationListViewItems({ rows, externalEntries: [] })
   return (
     <div style={{ height }}>
@@ -118,8 +122,6 @@ function Page({
           notice={null}
           hasListItems={count > 0}
           hasFilteredListItems={count > 0}
-          remindersExpanded={expanded}
-          onRemindersExpandedChange={setExpanded}
           listSearchQuery=""
           isListSearchQueryTooLarge={false}
           onListSearchQueryChange={noop}
@@ -285,3 +287,91 @@ export const botChatAgentTooltip = defineFixture({
     await new Promise((resolve) => setTimeout(resolve, 900))
   }
 })
+
+const DAY = 24 * HOUR
+// One-time reminders sit among the active automations; the started and overdue ones stay out.
+const reminderRows = listedAutomationRows(
+  [
+    makeAutomationListRow({
+      automation: makeAutomation({
+        id: 'r-weekly',
+        name: 'Weekly release notes draft',
+        nextRunAt: NOW + 2 * HOUR
+      })
+    }),
+    makeAutomationListRow({
+      automation: makeBotAutomation(
+        { runsIn: 'chat' },
+        {
+          id: 'r-once',
+          name: 'Check the New Year promotion on all four sites',
+          createdAt: NOW - HOUR,
+          once: { by: NOW + 3 * DAY },
+          ...EVENT_ONLY_SCHEDULE
+        }
+      )
+    }),
+    makeAutomationListRow({
+      automation: makeBotAutomation(
+        { runsIn: 'chat' },
+        {
+          id: 'r-long',
+          name: 'Confirm that the first online purchase created exactly one order, then report the order number and the payment status back to the release chat',
+          createdAt: NOW - HOUR,
+          once: { by: NOW + DAY },
+          ...EVENT_ONLY_SCHEDULE
+        }
+      )
+    }),
+    makeAutomationListRow({
+      automation: makeAutomation({
+        id: 'r-paused',
+        name: 'Audit stale worktrees',
+        enabled: false
+      })
+    }),
+    {
+      ...makeAutomationListRow({
+        automation: makeBotAutomation(
+          {},
+          { id: 'r-fired', name: 'Already started', once: { by: NOW + DAY } }
+        )
+      }),
+      firedWait: true
+    },
+    makeAutomationListRow({
+      automation: makeBotAutomation(
+        {},
+        { id: 'r-overdue', name: 'Already overdue', once: { by: NOW - HOUR } }
+      )
+    })
+  ],
+  NOW
+)
+
+const openReminderMenu = async (frame: HTMLElement): Promise<void> => {
+  frame
+    .querySelector('[data-automation-row-id$="r-once"] [data-slot="dropdown-menu-trigger"]')
+    ?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
+  await new Promise((resolve) => setTimeout(resolve, 300))
+}
+
+const reminders = (
+  width: number,
+  uiLanguage: 'en' | 'zh' | 'zh-Hant',
+  interact?: (frame: HTMLElement) => Promise<void>
+) =>
+  defineFixture({
+    store: { settings: { ...getDefaultSettings('/tmp'), uiLanguage } },
+    setup: () => stubBots([makeBot()]),
+    width,
+    render: () => <Page count={reminderRows.length} height={440} rows={reminderRows} />,
+    interact
+  })
+
+export const remindersWide = reminders(WIDE, 'en')
+export const remindersWideChinese = reminders(WIDE, 'zh')
+export const remindersWideTraditional = reminders(WIDE, 'zh-Hant')
+export const remindersNarrow = reminders(NARROW, 'en')
+export const remindersNarrowChinese = reminders(NARROW, 'zh')
+export const remindersMenuChinese = reminders(WIDE, 'zh', openReminderMenu)

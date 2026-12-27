@@ -54,6 +54,13 @@ export function getAutomationRunListedAt(
   return run.rerun ? run.createdAt : getAutomationRunOccurrenceAt(run)
 }
 
+/** Last-run outcomes that need a person: the run failed, or could not start without help. */
+export const ATTENTION_RUN_STATUSES: ReadonlySet<string> = new Set<AutomationRunStatus>([
+  'dispatch_failed',
+  'skipped_needs_interactive_auth',
+  'skipped_unavailable'
+])
+
 export function isFinalAutomationRunStatus(status: AutomationRunStatus): boolean {
   return (
     status === 'completed' ||

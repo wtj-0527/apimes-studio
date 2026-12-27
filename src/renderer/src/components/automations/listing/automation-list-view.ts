@@ -1,3 +1,4 @@
+import { waitIsOver } from '../../../../../shared/automation-once'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import { hostStableKey } from '../../../../../shared/automations/ownership/automation-owner-key'
 import type { AutomationListRow } from './automation-list-row-identity'
@@ -195,12 +196,18 @@ function externalEntryHostStableKey(entry: ExternalAutomationListEntry): string 
   })
 }
 
-/** A claimed wait stays selectable until cleanup, but is no longer a pending reminder. */
+/** A wait that is over stays selectable until cleanup, but is no longer listed. */
 export function listedAutomationRows(
-  rows: readonly AutomationListRow[]
+  rows: readonly AutomationListRow[],
+  now: number
 ): readonly AutomationListRow[] {
-  const fired = (row: AutomationListRow): boolean => Boolean(row.automation.once && row.firedWait)
-  return rows.some(fired) ? rows.filter((row) => !fired(row)) : rows
+  const over = (row: AutomationListRow): boolean =>
+    waitIsOver(
+      row.automation,
+      { fired: row.firedWait, lastRunStatus: row.usageSummary?.lastRunStatus },
+      now
+    )
+  return rows.some(over) ? rows.filter((row) => !over(row)) : rows
 }
 
 /** The attribute filter over catalog rows; identity-stable when the filter is inactive. A bot filter

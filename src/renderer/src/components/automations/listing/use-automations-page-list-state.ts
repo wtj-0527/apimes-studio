@@ -51,6 +51,7 @@ export function useAutomationsPageListState({
     | 'listSearchQuery'
     | 'listFilter'
     | 'listSort'
+    | 'relativeNow'
     | 'selectedRowKey'
     | 'selectedExternalKey'
     | 'selectedAutomationRuns'
@@ -69,6 +70,7 @@ export function useAutomationsPageListState({
     listSearchQuery,
     listFilter: pageFilter,
     listSort,
+    relativeNow,
     selectedRowKey,
     selectedExternalKey,
     selectedAutomationRuns,
@@ -174,6 +176,7 @@ export function useAutomationsPageListState({
     listFilter,
     botHost,
     rows: visibleRows,
+    now: relativeNow,
     externalAutomationEntries,
     repoMap,
     worktreeMap,

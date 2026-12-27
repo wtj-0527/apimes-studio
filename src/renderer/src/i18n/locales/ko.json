@@ -20652,7 +20652,6 @@
           "result": "결과"
         },
         "listGroups": {
-          "reminders": "일회성 알림",
           "attention": "주의 필요",
           "active": "활성",
           "paused": "일시 중지됨"
