@@ -30,7 +30,7 @@ import { writeRuntimeEnvironmentSidecarEntry } from './runtime-environment-sidec
 import * as hostNames from '../host-catalog/runtime-environment-name-collision'
 import {
   findEnvironmentWithHostKey,
-  savedHostKeySpelling
+  withSavedHostKey
 } from '../host-catalog/runtime-environment-host-key-match'
 import * as pairingGuards from './runtime-environment-pairing-replace-guards'
 import {
@@ -98,7 +98,7 @@ function saveEnvironmentFromPairingCode(
   }
   if (samePaired) {
     pairingGuards.assertPairingReplaceableByAdd(samePaired, args.source, refreshSameServer)
-    const sameSpelling = { ...offer, publicKeyB64: savedHostKeySpelling(samePaired, offer) }
+    const sameSpelling = withSavedHostKey(samePaired, offer)
     const environment = replaceEnvironmentPairing(userDataPath, samePaired.id, sameSpelling, {
       now,
       runtimeId: args.runtimeId,
@@ -170,20 +170,23 @@ export function updateEnvironmentFromPairingCode(
   selector: string,
   args: {
     pairingCode: string
+    desktop?: AddEnvironmentArgs['desktop']
     now?: number
     runtimeId?: string
     hostPlatform?: NodeJS.Platform
     expectedPairingRevision?: number
   }
 ): KnownRuntimeEnvironment {
-  const offer = parseRemotePairingCode(userDataPath, args.pairingCode)
+  const desktop = args.desktop && desktopOffer(args.desktop)
+  const offer = desktop || parseRemotePairingCode(userDataPath, args.pairingCode)
   const current = resolveEnvironmentFromStore(readEnvironmentStore(userDataPath), selector)
   pairingGuards.assertNoIndependentSshAccess(current)
-  return replaceEnvironmentPairing(userDataPath, selector, offer, {
+  return replaceEnvironmentPairing(userDataPath, selector, withSavedHostKey(current, offer), {
     now: args.now ?? Date.now(),
     runtimeId: args.runtimeId,
     hostPlatform: args.hostPlatform,
-    connectionDependency: current.connectionDependency,
+    // A computer link never uses the tunnel an earlier access link did.
+    connectionDependency: args.desktop ? undefined : current.connectionDependency,
     expectedPairingRevision: args.expectedPairingRevision
   })
 }

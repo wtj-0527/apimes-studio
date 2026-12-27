@@ -59,6 +59,14 @@
     "readFailed": "Couldn’t read plugins from this computer."
   },
   "desktopAccess": {
+    "codeOrLink": "Pairing code or access link",
+    "whereToCopy": "On the other computer, open Settings → Remote Hosts, choose Share and copy the pairing code.",
+    "unrecognized": "That isn’t a pairing code or access link. On the other computer, open Settings → Remote Hosts, choose Share and copy the pairing code.",
+    "signInForCode": "This is a computer pairing code. Sign in to the same APIMes account on both computers, then paste it again.",
+    "phoneCode": "This code is for phones. On the other computer, open Settings → Remote Hosts, choose Share and copy the pairing code there.",
+    "differentComputer": "This code is from a different computer. Copy it on the computer you are re-pairing.",
+    "repairHint": "{{name}} no longer accepts this computer. On {{name}}, open Settings → Remote Hosts, choose Share, copy the pairing code and paste it here. Both computers must be signed in to the same account.",
+    "repairNeeded": "{{name}} no longer accepts this computer. Re-pair it with a new pairing code.",
     "restoring": "Reconnecting to your computer…",
     "waiting": "Still reconnecting",
     "waitingHint": "Check the network on both computers. You can keep editing while you wait.",
@@ -4231,14 +4239,10 @@
         }
       },
       "remotePairingCopy": {
-        "invalidInput": "Enter an Orca access link or bare pairing code.",
-        "extraTextOrQuotes": "Remove surrounding quotes or extra text around the orca://pair?... link.",
-        "whitespaceInCode": "This pairing code contains spaces or line breaks. Copy it as a single unbroken line.",
         "incompleteCode": "This pairing code looks incomplete or cut off. Copy the full link and try again.",
         "expiredLink": "This access link has expired. Generate a new link on the other host.",
         "unsupportedVersion": "This access link uses an unsupported version. Update Orca on both devices and generate a new link.",
         "incompatiblePayload": "This access link is invalid or incompatible with this version of Orca. Generate a new link on the other host.",
-        "mobileOnly": "This link grants mobile-only access. Generate a link for another Orca client.",
         "invalidDestination": "This access link contains an invalid destination.",
         "unsupportedDestination": "This access link contains an unsupported destination.",
         "nonConnectableDestination": "This access link contains a non-connectable destination.",
@@ -10363,8 +10367,6 @@
           "identityFilePlaceholder": "~/.ssh/id_ed25519 (optional)",
           "nameInOrca": "Name in Orca",
           "serverNamePlaceholder": "Dev box",
-          "accessLink": "Access link",
-          "pairingCodePlaceholder": "orca://pair?code=...",
           "sshImportAlreadySynced": "~/.ssh/config already in sync.",
           "sshImportFailed": "Failed to import SSH config.",
           "sshAlreadyExists": "That SSH host is already in Orca.",
@@ -10398,7 +10400,6 @@
           "identityFileFromConfigHint": "Left empty on purpose: Orca uses every key ~/.ssh/config resolves for {{value0}}. Type a path to use just that key.",
           "sshConfigPickerRetry": "Try again",
           "sshConfigPickerResolving": "Reading…",
-          "pairingHelpShareComputer": "Create this under Settings → Remote Orca Servers → Share this computer on the other computer.",
           "sshImportSynced_one": "Added {{count}} host to Orca.",
           "sshImportSynced_other": "Added {{count}} hosts to Orca.",
           "sshConfigPickerInvalidResponse": "Invalid SSH config host response",
@@ -12132,7 +12133,6 @@
           "updateServer": "Update",
           "updatingServers": "Updating…",
           "sshTunnelRequired": "SSH tunnel required",
-          "accessRevoked": "{{value0}} no longer accepts this computer. Re-pair it with a new access link.",
           "managedAccessRevoked": "{{value0}} no longer accepts this computer, and Orca couldn't pair with it again over SSH. Connect to try again.",
           "connectAccessRevoked": "{{value0}} no longer accepts this computer. Connect to try again.",
           "repair": "Re-pair…",
@@ -16274,7 +16274,6 @@
           "submit": "Re-pair",
           "success": "Re-paired with {{name}}",
           "failed": "Re-pair failed",
-          "descriptionShareComputer": "{{name}} no longer accepts this computer. On {{name}}, open Settings → Remote Orca Servers → Share this computer, create a link for another Orca, then paste it here.",
           "accessLinkHelp": "On a server with no screen, run `orca pair` there to get a link."
         },
         "usageCredentialHost": {

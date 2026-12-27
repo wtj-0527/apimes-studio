@@ -3657,8 +3657,6 @@
         }
       },
       "remotePairingCopy": {
-        "invalidInput": "Saisissez un lien d'accès Orca ou un code d'appairage brut.",
-        "mobileOnly": "Ce lien accorde un accès mobile uniquement. Générez un lien pour un autre client Orca.",
         "invalidDestination": "Ce lien d'accès contient une destination invalide.",
         "unsupportedDestination": "Ce lien d'accès contient une destination non prise en charge.",
         "nonConnectableDestination": "Ce lien d'accès contient une destination non joignable.",
@@ -3668,8 +3666,6 @@
         "lan": "Adresse LAN privée",
         "public": "Adresse publique",
         "custom": "Nom d'hôte personnalisé",
-        "extraTextOrQuotes": "Supprimez les guillemets ou le texte supplémentaire autour du lien orca://pair?....",
-        "whitespaceInCode": "Ce code d’appairage contient des espaces ou des sauts de ligne. Copiez-le sur une seule ligne continue.",
         "incompleteCode": "Ce code d’appairage semble incomplet ou tronqué. Copiez le lien complet et réessayez.",
         "expiredLink": "Ce lien d’accès a expiré. Générez un nouveau lien sur l’autre hôte.",
         "unsupportedVersion": "Ce lien d’accès utilise une version non prise en charge. Mettez Orca à jour sur les deux appareils et générez un nouveau lien.",
@@ -9870,8 +9866,6 @@
           "identityFilePlaceholder": "~/.ssh/id_ed25519 (facultatif)",
           "nameInOrca": "Nom dans Orca",
           "serverNamePlaceholder": "Machine de dev",
-          "accessLink": "Lien d'accès",
-          "pairingCodePlaceholder": "orca://pair?code=...",
           "sshImportAlreadySynced": "~/.ssh/config est déjà à jour.",
           "sshImportFailed": "Échec de l'import de la config SSH.",
           "sshAlreadyExists": "Cet hôte SSH est déjà dans Orca.",
@@ -9905,7 +9899,6 @@
           "identityFileFromConfigHint": "Volontairement laissé vide : Orca utilise toutes les clés résolues par ~/.ssh/config pour {{value0}}. Saisissez un chemin pour n'utiliser que cette clé.",
           "sshConfigPickerRetry": "Réessayer",
           "sshConfigPickerResolving": "Lecture…",
-          "pairingHelpShareComputer": "Créez-le dans Réglages → Serveurs Orca distants → Partager cet ordinateur sur l’autre ordinateur.",
           "sshImportSynced_one": "{{count}} hôte ajouté à Orca.",
           "sshImportSynced_other": "{{count}} hôtes ajoutés à Orca.",
           "sshImportSynced_many": "{{count}} hôtes ajoutés à Orca.",
@@ -11663,7 +11656,6 @@
           "serverRuntimeUnavailable": "Orca indisponible",
           "serverRuntimeUnavailableDescription": "Le transport SSH est connecté, mais le runtime Orca n'a pas répondu. L'hôte est peut-être toujours en cours d'exécution.",
           "serverReconnecting": "Reconnexion",
-          "accessRevoked": "{{value0}} n'accepte plus cet ordinateur. Réassociez-le avec un nouveau lien d'accès.",
           "managedAccessRevoked": "{{value0}} n'accepte plus cet ordinateur, et Orca n'a pas pu s'associer de nouveau à lui via SSH. Connectez-vous pour réessayer.",
           "connectAccessRevoked": "{{value0}} n'accepte plus cet ordinateur. Connectez-vous pour réessayer.",
           "repair": "Réappairer…",
@@ -15879,7 +15871,6 @@
           "submit": "Réappairer",
           "success": "Réappairé avec {{name}}",
           "failed": "Échec du réappairage",
-          "descriptionShareComputer": "{{name}} n’accepte plus cet ordinateur. Sur {{name}}, ouvrez Réglages → Serveurs Orca distants → Partager cet ordinateur, créez un lien pour un autre Orca, puis collez-le ici.",
           "accessLinkHelp": "Sur un serveur sans écran, exécutez `orca pair` sur place pour obtenir un lien."
         },
         "usageCredentialHost": {

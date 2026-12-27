@@ -20,9 +20,8 @@ export type ParsedHostAccessLink = {
 
 export type HostAccessLinkErrorKind =
   | 'invalid-input'
-  | 'extra-text-or-quotes'
-  | 'whitespace-in-code'
   | 'incomplete-code'
+  | 'computer-code'
   | 'expired-link'
   | 'unsupported-version'
   | 'incompatible-payload'
@@ -104,30 +103,23 @@ export function classifyRemotePairingHostname(hostname: string): RemotePairingEn
 
 function mapPairingCodeFailure(reason: PairingCodeParseFailureReason): ParseHostAccessLinkResult {
   switch (reason) {
-    case 'extra-text-or-quotes':
-      return {
-        ok: false,
-        kind: 'extra-text-or-quotes',
-        message: 'Remove surrounding quotes or extra text around the orca://pair?... link.'
-      }
-    case 'whitespace-in-code':
-      return {
-        ok: false,
-        kind: 'whitespace-in-code',
-        message:
-          'This pairing code contains spaces or line breaks. Copy it as a single unbroken line.'
-      }
     case 'incomplete-code':
       return {
         ok: false,
         kind: 'incomplete-code',
         message: 'This pairing code looks incomplete or cut off. Copy the full link and try again.'
       }
+    case 'computer-code':
+      return {
+        ok: false,
+        kind: 'computer-code',
+        message: 'This is a computer pairing code. Sign in to APIMes on this computer to use it.'
+      }
     case 'mobile-only':
       return {
         ok: false,
         kind: 'mobile-only',
-        message: 'This link grants mobile-only access. Generate a link for another Orca client.'
+        message: 'This link grants mobile-only access. Generate a link for another APIMes client.'
       }
     case 'expired-link':
       return {
@@ -154,7 +146,7 @@ function mapPairingCodeFailure(reason: PairingCodeParseFailureReason): ParseHost
       return {
         ok: false,
         kind: 'invalid-input',
-        message: 'Enter an Orca access link or bare pairing code.'
+        message: 'Enter an APIMes access link or bare pairing code.'
       }
   }
 }
@@ -169,7 +161,7 @@ export function parseHostAccessLink(input: string): ParseHostAccessLinkResult {
     return {
       ok: false,
       kind: 'mobile-only',
-      message: 'This link grants mobile-only access. Generate a link for another Orca client.'
+      message: 'This link grants mobile-only access. Generate a link for another APIMes client.'
     }
   }
   let endpoint: URL

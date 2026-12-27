@@ -4,6 +4,10 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { ParseHostAccessLinkResult } from '../../../../../../shared/remote-runtime/pairing/remote-pairing-address'
 import { RemoteServerFields } from './AddRemoteHostFields'
+import { computerPairingCode } from '../../../../../../shared/remote-runtime/pairing/pairing'
+import { useDesktopAccess } from '@/components/settings/runtime-environments/desktop-access'
+import { DesktopConnect } from '@/components/settings/runtime-environments/desktop-dialog'
+import { connectSavedComputer } from '@/components/runtime-access/connect-saved-computer'
 
 export function AddRemoteHostServerFormPanel({
   name,
@@ -32,11 +36,33 @@ export function AddRemoteHostServerFormPanel({
 }): React.JSX.Element {
   const t = useTranslate()
   const [attempted, setAttempted] = useState(false)
+  const { enabled: acceptsCodes } = useDesktopAccess()
   const submit = (): void => {
     setAttempted(true)
     if (!disabled && canSubmit) {
       onSubmit()
     }
+  }
+  if (acceptsCodes && computerPairingCode(pairingCode)) {
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>{t('desktopAccess.join', 'Connect computer')}</DialogTitle>
+          <DialogDescription>
+            {t(
+              'desktopAccess.hint',
+              'Copy the pairing code from “Share” on the other computer. Sign in to the same account on both computers.'
+            )}
+          </DialogDescription>
+        </DialogHeader>
+        <DesktopConnect
+          value={pairingCode}
+          onChange={onPairingCodeChange}
+          connect={connectSavedComputer}
+          close={onCancel}
+        />
+      </>
+    )
   }
   return (
     <>

@@ -2,6 +2,9 @@ export const desktopRoutes = ['direct', 'peer', 'relay'] as const
 export type DesktopRoute = (typeof desktopRoutes)[number]
 export type DesktopPreferences = Record<DesktopRoute, boolean>
 export const DESKTOP_ENDPOINT = 'apimes-desktop:'
+export function desktopEndpoint(endpoint: string) {
+  return endpoint.startsWith(DESKTOP_ENDPOINT)
+}
 export type DesktopInvite = { inviteId: string; code: string; expiresAt: number }
 export type DesktopPairing = {
   inviteId: string
@@ -27,7 +30,8 @@ export type DesktopCommand =
   | { action: 'measure'; id: string; route: 'peer' | 'relay'; token: string }
   | { action: 'cancelMeasure'; token: string }
   | { action: 'list' | 'create' }
-  | { action: 'claim'; code: string }
+  /** `environmentId` re-pairs that saved computer, and refuses a code from any other. */
+  | { action: 'claim'; code: string; environmentId?: string }
   | { action: 'status' | 'revoke' | 'finishFirst'; id: string }
 export type DesktopView = {
   enabled: boolean
@@ -38,6 +42,10 @@ export type DesktopView = {
   trial?: boolean
   account?: string
   environmentId?: string
+  /** The code re-paired a saved computer instead of adding one. */
+  repaired?: true
+  /** The first connection failed, so the computer has its earlier access link back. */
+  restored?: true
   invite?: DesktopInvite
   state?: DesktopPairing['state']
   claim?: { id: string }

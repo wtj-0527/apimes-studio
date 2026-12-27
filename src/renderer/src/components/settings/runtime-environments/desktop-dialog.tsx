@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { DesktopJoin } from '../../../../../shared/apimes/desktop-join'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { DialogFooter } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
-import { desktopRequest, normalizeDesktopPairingInput, useDesktopAccess } from './desktop-access'
+import { desktopRequest, useDesktopAccess } from './desktop-access'
+import { PairingInput } from '@/components/runtime-access/PairingInput'
+import { computerPairingCode } from '../../../../../shared/remote-runtime/pairing/pairing'
+import { parseHostAccessLink } from '../../../../../shared/remote-runtime/pairing/remote-pairing-address'
+import { translateHostAccessLinkError } from '@/lib/remote-pairing/remote-pairing-copy'
 import { useDesktopFailure } from './desktop-failure'
 import { RenewStudio } from './desktop-renew'
 
@@ -25,10 +28,15 @@ export function DesktopConnect({
   const [error, setError] = useState<string>()
   const [join] = useState(() => new DesktopJoin())
   const { account } = useDesktopAccess()
-  const failure = useDesktopFailure(error)
+  const [unrecognized, setUnrecognized] = useState(false)
+  const parsed = unrecognized ? parseHostAccessLink(value) : null
+  const desktopFailure = useDesktopFailure(error)
+  const failure =
+    parsed && !parsed.ok ? translateHostAccessLinkError(parsed.kind, t) : desktopFailure
   useEffect(() => {
     setBusy(false)
     setError(undefined)
+    setUnrecognized(false)
     return () => join.cancel()
   }, [join, value, account])
   function cancel() {
@@ -44,9 +52,14 @@ export function DesktopConnect({
         if (!value.trim() || busy) {
           return
         }
+        const code = computerPairingCode(value)
+        if (!code) {
+          setUnrecognized(true)
+          return
+        }
         setBusy(true)
         setError(undefined)
-        void join.submit(value.trim(), desktopRequest, connect, (reason) => {
+        void join.submit(code, desktopRequest, connect, (reason) => {
           setBusy(false)
           if (reason) {
             setError(reason)
@@ -57,7 +70,7 @@ export function DesktopConnect({
       }}
     >
       <div className="space-y-2">
-        <Input
+        <PairingInput
           variant="code"
           autoFocus
           autoComplete="off"
@@ -65,8 +78,8 @@ export function DesktopConnect({
           placeholder={placeholder}
           aria-label={placeholder}
           value={value}
-          onChange={(e) => {
-            const next = normalizeDesktopPairingInput(e.target.value)
+          aria-invalid={Boolean(failure)}
+          onValueChange={(next) => {
             if (next !== value) {
               join.cancel()
               setError(undefined)

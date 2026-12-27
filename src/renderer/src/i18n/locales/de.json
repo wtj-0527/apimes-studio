@@ -4058,8 +4058,6 @@
         }
       },
       "remotePairingCopy": {
-        "invalidInput": "Einen Orca-Zugriffslink oder einen reinen Kopplungscode eingeben.",
-        "mobileOnly": "Dieser Link gewährt nur mobilen Zugriff. Einen Link für einen anderen Orca-Client erstellen.",
         "invalidDestination": "Dieser Zugriffslink enthält ein ungültiges Ziel.",
         "unsupportedDestination": "Dieser Zugriffslink enthält ein nicht unterstütztes Ziel.",
         "nonConnectableDestination": "Dieser Zugriffslink enthält ein Ziel, zu dem keine Verbindung hergestellt werden kann.",
@@ -4069,8 +4067,6 @@
         "lan": "Private LAN-Adresse",
         "public": "Öffentliche Adresse",
         "custom": "Benutzerdefinierter Hostname",
-        "extraTextOrQuotes": "Entferne umgebende Anführungszeichen oder zusätzlichen Text rund um den Link orca://pair?....",
-        "whitespaceInCode": "Dieser Kopplungscode enthält Leerzeichen oder Zeilenumbrüche. Kopiere ihn als einzelne, ununterbrochene Zeile.",
         "incompleteCode": "Dieser Kopplungscode wirkt unvollständig oder abgeschnitten. Kopiere den vollständigen Link und versuche es erneut.",
         "expiredLink": "Dieser Zugriffslink ist abgelaufen. Erstelle auf dem anderen Host einen neuen Link.",
         "unsupportedVersion": "Dieser Zugriffslink verwendet eine nicht unterstützte Version. Aktualisiere Orca auf beiden Geräten und erstelle einen neuen Link.",
@@ -10143,8 +10139,6 @@
           "identityFilePlaceholder": "~/.ssh/id_ed25519 (optional)",
           "nameInOrca": "Name in Orca",
           "serverNamePlaceholder": "Entwicklungsrechner",
-          "accessLink": "Zugriffslink",
-          "pairingCodePlaceholder": "orca://pair?code=...",
           "sshImportAlreadySynced": "~/.ssh/config ist bereits synchronisiert.",
           "sshImportFailed": "SSH-Konfiguration konnte nicht importiert werden.",
           "sshAlreadyExists": "Dieser SSH-Host ist bereits in Orca vorhanden.",
@@ -10178,7 +10172,6 @@
           "identityFileFromConfigHint": "Absichtlich leer gelassen: Orca verwendet alle Schlüssel, die ~/.ssh/config für {{value0}} auflöst. Einen Pfad eingeben, um nur diesen Schlüssel zu verwenden.",
           "sshConfigPickerRetry": "Erneut versuchen",
           "sshConfigPickerResolving": "Wird gelesen…",
-          "pairingHelpShareComputer": "Auf dem anderen Computer unter Einstellungen → Entfernte Orca-Server → Diesen Computer freigeben erstellen.",
           "sshImportSynced_one": "{{count}} Host zu Orca hinzugefügt.",
           "sshImportSynced_other": "{{count}} Hosts zu Orca hinzugefügt.",
           "sshConfigPickerInvalidResponse": "Ungültige Host-Antwort aus der SSH-Konfiguration",
@@ -11911,7 +11904,6 @@
           "updateServer": "Aktualisieren",
           "updatingServers": "Server werden aktualisiert…",
           "sshTunnelRequired": "SSH-Tunnel erforderlich",
-          "accessRevoked": "{{value0}} akzeptiert diesen Computer nicht mehr. Über einen neuen Zugriffslink erneut koppeln.",
           "managedAccessRevoked": "{{value0}} akzeptiert diesen Computer nicht mehr, und Orca konnte sich über SSH nicht erneut damit koppeln. Für einen erneuten Versuch verbinden.",
           "connectAccessRevoked": "{{value0}} akzeptiert diesen Computer nicht mehr. Für einen erneuten Versuch verbinden.",
           "repair": "Erneut koppeln…",
@@ -16076,7 +16068,6 @@
           "submit": "Erneut koppeln",
           "success": "Erneut mit {{name}} gekoppelt",
           "failed": "Erneute Kopplung fehlgeschlagen",
-          "descriptionShareComputer": "{{name}} akzeptiert diesen Computer nicht mehr. Auf {{name}} „Einstellungen → Entfernte Orca-Server → Diesen Computer freigeben“ öffnen, einen Link für eine weitere Orca-Instanz erstellen und hier einfügen.",
           "accessLinkHelp": "Führe auf einem Server ohne Bildschirm dort `orca pair` aus, um einen Link zu erhalten."
         },
         "usageCredentialHost": {

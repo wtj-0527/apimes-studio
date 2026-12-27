@@ -19,6 +19,7 @@ import {
   isActiveCloudFlagOff
 } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
+import type { KnownRuntimeEnvironment } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 
 export function enabled() {
   return ['desktopRemoteV1', 'peerV1', 'relayV1'].every(isActiveCloudFlagOn)
@@ -36,6 +37,8 @@ export type Grant = Pick<
   name: string
   environmentId?: string
   pending?: boolean
+  /** The access link pairing this grant replaced, kept until the first connection works. */
+  replacedLink?: KnownRuntimeEnvironment
 }
 type Local = {
   routes?: unknown
