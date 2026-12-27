@@ -114,6 +114,74 @@ export async function serveDesktop(
     probe = serveProbe(probes.signal, control.probeBusy)
     desktopRelays.set(deviceId, control.congested)
   }
+  const negotiate = (
+    msg: { probe?: unknown; resume?: unknown; desktopRenewV1?: unknown; resumeKey?: unknown },
+    reply: (value: string) => void
+  ) => {
+    if (continuity && control.leased) {
+      // The device started over, and proved who it is again on this channel.
+      continuity.retire()
+      continuity = undefined
+      control.continuity = false
+      data = control.dataLane()
+      relaySockets.add(data)
+      reset()
+    }
+    const previous = continuity
+    if (!previous) {
+      control.resumable = supportsResume(msg)
+    }
+    const routes = describeRoutes(addresses(server), msg)
+    const id =
+      control.resumable && control.correlated && control.api.authority?.enabled()
+        ? sessionOffer(msg.desktopRenewV1)
+        : undefined
+    if (
+      previous &&
+      (!previous.available() ||
+        !control.mayOpen() ||
+        !id ||
+        id === previous.id ||
+        !validSecret(msg.resumeKey))
+    ) {
+      return reply('null')
+    }
+    if (!previous) {
+      control.negotiate(control.api.authority, grant.grantId, id)
+    }
+    if (id && desktopFeature('resume') && validSecret(msg.resumeKey)) {
+      continuity = hostPath(
+        control,
+        wiring,
+        id,
+        msg.resumeKey,
+        activate,
+        attach,
+        previous
+          ? {
+              retire: previous.retire,
+              restore: () => {
+                continuity = previous
+              }
+            }
+          : undefined
+      )
+      return reply(JSON.stringify({ ...routes, desktopRenewV1: id, continuity: 1 }))
+    }
+    if (
+      !previous &&
+      msg.desktopRenewV1 === undefined &&
+      control.resumable &&
+      desktopFeature('resume') &&
+      validSecret(msg.resumeKey)
+    ) {
+      control.leaseOnly()
+      const pathId = leasedPathId(msg.resumeKey, grant.grantId)
+      continuity = hostPath(control, wiring, pathId, msg.resumeKey, activate, attach)
+      return reply(JSON.stringify({ ...routes, continuity: 1 }))
+    }
+    reply(JSON.stringify(id ? { ...routes, desktopRenewV1: id } : routes))
+  }
   serveSignaling(
     control,
     signaling,
@@ -145,70 +213,7 @@ export async function serveDesktop(
       try {
         const msg = JSON.parse(raw)
         if (msg.method === 'addresses') {
-          if (continuity && control.leased) {
-            // The device started over, and proved who it is again on this channel.
-            continuity.retire()
-            continuity = undefined
-            control.continuity = false
-            data = control.dataLane()
-            relaySockets.add(data)
-            reset()
-          }
-          const previous = continuity
-          if (!previous) {
-            control.resumable = supportsResume(msg)
-          }
-          const routes = describeRoutes(addresses(server), msg)
-          const id =
-            control.resumable && control.correlated && control.api.authority?.enabled()
-              ? sessionOffer(msg.desktopRenewV1)
-              : undefined
-          if (
-            previous &&
-            (!previous.available() ||
-              !control.mayOpen() ||
-              !id ||
-              id === previous.id ||
-              !validSecret(msg.resumeKey))
-          ) {
-            return reply('null')
-          }
-          if (!previous) {
-            control.negotiate(control.api.authority, grant.grantId, id)
-          }
-          if (id && desktopFeature('resume') && validSecret(msg.resumeKey)) {
-            continuity = hostPath(
-              control,
-              wiring,
-              id,
-              msg.resumeKey,
-              activate,
-              attach,
-              previous
-                ? {
-                    retire: previous.retire,
-                    restore: () => {
-                      continuity = previous
-                    }
-                  }
-                : undefined
-            )
-            return reply(JSON.stringify({ ...routes, desktopRenewV1: id, continuity: 1 }))
-          }
-          if (
-            !previous &&
-            msg.desktopRenewV1 === undefined &&
-            control.resumable &&
-            desktopFeature('resume') &&
-            validSecret(msg.resumeKey)
-          ) {
-            control.leaseOnly()
-            const pathId = leasedPathId(msg.resumeKey, grant.grantId)
-            continuity = hostPath(control, wiring, pathId, msg.resumeKey, activate, attach)
-            return reply(JSON.stringify({ ...routes, continuity: 1 }))
-          }
-          reply(JSON.stringify(id ? { ...routes, desktopRenewV1: id } : routes))
-          return
+          return negotiate(msg, reply)
         }
         if (continuity && !control.mayOpen()) {
           return reply('null')
