@@ -34,6 +34,10 @@ async function completeBody(response: Response): Promise<unknown> {
   try {
     return JSON.parse(text)
   } catch {
+    // An empty or cut-short success decided nothing.
+    if (response.status === 200) {
+      throw new AuthorizationUnavailable(0, false, true)
+    }
     return undefined
   }
 }
@@ -78,10 +82,6 @@ export async function authorizationBody(response: Response) {
     )
   }
   const body = await completeBody(response)
-  // No JSON value parses to undefined, so this answer was empty or cut short and decided nothing.
-  if (response.status === 200 && body === undefined) {
-    throw new AuthorizationUnavailable(0, false, true)
-  }
   checkAuthorizationResponse(response.status, body, response.headers.get('retry-after') ?? '')
   return body
 }

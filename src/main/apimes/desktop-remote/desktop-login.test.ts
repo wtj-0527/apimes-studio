@@ -92,6 +92,7 @@ function setup(expired: boolean) {
   api.local.grants.push(grant)
   const calls = { incoming: 0, refresh: 0, lease: 0, revoke: 0 }
   const cloud = { accepts: 'new', reason: 'invalid_token', refresh: 'ok' }
+  const tickets: { answer?: () => Response; operations: string[] } = { operations: [] }
   vi.spyOn(getMainHttpClient(), 'fetch').mockImplementation(async (input, init) => {
     const { pathname } = new URL(input)
     if (pathname.endsWith('/refresh')) {
@@ -113,11 +114,18 @@ function setup(expired: boolean) {
     if (new Headers(init?.headers).get('authorization') !== `Bearer ${cloud.accepts}`) {
       return Response.json({ error: cloud.reason }, { status: 401 })
     }
+    if (action === 'lease') {
+      const { payload } = JSON.parse(String(init?.body))
+      tickets.operations.push(JSON.parse(String(Buffer.from(payload, 'base64url'))).operationId)
+      if (tickets.answer) {
+        return tickets.answer()
+      }
+    }
     return Response.json({ grantIds: [], ticket: 'fixture', serverNow: Date.now() })
   })
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the poll only reads the host key.
   const server = { getE2EEKeypair: () => ({ publicKeyB64: key }) } as OrcaRuntimeRpcServer
-  return { api, grant, calls, cloud, server }
+  return { api, grant, calls, cloud, server, tickets }
 }
 
 it.each([true, false])(
@@ -207,3 +215,63 @@ it.each(['a new login', 'waking'])(
     expect(api.local.revocations).toEqual([])
   }
 )
+
+// Taking these for a refusal dropped a working connection; retrying them must not outlast the ticket.
+it.each([
+  ['empty', ''],
+  ['cut short', '{"ticket":"fixture","serverNow":1']
+])('asks for a ticket again after an %s answer, until the current one ends', async (_, body) => {
+  const { api, grant, cloud, tickets } = setup(false)
+  cloud.accepts = 'old'
+  tickets.answer = () => new Response(body)
+  const control = new DesktopControl(api, grant)
+  control['arm'](performance.now() + 30_000)
+  control['reconnect']()
+  await vi.advanceTimersByTimeAsync(29_999)
+  expect(control.signal.aborted).toBe(false)
+  expect(tickets.operations.length).toBeGreaterThan(5)
+  expect(tickets.operations.length).toBeLessThanOrEqual(12)
+  expect(new Set(tickets.operations).size).toBe(tickets.operations.length)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(control.signal.aborted).toBe(true)
+  const asked = tickets.operations.length
+  await vi.advanceTimersByTimeAsync(30_000)
+  expect(tickets.operations).toHaveLength(asked)
+})
+it('uses the first readable ticket after an empty answer', async () => {
+  const { api, grant, cloud, tickets } = setup(false)
+  cloud.accepts = 'old'
+  tickets.answer = () => new Response('')
+  const control = new DesktopControl(api, grant)
+  const connect = vi.fn(async () => {})
+  control['connect'] = connect
+  control['arm'](performance.now() + 30_000)
+  control['reconnect']()
+  await vi.advanceTimersByTimeAsync(100)
+  const now = Date.now()
+  tickets.answer = () =>
+    Response.json({
+      ticket: 'next',
+      serverNow: now,
+      expiresAt: now + 30_000,
+      planExpiresAt: now + hour
+    })
+  await vi.advanceTimersByTimeAsync(200)
+  expect(connect).toHaveBeenCalledWith(expect.objectContaining({ ticket: 'next' }))
+  expect(tickets.operations).toHaveLength(2)
+  control.close()
+})
+it.each([
+  ['forbidden', 403],
+  ['revoked', 410]
+])('ends at once when a ticket is refused: %s', async (error, status) => {
+  const { api, grant, cloud, tickets } = setup(false)
+  cloud.accepts = 'old'
+  tickets.answer = () => Response.json({ error }, { status })
+  const control = new DesktopControl(api, grant)
+  control['arm'](performance.now() + 30_000)
+  control['reconnect']()
+  await vi.advanceTimersByTimeAsync(100)
+  expect(control.signal.aborted).toBe(true)
+  expect(tickets.operations).toHaveLength(1)
+})
