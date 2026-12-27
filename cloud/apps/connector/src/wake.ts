@@ -18,7 +18,8 @@ const MAX_ACCOUNT_SOCKETS = 110
 const SILENT_MS = CONNECTOR_WAKE_KEEPALIVE_INTERVAL_MS * 3
 const keyOf = (owner: Owner) => owner.join(':')
 
-type Open = { socket: WebSocket; owner: Owner; email: string | null; heardAt: number }
+type Who = { owner: Owner; session: string; email: string | null }
+type Open = Who & { socket: WebSocket; heardAt: number }
 
 /** One held request per computer, and one socket per computer that only says "poll now". */
 export class WakeHub {
@@ -94,10 +95,18 @@ export class WakeHub {
   hostChanged(owner: Owner) {
     this.open.get(keyOf(owner))?.socket.send(CONNECTOR_SHARES_CHANGED_FRAME)
   }
-  /** What is shared with this account, by its id or its verified email, changed. */
-  guestChanged(guest: { account?: string | null; email?: string | null }) {
+  /** The email a sign-in has verified by now; its socket may have opened before. */
+  verified(session: string, email: string | null) {
+    for (const entry of this.open.values()) {
+      if (entry.session === session) {
+        entry.email = email
+      }
+    }
+  }
+  /** What is shared with this email, once taken by this account, changed. */
+  guestChanged(guest: { account: string | null; email: string | null }) {
     for (const { socket, owner, email } of this.open.values()) {
-      if (guest.account ? owner[0] === guest.account : guest.email && email === guest.email) {
+      if (guest.email && email === guest.email && (!guest.account || owner[0] === guest.account)) {
         socket.send(CONNECTOR_SHARES_CHANGED_FRAME)
       }
     }
@@ -117,7 +126,7 @@ export class WakeHub {
     request: IncomingMessage,
     raw: Duplex,
     head: Buffer,
-    who: { owner: Owner; email: string | null },
+    who: Who,
     hold: (cut: () => void) => () => void
   ) {
     const { owner } = who
@@ -128,7 +137,7 @@ export class WakeHub {
     this.wss.handleUpgrade(request, raw, head, (socket) => {
       const key = keyOf(owner)
       this.open.get(key)?.socket.close(CONNECTOR_WAKE_CLOSE_CODE.REPLACED)
-      const entry: Open = { socket, owner, email: who.email, heardAt: Date.now() }
+      const entry: Open = { ...who, socket, heardAt: Date.now() }
       this.open.set(key, entry)
       const release = hold(() => socket.close(CONNECTOR_WAKE_CLOSE_CODE.BAD_TOKEN))
       socket.on('message', (data) => {

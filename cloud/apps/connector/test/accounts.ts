@@ -1,4 +1,5 @@
-// A connector with a stand-in sign-in service, whose sessions a test ends or changes.
+// A connector with a stand-in sign-in service, whose sessions a test ends or changes. It answers by
+// the Go service's own rules (studiocloud/identity.go: Introspect and endedSessions).
 import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import { generateKeyPair, SignJWT } from 'jose'
@@ -20,7 +21,10 @@ export async function accounts() {
   const { privateKey, publicKey } = await generateKeyPair('ES256')
   const db = new Outbox(':memory:')
   const tokens = new Map<string, { session: Session; tokenUse: string }>()
-  const state = { up: true, asked: 0, sharing: true }
+  const sessions = new Map<string, Session>()
+  const state = { up: true, asked: 0, sharing: true, phones: true }
+  const isLive = (session: Session | undefined) =>
+    session !== undefined && !session.ended && (session.kind === 'desktop' || state.phones)
   const request: typeof fetch = async (_url, init) => {
     state.asked++
     if (!state.up) {
@@ -28,11 +32,14 @@ export async function accounts() {
     }
     const q = JSON.parse(String(init?.body))
     if (q.sessionIds) {
-      const live = new Set([...tokens.values()].flatMap((t) => (t.session.ended ? [] : t.session.id)))
-      return Response.json({ ended: q.sessionIds.filter((id: string) => !live.has(id)) })
+      const ids: string[] = q.sessionIds
+      if (q.token !== undefined || ids.length > 200 || !ids.every((id) => /^[1-9]\d*$/.test(id))) {
+        return Response.json({ error: 'invalid_request' }, { status: 400 })
+      }
+      return Response.json({ ended: ids.filter((id) => !isLive(sessions.get(id))) })
     }
     const found = tokens.get(q.token)
-    if (!found || found.session.ended) {
+    if (!found || !isLive(found.session)) {
       return Response.json({ active: false })
     }
     const { session, tokenUse } = found
@@ -46,7 +53,7 @@ export async function accounts() {
       verifiedEmail: session.email,
       displayName: `User ${session.user}`,
       studioPlan: { entitled: true, expiresAt: null },
-      flags: { 'bots.teamSharing': state.sharing, 'mobile.signInWithPass': true }
+      flags: { 'bots.teamSharing': state.sharing, 'mobile.signInWithPass': state.phones }
     })
   }
   const server = connector(db, 'https://issuer', async () => publicKey, undefined, undefined, {
@@ -72,11 +79,13 @@ export async function accounts() {
       .setIssuedAt()
       .setExpirationTime('5m')
       .sign(privateKey)
+    sessions.set(session.id, session)
     tokens.set(token, { session, tokenUse: use })
     return token
   }
   const signIn = (session: Session, tokenUse = 'session') => {
     const token = `sca_${session.id}_${tokenUse}`
+    sessions.set(session.id, session)
     tokens.set(token, { session, tokenUse })
     return token
   }

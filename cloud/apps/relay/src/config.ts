@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ACCOUNT_DEVICE_LIMITS } from './accounts/account-device-limits.js'
+import { ACCOUNT_DEVICE_LIMITS, maxShareDevices } from './accounts/account-device-limits.js'
 import { isRelayCellConnectionHardCap, RELAY_CELL_CONNECTION_HARD_CAP, RELAY_MAX_CELL_CONNECTION_UNOBSERVED_BOUND, relayCellAdmissionBounds, type RelayCellConnectionHardCap } from '@apimes-cloud/relay-contract/admission-budgets'
 import { RELAY_DEFAULT_REGION, RelayRegionSchema, type RelayRegion } from '@apimes-cloud/relay-contract/relay-regions'
 import {
@@ -411,7 +411,7 @@ export function loadRelayConfig(env: NodeJS.ProcessEnv = process.env): RelayConf
       ? { accountReport: { url: parsed.APIMES_STUDIO_RELAY_REPORT_URL, secret: parsed.APIMES_STUDIO_RELAY_REPORT_SECRET } }
       : {}),
     maxPairedPhonesPerAccount: parsed.APIMES_STUDIO_RELAY_MAX_PAIRED_PHONES_PER_ACCOUNT,
-    maxShareDevicesPerAccount: parsed.APIMES_STUDIO_RELAY_MAX_SHARE_DEVICES_PER_ACCOUNT,
+    maxShareDevicesPerAccount: maxShareDevices(parsed),
     desktop:
       parsed.APIMES_STUDIO_RELAY_DESKTOP_ENABLED === 'true'
         ? {

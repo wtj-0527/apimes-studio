@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
+import { normalizeShareEmail } from '@apimes-cloud/connector-contract'
 
-// Tokens are read again after this, and so is every session a held connection belongs to.
-const CACHE_MS = 30000
+// Together at most 30 seconds: a kept answer may start a connection just before the next check.
+const CACHE_MS = 8000
 const CHECK_MS = 20000
 const MAX_CACHED = 10000
 const MAX_SESSIONS = 200
@@ -16,7 +17,11 @@ const answer = z.discriminatedUnion('active', [
     kind: z.enum(['desktop', 'phone']),
     tokenUse: z.enum(['session', 'phone-pass', 'connector', 'wake']),
     deviceKey: z.string().optional(),
-    verifiedEmail: z.string().nullable(),
+    // Outside ASCII, lower-casing can turn one address into another person's.
+    verifiedEmail: z
+      .string()
+      .nullable()
+      .transform((email) => (email && /^[\x21-\x7e]+$/.test(email) ? normalizeShareEmail(email) : null)),
     displayName: z.string(),
     flags: z.record(z.string(), z.boolean())
   })
@@ -39,11 +44,12 @@ export class Introspection {
 
   constructor(
     private readonly config: IntrospectionConfig,
-    /** More sessions to ask about each round, and what to do with those that ended. */
-    private readonly also: { sessions: () => string[]; ended: (ids: string[]) => void } = {
-      sessions: () => [],
-      ended: () => {}
-    },
+    /** More sessions to ask about each round, what to do with those that ended, and each fresh answer. */
+    private readonly also: {
+      sessions: () => string[]
+      ended: (ids: string[]) => void
+      seen: (identity: Identity) => void
+    } = { sessions: () => [], ended: () => {}, seen: () => {} },
     private readonly failed?: () => void
   ) {
     if (!/^http:\/\/(127\.0\.0\.1|\[::1\])(:\d+)?\//.test(config.url) || config.key.length < 32) {
@@ -90,6 +96,9 @@ export class Introspection {
       throw new Unavailable()
     }
     const identity = read.data.active ? read.data : null
+    if (identity) {
+      this.also.seen(identity)
+    }
     if (this.cache.size >= MAX_CACHED) {
       this.cache.clear()
     }

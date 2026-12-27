@@ -208,7 +208,9 @@ export const CONNECTOR_SHARE_ERRORS = [
   'host_not_sharing',
   'owner_needs_update',
   // The caller's account has no verified email yet, so no invite is shown or taken.
-  'email_not_verified'
+  'email_not_verified',
+  // A new device, past how many one person may use on everything this owner shares with them.
+  'share_device_limit'
 ] as const
 
 export type ConnectorBotShare = z.infer<typeof ConnectorBotShareSchema>

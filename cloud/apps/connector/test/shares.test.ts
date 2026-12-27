@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
+import { WebSocket } from 'ws'
 import { accounts, helloBody, key32, machine, type Session } from './accounts.js'
 
 const owner: Session = { id: '1', user: '7', kind: 'desktop', email: 'owner@x.com' }
@@ -57,6 +58,66 @@ it('shows an invite only to its verified email, and lets no one else in', async 
     const path = '/v1/connector/bots/bot/shares/share-1/offer'
     expect((await t.call(bob, 'PUT', path, offer)).status).toBe(404)
   } finally {
+    t.close()
+  }
+})
+
+it("judges a taken share by each sign-in's own verified email, not by the account", async () => {
+  const t = await shared()
+  const sockets: WebSocket[] = []
+  try {
+    const other = { ...guest, id: '23', email: null as string | null }
+    const frames: Record<string, string[]> = { ann: [], other: [] }
+    for (const [name, session, mid] of [
+      ['ann', guest, 2],
+      ['other', other, 4]
+    ] as const) {
+      const headers = { authorization: `Bearer ${await t.sign(session, 'wake', machine(mid))}` }
+      const socket = new WebSocket(`ws://127.0.0.1:${t.port}/v1/connector/wake`, { headers })
+      sockets.push(socket)
+      const opened = new Promise((resolve) => socket.once('message', resolve))
+      socket.on('message', (data) => frames[name]!.push(data.toString()))
+      await opened
+    }
+    await t.hello()
+    await t.mine()
+    await t.call(t.ann, 'POST', '/v1/shares/share-1/accept', device)
+    const offer = { v: 1, devicePublicKey: key32(2), sealedOffer: 'sealed' }
+    const path = '/v1/connector/bots/bot/shares/share-1/offer'
+    const answer = () => t.call(t.host, 'PUT', path, offer)
+    await answer()
+    await expect.poll(() => frames.ann!.length).toBe(3)
+    expect(frames.other).toHaveLength(1)
+    let reads = 0
+    const tokenOf = () => t.sign(other, 'connector', machine(4), { scope: 'shares', jti: String(reads++) })
+    const verbs = { accept: device, decline: { v: 1 }, messages: { v: 1, clientMessageId: 'x', sealed: 'c2VhbA' } }
+    for (const [email, status] of [
+      [null, 403],
+      ['mallory@x.com', 404]
+    ] as const) {
+      other.email = email
+      expect(await t.mine(await tokenOf())).toEqual([])
+      for (const [verb, body] of Object.entries(verbs)) {
+        const said = await t.call(await tokenOf(), 'POST', `/v1/shares/share-1/${verb}`, body)
+        expect(said.status).toBe(status)
+      }
+    }
+    // The host's next hello names the account only, and may come from another of its computers.
+    const moved = await t.sign({ ...owner, id: '10' }, 'connector', machine(5))
+    const byAccount = helloBody([{ shareId: 'share-1', accountId: '8' }])
+    await t.call(moved, 'PUT', '/v1/connector/hello', byAccount)
+    expect(await t.mine(await tokenOf())).toEqual([])
+    expect(await t.mine()).toHaveLength(1)
+    // Verified by now, the socket opened before hears of changes too.
+    other.email = 'ann@x.com'
+    expect(await t.mine(await tokenOf())).toHaveLength(1)
+    const before = frames.other!.length
+    await t.call(moved, 'PUT', path, offer)
+    await expect.poll(() => frames.other!.length).toBe(before + 1)
+  } finally {
+    for (const socket of sockets) {
+      socket.terminate()
+    }
     t.close()
   }
 })
@@ -168,6 +229,12 @@ it("ends a removed or declined share at once, with its phone's credential and wh
 it('takes no more people than a bot may have, nor a share id another account holds', async () => {
   const t = await shared()
   try {
+    // The same person twice is one share of the bot.
+    await t.hello([
+      { shareId: 's-a', email: 'a@x.com' },
+      { shareId: 's-a2', email: 'a@x.com' }
+    ])
+    expect(t.db.db.prepare('SELECT id FROM shares').all()).toEqual([{ id: 's-a' }])
     const people = ['a', 'b', 'c'].map((n) => ({ shareId: `s-${n}`, email: `${n}@x.com` }))
     await t.hello(people)
     const rival = await t.sign(stranger, 'connector', machine(3))
@@ -177,6 +244,63 @@ it('takes no more people than a bot may have, nor a share id another account hol
       { id: 's-a', account: '7' },
       { id: 's-b', account: '7' }
     ])
+  } finally {
+    t.close()
+  }
+})
+
+it('tells a host that was away for days who took the invite, before their accept', async () => {
+  const t = await shared()
+  try {
+    await t.hello()
+    await t.mine()
+    // The word on who took it expired while the host was away.
+    t.db.db.exec('DELETE FROM deliveries')
+    expect((await t.call(t.ann, 'POST', '/v1/shares/share-1/accept', device)).status).toBe(202)
+    await t.send('m1')
+    // As the cloud before left it: an accept with nothing said first.
+    t.db.db.exec("DELETE FROM deliveries WHERE json_extract(body,'$.kind')='share_resolved'")
+    await t.hello()
+    const seen: string[] = []
+    for (let i = 0; i < 3; i++) {
+      const [got] = await t.poll()
+      seen.push(got!.kind)
+      await t.done(got!.deliveryId)
+    }
+    expect(seen).toEqual(['share_resolved', 'share_accept', 'share_send'])
+    await t.hello()
+    expect(await t.poll()).toEqual([])
+  } finally {
+    t.close()
+  }
+})
+
+it("caps one person's devices on what an owner shares with them", async () => {
+  const t = await shared()
+  try {
+    await t.hello()
+    await t.mine()
+    const accept = async (n: number) => {
+      const body = { ...device, devicePublicKey: key32(n) }
+      const said = await t.call(t.ann, 'POST', '/v1/shares/share-1/accept', body)
+      return said.body.error ?? said.status
+    }
+    for (let n = 20; n < 30; n++) {
+      expect(await accept(n)).toBe(202)
+    }
+    expect(await accept(30)).toBe('share_device_limit')
+    expect(await accept(20)).toBe(202)
+  } finally {
+    t.close()
+  }
+})
+
+it('reads an email outside ASCII as not verified', async () => {
+  const t = await shared()
+  try {
+    await t.hello([{ shareId: 'share-1', email: 'kim@x.com' }])
+    const look = { ...stranger, id: '30', email: '\u212aim@x.com' }
+    expect(await t.mine(await t.sign(look, 'connector', machine(3)))).toEqual([])
   } finally {
     t.close()
   }

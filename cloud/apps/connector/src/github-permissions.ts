@@ -106,6 +106,9 @@ export class GitHubPermissions extends GitHubAuth {
   }
   /** The GitHub user with exactly this login, for a rule's `from` and `exceptFrom`. */
   async users(owner: Owner, login: string): Promise<Reply> {
+    if (!this.config.github4) {
+      return [404]
+    }
     if (!GITHUB_LOGIN_PATTERN.test(login)) {
       return [200, { members: [], complete: true }]
     }

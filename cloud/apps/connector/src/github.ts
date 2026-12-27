@@ -12,14 +12,18 @@ import { OWN_MARK, parseCommand, resolveRequest, type Bot, type CommentRequest }
 import { Full, GitHubWatch } from './github-watch.js'
 import {
   changeEvents,
+  checkSuite,
   clip,
   eventBase as base,
   eventSender as sender,
+  FLOOD_EVENTS,
   GITHUB4_KINDS,
+  HOST_FLOOD_EVENTS,
   inRepo,
   mentions,
   REPORTED_EVENTS,
   reportEvents,
+  suite,
   type GitHubEvent as RoutedEvent
 } from './github-events.js'
 
@@ -62,24 +66,6 @@ const review = inRepo.extend({
     submitted_at: z.iso.datetime()
   })
 })
-const sha = z.string().regex(/^[0-9a-f]{40}$/)
-const suite = z.object({
-  id: numeric,
-  status: z.string().nullable(),
-  conclusion: z.string().nullable(),
-  latest_check_runs_count: z.number().int().nonnegative().optional(),
-  app: z.object({ name: z.string() }).nullable().optional()
-})
-const checkSuite = inRepo.extend({
-  check_suite: suite.extend({
-    head_sha: sha,
-    head_branch: z.string().nullish(),
-    updated_at: z.iso.datetime(),
-    pull_requests: z.array(
-      z.object({ number: z.number().int().positive(), head: z.object({ sha }) })
-    )
-  })
-})
 const suites = z.object({ total_count: z.number().int(), check_suites: z.array(suite) })
 type Suite = z.infer<typeof suite>
 type CheckSuite = z.infer<typeof checkSuite>
@@ -108,12 +94,6 @@ type GitHubEvent = RoutedEvent & {
 
 // Several pushes in a row reach a bot as one, this long after the last.
 const PUSH_QUIET_MS = 30000
-// Events a stranger can make in bulk on a public repository, or GitHub on its own.
-const FLOOD_EVENTS: Partial<Record<string, string>> = {
-  issue_opened: 'opened',
-  pr_opened: 'pr_opened',
-  security_alert: 'security_alert'
-}
 const suiteName = (s: Suite) => `${s.app?.name ?? `check suite ${s.id}`} ${s.conclusion}`
 
 export class GitHubApp extends GitHubWatch {
@@ -243,6 +223,9 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
         if (ci) {
           this.followConflicts(ci, { base: ci.check_suite.head_branch ?? undefined })
         }
+        if (alert) {
+          this.keepAlert(alert)
+        }
         return null
       } else {
         this.noteBaseChange(kind, action, payload)
@@ -264,11 +247,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       return first
     }
     if (alert) {
-      const viewers = await this.alertViewers(alert)
-      return this.guard((): Reply => [
-        202,
-        { status: alert.event, count: this.route([alert], viewers) }
-      ])
+      return [202, { status: alert.event, count: await this.tellAlert(alert) }]
     }
     if (!ci) {
       return [202]
@@ -661,6 +640,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
         ) {
           continue
         }
+        let room: boolean | undefined
         for (const rule of hello.triggers ?? []) {
           if (
             rule.source !== 'github' ||
@@ -696,6 +676,17 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
             )
           ) {
             continue
+          }
+          if (e.event === 'pr_opened' && actorId === row.user && this.maybeOwn(owner, bot.id, e, now)) {
+            this.outbox.metrics?.inc('github_own_pull_skipped_total')
+            continue
+          }
+          if (HOST_FLOOD_EVENTS.has(e.event)) {
+            room ??= this.allow([[`${e.event}:${id}:${owner.join(':')}`, 3600000, 30]], now)
+            if (!room) {
+              this.outbox.metrics?.inc(`${e.event}_limited_total`)
+              break
+            }
           }
           const digest = createHash('sha256')
             .update(JSON.stringify([e.key, rule.id, rule.automationId, bot.id]))

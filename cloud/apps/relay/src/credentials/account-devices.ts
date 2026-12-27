@@ -27,7 +27,23 @@ export class AccountDevices {
   // Read at each install, so APIMes' latest answer applies at once; null = no limit.
   limit: (() => number | PairedPhoneLimit) | null = null
 
+  private stored = false
+
   constructor(private readonly audit: Audit) {}
+
+  // Directors create the table, and a cell may run this before its director does. Until then no
+  // device is shared, and pairing works as it did.
+  async hasShareTable(database: Pick<RelayDatabase, 'query' | 'dialect'>): Promise<boolean> {
+    if (!this.stored) {
+      const rows = await database.query(
+        database.dialect === 'postgres'
+          ? `SELECT 1 AS found WHERE to_regclass('relay_share_devices') IS NOT NULL`
+          : `SELECT 1 AS found FROM sqlite_master WHERE type = 'table' AND name = 'relay_share_devices'`
+      )
+      this.stored = rows.length > 0
+    }
+    return this.stored
+  }
 
   /** Room for this device under its own limit, before its credential is installed. */
   async admit(
@@ -51,7 +67,7 @@ export class AccountDevices {
   // grace credential not yet expired (a phone unused for the resume TTL stops counting). Phones
   // already paired keep renewing when the limit is lowered.
   private async assertPairedPhoneRoom(
-    transaction: Pick<RelayDatabase, 'query'>,
+    transaction: RelayDatabase,
     input: InstallInput,
     current: SqlRow | undefined,
     now: number
@@ -70,12 +86,13 @@ export class AccountDevices {
       return
     }
     const exempt = [...exemptHosts]
+    const shares = await this.hasShareTable(transaction)
     const rows = await transaction.query(
       `SELECT COUNT(*) AS live FROM relay_devices
        WHERE user_id = ? AND revoked_at IS NULL
          AND (current_expires_at > ? OR grace_expires_at > ?)
          AND NOT (relay_host_id = ? AND relay_device_id = ?)
-         AND NOT ${IS_SHARE_DEVICE}
+         ${shares ? `AND NOT ${IS_SHARE_DEVICE}` : ''}
          ${exempt.length > 0 ? `AND relay_host_id NOT IN (${exempt.map(() => '?').join(', ')})` : ''}`,
       [input.userId, now, now, input.relayHostId, input.relayDeviceId, ...exempt]
     )
@@ -85,10 +102,13 @@ export class AccountDevices {
   }
 
   async isShared(
-    database: Pick<RelayDatabase, 'query'>,
+    database: Pick<RelayDatabase, 'query' | 'dialect'>,
     identity: RelayIdentity,
     relayDeviceId: string
   ): Promise<boolean> {
+    if (!(await this.hasShareTable(database))) {
+      return false
+    }
     const rows = await database.query(
       `SELECT 1 AS found FROM relay_share_devices
        WHERE user_id = ? AND relay_host_id = ? AND relay_device_id = ?`,
@@ -105,6 +125,9 @@ export class AccountDevices {
     relayDeviceId: string,
     now: number
   ): Promise<void> {
+    if (!(await this.hasShareTable(transaction))) {
+      throw new RelayStoreError('share_devices_unavailable')
+    }
     const { userId, relayHostId } = identity
     const live = await transaction.query(
       `SELECT 1 AS found FROM relay_devices
@@ -172,14 +195,19 @@ export class AccountDevices {
     if (!input.appKey || (current && optionalNumber(current, 'revoked_at') === undefined)) {
       return
     }
+    const shares = await this.hasShareTable(transaction)
     const earlier = await transaction.query(
       `SELECT k.relay_device_id AS relay_device_id FROM relay_phone_app_keys k
        JOIN relay_devices d ON d.user_id = k.user_id AND d.relay_host_id = k.relay_host_id
          AND d.relay_device_id = k.relay_device_id
        WHERE k.user_id = ? AND k.relay_host_id = ? AND k.app_key = ?
          AND k.relay_device_id <> ? AND d.revoked_at IS NULL
-         AND NOT EXISTS (SELECT 1 FROM relay_share_devices s WHERE s.user_id = k.user_id
-           AND s.relay_host_id = k.relay_host_id AND s.relay_device_id = k.relay_device_id)`,
+         ${
+           shares
+             ? `AND NOT EXISTS (SELECT 1 FROM relay_share_devices s WHERE s.user_id = k.user_id
+           AND s.relay_host_id = k.relay_host_id AND s.relay_device_id = k.relay_device_id)`
+             : ''
+         }`,
       [input.userId, input.relayHostId, input.appKey, input.relayDeviceId]
     )
     for (const row of earlier) {
@@ -217,10 +245,13 @@ export class AccountDevices {
   }
 
   async forgetShared(
-    transaction: Pick<RelayDatabase, 'query'>,
+    transaction: Pick<RelayDatabase, 'query' | 'dialect'>,
     identity: RelayIdentity,
     relayDeviceId: string
   ): Promise<void> {
+    if (!(await this.hasShareTable(transaction))) {
+      return
+    }
     await transaction.query(
       `DELETE FROM relay_share_devices
        WHERE user_id = ? AND relay_host_id = ? AND relay_device_id = ?`,

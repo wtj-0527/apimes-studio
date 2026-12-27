@@ -200,21 +200,26 @@
 
 ## 分享、手机免扫码、Telegram 和新增 GitHub 事件（数据库版本 4）
 
-四项各有开关，默认全关。全关时行为和旧版一样，旧桌面不受影响。
+四项各有开关，默认全关。全关时接口行为和旧版一样，旧桌面不受影响；只有数据库会自动升到版本 4。
 
 ### 上线顺序
 
-1. 先上线 Go 后端（身份校验、唤醒令牌），`bots.teamSharing` 和 `mobile.signInWithPass` 保持关闭。
-2. 备份 SQLite，再升级连接服务，新开关先不开。
-3. 中继先升级 director（由它建 `relay_share_devices` 表），再升级各 cell。顺序反了，cell 找不到新表，新手机会配对失败。relay-edge 不支持分享设备声明，边缘上的主机仍按普通手机处理。
-4. 按下面逐项打开连接服务的开关，每开一项观察一段时间。
-5. 最后由后端按账号名单打开两个能力。
+1. 先上线 Go 后端（身份校验、唤醒令牌），`bots.teamSharing` 和 `mobile.signInWithPass` 保持关闭。批量会话查询必须已支持电脑会话；旧的只认手机会话，会每 20 秒断开所有在线电脑。检查：用一个在线电脑的会话编号查询，`ended` 里不能有它。
+2. 停连接服务，备份 SQLite，再升级并启动，新开关先不开。即使开关全关，启动也会把数据库升到版本 4，旧程序打不开。
+3. 设 `APIMES_STUDIO_INTROSPECT_KEY` 后观察 2 分钟，`connector_session_check_failed_total` 不增长，电脑没有每 20 秒重连。
+4. 升级中继。director、cell、relay-edge 任意顺序都不影响现有手机的配对、换凭证和撤销。建议按 director、cell、relay-edge 逐步升级，每步检查：
+   - director：`select to_regclass('relay_share_devices')` 不为空。为空时，已升级的 cell 按旧规则工作，不接受分享设备。
+   - cell：每升一台，用测试手机配对、断开重连、撤销各一次，再看配对错误有没有增加。
+   - relay-edge：没有启用就跳过。已有的 Durable Object 下次打开时自动补表，结构版本不变，所以可以直接退回旧版。升级后用边缘上的测试电脑配对并撤销一次。边缘不发分享设备 offer，上面的电脑按普通手机处理。
+5. 按下面逐项打开连接服务的开关，每开一项观察一段时间。手机免扫码要求即时唤醒同时打开，否则服务启动时直接报错。
+6. 打开分享时，再给各 cell 设 `APIMES_STUDIO_RELAY_SHARE_DEVICES_ENABLED=true`。cell 在 director 建表后不用重启，电脑下次连接时就能用。
+7. 最后由后端按账号名单打开两个能力。
 
 ### 数据库升级和回退
 
-- 首次启动自动从旧版本升到 4。升级前先在同目录生成完整副本 `outbox.sqlite.v3-<毫秒>.bak`，副本写不出来就不升级。磁盘至少留一份数据库大小的空间。确认稳定后手工删除副本，里面的数据和正式库一样敏感。
+- 首次启动自动从旧版本升到 4。升级前先在同目录生成完整副本 `outbox.sqlite.v3-<毫秒>.bak`，副本写不出来就不升级。同一旧版本只保留最新一份副本，升级反复失败也不会越积越多；要长期保留的备份请放到别的目录。磁盘至少留一份数据库大小的空间。确认稳定后手工删除副本，里面的数据和正式库一样敏感。
 - 只想停用某项功能：把对应开关设为 0 并重启，数据保留，不必退版本。
-- 要退回旧程序：旧程序打不开版本 4，必须同时换回副本。副本之后新增的投递和绑定会丢失。
+- 要退回旧程序：**第一步先在后端关闭 `bots.teamSharing`，等 5 分钟**，让已发出的访客令牌过期；旧程序不认 `scope=shares`，会把访客当成付费电脑。然后再退。旧程序打不开版本 4，必须同时换回副本。副本之后新增的投递和绑定会丢失。
 
     db=/var/lib/apimes-connector/outbox.sqlite
     systemctl stop apimes-connector
@@ -236,16 +241,16 @@
 | CONNECTOR_WAKE_ENABLED | 1 打开即时唤醒 |
 | CONNECTOR_SHARES_ENABLED | 1 打开与队友分享 |
 | CONNECTOR_SHARES_MAX_PER_BOT | 每个 Bot 最多分享几人，默认 5，最大 50 |
-| CONNECTOR_COMPUTERS_ENABLED | 1 打开手机免扫码 |
+| CONNECTOR_COMPUTERS_ENABLED | 1 打开手机免扫码，要求 CONNECTOR_WAKE_ENABLED=1 |
 | CONNECTOR_TELEGRAM_ENABLED | 1 打开 Telegram 扫码绑定，同时要求下面四项 |
 | TELEGRAM_MANAGER_BOT、TELEGRAM_MANAGER_TOKEN | 管理 Bot 的用户名（不带 @）和令牌 |
 | TELEGRAM_WEBHOOK_SECRET | 32 到 256 位字母、数字、下划线或短横线 |
 | CONNECTOR_TELEGRAM_KEY | openssl rand -hex 32，加密暂存的 Bot 令牌。更换后，未领取的绑定要重新扫码 |
 | CONNECTOR_GITHUB4_ENABLED | 1 打开新增的 GitHub 事件，要求 CONNECTOR_GITHUB_ENABLED=1 |
 
-中继另有 `APIMES_STUDIO_RELAY_MAX_SHARE_DEVICES_PER_ACCOUNT`：每个账号的分享设备上限，默认 50，不占配对手机名额。
+中继 cell 另有两项：`APIMES_STUDIO_RELAY_SHARE_DEVICES_ENABLED`，默认 false，设为 true 才接受分享设备；`APIMES_STUDIO_RELAY_MAX_SHARE_DEVICES_PER_ACCOUNT`，每个账号的分享设备上限，默认 50，不占配对手机名额，0 等于关闭。中继令牌里没有 `shareDevices: true` 的账号也不能新增分享设备。
 
-设了身份校验密钥后，带 `sid` 的连接令牌都要向 Go 后端核对，结果最多缓存 30 秒。Go 后端停机时，这些请求返回 503，桌面稍后重试。已经连上的不会因此断开。
+设了身份校验密钥后，带 `sid` 的连接令牌都要向 Go 后端核对，结果最多缓存 8 秒。Go 后端停机时，这些请求返回 503，桌面稍后重试。已经连上的不会因此断开。
 
 ### 网关
 

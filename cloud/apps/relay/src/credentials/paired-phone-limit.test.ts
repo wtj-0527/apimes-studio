@@ -137,4 +137,29 @@ describe('paired-phone limit per account (APIMes Studio subscription)', () => {
     await store.declareShareDevice(hostB, 'share-3')
     await database.close()
   })
+
+  it('pairs, counts and revokes phones on a database without the share table, then picks it up', async () => {
+    const database = await openInMemoryRelayDatabase()
+    const [created] = await database.query(
+      `SELECT sql FROM sqlite_master WHERE name = 'relay_share_devices'`
+    )
+    await database.query('DROP TABLE relay_share_devices')
+    const store = new RelayCredentialStore(database, () => 100)
+    store.setPairedPhoneLimit(() => 1)
+    await pair(store, hostA, 'phone-1', 1, 10_000, 'key-a')
+    await pair(store, hostA, 'phone-1-retry', 1, 10_000, 'key-a')
+    await expect(pair(store, hostA, 'phone-2')).rejects.toMatchObject({ code: 'paired_phone_limit' })
+    await store.revoke(hostA, 'phone-1-retry')
+    await pair(store, hostA, 'phone-2')
+    expect(await store.takesShareDevices()).toBe(false)
+    expect(await store.isShareDevice(hostA, 'phone-2')).toBe(false)
+    await expect(store.declareShareDevice(hostA, 'share-1')).rejects.toMatchObject({
+      code: 'share_devices_unavailable'
+    })
+    // The director creates it while this cell runs.
+    await database.query(String(created?.sql))
+    await store.declareShareDevice(hostA, 'share-1')
+    await pair(store, hostA, 'share-1')
+    await database.close()
+  })
 })

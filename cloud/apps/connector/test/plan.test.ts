@@ -92,6 +92,25 @@ it('upgrades a version 1 database in place and keeps its rows', () => {
   }
 })
 
+it('keeps one copy however often an upgrade fails, and the database as it was', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'connector-'))
+  const file = join(dir, 'outbox.sqlite')
+  try {
+    const old = new DatabaseSync(file)
+    old.exec('CREATE TABLE plans(account TEXT); PRAGMA user_version=2;')
+    old.close()
+    for (let i = 0; i < 3; i++) {
+      expect(() => new Outbox(file)).toThrow()
+    }
+    expect(readdirSync(dir).filter((name) => name.endsWith('.bak'))).toHaveLength(1)
+    const db = new DatabaseSync(file)
+    expect(db.prepare('PRAGMA user_version').get()?.user_version).toBe(2)
+    db.close()
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 it('drops inbound events for a lapsed account and purges its links after the retention days', async () => {
   const db = new Outbox(':memory:', false, { enforced: true, purgeDays: 30 })
   const secret = 'local test key'.repeat(4)

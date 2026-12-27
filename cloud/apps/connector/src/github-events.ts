@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { CONNECTOR_LIMITS, type ConnectorSourceTriggerEvent } from '@apimes-cloud/connector-contract'
 import { numeric, repo } from './github-auth.js'
+import { OWN_MARK } from './github-requests.js'
 
 export const eventBase = z.object({ action: z.string(), installation: z.object({ id: numeric }) })
 export const eventSender = z.object({
@@ -9,6 +10,25 @@ export const eventSender = z.object({
   type: z.string()
 })
 export const inRepo = eventBase.extend({ repository: repo, sender: eventSender })
+
+const sha = z.string().regex(/^[0-9a-f]{40}$/)
+export const suite = z.object({
+  id: numeric,
+  status: z.string().nullable(),
+  conclusion: z.string().nullable(),
+  latest_check_runs_count: z.number().int().nonnegative().optional(),
+  app: z.object({ name: z.string() }).nullable().optional()
+})
+export const checkSuite = inRepo.extend({
+  check_suite: suite.extend({
+    head_sha: sha,
+    head_branch: z.string().nullish(),
+    updated_at: z.iso.datetime(),
+    pull_requests: z.array(
+      z.object({ number: z.number().int().positive(), head: z.object({ sha }) })
+    )
+  })
+})
 
 /** One GitHub event as rules match it and deliveries quote it. */
 export type GitHubEvent = {
@@ -32,6 +52,8 @@ export type GitHubEvent = {
   pr?: ConnectorSourceTriggerEvent['pr']
   // Only for hosts whose linked user may see such alerts on GitHub.
   alert?: 'code' | 'secret'
+  // Its text says Studio wrote it.
+  ours?: boolean
 }
 
 /** Events GitHub itself reports, whoever set them off. */
@@ -44,6 +66,15 @@ export const REPORTED_EVENTS = new Set([
   'security_alert',
   'workflow_finished'
 ])
+
+// Events a stranger can make in bulk on a public repository, or GitHub on its own.
+export const FLOOD_EVENTS: Partial<Record<string, string>> = {
+  issue_opened: 'opened',
+  pr_opened: 'pr_opened',
+  security_alert: 'security_alert'
+}
+// So can these, but most start nothing: only what would reach a host counts, against that host.
+export const HOST_FLOOD_EVENTS = new Set(['mentioned', 'pr_ready', 'labeled'])
 
 /** What each later event needs from the app, by GitHub's permission names. */
 export const PERMISSION_EVENTS = [
@@ -83,6 +114,7 @@ const pull = inRepo.extend({
   pull_request: z.object({
     number: positive,
     title: z.string(),
+    body: z.string().nullish(),
     draft: z.boolean().nullish(),
     updated_at: at,
     created_at: at,
@@ -193,6 +225,7 @@ export function changeEvents(kind: string, action: string, payload: unknown): Gi
   }
   if (event === 'pr_opened') {
     found.key = [repository.id, pr.number, event].join(':')
+    found.ours = pr.body?.includes(OWN_MARK) === true
     found.pr = {
       repoId: repository.id,
       number: pr.number,

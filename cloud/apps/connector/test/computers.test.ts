@@ -98,3 +98,41 @@ it('takes a wake token on the socket only, and offers it only to a computer that
     t.close()
   }
 })
+
+it("keeps a computer's poll and socket through a minute of checks, until its sign-in ends", async () => {
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  const t = await accounts()
+  try {
+    t.state.phones = false
+    const desktop: Session = { id: '1', user: '7', kind: 'desktop', email: null }
+    const token = await t.sign(desktop, 'connector', machine(1))
+    const hello = await t.call(token, 'PUT', '/v1/connector/hello', helloBody([]))
+    const socket = new WebSocket(`ws://127.0.0.1:${t.port}/v1/connector/wake`, {
+      headers: { authorization: `Bearer ${await t.sign(desktop, 'wake', machine(1))}` }
+    })
+    await once(socket, 'message')
+    const ask = { v: 1, helloRev: hello.body.helloRev }
+    const before = t.state.asked
+    let answered = 0
+    const poll = t.call(token, 'POST', '/v1/connector/poll', ask).then((reply) => {
+      answered = reply.status
+    })
+    await vi.waitFor(() => expect(t.state.asked).toBe(before + 1))
+    const asked = t.state.asked
+    for (let i = 0; i < 4; i++) {
+      await vi.advanceTimersByTimeAsync(20000)
+      await vi.waitFor(() => expect(t.state.asked).toBe(asked + i + 1))
+    }
+    expect(answered).toBe(0)
+    expect(socket.readyState).toBe(WebSocket.OPEN)
+    desktop.ended = true
+    const closed = once(socket, 'close')
+    await vi.advanceTimersByTimeAsync(20000)
+    expect((await closed)[0]).toBe(4401)
+    await poll
+    expect(answered).toBe(401)
+  } finally {
+    vi.useRealTimers()
+    t.close()
+  }
+})

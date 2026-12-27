@@ -23,6 +23,10 @@ export function accountFeatures(env = process.env): AccountFeatures | undefined 
       CONNECTOR_WAKE_ENABLED: flag
     })
     .parse(env)
+  // Without the wake socket a computer would hear of a removed phone minutes late.
+  if (read.CONNECTOR_COMPUTERS_ENABLED === '1' && read.CONNECTOR_WAKE_ENABLED !== '1') {
+    throw new Error('CONNECTOR_COMPUTERS_ENABLED=1 needs CONNECTOR_WAKE_ENABLED=1')
+  }
   return {
     introspection: { url: read.APIMES_STUDIO_INTROSPECT_URL, key },
     computers: read.CONNECTOR_COMPUTERS_ENABLED === '1',

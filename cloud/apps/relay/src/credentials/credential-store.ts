@@ -158,9 +158,10 @@ export class RelayCredentialStore {
     this.devices.limit = limit
   }
 
-  async isShareDevice(identity: RelayIdentity, relayDeviceId: string): Promise<boolean> {
-    return await this.devices.isShared(this.database, identity, relayDeviceId)
-  }
+  readonly takesShareDevices = (): Promise<boolean> => this.devices.hasShareTable(this.database)
+
+  readonly isShareDevice = (identity: RelayIdentity, relayDeviceId: string): Promise<boolean> =>
+    this.devices.isShared(this.database, identity, relayDeviceId)
 
   async declareShareDevice(identity: RelayIdentity, relayDeviceId: string): Promise<void> {
     const now = this.now()

@@ -53,7 +53,8 @@ export function connector(
         accounts.introspection,
         {
           sessions: () => computers?.watched() ?? [],
-          ended: (ids) => computers?.markEnded(ids)
+          ended: (ids) => computers?.markEnded(ids),
+          seen: (who) => hub.verified(who.sessionId, who.verifiedEmail)
         },
         () => db.metrics?.inc('session_check_failed_total')
       )
@@ -72,7 +73,7 @@ export function connector(
     computers,
     wakeUrl: accounts?.wakeUrl
   })
-  const conflicts = setInterval(() => void github?.checkConflicts(Date.now()), 5000)
+  const conflicts = setInterval(() => void github?.checkAgain(Date.now()), 5000)
   conflicts.unref()
   const sweep = setInterval(() => {
     db.sweep(Date.now())
@@ -192,12 +193,12 @@ export function connector(
         )
       }
       const route = req.url?.split('?')[0] ?? ''
-      // Off, these answer 404 even without a token: an app then reads them as not supported.
-      if ((under(route, CONNECTOR_PATHS.shares) && !shares) || (under(route, COMPUTERS_ROOT) && !computers)) {
-        return send(404)
-      }
       if (!token) {
         return send(401)
+      }
+      // Off, these answer 404 whatever the token: an app then reads them as not supported.
+      if ((under(route, CONNECTOR_PATHS.shares) && !shares) || (under(route, COMPUTERS_ROOT) && !computers)) {
+        return send(404)
       }
       if (under(route, CONNECTOR_PATHS.shares)) {
         return await answerShares(req, res, token, send)
@@ -376,7 +377,7 @@ export function connector(
         Date.now() +
           (q.holdMs === undefined
             ? 65000
-            : Math.max(0, Math.min(q.holdMs, CONNECTOR_WAKE_MAX_HOLD_MS))),
+            : Math.max(0, Math.min(q.holdMs, hub.offer ? CONNECTOR_WAKE_MAX_HOLD_MS : 65000))),
         until,
         claims.exp * 1000 - 500
       )

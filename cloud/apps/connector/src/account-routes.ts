@@ -122,6 +122,10 @@ export function accountRoutes(context: Context) {
     const claims = await connectorClaims(token)
     // Not a signed token: a teammate's phone's own credential.
     if (!token.includes('.') && share && verb === 'messages' && (method === 'POST' || method === 'GET')) {
+      // Checked before it is counted, so made-up ids can't fill the quota's table.
+      if (!shares.takes(token, share)) {
+        return send(404, { error: 'unknown_share' })
+      }
       if (!quota.allow(`share:${share}`, 240)) {
         return send(429)
       }
@@ -268,9 +272,11 @@ export function accountRoutes(context: Context) {
       ) {
         return refuseUpgrade(socket, 401)
       }
-      hub.accept(req, socket, head, { owner: [claims.sub, claims.mid], email: who.verifiedEmail }, (cut) =>
-        sessions.hold(claims.sid, cut)
-      )
+      hub.accept(req, socket, head, {
+        owner: [claims.sub, claims.mid],
+        session: claims.sid,
+        email: who.verifiedEmail
+      }, (cut) => sessions.hold(claims.sid, cut))
     })().catch(() => refuseUpgrade(socket, 503, 'Retry-After: 10\r\n'))
   }
   return { connectorClaims, signInOf, hold, answerShares, answerComputers, upgrade }

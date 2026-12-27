@@ -54,7 +54,7 @@ function open(url: string, headers: Record<string, string>) {
   return { ws, frames, next, ended, send: (frame: Frame) => ws.send(JSON.stringify(frame)) }
 }
 
-async function fixture() {
+async function fixture(env: Record<string, string> = { APIMES_STUDIO_RELAY_SHARE_DEVICES_ENABLED: 'true' }) {
   const { privateKey, publicKey } = await generateKeyPair('ES256')
   const jwk = { ...(await exportJWK(publicKey)), alg: 'ES256', kid: 'k' }
   const jwks = createServer((_, res) => {
@@ -70,7 +70,8 @@ async function fixture() {
     APIMES_STUDIO_RELAY_JWKS_URL: `http://127.0.0.1:${(jwks.address() as AddressInfo).port}/`,
     APIMES_STUDIO_RELAY_ASSIGNMENT_SIGNING_KEY: 'k'.repeat(48),
     APIMES_STUDIO_RELAY_ADMIN_AUDIENCE: 'http://127.0.0.1:1/v1/admin/drain',
-    APIMES_STUDIO_RELAY_DEPLOY_SERVICE_ACCOUNT: 'deploy@example.test'
+    APIMES_STUDIO_RELAY_DEPLOY_SERVICE_ACCOUNT: 'deploy@example.test',
+    ...env
   })
   const database = await openInMemoryRelayDatabase()
   const { server, sessions } = createRelayServer(config, database)
@@ -82,14 +83,15 @@ async function fixture() {
   const base = `ws://127.0.0.1:${(server.address() as AddressInfo).port}`
   const key = nacl.box.keyPair()
   const relayHostId = createHash('sha256').update(key.publicKey).digest('base64url').slice(0, 16)
-  const bearer = await new SignJWT({ prof: 'p', relayHostId, purpose: 'host-control' })
-    .setProtectedHeader({ alg: 'ES256', kid: 'k' })
-    .setIssuer(issuer)
-    .setAudience('apimes-studio-relay')
-    .setSubject('7')
-    .setIssuedAt()
-    .setExpirationTime('5m')
-    .sign(privateKey)
+  const sign = (claims: object) =>
+    new SignJWT({ prof: 'p', relayHostId, purpose: 'host-control', ...claims })
+      .setProtectedHeader({ alg: 'ES256', kid: 'k' })
+      .setIssuer(issuer)
+      .setAudience('apimes-studio-relay')
+      .setSubject('7')
+      .setIssuedAt()
+      .setExpirationTime('5m')
+      .sign(privateKey)
   const sockets: WebSocket[] = []
   onTestFinished(async () => {
     sockets.forEach((ws) => ws.terminate())
@@ -98,7 +100,8 @@ async function fixture() {
     jwks.close()
     await database.close()
   })
-  const host = async (capabilities: string) => {
+  const host = async (capabilities: string, claims: object = { shareDevices: true }) => {
+    const bearer = await sign(claims)
     const control = open(`${base}/v1/host/control`, {
       authorization: `Bearer ${bearer}`,
       'x-apimes-studio-host-capabilities': capabilities
@@ -157,7 +160,7 @@ async function fixture() {
     }
     return { control, ask, connect }
   }
-  return { host }
+  return { host, sign }
 }
 
 it('lets in a declared computer without the app check, and nothing else', async () => {
@@ -182,4 +185,28 @@ it('offers nothing to a desktop that does not know share devices', async () => {
   const { control, ask } = await host('pending-conn-details')
   await ask('invite-create', 'invite-created', 'phone-1')
   expect(control.frames).toEqual([])
+})
+
+it('takes share devices only while the relay and the account have them on', async () => {
+  const refusal = async (at: Awaited<ReturnType<Awaited<ReturnType<typeof fixture>>['host']>>) =>
+    (await at.ask('share-device-declare', 'control-error', 'mate-pc', { v: 1 })).code
+  const off = await (await fixture({})).host('share-devices-v1')
+  expect(await refusal(off)).toBe('share_devices_unavailable')
+  expect(off.control.frames).toEqual([])
+  const { host, sign } = await fixture()
+  const other = await host('share-devices-v1', {})
+  expect(await refusal(other)).toBe('share_devices_unavailable')
+  expect(other.control.frames).toEqual([])
+  other.control.ws.terminate()
+  // Turned off for the account while connected: the renewed token no longer says so.
+  const on = await host('share-devices-v1')
+  await on.control.next('share-device-offer')
+  await on.ask('share-device-declare', 'share-device-declared', 'mate-pc', { v: 1 })
+  on.control.send({ type: 'auth-refresh', relayJwt: await sign({}) })
+  const declare = { type: 'share-device-declare', v: 1, reqId: 'late', relayDeviceId: 'mate-pc' }
+  const refused = () => {
+    on.control.send(declare)
+    return on.control.frames.find((frame) => frame.type === 'control-error')?.code
+  }
+  await expect.poll(refused).toBe('share_devices_unavailable')
 })

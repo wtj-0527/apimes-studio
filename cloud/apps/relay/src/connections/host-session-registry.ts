@@ -1250,7 +1250,7 @@ export class HostSessionRegistry {
       this.config.role === 'cell' && pending.phonePath === 'db' ? `splice:${connId}` : null
     let appChecked = false
     try {
-      appChecked = await passesAppCheck(this.accounts, this.store, pending)
+      appChecked = await passesAppCheck(this.accounts, this.store, this.config, pending)
       if (spliceActivityId) {
         await this.assignments.acquireActivity(identity, {
           activityId: spliceActivityId,
@@ -2375,7 +2375,7 @@ export class HostSessionRegistry {
       socket.close(RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL, 'refresh identity changed')
       return
     }
-    if (refreshed.exp > session.identity.exp) session.identity = refreshed
+    if (refreshed.exp >= session.identity.exp) { session.identity = refreshed }
     if (!session.regionalDrainAttemptId) this.markSeatActive(session)
   }
 
@@ -2528,7 +2528,7 @@ export class HostSessionRegistry {
           : {})
       }))
     })
-    offerShareDevices(session.socket, this.hostCapabilities.get(session.socket))
+    void offerShareDevices(session, this.store, this.config, this.hostCapabilities.get(session.socket))
   }
 
   private closeDrainedSession(session: HostSession, sendDrainFirst = false): void {
@@ -2770,7 +2770,7 @@ export class HostSessionRegistry {
         return
       }
       if (type === 'share-device-declare') {
-        await takeShareDeclaration(session, this.store, identity, payload(raw, type))
+        await takeShareDeclaration(session, this.store, this.config, identity, payload(raw, type))
         return
       }
       if (type === 'device-revoke') {

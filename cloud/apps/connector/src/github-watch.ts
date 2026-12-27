@@ -1,13 +1,16 @@
 import { z } from 'zod'
 import type { ConnectorHelloRequest } from '@apimes-cloud/connector-contract'
-import { numeric, type repo, type GitHubConfig, type Reply } from './github-auth.js'
+import { GitHubError, numeric, type repo, type GitHubConfig, type Reply } from './github-auth.js'
 import { clip, eventSender as sender, inRepo, type GitHubEvent as RoutedEvent } from './github-events.js'
 import { GitHubPermissions } from './github-permissions.js'
-import type { Outbox } from './outbox.js'
+import type { Outbox, Owner } from './outbox.js'
 
 // GitHub works a pull request's mergeability out on request; ask again until it has.
 const CONFLICT_CHECK_MS = 3000
 const CONFLICT_CHECKS = 6
+// Then an alert whose readers GitHub never named is dropped: about two hours.
+const ALERT_RETRY_MS = 30000
+const ALERT_TRIES = 8
 const pullState = z.object({
   state: z.string(),
   title: z.string(),
@@ -30,6 +33,9 @@ export class Full extends Error {}
 export abstract class GitHubWatch extends GitHubPermissions {
   constructor(box: Outbox, config: GitHubConfig) {
     super(box, config)
+    this.db.exec(
+      'CREATE TABLE IF NOT EXISTS gh_alerts(key TEXT PRIMARY KEY,event TEXT,people TEXT,due INTEGER,tries INTEGER)'
+    )
     this.db.exec(
       'CREATE TABLE IF NOT EXISTS gh_conflicts(installation TEXT,repo TEXT,name TEXT,number INTEGER,base TEXT,conflicted INTEGER,due INTEGER,tries INTEGER,at INTEGER,PRIMARY KEY(installation,repo,number))'
     )
@@ -57,16 +63,56 @@ LEFT JOIN gh_rules g ON g.account=r.account AND g.machine=r.machine AND g.instal
 WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
       .all(installation, repository.id, repository.full_name)
   }
+  /** Keeps an alert until GitHub has said who may see it, across restarts and outages. */
+  protected keepAlert(event: RoutedEvent) {
+    this.db
+      .prepare('INSERT OR IGNORE INTO gh_alerts VALUES(?,?,NULL,?,0)')
+      .run(`${event.installation}:${event.key}`, JSON.stringify(event), Date.now() + ALERT_RETRY_MS)
+  }
+  /** Tells whoever GitHub says may see it; those it didn't answer for are asked about again. */
+  protected async tellAlert(event: RoutedEvent, now = Date.now()) {
+    const key = `${event.installation}:${event.key}`
+    const kept = this.db.prepare('SELECT people,tries FROM gh_alerts WHERE key=?').get(key)
+    if (!kept) {
+      return 0
+    }
+    const only: string[] | null = kept.people ? JSON.parse(String(kept.people)) : null
+    const { viewers, unknown } = await this.alertViewers(event, only)
+    const tries = Number(kept.tries) + 1
+    const again = this.db.prepare('UPDATE gh_alerts SET people=?,due=?,tries=? WHERE key=?')
+    const due = now + ALERT_RETRY_MS * 2 ** tries
+    const count = this.guard(() => {
+      const told = viewers.size ? this.route([event], viewers) : 0
+      if (unknown.length && tries < ALERT_TRIES) {
+        again.run(JSON.stringify(unknown), due, tries, key)
+      } else {
+        this.db.prepare('DELETE FROM gh_alerts WHERE key=?').run(key)
+      }
+      return told
+    })
+    if (typeof count === 'number') {
+      return count
+    }
+    // A host's queue is full: everyone is asked about again later.
+    if (tries < ALERT_TRIES) {
+      again.run(kept.people ?? null, due, tries, key)
+    } else {
+      this.db.prepare('DELETE FROM gh_alerts WHERE key=?').run(key)
+    }
+    return 0
+  }
   /** Who, of the people linked to this repository, GitHub itself would show this alert. */
-  protected async alertViewers(event: RoutedEvent): Promise<Set<string>> {
+  private async alertViewers(event: RoutedEvent, only: string[] | null) {
     const people = new Map(
       this.hosts(event.installation, event.repository)
         .filter((row) => this.rulesOf(row).some((rule) => rule.event === event.event))
         .map((row) => [String(row.user), String(row.login)])
+        .filter(([id]) => !only || only.includes(id!)) as [string, string][]
     )
     const viewers = new Set<string>()
+    const unknown = new Set(people.keys())
     if (!people.size) {
-      return viewers
+      return { viewers, unknown: [] }
     }
     const signal = AbortSignal.timeout(8000)
     const allowed = event.alert === 'secret' ? ['admin'] : ['admin', 'write']
@@ -74,22 +120,50 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
       const token = await this.installationToken(event.installation, signal)
       await Promise.all(
         [...people].slice(0, 20).map(async ([id, login]) => {
-          const answer = z.object({ permission: z.string(), user: z.object({ id: numeric }) }).safeParse(
-            await this.api(
-              `/repos/${event.repository.full_name}/collaborators/${login}/permission`,
-              token,
-              { signal }
-            ).catch(() => null)
-          )
-          if (answer.data?.user.id === id && allowed.includes(answer.data.permission)) {
-            viewers.add(id)
+          try {
+            const answer = z
+              .object({ permission: z.string(), user: z.object({ id: numeric }) })
+              .parse(
+                await this.api(
+                  `/repos/${event.repository.full_name}/collaborators/${login}/permission`,
+                  token,
+                  { signal }
+                )
+              )
+            unknown.delete(id)
+            if (answer.user.id === id && allowed.includes(answer.permission)) {
+              viewers.add(id)
+            }
+          } catch (error) {
+            if (error instanceof GitHubError && error.status === 404) {
+              unknown.delete(id)
+            }
           }
         })
       )
     } catch {
+      // No token: everyone stays unknown.
+    }
+    if (unknown.size) {
       this.outbox.metrics?.inc('github_alert_check_failed_total')
     }
-    return viewers
+    return { viewers, unknown: [...unknown] }
+  }
+  /**
+   * Whether the owner's new pull request may be this bot's work: it opens them as its owner, so one
+   * that follows an event it was given here within the hour doesn't start it again.
+   */
+  protected maybeOwn(owner: Owner, bot: string, e: RoutedEvent, now: number) {
+    const place = Buffer.from(JSON.stringify(['bot', bot])).toString('base64url')
+    return (
+      e.ours ||
+      this.db
+        .prepare(
+          "SELECT 1 FROM deliveries WHERE account=? AND machine=? AND id GLOB ? AND queued_at>? AND (json_extract(body,'$.botId')=? OR json_extract(body,'$.placeId')=?) AND json_extract(body,'$.event.key') IS NOT ?"
+        )
+        .get(...owner, `gh_${e.installation}_${e.repository.id}_*`, now - 3600000, bot, place, e.key) !==
+        undefined
+    )
   }
   protected rulesOf(row: Record<string, unknown>) {
     const hello: ConnectorHelloRequest = JSON.parse(String(row.hello))
@@ -143,8 +217,8 @@ WHERE ? IS NULL OR base IS NULL OR base=?`)
     }
   }
   private checking = false
-  /** Reads the pull requests due a conflict check, and starts what waits on one that now conflicts. */
-  async checkConflicts(now: number) {
+  /** Asks GitHub again what it hadn't said: who may see an alert, and which pull requests conflict. */
+  async checkAgain(now: number) {
     if (this.checking || !this.config.github4) {
       return
     }
@@ -155,6 +229,11 @@ WHERE ? IS NULL OR base IS NULL OR base=?`)
         .all(now)
       for (const row of due) {
         await this.checkConflict(row, now)
+      }
+      for (const row of this.db
+        .prepare('SELECT event FROM gh_alerts WHERE due<=? ORDER BY due LIMIT 20')
+        .all(now)) {
+        await this.tellAlert(JSON.parse(String(row.event)), now)
       }
     } finally {
       this.checking = false

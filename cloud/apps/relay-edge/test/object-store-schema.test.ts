@@ -19,6 +19,13 @@ it('stamps fresh objects, keeps pre-version ones, refuses objects newer than the
   openSchema(legacy)
   expect(version(legacy)).toBe(OBJECT_SCHEMA_VERSION)
   expect(legacy.exec('SELECT assignment_epoch AS e FROM edge_assignment').toArray()[0]?.e).toBe(3)
+  // An object the previous deploy stamped gains the added table, at a version that deploy still opens.
+  const deployed = nodeObjectSql(new DatabaseSync(':memory:'))
+  openSchema(deployed)
+  deployed.exec('DROP TABLE relay_share_devices')
+  openSchema(deployed)
+  expect(deployed.exec("SELECT count(*) AS n FROM sqlite_master WHERE name = 'relay_share_devices'").toArray()[0]?.n).toBe(1)
+  expect(version(deployed)).toBe(1)
   // Written by newer code, then the deploy rolled back.
   fresh.exec('UPDATE edge_meta SET schema_version = ?', OBJECT_SCHEMA_VERSION + 1)
   expect(() => openSchema(fresh)).toThrow('edge_object_schema_newer')

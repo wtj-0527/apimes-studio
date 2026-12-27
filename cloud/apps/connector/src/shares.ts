@@ -10,7 +10,6 @@ import {
   ConnectorShareHoldRequestSchema,
   ConnectorShareOfferRequestSchema,
   ConnectorSharesMineSchema,
-  normalizeShareEmail,
   type ConnectorHelloRequest,
   type ConnectorShareError,
   type ShareHeldMessage
@@ -24,7 +23,13 @@ const MAX_WAITING_MESSAGES = 50
 const MAX_WAITING_BYTES = 20 * 1024 * 1024
 const MAX_WAITING_ACCEPTS = 20
 const MAX_SHARE_DEVICES = 20
+// One person's devices on everything one owner shares with them; the relay's places are the owner's.
+const MAX_PERSON_DEVICES = 10
+const MAX_PENDING_PER_PERSON = 20
+const MAX_SHARES_PER_PERSON = 100
+const MAX_LISTED = 200
 
+/** email: verified by this very sign-in, normalized; null, it reaches no share. */
 export type Guest = { account: string; email: string | null; name?: string | undefined }
 type Row = {
   id: string
@@ -35,9 +40,22 @@ type Row = {
   guest: string | null
   declined: number
   accepted: number
+  guest_name: string | null
+  card: string | null
 }
+/** What its host's hello said of a share. invited: it still lists the email, not who took it. */
+type Card = Pick<ConnectorHelloRequest, 'hostKey'> &
+  Pick<NonNullable<ConnectorHelloRequest['bots']>[number], 'botPurpose' | 'agentCard'> & {
+    botName: string
+    ownerName: string
+    invited?: boolean
+  }
+const cardOf = (row: Row): Card | null => (row.card ? JSON.parse(row.card) : null)
 const refuse = (status: number, error: ConnectorShareError): Reply => [status, { error }]
 const unknown = refuse(404, 'unknown_share')
+// The account alone isn't enough: someone else may have signed it up with this email first.
+const isTheirs = (row: Row, guest: Guest) =>
+  row.guest === guest.account && row.email !== null && row.email === guest.email
 
 /** Bots shared with other accounts: who may reach which, and what waits for the host, in order. */
 export class Shares {
@@ -54,17 +72,33 @@ export class Shares {
   hello(owner: Owner, hello: ConnectorHelloRequest, ownerName: string | null) {
     const on = ownerName !== null && hello.features.includes(CONNECTOR_CLOUD_BOT_SHARES_FEATURE)
     this.db
-      .prepare('UPDATE hosts SET sharing=?,owner_name=? WHERE account=? AND machine=?')
-      .run(Number(on), ownerName, ...owner)
-    if (!on || !hello.bots) {
+      .prepare('UPDATE hosts SET sharing=? WHERE account=? AND machine=?')
+      .run(Number(on), ...owner)
+    if (!on) {
       return
     }
+    if (!hello.bots) {
+      this.db.prepare('UPDATE shares SET card=NULL WHERE account=? AND machine=?').run(...owner)
+      return
+    }
+    // Kept with each share, so reading a list never parses a whole hello.
     const listed = new Map(
-      hello.bots.flatMap((bot) =>
-        (bot.sharedWith ?? []).map((entry) => [entry.shareId, { bot: bot.id, entry }] as const)
-      )
+      hello.bots.flatMap((bot) => {
+        const card: Card = {
+          botName: bot.name,
+          ownerName: (hello.ownerName || ownerName || hello.hostName).slice(
+            0,
+            CONNECTOR_LIMITS.maxDisplayTextLength
+          ),
+          botPurpose: bot.botPurpose,
+          agentCard: bot.agentCard,
+          hostKey: hello.hostKey
+        }
+        return (bot.sharedWith ?? []).map((entry) => [entry.shareId, { bot: bot.id, entry, card }] as const)
+      })
     )
     const counts = new Map<string, number>()
+    const people = new Set<string>()
     for (const row of this.hosted(owner)) {
       const now = listed.get(row.id)
       const same =
@@ -75,21 +109,39 @@ export class Shares {
           : row.email === now.entry.email)
       if (!same) {
         this.remove(row)
-      } else if (!row.declined) {
+        continue
+      }
+      const card = JSON.stringify({ ...now.card, invited: 'email' in now.entry })
+      this.db.prepare('UPDATE shares SET card=? WHERE id=? AND card IS NOT ?').run(card, row.id, card)
+      if (!row.declined) {
         counts.set(row.bot, (counts.get(row.bot) ?? 0) + 1)
+        people.add(`${row.bot}:${row.email}`).add(`${row.bot}:${row.guest}`)
+        this.announce({ ...row, card })
       }
     }
-    for (const [id, { bot, entry }] of listed) {
+    for (const [id, { bot, entry, card }] of listed) {
       const guest = 'accountId' in entry ? entry.accountId : null
-      const email = 'email' in entry ? entry.email : null
       const taken = this.row(id)
+      const invited = taken?.guest === guest ? taken?.email : null
+      const email = 'email' in entry ? entry.email : (invited ?? null)
       if (guest === owner[0] || (taken && taken.account !== owner[0])) {
         continue
       }
       if (taken && taken.machine === owner[1]) {
         continue
       }
-      if ((counts.get(bot) ?? 0) >= this.maxPerBot) {
+      const person = `${bot}:${email ?? guest}`
+      const held = this.db
+        .prepare(
+          'SELECT count(*) shares,coalesce(sum(accepted=0),0) pending FROM shares WHERE account=? AND declined=0 AND id!=? AND (email=? OR guest=?)'
+        )
+        .get(owner[0], id, email, guest)
+      if (
+        people.has(person) ||
+        (counts.get(bot) ?? 0) >= this.maxPerBot ||
+        Number(held?.pending) >= MAX_PENDING_PER_PERSON ||
+        Number(held?.shares) >= MAX_SHARES_PER_PERSON
+      ) {
         this.outbox.metrics?.inc('shares_over_limit_total')
         continue
       }
@@ -98,11 +150,61 @@ export class Shares {
         this.remove(taken)
       }
       counts.set(bot, (counts.get(bot) ?? 0) + 1)
+      people.add(person)
       this.db
-        .prepare('INSERT INTO shares VALUES(?,?,?,?,?,?,?,0)')
-        .run(id, ...owner, bot, email, guest, taken?.declined ?? 0)
+        .prepare(
+          'INSERT INTO shares(id,account,machine,bot,email,guest,declined,card) VALUES(?,?,?,?,?,?,?,?)'
+        )
+        .run(
+          id,
+          ...owner,
+          bot,
+          email,
+          guest,
+          taken?.declined ?? 0,
+          JSON.stringify({ ...card, invited: 'email' in entry })
+        )
       this.hub.guestChanged({ account: guest, email })
     }
+  }
+  /**
+   * Tells a host that still lists the email who took the invite, before anything of theirs that
+   * waits: the last word on it may have expired while the host was away. False when it can't.
+   */
+  private announce(row: Row): boolean {
+    if (!row.guest || !row.email || !cardOf(row)?.invited) {
+      return true
+    }
+    const now = Date.now()
+    const told = this.db
+      .prepare(
+        "SELECT rowid,state FROM deliveries WHERE lane=? AND expires>? AND json_extract(body,'$.kind')='share_resolved'"
+      )
+      .get(row.id, now)
+    if (told) {
+      const expires = now + CONNECTOR_LIMITS.requestWaitMs
+      this.db
+        .prepare(
+          "UPDATE deliveries SET expires=?,body=json_set(body,'$.expiresAt',?) WHERE rowid=? AND state!='done'"
+        )
+        .run(expires, expires, told.rowid!)
+      return true
+    }
+    const waiting = this.db
+      .prepare("SELECT rowid FROM deliveries WHERE lane=? AND state!='done' ORDER BY rowid")
+      .all(row.id)
+    const fields = { kind: 'share_resolved', email: row.email, accountId: row.guest }
+    if (!this.send(row, { ...fields, ...(row.guest_name ? { name: row.guest_name } : {}) })) {
+      return false
+    }
+    // A lane is handed out by rowid.
+    const later = this.db.prepare(
+      'UPDATE deliveries SET rowid=(SELECT max(rowid)+1 FROM deliveries) WHERE rowid=?'
+    )
+    for (const { rowid } of waiting) {
+      later.run(rowid!)
+    }
+    return true
   }
   private remove(row: Row) {
     this.db.prepare('DELETE FROM shares WHERE id=?').run(row.id)
@@ -133,14 +235,12 @@ export class Shares {
     }
     return result === 'queued' ? delivery.deliveryId : null
   }
-  /** The host's hello, while it shares and its owner's plan runs. */
-  private hostOf(row: Row): ConnectorHelloRequest | null {
-    const host = this.db
-      .prepare('SELECT hello FROM hosts WHERE account=? AND machine=? AND sharing=1')
+  /** What the host shares, while it does and its owner's plan runs. */
+  private hostOf(row: Row): Card | null {
+    const on = this.db
+      .prepare('SELECT 1 FROM hosts WHERE account=? AND machine=? AND sharing=1')
       .get(row.account, row.machine)
-    return host && !this.outbox.lapsed(row.account, Date.now())
-      ? JSON.parse(String(host.hello))
-      : null
+    return on && !this.outbox.lapsed(row.account, Date.now()) ? cardOf(row) : null
   }
 
   /** What is shared with the caller; an invite to their verified email becomes theirs here. */
@@ -148,31 +248,32 @@ export class Shares {
     if (!guest.email) {
       return [200, { v: 1, shares: [] }]
     }
-    const email = normalizeShareEmail(guest.email)
+    const { email } = guest
     const invited = this.db
       .prepare(
-        'SELECT s.* FROM shares s JOIN hosts h USING(account,machine) WHERE s.guest IS NULL AND s.email=? AND s.account!=? AND h.sharing=1'
+        'SELECT s.* FROM shares s JOIN hosts h USING(account,machine) WHERE s.guest IS NULL AND s.email=? AND s.account!=? AND h.sharing=1 ORDER BY s.rowid LIMIT ?'
       )
-      .all(email, guest.account) as Row[]
+      .all(email, guest.account, MAX_LISTED) as Row[]
+    const name = guest.name?.trim().slice(0, CONNECTOR_LIMITS.maxDisplayTextLength) || null
     for (const row of invited) {
-      const name = guest.name?.trim().slice(0, CONNECTOR_LIMITS.maxDisplayTextLength)
-      const fields = { kind: 'share_resolved', email, accountId: guest.account }
-      if (this.send(row, { ...fields, ...(name ? { name } : {}) })) {
-        this.db.prepare('UPDATE shares SET guest=? WHERE id=?').run(guest.account, row.id)
+      if (this.announce({ ...row, guest: guest.account, guest_name: name })) {
+        this.db
+          .prepare('UPDATE shares SET guest=?,guest_name=? WHERE id=?')
+          .run(guest.account, name, row.id)
       }
     }
     const now = Date.now()
     const rows = this.db
       .prepare(
-        'SELECT s.*,h.hello,h.owner_name FROM shares s JOIN hosts h USING(account,machine) WHERE s.guest=? AND s.declined=0 AND h.sharing=1 ORDER BY s.rowid'
+        'SELECT s.* FROM shares s JOIN hosts h USING(account,machine) WHERE s.guest=? AND s.email=? AND s.declined=0 AND s.card IS NOT NULL AND h.sharing=1 ORDER BY s.rowid LIMIT ?'
       )
-      .all(guest.account) as (Row & { hello: string; owner_name: string | null })[]
+      .all(guest.account, email, MAX_LISTED) as Row[]
     const shares = rows.flatMap((row) => {
-      const hello: ConnectorHelloRequest = JSON.parse(row.hello)
-      const bot = hello.bots?.find(({ id }) => id === row.bot)
-      if (!bot) {
+      const card = cardOf(row)
+      if (!card) {
         return []
       }
+      const { invited: _invited, ...shown } = card
       const offers = this.db
         .prepare(
           'SELECT device_key devicePublicKey,sealed sealedOffer FROM share_offers WHERE share=? AND at>?'
@@ -180,19 +281,12 @@ export class Shares {
         .all(row.id, now - DAY)
       return [
         {
+          ...shown,
           shareId: row.id,
           botId: row.bot,
-          botName: bot.name,
-          ownerName: (hello.ownerName || row.owner_name || hello.hostName).slice(
-            0,
-            CONNECTOR_LIMITS.maxDisplayTextLength
-          ),
           hostOnline:
             this.hub.isOnline([row.account, row.machine]) && !this.outbox.lapsed(row.account, now),
           state: row.accepted ? 'ready' : 'needs-accept',
-          botPurpose: bot.botPurpose,
-          agentCard: bot.agentCard,
-          hostKey: hello.hostKey,
           offers,
           held: this.held(row.id)
         }
@@ -204,9 +298,9 @@ export class Shares {
     return Boolean(
       this.db
         .prepare(
-          'SELECT 1 FROM share_offers o JOIN shares s ON s.id=o.share WHERE s.id=? AND s.guest=? AND o.device_key=?'
+          'SELECT 1 FROM share_offers o JOIN shares s ON s.id=o.share WHERE s.id=? AND s.guest=? AND s.email=? AND o.device_key=?'
         )
-        .get(share, guest.account, device)
+        .get(share, guest.account, guest.email, device)
     )
   }
 
@@ -216,7 +310,7 @@ export class Shares {
       return refuse(403, 'email_not_verified')
     }
     const row = this.row(share)
-    if (!row || row.guest !== guest.account) {
+    if (!row || !isTheirs(row, guest)) {
       return unknown
     }
     if (verb === 'decline') {
@@ -248,10 +342,22 @@ export class Shares {
       if (this.waiting(row.id, 'share_accept').n >= MAX_WAITING_ACCEPTS) {
         return [429]
       }
+      const { known, n } = this.db
+        .prepare(
+          'SELECT coalesce(max(k.device_key=?),0) known,count(DISTINCT k.device_key) n FROM share_keys k JOIN shares s ON s.id=k.share WHERE s.account=? AND s.guest=?'
+        )
+        .get(devicePublicKey, row.account, row.guest) as { known: number; n: number }
+      if (!known && n >= MAX_PERSON_DEVICES) {
+        return refuse(409, 'share_device_limit')
+      }
+      if (!this.announce(row)) {
+        return [503]
+      }
       const fields = { kind: 'share_accept', accountId: row.guest, devicePublicKey, sealKey }
       if (!this.send(row, { ...fields, ...(deviceName ? { deviceName } : {}) })) {
         return [503]
       }
+      this.db.prepare('INSERT OR IGNORE INTO share_keys VALUES(?,?)').run(row.id, devicePublicKey)
       // The offer to come replaces it, and a wait for that one must not end on this.
       this.db
         .prepare('DELETE FROM share_offers WHERE share=? AND device_key=?')
@@ -262,18 +368,19 @@ export class Shares {
   private decline(row: Row, input: unknown): Reply {
     ConnectorShareDeclineRequestSchema.parse(input)
     if (!row.declined) {
-      if (!this.send(row, { kind: 'share_declined', accountId: row.guest })) {
+      if (!this.announce(row) || !this.send(row, { kind: 'share_declined', accountId: row.guest })) {
         return [503]
       }
       this.db.prepare('UPDATE shares SET declined=1,accepted=0 WHERE id=?').run(row.id)
       this.db.prepare('DELETE FROM share_offers WHERE share=?').run(row.id)
       this.db.prepare('DELETE FROM share_devices WHERE share=?').run(row.id)
+      this.db.prepare('DELETE FROM share_keys WHERE share=?').run(row.id)
       this.db
         .prepare(
           "DELETE FROM deliveries WHERE lane=? AND state='queued' AND json_extract(body,'$.kind') IN ('share_accept','share_send')"
         )
         .run(row.id)
-      this.hub.guestChanged({ account: row.guest })
+      this.hub.guestChanged({ account: row.guest, email: row.email })
     }
     return [200, { status: 'declined' }]
   }
@@ -292,6 +399,9 @@ export class Shares {
     const { n, bytes } = this.waiting(row.id, 'share_send')
     if (n >= MAX_WAITING_MESSAGES || bytes + sealed.length > MAX_WAITING_BYTES) {
       return [429]
+    }
+    if (!this.announce(row)) {
+      return [503]
     }
     const accountId = row.guest
     const delivery = this.send(row, { kind: 'share_send', accountId, clientMessageId, sealed })
@@ -320,13 +430,16 @@ export class Shares {
       ) as ShareHeldMessage[]
   }
 
+  /** Whether this credential is one a host gave a phone for this share. */
+  takes(credential: string, share: string) {
+    const hash = createHash('sha256').update(credential).digest('base64url')
+    return Boolean(
+      this.db.prepare('SELECT 1 FROM share_devices WHERE hash=? AND share=?').get(hash, share)
+    )
+  }
   /** A teammate's phone, by the credential its host gave it: only this share's messages. */
   phone(credential: string, share: string, method: string, input: unknown): Reply {
-    const hash = createHash('sha256').update(credential).digest('base64url')
-    const device = this.db
-      .prepare('SELECT 1 FROM share_devices WHERE hash=? AND share=?')
-      .get(hash, share)
-    const row = device && this.row(share)
+    const row = this.takes(credential, share) && this.row(share)
     if (!row || row.declined || !row.guest) {
       return unknown
     }
@@ -367,7 +480,7 @@ export class Shares {
         )
         .run(row.id, row.id, MAX_SHARE_DEVICES)
       this.db.prepare('UPDATE shares SET accepted=1 WHERE id=?').run(row.id)
-      this.hub.guestChanged({ account: row.guest })
+      this.hub.guestChanged({ account: row.guest, email: row.email })
       return [204]
     }
     if (what !== 'devices' || !device || device.length > 128) {

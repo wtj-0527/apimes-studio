@@ -8,11 +8,22 @@ export const ACCOUNT_DEVICE_LIMITS = {
     .min(1)
     .max(100)
     .default(3),
-  // Teammates' devices reaching a shared bot, counted apart from the paired phones.
+  APIMES_STUDIO_RELAY_SHARE_DEVICES_ENABLED: z.enum(['true', 'false']).default('false'),
+  // Teammates' devices reaching a shared bot, counted apart from the paired phones; 0 is off too.
   APIMES_STUDIO_RELAY_MAX_SHARE_DEVICES_PER_ACCOUNT: z.coerce
     .number()
     .int()
-    .min(1)
+    .min(0)
     .max(500)
     .default(50)
+}
+
+/** 0 while share devices are off. */
+export function maxShareDevices(env: {
+  APIMES_STUDIO_RELAY_SHARE_DEVICES_ENABLED: 'true' | 'false'
+  APIMES_STUDIO_RELAY_MAX_SHARE_DEVICES_PER_ACCOUNT: number
+}): number {
+  return env.APIMES_STUDIO_RELAY_SHARE_DEVICES_ENABLED === 'true'
+    ? env.APIMES_STUDIO_RELAY_MAX_SHARE_DEVICES_PER_ACCOUNT
+    : 0
 }

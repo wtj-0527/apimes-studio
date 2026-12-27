@@ -138,7 +138,7 @@ it('notices a conflict once, after GitHub has worked it out, and again only afte
   let now = Date.now()
   const check = async () => {
     now += 60000
-    await app.checkConflicts(now)
+    await app.checkAgain(now)
     return queued()
   }
   await send('1', pull('synchronize'), 'pull_request')
@@ -167,4 +167,50 @@ it('says which events the app can send and which an installation has not allowed
   expect(manage(a, '/state')[1]).toMatchObject({
     installations: [{ missingEvents: ['security_alert'] }]
   })
+})
+
+it("asks again who may see an alert when GitHub didn't say, then tells them once", async () => {
+  let up = false
+  const { app, hello, send, queued } = await linked(undefined, undefined, undefined, (path) =>
+    path.endsWith('/permission')
+      ? up
+        ? { permission: 'admin', user: { id: 7 } }
+        : { message: 'broken' }
+      : undefined
+  )
+  hello([{ event: 'security_alert' }])
+  const alert = { number: 1, created_at: at, html_url: 'https://github.com/x/1' }
+  await send('1', { ...inRepo, action: 'created', alert }, 'secret_scanning_alert')
+  expect(queued()).toEqual([])
+  up = true
+  await app.checkAgain(Date.now() + 61000)
+  expect(queued()).toEqual(['security_alert'])
+  await app.checkAgain(Date.now() + 86400000)
+  expect(queued()).toEqual([])
+})
+
+it("doesn't start a bot on a pull request it may have opened itself", async () => {
+  const { hello, send, queued } = await linked()
+  hello([{ event: 'pr_opened', fromOwner: true }, { event: 'issue_closed' }])
+  const opened = (number: number, body = '') => {
+    const p = pull('opened', { sender: owner })
+    return { ...p, number, pull_request: { ...p.pull_request, number, body } }
+  }
+  await send('1', opened(1, 'Done <!-- apimes:run -->'), 'pull_request')
+  expect(queued()).toEqual([])
+  await send('2', opened(2), 'pull_request')
+  expect(queued()).toEqual(['pr_opened'])
+  await send('3', opened(3), 'pull_request')
+  expect(queued()).toEqual([])
+})
+
+it('starts a bot on mentions at most 30 times an hour, counting only those of its owner', async () => {
+  const { db, hello, send } = await linked()
+  hello([{ event: 'mentioned' }])
+  for (let id = 1; id <= 70; id++) {
+    const body = id % 2 ? '@wtj-0527 look' : 'no one'
+    const comment = { id, body, created_at: at, html_url: 'https://github.com/x' }
+    await send(`${id}`, { ...inRepo, action: 'created', issue: { number: 3 }, comment }, 'issue_comment')
+  }
+  expect(db.db.prepare('SELECT count(*) n FROM deliveries').get()?.n).toBe(30)
 })
