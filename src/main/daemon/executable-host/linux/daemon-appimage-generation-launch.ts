@@ -124,7 +124,7 @@ export function buildAppImageGenerationDaemonCommand(
       env: {
         ...childEnv,
         [APIMES_STUDIO_APP_RESOURCES_PATH_ENV]: resourcesPath,
-        APIMES_STUDIO_TERMINAL_HOST_BIN: join(resourcesPath, 'bin', 'orca-terminal-host')
+        APIMES_STUDIO_TERMINAL_HOST_BIN: join(resourcesPath, 'bin', 'apimes-studio-terminal-host')
       }
     }
   }

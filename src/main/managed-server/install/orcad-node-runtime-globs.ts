@@ -4,11 +4,10 @@ import {
   APIMES_DAEMON_RUNTIMES_DIRNAME
 } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
+import { orcaShareDirName } from '../../../shared/branding/apimes-machine-names'
 import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
 import { RELAY_REMOTE_DIR } from './remote-install-root'
 import { APIMES_DAEMON_MACHINE_HOMES_DIRNAME } from '../host-state/orcad-machine-home'
-
-const WSL_PINNED_RUNTIME_CACHE_DIR = '.cache/orca'
 
 /** POSIX shell glob words for orcad's pinned Node runtimes; machine homes may hold other architectures, so callers must self-test each match. */
 export function orcadPosixNodeRuntimeGlobs(): [string, string] {
@@ -23,7 +22,7 @@ export function orcadPosixNodeRuntimeGlobs(): [string, string] {
 
 /** POSIX shell glob word for WSL's cached pinned Node runtime (`wsl-pinned-runtime.ts`). */
 export function wslCachePosixNodeRuntimeGlob(): string {
-  const store = `${WSL_PINNED_RUNTIME_CACHE_DIR}/${APIMES_DAEMON_RUNTIMES_DIRNAME}/${APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX}`
+  const store = `.cache/${orcaShareDirName()}/${APIMES_DAEMON_RUNTIMES_DIRNAME}/${APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX}`
   const executable = `/${APIMES_DAEMON_NODE_RUNTIME_POSIX_EXECUTABLE}`
   return `"$HOME"/${quotePosixShell(store)}*${quotePosixShell(executable)}`
 }

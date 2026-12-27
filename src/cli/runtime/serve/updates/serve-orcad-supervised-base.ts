@@ -1,6 +1,7 @@
 import { readFile, stat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { isValidAppVersion } from '../../../../shared/app-lifecycle/identity/app-version'
+import { cliCommandName } from '../../../../shared/branding/apimes-machine-names'
 import { APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import {
   APIMES_DAEMON_ACTIVATION_FILENAME,
@@ -36,7 +37,7 @@ export async function readSupervisedOrcadBase(
   const roots = basename(appRoot) === 'apimes-studiod' ? [appRoot, dirname(appRoot)] : [appRoot]
   for (const root of roots) {
     try {
-      await stat(join(root, 'bin', 'orca-ide'))
+      await stat(join(root, 'bin', cliCommandName('orca-ide')))
       const manifest = parseOrcadServerTarballManifest(
         await readFile(join(root, 'VERSION'), 'utf8')
       )

@@ -22,6 +22,7 @@ import { getManagedScript as getCodexManagedScript } from '../../../codex/hooks/
 import { buildCommandCodeManagedScript } from '../../../command-code/command-code-managed-script'
 import { JcodeHookService } from '../../../jcode/hook-service'
 import { getJcodeManagedScriptPath } from '../../../jcode/hook-settings'
+import { WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME } from '../commands/windows-native-hook-executable'
 import {
   getWindowsHookPostProgramPath,
   placeWindowsHookPostProgram,
@@ -202,7 +203,7 @@ describe.skipIf(process.platform !== 'win32')('Windows batch hook delivery', () 
     const nodeExe = await resolveWindowsNodeExecutable()
     const script = join(root, 'codex-hook.cmd')
     const helperDir = join(root, 'post')
-    const helperPath = join(helperDir, 'orca-agent-hook.exe')
+    const helperPath = join(helperDir, WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)
     mkdirSync(helperDir, { recursive: true })
     writeFileSync(script, getCodexManagedScript())
     copyFileSync(nodeExe, helperPath)
@@ -274,7 +275,7 @@ describe.skipIf(process.platform !== 'win32')('Windows batch hook delivery', () 
   it('never places a candidate that does not answer 17 into post\\', async () => {
     const nodeExe = await resolveWindowsNodeExecutable()
     const resourcesDir = join(root, 'resources')
-    const bundledExe = join(resourcesDir, 'bin', 'orca-agent-hook.exe')
+    const bundledExe = join(resourcesDir, 'bin', WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)
     mkdirSync(dirname(bundledExe), { recursive: true })
     copyFileSync(nodeExe, bundledExe)
 
