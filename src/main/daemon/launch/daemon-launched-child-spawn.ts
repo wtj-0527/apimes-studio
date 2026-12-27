@@ -133,7 +133,7 @@ export async function resolveAotDaemonRustPtyHostBin(
       dirname(relocatedExecPath),
       'resources',
       'bin',
-      'orca-terminal-host.exe'
+      'apimes-studio-terminal-host.exe'
     )
     try {
       await access(relocatedBin)

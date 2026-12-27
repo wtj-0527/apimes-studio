@@ -3,6 +3,7 @@ import {
   APIMES_DAEMON_BOOT_FILENAME,
   APIMES_DAEMON_LAUNCHER_FILENAME,
   APIMES_DAEMON_NATIVE_CHAT_VISUALS_ARTIFACTS,
+  APIMES_DAEMON_PLUGIN_AUTHORING_ARTIFACTS,
   APIMES_DAEMON_RIPGREP_LICENSE_ARTIFACTS,
   APIMES_DAEMON_SERVER_ENTRY_FILENAME,
   APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME,
@@ -52,6 +53,15 @@ it('standalone slots list exactly the staged native-chat-visuals files', () => {
       name.startsWith('native-chat-visuals/')
     )
   ).toEqual([...APIMES_DAEMON_NATIVE_CHAT_VISUALS_ARTIFACTS])
+})
+
+// A renamed entry here names a file no build stages, so the standalone server package cannot be made.
+it('standalone slots list exactly the staged plugin authoring files', () => {
+  expect(
+    orcadStandaloneTemplateCommonFilenames([])
+      .filter((name) => name.startsWith('resources/plugins/'))
+      .sort()
+  ).toEqual([...APIMES_DAEMON_PLUGIN_AUTHORING_ARTIFACTS].sort())
 })
 
 // Desktop packaging deduplicates ripgrep in every template; a schema-6 standalone

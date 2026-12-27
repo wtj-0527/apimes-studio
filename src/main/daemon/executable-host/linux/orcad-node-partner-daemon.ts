@@ -13,7 +13,7 @@ import {
 } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { nodeRuntimeAsset } from '../../../../shared/node-runtime/node-runtime-pin'
 
-const SLOT_PREFIX = 'orcad-'
+const SLOT_PREFIX = 'apimes-studiod-'
 
 export type NodePartnerDaemonHost = { entryPath: string; execPath: string }
 
