@@ -21,6 +21,8 @@ function hostStatusText(presentation: AgentSessionHostStatusPresentation, t: Tra
       return t('components.native-chat.notices.historyRepaired', HOST_STATUS_COPY[presentation])
     case 'history-item-too-large':
       return t('components.native-chat.notices.historyItemTooLarge', HOST_STATUS_COPY[presentation])
+    case 'history-gap':
+      return t('components.native-chat.notices.historyGap', HOST_STATUS_COPY[presentation])
     case 'continued-outside':
       return t('components.native-chat.notices.continuedOutside', HOST_STATUS_COPY[presentation])
     case 'continued-outside-rewound':

@@ -22797,6 +22797,7 @@
         "details": "詳細",
         "plan": "プラン",
         "historyRepaired": "このチャットの履歴の一部を読み込めませんでした。",
+        "historyGap": "ここにはまだ読み込まれていないメッセージがあります。",
         "historyItemTooLarge": "チャットのこの部分は大きすぎるため表示できません。",
         "continuedOutside": "このチャットの外で続けられました。",
         "continuedOutsideRewound": "このチャットの外で続けられました。これより上にある以前の返信は、この会話の履歴にはもう含まれていません。",

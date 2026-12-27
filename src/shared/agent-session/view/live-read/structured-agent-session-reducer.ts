@@ -1,8 +1,14 @@
+import {
+  fillHistoryGap,
+  historyGapsWithin,
+  keepHistoryBehindSnapshot,
+  type StructuredAgentSessionHistoryGap
+} from './structured-agent-session-history-gaps'
+import { withOlderStructuredAgentSessionPage } from './structured-agent-session-older-page'
 import { trimStructuredAgentSessionHistory } from './structured-agent-session-history-retention'
 import {
   hostClockField,
   replacePage,
-  mergeItems,
   mergeLiveItems,
   liveItemsWithinWindow,
   hasOlderAfterMerge
@@ -46,11 +52,9 @@ import {
   MAX_RETAINED_ITEMS,
   MAX_RETAINED_OWN_ITEMS,
   mergeSubmissions,
-  ownItemCount,
   trimRetainedItems
 } from '../structured-agent-session-item-retention'
 import { readAgentJournalTurn } from '../../lifecycle/records/agent-session-turn-record'
-import { agentSessionHasOlderTranscript } from '../../conversation-context/agent-session-context-clear'
 import type { AgentSessionContextUsage } from '../../conversation-context/agent-session-context-usage'
 import { queuePublicationRetainingMail } from './retain-queued-mail-blocks'
 import {
@@ -60,7 +64,6 @@ import {
 } from '../structured-agent-session-live-turn'
 import {
   foldStructuredAgentSubagentRoster,
-  foldStructuredAgentSubagentRosterPage,
   NO_STRUCTURED_AGENT_SUBAGENT_ROSTER,
   type StructuredAgentSubagentRoster
 } from '../structured-agent-session-subagent-roster'
@@ -82,6 +85,8 @@ export type StructuredAgentSessionState = AgentSessionCurrentRequestsState & {
   /** All-agent memory ceiling grows with paging too. */
   retainedItemCap: number
   hasOlder: boolean
+  /** Oldest first: stretches a kept history still has to read back. Absent when it is continuous. */
+  historyGaps?: StructuredAgentSessionHistoryGap[]
   status: 'idle' | 'loading' | 'ready' | 'error'
   /** The failed read's own text, for logs; a surface words `readRefusal` instead. */
   error?: string
@@ -124,6 +129,8 @@ export type StructuredAgentSessionAction =
       type: 'event'
       event: AgentSessionSubscribeEvent
       opensSubscription?: boolean
+      /** A reader is away from the tail, so a catch-up snapshot must not take their rows. */
+      keepsHistory?: boolean
     }
   | { type: 'history-page'; page: AgentSessionHistoryPage }
   | {
@@ -131,6 +138,7 @@ export type StructuredAgentSessionAction =
       requestedCursor: AgentJournalCursor
       page: AgentSessionHistoryPage
     }
+  | { type: 'gap-page'; gap: StructuredAgentSessionHistoryGap; page: AgentSessionHistoryPage }
 
 export const EMPTY_STRUCTURED_AGENT_SESSION: StructuredAgentSessionState = {
   epoch: null,
@@ -181,26 +189,11 @@ export function reduceStructuredAgentSession(
     })
   }
   if (action.type === 'older-page') {
-    const requested = action.requestedCursor
-    if (state.epoch !== requested.epoch || action.page.epoch !== requested.epoch) {
-      return state
-    }
-    const head = state.items[0]
-    // Head trim overtook the requested anchor; merging would leave a hole. Caller must retry from the new head.
-    if (head && head.sequence > requested.sequence) {
-      return state
-    }
-    const items = mergeItems(state.items, action.page.items, action.page.removedItemIds)
-    return withCurrentRequestsRetention({
-      ...state,
-      items,
-      retainedOwnItemLimit: Math.max(state.retainedOwnItemLimit, ownItemCount(items)),
-      retainedItemCap: Math.max(state.retainedItemCap, items.length),
-      subagentRoster: foldStructuredAgentSubagentRosterPage(state.subagentRoster, action.page),
-      submissions: mergeSubmissions(state.submissions, action.page.submissions, items),
-      hasOlder: agentSessionHasOlderTranscript(items, action.page.hasOlder),
-      ...hostClockField(action.page.hostNow, receivedAt, state.hostClock)
-    })
+    const older = withOlderStructuredAgentSessionPage(state, action, receivedAt)
+    return older === state ? state : withCurrentRequestsRetention(older)
+  }
+  if (action.type === 'gap-page') {
+    return withCurrentRequestsRetention(fillHistoryGap(state, action.gap, action.page))
   }
   const event = action.event
   if (event.type === 'end') {
@@ -209,13 +202,20 @@ export function reduceStructuredAgentSession(
   if (event.type === 'snapshot' || event.type === 'reset') {
     const requests = currentRequestsAfterEvent(state, event, true)
     const liveContextUsage = liveContextUsageAfterSnapshot(state, event, action.opensSubscription)
+    const replaced = replacePage(
+      event.page,
+      event.fence,
+      admitAgentSessionBackgroundTaskState(event.backgroundTasks),
+      event.activity
+    )
+    // A compacted cursor only lost its replay; every other reset disowns the rows themselves.
+    const continues = event.type === 'snapshot' || event.reset === 'cursor_compacted'
+    const kept =
+      action.keepsHistory && continues
+        ? keepHistoryBehindSnapshot(state, replaced, event.page)
+        : null
     return withCurrentRequestsRetention({
-      ...replacePage(
-        event.page,
-        event.fence,
-        admitAgentSessionBackgroundTaskState(event.backgroundTasks),
-        event.activity
-      ),
+      ...(kept ?? replaced),
       ...requests,
       status: 'ready',
       commands: event.commands,
@@ -290,6 +290,7 @@ export function reduceStructuredAgentSession(
     cursor: event.batch.cursor,
     fence: event.fence ?? state.fence,
     items,
+    ...(state.historyGaps ? { historyGaps: historyGapsWithin(state.historyGaps, items) } : {}),
     subagentRoster,
     hasOlder: hasOlderAfterMerge(items, liveItems, items.length < merged.length, state.hasOlder),
     submissions:

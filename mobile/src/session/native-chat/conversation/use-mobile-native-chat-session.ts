@@ -11,6 +11,7 @@ import type {
 } from '../../../../../src/shared/native-chat/native-chat-types'
 import type { NativeChatTranscriptPage } from '../../../../../src/shared/native-chat/transcript/streaming/native-chat-transcript-frames'
 import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
+import { INITIAL_LIMIT, MAX_MESSAGES, nextPageWindow } from './mobile-native-chat-page-window'
 import { nativeChatSessionPageRead } from '../agent-session/mobile-native-chat-page-read-operations'
 import {
   applyMobileNativeChatStreamFrame,
@@ -24,6 +25,7 @@ import {
 import * as cache from '../transcript/persistence/mobile-native-chat-transcript-cache'
 import { terminalChatTranscriptIdentity } from '../transcript/persistence/mobile-native-chat-transcript-store'
 import { noteChatTranscript } from '../transcript/persistence/mobile-native-chat-transcript-writer'
+import { mobileNativeChatReaderIsAway } from '../transcript/viewport/use-mobile-native-chat-place-keeper'
 import { useStoredChatTranscript } from '../transcript/persistence/use-stored-chat-transcript'
 
 import type { MobileNativeChatStatus } from '../status/mobile-native-chat-session-status'
@@ -50,17 +52,6 @@ export type MobileNativeChatSession = MobileSessionItemPresentation & {
   savedAt?: number | null
 }
 
-const INITIAL_LIMIT = 40
-const PAGE = 60
-const MAX_MESSAGES = 2000
-
-function nextPageWindow(limit: number, listLength: number) {
-  // Live output grows the list past the last read, so the next page counts from what is held.
-  const held = Math.max(limit, listLength)
-  const nextLimit = Math.min(held + PAGE, MAX_MESSAGES)
-  return nextLimit > held ? { nextLimit, pageLimit: nextLimit - held } : null
-}
-
 type ReadSessionResult =
   | (Pick<NativeChatTranscriptPage, 'messages'> &
       Partial<Pick<NativeChatTranscriptPage, 'hasMore' | 'beforeOffset'>>)
@@ -75,8 +66,11 @@ export function useMobileNativeChatSession(args: {
   agent: string | null
   sessionId: string | null
   transcriptPath: string | null
+  /** The list showing this chat: while its reader is away from the tail, a reconnect keeps their rows. */
+  readingScope?: string | null
 }): MobileNativeChatSession {
   const { client, connected = true, sourceIdentity, agent, sessionId, transcriptPath } = args
+  const { readingScope = null } = args
   const [messages, setMessages] = useState<NativeChatMessage[]>([])
   const identity = terminalChatTranscriptIdentity(sourceIdentity, agent, sessionId, transcriptPath)
   const initialStatus: MobileNativeChatStatus =
@@ -104,7 +98,11 @@ export function useMobileNativeChatSession(args: {
     lifecycle: NativeChatTurnLifecycle | undefined
   } | null>(null)
   const [hasMore, setHasMore] = useState(false)
-  const { phase: olderPages, load: loadOlderPages, supersede } = useMobileOlderPageLoader()
+  const {
+    phase: olderPages,
+    load: loadOlderPages,
+    supersede
+  } = useMobileOlderPageLoader({ client, identity, connected })
   const beforeOffsetRef = useRef<number | null>(null)
   // Cache the id index so live appends cost incoming rows rather than rescanning all history.
   const mergerRef = useRef(createNativeChatMerger())
@@ -141,8 +139,6 @@ export function useMobileNativeChatSession(args: {
 
   useEffect(() => {
     let cancelled = false
-    // Invalidate pages before early idle/waiting returns can clear their source.
-    supersede()
     limitRef.current = INITIAL_LIMIT
     snapshotSeenRef.current = false
     const cached = readingStore ? undefined : cache.heldMobileNativeChatTranscript(identity)
@@ -165,6 +161,11 @@ export function useMobileNativeChatSession(args: {
       sessionId,
       transcriptPath,
       limit: INITIAL_LIMIT,
+      // The host finds the resume row only inside this tail, and then sends just what follows it.
+      resumeLimit: () =>
+        readingScope !== null && mobileNativeChatReaderIsAway(readingScope)
+          ? MAX_MESSAGES
+          : INITIAL_LIMIT,
       heldRows: () => mergerRef.current.list,
       onFrame: (raw, resuming) => {
         if (cancelled) {
@@ -235,7 +236,6 @@ export function useMobileNativeChatSession(args: {
 
     return () => {
       cancelled = true
-      supersede()
       unsubscribe()
     }
   }, [
@@ -245,6 +245,7 @@ export function useMobileNativeChatSession(args: {
     sessionId,
     transcriptPath,
     identity,
+    readingScope,
     readingStore,
     setList,
     supersede
@@ -256,8 +257,8 @@ export function useMobileNativeChatSession(args: {
     }
     // Capture the page’s session so late replies cannot land in a newly selected chat.
     const requestSessionId = sessionId
-    loadOlderPages(async ({ timeoutMs, isCurrent }) => {
-      const page = nextPageWindow(limitRef.current, mergerRef.current.list.length)
+    loadOlderPages(async ({ timeoutMs, rows, isCurrent }) => {
+      const page = nextPageWindow(limitRef.current, mergerRef.current.list.length, rows)
       if (!page) {
         setHasMore(false)
         return 'end'

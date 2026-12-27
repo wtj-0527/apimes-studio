@@ -23665,6 +23665,7 @@
         "details": "Details",
         "plan": "Plan",
         "historyRepaired": "Part of this chat's history couldn't be loaded.",
+        "historyGap": "Some messages here haven't loaded yet.",
         "historyItemTooLarge": "This part of the chat was too large to show.",
         "continuedOutside": "Continued outside this chat.",
         "continuedOutsideRewound": "Continued outside this chat. Earlier replies above are no longer in this conversation's history.",

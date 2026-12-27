@@ -23422,6 +23422,7 @@
         "details": "Ayrıntılar",
         "plan": "Plan",
         "historyRepaired": "Bu sohbetin geçmişinin bir bölümü yüklenemedi.",
+        "historyGap": "Buradaki bazı mesajlar henüz yüklenmedi.",
         "historyItemTooLarge": "Sohbetin bu bölümü gösterilemeyecek kadar büyüktü.",
         "continuedOutside": "Bu sohbetin dışında devam edildi.",
         "continuedOutsideRewound": "Bu sohbetin dışında devam edildi. Yukarıdaki önceki yanıtlar artık bu sohbetin geçmişinde yer almıyor.",

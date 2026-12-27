@@ -5,6 +5,9 @@ import type { OlderPagePhase } from '../ingestion/use-mobile-older-page-loader'
 import type { MobileNativeChatRowKeys } from '../projection/mobile-native-chat-row-keys'
 import type { MobileNativeChatTailFollow } from './use-mobile-native-chat-tail-follow'
 
+/** Reaches as far back as a page of 40 rows can within the link's 15 seconds. */
+const MAX_SEARCH_PAGES = 40
+
 export type MobileNativeChatItemJump = {
   rowKey: string
   beforeScroll: () => void
@@ -53,7 +56,13 @@ export function useMobileNativeChatItemNavigation(args: {
     }
     const search = attempt.current
     const head = rows[0]?.id ?? ''
-    if (!hasMore || olderPages !== 'idle' || !search || search.pages >= 8 || search.head === head) {
+    if (
+      !hasMore ||
+      olderPages !== 'idle' ||
+      !search ||
+      search.pages >= MAX_SEARCH_PAGES ||
+      search.head === head
+    ) {
       missing()
       return
     }

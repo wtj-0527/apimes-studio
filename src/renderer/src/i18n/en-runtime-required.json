@@ -2842,6 +2842,7 @@
         "dshSandboxKept": "This chat was saved with the DeepSeek Harness sandbox on, so commands and file changes start in the sandbox. With Full access, Orca automatically approves requests to run outside it. To work without the sandbox, start a new chat.",
         "forkedFrom": "Forked from",
         "forkedFromUnknown": "Forked from another chat",
+        "historyGap": "Some messages here haven't loaded yet.",
         "historyItemTooLarge": "This part of the chat was too large to show.",
         "historyRepaired": "Part of this chat's history couldn't be loaded.",
         "idleCompaction": "Context compacted while idle",

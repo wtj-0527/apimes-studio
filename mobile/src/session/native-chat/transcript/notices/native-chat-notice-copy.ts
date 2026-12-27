@@ -44,6 +44,7 @@ export function nativeChatHostStatusCopy(t: Translate) {
       'chat.hostStatus.historyItemTooLarge',
       'This part of the chat was too large to show.'
     ),
+    'history-gap': t('chat.hostStatus.historyGap', "Some messages here haven't loaded yet."),
     'continued-outside': t('chat.hostStatus.continuedOutside', 'Continued outside this chat.'),
     'continued-outside-rewound': t(
       'chat.hostStatus.continuedOutsideRewound',

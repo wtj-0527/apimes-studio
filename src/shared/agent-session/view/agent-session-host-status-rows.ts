@@ -7,6 +7,8 @@ export const AGENT_SESSION_HOST_STATUS_COPY = {
   'history-repaired': "Part of this chat's history couldn't be loaded.",
   /** In place of an item too large for any history page. */
   'history-item-too-large': 'This part of the chat was too large to show.',
+  /** Between rows a reader kept through a reconnect and the newest ones; drawn by the client. */
+  'history-gap': "Some messages here haven't loaded yet.",
   /** Before turns the agent's own history has that were made outside this chat. */
   'continued-outside': 'Continued outside this chat.',
   /** The same, when replies above were dropped from the agent's history elsewhere. */

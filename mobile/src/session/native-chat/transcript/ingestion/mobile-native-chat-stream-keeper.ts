@@ -30,6 +30,8 @@ export function keepMobileNativeChatStreamOpen(args: {
   sessionId: string
   transcriptPath: string | null
   limit: number
+  /** The tail to ask for when continuing held rows. */
+  resumeLimit: () => number
   heldRows: () => readonly NativeChatMessage[]
   onFrame: (raw: unknown, resuming: boolean) => void
 }): () => void {
@@ -51,7 +53,7 @@ export function keepMobileNativeChatStreamOpen(args: {
       {
         agent,
         sessionId,
-        limit,
+        limit: resumeAfter ? args.resumeLimit() : limit,
         // Use a distinct token per stream so another viewer cannot evict this host feed.
         subscriptionId: buildNativeChatSubscriptionId(agent, sessionId, randomV4Uuid()),
         capabilities: { transcriptPending: 1, transcriptSourceOrder: 1 },

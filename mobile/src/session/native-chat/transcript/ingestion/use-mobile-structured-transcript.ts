@@ -5,6 +5,7 @@ import {
   latestAgentSessionContextClearSequence
 } from '../../../../../../src/shared/agent-session/conversation-context/agent-session-context-clear'
 import type { StructuredAgentSessionState } from '../../../../../../src/shared/agent-session/view/live-read/structured-agent-session-reducer'
+import { withHistoryGapRows } from '../../../../../../src/shared/agent-session/view/live-read/structured-agent-session-history-gaps'
 import type { StructuredAgentSessionOptimisticMessage } from '../../../../../../src/shared/agent-session/view/structured-agent-session-message-projection'
 import { createStructuredAgentSessionMessageProjection } from '../../../../../../src/shared/agent-session/view/structured-agent-session-message-stream'
 import { tuiAgentDisplayName } from '../../../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
@@ -31,7 +32,7 @@ const mobileStructuredTranscript = createStructuredQuestionProjection(
  * the host stops the old agent before it writes the divider. */
 export function useMobileStructuredTranscript(
   agent: string | null,
-  state: Pick<StructuredAgentSessionState, 'epoch' | 'items' | 'submissions'>,
+  state: Pick<StructuredAgentSessionState, 'epoch' | 'items' | 'submissions' | 'historyGaps'>,
   optimistic: readonly StructuredAgentSessionOptimisticMessage[],
   sessionKey: string
 ) {
@@ -66,10 +67,13 @@ export function useMobileStructuredTranscript(
   const floor = clearing ? clearSentTail + 1 : latestClear
   const transcriptItems = useMemo(
     () =>
-      withNativeChatCutTurnNotices(agentSessionTranscriptRows(state.items, floor), {
-        agentName: agent ? (tuiAgentDisplayName(agent) ?? agent) : undefined
-      }),
-    [agent, floor, state.items]
+      withHistoryGapRows(
+        withNativeChatCutTurnNotices(agentSessionTranscriptRows(state.items, floor), {
+          agentName: agent ? (tuiAgentDisplayName(agent) ?? agent) : undefined
+        }),
+        state.historyGaps
+      ),
+    [agent, floor, state.historyGaps, state.items]
   )
   const projectMessages = useMemo(
     () => createStructuredAgentSessionMessageProjection(mobileStructuredTranscript.messages),

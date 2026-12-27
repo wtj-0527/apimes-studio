@@ -1,3 +1,4 @@
+import { historyGapsWithin } from './structured-agent-session-history-gaps'
 import type { StructuredAgentSessionState } from './structured-agent-session-reducer'
 import {
   hasExcessRetainedItems,
@@ -43,6 +44,7 @@ export function trimStructuredAgentSessionHistory(
   return {
     ...state,
     items,
+    ...(state.historyGaps ? { historyGaps: historyGapsWithin(state.historyGaps, items) } : {}),
     retainedOwnItemLimit: MAX_RETAINED_OWN_ITEMS,
     retainedItemCap: MAX_RETAINED_ITEMS,
     submissions: mergeSubmissions(state.submissions, [], items),

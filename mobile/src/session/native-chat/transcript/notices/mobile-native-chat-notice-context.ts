@@ -26,6 +26,8 @@ export type MobileNativeChatNoticeView = {
   toast?: (message: string) => void
   /** Rows whose failure no later successful turn resolved; absent when the transcript is unknown. */
   unresolvedFailureRows?: ReadonlySet<string>
+  /** Reads earlier messages on after a failed read; absent while none has failed. */
+  retryEarlier?: () => void
   /** Runs an agent CLI update on this chat's host, or gates the terminal fallback on connectivity. */
   cliUpdate?:
     | {
