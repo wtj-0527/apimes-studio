@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { Directory, FileMode, type File } from 'expo-file-system'
 import { PermissionsAndroid, Platform } from 'react-native'
-import { saveToDownloads } from '../../../modules/apimes-mobile-web-shell/src/index'
+import { copySavedFile, saveToDownloads } from '../../../modules/apimes-mobile-web-shell/src/index'
 import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
 import { discardUnreturnedMediaFile } from '../media-picking/native-media-device'
 import { appKey } from '../../storage/app-storage-names'
@@ -29,19 +29,42 @@ function isPickerCancelled(error: unknown): boolean {
   )
 }
 
-/** Opens the system folder picker at `initialUri` and remembers the pick; null when the user backs out. */
-export async function pickAndroidSaveFolder(initialUri?: string | null): Promise<Directory | null> {
-  let folder: Directory
+async function pickFolder(initialUri?: string | null): Promise<Directory | null> {
   try {
-    folder = await Directory.pickDirectoryAsync(initialUri ?? undefined)
+    return await Directory.pickDirectoryAsync(initialUri ?? undefined)
   } catch (error) {
     if (isPickerCancelled(error)) {
       return null
     }
     throw error
   }
-  await AsyncStorage.setItem(ANDROID_SAVE_FOLDER_KEY, folder.uri).catch(() => undefined)
+}
+
+/** Opens the system folder picker at `initialUri` and remembers the pick; null when the user backs out. */
+export async function pickAndroidSaveFolder(initialUri?: string | null): Promise<Directory | null> {
+  const folder = await pickFolder(initialUri)
+  if (folder) {
+    await AsyncStorage.setItem(ANDROID_SAVE_FOLDER_KEY, folder.uri).catch(() => undefined)
+  }
   return folder
+}
+
+/** Copies a saved file into a folder picked for it alone; its URI, or null when the user backs out. */
+export async function copySavedFileToPickedFolder(
+  file: Pick<SavedAndroidAttachment, 'uri' | 'name' | 'mime'>
+): Promise<string | null> {
+  const folder = await pickFolder()
+  if (!folder) {
+    return null
+  }
+  const target = folder.createFile(file.name, file.mime)
+  try {
+    await copySavedFile(file.uri, target.uri)
+  } catch (error) {
+    discardUnreturnedMediaFile(target)
+    throw error
+  }
+  return folder.uri
 }
 
 /** The folder's own name from a SAF tree URI, e.g. "Download" for …/tree/primary%3ADownload; null for a volume's root. */

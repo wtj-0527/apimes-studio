@@ -161,9 +161,7 @@ function FileCard({
   const { name, running, paused, failed, done, action, saved } = controls
   const { stem, extension } = splitChatFileName(name)
   const open = saved && (saved.open ?? saved.openFolder)
-  const openLabel = saved?.open
-    ? t('chat.botFile.open', 'Open')
-    : t('chat.botFile.openFolder', 'Open folder')
+  const openLabel = saved?.open ? t('chat.botFile.open', 'Open') : saved?.folderLabel
   const primary = preview ?? (running && !paused ? null : done ? open : controls.start)
   return (
     <View

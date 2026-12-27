@@ -5,10 +5,13 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { createDownloadScreenLock } from './download-screen-lock'
 import { Platform } from 'react-native'
 import { downloadFolderLabels, isAndroidPackage } from './download-folder-labels'
+import { showUnopenedFolder } from './unopened-folder'
 import { saveAndroidAttachment, type SavedAndroidAttachment } from './save-android-attachment'
 import {
   openSavedFolder,
   openSavedFile,
+  canOpenFolders,
+  type SavedFolderSource,
   shareFile
 } from '../../../modules/apimes-mobile-web-shell/src/index'
 import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
@@ -33,15 +36,22 @@ function savedFileKey(request: { attachmentPath: string; executionHost?: string 
 
 async function openSaved(
   saved: SavedAndroidAttachment | undefined,
-  folderOnly = false
+  folderOnly = false,
+  source: SavedFolderSource = 'chat'
 ): Promise<void> {
   if (!saved) {
     traceSavedFile('unrecorded')
     throw new BridgeNativeVerbRefusedError('native_file_not_saved', 'this file was not saved here')
   }
   if (folderOnly || isAndroidPackage(saved)) {
-    if (!(await openSavedFolder(saved.uri, saved.folderUri ?? null, downloadFolderLabels()))) {
-      traceSavedFile('no_handler')
+    const { opened, ...found } = await openSavedFolder(
+      saved.uri,
+      saved.folderUri ?? null,
+      downloadFolderLabels(),
+      source
+    )
+    if (!opened) {
+      showUnopenedFolder({ uri: saved.uri, name: saved.name, mime: saved.mime, ...found })
     }
     return
   }
@@ -92,8 +102,15 @@ export function createNativeFileSharer(
   return {
     serve: async (
       params: unknown
-    ): Promise<{ progress?: FileProgress; media?: AttachmentTextChunk }> => {
+    ): Promise<{
+      progress?: FileProgress
+      media?: AttachmentTextChunk
+      opensFolders?: boolean
+    }> => {
       const request = fileShareParamsSchema.parse(params)
+      if (request.action === 'folderSupport') {
+        return Platform.OS === 'android' ? { opensFolders: await canOpenFolders() } : {}
+      }
       if (request.action === 'readSavedMedia') {
         if (!hostId || !isFocused()) {
           return {}
@@ -141,7 +158,12 @@ export function createNativeFileSharer(
               'Cannot read saved file'
             )
           }
-          await openSaved(result.file, 'worktreeId' in request || request.folder)
+          const inWorkspace = 'worktreeId' in request
+          await openSaved(
+            result.file,
+            inWorkspace || request.folder,
+            inWorkspace ? 'files' : 'chat'
+          )
         } else {
           await openSaved(
             'attachmentPath' in request ? savedFiles.get(savedFileKey(request)) : undefined,

@@ -48,8 +48,16 @@ it('copies structured evidence without connection names, messages or details', a
     ],
     state: 'private',
     appVersion: 'private',
+    folderOpens: [
+      '1798300000000 chat default sdk35 oppo1 directory:none,documents_ui:started left',
+      '1798300000000 notification custom sdk36 vivo documents_ui:none unknown',
+      '1798300000000 chat default sdk35 vivo documents_ui:started left /storage/private.apk',
+      'content://private'
+    ],
     reconnectAttempts: 1
   })
   expect(report).toContain('12 connect-timeout relay')
+  expect(report).toContain('chat default sdk35 oppo1 directory:none,documents_ui:started left')
+  expect(report).toContain('notification custom sdk36 vivo documents_ui:none unknown')
   expect(report).not.toContain('private')
 })

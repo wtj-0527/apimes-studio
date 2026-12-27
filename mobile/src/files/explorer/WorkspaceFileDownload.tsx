@@ -12,6 +12,7 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { formatPreviewByteLength } from '../preview/mobile-file-preview-response'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import { useHostProfile } from '../../host-catalog/use-host-profile'
+import { useFolderActionLabel } from '../attachments/use-folder-action-label'
 import {
   cancelWorkspaceFileDownload,
   dismissWorkspaceFileDownload,
@@ -39,6 +40,7 @@ export function WorkspaceFileDownloadButton(props: {
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const sharer = useFileSharer()
+  const folderLabel = useFolderActionLabel(sharer)
   const download = useWorkspaceFileDownload()
   const scoped = useContext(WorkspaceFileDownloadScope)
   const worktreeId = props.worktreeId ?? scoped
@@ -178,7 +180,7 @@ export function WorkspaceFileDownloadButton(props: {
       {done && sharer.open ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('chat.botFile.openFolder', 'Open folder')}
+          accessibilityLabel={folderLabel}
           style={styles.ring}
           disabled={running}
           onPress={() =>
@@ -220,6 +222,7 @@ export function WorkspaceFileDownloadCard(props: { bottomInset: number }) {
   const sharer = useFileSharer()
   const locale = useMobileUiLocale()
   const card = useThemedStyles(cardStylesSheet)
+  const folderLabel = useFolderActionLabel(sharer)
   const download = useWorkspaceFileDownload()
   if (!download) {
     return null
@@ -271,7 +274,7 @@ export function WorkspaceFileDownloadCard(props: { bottomInset: number }) {
           accessibilityRole="button"
           onPress={() => void openWorkspaceFolder(sharer, download)}
         >
-          <Text style={card.action}>{t('chat.botFile.openFolder', 'Open folder')}</Text>
+          <Text style={card.action}>{folderLabel}</Text>
         </Pressable>
       ) : null}
       {running ? (

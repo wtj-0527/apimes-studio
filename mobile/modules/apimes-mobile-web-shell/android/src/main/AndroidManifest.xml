@@ -27,7 +27,7 @@
     <package android:name="com.hihonor.filemanager" />
     <package android:name="com.sec.android.app.myfiles" />
     <intent>
-      <action android:name="android.intent.action.VIEW_DOWNLOADS" />
+      <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
     </intent>
     <intent>
       <action android:name="android.intent.action.VIEW" />

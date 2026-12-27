@@ -10,7 +10,7 @@ vi.mock('react-native', () => ({ Platform: { OS: 'android' } }))
 vi.mock('../../../modules/apimes-mobile-web-shell/src/index', () => ({
   openSavedFolder: async (_uri: string, folder: string | null) => {
     opened.push(folder ?? 'Download/APIMes')
-    return true
+    return { opened: true, location: '', canSaveTo: true, hasManager: true }
   },
   openSavedFile: async (uri: string, name: string, mime: string) =>
     void opened.push(`${uri}|${name}|${mime}`),

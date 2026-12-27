@@ -96,6 +96,15 @@ export function canPresentDocument(mime: string): Promise<boolean> {
 
 export type SavedCopy = { uri: string; size: number; mime: string; folderUri?: string }
 
+export type SavedFolderSource = 'chat' | 'files'
+/** `opened` is false when no app here takes a folder; `location` then says where the file is. */
+export type SavedFolderResult = {
+  opened: boolean
+  location: string
+  canSaveTo: boolean
+  hasManager: boolean
+}
+
 type DownloadsModule = {
   saveToDownloads: (uri: string, name: string, mime: string) => Promise<string>
   savedFileStatus: (
@@ -107,8 +116,16 @@ type DownloadsModule = {
   openSavedFolder: (
     uri: string,
     folder: string | null,
-    labels: Record<string, string>
-  ) => Promise<boolean>
+    labels: Record<string, string>,
+    source: SavedFolderSource
+  ) => Promise<SavedFolderResult>
+  canOpenFolders: () => Promise<boolean>
+  takeUnopenedFolder: () => Promise<
+    (Omit<SavedFolderResult, 'opened'> & { uri: string; name: string; mime: string }) | null
+  >
+  openFileManager: () => Promise<boolean>
+  copySavedFile: (from: string, to: string) => Promise<void>
+  folderOpenLog: () => Promise<string[]>
   openSavedFile: (uri: string, name: string, mime: string) => Promise<void>
 }
 
@@ -145,13 +162,39 @@ export function savedFileHasBytes(uri: string, offset: number, base64: string) {
 export function openSavedFolder(
   uri: string,
   folder: string | null,
-  labels: Record<string, string>
-): Promise<boolean> {
+  labels: Record<string, string>,
+  source: SavedFolderSource
+): Promise<SavedFolderResult> {
   return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').openSavedFolder(
     uri,
     folder,
-    labels
+    labels,
+    source
   )
+}
+
+/** Android: false only when no app on this phone opens a folder. */
+export function canOpenFolders(): Promise<boolean> {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').canOpenFolders()
+}
+
+/** Android: the file whose folder a notification tap could not open, handed over once. */
+export function takeUnopenedFolder() {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').takeUnopenedFolder()
+}
+
+/** Android: the file manager's first page, not any folder. False when it did not start. */
+export function openFileManager(): Promise<boolean> {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').openFileManager()
+}
+
+export function copySavedFile(from: string, to: string): Promise<void> {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').copySavedFile(from, to)
+}
+
+/** Android: the last taps on Open folder, without file names or paths. */
+export function folderOpenLog(): Promise<string[]> {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').folderOpenLog()
 }
 
 // Android: the "Open with" chooser for a saved file. Rejects with code native_open_no_app when no app opens it.

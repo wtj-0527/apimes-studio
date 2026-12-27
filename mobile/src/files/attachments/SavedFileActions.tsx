@@ -7,12 +7,14 @@ import {
 } from '../../platform/file-sharing/file-sharer-contract'
 import { pressedStyle, radii, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { useFolderActionLabel } from './use-folder-action-label'
 import { openMobileBotFile, useMobileBotFileState } from './mobile-bot-file-downloads'
 
 export type SavedFileOpener = {
   /** Null for a file this app can't open, such as an APK, which is only shown in its folder. */
   open: (() => void) | null
   openFolder: () => void
+  folderLabel: string
 }
 
 /** Opens a chat file saved on this phone; `saved` is null until it is, and on an iPhone, which has no such folder. */
@@ -34,13 +36,15 @@ export function useSavedFileOpener(path: string, sharer: FileSharer | null) {
       )
     )
   }
+  const folderLabel = useFolderActionLabel(sharer)
   // Without `folder`, so an older phone app, which already shows an APK's folder, still does.
   const isPackage = /\.apk$/i.test(path)
   const saved: SavedFileOpener | null =
     state.status === 'done' && sharer?.open
       ? {
           open: isPackage ? null : () => run(),
-          openFolder: () => run(isPackage ? undefined : true)
+          openFolder: () => run(isPackage ? undefined : true),
+          folderLabel
         }
       : null
   return { state, saved, note, clearNote: () => setNote(null) }
@@ -60,7 +64,7 @@ export function SavedFileActions({
     ...(saved.open ? [{ id: 'open', label: t('chat.botFile.open', 'Open'), run: saved.open }] : []),
     {
       id: 'folder',
-      label: t('chat.botFile.openFolder', 'Open folder'),
+      label: saved.folderLabel,
       run: saved.openFolder
     }
   ]
