@@ -9,10 +9,11 @@ import { SLACK_MARKDOWN, SLACK_MENTION, TEXT_FILE } from './slack'
 
 export const BOT_REPLY_COMMAND_SPEC: CommandSpec = {
   path: ['bot', 'reply'],
-  summary: 'Answer, as this bot, in the issue, pull request or thread that woke this run',
+  summary:
+    'Send files in this chat or answer, as this bot, in the issue, pull request or thread that woke this run',
   rootHelp: { section: 'Bots', summary: 'Answer, as the bot, where this run was woken' },
   usage:
-    'orca bot reply [--text <text> | --text-file <path|->] [--note <path:line:text>]... [--file <path>]... [--choice <label>]... [--react <emoji>] [--json]\n       orca bot reply --card-file <path|-> [--json]\n       orca bot reply --leave-thread [--json]',
+    'orca bot reply --chat --file <path>... [--text <text>] [--json]\n       orca bot reply [--text <text> | --text-file <path|->] [--note <path:line:text>]... [--file <path>]... [--choice <label>]... [--react <emoji>] [--json]\n       orca bot reply --card-file <path|-> [--json]\n       orca bot reply --leave-thread [--json]',
   allowedFlags: [
     ...GLOBAL_FLAGS,
     'text',
@@ -22,11 +23,13 @@ export const BOT_REPLY_COMMAND_SPEC: CommandSpec = {
     'choice',
     'card-file',
     'react',
-    'leave-thread'
+    'leave-thread',
+    'chat'
   ],
-  booleanFlags: ['leave-thread'],
+  booleanFlags: ['leave-thread', 'chat'],
   repeatableFlags: ['note', 'file', 'choice'],
   notes: [
+    '--chat sends files to this Bot chat, including Home. Repeat --file for multiple files. Settings > Bots > Item file limit applies.',
     'For a progress note, a question or line notes before your final message, which Orca posts there for you. Anywhere else, use `gh`, `orca linear` or `orca slack`.',
     'On a pull request, each --note posts as an inline review note (up to 30) with --text as the review, and your final message is then not posted; elsewhere notes follow the text as path:line lines.',
     `--file attaches a file (up to ${CONNECTOR_REPLY_MAX_FILES} files, within the service's limit) in the Slack or Feishu / Lark chat that woke you. Repeat it to send several, with optional --text in the same call. Services that take no files refuse --file without posting.`,

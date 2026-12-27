@@ -54,10 +54,10 @@ export const BOT_COMMAND_SPECS: CommandSpec[] = [
   {
     path: ['bot', 'set'],
     summary:
-      'Set an existing bot’s default agent, model, or reasoning effort for future chats and automations',
+      'Set an existing bot’s default agent, model, reasoning effort, or GitHub write approval',
     usage:
-      'orca bot set --bot <name> [--agent <agent>] [--model <id|default>] [--effort <level|default>] [--json]',
-    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'agent', 'model', 'effort'],
+      'orca bot set --bot <name> [--agent <agent>] [--model <id|default>] [--effort <level|default>] [--json]\n       orca bot set --bot <name> --approve-outbound github [--json]',
+    allowedFlags: [...GLOBAL_FLAGS, 'bot', 'agent', 'model', 'effort', 'approve-outbound'],
     notes: [
       'Pass --agent, --model, --effort, or a combination. A choice you leave out keeps its current value unless --agent switches to another agent (which clears the old agent’s model and options) or --model switches to a model that does not support the saved effort (which clears that effort).',
       "--approve-outbound github holds every GitHub write the bot makes (`orca github comment|label|close`) on a Needs you item until you approve it there; it then goes exactly as written. Only the bot's settings in APIMes Studio turn it off.",
