@@ -8,7 +8,7 @@ export class DesktopRevocations {
   private busy = new Set<Revocation>()
   constructor(
     private api: DesktopApi,
-    private forget: (g: Grant) => Promise<void>
+    private forget: (g: Grant) => Promise<unknown>
   ) {}
   hold(rows: Revocation[]) {
     rows.forEach((row) => this.busy.add(row))

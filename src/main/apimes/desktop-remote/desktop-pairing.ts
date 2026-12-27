@@ -141,8 +141,11 @@ export class DesktopService extends DesktopGrants {
       const reason = this.holds.get(cmd.id)?.error ?? attempt?.error
       attempt?.stop()
       const undone = this.undone.get(cmd.id)
+      if (undone && !(await undone)) {
+        result.error = 'storage'
+        return result
+      }
       if (undone) {
-        await undone
         this.undone.delete(cmd.id)
         result.restored = true
       }

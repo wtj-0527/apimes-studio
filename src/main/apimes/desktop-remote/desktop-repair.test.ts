@@ -1,5 +1,5 @@
 // @orca-isolated-worker -- uses the inline environment store and closes the process-wide owner.
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
@@ -256,5 +256,50 @@ it('keeps the earlier account pairing when the computer sleeps while the new one
   service['drain']()
   await vi.waitFor(() => expect(revoked).toEqual([{ claimId: 'new' }]))
   expect(local.grants.map((row) => row.grantId)).toEqual(['old'])
-  expect(await listEnvironments(root.path)).toMatchObject([{ id: mini.id }])
+  expect(await listEnvironments(root.path)).toMatchObject([
+    { id: mini.id, pairedDeviceId: 'desktop:old' }
+  ])
+})
+
+it('leaves a newer pairing alone when an unfinished re-pair is given up', async () => {
+  const mini = await savedMini()
+  const link = { ...mini, pairedDeviceId: undefined }
+  const { api, local } = fakeApi([{ ...grant('stale', 1, mini.id), replacedLink: link }])
+  service = new DesktopService(api, server)
+  await vi.waitFor(() => expect(local.grants).toEqual([]))
+  expect(await listEnvironments(root.path)).toEqual([mini])
+})
+
+it('keeps the computer when it connects while its access link is being put back', async () => {
+  const mini = await linkedMini()
+  const { api, local } = fakeApi([])
+  service = new DesktopService(api, server)
+  await service.command(claim(mini.id))
+  const undone = service['forget'](local.grants[0]!)
+  service['connected']('new', 'peer')
+  await undone
+  expect(local.grants).toEqual([])
+  expect(await listEnvironments(root.path)).toMatchObject([
+    { id: mini.id, endpoints: mini.endpoints }
+  ])
+})
+
+it('reports a failed restore and puts the access link back on the next try', async () => {
+  const mini = await linkedMini()
+  const { api, local } = fakeApi([])
+  service = new DesktopService(api, server)
+  await service.command(claim(mini.id))
+  const store = join(root.path, 'apimes-studio-environments.json')
+  const contents = await readFile(store)
+  await writeFile(store, 'unreadable')
+  const result = await service.command({ action: 'finishFirst', id: 'new' })
+  expect(result).toEqual({ enabled: true, error: 'storage' })
+  expect(local.grants).toMatchObject([{ grantId: 'new', replacedLink: { id: mini.id } }])
+  await writeFile(store, contents)
+  service.stop()
+  service = new DesktopService(api, server)
+  await vi.waitFor(() => expect(local.grants).toEqual([]))
+  expect(await listEnvironments(root.path)).toMatchObject([
+    { id: mini.id, endpoints: mini.endpoints }
+  ])
 })

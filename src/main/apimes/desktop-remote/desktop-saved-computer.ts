@@ -39,13 +39,13 @@ export async function removeSavedComputer(environmentId: string) {
 export const usesAccount = (environment: KnownRuntimeEnvironment) =>
   environment.endpoints.some(({ endpoint }) => desktopEndpoint(endpoint))
 
-/** False when the link could not be written, so the caller must keep its copy. */
-export async function restoreSavedLink(link: KnownRuntimeEnvironment) {
+/** Undoes what `grantId` replaced. False when it could not be written, so the caller must keep its copy. */
+export async function restoreSavedPairing(link: KnownRuntimeEnvironment, grantId: string) {
   const root = getRuntimeEnvironmentRegistryRoot()
   try {
     const current = (await listEnvironments(root)).find((row) => row.id === link.id)
-    // The user may have removed the computer or given it another link since.
-    if (current && usesAccount(current)) {
+    // The computer may have been removed or paired again since, also from another account.
+    if (current?.pairedDeviceId === `desktop:${grantId}`) {
       await replaceEnvironmentPairing(root, link.id, getPreferredPairingOffer(link), {
         now: Date.now(),
         runtimeId: link.runtimeId ?? undefined,

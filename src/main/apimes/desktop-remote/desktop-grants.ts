@@ -5,6 +5,7 @@ import { DesktopInvitations } from './desktop-invitations'
 import {
   registerHost,
   removeSavedComputer,
+  restoreSavedPairing,
   savedComputer,
   usesAccount
 } from './desktop-saved-computer'
@@ -53,7 +54,9 @@ export class DesktopGrants extends DesktopInvitations {
       check()
       await this.replaceGrants(g, check)
     } catch (error) {
-      if (!saved && g.environmentId) {
+      if (saved) {
+        await restoreSavedPairing(saved, grantId)
+      } else if (g.environmentId) {
         await removeSavedComputer(g.environmentId)
       }
       throw error

@@ -7,7 +7,7 @@ import { hostGrants, serveDesktop } from './desktop-host'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { FirstConnection, nextHold } from './first-connection'
-import { findGrant, removeSavedComputer, restoreSavedLink } from './desktop-saved-computer'
+import { findGrant, removeSavedComputer, restoreSavedPairing } from './desktop-saved-computer'
 import { DesktopRevocations } from './desktop-revocations'
 
 export class DesktopSession {
@@ -30,7 +30,17 @@ export class DesktopSession {
       )
     )
   }
-  protected undone = new Map<string, Promise<void>>()
+  /** Whether each undone re-pair got its access link back. */
+  protected undone = new Map<string, Promise<boolean>>()
+  /** Grants being given up. They keep their link even if they connect meanwhile. */
+  private restoring = new WeakMap<Grant, Promise<boolean>>()
+  /** One at a time per grant: a refusal and the end of the first connection can both ask. */
+  private restore(g: Grant, link: NonNullable<Grant['replacedLink']>) {
+    const earlier = this.restoring.get(g) ?? Promise.resolve(false)
+    const restored = earlier.then((done) => done || restoreSavedPairing(link, g.grantId))
+    this.restoring.set(g, restored)
+    return restored
+  }
   /** The first connection did not work, so an access link it replaced comes back. */
   private undoRepair(g: Grant) {
     if (!g.replacedLink) {
@@ -40,8 +50,15 @@ export class DesktopSession {
       this.api.local.revocations.push({ claimId: g.grantId })
     }
     const undo = this.forget(g)
-      .then(() => this.drain())
-      .catch(() => this.suspend())
+      .then((restored) => {
+        this.drain()
+        return restored
+      })
+      .catch(() => {
+        // Only saving the grants can throw, after the link is back.
+        this.suspend()
+        return true
+      })
     this.undone.set(g.grantId, undo)
   }
   protected revocations: DesktopRevocations
@@ -95,7 +112,7 @@ export class DesktopSession {
     this.first.get(id)?.finish()
     this.first.delete(id)
     const g = this.api.local.grants.find((g) => g.grantId === id)
-    if (g?.replacedLink) {
+    if (g?.replacedLink && !this.restoring.has(g)) {
       delete g.replacedLink
       void this.api.save().catch(() => {})
     }
@@ -186,20 +203,23 @@ export class DesktopSession {
     this.stopped = true
     this.suspend()
   }
+  /** False when the replaced access link could not be put back. The grant then stays, to try again. */
   protected async forget(g: Grant) {
     const local = this.api.local
+    const link = g.replacedLink
     // A re-pair keeps the computer and replaces its grant, so a late refusal must not remove it.
     const current = local.grants.includes(g)
     this.controls.get(g.grantId)?.close()
     this.holds.delete(g.grantId)
-    if (current && g.replacedLink && !(await restoreSavedLink(g.replacedLink))) {
-      return
+    if (current && link && !(await this.restore(g, link))) {
+      return false
     }
     local.grants = local.grants.filter((row) => row !== g)
     await this.api.save()
-    if (current && g.environmentId && !g.replacedLink) {
+    if (current && g.environmentId && !link) {
       await removeSavedComputer(g.environmentId)
     }
+    return true
   }
   removed(id: string) {
     const g = this.api.local.grants.find((g) => g.environmentId === id)
