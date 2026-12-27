@@ -99,7 +99,7 @@ export async function appendTransferFailures(report: string) {
 
 // Written by the Android module (folderLogLine); anything else in it stays out of the report.
 const folderOpen =
-  /^\d{13} (chat|files|notification) (default|custom) sdk\d{2,3} [a-z0-9]{1,20} (directory|documents_ui):(started|failed|none)(,(directory|documents_ui):(started|failed|none))? (left|stayed|unknown)$/
+  /^\d{13} (chat|files|notification) (default|custom) sdk\d{2,3} [a-z0-9]{1,20}( fm\d{1,19})? (vivo_folder|directory|documents_ui):(started|failed|none)(,(directory|documents_ui):(started|failed|none))? (left|stayed|unknown)$/
 const eventCode = z.enum(connectionDiagnosticCodes)
 export function clipboardReport(args: {
   entries: readonly ConnectionLogEntry[]
