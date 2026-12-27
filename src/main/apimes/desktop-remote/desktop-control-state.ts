@@ -3,6 +3,7 @@ import type { heartbeat } from './desktop-heartbeat'
 
 /** What a control's data path sets on it, and what the relay said about itself. */
 export abstract class DesktopControlState {
+  /** The relay echoes request ids, so it can resume a session. */
   correlated = false
   pairEpoch = 0
   continuity = false

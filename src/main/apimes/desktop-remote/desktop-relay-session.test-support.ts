@@ -20,7 +20,11 @@ import {
 import { DESKTOP_ENDPOINT, type DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 
-export async function fixture(cleanup: Set<() => void | Promise<void>>, continuity = false) {
+export async function fixture(
+  cleanup: Set<() => void | Promise<void>>,
+  continuity = false,
+  capability = 'desktopResumeV2'
+) {
   const dir = await mkdtemp(join(tmpdir(), 'desktop-session-'))
   cleanup.add(() => rm(dir, { recursive: true, force: true }))
   const relay = new WebSocketServer({ host: '127.0.0.1', port: 0 })
@@ -94,7 +98,7 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
         }
       }
     })
-    ws.send(JSON.stringify({ type: 'challenge', nonce: 'initial', correlated: continuity }))
+    ws.send(JSON.stringify({ type: 'challenge', nonce: 'initial', [capability]: continuity }))
   })
   function drop() {
     for (const end of pair) {
@@ -110,6 +114,7 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
     ticketMs: 30000,
     deviceRenews: continuity,
     hostRenews: continuity,
+    nightlyDevice: false,
     answer: (_method: string, _socket: object): unknown => 'received'
   }
   const wiring = new MobileSocketWiring({
@@ -169,6 +174,10 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
       grant,
       asHost ? key : undefined
     )
+    if (service.nightlyDevice && !asHost) {
+      // It looks only for the earlier capability name.
+      Object.defineProperty(control, 'correlated', { get: () => false, set() {} })
+    }
     cleanup.add(control.close)
     return control
   }

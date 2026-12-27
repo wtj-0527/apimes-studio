@@ -224,7 +224,7 @@ export class DesktopControl extends DesktopRecovery {
             if (this.nonce || typeof msg.nonce !== 'string' || !msg.nonce) {
               return lost('relay_protocol_error')
             }
-            this.correlated = msg.correlated === true
+            this.correlated = msg.desktopResumeV2 === true
             this.nonce = msg.nonce
             authenticateRelay(this, ws, this.nonce, initial.ticket)
             break

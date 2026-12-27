@@ -90,7 +90,8 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
       }
     })
     let requestId: string | undefined
-    send(ws, { type: 'challenge', nonce, correlated: continuity || undefined })
+    // Desktop builds that acted on the earlier name, `correlated`, cannot read compressed replies.
+    send(ws, { type: 'challenge', nonce, desktopResumeV2: continuity || undefined })
     async function control(raw: string) {
       if (raw.length > 8192) {
         throw new Error('invalid control')

@@ -306,6 +306,46 @@ it('keeps trying a LAN that starts working minutes after it is joined', async ()
   await net.verify()
 })
 
+it('returns less and less often to a LAN that keeps dropping, until it holds', async () => {
+  const net = await link(['direct', 'relay'], 'relay')
+  net.up.add('relay').add('direct')
+  const visits: number[] = []
+  async function visit(limit: number) {
+    const start = Date.now()
+    while (net.path.active?.route !== 'direct' && Date.now() - start < limit) {
+      await vi.advanceTimersByTimeAsync(1000)
+    }
+    expect(net.path.active?.route).toBe('direct')
+    return (Date.now() - start) / 60000
+  }
+  async function drop(after: number) {
+    await vi.advanceTimersByTimeAsync(after)
+    net.current().close()
+    await vi.advanceTimersByTimeAsync(500)
+  }
+  await visit(70000)
+  for (let i = 0; i < 7; i++) {
+    await drop(20000)
+    visits.push(await visit(1200000))
+  }
+  // Tries keep their usual pace, so one can come about two minutes after the wait ends.
+  const waits = [0, 2, 4, 8, 16, 16, 16]
+  for (const [i, wait] of waits.entries()) {
+    expect(visits[i]).toBeGreaterThanOrEqual(wait - 0.1)
+    expect(visits[i]).toBeLessThan(wait + 2.3)
+  }
+  await drop(20000)
+  expect(net.path.active?.route).toBe('relay')
+  net.control.onNetwork()
+  await visit(1000)
+  await drop(20000)
+  await drop(20000)
+  await visit(300000)
+  await drop(310000)
+  expect(net.path.active?.route).toBe('direct')
+  await net.verify()
+})
+
 it('stops dialing once aborted', async () => {
   const net = await link(['direct', 'relay'], 'direct')
   net.up.clear()

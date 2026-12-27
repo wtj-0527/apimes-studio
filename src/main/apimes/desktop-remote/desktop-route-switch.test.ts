@@ -102,8 +102,8 @@ afterEach(async () => {
   cleanup.clear()
 })
 
-async function link(relayResumes = false, prepare?: (f: Fixture) => void) {
-  const f = await fixture(cleanup, relayResumes)
+async function link(relayResumes = false, prepare?: (f: Fixture) => void, capability?: string) {
+  const f = await fixture(cleanup, relayResumes, capability)
   prepare?.(f)
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
   cleanup.add(() => {
@@ -201,6 +201,28 @@ it.each([
     expect(await call('repo.write')).toMatchObject({ ok: true })
   }
 )
+
+it('ignores the capability name that nightly builds acted on, and still reaches the LAN', async () => {
+  const { call, ends, joinLan } = await link(true, undefined, 'correlated')
+  expect(ends().map((control) => control.correlated)).toEqual([false, false])
+  expect(ends().map((control) => control.independent)).toEqual([false, false])
+  await joinLan()
+  expect(await call('repo.write')).toMatchObject({ ok: true })
+})
+
+it('keeps a nightly controller on one route when the relay can resume', async () => {
+  net.oldDevice = true
+  const { call, ends, devices, states } = await link(true, (f) => {
+    f.service.nightlyDevice = true
+    f.service.answer = () => 'x'.repeat(40_000)
+  })
+  expect(ends().map((control) => control.continuity)).toEqual([false, false])
+  net.lan = true
+  devices[0]!.retryNow()
+  expect(await call('repo.write')).toMatchObject({ ok: true })
+  expect(ends().map((control) => control.route)).toEqual(['peer', 'peer'])
+  expect(states.filter((state) => state !== 'ready')).toEqual([])
+})
 
 it('closes every route at once when access is revoked right after a switch', async () => {
   const { ends, revoke, joinLan } = await link()

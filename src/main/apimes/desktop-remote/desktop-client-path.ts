@@ -76,6 +76,7 @@ export function clientPath(
     recovered: () => retry.recovered(),
     lost: (reason, silentMs) => {
       control.log.pathLost(reason, silentMs)
+      cooldown.leave(!['paused', 'route_disabled', 'network_changed'].includes(reason))
       if (control.leased && !control.paired) {
         return control.stopWith(reason)
       }
@@ -85,7 +86,7 @@ export function clientPath(
     },
     active: (carrier, reason) => {
       control.dataBuffered = buffered.get(carrier) ?? (() => 0)
-      cooldown.reset(carrier.route)
+      cooldown.use(carrier.route, reason === 'route_silent')
       retry.connected()
       clearNotice()
       control.connected(carrier.route, reason)
@@ -257,6 +258,7 @@ export function clientPath(
   control.probeData = () => path.heartbeat.probe()
   control.onNetwork = () => {
     retry.moved()
+    cooldown.releaseLan()
     if (path.active && desktopFeature('migration') && path.active.route !== allowed[0]) {
       retry.request(true)
     } else {
@@ -271,9 +273,7 @@ export function clientPath(
     if (candidate && !allowed.includes(candidate.route)) {
       candidate.socket.close()
     }
-    for (const r of routes) {
-      cooldown.reset(r)
-    }
+    cooldown.clear()
     if (force || !path.active) {
       retry.request(false)
     } else {
