@@ -1,4 +1,5 @@
 import { basename } from 'node:path'
+import { isOrcaDevProfile } from '#shared/cli/orca-dev-profile'
 import { RuntimeClientError } from '../../runtime/connection/types'
 import { cliCommandName } from '../../../shared/branding/apimes-machine-names'
 
@@ -50,10 +51,7 @@ export async function flushOrchestrationStdout(): Promise<void> {
 }
 
 export function isDevCliInvocation(): boolean {
-  return (
-    process.env.APIMES_STUDIO_DEV_CLI_INVOCATION === '1' ||
-    process.env.APIMES_STUDIO_USER_DATA_PATH?.match(/(?:apimes-studio|orca)-dev/) != null
-  )
+  return process.env.APIMES_STUDIO_DEV_CLI_INVOCATION === '1' || isOrcaDevProfile(process.env)
 }
 
 // Linux desktop installs the app CLI as `orca-ide` (GNOME's screen reader owns `orca`), while

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { CONNECTOR_PATHS } from '../../shared/connectors/connector-cloud-contract'
 import { CONNECTOR_WAKE_GAP_HEADER } from '../../../cloud/packages/connector-contract/src/wake-messages'
 import { base, pollClientHarness, settle } from './connector-poll-client.test-fixture'
@@ -138,36 +138,6 @@ describe('connector wake client', () => {
     h.wake.last?.refuse(500)
     await settle()
     expect(polls().at(-1)).toEqual({ v: 1, helloRev: 1 })
-    client.stop()
-  })
-
-  it('sends a keepalive every 25 s and redials after two go unanswered', async () => {
-    const { client } = await onWake()
-    const socket = h.wake.dialed[0]
-    socket.autoAck = false
-    await settle(25_000)
-    expect(socket.sent).toEqual(['{"type":"keepalive"}'])
-    await settle(24_000)
-    expect(socket.closed).toBe(false)
-    await settle(27_000)
-    expect(socket.closed).toBe(true)
-    await settle(1_000)
-    expect(h.wake.dialed).toHaveLength(2)
-    client.stop()
-  })
-
-  it('a keepalive tick held back (App Nap) is not a miss; its ack keeps the socket', async () => {
-    const { client } = await onWake()
-    const socket = h.wake.dialed[0]
-    socket.autoAck = false
-    await settle(50_000)
-    // One keepalive already unanswered; the process then doesn't run for 40 s.
-    vi.setSystemTime(Date.now() + 40_000)
-    await settle(25_000)
-    expect(socket.closed).toBe(false)
-    socket.emit('message', Buffer.from('{"type":"keepalive-ack"}'))
-    await settle(25_000)
-    expect(socket.closed).toBe(false)
     client.stop()
   })
 

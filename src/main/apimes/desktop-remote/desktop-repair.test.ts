@@ -37,7 +37,7 @@ vi.mock('../../orca-profiles/cloud-auth/active-team-capabilities', () => ({
 vi.mock('../../orca-profiles/cloud-auth/profile-cloud-auth-config', () => ({
   getOrcaCloudAuthConfig: () => ({ configured: true, config: {} })
 }))
-vi.mock('../../ipc/runtime-environments/catalog/runtime-environment-registry-root', () => ({
+vi.mock('../../runtime/environments/catalog/runtime-environment-registry-root', () => ({
   getRuntimeEnvironmentRegistryRoot: () => root.path
 }))
 

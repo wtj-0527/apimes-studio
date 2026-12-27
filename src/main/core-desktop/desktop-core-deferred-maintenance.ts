@@ -124,7 +124,7 @@ export function scheduleDeferredMaintenance(
     worktreeRemovalLifetime.resume(() => runtime.finishInterruptedWorktreeRemovals())
   })
   afterFirstWindow(() => {
-    void store.gcStaleWorktreeMeta().catch((error) => {
+    void store.parts.metadata.gcStaleWorktreeMeta().catch((error) => {
       console.warn('[worktrees] Failed to collect stale worktree metadata:', error)
     })
   })

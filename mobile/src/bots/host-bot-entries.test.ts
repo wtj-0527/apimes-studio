@@ -1,7 +1,10 @@
 // The phone moves only its reader's own live workers out of a chat with no tab into Home Chat.
 import { describe, expect, it } from 'vitest'
-import { botChatFoldKey, type BotChatTreeChat } from '../../../src/shared/bots/bot-chat-tree'
-import { DEFAULT_BOT_SIDEBAR_VIEW } from '../../../src/shared/bots/bot-sidebar-view'
+import {
+  botChatFoldKey,
+  type BotChatTreeChat
+} from '../../../src/shared/bots/chat-tree/bot-chat-tree'
+import { DEFAULT_BOT_SIDEBAR_VIEW } from '../../../src/shared/bots/sidebar/bot-sidebar-view'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { workspaceKeyOfRow } from '../../../src/shared/workspace/identity/workspace-scope'
 import type { WorkspaceLineage } from '../../../src/shared/worktree/lineage-types'

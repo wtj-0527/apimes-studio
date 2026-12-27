@@ -10,19 +10,33 @@ const root = join(import.meta.dirname, '../../..', '..')
 const require = createRequire(import.meta.url)
 // require avoids MODULE_TYPELESS_PACKAGE_JSON from ESM-importing TS under typeless package.json.
 const {
-  APIMES_DAEMON_SERVER_ENTRY_FILENAME
+  APIMES_DAEMON_BOOT_FILENAME,
+  APIMES_DAEMON_BUNDLED_LAUNCHER_ENV,
+  APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
+  APIMES_DAEMON_SERVER_ENTRY_FILENAME,
+  APIMES_DAEMON_SERVER_TARGET_FILENAME,
+  APIMES_DAEMON_VERSION_FILENAME,
+  orcadNodeRuntimeRelativePath
 } = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
+const {
+  NODE_RUNTIME_ASSETS,
+  NODE_RUNTIME_COMPAT_ASSETS,
+  NODE_RUNTIME_PIN
+} = require('../../../../src/shared/node-runtime/node-runtime-pin.ts')
+const {
+  APIMES_DAEMON_EXIT_CONFIGURATION
+} = require('../../../../src/main/orcad/serve-startup/orcad-configuration-exit.ts')
 const { darkBuildDefines } = require('../../../dark-build-switches.cjs')
 
 export const APIMES_DAEMON_ENTRY_POINT = 'src/main/orcad/main.ts'
-export const APIMES_DAEMON_LAUNCHER_ENTRY_POINT = 'src/main/orcad/launcher.ts'
-export const APIMES_DAEMON_SERVER_BUILD_TARGET = 'node24'
-// Host entry points must load before Orca selects its bundled runtime.
-const APIMES_DAEMON_COMPAT_BUILD_TARGET = 'node18'
+export const APIMES_DAEMON_LAUNCHER_ENTRY_POINT = 'src/main/orcad/launcher.cjs'
+export const APIMES_DAEMON_BOOT_ENTRY_POINT = 'src/main/orcad/boot.ts'
+const APIMES_DAEMON_SERVER_NODE_MAJOR = 24
+export const APIMES_DAEMON_SERVER_BUILD_TARGET = `node${APIMES_DAEMON_SERVER_NODE_MAJOR}`
 export const APIMES_DAEMON_CHILD_ENTRY_POINTS = {
   environmentStore:
     'src/shared/remote-runtime/host-store/runtime-environment-store-worker-entry.ts',
-  watcher: 'src/main/ipc/filesystem/watcher-process/parcel-watcher-process-entry.ts',
+  watcher: 'src/main/filesystem/watcher-process/parcel-watcher-process-entry.ts',
   daemon: 'src/main/daemon/daemon-entry.ts',
   daemonRelay: 'src/main/daemon/daemon-relay-entry.ts',
   writer: 'src/main/persistence/profile-state/writer/profile-state-writer-worker-entry.ts',
@@ -277,7 +291,7 @@ export function buildOrcadCli(outfile) {
     entryPoints: [join(root, 'src/cli/index.ts')],
     bundle: true,
     platform: 'node',
-    target: APIMES_DAEMON_COMPAT_BUILD_TARGET,
+    target: APIMES_DAEMON_SERVER_BUILD_TARGET,
     format: 'cjs',
     outfile,
     plugins: APIMES_DAEMON_BUNDLE_PLUGINS,
@@ -288,16 +302,16 @@ export function buildOrcadCli(outfile) {
   })
 }
 
-export function buildOrcadLauncher(outfile) {
-  const serverSha256 = createHash('sha256')
-    .update(readFileSync(join(dirname(outfile), APIMES_DAEMON_SERVER_ENTRY_FILENAME)))
-    .digest('hex')
+const sha256File = (file) => createHash('sha256').update(readFileSync(file)).digest('hex')
+
+export function buildOrcadBoot(outfile) {
+  const serverSha256 = sha256File(join(dirname(outfile), APIMES_DAEMON_SERVER_ENTRY_FILENAME))
   return build({
     ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS,
-    entryPoints: [join(root, APIMES_DAEMON_LAUNCHER_ENTRY_POINT)],
+    entryPoints: [join(root, APIMES_DAEMON_BOOT_ENTRY_POINT)],
     bundle: true,
     platform: 'node',
-    target: APIMES_DAEMON_COMPAT_BUILD_TARGET,
+    target: APIMES_DAEMON_SERVER_BUILD_TARGET,
     format: 'cjs',
     outfile,
     metafile: true,
@@ -309,4 +323,48 @@ export function buildOrcadLauncher(outfile) {
     },
     logLevel: 'error'
   })
+}
+
+const LAUNCHER_BUILD_PLACEHOLDER = '__ORCAD_LAUNCHER_BUILD__'
+
+/** Copies the plain launcher, filling in what it must know before any Orca code can load. */
+export function buildOrcadLauncher(outfile) {
+  const runtimes = Object.fromEntries(
+    Object.entries({ ...NODE_RUNTIME_ASSETS, ...NODE_RUNTIME_COMPAT_ASSETS }).map(
+      ([target, { executableSha256 }]) => [
+        target,
+        {
+          sha256: executableSha256,
+          path: orcadNodeRuntimeRelativePath(target, executableSha256)
+        }
+      ]
+    )
+  )
+  const constants = {
+    // The boot digest covers the server digest, so the launcher's hash still names the whole build.
+    boot: {
+      filename: APIMES_DAEMON_BOOT_FILENAME,
+      sha256: sha256File(join(dirname(outfile), APIMES_DAEMON_BOOT_FILENAME))
+    },
+    channelEnv: APIMES_DAEMON_BUNDLED_LAUNCHER_ENV,
+    configurationExitCode: APIMES_DAEMON_EXIT_CONFIGURATION,
+    files: {
+      runtimeMarker: APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
+      target: APIMES_DAEMON_SERVER_TARGET_FILENAME,
+      version: APIMES_DAEMON_VERSION_FILENAME
+    },
+    minimumNodeMajor: APIMES_DAEMON_SERVER_NODE_MAJOR,
+    nodeVersion: NODE_RUNTIME_PIN.version,
+    runtimes
+  }
+  const [before, after, ...rest] = readFileSync(
+    join(root, APIMES_DAEMON_LAUNCHER_ENTRY_POINT),
+    'utf8'
+  ).split(LAUNCHER_BUILD_PLACEHOLDER)
+  if (after === undefined || rest.length > 0) {
+    throw new Error(
+      `${APIMES_DAEMON_LAUNCHER_ENTRY_POINT} must use ${LAUNCHER_BUILD_PLACEHOLDER} once`
+    )
+  }
+  writeFileSync(outfile, `${before}${JSON.stringify(constants)}${after}`)
 }

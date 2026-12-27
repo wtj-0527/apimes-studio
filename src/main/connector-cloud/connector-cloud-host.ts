@@ -12,8 +12,14 @@ import type { WebhookHostService } from '../webhooks/webhook-host-service'
 import type { ExternalConversationLinkStore } from '../external-conversations/external-conversation-links'
 export type ConnectorCloudStore = ConnectorPlacesStore &
   ExternalConversationLinkStore &
-  Pick<RuntimeStore, 'getSettings' | 'onSettingsChanged' | 'flushPendingOrThrowAsync'> &
-  Required<Pick<RuntimeStore, 'listAutomations' | 'listAutomationRuns'>>
+  Pick<
+    RuntimeStore,
+    | 'getSettings'
+    | 'onSettingsChanged'
+    | 'flushPendingOrThrowAsync'
+    | 'listAutomations'
+    | 'listAutomationRuns'
+  >
 export type ConnectorCloudHost = {
   runtime: OrcaRuntimeService
   store: ConnectorCloudStore

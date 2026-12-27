@@ -4,7 +4,7 @@ import {
   type ConnectorGitHubState
 } from '../../../../src/shared/connector-bot-github-contract'
 import { BOT_LINEAR_OFF } from '../../../../src/shared/connector-bot-linear-contract'
-import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/bot-templates'
+import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/create/bot-templates'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { HOST_OFFLINE } from './bot-slack-operations'
 import { CONNECT_ON_HOST } from './connect-host-trip'

@@ -36,6 +36,8 @@ import {
   APIMES_DAEMON_CLI_ENTRY_FILENAME,
   APIMES_DAEMON_CLI_PACKAGE_FILENAME,
   APIMES_DAEMON_COMPUTER_USE_RUNTIME_ARTIFACTS,
+  APIMES_DAEMON_PLUGIN_AUTHORING_ARTIFACTS,
+  APIMES_DAEMON_BOOT_FILENAME,
   APIMES_DAEMON_LAUNCHER_FILENAME,
   APIMES_DAEMON_SERVER_ENTRY_FILENAME,
   APIMES_DAEMON_NODE_PTY_DIR,
@@ -256,6 +258,10 @@ cpSync(join(ROOT, 'resources', 'licenses', 'ripgrep'), join(OUT_DIR, 'ripgrep', 
 cpSync(join(ROOT, 'resources', 'native-chat-visuals'), join(OUT_DIR, 'native-chat-visuals'), {
   recursive: true
 })
+for (const artifact of APIMES_DAEMON_PLUGIN_AUTHORING_ARTIFACTS) {
+  mkdirSync(dirname(join(OUT_DIR, artifact)), { recursive: true })
+  copyFileSync(join(ROOT, artifact), join(OUT_DIR, artifact))
+}
 for (const artifact of APIMES_DAEMON_COMPUTER_USE_RUNTIME_ARTIFACTS) {
   mkdirSync(dirname(join(OUT_DIR, artifact)), { recursive: true })
   copyFileSync(join(ROOT, 'native', ...artifact.split('/')), join(OUT_DIR, ...artifact.split('/')))
@@ -266,6 +272,7 @@ const sharedJavaScript = process.env.APIMES_DAEMON_TEMPLATE_JAVASCRIPT
 if (sharedJavaScript) {
   for (const file of [
     APIMES_DAEMON_SERVER_ENTRY_FILENAME,
+    APIMES_DAEMON_BOOT_FILENAME,
     APIMES_DAEMON_LAUNCHER_FILENAME,
     APIMES_DAEMON_CLI_ENTRY_FILENAME,
     APIMES_DAEMON_CLI_PACKAGE_FILENAME,

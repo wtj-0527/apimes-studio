@@ -9,12 +9,12 @@ import { getPreferredPairedRuntimeConnection } from '../../../../shared/remote-r
 import { resolveEnvironment } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { isAppOnlyEndpoint } from '../../../../shared/remote-runtime/pairing/runtime-relay-endpoint'
 import type { RuntimeRpcResponse } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import { runtimeEnvironmentConnectionPairingKey } from '../../../ipc/runtime-environments/connections/runtime-environment-capability-evidence'
+import { runtimeEnvironmentConnectionPairingKey } from '../../environments/connections/runtime-environment-capability-evidence'
 import {
   sharedControlConnections,
   type CachedSharedControlConnection
-} from '../../../ipc/runtime-environments/connections/runtime-environment-connection-caches'
-import { isRuntimeEnvironmentManuallyDisconnected } from '../../../ipc/runtime-environments/connectivity/runtime-environment-manual-disconnect'
+} from '../../environments/connections/runtime-environment-connection-caches'
+import { isRuntimeEnvironmentManuallyDisconnected } from '../../environments/connectivity/runtime-environment-manual-disconnect'
 import type { RpcRequest, RpcResponse } from '../core'
 import { classifyRuntimeLongPoll } from './runtime-rpc-long-poll'
 

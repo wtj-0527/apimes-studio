@@ -1,5 +1,7 @@
 import type { AttachmentTextChunk } from '../../../../src/shared/attachment-text/attachment-text-source'
 
+type SharedFile = { worktreeId: string; relativePath: string }
+
 // cancel stops a download the user walked away from, so no share sheet opens over the next screen.
 export type FileProgress = {
   bytes: number
@@ -27,6 +29,9 @@ export type FileSharer = {
   opensFolders?: () => Promise<boolean | undefined>
   /** Calls back each time the computer is reachable again, when a saved copy without a record can be checked. */
   onReconnect?: (listener: () => void) => () => void
+  /** Copies a video into the gallery; null where the phone or its app cannot. */
+  saveVideo: ((file: SharedFile) => Promise<void>) | null
+  cancelVideoSave: () => void
 }
 
 // A refusal retrying cannot fix (too large, outdated host), with copy the page can show as is.

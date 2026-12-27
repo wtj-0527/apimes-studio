@@ -2,10 +2,12 @@ import { orcaHomeDirName } from '../../../shared/branding/apimes-machine-names'
 import { legacyMachine } from '../../../shared/branding/apimes-legacy-machine'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
-import { join, relative, sep } from 'node:path'
+import { basename, dirname, join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { runProcess } from '@orca/process-host'
+import { isBunCompiledExecutable } from '#shared/runtime/bun-compiled-executable'
 import { getPackagedAppRoot } from '../../runtime/app-launch/packaged-cli-interpreter'
+import { createPluginChildEnv } from './plugin-child-env'
 import { selectPluginTestNode, type PluginTestNode } from './plugin-test-node'
 
 /** Plugin test files `orca plugin test` runs. */
@@ -21,9 +23,13 @@ const SKIPPED_DIRS = new Set([
   'coverage'
 ])
 
-/** The app this CLI belongs to: `<Resources>/app.asar.unpacked` when packaged, else the checkout. */
+/** The app this CLI belongs to: `<Resources>/app.asar.unpacked` when packaged, the server's folder
+ *  when orcad bundles the CLI into one `out/cli/index.js` or compiles it in, else the checkout. */
 export const pluginAppRoot = (): string =>
-  getPackagedAppRoot() ?? join(__dirname, '..', '..', '..', '..')
+  getPackagedAppRoot() ??
+  (isBunCompiledExecutable()
+    ? dirname(process.execPath)
+    : join(__dirname, ...(basename(__dirname) === 'cli' ? ['..', '..'] : ['..', '..', '..', '..'])))
 
 /** The files Orca ships for testing components panels, from the app this CLI belongs to. */
 export function pluginTestingFiles(appRoot = pluginAppRoot()) {
@@ -114,7 +120,6 @@ export async function runPluginTests(options: {
   const testing = pluginTestingFiles(options.appRoot)
   const selected = pluginTestRunner(options.dir)
   const node = options.node ?? (await selectPluginTestNode())
-  const env = { ...process.env, ...node.env, APIMES_STUDIO_PLUGIN_TEST_ROOT: options.dir }
   let args: string[]
   if (selected.runner === 'vitest' && selected.entry) {
     const configDir = join(options.dir, orcaHomeDirName(), 'test')
@@ -135,13 +140,18 @@ export async function runPluginTests(options: {
       ...options.files
     ]
   }
-  const result = await runProcess({
-    program: node.program,
-    args,
-    cwd: options.dir,
-    env,
-    timeoutMs: null,
-    stdio: ['ignore', options.quietStdout ? 2 : 'inherit', 'inherit']
-  })
-  return { runner: selected.runner, code: result.code ?? 1, node: node.source }
+  const child = await createPluginChildEnv({ ...process.env, ...node.env })
+  try {
+    const result = await runProcess({
+      program: node.program,
+      args,
+      cwd: options.dir,
+      env: { ...child.env, APIMES_STUDIO_PLUGIN_TEST_ROOT: options.dir },
+      timeoutMs: null,
+      stdio: ['ignore', options.quietStdout ? 2 : 'inherit', 'inherit']
+    })
+    return { runner: selected.runner, code: result.code ?? 1, node: node.source }
+  } finally {
+    await child.cleanup()
+  }
 }

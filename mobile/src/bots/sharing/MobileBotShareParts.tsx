@@ -4,12 +4,16 @@ import type { ReactNode } from 'react'
 import { Pressable, View } from 'react-native'
 import { Check, Eye } from '../../components/icons/app-icons'
 import { BOT_SHARE_MAX_PICKS } from '../../../../src/shared/rpc-contract/bots-share-params'
-import { allMemory, pickedOf, toggled } from '../../../../src/shared/bots/bot-share-pick-lists'
+import {
+  allMemory,
+  pickedOf,
+  toggled
+} from '../../../../src/shared/bots/sharing/bot-share-pick-lists'
 import {
   pickedSkillNames,
   toggledOutside,
   unpackableSkills
-} from '../../../../src/shared/bots/bot-share-skill-picks'
+} from '../../../../src/shared/bots/sharing/bot-share-skill-picks'
 import { TextField } from '../../components/composer-input/TextField'
 import { ListRow } from '../../components/list/ListGroup'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'

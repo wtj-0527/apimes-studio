@@ -8,7 +8,7 @@ const keybindingMountSpy = vi.fn()
 const keybindingUnmountSpy = vi.fn()
 const mountOrder: string[] = []
 
-vi.mock('./hooks/app-commands/use-global-keybindings', () => ({
+vi.mock('./app-shell/app-commands/use-global-keybindings', () => ({
   useGlobalKeybindings: () => {
     useEffect(() => {
       keybindingMountSpy()

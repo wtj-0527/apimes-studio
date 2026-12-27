@@ -16,7 +16,7 @@ import * as cohorts from './new-profile-cohort-seeds'
 import { migrateAppRailSettings } from '../../../../shared/settings/app-rail-settings'
 
 export class LoadedCohortMigrationOperations {
-  constructor(private readonly runtime: Pick<StoreRuntimeState, 'loadNeedsSave'>) {}
+  constructor(private readonly runtime: Pick<StoreRuntimeState, 'load'>) {}
 
   /** Freezes each rollout's new-or-existing cohort on first load, before a save makes a fresh install look existing. */
   migrateCohortSeeds(state: PersistedState, fileExistedOnLoad: boolean): PersistedState {
@@ -32,7 +32,7 @@ export class LoadedCohortMigrationOperations {
         continue
       }
       // Freeze each rollout's cohort before saving makes a fresh install appear existing.
-      this.runtime.loadNeedsSave = true
+      this.runtime.load.requestSave()
       state = {
         ...state,
         settings: {
@@ -47,7 +47,7 @@ export class LoadedCohortMigrationOperations {
     // Not defaults: a writer that spreads defaults into saved settings would turn existing profiles off.
     for (const key of cohorts.EXISTING_PROFILE_ON_COHORT_KEYS) {
       if (typeof state.settings?.[key] !== 'boolean') {
-        this.runtime.loadNeedsSave = true
+        this.runtime.load.requestSave()
         state = {
           ...state,
           settings: {
@@ -65,7 +65,7 @@ export class LoadedCohortMigrationOperations {
       }
     }
     if (state.settings?.claudeCodeThemeSyncOffer === undefined) {
-      this.runtime.loadNeedsSave = true
+      this.runtime.load.requestSave()
       // Why every profile: settings.json is global, so even a fresh profile must not restyle Claude Code unasked.
       state = {
         ...state,
@@ -102,7 +102,7 @@ export class LoadedCohortMigrationOperations {
       saved?.nativeChatProviders,
       audience.basis === 'chat-ui-on'
     )
-    this.runtime.loadNeedsSave = true
+    this.runtime.load.requestSave()
     return { ...state, settings: { ...state.settings, ...launchSettings } }
   }
 
@@ -118,7 +118,7 @@ export class LoadedCohortMigrationOperations {
     if (typeof saved?.nativeChatResumeWorkOnRestart === 'boolean') {
       return state
     }
-    this.runtime.loadNeedsSave = true
+    this.runtime.load.requestSave()
     return { ...state, settings: { ...state.settings, nativeChatResumeWorkOnRestart: false } }
   }
 
@@ -126,7 +126,7 @@ export class LoadedCohortMigrationOperations {
   seedWorktreeCardStyle(state: PersistedState, savedProfile: unknown): PersistedState {
     if (!isPlainRecord(savedProfile) || cohorts.isTelemetryOnlyProfile(savedProfile)) {
       // Why: a new profile starts on Minimal (v2) with no card-style choice, so there is nothing to try or announce.
-      this.runtime.loadNeedsSave = true
+      this.runtime.load.requestSave()
       return {
         ...state,
         ui: { ...state.ui, ...cohorts.NEW_PROFILE_UI_SEEDS }
@@ -138,7 +138,7 @@ export class LoadedCohortMigrationOperations {
     if (!missingStyle && !missingV2) {
       return state
     }
-    this.runtime.loadNeedsSave = true
+    this.runtime.load.requestSave()
     return {
       ...state,
       settings: {
@@ -165,7 +165,7 @@ export class LoadedCohortMigrationOperations {
     if (!patch && !keepPluginsHidden) {
       return state
     }
-    this.runtime.loadNeedsSave = true
+    this.runtime.load.requestSave()
     return {
       ...state,
       settings: {
@@ -188,7 +188,7 @@ export class LoadedCohortMigrationOperations {
     if (typeof saved?.showMobileButton === 'boolean') {
       return state
     }
-    this.runtime.loadNeedsSave = true
+    this.runtime.load.requestSave()
     return { ...state, settings: { ...state.settings, showMobileButton: true } }
   }
 
@@ -206,7 +206,7 @@ export class LoadedCohortMigrationOperations {
       if (combined === both) {
         return state
       }
-      this.runtime.loadNeedsSave = true
+      this.runtime.load.requestSave()
       return {
         ...state,
         settings: {
@@ -217,7 +217,7 @@ export class LoadedCohortMigrationOperations {
       }
     }
     const fresh = !isPlainRecord(savedProfile) || cohorts.isTelemetryOnlyProfile(savedProfile)
-    this.runtime.loadNeedsSave = true
+    this.runtime.load.requestSave()
     return {
       ...state,
       settings: {
@@ -249,7 +249,7 @@ export class LoadedCohortMigrationOperations {
     if (!telemetry || telemetry.protectedMilestones?.installCohort !== undefined) {
       return state
     }
-    this.runtime.loadNeedsSave = true
+    this.runtime.load.requestSave()
     return {
       ...state,
       settings: {
@@ -287,7 +287,7 @@ export class LoadedCohortMigrationOperations {
       typeof existing?.existedBeforeTelemetryRelease === 'boolean'
         ? existing.existedBeforeTelemetryRelease
         : fileExistedOnLoad
-    this.runtime.loadNeedsSave = true
+    this.runtime.load.requestSave()
     return {
       ...state,
       settings: {

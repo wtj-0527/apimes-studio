@@ -16,7 +16,7 @@ import { RemoteRuntimeSharedControlConnection } from '../../../shared/remote-run
 import {
   connectionDiagnostics,
   sharedRequest
-} from '../../ipc/runtime-environments/connections/runtime-environment-shared-request'
+} from '../../runtime/environments/connections/runtime-environment-shared-request'
 import { DESKTOP_ENDPOINT, type DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 

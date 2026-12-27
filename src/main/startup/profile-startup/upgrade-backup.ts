@@ -3,7 +3,7 @@ import { app, BrowserWindow, dialog } from 'electron'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { prepareEarlyMainUiLanguage, translateMain } from '../../i18n/main-i18n'
-import { onHostShutdown, isHostStoppingOrShuttingDown } from '../quit/host-shutdown-state'
+import { onHostShutdown, isHostStoppingOrShuttingDown } from '../../host/host-shutdown-state'
 import {
   backupBeforeUpgrade,
   cleanupUpgradeBackup

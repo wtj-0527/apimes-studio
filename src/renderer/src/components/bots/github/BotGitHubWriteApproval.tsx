@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch'
 import { useTranslate } from '@/i18n/use-translate'
 import { callBotRpc } from '@/lib/bot-hosts'
 import type { Bot } from '../../../../../shared/bot-types'
-import { botErrorMessage } from '../bot-presentation'
+import { botErrorMessage } from '../core/bot-presentation'
 
 export function BotGitHubWriteApproval({ bot }: { bot: Bot }): React.JSX.Element {
   const t = useTranslate()

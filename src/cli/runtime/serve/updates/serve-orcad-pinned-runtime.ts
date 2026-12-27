@@ -3,7 +3,6 @@ import { join } from 'node:path'
 import {
   APIMES_DAEMON_LAUNCHER_FILENAME,
   APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME,
-  APIMES_DAEMON_SERVER_ENTRY_FILENAME,
   orcadNodeRuntimeRelativePath
 } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
@@ -42,8 +41,8 @@ export async function pinnedNodeRuntime(
 export type ResolvedSlotRuntime = {
   isStandalone: boolean
   runtime: string
+  /** The launcher, which verifies the server and enables the compile cache. */
   entry: string
-  launcherEntry: string
   nodeSha256: string | null
 }
 
@@ -58,7 +57,6 @@ export async function resolveOrcadSlotRuntime(
       isStandalone: true,
       runtime: standalone,
       entry: '',
-      launcherEntry: '',
       nodeSha256: null
     }
   }
@@ -69,8 +67,7 @@ export async function resolveOrcadSlotRuntime(
   return {
     isStandalone: false,
     runtime: pinned.runtime,
-    entry: join(dir, APIMES_DAEMON_SERVER_ENTRY_FILENAME),
-    launcherEntry: join(dir, APIMES_DAEMON_LAUNCHER_FILENAME),
+    entry: join(dir, APIMES_DAEMON_LAUNCHER_FILENAME),
     nodeSha256: pinned.nodeSha256
   }
 }

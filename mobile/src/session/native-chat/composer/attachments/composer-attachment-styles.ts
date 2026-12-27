@@ -6,7 +6,7 @@ import { themedStyleSheet } from '../../../../theme/themed-styles'
 export const THUMB_SIZE = 58
 // Items sit 12pt in from the composer box's edge (box padding plus strip padding).
 export const ITEM_RADIUS = concentricRadius(radii.floating, 12)
-export const stylesSheet = themedStyleSheet((colors) => ({
+export const composerAttachmentStylesSheet = themedStyleSheet((colors) => ({
   strip: {
     flexGrow: 0,
     marginBottom: 10

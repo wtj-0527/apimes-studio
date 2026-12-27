@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { setApimesUpstreamTestMode } from '../../shared/branding/apimes-fork-mode'
-import { BOT_AGENTS } from '../../shared/bots/bot-agents'
+import { BOT_AGENTS } from '../../shared/bots/core/bot-agents'
 import { CHAT_APP_SOURCES } from '../../shared/connectors/chat-app-registry'
 
 const platformDescriptor = Object.getOwnPropertyDescriptor(process, 'platform')!
@@ -32,12 +32,12 @@ it.each(['darwin', 'linux', 'win32'])(
   async (platform) => {
     setApimesUpstreamTestMode(false)
     Object.defineProperty(process, 'platform', { value: platform })
-    const bot = await import('./bot-preamble')
-    const { formatBotRulesUpdate } = await import('../../shared/bots/bot-rules-update-text')
+    const bot = await import('./turns/bot-preamble')
+    const { formatBotRulesUpdate } = await import('../../shared/bots/turns/bot-rules-update-text')
     expect(bot.BOT_ORCA_CLI).toBe(
       platform === 'win32' ? 'apimes' : '"${APIMES_STUDIO_CLI_COMMAND:-apimes}"'
     )
-    const { lookAroundPrompt } = await import('./bot-look-around-prompt')
+    const { lookAroundPrompt } = await import('./look-around/bot-look-around-prompt')
     const history = { open: [], started: [], dismissed: [] }
     expect(lookAroundPrompt({ focus: '', history })).not.toMatch(/orca/i)
     expect(lookAroundPrompt({ focus: 'Orca issues', history })).toContain('Orca issues')

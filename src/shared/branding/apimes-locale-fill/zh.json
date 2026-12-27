@@ -14,9 +14,6 @@
     }
   },
   "bots": {
-    "folders": {
-      "hiddenByHost": "主机筛选条件隐藏了 {{name}}。"
-    },
     "github": {
       "account": {
         "descriptionOnHostPluralV2": "{{host}} 的 Bot 在 GitHub 上以这些账号工作。每个 Bot 负责哪些仓库、什么时候接手、谁能叫它，在它的连接器里设置。",
@@ -68,28 +65,11 @@
         "reviewPrompt": "有人评审了这个拉取请求。逐条处理评审意见。",
         "title": "自动接手"
       }
-    },
-    "pins": {
-      "also": "同时置顶：",
-      "last": "最后一个待处理决定",
-      "position": "{{name}}，第 {{at}} 项，共 {{count}} 项",
-      "removed": "已取消置顶 {{name}}",
-      "saveFailed": "无法在此设备保存置顶项。"
     }
   },
-  "components": {
-    "native-chat": {
-      "question": {
-        "backToDraft": "返回草稿",
-        "full": "完整内容",
-        "less": "收起",
-        "question": "问题"
-      }
-    },
-    "terminalPane": {
-      "TerminalContextMenu": {
-        "copyId": "复制 ID"
-      }
+  "ephemeralVm": {
+    "errors": {
+      "recipeTrustMismatch": "配方 {{recipeId}} 在 orca.yaml 中已更改，需要批准后才能运行"
     }
   },
   "settings": {
@@ -100,11 +80,6 @@
     "navigation": {
       "browse": "浏览设置",
       "skip": "跳至设置内容"
-    }
-  },
-  "wslMove": {
-    "orchestrator": {
-      "distroReplacedWindowNotSaved": "未移动任何内容。请检查所有窗口中未保存的更改，分别备份各版本后再重试移至主机。"
     }
   }
 }

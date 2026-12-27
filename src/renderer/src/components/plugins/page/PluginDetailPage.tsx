@@ -31,7 +31,7 @@ import { installedPluginControls, type InstalledRowHandlers } from '../list/Plug
 import { PluginChips } from '../list/PluginChips'
 import type { PluginPagePreview } from '../state/use-plugin-catalog'
 import type { PluginLogsState } from '../state/use-plugin-logs'
-import { pluginPublisherNotice } from '../presentation/plugin-publisher-trust'
+import { pluginPublisherNotice } from '@/store/plugins/installation/plugin-publisher-trust'
 import { PluginNotOfficialWarning } from '../review/PluginNotOfficialWarning'
 import {
   pluginAuthor,
@@ -45,7 +45,7 @@ import {
 import { PluginAuthorByline, PluginMoreFromAuthor } from './PluginAuthor'
 import { PluginPageIcon } from './PluginPageIcon'
 import { PluginAccessBadge } from './PluginAccessBadge'
-import { sourceLabel } from '../presentation/apimes-plugin-catalog-name'
+import { sourceLabel } from '../presentation/plugin-source-label'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { verbatim } from '../../../../../shared/branding/apimes-brand'
 

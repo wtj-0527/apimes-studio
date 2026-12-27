@@ -1,13 +1,13 @@
 import { createElement } from 'react'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { BotChatTreeWorker } from '../../../../src/shared/bots/bot-chat-tree'
-import { botItemLinksByImportance } from '../../../../src/shared/bots/bot-item-link-order'
+import type { BotChatTreeWorker } from '../../../../src/shared/bots/chat-tree/bot-chat-tree'
+import { botItemLinksByImportance } from '../../../../src/shared/bots/items/bot-item-link-order'
 import {
   botItemLinkSearch,
   botItemLinkSearchIndex
-} from '../../../../src/shared/bots/bot-item-link-search'
-import type { BotItemLinkView } from '../../../../src/shared/bots/bot-items'
+} from '../../../../src/shared/bots/items/bot-item-link-search'
+import type { BotItemLinkView } from '../../../../src/shared/bots/items/bot-items'
 import type { Translate } from '../../i18n/mobile-i18n'
 import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
 import { MobileBotWorkerRow } from '../chat-tree/MobileBotWorkerRow'

@@ -1,4 +1,4 @@
-import { FolderGit2, Plus, SlidersHorizontal } from '../../components/icons/app-icons'
+import { FolderGit2, Plus, ListFilter } from '../../components/icons/app-icons'
 import { useCallback, useMemo, useState, type ReactElement } from 'react'
 import { View, type RefreshControlProps, type StyleProp, type ViewStyle } from 'react-native'
 import { MobileStateView } from '../../components/feedback/MobileStateView'
@@ -240,7 +240,7 @@ export function MobileHomeWorkspaces(props: {
           // The tab bar under it already keeps clear of the home indicator.
           bottomInset={0}
           leading={{
-            icon: SlidersHorizontal,
+            icon: ListFilter,
             accessibilityLabel:
               filterCount === 0
                 ? t('hostScreen.workspaceOptionsSheet.workspaceOptions', 'Workspace options')

@@ -60,8 +60,8 @@ vi.mock('../agent-hooks/installation/scripts/windows-native-hook-publish', () =>
   publishBundledWindowsNativeHookExecutable: vi.fn(async () => {})
 }))
 
-import { ANTIGRAVITY_EVENTS, type AntigravityEvent } from './hook-events'
-import { AntigravityHookService } from './hook-service'
+import { ANTIGRAVITY_EVENTS, type AntigravityEvent } from './hooks/hook-events'
+import { AntigravityHookService } from './hooks/hook-service'
 
 const configPath = (): string => join(home.dir, '.gemini', 'config', 'hooks.json')
 

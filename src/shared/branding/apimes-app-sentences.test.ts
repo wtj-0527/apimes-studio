@@ -3,7 +3,7 @@ import { errorResponse, successResponse } from '../../main/runtime/rpc/responses
 import { AGENT_SESSION_RESTART_CONTINUATION_NOTE } from '../agent-session/lifecycle/stopping/agent-session-restart-continuation'
 import { isRecoverableRemoteRuntimeConnectionError } from '../remote-runtime/remote-runtime-client-error-classification'
 import { REMOTE_RUNTIME_UNREACHABLE_RE } from '../remote-runtime/remote-runtime-connection-hint'
-import { connectorOfferThreadNote } from '../bots/bot-connector-offer-thread-note'
+import { connectorOfferThreadNote } from '../bots/connectors/bot-connector-offer-thread-note'
 import { brandAppSentences, brandResultReasons } from './apimes-app-sentences'
 import catalog from './apimes-app-sentences.json'
 import { setApimesUpstreamTestMode } from './apimes-fork-mode'

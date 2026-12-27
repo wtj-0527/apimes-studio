@@ -1,4 +1,4 @@
-import { botOwnChatTree } from '../../../src/shared/bots/bot-chat-tree'
+import { botOwnChatTree } from '../../../src/shared/bots/chat-tree/bot-chat-tree'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useQueries, type QueryObserverResult } from '@tanstack/react-query'
 import { useRpcClientContext } from '../transport/connection/client-context'

@@ -1,11 +1,11 @@
 import { existsSync, mkdirSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
-import { resolveOpenCodeConfigDirectory } from '../../../shared/agent-launch/plugins/opencode/opencode-config-directory'
-import { isInstalledOpenCodePluginCurrent } from '../../../shared/agent-launch/plugins/opencode/opencode-installed-plugin'
-import { writeCanonicalOpenCodePluginAtomically } from '../../../shared/agent-launch/plugins/opencode/opencode-plugin-atomic-write'
-import { writeOpenCodeTuiPlugin } from '../../../shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
+import { resolveOpenCodeConfigDirectory } from '#shared/agent-launch/plugins/opencode/opencode-config-directory'
+import { isInstalledOpenCodePluginCurrent } from '#shared/agent-launch/plugins/opencode/opencode-installed-plugin'
+import { writeCanonicalOpenCodePluginAtomically } from '#shared/agent-launch/plugins/opencode/opencode-plugin-atomic-write'
+import { writeOpenCodeTuiPlugin } from '#shared/agent-launch/plugins/opencode/opencode-tui-plugin-install'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
-import { errorMessage } from '../../../shared/errors/error-message'
+import { errorMessage } from '#shared/errors/error-message'
 
 const RELAY_HOOKS_DIR = orcaFileName('.orca-relay')
 

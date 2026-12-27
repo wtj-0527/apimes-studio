@@ -17,14 +17,15 @@ import {
   POSIX_HOOK_STDIN_DRAIN_COMMAND,
   WINDOWS_GIT_BASH_HOOK_ENVIRONMENT_GUARD
 } from '../scripts/hook-stdin-contract'
+import { escapeRegex } from '#shared/text/regex-escaping'
 
 const SIMPLE_ENV_ASSIGNMENT =
   /^[A-Za-z_][A-Za-z0-9_]*=(?:'[^']*'(?:\\''[^']*')*|"[^"\r\n`$]*"|[^\s;&|<>\r\n`"'$]+)[ \t]+/
 const DIRECT_POSIX_SHELL_PREFIX = /^(?:\/bin\/sh|sh|bash)[ \t]+/
 const POSIX_WRAPPER_LEADING_PREFIXES = [
-  new RegExp(`^${escapeRegExp(POSIX_HOOK_ASYNC_FLAG)}`),
+  new RegExp(`^${escapeRegex(POSIX_HOOK_ASYNC_FLAG)}`),
   /^:\s+orca-agent-hook-form=\d+;\s*/,
-  new RegExp(`^${escapeRegExp(HOOK_PARENT_CAPTURE)}`),
+  new RegExp(`^${escapeRegex(HOOK_PARENT_CAPTURE)}`),
   /^\[ -n "\$\{APIMES_STUDIO_PANE_KEY-[^"\r\n]*" \]\s*\|\|\s*exit 0;\s*/
 ]
 const COPILOT_EVENT_SET: ReadonlySet<string> = new Set(COPILOT_EVENTS)
@@ -34,18 +35,14 @@ const WINDOWS_CMD_DIRECT_LAUNCHER =
   /^(?:[^\s;&|<>\r\n"']*[\\/])?cmd(?:\.exe)?\s+\/d\s+\/c\s+([^\s;&|<>\r\n"']+)(?:\s+([A-Za-z0-9_.-]+))?$/i
 
 export const NATIVE_EXE_SUFFIX = new RegExp(
-  `(?:^|/)agent-hooks/${escapeRegExp(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`
+  `(?:^|/)agent-hooks/${escapeRegex(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`
 )
 const STRICT_ORCA_NATIVE_EXE = withOrcaHomeDir(
   new RegExp(
-    `^(?:[A-Za-z]:\\/+|\\/+)(?:[^/\\r\\n]+\\/+)*\\.orca\\/agent-hooks\\/${escapeRegExp(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`,
+    `^(?:[A-Za-z]:\\/+|\\/+)(?:[^/\\r\\n]+\\/+)*\\.orca\\/agent-hooks\\/${escapeRegex(WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME)}$`,
     'i'
   )
 )
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}
 
 const isAllowedBatchArg = (agent: string, arg: string | undefined): boolean =>
   arg === undefined || (agent === 'copilot' && COPILOT_EVENT_SET.has(arg))

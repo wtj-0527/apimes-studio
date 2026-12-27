@@ -133,10 +133,12 @@ export async function startCodexSharedServer(
     server.keep.serverStartTimeMs = (await readProcessStartTimeMs(connection.pid)) ?? undefined
   }
   try {
+    // The native chat pool negotiates once; individual leases never send initialize to Codex.
     server.initializeResult = await initializeCodexAppServerConnection(
       connection,
       INITIALIZE_TIMEOUT_MS,
-      server.spec.codexVersion
+      server.spec.codexVersion,
+      { mcpApps: true }
     )
     initialized = true
     reattached = connection.relay?.reattached === true
@@ -158,6 +160,6 @@ export async function startCodexSharedServer(
   }
   if (connection.relay?.reattached) {
     // Its replay flows once the kept answer to initialize is in.
-    connection.relay.releaseOutput()
+    void connection.relay.releaseOutput()
   }
 }

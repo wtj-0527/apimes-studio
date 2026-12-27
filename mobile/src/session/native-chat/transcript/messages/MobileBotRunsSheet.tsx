@@ -9,7 +9,7 @@ import {
   Clock
 } from '../../../../components/icons/app-icons'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
-import type { AutomationResultNote } from '../../../../../../src/shared/bots/bot-automation-result-note'
+import type { AutomationResultNote } from '../../../../../../src/shared/bots/automations/bot-automation-result-note'
 import { nativeChatBotUpdateLine } from '../../../../../../src/shared/native-chat/transcript/bot-chat/native-chat-bot-update-line'
 import { nativeChatNoticeBlock } from '../../../../../../src/shared/native-chat/transcript/notices/native-chat-notice'
 import { BottomDrawer } from '../../../../components/bottom-drawer/BottomDrawer'

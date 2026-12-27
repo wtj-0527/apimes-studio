@@ -5,12 +5,12 @@ import { RuntimeClientError } from '../../runtime/connection/types'
 import {
   injectedSessionAddress,
   readInjectedAgentSessionId
-} from '../../../shared/agent-session/lifecycle/launch/agent-session-caller-env'
+} from '#shared/agent-session/lifecycle/launch/agent-session-caller-env'
 import {
   SESSION_ADDRESS_PREFIX,
   isSessionAddress
-} from '../../../shared/agent-session/identity/orca-session-address-prefix'
-import { isBackgroundWakeSender } from '../../../shared/orchestration/mailbox/background-wake-sender'
+} from '#shared/agent-session/identity/orca-session-address-prefix'
+import { isBackgroundWakeSender } from '#shared/orchestration/mailbox/background-wake-sender'
 
 export function refuseConflictingSessionCallerFlags(
   spec: CommandSpec | undefined,

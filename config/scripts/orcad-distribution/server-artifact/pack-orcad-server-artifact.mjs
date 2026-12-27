@@ -17,7 +17,7 @@ import { c as createTar } from 'tar'
 import {
   APIMES_DAEMON_NODE_RUNTIME_DIR_PREFIX,
   APIMES_DAEMON_RUNTIMES_DIRNAME,
-  APIMES_DAEMON_SERVER_ENTRY_FILENAME,
+  APIMES_DAEMON_LAUNCHER_FILENAME,
   APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME,
   APIMES_DAEMON_TEMPLATE_TARGETS_DIR,
   APIMES_DAEMON_CLI_PACKAGE_FILENAME,
@@ -152,14 +152,23 @@ function stageSlot(templateDir, target, slotDir, expectedRuntime = null) {
       isOrcadExecutableArtifact(filename)
     )
   }
-  // Hashed like a desktop slot without the optional browser, which this tarball omits.
+  // Templates omit this optional driver unless their build asks for it.
+  const { browserName = null, browserSha256 } = targetManifest
+  if (browserName) {
+    copyVerified(
+      join(templateDir, APIMES_DAEMON_TEMPLATE_TARGETS_DIR, target, browserName),
+      join(slotDir, browserName),
+      browserSha256,
+      true
+    )
+  }
   const version = computeOrcadFullVersion(slotDir, {
     target,
-    agentBrowserFilename: null,
+    agentBrowserFilename: browserName,
     standalone
   })
   writeFileSync(join(slotDir, APIMES_DAEMON_VERSION_FILENAME), `${version}\n`)
-  return { version, standalone }
+  return { version, standalone, bunVersion: manifest.bunVersion ?? null }
 }
 
 // Why sh: it must run before any Node exists on the host. ELECTRON_RUN_AS_NODE=1 is how the packaged
@@ -209,7 +218,7 @@ exec "$root/${SLOT_DIR}/apimes-studiod" --config=/dev/null --no-env-file "$root/
 function selectionEntryScript(standalone = false) {
   const selectionExpr = standalone
     ? `{ kind: 'orcad', runtime: join(slot, 'apimes-studiod'), entry: '', version }`
-    : `{ kind: 'orcad', runtime: process.execPath, entry: join(slot, ${JSON.stringify(APIMES_DAEMON_SERVER_ENTRY_FILENAME)}), version }`
+    : `{ kind: 'orcad', runtime: process.execPath, entry: join(slot, ${JSON.stringify(APIMES_DAEMON_LAUNCHER_FILENAME)}), version }`
   return `'use strict'
 // Answers \`orca serve\`'s runtime question for the server-only artifact (src/shared/orcad-local-serve-selection.ts).
 const { readFileSync } = require('node:fs')
@@ -279,12 +288,11 @@ export async function packOrcaServerArtifact({
   rmSync(stagingRoot, { recursive: true, force: true })
   mkdirSync(staging, { recursive: true })
 
-  const { version: orcadVersion, standalone } = stageSlot(
-    templateDir,
-    target,
-    join(staging, SLOT_DIR),
-    expectedRuntime
-  )
+  const {
+    version: orcadVersion,
+    standalone,
+    bunVersion
+  } = stageSlot(templateDir, target, join(staging, SLOT_DIR), expectedRuntime)
   const metadata = JSON.parse(
     readFileSync(join(staging, SLOT_DIR, APIMES_DAEMON_CLI_PACKAGE_FILENAME), 'utf8')
   )
@@ -320,9 +328,11 @@ export async function packOrcaServerArtifact({
   mkdirSync(dirname(selectionEntry), { recursive: true })
   writeFileSync(selectionEntry, selectionEntryScript(standalone))
   const runtimeLine = standalone ? 'runtime standalone-bun' : `node ${NODE_RUNTIME_PIN.version}`
+  // A host that failed on one Bun version is never offered it again, so the client must know it.
+  const bunVersionLine = bunVersion ? `bun ${bunVersion}\n` : ''
   writeFileSync(
     join(staging, 'VERSION'),
-    `orca ${appVersion}\norcad ${orcadVersion}\n${runtimeLine}\ntarget ${target}\n`
+    `orca ${appVersion}\norcad ${orcadVersion}\n${runtimeLine}\ntarget ${target}\n${bunVersionLine}`
   )
   copyFileSync(join(root, 'LICENSE'), join(staging, 'LICENSE'))
   if (!standalone) {

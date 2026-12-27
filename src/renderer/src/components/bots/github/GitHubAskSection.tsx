@@ -16,7 +16,7 @@ import {
 } from '../../../../../shared/connector-bot-github-contract'
 import { gitHubAskExample } from '../../../../../shared/bots/github-ask'
 import { BotConnectorSection } from '../connectors/bot-connector-people'
-import { useBotHostLabel } from '../use-bot-host-label'
+import { useBotHostLabel } from '../hosts/use-bot-host-label'
 import { botGitHubErrorMessage } from './bot-github-copy'
 
 /** The other bots on `bot`'s computer that answer on GitHub. */

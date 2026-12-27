@@ -8,7 +8,7 @@ import { useGitHubSettingsTarget } from './github-settings-target'
 import { refreshAfterConnectorConnect } from '@/lib/connector-connect-refresh'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
+import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-context'
 import { SettingsSubsectionHeader } from '@/components/settings/form-controls/SettingsFormControls'
 import {
   SETTINGS_GROUP_BLOCK_CLASS,

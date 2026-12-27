@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import {
+  APIMES_DAEMON_BOOT_FILENAME,
   APIMES_DAEMON_LAUNCHER_FILENAME,
   APIMES_DAEMON_NATIVE_CHAT_VISUALS_ARTIFACTS,
   APIMES_DAEMON_RIPGREP_LICENSE_ARTIFACTS,
@@ -24,9 +25,11 @@ function rootWorkerEntries(filenames: string[]): string[] {
 // which no build emits; the bundles emit computer-sidecar.js).
 it('standalone slots ship exactly the Node slots’ worker entries', () => {
   const nodeWorkers = rootWorkerEntries(orcadTemplateCommonFilenames([])).filter(
-    // The compiled orcad binary replaces the launcher and server bundles.
+    // The compiled orcad binary replaces the launcher, boot and server bundles.
     (name) =>
-      name !== APIMES_DAEMON_LAUNCHER_FILENAME && name !== APIMES_DAEMON_SERVER_ENTRY_FILENAME
+      name !== APIMES_DAEMON_LAUNCHER_FILENAME &&
+      name !== APIMES_DAEMON_BOOT_FILENAME &&
+      name !== APIMES_DAEMON_SERVER_ENTRY_FILENAME
   )
   expect(rootWorkerEntries(orcadStandaloneTemplateCommonFilenames([]))).toEqual(nodeWorkers)
 })

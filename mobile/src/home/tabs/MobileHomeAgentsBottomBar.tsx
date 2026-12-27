@@ -1,4 +1,4 @@
-import { Plus, SlidersHorizontal } from '../../components/icons/app-icons'
+import { Plus, ListFilter } from '../../components/icons/app-icons'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import {
@@ -58,7 +58,7 @@ export function MobileHomeAgentsBottomBar({
         // The tab bar under it already keeps clear of the home indicator.
         bottomInset={0}
         leading={{
-          icon: SlidersHorizontal,
+          icon: ListFilter,
           accessibilityLabel:
             count === 0
               ? t('agents.filterSheet.title', 'Filter')

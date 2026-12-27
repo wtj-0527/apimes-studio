@@ -16,6 +16,7 @@ import {
   findSourceControlAgentBinary,
   spawnSourceControlAgent
 } from '../text-generation/execution/source-control-agent-launch'
+import { mayStartLastingProcess } from '../text-generation/execution/lasting-agent-process'
 import { killSourceControlAgentProcess } from '../text-generation/execution/source-control-agent-termination'
 import {
   cleanupOwnedAntigravityConversations,
@@ -169,7 +170,8 @@ export async function runAvatarImageAgent(input: {
           ...launch,
           binary,
           args: avatarImageAgentArgs(agent, cwd, prompt, input.codexArgs ?? []),
-          stdinMode: agent === 'codex' ? 'pipe' : 'ignore'
+          stdinMode: agent === 'codex' ? 'pipe' : 'ignore',
+          mayStartLastingProcess: mayStartLastingProcess(agent, 'prompt')
         })
       } catch (error) {
         console.error('[avatar-generation] Failed to start the image agent:', error)

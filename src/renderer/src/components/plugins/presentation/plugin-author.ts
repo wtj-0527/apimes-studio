@@ -4,7 +4,7 @@ import type { Translate } from '@/i18n/use-translate'
 import { pluginEntryManagingTeams, type PluginListEntry } from '../list/plugin-list-entries'
 import { LOCAL_PLUGIN_PUBLISHER } from '../../../../../shared/plugins/installation/plugin-publisher-derivation'
 import { sanitizePluginDisplayText } from '../../../../../shared/plugins/manifest/plugin-display-text'
-import { isUpstreamDefaultCatalog } from './apimes-plugin-catalog-name'
+import { isUpstreamDefaultCatalog } from '@/store/plugins/installation/apimes-plugin-catalog-name'
 
 export type PluginAuthor = {
   publisher: string

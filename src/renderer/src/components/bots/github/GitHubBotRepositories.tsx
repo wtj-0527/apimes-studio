@@ -8,7 +8,7 @@ import { updateBot } from '@/lib/bot-catalog'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { ConnectorGitHubInstallation } from '../../../../../shared/connector-bot-github-contract'
 import { CONNECTOR_CLIENT_LIMITS } from '../../../../../shared/connectors/connector-client-limits'
-import { botErrorMessage } from '../bot-presentation'
+import { botErrorMessage } from '../core/bot-presentation'
 import { BotConnectorSection } from '../connectors/bot-connector-people'
 import { gitHubReposAfter, gitHubReposWith } from '../../../../../shared/bots/github-repo-scope'
 

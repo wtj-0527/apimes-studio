@@ -29,7 +29,6 @@ import {
   publishRemoteOrcadInstall
 } from './orcad-remote-stage-install'
 import * as reuse from './orcad-remote-stage-reuse'
-export { OrcadInstallHolderLostError, OrcadInstallTakenOverError }
 import {
   fenceLocalInstall,
   publishLocalOrcadInstall,
@@ -37,6 +36,7 @@ import {
 } from './orcad-local-install'
 import { combineInstallSignals } from './remote-install-transport'
 import { isRemoteInstallComplete } from './remote-versioned-install'
+import type { RemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 
 export async function installOrcadBundle(
   options: reuse.InstallOrcadBundleOptions,
@@ -96,7 +96,8 @@ export async function installOrcadBundle(
     ? { ...slotModel, requiredArtifacts: () => [...requiredArtifacts] }
     : {
         ...slotModel,
-        requiredArtifacts: (host) => slotModel.requiredArtifacts(host, options.target)
+        requiredArtifacts: (host: RemoteHostPlatform) =>
+          slotModel.requiredArtifacts(host, options.target)
       }
   if (!reuseOnlySweep && !localNodeDigest) {
     const preLockReuse = await reuse.checkCompleteSlotReuseBeforeLock({
@@ -237,6 +238,7 @@ export async function installOrcadBundle(
       conn,
       host: options.host,
       localOrcadDir: options.localOrcadDir,
+      packed: options.packed,
       remoteDir,
       target: options.target,
       installModel,

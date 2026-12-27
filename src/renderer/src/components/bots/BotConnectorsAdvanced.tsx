@@ -1,7 +1,7 @@
 import React, { useId, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import { BotFoldChevron } from './BotFoldChevron'
+import { BotFoldChevron } from './sidebar/BotFoldChevron'
 
 /** "Advanced", folded until opened: where Webhooks sit so they don't take the main list's place. */
 export function BotConnectorsAdvanced({

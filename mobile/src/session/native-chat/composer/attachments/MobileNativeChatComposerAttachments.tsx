@@ -20,7 +20,7 @@ import { createElement, useContext, useState } from 'react'
 import { MobileImageViewer } from '../../../../files/media/presentation/MobileImageViewer'
 import { MobileImageViewerActions } from '../../visual/MobileImageViewerActions'
 import { chatTextAttachmentName } from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
-import { stylesSheet } from './composer-attachment-styles'
+import { composerAttachmentStylesSheet } from './composer-attachment-styles'
 
 function composerFileMeta(
   file: Pick<PendingNativeChatFile, 'name' | 'mime' | 'byteLength'>,
@@ -56,7 +56,7 @@ function ComposerImageThumb({
   onRemove?: (id: string) => void
 }): React.JSX.Element {
   const colors = useMobileColors()
-  const styles = useThemedStyles(stylesSheet)
+  const styles = useThemedStyles(composerAttachmentStylesSheet)
   const t = useMobileTranslation()
   const { uri, loading, onError } = useMobileComposerImagePreview(image, imageSource)
   const label = imageLabel(image.path, t)
@@ -128,7 +128,7 @@ export function MobileNativeChatComposerAttachments({
   numbered?: boolean
 }): React.JSX.Element | null {
   const colors = useMobileColors()
-  const styles = useThemedStyles(stylesSheet)
+  const styles = useThemedStyles(composerAttachmentStylesSheet)
   const t = useMobileTranslation()
   const locale = useMobileUiLocale()
   const onOpenFile = useMobileNativeChatOpenFile()
@@ -286,7 +286,7 @@ export function MobileNativeChatComposerAttachments({
 
 function RemoveBadge({ label, onPress }: { label: string; onPress: () => void }) {
   const colors = useMobileColors()
-  const styles = useThemedStyles(stylesSheet)
+  const styles = useThemedStyles(composerAttachmentStylesSheet)
   return (
     <Pressable
       accessibilityRole="button"

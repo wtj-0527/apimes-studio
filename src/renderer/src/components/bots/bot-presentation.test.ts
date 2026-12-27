@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import type { RuntimeRpcFailure } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import { botCreateErrorMessage, botErrorMessage } from './bot-presentation'
+import { botCreateErrorMessage, botErrorMessage } from './core/bot-presentation'
 
 // The host's reply when a bot's Hermes is older than chats support (#46746).
 const TOO_OLD_REPLY: RuntimeRpcFailure = {

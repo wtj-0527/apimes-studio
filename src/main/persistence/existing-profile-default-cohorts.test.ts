@@ -201,7 +201,7 @@ describe('existing-profile default cohorts', () => {
     newCards: boolean,
     notices: Record<string, boolean>,
     hooksEnabled?: boolean,
-    chatUiTip?: ReturnType<Store['getChatUiLaunchTipVariant']>
+    chatUiTip?: ReturnType<Store['parts']['preferences']['getChatUiLaunchTipVariant']>
   ): Promise<void> {
     for (let run = 0; run < 2; run++) {
       const store = open()
@@ -211,7 +211,7 @@ describe('existing-profile default cohorts', () => {
         expect(store.getSettings().agentStatusHooksEnabled).toBe(hooksEnabled)
       }
       if (chatUiTip !== undefined) {
-        expect(store.getChatUiLaunchTipVariant()).toBe(chatUiTip)
+        expect(store.parts.preferences.getChatUiLaunchTipVariant()).toBe(chatUiTip)
       }
       await store.flushAsync()
       await closeTestStores()
@@ -511,7 +511,7 @@ describe('existing-profile default cohorts', () => {
       expect(readPersistedState().chatUiLaunchTipAudience).toEqual(saved)
       for (let run = 0; run < 2; run++) {
         const store = createStore()
-        expect(store.getChatUiLaunchTipVariant()).toBe(variant)
+        expect(store.parts.preferences.getChatUiLaunchTipVariant()).toBe(variant)
         await store.flushAsync()
         await closeTestStores()
         expect(readPersistedState().chatUiLaunchTipAudience).toEqual(loaded)
@@ -527,7 +527,7 @@ describe('existing-profile default cohorts', () => {
     updateAgentHookSettingsFromProfileState(offlineLocation(), false)
     expect(readPersistedState().chatUiLaunchTipAudience).toBeUndefined()
     const store = createStore()
-    expect(store.getChatUiLaunchTipVariant()).toBe('chat-ui-off')
+    expect(store.parts.preferences.getChatUiLaunchTipVariant()).toBe('chat-ui-off')
     await store.flushAsync()
     expect(readPersistedState().chatUiLaunchTipAudience).toEqual({
       version: 1,
@@ -539,7 +539,7 @@ describe('existing-profile default cohorts', () => {
   it('keeps an existing Chat UI opt-in eligible when recording its audience', async () => {
     writeDataFile(legacyProfile({ experimentalNativeChat: true }))
     const store = createStore()
-    expect(store.getChatUiLaunchTipVariant()).toBe('chat-ui-on')
+    expect(store.parts.preferences.getChatUiLaunchTipVariant()).toBe('chat-ui-on')
     expect(store.getSettings().agentDefaultSurface).toBe('chat')
     await store.flushAsync()
     expect(readPersistedState().chatUiLaunchTipAudience).toEqual({

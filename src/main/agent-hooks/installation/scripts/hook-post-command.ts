@@ -9,11 +9,7 @@ import {
   resolveEndpointCurlConfigLines
 } from './posix-hook-curl-config'
 
-export {
-  buildPosixFormHookPostCommand,
-  posixCurlCommand,
-  type PosixFormHookPostOptions
-} from './posix-hook-curl-config'
+export { buildPosixFormHookPostCommand } from './posix-hook-curl-config'
 
 const PACK_HOOK_METADATA = `printf '%s\\037%s\\037%s\\037%s\\037%s\\037%s' "$APIMES_STUDIO_PANE_KEY" "$APIMES_STUDIO_TAB_ID" "$APIMES_STUDIO_AGENT_LAUNCH_TOKEN" "$APIMES_STUDIO_WORKTREE_ID" "$APIMES_STUDIO_AGENT_HOOK_ENV" "$APIMES_STUDIO_AGENT_HOOK_VERSION" | base64 | tr -d '\\n'`
 

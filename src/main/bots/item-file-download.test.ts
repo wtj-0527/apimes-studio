@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { it, expect } from 'vitest'
 import { AgentSessionAttachmentStore } from '../native-chat/agent-session-attachments/agent-session-attachment-store'
 import { attachmentDownloadChunkSchema } from '../../shared/attachment-text/attachment-download-chunk'
-import { copyLocalAttachmentToStore } from './bot-attachment-images'
+import { copyLocalAttachmentToStore } from './chats/bot-attachment-images'
 
 it('applies the current item limit to a stored APK without increasing preview or image limits', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'item-file-'))

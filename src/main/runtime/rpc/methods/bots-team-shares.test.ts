@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mascotAvatar, uploadAvatar } from '../../../../shared/bot-avatar'
 import type { Bot } from '../../../../shared/bot-types'
 import { setMainHttpClient } from '../../../network/http-client'
-import { BOT_TEAM_SHARES_METHODS } from './bots-team-shares'
+import { BOT_TEAM_SHARES_METHODS } from './bots/sharing/team-shares'
 import { withTeamSharingOn } from '../../../bots/team-share/team-sharing-switch.test-fixture'
 
 withTeamSharingOn()

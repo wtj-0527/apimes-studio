@@ -2,7 +2,7 @@ import { installWindowVisibilityInterval } from '@/lib/window-activity/window-vi
 import { useContext, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
-import { ConfirmationDialogContext } from '../../dismiss/confirmation/confirmation-dialog-context'
+import { ConfirmationDialogContext } from '../../../lib/confirmation/confirmation-dialog-context'
 import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
 import {
   needsRestartConfirmation,

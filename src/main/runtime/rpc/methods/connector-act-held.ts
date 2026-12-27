@@ -3,8 +3,8 @@ import type { z } from 'zod'
 import type { ConnectorAct } from '../../../../shared/rpc-contract/connectors/connector-params'
 import { runtimeHeldActions } from '../../../bots/bot-held-actions-runtime'
 import type { RpcContext } from '../core'
-import { ConnectorActError } from './connector-act-error'
-import { itemsWriter } from './bots-items-caller'
+import { ConnectorActError } from './connectors/connector-act-error'
+import { itemsWriter } from './bots/items/items-caller'
 
 export function holdForApproval(
   context: RpcContext,

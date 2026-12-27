@@ -5,7 +5,7 @@ import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID
 } from '../../../src/shared/execution-host/execution-host'
-import { isBotGroupMemberSession } from '../../../src/shared/bots/bot-group'
+import { isBotGroupMemberSession } from '../../../src/shared/bots/groups/bot-group'
 import type { HostRepoCatalogRow } from '../host-screen/host-screen-reply-schema'
 import type { HostWorktreeInfo } from '../worktree/catalog/home-worktree-info'
 import type { Worktree } from '../worktree/workspace-list/workspace-list-types'

@@ -9,6 +9,7 @@ export const MODEL_FAVORITE_METHODS = [
     name: 'ui.getModelFavorites',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: ModelFavoritesRead,
     handler: ({ agent }, { runtime }) =>
       modelFavorites(runtime.getUIState().modelFavoritesV1, agent)?.reply
@@ -17,6 +18,7 @@ export const MODEL_FAVORITE_METHODS = [
     name: 'ui.mutateModelFavorites',
     permission: 'settings-write',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: ModelFavoritesWrite,
     handler: (params, { runtime }) => {
       const all = runtime.getUIState().modelFavoritesV1

@@ -16,8 +16,6 @@ import {
 } from './ssh-tar-local-source'
 import { buildPaxProbeTarArchive, ZERO_EOF_BLOCKS } from './ssh-tar-ustar-format'
 
-export { TarExecUnavailableError }
-
 export const TAR_EXEC_DONE = 'APIMES_STUDIO_TAR_EXEC_DONE'
 export const TAR_EXEC_UNAVAILABLE = 'APIMES_STUDIO_TAR_EXEC_UNAVAILABLE'
 const TAR_EXEC_UNAVAILABLE_EXIT = 127

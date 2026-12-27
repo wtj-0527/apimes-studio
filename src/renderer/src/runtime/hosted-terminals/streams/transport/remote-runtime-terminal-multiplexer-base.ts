@@ -136,13 +136,10 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
           {
             onResponse: (response) => this.handleResponse(response),
             onBinary: (bytes) => this.handleBinary(bytes),
-            onError: (error) => {
-              if (isRecoverableRemoteRuntimeConnectionError(error)) {
-                this.handleClose(error.message)
-              } else {
-                this.failConnection(Object.assign(new Error(error.message), { code: error.code }))
-              }
-            },
+            onError: (error) =>
+              this.handleConnectionError(
+                Object.assign(new Error(error.message), { code: error.code })
+              ),
             onClose: () => this.handleClose('Remote Orca runtime closed the connection.')
           }
         )
@@ -203,6 +200,16 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
     this.readyRejecter = null
   }
 
+  protected handleConnectionError(error: Error): void {
+    if (!isRecoverableRemoteRuntimeConnectionError(toRemoteRuntimeClientErrorLike(error))) {
+      this.failConnection(error)
+      return
+    }
+    // Why first: a waiting subscriber needs the code, which the close below reduces to its message.
+    this.readyRejecter?.(error)
+    this.handleClose(error.message)
+  }
+
   protected failConnection(error: Error): void {
     this.readyRejecter?.(error)
     this.readyResolver = null
@@ -218,7 +225,7 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
         stream.callbacks.onError?.(error.message)
       }
     }
-    this.handleClose(undefined, { recoverable: false })
+    this.handleClose(undefined, { recoverable: false, refusal: error.message })
   }
 
   protected handleClose(
@@ -247,7 +254,11 @@ export abstract class RemoteRuntimeTerminalMultiplexerBase {
         continue
       }
       const canHandleClose = Boolean(stream.callbacks.onTransportClose)
-      stream.callbacks.onTransportClose?.(event)
+      const { refusal, ...close } = event
+      stream.callbacks.onTransportClose?.({
+        ...close,
+        ...(refusal && !stream.subscriptionRequested ? { refusal } : {})
+      })
       if (message && !canHandleClose) {
         stream.callbacks.onError?.(message)
       }

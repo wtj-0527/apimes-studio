@@ -1,7 +1,8 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { splitSlackHtmlReply } from '../../shared/connectors/slack-html-reply'
+import { decodeHtmlEntities } from '../../shared/text/html-entities'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import type { LocalFile } from '../slack/slack-action-files'
 import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
@@ -10,7 +11,7 @@ import { orcaNamePrefix } from '../../shared/branding/apimes-machine-names'
 function htmlFileName(document: string, taken: Set<string>): string {
   const title = /<title[^>]*>([^<]*)<\/title>/i.exec(document)?.[1] ?? ''
   const slug = sliceAtCodeUnitLimit(
-    title
+    decodeHtmlEntities(title)
       .normalize('NFKC')
       .toLowerCase()
       .replace(/[^\p{L}\p{M}\p{N}]+/gu, '-')
@@ -37,29 +38,36 @@ export async function replyWithHtmlPages<T>(
   if (!split) {
     return null
   }
-  const staged = await stagePages(split.documents, stage).catch(() => null)
-  return staged
-    ? { files: split.documents.length, sent: await post(staged, split.text || undefined) }
-    : null
+  const dir = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}reply-html-`)).catch(() => null)
+  if (!dir) {
+    return null
+  }
+  try {
+    const staged = await stagePages(dir, split.documents, stage).catch(() => null)
+    return staged
+      ? { files: split.documents.length, sent: await post(staged, split.text || undefined) }
+      : null
+  } finally {
+    // Kept until posted: the host copies the pages into the chat then.
+    await rm(dir, { recursive: true, force: true }).catch(() => {})
+  }
 }
 
 async function stagePages(
+  dir: string,
   documents: string[],
   stage: (files: LocalFile[]) => Promise<string[]>
 ): Promise<string[]> {
-  const dir = await mkdtemp(join(tmpdir(), `${orcaNamePrefix()}reply-html-`))
-  try {
-    const files: LocalFile[] = []
-    const taken = new Set<string>()
-    for (const document of documents) {
-      const name = htmlFileName(document, taken)
-      // Indexed: a case-insensitive disk can fold two distinct page names into one file.
-      const path = join(dir, `${files.length}.html`)
-      await writeFile(path, document)
-      files.push({ path, name, size: Buffer.byteLength(document) })
-    }
-    return await stage(files)
-  } finally {
-    await rm(dir, { recursive: true, force: true }).catch(() => {})
+  const files: LocalFile[] = []
+  const taken = new Set<string>()
+  for (const document of documents) {
+    const name = htmlFileName(document, taken)
+    // A folder each: a case-insensitive disk can fold two distinct page names into one file.
+    const folder = join(dir, `${files.length}`)
+    await mkdir(folder)
+    const path = join(folder, name)
+    await writeFile(path, document)
+    files.push({ path, name, size: Buffer.byteLength(document) })
   }
+  return stage(files)
 }

@@ -113,7 +113,7 @@ export function clientPath(
       control.full
     )
     buffered.set(carrier, () => socket.bufferedAmount)
-    socket.onmessage = (event) => {
+    socket.onmessage = (event: { data: unknown }) => {
       const { data } = event
       // The host may compress a long text into a binary frame.
       const known = typeof data === 'string' || data instanceof Uint8Array

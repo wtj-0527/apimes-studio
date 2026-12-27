@@ -11,7 +11,7 @@ import { getStructuredAgentSessionStatusFeed } from '@/runtime/native-chat/statu
 import { subscribeStructuredChatTabNames } from '@/runtime/native-chat/naming/structured-chat-name-observation'
 import { petHosts, readPetSessions } from './pet-session-source'
 import type { PetConversation, PetUpload } from './pet-conversations'
-import { findStructuredAgentSessionReadOwner } from '@/components/native-chat/session/structured/read/structured-agent-session-read-owner-registry'
+import { findStructuredAgentSessionReadOwner } from '@/runtime/native-chat/session-read/structured-agent-session-read-owner-registry'
 import { latestStructuredAgentSessionAssistantMessage } from '../../../../shared/agent-session/requests/structured-agent-session-latest-request'
 import { pendingStructuredSessionPrompts } from '../../../../shared/agent-session/view/structured-agent-session-message-projection'
 import { chatPaneKeySessionId } from '../../../../shared/agent-session/view/chat-pane-address'
@@ -93,7 +93,7 @@ export async function replyToPet(command: Extract<PetCommand, { reply: unknown }
     }
     if (session?.background && session.runtime) {
       const { sendStructuredAgentSessionMessage } =
-        await import('@/components/native-chat/session/structured/delivery/structured-agent-session-message-sender')
+        await import('@/lib/agent-session/messaging/structured-delivery/structured-agent-session-message-sender')
       const sent = sendStructuredAgentSessionMessage({
         sessionId,
         target: session.runtime,

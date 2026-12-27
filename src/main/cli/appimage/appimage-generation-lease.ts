@@ -1,4 +1,5 @@
 // Process identities in <cache>/leases survive payload deletion; pre-lease builds ignore them.
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 import { randomUUID } from 'node:crypto'
 import { unlinkSync } from 'node:fs'
 import { lstat, mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
@@ -17,6 +18,7 @@ import {
   isAppImageCacheKey
 } from '../../../shared/desktop-distribution/appimage/appimage-cache-identity'
 import { hasErrorCode, isFileMissing } from '../../../shared/errors/errno-code'
+import { APIMES_STUDIO_APPIMAGE_GENERATION_ROOT_ENV } from './appimage-running-generation'
 
 const LEASE_DIRECTORY_NAME = 'leases'
 const LEASE_SUFFIX = '.json'
@@ -76,13 +78,18 @@ if (process.platform === 'linux') {
 
 /** The JIT daemon's own file is outside the copy whose resources it uses, so it names that copy's Node. */
 function ownExecPath(): string {
+  // A daemon outside the copy still starts its terminal hosts from it.
+  const boundRoot = process.env[APIMES_STUDIO_APPIMAGE_GENERATION_ROOT_ENV]
+  if (boundRoot) {
+    return join(boundRoot, packagedProductIdentity().linuxExecutableName)
+  }
   const resourcesPath = isBunStandaloneRuntime()
     ? process.env[APIMES_STUDIO_APP_RESOURCES_PATH_ENV]
     : null
   return resourcesPath ? join(resourcesPath, ...APPIMAGE_NODE_RUNTIME_SEGMENTS) : process.execPath
 }
 
-/** Records a lease for this process when it runs from an extracted generation; Linux only. */
+/** Records a lease for this process when it runs from, or is bound to, an extracted generation; Linux only. */
 export async function leaseAppImageGenerationForCurrentProcess(
   options: {
     execPath?: string

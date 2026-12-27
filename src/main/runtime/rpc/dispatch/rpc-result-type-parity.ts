@@ -3,17 +3,22 @@ import type { RegisteredRpcMethod } from '../methods/rpc-method-registry'
 
 type IsAny<T> = 0 extends 1 & T ? true : false
 
-type HostResult<Name extends keyof RpcResultByMethod> = Awaited<
-  ReturnType<Extract<RegisteredRpcMethod, { readonly name: Name }>['handler']>
->
+type HostResults = {
+  [Method in RegisteredRpcMethod as Method['name']]: Awaited<ReturnType<Method['handler']>>
+}
+
+/** Callers that ask for raw or peer-sent bytes read those replies themselves. */
+type OptInChunkReply = 'files.readChunk' | 'files.readTerminalArtifactChunk'
 
 type MismatchedResult = {
-  [Name in keyof RpcResultByMethod]: IsAny<HostResult<Name>> extends true
-    ? Name
-    : [HostResult<Name>] extends [RpcResultByMethod[Name]]
-      ? never
-      : Name
-}[keyof RpcResultByMethod]
+  [Name in Exclude<keyof RpcResultByMethod, OptInChunkReply>]: Name extends keyof HostResults
+    ? IsAny<HostResults[Name]> extends true
+      ? Name
+      : [HostResults[Name]] extends [RpcResultByMethod[Name]]
+        ? never
+        : Name
+    : Name
+}[Exclude<keyof RpcResultByMethod, OptInChunkReply>]
 
 type AssertNever<T extends never> = T
 

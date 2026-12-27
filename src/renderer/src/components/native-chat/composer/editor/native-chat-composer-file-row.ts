@@ -3,8 +3,8 @@ import type { Editor } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import type { EditorView } from '@tiptap/pm/view'
 import { isNativeChatPastedTextPath } from '../../../../../../shared/native-chat/attachments/native-chat-image-label'
-import { nativeChatPastedTextId } from '../../paste/native-chat-pasted-text-reference'
-import { FILE_REFERENCE_NODE } from './native-chat-prompt-document-text'
+import { nativeChatPastedTextId } from '../../../../store/native-chat/drafts/native-chat-pasted-text-reference'
+import { FILE_REFERENCE_NODE } from '../../../../store/native-chat/drafts/native-chat-prompt-document-text'
 
 /** True inside a message box that shows its attached files in a row above the text. */
 export const NativeChatComposerFileRowContext = createContext(false)

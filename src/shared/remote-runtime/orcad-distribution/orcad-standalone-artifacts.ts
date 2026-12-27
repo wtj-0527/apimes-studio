@@ -57,6 +57,19 @@ const STANDALONE_COMMON_FILES: readonly string[] = [
   'ripgrep/licenses/UNLICENSE',
   'native-chat-visuals/.claude-plugin/plugin.json',
   'native-chat-visuals/skills/apimes-studio-chat-visuals/SKILL.md',
+  'resources/plugins/declarative/apimes-studio-components-data.d.ts',
+  'resources/plugins/declarative/apimes-studio-components-layout.d.ts',
+  'resources/plugins/declarative/apimes-studio-components.d.ts',
+  'resources/plugins/declarative/apimes-studio-runtime.mjs',
+  'resources/plugins/declarative/apimes-studio-test-hooks.mjs',
+  'resources/plugins/declarative/apimes-studio-test-register.mjs',
+  'resources/plugins/declarative/apimes-studio-testing.mjs',
+  'resources/plugins/declarative/apimes-studio.d.ts',
+  'resources/plugins/types/apimes-studio-frame.d.ts',
+  'resources/plugins/types/apimes-studio-host.d.ts',
+  'resources/plugins/types/apimes-studio-services.d.ts',
+  'resources/plugins/types/apimes-studio-testing.d.ts',
+  'resources/plugins/types/apimes-studio-worker.d.ts',
   'out/mobile-web/manifest.json'
 ]
 

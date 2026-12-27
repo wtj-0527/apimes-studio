@@ -20,7 +20,7 @@ export function buildInstallFixture(root: string): void {
   )
   writeFileSync(
     join(processHostDir, 'dist', 'run-process.js'),
-    'module.exports = require("./spawn-observer")'
+    'module.exports = require("../../../../../packages/process-host/src/spawn-observer")'
   )
   writeFileSync(join(processHostDir, 'dist', 'spawn-observer.js'), 'module.exports = {}')
   writeFileSync(join(processHostDir, 'dist', 'run-process.d.ts'), 'export {}')

@@ -9,7 +9,7 @@ import { apimesBunAotRuntimeUrl, apimesBunAotTargetPublished } from './apimes-bu
 import {
   bunAotRuntimeDownloadUrl,
   resolveBunAotTarget
-} from '../../runtime/bun-aot-runtime-download'
+} from '../../bun-runtime/bun-aot-runtime-download'
 
 afterEach(() => {
   forkMode.active = true

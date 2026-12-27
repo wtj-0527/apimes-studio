@@ -4,11 +4,12 @@ import { access, constants } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import type { UpdateStatus } from '../../../shared/updater/update-status-types'
 import { macCoordinationRoots } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
+import { deferredMacQuitCancelled } from '../updater-service-slot'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import { commitServeSupervisorParkOnQuit } from '../lifecycle/serve-supervisor-install-park'
 import { prepareThisProcessShipItStaging, shipItRequestPath } from './shipit-leftover-recovery'
 
-const MAC_INSTALL_READY_TIMEOUT_MS = 15000
+const MAC_QUIT_READY_TIMEOUT_MS = 15000
 
 export function registerMacUpdaterEvents({
   getCurrentStatus,
@@ -78,8 +79,10 @@ export function registerMacUpdaterEvents({
     if (!shouldDeferMacQuitForInstall()) {
       return
     }
+    quitDeferred = false
     // A second quit must not tear down services during install preflight.
     if (macInstallPreflightInProgress) {
+      quitDeferred = true
       event.preventDefault()
       return
     }
@@ -99,6 +102,7 @@ export function registerMacUpdaterEvents({
         'quit'
       )
     ) {
+      quitDeferred = true
       recordUpdaterLifecycle('macos_before_quit_deferred', {
         version: getPendingInstallVersion()
       })
@@ -110,6 +114,7 @@ export function registerMacUpdaterEvents({
 let macInstallerReady: { version: string | null } | null = null
 let shipItHoldsUpdate = false
 let macInstallPreflightInProgress = false
+let quitDeferred = false
 
 export function setMacInstallPreflightInProgress(value: boolean): void {
   macInstallPreflightInProgress = value
@@ -123,12 +128,12 @@ let requestedActionAfterSquirrelReady: 'quit' | 'install' | null = null
 let quitAndInstallInFlight = false
 // Timeout recovery must allow both quit passes.
 let bypassMacInstallGuardUntilNextAttempt = false
-let pendingInstallTimeout: ReturnType<typeof setTimeout> | null = null
+let pendingQuitTimeout: ReturnType<typeof setTimeout> | null = null
 
-function clearPendingInstallTimeout(): void {
-  if (pendingInstallTimeout) {
-    clearTimeout(pendingInstallTimeout)
-    pendingInstallTimeout = null
+function clearPendingQuitTimeout(): void {
+  if (pendingQuitTimeout) {
+    clearTimeout(pendingQuitTimeout)
+    pendingQuitTimeout = null
   }
 }
 
@@ -137,7 +142,23 @@ export function resetMacInstallState(): void {
   requestedActionAfterSquirrelReady = null
   quitAndInstallInFlight = false
   bypassMacInstallGuardUntilNextAttempt = false
-  clearPendingInstallTimeout()
+  clearPendingQuitTimeout()
+  cancelDeferredMacQuit()
+}
+
+function cancelDeferredMacQuit(): void {
+  if (!quitDeferred) {
+    return
+  }
+  quitDeferred = false
+  try {
+    deferredMacQuitCancelled.notify()
+  } catch (error) {
+    console.warn(
+      '[updater] Could not resume after a cancelled quit:',
+      error instanceof Error ? error.name : typeof error
+    )
+  }
 }
 
 export function beginMacUpdateDownload(): void {
@@ -155,11 +176,22 @@ export function markMacQuitAndInstallInFlight(): void {
   requestedActionAfterSquirrelReady = null
   quitAndInstallInFlight = true
   bypassMacInstallGuardUntilNextAttempt = false
-  clearPendingInstallTimeout()
+  clearPendingQuitTimeout()
 }
 
 function shouldBypassMacInstallGuard(): boolean {
   return bypassMacInstallGuardUntilNextAttempt
+}
+
+/** Drops a restart still waiting for Squirrel, so a late result cannot restart the app by surprise. */
+export function abandonDeferredMacInstall(): void {
+  if (requestedActionAfterSquirrelReady === 'install') {
+    // A quit asked for during the wait still has its own time limit running.
+    requestedActionAfterSquirrelReady = pendingQuitTimeout ? 'quit' : null
+    if (!pendingQuitTimeout) {
+      cancelDeferredMacQuit()
+    }
+  }
 }
 
 export function isMacInstallRequested(): boolean {
@@ -207,29 +239,34 @@ export function deferMacQuitUntilInstallerReady(
   }
   sendStatus({ state: 'downloading', percent: 100, version: getPendingInstallVersion() })
 
-  if (pendingInstallTimeout) {
+  if (intent === 'install') {
+    // Quitting here would never reopen the app; MacStagingWatch ends a wait that takes too long.
+    clearPendingQuitTimeout()
+    return true
+  }
+  if (pendingQuitTimeout) {
     return true
   }
 
-  pendingInstallTimeout = setTimeout(() => {
-    pendingInstallTimeout = null
+  pendingQuitTimeout = setTimeout(() => {
+    pendingQuitTimeout = null
     if (!requestedActionAfterSquirrelReady || quitAndInstallInFlight) {
       return
     }
 
     recordUpdaterLifecycle(
       'macos_install_guard_timeout',
-      { timeoutMs: MAC_INSTALL_READY_TIMEOUT_MS },
+      { timeoutMs: MAC_QUIT_READY_TIMEOUT_MS },
       {
         level: 'warn',
-        message: `macOS installer was not ready after ${MAC_INSTALL_READY_TIMEOUT_MS}ms; allowing quit without install`
+        message: `macOS installer was not ready after ${MAC_QUIT_READY_TIMEOUT_MS}ms; allowing quit without install`
       }
     )
     requestedActionAfterSquirrelReady = null
     // Native readiness may never arrive; let the user quit rather than trapping the app.
     bypassMacInstallGuardUntilNextAttempt = true
     app.quit()
-  }, MAC_INSTALL_READY_TIMEOUT_MS)
+  }, MAC_QUIT_READY_TIMEOUT_MS)
 
   return true
 }
@@ -241,7 +278,7 @@ function handleMacInstallerReady(
   onReadyToReportDownloaded: () => void
 ): void {
   macInstallerReady = { version }
-  clearPendingInstallTimeout()
+  clearPendingQuitTimeout()
   recordUpdaterLifecycle('macos_installer_ready', {
     deferredInstallRequested: requestedActionAfterSquirrelReady === 'install',
     deferredQuitRequested: requestedActionAfterSquirrelReady === 'quit',
@@ -259,8 +296,8 @@ function handleMacInstallerReady(
     void Promise.resolve()
       .then(() => onReadyToInstall())
       .catch((error) => {
-        requestedActionAfterSquirrelReady = null
         setMacInstallPreflightInProgress(false)
+        abandonDeferredMacInstall()
         recordUpdaterLifecycle(
           'macos_deferred_install_handoff_failed',
           { errorType: error instanceof Error ? error.name : typeof error },
@@ -270,7 +307,7 @@ function handleMacInstallerReady(
     return
   }
 
-  requestedActionAfterSquirrelReady = null
+  abandonDeferredMacInstall()
   if (hasNewerDownloadedVersion) {
     onReadyToReportDownloaded()
   }

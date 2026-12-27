@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botToolsLine, type BotToolsLineWords } from './bot-tool-labels'
+import { botToolsLine, type BotToolsLineWords } from './tools/bot-tool-labels'
 
 const WORDS: BotToolsLineWords = {
   none: 'None',

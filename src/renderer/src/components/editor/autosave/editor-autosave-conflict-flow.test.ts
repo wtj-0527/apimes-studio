@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   APIMES_STUDIO_EDITOR_EXTERNAL_FILE_CHANGE_EVENT,
   requestEditorFileSave
-} from './editor-autosave'
+} from '@/lib/editor/autosave/editor-autosave'
 import { attachEditorAutosaveController } from './editor-autosave-controller'
 import {
   __clearSelfWriteRegistryForTests,
   recordSelfWrite
-} from '../external-changes/editor-self-write-registry'
+} from '@/lib/editor/external-changes/editor-self-write-registry'
 import {
   createEditorStore,
   createFakeEditorDisk,

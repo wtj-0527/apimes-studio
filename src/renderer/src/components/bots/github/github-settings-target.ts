@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store'
 import { motionSafeScrollBehavior } from '@/hooks/theme/usePrefersReducedMotion'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { setBotSettingsPlace } from '../settings-view/bot-settings-place'
+import { setBotSettingsPlace } from '../../../lib/bots/settings/bot-settings-place'
 
 let pending: ExecutionHostId | null = null
 const listeners = new Set<() => void>()

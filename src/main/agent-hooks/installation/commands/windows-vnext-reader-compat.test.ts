@@ -16,7 +16,7 @@ import {
   bundleHasStaleManagedCommand,
   createAntigravityManagedCommandMatcher,
   removeInstalledConfig
-} from '../../../antigravity/hooks-json-bundle'
+} from '../../../antigravity/hooks/hooks-json-bundle'
 import {
   definitionHasCurrentCommand,
   definitionHasStaleManagedCommand

@@ -6,6 +6,7 @@ import {
   type SshHostServerSetupRemedy
 } from '../../../shared/remote-runtime/ssh/ssh-host-server-setup-remedy'
 import { orcaRemoteDirName } from '../../../shared/branding/apimes-machine-names'
+import { SSH_HOST_UNMOVED_PROJECTS_MESSAGE } from '../../providers/ssh-host-not-served-error'
 
 type UnservedDecision = Extract<HostServerOnConnectResult, { route: 'unserved' }>
 
@@ -81,7 +82,7 @@ export function unservedHostServerMessage(decision: UnservedDecision): string {
     case 'refused':
       return decision.detail ?? 'Orca couldn’t set up its server on this host.'
     case 'source_changed':
-      return 'This computer has projects or folders for this host that its Orca server doesn’t have yet, often added by an older version of Orca. Move them to this host’s Orca server in SSH Hosts settings to continue.'
+      return SSH_HOST_UNMOVED_PROJECTS_MESSAGE
     case 'deferred':
     case 'failed':
       if (decision.contactLost) {

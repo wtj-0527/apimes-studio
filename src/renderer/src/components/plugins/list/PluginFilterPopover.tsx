@@ -5,7 +5,7 @@ import { Button } from '../../ui/button'
 import { Checkbox } from '../../ui/checkbox'
 import { Popover, PopoverContent, PopoverTrigger } from '../../ui/popover'
 import { NO_PLUGIN_LIST_FILTER, type PluginListFilter } from './plugin-list-filter'
-import { pluginCatalogSourceDisplayName } from '../presentation/apimes-plugin-catalog-name'
+import { pluginCatalogSourceDisplayName } from '@/store/plugins/installation/apimes-plugin-catalog-name'
 
 function toggled(set: ReadonlySet<string>, value: string, on: boolean): Set<string> {
   const next = new Set(set)

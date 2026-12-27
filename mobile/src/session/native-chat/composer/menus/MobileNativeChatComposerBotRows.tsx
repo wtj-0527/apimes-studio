@@ -6,7 +6,7 @@ import {
   RotateCcw,
   Server
 } from '../../../../components/icons/app-icons'
-import { deriveBotMentionHostBadge } from '../../../../../../src/shared/bots/bot-mention-targets'
+import { deriveBotMentionHostBadge } from '../../../../../../src/shared/bots/chats/bot-mention-targets'
 import { MobileBotAvatar } from '../../../../bots/avatars/MobileBotAvatar'
 import { ChatBadgedIcon } from '../../../../bots/chat-tree/MobileBotChatLeading'
 import { useTimeAgo } from '../../../../hooks/use-time-ago'

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { orderBotChats, type BotChatTreeChat } from './bot-chat-tree'
+import { orderBotChats, type BotChatTreeChat } from './chat-tree/bot-chat-tree'
 
 const chat = (chatId: string, over: Partial<BotChatTreeChat>): BotChatTreeChat => ({
   chatId,

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Play } from 'lucide-react'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { useMediaPlayback } from '@/components/editor/document-media/use-media-playback'
-import { setWithLRU } from '@/components/editor/model-lifetime/retention/editor-view-state-cache'
+import { setWithLRU } from '@/lib/editor/view-state/editor-view-state-cache'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import {

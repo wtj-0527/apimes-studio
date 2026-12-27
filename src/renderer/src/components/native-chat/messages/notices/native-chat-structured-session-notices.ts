@@ -4,7 +4,7 @@ import {
   nativeChatSignInHostWords,
   nativeChatSignInNoticeView
 } from '../../host-access/native-chat-sign-in-notice'
-import { sayAgentSessionFailureTranslated } from './agent-session-failure-words-text'
+import { sayAgentSessionFailureTranslated } from '@/lib/agent-session/failure-text/agent-session-failure-words-text'
 import { translate } from '@/i18n/i18n'
 import { isApimesForkActive } from '../../../../../../shared/branding/apimes-fork-mode'
 import type { Translate } from '@/i18n/use-translate'
@@ -16,16 +16,26 @@ import {
   wslHostChatOfferText,
   type WslHostChatOffer
 } from '@/lib/agent-session/launch/structured-chat-wsl-host-offer'
+import {
+  movedProjectChatText,
+  type MovedProjectChat
+} from '@/lib/agent-session/launch/structured-chat-moved-project'
 import type { AgentSessionRefusalReference } from '../../../../../../shared/agent-session/failures/agent-session-wire-refusals'
 import { agentSessionRefusalNamesTooOldCli } from '../../../../../../shared/agent-session/failures/agent-session-write-failure'
 import { joinSentences } from '../../../../../../shared/text/sentence-joining'
-import { agentSessionWriteNoticeText } from './agent-session-write-notice-text'
+import { agentSessionWriteNoticeText } from '@/lib/agent-session/failure-text/agent-session-write-notice-text'
 import type { NativeChatHostSetup } from '../../host-access/native-chat-host-setup'
 import { nativeChatCliUpdateAction } from '../../host-access/native-chat-cli-update'
 import type {
   NativeChatComposerNotice,
   NativeChatComposerNoticeContent
 } from '../../composer/controls/native-chat-composer-notice'
+
+/** The project moved to a WSL host, so neither Retry nor another move can start this chat. */
+export type MovedProjectChatNotice = {
+  chat: MovedProjectChat
+  action: NativeChatComposerNotice['action']
+}
 
 function nativeChatLaunchNotice(
   {
@@ -36,7 +46,8 @@ function nativeChatLaunchNotice(
     onRetry,
     setup = null,
     wslHostOffer = null,
-    wslHostOfferSettingUp = false
+    wslHostOfferSettingUp = false,
+    movedProject = null
   }: {
     lifecycle: StructuredAgentSessionLaunchLifecycle | null
     failure?: StructuredLaunchFailure | null
@@ -49,6 +60,7 @@ function nativeChatLaunchNotice(
     /** A WSL folder's chat runs on its distro's host; Retry here would only refuse again. */
     wslHostOffer?: WslHostChatOffer | null
     wslHostOfferSettingUp?: boolean
+    movedProject?: MovedProjectChatNotice | null
   },
   t: Translate = translate
 ): NativeChatComposerNotice | null {
@@ -62,11 +74,19 @@ function nativeChatLaunchNotice(
           'auto.components.native.chat.NativeChatLaunchRetry.unknown',
           'Chat connection could not be confirmed.'
         )
+  if (movedProject) {
+    return {
+      key: 'launch',
+      kind: 'error',
+      text: joinSentences([message, movedProjectChatText(movedProject.chat, t)]),
+      action: movedProject.action
+    }
+  }
   if (lifecycle === 'failed' && wslHostOffer) {
     return {
       key: 'launch',
       kind: 'error',
-      text: joinSentences([message, wslHostChatOfferText(t)]),
+      text: joinSentences([message, wslHostChatOfferText(wslHostOffer, t)]),
       action: wslHostChatOfferAction(wslHostOffer, t, wslHostOfferSettingUp)
     }
   }
@@ -154,7 +174,8 @@ export function structuredSessionNotices(
     availability = null,
     hostPermission = null,
     wslHostOffer = null,
-    wslHostOfferSettingUp = false
+    wslHostOfferSettingUp = false,
+    movedProject = null
   }: {
     launch: {
       lifecycle: StructuredAgentSessionLaunchLifecycle | null
@@ -172,6 +193,7 @@ export function structuredSessionNotices(
     wslHostOffer?: WslHostChatOffer | null
     /** This distro's host is being set up, so its button shows busy. */
     wslHostOfferSettingUp?: boolean
+    movedProject?: MovedProjectChatNotice | null
   },
   t?: Translate
 ): NativeChatComposerNotice[] {
@@ -185,7 +207,8 @@ export function structuredSessionNotices(
       onRetry: launch.retry,
       setup,
       wslHostOffer,
-      wslHostOfferSettingUp
+      wslHostOfferSettingUp,
+      movedProject
     },
     t
   )

@@ -1,5 +1,6 @@
 import { applyApimesBrand } from '../../../../../shared/branding/apimes-brand'
 import { withRemoteRuntimeConnectionHint } from '../../../../../shared/remote-runtime/remote-runtime-connection-hint'
+import { createWebRuntimeTransportError } from './web-runtime-client-error'
 import type { WebRuntimeConnectionState } from './web-runtime-connection-frame-router'
 
 type WebRuntimeConnectionWaiterOptions = {
@@ -43,7 +44,8 @@ export class WebRuntimeConnectionWaiters {
       const timeout = window.setTimeout(() => {
         cleanup()
         reject(
-          new Error(
+          createWebRuntimeTransportError(
+            'remote_runtime_unavailable',
             withRemoteRuntimeConnectionHint(
               applyApimesBrand('Timed out while connecting to the remote Orca runtime.'),
               this.options.endpoint

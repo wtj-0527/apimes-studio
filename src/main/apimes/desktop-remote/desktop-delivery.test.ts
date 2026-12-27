@@ -156,7 +156,7 @@ it('does not execute the first operation again after the digest window rolls ove
       host.receive(requests.shift()!)
     }
   }
-  host.receive(oldFrame)
+  host.receive(oldFrame!)
   expect(writes.filter((body) => body === first)).toHaveLength(1)
 })
 it('replays a bounded unknown result after a large reply hits the queue limit', () => {

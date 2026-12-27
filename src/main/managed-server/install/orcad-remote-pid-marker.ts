@@ -11,7 +11,7 @@ import {
   APIMES_DAEMON_PID_FILENAME,
   APIMES_DAEMON_PID_MACHINE_FILENAME,
   APIMES_DAEMON_READINESS_MAX_BYTES,
-  POSIX_NO_SUCH_PROCESS_CASE,
+  posixPidStateShellFunction,
   posixProcessAliveShellFunction,
   posixProcessArgsShellFunction
 } from './orcad-remote-host-support'
@@ -245,10 +245,7 @@ export function posixSlotLaunchGuardCommands(args: {
             'apimes_studio_lk_st=$(apimes_studio_jstr linuxStartTicks "$apimes_studio_inst_lock"); case "$apimes_studio_lk_st" in *[!0-9]*) apimes_studio_lk_st= ;; esac; apimes_studio_pid_state "$apimes_studio_lk_pid"; apimes_studio_lks=$?; [ "$apimes_studio_lks" -eq 1 ] && return 0; [ "$apimes_studio_lks" -eq 0 ] && [ -n "$apimes_studio_lk_st" ] && { apimes_studio_lk_cs=$(apimes_studio_pstart "$apimes_studio_lk_pid" 2>/dev/null); [ -n "$apimes_studio_lk_cs" ] && [ "$apimes_studio_lk_cs" != "$apimes_studio_lk_st" ]; }; };'
       }`,
     posixProcessAliveShellFunction(),
-    // 0 live same-UID, 1 proven absent/zombie, 2 EPERM/unverifiable (foreign UID).
-    `apimes_studio_pid_state() { apimes_studio_pe=$(LC_ALL=C kill -0 "$1" 2>&1) || { case "$apimes_studio_pe" in ${POSIX_NO_SUCH_PROCESS_CASE}) return 1;; *) return 2;; esac; }; ` +
-      'apimes_studio_st=$(ps -o stat= -p "$1" 2>/dev/null) && [ -n "$apimes_studio_st" ] || apimes_studio_st=$(cat "/proc/$1/stat" 2>/dev/null) && apimes_studio_st=${apimes_studio_st##*") "}; ' +
-      'case "$apimes_studio_st" in Z*) return 1;; esac; return 0; };',
+    posixPidStateShellFunction(),
     posixProcessArgsShellFunction(),
     `apimes_studio_launcher=${args.launcher}; apimes_studio_server=${args.server}; apimes_studio_standalone=${args.standalone};${args.legacyNodePath !== undefined ? ` apimes_studio_legacy_rt=${quotePosixShell(args.legacyNodePath)};` : ''}`,
     posixSlotServerArgsMatchShellFunction(),

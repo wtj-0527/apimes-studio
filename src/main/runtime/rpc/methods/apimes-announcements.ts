@@ -25,6 +25,7 @@ export const APIMES_ANNOUNCEMENT_METHODS = [
     name: APIMES_ANNOUNCEMENTS_LIST_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: ApimesAnnouncementListParams,
     handler: async (params) => {
       const announcements = await import('../../../apimes/apimes/apimes-announcements')
@@ -38,6 +39,7 @@ export const APIMES_ANNOUNCEMENT_METHODS = [
     name: APIMES_ANNOUNCEMENTS_MARK_READ_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: ApimesAnnouncementReadParams,
     handler: async ({ id }) => {
       const announcements = await import('../../../apimes/apimes/apimes-announcements')
@@ -51,6 +53,7 @@ export const APIMES_ANNOUNCEMENT_METHODS = [
     name: APIMES_ACCOUNT_STATUS_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: null,
     handler: async (): Promise<ApimesHostAccountStatus> => {
       const [{ apimesFeedbackStore }, { apimesStatus }] = await Promise.all([
@@ -70,6 +73,7 @@ export const APIMES_ANNOUNCEMENT_METHODS = [
     name: APIMES_ACCOUNT_SET_UNIFIED_SEAT_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: ApimesSetUnifiedSeatParams,
     handler: async ({ orderNo, enabled }): Promise<ApimesUnifiedSeatResult> => {
       const [seats, { apimesFeedbackStore }, { currentApimesKey }] = await Promise.all([
@@ -86,6 +90,7 @@ export const APIMES_ANNOUNCEMENT_METHODS = [
     name: APIMES_ACCOUNT_USAGE_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: null,
     handler: async (): Promise<ApimesUsage | null> => {
       const { readStoredApimesUsage } =

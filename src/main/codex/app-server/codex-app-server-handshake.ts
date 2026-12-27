@@ -1,3 +1,4 @@
+import { MCP_APP_MIME_TYPE } from '../../../shared/native-chat/mcp-apps/native-chat-mcp-app'
 import type { CodexAppServerConnection } from './codex-app-server-connection-types'
 import { parseCodexCliVersion } from '../../../shared/agent-launch/startup/codex-cli-installation'
 
@@ -9,7 +10,8 @@ export function codexAppServerClientInfo(version: string | null | undefined) {
 export async function initializeCodexAppServerConnection(
   connection: CodexAppServerConnection,
   timeoutMs: number | null,
-  version: string | null | undefined
+  version: string | null | undefined,
+  options?: { mcpApps: boolean }
 ): Promise<unknown> {
   const result = await connection.request(
     'initialize',
@@ -19,8 +21,14 @@ export async function initializeCodexAppServerConnection(
         experimentalApi: true,
         requestAttestation: false,
         mcpServerOpenaiFormElicitation: false,
-        // Lets a user thread in Full Access show an MCP server's form instead of Codex declining it.
-        extensions: { 'openai/standard-form-input': {} }
+        extensions: {
+          // Lets a user thread in Full Access show an MCP server's form instead of Codex declining it.
+          'openai/standard-form-input': {},
+          // Some servers register UI resources only when the host advertises their MIME type.
+          ...(options?.mcpApps
+            ? { 'io.modelcontextprotocol/ui': { mimeTypes: [MCP_APP_MIME_TYPE] } }
+            : {})
+        }
       }
     },
     { timeoutMs }

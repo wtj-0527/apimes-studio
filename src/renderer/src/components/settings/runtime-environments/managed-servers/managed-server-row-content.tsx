@@ -14,7 +14,8 @@ import {
   migrationPhaseLabel,
   recoveryLabel,
   terminalCensusLabel
-} from './managed-server-copy'
+} from '@/runtime/hosts/updates/managed-server-copy'
+import { useServerUnsavedTextsLabel } from '../../../sidebar/host-lifecycle/use-server-unsaved-texts-label'
 import type { ManagedServerLifecycle } from './use-managed-server-lifecycle'
 
 // Unloaded status means unknown; only loaded evidence can claim Not running.
@@ -182,6 +183,7 @@ export function ConfirmStrip({
   keepLabel,
   disabled,
   tone = 'destructive',
+  removedServerId,
   onConfirm,
   onKeep
 }: {
@@ -190,12 +192,16 @@ export function ConfirmStrip({
   keepLabel: string
   disabled: boolean
   tone?: 'destructive' | 'default'
+  /** Set when confirming removes this server, and with it the unsaved texts of its files. */
+  removedServerId?: string
   onConfirm: () => void
   onKeep: () => void
 }): React.JSX.Element {
+  const unsavedTexts = useServerUnsavedTextsLabel(removedServerId)
+  const text = [message, unsavedTexts].filter(Boolean).join(' ')
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2">
-      {message ? <p className="min-w-0 flex-1 text-xs text-muted-foreground">{message}</p> : null}
+      {text ? <p className="min-w-0 flex-1 text-xs text-muted-foreground">{text}</p> : null}
       <div className="ml-auto flex shrink-0 items-center gap-1">
         <Button type="button" size="xs" variant="ghost" onClick={onKeep}>
           {keepLabel}

@@ -18,7 +18,7 @@ import { installedPluginControls, type InstalledRowHandlers } from '../list/Plug
 import type { usePluginCatalog } from '../state/use-plugin-catalog'
 import type { usePluginHoverPrefetch } from '../state/use-plugin-hover-prefetch'
 import type { usePluginInstallAction } from '../state/use-plugin-install-action'
-import { pluginCatalogSourceDisplayName } from '../presentation/apimes-plugin-catalog-name'
+import { pluginCatalogSourceDisplayName } from '@/store/plugins/installation/apimes-plugin-catalog-name'
 
 function catalogAge(timestamp: number, locale: string, now = Date.now()): string {
   const formatter = getUiRelativeTimeFormatter(locale)

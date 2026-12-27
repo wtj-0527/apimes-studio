@@ -10,7 +10,7 @@ import {
   Send,
   Trash2
 } from '../../components/icons/app-icons'
-import { webhookStatusFact } from '../../../../src/shared/bots/webhook-card-view'
+import { webhookStatusFact } from '../../../../src/shared/bots/connectors/webhook-card-view'
 import { ListGroup, ListRow, SectionHeader } from '../../components/list/ListGroup'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../../components/nav-bar/PullDownMenu'

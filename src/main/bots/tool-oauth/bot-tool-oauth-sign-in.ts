@@ -13,7 +13,7 @@ import {
   readBotToolOAuth,
   type BotToolOAuthEntry,
   type BotToolOAuthRecord
-} from '../bot-tool-credentials'
+} from '../tools/bot-tool-credentials'
 import { discoverBotToolAuth, type BotToolAuthServer } from './bot-tool-oauth-discovery'
 import { isSecureOAuthEndpoint, type OAuthFetch } from './secure-oauth-fetch'
 import {

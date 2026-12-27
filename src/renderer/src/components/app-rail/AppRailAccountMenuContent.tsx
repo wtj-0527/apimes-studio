@@ -23,6 +23,8 @@ import type {
 import { refocusTriggerIfFocusLost } from './app-rail-menu-focus'
 import type { AppRailAccount } from './AppRailAccountMenu'
 
+const ACCOUNT_ACTION_ROW_CLASS = 'min-h-8'
+
 export type AppRailAccountMenuContentProps = {
   account: AppRailAccount | null
   help: HelpMenuController
@@ -123,6 +125,7 @@ export function AppRailAccountMenuContent({
       {account ? <StudioPlanMenuItem /> : null}
       {milestones ? <MilestonesMenuItemContent milestones={milestones} progress="badge" /> : null}
       <DropdownMenuItem
+        className={ACCOUNT_ACTION_ROW_CLASS}
         onSelect={onOpenSettings}
         aria-current={settingsActive ? 'page' : undefined}
       >
@@ -135,7 +138,7 @@ export function AppRailAccountMenuContent({
       {account ? (
         <>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={onRequestSignOut}>
+          <DropdownMenuItem className={ACCOUNT_ACTION_ROW_CLASS} onSelect={onRequestSignOut}>
             <LogOut className="size-3.5" />
             {t('auto.components.settings.orcaAccount.signOut', 'Sign out')}
           </DropdownMenuItem>

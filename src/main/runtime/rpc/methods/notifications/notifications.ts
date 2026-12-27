@@ -55,6 +55,7 @@ export const NOTIFICATION_METHODS = [
     name: 'notifications.subscribe',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: NotificationsSubscribeParams,
     handler: async (params, { runtime, connectionId, clientKind, pairedDeviceId }, emit) => {
       const shouldEmit = createNotificationStreamFilter(params?.includeDesktopSuppressed)
@@ -92,6 +93,7 @@ export const NOTIFICATION_METHODS = [
     name: 'notifications.unsubscribe',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: NotificationUnsubscribeParams,
     handler: async (params, { runtime }) => {
       runtime.cleanupSubscription(params.subscriptionId)
@@ -102,6 +104,7 @@ export const NOTIFICATION_METHODS = [
     name: 'notifications.getMissedSince',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: NotificationGetMissedSinceParams,
     // Runtime sequence/epoch is authoritative for notifications missed while the socket was reaped.
     handler: async (params, { runtime, clientKind, pairedDeviceId }) => {
@@ -126,6 +129,7 @@ export const NOTIFICATION_METHODS = [
     name: 'notifications.reportDesktopPresence',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: NotificationReportDesktopPresenceParams,
     handler: async (params, context) => reportDesktopPresence(params, context)
   }),
@@ -133,6 +137,7 @@ export const NOTIFICATION_METHODS = [
     name: 'notifications.pushCoverage',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: NotificationPushCoverageParams,
     handler: async (params, context) => pushCoverage(params, context)
   }),
@@ -140,6 +145,7 @@ export const NOTIFICATION_METHODS = [
     name: 'notifications.registerPush',
     permission: 'pairing-admin',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: NotificationRegisterPushParams,
     // Register only the transport-proven revocable mobile device; CLI/in-process callers have no device identity.
     handler: async (params, { runtime, clientKind, pairedDeviceId }) => {
@@ -154,6 +160,7 @@ export const NOTIFICATION_METHODS = [
     name: 'notifications.testPush',
     permission: 'pairing-admin',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: null,
     handler: async (_params, { runtime, clientKind, pairedDeviceId }) => {
       if (clientKind !== 'mobile' || !pairedDeviceId) {
@@ -166,6 +173,7 @@ export const NOTIFICATION_METHODS = [
     name: 'notifications.unregisterPush',
     permission: 'pairing-admin',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: null,
     // Durable gateway deletion lets unregister succeed even while the gateway is offline.
     handler: async (_params, { runtime, clientKind, pairedDeviceId }) => {

@@ -1,6 +1,6 @@
 import { APIMES_PRODUCT_NAME } from '../../branding/apimes-brand'
 import { isApimesForkActive } from '../../branding/apimes-fork-mode'
-import { BOT_ITEM_MAIL_SENDER } from '../../bots/bot-item-mail-sender'
+import { BOT_ITEM_MAIL_SENDER } from '../../bots/items/bot-item-mail-sender'
 
 // Literal handles: saved mail, dedupe queries and older peers match them, so they never follow the brand prefix.
 /** The sender of a closed or replaced bot chat's handover notice. */

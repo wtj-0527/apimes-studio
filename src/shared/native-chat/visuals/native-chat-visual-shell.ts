@@ -3,13 +3,13 @@
 import { PANEL_DESIGN_TOKEN_ALLOWLIST } from '../../plugins/frames/plugin-panel-design-tokens'
 import { NATIVE_CHAT_VISUAL_CSP, nativeChatVisualIsolatedCsp } from './native-chat-visual-csp'
 import { orcaFileName } from '../../branding/apimes-machine-names'
+import { NATIVE_CHAT_VISUAL_STORAGE_SCRIPT } from './native-chat-visual-storage'
 import { nativeChatVisualThemeCss, type NativeChatVisualTheme } from './native-chat-visual-theme'
-export { nativeChatVisualThemeCss, type NativeChatVisualTheme } from './native-chat-visual-theme'
+export type { NativeChatVisualTheme } from './native-chat-visual-theme'
 
 export {
   NATIVE_CHAT_VISUAL_CDN_ORIGINS,
   NATIVE_CHAT_VISUAL_CSP,
-  NATIVE_CHAT_VISUAL_HOST_CSP,
   nativeChatVisualIsolatedCsp
 } from './native-chat-visual-csp'
 
@@ -20,17 +20,17 @@ export {
 const THEME_STYLE_ID = orcaFileName('orca-visual-theme')
 export const NATIVE_CHAT_VISUAL_FRAME_NAME_PREFIX = orcaFileName('orca-chat-visual:')
 
-export const NATIVE_CHAT_VISUAL_SIZE_TYPE = orcaFileName('orca-visual-size')
-export const NATIVE_CHAT_VISUAL_OPEN_LINK_TYPE = orcaFileName('orca-visual-open-link')
-export const NATIVE_CHAT_VISUAL_THEME_TYPE = orcaFileName('orca-visual-theme')
-export const NATIVE_CHAT_VISUAL_PING_TYPE = orcaFileName('orca-visual-ping')
-export const NATIVE_CHAT_VISUAL_PONG_TYPE = orcaFileName('orca-visual-pong')
-export const NATIVE_CHAT_VISUAL_READER_SCROLL_TYPE = orcaFileName('orca-visual-reader-scroll')
+const NATIVE_CHAT_VISUAL_SIZE_TYPE = orcaFileName('orca-visual-size')
+const NATIVE_CHAT_VISUAL_OPEN_LINK_TYPE = orcaFileName('orca-visual-open-link')
+const NATIVE_CHAT_VISUAL_THEME_TYPE = orcaFileName('orca-visual-theme')
+const NATIVE_CHAT_VISUAL_PING_TYPE = orcaFileName('orca-visual-ping')
+const NATIVE_CHAT_VISUAL_PONG_TYPE = orcaFileName('orca-visual-pong')
+const NATIVE_CHAT_VISUAL_READER_SCROLL_TYPE = orcaFileName('orca-visual-reader-scroll')
 /** Visuals' own wait for an answer: at 1 s, a busy visual in WebKit answered too late. */
 export const NATIVE_CHAT_VISUAL_PONG_TIMEOUT_MS = 5_000
 
-export const NATIVE_CHAT_VISUAL_MIN_HEIGHT = 80
-export const NATIVE_CHAT_VISUAL_MAX_HEIGHT = 4000
+const NATIVE_CHAT_VISUAL_MIN_HEIGHT = 80
+const NATIVE_CHAT_VISUAL_MAX_HEIGHT = 4000
 
 /** Theme variables a visual may style against: the plugin panel set plus the chart series. */
 export const NATIVE_CHAT_VISUAL_THEME_TOKENS = [
@@ -55,8 +55,6 @@ function visualBaseCss(fitFrame: boolean): string {
     : '}'
   return `html{background:var(--background);color:var(--foreground);font-family:var(--font-sans);font-size:14px;line-height:1.5${scrollbars}body{margin:0}code,pre,kbd,samp{font-family:var(--font-mono)}`
 }
-
-const BASE_CSS = visualBaseCss(true)
 
 export const nativeChatVisualGuestTheme = (
   theme: NativeChatVisualTheme
@@ -239,13 +237,13 @@ ${'<base href="about:srcdoc">'}
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style id="${THEME_STYLE_ID}">${nativeChatVisualThemeCss(args.theme)}</style>
-<style>${BASE_CSS}</style>
-${scriptOpen}${bootstrapScript(args.channel)}</script>
+<style>${visualBaseCss(true)}</style>
+${scriptOpen}${NATIVE_CHAT_VISUAL_STORAGE_SCRIPT}${bootstrapScript(args.channel)}</script>
 </head>
 ${args.html}`
 }
 
-export type NativeChatVisualFrameMessage =
+type NativeChatVisualFrameMessage =
   | { kind: 'size'; height: number }
   | { kind: 'open-link'; url: string }
   /** Forwarded input; the host checks whether the transcript actually moved. */

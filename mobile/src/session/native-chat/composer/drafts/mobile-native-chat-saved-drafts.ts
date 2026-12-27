@@ -66,6 +66,8 @@ export type MobileNativeChatUnconfirmedPost = {
 
 export type MobileNativeChatSavedDraft = {
   imported?: readonly string[]
+  // Finds the chat again when it was reopened under a new tab id.
+  sessionId?: string
   text: string
   skills: readonly AgentJournalSkillRef[]
   skillOrigin?: string
@@ -214,6 +216,7 @@ export function parseSavedDrafts(value: unknown): Map<string, MobileNativeChatSa
       ...(Array.isArray(draft.imported)
         ? { imported: draft.imported.filter((id): id is string => typeof id === 'string') }
         : {}),
+      ...(typeof draft.sessionId === 'string' ? { sessionId: draft.sessionId } : {}),
       text: draft.text,
       skills: parseList(draft.skills, parseSkill),
       skillOrigin: typeof draft.skillOrigin === 'string' ? draft.skillOrigin : undefined,

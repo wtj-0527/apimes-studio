@@ -46,38 +46,40 @@ function forwardProjectEnvToWsl(
   }
 }
 
-export async function injectTerminalLaunchEnv(
+export async function injectAgentPluginCliEnv(env: Record<string, string>): Promise<void> {
+  if (!env.APIMES_STUDIO_TERMINAL_HANDLE) {
+    return
+  }
+  await prepareAgentPluginCli()
+  Object.assign(env, agentPluginCliEnv(env, { terminal: env.APIMES_STUDIO_TERMINAL_HANDLE }))
+}
+
+export async function resolveTerminalProjectEnv(
   store: unknown,
-  args: {
-    localDaemonAgent: boolean
-    worktreeId: string | undefined
-    spawnOptions: { env?: Record<string, string> }
-    env: Record<string, string> | undefined
-  }
+  worktreeId: string | undefined
 ): Promise<Record<string, string>> {
-  const env = args.env
-  if (args.localDaemonAgent && env?.APIMES_STUDIO_TERMINAL_HANDLE) {
-    const preparation = prepareAgentPluginCli()
-    if (preparation) {
-      await preparation
-    }
-    Object.assign(env, agentPluginCliEnv(env, { terminal: env.APIMES_STUDIO_TERMINAL_HANDLE }))
-  }
-  if (!args.worktreeId || !hasProjectSecretStoreMethods(store)) {
+  if (!worktreeId || !hasProjectSecretStoreMethods(store)) {
     return {}
   }
-  const repoId = getRepoIdFromWorktreeId(args.worktreeId)
-  const { env: projectEnv } = await resolveProjectRuntimeContext({
+  const { env } = await resolveProjectRuntimeContext({
     store,
-    repoId,
+    repoId: getRepoIdFromWorktreeId(worktreeId),
     principal: { kind: 'user-terminal' },
     stage: 'runtime',
     timeoutMs: 3_500
   })
-  mergeProjectEnvDefaults(projectEnv, args.spawnOptions, args.env)
+  return env
+}
+
+/** Adds the project's own variables, which never replace ones the launch already set. */
+export function injectTerminalProjectEnv(
+  projectEnv: Record<string, string>,
+  spawnOptions: { env?: Record<string, string> },
+  env: Record<string, string>
+): void {
+  mergeProjectEnvDefaults(projectEnv, spawnOptions, env)
   if (process.platform === 'win32') {
-    forwardProjectEnvToWsl(projectEnv, args.spawnOptions.env)
-    forwardProjectEnvToWsl(projectEnv, args.env)
+    forwardProjectEnvToWsl(projectEnv, spawnOptions.env)
+    forwardProjectEnvToWsl(projectEnv, env)
   }
-  return projectEnv
 }

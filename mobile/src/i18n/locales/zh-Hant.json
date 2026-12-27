@@ -248,9 +248,9 @@
       "predictiveEchoStyle": "預測文字樣式"
     },
     "pairing": {
+      "codeExpired": "配對碼已失效，請在電腦上取得新碼。",
       "computer": "電腦",
-      "relayBusy": "中繼繁忙，請稍後再試。",
-      "codeExpired": "配對碼已失效，請在電腦上取得新碼。"
+      "relayBusy": "中繼繁忙，請稍後再試。"
     }
   },
   "appMove": {
@@ -342,7 +342,20 @@
       "certificateChallengeChanged": "憑證要求已變更。請重試該頁面並檢視新的警告。",
       "certificateProceedFailed": "APIMes 無法核准此憑證要求。請重試該頁面後再試。",
       "certificateChallengeUnavailable": "此憑證要求已無法使用。請重試該頁面以提出新的要求。",
-      "thisAddress": "此位址"
+      "thisAddress": "此位址",
+      "cantReachHost": "無法存取 {{value0}}",
+      "cantLoadPage": "無法載入此頁面",
+      "blockedTitle": "{{host}} 已遭封鎖",
+      "blockedDescription": "擴充功能封鎖了此頁面。若要開啟，請在該擴充功能中允許此網站，然後重試。",
+      "notRunningTitle": "{{host}} 上尚未執行任何服務",
+      "notRunningDescription": "請啟動此位址的開發伺服器。",
+      "refusedTitle": "{{host}} 拒絕連線",
+      "refusedDescription": "網站可能無法使用，或網址有誤。",
+      "dnsTitle": "找不到 {{host}}",
+      "dnsDescription": "請檢查網址是否有拼字錯誤。",
+      "offlineTitle": "已離線",
+      "timeoutTitle": "{{host}} 回應時間過長",
+      "resetTitle": "與 {{host}} 的連線已中斷"
     },
     "pagePrompt": {
       "downloadStarted": "正在下載至主機上的 {{path}}",
@@ -391,10 +404,32 @@
     }
   },
   "chat": {
+    "turnEffects": {
+      "automationUpdated": "已更新「{{name}}」",
+      "automationCreated": "已建立「{{name}}」",
+      "remembered_one": "已記住 {{count}} 則資訊",
+      "title": "變更內容",
+      "remembered_other": "已記住 {{count}} 則資訊"
+    },
+    "card": {
+      "savedForLater": "已儲存「{{what}}」，供稍後查看",
+      "moreOptions": "更多選項",
+      "notNow": "暫時不要",
+      "copyLink": "複製連結",
+      "paste": "貼上"
+    },
     "botContext": {
       "soulUpdated": "靈魂已更新",
       "bothUpdated": "靈魂與記憶已更新",
       "memoryUpdated": "記憶已更新"
+    },
+    "sessionDivider": {
+      "newAgentSession": "新的 {{agent}} 工作階段",
+      "newSession": "新的代理程式工作階段",
+      "historyNotCarried": "未帶入先前的訊息",
+      "earlierMessages": "先前的訊息",
+      "notCarriedOver": "未帶入",
+      "carriedOver": "已帶入"
     },
     "tidyUp": {
       "tidiedMemory": "已整理記憶",
@@ -471,11 +506,11 @@
       "continuedOutsideRewound": "已在此聊天外繼續對話。上方較早的回覆已不在此對話的歷史記錄中。",
       "continuedInNewHome": "已在新的主聊天中繼續對話。",
       "antigravityOutdated": "你的 Antigravity CLI 版本低於 1.5.15。當此對話進入閒置狀態時，背景子代理程式可能會被停止；已完成的背景命令可能要在你傳送下一則訊息後才會顯示。請執行「agy update」，然後開始新的對話。",
+      "dshSandboxKept": "此聊天儲存時已開啟 DeepSeek Harness 沙箱，因此命令和檔案變更一開始都會在沙箱中執行。若使用「完整存取權」，APIMes Studio 會自動核准在沙箱外執行的請求。若不想使用沙箱，請開始新的聊天。",
       "antigravityUpdated": "Antigravity CLI 已更新。開始新對話即可使用新版本。",
-      "historyGap": "這裡有部分訊息尚未載入",
       "historyItemTooLarge": "聊天的這一部分過大，無法顯示。",
       "historyRepaired": "此聊天的部分歷史記錄無法載入。",
-      "dshSandboxKept": "此聊天儲存時已開啟 DeepSeek Harness 沙箱，因此命令和檔案變更一開始都會在沙箱中執行。若使用「完整存取權」，APIMes Studio 會自動核准在沙箱外執行的請求。若不想使用沙箱，請開始新的聊天。"
+      "historyGap": "這裡有部分訊息尚未載入"
     },
     "message": {
       "copyMessage": "複製訊息",
@@ -601,6 +636,7 @@
       "signIn": "登入",
       "signInHint": "在執行此聊天的電腦上開啟終端機",
       "forkedFrom": "分支來源",
+      "forkedFromSchedules": "排程任務仍保留在原始聊天中。",
       "notSignedIn": "{{agent}} 尚未登入。",
       "signInAccountHint": "在執行此聊天的電腦上重新登入此帳戶",
       "signedInSendAgain": "已登入。請重新傳送。",
@@ -705,6 +741,10 @@
       "reconnectToEdit": "請重新連線後再編輯。",
       "sendFailedWaitForAgent": "無法傳送 — 請在代理程式完成後點一下「傳送」重試",
       "stoppedBeforeSent": "在傳送前已停止",
+      "stopCommands": "停止所有命令以切換到 {{agent}}",
+      "stopCommandsTitle": "要停止所有 {{from}} 背景命令，讓此聊天切換到 {{agent}} 嗎？",
+      "stopCommandsWarning": "這包括 Codex 處理請求時正在執行的所有命令，即使是你確認之後才啟動的命令。開發伺服器可能會停止，且不會自動重新啟動。你的訊息仍會保留在佇列中。",
+      "stopCommandsConfirm": "停止所有命令",
       "couldNotSend": "無法傳送",
       "couldNotSendRetryAfterTurn": "無法傳送 · 本回合結束後可重試"
     },
@@ -753,11 +793,11 @@
       "effort": "推理強度",
       "fast": "快速",
       "fastMode": "快速模式",
-      "high": "高",
-      "low": "低",
-      "max": "最大",
-      "medium": "中",
-      "mediumShort": "中",
+      "high": "High",
+      "low": "Low",
+      "max": "Max",
+      "medium": "Medium",
+      "mediumShort": "Med",
       "minimal": "最小",
       "minimalShort": "最小",
       "model": "模型",
@@ -1090,6 +1130,22 @@
       "checks_other": "{{count}} 次檢查",
       "last-check": "最近一次目標檢查"
     },
+    "piGoal": {
+      "label": "目標",
+      "statusLabel": "狀態",
+      "objectiveLabel": "目標",
+      "usageLabel": "用量",
+      "tokenUsage": "{{used}} / {{budget}} token",
+      "status": {
+        "active": "進行中",
+        "continuation": "繼續進行中",
+        "paused": "已暫停",
+        "resumed": "已恢復",
+        "cleared": "已清除",
+        "budgetLimited": "已達 token 上限",
+        "complete": "已達成"
+      }
+    },
     "rewind": {
       "title": "回溯到此處？",
       "confirmation": "要捨棄此訊息及其之後的所有內容嗎？該訊息會返回到輸入框，以便你編輯並重新傳送。磁碟上的檔案變更會保留。",
@@ -1108,6 +1164,8 @@
       "outcomeUnknownReturned": "APIMes 無法確認對話是否已返回到此訊息。你的訊息已回到輸入框中，APIMes 會在傳送你的下一則訊息前檢查對話。",
       "timeout": "返回到此訊息後聊天未更新。請重新開啟以檢視最新內容。",
       "pending": "請等待對話回溯到更早的訊息。",
+      "folderUnverified": "Orca 無法檢查此磁碟機指向何處。未做任何變更。請再試一次。若持續發生，請重新啟動或更新 Orca。",
+      "folderChanged": "Orca 無法確認此磁碟機代號是否仍指向建立快照時的資料夾。未做任何變更。",
       "checkpointUnavailable": "此訊息的檔案快照已無法使用。未做任何變更。",
       "workspaceBusy": "此工作區中仍有另一個聊天在進行。請先停止該聊天再回溯檔案，或保留檔案變更。",
       "gitIndexLocked": "此工作區的 Git 正在使用中（.git/index.lock 已被佔用）。請等待其他 Git 操作完成後再試。",
@@ -1116,6 +1174,8 @@
       "unavailableWorkspaceBusy": "此工作區中仍有另一個聊天在進行。請先停止該聊天再回溯檔案。",
       "unavailableCaptureFailed": "無法儲存此訊息的檔案快照。",
       "unavailableNoCheckpoint": "此訊息未儲存檔案快照。",
+      "unavailableFolderUnverified": "Orca 無法檢查此磁碟機指向何處。請再試一次。若持續發生，請重新啟動或更新 Orca。",
+      "unavailableFolderChanged": "Orca 無法確認此磁碟機代號是否仍指向建立快照時的資料夾。",
       "unavailableExpired": "此訊息的檔案快照已無法使用。",
       "confirmationBase": "捨棄此訊息及其之後的所有內容。此訊息會回到輸入框，以便你編輯並重新傳送。",
       "confirmWithFiles": "回溯聊天與檔案",
@@ -1123,6 +1183,7 @@
       "restoreFilesDescription": "復原自此回合起的所有檔案變更，包括代理程式和你手動所做的編輯。",
       "checkingSnapshot": "正在檢查檔案快照...",
       "filesRestoreFailedAfterRewind": "聊天已回溯，但無法還原工作區檔案。磁碟上的檔案變更已保留。",
+      "filesPartlyRestored": "聊天已回溯，但 {{folder}} 中的檔案可能只還原了一部分。回溯前的檔案已備份在 {{backupDir}}。",
       "filesRestorePartialAfterRewind": "聊天已回溯，但工作區檔案未能完整還原，也未能完全回到回溯前的狀態。磁碟上已保留回溯前的檔案備份。"
     },
     "urlRequest": {
@@ -1147,6 +1208,28 @@
       "hint": "將所選文字作為引用加入訊息"
     },
     "botCards": {
+      "step": {
+        "asks": "等待你處理",
+        "done": "已完成",
+        "current": "進行中",
+        "stopped": "已暫停",
+        "failed": "失敗",
+        "todo": "尚未開始"
+      },
+      "finishOnComputer": "請在電腦上的 Orca 中完成",
+      "importPlan": {
+        "bringAgain": "再次從 {{app}} 匯入 {{name}}",
+        "bring": "從 {{app}} 匯入 {{name}}",
+        "things": "將匯入 {{count}} 個項目。",
+        "nothingPicked": "未選取任何項目。",
+        "pick": "選擇要匯入的項目",
+        "bringOver": "匯入",
+        "bringing": "正在匯入 {{name}}",
+        "neverCopied": "金鑰與登入資訊絕不會被複製。",
+        "leftOutTitle": "已排除",
+        "alreadyTitle": "已存在",
+        "staysTitle": "保留在 {{app}}"
+      },
       "request": {
         "notSentTo": "未傳送給",
         "asked": "已詢問",
@@ -1256,14 +1339,6 @@
           "heading": "正在設定 Google",
           "waiting": "等待你處理"
         },
-        "account": {
-          "which": "使用哪個 Google 帳戶？"
-        },
-        "services": {
-          "canUse": "{{bot}} 可以使用哪些內容？",
-          "changesToo": "它可以讀取並變更你選擇的內容。",
-          "findsNames": "它也會在你的聯絡人中查詢姓名。"
-        },
         "continue": "繼續",
         "connect": {
           "signIn": "登入 Google",
@@ -1319,15 +1394,6 @@
             "project": "確認頂部顯示的專案是你剛剛建立的專案。",
             "enable": "點選<b>下一步</b>，然後點選<b>啟用</b>。"
           },
-          "branding": {
-            "begin": "點選<b>開始</b>",
-            "app": "應用程式名稱 <b>Orca</b>",
-            "emails": "<b>支援</b>與<b>聯絡資訊</b>填寫你自己的電子郵件位址",
-            "isExternal": "受眾群體<b>外部</b>",
-            "isInternal": "受眾群體<b>內部</b>",
-            "isEither": "受眾群體：Gmail 選<b>外部</b>，工作帳戶選<b>內部</b>",
-            "accept": "勾選<b>我同意</b>，然後點選<b>建立</b>"
-          },
           "links": {
             "domain": "在<b>應用程式網域</b>下，貼上首頁和隱私權政策連結。",
             "authorized": "在<b>已獲授權的網域</b>下，新增該網域。",
@@ -1341,6 +1407,15 @@
             "type": "應用程式類型選擇<b>桌面應用程式</b>，然後點選<b>建立</b>。",
             "agent": "如果看到 <b>Use this client for an AI-powered agent</b>，請勾選。",
             "download": "點選<b>下載 JSON</b>。APIMes 會儲存該金鑰。"
+          },
+          "branding": {
+            "begin": "點選<b>開始</b>",
+            "app": "應用程式名稱 <b>Orca</b>",
+            "emails": "<b>支援</b>與<b>聯絡資訊</b>填寫你自己的電子郵件位址",
+            "isExternal": "受眾群體<b>外部</b>",
+            "isInternal": "受眾群體<b>內部</b>",
+            "isEither": "受眾群體：Gmail 選<b>外部</b>，工作帳戶選<b>內部</b>",
+            "accept": "勾選<b>我同意</b>，然後點選<b>建立</b>"
           }
         },
         "blocker": {
@@ -1366,6 +1441,14 @@
         "connectTitle": "連線 Google",
         "connectHow": "{{bot}} 會在 Google Cloud 中替你完成設定。",
         "dontSetUp": "不要設定 Google",
+        "account": {
+          "which": "使用哪個 Google 帳戶？"
+        },
+        "services": {
+          "canUse": "{{bot}} 可以使用哪些內容？",
+          "changesToo": "它可以讀取並變更你選擇的內容。",
+          "findsNames": "它也會在你的聯絡人中查詢姓名。"
+        },
         "keepChatting": "你可以繼續聊天。",
         "paused": "Google 設定已暫停",
         "savedSoFar": "目前的進度都已儲存。",
@@ -1379,24 +1462,12 @@
         "title": "已從 {{app}} 匯入 {{name}}",
         "unchanged": "{{app}} 中的內容皆未變更。",
         "soulOnComputer": "請在電腦上的 APIMes 中開啟靈魂與記憶。",
+        "automations_one": "{{count}} 個自動化",
         "automations_other": "{{count}} 個自動化",
         "pausedTitle": "{{things}}已暫停",
         "pausedWhy": "舊的 {{name}} 關閉後，再開啟這些自動化。",
         "openAutomations": "開啟自動化",
         "stayedUnchanged": "{{things}} 保留在 {{app}}，未做任何變更。"
-      },
-      "importPlan": {
-        "bringAgain": "再次從 {{app}} 匯入 {{name}}",
-        "bring": "從 {{app}} 匯入 {{name}}",
-        "things": "將匯入 {{count}} 個項目。",
-        "nothingPicked": "未選取任何項目。",
-        "pick": "選擇要匯入的項目",
-        "bringOver": "匯入",
-        "bringing": "正在匯入 {{name}}",
-        "neverCopied": "金鑰與登入資訊絕不會被複製。",
-        "leftOutTitle": "已排除",
-        "alreadyTitle": "已存在",
-        "staysTitle": "保留在 {{app}}"
       },
       "composio": {
         "setUpTitle": "{{app}} 需要在 Composio 中完成一次性設定",
@@ -1466,15 +1537,6 @@
         "notSet": "無",
         "startsRealRun": "會啟動一次實際執行"
       },
-      "step": {
-        "asks": "等待你處理",
-        "done": "已完成",
-        "current": "進行中",
-        "stopped": "已暫停",
-        "failed": "失敗",
-        "todo": "尚未開始"
-      },
-      "finishOnComputer": "請在電腦上的 Orca 中完成",
       "tool": {
         "needsSignIn": "{{tool}} 需要登入",
         "signInAgain": "請重新登入 {{tool}}",
@@ -1535,6 +1597,7 @@
       "turnedOff_one": "整理已關閉：最近 {{count}} 次整理失敗。{{error}}",
       "turnedOff_other": "整理已關閉：最近 {{count}} 次整理失敗。{{error}}",
       "title": "整理已關閉",
+      "meta_one": "上一次整理失敗",
       "meta_other": "最近 {{count}} 次整理皆失敗"
     },
     "mcp": {
@@ -1599,6 +1662,7 @@
       "turnedOff_one": "已關閉「四處檢視」：最近 {{count}} 次檢視皆失敗。請在「設定」中重新開啟。",
       "turnedOff_other": "已關閉「四處檢視」：最近 {{count}} 次檢視皆失敗。請在「設定」中重新開啟。",
       "title": "「四處檢視」已關閉",
+      "meta_one": "上一次檢視失敗",
       "meta_other": "最近 {{count}} 次檢視皆失敗"
     },
     "sharedHeld": {
@@ -1773,6 +1837,32 @@
       "waitingOnTasks_one": "正在等待 {{count}} 個背景任務完成",
       "waitingOnTasks_other": "正在等待 {{count}} 個背景任務完成"
     },
+    "botNotice": {
+      "settings": "設定"
+    },
+    "automation": {
+      "waitingUntil": "等待至 {{time}}",
+      "updated": "已更新",
+      "created": "已建立",
+      "ran": "已執行"
+    },
+    "question": {
+      "fromChat": "來自「{{chat}}」",
+      "saved": "問題已儲存到「項目」",
+      "answer": "回答",
+      "notSent": "無法送出回答，請再試一次。",
+      "movedOn": "這個問題已有回答。",
+      "typeAnswer": "輸入你的回答",
+      "answering": "正在回答「{{question}}」",
+      "stopAnswering": "停止回答",
+      "ownWords": "用自己的話回答",
+      "readMore": "點一下以閱讀更多",
+      "wordsOnly": "這裡只能用文字回答。關閉此列後，即可在聊天中傳送檔案。",
+      "noLongerOpen": "這個問題已不需要回答。關閉此列即可返回聊天。",
+      "openInItems": "在「項目」中開啟",
+      "answered": "已回答",
+      "answeredWith": "已回答：{{answer}}"
+    },
     "botImage": {
       "save": "儲存",
       "cancel": "取消",
@@ -1805,69 +1895,6 @@
       "openNeedsDownload": "請重新下載後再開啟",
       "openNeedsUpdate": "更新應用程式後才能開啟檔案",
       "openFailed": "無法開啟檔案"
-    },
-    "piGoal": {
-      "label": "目標",
-      "statusLabel": "狀態",
-      "objectiveLabel": "目標",
-      "usageLabel": "用量",
-      "tokenUsage": "{{used}} / {{budget}} token",
-      "status": {
-        "active": "進行中",
-        "continuation": "繼續進行中",
-        "paused": "已暫停",
-        "resumed": "已恢復",
-        "cleared": "已清除",
-        "budgetLimited": "已達 token 上限",
-        "complete": "已達成"
-      }
-    },
-    "turnEffects": {
-      "automationUpdated": "已更新「{{name}}」",
-      "automationCreated": "已建立「{{name}}」",
-      "title": "變更內容",
-      "remembered_other": "已記住 {{count}} 則資訊"
-    },
-    "card": {
-      "savedForLater": "已儲存「{{what}}」，供稍後查看",
-      "moreOptions": "更多選項",
-      "notNow": "暫時不要",
-      "copyLink": "複製連結",
-      "paste": "貼上"
-    },
-    "sessionDivider": {
-      "newAgentSession": "新的 {{agent}} 工作階段",
-      "newSession": "新的代理程式工作階段",
-      "historyNotCarried": "未帶入先前的訊息",
-      "earlierMessages": "先前的訊息",
-      "notCarriedOver": "未帶入",
-      "carriedOver": "已帶入"
-    },
-    "botNotice": {
-      "settings": "設定"
-    },
-    "automation": {
-      "waitingUntil": "等待至 {{time}}",
-      "updated": "已更新",
-      "created": "已建立",
-      "ran": "已執行"
-    },
-    "question": {
-      "fromChat": "來自「{{chat}}」",
-      "saved": "問題已儲存到「項目」",
-      "answer": "回答",
-      "notSent": "無法送出回答，請再試一次。",
-      "movedOn": "這個問題已有回答。",
-      "typeAnswer": "輸入你的回答",
-      "answering": "正在回答「{{question}}」",
-      "stopAnswering": "停止回答",
-      "ownWords": "用自己的話回答",
-      "readMore": "點一下以閱讀更多",
-      "wordsOnly": "這裡只能用文字回答。關閉此列後，即可在聊天中傳送檔案。",
-      "noLongerOpen": "這個問題已不需要回答。關閉此列即可返回聊天。",
-      "openInItems": "在「項目」中開啟",
-      "answered": "已回答",
-      "answeredWith": "已回答：{{answer}}"
     }
   },
   "common": {
@@ -2116,10 +2143,10 @@
       "openHost": "開啟 {{title}}",
       "pairingInvalid": "配對已失效",
       "pairingTemporarilyUnavailable": "配對暫時無法使用",
-      "retryHint": "點一下以重試。如果一直這樣，請重新啟動手機。",
       "worktreeAccessibilitySummary": "{{summary}}，{{activeCount}} 個使用中",
       "tapToPairAgain": "點一下重新配對",
-      "serverTooLarge": "{{name}}：工作區過多，無法列出"
+      "serverTooLarge": "{{name}}：工作區過多，無法列出",
+      "retryHint": "點一下以重試。如果一直這樣，請重新啟動手機。"
     },
     "hostProtocolGate": {
       "checkingCompatibility": "正在檢查主機相容性"
@@ -2410,11 +2437,21 @@
       "viewedFile": "{{path}} 已檢視"
     },
     "native-chat": {
+      "botRuns": {
+        "today": "今天",
+        "yesterday": "昨天",
+        "didNotFinish": "未完成",
+        "finished": "已完成",
+        "runs": "執行記錄",
+        "since": "自 {{time}} 起執行了 {{count}} 次",
+        "all": "全部",
+        "count_one": "{{count}} 次執行",
+        "count_other": "{{count}} 次執行"
+      },
       "botFold": {
         "ranTimes": "已執行 {{count}} 次",
         "didNotFinish": "{{count}} 次未完成",
         "messages": "{{count}} 則訊息",
-        "since": "自 {{time}} 起",
         "count": "{{count}} 則更新",
         "memoryUpdated": "記憶已更新",
         "toolAdded": "已新增工具",
@@ -2533,6 +2570,10 @@
         "unavailable": "狀態未知"
       },
       "slackMirror": {
+        "copyText": "複製文字",
+        "reasonEmpty": "沒有可張貼的內容。",
+        "reasonTooLong": "訊息過長，無法張貼到 Slack。",
+        "reasonFile": "檔案過大，無法張貼到 Slack。",
         "switch": "將此聊天張貼到 Slack",
         "delete": "從 Slack 刪除",
         "channel": "同時張貼到 {{channel}} 討論串",
@@ -2563,11 +2604,7 @@
         "shortThread": "Slack 討論串",
         "someonesDm": "同時張貼到與 {{bot}} 的私訊",
         "theirDm": "同時張貼到 {{name}} 與 {{bot}} 的私訊",
-        "thread": "同時張貼到 Slack 討論串",
-        "copyText": "複製文字",
-        "reasonEmpty": "沒有可張貼的內容。",
-        "reasonTooLong": "訊息過長，無法張貼到 Slack。",
-        "reasonFile": "檔案過大，無法張貼到 Slack。"
+        "thread": "同時張貼到 Slack 討論串"
       },
       "dismissDeliveryNotice": "關閉",
       "slashCommandDescriptions": {
@@ -2627,16 +2664,6 @@
       },
       "usageLimitActions": {
         "statusUnknown": "重設時間未知。"
-      },
-      "botRuns": {
-        "today": "今天",
-        "yesterday": "昨天",
-        "didNotFinish": "未完成",
-        "finished": "已完成",
-        "runs": "執行記錄",
-        "since": "自 {{time}} 起執行了 {{count}} 次",
-        "all": "全部",
-        "count_other": "{{count}} 次執行"
       }
     },
     "hostOfflineBanner": {
@@ -2724,7 +2751,6 @@
     }
   },
   "diagnostics": {
-    "feedbackDisabled": "意見回饋已停用。",
     "connectionDiagnosticsView": {
       "copyReport": "複製報告",
       "noEvents": "尚無連線事件。App 嘗試連線至此主機時，就會顯示事件。",
@@ -2911,7 +2937,8 @@
       "invalidEndpoint": "無效的端點",
       "cannotReachTailscale": "無法連線至 {{host}}。請檢查 Tailscale。",
       "cannotReach": "無法連線至 {{host}}"
-    }
+    },
+    "feedbackDisabled": "意見回饋已停用。"
   },
   "dictation": {
     "setup": {
@@ -2930,14 +2957,14 @@
       "sessionLost": "聽寫功能與電腦的連線已中斷。請再試一次。",
       "updateFailed": "無法更新聽寫設定",
       "connectionTooSlow": "連線速度過慢，無法進行語音聽寫。請在連線改善後重試。",
-      "doubaoNeedsKey": "需要豆包金鑰",
-      "doubaoMeta": "豆包 API · 邊說邊出字",
-      "doubaoLabel": "豆包",
       "modelInUse": "此語音模型目前忙碌中。請稍候再試。",
       "modelNotDownloadable": "無法下載此語音模型。",
       "modelUnknown": "此語音模型已無法使用。",
       "modelNotDeletable": "無法刪除此語音模型。",
-      "dictationUnavailable": "語音聽寫目前無法使用。"
+      "dictationUnavailable": "語音聽寫目前無法使用。",
+      "doubaoNeedsKey": "需要豆包金鑰",
+      "doubaoMeta": "豆包 API · 邊說邊出字",
+      "doubaoLabel": "豆包"
     },
     "controls": {
       "start": "聽寫",
@@ -3003,14 +3030,14 @@
       "emptyState": "找不到檔案",
       "loading": "正在載入檔案…",
       "searching": "正在搜尋…",
+      "contentSearchIncomplete": "檔案內容的搜尋結果可能不完整。",
       "searchPlaceholder": "搜尋檔案",
       "inFiles": "檔案內容",
       "loadFailed": "無法載入檔案",
       "title": "檔案",
       "truncatedList": "{{worktreeLabel}} - 僅顯示前 5000 筆",
       "newEntry": "新增",
-      "add": "新增",
-      "contentSearchIncomplete": "檔案內容的搜尋結果可能不完整。"
+      "add": "新增"
     },
     "fileExplorerRow": {
       "loadFolderFailed": "無法載入資料夾",
@@ -3103,7 +3130,11 @@
     },
     "filePreviewShare": {
       "preparing": "正在準備分享檔案…",
-      "retry": "重試分享"
+      "retry": "重試分享",
+      "savingVideo": "正在儲存影片…",
+      "saveVideoFailed": "無法儲存影片",
+      "videoTooLarge": "大於 256 MB 的影片無法儲存到手機",
+      "videoHostOutdated": "請更新執行此工作區的 Orca 以儲存影片"
     },
     "filePreviewEditableSource": {
       "editorLabel": "{{title}} 編輯器"
@@ -3187,7 +3218,9 @@
     },
     "filePreviewActions": {
       "openInSession": "在工作階段中開啟",
-      "saveFirst": "請先儲存變更"
+      "saveFirst": "請先儲存變更",
+      "saveVideo": "儲存影片",
+      "videoSaved": "已儲存影片"
     },
     "markdownFileLink": {
       "openFailed": "無法開啟 {{path}}",
@@ -3206,11 +3239,6 @@
     }
   },
   "home": {
-    "replies": {
-      "heading": "待回覆",
-      "seeAll": "查看全部",
-      "addComputer": "新增電腦"
-    },
     "appUpdateCard": {
       "dismissAccessibilityLabel": "關閉 APIMes {{version}} 更新提示",
       "update": "更新",
@@ -3264,10 +3292,10 @@
     "tabs": {
       "automations": "自動化",
       "feed": "首頁",
-      "navigationSessions": "工作階段",
       "agents": "代理程式",
       "bots": "助手",
       "sessions": "工作階段",
+      "navigationSessions": "工作階段",
       "computers": "電腦"
     },
     "usage": {
@@ -3280,14 +3308,8 @@
       "addAccountsOnComputer": "請在電腦上的 APIMes 中，前往「設定」→「帳戶」新增帳戶。",
       "openComputerAccountsHint": "開啟這台電腦的帳戶"
     },
-    "activeAgents": {
-      "heading": "進行中",
-      "nothingRunning": "沒有正在執行的項目",
-      "seeAll": "查看所有代理程式"
-    },
     "bots": {
       "noBotsTitle": "還沒有 bots",
-      "seeAll": "查看所有機器人",
       "offOneBody": "若要啟用，請在 {{host}} 上開啟 APIMes，前往「設定 › Bots › 啟用機器人」。",
       "offServerBody": "若要啟用，請在 {{desktop}} 上開啟 APIMes，前往「設定 › Bots › 在 {{host}} 上啟用機器人」。",
       "offManyTitle": "你的電腦已關閉 Bots 功能",
@@ -3305,10 +3327,6 @@
       "pairComputer": "請先配對電腦，才能在這裡查看其 bots。",
       "needsNewerOrca": "機器人需要較新版本的 APIMes。",
       "search": "搜尋 bots",
-      "filterNeedsYou": "只看需要你的機器人",
-      "filterPaused": "已暫停",
-      "filterPausedLabel": "顯示已暫停的機器人",
-      "clearSearchAndFilters": "清除搜尋和篩選",
       "newGroupOn": "在哪台電腦建立新群組",
       "new": "新 bot 或群組",
       "loading": "正在載入 bots…",
@@ -3318,7 +3336,12 @@
       "pairTitle": "在手機上使用 bots",
       "firstBody": "選擇範本，或描述你想讓 bot 做的事。",
       "discoveryFailed": "無法載入 {{host}} 上的伺服器。",
-      "readFailed": "無法載入 {{host}} 上的 bots。"
+      "readFailed": "無法載入 {{host}} 上的 bots。",
+      "seeAll": "查看所有機器人",
+      "filterNeedsYou": "只看需要你的機器人",
+      "filterPaused": "已暫停",
+      "filterPausedLabel": "顯示已暫停的機器人",
+      "clearSearchAndFilters": "清除搜尋和篩選"
     },
     "computers": {
       "pairComputer": "配對電腦",
@@ -3350,11 +3373,6 @@
     "more": {
       "artifacts": "成品"
     },
-    "fleet": {
-      "summary": "{{online}} 台電腦在線，共 {{count}} 台",
-      "all": "全部",
-      "showAll": "全部電腦"
-    },
     "feed": {
       "ask": {
         "plan": "計畫等待你審閱",
@@ -3369,6 +3387,21 @@
         "openSite": "想開啟 {{site}}",
         "useTool": "想使用 {{tool}}"
       }
+    },
+    "replies": {
+      "heading": "待回覆",
+      "seeAll": "查看全部",
+      "addComputer": "新增電腦"
+    },
+    "activeAgents": {
+      "heading": "進行中",
+      "nothingRunning": "沒有正在執行的項目",
+      "seeAll": "查看所有代理程式"
+    },
+    "fleet": {
+      "summary": "{{online}} 台電腦在線，共 {{count}} 台",
+      "all": "全部",
+      "showAll": "全部電腦"
     }
   },
   "hooks": {
@@ -3422,8 +3455,6 @@
       "title": "更新",
       "updateAll": "全部更新",
       "doneNote": "下次開啟此畫面時，已更新的項目會從清單中移除。",
-      "installingVersion": "正在安裝 {{version}}…",
-      "restartReconnect": "正在重新啟動電腦端，稍後自動重新連線…",
       "updatingTo": "正在更新至 {{version}}…",
       "hide": "隱藏",
       "version": "版本",
@@ -3459,6 +3490,7 @@
       "serverUpdateAnyway": "仍要更新 {{server}} 嗎？",
       "updateAnyway": "仍要更新",
       "notNow": "暫時不要",
+      "updateAnywayLegacyChats": "目前的聊天和終端機可以繼續執行。此伺服器版本較舊，更新期間傳送的訊息可能無法送達。請等更新完成後再傳送新訊息。",
       "updateAnywayUncounted": "APIMes 無法計算此主機上的終端機數量。只有在該處沒有執行終端機常駐程式時才會進行更新，且由 APIMes 伺服器自行執行的終端機都會結束。",
       "updateAnywayCounted": "此主機上有終端機正在執行。更新期間會持續執行，APIMes 伺服器重新啟動後，終端機窗格會重新連線。",
       "serverUpdatedTo": "{{server}} 已更新至 {{version}}",
@@ -3473,7 +3505,8 @@
         "serveNotSupervised": "這個 apimes serve 行程不是由可處理更新的監管程式啟動的。請讓它繼續執行，並透過它的服務管理員更新 APIMes。",
         "serveUpdateIncomplete": "伺服器更新未完成：{{reason}}"
       },
-      "updateAnywayLegacyChats": "目前的聊天和終端機可以繼續執行。此伺服器版本較舊，更新期間傳送的訊息可能無法送達。請等更新完成後再傳送新訊息。"
+      "installingVersion": "正在安裝 {{version}}…",
+      "restartReconnect": "正在重新啟動電腦端，稍後自動重新連線…"
     },
     "updateNotice": {
       "toast": "{{host}} 需要較新版本的 APIMes",
@@ -3522,10 +3555,10 @@
       "unchecked": "無法檢查變更",
       "ignoredNamesMore": "{{names}} 等檔案",
       "ignoredNamesCount": "{{names}} 及另外 {{value0}} 個",
+      "archiveHookOnlyInCheckout": "封存指令碼不會執行：它寫在此檢出的 orca.yaml 裡，但專案根目錄沒有 orca.yaml。",
       "ignoredUnchecked": "無法完整檢查 Git 忽略的檔案",
       "removeTitle": "移除工作區",
-      "removeFolderMessage": "要從 APIMes 移除「{{name}}」嗎？磁碟上的資料夾會保留。",
-      "archiveHookOnlyInCheckout": "封存指令碼不會執行：它寫在此檢出的 orca.yaml 裡，但專案根目錄沒有 orca.yaml。"
+      "removeFolderMessage": "要從 APIMes 移除「{{name}}」嗎？磁碟上的資料夾會保留。"
     },
     "hostScreenOverlays": {
       "deleteConfirmMessage": "要刪除「{{name}}」（{{branch}}）嗎？",
@@ -3543,10 +3576,10 @@
       "handOff": "交接",
       "handOffToAgent": "給代理程式",
       "handOffToBot": "給 bot",
+      "workspaceKept": "已保留「{{name}}」",
       "sleep": "休眠",
       "unpin": "取消固定",
-      "rename": "重新命名",
-      "workspaceKept": "已保留「{{name}}」"
+      "rename": "重新命名"
     },
     "workspaceDetailsSheet": {
       "checksFailing": "檢查：未通過",
@@ -4348,15 +4381,16 @@
       "botToolsNeedStatusHooks": "{{agent}} bots 需要代理程式狀態鉤子：bot 的工具正是透過它們以 bot 身分運作。請在「設定 → 代理程式」中為 {{agent}} 開啟，然後開始新的聊天。",
       "botToolsGatewayOutdated": "{{agent}} 的閘道仍在執行舊版 APIMes 外掛，因此此機器人的工具無法以機器人身分運作。請執行 `hermes gateway stop`，然後開始新的聊天。",
       "historyInOtherAccount": "此聊天的歷史記錄位於另一個 Claude 帳戶中。請切換回該帳戶以繼續此聊天。",
-      "codexProviderHistoryUnavailable": "Codex 無法在所選線路上還原這段對話。原聊天仍保留在這裡。",
       "historyTooLarge": "此對話的歷史記錄過大，無法在此恢復。",
       "hostFault": "APIMes 遇到問題，因此此操作未完成。",
       "hostFaultTryAgain": "APIMes 遇到問題，因此此操作未完成。請重試。",
+      "hostDiskFull": "執行此聊天的電腦磁碟已滿，因此 {{agent}} 已停止。",
       "hostRestarted": "此訊息傳送前 APIMes 已重新啟動。",
       "hostStopped": "{{agent}} 始終未完成啟動，因此 APIMes 已將其停止。",
       "interactiveAgentNotSignedIn": "請在執行此聊天的電腦上啟動 `{{loginCommand}}` 並使用 `{{slashCommand}}` 登入 {{agent}}。",
       "launchFolderMissing": "此聊天執行所在的資料夾已不存在。請恢復該資料夾以繼續此聊天。",
       "launchPreparationFailed": "APIMes 無法在執行此聊天的電腦上準備啟動 {{agent}}。",
+      "wslDriveWorkspaceOffline": "此工作區位於 {{distro}} 內，Orca 不再從 Windows 開啟它。請在電腦上將其從 Orca 中移除（檔案保留在 {{distro}} 中），或從 WSL 終端機開啟。",
       "managedAccountEnvOverride": "此次 Claude 啟動設定了自己的 Anthropic 登入變數。請移除這些變數以使用受管理的 Claude 帳戶。",
       "managedAccountUnsupported": "只要 WSL 中有新增 Claude 帳戶，Claude 聊天就需要使用 Windows Claude 帳戶。",
       "modelUnavailable": "{{agent}} 無法使用 {{detail}}。請選擇其他模型並重新傳送。",
@@ -4428,10 +4462,10 @@
       "mcpServerFailed": "{{server}} MCP 伺服器連線失敗。請重新連線或將其移除。",
       "codexSystemHomeMissing": "此聊天嘗試啟動時，找不到 Codex 的「系統預設」資料夾。請在執行此聊天的電腦上，開啟與此聊天使用相同 HOME 的終端機，並使用此聊天所用且受支援的 Codex 執行 `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server`。待 Codex 建立 ~/.codex 後，停止該指令，再重試此聊天。",
       "conversationOpenElsewhere": "另一個 Codex 視窗、終端機或聊天已開啟此對話。請先在該處關閉，然後再試一次。",
+      "conversationHeldByOrcaServer": "Orca 自己的 Codex 伺服器仍佔用此對話。請關閉其他 Codex 聊天，等待約兩分鐘後再試一次。",
       "permissionCheckUnavailable": "{{agent}} 無法檢查工具權限。部分操作未執行。你可以繼續在此聊天中對話。",
       "antigravityAuthUnreachable": "Antigravity 無法連線至 Google 以驗證你的登入狀態。",
-      "hostDiskFull": "執行此聊天的電腦磁碟已滿，因此 {{agent}} 已停止。",
-      "conversationHeldByOrcaServer": "Orca 自己的 Codex 伺服器仍佔用此對話。請關閉其他 Codex 聊天，等待約兩分鐘後再試一次。"
+      "codexProviderHistoryUnavailable": "Codex 無法在所選線路上還原這段對話。原聊天仍保留在這裡。"
     },
     "fileReader": {
       "copyReviewNotes": "複製審查備註",
@@ -4457,6 +4491,7 @@
     },
     "header": {
       "backToWorktrees": "返回工作樹",
+      "backToChat": "返回對話",
       "moreActions": "更多工作階段操作",
       "reconnectToDesktop": "重新連線至電腦",
       "showSidebar": "顯示側邊欄",
@@ -4934,7 +4969,7 @@
       "waitMoment": "請稍候。",
       "pickDropsApprovals": "該代理程式無法在執行前詢問，而此聊天會請求核准，因此聊天會維持使用原本的代理程式。",
       "pickUnavailable": "執行此聊天的電腦無法使用所選的代理程式，因此會維持使用目前的代理程式。請在該電腦安裝該代理程式或選擇其他代理程式。",
-      "workerTaskOpen": "此對話仍有未完成的工作任務。",
+      "workerTaskOpen": "此對話仍有未完成的工作者任務。",
       "waitForWorkerTask": "請在該任務結束後再試一次。"
     },
     "workerAutoClose": {
@@ -5393,12 +5428,12 @@
         "keptMany": "保留了其他聊天覆寫的 {{count}} 行",
         "keptOne": "保留了另一個聊天覆寫的一行",
         "owner": "你，在設定中",
+        "cli": "來自 Orca CLI",
         "secret": "{{author}} · 無法復原：其中包含機密",
         "tidied_other": "已整理 {{count}} 行",
         "tidied_one": "已整理 {{count}} 行",
         "tidyUp": "整理 · 復原會還原它對 MEMORY.md 的所有變更",
-        "undo": "復原",
-        "cli": "來自 Orca CLI"
+        "undo": "復原"
       },
       "githubStatus": {
         "notInstalled": "未安裝 APIMes",
@@ -6148,6 +6183,7 @@
     "githubProjectList": {
       "browseProjects": "瀏覽專案",
       "chooseProject": "選擇 GitHub 專案",
+      "currentIteration": "目前",
       "emptyField": "空白",
       "issueSubtitle": "議題 · {{repository}}{{number}}",
       "itemSubtitle": "專案項目 · {{repository}}{{number}}",
@@ -6156,6 +6192,7 @@
       "moreFields_other": "+{{count}} 個欄位",
       "loading": "正在載入專案…",
       "noMatches": "沒有符合的專案項目。",
+      "noField": "無 {{field}}",
       "noItems": "沒有專案項目",
       "pullRequestSubtitle": "PR · {{repository}}{{number}}",
       "linkedPullRequestsOverflow": "另有 {{count}} 個"
@@ -6569,6 +6606,11 @@
       "hostBusy": "此主機忙碌中，請稍後再試一次。"
     },
     "jiraConnect": {
+      "savedTitle": "Jira 帳號已儲存",
+      "refreshFailed": "暫時無法重新整理 Jira。",
+      "refreshStillFailed": "仍然無法重新整理 Jira。",
+      "savedTargetMoved": "Jira 已儲存，但任務現在使用的是另一台電腦。",
+      "tasksComputerStorageHint": "你的權杖儲存在 Orca 用於任務的電腦上。",
       "title": "連線 Jira",
       "siteUrl": "your-team.atlassian.net",
       "email": "Atlassian 電子郵件",
@@ -6576,12 +6618,7 @@
       "createToken": "建立 API 權杖",
       "failed": "連線失敗",
       "serverNeedsUpdate": "此伺服器需要先更新 APIMes。請改為在 APIMes 桌面版中連線 Jira。",
-      "updateHost": "請更新此主機上的 APIMes，才能在行動版上瀏覽 Jira。",
-      "savedTitle": "Jira 帳號已儲存",
-      "refreshFailed": "暫時無法重新整理 Jira。",
-      "refreshStillFailed": "仍然無法重新整理 Jira。",
-      "savedTargetMoved": "Jira 已儲存，但任務現在使用的是另一台電腦。",
-      "tasksComputerStorageHint": "你的權杖儲存在 Orca 用於任務的電腦上。"
+      "updateHost": "請更新此主機上的 APIMes，才能在行動版上瀏覽 Jira。"
     },
     "github": {
       "needsNewerOrca": "編輯 GitHub 項目需要更新的版本。",
@@ -6644,8 +6681,6 @@
     "hostedReview": {
       "priorityUrgent": "緊急",
       "noReviewers": "無審查人",
-      "unknownHead": "未知來源分支",
-      "base": "基底分支",
       "closePullRequestTitle": "關閉 PR",
       "closePrConfirm": "要關閉 PR #{{number}} 嗎？",
       "closePrLabel": "關閉 PR",
@@ -6843,6 +6878,10 @@
       "reopenDetail": "此頁面尚不支援這台主機列出工作區的方式。",
       "loading": "正在載入工作區…"
     },
+    "serverHostHealth": {
+      "startOnComputer": "請在電腦上啟動",
+      "openOnComputer": "請在電腦上開啟"
+    },
     "workspaceListSections": {
       "all": "全部",
       "closed": "已關閉",
@@ -6856,10 +6895,6 @@
       "inProgress": "進行中",
       "inReview": "審查中",
       "done": "已完成"
-    },
-    "serverHostHealth": {
-      "startOnComputer": "請在電腦上啟動",
-      "openOnComputer": "請在電腦上開啟"
     }
   },
   "mobileWebShell": {
@@ -6880,6 +6915,8 @@
   },
   "automations": {
     "mobile": {
+      "wslBridgeOffline": "從 Windows 開啟的 {{distro}} 專案已離線。請在電腦上將它們移到 {{distro}} 主機，或從 Orca 中移除。如果 {{distro}} 使用 WSL 1，請先在電腦上轉換：{{command}}",
+      "wslBridgeOfflineDrive": "透過 {{distro}} 開啟的 Windows 磁碟機專案已離線。請在電腦上以其 Windows 磁碟機路徑開啟，或從 Orca 中移除。",
       "allAutomations": "全部自動化",
       "schedule": "排程",
       "agent": "代理程式",
@@ -7042,6 +7079,7 @@
       "workspaceHostAmbiguous": "其工作區跨越多個主機，因此沒有唯一的擁有者。"
     },
     "runFailures": {
+      "precheckExitLine": "結束代碼 {{exitCode}} · {{line}}",
       "noDispatchHost": "沒有可用來啟動自動化的 APIMes 視窗。",
       "unevaluableSchedule": "APIMes 無法評估此自動化，已略過此次執行。",
       "noRunnableHost": "此自動化沒有可供執行的主機。",
@@ -7074,8 +7112,6 @@
         "unsupported": "所選自動化主機不支援此專案。"
       },
       "wslDistroStopped": "WSL 發行版 {{distro}} 已停止，因此這次排程執行沒有啟動它。請啟動該發行版或使用「立即執行」；它執行期間，之後的排程會照常進行。",
-      "wslBridgeOffline": "從 Windows 開啟的 {{distro}} 專案已離線。請將它們移到 {{distro}} 主機，或從 APIMes 中移除。",
-      "wslBridgeOfflineDrive": "透過 {{distro}} 開啟的 Windows 磁碟機專案已離線。請在其 Windows 磁碟機路徑開啟，或從 APIMes 中移除。",
       "botsOff": "設定中已關閉機器人，因此 APIMes 略過了這次執行。",
       "botsOffByTeam": "你的團隊已關閉機器人，因此 APIMes 略過了這次執行。",
       "botMissing": "執行這個自動化的 bot 已不存在。",
@@ -7099,6 +7135,7 @@
       "agentCommandMissing": "自動化代理程式未啟動；此主機無法執行其命令（{{missingCommandLine}}）。",
       "agentNoResultWithin6h": "{{agent}} 未在 6 小時內回報結果。請先開啟聊天，再重新執行。",
       "agentUnconfirmedAfterRestart": "APIMes 重新啟動後，{{agent}} 無法確認此次執行。請先開啟其工作區，再重新執行。",
+      "agentStoppedOnError": "{{agent}} 因錯誤而停止，未完成此次執行。",
       "agentStoppedReporting": "{{agent}} 已停止回報此次執行的結果。請先開啟聊天，再重新執行。",
       "blocked": {
         "trustWorkspace": "代理程式正在等待你信任此資料夾。",
@@ -7108,9 +7145,7 @@
         "approval": "代理程式正在等待你核准一項操作。",
         "signIn": "代理程式正在等待你登入。",
         "prompt": "代理程式停在一個需要你回答的提示上。"
-      },
-      "precheckExitLine": "結束代碼 {{exitCode}} · {{line}}",
-      "agentStoppedOnError": "{{agent}} 因錯誤而停止，未完成此次執行。"
+      }
     },
     "botTarget": {
       "fieldLabel": "Bot 或專案",
@@ -7252,6 +7287,11 @@
                 "message": "Codex 用量將在下次執行 Codex 時更新。"
               }
             },
+            "muse": {
+              "notReported": {
+                "label": "此時段尚無用量"
+              }
+            },
             "1804cd8c3f": "正在重新整理登入",
             "bf2e739f18": "登入不可用",
             "f8f0f9d8cc": "網路問題",
@@ -7298,11 +7338,6 @@
             "copilot": {
               "cached": {
                 "label": "快取的用量"
-              }
-            },
-            "muse": {
-              "notReported": {
-                "label": "此時段尚無用量"
               }
             }
           },
@@ -7404,6 +7439,11 @@
           "copilotNoWslSignIn": "在 WSL（{{distro}}）中找不到 GitHub Copilot CLI 的登入資訊：請在該環境中執行 `copilot login`。",
           "copilotUnexpectedUsageResponse": "GitHub Copilot 用量 API 傳回了非預期的回應。",
           "copilotCreditsNotReadYet": "已找到 Copilot CLI 登入資訊，但目前還無法讀取 AI 額度。請執行任一 Copilot CLI 指令，或使用 `gh auth login` 登入同一個帳戶。",
+          "copilotCachedGhSignedOut": "目前顯示 Copilot CLI 快取的用量。請使用 `gh auth login` 登入以重新整理。",
+          "copilotCachedGhMissing": "目前顯示 Copilot CLI 快取的用量。請安裝 GitHub CLI 並登入以重新整理。",
+          "copilotCachedGhMismatch": "目前顯示 @{{copilotLogin}} 的 Copilot CLI 快取用量。GitHub CLI 目前以 @{{ghLogin}} 身分登入。",
+          "copilotCachedRefreshFailed": "GitHub CLI 無法重新整理 Copilot CLI 快取的用量。",
+          "copilotCachedWslGhSetup": "目前顯示來自 WSL（{{distro}}）的 Copilot CLI 快取用量。請在 Windows 的 GitHub CLI 以 @{{login}} 身分登入以重新整理。",
           "grokRefreshCancelled": "已取消重新整理 Grok 用量。",
           "grokCapabilityCheckFailed": "Grok CLI 功能檢查失敗",
           "grokUsageTimedOut": "Grok 用量請求逾時",
@@ -7411,6 +7451,7 @@
           "museApiKeySignIn": "無法取得 Muse 用量。Muse 是以 API 金鑰登入，而不是訂閱方案。",
           "museNoAllowance": "無法取得 Muse 用量。這個帳戶沒有 Muse 訂閱額度。",
           "museAllowanceNotReported": "無法取得 Muse 用量。Muse 未回報訂閱額度。",
+          "museUsageNotReported": "Muse 尚未回報此時段的用量。下次使用 Muse 後會顯示。",
           "opencodeGoFailedStatus": "OpenCode Go 用量請求失敗（{{status}}）",
           "opencodeGoFailedNetwork": "OpenCode Go 用量請求失敗（網路錯誤）",
           "opencodeGoFailedErrorName": "OpenCode Go 用量請求失敗（{{errorName}}）",
@@ -7435,18 +7476,12 @@
           "antigravityNoQuotaReported": "無法取得 Antigravity 用量。Antigravity CLI 未回報配額。",
           "antigravityNoQuotaReportedExit": "無法取得 Antigravity 用量。Antigravity CLI 未回報配額（結束代碼 {{code}}）。",
           "antigravitySignedOut": "無法取得 Antigravity 用量。請使用 `agy` 登入，以回報這個帳戶的配額。",
+          "antigravityAccountUnconfirmed": "無法取得 Antigravity 用量。Orca 無法確認這份用量屬於哪個帳戶。請重新整理用量後再試一次。",
           "antigravityRefreshCancelled": "已取消重新整理 Antigravity 用量。",
           "antigravityCliTooOld": "Antigravity 用量需要 agy {{minVersion}} 或更新版本（目前為 {{detectedVersion}}）。請更新 agy CLI，以在狀態列中顯示配額。",
           "antigravityCliVersionUnreadable": "無法取得 Antigravity 用量，因為無法讀取 agy CLI 版本。請將 agy 更新至 {{minVersion}} 或更新版本。",
           "antigravityUnifiedSessionCliTooOld": "目前作用中的統一工作階段需要 agy {{minVersion}} 或更新版本才能查詢 Antigravity 用量（目前為 {{detectedVersion}}）。請執行 `agy update` 以顯示準確配額。",
-          "zcodeAccountChanged": "重新整理期間 ZCode Coding Plan 帳戶已變更",
-          "copilotCachedGhSignedOut": "目前顯示 Copilot CLI 快取的用量。請使用 `gh auth login` 登入以重新整理。",
-          "copilotCachedGhMissing": "目前顯示 Copilot CLI 快取的用量。請安裝 GitHub CLI 並登入以重新整理。",
-          "copilotCachedGhMismatch": "目前顯示 @{{copilotLogin}} 的 Copilot CLI 快取用量。GitHub CLI 目前以 @{{ghLogin}} 身分登入。",
-          "copilotCachedRefreshFailed": "GitHub CLI 無法重新整理 Copilot CLI 快取的用量。",
-          "copilotCachedWslGhSetup": "目前顯示來自 WSL（{{distro}}）的 Copilot CLI 快取用量。請在 Windows 的 GitHub CLI 以 @{{login}} 身分登入以重新整理。",
-          "museUsageNotReported": "Muse 尚未回報此時段的用量。下次使用 Muse 後會顯示。",
-          "antigravityAccountUnconfirmed": "無法取得 Antigravity 用量。Orca 無法確認這份用量屬於哪個帳戶。請重新整理用量後再試一次。"
+          "zcodeAccountChanged": "重新整理期間 ZCode Coding Plan 帳戶已變更"
         }
       },
       "codex": {
@@ -8309,6 +8344,7 @@
     "items": {
       "chat": {
         "card": {
+          "itemsAdded_one": "已新增 {{count}} 個項目",
           "byYou": "由你操作",
           "byAnotherAgent": "由另一個代理程式操作",
           "inChat": "在「{{chat}}」中",
@@ -8319,7 +8355,9 @@
           "linkedTo": "已連結 {{name}} · {{status}}",
           "linked": "已連結 · {{status}}",
           "itemsAdded_other": "已新增 {{count}} 個項目",
+          "itemsDone_one": "已完成 {{count}} 個項目",
           "itemsDone_other": "已完成 {{count}} 個項目",
+          "itemsUpdated_one": "已更新 {{count}} 個項目",
           "itemsUpdated_other": "已更新 {{count}} 個項目",
           "fromChat": "來自「{{chat}}」"
         },
@@ -8476,6 +8514,7 @@
         "links": "連結",
         "activity": "活動",
         "showEarlier": "顯示較早的",
+        "earlierFailed": "無法顯示較早的。",
         "showLess": "收合",
         "showMore": "顯示更多",
         "placeOf": "第 {{index}} 個，共 {{total}} 個",
@@ -8921,6 +8960,8 @@
       "generic": "出了點問題。請重試。"
     },
     "firstScreen": {
+      "settingUp": "正在設定 {{name}}",
+      "fewMoments": "這需要一點時間。",
       "stepCreate": "建立 bot",
       "stepReply": "第一則訊息",
       "retryFailed": "無法重試。請稍後再試。",
@@ -8953,9 +8994,7 @@
       "toolsNone": "還沒有 MCP 伺服器",
       "toolsOne": "1 個 MCP 伺服器：{{names}}",
       "toolsMany": "{{count}} 個 MCP 伺服器：{{names}}",
-      "startAgent": "啟動 {{agent}}",
-      "settingUp": "正在設定 {{name}}",
-      "fewMoments": "這需要一點時間。"
+      "startAgent": "啟動 {{agent}}"
     },
     "accessRequest": {
       "review": "檢視"
@@ -9003,6 +9042,7 @@
       "changesHeading": "變更內容",
       "homeChatContinuesOn": "主聊天將繼續使用 {{agent}}",
       "newChatsUse": "新聊天和自動化將使用 {{agent}}",
+      "groupsSwitchToo": "群組也會切換",
       "staysSameHeading": "保持不變",
       "keptItems": "主聊天紀錄、記憶、技能和工具",
       "otherChatsKeep": "其他聊天保留各自原有的代理程式"
@@ -9103,13 +9143,13 @@
       "signInFailure": {
         "unsupported": "尚不支援此應用程式。",
         "unavailable": "無法連線到此應用程式。請檢查網址後再試一次。",
+        "privateSignInServer": "此應用程式的登入伺服器 {{origin}} 使用私人位址。應用程式本身使用公開位址時，Orca 會封鎖這種登入方式。",
         "noTool": "這個 bot 已經沒有那個工具了。",
         "desktopOnly": "請在 {{host}} 上的 APIMes 中登入。",
+        "noKeyring": "這台電腦沒有系統鑰匙圈，因此 Orca 無法在此儲存登入資訊。",
         "denied": "未獲准存取。",
         "expired": "登入已逾期。請再試一次。",
-        "couldNotSignIn": "無法登入。請再試一次。",
-        "privateSignInServer": "此應用程式的登入伺服器 {{origin}} 使用私人位址。應用程式本身使用公開位址時，Orca 會封鎖這種登入方式。",
-        "noKeyring": "這台電腦沒有系統鑰匙圈，因此 Orca 無法在此儲存登入資訊。"
+        "couldNotSignIn": "無法登入。請再試一次。"
       },
       "trust": "只新增你信任的軟體。",
       "argument": "引數",
@@ -9510,12 +9550,12 @@
       "groupMentionUnavailable": "請先修正無法使用或有歧義的 bot 提及，再傳送。",
       "groupReplierNotMember": "請先在「回覆：」中選擇一位聊天室成員。",
       "groupMailNeverStarted": "這封郵件從未開始一輪對話。",
+      "groupRemoteCompact": "{{name}} 在 {{host}} 上執行，無法從這裡壓縮。",
       "groupRemoteUnreachable": "無法連線到 {{host}}。{{detail}}",
       "groupRemoteUnreachableRetry": "無法連線到 {{host}}。{{detail}} 重新發布即可重試。",
       "composioKeyCantCreateSessions": "此 Composio 金鑰無法建立工作階段。它需要 {{permission}}。",
       "composioKeyNeedsPermission": "此 Composio 金鑰缺少一項權限。它需要 {{permission}}。",
-      "composioKeyMissingPermission": "此 Composio 金鑰缺少 APIMes 需要的權限。",
-      "groupRemoteCompact": "{{name}} 在 {{host}} 上執行，無法從這裡壓縮。"
+      "composioKeyMissingPermission": "此 Composio 金鑰缺少 APIMes 需要的權限。"
     },
     "automations": {
       "couldNotFinish": "無法完成",
@@ -9806,11 +9846,11 @@
         "tooLarge": "此 bot 太大，無法分享。請去掉部分記憶或技能後重試。",
         "unreachable": "無法連線到 APIMes Cloud。請檢查網路連線，然後重試。",
         "newerSchema": "請更新 APIMes 以開啟這個分享的機器人。",
+        "packageInvalid": "無法開啟這個分享的 bot。請在電腦上更新 APIMes 後再試一次，或索取新連結。",
         "downloadRefused": "電腦上的 APIMes 無法下載這個分享的 bot。請在電腦上更新後再試一次。",
         "downloadExpired": "下載在完成前已過期。請再試一次。",
         "downloadFailed": "這個分享的 bot 沒有下載完整。請再試一次。",
-        "computerOffline": "電腦未連線。請先連上電腦，然後再試一次。",
-        "packageInvalid": "無法開啟這個分享的 bot。請在電腦上更新 APIMes 後再試一次，或索取新連結。"
+        "computerOffline": "電腦未連線。請先連上電腦，然後再試一次。"
       },
       "reconnect": "請重新登入 APIMes 以分享。",
       "flag": {
@@ -10027,6 +10067,7 @@
       "account": {
         "unlink": "取消連結 GitHub 帳戶"
       },
+      "addMore": "新增儲存庫或組織",
       "connect": {
         "ipAllowList": "你的組織的 IP 允許清單封鎖了 APIMes。請在 GitHub 組織設定的「IP allow list」下，開啟「Enable IP allow list configuration for installed GitHub Apps」。"
       },
@@ -10039,8 +10080,7 @@
       "repoBot": "儲存庫 Bot",
       "repoUsers": "預設僅自己可提問。新增 GitHub 數字使用者 ID 可允許其他人提問（逗號分隔，最多 50 人）",
       "explicitOnly": "必須指定 Bot",
-      "defaultUnavailable": "此主機無法使用該預設 Bot。請重新整理 GitHub 並檢查 Bot 權限。",
-      "addMore": "新增儲存庫或組織"
+      "defaultUnavailable": "此主機無法使用該預設 Bot。請重新整理 GitHub 並檢查 Bot 權限。"
     },
     "connect": {
       "finishOnHost": "請在 {{host}} 上的 APIMes 中完成 {{service}} 的連線。",
@@ -10205,11 +10245,6 @@
       "reconnecting": "正在重新連線至 {{owner}} 的電腦…"
     },
     "newAgentChatUnavailable": "無法使用",
-    "connectorAccess": {
-      "held": "這台電腦暫時無法接收 GitHub 事件和 Webhook。請在電腦的「設定 → Bots → 連接器」中查看。",
-      "device": "這台電腦還沒有開放 GitHub 事件喚醒。",
-      "unreachable": "暫時連不上連接服務，電腦會自動重試。"
-    },
     "discord": {
       "whoCanAsk": {
         "search": "搜尋角色或人員",
@@ -10235,6 +10270,11 @@
         "peopleIn": "{{org}} 中的人員",
         "noMatchWithGroups": "找不到符合「{{query}}」的群組或人員"
       }
+    },
+    "connectorAccess": {
+      "held": "這台電腦暫時無法接收 GitHub 事件和 Webhook。請在電腦的「設定 → Bots → 連接器」中查看。",
+      "device": "這台電腦還沒有開放 GitHub 事件喚醒。",
+      "unreachable": "暫時連不上連接服務，電腦會自動重試。"
     }
   },
   "hostMutation": {
@@ -10621,6 +10661,18 @@
       "native": "讓原生程式碼當機"
     }
   },
+  "github": {
+    "hiddenComment": {
+      "abuse": "{{author}} 的留言已標記為濫用",
+      "duplicate": "{{author}} 的留言已標記為重複",
+      "lowQuality": "{{author}} 的留言已標記為低品質",
+      "offTopic": "{{author}} 的留言已標記為離題",
+      "outdated": "{{author}} 的留言已標記為過時",
+      "resolved": "{{author}} 的留言已標記為已解決",
+      "spam": "{{author}} 的留言已標記為垃圾內容",
+      "hidden": "{{author}} 的隱藏留言"
+    }
+  },
   "studioUpdate": {
     "remaining": "剩餘約 {{time}}",
     "underMinute": "不到 1 分鐘",
@@ -10843,17 +10895,5 @@
     "errorRestart": "電腦已清除暫存檔，正在重新上傳",
     "errorLegacy": "這台電腦需要更新才能接收較大的檔案",
     "retry": "重試"
-  },
-  "github": {
-    "hiddenComment": {
-      "abuse": "{{author}} 的留言已標記為濫用",
-      "duplicate": "{{author}} 的留言已標記為重複",
-      "lowQuality": "{{author}} 的留言已標記為低品質",
-      "offTopic": "{{author}} 的留言已標記為離題",
-      "outdated": "{{author}} 的留言已標記為過時",
-      "resolved": "{{author}} 的留言已標記為已解決",
-      "spam": "{{author}} 的留言已標記為垃圾內容",
-      "hidden": "{{author}} 的隱藏留言"
-    }
   }
 }

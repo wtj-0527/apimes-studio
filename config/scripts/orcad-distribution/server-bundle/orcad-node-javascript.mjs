@@ -4,6 +4,7 @@ import { build } from 'esbuild'
 import {
   buildOrcadEntry,
   buildOrcadCli,
+  buildOrcadBoot,
   buildOrcadLauncher,
   APIMES_DAEMON_SERVER_BUILD_TARGET,
   APIMES_DAEMON_BUNDLE_PLUGINS,
@@ -14,6 +15,7 @@ import {
 import {
   APIMES_DAEMON_CLI_ENTRY_FILENAME,
   APIMES_DAEMON_CLI_PACKAGE_FILENAME,
+  APIMES_DAEMON_BOOT_FILENAME,
   APIMES_DAEMON_LAUNCHER_FILENAME,
   APIMES_DAEMON_SERVER_ENTRY_FILENAME
 } from '../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts'
@@ -75,17 +77,13 @@ export async function buildOrcadNodeJavaScript(outDir) {
     commit: resolveBuildSourceCommit()
   }
   writeFileSync(join(outDir, APIMES_DAEMON_CLI_PACKAGE_FILENAME), `${JSON.stringify(cliPackage)}\n`)
-  const launcherResult = await buildOrcadLauncher(join(outDir, APIMES_DAEMON_LAUNCHER_FILENAME))
+  const bootResult = await buildOrcadBoot(join(outDir, APIMES_DAEMON_BOOT_FILENAME))
+  buildOrcadLauncher(join(outDir, APIMES_DAEMON_LAUNCHER_FILENAME))
 
   const output = Object.values(result.metafile.outputs).find(
     (o) => o.entryPoint === 'src/main/orcad/main.ts'
   )
-  const metafiles = [
-    launcherResult.metafile,
-    result.metafile,
-    cliResult.metafile,
-    children.metafile
-  ]
+  const metafiles = [bootResult.metafile, result.metafile, cliResult.metafile, children.metafile]
   const electronImporters = collectImporters(
     metafiles,
     (specifier) => specifier === 'electron' || specifier.startsWith('electron/')

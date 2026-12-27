@@ -29,11 +29,11 @@ running anything; do not create a shell variable or run `STUDIO` literally. This
 same way in POSIX shells, PowerShell, and cmd.exe.
 
 If the selected executable cannot run, report its exact error and stop. Do not fall through
-to another executable, which could silently target a different APIMes Studio build. Exception: on
-Windows, when `APIMES_STUDIO_CLI_COMMAND` or `APIMES_STUDIO_TERMINAL_HANDLE` is set (APIMes Studio supplied the
-executable), a sandboxed shell that reports it as not recognized or access denied before
-APIMes Studio itself runs cannot read APIMes Studio's install. Re-run that command, and later APIMes Studio commands,
-with escalated permissions before giving up.
+to another executable, which could silently target a different APIMes Studio build. Exception: when
+`APIMES_STUDIO_CLI_COMMAND` or `APIMES_STUDIO_TERMINAL_HANDLE` is set (APIMes Studio supplied the executable), a
+sandboxed shell that reports it as not found (`No such file or directory`, exit 127), not
+recognized or access denied before APIMes Studio itself runs cannot read APIMes Studio's install. Re-run that
+command, and later APIMes Studio commands, with escalated permissions before giving up.
 
 ## Load the version-matched guide before running APIMes Studio commands
 

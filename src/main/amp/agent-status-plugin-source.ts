@@ -1,5 +1,7 @@
 import { orcaFileName, orcaHeaderName } from '../../shared/branding/apimes-machine-names'
 import { applyApimesAgentBrand } from '../../shared/branding/apimes-brand'
+import { getPluginHookPostSource } from '../agent-hooks/installation/scripts/plugin-hook-post-source'
+
 export const AMP_PLUGIN_FILE = orcaFileName('orca-agent-status.ts')
 export const AMP_PLUGIN_MARKER = applyApimesAgentBrand(
   'Managed by Orca. Do not edit; changes may be overwritten.'
@@ -92,6 +94,7 @@ export function getAmpPluginSource(): string {
     '  return String(value)',
     '}',
     '',
+    ...getPluginHookPostSource(),
     'async function post(hookEventName: string, payload: Record<string, unknown>): Promise<void> {',
     '  const paneKey = process.env.APIMES_STUDIO_PANE_KEY',
     '  if (!paneKey) return',
@@ -100,8 +103,7 @@ export function getAmpPluginSource(): string {
     '  const controller = new AbortController()',
     '  const timeout = setTimeout(() => controller.abort(), 1000)',
     '  try {',
-    '    await fetch(`http://127.0.0.1:${coords.port}/hook/amp`, {',
-    '      method: "POST",',
+    '    await postToOrca(`http://127.0.0.1:${coords.port}/hook/amp`, {',
     '      signal: controller.signal,',
     '      headers: {',
     '        "Content-Type": "application/json",',

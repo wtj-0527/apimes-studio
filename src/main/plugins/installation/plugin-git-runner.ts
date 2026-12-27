@@ -4,7 +4,6 @@ import { resolveConfiguredOrSystemProxyEnv } from '../../network/system-proxy-ch
 import { PLUGIN_GIT_TIMEOUT_CODE } from '../../../shared/plugins/installation/plugin-git-install-input'
 import { gitExecFileAsync } from '../../git/command-runner/git-exec-file'
 import { readGitCommandFailureText } from '../../../shared/git/commands/git-command-failure-text'
-import { pluginGitResolveUrlArgs } from '../../../shared/plugins/installation/plugin-git-arguments'
 const PLUGIN_GIT_TIMEOUT_MS = 120_000
 
 /** Overrides any user `protocol.<helper>.allow`, so an insteadOf rewrite cannot reach a custom
@@ -55,7 +54,7 @@ export async function runPluginGit(
   }
 
   try {
-    const { stdout } = await gitExecFileAsync(pluginGitResolveUrlArgs(source), {
+    const { stdout } = await gitExecFileAsync(['ls-remote', '--get-url', '--', source], {
       ...options,
       env: base
     })

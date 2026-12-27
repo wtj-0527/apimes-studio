@@ -12,9 +12,9 @@ import {
   type AppIcon
 } from '../../components/icons/app-icons'
 import type { BotMember } from '../../../../src/shared/bot-types'
-import { botMemberAvatarUrl } from '../../../../src/shared/bots/bot-member-avatar-url'
+import { botMemberAvatarUrl } from '../../../../src/shared/bots/avatars/bot-member-avatar-url'
 import { connectorAskerInitials } from '../../../../src/shared/connectors/connector-message-asker-view'
-import { accessRequestPerson } from '../../../../src/shared/bots/bot-access-request'
+import { accessRequestPerson } from '../../../../src/shared/bots/access/bot-access-request'
 import type { ConnectorAccessRequest } from '../../../../src/shared/connector-bot-access-contract'
 import { LIST_FACE_INSET, LIST_FACE_SLOT, ListRow } from '../../components/list/ListGroup'
 import { SwipeRowActions } from '../../components/list/SwipeRowActions'

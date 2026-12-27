@@ -1,7 +1,7 @@
 // Run the bundled CLI as a separate process discovering this E2E runtime through its user-data directory.
 import path from 'node:path'
 import { runProcess } from '@orca/process-host'
-import { offlineApimesEnv } from './electron-home-isolation'
+import { offlineApimesEnv } from '../../e2e/desktop/electron-fixtures/electron-home-isolation'
 
 export type OrcaCliResult = {
   args: string[]

@@ -60,25 +60,31 @@ export function createMobileRelayResumeConfirmationTracker(args: {
     resolvePromise?.(value)
     resolvePromise = null
   }
-  return {
-    start: async (): Promise<void> => {
-      if (started || args.isClosed()) {
+  const start = async (): Promise<void> => {
+    if (started || args.isClosed()) {
+      return
+    }
+    started = true
+    try {
+      const confirmed = await confirmMobileRelayResume(args)
+      if (!confirmed || args.isClosed()) {
         return
       }
-      started = true
-      try {
-        const confirmed = await confirmMobileRelayResume(args)
-        if (!confirmed || args.isClosed()) {
-          return
-        }
-        confirmation = confirmed
-        args.onConfirmed(confirmed)
-        settle(confirmed)
-      } catch (error) {
-        args.onError(error instanceof Error ? error : new Error(String(error)))
-      }
+      confirmation = confirmed
+      args.onConfirmed(confirmed)
+      settle(confirmed)
+    } catch (error) {
+      args.onError(error instanceof Error ? error : new Error(String(error)))
+    }
+  }
+  return {
+    startEarly: (): void => {
+      void start()
     },
-    isStarted: () => started,
+    startAuthenticated: (connected: () => void): void => {
+      void start()
+      connected()
+    },
     getConfirmation: () => confirmation,
     whenConfirmed: () => promise,
     cancel: () => settle(null)

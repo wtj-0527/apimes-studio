@@ -7,7 +7,7 @@ import { isReservedSystemMailSender, systemMailSenderName } from './system-mail-
 const SHOWN_SESSION_ID_LENGTH = 8
 const APIMES_STUDIO_ADDRESS = new RegExp(`^(dispatch:|run:|${SESSION_ADDRESS_PREFIX})`)
 /** What a send with no `--from` is recorded as; it names no one. */
-const UNNAMED_SENDER = 'unknown'
+export const UNNAMED_SENDER = 'unknown'
 /** A paired computer's mail is labelled `<address> on <computer>`; an address has no spaces. */
 const PAIRED_SUFFIX = ' on '
 

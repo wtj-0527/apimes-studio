@@ -1,4 +1,4 @@
-import React, { Suspense, useState } from 'react'
+import React, { Suspense, useRef, useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { botTarget } from '@/lib/bot-hosts'
 import { toast } from 'sonner'
@@ -7,11 +7,12 @@ import { LazyAddConnectorDialog } from '../create/lazy-bot-dialogs'
 import type { BotConnectorId } from './AddConnectorDialog'
 import { refreshGoogle } from '../google/google-connect-client'
 import { startImportedGoogleSetupInChat } from '../google/setup-cards/google-setup-run-store'
-import { botErrorMessage } from '../bot-presentation'
+import { botErrorMessage } from '../core/bot-presentation'
 import { handOffConnectorSetup } from './connector-setup-handoff'
 import { useOwnedDiscordSetup } from '../discord/DiscordSetupMount'
 import { useOwnedSlackSetup } from '../slack/slack-setup-request'
 import { openTelegramSetup } from '../telegram/TelegramSetupMount'
+import type { ConnectorBrowser } from '@/lib/connector-page-browser-policy'
 import type { Bot } from '../../../../../shared/bot-types'
 import { googleBotConnectState } from '../../../../../shared/google/google-bot-connect-state'
 
@@ -37,22 +38,30 @@ const GoogleHostChoiceDialog = lazy(() =>
   }))
 )
 
-/** Each account connector's own setup, as Add connector opens it; `start` opens one. `workspace`:
- *  the org or workspace asked for, e.g. by a chat card. */
+/** What a start asks for: the org or workspace, and the browser GitHub's page opens in. */
+export type ConnectorSetupOptions = { workspace?: string; destination?: ConnectorBrowser }
+
+/** Each account connector's own setup, as Add connector opens it; `start` opens one. */
 export function useConnectorSetup(bot: Bot): {
-  start: (connector: BotConnectorId, options?: { workspace?: string }) => void
+  start: (connector: BotConnectorId, options?: ConnectorSetupOptions) => void
   dialogs: React.JSX.Element
 } {
   const [setupOpen, setSetupOpen] = useState<BotConnectorId | 'google-accounts' | null>(null)
   const [workspace, setWorkspace] = useState<string>()
   const openSlackSetup = useOwnedSlackSetup(bot)
   const openDiscordSetup = useOwnedDiscordSetup(bot)
-  const start = (connector: BotConnectorId, options: { workspace?: string } = {}): void => {
+  // Only the latest click's read acts, so an extra click can't reopen the dialog after Continue.
+  const googleRead = useRef(0)
+  const start = (connector: BotConnectorId, options: ConnectorSetupOptions = {}): void => {
     if (handOffConnectorSetup(bot, connector)) {
       return
     }
     if (connector === 'google') {
+      const read = ++googleRead.current
       void refreshGoogle(botTarget(bot)).then((view) => {
+        if (read !== googleRead.current) {
+          return
+        }
         const host =
           view.status === 'ready'
             ? googleBotConnectState({

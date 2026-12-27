@@ -10,10 +10,7 @@ import type {
 } from './structured-session-open-types'
 import { isApimesForkActive } from '../../branding/apimes-fork-mode'
 
-export {
-  readStructuredSessionWorkspaceRemovedDetails,
-  type StructuredSessionWorkspaceRemovedDetails
-} from './structured-session-open-failure-detail'
+export type { StructuredSessionWorkspaceRemovedDetails } from './structured-session-open-failure-detail'
 
 export type {
   StructuredSessionOpenDeps,
@@ -52,7 +49,7 @@ export function structuredSessionOpenFailure(error: unknown): StructuredSessionO
   return openFailure.unreachableOpenFailure(error)
 }
 
-export async function resolveStructuredSessionOpenSource(
+async function resolveStructuredSessionOpenSource(
   source: StructuredSessionOpenSource,
   locate: StructuredSessionOpenDeps['locate']
 ): Promise<

@@ -1,7 +1,7 @@
 // The host's way to answer a GitHub conversation (bot-github-answer.ts): its link's bot and chat,
 // the connector's actions, and the held writes' Needs you items.
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
-import { itemsWriter } from '../runtime/rpc/methods/bots-items-caller'
+import { itemsWriter } from '../runtime/rpc/methods/bots/items/items-caller'
 import type { ConnectorReplyBody } from '../connector-cloud/connector-replies'
 import { foldConnectorReview } from '../connector-cloud/connector-replies'
 import { answerGitHubThread } from './bot-github-answer'

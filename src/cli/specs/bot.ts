@@ -4,7 +4,7 @@ import { CLI_GLOBAL_FLAGS as GLOBAL_FLAGS } from '../../shared/cli/cli-argument-
 import { BOT_REPLY_COMMAND_SPEC } from './bot-reply'
 import { BOT_CHATS_CLOSE_COMMAND_SPEC } from './bot-chats-close'
 
-const botHome = `~/${orcaHomeDirName()}/bots/<name>`
+const botHome = `~/${orcaHomeDirName()}/bots/<folder>`
 const BOT_NOTE = `A bot lives on the computer that runs the command, in ${botHome}.`
 
 export const BOT_COMMAND_SPECS: CommandSpec[] = [

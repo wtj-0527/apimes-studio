@@ -10,7 +10,7 @@ import type { OrcaRuntimeRpcServer } from '../runtime/rpc/server/runtime-rpc'
 import { WebSocketTransport } from '../runtime/rpc/transports/websocket/ws-transport'
 
 export function serverHeartbeatsSettled(server: OrcaRuntimeRpcServer): boolean {
-  return server['activeTransports'].every((transport) => {
+  return server['parts'].transports['active'].every((transport) => {
     if (!(transport instanceof WebSocketTransport)) {
       return true
     }

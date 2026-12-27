@@ -7,7 +7,7 @@ export type Socket = WebSocket | PeerSocket
 export function exchange(s: Socket, text: string) {
   return new Promise<string>((resolve, reject) => {
     const t = setTimeout(() => reject(new Error('timeout')), 12000)
-    s.onmessage = (e) => {
+    s.onmessage = (e: { data: unknown }) => {
       clearTimeout(t)
       resolve(String(e.data))
     }
