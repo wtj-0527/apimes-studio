@@ -3,6 +3,10 @@ import {
   parseBotDeepLink,
   type BotDeepLink
 } from '../../../../src/shared/bot-deep-link'
+import {
+  botShareIdFromArguments,
+  skillShareIdFromArguments
+} from '../../../../src/shared/skills/sharing/skill-share-link'
 
 /** A bot link the phone opens: a bot's chat, or the owner's "Review in Orca" on a request for access. */
 // Without `sessionId` (a plain thread link) it opens the conversation's own chat, or else the bot.
@@ -24,6 +28,9 @@ export type BotLinkTarget =
       botItem?: number
     }
   | { kind: 'access-request'; token: string }
+  // The link itself, so the paste field can show it when its review fails.
+  | { kind: 'bot-share'; link: string }
+  | { kind: 'skill-share' }
 
 export function parseBotLinkTarget(url: string): BotLinkTarget | null {
   const bot = parseBotDeepLink(url)
@@ -36,7 +43,13 @@ export function parseBotLinkTarget(url: string): BotLinkTarget | null {
       : { kind: 'bot', botId: bot.botId }
   }
   const request = parseBotAccessRequestDeepLink(url)
-  return request ? { kind: 'access-request', token: request.token } : null
+  if (request) {
+    return { kind: 'access-request', token: request.token }
+  }
+  if (botShareIdFromArguments([url])) {
+    return { kind: 'bot-share', link: url }
+  }
+  return skillShareIdFromArguments([url]) ? { kind: 'skill-share' } : null
 }
 
 /** What the router opens for a link, with the item a link to tracked work names kept on it, however

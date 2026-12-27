@@ -7534,7 +7534,9 @@
       "needsNewerOrca": "L’ouverture de ce lien nécessite une version plus récente.",
       "itemNotOpened": "Impossible d’ouvrir cet élément",
       "itemNotOwner": "Ce travail est suivi dans l’APIMes de son propriétaire. Seul le propriétaire de l’agent peut l’ouvrir.",
-      "itemMissing": "Cet élément ne se trouve pas sur cet ordinateur."
+      "itemMissing": "Cet élément ne se trouve pas sur cet ordinateur.",
+      "skillTitle": "Ouvrez ce lien sur votre ordinateur",
+      "skillOnComputer": "Ce lien partage un skill. Les skills s’installent dans APIMes sur un ordinateur."
     },
     "activity": {
       "loading": "Chargement de l’activité…"

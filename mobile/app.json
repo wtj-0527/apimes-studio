@@ -34,6 +34,7 @@
       "deploymentTarget": "16.4",
       "supportsTablet": true,
       "bundleIdentifier": "com.apimes.studio",
+      "associatedDomains": ["applinks:share.apimes.com", "applinks:open.apimes.com"],
       "buildNumber": "1",
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
@@ -99,6 +100,17 @@
         "android.permission.USE_FINGERPRINT"
       ],
       "package": "com.apimes.studio",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "share.apimes.com", "pathPrefix": "/bots/share/" },
+            { "scheme": "https", "host": "open.apimes.com", "pathPrefix": "/bots/share/" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "googleServicesFile": "./google-services.json",
       "versionCode": 600
     },

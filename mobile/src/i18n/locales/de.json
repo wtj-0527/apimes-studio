@@ -7367,7 +7367,9 @@
       "needsNewerOrca": "Das Öffnen dieses Links erfordert eine neuere Version.",
       "itemNotOpened": "Kann nicht geöffnet werden",
       "itemNotOwner": "Diese Arbeit wird im APIMes ihres Besitzers erfasst. Nur der Besitzer des Agenten kann sie öffnen.",
-      "itemMissing": "Dieses Element ist nicht auf diesem Computer."
+      "itemMissing": "Dieses Element ist nicht auf diesem Computer.",
+      "skillTitle": "Öffne diesen Link auf deinem Computer",
+      "skillOnComputer": "Dieser Link teilt einen Skill. Skills werden in APIMes auf einem Computer installiert."
     },
     "activity": {
       "loading": "Aktivität wird geladen…"

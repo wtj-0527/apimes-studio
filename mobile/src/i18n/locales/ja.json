@@ -7361,6 +7361,8 @@
       "needsNewerOrca": "このリンクを開くには新しいバージョンが必要です。",
       "itemNotOpened": "開けません",
       "itemMissing": "その項目はこのコンピューターにありません。",
+      "skillTitle": "このリンクはコンピューターで開いてください",
+      "skillOnComputer": "このリンクはスキルを共有しています。スキルはコンピューターの APIMes でインストールします。",
       "itemNotOwner": "この作業はオーナーの APIMes で管理されています。Agent のオーナーのみが開けます。"
     },
     "activity": {

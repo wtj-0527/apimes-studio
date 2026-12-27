@@ -72,6 +72,8 @@ type NewBotSheetProps = {
   /** A filled-in form, on a computer it pins: an offer card's proposal, whose bot answers that card,
    *  or Hand to bot's, whose bot takes the workspace over. */
   seed?: NewBotSeed
+  /** A bot share link the phone opened: From a link, already on its review. */
+  openedLink?: string
 }
 
 /** New bot from the Bots list: the desktop dialog's picture, name, agent and computer. Each opening
@@ -119,7 +121,7 @@ function NewBotForm(props: NewBotSheetProps) {
   // Import from another app stays under the computer and agent pickers it opens.
   const [importing, setImporting] = useState(false)
   // From a link stays under the computer and agent pickers it opens.
-  const [receiving, setReceiving] = useState(false)
+  const [receiving, setReceiving] = useState(props.openedLink !== undefined)
   const listed = props.computers.find((entry) => entry.id === computerId)
   // A chosen computer that drops out keeps its name, unreachable, so Runs on can move the draft.
   const [lastChosen, setLastChosen] = useState(listed)
@@ -203,9 +205,9 @@ function NewBotForm(props: NewBotSheetProps) {
     }
   }
 
-  const leaveImport = () => {
+  const showImport = (shown: boolean) => {
     setError(null)
-    setImporting(false)
+    setImporting(shown)
   }
   const removeTemplate = () => {
     setChoice(null)
@@ -321,14 +323,15 @@ function NewBotForm(props: NewBotSheetProps) {
         }
         creating={creating}
         error={error}
-        onBack={leaveImport}
-        onClose={leaveImport}
+        onBack={() => showImport(false)}
+        onClose={() => showImport(false)}
         onAfterClose={props.onAfterClose}
         onCreate={(importName, importFrom) => void create({ name: importName, importFrom })}
       />
       {props.onOpenBot ? (
         <MobileBotShareReceiveSheet
           visible={props.visible && receiving && picking === null}
+          openedLink={props.openedLink}
           client={client}
           bots={computer ? props.botsOn(computer.id) : []}
           agent={agent}
@@ -420,10 +423,7 @@ function NewBotForm(props: NewBotSheetProps) {
             importRead={importRead}
             onTemplate={() => pick('template')}
             onRemove={removeTemplate}
-            onImport={() => {
-              setError(null)
-              setImporting(true)
-            }}
+            onImport={() => showImport(true)}
             onReceive={props.onOpenBot ? () => setReceiving(true) : undefined}
           />
         )}

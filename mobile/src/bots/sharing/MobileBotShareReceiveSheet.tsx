@@ -3,9 +3,13 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import type { BotAgent } from '../../../../src/shared/bot-types'
+import { parseBotShareId } from '../../../../src/shared/skills/sharing/skill-share-link'
 import { reviewFlagSpots } from '../../../../src/shared/bots/bot-share-review-files'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
-import { useBottomDrawerModalHostBackClaim } from '../../components/bottom-drawer/bottom-drawer-modal-host-scope'
+import {
+  useBottomDrawerModalHost,
+  useBottomDrawerModalHostBackClaim
+} from '../../components/bottom-drawer/bottom-drawer-modal-host-scope'
 import { LoadingSpinner } from '../../components/feedback/LoadingSpinner'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { SheetPrimaryButton } from '../../components/sheets/SheetPrimaryButton'
@@ -47,6 +51,8 @@ type Step =
 
 export function MobileBotShareReceiveSheet(props: {
   visible: boolean
+  /** A link the phone opened: it starts on that link's review, not the paste field. */
+  openedLink?: string
   /** The route to the chosen computer, where the review is read and the bot is made. */
   client: RpcClient | null
   /** The bots on that computer: a link one was made from offers it first, and names stay free. */
@@ -68,14 +74,17 @@ export function MobileBotShareReceiveSheet(props: {
   const t = useMobileTranslation()
   const intlLocale = intlLocaleFor(useMobileUiLocale())
   const { client } = props
-  const [step, setStep] = useState<Step>({ kind: 'paste' })
+  const [step, setStep] = useState<Step>(() => {
+    const shareId = props.openedLink ? parseBotShareId(props.openedLink) : null
+    return shareId ? { kind: 'loading', shareId, again: false } : { kind: 'paste' }
+  })
   const [nav, setNav] = useState<ReviewPage[]>([])
   const [permissionsOpen, setPermissionsOpen] = useState(false)
   const [toolIds, setToolIds] = useState<string[]>([])
   // The review the ticks were made on.
   const shownReview = useRef<PhoneShareReview | null>(null)
   const [draft, setDraft] = useState<ShareCreateDraft>(newShareCreateDraft)
-  const [link, setLink] = useState('')
+  const [link, setLink] = useState(props.openedLink ?? '')
   const [error, setError] = useState<string | null>(null)
   // Read when a link loads, so a new list of bots doesn't send the review again.
   const botsRef = useRef(props.bots)
@@ -83,8 +92,10 @@ export function MobileBotShareReceiveSheet(props: {
     botsRef.current = props.bots
   })
 
+  // An opened link starts loading before its Modal is up, which remounts this sheet: read once it is.
+  const hostShown = useBottomDrawerModalHost()?.shown ?? true
   useEffect(() => {
-    if (step.kind !== 'loading' || !client) {
+    if (step.kind !== 'loading' || !client || !hostShown) {
       return
     }
     const made = step.again
@@ -120,7 +131,7 @@ export function MobileBotShareReceiveSheet(props: {
     return () => {
       current = false
     }
-  }, [client, step])
+  }, [client, hostShown, step])
 
   // The review is read on the computer that makes the bot: Runs on moving reads the link there.
   const lastClient = useRef(client)

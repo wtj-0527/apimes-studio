@@ -4,9 +4,11 @@ const SHARE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const UPSTREAM_HOSTS = new Set(['app.orca.dev', 'share.orca.dev', 'share.onorca.dev'])
 // APIMes: share pages are APIMes-hosted; Orca's links belong to another product's accounts.
 const APIMES_SHARE_HOST = 'share.apimes.com'
+// Where the share page's button points: a link to the page's own host never opens the app (docs/apimes/SHARE-LINKS.md).
+const APIMES_OPEN_HOST = 'open.apimes.com'
 
 function productionHosts(): ReadonlySet<string> {
-  return isApimesForkActive() ? new Set([APIMES_SHARE_HOST]) : UPSTREAM_HOSTS
+  return isApimesForkActive() ? new Set([APIMES_SHARE_HOST, APIMES_OPEN_HOST]) : UPSTREAM_HOSTS
 }
 
 /** The https page of a skill share, as links handed to people read. */

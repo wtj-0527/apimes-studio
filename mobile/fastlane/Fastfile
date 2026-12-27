@@ -21,6 +21,9 @@ SCHEME = NATIVE_PROJECT_NAME
 BUNDLE_ID = "com.apimes.studio"
 SHARE_ID = "#{BUNDLE_ID}.ShareExtension"
 SHARE_GROUP = "group.com.apimes.studio.share"
+# Universal links (docs/apimes/SHARE-LINKS.md); profiles carry the capability as "*".
+ASSOCIATED_DOMAINS = "com.apple.developer.associated-domains"
+SHARE_DOMAINS = %w[applinks:share.apimes.com applinks:open.apimes.com].freeze
 
 def share_profiles(api_key, preflight: false)
   [SHARE_ID, BUNDLE_ID].to_h do |identifier|
@@ -35,6 +38,9 @@ def share_profiles(api_key, preflight: false)
           profile.fetch("TeamIdentifier").include?(ENV.fetch("APPLE_TEAM_ID")) &&
           Array(rights["com.apple.security.application-groups"]).include?(SHARE_GROUP)
         UI.user_error!("Incorrect team, application identifier or App Group")
+      end
+      if identifier == BUNDLE_ID && !rights.key?(ASSOCIATED_DOMAINS)
+        UI.user_error!("The profile lacks Associated Domains: enable it on the App ID, then regenerate the profile")
       end
       [identifier, profile.fetch("Name")]
     rescue StandardError => e
@@ -252,6 +258,9 @@ platform :ios do
         unless rights && rights.fetch("application-identifier").end_with?(".#{identifier}") &&
             Array(rights["com.apple.security.application-groups"]).include?(SHARE_GROUP)
           UI.user_error!("Invalid signed share entitlements for #{identifier}")
+        end
+        if identifier == BUNDLE_ID && (SHARE_DOMAINS - Array(rights[ASSOCIATED_DOMAINS])).any?
+          UI.user_error!("The signed app does not claim #{SHARE_DOMAINS.join(", ")}")
         end
       end
     end

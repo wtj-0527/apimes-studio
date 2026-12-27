@@ -7917,7 +7917,9 @@
       "needsNewerOrca": "Bu bağlantıyı açmak daha yeni bir sürüm gerektirir.",
       "itemNotOpened": "Bu açılamıyor",
       "itemNotOwner": "Bu iş, sahibinin APIMes’sında izleniyor. Yalnızca ajanın sahibi açabilir.",
-      "itemMissing": "O öğe bu bilgisayarda yok."
+      "itemMissing": "O öğe bu bilgisayarda yok.",
+      "skillTitle": "Bu bağlantıyı bilgisayarınızda açın",
+      "skillOnComputer": "Bu bağlantı bir beceri paylaşıyor. Beceriler bilgisayardaki APIMes’e yüklenir."
     },
     "settings": {
       "remove": "Kaldır",
