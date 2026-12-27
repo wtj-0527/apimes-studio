@@ -61,7 +61,26 @@ export async function credentials(keys = signingKeys()) {
       signature: Buffer.from(signature).toString('base64url')
     }
   }
-  return { claims, host, box, jwks, issuer, ticket, proof }
+  return { claims, host, device, box, jwks, issuer, ticket, proof }
+}
+
+export async function proveHost(ws: WebSocket, secretKey: Uint8Array) {
+  const [packet] = await once(ws, 'message')
+  const c = JSON.parse(String(packet))
+  const bytes = nacl.box.open(
+    Buffer.from(c.ciphertextB64, 'base64'),
+    Buffer.from(c.nonceB64, 'base64'),
+    Buffer.from(c.relayEphemeralPublicKeyB64, 'base64'),
+    secretKey
+  )
+  if (!bytes) {
+    throw new Error('missing proof')
+  }
+  const transcript = bytes.slice(Buffer.byteLength(domains.challenge) + 5, -32)
+  const mac = createHmac('sha256', bytes.slice(-32))
+    .update(buildHostProofMacInput(transcript, domains))
+    .digest('base64')
+  ws.send(JSON.stringify({ proof: mac }))
 }
 
 export async function relayFixture(
@@ -88,25 +107,11 @@ export async function relayFixture(
     jwks,
     meter
   )!
-  server.on('upgrade', (r, s, b) => relay.sockets.handleUpgrade(r, s, b, relay.admit))
-  async function prove(ws: WebSocket) {
-    const [packet] = await once(ws, 'message')
-    const c = JSON.parse(String(packet))
-    const bytes = nacl.box.open(
-      Buffer.from(c.ciphertextB64, 'base64'),
-      Buffer.from(c.nonceB64, 'base64'),
-      Buffer.from(c.relayEphemeralPublicKeyB64, 'base64'),
-      box.secretKey
-    )
-    if (!bytes) {
-      throw new Error('missing proof')
-    }
-    const transcript = bytes.slice(Buffer.byteLength(domains.challenge) + 5, -32)
-    const mac = createHmac('sha256', bytes.slice(-32))
-      .update(buildHostProofMacInput(transcript, domains))
-      .digest('base64')
-    ws.send(JSON.stringify({ proof: mac }))
-  }
+  const noop = () => {}
+  server.on('upgrade', (...request) =>
+    relay.upgrade(request, relay.enter('127.0.0.1')!, noop, noop)
+  )
+  const prove = (ws: WebSocket) => proveHost(ws, box.secretKey)
   async function open(token: string, isHost = false, sign = proof, legacy = false) {
     const ws = new WebSocket(url.replace('http', 'ws'))
     const [message] = await once(ws, 'message')

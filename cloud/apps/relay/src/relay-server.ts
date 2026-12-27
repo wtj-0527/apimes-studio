@@ -625,6 +625,13 @@ export function createRelayServer(
   const preAuthBySource = new Map<string, number>()
   const preAuthAttemptsBySource = new Map<string, { windowStartedAt: number; count: number }>()
 
+  const connectionUse = () => ({
+    totalRequests: connectionLedger?.counts().physicalConnections ?? totalConnections,
+    totalRequestCeiling:
+      configuredConnectionLimits === null
+        ? undefined
+        : configuredConnectionLimits.hardCap - configuredConnectionLimits.controlReserve
+  })
   const admit = (source: string): boolean => {
     const now = Date.now()
     const currentWindow = preAuthAttemptsBySource.get(source)
@@ -635,14 +642,9 @@ export function createRelayServer(
     const sourceCount = preAuthBySource.get(source) ?? 0
     if (
       !hasAdmissionCapacity({
-        totalRequests:
-          connectionLedger?.counts().physicalConnections ?? totalConnections,
+        ...connectionUse(),
         preAuthConnections,
-        sourcePreAuthConnections: sourceCount,
-        totalRequestCeiling:
-          configuredConnectionLimits === null
-            ? undefined
-            : configuredConnectionLimits.hardCap - configuredConnectionLimits.controlReserve
+        sourcePreAuthConnections: sourceCount
       }) ||
       attempts.count >= RELAY_ADMISSION_BUDGETS.maxPreAuthAttemptsPerSourcePerMinute
     ) {
@@ -737,22 +739,17 @@ export function createRelayServer(
     }
     if (desktop && url.pathname === '/v1/desktop') {
       const slot = connectionLedger?.tryReserveControl(false) ?? null
-      if ((connectionLedger && !slot) || !desktop.available() || !admit(source)) {
+      // Desktops have their own slots and counts, so they and phones never use up each other's.
+      const none = { preAuthConnections: 0, sourcePreAuthConnections: 0 }
+      const roomy = hasAdmissionCapacity({ ...connectionUse(), ...none })
+      const entry = roomy && (slot || !connectionLedger) ? desktop.enter(source) : undefined
+      if (!entry) {
         slot?.release()
         rejectUpgrade(socket, 429, 'Too Many Requests')
         return
       }
-      const release = () => {
-        authenticated(source)
-        slot?.release()
-      }
-      socket.once('close', release)
-      desktop.sockets.handleUpgrade(request, socket, head, (ws) => {
-        socket.off('close', release)
-        authenticated(source)
-        trackConnection(ws, slot)
-        desktop.admit(ws)
-      })
+      const track = (ws: WebSocket) => trackConnection(ws, slot)
+      desktop.upgrade([request, socket, head], entry, track, () => slot?.release())
       return
     }
     if (url.pathname.startsWith('/v1/connect/')) {
