@@ -186,6 +186,7 @@ export function useFileSharer(): FileSharer | null {
             listener()
           }
         }),
+      opensFolders: hostOs() === 'android' ? verbs.opensFolders : undefined,
       // Saves land in a folder on Android; iOS hands the file to the share sheet instead.
       open:
         hostOs() !== 'android'

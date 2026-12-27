@@ -24,7 +24,7 @@ export function downloadFolderLabels() {
   return {
     openFolder: translate('chat.botFile.openFolder', 'Open folder'),
     folderFailed: translate('files.fileExplorerRow.loadFolderFailed', 'Unable to load folder'),
-    location: translate('chat.botFile.location', 'Look in {{folder}}', { folder: '%s' }),
+    viewLocation: translate('chat.botFile.viewLocation', 'Show location'),
     default: translate('chat.botFile.defaultFolder', 'Downloads/APIMes'),
     selected: translate('chat.botFile.selectedFolder', 'your chosen folder'),
     missing: translate('chat.botFile.openNeedsDownload', 'Download it again to open it'),

@@ -20,14 +20,28 @@ class DownloadFolderPolicyTest {
     assertEquals(2, launches)
   }
 
-  @Test fun directoryRoutesPrecedeHomesAndOnlyDirectSuccessSuppressesTheHint() {
-    val order = listOf(FolderRoute.DIRECTORY, FolderRoute.DOCUMENTS_UI, FolderRoute.MANAGER_HOME, FolderRoute.DOWNLOADS)
-    for (success in order + null) {
-      val attempts = mutableListOf<FolderRoute>()
-      val direct = openDownloadLocation { attempts.add(it); it == success }
-      assertEquals(if (success == null) order else order.take(order.indexOf(success) + 1), attempts)
-      assertEquals(success == FolderRoute.DIRECTORY || success == FolderRoute.DOCUMENTS_UI, direct)
+  @Test fun aFolderOpensOnlyInAnAppThatWasGivenIt() {
+    // vivo's file manager accepts the request, then shows the storage root.
+    for (maker in listOf("vivo", "VIVO")) assertEquals(listOf(FolderRoute.DOCUMENTS_UI), folderRoutes(maker))
+    assertEquals(listOf(FolderRoute.DIRECTORY, FolderRoute.DOCUMENTS_UI), folderRoutes("samsung"))
+
+    val absent = openDownloadLocation(folderRoutes("vivo")) { FolderLaunch.NONE }
+    assertEquals(listOf(FolderAttempt(FolderRoute.DOCUMENTS_UI, FolderLaunch.NONE)), absent)
+
+    val second = openDownloadLocation(folderRoutes("xiaomi")) {
+      if (it == FolderRoute.DIRECTORY) FolderLaunch.FAILED else FolderLaunch.STARTED
     }
+    assertEquals(listOf(FolderLaunch.FAILED, FolderLaunch.STARTED), second.map { it.result })
+
+    val first = openDownloadLocation(folderRoutes("xiaomi")) { FolderLaunch.STARTED }
+    assertEquals(listOf(FolderAttempt(FolderRoute.DIRECTORY, FolderLaunch.STARTED)), first)
+  }
+
+  @Test fun aLoggedTapKeepsTheFormatTheReportAccepts() {
+    val attempts = listOf(
+      FolderAttempt(FolderRoute.DIRECTORY, FolderLaunch.NONE), FolderAttempt(FolderRoute.DOCUMENTS_UI, FolderLaunch.STARTED))
+    assertEquals("1798300000000 chat default sdk35 oppo1 directory:none,documents_ui:started left",
+      folderLogLine(1798300000000, "chat", false, 35, "OPPO/ 1", attempts, "left"))
   }
 
   @Test fun mediaStoreMovesFollowTheCurrentParentAndMissingMetadataUsesTheSavedFolder() {
@@ -47,16 +61,5 @@ class SavedCopyNameTest {
     for (saved in listOf("报告2.csv", "报告.csv2", "新报告.csv", "报告 (a).csv", "")) {
       assertEquals(saved, false, isSavedCopyName(saved, "报告.csv"))
     }
-  }
-}
-
-class PrimaryDownloadPathTest {
-  @Test fun onlyPrimaryDocumentsAndSingleFileNamesCanLocateADownload() {
-    val root = "/storage/emulated/10"
-    assertEquals("$root/Download/APIMes/图片.png", primaryDownloadPath(root, "primary:Download/APIMes", "图片.png"))
-    assertEquals("$root/我的目录", primaryDownloadPath(root, "primary:我的目录", null))
-    assertEquals(null, primaryDownloadPath(root, "0123:Download", null))
-    assertEquals(null, primaryDownloadPath(root, "primary:Download/../private", null))
-    assertEquals(null, primaryDownloadPath(root, "primary:Download", "../file"))
   }
 }

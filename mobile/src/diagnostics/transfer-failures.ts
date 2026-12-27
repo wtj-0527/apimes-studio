@@ -97,6 +97,9 @@ export async function appendTransferFailures(report: string) {
   return [report, '', 'Recent failures (ms)', ...rows].join('\n')
 }
 
+// Written by the Android module (folderLogLine); anything else in it stays out of the report.
+const folderOpen =
+  /^\d{13} (chat|files|notification) (default|custom) sdk\d{2,3} [a-z0-9]{1,20} (directory|documents_ui):(started|failed|none)(,(directory|documents_ui):(started|failed|none))? (left|stayed|unknown)$/
 const eventCode = z.enum(connectionDiagnosticCodes)
 export function clipboardReport(args: {
   entries: readonly ConnectionLogEntry[]
@@ -105,6 +108,7 @@ export function clipboardReport(args: {
   activePath?: string
   pendingPath?: string | null
   appVersion?: string
+  folderOpens?: readonly string[]
 }) {
   const lines = ['APIMes Mobile connection diagnostics']
   if (args.appVersion && /^\d+\.\d+\.\d+$/.test(args.appVersion)) {
@@ -137,6 +141,10 @@ export function clipboardReport(args: {
           .trim()
       )
     }
+  }
+  const folderOpens = args.folderOpens?.filter((line) => folderOpen.test(line)).slice(0, 12)
+  if (folderOpens?.length) {
+    lines.push('', 'Open folder taps', ...folderOpens)
   }
   return appendTransferFailures(lines.join('\n'))
 }

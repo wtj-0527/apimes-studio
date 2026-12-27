@@ -23,7 +23,7 @@ private val main = Handler(Looper.getMainLooper())
 private val running = ConcurrentHashMap<String, Lease>()
 private fun number(id: String) = (id.hashCode() and 0x3fffffff) or 0x40000000
 private fun Context.prefs() = getSharedPreferences("apimes-download-jobs", Context.MODE_PRIVATE)
-private fun Context.host() = (applicationContext as ReactApplication).reactHost
+internal fun Context.host() = (applicationContext as ReactApplication).reactHost
 private fun Context.notifications() = getSystemService(NotificationManager::class.java)
 private fun Context.label(id: String) = prefs().getString(id, null)?.substringAfterLast('/')?.substringAfterLast('\\')
 
@@ -44,7 +44,9 @@ private fun Context.notification(id: String, percent: Int, message: String? = nu
   val downloads = saved(SHOW_SAVED_FOLDER)
   val target = downloads ?: packageManager.getLaunchIntentForPackage(packageName)
   // Phones hide the buttons until a notification is expanded, so its text says what a tap does.
-  val text = listOfNotNull(message ?: "$percent%", labels?.get("openFolder")?.takeIf { downloads != null })
+  val folderLabel = if (downloads == null) null
+    else labels?.get("viewLocation")?.takeUnless { canOpenFolders(this) } ?: labels?.get("openFolder")
+  val text = listOfNotNull(message ?: "$percent%", folderLabel)
   val builder = NotificationCompat.Builder(this, CHANNEL)
     .setSmallIcon(if (message == null) android.R.drawable.stat_sys_download else android.R.drawable.stat_sys_download_done)
     .setOnlyAlertOnce(true).setSilent(true).setShowWhen(false)
@@ -56,7 +58,7 @@ private fun Context.notification(id: String, percent: Int, message: String? = nu
     labels?.get("open")?.let { label ->
       saved(OPEN_SAVED_FILE)?.let { builder.addAction(0, label, PendingIntent.getActivity(this, number(id), it, flags)) }
     }
-    if (downloads != null) labels?.get("openFolder")?.let { builder.addAction(0, it, tap) }
+    folderLabel?.let { builder.addAction(0, it, tap) }
   }
   if (message == null) {
     val cancel = Intent(this, CancelDownload::class.java).putExtra(KEY, id)

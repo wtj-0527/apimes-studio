@@ -23,6 +23,8 @@ export type FileSharer = {
   open?: (
     file: { attachmentPath: string; folder?: true } | Exclude<DownloadTarget, string>
   ) => Promise<void>
+  /** Android: whether an app here opens folders; undefined when the phone app can't tell. */
+  opensFolders?: () => Promise<boolean | undefined>
   /** Calls back each time the computer is reachable again, when a saved copy without a record can be checked. */
   onReconnect?: (listener: () => void) => () => void
 }

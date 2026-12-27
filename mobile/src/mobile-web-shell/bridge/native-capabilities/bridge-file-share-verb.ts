@@ -30,6 +30,8 @@ export type BridgeFileOpenSavedParams =
 
 export const fileShareResultSchema = z.strictObject({
   media: attachmentTextChunkSchema.optional(),
+  // Only answers folderSupport: older pages refuse a field they do not know.
+  opensFolders: z.boolean().optional(),
   progress: z
     .strictObject({
       bytes: z.number().int().nonnegative(),
@@ -70,6 +72,8 @@ export const fileShareParamsSchema = z.union([
     save: z.literal(true).optional()
   }),
   z.strictObject({ action: z.literal('cancel'), target: downloadTarget }),
+  // Whether an app on this phone opens folders; older shells refuse it as params.
+  z.strictObject({ action: z.literal('folderSupport') }),
   savedAttachment,
   workspaceFolder
 ])
