@@ -15,18 +15,18 @@ internal fun folderRoutes(manufacturer: String): List<FolderRoute> =
   else listOf(FolderRoute.DIRECTORY, FolderRoute.DOCUMENTS_UI)
 
 /**
- * The versionCode of com.android.filemanager seen opening the folder on a real phone; null keeps the route off.
- * An untested version may show the storage root instead, and Android would not tell us.
+ * com.android.filemanager 10.0.17.0, seen opening the folder on a V2324HA with Android 16.
+ * An older version may show the storage root instead, and Android would not tell us.
  */
-internal val VIVO_FOLDER_TESTED_VERSION: Long? = null
+internal const val VIVO_FOLDER_TESTED_VERSION = 100017000L
 
 internal const val STORAGE = "com.android.externalstorage.documents"
 
 /** The real path to hand vivo's file manager, or null when it is too old or the folder is not in the phone's main storage. */
 internal fun vivoFolderPath(
-  version: Long?, authority: String?, documentId: String, root: String, tested: Long? = VIVO_FOLDER_TESTED_VERSION
+  version: Long?, authority: String?, documentId: String, root: String
 ): String? {
-  if (version == null || tested == null || version < tested) return null
+  if (version == null || version < VIVO_FOLDER_TESTED_VERSION) return null
   if (authority != STORAGE || !documentId.startsWith("primary:")) return null
   val path = documentId.removePrefix("primary:").trimEnd('/')
   return if (path.split('/').any { it.isEmpty() || it == "." || it == ".." }) null else "$root/$path"

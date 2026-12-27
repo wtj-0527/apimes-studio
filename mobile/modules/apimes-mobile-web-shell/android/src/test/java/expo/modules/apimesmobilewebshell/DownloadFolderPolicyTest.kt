@@ -51,20 +51,19 @@ class DownloadFolderPolicyTest {
 
   @Test fun vivoIsGivenAPathOnlyOnATestedVersionAndForTheMainStorage() {
     val root = "/storage/emulated/0"
-    fun path(version: Long?, id: String, authority: String = STORAGE, tested: Long? = 500) =
-      vivoFolderPath(version, authority, id, root, tested)
+    fun path(version: Long?, id: String, authority: String = STORAGE) =
+      vivoFolderPath(version, authority, id, root)
     val saved = "primary:Download/APIMes"
-    assertEquals("/storage/emulated/0/Download/APIMes", path(500, saved))
-    assertEquals("/storage/emulated/0/Download/APIMes", path(501, saved))
-    assertEquals("/storage/emulated/0/Documents/我的 文件", path(500, "primary:Documents/我的 文件"))
+    assertEquals("/storage/emulated/0/Download/APIMes", path(100017000, saved))
+    assertEquals("/storage/emulated/0/Download/APIMes", path(100017001, saved))
+    assertEquals("/storage/emulated/0/Documents/我的 文件", path(100017000, "primary:Documents/我的 文件"))
 
-    assertEquals(null, path(499, saved))
+    assertEquals(null, path(100016999, saved))
     assertEquals(null, path(null, saved))
-    assertEquals(null, path(500, saved, tested = null))
     for (id in listOf("1A2B-3C4D:Download", "home:APIMes", "primary:", "primary:../x", "primary:a//b")) {
-      assertEquals(id, null, path(500, id))
+      assertEquals(id, null, path(100017000, id))
     }
-    assertEquals(null, path(500, saved, authority = "com.example.cloud.documents"))
+    assertEquals(null, path(100017000, saved, authority = "com.example.cloud.documents"))
   }
 
   @Test fun aLoggedTapKeepsTheFormatTheReportAccepts() {
@@ -73,8 +72,8 @@ class DownloadFolderPolicyTest {
     assertEquals("1798300000000 chat default sdk35 oppo1 directory:none,documents_ui:started left",
       folderLogLine(1798300000000, "chat", false, 35, "OPPO/ 1", null, attempts, "left"))
     val vivo = listOf(FolderAttempt(FolderRoute.VIVO_FOLDER, FolderLaunch.STARTED))
-    assertEquals("1798300000000 files custom sdk36 vivo fm500 vivo_folder:started left",
-      folderLogLine(1798300000000, "files", true, 36, "vivo", 500, vivo, "left"))
+    assertEquals("1798300000000 files custom sdk36 vivo fm100017000 vivo_folder:started left",
+      folderLogLine(1798300000000, "files", true, 36, "vivo", 100017000, vivo, "left"))
   }
 
   @Test fun mediaStoreMovesFollowTheCurrentParentAndMissingMetadataUsesTheSavedFolder() {
