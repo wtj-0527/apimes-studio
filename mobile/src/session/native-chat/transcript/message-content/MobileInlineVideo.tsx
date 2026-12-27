@@ -6,7 +6,7 @@ import {
   useMobileChatAttachmentReader,
   TEXT_ATTACHMENT_HOST_UPDATE_ERROR
 } from '../../../../files/attachments/mobile-chat-attachment-read'
-import { formatAttachmentPreviewError } from '../../../../files/attachments/MobileChatAttachmentPreview'
+import { formatAttachmentPreviewError } from '../../../../files/attachments/attachment-preview-error'
 import { useMobileChatAttachmentDownload } from '../../../../files/attachments/use-mobile-chat-attachment-download'
 import { MobileMediaPlayback } from '../../../../files/media/MobileMediaPlayback'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
