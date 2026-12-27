@@ -1686,6 +1686,7 @@
     "botFile": {
       "open": "Öffnen",
       "openFolder": "Ordner öffnen",
+      "openWith": "Öffnen mit…",
       "viewLocation": "Speicherort",
       "saveLocation": "Speicherort",
       "saveTo": "Speichern unter …",

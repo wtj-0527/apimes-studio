@@ -104,8 +104,13 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const controls = useBotFileControls(path)
-  const { client, action, name, saved } = controls
+  const { client, action, name } = controls
   const openFile = useMobileNativeChatOpenFile()
+  const kind = attachmentKind(path)
+  const preview = openFile && kind !== 'download' ? () => openFile(path) : null
+  // Android has no viewer of its own for a PDF or Office file, so Open keeps handing it to one.
+  const opensHere = preview !== null && kind !== 'pdf' && kind !== 'office'
+  const saved = controls.saved && opensHere ? { ...controls.saved, open: preview } : controls.saved
   const [videoProblem, setVideoProblem] = useState<string | null>(null)
   if (videoProblem) {
     return (
@@ -124,7 +129,7 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
       </View>
     )
   }
-  if (client && attachmentKind(path) === 'video') {
+  if (client && kind === 'video') {
     return (
       <MobileInlineVideo
         key={path}
@@ -133,17 +138,12 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
         caption={controls.caption}
         action={action}
         footer={saved ? <SavedFileActions name={name} saved={saved} /> : null}
-        onEnlarge={openFile ? () => openFile(path) : undefined}
+        onEnlarge={preview ?? undefined}
         onProblem={setVideoProblem}
       />
     )
   }
-  return (
-    <FileCard
-      controls={controls}
-      preview={openFile && attachmentKind(path) !== 'download' ? () => openFile(path) : null}
-    />
-  )
+  return <FileCard controls={{ ...controls, saved }} preview={preview} />
 }
 
 /** Type icon, name, size and one action, or a saved file's two below them. */

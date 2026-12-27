@@ -1878,6 +1878,7 @@
     "botFile": {
       "open": "Открыть",
       "openFolder": "Открыть папку",
+      "openWith": "Открыть через…",
       "viewLocation": "Показать место",
       "saveLocation": "Место сохранения",
       "saveTo": "Сохранить в…",

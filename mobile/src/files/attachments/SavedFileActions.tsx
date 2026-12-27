@@ -53,15 +53,20 @@ export function useSavedFileOpener(path: string, sharer: FileSharer | null) {
 /** Open and Open folder, side by side at equal widths. */
 export function SavedFileActions({
   name,
-  saved
+  saved,
+  openLabel
 }: {
   name: string
   saved: SavedFileOpener
+  /** Names the button where Open would read as the page already showing the file. */
+  openLabel?: string
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const actions = [
-    ...(saved.open ? [{ id: 'open', label: t('chat.botFile.open', 'Open'), run: saved.open }] : []),
+    ...(saved.open
+      ? [{ id: 'open', label: openLabel ?? t('chat.botFile.open', 'Open'), run: saved.open }]
+      : []),
     {
       id: 'folder',
       label: saved.folderLabel,

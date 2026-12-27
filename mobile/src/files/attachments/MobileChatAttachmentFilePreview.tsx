@@ -162,7 +162,9 @@ export function MobileChatAttachmentFilePreview({
         />
       </SafeAreaView>
       {body}
-      {kind !== 'download' && kind !== 'image' ? <SaveAttachment key={path} path={path} /> : null}
+      {kind !== 'download' ? (
+        <SaveAttachment key={path} path={path} savedOnly={kind === 'image'} />
+      ) : null}
     </SafeAreaView>
   )
 }

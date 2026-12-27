@@ -1780,6 +1780,7 @@
       "needsUpdate": "更新 App 后才能保存文件",
       "open": "打开",
       "openFolder": "打开所在文件夹",
+      "openWith": "用其他应用打开",
       "viewLocation": "查看保存位置",
       "saveLocation": "保存位置",
       "saveTo": "另存到…",
