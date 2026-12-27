@@ -10778,9 +10778,6 @@
     },
     "route": {
       "lan": "局域网直连",
-      "lanHint": "同一 Wi-Fi 或 Tailscale，最快",
-      "p2pHint": "不同网络也能直连，不走中继",
-      "relayHint": "任何网络都能连，作为兜底",
       "allowedTitle": "允许使用的线路"
     }
   },
