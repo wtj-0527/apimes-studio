@@ -102,7 +102,8 @@ const SESSION_SCANNER_CLOSURE_BUDGETS: Readonly<
     number
   >
 > = {
-  'session-scanner-service-entry': 1024 * 1024,
+  // Shares the packed-worker-zodfree bucket, which APIMes naming and usage sources grow by ~5 KB.
+  'session-scanner-service-entry': 1032 * 1024,
   'session-search-worker-entry': 1024 * 1024,
   'imessage-worker-entry': 1024 * 1024,
   'agent-identity-worker-entry': 1024 * 1024,
@@ -136,7 +137,8 @@ const ZOD_ISOLATED_CLOSURE_BUDGETS: Readonly<
 > = {
   'runtime-environment-store-worker-entry': 1650 * 1024,
   'bots-db-worker-entry': 1700 * 1024,
-  'foreign-sqlite-reader-entry': 1900 * 1024,
+  // APIMes naming and usage sources add ~2 KB over upstream's limit.
+  'foreign-sqlite-reader-entry': 1908 * 1024,
   'journal-sql-worker-entry': 2850 * 1024,
   'journal-sql-reader-entry': 2700 * 1024,
   // Own node-cli-profile-startup chunk keeps unrelated CLI startup code out (~2,170 KiB closure).
