@@ -7,6 +7,7 @@ import {
 } from './desktop-authorization-response'
 import { desktopFeature } from './desktop-link-features'
 import { loginAfterRefusal } from './desktop-login'
+import { fetchTicket, type TicketTrace } from './desktop-ticket'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import { randomUUID, createHash } from 'node:crypto'
@@ -124,9 +125,11 @@ export class DesktopApi {
     action: string,
     data: object,
     operationId: string = randomUUID(),
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    trace: TicketTrace = { step: 'clock' }
   ): Promise<T & { serverNow: number }> {
     await ensureServerClock(new URL(this.config.apiBaseUrl).origin)
+    trace.step = 'account'
     const profile = getActiveOrcaSessionProfile(this.root)
     const auth = profile?.cloud
       ? await readStoredTeamPolicySession(profile.id, this.root)
@@ -164,8 +167,16 @@ export class DesktopApi {
     }
     const independent = action === 'renew' || action === 'watch'
     const limit = signal ?? AbortSignal.timeout(14000)
-    const send = (accessToken: string) =>
-      mainSessionFetch(url, { ...signed(accessToken, operationId), signal: limit })
+    const send = async (accessToken: string) => {
+      trace.step = 'send'
+      const response =
+        action === 'lease'
+          ? await fetchTicket(url, () => signed(accessToken, randomUUID()), limit, trace)
+          : await mainSessionFetch(url, { ...signed(accessToken, operationId), signal: limit })
+      trace.step = 'answer'
+      trace.httpStatus = response.status
+      return response
+    }
     let response = await send(auth.accessToken).catch((error: unknown) => {
       throw independent ? requestFailure(error) : error
     })
