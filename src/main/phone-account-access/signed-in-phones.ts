@@ -53,9 +53,11 @@ export class SignedInPhones {
     void store.load().then(() => store.forgetApproved(this.keptAccount))
   }
 
-  /** Phone sign-in was turned off: once on again, each phone is confirmed here afresh. */
+  /** Phone sign-in was turned off: once on again, each phone is confirmed here afresh. Its pairing goes
+   *  too, which is what tells the phone to ask again. */
   forgetAllowed(): void {
-    const { store } = this.deps
+    const { forgetPhones, store } = this.deps
+    forgetPhones(null)
     void store.load().then(() => store.forgetApproved(null))
   }
 

@@ -1,4 +1,8 @@
-import type { BotShareDevice, BotShareDeviceStore } from './pairing/bot-share-device-store'
+import type {
+  BotShareDevice,
+  BotShareDeviceStore,
+  BotShareGrant
+} from './pairing/bot-share-device-store'
 import { botShareCallerScopeOf, callerScopeOf } from './pairing/device-principal'
 import type { DeviceRegistry } from './pairing/device-registry'
 import type { MobileSocketWiring } from '../mobile/mobile-socket-wiring'
@@ -16,6 +20,8 @@ type TeammateDevicesHost = {
   /** False when the revoke could not be saved. */
   queueRelayDeviceRevoke: (binding: RelayDeviceBinding) => boolean
   removePhoneCredential: (phone: BotSharePhoneCredential) => Promise<void>
+  /** The share a teammate's own device stands on; null once that share is gone, and its places with it. */
+  shareIdOf: (grant: BotShareGrant) => string | null
   relayDemandChanged: () => void
   forgetNavigationState: (deviceId: string) => void
   settleRemovedClient: (device: { deviceId: string; name: string | null }) => void
@@ -36,7 +42,7 @@ export class TeammateDevices {
     revoke: (device) => {
       // One that fails stays cut off, and each register asks again.
       const store = this.host.store()
-      void (store && this.endDevices(store, [device]))?.catch((error: unknown) =>
+      void (store && this.endForGood(store, device))?.catch((error: unknown) =>
         console.warn('[phone-access] could not remove a phone', error)
       )
       return true
@@ -62,7 +68,7 @@ export class TeammateDevices {
     return ended
   }
 
-  /** Ends one device, with the phones provisioned under it. */
+  /** Ends one device, with the phones provisioned under it; it is asking again, so it keeps its place. */
   async endDevice(deviceId: string): Promise<boolean> {
     const store = this.host.store()
     const device = store?.get(deviceId)
@@ -76,6 +82,26 @@ export class TeammateDevices {
     return store && phone?.parentDeviceId === parentDeviceId
       ? await this.endDevices(store, [phone])
       : false
+  }
+
+  private async endForGood(store: BotShareDeviceStore, device: BotShareDevice): Promise<boolean> {
+    const ended = await this.endDevices(store, [device])
+    if (ended) {
+      await this.freePlace(device)
+    }
+    return ended
+  }
+
+  /** APIMes: the cloud counts each device that accepted, by its key, until told it is gone. */
+  private async freePlace(device: BotShareDevice): Promise<void> {
+    const shareId = this.host.shareIdOf(device)
+    if (shareId) {
+      await this.host.removePhoneCredential({
+        botId: device.botId,
+        shareId,
+        deviceId: device.devicePublicKeyB64
+      })
+    }
   }
 
   private async endDevices(

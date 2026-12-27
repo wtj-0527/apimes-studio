@@ -1,6 +1,8 @@
 // A teammate's phone's share credential on Orca Cloud: installed by hash before the phone gets its
 // grant, and removed when the phone loses its key. A removal the cloud didn't take waits in an outbox
 // and is tried again, as Relay credential revokes are; a hello that drops the share removes it too.
+// APIMes: a device that accepted by itself is named there by its public key, and removing it the same
+// way frees its place.
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as z from 'zod'
@@ -45,6 +47,9 @@ const OUTBOX_FILENAME = 'bot-share-phone-credential-outbox.json'
 // While a removal waits, it is tried again this often (and whenever another is queued).
 const RETRY_MS = 5 * 60 * 1000
 
+const sameDevice = (one: BotSharePhoneCredential, other: BotSharePhoneCredential): boolean =>
+  one.deviceId === other.deviceId && one.shareId === other.shareId && one.botId === other.botId
+
 const Item = lazyZodSchema(() =>
   z.object({
     botId: z.string().min(1),
@@ -75,9 +80,19 @@ export class BotSharePhoneCredentialOutbox {
   async remove(phone: BotSharePhoneCredential): Promise<void> {
     await this.load()
     await this.save((items) =>
-      items.some((item) => item.deviceId === phone.deviceId) ? null : [...items, phone]
+      items.some((item) => sameDevice(item, phone)) ? null : [...items, phone]
     )
     void this.drain()
+  }
+
+  /** The device was let in again: a removal still waiting would take its new place. */
+  async keep(device: BotSharePhoneCredential): Promise<void> {
+    await this.load()
+    await this.save((items) =>
+      items.some((item) => sameDevice(item, device))
+        ? items.filter((item) => !sameDevice(item, device))
+        : null
+    )
   }
 
   /** Every queued removal the cloud has now taken is gone from the outbox. */
@@ -134,7 +149,7 @@ export class BotSharePhoneCredentialOutbox {
         : null
       // A share the cloud no longer has took its phones' credentials with it.
       if (sent?.ok || (sent && sent.status === 404 && sent.error === UNKNOWN_SHARE_REFUSAL)) {
-        await this.save((items) => items.filter((entry) => entry.deviceId !== item.deviceId)).catch(
+        await this.save((items) => items.filter((entry) => !sameDevice(entry, item))).catch(
           (error: unknown) => console.warn('[bots] could not update the credential outbox', error)
         )
       }

@@ -21,6 +21,9 @@ export type PhoneComputersState = {
 
 export type OpenResult = { status: 'opened'; hostId: string } | { status: OpenRefusal }
 
+type Opened = Extract<OpenResult, { status: 'opened' }>
+export type KnownHost = Opened & { bySignIn: boolean }
+
 type RemoveHost = (hostId: string) => Promise<void>
 
 export type PhoneComputers = {
@@ -28,13 +31,17 @@ export type PhoneComputers = {
   getState: () => PhoneComputersState
   subscribe: (listener: () => void) => () => void
   refresh: () => Promise<void>
+  /** The account's computer with this key, read anew; null when the list doesn't have it. */
+  find: (publicKey: string) => Promise<ListedComputer | null>
   /** The host this computer already is on this phone, paired by code or opened before. */
-  known: (computer: ListedComputer) => Promise<Extract<OpenResult, { status: 'opened' }> | null>
+  known: (computer: ListedComputer) => Promise<KnownHost | null>
   /** Makes a listed computer one of this phone's hosts. `onAsked` gets the digits it shows there. */
   open: (
     computer: ListedComputer,
     signal: AbortSignal,
-    onAsked?: (digits: string) => void
+    onAsked?: (digits: string) => void,
+    /** The computer no longer takes what this sign-in opened before, so it is asked again. */
+    again?: boolean
   ) => Promise<OpenResult>
   /** Runs while the app does. Returns its stop. */
   start: (removeHost: RemoveHost) => () => void
@@ -46,10 +53,13 @@ const OFF: PhoneComputers = {
   getState: () => UNKNOWN,
   subscribe: () => () => {},
   refresh: async () => {},
+  find: async () => null,
   known: async () => null,
   open: async () => ({ status: 'failed' }),
   start: () => () => {}
 }
+
+const opened = ({ hostId }: KnownHost): Opened => ({ status: 'opened', hostId })
 
 export function createPhoneComputers(account: PhoneAccount, serviceUrl: string): PhoneComputers {
   const listeners = createListenerSet()
@@ -115,22 +125,24 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     return refreshing
   }
 
-  async function kept(
-    publicKey: string
-  ): Promise<Extract<OpenResult, { status: 'opened' }> | null> {
+  async function known({ publicKey }: ListedComputer): Promise<KnownHost | null> {
     const host = (await loadHostCatalog()).find((one) => one.publicKeyB64 === publicKey)
-    return host ? { status: 'opened', hostId: host.id } : null
+    return host
+      ? { status: 'opened', hostId: host.id, bySignIn: host.openedBy !== undefined }
+      : null
   }
 
   async function pair(
-    { computerId, publicKey }: ListedComputer,
+    computer: ListedComputer,
     openedBy: string,
     signal: AbortSignal,
-    onAsked?: (digits: string) => void
+    onAsked?: (digits: string) => void,
+    again = false
   ): Promise<OpenResult> {
-    const before = await kept(publicKey)
-    if (before) {
-      return before
+    const { computerId, publicKey } = computer
+    const before = await known(computer)
+    if (before && !(again && before.bySignIn)) {
+      return opened(before)
     }
     const offer = await askForCode(serviceUrl, account, computerId, signal, onAsked)
     if (typeof offer === 'string') {
@@ -145,23 +157,26 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     }
     const attempt = startPreProfilePairing({ offer, timeoutMs: PAIRING_TIMEOUT_MS, openedBy })
     signal.addEventListener('abort', attempt.dispose)
-    const full = await attempt.result.then(
-      () => false,
-      (error: unknown) => error instanceof RelayPairedPhoneLimitError
+    const problem = await attempt.result.then(
+      () => null,
+      (error: unknown) =>
+        error instanceof RelayPairedPhoneLimitError ? ('phones-full' as const) : ('failed' as const)
     )
-    // Asked of the list, as one paired by code meanwhile stays that.
-    return (
-      (await kept(publicKey)) ?? {
-        status: signal.aborted ? 'cancelled' : full ? 'phones-full' : 'failed'
-      }
-    )
+    // Asked of the list, as one paired by code meanwhile stays that. What the computer refused before
+    // is still in it, and proves nothing.
+    const now = await known(computer)
+    if (now && !(problem && before && now.bySignIn)) {
+      return opened(now)
+    }
+    return { status: signal.aborted ? 'cancelled' : (problem ?? 'failed') }
   }
 
   /** One at a time: a newer tap ends the one before. */
   async function open(
     computer: ListedComputer,
     signal: AbortSignal,
-    onAsked?: (digits: string) => void
+    onAsked?: (digits: string) => void,
+    again?: boolean
   ): Promise<OpenResult> {
     const by = account.signInKey()
     if (!by) {
@@ -174,7 +189,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     if (signal.aborted) {
       stop.abort()
     }
-    const end = await pair(computer, by, stop.signal, onAsked).catch((): OpenResult => ({
+    const end = await pair(computer, by, stop.signal, onAsked, again).catch((): OpenResult => ({
       status: 'failed'
     }))
     if (account.signInKey() !== by) {
@@ -187,7 +202,11 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     getState: () => state,
     subscribe: listeners.subscribe,
     refresh,
-    known: ({ publicKey }) => kept(publicKey),
+    find: async (publicKey) => {
+      await refresh()
+      return state.computers.find((computer) => computer.publicKey === publicKey) ?? null
+    },
+    known,
     open,
     start: (remove) => {
       removeHost = remove

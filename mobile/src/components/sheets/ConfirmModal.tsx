@@ -18,6 +18,8 @@ type ContentProps = {
   /** `null` drops the Cancel button, for a notice that only needs acknowledging. */
   cancelLabel?: string | null
   destructive?: boolean
+  /** As quiet as Cancel, for a way out while something is still under way. */
+  quietConfirm?: boolean
   /** The confirm waits for `details`, then runs with the sheet open: the caller closes it, or shows what went wrong. */
   confirmInSheet?: { ready: boolean; busy: boolean }
   /** Optional for a notice, whose one button only dismisses. */
@@ -49,6 +51,7 @@ export function ConfirmContent({
   confirmLabel,
   cancelLabel,
   destructive = false,
+  quietConfirm = false,
   confirmInSheet,
   onConfirm,
   onCancelPress,
@@ -114,7 +117,11 @@ export function ConfirmContent({
           <Pressable
             style={({ pressed }) => [
               styles.button,
-              destructive ? styles.destructiveButton : styles.confirmButton,
+              destructive
+                ? styles.destructiveButton
+                : quietConfirm
+                  ? styles.cancelButton
+                  : styles.confirmButton,
               pressed && styles.pressed
             ]}
             onPress={() => {
@@ -122,7 +129,15 @@ export function ConfirmContent({
               onCancel()
             }}
           >
-            <Text style={destructive ? styles.destructiveText : styles.confirmText}>
+            <Text
+              style={
+                destructive
+                  ? styles.destructiveText
+                  : quietConfirm
+                    ? styles.cancelText
+                    : styles.confirmText
+              }
+            >
               {confirmLabel ?? t('common.confirm', 'Confirm')}
             </Text>
           </Pressable>

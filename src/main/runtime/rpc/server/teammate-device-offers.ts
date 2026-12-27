@@ -22,6 +22,8 @@ type TeammateDeviceOffersHost = Pick<BotSharePhoneDeps, 'bots'> & {
   setRelayDeviceBinding: BotShareOfferDeps['bindRelay']
   queueRelayDeviceRevoke: BotShareOfferDeps['revokeRelay']
   teammates: () => PhoneAccountAccess['teammates'] | undefined
+  /** The device holds its place again; see `BotSharePhoneCredentialOutbox.keep`. */
+  keepPlace: (grant: { botId: string; accountId: string; devicePublicKey: string }) => Promise<void>
   connectorCloud: () => Parameters<typeof installBotSharePhoneCredential>[0]
 }
 
@@ -36,6 +38,7 @@ export class TeammateDeviceOffers {
     signedInPhone,
     ...ask
   }: Parameters<BotShareOfferMint>[0]): Promise<BotTeamShareOffer> {
+    await this.host.keepPlace(ask)
     if (!signedInPhone) {
       return await mintBotShareOffer(this.offerDeps(), ask)
     }

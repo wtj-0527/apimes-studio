@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
-import { refusalOf, type OpenRefusal } from './computers-service'
+import { useRpcClientContext } from '../../transport/connection/client-context'
+import type { OpenRefusal } from './computers-service'
+import { openListedComputer } from './open-listed-computer'
 import { phoneComputers } from './phone-computers'
 
 // A phone allowed before is let in at once; the digits only matter when a person must look.
@@ -20,6 +22,7 @@ export function useOpenComputer(onOpened: (hostId: string) => void): {
   open: (computer: ListedComputer) => void
   close: () => void
 } {
+  const connections = useRpcClientContext()
   const [opening, setOpening] = useState<OpeningComputer | null>(null)
   const running = useRef<AbortController | null>(null)
 
@@ -43,24 +46,15 @@ export function useOpenComputer(onOpened: (hostId: string) => void): {
       }
       show({ digits: null, refusal: null })
       let timer: ReturnType<typeof setTimeout> | undefined
-      const askComputer = async () => {
-        // A computer paired by code opens even while the list says it can't be opened by sign-in.
-        const known = await phoneComputers.known(computer)
-        if (known) {
-          return known
-        }
-        if (computer.unavailable) {
-          return { status: refusalOf(computer.unavailable) }
-        }
-        if (!computer.online) {
-          return { status: 'offline' as const }
-        }
-        return phoneComputers.open(computer, asking.signal, (digits) => {
+      void openListedComputer(computer, {
+        computers: phoneComputers,
+        connections,
+        signal: asking.signal,
+        onAsked: (digits) => {
           clearTimeout(timer)
           timer = setTimeout(() => show({ digits, refusal: null }), DIGITS_AFTER_MS)
-        })
-      }
-      void askComputer()
+        }
+      })
         .catch(() => ({ status: 'failed' as const }))
         .then((result) => {
           clearTimeout(timer)
@@ -77,7 +71,7 @@ export function useOpenComputer(onOpened: (hostId: string) => void): {
           }
         })
     },
-    [close, onOpened]
+    [close, connections, onOpened]
   )
   return { opening, open, close }
 }

@@ -17,6 +17,7 @@ import type { ConnectorRuntimeKind } from '../connector-cloud/connector-machine'
 import { displayText } from '../connector-cloud/connector-places'
 import { connectorRetryDelayMs } from '../connector-cloud/connector-outbox'
 import {
+  getActiveCloudCapabilities,
   isTeamFeatureBlocked,
   onTeamCapabilitiesInvalidated
 } from '../orca-profiles/cloud-auth/active-team-capabilities'
@@ -128,7 +129,9 @@ export class PhoneAccountAccess {
   private changed(): void {
     this.deps.phones.keepOnly(this.deps.linkedAccount())
     const signedIn = this.deps.cloud.signedInAccount()
-    if (signedIn && !(phoneSignInOn() && this.deps.switchedOn())) {
+    // Until the session has loaded, the cloud's switch reads as off without being so.
+    const cloudOff = getActiveCloudCapabilities() !== undefined && !phoneSignInOn()
+    if (signedIn && (cloudOff || !this.deps.switchedOn())) {
       this.deps.phones.forgetAllowed()
     }
     const account = phoneSignInOn() ? signedIn : null

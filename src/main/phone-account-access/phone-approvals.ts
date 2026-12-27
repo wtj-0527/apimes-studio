@@ -20,6 +20,9 @@ type Asked = PhoneApproval & {
   timer: ReturnType<typeof setTimeout> | null
 }
 
+const samePhone = (one: PhonePass, other: PhonePass): boolean =>
+  one.sessionId === other.sessionId && one.phoneKey === other.phoneKey
+
 export class PhoneApprovals {
   private readonly asked = new Map<string, Asked>()
   // By sign-in, on the clock that doesn't step.
@@ -41,10 +44,14 @@ export class PhoneApprovals {
     request: { requestId: string; phoneName: string | null; leftMs: number },
     phone: PhonePass
   ): 'waiting' | 'approved' | PhoneConfirmRefusal {
+    const known = this.asked.get(request.requestId)
+    // A request this phone replaced with a newer one stays ended, even once the phone is allowed.
+    if (known && samePhone(known.phone, phone) && known.outcome === 'confirm_timeout') {
+      return known.outcome
+    }
     if (this.isApproved(phone)) {
       return 'approved'
     }
-    const known = this.asked.get(request.requestId)
     if (known) {
       // Someone else's key under a request already asked about is a new phone, never the allowed one.
       return known.phone.phoneKey === phone.phoneKey && known.outcome !== 'approved'
@@ -60,6 +67,12 @@ export class PhoneApprovals {
       return 'confirm_timeout'
     }
     const { phoneName, requestId } = request
+    // One question per phone, with the number it shows now.
+    for (const [older, asked] of this.asked) {
+      if (samePhone(asked.phone, phone)) {
+        this.settle(older, 'confirm_timeout')
+      }
+    }
     const timer = setTimeout(() => this.settle(requestId, 'confirm_timeout'), waitMs)
     timer.unref?.()
     this.asked.set(requestId, {

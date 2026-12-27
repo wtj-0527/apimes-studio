@@ -48,6 +48,10 @@ import { HomeNetwork } from './MobileHomeNetwork'
 import { HomeComputerChromeProvider } from './scope/HomeComputerChrome'
 import { useHomeComputerChromeValue } from './scope/use-home-computer-chrome-value'
 import { useHomeNewAutomation } from './use-home-new-automation'
+import { useComputerOpening } from '../account/screens/AccountComputers'
+import { isPairingRefused } from '../account/computers/open-listed-computer'
+import { phoneComputers } from '../account/computers/phone-computers'
+import { useRpcClientContext } from '../transport/connection/client-context'
 import { MobileHomeTabBar, HomeTabBarUnderKeyboard, HomeTabPane } from './tabs/MobileHomeTabBar'
 
 // Floating button height (56), gap above the tab bar, hitSlop (6), and breathing room for trailing controls.
@@ -112,6 +116,8 @@ export function MobileHomeScreen() {
   // Stable handlers keep the memoized Feed sections and desktop rows from redrawing on every Home update.
   const { router, setHostCatalog, bots, allClients } = data
   const sessionsTab = useHomeSessionsSegment(useCallback(() => selectTab('agents'), [selectTab]))
+  const connections = useRpcClientContext()
+  const { open: askAgain, sheet: openingSheet } = useComputerOpening()
   const openHost = useCallback(
     (host: HostCatalogEntry) => {
       if (host.credentialStatus === 'missing') {
@@ -125,11 +131,17 @@ export function MobileHomeScreen() {
               t('home.screen.tryAgain', 'Please try again.')
             )
           )
+      } else if (host.openedBy && isPairingRefused(connections, host.id)) {
+        // Its person turned phones off, or signed out, since: ask that computer again.
+        void phoneComputers
+          .find(host.publicKeyB64)
+          .catch(() => null)
+          .then((computer) => (computer ? askAgain(computer) : router.push(`/h/${host.id}`)))
       } else {
         router.push(`/h/${host.id}`)
       }
     },
-    [router, setHostCatalog, t]
+    [askAgain, connections, router, setHostCatalog, t]
   )
 
   const openHostActions = useCallback((host: HostCatalogEntry) => {
@@ -320,6 +332,7 @@ export function MobileHomeScreen() {
             </HomeTabBarUnderKeyboard>
           </View>
           {agentActions.sheet}
+          {openingSheet}
           {newAutomation.sheet}
           <HomeNewBotSheet
             visible={newBotOpen}

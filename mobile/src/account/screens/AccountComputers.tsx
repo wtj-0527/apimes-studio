@@ -1,4 +1,4 @@
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback, useSyncExternalStore, type ReactNode } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
 import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
@@ -31,6 +31,25 @@ export function useAccountComputers(): readonly ListedComputer[] {
   return computers
 }
 
+/** Opens one of the account's computers, with the sheet that shows how it goes. */
+export function useComputerOpening(): {
+  open: (computer: ListedComputer) => void
+  sheet: ReactNode
+} {
+  const router = useRouter()
+  const { opening, open, close } = useOpenComputer(
+    useCallback((hostId: string) => router.push(`/h/${hostId}`), [router])
+  )
+  const sheet = (
+    <KeyedBottomDrawer sheet={opening} sheetKey={() => 'opening'} onClose={close}>
+      {(shown) => (
+        <OpeningSheet opening={shown} onScan={() => router.push('/pair-scan')} onClose={close} />
+      )}
+    </KeyedBottomDrawer>
+  )
+  return { open, sheet }
+}
+
 /** One row per computer; a tap connects this phone to it. */
 export function AccountComputers({
   computers,
@@ -42,11 +61,8 @@ export function AccountComputers({
   first?: boolean
 }) {
   const t = useMobileTranslation()
-  const router = useRouter()
   const colors = useMobileColors()
-  const { opening, open, close } = useOpenComputer(
-    useCallback((hostId: string) => router.push(`/h/${hostId}`), [router])
-  )
+  const { open, sheet } = useComputerOpening()
   return (
     <>
       <SettingsSection title={title} first={first} separatorInset={LIST_LEADING_INSET}>
@@ -65,11 +81,7 @@ export function AccountComputers({
           />
         ))}
       </SettingsSection>
-      <KeyedBottomDrawer sheet={opening} sheetKey={() => 'opening'} onClose={close}>
-        {(shown) => (
-          <OpeningSheet opening={shown} onScan={() => router.push('/pair-scan')} onClose={close} />
-        )}
-      </KeyedBottomDrawer>
+      {sheet}
     </>
   )
 }
@@ -109,6 +121,7 @@ function OpeningSheet({
           </View>
         )
       }
+      quietConfirm={!refusal}
       confirmLabel={t('account.open.scan', 'Scan a code instead')}
       cancelLabel={refusal ? t('common.close', 'Close') : t('common.cancel', 'Cancel')}
       onConfirm={onScan}

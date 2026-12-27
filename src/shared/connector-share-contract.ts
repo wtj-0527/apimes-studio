@@ -14,7 +14,12 @@ const PublicKey = lazyZodSchema(() => z.string().regex(/^[A-Za-z0-9+/]{42}[AEIMQ
 /** One person in a bot's hello sharedWith: an Orca account, or an email not yet resolved to one. */
 export const ConnectorBotShareSchema = lazyZodSchema(() =>
   z.union([
-    z.object({ shareId: BotShareIdSchema, accountId: Id }),
+    z.object({
+      shareId: BotShareIdSchema,
+      accountId: Id,
+      // The one invited, so the cloud can restore it; an older cloud ignores it.
+      email: BotShareEmailSchema.optional().catch(undefined)
+    }),
     z.object({ shareId: BotShareIdSchema, email: BotShareEmailSchema })
   ])
 )
@@ -103,7 +108,8 @@ export const SHARE_DELIVERIES = [
 export type ConnectorShareOfferRequest = { v: 1; devicePublicKey: string; sealedOffer: string }
 
 /** PUT `${bots}/<bot id>/shares/<share id>/devices/<device id>`: a teammate's phone's share
- *  credential, by hash, before the host gives the phone its grant. DELETE the same path removes it. */
+ *  credential, by hash, before the host gives the phone its grant. DELETE the same path removes it, or
+ *  with a device's public key as the id, frees that device's place under the person's limit. */
 export type ConnectorShareDeviceRequest = { v: 1; credentialHash: string }
 
 export function shareDevicePath(botId: string, shareId: string, deviceId: string): string {
