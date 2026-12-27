@@ -10874,9 +10874,6 @@
     },
     "route": {
       "allowedTitle": "Routes this phone may use",
-      "lanHint": "Same Wi-Fi or Tailscale; the fastest",
-      "p2pHint": "Direct across networks, without the relay",
-      "relayHint": "Reaches from any network; the fallback",
       "lan": "LAN direct"
     }
   },
