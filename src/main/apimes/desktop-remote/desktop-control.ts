@@ -28,13 +28,19 @@ export class DesktopControl extends DesktopRecovery {
       .then((candidate) => this.connect(candidate))
       .catch((error) => this.failed(error, this.reconnect))
   }
+  /** Whether the link outlives its relay connection until the ticket ends. */
+  get outlivesRelay() {
+    const bypassed = bypassesRelay(this.route)
+    const kept = this.leased ? bypassed && this.carrying() : this.continuity || bypassed
+    return this.live() && this.resumable && kept
+  }
   protected disconnected(reason: string) {
     if (this.signal.aborted || !this.ws) {
       return
     }
     this.interrupt(reason)
     desktopLinks.checkProxy?.()
-    if (!this.live() || !this.resumable || (!this.continuity && !bypassesRelay(this.route))) {
+    if (!this.outlivesRelay) {
       this.networkFailure = performance.now() < this.deadline
       this.log.end(reason, this.relayCloseCode)
       return this.close()

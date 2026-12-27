@@ -49,12 +49,20 @@ export class CandidateCooldown {
       until: performance.now() + (count < 2 ? 0 : Math.min(120000, 30000 * 2 ** (count - 2)))
     })
   }
-  routes(allowed: DesktopRoute[], active: DesktopRoute | undefined, upgrade: boolean) {
+  /** `settling`: a LAN that just appeared may start working any moment, so it does not cool down. */
+  routes(
+    allowed: DesktopRoute[],
+    active: DesktopRoute | undefined,
+    upgrade: boolean,
+    settling = false
+  ) {
     const plan =
       active && upgrade
         ? allowed.slice(0, allowed.indexOf(active))
         : allowed.filter((r) => r !== active)
-    const available = plan.filter((r) => (this.failures.get(r)?.until ?? 0) <= performance.now())
+    const available = plan.filter(
+      (r) => (settling && r === 'direct') || (this.failures.get(r)?.until ?? 0) <= performance.now()
+    )
     // With no working route, cooling routes go last instead of being skipped until they expire.
     return active ? available : [...available, ...plan.filter((r) => !available.includes(r))]
   }

@@ -98,6 +98,11 @@ const KNOWN_REASONS = new Set<string>([
 ])
 const TICKET_STEPS = ['clock', 'account', 'send', 'answer'] as const
 const milliseconds = () => z.number().int().nonnegative().optional().catch(undefined)
+const reasonCode = () =>
+  z
+    .string()
+    .transform((reason) => (KNOWN_REASONS.has(reason) ? reason : 'other'))
+    .optional()
 const flag = () => z.boolean().optional().catch(undefined)
 const SIDES = ['host', 'device'] as const
 
@@ -108,10 +113,11 @@ const EntrySchema = lazyZodSchema(() =>
     side: z.enum(SIDES).optional().catch(undefined),
     route: z.enum(desktopRoutes).optional().catch(undefined),
     previousRoute: z.enum(desktopRoutes).optional().catch(undefined),
-    reason: z
-      .string()
-      .transform((reason) => (KNOWN_REASONS.has(reason) ? reason : 'other'))
-      .optional(),
+    reason: reasonCode(),
+    /** Why each kind of address did not work, never which address. */
+    lan: reasonCode(),
+    tailscale: reasonCode(),
+    otherAddress: reasonCode(),
     closeCode: z.number().int().min(1000).max(4999).optional().catch(undefined),
     /** How far a ticket request got, and the answer it got. */
     step: z.enum(TICKET_STEPS).optional().catch(undefined),
@@ -120,6 +126,7 @@ const EntrySchema = lazyZodSchema(() =>
     direct: flag(),
     relayResume: flag(),
     renewal: flag(),
+    pathSwitching: flag(),
     /** The longest ones, when repeats folded. */
     recoveryMs: milliseconds(),
     requestMs: milliseconds(),
@@ -140,7 +147,11 @@ const IDENTITY = [
   'systemProxy',
   'direct',
   'relayResume',
-  'renewal'
+  'renewal',
+  'pathSwitching',
+  'lan',
+  'tailscale',
+  'otherAddress'
 ] as const
 const DURATIONS = ['recoveryMs', 'requestMs', 'silentMs'] as const
 
@@ -177,6 +188,10 @@ export type DesktopLinkDetail = {
   direct?: boolean
   relayResume?: boolean
   renewal?: boolean
+  pathSwitching?: boolean
+  lan?: string
+  tailscale?: string
+  otherAddress?: string
   recoveryMs?: number
   requestMs?: number
   silentMs?: number

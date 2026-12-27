@@ -1,6 +1,7 @@
 import { hostPath } from './desktop-host-path'
+import { attachHostSocket } from './desktop-host-socket'
 import { desktopFeature } from './desktop-link-features'
-import { validSecret } from './desktop-path'
+import { leasedPathId, validSecret } from './desktop-path'
 import { sessionOffer } from './desktop-authorization'
 import { describeRoutes, supportsResume } from './desktop-routes'
 import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
@@ -31,7 +32,8 @@ export async function serveDesktop(
   onRoute: (route: DesktopRoute) => void,
   api: Pick<DesktopApi, 'current' | 'local' | 'save'>
 ) {
-  const { signaling, data } = await control.open()
+  const { signaling, data: firstLane } = await control.open()
+  let data = firstLane
   control.stage = 'signal_hello'
   const { grant, signal, live, close } = control
   const registry = server.getDeviceRegistry(),
@@ -77,58 +79,41 @@ export async function serveDesktop(
     },
     { once: true }
   )
-  const attach = (socket: PeerSocket, route: DesktopRoute) => {
-    if (!live()) {
-      return socket.close()
-    }
-    const detach = wiring.attachTransport(
-      {
-        onMessage(handler) {
-          socket.onmessage = ({ data: message }) => {
-            if (live()) {
-              handler(message, () => {}, socket)
-            } else {
-              close()
-            }
-          }
-        },
-        onConnectionClose(handler) {
-          socket.onclose = () => {
-            detach()
-            handler(deviceId, socket, false)
-            if (!control.continuity && route === 'peer' && selected === 'peer') {
-              close()
-            }
-          }
-        },
-        setClientId() {
-          if (control.continuity) {
-            return
-          }
-          control.stage = 'active'
-          control.connected(route)
-          selected = route
-          if (route === 'peer') {
-            desktopRelays.delete(deviceId)
-          }
-          onRoute(route)
-        },
-        terminateClientConnections(id) {
-          if (id !== deviceId) {
-            return 0
-          }
-          close()
-          return 1
+  const attach = (socket: PeerSocket, route: DesktopRoute) =>
+    attachHostSocket(control, wiring, socket, route, {
+      selected: () => selected,
+      ready: () => {
+        control.stage = 'active'
+        control.connected(route)
+        if (route === 'peer') {
+          desktopRelays.delete(deviceId)
         }
-      },
-      () => ({ transport: 'direct', offComputer: true, peerDeviceId: deviceId })
-    )
+        activate(route)
+      }
+    })
+  const activate = (route: DesktopRoute) => {
+    selected = route
+    onRoute(route)
   }
   let continuity: ReturnType<typeof hostPath> | undefined
   let generation = 0
   let probes = new AbortController()
   signal.addEventListener('abort', () => probes.abort(), { once: true })
   let probe = serveProbe(probes.signal, control.probeBusy)
+  const reset = () => {
+    control.negotiate()
+    generation++
+    selected = undefined
+    control.route = undefined
+    control.resumable = false
+    peer?.close()
+    peer = undefined
+    wiring.closeSockets((s) => s.device.deviceId === deviceId)
+    probes.abort()
+    probes = new AbortController()
+    probe = serveProbe(probes.signal, control.probeBusy)
+    desktopRelays.set(deviceId, control.congested)
+  }
   serveSignaling(
     control,
     signaling,
@@ -147,18 +132,7 @@ export async function serveDesktop(
         return
       }
       if (replacement) {
-        control.negotiate()
-        generation++
-        selected = undefined
-        control.route = undefined
-        control.resumable = false
-        peer?.close()
-        peer = undefined
-        wiring.closeSockets((s) => s.device.deviceId === deviceId)
-        probes.abort()
-        probes = new AbortController()
-        probe = serveProbe(probes.signal, control.probeBusy)
-        desktopRelays.set(deviceId, control.congested)
+        reset()
       } else {
         registry.bindDesktop(entry, live, signal, connected, control.mayOpen)
       }
@@ -171,6 +145,15 @@ export async function serveDesktop(
       try {
         const msg = JSON.parse(raw)
         if (msg.method === 'addresses') {
+          if (continuity && control.leased) {
+            // The device started over, and proved who it is again on this channel.
+            continuity.retire()
+            continuity = undefined
+            control.continuity = false
+            data = control.dataLane()
+            relaySockets.add(data)
+            reset()
+          }
           const previous = continuity
           if (!previous) {
             control.resumable = supportsResume(msg)
@@ -199,10 +182,7 @@ export async function serveDesktop(
               wiring,
               id,
               msg.resumeKey,
-              (r) => {
-                selected = r
-                onRoute(r)
-              },
+              activate,
               attach,
               previous
                 ? {
@@ -214,6 +194,18 @@ export async function serveDesktop(
                 : undefined
             )
             return reply(JSON.stringify({ ...routes, desktopRenewV1: id, continuity: 1 }))
+          }
+          if (
+            !previous &&
+            msg.desktopRenewV1 === undefined &&
+            control.resumable &&
+            desktopFeature('resume') &&
+            validSecret(msg.resumeKey)
+          ) {
+            control.leaseOnly()
+            const pathId = leasedPathId(msg.resumeKey, grant.grantId)
+            continuity = hostPath(control, wiring, pathId, msg.resumeKey, activate, attach)
+            return reply(JSON.stringify({ ...routes, continuity: 1 }))
           }
           reply(JSON.stringify(id ? { ...routes, desktopRenewV1: id } : routes))
           return

@@ -288,6 +288,24 @@ it('tries the preferred route at once after a network change', async () => {
   expect(net.path.active?.route).toBe('direct')
 })
 
+it('keeps trying a LAN that starts working minutes after it is joined', async () => {
+  const net = await link(['direct', 'relay'], 'relay')
+  await vi.advanceTimersByTimeAsync(400000)
+  const joined = Date.now()
+  net.dials.length = 0
+  net.control.onNetwork()
+  await vi.advanceTimersByTimeAsync(306000)
+  const tries = net.dials.map(({ at }) => (at - joined) / 60000)
+  for (const minute of [0, 1, 2, 5]) {
+    expect(tries.some((at) => at >= minute && at < minute + 0.1)).toBe(true)
+  }
+  expect(tries.length).toBeLessThanOrEqual(6)
+  net.up.add('direct')
+  await vi.advanceTimersByTimeAsync(130000)
+  expect(net.path.active?.route).toBe('direct')
+  await net.verify()
+})
+
 it('stops dialing once aborted', async () => {
   const net = await link(['direct', 'relay'], 'direct')
   net.up.clear()

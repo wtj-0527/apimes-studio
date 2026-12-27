@@ -126,9 +126,10 @@ it('tells a refused ticket from a lost connection, without saying whose it was',
   app.recordDesktopLink('proxy-changed')
   expect(app.desktopLinkHistoryRecord()).toBeNull()
   const log = new app.DesktopLinkLog('device')
-  log.relay = () => ({ relayResume: true, renewal: false })
-  log.lanMissed('lan_timeout')
-  log.lanMissed('lan_timeout')
+  log.relay = () => ({ relayResume: true, renewal: false, pathSwitching: true })
+  const miss = { reason: 'lan_timeout', lan: 'lan_timeout', tailscale: 'lan_unreachable' } as const
+  log.lanMissed(miss)
+  log.lanMissed(miss)
   log.connected('peer')
   const trace = { step: 'answer' as const, httpStatus: 503, systemProxy: true, direct: false }
   const withToken = { ...trace, token: 'alice' }
@@ -142,8 +143,8 @@ it('tells a refused ticket from a lost connection, without saying whose it was',
   const { link, payload } = bundled(app, directory)
   const side = 'device'
   expect(link.slice(3)).toMatchObject([
-    { event: 'lan-missed', side, reason: 'lan_timeout' },
-    { event: 'connected', side, route: 'peer' },
+    { event: 'lan-missed', side, ...miss },
+    { event: 'connected', side, route: 'peer', pathSwitching: true },
     {
       ...trace,
       event: 'ticket-failed',

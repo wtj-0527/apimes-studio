@@ -1,7 +1,7 @@
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { recordDesktopLink } from '../../observability/desktop-link-history'
 import { startSpan } from '../../observability/tracer'
-import type { LanMiss } from './desktop-direct'
+import type { LanMisses } from './desktop-direct'
 import type { TicketTrace } from './desktop-ticket'
 
 export function traceControl(attributes: Record<string, string | number | undefined>) {
@@ -14,10 +14,10 @@ export class DesktopLinkLog {
   private pathLostAt?: number
   private controlLostAt?: number
   private ticketLostAt?: number
-  private lan?: LanMiss
+  private lan?: string
   private ended = false
-  /** Whether the relay can resume a session, and whether renewal is independent of its tickets. */
-  relay: () => { relayResume?: boolean; renewal?: boolean } = () => ({})
+  /** Whether the relay resumes a session, renewal is independent of its tickets, and routes can change. */
+  relay: () => { relayResume?: boolean; renewal?: boolean; pathSwitching?: boolean } = () => ({})
   constructor(private readonly side: 'host' | 'device') {}
 
   connected(route: DesktopRoute, reason?: string) {
@@ -28,7 +28,8 @@ export class DesktopLinkLog {
       this.lan = undefined
     }
     if (!previousRoute) {
-      recordDesktopLink('connected', { side, route })
+      const { pathSwitching } = this.relay()
+      recordDesktopLink('connected', { side, route, pathSwitching })
     } else if (pathLostAt !== undefined) {
       const recoveryMs = performance.now() - pathLostAt
       recordDesktopLink('path-restored', { side, route, previousRoute, recoveryMs })
@@ -96,10 +97,12 @@ export class DesktopLinkLog {
     recordDesktopLink('ticket-direct', { side: this.side, route: this.route, requestMs })
   }
 
-  lanMissed(reason: LanMiss) {
-    if (this.lan !== reason) {
-      this.lan = reason
-      recordDesktopLink('lan-missed', { side: this.side, route: this.route, reason })
+  lanMissed(miss: LanMisses) {
+    const { reason, lan, tailscale, otherAddress } = miss
+    const key = [reason, lan, tailscale, otherAddress].join()
+    if (this.lan !== key) {
+      this.lan = key
+      recordDesktopLink('lan-missed', { ...miss, side: this.side, route: this.route })
     }
   }
 

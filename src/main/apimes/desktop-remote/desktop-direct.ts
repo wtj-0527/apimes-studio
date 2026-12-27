@@ -6,9 +6,19 @@ export type LanMiss =
   | 'lan_unreachable'
   | 'lan_timeout'
   | 'lan_not_verified'
-// What the attempt that got furthest ran into.
+export type LanMisses = { reason: LanMiss } & Partial<Record<AddressKind, LanMiss>>
+type AddressKind = 'lan' | 'tailscale' | 'otherAddress'
+const kinds = ['lan', 'tailscale', 'otherAddress'] as const
+function kindOf(address: string): AddressKind {
+  const host = URL.canParse(address) ? new URL(address).hostname : ''
+  if (/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host)) {
+    return 'lan'
+  }
+  return /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host) ? 'tailscale' : 'otherAddress'
+}
+// Of several addresses of one kind, the one that got furthest counts.
 const progress: LanMiss[] = ['lan_no_address', 'lan_unreachable', 'lan_timeout', 'lan_not_verified']
-function direct(address: string, signal: AbortSignal) {
+function direct(address: string, signal: AbortSignal, handshakeTimeout: number) {
   return new Promise<WebSocket>((resolve, reject) => {
     const url = new URL(address)
     if (
@@ -24,7 +34,7 @@ function direct(address: string, signal: AbortSignal) {
     ) {
       throw new Error('address')
     }
-    const s = new WebSocket(url, { handshakeTimeout: 1500, perMessageDeflate: false })
+    const s = new WebSocket(url, { handshakeTimeout, perMessageDeflate: false })
     const stop = () => s.terminate()
     signal.addEventListener('abort', stop, { once: true })
     s.once('close', () => {
@@ -44,16 +54,22 @@ export async function selectDirect<T>(
   signal: AbortSignal,
   authenticate: (s: WebSocket) => Promise<T>,
   open = direct,
-  missed?: (reason: LanMiss) => void
+  missed?: (miss: LanMisses) => void,
+  // Another route already works, so a slow answer is worth waiting for.
+  patient = false
 ) {
   if (signal.aborted) {
     return null
   }
   const attempts = addresses.map(() => new AbortController())
   let winner: AbortController | undefined
-  let furthest = 0
-  const miss = (reason: LanMiss) => {
-    furthest = Math.max(furthest, progress.indexOf(reason))
+  const misses: Partial<Record<AddressKind, LanMiss>> = {}
+  const miss = (address: string, reason: LanMiss) => {
+    const kind = kindOf(address)
+    const before = misses[kind]
+    if (!before || progress.indexOf(reason) > progress.indexOf(before)) {
+      misses[kind] = reason
+    }
   }
   const stop = () => {
     for (const attempt of attempts) {
@@ -63,14 +79,14 @@ export async function selectDirect<T>(
     }
   }
   signal.addEventListener('abort', stop, { once: true })
-  const timer = setTimeout(stop, 2000)
+  const timer = setTimeout(stop, patient ? 5000 : 2000)
   try {
     return await Promise.any(
       addresses.map(async (address, i) => {
         const attempt = attempts[i]!
         let opened = false
         try {
-          const socket = await open(address, attempt.signal)
+          const socket = await open(address, attempt.signal, patient ? 4000 : 1500)
           opened = true
           const handshake = await authenticate(socket)
           if (
@@ -89,14 +105,15 @@ export async function selectDirect<T>(
         } catch (error) {
           const late =
             attempt.signal.aborted || (error instanceof Error && error.message === 'timeout')
-          miss(late ? 'lan_timeout' : opened ? 'lan_not_verified' : 'lan_unreachable')
+          miss(address, late ? 'lan_timeout' : opened ? 'lan_not_verified' : 'lan_unreachable')
           attempt.abort()
           throw error
         }
       })
     ).catch(() => {
       if (!signal.aborted) {
-        missed?.(progress[furthest]!)
+        const kind = kinds.find((each) => misses[each])
+        missed?.({ ...misses, reason: (kind && misses[kind]) ?? 'lan_no_address' })
       }
       return null
     })

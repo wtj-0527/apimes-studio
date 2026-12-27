@@ -1,5 +1,5 @@
 import { clientPath } from './desktop-client-path'
-import { resumeSecret, type DesktopPath } from './desktop-path'
+import { leasedPathId, resumeSecret, type DesktopPath } from './desktop-path'
 import { desktopFeature } from './desktop-link-features'
 import { authenticate, exchange, type Socket } from './desktop-authenticate'
 export { authenticate } from './desktop-authenticate'
@@ -39,7 +39,7 @@ async function dial(
     control.correlated && control.api.authority?.enabled()
       ? newDesktopSessionId(serverNow())
       : undefined
-  const key = sessionId && desktopFeature('resume') ? resumeSecret() : undefined
+  const key = desktopFeature('resume') ? resumeSecret() : undefined
   let session: { id: string; secret: string } | undefined
   const request = async (method: string, offerSdp?: string) => {
     control.signal.throwIfAborted()
@@ -72,9 +72,12 @@ async function dial(
       control.continuity = true
       session = { id: sessionId, secret: key }
     }
+  } else if (!sessionId && key && control.resumable && response.continuity === 1) {
+    control.leaseOnly()
+    session = { id: leasedPathId(key, control.grant.grantId), secret: key }
   }
   if (!plan.includes('direct')) {
-    control.log.lanMissed('lan_disabled')
+    control.log.lanMissed({ reason: 'lan_disabled' })
   }
   const { route, value } = await chooseRoute<{
     socket: Socket
@@ -89,7 +92,7 @@ async function dial(
           control.signal,
           (s) => authenticate(control, s, caps),
           undefined,
-          (reason) => control.log.lanMissed(reason)
+          (miss) => control.log.lanMissed(miss)
         )
         if (!first) {
           if (!control.signal.aborted && addresses.length) {

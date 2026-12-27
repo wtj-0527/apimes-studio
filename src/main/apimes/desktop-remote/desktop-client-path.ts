@@ -7,6 +7,7 @@ import { authenticate, type Socket } from './desktop-authenticate'
 import { dialCandidate } from './desktop-candidate-dial'
 import { desktopFeature } from './desktop-link-features'
 import { createDesktopRetry } from './desktop-retry'
+import { openSealedFrame } from '../../../shared/remote-runtime/remote-runtime-sealed-frame'
 import type { DesktopStats } from './desktop-stats'
 import type { DesktopControl } from './desktop-control'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
@@ -40,6 +41,7 @@ export function clientPath(
   let dialing = false
   let ready = false
   let sequence = 0
+  let candidate: { socket: Socket; route: DesktopRoute } | undefined
   const cooldown = new CandidateCooldown()
   let allowed = control.preferredRoutes ?? plan
   let brief: NodeJS.Timeout | undefined
@@ -74,6 +76,9 @@ export function clientPath(
     recovered: () => retry.recovered(),
     lost: (reason, silentMs) => {
       control.log.pathLost(reason, silentMs)
+      if (control.leased && !control.paired) {
+        return control.stopWith(reason)
+      }
       brief = setTimeout(() => notice?.('restoring'), 2000)
       waiting = setTimeout(() => notice?.('waiting'), 15000)
       retry.plan()
@@ -108,14 +113,17 @@ export function clientPath(
     )
     buffered.set(carrier, () => socket.bufferedAmount)
     socket.onmessage = (event) => {
-      const message = typeof event.data === 'string' && h.channel.openText(event.data)
-      if (!message) {
+      const { data } = event
+      // The host may compress a long text into a binary frame.
+      const known = typeof data === 'string' || data instanceof Uint8Array
+      const opened = known ? openSealedFrame(h, data) : undefined
+      if (opened?.kind !== 'text') {
         return path.drop(carrier)
       }
       if (path.active === carrier) {
         events.onAnswer()
       }
-      path.receive(carrier, message)
+      path.receive(carrier, opened.text)
     }
     socket.onclose = () => path.drop(carrier)
     path.propose(carrier)
@@ -149,6 +157,7 @@ export function clientPath(
       async function promote(socket: Socket, route: DesktopRoute, h: Handshake) {
         const current = () =>
           generation === sequence && control.online && allowed.includes(route) && needed()
+        candidate = { socket, route }
         try {
           if ((upgrade || suspect) && path.active) {
             await verifyCandidate(socket, h, signal, current, suspect ? 1 : 3)
@@ -163,9 +172,11 @@ export function clientPath(
         } catch (error) {
           socket.close()
           throw error
+        } finally {
+          candidate = undefined
         }
       }
-      for (const route of cooldown.routes(allowed, path.active?.route, upgrade)) {
+      for (const route of cooldown.routes(allowed, path.active?.route, upgrade, retry.settling)) {
         if (!control.online || generation !== sequence || !needed()) {
           return
         }
@@ -173,7 +184,7 @@ export function clientPath(
           continue
         }
         try {
-          const value = await dialCandidate(route, control, caps, stats, request)
+          const value = await dialCandidate(route, control, caps, stats, request, !!path.active)
           if (!value) {
             cooldown.fail(route)
             continue
@@ -203,6 +214,7 @@ export function clientPath(
     (...args) => void recover(...args)
   )
   control.continuity = true
+  control.carrying = () => !!path.active
   control.onDataLost = () => {
     sequence++
     channel?.close()
@@ -244,7 +256,7 @@ export function clientPath(
   }
   control.probeData = () => path.heartbeat.probe()
   control.onNetwork = () => {
-    retry.wake()
+    retry.moved()
     if (path.active && desktopFeature('migration') && path.active.route !== allowed[0]) {
       retry.request(true)
     } else {
@@ -256,6 +268,9 @@ export function clientPath(
     sequence++
     allowed = routes
     path.restrict(allowed)
+    if (candidate && !allowed.includes(candidate.route)) {
+      candidate.socket.close()
+    }
     for (const r of routes) {
       cooldown.reset(r)
     }

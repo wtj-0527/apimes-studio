@@ -5,6 +5,7 @@ import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 import type { SessionSocket } from './peer-session'
 
 export type Runtime = {
+  socket: SessionSocket
   activate: () => void
   text: (value: string, send: (s: string) => void, binary: RpcBinarySender) => void
   binary: (value: Uint8Array) => void
@@ -48,6 +49,7 @@ export class DesktopRuntimeChannels {
     })
     ws.receive('ready')
     const runtime: Runtime = {
+      socket: ws,
       activate: () => {},
       text: (value, send, binary) => {
         if (logical) {

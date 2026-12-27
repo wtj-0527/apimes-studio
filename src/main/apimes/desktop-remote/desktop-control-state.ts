@@ -6,6 +6,10 @@ export abstract class DesktopControlState {
   correlated = false
   pairEpoch = 0
   continuity = false
+  /** Routes can change, but only the 30s relay tickets authorize the link: no grace, no resume. */
+  leased = false
+  /** Whether a route carries data right now. */
+  carrying = () => false
   resumable = false
   route?: DesktopRoute
   dataCloseCode?: number

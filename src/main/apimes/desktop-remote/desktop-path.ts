@@ -1,6 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import { mac } from './desktop-path-proof'
-export { resumeSecret, validSecret } from './desktop-path-proof'
+export { leasedPathId, resumeSecret, validSecret } from './desktop-path-proof'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import type { DesktopDelivery } from './desktop-delivery'
 import { DesktopPathWindow } from './desktop-path-window'
