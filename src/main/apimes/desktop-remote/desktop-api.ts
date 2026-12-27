@@ -93,6 +93,8 @@ export class DesktopApi {
     }
     return api
   }
+  /** The service took a request, so the login works. */
+  accepted?: () => void
   private writing = Promise.resolve()
   async save() {
     if (this.vault.describeSealing().kind !== 'os-keychain') {
@@ -204,6 +206,7 @@ export class DesktopApi {
     if (!this.current() || !Number.isSafeInteger(result.serverNow)) {
       throw new Error('invalid_token')
     }
+    this.accepted?.()
     return result
   }
 }

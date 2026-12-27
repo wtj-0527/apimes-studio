@@ -46,6 +46,7 @@ export class DesktopSession {
     protected server: OrcaRuntimeRpcServer,
     private checkNetwork?: () => void
   ) {
+    api.accepted = this.loginAccepted
     for (const g of api.local.grants.filter((g) => g.pending)) {
       api.local.revocations.push({ claimId: g.grantId })
       void this.forget(g).catch(() => this.suspend())
@@ -238,6 +239,14 @@ export class DesktopSession {
       this.checkIncoming()
     }
   }
+  private loginAccepted = () => {
+    const held = this.login.active
+    this.login.clear()
+    if (held && !this.suspended) {
+      this.drain()
+      this.checkIncoming()
+    }
+  }
   protected checkIncoming() {
     if (
       !this.polling &&
@@ -266,7 +275,6 @@ export class DesktopSession {
     const { grantIds } = await this.api.call<{ grantIds: string[] }>('incoming', {
       hostId: hosts[0]!.hostId
     })
-    this.login.clear()
     if (this.stopped || this.suspended) {
       return
     }

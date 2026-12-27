@@ -275,3 +275,21 @@ it.each([
   expect(control.signal.aborted).toBe(true)
   expect(tickets.operations).toHaveLength(1)
 })
+
+// Waiting on after the service took the login again left this computer unreachable for up to 5 minutes.
+it('asks for incoming connections at once when another request is accepted', async () => {
+  const { api, server, calls, cloud } = setup(false)
+  Object.assign(cloud, { accepts: 'none', reason: 'account_inactive' })
+  service = new DesktopService(api, server)
+  await vi.advanceTimersByTimeAsync(30 * 60_000)
+  const before = calls.incoming
+  await expect(api.call('lease', {})).rejects.toThrow('account_inactive')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(calls.incoming).toBe(before)
+  cloud.accepts = 'old'
+  await api.call('lease', {})
+  await vi.advanceTimersByTimeAsync(0)
+  expect(calls.incoming).toBe(before + 1)
+  await vi.advanceTimersByTimeAsync(10_000)
+  expect(calls.incoming).toBe(before + 6)
+})
