@@ -2083,6 +2083,7 @@
     "desktopAccess.connecting",
     "desktopAccess.denied",
     "desktopAccess.devices",
+    "desktopAccess.differentComputer",
     "desktopAccess.direct",
     "desktopAccess.duplicate",
     "desktopAccess.expired",

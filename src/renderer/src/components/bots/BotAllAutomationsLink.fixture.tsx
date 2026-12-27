@@ -130,6 +130,7 @@ function AutomationsListHarness({ pageRows }: { pageRows: typeof PAGE_ROWS }): R
     listFilter,
     botHost: listFilter.bot ? automationListBotHost(listFilter.bot.hostId, null) : null,
     rows: pageRows,
+    now: 0,
     externalAutomationEntries: [],
     repoMap: NO_REPOS,
     selectedRowKey: null,

@@ -4,120 +4,142 @@
     "saved": "Saved on this device",
     "draft": "Draft saved",
     "continue": "Continue next time you open APIMes",
-    "save": "Save on device",
     "noComputer": "Open APIMes and connect a computer to choose a chat.",
     "waiting": "Computer paired. Open APIMes to sync chats.",
     "sync": "Open APIMes to sync chats.",
-    "listError": "Could not read chats. Unlock your phone and reopen APIMes."
+    "listError": "Could not read chats. Unlock your phone and reopen APIMes.",
+    "opening": "Opening APIMes…",
+    "openFailed": "Could not open APIMes. Your items are saved. Tap the button below to try again.",
+    "open": "Open APIMes"
   },
   "zh": {
     "changed": "聊天已变更，请重新选择",
     "saved": "已保存在本机",
     "draft": "已保存到草稿",
     "continue": "下次打开 APIMes 时继续",
-    "save": "保存在本机",
     "noComputer": "还没有连接电脑。打开 APIMes 连接电脑后，就能选择聊天。",
     "waiting": "已配对电脑，聊天列表还没同步。打开 APIMes 同步聊天列表。",
     "sync": "打开 APIMes 同步聊天列表。",
-    "listError": "无法读取聊天列表，请解锁手机并重新打开 APIMes。"
+    "listError": "无法读取聊天列表，请解锁手机并重新打开 APIMes。",
+    "opening": "正在打开 APIMes…",
+    "openFailed": "没能自动打开 APIMes。内容已保存，点下面的按钮再试一次。",
+    "open": "打开 APIMes"
   },
   "zh-Hant": {
     "changed": "聊天已變更，請重新選擇。",
     "saved": "已儲存在這支手機上",
     "draft": "已儲存至草稿",
     "continue": "下次開啟 APIMes 時繼續",
-    "save": "儲存在這支手機上",
     "noComputer": "請開啟 APIMes 連接電腦，再選擇聊天。",
     "waiting": "已配對電腦，請開啟 APIMes 同步聊天列表。",
     "sync": "請開啟 APIMes 同步聊天列表。",
-    "listError": "無法讀取聊天列表，請解鎖手機並重新開啟 APIMes。"
+    "listError": "無法讀取聊天列表，請解鎖手機並重新開啟 APIMes。",
+    "opening": "正在開啟 APIMes…",
+    "openFailed": "無法自動開啟 APIMes。內容已儲存，請點下面的按鈕再試一次。",
+    "open": "開啟 APIMes"
   },
   "de": {
     "changed": "Chat geändert. Bitte erneut auswählen.",
     "saved": "Auf diesem Gerät gespeichert",
     "draft": "Entwurf gespeichert",
     "continue": "Beim nächsten Öffnen von APIMes fortfahren",
-    "save": "Auf Gerät speichern",
     "noComputer": "Öffne APIMes und verbinde einen Computer, um einen Chat auszuwählen.",
     "waiting": "Computer gekoppelt. Öffne APIMes, um Chats zu synchronisieren.",
     "sync": "Öffne APIMes, um Chats zu synchronisieren.",
-    "listError": "Chats nicht lesbar. Entsperre dein Telefon und öffne APIMes erneut."
+    "listError": "Chats nicht lesbar. Entsperre dein Telefon und öffne APIMes erneut.",
+    "opening": "APIMes wird geöffnet…",
+    "openFailed": "APIMes ließ sich nicht öffnen. Deine Inhalte sind gespeichert. Tippe unten, um es erneut zu versuchen.",
+    "open": "APIMes öffnen"
   },
   "es": {
     "changed": "El chat ha cambiado. Vuelve a elegir.",
     "saved": "Guardado en este dispositivo",
     "draft": "Borrador guardado",
     "continue": "Continúa cuando vuelvas a abrir APIMes",
-    "save": "Guardar en el dispositivo",
     "noComputer": "Abre APIMes y conecta un equipo para elegir un chat.",
     "waiting": "Equipo vinculado. Abre APIMes para sincronizar los chats.",
     "sync": "Abre APIMes para sincronizar los chats.",
-    "listError": "No se pudieron leer los chats. Desbloquea el teléfono y vuelve a abrir APIMes."
+    "listError": "No se pudieron leer los chats. Desbloquea el teléfono y vuelve a abrir APIMes.",
+    "opening": "Abriendo APIMes…",
+    "openFailed": "No se pudo abrir APIMes. El contenido está guardado. Toca el botón de abajo para reintentarlo.",
+    "open": "Abrir APIMes"
   },
   "fr": {
     "changed": "La discussion a changé. Choisissez à nouveau.",
     "saved": "Enregistré sur cet appareil",
     "draft": "Brouillon enregistré",
     "continue": "Reprenez à la prochaine ouverture d’APIMes",
-    "save": "Enregistrer sur l’appareil",
     "noComputer": "Ouvrez APIMes et connectez un ordinateur pour choisir un chat.",
     "waiting": "Ordinateur jumelé. Ouvrez APIMes pour synchroniser les chats.",
     "sync": "Ouvrez APIMes pour synchroniser les chats.",
-    "listError": "Lecture des chats impossible. Déverrouillez le téléphone et rouvrez APIMes."
+    "listError": "Lecture des chats impossible. Déverrouillez le téléphone et rouvrez APIMes.",
+    "opening": "Ouverture d’APIMes…",
+    "openFailed": "Impossible d’ouvrir APIMes. Le contenu est enregistré. Touchez le bouton ci-dessous pour réessayer.",
+    "open": "Ouvrir APIMes"
   },
   "pt": {
     "changed": "A conversa mudou. Escolha novamente.",
     "saved": "Salvo neste dispositivo",
     "draft": "Rascunho salvo",
     "continue": "Continue ao abrir o APIMes novamente",
-    "save": "Salvar no dispositivo",
     "noComputer": "Abra o APIMes e conecte um computador para escolher uma conversa.",
     "waiting": "Computador pareado. Abra o APIMes para sincronizar as conversas.",
     "sync": "Abra o APIMes para sincronizar as conversas.",
-    "listError": "Não foi possível ler as conversas. Desbloqueie o celular e reabra o APIMes."
+    "listError": "Não foi possível ler as conversas. Desbloqueie o celular e reabra o APIMes.",
+    "opening": "Abrindo o APIMes…",
+    "openFailed": "Não foi possível abrir o APIMes. O conteúdo está salvo. Toque no botão abaixo para tentar de novo.",
+    "open": "Abrir o APIMes"
   },
   "ja": {
     "changed": "チャットが変更されました。選び直してください。",
     "saved": "この端末に保存しました",
     "draft": "下書きを保存しました",
     "continue": "次回 APIMes を開いたときに続けられます",
-    "save": "端末に保存",
     "noComputer": "APIMes を開き、パソコンを接続してチャットを選んでください。",
     "waiting": "ペアリング済みです。APIMes を開いてチャットを同期してください。",
     "sync": "APIMes を開いてチャットを同期してください。",
-    "listError": "読み込めません。端末のロックを解除し、APIMes を開き直してください。"
+    "listError": "読み込めません。端末のロックを解除し、APIMes を開き直してください。",
+    "opening": "APIMes を開いています…",
+    "openFailed": "APIMes を開けませんでした。内容は保存済みです。下のボタンでもう一度お試しください。",
+    "open": "APIMes を開く"
   },
   "ko": {
     "changed": "채팅이 변경되었습니다. 다시 선택하세요.",
     "saved": "이 기기에 저장했습니다",
     "draft": "초안을 저장했습니다",
     "continue": "다음에 APIMes를 열 때 이어서 진행하세요",
-    "save": "기기에 저장",
     "noComputer": "APIMes를 열고 컴퓨터를 연결한 후 채팅을 선택하세요.",
     "waiting": "컴퓨터가 페어링되었습니다. APIMes를 열고 채팅을 동기화하세요.",
     "sync": "APIMes를 열고 채팅을 동기화하세요.",
-    "listError": "채팅을 읽을 수 없습니다. 휴대전화 잠금을 해제하고 APIMes를 다시 여세요."
+    "listError": "채팅을 읽을 수 없습니다. 휴대전화 잠금을 해제하고 APIMes를 다시 여세요.",
+    "opening": "APIMes 여는 중…",
+    "openFailed": "APIMes를 열지 못했습니다. 내용은 저장되었습니다. 아래 버튼을 눌러 다시 시도하세요.",
+    "open": "APIMes 열기"
   },
   "ru": {
     "changed": "Чат изменился. Выберите снова.",
     "saved": "Сохранено на устройстве",
     "draft": "Черновик сохранён",
     "continue": "Продолжите при следующем запуске APIMes",
-    "save": "Сохранить на устройстве",
     "noComputer": "Откройте APIMes и подключите компьютер, чтобы выбрать чат.",
     "waiting": "Компьютер подключён. Откройте APIMes для синхронизации чатов.",
     "sync": "Откройте APIMes для синхронизации чатов.",
-    "listError": "Не удалось прочитать чаты. Разблокируйте телефон и снова откройте APIMes."
+    "listError": "Не удалось прочитать чаты. Разблокируйте телефон и снова откройте APIMes.",
+    "opening": "Открываем APIMes…",
+    "openFailed": "Не удалось открыть APIMes. Данные сохранены. Нажмите кнопку ниже, чтобы повторить.",
+    "open": "Открыть APIMes"
   },
   "tr": {
     "changed": "Sohbet değişti. Yeniden seçin.",
     "saved": "Bu cihaza kaydedildi",
     "draft": "Taslak kaydedildi",
     "continue": "APIMes uygulamasını tekrar açtığınızda devam edin",
-    "save": "Cihaza kaydet",
     "noComputer": "Sohbet seçmek için APIMes uygulamasını açıp bilgisayar bağlayın.",
     "waiting": "Bilgisayar eşlendi. Sohbetleri eşitlemek için APIMes uygulamasını açın.",
     "sync": "Sohbetleri eşitlemek için APIMes uygulamasını açın.",
-    "listError": "Sohbetler okunamadı. Telefonun kilidini açıp APIMes uygulamasını yeniden açın."
+    "listError": "Sohbetler okunamadı. Telefonun kilidini açıp APIMes uygulamasını yeniden açın.",
+    "opening": "APIMes açılıyor…",
+    "openFailed": "APIMes açılamadı. İçerik kaydedildi. Yeniden denemek için aşağıdaki düğmeye dokunun.",
+    "open": "APIMes’i aç"
   }
 }

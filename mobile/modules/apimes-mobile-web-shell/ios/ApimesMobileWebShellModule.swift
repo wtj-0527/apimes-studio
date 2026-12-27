@@ -113,7 +113,7 @@ public class ApimesMobileWebShellModule: Module {
         view.setBackEdgeSwipe(value)
       }
 
-      Prop("chatDismissZone") { (view: OrcaMobileWebShellView, value: [String: Double]?) in
+      Prop("chatDismissZone") { (view: ApimesMobileWebShellView, value: [String: Double]?) in
         view.setChatDismissZone(value)
       }
 

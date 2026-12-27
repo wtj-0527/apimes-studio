@@ -5,7 +5,7 @@ import {
 import type { PairingOffer } from '../pairing/mobile-relay-pairing-offer'
 import {
   sameHostKeyB64,
-  savedHostKeySpelling
+  withSavedHostKey
 } from '../host-catalog/runtime-environment-host-key-match'
 import {
   readEnvironmentStore,
@@ -72,7 +72,7 @@ export function refreshEnvironmentFromResumePairingCode(
       reusedPairing: true,
       endpointChanged: false,
       repair: {
-        offer: { ...offer, publicKeyB64: savedHostKeySpelling(persisted, offer) },
+        offer: withSavedHostKey(persisted, offer),
         now,
         connectionDependency: current.connectionDependency
       }
@@ -97,7 +97,7 @@ export function refreshEnvironmentFromResumePairingCode(
     reusedPairing: true,
     endpointChanged: true,
     repair: {
-      offer: { ...offer, publicKeyB64: savedHostKeySpelling(persisted, offer) },
+      offer: withSavedHostKey(persisted, offer),
       now,
       connectionDependency: current.connectionDependency
     }

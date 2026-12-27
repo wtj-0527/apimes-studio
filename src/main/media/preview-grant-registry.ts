@@ -237,7 +237,9 @@ export function remotePreviewReader(
 }
 
 function sameFileVersion(a: RemotePreviewFileSnapshot, b: RemotePreviewFileSnapshot): boolean {
-  return a.size === b.size && a.mtime === b.mtime && a.ctime === b.ctime
+  return (
+    a.size === b.size && a.mtime === b.mtime && a.ctime === b.ctime && a.snapshot === b.snapshot
+  )
 }
 
 /** The preview's address under a fresh grant, shared by every request that found the old one lapsed. */

@@ -1,7 +1,19 @@
+export type DesktopAuthority = {
+  blockedWatch?(): void
+  disabled?(): boolean
+  enabled(): boolean
+  request(
+    action: 'renew' | 'watch',
+    body: object,
+    id: string,
+    signal: AbortSignal
+  ): Promise<unknown>
+}
 export class AuthorizationUnavailable extends Error {
   constructor(
     readonly retryMs = 0,
-    readonly uncertain = false
+    readonly uncertain = false,
+    readonly unreadable = false
   ) {
     super('authorization_unavailable')
   }
@@ -22,6 +34,10 @@ async function completeBody(response: Response): Promise<unknown> {
   try {
     return JSON.parse(text)
   } catch {
+    // An empty or cut-short success decided nothing.
+    if (response.status === 200) {
+      throw new AuthorizationUnavailable(0, false, true)
+    }
     return undefined
   }
 }

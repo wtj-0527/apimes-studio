@@ -22,15 +22,15 @@ function canonicalHostKeyB64(publicKeyB64: string): string {
 }
 
 /** Retain saved key spelling: the fingerprint hashes its text, so respelling would retire the server’s workspaces. */
-export function savedHostKeySpelling(
+export function withSavedHostKey<T extends Pick<PairingOffer, 'publicKeyB64'>>(
   environment: Pick<KnownRuntimeEnvironment, 'endpoints'>,
-  offer: Pick<PairingOffer, 'publicKeyB64'>
-): string {
+  offer: T
+): T {
   const key = canonicalHostKeyB64(offer.publicKeyB64)
-  return (
-    environment.endpoints.find((endpoint) => canonicalHostKeyB64(endpoint.publicKeyB64) === key)
-      ?.publicKeyB64 ?? offer.publicKeyB64
+  const saved = environment.endpoints.find(
+    (endpoint) => canonicalHostKeyB64(endpoint.publicKeyB64) === key
   )
+  return saved ? { ...offer, publicKeyB64: saved.publicKeyB64 } : offer
 }
 
 /** Another saved entry that manages the same server over SSH: one machine saved under a second alias. */

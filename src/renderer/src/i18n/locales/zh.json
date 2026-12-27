@@ -59,6 +59,14 @@
     "readFailed": "无法读取这台电脑上的插件。"
   },
   "desktopAccess": {
+    "codeOrLink": "配对码或访问链接",
+    "whereToCopy": "在另一台电脑打开“设置 → 远程主机”，点“共享”，复制配对码。",
+    "unrecognized": "这不是配对码或访问链接。请在另一台电脑打开“设置 → 远程主机”，点“共享”，复制配对码后再粘贴。",
+    "signInForCode": "这是电脑配对码。请先在两台电脑上登录同一 APIMes 账号，再粘贴一次。",
+    "phoneCode": "这是手机用的配对码，电脑用不了。请在另一台电脑打开“设置 → 远程主机”，点“共享”，复制那里的配对码。",
+    "differentComputer": "这个配对码来自另一台电脑。请到要重新配对的那台电脑上复制。",
+    "repairHint": "{{name}} 不再接受这台电脑的连接。请在 {{name}} 上打开“设置 → 远程主机”，点“共享”，复制配对码后粘贴到这里。两台电脑须登录同一账号。",
+    "repairNeeded": "{{name}} 不再接受这台电脑的连接。请用新的配对码重新配对。",
     "restoring": "正在重新连接电脑…",
     "waiting": "仍在尝试连接",
     "waitingHint": "请检查两台电脑的网络。等待期间可以继续编辑。",
@@ -3090,8 +3098,6 @@
         }
       },
       "remotePairingCopy": {
-        "invalidInput": "请输入 Orca 访问链接或配对代码",
-        "mobileOnly": "此链接仅授予移动端访问权限，请为另一个 Orca 客户端生成链接",
         "invalidDestination": "此访问链接包含无效的目标地址",
         "unsupportedDestination": "此访问链接包含不受支持的目标地址",
         "nonConnectableDestination": "此访问链接包含无法连接的目标地址",
@@ -3101,8 +3107,6 @@
         "lan": "专用 LAN 地址",
         "public": "公网地址",
         "custom": "自定义主机名",
-        "extraTextOrQuotes": "请移除 orca://pair?... 链接周围的引号或多余文本。",
-        "whitespaceInCode": "此配对码包含空格或换行符。请将其复制为完整单行。",
         "incompleteCode": "此配对码似乎不完整或被截断。请复制完整链接后重试。",
         "expiredLink": "此访问链接已过期。请在另一台主机上生成新链接。",
         "unsupportedVersion": "此访问链接使用了不受支持的版本。请在两台设备上更新 Orca 后生成新链接。",
@@ -9226,8 +9230,6 @@
           "identityFilePlaceholder": "~/.ssh/id_ed25519(可选)",
           "nameInOrca": "在 Orca 中的名称",
           "serverNamePlaceholder": "开发机",
-          "accessLink": "访问链接",
-          "pairingCodePlaceholder": "orca://pair?code=...",
           "sshImportAlreadySynced": "~/.ssh/config 已同步",
           "sshImportFailed": "导入 SSH 配置失败",
           "advanced": "高级",
@@ -9261,7 +9263,6 @@
           "identityFileFromConfigHint": "有意留空：Orca 会使用 ~/.ssh/config 为 {{value0}} 解析到的每一把密钥，若只想用其中一把，请填写路径",
           "sshConfigPickerRetry": "重试",
           "sshConfigPickerResolving": "正在读取…",
-          "pairingHelpShareComputer": "在另一台电脑上通过“设置 → 远程 Orca 服务器 → 共享此电脑”创建",
           "sshImportSynced_other": "已向 Orca 添加 {{count}} 个主机",
           "sshConfigPickerInvalidResponse": "SSH 配置主机响应无效",
           "sshImportSynced": "已同步 {{value0}} 个主机{{value1}}",
@@ -10917,7 +10918,6 @@
           "serverRuntimeUnavailable": "Orca 不可用",
           "serverRuntimeUnavailableDescription": "SSH 传输已连接，但 Orca 运行时没有响应，主机可能仍在运行",
           "serverReconnecting": "正在重新连接",
-          "accessRevoked": "{{value0}} 不再允许此计算机连接。请使用新的访问链接重新配对",
           "managedAccessRevoked": "{{value0}} 不再接受这台电脑，且 Orca 无法通过 SSH 重新与其配对，请连接以重试",
           "connectAccessRevoked": "{{value0}} 不再接受这台电脑，请连接以重试",
           "repair": "重新配对…",
@@ -15160,7 +15160,6 @@
           "submit": "重新配对",
           "success": "已与 {{name}} 重新配对",
           "failed": "重新配对失败",
-          "descriptionShareComputer": "{{name}} 不再接受此电脑，请在 {{name}} 上打开 设置 → 远程 Orca 服务器 → 共享此电脑，为另一个 Orca 创建链接，然后粘贴到这里",
           "accessLinkHelp": "在没有屏幕的服务器上，在那里运行 `orca pair` 以获取链接。"
         },
         "usageCredentialHost": {
@@ -20857,7 +20856,6 @@
           "result": "结果"
         },
         "listGroups": {
-          "reminders": "一次性提醒",
           "attention": "需要处理",
           "active": "已启用",
           "paused": "已暂停"
@@ -24518,6 +24516,8 @@
         "seconds": "{{seconds}} 秒"
       },
       "botFile": {
+        "videoUnsupported": "这里放不了这种格式的视频，请下载后用其他应用打开。",
+        "videoUnreadable": "读不到这个视频，可能已被移动或删除。",
         "systemOpen": "用系统程序打开",
         "open": "打开",
         "download": "下载",

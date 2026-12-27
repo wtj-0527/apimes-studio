@@ -135,8 +135,6 @@ export function AutomationsPageListPanel({
           notice={notice}
           hasListItems={hasListItems}
           hasFilteredListItems={hasFilteredListItems}
-          remindersExpanded={local.remindersExpanded}
-          onRemindersExpandedChange={local.setRemindersExpanded}
           listSearchQuery={listSearchQuery}
           isListSearchQueryTooLarge={isListSearchQueryTooLarge}
           onListSearchQueryChange={setListSearchQuery}

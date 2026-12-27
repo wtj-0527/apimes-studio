@@ -1716,7 +1716,9 @@
       "readMore": "탭하여 더 읽기",
       "wordsOnly": "텍스트로만 답변할 수 있습니다. 채팅에 파일을 보내려면 이 표시줄을 닫으세요.",
       "noLongerOpen": "더 이상 답변할 필요가 없습니다. 이 표시줄을 닫고 채팅으로 돌아가세요.",
-      "openInItems": "항목에서 열기"
+      "openInItems": "항목에서 열기",
+      "answered": "답변함",
+      "answeredWith": "답변함: {{answer}}"
     }
   },
   "common": {

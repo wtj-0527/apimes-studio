@@ -5,25 +5,15 @@ import type WebSocket from 'ws'
 import { DesktopRelayLanes } from './desktop-relay-lanes'
 import { DesktopLinkLog, traceControl } from './desktop-link-log'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
-import { refusals } from './desktop-lease'
-export abstract class DesktopRecovery {
-  correlated = false
-  pairEpoch = 0
-  continuity = false
+import { refusals, ticketFailure } from './desktop-lease'
+import { DesktopControlState } from './desktop-control-state'
+export abstract class DesktopRecovery extends DesktopControlState {
   refreshRelay() {
     this.disconnected('signal_lost')
   }
   protected readyTimeout?: NodeJS.Timeout
   protected renewal?: NodeJS.Timeout
   protected nonce = ''
-  onRelayLost?: () => void
-  onPaired?: () => void
-  onDataLost?: () => void
-  preferredRoutes?: DesktopRoute[]
-  migrate?: (routes: DesktopRoute[], force: boolean) => void
-  onPause?: () => void
-  onOnline?: () => void
-  onNetwork?: () => void
   private asleep?: number
   suspend(sleep: boolean) {
     if (!sleep || !this.continuity || !this.independent || !this.onPause) {
@@ -56,11 +46,9 @@ export abstract class DesktopRecovery {
   failure?: 'desktop_account_limit'
   networkFailure = false
   denied = false
-  route?: DesktopRoute
-  resumable = false
   private started = performance.now()
   protected interrupt(reason: string) {
-    this.log.controlLost(reason, this.relayCloseCode)
+    this.log.controlLost(reason, this.relayCloseCode, this.pulse?.silentMs())
     this.trace(reason)
   }
   protected restored(reason: string) {
@@ -75,7 +63,7 @@ export abstract class DesktopRecovery {
   protected abstract disconnected(reason: string): void
   protected deadline = 0
   protected timer?: NodeJS.Timeout
-  private authorization?: DesktopAuthorization
+  protected authorization?: DesktopAuthorization
   private replacement?: DesktopAuthorization
   private retire?: () => void
   replace(sessionId: string, retire: () => void, signal: AbortSignal) {
@@ -211,7 +199,10 @@ export abstract class DesktopRecovery {
   constructor(
     private side: 'host' | 'device',
     readonly log = new DesktopLinkLog(side)
-  ) {}
+  ) {
+    super()
+    log.relay = () => ({ relayResume: this.correlated, renewal: this.independent })
+  }
   protected ws?: WebSocket
   protected authenticated = false
   get paired() {
@@ -223,13 +214,10 @@ export abstract class DesktopRecovery {
     () => this.disconnected('relay_queue_closed')
   )
   congested = () => this.lanes.congested()
-  full = () => this.lanes.full()
+  full = () => !!this.authorization?.holding || this.lanes.full()
   probeBusy = () => this.lanes.probeBusy()
   protected relayStage = 'idle'
   protected relayCloseCode?: number
-  dataCloseCode?: number
-  directResult?: (success: boolean) => void
-  dataBuffered = () => 0
   stopWith(reason: string) {
     if (!this.signal.aborted) {
       this.log.end(reason, this.dataCloseCode ?? this.relayCloseCode)
@@ -269,8 +257,8 @@ export abstract class DesktopRecovery {
       }
       return this.end(reason)
     }
-    const known = reason === 'peer_offline' || reason === 'lease_timeout'
-    this.interrupt(known ? reason : 'lease_failed')
+    // The relay connection is still up, or its loss is already on record.
+    this.trace(ticketFailure(error))
     this.schedule(retry)
   }
   protected pendingRetry?: () => void

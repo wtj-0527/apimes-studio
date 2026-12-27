@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { guardMediaPlayback } from '../../../../../../../shared/media-playback/media-playback-guard'
 import {
   nativeChatSameVideoFrame,
   nativeChatVideoHasLength,
@@ -56,6 +57,12 @@ export function useNativeChatVideoPlayer(
     },
     []
   )
+  // The element mounts with its source and unmounts without one.
+  const hasSource = src !== null
+  useEffect(() => {
+    const video = hasSource ? videoRef.current : null
+    return video ? guardMediaPlayback(video) : undefined
+  }, [hasSource])
   const [state, setState] = useState<PlayerState & { src: string | null }>({ ...INITIAL, src })
   // A new source starts over: nothing of the last one's size or length applies.
   const current = state.src === src ? state : { ...INITIAL, src }

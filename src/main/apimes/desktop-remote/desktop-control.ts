@@ -53,7 +53,6 @@ export class DesktopControl extends DesktopRecovery {
     this.lanes.reset()
     this.schedule(this.reconnect)
   }
-  private pulse?: ReturnType<typeof heartbeat>
   constructor(
     readonly api: LeaseApi,
     readonly grant: Grant,
@@ -199,6 +198,7 @@ export class DesktopControl extends DesktopRecovery {
         return
       }
       try {
+        this.authorization?.settle()
         if (!this.live() || !Buffer.isBuffer(raw)) {
           return this.close()
         }

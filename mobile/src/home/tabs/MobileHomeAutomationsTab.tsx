@@ -11,6 +11,7 @@ import {
 import { automationUpdateWrite } from '../../automations/automation-operations'
 import type { MobileAutomationRow } from '../../automations/automation-reply-schema'
 import { useAutomationCatalog } from '../../automations/use-automation-catalog'
+import { useListedAutomationRows } from '../../automations/listed-automation-rows'
 import { useAutomationRuns } from '../../automations/use-automation-runs'
 import { useAutomationProjectNames } from '../../automations/use-automation-project-names'
 import { automationsEmptyMessage, automationsEmptyTitle } from '../../automations/AutomationList'
@@ -146,6 +147,7 @@ function HostAutomations(props: {
   const enabled = useOptimisticEnabled(catalog)
   const reducedMotion = useReduceMotion()
   const now = useNow(60_000, props.active)
+  const rows = useListedAutomationRows(catalog.rows, now)
   const projectName = useAutomationProjectNames(props.host.id, client, true, props.active)
   const emptyTitle = t('home.automationsTab.emptyTitle', 'Schedule agent work')
 
@@ -191,7 +193,7 @@ function HostAutomations(props: {
     )
   }
   const runs = props.compact ? [] : history.runs.slice(0, RECENT_RUN_LIMIT)
-  if (catalog.rows.length === 0 && runs.length === 0) {
+  if (rows.length === 0 && runs.length === 0) {
     return (
       <AutomationsEmpty
         compact={props.compact}
@@ -202,16 +204,16 @@ function HostAutomations(props: {
   }
   return (
     <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(180)}>
-      {props.compact || !catalog.rows.length ? null : (
+      {props.compact || !rows.length ? null : (
         <MobileHomeSectionHeading
           title={t('home.automationsTab.scheduled', 'Scheduled')}
-          count={catalog.rows.length}
+          count={rows.length}
           first={false}
         />
       )}
-      {catalog.rows.length > 0 ? (
+      {rows.length > 0 ? (
         <View style={list.group}>
-          {catalog.rows.map((row, index) => (
+          {rows.map((row, index) => (
             <Fragment key={row.automation.id}>
               {index > 0 ? <View style={[list.separator, list.fullSeparator]} /> : null}
               <MobileHomeAutomationRow

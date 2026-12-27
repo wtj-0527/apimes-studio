@@ -48,7 +48,8 @@ export function removeSharedItem(id: string, index: number) {
   })
 }
 
-export function refreshInbox(trigger: 'foreground' | 'cleanup' = 'cleanup') {
+/** `arrival` takes only a new share, for when another one is already on screen. */
+export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cleanup') {
   return serialize(async (store) => {
     const hosts = await loadHostCatalog()
     await saveSnapshot(

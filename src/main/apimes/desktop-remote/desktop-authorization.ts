@@ -2,24 +2,9 @@ import { desktopFeature } from './desktop-link-features'
 import { randomUUID } from 'node:crypto'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
-
-export type DesktopAuthority = {
-  blockedWatch?(): void
-  disabled?(): boolean
-  enabled(): boolean
-  request(
-    action: 'renew' | 'watch',
-    body: object,
-    id: string,
-    signal: AbortSignal
-  ): Promise<unknown>
-}
 export { newDesktopSessionId, sessionOffer } from './desktop-session-id'
-import { AuthorizationUnavailable } from './desktop-authorization-response'
-export {
-  AuthorizationUnavailable,
-  checkAuthorizationResponse
-} from './desktop-authorization-response'
+import { AuthorizationUnavailable, type DesktopAuthority } from './desktop-authorization-response'
+export type { DesktopAuthority }
 export class DesktopAuthorization {
   private readonly lifetime = new AbortController()
   private renewal?: NodeJS.Timeout
@@ -51,10 +36,13 @@ export class DesktopAuthorization {
   private sleepingLimit = 0
   private requests = new AbortController()
   private holdUntil = 0
+  private renewBy = Infinity
   onHold?: () => void
   onOnline?: () => void
+  // Also blocks new relay sends, so nothing leaves before the pause itself has run.
   get holding() {
-    return !this.lifetime.signal.aborted && (this.sleeping || performance.now() < this.holdUntil)
+    const held = this.sleeping || performance.now() < this.holdUntil || this.holdDue
+    return held && !this.lifetime.signal.aborted
   }
   pause() {
     if (this.sleeping) {
@@ -131,21 +119,31 @@ export class DesktopAuthorization {
       this.stop(reason)
     }
   }
-  private arm = () => {
-    clearTimeout(this.expiry)
-    if (
+  // Reads the clock, because a waiting event can run before the expiry timer. Reads happen in the
+  // middle of a send, so this must not pause anything itself.
+  private get holdDue() {
+    const now = performance.now()
+    return (
       !this.holdUntil &&
-      this.onHold &&
+      !!this.onHold &&
       this.confirmed &&
-      this.unavailable &&
+      (this.unavailable || (!this.uncertain && this.renewBy <= now)) &&
       this.route() === 'relay' &&
-      this.onlineUntil <= performance.now() &&
-      this.offlineUntil > performance.now()
-    ) {
+      this.onlineUntil <= now &&
+      this.offlineUntil > now
+    )
+  }
+  // Every event that can carry data or a decision calls this first.
+  settle() {
+    if (!this.lifetime.signal.aborted && !this.sleeping && this.holdDue) {
       this.verifying = true
       this.holdUntil = Math.min(this.offlineUntil, performance.now() + 90000)
-      this.onHold()
+      this.onHold?.()
     }
+  }
+  private arm = () => {
+    clearTimeout(this.expiry)
+    this.settle()
     const remaining = (this.holdUntil || this.deadline) - performance.now()
     if (remaining <= 0) {
       return this.deny('authorization_expired')
@@ -171,10 +169,11 @@ export class DesktopAuthorization {
     const started = performance.now()
     const operationId = randomUUID()
     const timeout = new AbortController()
-    const timer = setTimeout(
-      () => timeout.abort(new AuthorizationUnavailable()),
-      action === 'renew' ? 4000 : 15000
-    )
+    const limit = action === 'renew' ? 4000 : 15000
+    const timer = setTimeout(() => timeout.abort(new AuthorizationUnavailable()), limit)
+    if (action === 'renew') {
+      this.renewBy = Math.min(this.renewBy, started + limit)
+    }
     const signal = AbortSignal.any([this.lifetime.signal, this.requests.signal, timeout.signal])
     const body = { grantId: this.grantId, revision: 1, sessionId: this.sessionId }
     try {
@@ -185,6 +184,7 @@ export class DesktopAuthorization {
       if (this.lifetime.signal.aborted || generation !== this.generation) {
         return
       }
+      this.settle()
       if (
         !value ||
         typeof value !== 'object' ||
@@ -233,7 +233,7 @@ export class DesktopAuthorization {
           this.blocked = true
           this.api.blockedWatch?.()
         }
-      } else if (action === 'renew' && this.confirmed && !this.uncertain) {
+      } else if (action === 'renew' && this.confirmed && !this.uncertain && !error.unreadable) {
         this.unavailable = true
         this.arm()
       }
@@ -284,6 +284,7 @@ export class DesktopAuthorization {
     this.unavailable = false
     this.verifying = false
     this.holdUntil = 0
+    this.renewBy = Infinity
     this.attempt = 0
     this.arm()
     if (first && this.online) {

@@ -1,7 +1,13 @@
 import { startSpan } from '../../observability/tracer'
-import { authorizationBody, leaseBody, requestFailure } from './desktop-authorization-response'
-import type { DesktopAuthority } from './desktop-authorization'
+import {
+  authorizationBody,
+  leaseBody,
+  requestFailure,
+  type DesktopAuthority
+} from './desktop-authorization-response'
 import { desktopFeature } from './desktop-link-features'
+import { loginAfterRefusal } from './desktop-login'
+import { fetchTicket, type TicketTrace } from './desktop-ticket'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import { randomUUID, createHash } from 'node:crypto'
@@ -19,6 +25,7 @@ import {
   isActiveCloudFlagOff
 } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
+import type { KnownRuntimeEnvironment } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 
 export function enabled() {
   return ['desktopRemoteV1', 'peerV1', 'relayV1'].every(isActiveCloudFlagOn)
@@ -36,6 +43,8 @@ export type Grant = Pick<
   name: string
   environmentId?: string
   pending?: boolean
+  /** The access link pairing this grant replaced, kept until the first connection works. */
+  replacedLink?: KnownRuntimeEnvironment
 }
 type Local = {
   routes?: unknown
@@ -87,6 +96,8 @@ export class DesktopApi {
     }
     return api
   }
+  /** The service took a request, so the login works. */
+  accepted?: () => void
   private writing = Promise.resolve()
   async save() {
     if (this.vault.describeSealing().kind !== 'os-keychain') {
@@ -119,50 +130,71 @@ export class DesktopApi {
     action: string,
     data: object,
     operationId: string = randomUUID(),
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    trace: TicketTrace = { step: 'clock' }
   ): Promise<T & { serverNow: number }> {
     await ensureServerClock(new URL(this.config.apiBaseUrl).origin)
+    trace.step = 'account'
     const profile = getActiveOrcaSessionProfile(this.root)
     const auth = profile?.cloud
       ? await readStoredTeamPolicySession(profile.id, this.root)
       : undefined
-    if (
-      !auth ||
-      !profile?.cloud ||
-      !sessionBelongsToProfile(auth, profile.cloud) ||
-      profile.id !== getActiveOrcaSessionProfile(this.root)?.id ||
-      !this.current()
-    ) {
+    const valid = () => profile?.id === getActiveOrcaSessionProfile(this.root)?.id && this.current()
+    if (!auth || !profile?.cloud || !sessionBelongsToProfile(auth, profile.cloud) || !valid()) {
       throw new Error('invalid_token')
     }
-    const payload = Buffer.from(
-      JSON.stringify({
-        ...data,
-        userId: this.userId,
-        version: 1,
-        operationId,
-        issuedAt: serverNow()
-      })
-    ).toString('base64url')
-    const signature = Buffer.from(
-      this.sign(Buffer.from(`apimes-desktop-v1\n${action}\n${payload}`))
-    ).toString('base64url')
-    const independent = action === 'renew' || action === 'watch'
-    const response = await mainSessionFetch(
-      new URL(`/v1/desktop-pairing/${action}`, this.config.apiBaseUrl),
-      {
+    const url = new URL(`/v1/desktop-pairing/${action}`, this.config.apiBaseUrl)
+    const signed = (accessToken: string, id: string): RequestInit => {
+      if (!valid()) {
+        throw new Error('invalid_token')
+      }
+      const payload = Buffer.from(
+        JSON.stringify({
+          ...data,
+          userId: this.userId,
+          version: 1,
+          operationId: id,
+          issuedAt: serverNow()
+        })
+      ).toString('base64url')
+      const signature = Buffer.from(
+        this.sign(Buffer.from(`apimes-desktop-v1\n${action}\n${payload}`))
+      ).toString('base64url')
+      return {
         method: 'POST',
         redirect: 'error',
         headers: {
-          authorization: `Bearer ${auth.accessToken}`,
+          authorization: `Bearer ${accessToken}`,
           'content-type': 'application/json'
         },
-        body: JSON.stringify({ payload, signature, publicKey: this.publicKey }),
-        signal: signal ?? AbortSignal.timeout(14000)
+        body: JSON.stringify({ payload, signature, publicKey: this.publicKey })
       }
-    ).catch((error: unknown) => {
+    }
+    const independent = action === 'renew' || action === 'watch'
+    const limit = signal ?? AbortSignal.timeout(14000)
+    trace.deadline ??= performance.now() + 14000
+    const send = async (accessToken: string) => {
+      trace.step = 'send'
+      const response =
+        action === 'lease'
+          ? await fetchTicket(url, () => signed(accessToken, randomUUID()), limit, trace)
+          : await mainSessionFetch(url, { ...signed(accessToken, operationId), signal: limit })
+      trace.step = 'answer'
+      trace.httpStatus = response.status
+      return response
+    }
+    let response = await send(auth.accessToken).catch((error: unknown) => {
       throw independent ? requestFailure(error) : error
     })
+    // Independent renewals treat a refused login as final, which bounds how long access lasts.
+    const login = independent
+      ? undefined
+      : await loginAfterRefusal(response, this.config, this.root, profile, auth)
+    if (login) {
+      void response.body?.cancel().catch(() => {})
+      limit.throwIfAborted()
+      response = await send(login.accessToken)
+    }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each reader validates the fields its action returns.
     const result = (await (independent
       ? authorizationBody(response)
@@ -177,6 +209,7 @@ export class DesktopApi {
     if (!this.current() || !Number.isSafeInteger(result.serverNow)) {
       throw new Error('invalid_token')
     }
+    this.accepted?.()
     return result
   }
 }

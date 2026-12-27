@@ -4058,8 +4058,6 @@
         }
       },
       "remotePairingCopy": {
-        "invalidInput": "Bir Orca erişim bağlantısı veya salt eşleştirme kodu girin.",
-        "mobileOnly": "Bu bağlantı yalnızca mobil erişim sağlar. Başka bir Orca istemcisi için bir bağlantı oluşturun.",
         "invalidDestination": "Bu erişim bağlantısı geçersiz bir hedef içeriyor.",
         "unsupportedDestination": "Bu erişim bağlantısı desteklenmeyen bir hedef içeriyor.",
         "nonConnectableDestination": "Bu erişim bağlantısı bağlanılamayan bir hedef içeriyor.",
@@ -4069,8 +4067,6 @@
         "lan": "Özel LAN adresi",
         "public": "Genel adres",
         "custom": "Özel ana bilgisayar adı",
-        "extraTextOrQuotes": "orca://pair?... bağlantısının etrafındaki tırnak işaretlerini veya fazla metni kaldırın.",
-        "whitespaceInCode": "Bu eşleştirme kodu boşluklar veya satır sonları içeriyor. Tek bir kesintisiz satır olarak kopyalayın.",
         "incompleteCode": "Bu eşleştirme kodu eksik veya kesilmiş görünüyor. Tam bağlantıyı kopyalayıp yeniden deneyin.",
         "expiredLink": "Bu erişim bağlantısının süresi doldu. Diğer ana makinede yeni bir bağlantı oluşturun.",
         "unsupportedVersion": "Bu erişim bağlantısı desteklenmeyen bir sürüm kullanıyor. Her iki cihazda da Orca'yı güncelleyin ve yeni bir bağlantı oluşturun.",
@@ -10141,8 +10137,6 @@
           "identityFilePlaceholder": "~/.ssh/id_ed25519 (isteğe bağlı)",
           "nameInOrca": "Orca'daki adı",
           "serverNamePlaceholder": "Geliştirme sunucusu",
-          "accessLink": "Erişim bağlantısı",
-          "pairingCodePlaceholder": "orca://pair?code=...",
           "sshImportAlreadySynced": "~/.ssh/config zaten senkronize.",
           "sshImportFailed": "SSH yapılandırması içe aktarılamadı.",
           "sshAlreadyExists": "Bu SSH sunucusu zaten Orca'da.",
@@ -10176,7 +10170,6 @@
           "identityFileFromConfigHint": "Kasıtlı olarak boş bırakıldı: Orca, ~/.ssh/config'in {{value0}} için çözümlediği her anahtarı kullanır. Yalnızca o anahtarı kullanmak için bir yol yazın.",
           "sshConfigPickerRetry": "Tekrar dene",
           "sshConfigPickerResolving": "Okunuyor…",
-          "pairingHelpShareComputer": "Bunu diğer bilgisayarda Ayarlar → Uzak Orca Sunucuları → Bu bilgisayarı paylaş bölümünden oluşturun.",
           "sshImportSynced_other": "Orca'ya {{count}} sunucu eklendi.",
           "sshImportSynced_one": "Orca'ya {{count}} sunucu eklendi.",
           "sshConfigPickerInvalidResponse": "SSH yapılandırmasındaki sunucular için geçersiz yanıt",
@@ -11917,7 +11910,6 @@
           "updateServer": "Güncelle",
           "updatingServers": "Güncelleniyor…",
           "sshTunnelRequired": "SSH tüneli gerekli",
-          "accessRevoked": "{{value0}} artık bu bilgisayarı kabul etmiyor. Yeni bir erişim bağlantısıyla yeniden eşleştirin.",
           "managedAccessRevoked": "{{value0}} artık bu bilgisayarı kabul etmiyor ve Orca, SSH üzerinden yeniden eşleştirme yapamadı. Tekrar denemek için bağlanın.",
           "connectAccessRevoked": "{{value0}} artık bu bilgisayarı kabul etmiyor. Tekrar denemek için bağlanın.",
           "repair": "Yeniden eşleştir…",
@@ -16082,7 +16074,6 @@
           "submit": "Yeniden eşleştir",
           "success": "{{name}} ile yeniden eşleştirildi",
           "failed": "Yeniden eşleştirilemedi",
-          "descriptionShareComputer": "{{name}} artık bu bilgisayarı kabul etmiyor. {{name}} üzerinde Ayarlar → Uzak Orca Sunucuları → Bu bilgisayarı paylaş bölümünü açın, başka bir Orca için bağlantı oluşturun ve buraya yapıştırın.",
           "accessLinkHelp": "Ekranı olmayan bir sunucuda bağlantı almak için orada `orca pair` komutunu çalıştırın."
         },
         "usageCredentialHost": {
@@ -21784,7 +21775,6 @@
           "result": "Sonuç"
         },
         "listGroups": {
-          "reminders": "Tek seferlik hatırlatıcılar",
           "attention": "Dikkat gerekiyor",
           "active": "Etkin",
           "paused": "Duraklatıldı"

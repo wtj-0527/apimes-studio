@@ -1716,7 +1716,9 @@
       "readMore": "タップして続きを読む",
       "wordsOnly": "回答はテキストのみです。チャットにファイルを送るには、このバーを閉じてください。",
       "noLongerOpen": "回答はもう必要ありません。このバーを閉じてチャットに戻ってください。",
-      "openInItems": "「アイテム」で開く"
+      "openInItems": "「アイテム」で開く",
+      "answered": "回答済み",
+      "answeredWith": "回答済み: {{answer}}"
     }
   },
   "common": {

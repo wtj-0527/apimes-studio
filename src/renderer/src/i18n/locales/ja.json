@@ -2944,8 +2944,6 @@
         }
       },
       "remotePairingCopy": {
-        "invalidInput": "Orca のアクセスリンクまたはペアリングコードを入力してください。",
-        "mobileOnly": "このリンクはモバイル専用アクセスを許可します。別の Orca クライアント用のリンクを生成してください。",
         "invalidDestination": "このアクセスリンクには無効な接続先が含まれています。",
         "unsupportedDestination": "このアクセスリンクには未対応の接続先が含まれています。",
         "nonConnectableDestination": "このアクセスリンクには接続できない接続先が含まれています。",
@@ -2955,8 +2953,6 @@
         "lan": "プライベート LAN アドレス",
         "public": "パブリックアドレス",
         "custom": "カスタムホスト名",
-        "extraTextOrQuotes": "orca://pair?... リンクの前後の引用符や余分なテキストを取り除いてください。",
-        "whitespaceInCode": "このペアリングコードにはスペースまたは改行が含まれています。空白や改行を含まない 1 行としてコピーしてください。",
         "incompleteCode": "このペアリングコードは不完全か途中で切れています。リンク全体をコピーして、もう一度お試しください。",
         "expiredLink": "このアクセスリンクの有効期限が切れています。もう一方のホストで新規リンクを生成してください。",
         "unsupportedVersion": "このアクセスリンクは非対応のバージョンを使用しています。両方のデバイスで Orca を更新し、新しいリンクを生成してください。",
@@ -9039,8 +9035,6 @@
           "identityFilePlaceholder": "~/.ssh/id_ed25519 (オプション)",
           "nameInOrca": "Orca での名前",
           "serverNamePlaceholder": "開発環境",
-          "accessLink": "アクセスリンク",
-          "pairingCodePlaceholder": "orca://pair?code=...",
           "sshImportAlreadySynced": "~/.ssh/config はすでに同期されています。",
           "sshImportFailed": "SSH 構成のインポートに失敗しました。",
           "advanced": "詳細設定",
@@ -9074,7 +9068,6 @@
           "identityFileFromConfigHint": "意図的に空欄にしています: Orca は ~/.ssh/config が {{value0}} に対して解決するすべてのキーを使用します。特定のキーのみを使用するにはパスを入力してください。",
           "sshConfigPickerRetry": "再試行",
           "sshConfigPickerResolving": "読み取り中…",
-          "pairingHelpShareComputer": "もう一方のコンピュータで [設定] → [リモート Orca サーバー] を開き、[共有] または [管理] からアクセスリンクを作成してください。",
           "sshImportSynced_other": "{{count}} 台のホストを Orca に追加しました。",
           "sshConfigPickerInvalidResponse": "SSH 設定のホスト応答が無効です",
           "sshImportSynced": "{{value0}} ホスト{{value1}} を同期しました。",
@@ -10763,7 +10756,6 @@
           "serverRuntimeUnavailable": "Orca は利用できません",
           "serverRuntimeUnavailableDescription": "SSH トランスポートは接続されていますが、Orca ランタイムが応答しませんでした。ホストがまだ実行中の可能性があります。",
           "serverReconnecting": "再接続中",
-          "accessRevoked": "{{value0}} はもうこのコンピュータからの接続を受け付けていません。新規アクセスリンクで再度ペアリングしてください。",
           "managedAccessRevoked": "{{value0}} はもうこのコンピュータからの接続を受け付けておらず、Orca は SSH 経由で再ペアリングできませんでした。接続してもう一度お試しください。",
           "connectAccessRevoked": "{{value0}} はこのコンピューターを受け付けなくなりました。接続してもう一度お試しください。",
           "repair": "再ペアリング…",
@@ -14991,7 +14983,6 @@
           "submit": "再ペアリング",
           "success": "{{name}} と再ペアリングしました",
           "failed": "再ペアリングに失敗しました",
-          "descriptionShareComputer": "{{name}} はもうこのコンピュータからの接続を受け付けていません。{{name}} で「設定 → リモートホスト → リモート Orca サーバー」を開き、［共有］または［管理］から別の Orca 用のリンクを作成して、ここに貼り付けてください。",
           "accessLinkHelp": "画面のないサーバーでは、そのサーバーで `orca pair` を実行してリンクを取得してください。"
         },
         "usageCredentialHost": {
@@ -20652,7 +20643,6 @@
           "result": "結果"
         },
         "listGroups": {
-          "reminders": "1 回限りのリマインダー",
           "attention": "対応が必要",
           "active": "アクティブ",
           "paused": "一時停止中"

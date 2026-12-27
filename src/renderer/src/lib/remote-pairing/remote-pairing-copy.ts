@@ -13,18 +13,13 @@ export function translateHostAccessLinkError(
   switch (kind) {
     case 'invalid-input':
       return t(
-        'auto.lib.remotePairingCopy.invalidInput',
-        'Enter an Orca access link or bare pairing code.'
+        'desktopAccess.unrecognized',
+        'That isn’t a pairing code or access link. On the other computer, open Settings → Remote Hosts, choose Share and copy the pairing code.'
       )
-    case 'extra-text-or-quotes':
+    case 'computer-code':
       return t(
-        'auto.lib.remotePairingCopy.extraTextOrQuotes',
-        'Remove surrounding quotes or extra text around the orca://pair?... link.'
-      )
-    case 'whitespace-in-code':
-      return t(
-        'auto.lib.remotePairingCopy.whitespaceInCode',
-        'This pairing code contains spaces or line breaks. Copy it as a single unbroken line.'
+        'desktopAccess.signInForCode',
+        'This is a computer pairing code. Sign in to the same APIMes account on both computers, then paste it again.'
       )
     case 'incomplete-code':
       return t(
@@ -48,8 +43,8 @@ export function translateHostAccessLinkError(
       )
     case 'mobile-only':
       return t(
-        'auto.lib.remotePairingCopy.mobileOnly',
-        'This link grants mobile-only access. Generate a link for another Orca client.'
+        'desktopAccess.phoneCode',
+        'This code is for phones. On the other computer, open Settings → Remote Hosts, choose Share and copy the pairing code there.'
       )
     case 'invalid-destination':
       return t(

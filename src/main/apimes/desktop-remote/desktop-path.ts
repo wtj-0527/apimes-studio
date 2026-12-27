@@ -25,7 +25,7 @@ export class DesktopPath {
   private pending?: Candidate
   private uncertain?: { epoch: number; key: Buffer }
   private expiry?: NodeJS.Timeout
-  private heartbeat: DesktopPathHeartbeat
+  readonly heartbeat: DesktopPathHeartbeat
   private window?: DesktopPathWindow
   private closed = false
   private controlStrikes = new WeakMap<object, DesktopControlStrikes>()
@@ -40,7 +40,7 @@ export class DesktopPath {
     this.heartbeat = new DesktopPathHeartbeat(
       hooks.suspect,
       () => hooks.recovered?.(),
-      (path) => this.drop(path, 'heartbeat_timeout'),
+      (path, reason) => this.drop(path, reason),
       (id) => this.window?.note(id)
     )
   }
@@ -161,6 +161,7 @@ export class DesktopPath {
   }
   private receiveActive(path: Carrier, msg: ActiveMessage) {
     this.releaseOld()
+    this.heartbeat.heard()
     if (msg.type === 'bind') {
       const tracker = this.controlStrikes.get(path) ?? new DesktopControlStrikes()
       const strikes = tracker.record(performance.now())
@@ -269,7 +270,7 @@ export class DesktopPath {
       this.heartbeat.stop()
       this.delivery.detach()
       this.expiry ??= setTimeout(() => this.hooks.expire('recovery_expired'), 90000)
-      this.hooks.lost(reason)
+      this.hooks.lost(reason, this.heartbeat.silentMs)
     }
     path.close()
   }

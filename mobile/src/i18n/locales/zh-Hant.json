@@ -1778,6 +1778,9 @@
       "saving": "正在儲存…"
     },
     "botFile": {
+      "videoTooLarge": "影片太大，這裡無法播放，請下載後觀看。",
+      "playVideo": "播放",
+      "enlargeVideo": "全螢幕",
       "download": "下載",
       "retry": "重試下載",
       "cancel": "取消下載",
@@ -1853,7 +1856,9 @@
       "readMore": "點一下以閱讀更多",
       "wordsOnly": "這裡只能用文字回答。關閉此列後，即可在聊天中傳送檔案。",
       "noLongerOpen": "這個問題已不需要回答。關閉此列即可返回聊天。",
-      "openInItems": "在「項目」中開啟"
+      "openInItems": "在「項目」中開啟",
+      "answered": "已回答",
+      "answeredWith": "已回答：{{answer}}"
     }
   },
   "common": {
