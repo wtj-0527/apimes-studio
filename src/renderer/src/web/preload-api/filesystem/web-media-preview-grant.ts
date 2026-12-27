@@ -48,6 +48,10 @@ export function createWebRuntimeFilePreviewGrant(): (args: RemoteFilePreviewAddr
   }
 
   return async (args) => {
+    // A chat attachment is loaded by its card, once the reader asks for it.
+    if (args.attachmentPath !== undefined) {
+      return null
+    }
     const filePath = remoteFilePath(args)
     const preview = filePreviewForPath(filePath)
     if (!preview || !streamsPreviewByRange(preview)) {

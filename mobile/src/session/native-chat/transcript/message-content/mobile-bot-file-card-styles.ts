@@ -76,6 +76,16 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     fontSize: typography.bodySize,
     fontWeight: '500'
   },
+  note: {
+    color: colors.textMuted,
+    fontSize: typography.metaSize,
+    marginTop: spacing.xs
+  },
+  retry: {
+    minHeight: 44,
+    alignSelf: 'flex-start',
+    justifyContent: 'center'
+  },
   track: {
     position: 'absolute',
     left: 0,

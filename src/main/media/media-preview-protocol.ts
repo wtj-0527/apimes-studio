@@ -16,8 +16,10 @@ import {
   prefixFitsDocumentPreview
 } from './preview-document-signature'
 import { openLocalPreviewGrantFile } from './local-preview-grant-file'
-import type { RemoteFilePreviewAddress } from '../../shared/file-preview/remote-file-preview-address'
-import { remoteFilePath } from '../../shared/file-access/remote-file-locator'
+import {
+  remotePreviewPath,
+  type RemoteFilePreviewAddress
+} from '../../shared/file-preview/remote-file-preview-address'
 import { resolveLocalFileRequestPath } from '../ipc/filesystem/access/local-file-access-resolution'
 import { openLocalRegularFile } from '../filesystem/local-file-io/local-regular-file-read'
 import {
@@ -108,7 +110,7 @@ export async function grantRemoteFilePreview(
   address: RemoteFilePreviewAddress,
   store: Store
 ): Promise<PreviewUrl | null> {
-  const preview = filePreviewForPath(remoteFilePath(address))
+  const preview = filePreviewForPath(remotePreviewPath(address))
   if (!preview) {
     return null
   }

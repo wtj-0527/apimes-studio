@@ -2,7 +2,14 @@ import { createElement, useContext, useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useMobileNativeChatOpenFile } from '../../links/mobile-native-chat-open-file-context'
 import { attachmentKind } from '../../../../files/attachments/attachment-download'
-import { Check, Download, Play, RotateCw, X } from '../../../../components/icons/app-icons'
+import {
+  Check,
+  Download,
+  ExternalLink,
+  Play,
+  RotateCw,
+  X
+} from '../../../../components/icons/app-icons'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import type { SupportedUiLocale } from '../../../../../../src/shared/i18n/ui-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../../../i18n/use-mobile-translation'
@@ -22,6 +29,7 @@ import {
   useMobileBotFileState,
   type MobileBotFileState
 } from '../../../../files/attachments/mobile-bot-file-downloads'
+import { MobileInlineVideo } from './MobileInlineVideo'
 import { MobileBotCardHostContext } from '../bot-cards/mobile-bot-card-host'
 import {
   chatFileBaseName,
@@ -33,10 +41,8 @@ import { useThemedStyles } from '../../../../theme/themed-styles'
 import { stylesSheet } from './mobile-bot-file-card-styles'
 import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 
-/** A file a bot sent to this chat, as desktop draws it: type icon, name, size and one action. */
-export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element {
-  const styles = useThemedStyles(stylesSheet)
-  const colors = useMobileColors()
+/** A file's download state and what its buttons do. */
+function useBotFileControls(path: string) {
   const t = useMobileTranslation()
   const locale = useMobileUiLocale()
   const sharer = useFileSharer()
@@ -53,11 +59,9 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
     }
   }, [client, path])
   const name = chatFileBaseName(path)
-  const { stem, extension } = splitChatFileName(name)
   const running = state.status === 'running'
   const paused = running && state.phase === 'paused'
   const failed = state.status === 'failed'
-  const percent = running ? (state.progress?.percent ?? 0) : 0
   const start = sharer
     ? () => {
         setOpenNote(null)
@@ -95,12 +99,91 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
                 : t('chat.botFile.download', 'Download'),
             run: start
           }
-  const openFile = useMobileNativeChatOpenFile()
-  const preview = openFile && attachmentKind(path) !== 'download' ? () => openFile(path) : null
-  const primary = preview ?? (running && !paused ? null : state.status === 'done' ? open : start)
   const openLabel = /\.apk$/i.test(name)
     ? t('chat.botFile.openFolder', 'Open folder')
     : t('chat.botFile.open', 'Open')
+  return {
+    client,
+    name,
+    running,
+    paused,
+    failed,
+    percent: running ? (state.progress?.percent ?? 0) : 0,
+    done: state.status === 'done',
+    openNote,
+    caption:
+      state.status === 'done' && openNote
+        ? openNote
+        : mobileBotFileMeta(state, size, name, !sharer, t, locale),
+    action,
+    open,
+    openLabel,
+    start,
+    cancel: () => cancelMobileBotFileDownload(path, sharer)
+  }
+}
+
+/** A file a bot sent to this chat, as desktop draws it: a video plays in place, the rest is a card. */
+export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element {
+  const styles = useThemedStyles(stylesSheet)
+  const t = useMobileTranslation()
+  const controls = useBotFileControls(path)
+  const { client, action, open, openLabel } = controls
+  const openFile = useMobileNativeChatOpenFile()
+  const [videoProblem, setVideoProblem] = useState<string | null>(null)
+  if (videoProblem) {
+    return (
+      <View>
+        <FileCard controls={controls} preview={null} />
+        <Text style={styles.note} accessibilityLiveRegion="polite">
+          {videoProblem}
+        </Text>
+        <Pressable
+          style={({ pressed }) => [styles.retry, pressed && pressedStyle]}
+          accessibilityRole="button"
+          onPress={() => setVideoProblem(null)}
+        >
+          <Text style={styles.openText}>{t('common.retry', 'Retry')}</Text>
+        </Pressable>
+      </View>
+    )
+  }
+  if (client && attachmentKind(path) === 'video') {
+    return (
+      <MobileInlineVideo
+        key={path}
+        client={client}
+        path={path}
+        caption={controls.caption}
+        action={action ?? (open ? { Icon: ExternalLink, label: openLabel, run: open } : null)}
+        onEnlarge={openFile ? () => openFile(path) : undefined}
+        onProblem={setVideoProblem}
+      />
+    )
+  }
+  return (
+    <FileCard
+      controls={controls}
+      preview={openFile && attachmentKind(path) !== 'download' ? () => openFile(path) : null}
+    />
+  )
+}
+
+/** Type icon, name, size and one action. */
+function FileCard({
+  controls,
+  preview
+}: {
+  controls: ReturnType<typeof useBotFileControls>
+  /** Opens the file's preview; null when it has none. */
+  preview: (() => void) | null
+}): React.JSX.Element {
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  const t = useMobileTranslation()
+  const { name, running, paused, failed, done, action, open, openLabel } = controls
+  const { stem, extension } = splitChatFileName(name)
+  const primary = preview ?? (running && !paused ? null : done ? open : controls.start)
   return (
     <View
       testID="bot-file-card"
@@ -134,12 +217,10 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
           </View>
           <Text
             style={[styles.meta, failed && { color: colors.statusRed }]}
-            numberOfLines={running || failed || openNote ? 2 : 1}
+            numberOfLines={running || failed || controls.openNote ? 2 : 1}
             accessibilityLiveRegion="polite"
           >
-            {state.status === 'done' && openNote
-              ? openNote
-              : mobileBotFileMeta(state, size, name, !sharer, t, locale)}
+            {controls.caption}
           </Text>
         </View>
       </Pressable>
@@ -148,7 +229,7 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
           style={styles.action}
           accessibilityRole="button"
           accessibilityLabel={t('chat.botFile.cancel', 'Cancel download')}
-          onPress={() => cancelMobileBotFileDownload(path, sharer)}
+          onPress={controls.cancel}
         >
           <X size={18} color={colors.textSecondary} />
         </Pressable>
@@ -174,14 +255,14 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
         >
           <Text style={styles.openText}>{openLabel}</Text>
         </Pressable>
-      ) : state.status === 'done' ? (
+      ) : done ? (
         <View style={styles.action}>
           <Check size={20} color={colors.textMuted} strokeWidth={2} />
         </View>
       ) : null}
       {running ? (
         <View style={styles.track} pointerEvents="none">
-          <View style={[styles.fill, { width: `${percent}%` }]} />
+          <View style={[styles.fill, { width: `${controls.percent}%` }]} />
         </View>
       ) : null}
     </View>

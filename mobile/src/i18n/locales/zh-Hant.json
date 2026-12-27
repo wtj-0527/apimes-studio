@@ -1778,6 +1778,9 @@
       "saving": "正在儲存…"
     },
     "botFile": {
+      "videoTooLarge": "影片太大，這裡無法播放，請下載後觀看。",
+      "playVideo": "播放",
+      "enlargeVideo": "全螢幕",
       "download": "下載",
       "retry": "重試下載",
       "cancel": "取消下載",
