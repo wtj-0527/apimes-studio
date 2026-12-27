@@ -100,6 +100,7 @@ export async function relayFixture(
   const relay = desktopRelay(
     {
       role: 'combined',
+      cellId: 'cell-test',
       desktop: limits,
       authIssuer: issuer,
       publicUrl: url,

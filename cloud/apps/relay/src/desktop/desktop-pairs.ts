@@ -1,6 +1,8 @@
+import { randomBytes } from 'node:crypto'
 import type { WebSocket } from 'ws'
 import { MinuteCounter } from './desktop-admission.js'
 import { binding, type DesktopLease } from './desktop-auth.js'
+import type { DesktopLog, EndReason, Side } from './desktop-log.js'
 import { DeviceLimit } from './desktop-report.js'
 
 // Both ends share this count, so they cannot keep replacing each other.
@@ -13,18 +15,24 @@ export type Endpoint = {
   until: number
   // Position among all connections this relay has accepted.
   order: number
+  // When the relay accepted it.
+  since: number
 }
-export type Pair = { id: DesktopLease; host?: Endpoint; device?: Endpoint }
+export type Pair = { id: DesktopLease; link: string; host?: Endpoint; device?: Endpoint }
+
+// Without `by`, the relay ended both connections itself.
+type Cause = { reason: EndReason; by?: Side; received?: number; status?: number | null }
 
 export function desktopPairs(
   sessions: number,
   accountLinks: () => number,
+  log: DesktopLog,
   closed: (grantId: string) => void
 ) {
   const live = new Map<string, Pair>()
   const replacements = new MinuteCounter()
   const owns = (pair: Pair) => live.get(pair.id.grantId) === pair
-  function cut(pair: Pair, code = 4001, replaced?: Endpoint) {
+  function cut(pair: Pair, code: number, { reason, by, received, status }: Cause) {
     if (!owns(pair)) {
       return
     }
@@ -33,9 +41,26 @@ export function desktopPairs(
     for (const end of [pair.host, pair.device]) {
       if (end) {
         end.until = 0
+        const { side } = end.id
+        const origin = side === by
         // 4003 tells a client not to connect again at once.
-        const quiet = end === replaced || (code === 4006 && !end.correlated)
-        end.ws.close(quiet ? 4003 : code, 'desktop closed')
+        const quiet = (origin && reason === 'replaced') || (code === 4006 && !end.correlated)
+        const sent = quiet ? 4003 : code
+        end.ws.close(sent, 'desktop closed')
+        log.ended(
+          {
+            stage: 'linked',
+            link: pair.link,
+            side,
+            first: by ?? 'relay',
+            code: (origin && received) || sent,
+            reason: by && !origin ? 'peer_ended' : reason,
+            status: origin ? status : undefined,
+            durationMs: Math.round(performance.now() - end.since),
+            resumable: end.correlated
+          },
+          pair.id.grantId
+        )
         setTimeout(() => end.ws.terminate(), 500).unref()
       }
     }
@@ -57,7 +82,7 @@ export function desktopPairs(
       }
       replacements.add(id.grantId)
       // The other end starts over too, because its frames may have been lost on the old connection.
-      cut(current, 4001, old)
+      cut(current, 4001, { reason: 'replaced', by: id.side })
     } else {
       const others = [...live.values()]
       if (others.filter((p) => p.id.sub === id.sub).length >= accountLinks()) {
@@ -67,7 +92,7 @@ export function desktopPairs(
         throw new Error('busy')
       }
     }
-    const pair: Pair = { id }
+    const pair: Pair = { id, link: randomBytes(4).toString('hex') }
     live.set(id.grantId, pair)
     return pair
   }
