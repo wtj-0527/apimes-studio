@@ -8,7 +8,10 @@ type Post = (
 ) => ReturnType<typeof postDesktop>
 
 // Retries renewals of an established session only, and never past the given time.
-export function desktopConsumer(post: Post) {
+export function desktopConsumer(
+  post: Post,
+  failed: (error: unknown, replayed: boolean) => void = () => {}
+) {
   let current: AbortController | undefined
   let started = 0
   let retryAt = 0
@@ -49,7 +52,10 @@ export function desktopConsumer(post: Post) {
               return undefined
             }
             // An unanswered attempt may have spent the ticket, so a replay is not a refusal.
-            if (unclear && error instanceof DesktopReportError && error.status === 409) {
+            const replayed =
+              unclear && error instanceof DesktopReportError && error.status === 409
+            failed(error, replayed)
+            if (replayed) {
               return undefined
             }
             if (until === undefined || !temporary(error)) {

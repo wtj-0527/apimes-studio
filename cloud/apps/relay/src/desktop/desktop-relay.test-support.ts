@@ -5,6 +5,7 @@ import {
 import { createHash, createHmac, randomUUID } from 'node:crypto'
 import { createServer, type RequestListener } from 'node:http'
 import { once } from 'node:events'
+import type { Duplex } from 'node:stream'
 import { WebSocket } from 'ws'
 import nacl from 'tweetnacl'
 import { generateKeyPair, SignJWT, createLocalJWKSet, exportJWK } from 'jose'
@@ -99,6 +100,7 @@ export async function relayFixture(
   const relay = desktopRelay(
     {
       role: 'combined',
+      cellId: 'cell-test',
       desktop: limits,
       authIssuer: issuer,
       publicUrl: url,
@@ -108,9 +110,11 @@ export async function relayFixture(
     meter
   )!
   const noop = () => {}
-  server.on('upgrade', (...request) =>
+  const upgraded = new Set<Duplex>()
+  server.on('upgrade', (...request) => {
+    upgraded.add(request[1])
     relay.upgrade(request, relay.enter('127.0.0.1')!, noop, noop)
-  )
+  })
   const prove = (ws: WebSocket) => proveHost(ws, box.secretKey)
   async function open(token: string, isHost = false, sign = proof, legacy = false) {
     const ws = new WebSocket(url.replace('http', 'ws'))
@@ -129,6 +133,9 @@ export async function relayFixture(
     relay,
     open,
     prove,
+    // Desktop connections only, without the relay's own requests.
+    connections: () =>
+      [...upgraded].filter((socket) => !socket.destroyed).length,
     close() {
       relay.stop()
       server.closeAllConnections()
