@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { AppState, Text, View } from 'react-native'
 import { MobileLoadErrorState } from '../../components/feedback/MobileStateView'
+import {
+  guardMediaPlayback,
+  releaseMedia
+} from '../../../../src/shared/media-playback/media-playback-guard'
 import { translate } from '../../i18n/mobile-i18n'
 import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
 import { useThemedStyles } from '../../theme/themed-styles'
@@ -15,6 +19,13 @@ export type MobileMediaPlaybackProps = {
   onStreamFallback?: () => void
   onStreamError?: (message: string) => void
   onRetry?: () => void
+  /** Drawn inside another view, which shows its own controls until Play and its own failure. */
+  inline?: {
+    mediaRef: RefObject<HTMLVideoElement | null>
+    controls: boolean
+    onMetadata: (video: HTMLVideoElement) => void
+    onFailure: (message: string) => void
+  }
 }
 
 const unsupportedCodecMessage = (): string =>
@@ -31,30 +42,29 @@ export function MobileMediaPlayback({
   title,
   onStreamFallback,
   onStreamError,
-  onRetry
+  onRetry,
+  inline
 }: MobileMediaPlaybackProps) {
   const styles = useThemedStyles(filePreviewStylesSheet)
   const mediaRef = useRef<HTMLMediaElement>(null)
   const detachRef = useRef<(() => void) | null>(null)
   const fallbackRef = useRef(onStreamFallback)
   const streamErrorRef = useRef(onStreamError)
+  const failureRef = useRef(inline?.onFailure)
   useEffect(() => {
     fallbackRef.current = onStreamFallback
     streamErrorRef.current = onStreamError
-  }, [onStreamError, onStreamFallback])
+    failureRef.current = inline?.onFailure
+  }, [inline?.onFailure, onStreamError, onStreamFallback])
   useEffect(() => {
-    if (!autoPlay) {
-      return
-    }
     const subscription = AppState.addEventListener('change', (state) => {
       const media = mediaRef.current
       if (state === 'background' && media) {
-        media.autoplay = false
         media.pause()
       }
     })
     return () => subscription.remove()
-  }, [autoPlay])
+  }, [])
   const [failure, setFailure] = useState('')
   const isAudio = mimeType.startsWith('audio/')
   // A 1ms media fragment nudges mobile WebViews to paint the first video frame before Play is tapped.
@@ -65,6 +75,7 @@ export function MobileMediaPlayback({
       detachRef.current?.()
       detachRef.current = null
       setFailure((current) => current || message)
+      failureRef.current?.(message)
     }
     const blockedMedia = (event: SecurityPolicyViolationEvent): void => {
       if (event.effectiveDirective === 'media-src') {
@@ -78,6 +89,12 @@ export function MobileMediaPlayback({
     }
     document.addEventListener('securitypolicyviolation', blockedMedia)
     const media = mediaRef.current
+    const stopGuarding = media ? guardMediaPlayback(media) : undefined
+    const play = (): void => {
+      if (media && autoPlay && AppState.currentState !== 'background') {
+        void media.play().catch(() => {})
+      }
+    }
     if (stream && media) {
       const detach = stream.attach(media, {
         onFallback: () => {
@@ -92,34 +109,33 @@ export function MobileMediaPlayback({
         }
       })
       detachRef.current = detach
-      if (autoPlay && AppState.currentState !== 'background') {
-        void media.play().catch(() => {})
-      }
+      play()
       return () => {
+        stopGuarding?.()
         document.removeEventListener('securitypolicyviolation', blockedMedia)
         detachRef.current = null
         detach()
       }
     }
-    if (media && playbackSrc && media.getAttribute('src') !== playbackSrc) {
+    // Never on the JSX element: React builds elements for renders it throws away, and an autoplaying
+    // one sounds without ever being in the page.
+    if (media && playbackSrc) {
       media.src = playbackSrc
+      play()
     }
     return () => {
+      stopGuarding?.()
       document.removeEventListener('securitypolicyviolation', blockedMedia)
       if (media) {
-        media.pause()
-        media.removeAttribute('src')
-        media.load()
+        releaseMedia(media)
       }
     }
   }, [autoPlay, playbackSrc, stream])
-  if (failure) {
+  if (failure && !inline) {
     return <MobileLoadErrorState error={failure} onRetry={onRetry} />
   }
   const props = {
-    ...(playbackSrc ? { src: playbackSrc } : {}),
-    autoPlay: autoPlay && AppState.currentState !== 'background',
-    controls: true,
+    controls: inline?.controls ?? true,
     // The shell drops WebView downloads, so Chromium's Download menu item would do nothing.
     controlsList: 'nodownload',
     preload: 'metadata',
@@ -128,6 +144,10 @@ export function MobileMediaPlayback({
       mediaRef.current = element
     },
     onError: (): void => {
+      // Releasing the source also reports an error, on an element that has none.
+      if (!mediaRef.current?.getAttribute('src')) {
+        return
+      }
       const shouldFallback =
         stream !== undefined && mediaRef.current !== null && mediaRef.current.readyState < 2
       detachRef.current?.()
@@ -138,6 +158,7 @@ export function MobileMediaPlayback({
       }
       const message = unsupportedCodecMessage()
       setFailure((current) => current || message)
+      failureRef.current?.(message)
       if (stream !== undefined) {
         streamErrorRef.current?.(message)
       }
@@ -153,6 +174,20 @@ export function MobileMediaPlayback({
         ) : null}
         <audio {...props} style={{ width: '100%' }} />
       </View>
+    )
+  }
+  if (inline) {
+    return (
+      <video
+        {...props}
+        ref={(element) => {
+          mediaRef.current = element
+          inline.mediaRef.current = element
+        }}
+        onLoadedMetadata={(event) => inline.onMetadata(event.currentTarget)}
+        playsInline
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+      />
     )
   }
   return (

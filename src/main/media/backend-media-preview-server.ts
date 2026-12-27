@@ -46,7 +46,7 @@ export async function readBackendMediaPreviewRange(
     try {
       const served = await remotePreviewVersion(grant)
       const { snapshot } = served
-      const version = `${snapshot.size}:${snapshot.mtime}:${snapshot.ctime ?? ''}`
+      const version = `${snapshot.size}:${snapshot.mtime}:${snapshot.ctime ?? ''}:${snapshot.snapshot ?? ''}`
       if (expectedVersion !== undefined && expectedVersion !== version) {
         return { status: 'changed' }
       }

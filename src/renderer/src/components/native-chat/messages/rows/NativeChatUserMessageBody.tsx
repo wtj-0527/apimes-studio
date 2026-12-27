@@ -36,6 +36,7 @@ export function NativeChatUserMessageBody({
         structured={structuredAttachments}
         runtimeContext={runtimeContext}
         stagedScope={stagedScope}
+        inlineVideo
         renderText={(text) => (
           <NativeChatMarkdown
             rowKey={messageId}

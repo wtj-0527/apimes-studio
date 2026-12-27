@@ -2,7 +2,14 @@ import { createElement, useContext, useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useMobileNativeChatOpenFile } from '../../links/mobile-native-chat-open-file-context'
 import { attachmentKind } from '../../../../files/attachments/attachment-download'
-import { Check, Download, Play, RotateCw, X } from '../../../../components/icons/app-icons'
+import {
+  Check,
+  Download,
+  ExternalLink,
+  Play,
+  RotateCw,
+  X
+} from '../../../../components/icons/app-icons'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import type { SupportedUiLocale } from '../../../../../../src/shared/i18n/ui-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../../../i18n/use-mobile-translation'
@@ -22,6 +29,7 @@ import {
   useMobileBotFileState,
   type MobileBotFileState
 } from '../../../../files/attachments/mobile-bot-file-downloads'
+import { MobileInlineVideo } from './MobileInlineVideo'
 import { MobileBotCardHostContext } from '../bot-cards/mobile-bot-card-host'
 import {
   chatFileBaseName,
@@ -95,13 +103,29 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
                 : t('chat.botFile.download', 'Download'),
             run: start
           }
-  const openFile = useMobileNativeChatOpenFile()
-  const preview = openFile && attachmentKind(path) !== 'download' ? () => openFile(path) : null
-  const primary = preview ?? (running && !paused ? null : state.status === 'done' ? open : start)
   const openLabel = /\.apk$/i.test(name)
     ? t('chat.botFile.openFolder', 'Open folder')
     : t('chat.botFile.open', 'Open')
-  return (
+  const openFile = useMobileNativeChatOpenFile()
+  const [videoProblem, setVideoProblem] = useState<string | null>(null)
+  if (client && !videoProblem && attachmentKind(path) === 'video') {
+    const over = action ?? (open ? { Icon: ExternalLink, label: openLabel, run: open } : null)
+    return (
+      <MobileInlineVideo
+        key={path}
+        client={client}
+        path={path}
+        caption={openNote ?? mobileBotFileMeta(state, size, name, !sharer, t, locale)}
+        action={over}
+        onEnlarge={openFile ? () => openFile(path) : undefined}
+        onProblem={setVideoProblem}
+      />
+    )
+  }
+  const preview =
+    !videoProblem && openFile && attachmentKind(path) !== 'download' ? () => openFile(path) : null
+  const primary = preview ?? (running && !paused ? null : state.status === 'done' ? open : start)
+  const card = (
     <View
       testID="bot-file-card"
       style={[styles.card, failed && { borderColor: colors.statusRed }]}
@@ -185,6 +209,23 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
         </View>
       ) : null}
     </View>
+  )
+  return videoProblem ? (
+    <View>
+      {card}
+      <Text style={styles.note} accessibilityLiveRegion="polite">
+        {videoProblem}
+      </Text>
+      <Pressable
+        style={({ pressed }) => [styles.retry, pressed && pressedStyle]}
+        accessibilityRole="button"
+        onPress={() => setVideoProblem(null)}
+      >
+        <Text style={styles.openText}>{t('common.retry', 'Retry')}</Text>
+      </Pressable>
+    </View>
+  ) : (
+    card
   )
 }
 

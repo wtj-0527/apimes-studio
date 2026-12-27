@@ -5484,7 +5484,10 @@
       "openFailed": "Couldn't open the file",
       "noRecord": "No saved file record on this phone",
       "denied": "Access to the saved file was denied",
-      "unavailable": "Cannot read the saved file right now"
+      "unavailable": "Cannot read the saved file right now",
+      "videoTooLarge": "This video is too large to play here. Download it to watch.",
+      "playVideo": "Play",
+      "enlargeVideo": "Full screen"
     },
     "piGoal": {
       "label": "Goal",
