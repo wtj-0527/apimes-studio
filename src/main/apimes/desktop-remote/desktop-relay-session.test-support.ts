@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import nacl from 'tweetnacl'
 import { WebSocketServer, type WebSocket } from 'ws'
+import { AuthorizationUnavailable } from './desktop-authorization-response'
 import { DesktopControl } from './desktop-control'
 import { desktopOpener } from './desktop-client'
 import { serveDesktop } from './desktop-host'
@@ -103,6 +104,7 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
   }
   const registry = new DeviceRegistry(dir)
   const requests: string[] = []
+  const service = { hostOnlineMs: 30000, hostDown: false }
   const wiring = new MobileSocketWiring({
     deviceRegistry: registry,
     e2eeKeypair: key,
@@ -136,6 +138,9 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
           ? {
               enabled: () => true,
               async request(action, body, operationId) {
+                if (asHost && service.hostDown) {
+                  throw new AuthorizationUnavailable()
+                }
                 if (action === 'watch') {
                   return { serverNow: 0, changed: false }
                 }
@@ -144,7 +149,7 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
                   operationId,
                   side: asHost ? 'host' : 'device',
                   serverNow: 0,
-                  expiresAt: 30000,
+                  expiresAt: asHost ? service.hostOnlineMs : 30000,
                   planExpiresAt: 90000,
                   offlineUntil: 90000
                 }
@@ -169,6 +174,7 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
     return control
   }
   const states: string[] = []
+  const hosts: DesktopControl[] = []
   function shared(legacy = false) {
     const paired = {
       endpoint: `${DESKTOP_ENDPOINT}fixture`,
@@ -182,7 +188,7 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
         if (legacy) {
           void legacyHost(make())
         } else {
-          startHost()
+          hosts.push(startHost())
         }
         return desktopOpener(make(), caps, ['relay'], () => {})
       }
@@ -235,5 +241,5 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
     }
     attach(signaling, true)
   }
-  return { states, shared, requests, startHost, make, drop }
+  return { states, shared, requests, startHost, make, drop, hosts, service }
 }

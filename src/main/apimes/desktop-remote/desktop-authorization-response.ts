@@ -1,3 +1,14 @@
+export type DesktopAuthority = {
+  blockedWatch?(): void
+  disabled?(): boolean
+  enabled(): boolean
+  request(
+    action: 'renew' | 'watch',
+    body: object,
+    id: string,
+    signal: AbortSignal
+  ): Promise<unknown>
+}
 export class AuthorizationUnavailable extends Error {
   constructor(
     readonly retryMs = 0,

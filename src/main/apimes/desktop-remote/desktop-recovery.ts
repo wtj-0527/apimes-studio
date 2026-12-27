@@ -75,7 +75,7 @@ export abstract class DesktopRecovery {
   protected abstract disconnected(reason: string): void
   protected deadline = 0
   protected timer?: NodeJS.Timeout
-  private authorization?: DesktopAuthorization
+  protected authorization?: DesktopAuthorization
   private replacement?: DesktopAuthorization
   private retire?: () => void
   replace(sessionId: string, retire: () => void, signal: AbortSignal) {
@@ -223,7 +223,7 @@ export abstract class DesktopRecovery {
     () => this.disconnected('relay_queue_closed')
   )
   congested = () => this.lanes.congested()
-  full = () => this.lanes.full()
+  full = () => !!this.authorization?.holding || this.lanes.full()
   probeBusy = () => this.lanes.probeBusy()
   protected relayStage = 'idle'
   protected relayCloseCode?: number

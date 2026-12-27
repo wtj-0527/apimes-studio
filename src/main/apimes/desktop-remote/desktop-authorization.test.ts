@@ -1,15 +1,18 @@
-import { authorizationBody, leaseBody, requestFailure } from './desktop-authorization-response'
-import { afterEach, expect, it, vi } from 'vitest'
 import {
-  newDesktopSessionId,
-  sessionOffer,
-  DesktopAuthorization,
   AuthorizationUnavailable,
-  checkAuthorizationResponse
-} from './desktop-authorization'
+  authorizationBody,
+  checkAuthorizationResponse,
+  leaseBody,
+  requestFailure
+} from './desktop-authorization-response'
+import { afterEach, expect, it, vi } from 'vitest'
+import { newDesktopSessionId, sessionOffer, DesktopAuthorization } from './desktop-authorization'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
 function fixture(route: DesktopRoute, offlineUntil?: number, planExpiresAt = 900000) {
   vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
   const state = { outage: false, pending: false, denied: false }
@@ -406,6 +409,197 @@ it.each([20000, 60000, 90000, -1])(
     access.close()
   }
 )
+type Backend = 'ok' | 'down' | 'hangs' | 'pending' | 'revoked' | 'disabled'
+// The clock runs ahead of the timers, as it does while the event loop is busy.
+function busyLoop(seed: number) {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  let state = seed
+  const random = (below: number) => {
+    state = (state * 1103515245 + 12345) % 2147483648
+    return Math.floor((state / 2147483648) * below)
+  }
+  const clock = { now: 1000000, timers: 1000000 }
+  vi.spyOn(performance, 'now').mockImplementation(() => clock.now)
+  vi.spyOn(Math, 'random').mockImplementation(() => random(1000) / 1000)
+  const run: { backend: Backend; ended: string } & Record<
+    'online' | 'limit' | 'offline' | 'holds',
+    number
+  > = { backend: 'ok', online: 0, limit: Infinity, offline: 0, holds: 0, ended: '' }
+  const access = new DesktopAuthorization(
+    {
+      enabled: () => true,
+      async request(action, body, operationId, signal) {
+        const started = clock.now
+        // ast-grep-ignore: test-no-real-time-wait -- setTimeout is faked, so this advances the test clock.
+        await new Promise((resolve) => setTimeout(resolve, 20 + random(200)))
+        const mode = run.backend
+        if (mode === 'revoked' || mode === 'disabled') {
+          throw new Error(mode === 'revoked' ? 'revoked' : 'authorization_denied')
+        }
+        if (mode === 'down') {
+          throw new AuthorizationUnavailable(random(3000))
+        }
+        if (mode === 'hangs') {
+          return new Promise<never>(() => {})
+        }
+        const serverNow = clock.now
+        if (action === 'watch') {
+          return { changed: false, serverNow }
+        }
+        if (mode === 'pending') {
+          return { pending: true, serverNow }
+        }
+        if (!signal.aborted && !run.ended && clock.now < run.limit) {
+          // The session counts from the moment it asked.
+          run.online = started + 20000 + random(10001)
+          run.offline = started + 300000
+          run.limit = Math.min(run.offline, run.online + 90000)
+        }
+        const grant = {
+          serverNow,
+          expiresAt: serverNow + run.online - started,
+          offlineUntil: serverNow + run.offline - started,
+          planExpiresAt: serverNow + 9000000
+        }
+        return { ...body, operationId, side: 'host', ...grant }
+      }
+    },
+    'grant',
+    'session',
+    'host',
+    () => 'relay',
+    (reason) => (run.ended = reason)
+  )
+  access.onHold = () => run.holds++
+  const catchUp = async () => {
+    const behind = clock.now - clock.timers
+    clock.timers = clock.now
+    await vi.advanceTimersByTimeAsync(behind)
+  }
+  const pass = async (ms: number) => {
+    for (let left = ms; left > 0; left -= 100) {
+      clock.now += Math.min(left, 100)
+      await catchUp()
+    }
+  }
+  return { access, run, clock, random, catchUp, pass }
+}
+it.each(['down', 'hangs', 'pending'] as const)(
+  'holds a relay session whose message comes before the expiry timer: %s',
+  async (backend) => {
+    const { access, run, clock, pass, catchUp } = busyLoop(1)
+    access.start()
+    await pass(300)
+    run.backend = backend
+    await pass(run.online - clock.now - 1)
+    expect([access.online, access.holding, run.holds]).toEqual([true, false, 0])
+    clock.now += 40
+    // Reading the state in the middle of a send must not pause that send.
+    expect([access.online, access.live, access.holding, run.holds]).toEqual([false, false, true, 0])
+    access.settle()
+    access.settle()
+    expect([access.holding, run.holds, run.ended]).toEqual([true, 1, ''])
+    await catchUp()
+    expect(run.holds).toBe(1)
+    await pass(89900)
+    expect(access.holding).toBe(true)
+    await pass(200)
+    expect([access.holding, run.ended]).toEqual([false, 'authorization_expired'])
+  }
+)
+it('holds after a stall past the expiry only when a renewal had already failed', async () => {
+  for (const [ms, held] of [
+    [9800, true],
+    [8000, false]
+  ] as const) {
+    const { access, run, clock, pass } = busyLoop(1)
+    access.start()
+    await pass(300)
+    run.backend = 'hangs'
+    await pass(ms)
+    clock.now = run.online + 40
+    expect([access.holding, access.live]).toEqual([held, false])
+    access.settle()
+    expect(run.holds).toBe(held ? 1 : 0)
+    access.close()
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  }
+})
+it('keeps every limit whatever order expiry, answers, refusals, sleep and clock jumps come in', async () => {
+  const seen = new Map<string, number>()
+  const count = (what: string) => seen.set(what, (seen.get(what) ?? 0) + 1)
+  for (let seed = 1; seed <= 400; seed++) {
+    const { access, run, clock, random, catchUp, pass } = busyLoop(seed)
+    access.start()
+    await pass(300)
+    let refused = ''
+    let lost = false
+    for (let step = 0; step < 60 && !run.ended; step++) {
+      const label = `seed ${seed} step ${step} at ${clock.now} ${run.backend}`
+      const action = random(20)
+      if (action < 7) {
+        const next: Backend[] = ['ok', 'ok', 'down', 'down', 'hangs', 'pending']
+        run.backend = refused ? run.backend : next[random(next.length)]!
+      } else if (action === 7 && random(6) === 0 && !refused) {
+        refused = random(2) ? 'revoked' : 'authorization_denied'
+        run.backend = refused === 'revoked' ? 'revoked' : 'disabled'
+      } else if (action === 8) {
+        access.pause()
+        expect([access.live, access.online], label).toEqual([false, false])
+        const before = clock.now
+        const slept = random(40000)
+        const jump = random(10) ? 0 : random(2) ? -50000 : 95000
+        clock.now += random(2) ? slept : 0
+        await catchUp()
+        lost ||= slept + jump < 0 || slept + jump >= 90000
+        // Time asleep counts against both limits, even when the clock stood still.
+        run.offline -= slept + jump - (clock.now - before)
+        run.limit = Math.min(run.offline, clock.now + 90000 - slept - jump)
+        access.wake(slept + jump)
+        count('sleep')
+      } else if (action < 14) {
+        await pass(random(12000))
+      } else {
+        clock.now += random(2500)
+      }
+      const over = lost || clock.now >= run.limit
+      if (!run.ended && !over) {
+        const expired = clock.now >= run.online
+        expect(access.live || access.holding, `alive ${label}`).toBe(true)
+        expect(expired && (access.live || access.online), `expired ${label}`).toBe(false)
+        const before = run.holds
+        const due = expired && access.holding
+        access.settle()
+        expect(run.holds - before, label).toBeLessThanOrEqual(1)
+        count(run.holds > before ? 'message first' : due ? 'held' : 'online')
+      }
+      await catchUp()
+      if (clock.now >= run.limit + 3000) {
+        expect(run.ended, `limit ${label}`).not.toBe('')
+      }
+      if (run.ended) {
+        expect([access.live, access.online, access.holding], label).toEqual([false, false, false])
+        count(run.ended)
+        if (run.ended !== refused) {
+          expect(lost || clock.now >= run.limit, `${run.ended} ${label}`).toBe(true)
+        }
+      }
+    }
+    // A refusal ends every session, held or not, by its next request.
+    if (!run.ended && refused) {
+      await pass(20000)
+      expect(run.ended, `seed ${seed}`).not.toBe('')
+    }
+    access.close()
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  }
+  for (const what of ['message first', 'held', 'online', 'sleep', 'revoked']) {
+    expect(seen.get(what), what).toBeGreaterThan(20)
+  }
+  expect(seen.get('authorization_expired')).toBeGreaterThan(20)
+})
 it('binds first registration to the server millisecond and excludes legacy session IDs', () => {
   const value = newDesktopSessionId(0x019b12345678)
   expect(value).toMatch(/^019b1234-5678-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)

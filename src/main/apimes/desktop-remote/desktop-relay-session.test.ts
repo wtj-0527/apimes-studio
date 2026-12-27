@@ -14,6 +14,7 @@ afterEach(async () => {
     await stop()
   }
   cleanup.clear()
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
@@ -104,4 +105,33 @@ it('recovers the encrypted response after a committed write loses its relay', as
   expect(await call('repo.remove')).toMatchObject({ ok: true, result: 'received' })
   expect(requests).toEqual(['repo.list', 'repo.remove'])
   expect(states).not.toContain('reconnecting')
+})
+
+it('holds a request that arrives before the expiry timer and runs it once after renewal', async () => {
+  const { shared, requests, hosts, service, drop } = await fixture(cleanup, true)
+  service.hostOnlineMs = 20000
+  const call = shared()
+  expect(await call('repo.list')).toMatchObject({ ok: true })
+  const host = hosts[0]!
+  const paused = vi.fn(host.onPause)
+  host.onPause = paused
+  service.hostDown = true
+  await host['authorization']!['call']('renew')
+  // The clock passes the host's 20 s but not the 30 s ticket. No timer runs.
+  const now = performance.now.bind(performance)
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => now() + 20500)
+  expect([host.live(), host.online, host.full()]).toEqual([true, false, true])
+  const answer = call('repo.write')
+  await vi.waitFor(() => expect(paused).toHaveBeenCalledOnce())
+  await new Promise((resolve) => setImmediate(resolve))
+  expect(host.live()).toBe(true)
+  expect(host.online).toBe(false)
+  expect(requests).toEqual(['repo.list'])
+  clock.mockRestore()
+  service.hostDown = false
+  await host['authorization']!['call']('renew')
+  expect(host.online).toBe(true)
+  drop()
+  expect(await answer).toMatchObject({ ok: true, result: 'received' })
+  expect(requests).toEqual(['repo.list', 'repo.write'])
 })

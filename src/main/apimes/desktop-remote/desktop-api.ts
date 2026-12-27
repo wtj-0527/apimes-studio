@@ -1,6 +1,10 @@
 import { startSpan } from '../../observability/tracer'
-import { authorizationBody, leaseBody, requestFailure } from './desktop-authorization-response'
-import type { DesktopAuthority } from './desktop-authorization'
+import {
+  authorizationBody,
+  leaseBody,
+  requestFailure,
+  type DesktopAuthority
+} from './desktop-authorization-response'
 import { desktopFeature } from './desktop-link-features'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { serverNow, ensureServerClock } from '../../network/server-clock'

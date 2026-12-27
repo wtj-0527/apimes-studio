@@ -199,6 +199,7 @@ export class DesktopControl extends DesktopRecovery {
         return
       }
       try {
+        this.authorization?.settle()
         if (!this.live() || !Buffer.isBuffer(raw)) {
           return this.close()
         }
