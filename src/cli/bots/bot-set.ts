@@ -53,7 +53,7 @@ export const BOT_SET_HANDLERS: Record<string, CommandHandler> = {
     const selector = getRequiredStringFlag(flags, 'bot')
     const outbound = getPresentStringFlag(flags, 'approve-outbound')
     if (outbound !== undefined) {
-      if (flags.has('model') || flags.has('effort')) {
+      if (['agent', 'model', 'effort'].some((flag) => flags.has(flag))) {
         throw new RuntimeClientError('invalid_argument', 'Pass --approve-outbound on its own.')
       }
       if (outbound !== 'github' && outbound !== 'off') {
