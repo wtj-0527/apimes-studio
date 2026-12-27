@@ -672,6 +672,13 @@
     "count": 1
   },
   {
+    "filePath": "mobile/src/host-credentials/pairing-read-failure.ts",
+    "kind": "object-property:message",
+    "text": "Saved pairing could not be read",
+    "dynamic": false,
+    "count": 1
+  },
+  {
     "filePath": "mobile/src/diagnostics/connection/persisted-connection-log-store.ts",
     "kind": "object-property:message",
     "text": "Mobile client session started",

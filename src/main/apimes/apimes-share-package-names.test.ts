@@ -210,6 +210,7 @@ describe('share requests', () => {
       listRepos: () => [],
       listFolderWorkspaces: () => []
     }
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the download stops at 404, before any other host method is read.
     const commands = new RuntimeSkillInstallCommands(host as never)
     const url =
       'https://apimes-studio-share.42575acb5ba52cb3995fd7b09a9d3332.r2.cloudflarestorage.com/skills/uploads/u1'
@@ -229,7 +230,7 @@ describe('share requests', () => {
           ingress,
           destination,
           conflictResolution: 'cancel'
-        } as never)
+        })
       ).rejects.toThrow('skill-download-transport-failed')
       await expect(
         commands.installSharedSkillBundleRequest({
@@ -239,7 +240,7 @@ describe('share requests', () => {
           ingress,
           destination,
           conflictDecisions: []
-        } as never)
+        })
       ).rejects.toThrow('skill-download-transport-failed')
     } finally {
       setMainHttpClient(null)
