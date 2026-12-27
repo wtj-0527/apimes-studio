@@ -106,7 +106,7 @@ export function openHostLogicalClient(
     setKeptBotsRevoked(host.id, revoked)
     setHostPairingRefused(host.id, revoked)
     if (revoked) {
-      removeHostDownloads(host.id)
+      removeHostDownloads(host.id, { keepSaved: true })
       void clearPersistedHostInstallation(host.id)
       void store.wipeHost(host.id, ['cache']).catch(() => undefined)
     }

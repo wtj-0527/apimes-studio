@@ -6,6 +6,7 @@ import {
 import type { BotShareFlag } from '../../../../src/shared/bots/bot-package'
 import type { BotShareFlagSpot } from '../../../../src/shared/bots/bot-share-flag-spots'
 import { translate, type Translate } from '../../i18n/mobile-i18n'
+import { isHostNotConnectedError } from '../../transport/connection/logical-client-suspended-error'
 import { botShareErrorCode } from './bot-share-operations'
 
 function copyFor(code: BotShareErrorCode): string {
@@ -66,18 +67,44 @@ function copyFor(code: BotShareErrorCode): string {
       )
     case BOT_SHARE_ERRORS.newerSchema:
       return translate('bots.share.error.newerSchema', 'Update APIMes to open this shared bot.')
+    case BOT_SHARE_ERRORS.downloadRefused:
+      return translate(
+        'bots.share.error.downloadRefused',
+        "APIMes on your computer can't download this shared bot. Update it there, then try again."
+      )
+    case BOT_SHARE_ERRORS.downloadExpired:
+      return translate(
+        'bots.share.error.downloadExpired',
+        'The download expired before it finished. Try again.'
+      )
+    case BOT_SHARE_ERRORS.downloadFailed:
+      return translate(
+        'bots.share.error.downloadFailed',
+        "This shared bot didn't download completely. Try again."
+      )
     case BOT_SHARE_ERRORS.packageInvalid:
       return translate(
         'bots.share.error.packageInvalid',
-        "This shared bot couldn't be opened. Ask the person who shared it for a new link."
+        "This shared bot couldn't be opened. Update APIMes on your computer and try again, or ask for a new link."
       )
   }
+}
+
+/** Opening a link needs the computer that will run the bot. */
+export function botShareComputerOffline(t: Translate): string {
+  return t(
+    'bots.share.error.computerOffline',
+    "Your computer isn't connected. Connect it, then try again."
+  )
 }
 
 export function botShareErrorMessage(cause: unknown): string {
   const code = botShareErrorCode(cause)
   if (code) {
     return copyFor(code)
+  }
+  if (isHostNotConnectedError(cause)) {
+    return botShareComputerOffline(translate)
   }
   if (cause instanceof Error && cause.message === 'bot_name_taken') {
     return translate('bots.settings.nameTaken', 'Another bot already has that name.')

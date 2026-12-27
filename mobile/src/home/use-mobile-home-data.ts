@@ -42,6 +42,7 @@ import { useHomeBots } from './bots/use-home-bots'
 import { clearFeedPreviewLayout, recordFeedPreviewLayout } from './feed-preview-layout'
 import { projectHomeHostConnections } from './home-host-connection-projection'
 import { useCalmHomeHostStates } from './use-calm-home-host-states'
+import { useUnreadPairingRetry } from './use-unread-pairing-retry'
 import { useHomeStoredCountsRestore } from './use-home-stored-counts-restore'
 import { useHomeUnreachableHosts } from './use-home-unreachable-hosts'
 import { useMobileHomeHostConnections } from './use-mobile-home-host-connections'
@@ -192,6 +193,8 @@ export function useMobileHomeData() {
       }
     }, [router])
   )
+
+  useUnreadPairingRetry(hostCatalog, setLoadedHostCatalog)
 
   const recentHosts = useMemo(() => sortHostsByLastConnected(hosts), [hosts])
   // One clock for every agent count, so Feed, the Agents badge and each desktop agree.

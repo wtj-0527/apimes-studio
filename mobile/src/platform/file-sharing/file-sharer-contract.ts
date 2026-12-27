@@ -19,8 +19,12 @@ export type FileSharer = {
     file: { worktreeId: string; relativePath: string; save?: true } | { attachmentPath: string }
   ) => Promise<void>
   cancel: (target?: DownloadTarget) => void
-  /** Android: opens a saved chat attachment in an app the user picks. Throws FileShareRefusedError with copy to show. */
-  open?: (file: { attachmentPath: string } | Exclude<DownloadTarget, string>) => Promise<void>
+  /** Android: opens a saved chat attachment in an app the user picks, or its folder. Throws FileShareRefusedError with copy to show. */
+  open?: (
+    file: { attachmentPath: string; folder?: true } | Exclude<DownloadTarget, string>
+  ) => Promise<void>
+  /** Calls back each time the computer is reachable again, when a saved copy without a record can be checked. */
+  onReconnect?: (listener: () => void) => () => void
 }
 
 // A refusal retrying cannot fix (too large, outdated host), with copy the page can show as is.

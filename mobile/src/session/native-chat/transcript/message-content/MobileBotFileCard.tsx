@@ -2,14 +2,7 @@ import { createElement, useContext, useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useMobileNativeChatOpenFile } from '../../links/mobile-native-chat-open-file-context'
 import { attachmentKind } from '../../../../files/attachments/attachment-download'
-import {
-  Check,
-  Download,
-  ExternalLink,
-  Play,
-  RotateCw,
-  X
-} from '../../../../components/icons/app-icons'
+import { Check, Download, Play, RotateCw, X } from '../../../../components/icons/app-icons'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import type { SupportedUiLocale } from '../../../../../../src/shared/i18n/ui-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../../../i18n/use-mobile-translation'
@@ -24,11 +17,13 @@ import { mobileFileTypeIcon } from '../../../../files/attachments/mobile-file-ty
 import {
   cancelMobileBotFileDownload,
   mobileBotFileSize,
-  openMobileBotFile,
   startMobileBotFileDownload,
-  useMobileBotFileState,
   type MobileBotFileState
 } from '../../../../files/attachments/mobile-bot-file-downloads'
+import {
+  SavedFileActions,
+  useSavedFileOpener
+} from '../../../../files/attachments/SavedFileActions'
 import { MobileInlineVideo } from './MobileInlineVideo'
 import { MobileBotCardHostContext } from '../bot-cards/mobile-bot-card-host'
 import {
@@ -47,10 +42,8 @@ function useBotFileControls(path: string) {
   const locale = useMobileUiLocale()
   const sharer = useFileSharer()
   const client = useContext(MobileBotCardHostContext)?.client ?? null
-  const state = useMobileBotFileState(path, sharer)
+  const { state, saved, note: openNote, clearNote } = useSavedFileOpener(path, sharer)
   const [size, setSize] = useState<number | null>(null)
-  // Why the saved file didn't open (no app for its type); the file stays saved.
-  const [openNote, setOpenNote] = useState<string | null>(null)
   useEffect(() => {
     let live = true
     void mobileBotFileSize(client, path).then((bytes) => live && bytes !== null && setSize(bytes))
@@ -64,23 +57,10 @@ function useBotFileControls(path: string) {
   const failed = state.status === 'failed'
   const start = sharer
     ? () => {
-        setOpenNote(null)
+        clearNote()
         startMobileBotFileDownload(sharer, path)
       }
     : null
-  const open =
-    state.status === 'done' && sharer?.open
-      ? () => {
-          setOpenNote(null)
-          openMobileBotFile(sharer, path).catch((error: unknown) =>
-            setOpenNote(
-              error instanceof FileShareRefusedError
-                ? error.message
-                : t('chat.botFile.openFailed', "Couldn't open the file")
-            )
-          )
-        }
-      : null
   const action =
     running && !paused
       ? {
@@ -99,9 +79,6 @@ function useBotFileControls(path: string) {
                 : t('chat.botFile.download', 'Download'),
             run: start
           }
-  const openLabel = /\.apk$/i.test(name)
-    ? t('chat.botFile.openFolder', 'Open folder')
-    : t('chat.botFile.open', 'Open')
   return {
     client,
     name,
@@ -116,8 +93,7 @@ function useBotFileControls(path: string) {
         ? openNote
         : mobileBotFileMeta(state, size, name, !sharer, t, locale),
     action,
-    open,
-    openLabel,
+    saved,
     start,
     cancel: () => cancelMobileBotFileDownload(path, sharer)
   }
@@ -128,7 +104,7 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const controls = useBotFileControls(path)
-  const { client, action, open, openLabel } = controls
+  const { client, action, name, saved } = controls
   const openFile = useMobileNativeChatOpenFile()
   const [videoProblem, setVideoProblem] = useState<string | null>(null)
   if (videoProblem) {
@@ -155,7 +131,8 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
         client={client}
         path={path}
         caption={controls.caption}
-        action={action ?? (open ? { Icon: ExternalLink, label: openLabel, run: open } : null)}
+        action={action}
+        footer={saved ? <SavedFileActions name={name} saved={saved} /> : null}
         onEnlarge={openFile ? () => openFile(path) : undefined}
         onProblem={setVideoProblem}
       />
@@ -169,7 +146,7 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
   )
 }
 
-/** Type icon, name, size and one action. */
+/** Type icon, name, size and one action, or a saved file's two below them. */
 function FileCard({
   controls,
   preview
@@ -181,8 +158,12 @@ function FileCard({
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  const { name, running, paused, failed, done, action, open, openLabel } = controls
+  const { name, running, paused, failed, done, action, saved } = controls
   const { stem, extension } = splitChatFileName(name)
+  const open = saved && (saved.open ?? saved.openFolder)
+  const openLabel = saved?.open
+    ? t('chat.botFile.open', 'Open')
+    : t('chat.botFile.openFolder', 'Open folder')
   const primary = preview ?? (running && !paused ? null : done ? open : controls.start)
   return (
     <View
@@ -190,74 +171,74 @@ function FileCard({
       style={[styles.card, failed && { borderColor: colors.statusRed }]}
       accessibilityState={{ busy: running && !paused }}
     >
-      <Pressable
-        style={({ pressed }) => [styles.body, pressed && primary && pressedStyle]}
-        disabled={!primary}
-        accessibilityRole="button"
-        accessibilityLabel={
-          preview
-            ? t('files.fileExplorerRow.previewFile', 'Preview file {{name}}', { name })
-            : `${action?.label ?? (open ? openLabel : name)}: ${name}`
-        }
-        onPress={primary ?? undefined}
-      >
-        <View style={styles.icon}>
-          {createElement(mobileFileTypeIcon(name), {
-            size: 18,
-            color: colors.textSecondary,
-            strokeWidth: 2
-          })}
-        </View>
-        <View style={styles.text}>
-          <View style={styles.nameRow}>
-            <Text style={[styles.name, styles.stem]} numberOfLines={1}>
-              {stem}
-            </Text>
-            <Text style={styles.name}>{extension}</Text>
+      <View style={styles.row}>
+        <Pressable
+          style={({ pressed }) => [
+            styles.body,
+            saved && styles.bodyAlone,
+            pressed && primary && pressedStyle
+          ]}
+          disabled={!primary}
+          accessibilityRole="button"
+          accessibilityLabel={
+            preview
+              ? t('files.fileExplorerRow.previewFile', 'Preview file {{name}}', { name })
+              : `${action?.label ?? (open ? openLabel : name)}: ${name}`
+          }
+          onPress={primary ?? undefined}
+        >
+          <View style={styles.icon}>
+            {createElement(mobileFileTypeIcon(name), {
+              size: 18,
+              color: colors.textSecondary,
+              strokeWidth: 2
+            })}
           </View>
-          <Text
-            style={[styles.meta, failed && { color: colors.statusRed }]}
-            numberOfLines={running || failed || controls.openNote ? 2 : 1}
-            accessibilityLiveRegion="polite"
+          <View style={styles.text}>
+            <View style={styles.nameRow}>
+              <Text style={[styles.name, styles.stem]} numberOfLines={1}>
+                {stem}
+              </Text>
+              <Text style={styles.name}>{extension}</Text>
+            </View>
+            <Text
+              style={[styles.meta, failed && { color: colors.statusRed }]}
+              numberOfLines={running || failed || controls.openNote ? 2 : 1}
+              accessibilityLiveRegion="polite"
+            >
+              {controls.caption}
+            </Text>
+          </View>
+        </Pressable>
+        {paused ? (
+          <Pressable
+            style={styles.action}
+            accessibilityRole="button"
+            accessibilityLabel={t('chat.botFile.cancel', 'Cancel download')}
+            onPress={controls.cancel}
           >
-            {controls.caption}
-          </Text>
-        </View>
-      </Pressable>
-      {paused ? (
-        <Pressable
-          style={styles.action}
-          accessibilityRole="button"
-          accessibilityLabel={t('chat.botFile.cancel', 'Cancel download')}
-          onPress={controls.cancel}
-        >
-          <X size={18} color={colors.textSecondary} />
-        </Pressable>
-      ) : null}
-      {action ? (
-        <Pressable
-          style={({ pressed }) => [styles.action, pressed && pressedStyle]}
-          accessibilityRole="button"
-          accessibilityLabel={`${action.label}: ${name}`}
-          hitSlop={4}
-          onPress={action.run}
-        >
-          {createElement(action.Icon, { size: 20, color: colors.textSecondary, strokeWidth: 2 })}
-        </Pressable>
-      ) : open ? (
-        <Pressable
-          style={({ pressed }) => [styles.openAction, pressed && pressedStyle]}
-          accessibilityRole="button"
-          accessibilityLabel={`${openLabel}: ${name}`}
-          hitSlop={4}
-          onPress={open}
-          testID="bot-file-open"
-        >
-          <Text style={styles.openText}>{openLabel}</Text>
-        </Pressable>
-      ) : done ? (
-        <View style={styles.action}>
-          <Check size={20} color={colors.textMuted} strokeWidth={2} />
+            <X size={18} color={colors.textSecondary} />
+          </Pressable>
+        ) : null}
+        {action ? (
+          <Pressable
+            style={({ pressed }) => [styles.action, pressed && pressedStyle]}
+            accessibilityRole="button"
+            accessibilityLabel={`${action.label}: ${name}`}
+            hitSlop={4}
+            onPress={action.run}
+          >
+            {createElement(action.Icon, { size: 20, color: colors.textSecondary, strokeWidth: 2 })}
+          </Pressable>
+        ) : done && !saved ? (
+          <View style={styles.action}>
+            <Check size={20} color={colors.textMuted} strokeWidth={2} />
+          </View>
+        ) : null}
+      </View>
+      {saved ? (
+        <View style={styles.saved}>
+          <SavedFileActions name={name} saved={saved} />
         </View>
       ) : null}
       {running ? (

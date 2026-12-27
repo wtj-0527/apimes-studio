@@ -7,6 +7,7 @@ export async function joinHostCatalogCredentials(args: {
   relays: ReadonlyMap<string, MobileRelayEndpoint>
   tokenCache: Map<string, string>
   readToken: (hostId: string) => Promise<string | null>
+  onReadFailed: (hostId: string, error: unknown) => void
   getRevision: () => number
 }): Promise<HostListSnapshot> {
   const catalog = await Promise.all(
@@ -18,7 +19,8 @@ export async function joinHostCatalogCredentials(args: {
         let fetched: string | null
         try {
           fetched = await args.readToken(stored.id)
-        } catch {
+        } catch (error) {
+          args.onReadFailed(stored.id, error)
           credentialStatus = 'temporarily-unavailable'
           fetched = null
         }

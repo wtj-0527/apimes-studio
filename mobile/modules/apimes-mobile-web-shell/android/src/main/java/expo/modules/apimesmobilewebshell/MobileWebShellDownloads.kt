@@ -2,20 +2,24 @@ package expo.modules.apimesmobilewebshell
 
 import android.app.Activity
 import android.app.DownloadManager
+import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.database.Cursor
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.util.Base64
 import android.webkit.MimeTypeMap
 import expo.modules.kotlin.exception.CodedException
 import java.io.File
+import java.io.FileInputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.concurrent.CountDownLatch
@@ -123,10 +127,13 @@ internal fun openSavedFile(activity: Activity, uri: Uri, name: String, mime: Str
   activity.startActivity(Intent.createChooser(view, null))
 }
 
-internal fun savedFileStatus(context: Context, file: Uri): String {
+/** `size` is what was saved, or negative for a record that predates sizes; a shorter file no longer has it all. */
+internal fun savedFileStatus(context: Context, file: Uri, size: Long = -1): String {
   val resolver = context.contentResolver
   return try {
-    resolver.openFileDescriptor(file, "r")?.use { "readable" } ?: "unavailable"
+    resolver.openFileDescriptor(file, "r")?.use {
+      if (it.statSize in 0 until size) "missing" else "readable"
+    } ?: "unavailable"
   } catch (_: java.io.FileNotFoundException) {
     // Some providers also report FileNotFoundException when storage is temporarily inaccessible.
     try {
@@ -147,6 +154,57 @@ internal fun savedFileStatus(context: Context, file: Uri): String {
   } catch (_: Exception) {
     "unavailable"
   }
+}
+
+private fun Cursor.savedCopies(name: String, uri: (Cursor) -> Uri): List<Map<String, Any>> {
+  val found = mutableListOf<Map<String, Any>>()
+  while (moveToNext() && found.size < 8) {
+    if (!isSavedCopyName(getString(1).orEmpty(), name) || isNull(2)) continue
+    found += mapOf("uri" to uri(this).toString(), "size" to getLong(2).toDouble(), "mime" to (getString(3) ?: UNKNOWN_MIME))
+  }
+  return found
+}
+
+/** Copies this app saved under `name`, newest first: in the folder the user picked, else in Downloads.
+ *  Android 10+ lists only what this installation wrote, so nothing comes back after a reinstall. */
+internal fun findSavedCopies(context: Context, name: String, tree: Uri?): List<Map<String, Any>> {
+  val resolver = context.contentResolver
+  val picked = tree?.let {
+    runCatching {
+      val children = DocumentsContract.buildChildDocumentsUriUsingTree(it, DocumentsContract.getTreeDocumentId(it))
+      val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+        DocumentsContract.Document.COLUMN_SIZE, DocumentsContract.Document.COLUMN_MIME_TYPE)
+      resolver.query(children, columns, null, null, null)?.use { rows ->
+        rows.savedCopies(name) { row -> DocumentsContract.buildDocumentUriUsingTree(it, row.getString(0)) }
+      }
+    }.getOrNull()
+  }.orEmpty().map { it + ("folderUri" to tree.toString()) }
+  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return picked
+  val columns = arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME,
+    MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.MIME_TYPE)
+  val downloads = MediaStore.Downloads.EXTERNAL_CONTENT_URI
+  return picked + resolver.query(downloads, columns, "${MediaStore.MediaColumns.OWNER_PACKAGE_NAME} = ?",
+    arrayOf(context.packageName), "${MediaStore.MediaColumns.DATE_ADDED} DESC")?.use { rows ->
+    rows.savedCopies(name) { ContentUris.withAppendedId(downloads, it.getLong(0)) }
+  }.orEmpty()
+}
+
+/** Whether the file holds exactly these bytes at `offset`. */
+internal fun savedFileHasBytes(context: Context, file: Uri, offset: Long, base64: String): Boolean {
+  val expected = Base64.decode(base64, Base64.DEFAULT)
+  return context.contentResolver.openFileDescriptor(file, "r")?.use { descriptor ->
+    FileInputStream(descriptor.fileDescriptor).use { input ->
+      input.channel.position(offset)
+      val actual = ByteArray(expected.size)
+      var read = 0
+      while (read < actual.size) {
+        val count = input.read(actual, read, actual.size - read)
+        if (count < 0) return false
+        read += count
+      }
+      actual.contentEquals(expected)
+    }
+  } ?: false
 }
 
 private const val STORAGE = "com.android.externalstorage.documents"
@@ -288,6 +346,10 @@ private fun Activity.prepareFolder(file: Uri, tree: Uri?, labels: Map<String, St
 internal fun openSavedFolder(activity: Activity, file: Uri, tree: Uri?, labels: Map<String, String>): Boolean =
   activity.prepareFolder(file, tree, labels).invoke()
 
+internal const val SHOW_SAVED_FOLDER = "expo.modules.apimesmobilewebshell.SHOW_SAVED_FOLDER"
+internal const val OPEN_SAVED_FILE = "expo.modules.apimesmobilewebshell.OPEN_SAVED_FILE"
+
+/** What a finished download's notification opens: the saved file, or the folder it is in. */
 class DownloadFolderActivity : Activity() {
   private val pending = PendingFolderLaunch()
 
@@ -307,21 +369,27 @@ class DownloadFolderActivity : Activity() {
     val labels = intent.getBundleExtra("folderLabels")
     // Notifications posted before 503 carry just the saved URI.
     val messages = mapOf("default" to "Download/APIMes", "location" to "%s", "selected" to "APIMes",
-      "folderFailed" to "Unable to open folder") +
+      "folderFailed" to "Unable to open folder", "openFailed" to "Unable to open file") +
       labels?.keySet()?.associateWith { labels.getString(it).orEmpty() }.orEmpty()
-    val failed = messages.getValue("folderFailed")
+    val opensFile = intent.action == OPEN_SAVED_FILE
+    val failed = messages.getValue(if (opensFile) "openFailed" else "folderFailed")
     val tree = intent.getStringExtra("folderUri")?.let { Uri.parse(it) }
       ?: file?.takeIf { labels == null && DocumentsContract.isTreeUri(it) }
     Thread {
       val status = file?.let { savedFileStatus(this, it) } ?: "unavailable"
-      val launch = if (file != null && status == "readable") {
-        runCatching { prepareFolder(file, tree, messages) }.getOrNull()
-      } else null
+      val launch: (() -> Any)? = if (file != null && status == "readable") runCatching {
+        if (opensFile) {
+          val mime = contentResolver.getType(file).orEmpty();
+          { openSavedFile(this, file, intent.getStringExtra("savedName").orEmpty(), mime) }
+        } else prepareFolder(file, tree, messages)
+      }.getOrNull() else null
       runOnUiThread {
         if (isFinishing || isDestroyed) return@runOnUiThread
         pending.ready {
           try {
             if (launch != null) launch() else hint(messages[status] ?: failed)
+          } catch (error: CodedException) {
+            hint(messages["noApp"]?.takeIf { error.code == "native_open_no_app" } ?: failed)
           } catch (_: RuntimeException) {
             hint(failed)
           } finally {

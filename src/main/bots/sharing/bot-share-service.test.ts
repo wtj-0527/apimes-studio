@@ -174,7 +174,7 @@ it('logs only step and sanitized status or code on review failure without URLs, 
       })
     }, downloadRoot)
     await expect(downloadFail.review('share_fake_2')).rejects.toThrow(
-      BOT_SHARE_ERRORS.packageInvalid
+      BOT_SHARE_ERRORS.downloadFailed
     )
     expect(warn).toHaveBeenCalledTimes(1)
     const downloadLog = String(warn.mock.calls[0]?.[0] ?? '')
@@ -183,7 +183,7 @@ it('logs only step and sanitized status or code on review failure without URLs, 
     expect(downloadLog).not.toContain('https://')
     expect(downloadLog).not.toContain(secretToken)
 
-    // 2b. download failure (storage HTTP 403 on invalid/expired signed grant -> packageInvalid, 503 -> unreachable)
+    // 2b. download failure (storage HTTP 403 on invalid/expired signed grant -> downloadExpired, 503 -> unreachable)
     warn.mockClear()
     const download403 = reviewService(async (input) => {
       const url = String(input)
@@ -196,7 +196,7 @@ it('logs only step and sanitized status or code on review failure without URLs, 
       return new Response('<Error><Code>ExpiredToken</Code></Error>', { status: 403 })
     }, downloadRoot)
     await expect(download403.review('share_fake_403')).rejects.toThrow(
-      BOT_SHARE_ERRORS.packageInvalid
+      BOT_SHARE_ERRORS.downloadExpired
     )
     expect(warn).toHaveBeenCalledTimes(1)
     const download403Log = String(warn.mock.calls[0]?.[0] ?? '')

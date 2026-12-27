@@ -25,7 +25,9 @@ export type Task = DownloadRecord & {
 const location = z.object({
   uri: z.string().regex(/^(content|file):\/\//),
   folderUri: z.string().startsWith('content://').optional(),
-  mime: z.string()
+  mime: z.string(),
+  // Absent from records written by earlier versions.
+  size: z.number().int().nonnegative().optional()
 })
 function prefix(hostId: string) {
   return appKey(`saved-download:${bytesToHex(sha256(hostId))}:`)
@@ -39,7 +41,10 @@ function write(operation: () => Promise<void>) {
   writes = next.catch(() => traceSavedFile('record_write'))
   return next
 }
-export function rememberDownload(task: Pick<Task, 'key' | 'hostId'>, file: SavedAndroidAttachment) {
+export function rememberDownload(
+  task: Pick<Task, 'key' | 'hostId'>,
+  file: SavedAndroidAttachment & { size?: number }
+) {
   return write(() =>
     AsyncStorage.setItem(storageKey(task.hostId, task.key), JSON.stringify(location.parse(file)))
   )
@@ -57,7 +62,7 @@ export async function savedDownload(hostId: string, key: string, path: string) {
   const id = storageKey(hostId, key)
   await writes
   let raw: string | null
-  let file: SavedAndroidAttachment
+  let file: SavedAndroidAttachment & { size?: number }
   try {
     raw = await AsyncStorage.getItem(id)
     if (!raw) {
@@ -68,7 +73,7 @@ export async function savedDownload(hostId: string, key: string, path: string) {
     traceSavedFile('record_read')
     return { status: 'unavailable', file: undefined } as const
   }
-  const status = await savedFileStatus(file.uri).catch(() => 'unavailable' as const)
+  const status = await savedFileStatus(file.uri, file.size).catch(() => 'unavailable' as const)
   if (status !== 'readable') {
     traceSavedFile(status)
   }

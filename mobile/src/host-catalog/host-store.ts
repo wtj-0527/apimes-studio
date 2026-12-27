@@ -157,6 +157,7 @@ export async function savePairedHost(
   const stored = toStoredHostProfile(validated)
   const duplicateHostIds = new Set<string>()
   let updatedExistingHost = false
+  let sameComputer = false
   let isPairedByCode = false
   let cleanupIntentRecordedBeforeMetadata = false
   let tokenCommittedBeforeMetadata = false
@@ -177,6 +178,7 @@ export async function savePairedHost(
       let next: StoredHostProfile[]
       if (index !== -1) {
         updatedExistingHost = true
+        sameComputer = hosts[index]!.publicKeyB64 === stored.publicKeyB64
         // Deduplicate same-key rows only during authoritative save while preserving host identity.
         next = hosts
           .filter(({ id }) => !duplicateHostIds.has(id))
@@ -213,7 +215,7 @@ export async function savePairedHost(
     throw error
   }
   if (updatedExistingHost) {
-    removeHostDownloads(stored.id)
+    removeHostDownloads(stored.id, { keepSaved: sameComputer })
   }
   for (const id of duplicateHostIds) {
     removeHostDownloads(id)

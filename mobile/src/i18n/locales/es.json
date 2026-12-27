@@ -2032,7 +2032,7 @@
       "openHost": "Abrir {{title}}",
       "pairingInvalid": "Emparejamiento no válido",
       "pairingTemporarilyUnavailable": "Emparejamiento no disponible temporalmente",
-      "unlockHint": "Desbloquea tu teléfono y toca para reintentar.",
+      "retryHint": "Toca para reintentar. Si sigue ocurriendo, reinicia tu teléfono.",
       "worktreeAccessibilitySummary": "{{summary}}, activos: {{activeCount}}",
       "tapToPairAgain": "Toca para volver a emparejar",
       "serverTooLarge": "{{name}}: demasiados espacios de trabajo para listar"
@@ -9525,7 +9525,11 @@
         "tooLarge": "Este bot es demasiado grande para compartirlo. Deja fuera parte de la memoria o de las habilidades y vuelve a intentarlo.",
         "unreachable": "No se pudo conectar con APIMes Cloud. Comprueba tu conexión e inténtalo de nuevo.",
         "newerSchema": "Actualiza APIMes para abrir este bot compartido.",
-        "packageInvalid": "No se pudo abrir este bot compartido. Pide un enlace nuevo a quien lo compartió."
+        "downloadRefused": "APIMes en tu computadora no puede descargar este bot compartido. Actualízalo allí e inténtalo de nuevo.",
+        "downloadExpired": "La descarga caducó antes de terminar. Inténtalo de nuevo.",
+        "downloadFailed": "Este bot compartido no se descargó por completo. Inténtalo de nuevo.",
+        "computerOffline": "Tu computadora no está conectada. Conéctala e inténtalo de nuevo.",
+        "packageInvalid": "No se pudo abrir este bot compartido. Actualiza APIMes en tu computadora e inténtalo de nuevo, o pide un enlace nuevo."
       },
       "reconnect": "Vuelve a iniciar sesión en APIMes para compartir.",
       "flag": {

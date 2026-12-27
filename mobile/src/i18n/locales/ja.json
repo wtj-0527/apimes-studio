@@ -1967,7 +1967,7 @@
       "openHost": "「{{title}}」を開く",
       "pairingInvalid": "ペアリングが無効",
       "pairingTemporarilyUnavailable": "ペアリングが一時的に利用できません",
-      "unlockHint": "スマートフォンのロックを解除してから、タップして再試行してください。",
+      "retryHint": "タップして再試行してください。繰り返す場合は、スマートフォンを再起動してください。",
       "worktreeAccessibilitySummary": "{{summary}}、{{activeCount}} 件がアクティブ",
       "tapToPairAgain": "タップして再ペアリング",
       "serverTooLarge": "{{name}}: ワークスペースが多すぎて一覧表示できません"
@@ -9318,7 +9318,11 @@
         "tooLarge": "このボットは大きすぎて共有できません。メモリーやスキルの一部を除外してから、もう一度お試しください。",
         "unreachable": "APIMes Cloud に接続できませんでした。接続を確認して、もう一度お試しください。",
         "newerSchema": "この共有ボットを開くには、APIMes をアップデートしてください。",
-        "packageInvalid": "この共有ボットを開けませんでした。共有した人に新しいリンクを依頼してください。"
+        "downloadRefused": "コンピューターの APIMes では、この共有ボットをダウンロードできません。コンピューターでアップデートしてから、もう一度お試しください。",
+        "downloadExpired": "ダウンロードが完了する前に期限が切れました。もう一度お試しください。",
+        "downloadFailed": "この共有ボットを最後までダウンロードできませんでした。もう一度お試しください。",
+        "computerOffline": "コンピューターに接続されていません。接続してから、もう一度お試しください。",
+        "packageInvalid": "この共有ボットを開けませんでした。コンピューターの APIMes をアップデートしてもう一度試すか、新しいリンクを依頼してください。"
       },
       "reconnect": "共有するには、もう一度 APIMes にサインインしてください。",
       "flag": {
