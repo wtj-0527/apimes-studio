@@ -58,6 +58,9 @@ export const RELAY_HOST_CAPABILITY_CLIENT_KEEPALIVE = 'client-keepalive-v1'
 export const RELAY_HOST_CAPABILITY_EARLY_E2EE_HELLO = 'early-e2ee-hello-v1'
 // The host answers host proofs bound to APIMes Studio's domain strings (host-proof-transcript.ts).
 export const RELAY_HOST_CAPABILITY_APIMES_STUDIO_PROOF = 'apimes-studio-host-proof-v1'
+// APIMes Studio: the host can declare share devices. A relay that takes declarations sends a
+// share-device-offer after the hello-ack; without one the host must not send share-device-declare.
+export const RELAY_HOST_CAPABILITY_SHARE_DEVICES = 'share-devices-v1'
 // Fast-connect WebSocket upgrade headers (strictly additive; older peers ignore them and use frame auth).
 // Phone auth uses standard Authorization Bearer so mobile HTTP clients strip it on cross-origin redirects.
 export const RELAY_PHONE_AUTH_HEADER = 'authorization'
@@ -196,6 +199,19 @@ export const InviteCreatedSchema = z
   })
   .strict()
 
+export const ShareDeviceOfferSchema = z
+  .object({ type: z.literal('share-device-offer'), v: z.literal(1) })
+  .strict()
+
+// Sent before the device's invite-create, and again before each fresh invite.
+export const ShareDeviceDeclareSchema = z
+  .object({ v: z.literal(1), reqId: OpaqueIdSchema, relayDeviceId: OpaqueIdSchema })
+  .strict()
+
+export const ShareDeviceDeclaredSchema = z
+  .object({ v: z.literal(1), reqId: OpaqueIdSchema })
+  .strict()
+
 export const DeviceRevokeSchema = z
   .object({ reqId: OpaqueIdSchema, relayDeviceId: OpaqueIdSchema })
   .strict()
@@ -230,6 +246,9 @@ export type ConnectionOpen = z.infer<typeof ConnectionOpenSchema>
 export type HostDataAuth = z.infer<typeof HostDataAuthSchema>
 export type InviteCreate = z.infer<typeof InviteCreateSchema>
 export type InviteCreated = z.infer<typeof InviteCreatedSchema>
+export type ShareDeviceOffer = z.infer<typeof ShareDeviceOfferSchema>
+export type ShareDeviceDeclare = z.infer<typeof ShareDeviceDeclareSchema>
+export type ShareDeviceDeclared = z.infer<typeof ShareDeviceDeclaredSchema>
 export type DeviceRevoke = z.infer<typeof DeviceRevokeSchema>
 export type AuthRefresh = z.infer<typeof AuthRefreshSchema>
 export type Drain = z.infer<typeof DrainSchema>

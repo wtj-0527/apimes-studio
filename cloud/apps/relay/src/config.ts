@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ACCOUNT_DEVICE_LIMITS, maxShareDevices } from './accounts/account-device-limits.js'
 import { isRelayCellConnectionHardCap, RELAY_CELL_CONNECTION_HARD_CAP, RELAY_MAX_CELL_CONNECTION_UNOBSERVED_BOUND, relayCellAdmissionBounds, type RelayCellConnectionHardCap } from '@apimes-cloud/relay-contract/admission-budgets'
 import { RELAY_DEFAULT_REGION, RelayRegionSchema, type RelayRegion } from '@apimes-cloud/relay-contract/relay-regions'
 import {
@@ -57,13 +58,7 @@ const EnvSchema = z.object({
   // accounts it is told to block. Both unset: no reports, no blocking.
   APIMES_STUDIO_RELAY_REPORT_URL: z.preprocess((value) => (value === '' ? undefined : value), z.string().url().optional()),
   APIMES_STUDIO_RELAY_REPORT_SECRET: z.preprocess((value) => (value === '' ? undefined : value), z.string().min(16).optional()),
-  // Phones one account may connect at once until APIMes names its own limit.
-  APIMES_STUDIO_RELAY_MAX_PAIRED_PHONES_PER_ACCOUNT: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(100)
-    .default(3),
+  ...ACCOUNT_DEVICE_LIMITS,
   APIMES_STUDIO_RELAY_DESKTOP_ENABLED: z.enum(['true', 'false']).default('false'),
   APIMES_STUDIO_RELAY_DESKTOP_SESSION_MBPS: z.coerce.number().positive().max(3).default(3),
   APIMES_STUDIO_RELAY_DESKTOP_ACCOUNT_MBPS: z.coerce.number().positive().max(4).default(4),
@@ -253,6 +248,7 @@ export type RelayConfig = {
   // Account report to APIMes (see APIMES_STUDIO_RELAY_REPORT_URL); undefined = off.
   accountReport?: { url: string; secret: string }
   maxPairedPhonesPerAccount?: number
+  maxShareDevicesPerAccount?: number
   desktop?: { sessionMbps: number; accountMbps: number; nodeMbps: number; sessions: number }
   assignmentSigningKey: Uint8Array
   role: 'combined' | 'director' | 'cell'
@@ -415,6 +411,7 @@ export function loadRelayConfig(env: NodeJS.ProcessEnv = process.env): RelayConf
       ? { accountReport: { url: parsed.APIMES_STUDIO_RELAY_REPORT_URL, secret: parsed.APIMES_STUDIO_RELAY_REPORT_SECRET } }
       : {}),
     maxPairedPhonesPerAccount: parsed.APIMES_STUDIO_RELAY_MAX_PAIRED_PHONES_PER_ACCOUNT,
+    maxShareDevicesPerAccount: maxShareDevices(parsed),
     desktop:
       parsed.APIMES_STUDIO_RELAY_DESKTOP_ENABLED === 'true'
         ? {

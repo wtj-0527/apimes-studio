@@ -471,10 +471,7 @@ export function createRelayServer(
       accountMeter.observePhone = desktop.phone
     }
     sessions.setAccountMeter(accountMeter)
-    store.setPairedPhoneLimit(() => ({
-      max: accountMeter.maxPairedPhonesPerAccount,
-      exemptHosts: accountMeter.limitExemptHosts
-    }))
+    store.setPairedPhoneLimit(() => accountMeter.deviceLimits(config.maxShareDevicesPerAccount))
     if (config.accountReport) {
       stopAccountReport = startRelayAccountReport({
         cellId: config.cellId,

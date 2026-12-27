@@ -44,7 +44,9 @@ export const ConnectorGitHubStateSchema = z.object({
             rule: RepositoryRule.nullable().optional()
           })
         )
-        .nullable()
+        .nullable(),
+      // Events this cloud can send whose permission the installation hasn't granted yet.
+      missingEvents: z.array(z.string()).optional()
     })
   ),
   commentCommand: z

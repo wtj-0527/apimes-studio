@@ -4,15 +4,29 @@ import { z } from 'zod'
 import {
   ConnectorDeliverySchema,
   matchesTrigger,
-  type ConnectorHelloRequest,
-  CONNECTOR_LIMITS
+  type ConnectorHelloRequest
 } from '@apimes-cloud/connector-contract'
 import type { Outbox, Owner } from './outbox.js'
-import { GitHubAuth, numeric, repo, type Reply, type GitHubConfig } from './github-auth.js'
+import { numeric, repo, type Reply, type GitHubConfig } from './github-auth.js'
+import { OWN_MARK, parseCommand, resolveRequest, type Bot, type CommentRequest } from './github-requests.js'
+import { Full, GitHubWatch } from './github-watch.js'
+import {
+  changeEvents,
+  checkSuite,
+  clip,
+  eventBase as base,
+  eventSender as sender,
+  FLOOD_EVENTS,
+  GITHUB4_KINDS,
+  HOST_FLOOD_EVENTS,
+  inRepo,
+  mentions,
+  REPORTED_EVENTS,
+  reportEvents,
+  suite,
+  type GitHubEvent as RoutedEvent
+} from './github-events.js'
 
-const base = z.object({ action: z.string(), installation: z.object({ id: numeric }) })
-const sender = z.object({ id: numeric, login: z.string().max(100), type: z.string() })
-const inRepo = base.extend({ repository: repo, sender })
 const closed = inRepo.extend({
   number: z.number().int().positive(),
   pull_request: z.object({ merged: z.boolean(), title: z.string(), closed_at: z.iso.datetime() })
@@ -52,23 +66,6 @@ const review = inRepo.extend({
     submitted_at: z.iso.datetime()
   })
 })
-const sha = z.string().regex(/^[0-9a-f]{40}$/)
-const suite = z.object({
-  id: numeric,
-  status: z.string().nullable(),
-  conclusion: z.string().nullable(),
-  latest_check_runs_count: z.number().int().nonnegative().optional(),
-  app: z.object({ name: z.string() }).nullable().optional()
-})
-const checkSuite = inRepo.extend({
-  check_suite: suite.extend({
-    head_sha: sha,
-    updated_at: z.iso.datetime(),
-    pull_requests: z.array(
-      z.object({ number: z.number().int().positive(), head: z.object({ sha }) })
-    )
-  })
-})
 const suites = z.object({ total_count: z.number().int(), check_suites: z.array(suite) })
 type Suite = z.infer<typeof suite>
 type CheckSuite = z.infer<typeof checkSuite>
@@ -78,12 +75,6 @@ const PASSED = new Set(['success', 'neutral', 'skipped'])
 const CI_EVENTS = ['ci_failed', 'ci_passed', 'ci_finished']
 const WHOLE_CI_EVENTS = ['ci_passed', 'ci_finished']
 
-// `/<slug> handle request` or `/<slug>: request`, as before; or `@<mention> [bot name] request` at the
-// start of a line that isn't quoted or in a code block.
-type CommentRequest =
-  | { via: 'slash'; handle: string | undefined; prompt: string }
-  | { via: 'mention'; before: string; rest: string }
-type Bot = NonNullable<ConnectorHelloRequest['bots']>[number]
 type Candidate = { owner: Owner; bot: Bot; role: 'owner' | 'member' }
 /** A request in the comment's place: its number, whether it is a pull request, and the comment. */
 type RequestPlace = z.infer<typeof inRepo> & {
@@ -94,56 +85,27 @@ type RequestPlace = z.infer<typeof inRepo> & {
 /** A public answer to a request no single bot could take, posted after its transaction commits. */
 type Answer = { installation: string; repository: z.infer<typeof repo>; number: number; body: string }
 
-// Anything Orca or this app wrote carries it (github-issues.ts `marker`), so its own words never ask.
-const OWN_MARK = '<!-- apimes'
-const NAME_END = /[\s,，:：.。!！?？、]/
-const norm = (text: string) => text.normalize('NFKC').toLowerCase()
-/** How much of `text`'s start is `key` (normalized), ending at a word break; 0 when it isn't. */
-function prefixOf(text: string, key: string): number {
-  const want = norm(key)
-  if (!want) {
-    return 0
-  }
-  for (let n = 1; n <= Math.min(text.length, want.length * 2); n++) {
-    if (norm(text.slice(0, n)) === want && (n === text.length || NAME_END.test(text[n] ?? ''))) {
-      return n
-    }
-  }
-  return 0
-}
 // Shown in a public comment: no code span ends early and no one is pinged.
 const shown = (name: string) => name.replaceAll('`', "'").replaceAll('@', '@\u200b')
 
-/** One GitHub event as rules match it and deliveries quote it. */
-type GitHubEvent = {
+type GitHubEvent = RoutedEvent & {
   request?: { ask: CommentRequest; place: RequestPlace } | undefined
-  installation: string
-  repository: z.infer<typeof repo>
-  event: string
-  number?: number
-  sender: z.infer<typeof sender>
-  // A person's issue, comment or review: never the owner's, as the bot acts as its owner on GitHub.
-  personal: boolean
-  key: string
-  occurredAt: number
-  text: string
-  url: string
 }
 
-const clip = (text: string) => text.slice(0, CONNECTOR_LIMITS.maxTriggerTextLength)
+// Several pushes in a row reach a bot as one, this long after the last.
+const PUSH_QUIET_MS = 30000
 const suiteName = (s: Suite) => `${s.app?.name ?? `check suite ${s.id}`} ${s.conclusion}`
 
-class Full extends Error {}
-export class GitHubApp extends GitHubAuth {
+export class GitHubApp extends GitHubWatch {
   constructor(
     box: Outbox,
     config: GitHubConfig,
     private wake: (owner: Owner) => void
   ) {
     super(box, config)
-    this.db.exec(
-      'CREATE TABLE IF NOT EXISTS gh_counts(key TEXT,until INTEGER,n INTEGER,PRIMARY KEY(key,until))'
-    )
+    this.db.exec(`
+CREATE TABLE IF NOT EXISTS gh_counts(key TEXT,until INTEGER,n INTEGER,PRIMARY KEY(key,until));
+`)
   }
   override sweep(now: number) {
     super.sweep(now)
@@ -224,19 +186,25 @@ export class GitHubApp extends GitHubAuth {
       kind !== 'issue_comment' &&
       kind !== 'pull_request_review' &&
       kind !== 'pull_request_review_comment' &&
-      kind !== 'check_suite'
+      kind !== 'check_suite' &&
+      !(this.config.github4 && typeof kind === 'string' && GITHUB4_KINDS.has(kind))
     ) {
       return [202]
     }
     const payload = JSON.parse(raw.toString())
     const { action, installation } = base.parse(payload)
     const ci = kind === 'check_suite' && action === 'completed' ? checkSuite.parse(payload) : null
+    const reports = this.config.github4 ? reportEvents(kind, action, payload) : []
+    const alert = reports.find((event) => event.alert)
     const first = this.guard((): Reply | null => {
       if (
         !this.db.prepare('INSERT OR IGNORE INTO gh_seen VALUES(?,?)').run(id, Date.now()).changes
       ) {
         this.outbox.metrics?.inc('duplicates_total')
         return [200, { status: 'duplicate' }]
+      }
+      if (kind === 'installation') {
+        this.notePermissions(installation.id, payload.installation.permissions)
       }
       if (kind === 'installation' && (action === 'deleted' || action === 'suspend')) {
         this.revoke(installation.id)
@@ -251,94 +219,42 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
         for (const item of z.array(repo).parse(payload.repositories_added)) {
           insert.run(item.id, item.full_name, installation.id)
         }
-      } else if (ci) {
+      } else if (ci || alert) {
+        if (ci) {
+          this.followConflicts(ci, { base: ci.check_suite.head_branch ?? undefined })
+        }
+        if (alert) {
+          this.keepAlert(alert)
+        }
         return null
       } else {
+        this.noteBaseChange(kind, action, payload)
         const event = this.parse(kind, action, payload)
-        if (event) {
-          const requests = event.request ? this.dispatchRequest(event.request, answers) : 0
-          return [202, { status: event.event, count: requests + this.route([event]) }]
+        const events = [
+          ...(event ? [event] : []),
+          ...reports,
+          ...(this.config.github4 ? [...changeEvents(kind, action, payload), ...this.mention(event)] : [])
+        ]
+        const main = events[0]
+        if (main) {
+          const requests = event?.request ? this.dispatchRequest(event.request, answers) : 0
+          return [202, { status: main.event, count: requests + this.route(events) }]
         }
       }
       return [202]
     })
-    if (first || !ci) {
-      return first ?? [202]
+    if (first) {
+      return first
+    }
+    if (alert) {
+      return [202, { status: alert.event, count: await this.tellAlert(alert) }]
+    }
+    if (!ci) {
+      return [202]
     }
     // GitHub's API is read outside the transaction; what it finds is queued in a second one.
     const events = await this.checks(ci)
     return this.guard((): Reply => [202, { status: 'ci', count: this.route(events) }])
-  }
-  private guard<T>(work: () => T): T | Reply {
-    try {
-      return this.outbox.transaction(work)
-    } catch (error) {
-      if (error instanceof Full) {
-        return [503]
-      }
-      throw error
-    }
-  }
-  private parseCommand(body: string): CommentRequest | undefined {
-    if (body.length > CONNECTOR_LIMITS.maxTriggerTextLength || body.includes(OWN_MARK)) {
-      return
-    }
-    if (body.startsWith(this.command)) {
-      const match = /^(?: ([a-z0-9]+(?:-[a-z0-9]+)*)|:) ([\s\S]+)$/.exec(
-        body.slice(this.command.length)
-      )
-      const prompt = match?.[2]?.trim()
-      return prompt ? { via: 'slash', handle: match?.[1], prompt } : undefined
-    }
-    const mention = this.config.mention?.toLowerCase()
-    if (!mention) {
-      return
-    }
-    const lines = body.split('\n')
-    let fenced = false
-    for (const [i, line] of lines.entries()) {
-      const text = line.trimStart()
-      if (/^(```|~~~)/.test(text)) {
-        fenced = !fenced
-        continue
-      }
-      if (fenced || text.startsWith('>')) {
-        continue
-      }
-      const match = /^@([A-Za-z0-9-]+)(?=$|[\s,，:：.。!！?？])[,，:：]?/.exec(text)
-      if (match?.[1]?.toLowerCase() === mention) {
-        const before = lines.slice(0, i).join('\n')
-        const rest = [text.slice(match[0].length), ...lines.slice(i + 1)].join('\n')
-        return before.trim() || rest.trim() ? { via: 'mention', before, rest } : undefined
-      }
-    }
-  }
-  /** Who the request names, among the bots that may take it, and what it asks. */
-  private resolve(ask: CommentRequest, bots: Bot[]) {
-    if (ask.via === 'slash') {
-      const { handle } = ask
-      return {
-        prompt: ask.prompt,
-        named: handle ? (bot: Bot) => bot.handle === handle : null
-      }
-    }
-    const text = ask.rest.replace(/^\s+/, '')
-    let best = { length: 0, key: '' }
-    for (const bot of bots) {
-      for (const key of [bot.name, bot.handle ?? '']) {
-        const length = prefixOf(text, key)
-        if (length > best.length) {
-          best = { length, key: norm(key) }
-        }
-      }
-    }
-    const rest = best.length ? text.slice(best.length).replace(/^[\s,，:：、]+/, '') : text
-    return {
-      prompt: [ask.before, rest].join('\n').trim(),
-      named: best.length
-        ? (bot: Bot) => norm(bot.name) === best.key || norm(bot.handle ?? '') === best.key
-        : null
-    }
   }
   /**
    * A request goes to the one bot it names; unnamed, to the repository's bot, else the asker's
@@ -385,7 +301,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
           : []
       })
     })
-    const { prompt, named } = this.resolve(
+    const { prompt, named } = resolveRequest(
       ask,
       candidates.map((c) => c.bot)
     )
@@ -470,6 +386,14 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     this.wake(owner)
     return 1
   }
+  /** The same comment or review, for whoever it mentions. */
+  private mention(said: GitHubEvent | null): GitHubEvent[] {
+    if (!said || !['comment', 'review', 'review_comment'].includes(said.event)) {
+      return []
+    }
+    const { request: _asked, ...rest } = said
+    return [{ ...rest, event: 'mentioned', key: `${said.key}:mentioned`, mentionedIn: said.text }]
+  }
   private parse(kind: string, action: string, payload: unknown): GitHubEvent | null {
     if (kind === 'pull_request' && action === 'closed') {
       const p = closed.parse(payload)
@@ -502,7 +426,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     if (kind === 'issue_comment' && action === 'created') {
       const p = issueComment.parse(payload)
       const body = p.comment.body ?? ''
-      const ask = this.parseCommand(body)
+      const ask = parseCommand(body, this.command, this.config.mention)
       const asked = ask && requestComment.safeParse(payload)
       return {
         ...this.said(p, 'comment', p.issue.number, p.comment, body),
@@ -522,7 +446,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     if (kind === 'pull_request_review_comment' && action === 'created') {
       const p = reviewComment.parse(payload)
       const body = p.comment.body ?? ''
-      const ask = this.parseCommand(body)
+      const ask = parseCommand(body, this.command, this.config.mention)
       const asked = ask && requestReviewComment.safeParse(payload)
       return {
         ...this.said(p, 'review_comment', p.pull_request.number, p.comment, body),
@@ -568,14 +492,6 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
       text: clip(text),
       url: item.html_url
     }
-  }
-  private hosts(installation: string, repository: z.infer<typeof repo>) {
-    return this.db
-      .prepare(`SELECT r.account,r.machine,l.user,h.hello,g.bot,g.users FROM gh_repos r
-JOIN gh_links l USING(account,machine) JOIN hosts h USING(account,machine)
-LEFT JOIN gh_rules g ON g.account=r.account AND g.machine=r.machine AND g.installation=r.installation AND g.repo=r.repo AND g.user=l.user
-WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
-      .all(installation, repository.id, repository.full_name)
   }
   /** A finished check suite's CI events, for its pull requests whose head it ran on (or for its
    *  repo alone when it has none). Whether all of the commit's CI is done is read from GitHub. */
@@ -685,7 +601,7 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
       .prepare('DELETE FROM deliveries WHERE id GLOB ?')
       .run(`gh_${installation}_${repository ?? '*'}_*`)
   }
-  private route(events: GitHubEvent[]): number {
+  protected route(events: GitHubEvent[], viewers?: ReadonlySet<string>): number {
     const now = Date.now()
     let count = 0
     const first = events[0]
@@ -698,8 +614,9 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
     const rows = this.hosts(installation, repository)
     for (const e of events) {
       // A flood of new issues neither spends the bot's turns nor fills its owner's queue.
-      if (e.event === 'issue_opened' && !this.allow([[`opened:${id}`, 3600000, 30]], now)) {
-        this.outbox.metrics?.inc('issue_opened_limited_total')
+      const flood = FLOOD_EVENTS[e.event]
+      if (flood && !this.allow([[`${flood}:${id}`, 3600000, 30]], now)) {
+        this.outbox.metrics?.inc(`${e.event}_limited_total`)
         continue
       }
       const subject = e.number ? `${name}#${e.number}` : undefined
@@ -712,17 +629,24 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
           !hello.sources.includes('github') ||
           !hello.features.includes('trigger') ||
           // CI is GitHub's own report, whoever started it.
-          (!CI_EVENTS.includes(e.event) && e.sender.type !== 'User') ||
+          (!REPORTED_EVENTS.has(e.event) && e.sender.type !== 'User') ||
           // A repository command must never also run as an owner's automation.
           (row.bot && e.request) ||
-          (e.personal && actorId === row.user)
+          // Their own pull request may still start a rule that asks for it (fromOwner).
+          (e.personal && actorId === row.user && e.event !== 'pr_opened') ||
+          (e.to && e.to !== row.user) ||
+          (e.mentionedIn !== undefined && !mentions(e.mentionedIn, String(row.login))) ||
+          (e.alert && !viewers?.has(String(row.user)))
         ) {
           continue
         }
+        let room: boolean | undefined
         for (const rule of hello.triggers ?? []) {
           if (
             rule.source !== 'github' ||
             rule.inThread ||
+            (e.event === 'pr_opened' && actorId === row.user && !rule.fromOwner) ||
+            (e.event === 'workflow_finished' && !rule.run) ||
             !matchesTrigger(
               rule,
               {
@@ -733,7 +657,9 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
                 inRef: ref,
                 subject,
                 subjectRef,
-                text: e.text
+                text: e.text,
+                ...(e.label ? { label: e.label } : {}),
+                ...(e.run ? { run: e.run } : {})
               },
               { ownerUserId: String(row.user), botUserId: '' }
             )
@@ -750,6 +676,18 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
             )
           ) {
             continue
+          }
+          // The bot opens its own as its owner; the desktop tells the unmarked ones by their branch.
+          if (e.ours && actorId === row.user) {
+            this.outbox.metrics?.inc('github_own_pull_skipped_total')
+            continue
+          }
+          if (HOST_FLOOD_EVENTS.has(e.event)) {
+            room ??= this.allow([[`${e.event}:${id}:${owner.join(':')}`, 3600000, 30]], now)
+            if (!room) {
+              this.outbox.metrics?.inc(`${e.event}_limited_total`)
+              break
+            }
           }
           const digest = createHash('sha256')
             .update(JSON.stringify([e.key, rule.id, rule.automationId, bot.id]))
@@ -772,13 +710,25 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
               place: name,
               subject,
               text: e.text,
-              url: e.url
+              url: e.url,
+              ...(e.pr ? { pr: e.pr } : {})
             }
           })
           if (this.outbox.refuse(owner[0], now)) {
             continue
           }
-          const result = this.outbox.enqueue(owner, delivery, now)
+          const merged = e.event === 'pr_pushed'
+          const result = this.outbox.enqueue(
+            owner,
+            delivery,
+            now,
+            merged
+              ? {
+                  ready: now + PUSH_QUIET_MS,
+                  mergeKey: `push:${ref}:${e.number}:${rule.automationId}:${rule.id}:${bot.id}`
+                }
+              : {}
+          )
           if (result === 'full') {
             throw new Full()
           }

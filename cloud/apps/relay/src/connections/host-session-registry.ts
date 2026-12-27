@@ -49,6 +49,8 @@ import {
   type RelayClientAcceptTimedStage,
   type RelayRuntimeObserver
 } from '../observability/relay-observability.js'
+import { PhoneAppKeys } from './phone-app-keys.js'
+import { offerShareDevices, passesAppCheck, takeShareDeclaration } from './share-device-control.js'
 import type { PendingHostDataReservation } from './relay-connection-ledger.js'
 import { closeRelayWebSocket } from './relay-websocket-close.js'
 import { ProcessQueuedByteBudget, wireSplice } from './splice-forwarder.js'
@@ -136,10 +138,6 @@ type PendingConnection = {
   // APIMes Studio: hash of that token's subject; see credential-store.ts InstallInput.appKey.
   appKey?: string
 }
-
-// APIMes Studio: how long and how many phone app keys the registry keeps (see phoneAppKeys).
-const PHONE_APP_KEY_TTL_MS = 2 * RELAY_PROTOCOL_LIMITS.inviteTtlMs
-const PHONE_APP_KEYS_MAX = 10_000
 
 function timingSafeEqualUtf8(a: string, b: string): boolean {
   const bufA = Buffer.from(a, 'utf8')
@@ -341,7 +339,7 @@ export class HostSessionRegistry {
   private readonly memoryConfirmations: MemoryResumeConfirmations
   // APIMes Studio: phone connection id -> app key, read when the desktop installs that phone's
   // relay credential on the connection (relay-basis). Kept past the splice; pruned by age.
-  private readonly phoneAppKeys = new Map<string, { appKey: string; at: number }>()
+  private readonly phoneAppKeys = new PhoneAppKeys(() => this.now())
   // Seat key -> the demoted control socket. Its own set, not drainSentHosts: it ends with
   // that socket (close, rebind or a new join), so a later booking here is a fresh seat.
   private readonly demotedSeats = new Map<string, WebSocket>()
@@ -1057,7 +1055,7 @@ export class HostSessionRegistry {
       ...(early?.appKey ? { appKey: early.appKey } : {})
     }
     if (early?.appKey) {
-      this.rememberPhoneAppKey(connId, early.appKey)
+      this.phoneAppKeys.remember(connId, early.appKey)
     }
     capacityReservation?.bind(connId)
     session.pendingConns.set(connId, pending)
@@ -1250,7 +1248,9 @@ export class HostSessionRegistry {
     }
     const spliceActivityId =
       this.config.role === 'cell' && pending.phonePath === 'db' ? `splice:${connId}` : null
+    let appChecked = false
     try {
+      appChecked = await passesAppCheck(this.accounts, this.store, this.config, pending)
       if (spliceActivityId) {
         await this.assignments.acquireActivity(identity, {
           activityId: spliceActivityId,
@@ -1302,7 +1302,7 @@ export class HostSessionRegistry {
     }
     // APIMes Studio subscription: no live plan, or the day's traffic used up; and, when APIMes
     // asks, no valid app token (not the official app on a genuine device).
-    const accountRefusal = this.accounts?.admitPhone(identity.userId, pending.appAttested === true) ?? null
+    const accountRefusal = this.accounts?.admitPhone(identity.userId, appChecked) ?? null
     if (accountRefusal) {
       session.activeConnIds.delete(connId)
       pending.capacityReservation?.release()
@@ -2375,7 +2375,7 @@ export class HostSessionRegistry {
       socket.close(RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL, 'refresh identity changed')
       return
     }
-    if (refreshed.exp > session.identity.exp) session.identity = refreshed
+    if (refreshed.exp >= session.identity.exp) { session.identity = refreshed }
     if (!session.regionalDrainAttemptId) this.markSeatActive(session)
   }
 
@@ -2528,6 +2528,7 @@ export class HostSessionRegistry {
           : {})
       }))
     })
+    void offerShareDevices(session, this.store, this.config, this.hostCapabilities.get(session.socket))
   }
 
   private closeDrainedSession(session: HostSession, sendDrainFirst = false): void {
@@ -2714,7 +2715,7 @@ export class HostSessionRegistry {
           }
           const appKey =
             request.authorization.mode === 'relay-basis'
-              ? this.phoneAppKeys.get(request.authorization.basisConnId)?.appKey
+              ? this.phoneAppKeys.get(request.authorization.basisConnId)
               : undefined
           result = await this.store.installCredential({
             ...identity,
@@ -2768,6 +2769,10 @@ export class HostSessionRegistry {
         send(session.socket, 'device-resume-confirmed', result)
         return
       }
+      if (type === 'share-device-declare') {
+        await takeShareDeclaration(session, this.store, this.config, identity, payload(raw, type))
+        return
+      }
       if (type === 'device-revoke') {
         const request = DeviceRevokeSchema.parse(payload(raw, type))
         await this.store.revoke(identity, request.relayDeviceId)
@@ -2784,18 +2789,6 @@ export class HostSessionRegistry {
       })()
       this.sendControlError(session, reqId, controlErrorCode(type, error))
     }
-  }
-
-  private rememberPhoneAppKey(connId: string, appKey: string): void {
-    const now = this.now()
-    // A pairing installs its credential within the invite's life; older entries are done with.
-    for (const [id, entry] of this.phoneAppKeys) {
-      if (now - entry.at <= PHONE_APP_KEY_TTL_MS && this.phoneAppKeys.size < PHONE_APP_KEYS_MAX) {
-        break
-      }
-      this.phoneAppKeys.delete(id)
-    }
-    this.phoneAppKeys.set(connId, { appKey, at: now })
   }
 
   private recordRenewalFailure(error: unknown): void {

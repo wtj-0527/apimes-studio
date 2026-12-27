@@ -197,3 +197,120 @@
 7. 幂等：gh_actions 按 (账号, postId) 记录。超时后的重试先在评论里找带 `<!-- apimes:<postId> -->` 的本应用评论，找到就不再发；同一 postId 换了内容返回 postid_reused。记录保留 30 天。
 8. installation_repositories 的 added 会把新仓库加给已经连接该安装的主机，不必重新连接。
 9. 回退：CONNECTOR_GITHUB_ACTIONS_ENABLED=0 并重启，或在 App 上把 Issues 改回 Read-only。新表保留不用。
+
+## 分享、手机免扫码、Telegram 和新增 GitHub 事件（数据库版本 4）
+
+四项各有开关，默认全关。全关时接口行为和旧版一样，旧桌面不受影响；只有数据库会自动升到版本 4。
+
+### 上线顺序
+
+1. 先上线 Go 后端（身份校验、唤醒令牌），`bots.teamSharing` 和 `mobile.signInWithPass` 保持关闭。批量会话查询必须已支持电脑会话；旧的只认手机会话，会每 20 秒断开所有在线电脑，而且返回 200，连接服务看不出异常。**设 `APIMES_STUDIO_INTROSPECT_KEY` 之前必须在服务器上实测**：用一台正常在线电脑的会话编号查询，`ended` 里不能有它；再加一个不存在的编号，`ended` 里只应有这个编号。不符合就停在这一步。
+
+    set +x
+    read -rs -p 'Introspect key: ' k; echo
+    printf 'header = "authorization: Bearer %s"\n' "$k" | curl -fsS --config - -H 'content-type: application/json' \
+      -d '{"v":1,"sessionIds":["<在线电脑的会话编号>","999999999"]}' "$APIMES_STUDIO_INTROSPECT_URL"
+    unset k
+    # 应得到 {"ended":["999999999"]}
+
+2. 停连接服务，备份 SQLite，再升级并启动，新开关先不开。即使开关全关，启动也会把数据库升到版本 4，旧程序打不开。
+3. 设 `APIMES_STUDIO_INTROSPECT_KEY` 后观察 2 分钟，`connector_session_check_failed_total` 不增长，电脑没有每 20 秒重连。
+4. 升级中继。director、cell、relay-edge 任意顺序都不影响现有手机的配对、换凭证和撤销。建议按 director、cell、relay-edge 逐步升级，每步检查：
+   - director：`select to_regclass('relay_share_devices')` 不为空。为空时，已升级的 cell 按旧规则工作，不接受分享设备。
+   - cell：每升一台，用测试手机配对、断开重连、撤销各一次，再看配对错误有没有增加。
+   - relay-edge：没有启用就跳过。已有的 Durable Object 下次打开时自动补表，结构版本不变，所以可以直接退回旧版。升级后用边缘上的测试电脑配对并撤销一次。边缘不发分享设备 offer，上面的电脑按普通手机处理。
+5. 按下面逐项打开连接服务的开关，每开一项观察一段时间。手机免扫码要求即时唤醒同时打开，否则服务启动时直接报错。`CONNECTOR_GITHUB4_ENABLED` 要等带“核对 Bot 自己的 PR”的桌面版本发布后再开，否则 Bot 会被自己开的 PR 叫醒。
+6. **所有 cell 都升级完**，才能打开分享设备：给各 cell 设 `APIMES_STUDIO_RELAY_SHARE_DEVICES_ENABLED=true`。cell 在 director 建表后不用重启，电脑下次连接时就能用。
+7. 最后由后端按账号名单打开两个能力。
+
+### 数据库升级和回退
+
+- 首次启动自动从旧版本升到 4。升级前先在同目录生成完整副本 `outbox.sqlite.v3-<毫秒>.bak`，副本写不出来就不升级。同一旧版本只保留最新一份副本，升级反复失败也不会越积越多；要长期保留的备份请放到别的目录。磁盘至少留一份数据库大小的空间。确认稳定后手工删除副本，里面的数据和正式库一样敏感。
+- 只想停用某项功能：把对应开关设为 0 并重启，数据保留，不必退版本。
+- 要退回旧版 cell：先在后端关闭 `bots.teamSharing`，等分享设备全部撤销后再退。否则分享设备会占用主人的配对手机名额，主人配不了新手机，已配对的不受影响。检查：`select count(*) from relay_devices d join relay_share_devices s using (user_id, relay_host_id, relay_device_id) where d.revoked_at is null` 为 0。
+- 要退回旧程序：**第一步先在后端关闭 `bots.teamSharing`，等 5 分钟**，让已发出的访客令牌过期；旧程序不认 `scope=shares`，会把访客当成付费电脑。然后再退。旧程序打不开版本 4，必须同时换回副本。副本之后新增的投递和绑定会丢失。
+
+    db=/var/lib/apimes-connector/outbox.sqlite
+    systemctl stop apimes-connector
+    ls -l "$db".v3-*.bak
+    install -d -m 0700 -o apimes-connector -g apimes-connector /var/lib/apimes-connector/v4
+    mv "$db" "$db"-wal "$db"-shm /var/lib/apimes-connector/v4/ 2>/dev/null || true
+    install -o apimes-connector -g apimes-connector -m 0600 "$db".v3-<毫秒>.bak "$db"
+    sqlite3 "$db" 'pragma integrity_check; pragma user_version;'
+    # 换回旧程序后再启动
+    systemctl start apimes-connector
+
+### 环境变量
+
+| 变量 | 说明 |
+| --- | --- |
+| APIMES_STUDIO_INTROSPECT_KEY | 和 Go 后端共用的独立随机密钥，至少 32 个字符（openssl rand -hex 32）。不设时，分享、手机免扫码、即时唤醒全部关闭 |
+| APIMES_STUDIO_INTROSPECT_URL | 只能是本机地址，以 `/internal/v1/studio-cloud/introspect` 结尾，例如 http://127.0.0.1:端口/internal/v1/studio-cloud/introspect |
+| CONNECTOR_PUBLIC_ORIGIN | 设了上面的密钥就必须有，即 https://connector.apimes.com |
+| CONNECTOR_WAKE_ENABLED | 1 打开即时唤醒 |
+| CONNECTOR_SHARES_ENABLED | 1 打开与队友分享 |
+| CONNECTOR_SHARES_MAX_PER_BOT | 每个 Bot 最多分享几人，默认 5，最大 50 |
+| CONNECTOR_COMPUTERS_ENABLED | 1 打开手机免扫码，要求 CONNECTOR_WAKE_ENABLED=1 |
+| CONNECTOR_TELEGRAM_ENABLED | 1 打开 Telegram 扫码绑定，同时要求下面四项 |
+| TELEGRAM_MANAGER_BOT、TELEGRAM_MANAGER_TOKEN | 管理 Bot 的用户名（不带 @）和令牌 |
+| TELEGRAM_WEBHOOK_SECRET | 32 到 256 位字母、数字、下划线或短横线 |
+| CONNECTOR_TELEGRAM_KEY | openssl rand -hex 32，加密暂存的 Bot 令牌。更换后，未领取的绑定要重新扫码 |
+| CONNECTOR_GITHUB4_ENABLED | 1 打开新增的 GitHub 事件，要求 CONNECTOR_GITHUB_ENABLED=1 |
+
+中继 cell 另有两项：`APIMES_STUDIO_RELAY_SHARE_DEVICES_ENABLED`，默认 false，设为 true 才接受分享设备；`APIMES_STUDIO_RELAY_MAX_SHARE_DEVICES_PER_ACCOUNT`，每个账号的分享设备上限，默认 50，不占配对手机名额，0 等于关闭。中继令牌里没有 `shareDevices: true` 的账号也不能新增分享设备。
+
+设了身份校验密钥后，带 `sid` 的连接令牌都要向 Go 后端核对，结果最多缓存 8 秒。Go 后端停机时，这些请求返回 503，桌面稍后重试。已经连上的不会因此断开。
+
+### 网关
+
+- 另转发 `/v1/shares/`、`/v1/computers`（含子路径）和 `/v1/telegram/` 到 127.0.0.1:8787，同样覆盖 X-Real-IP。长轮询最长 65 秒，`proxy_read_timeout` 沿用 85s。
+- `/v1/connector/wake` 是 WebSocket，单独写一个 location。
+
+    location = /v1/connector/wake {
+        proxy_pass http://127.0.0.1:8787;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+        access_log off;
+    }
+
+- cloud.apimes.com 等所有对外入口必须拒绝 `/internal/`。从外网请求 `/internal/v1/studio-cloud/introspect` 应得到 404 或 403。
+
+### GitHub 新事件
+
+1. 不加任何权限就能用：开 PR、推送、标签、指派、请求评审、冲突、提到 Bot 等第一批事件，订阅沿用现有的 Pull request、Issues 和评论。
+2. 工作流、部署、安全告警需要王总在 App 的 Permissions & events 加只读权限，并勾选对应事件。
+
+| 功能 | Repository permissions（只读） | Subscribe to events |
+| --- | --- | --- |
+| 工作流结束 | Actions | Workflow run |
+| 部署结束 | Deployments | Deployment status |
+| 安全告警 | Dependabot alerts、Code scanning alerts、Secret scanning alerts，可只加一部分 | Dependabot alert、Code scanning alert、Secret scanning alert |
+
+3. 加完后，每个安装方要在 Installed GitHub Apps → Configure 接受新权限。没接受之前旧事件照常，桌面会显示缺哪几种。
+4. 服务每 10 分钟重读一次 App 权限，自动决定向桌面声明哪些能力，不用改配置或重启。
+5. 安全告警只发标题、级别和链接，并且只发给在该仓库有相应查看权限的人。
+
+### Telegram 管理 Bot
+
+1. 在 BotFather 建一个专用 Bot，打开管理其他 Bot 的权限（Bot Management Mode）。不要用已有业务 Bot，设置 Webhook 会顶掉原来的接收方式。
+2. 服务启动、网关通了以后登记 Webhook。在无回显的终端执行，令牌不要写进命令参数。
+
+    set +x
+    read -rs -p 'Manager bot token: ' t; echo
+    read -rs -p 'Webhook secret: ' s; echo
+    printf 'url = "https://api.telegram.org/bot%s/setWebhook"\ndata-urlencode = "url=https://connector.apimes.com/v1/telegram/webhook"\ndata-urlencode = "secret_token=%s"\ndata-urlencode = "allowed_updates=[\\"managed_bot\\"]"\n' "$t" "$s" | curl -fsS --config -
+    unset t s
+
+3. Bot 令牌加密暂存 10 分钟，只有发起绑定的账号和电脑能领一次，领完即删。
+
+### 撤销和监控
+
+- 撤销分享：桌面保存后立即上报，服务删掉该分享和没送出的消息。已经建立的端到端连接由主人电脑断开。
+- 登出或移除设备：服务每 20 秒核对一次，最迟 30 秒内断开。核对失败的那一轮不断开任何人。
+- 后端关闭 `mobile.signInWithPass` 会断开所有免扫码手机，重新打开后要在电脑上再确认。扫码配对的手机不受影响。
+- 手机打开电脑的请求只存在内存里，重启后手机要重新点一次。
+- 新增指标（带 connector_ 前缀）：`session_check_failed_total` 持续增长说明 Go 后端的身份校验有问题，此时撤销会延迟生效，要告警；`shares_over_limit_total` 是超过人数上限被忽略的分享；`github_own_pull_skipped_total` 是正文带我们的标记、因此没有触发的主人 PR；`github_permission_check_failed_total` 是读取 GitHub 权限失败的次数。

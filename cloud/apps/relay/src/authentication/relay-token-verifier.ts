@@ -9,6 +9,8 @@ const ClaimsSchema = z.object({
   org: z.string().min(1).optional(),
   relayHostId: z.string().regex(/^[A-Za-z0-9_-]{16}$/),
   purpose: z.literal('host-control'),
+  // The account may share bots; absent when it may not, or from an older APIMes.
+  shareDevices: z.literal(true).optional().catch(undefined),
   exp: z.number().int().positive()
 })
 

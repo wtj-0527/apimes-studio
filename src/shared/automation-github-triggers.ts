@@ -31,11 +31,36 @@ export const STUDIO_GITHUB3_EVENT_KINDS: readonly string[] = [
   'ci_finished'
 ]
 
+/** And these too, where it also lists `triggers.github4`. */
+export const STUDIO_GITHUB4_EVENT_KINDS: readonly string[] = [
+  'pr_opened',
+  'pr_pushed',
+  'pr_ready',
+  'review_requested',
+  'assigned',
+  'mentioned',
+  'labeled',
+  'issue_closed',
+  'pr_conflicted'
+]
+
+// Each comes with its own feature: the later ones need permissions the GitHub app may not have yet.
+const STUDIO_GITHUB_FEATURE_EVENTS: readonly (readonly [string, readonly string[]])[] = [
+  ['triggers.github3', STUDIO_GITHUB3_EVENT_KINDS],
+  ['triggers.github4', STUDIO_GITHUB4_EVENT_KINDS],
+  ['triggers.workflows', ['workflow_finished']],
+  ['triggers.deployments', ['deploy_finished']],
+  ['triggers.security_alerts', ['security_alert']]
+]
+
 /** The GitHub events APIMes Studio's connector sends, by the features its hello answer lists. */
 export function studioGitHubEvents(features?: ReadonlySet<string> | null): readonly string[] {
-  return features?.has('triggers.github3')
-    ? [...STUDIO_GITHUB_EVENT_KINDS, ...STUDIO_GITHUB3_EVENT_KINDS]
-    : STUDIO_GITHUB_EVENT_KINDS
+  return [
+    ...STUDIO_GITHUB_EVENT_KINDS,
+    ...STUDIO_GITHUB_FEATURE_EVENTS.flatMap(([feature, events]) =>
+      features?.has(feature) ? events : []
+    )
+  ]
 }
 
 /** A pull request's state, which Orca Cloud reads only for one it is told to follow: subject= names

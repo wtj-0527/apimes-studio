@@ -18,7 +18,8 @@ it.concurrent.for<[string, Reply, number]>([
     await vi.waitFor(() => expect(messages).toHaveLength(2), 7000)
     expect(messages[1]).toMatchObject({ type: 'leased', requestId: nonce })
     expect(attempts.slice(1).map((attempt) => attempt.ticket)).toEqual([ticket, ticket])
-    expect(attempts[2]!.at - attempts[1]!.at).toBeGreaterThanOrEqual(wait)
+    // A timer may fire up to a millisecond early by performance.now().
+    expect(attempts[2]!.at - attempts[1]!.at).toBeGreaterThanOrEqual(wait - 1)
     expect(ws.readyState).toBe(1)
   }
 )

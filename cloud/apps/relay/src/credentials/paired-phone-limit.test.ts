@@ -106,4 +106,60 @@ describe('paired-phone limit per account (APIMes Studio subscription)', () => {
     await expect(pair(store, hostA, 'phone-2')).rejects.toMatchObject({ code: 'paired_phone_limit' })
     await database.close()
   })
+
+  it('counts declared share devices apart, and never turns a paired phone into one', async () => {
+    const database = await openInMemoryRelayDatabase()
+    const store = new RelayCredentialStore(database, () => 100)
+    store.setPairedPhoneLimit(() => ({ max: 1, maxShareDevices: 2 }))
+    await store.declareShareDevice(hostA, 'share-1')
+    await store.declareShareDevice(hostA, 'share-2')
+    // One teammate's phone on two shared bots: neither row replaces the other.
+    await pair(store, hostA, 'share-1', 1, 10_000, 'teammate')
+    await pair(store, hostA, 'share-2', 1, 10_000, 'teammate')
+    expect(await store.resolveResume(hostA.relayHostId, 'resume-share-1-1')).not.toBeNull()
+    await pair(store, hostA, 'phone-1')
+    await expect(pair(store, hostA, 'phone-2')).rejects.toMatchObject({ code: 'paired_phone_limit' })
+    await expect(store.declareShareDevice(hostA, 'phone-1')).rejects.toMatchObject({
+      code: 'device_already_paired'
+    })
+    expect(await store.isShareDevice(hostA, 'phone-1')).toBe(false)
+    expect(await store.isShareDevice(hostB, 'share-1')).toBe(false)
+    await expect(store.declareShareDevice(hostB, 'share-3')).rejects.toMatchObject({
+      code: 'share_device_limit'
+    })
+    await store.declareShareDevice(hostA, 'share-1')
+    // A revoked share device is nothing special any more.
+    await store.revoke(hostA, 'share-1')
+    expect(await store.resolveResume(hostA.relayHostId, 'resume-share-1-1')).toBeNull()
+    await expect(pair(store, hostA, 'share-1', 2)).rejects.toMatchObject({
+      code: 'paired_phone_limit'
+    })
+    await store.declareShareDevice(hostB, 'share-3')
+    await database.close()
+  })
+
+  it('pairs, counts and revokes phones on a database without the share table, then picks it up', async () => {
+    const database = await openInMemoryRelayDatabase()
+    const [created] = await database.query(
+      `SELECT sql FROM sqlite_master WHERE name = 'relay_share_devices'`
+    )
+    await database.query('DROP TABLE relay_share_devices')
+    const store = new RelayCredentialStore(database, () => 100)
+    store.setPairedPhoneLimit(() => 1)
+    await pair(store, hostA, 'phone-1', 1, 10_000, 'key-a')
+    await pair(store, hostA, 'phone-1-retry', 1, 10_000, 'key-a')
+    await expect(pair(store, hostA, 'phone-2')).rejects.toMatchObject({ code: 'paired_phone_limit' })
+    await store.revoke(hostA, 'phone-1-retry')
+    await pair(store, hostA, 'phone-2')
+    expect(await store.takesShareDevices()).toBe(false)
+    expect(await store.isShareDevice(hostA, 'phone-2')).toBe(false)
+    await expect(store.declareShareDevice(hostA, 'share-1')).rejects.toMatchObject({
+      code: 'share_devices_unavailable'
+    })
+    // The director creates it while this cell runs.
+    await database.query(String(created?.sql))
+    await store.declareShareDevice(hostA, 'share-1')
+    await pair(store, hostA, 'share-1')
+    await database.close()
+  })
 })
