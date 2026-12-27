@@ -7437,7 +7437,9 @@
       "needsNewerOrca": "打开此链接需要更新的版本。",
       "itemNotOpened": "无法打开",
       "itemNotOwner": "此工作记录在其所有者的 APIMes 中。只有该智能体的所有者才能打开。",
-      "itemMissing": "该事项不在此电脑上。"
+      "itemMissing": "该事项不在此电脑上。",
+      "skillTitle": "请在电脑上打开此链接",
+      "skillOnComputer": "这个链接分享的是技能，需要在电脑上的 APIMes 里安装"
     },
     "activity": {
       "loading": "正在加载活动…"

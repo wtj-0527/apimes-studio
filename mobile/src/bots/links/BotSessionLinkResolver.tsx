@@ -7,11 +7,8 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { getUiIntlLocale } from '../../i18n/ui-intl-locale'
 import { BOT_LINK_HOST_WAIT_MS, type BotLinkHostAnswers } from './use-bot-link-host-answers'
 import type { BotSessionLinkTarget } from './bot-link-target'
-import {
-  abortWhenNotPending,
-  botLinkPublishGeneration,
-  type PendingBotLink
-} from './pending-bot-link'
+import { abortWhenNotPending, type PendingBotLink } from './pending-bot-link'
+import { askToPairForLink } from './bot-link-pair-alert'
 import { withoutRelayedTwins, type BotLinkComputerAnswer } from './bot-link-host-reads'
 import { readWhileBotLinkConnected } from './bot-link-connection-read'
 import { locateBotSessionLink } from './bot-session-link-locate'
@@ -108,26 +105,7 @@ export function BotSessionLinkResolver({
           return
         }
         if (hosts.length === 0) {
-          // Pair stays valid after this link is cleared, until a newer link is published.
-          const generation = botLinkPublishGeneration()
-          Alert.alert(
-            t('bots.link.pairTitle', 'Pair a computer'),
-            t(
-              'bots.link.pairRequired',
-              'To open this link, pair this phone with a computer, then open the link again.'
-            ),
-            [
-              { text: t('common.cancel', 'Cancel'), style: 'cancel' },
-              {
-                text: t('bots.link.pairAction', 'Pair a computer'),
-                onPress: () => {
-                  if (botLinkPublishGeneration() === generation) {
-                    router.push('/pair')
-                  }
-                }
-              }
-            ]
-          )
+          askToPairForLink(t, () => router.push('/pair'))
           return
         }
         const asked = [...computers.values()].filter(

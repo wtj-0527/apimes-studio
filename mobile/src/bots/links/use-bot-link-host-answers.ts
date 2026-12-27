@@ -13,11 +13,11 @@ import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/e
 import { hostBotsKey } from '../core/host-bots-read'
 import { hostConnectionEpoch } from '../../query/host-status-query'
 import {
-  readBotLinkComputerAnswers,
+  readBotComputerAnswers,
   botLinkComputerIndex,
   botLinkRoute,
   withoutRelayedTwins,
-  type BotLinkComputerAnswer
+  type BotComputerAnswer
 } from './bot-link-host-reads'
 
 // A link must settle even when a paired computer is asleep; a host silent this long is skipped.
@@ -30,7 +30,7 @@ export type BotLinkHostAnswers = {
   hosts: HostProfile[]
   answers: BotLinkHostAnswer[] | null
   /** Each answering computer by its key: which paired host reaches it, and its server name. */
-  computers: ReadonlyMap<string, BotLinkComputerAnswer>
+  computers: ReadonlyMap<string, BotComputerAnswer>
   clientFor: (hostId: string) => RpcClient | null
   failed: boolean
 }
@@ -39,7 +39,7 @@ export type BotLinkHostAnswers = {
  *  wait ran out; null until then. An answer's `hostId` is the computer's `hostBotsKey`. */
 export function useBotLinkHostAnswers(botId?: string): BotLinkHostAnswers {
   const [hosts, setHosts] = useState<HostProfile[] | null>(null)
-  const [answered, setAnswered] = useState<ReadonlyMap<string, BotLinkComputerAnswer[]>>(new Map())
+  const [answered, setAnswered] = useState<ReadonlyMap<string, BotComputerAnswer[]>>(new Map())
   const [waitOver, setWaitOver] = useState(false)
   const ready = hosts !== null && waitOver
   const discoveries = useRef(new Map<string, Discovery | null>())
@@ -135,7 +135,7 @@ export function useBotLinkHostAnswers(botId?: string): BotLinkHostAnswers {
         const controller = new AbortController()
         discoveries.current.set(entry.hostId, { client: entry.client, epoch, controller })
         const { signal } = controller
-        void readBotLinkComputerAnswers(entry.client, entry.hostId, { signal }).then((answers) => {
+        void readBotComputerAnswers(entry.client, entry.hostId, { signal }).then((answers) => {
           if (
             signal.aborted ||
             clientFor(entry.hostId) !== entry.client ||
@@ -195,7 +195,7 @@ export function useBotLinkHostAnswers(botId?: string): BotLinkHostAnswers {
       }
     }
     // Freeze this decision across connection ticks. A drop must not turn a picker into an automatic open.
-    const listings = all.map((entry): BotLinkComputerAnswer => {
+    const listings = all.map((entry): BotComputerAnswer => {
       const state = stateOf(entry.pairedHostId)
       const waiting = state !== 'auth-failed'
       const route = botLinkRoute(entry)
@@ -210,7 +210,7 @@ export function useBotLinkHostAnswers(botId?: string): BotLinkHostAnswers {
   return { hosts: hosts ?? NO_HOSTS, answers, computers, clientFor, failed: catalogFailed.current }
 }
 
-function unreachable(pairedHostId: string): BotLinkComputerAnswer {
+function unreachable(pairedHostId: string): BotComputerAnswer {
   return {
     key: hostBotsKey(pairedHostId),
     pairedHostId,

@@ -49,7 +49,7 @@ export async function readBotLinkComputerAnswers(
   client: RpcClient,
   pairedHostId: string,
   lifetime: { signal?: AbortSignal; timeoutMs?: number } = {}
-): Promise<BotLinkComputerAnswer[]> {
+): Promise<BotComputerAnswer[]> {
   const epoch = hostConnectionEpoch(client)
   try {
     return await readWhileBotLinkConnected(
@@ -176,7 +176,7 @@ export async function readBotComputerAnswers(
 }
 
 // A copied store can have the same installation ID on two running computers.
-export function botLinkComputerIndex(entries: BotLinkComputerAnswer[]) {
+export function botLinkComputerIndex<T extends BotLinkComputerAnswer>(entries: T[]) {
   const computers = new Map(entries.map((entry) => [entry.key, entry]))
   for (const [id, group] of groupedBy(entries, (entry) => entry.installationId)) {
     if (!id || group.length === 1) {

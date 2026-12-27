@@ -1,5 +1,6 @@
 import { usePickerOrder } from '../../host-catalog/selection/use-picker-order'
 import { sortHostsForDisplay } from '../../host-catalog/host-catalog-selection'
+import { BotShareLinkSheet, SkillShareLinkNotice } from './BotShareLinkSheet'
 import { BotSessionLinkResolver } from './BotSessionLinkResolver'
 import {
   useCallback,
@@ -61,7 +62,8 @@ type BotLinkOpen = {
 }
 
 /** Opens `orca://bot/…` links on the computer that lists the bot: a paired host, or a server it
- *  relays, on that paired host's screen. Stays mounted: unmounting would cancel the open. */
+ *  relays, on that paired host's screen; a shared bot's link opens on its review. Stays mounted:
+ *  unmounting would cancel the open. */
 export function BotLinkRouter() {
   const link = useSyncExternalStore(subscribeToPendingBotLink, readPendingBotLink)
   const openBotHome = useOpenBotHome()
@@ -111,10 +113,18 @@ export function BotLinkRouter() {
   if (link === null) {
     return null
   }
+  if (link.target.kind === 'skill-share') {
+    return <SkillShareLinkNotice key={link.id} onDone={done} />
+  }
+  if (link.target.kind === 'bot-share') {
+    const shared = link.target.link
+    return <BotShareLinkSheet key={link.id} link={shared} openBotHome={openBotHome} onDone={done} />
+  }
   return (
     <BotLinkSteps
       key={link.id}
       link={link}
+      target={link.target}
       onOpen={open}
       onUpdateNeeded={showUpdateNeeded}
       onContinue={continueWith}
@@ -126,18 +136,19 @@ export function BotLinkRouter() {
 /** One link's steps; its session → bot → session hand-offs share one wait for the paired hosts. */
 function BotLinkSteps({
   link,
+  target,
   onOpen,
   onUpdateNeeded,
   onContinue,
   onDone
 }: {
   link: PendingBotLink
+  target: Exclude<BotLinkTarget, { kind: 'bot-share' | 'skill-share' }>
   onOpen: (open: BotLinkOpen) => void
   onUpdateNeeded: (hosts: readonly HostProfile[], names: readonly string[]) => void
   onContinue: (target: BotLinkTarget) => void
   onDone: () => void
 }) {
-  const { target } = link
   const botId = target.kind === 'access-request' ? undefined : target.botId
   const gate = useBotLinkHostAnswers(botId)
   if (target.kind === 'session') {
@@ -180,7 +191,7 @@ function BotLinkResolver({
   onDone
 }: {
   link: PendingBotLink
-  target: Exclude<BotLinkTarget, { kind: 'session' }>
+  target: Extract<BotLinkTarget, { kind: 'bot' | 'access-request' }>
   gate: BotLinkHostAnswers
   onOpen: (open: BotLinkOpen) => void
   /** A thread link goes on to look up its conversation on the chosen computer, keeping the link. */

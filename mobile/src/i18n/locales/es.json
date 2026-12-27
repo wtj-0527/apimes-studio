@@ -7539,7 +7539,9 @@
       "needsNewerOrca": "Abrir este enlace requiere una versión más reciente.",
       "itemNotOpened": "No se puede abrir",
       "itemNotOwner": "El seguimiento de este trabajo se lleva en el APIMes de su propietario. Solo el propietario del agente puede abrirlo.",
-      "itemMissing": "Ese elemento no está en este ordenador."
+      "itemMissing": "Ese elemento no está en este ordenador.",
+      "skillTitle": "Abre este enlace en tu ordenador",
+      "skillOnComputer": "Este enlace comparte una habilidad. Las habilidades se instalan en APIMes en un ordenador."
     },
     "activity": {
       "loading": "Cargando actividad…"

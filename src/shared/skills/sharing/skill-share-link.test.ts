@@ -9,6 +9,7 @@ describe('share links in APIMes Studio', () => {
     setApimesUpstreamTestMode(false)
     expect(parseSkillShareId('https://share.apimes.com/skills/share/abc_123')).toBe('abc_123')
     expect(parseBotShareId('https://share.apimes.com/bots/share/b1')).toBe('b1')
+    expect(parseBotShareId('https://open.apimes.com/bots/share/b1')).toBe('b1')
     expect(parseSkillShareId('apimes-studio://skills/share/abc')).toBe('abc')
     expect(parseSkillShareId('https://app.orca.dev/skills/share/abc')).toBeNull()
     expect(parseSkillShareId('https://evil.example/skills/share/abc')).toBeNull()

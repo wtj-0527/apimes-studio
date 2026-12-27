@@ -7565,7 +7565,9 @@
       "needsNewerOrca": "開啟此連結需要更新的版本。",
       "itemNotOpened": "無法開啟此項目",
       "itemNotOwner": "此工作由其擁有者的 APIMes 追蹤。只有代理程式的擁有者可以開啟。",
-      "itemMissing": "該項目不在這台電腦上。"
+      "itemMissing": "該項目不在這台電腦上。",
+      "skillTitle": "請在電腦上開啟此連結",
+      "skillOnComputer": "這個連結分享的是技能，需要在電腦上的 APIMes 裡安裝。"
     },
     "activity": {
       "loading": "正在載入活動…"
