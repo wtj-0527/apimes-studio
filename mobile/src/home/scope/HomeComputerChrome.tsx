@@ -1,7 +1,7 @@
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { createContext, memo, useContext, useMemo, type ReactNode } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
-import { ROUTE_ICONS } from '../../components/host-connection/RouteBadge'
+import { ROUTE_ICONS, routeStatusLabel } from '../../components/host-connection/RouteBadge'
 import { StatusDot } from '../../components/feedback/StatusDot'
 import type { HostCatalogEntry } from '../../host-catalog/host-profile'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
@@ -12,13 +12,16 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { NetworkStatus } from '../../transport/connection/connection-route-status'
+import { homeFleetDotState } from '../home-host-connection-projection'
+import { networkSummary } from '../home-network'
 import { useOpenHomeNetwork } from '../MobileHomeNetwork'
 import type { HomeComputerScope } from './home-computer-scope'
 
 export type HomeComputerChromeValue = {
   /** Every paired computer, in Home's order. */
   hosts: readonly HostCatalogEntry[]
-  hostStates: Readonly<Record<string, ConnectionState>>
+  /** Each computer's dot, the same severity as its row (homeHostDotState). */
+  dotStates: Readonly<Record<string, ConnectionState>>
   routes: Readonly<Record<string, NetworkStatus>>
   needsYouByHost: Readonly<Record<string, number>>
   scope: HomeComputerScope
@@ -56,14 +59,18 @@ export function HomeFleetSummary() {
   if (!chrome || chrome.hosts.length === 0) {
     return null
   }
-  const online = chrome.hosts.filter((host) => chrome.hostStates[host.id] === 'connected').length
-  const text = t('home.fleet.summary', '{{online}} of {{count}} computers online', {
-    count: chrome.hosts.length,
-    online
-  })
+  const states = chrome.hosts.map((host) => chrome.dotStates[host.id] ?? 'disconnected')
+  const fleet = homeFleetDotState(states)
+  const text =
+    fleet === 'connecting'
+      ? t('connection.connectionHealth.connecting', 'Connecting…')
+      : t('home.fleet.summary', '{{online}} of {{count}} computers online', {
+          count: chrome.hosts.length,
+          online: states.filter((state) => state === 'connected').length
+        })
   return (
     <View style={styles.summary} accessible accessibilityLabel={text}>
-      <StatusDot state={online > 0 ? 'connected' : 'auth-failed'} />
+      <StatusDot state={fleet} />
       <Text style={styles.summaryText} numberOfLines={1}>
         {text}
       </Text>
@@ -80,11 +87,18 @@ export function HomeRouteButton() {
     return null
   }
   const scoped = chrome.scope.hostId
-  const Icon = ROUTE_ICONS[scoped ? (chrome.routes[scoped] ?? 'unknown') : 'direct']
+  const status = networkSummary(
+    chrome.hosts.map((host) => ({ id: host.id, status: chrome.routes[host.id] ?? 'unknown' })),
+    scoped,
+    'unknown'
+  )
   return (
     <NavBarButton
-      icon={Icon}
-      accessibilityLabel={t('apimes.network.routesTitle', 'Connection routes')}
+      icon={ROUTE_ICONS[status]}
+      accessibilityLabel={[
+        t('apimes.network.routesTitle', 'Connection routes'),
+        routeStatusLabel(status, t)
+      ].join(', ')}
       onPress={() => openNetwork(scoped)}
     />
   )
@@ -125,7 +139,7 @@ export const HomeComputerStrip = memo(function HomeComputerStrip() {
           key={host.id}
           host={host}
           selected={scope.hostId === host.id}
-          state={chrome.hostStates[host.id] ?? 'disconnected'}
+          state={chrome.dotStates[host.id] ?? 'disconnected'}
           route={chrome.routes[host.id] ?? 'unknown'}
           needsYou={chrome.needsYouByHost[host.id] ?? 0}
           onPick={() => scope.pick(host.id)}
@@ -157,7 +171,9 @@ function ComputerChip(props: {
       dimmed={!connected}
       accessibilityLabel={[
         title,
-        connected ? null : t('bots.list.offline', 'Offline'),
+        connected
+          ? null
+          : routeStatusLabel(props.state === 'connecting' ? 'connecting' : 'offline', t),
         props.needsYou > 0
           ? t('components.hostCard.needsYou_other', '{{count}} need you', {
               count: props.needsYou

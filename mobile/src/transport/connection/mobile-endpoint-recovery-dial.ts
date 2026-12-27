@@ -1,3 +1,4 @@
+import { appTokenBeforeDial } from '../../app-attestation/app-token-source'
 import { selectDialableRelayCredentials } from '../relay/mobile-relay-credential-selection'
 import * as recoveryPresentation from '../relay/mobile-relay-recovery-presentation'
 import * as relayDiagnosticLog from '../../diagnostics/connection/mobile-relay-diagnostic-log'
@@ -151,6 +152,11 @@ export async function executeRelayRecoveryDial(args: {
     }
   }
   args.logical.setRecoveryPath('relay', args.relayReconnect.failureCount.current())
+  // The relay refuses a phone without an app token, so a dial ahead of the check only fails.
+  const appCheck = appTokenBeforeDial()
+  if (appCheck) {
+    await appCheck
+  }
   // A network spare leaves the handoff to the real recovery, whose waits stay as they are without a spare.
   if (!args.endsWithSession) {
     args.relayReconnect.failureCount.handoffs.beginDial()
