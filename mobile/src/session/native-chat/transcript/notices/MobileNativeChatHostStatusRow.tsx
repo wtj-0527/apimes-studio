@@ -33,6 +33,21 @@ export function MobileNativeChatHostStatusRow({
       />
     )
   }
+  if (presentation === 'history-gap' && names.retryEarlier) {
+    return (
+      <MobileNativeChatNoticeCard
+        icon={AlertTriangle}
+        tone="amber"
+        text={nativeChatHostStatusCopy(t)[presentation]}
+        action={{
+          label: t('chat.listHeader.tryAgain', 'Try Again'),
+          onPress: names.retryEarlier
+        }}
+        fontScale={fontScale}
+        onLongPress={onLongPress}
+      />
+    )
+  }
   return (
     <MobileNativeChatQuietNotice
       fontScale={fontScale}

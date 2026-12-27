@@ -30,7 +30,7 @@ const snapshot = (rows: number[], extra: object = {}) => ({
   ...extra
 })
 
-type OpenParams = { subscriptionId: string; resumeAfter?: unknown }
+type OpenParams = { limit: number; subscriptionId: string; resumeAfter?: unknown }
 const isOpenParams = (params: unknown): params is OpenParams =>
   typeof params === 'object' && params !== null && 'subscriptionId' in params
 
@@ -75,9 +75,17 @@ function ok(id: string, result: unknown): RpcSuccess {
   return { id, ok: true, result, _meta: { runtimeId: 'host' } }
 }
 
+let readerIsAway = false
+vi.mock('../viewport/use-mobile-native-chat-place-keeper', () => ({
+  mobileNativeChatReaderIsAway: () => readerIsAway
+}))
+
 let mounted: ReactTestRenderer | null = null
 let chats = 0
-beforeEach(() => void vi.useFakeTimers())
+beforeEach(() => {
+  readerIsAway = false
+  vi.useFakeTimers()
+})
 afterEach(() => {
   act(() => mounted?.unmount())
   mounted = null
@@ -96,7 +104,8 @@ function mountChat(client: RpcClient) {
       sourceIdentity: chat,
       agent: 'claude',
       sessionId,
-      transcriptPath: null
+      transcriptPath: null,
+      readingScope: chat
     })
     return null
   }
@@ -178,6 +187,27 @@ describe('a terminal chat stream that ends while the host stays connected', () =
     wait(600_000)
     expect(host.opens).toHaveLength(4)
     expect(chat.read().status).toBe('error')
+  })
+})
+
+describe('a terminal chat whose reader is away from the tail', () => {
+  it('keeps the rows they paged in when more than a tail of new ones arrived meanwhile', async () => {
+    const host = connection(async () =>
+      ok('page', { messages: [row(3), row(4)], hasMore: true, beforeOffset: 30 })
+    )
+    const chat = mountChat(host.client)
+    host.push(snapshot([5, 6]))
+    await act(async () => chat.read().loadEarlier())
+    chat.update({ connected: false })
+    readerIsAway = true
+    chat.update({ connected: true })
+    // The host resumes only from a row inside the tail asked for, and otherwise replaces the window.
+    const newest = Array.from({ length: 61 }, (_, at) => at + 6)
+    const { limit } = host.opens[1]!.params
+    host.push(
+      limit >= newest.length ? snapshot(newest, { resumed: true }) : snapshot(newest.slice(-limit))
+    )
+    expect(chat.ids()).toEqual([3, 4, 5, ...newest].map((n) => `m${n}`))
   })
 })
 

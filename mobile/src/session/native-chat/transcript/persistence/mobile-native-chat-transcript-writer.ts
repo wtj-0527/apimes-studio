@@ -6,6 +6,7 @@ import {
   type StructuredAgentSessionAction,
   type StructuredAgentSessionState
 } from '../../../../../../src/shared/agent-session/view/live-read/structured-agent-session-reducer'
+import { itemsAfterHistoryGaps } from '../../../../../../src/shared/agent-session/view/live-read/structured-agent-session-history-gaps'
 import {
   MAX_RETAINED_ITEMS,
   MAX_RETAINED_OWN_ITEMS
@@ -259,7 +260,9 @@ export function storedStructuredCopy(
   state: StructuredAgentSessionState,
   savedAt: number
 ): StoredStructuredChatTranscript {
-  const { epoch, cursor, fence, items, submissions, hasOlder } = state
+  const { epoch, cursor, fence, submissions } = state
+  const items = itemsAfterHistoryGaps(state)
+  const hasOlder = state.hasOlder || items.length < state.items.length
   return {
     kind: 'structured',
     savedAt,

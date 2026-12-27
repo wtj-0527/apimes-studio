@@ -112,7 +112,8 @@ export function useMobileNativeChatSessionLane({
     sourceIdentity,
     agent: structured ? null : agent,
     sessionId: structured ? null : sessionId,
-    transcriptPath: structured ? null : (resolution?.transcriptPath ?? null)
+    transcriptPath: structured ? null : (resolution?.transcriptPath ?? null),
+    readingScope: composerScopeKey
   })
   const resolvedHostAppVersion =
     hostAppVersion ?? (client ? (readRuntimeStatusProbe(client)?.appVersion ?? null) : null)

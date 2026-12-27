@@ -44,6 +44,11 @@ export function savedMobileNativeChatDrawn(scope: string): MobileNativeChatDrawn
   return { scope, ...drawn }
 }
 
+/** Whether the reader left this chat's list away from its tail. */
+export function mobileNativeChatReaderIsAway(scope: string): boolean {
+  return savedPlaces.has(scope)
+}
+
 /** The reader went back to the chat's tail, even while its list is not mounted to see it. */
 export function forgetMobileNativeChatPlace(scope: string): void {
   savedPlaces.delete(scope)

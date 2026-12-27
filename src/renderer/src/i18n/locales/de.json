@@ -23419,6 +23419,7 @@
         "details": "Details",
         "plan": "Plan",
         "historyRepaired": "Ein Teil des Chatverlaufs konnte nicht geladen werden.",
+        "historyGap": "Einige Nachrichten an dieser Stelle wurden noch nicht geladen.",
         "historyItemTooLarge": "Dieser Teil des Chats war zu groß für die Anzeige.",
         "continuedOutside": "Außerhalb dieses Chats fortgesetzt.",
         "continuedOutsideRewound": "Außerhalb dieses Chats fortgesetzt. Die obigen früheren Antworten sind nicht mehr im Verlauf dieser Unterhaltung enthalten.",

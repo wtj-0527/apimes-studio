@@ -70,7 +70,8 @@ export function useMobileStructuredAgentSession(
     })
   const commandPendingRef = useRef(false)
   const stateArgs = { client, sessionId, sessionKey, enabled, connected, onCommandsChanged }
-  const sessionState = useMobileStructuredAgentState(stateArgs, args.showsPromptSuggestions)
+  const readArgs = { ...args, sessionKey }
+  const sessionState = useMobileStructuredAgentState(readArgs, args.showsPromptSuggestions)
   const { state, stateRef, queuedMessages, savedAt } = sessionState
   const common = { ...stateArgs, stateRef, onSendError, hostSupport }
   const agentName = effectiveAgent
@@ -252,10 +253,8 @@ export function useMobileStructuredAgentSession(
       transcriptLoading: state.status === 'loading' || savedAt !== null,
       ...useMobileStructuredReadError(state),
       clearing,
-      hasMore: state.hasOlder && sessionState.olderPages !== 'unavailable' && !clearing,
-      loadingEarlier: sessionState.olderPages === 'loading',
-      olderPages: sessionState.olderPages,
-      loadEarlier: sessionState.loadEarlier,
+      ...sessionState.earlier,
+      hasMore: sessionState.earlier.hasMore && !clearing,
       savedAt
     },
     isWorking: busy,

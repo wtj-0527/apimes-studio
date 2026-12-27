@@ -1,19 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { isRootAgentJournalItem } from '../../../../../src/shared/agent-session/journal/agent-session-journal-producer'
 import type {
   AgentSessionQueuedMessage,
   AgentSessionQueuePause
 } from '../../../../../src/shared/agent-session/requests/agent-session-queued-message-wire'
-import {
-  type AgentSessionHistoryResult,
-  AGENT_SESSION_HISTORY_MAX_LIMIT
-} from '../../../../../src/shared/agent-session/agent-session-wire'
 import { structuredAgentSessionHolderId } from '../../../../../src/shared/agent-session/view/structured-agent-session-holder'
 import { startStructuredAgentSessionLiveRead } from '../../../../../src/shared/agent-session/view/live-read/structured-agent-session-live-read'
-import { isFinalAgentSessionReadRefusal } from '../../../../../src/shared/agent-session/failures/structured-agent-session-read-refusal'
 import {
   EMPTY_STRUCTURED_AGENT_SESSION,
-  oldestStructuredAgentSessionCursor,
   type StructuredAgentSessionAction,
   type StructuredAgentSessionState
 } from '../../../../../src/shared/agent-session/view/live-read/structured-agent-session-reducer'
@@ -25,7 +18,6 @@ import {
   type PromptSuggestionNegotiation
 } from './mobile-structured-subscribe-capabilities'
 import {
-  agentSessionReadFailureRefusal,
   agentSessionReadRefusalText,
   callAgentSession
 } from './mobile-structured-agent-session-rpc'
@@ -33,11 +25,13 @@ import {
   startMobileTranscriptHold,
   subscribeTranscriptAfterHold
 } from './mobile-structured-transcript-subscription'
-import {
-  useMobileOlderPageLoader,
-  type OlderPagePhase
-} from '../transcript/ingestion/use-mobile-older-page-loader'
+import { useMobileOlderPageLoader } from '../transcript/ingestion/use-mobile-older-page-loader'
+import { mobileNativeChatReaderIsAway } from '../transcript/viewport/use-mobile-native-chat-place-keeper'
 import { mobileStructuredAgentSessionWorking } from './mobile-structured-agent-session-working'
+import {
+  useMobileStructuredOlderPages,
+  type MobileStructuredEarlierPages
+} from './use-mobile-structured-older-pages'
 import { mobileLiveTextViewer } from './mobile-live-text-viewer'
 import {
   reduceStructuredChatState,
@@ -62,6 +56,8 @@ export function useMobileStructuredAgentState(
     enabled: boolean
     // Reacquire holds after transport loss while keeping the transcript visible through the outage.
     connected: boolean
+    /** The list showing this chat: while its reader is away from the tail, a reconnect keeps their rows. */
+    composerScopeKey?: string | null
   },
   showsPromptSuggestions = false
 ): {
@@ -70,13 +66,19 @@ export function useMobileStructuredAgentState(
   /** Null until the host publishes a queue (older hosts never do). */
   queuedMessages: AgentSessionQueuedMessage[] | null
   queuePause: AgentSessionQueuePause | null
-  olderPages: OlderPagePhase
-  loadEarlier: () => void
+  earlier: MobileStructuredEarlierPages
   /** When the transcript on screen was saved, while it is an earlier launch's copy no read has confirmed. */
   savedAt: number | null
   promptSuggestion: string | null
 } {
-  const { client, connected, enabled, sessionId, sessionKey } = args
+  const {
+    client,
+    connected,
+    enabled,
+    composerScopeKey: readingScope = null,
+    sessionId,
+    sessionKey
+  } = args
   const [promptSuggestionsFor, setPromptSuggestionsFor] =
     useState<PromptSuggestionNegotiation>(null)
   const commandsChanged = useRef(args.onCommandsChanged)
@@ -104,7 +106,11 @@ export function useMobileStructuredAgentState(
     read: !retained,
     turnSettled: liveRead && !mobileStructuredAgentSessionWorking(state)
   })
-  const { phase: olderPages, load: loadOlderPages, supersede } = useMobileOlderPageLoader()
+  const {
+    phase: olderPages,
+    load: loadOlderPages,
+    supersede
+  } = useMobileOlderPageLoader({ client, identity: sessionKey, connected })
   const stateRef = useRef(state)
   useLayoutEffect(() => {
     stateRef.current = state
@@ -139,8 +145,10 @@ export function useMobileStructuredAgentState(
     },
     [sessionKey]
   )
+  // A new epoch disowns the window a stopped or running read was for.
+  const epoch = state.epoch
+  useEffect(() => supersede, [epoch, supersede])
   useEffect(() => {
-    supersede()
     setPromptSuggestionsFor(null)
     if (!client || !sessionId || !enabled) {
       return
@@ -160,7 +168,8 @@ export function useMobileStructuredAgentState(
     const read = startStructuredAgentSessionLiveRead({
       applyRequests: apply,
       applyEvent: (event, options) => {
-        apply({ type: 'event', event, ...options })
+        const keepsHistory = readingScope !== null && mobileNativeChatReaderIsAway(readingScope)
+        apply({ type: 'event', event, ...options, keepsHistory })
         promptSuggestionGate.onEvent(event)
         if (event.type !== 'end' && event.commandsChanged) {
           commandsChanged.current?.()
@@ -178,7 +187,8 @@ export function useMobileStructuredAgentState(
       },
       getCursor: () => stateRef.current.cursor,
       onContactLost: promptSuggestionGate.onContactLost,
-      onHistoryReadInvalidated: supersede,
+      // Older pages check the window they land in, so a reopened stream leaves them running.
+      onHistoryReadInvalidated: () => {},
       readCurrentRequests: (request) =>
         callAgentSession(client, 'agentSession.currentRequests', request),
       sessionId,
@@ -212,87 +222,24 @@ export function useMobileStructuredAgentState(
     client,
     connected,
     enabled,
+    readingScope,
     readingStore,
     sessionId,
     sessionKey,
-    showsPromptSuggestions,
-    supersede
+    showsPromptSuggestions
   ])
 
-  const loadEarlier = useCallback(() => {
-    const start = oldestStructuredAgentSessionCursor(stateRef.current)
-    if (!client || !sessionId || !sessionKey || !stateRef.current.hasOlder || !start) {
-      return
-    }
-    let cursor = start
-    // Track all heads produced during this tap while refs lag commits; any other head proves live trimming and restarts paging from the new boundary.
-    let heads = new Set([start.sequence])
-    const intact = (): boolean => {
-      const head = oldestStructuredAgentSessionCursor(stateRef.current)
-      return head?.epoch === cursor.epoch && heads.has(head.sequence)
-    }
-    loadOlderPages(async ({ timeoutMs, isCurrent }) => {
-      if (!intact()) {
-        const head = oldestStructuredAgentSessionCursor(stateRef.current)
-        if (!head) {
-          return 'end'
-        }
-        cursor = head
-        heads = new Set([head.sequence])
-      }
-      let result: AgentSessionHistoryResult
-      try {
-        result = await callAgentSession<AgentSessionHistoryResult>(
-          client,
-          'agentSession.history',
-          { sessionId, direction: 'before', cursor, limit: AGENT_SESSION_HISTORY_MAX_LIMIT },
-          timeoutMs
-        )
-      } catch (error) {
-        return isFinalAgentSessionReadRefusal(agentSessionReadFailureRefusal(error))
-          ? 'unavailable'
-          : 'failed'
-      }
-      if (!isCurrent()) {
-        return 'end'
-      }
-      if (!result.ok) {
-        return 'end'
-      }
-      if (!intact()) {
-        return 'drew-nothing'
-      }
-      const { page } = result
-      apply({ type: 'older-page', requestedCursor: cursor, page })
-      const oldest = page.items[0]
-      if (!page.hasOlder || !oldest) {
-        return 'end'
-      }
-      heads.add(oldest.sequence)
-      cursor = page.window.nextCursor
-      // Subagent-only pages add no visible rows; keep paging until the reader has content or history ends.
-      return page.items.some(isRootAgentJournalItem) ? 'drew' : 'drew-nothing'
-    })
-  }, [apply, client, loadOlderPages, sessionId, sessionKey])
-
-  // Auto-page once per invisible head: subagent-only windows cannot scroll to request earlier history, including byte-capped first pages.
-  const drawsNothingFrom =
-    state.status === 'ready' && state.hasOlder && !state.items.some(isRootAgentJournalItem)
-      ? `${sessionKey}:${state.epoch}:${state.items[0]?.sequence}`
-      : null
-  const readBackFromRef = useRef<string | null>(null)
-  const loadingEarlier = olderPages === 'loading'
-  useEffect(() => {
-    if (
-      drawsNothingFrom === null ||
-      loadingEarlier ||
-      readBackFromRef.current === drawsNothingFrom
-    ) {
-      return
-    }
-    readBackFromRef.current = drawsNothingFrom
-    loadEarlier()
-  }, [drawsNothingFrom, loadEarlier, loadingEarlier])
+  const earlier = useMobileStructuredOlderPages({
+    client,
+    sessionId,
+    sessionKey,
+    connected,
+    state,
+    stateRef,
+    apply,
+    olderPages,
+    loadOlderPages
+  })
 
   // A published null is an empty queue; only an absent list is no claim.
   const queuedMessages = state.queuedMessages === undefined ? null : (state.queuedMessages ?? [])
@@ -302,8 +249,7 @@ export function useMobileStructuredAgentState(
     stateRef,
     queuedMessages,
     queuePause: state.queuePause ?? null,
-    olderPages,
-    loadEarlier,
+    earlier,
     savedAt,
     promptSuggestion: liveStructuredPromptSuggestion(
       state,

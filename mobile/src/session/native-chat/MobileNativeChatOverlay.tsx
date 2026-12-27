@@ -208,6 +208,7 @@ export function MobileNativeChatOverlayContent({
   const host = { hostId, client: imageSource?.client ?? null, connState }
   const accounts = useMobileChatAccountSheets(agent, host, usageLimit, onOpenAccounts, onToast)
   const cliUpdate = useMobileChatCliUpdate({ client: imageSource?.client ?? null, connState })
+  const retryEarlier = session.olderPages === 'failed' ? session.loadEarlier : undefined
   const noticeView = useMemo(
     () => ({
       hostName,
@@ -215,6 +216,7 @@ export function MobileNativeChatOverlayContent({
       onRunInTerminal: runInTerminal,
       usageLimit,
       unresolvedFailureRows: controller.nativeChatUnresolvedFailureRows,
+      ...(retryEarlier ? { retryEarlier } : {}),
       ...accounts.links,
       ...(onToast ? { toast: onToast } : {}),
       ...(accountSignIn ? { accountSignIn } : {}),
@@ -240,6 +242,7 @@ export function MobileNativeChatOverlayContent({
       runInTerminal,
       usageLimit,
       controller.nativeChatUnresolvedFailureRows,
+      retryEarlier,
       accounts.links,
       onToast,
       accountSignIn,
