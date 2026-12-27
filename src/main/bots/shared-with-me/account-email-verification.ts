@@ -3,8 +3,8 @@ import * as z from 'zod'
 import type {
   AccountEmailCodeResult,
   AccountEmailConfirmResult
-} from '../../../shared/apimes/account-email'
-import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
+} from '#shared/apimes/account-email'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { readCloudErrorCode } from '../../orca-profiles/cloud-auth/cloud-error-code'
 import { OrcaCloudRequestError } from '../../orca-profiles/cloud-auth/profile-cloud-request-error'

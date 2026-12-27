@@ -13,7 +13,7 @@ import {
   BotTeamSharesResend
 } from '../../../../../../shared/rpc-contract/bots-team-shares-params'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../../../core'
-import { sharingNeedsPlan } from '../../../../../../shared/bots/connector-access'
+import { sharingNeedsPlan } from '#shared/bots/connector-access'
 import { ownerOnly, requireTeamSharing } from '../access/caller-gates'
 import { removeBotShare } from '../../../../../bots/team-share/bot-share-access'
 import { sendBotInviteEmail } from '../../../../../bots/team-share/bot-invite-email'

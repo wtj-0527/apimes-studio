@@ -37,10 +37,7 @@ import {
   getActiveCloudCapabilities,
   onTeamCapabilitiesInvalidated
 } from '../orca-profiles/cloud-auth/active-team-capabilities'
-import {
-  ACCOUNT_EMAIL_CODE,
-  type AccountEmailConfirmResult
-} from '../../shared/apimes/account-email'
+import { ACCOUNT_EMAIL_CODE, type AccountEmailConfirmResult } from '#shared/apimes/account-email'
 
 const ShareArgs = lazyZodSchema(() => z.object({ shareId: BotShareIdSchema }))
 const SendAgainArgs = lazyZodSchema(() =>

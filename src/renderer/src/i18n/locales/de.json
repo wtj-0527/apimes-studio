@@ -34914,8 +34914,7 @@
         "chats": "Alle Chats von {{name}} lesen, auch deine",
         "titleOne": "{{person}} Zugriff auf {{name}} auf deinem Computer geben?",
         "titleMany": "{{count}} Personen Zugriff auf {{name}} auf deinem Computer geben?",
-        "confirm": "Zugriff gewähren",
-        "warning": "Sie erhalten denselben Zugriff wie du auf diesem Computer."
+        "confirm": "Zugriff gewähren"
       },
       "teammate": "Teammitglied"
     },

@@ -35112,8 +35112,7 @@
         "chats": "读取 {{name}} 的所有聊天，包括你的聊天",
         "titleOne": "要允许 {{person}} 访问你电脑上的 {{name}} 吗？",
         "titleMany": "要允许 {{count}} 人访问你电脑上的 {{name}} 吗？",
-        "confirm": "授予访问权限",
-        "warning": "他们在这台电脑上将拥有与你相同的访问权限。"
+        "confirm": "授予访问权限"
       },
       "teammate": "队友"
     },

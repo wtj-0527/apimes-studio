@@ -1,4 +1,4 @@
-import type { PhoneApproval } from '../../../shared/apimes/phone-confirm'
+import type { PhoneApproval } from '#shared/apimes/phone-confirm'
 import type { NotificationSettings } from '../../../shared/notifications/notification-settings-types'
 
 /** Optional desktop facilities for runtime hosts, addressed by window id with plain data so a host outside Electron main can supply them.

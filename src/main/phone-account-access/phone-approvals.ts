@@ -4,7 +4,7 @@ import {
   phoneConfirmDigits,
   type PhoneApproval,
   type PhoneConfirmRefusal
-} from '../../shared/apimes/phone-confirm'
+} from '#shared/apimes/phone-confirm'
 import type { AccountPhonesStore } from './account-phones-store'
 import type { PhonePass } from './phone-pass-verifier'
 

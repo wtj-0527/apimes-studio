@@ -75,17 +75,17 @@ export class RelayControlRequests {
     ) as Promise<RelayInviteCreatedMessage>
   }
 
-  declareShareDevice(
+  async declareShareDevice(
     reqId: string,
     relayDeviceId: string,
     send: SendRelayControlRequest
   ): Promise<void> {
-    return this.request(
+    await this.request(
       reqId,
       'declare',
       { type: 'share-device-declare', v: 1, reqId, relayDeviceId },
       send
-    ) as Promise<void>
+    )
   }
 
   revokeDevice(reqId: string, relayDeviceId: string, send: SendRelayControlRequest): Promise<void> {

@@ -19277,7 +19277,8 @@
           "title": "Allow this phone to connect?",
           "description": "Make sure the phone shows the same number.",
           "allow": "Allow",
-          "decline": "Decline"
+          "decline": "Decline",
+          "account": "Signed in as {{account}}"
         }
       },
       "gitlab": {
@@ -35263,7 +35264,6 @@
         "titleOne": "Give {{person}} access to {{name}} on your computer?",
         "titleMany": "Give {{count}} people access to {{name}} on your computer?",
         "confirm": "Give access",
-        "warning": "They’ll have the same access you have on this computer.",
         "warningTrust": "They’ll have the same access you have. Only invite people you trust."
       },
       "teammate": "Teammate",

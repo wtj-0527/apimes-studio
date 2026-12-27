@@ -35673,8 +35673,7 @@
         "chats": "Lire tous les chats de {{name}}, y compris les vôtres",
         "titleOne": "Donner à {{person}} accès à {{name}} sur votre ordinateur ?",
         "titleMany": "Donner à {{count}} personnes accès à {{name}} sur votre ordinateur ?",
-        "confirm": "Donner accès",
-        "warning": "Elles auront le même accès que vous sur cet ordinateur."
+        "confirm": "Donner accès"
       },
       "teammate": "Coéquipier"
     },

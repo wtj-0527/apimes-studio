@@ -3,7 +3,7 @@ import {
   BOT_GITHUB_OFF,
   type ConnectorGitHubInstallation
 } from '../../../../../shared/connector-bot-github-contract'
-import type { GitHubPermissionEvent } from '../../../../../shared/apimes/github-missing-events'
+import type { GitHubPermissionEvent } from '#shared/apimes/github-missing-events'
 import type { Bot } from '../../../../../shared/bot-types'
 import { hostSetupErrorMessage } from '../../../lib/host-copy/bot-host-copy'
 

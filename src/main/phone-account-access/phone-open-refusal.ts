@@ -1,4 +1,4 @@
-import type { PhoneOpenRefusal } from '../../shared/apimes/phone-confirm'
+import type { PhoneOpenRefusal } from '#shared/apimes/phone-confirm'
 import type { ConnectorRuntimeKind } from '../connector-cloud/connector-machine'
 
 /** Whether this phone may open this computer: null, or why not. Every rule on that belongs here. */

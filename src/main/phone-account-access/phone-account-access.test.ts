@@ -11,7 +11,7 @@ import {
   ComputerRegisterRequestSchema,
   ComputerRegisterSchema
 } from '../../../cloud/packages/connector-contract/src/computer-messages'
-import { phoneConfirmDigits } from '../../shared/apimes/phone-confirm'
+import { phoneConfirmDigits } from '#shared/apimes/phone-confirm'
 import { openComputerCode } from '../../shared/bots/sharing/bot-team-share-seal'
 import { createDefaultLocalOrcaProfile } from '../../shared/orca-profiles/orca-profiles'
 import { APIMES_STUDIO_CLOUD_PHONE_SIGN_IN_FLAG } from '../../shared/orca-profiles/orca-cloud-capabilities'

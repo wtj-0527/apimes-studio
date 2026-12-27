@@ -8,7 +8,7 @@ import {
   type ComputerRegisterRequest,
   type PendingComputerOpen
 } from '../../shared/connector-computer-contract'
-import type { PhoneOpenRefusal } from '../../shared/apimes/phone-confirm'
+import type { PhoneOpenRefusal } from '#shared/apimes/phone-confirm'
 import { APIMES_STUDIO_CLOUD_TEAM_POLICY_FLAGS } from '../../shared/orca-profiles/orca-cloud-team-policy'
 import type { ConnectorCloud } from '../connector-cloud/connector-cloud'
 import type { ConnectorFailure } from '../connector-cloud/connector-cloud-request'

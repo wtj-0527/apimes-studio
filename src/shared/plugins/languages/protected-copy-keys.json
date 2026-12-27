@@ -208,6 +208,7 @@
     "auto.components.editor.PluginFileTypeSuggestion.never",
     "auto.components.editor.PluginFileTypeSuggestion.notNow",
     "auto.components.editor.PluginFileTypeSuggestion.view",
+    "auto.components.mobile.phoneApproval.account",
     "auto.components.mobile.phoneApproval.allow",
     "auto.components.mobile.phoneApproval.decline",
     "auto.components.mobile.phoneApproval.description",

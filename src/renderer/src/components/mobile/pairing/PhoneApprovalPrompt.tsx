@@ -1,18 +1,29 @@
 import { useEffect } from 'react'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   useConfirmationDialog,
   type ConfirmationDialogContextValue
 } from '@/lib/confirmation/confirmation-dialog-context'
-import type { PhoneApproval } from '../../../../../shared/apimes/phone-confirm'
+import type { PhoneApproval } from '#shared/apimes/phone-confirm'
 
 function PhoneApprovalFacts({ phoneName, digits }: PhoneApproval): React.JSX.Element {
+  const t = useTranslate()
+  // The phone is signed in to this computer's own account: main refuses any other.
+  const account = useAppStoreKey('orcaProfileAuthStatus', (status) => status?.cloud?.email)
   return (
     <div className="space-y-1">
       <p className="scrollbar-sleek max-h-20 overflow-y-auto text-sm font-medium wrap-anywhere">
-        {phoneName ??
-          translate('auto.components.mobile.phoneApproval.unnamed', 'Phone with no name')}
+        {phoneName ?? t('auto.components.mobile.phoneApproval.unnamed', 'Phone with no name')}
       </p>
+      {account ? (
+        <p className="text-xs text-muted-foreground wrap-anywhere">
+          {t('auto.components.mobile.phoneApproval.account', 'Signed in as {{account}}', {
+            account
+          })}
+        </p>
+      ) : null}
       <p className="font-mono text-2xl font-semibold tabular-nums">{digits}</p>
     </div>
   )

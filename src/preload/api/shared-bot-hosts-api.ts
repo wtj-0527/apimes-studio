@@ -1,7 +1,7 @@
 import type {
   AccountEmailCodeResult,
   AccountEmailConfirmResult
-} from '../../shared/apimes/account-email'
+} from '#shared/apimes/account-email'
 import type { SharedBotHostsState } from '../../shared/bots/shared-with-me/shared-bot-hosts'
 
 /** The agents shared with this Orca account, and held messages sent again. */

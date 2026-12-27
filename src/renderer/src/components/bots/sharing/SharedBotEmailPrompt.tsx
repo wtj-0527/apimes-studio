@@ -22,8 +22,8 @@ import {
   ACCOUNT_EMAIL_CODE,
   type AccountEmailCodeResult,
   type AccountEmailConfirmResult
-} from '../../../../../shared/apimes/account-email'
-import { APIMES_STUDIO_WEBSITE_URL } from '../../../../../shared/apimes/apimes-studio-downloads'
+} from '#shared/apimes/account-email'
+import { APIMES_STUDIO_WEBSITE_URL } from '#shared/apimes/apimes-studio-downloads'
 
 type Translate = ReturnType<typeof useTranslate>
 type Refusal =

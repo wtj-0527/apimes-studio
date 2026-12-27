@@ -8,6 +8,7 @@
     "components": {
       "mobile": {
         "phoneApproval": {
+          "account": "登录账号：{{account}}",
           "allow": "允许",
           "decline": "拒绝",
           "description": "请确认手机上显示的数字相同",

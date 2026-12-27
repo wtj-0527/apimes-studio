@@ -24,7 +24,7 @@ import {
   type ConnectorGitHubInstallation,
   gitHubLoginFor
 } from '../../../../../shared/connector-bot-github-contract'
-import { gitHubMissingEvents } from '../../../../../shared/apimes/github-missing-events'
+import { gitHubMissingEvents } from '#shared/apimes/github-missing-events'
 import { useGitHubWhoCanAsk } from './use-github-who-can-ask'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { useConnectorAccess } from '@/lib/bot-connector-access'

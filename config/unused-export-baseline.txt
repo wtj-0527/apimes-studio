@@ -90,11 +90,6 @@ cohort-classifier.ts _resetSessionWarnFlagForTests
 cohort-classifier.ts _setStoreForTests
 connector-bot-lark-contract.ts larkPermissionsImportJson
 connector-bot-telegram-contract.ts TELEGRAM_BOT_USERNAME_PATTERN
-connector-computer-contract.ts ComputerOpenAsk
-connector-computer-contract.ts ComputerOpenAskedSchema
-connector-computer-contract.ts ComputerOpenStateSchema
-connector-computer-contract.ts ComputersSchema
-connector-computer-contract.ts ListedComputer
 connector-share-contract.ts ConnectorShareDeviceRequest
 connector-slack-mirror-contract.ts SLACK_MIRROR_ERRORS
 connector-webhook-contract.ts WebhookNoticeCondition
@@ -186,7 +181,6 @@ pane-agent-identity-adapter.ts PaneReplacementProof
 pane-agent-identity-adapter.ts buildPaneAgentIdentityEvidenceWire
 parked-terminal-tab-candidates.ts indexUniqueTerminalTabsById
 peer-session.ts MobileSocketTransportMetadata
-phone-sign-in-availability.ts canPhonesSignInToOpen
 phone-slack-install-wait.ts PhoneSlackSetupStep
 pilot-mount-adapters.ts pilotMountAdapters
 popup-identity-electron-probe.ts createPopupIdentityProbeRoot

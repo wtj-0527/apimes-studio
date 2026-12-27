@@ -1,7 +1,7 @@
 // APIMes: tells the person at this computer that a phone is waiting to be allowed. The answer itself is
 // only taken in the app window.
 import { BrowserWindow, Notification } from 'electron'
-import type { PhoneApproval } from '../../shared/apimes/phone-confirm'
+import type { PhoneApproval } from '#shared/apimes/phone-confirm'
 import { translateMain } from '../i18n/main-i18n'
 import { retainNotificationUntilRelease } from '../ipc/notifications/native-notification-lifecycle'
 import {

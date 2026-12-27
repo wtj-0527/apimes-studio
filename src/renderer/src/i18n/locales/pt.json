@@ -35402,8 +35402,7 @@
         "chats": "Ler todos os chats de {{name}}, inclusive os seus",
         "titleOne": "Dar acesso a {{name}} no seu computador para {{person}}?",
         "titleMany": "Dar acesso a {{name}} no seu computador para {{count}} pessoas?",
-        "confirm": "Dar acesso",
-        "warning": "Elas terão o mesmo acesso que você tem neste computador."
+        "confirm": "Dar acesso"
       },
       "teammate": "Colega de equipe"
     },

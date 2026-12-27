@@ -25,7 +25,7 @@ import {
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import type { BotHostUpdates } from '../../../shared/rpc-contract/bots-params'
 import { DeliverAgainError } from '../../connector-cloud/connector-deliver-again'
-import { RELAY_SHARE_DEVICE_CODES } from '../../../shared/apimes/relay-share-device-codes'
+import { RELAY_SHARE_DEVICE_CODES } from '#shared/apimes/relay-share-device-codes'
 import { botSharedWithAccount } from '../team-share/bot-share-access'
 
 type ShareResolved = Extract<ConnectorDelivery, { kind: 'share_resolved' }>
