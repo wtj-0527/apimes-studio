@@ -297,7 +297,7 @@ export function BotFileCardView({
       <p className="max-w-80 text-xs text-chat-foreground-faint" role="status">
         {note.text}
         {note.onRetry ? (
-          <Button variant="link" size="xs" className="h-auto px-1.5 py-0" onClick={note.onRetry}>
+          <Button variant="link" size="inlineText" className="ml-1.5" onClick={note.onRetry}>
             {t('common.retry', 'Retry')}
           </Button>
         ) : null}
