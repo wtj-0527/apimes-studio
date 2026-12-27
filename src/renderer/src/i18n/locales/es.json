@@ -35673,8 +35673,7 @@
         "chats": "Leer todos los chats de {{name}}, incluidos los tuyos",
         "titleOne": "¿Dar a {{person}} acceso a {{name}} en tu equipo?",
         "titleMany": "¿Dar a {{count}} personas acceso a {{name}} en tu equipo?",
-        "confirm": "Dar acceso",
-        "warning": "Tendrán el mismo acceso que tienes tú en este equipo."
+        "confirm": "Dar acceso"
       },
       "teammate": "Compañero"
     },

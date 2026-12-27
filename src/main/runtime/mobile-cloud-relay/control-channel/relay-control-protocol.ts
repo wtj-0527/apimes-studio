@@ -41,7 +41,7 @@ const ConnectionKindSchema = lazyZodSchema(() => z.enum(['invite', 'resume']))
 // APIMes Studio also answers host proofs bound to its own domain strings (relay-host-proof.ts).
 export const RELAY_HOST_CAPABILITY_HEADERS = {
   [orcaFileName('x-orca-host-capabilities')]: isApimesForkActive()
-    ? 'pending-conn-details,idle-regional-rehome-v1,client-keepalive-v1,early-e2ee-hello-v1,apimes-studio-host-proof-v1'
+    ? 'pending-conn-details,idle-regional-rehome-v1,client-keepalive-v1,early-e2ee-hello-v1,apimes-studio-host-proof-v1,share-devices-v1'
     : 'pending-conn-details,idle-regional-rehome-v1,client-keepalive-v1,early-e2ee-hello-v1'
 }
 
@@ -117,6 +117,17 @@ export const RelayKeepaliveOfferMessageSchema = lazyZodSchema(() =>
       v: z.literal(1),
       intervalMs: z.number().int().min(1_000).max(60_000)
     })
+    .strict()
+)
+
+// Mirrors relay-contract share-device-*: a relay that never offers takes no declarations.
+export const RelayShareDeviceOfferMessageSchema = lazyZodSchema(() =>
+  z.object({ type: z.literal('share-device-offer'), v: z.literal(1) }).strict()
+)
+
+export const RelayShareDeviceDeclaredMessageSchema = lazyZodSchema(() =>
+  z
+    .object({ type: z.literal('share-device-declared'), v: z.literal(1), reqId: OpaqueIdSchema })
     .strict()
 )
 

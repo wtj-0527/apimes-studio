@@ -1,4 +1,10 @@
 {
+  "account": {
+    "open": {
+      "accessOff": "Nesse computador, abra Configurações → Celular e ative “Let phones signed in to the same account connect”.",
+      "phonesFull": "O limite de celulares do seu plano foi atingido. Remova um celular em Configurações → Celular no computador e tente novamente."
+    }
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Usar o login do próprio agente",

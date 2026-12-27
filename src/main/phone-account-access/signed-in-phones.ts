@@ -18,6 +18,7 @@ export type RemovedPhoneSignOut = {
 export class SignedInPhones {
   // As Orca Cloud last listed them; the ones removed here are in the store.
   private listed: readonly string[] = []
+  private keptAccount: string | null = null
   // When each phone was last reported, on the clock that doesn't step.
   private readonly reportedAt = new Map<string, number>()
 
@@ -47,6 +48,17 @@ export class SignedInPhones {
   /** Signing out or switching account takes the old account's phones off this computer. */
   keepOnly(account: string | null): void {
     this.deps.forgetPhones(account)
+    this.keptAccount = account
+    const { store } = this.deps
+    void store.load().then(() => store.forgetApproved(this.keptAccount))
+  }
+
+  /** Phone sign-in was turned off: once on again, each phone is confirmed here afresh. Its pairing goes
+   *  too, which is what tells the phone to ask again. */
+  forgetAllowed(): void {
+    const { forgetPhones, store } = this.deps
+    forgetPhones(null)
+    void store.load().then(() => store.forgetApproved(null))
   }
 
   heard(listed: readonly string[]): void {
@@ -58,6 +70,8 @@ export class SignedInPhones {
       this.deps.forgetPhones(null)
     }
     this.listed = listed
+    // The cloud's switch may be off and on again before this computer hears of it.
+    this.deps.store.forgetApprovedSessions(listed)
     // A removal whose cleanup failed is tried again.
     const ended = this.sessionIds()
     if (ended.length > 0) {

@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron'
 import { subscribeToIpc } from '../subscribe-to-ipc'
 import type { DesktopPairingNotification } from '../../../shared/remote-runtime/pairing/desktop-pairing-notification'
+import type { PhoneApproval } from '#shared/apimes/phone-confirm'
 import type { MobileRelayStatusDetail } from '../../../shared/remote-runtime/relay/mobile-relay-status'
 import type { MobilePairingConnectionMode } from '../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { RuntimePairingReach } from '../../../shared/remote-runtime/pairing/runtime-pairing-reach'
@@ -98,6 +99,17 @@ export const mobileApi = {
     const listener = (_event: Electron.IpcRendererEvent, detail: MobileRelayStatusDetail) =>
       callback(detail)
     return subscribeToIpc('mobile:relayStatusChanged', listener)
+  },
+
+  listPhoneApprovals: (): Promise<PhoneApproval[]> =>
+    ipcRenderer.invoke('mobile:listPhoneApprovals'),
+
+  answerPhoneApproval: (args: { requestId: string; allow: boolean }): Promise<boolean> =>
+    ipcRenderer.invoke('mobile:answerPhoneApproval', args),
+
+  onPhoneApprovalsChanged: (callback: () => void): (() => void) => {
+    const listener = () => callback()
+    return subscribeToIpc('mobile:phoneApprovalsChanged', listener)
   },
 
   onDevicesChanged: (callback: () => void): (() => void) => {

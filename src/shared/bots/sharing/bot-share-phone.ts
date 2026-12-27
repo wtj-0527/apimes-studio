@@ -72,7 +72,9 @@ export const SharedBotPhoneRequest = lazyZodSchema(() =>
     ownerName: Name,
     botPurpose: z.string().min(1).max(1000).optional(),
     // Its mascot and services; absent from a computer from before cards.
-    agentCard: AgentCardSchema
+    agentCard: AgentCardSchema,
+    // This owner has no place left for the account: each device on each share takes one.
+    deviceLimit: z.literal(true).optional().catch(undefined)
   })
 )
 export type SharedBotPhoneRequest = z.infer<typeof SharedBotPhoneRequest>
@@ -81,7 +83,9 @@ export const SharedBotsPhoneList = lazyZodSchema(() =>
   z.object({
     shares: z.array(SharedBotPhoneShare),
     // Absent from a computer from before Accept.
-    requests: z.array(SharedBotPhoneRequest).max(50).optional()
+    requests: z.array(SharedBotPhoneRequest).max(50).optional(),
+    // The computer's account must verify its email there before any invite to it is listed.
+    needsEmail: z.literal(true).optional().catch(undefined)
   })
 )
 export type SharedBotsPhoneList = z.infer<typeof SharedBotsPhoneList>

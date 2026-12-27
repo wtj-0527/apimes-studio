@@ -104,7 +104,8 @@ function normalizeCapabilities(
     ...(teamPolicy?.success ? { teamPolicy: teamPolicy.data } : {}),
     ...(record.desktopTrial === true ? { desktopTrial: true } : {}),
     ...(typeof record.planExpiresAt === 'number' ? { planExpiresAt: record.planExpiresAt } : {}),
-    ...(studioPlan ? { studioPlan } : {})
+    ...(studioPlan ? { studioPlan } : {}),
+    ...(typeof record.emailVerified === 'boolean' ? { emailVerified: record.emailVerified } : {})
   }
 }
 

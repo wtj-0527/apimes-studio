@@ -87,7 +87,8 @@ function sharedWith(shares: readonly BotShare[] | undefined): { sharedWith?: Con
     .filter((share) => share.kind !== 'account' || botShareUsable(share))
     .map((share) =>
       share.kind === 'account'
-        ? { shareId: share.shareId, accountId: share.accountId }
+        ? // The invited email lets a cloud that lost its record show the invite again.
+          { shareId: share.shareId, accountId: share.accountId, email: share.email }
         : { shareId: share.shareId, email: share.email }
     )
     .filter((share) => ConnectorBotShareSchema.safeParse(share).success)

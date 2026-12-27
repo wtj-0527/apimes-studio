@@ -13,6 +13,7 @@ import {
   BotTeamSharesResend
 } from '../../../../../../shared/rpc-contract/bots-team-shares-params'
 import { defineMethod, InvalidArgumentError, type RpcContext } from '../../../core'
+import { sharingNeedsPlan } from '#shared/bots/connector-access'
 import { ownerOnly, requireTeamSharing } from '../access/caller-gates'
 import { removeBotShare } from '../../../../../bots/team-share/bot-share-access'
 import { sendBotInviteEmail } from '../../../../../bots/team-share/bot-invite-email'
@@ -27,6 +28,16 @@ function sharerOnly(context: RpcContext): void {
   }
   // Off, the share list stays as stored until sharing is back.
   requireTeamSharing()
+}
+
+/** Shares travel over the owner's connector, which comes with their Studio subscription. */
+function requireSharingPlan(context: RpcContext): void {
+  const access = context.runtime.getConnectorCloud()?.plan.access()
+  if (access && sharingNeedsPlan(access)) {
+    throw new InvalidArgumentError(
+      'Sharing an agent comes with a Studio subscription. The people you share with don’t need one.'
+    )
+  }
 }
 
 /** Emails each invite and marks the ones that went out; the share reaches them in Orca either way. */
@@ -65,6 +76,7 @@ export const BOT_TEAM_SHARES_METHODS = [
     // added: the invites made now, each emailed before the answer; emails already on the list are kept.
     handler: async ({ botId, emails }, context) => {
       sharerOnly(context)
+      requireSharingPlan(context)
       const minted = new Set<string>()
       const saved = await context.runtime.bots.update(botId, (current) => ({
         shares: withBotShareInvites(current.shares ?? [], emails, () => {
@@ -96,6 +108,7 @@ export const BOT_TEAM_SHARES_METHODS = [
       const invite = saved?.shares?.find((share) => share.shareId === shareId)
       // A declined account is asked again under a new share id: its old one is never offered again.
       if (saved && invite?.kind === 'account' && invite.declinedAt !== undefined) {
+        requireSharingPlan(context)
         const bot = await context.runtime.bots.update(botId, (current) => ({
           shares: [
             ...withBotShareRenewed(current.shares ?? [], shareId, () => ({

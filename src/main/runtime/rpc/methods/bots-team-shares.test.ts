@@ -17,6 +17,7 @@ describe('bots.teamShares.add', () => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handler reads only these runtime fields.
     const context = {
       runtime: {
+        getConnectorCloud: () => null,
         bots: {
           update: async (_id: string, edit: (saved: Partial<Bot>) => Partial<Bot>) => {
             bot = { ...bot, ...edit(bot) }
@@ -69,6 +70,7 @@ describe('bots.teamShares.add', () => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers read only these runtime fields.
     const context = {
       runtime: {
+        getConnectorCloud: () => null,
         bots: {
           list: () => [bot],
           update: async (_id: string, edit: (saved: Partial<Bot>) => Partial<Bot>) => {

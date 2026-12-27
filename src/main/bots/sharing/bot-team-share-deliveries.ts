@@ -4,9 +4,11 @@
 import {
   botAccountShare,
   withBotShareAnswer,
+  withBotShareDeviceRefused,
   withBotShareResolved,
   withBotSharesReached,
-  type BotShareAnswer
+  type BotShareAnswer,
+  type BotShareDeviceRefusal
 } from '../../../shared/bots/sharing/bot-team-shares'
 import type { ConnectorDelivery } from '../../../shared/connectors/connector-cloud-contract'
 import type { Bot } from '../../../shared/bot-types'
@@ -22,6 +24,8 @@ import {
 } from '../../../shared/bots/sharing/bot-team-share-seal'
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import type { BotHostUpdates } from '../../../shared/rpc-contract/bots-params'
+import { DeliverAgainError } from '../../connector-cloud/connector-deliver-again'
+import { RELAY_SHARE_DEVICE_CODES } from '#shared/apimes/relay-share-device-codes'
 import { botSharedWithAccount } from '../team-share/bot-share-access'
 
 type ShareResolved = Extract<ConnectorDelivery, { kind: 'share_resolved' }>
@@ -90,7 +94,11 @@ export async function answerBotShare(
     return false
   }
   await bots.update(answer.botId, (saved) => {
-    const next = withBotShareAnswer(saved.shares ?? [], answer, at)
+    const next = withBotShareAnswer(
+      withBotShareDeviceRefused(saved.shares ?? [], answer, undefined),
+      answer,
+      at
+    )
     return next !== saved.shares ? { shares: [...next] } : {}
   })
   return true
@@ -115,6 +123,33 @@ export async function markReachedBotShares(
   }
 }
 
+function deviceRefusalOf(error: unknown): BotShareDeviceRefusal | null {
+  const code = error instanceof Error ? error.message : null
+  switch (code) {
+    case RELAY_SHARE_DEVICE_CODES.limit:
+      return 'full'
+    case RELAY_SHARE_DEVICE_CODES.tooOften:
+      return 'busy'
+    case RELAY_SHARE_DEVICE_CODES.unavailable:
+      return 'off'
+    case null:
+    default:
+      return null
+  }
+}
+
+/** Shows the owner why a teammate's device wasn't let in. */
+export async function noteBotShareDeviceRefused(
+  bots: SharedBotsEditor,
+  share: { botId: string; shareId: string; accountId: string },
+  refusal: BotShareDeviceRefusal
+): Promise<void> {
+  await bots.update(share.botId, (saved) => {
+    const next = withBotShareDeviceRefused(saved.shares ?? [], share, refusal)
+    return next !== saved.shares ? { shares: [...next] } : {}
+  })
+}
+
 export type BotShareAcceptDeps = {
   bots: { list: () => readonly Pick<Bot, 'id' | 'shares'>[] }
   mintOffer: BotShareOfferMint
@@ -122,6 +157,8 @@ export type BotShareAcceptDeps = {
   revokeDevices: (botId: string, accountId: string) => Promise<boolean>
   /** Marks the share accepted on the owner's list once its offer is out. */
   markAccepted?: (answer: BotShareAnswer & { botId: string }) => Promise<unknown>
+  /** The relay took no more of the owner's teammates' devices: noteBotShareDeviceRefused. */
+  noteRefused?: (delivery: ShareAccept, refusal: BotShareDeviceRefusal) => Promise<void>
   /** putBotShareOffer, as the signed-in account. */
   putOffer: (
     botId: string,
@@ -158,13 +195,20 @@ export async function acceptBotShare(
   if (!share) {
     return false
   }
-  const offer = await deps.mintOffer({
+  const mint = deps.mintOffer({
     botId: delivery.botId,
     accountId: share.accountId,
     devicePublicKey: delivery.devicePublicKey,
     ...(delivery.phone
       ? { signedInPhone: { phonePass: delivery.phonePass, phoneKey: delivery.sealKey } }
       : {})
+  })
+  const offer = await mint.catch(async (error: unknown) => {
+    const refusal = deviceRefusalOf(error)
+    if (refusal) {
+      await deps.noteRefused?.(delivery, refusal)
+    }
+    throw refusal === 'busy' ? new DeliverAgainError() : error
   })
   // A remove that landed during the mint found no row to end; end the one just minted.
   if (!currentShare()) {

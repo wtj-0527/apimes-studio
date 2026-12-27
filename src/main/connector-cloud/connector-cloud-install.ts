@@ -30,6 +30,10 @@ import { turnAutomations } from './connector-turn-automations'
 import { eventRun, takingAutomation } from '../automations/automation-trigger-runs'
 import { BotPrWaker } from '../bots/automations/bot-pr-events'
 import {
+  isBotOwnPullRequest,
+  runtimeBotOwnPullRequestDeps
+} from '../bots/automations/bot-own-pull-request'
+import {
   handleBotItemAnswerDelivery,
   runtimeBotItemAnswerDeps
 } from '../bots/items/bot-item-answer-admission'
@@ -202,7 +206,9 @@ export function createConnectorCloud({
             automations: store.listAutomations(),
             bots: store.getBots?.() ?? [],
             webhook: (call, event) => webhooks.receive(call, event),
-            run: (id, event) => runtime.runAutomationForEvent(id, event)
+            run: (id, event) => runtime.runAutomationForEvent(id, event),
+            ownPullRequest: (pull) =>
+              isBotOwnPullRequest(runtimeBotOwnPullRequestDeps(runtime), pull)
           },
           delivery
         ),
@@ -233,6 +239,8 @@ export function createConnectorCloud({
             revokeDevices: async (botId, accountId) =>
               (await runtime.botShareDevices?.revokeBotShareDevices(botId, accountId)) ?? false,
             putOffer: (...offer) => shares.putBotShareOffer(runtime.getConnectorCloud(), ...offer),
+            noteRefused: (asked, refusal) =>
+              shares.noteBotShareDeviceRefused(runtime.bots, asked, refusal),
             markAccepted: (answer) => shares.answerBotShare(runtime.bots, answer, Date.now())
           },
           delivery

@@ -1,4 +1,5 @@
 import type { DesktopPairingNotification } from '../../../shared/remote-runtime/pairing/desktop-pairing-notification'
+import type { PhoneApproval } from '#shared/apimes/phone-confirm'
 import type { MobileRelayStatusDetail } from '../../../shared/remote-runtime/relay/mobile-relay-status'
 import type { MobilePairingConnectionMode } from '../../../shared/remote-runtime/pairing/mobile-pairing-connection-mode'
 import type { RuntimePairingReach } from '../../../shared/remote-runtime/pairing/runtime-pairing-reach'
@@ -105,6 +106,11 @@ export type MobileApi = {
   }) => Promise<{ revoked: boolean; alreadyRevoked?: boolean }>
   getRelayStatus: () => Promise<MobileRelayStatusDetail>
   onRelayStatusChanged: (callback: (detail: MobileRelayStatusDetail) => void) => () => void
+  /** Phones signed in to this account that wait for a person here to allow them. */
+  listPhoneApprovals: () => Promise<PhoneApproval[]>
+  /** False when that phone isn't waiting anymore. */
+  answerPhoneApproval: (args: { requestId: string; allow: boolean }) => Promise<boolean>
+  onPhoneApprovalsChanged: (callback: () => void) => () => void
   /** Fires when a paired phone or runtime grant changes so open lists can refetch. */
   onDevicesChanged: (callback: () => void) => () => void
   consumePendingUnpairedDeviceAuthFailure?: () => Promise<boolean>

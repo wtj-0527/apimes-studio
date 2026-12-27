@@ -3,6 +3,7 @@ import {
   BOT_GITHUB_OFF,
   type ConnectorGitHubInstallation
 } from '../../../../../shared/connector-bot-github-contract'
+import type { GitHubPermissionEvent } from '#shared/apimes/github-missing-events'
 import type { Bot } from '../../../../../shared/bot-types'
 import { hostSetupErrorMessage } from '../../../lib/host-copy/bot-host-copy'
 
@@ -186,4 +187,16 @@ export function gitHubInstallationsSummary(
         accounts,
         defaultValue_one: '{{count}} repository in {{accounts}}'
       })
+}
+
+/** A GitHub event as a noun, for the line naming those a new permission is needed for. */
+export function gitHubEventName(event: GitHubPermissionEvent): string {
+  switch (event) {
+    case 'workflow_finished':
+      return translate('bots.github.permission.workflow', 'finished workflow runs')
+    case 'deploy_finished':
+      return translate('bots.github.permission.deploy', 'finished deployments')
+    case 'security_alert':
+      return translate('bots.github.permission.security', 'security alerts')
+  }
 }

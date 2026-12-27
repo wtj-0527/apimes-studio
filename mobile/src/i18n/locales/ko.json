@@ -1,4 +1,10 @@
 {
+  "account": {
+    "open": {
+      "accessOff": "해당 컴퓨터에서 설정 → 모바일을 열고 “Let phones signed in to the same account connect”를 켜세요.",
+      "phonesFull": "요금제의 휴대폰 한도에 도달했습니다. 컴퓨터의 설정 → 모바일에서 휴대폰 하나를 제거한 다음 다시 시도하세요."
+    }
+  },
   "accounts": {
     "screen": {
       "agentLogin": "에이전트 자체 로그인 사용",

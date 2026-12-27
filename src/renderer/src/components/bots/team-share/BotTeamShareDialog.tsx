@@ -10,6 +10,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../shared/bot-types'
 import { TONE } from '../access/bot-access-confirm'
+import { SharingEmailNotice } from '../sharing/SharedBotEmailPrompt'
+import { SharingPlanNotice } from '../connector-plan/ConnectorPlanNotice'
 import { BotAvatar } from '../avatars/BotAvatar'
 import { teamSharePersonName, type TeamSharePerson } from './bot-team-share-people'
 import { TeamShareAddField } from './BotTeamShareAddField'
@@ -212,7 +214,9 @@ function ShareForm({
           </span>
         </DialogTitle>
       </div>
-      <div className="flex items-center gap-2 px-6 pt-4">
+      <div className="flex flex-col gap-3 px-6 pt-4">
+        <SharingPlanNotice hostId={bot.hostId} />
+        <SharingEmailNotice />
         <TeamShareAddField {...list} inputRef={inputRef} focusedOnOpen />
       </div>
       <div className="scrollbar-sleek min-h-0 max-h-[340px] overflow-y-auto pt-1 pb-2">

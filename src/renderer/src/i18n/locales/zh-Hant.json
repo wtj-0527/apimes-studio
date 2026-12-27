@@ -35003,8 +35003,7 @@
         "chats": "讀取 {{name}} 的所有聊天，包括你的聊天",
         "titleOne": "要讓 {{person}} 存取你電腦上的 {{name}} 嗎？",
         "titleMany": "要讓 {{count}} 位人員存取你電腦上的 {{name}} 嗎？",
-        "confirm": "授予存取權限",
-        "warning": "對方將擁有與你在這台電腦上相同的存取權限。"
+        "confirm": "授予存取權限"
       },
       "teammate": "隊友"
     },

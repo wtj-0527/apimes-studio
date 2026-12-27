@@ -20,6 +20,7 @@ import {
 import { WebhookHostService } from '../webhooks/webhook-host-service'
 import { installComposioUpkeep } from '../runtime/rpc/methods/bots/composio/composio-upkeep'
 import { getOrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-cloud-auth-config'
+import { getRuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { Store } from '../persistence/loading-store/store'
 import { withGitHubMembersTagged } from '../../shared/bot-types'
@@ -141,9 +142,19 @@ export function installConnectorHost({
   const stops: (() => void)[] = []
   // Only a host with Orca Cloud makes webhooks, as it alone hosts the connector.
   const connector = runtime.getConnectorCloud()
-  const phoneAccess = createPhoneAccountAccess(runtime, kind, authConfig, userDataPath, account)
+  const phoneAccess = createPhoneAccountAccess(
+    runtime,
+    kind,
+    authConfig,
+    userDataPath,
+    account,
+    store
+  )
   runtime.phoneAccess = phoneAccess
   stops.push(() => phoneAccess?.stop())
+  phoneAccess?.approvals.onChanged(() =>
+    getRuntimeDesktopSurface().phoneApprovalsChanged?.(phoneAccess.approvals.pending())
+  )
   if (connector) {
     runtime.setWebhooks(webhooks)
     const composio = installComposioUpkeep(runtime, webhooks)

@@ -1,4 +1,10 @@
 {
+  "account": {
+    "open": {
+      "accessOff": "Sur cet ordinateur, ouvrez Paramètres → Mobile et activez « Let phones signed in to the same account connect ».",
+      "phonesFull": "La limite de téléphones de votre forfait est atteinte. Supprimez un téléphone dans Paramètres → Mobile sur l’ordinateur, puis réessayez."
+    }
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Utiliser l'authentification de l'agent",

@@ -95,7 +95,9 @@ export function installMainProcessConnectorCloud(serve: boolean): void {
       bots: store.getBots(),
       hostKey: runtime.botShareDevices?.getE2EEPublicKey() ?? null
     }),
-    onOwnKeyReady: (listener) => runtime.onBotShareHostKeyReady(listener)
+    onOwnKeyReady: (listener) => runtime.onBotShareHostKeyReady(listener),
+    accountCall: () => runtime.botCloudAuth,
+    refreshAccount: async () => state.core.orcaAccount?.refreshAuth()
   })
   setMainProcessSharedBotHosts(sharedBotHosts)
   onSystemResume(() => {

@@ -4,6 +4,7 @@ import { displayText } from '../connector-cloud/connector-places'
 import { requestWithSignIn, type SignInCall } from '../connector-cloud/connector-invite-wake'
 import { mainSessionFetch } from '../network/main-session-fetch'
 import type { getOrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-cloud-auth-config'
+import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { AccountPhonesStore } from './account-phones-store'
 import { phoneSignOutUrl } from './leave-account'
@@ -57,7 +58,8 @@ export function createPhoneAccountAccess(
   kind: ConnectorRuntimeKind,
   authConfig: ReturnType<typeof getOrcaCloudAuthConfig>,
   userDataPath: string,
-  linkedAccount: () => string | null
+  linkedAccount: () => string | null,
+  store: Pick<Store, 'getSettings' | 'onSettingsChanged'>
 ): PhoneAccountAccess | null {
   const cloud = runtime.getConnectorCloud()
   if (!cloud || !authConfig.configured) {
@@ -66,6 +68,7 @@ export function createPhoneAccountAccess(
   const origin = authConfig.config.apiBaseUrl
   const asThisSignIn: SignInCall = async (operation) =>
     (await runtime.botCloudAuth?.((token) => operation(token))) ?? { status: 'reconnect-required' }
+  const phonesStore = new AccountPhonesStore(userDataPath)
   const passes = new PhonePassVerifier({ origin, fetchImpl: mainSessionFetch })
   return new PhoneAccountAccess({
     cloud,
@@ -83,7 +86,7 @@ export function createPhoneAccountAccess(
     }),
     linkedAccount,
     phones: new SignedInPhones({
-      store: new AccountPhonesStore(userDataPath),
+      store: phonesStore,
       signedInAccount: cloud.signedInAccount,
       reportOpened: (sessionId) =>
         reportPhoneOpened(asThisSignIn, origin, {
@@ -94,8 +97,19 @@ export function createPhoneAccountAccess(
       endPhones: (removed) => runtime.botShareDevices?.endAccountPhones(removed),
       forgetPhones: (kept) => runtime.botShareDevices?.forgetAccountPhones(kept)
     }),
+    approved: phonesStore,
+    switchedOn: () => store.getSettings().accountPhonesCanConnect === true,
+    onSwitched: (listener) =>
+      store.onSettingsChanged((updates) => {
+        if (updates.accountPhonesCanConnect !== undefined) {
+          listener()
+        }
+      }),
+    // Checked again here, so no path makes a code for a phone nobody allowed.
     mintCode: async (deviceName, pass) =>
-      await runtime.botShareDevices?.createAccountPhoneOffer(deviceName, pass),
+      phonesStore.isApproved(pass)
+        ? await runtime.botShareDevices?.createAccountPhoneOffer(deviceName, pass)
+        : undefined,
     endPhones: () => runtime.botShareDevices?.endAccountPhones(),
     discardCode: (deviceId) => runtime.botShareDevices?.discardPendingMobilePairingDevice(deviceId)
   })

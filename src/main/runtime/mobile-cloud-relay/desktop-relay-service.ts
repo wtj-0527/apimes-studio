@@ -117,11 +117,12 @@ export class DesktopRelayService {
   }
 
   async createPairingRelay(
-    relayDeviceId: string
+    relayDeviceId: string,
+    kind?: { shareDevice?: boolean }
   ): Promise<{ relay: PairingRelay; binding: RelayDeviceBinding }> {
     return await this.withTransientDemand(`pairing:${relayDeviceId}`, async () => {
       const broker = await this.requireActiveBroker(PAIRING_MINT_READINESS_WAIT_MS)
-      const relay = await broker.createPairingRelay(relayDeviceId)
+      const relay = await broker.createPairingRelay(relayDeviceId, kind)
       return {
         relay,
         binding: {

@@ -1,4 +1,7 @@
-import { Clipboard, Laptop, ScanQrCode } from '../components/icons/app-icons'
+import { useRouter } from 'expo-router'
+import { usePhoneAccountOn } from '../account/phone-account'
+import { AccountNoComputer } from '../account/screens/AccountNoComputer'
+import { Clipboard, Laptop, ScanQrCode, UserRound } from '../components/icons/app-icons'
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { SheetPrimaryButton } from '../components/sheets/SheetPrimaryButton'
@@ -14,16 +17,23 @@ import { MobileHomeTabEmpty } from './tabs/MobileHomeTabEmpty'
 export function MobileHomeEmptyState(props: {
   contentMaxWidth: number
   isWideLayout: boolean
+  /** The saved computers were read, so there really are none. */
+  hostsRead: boolean
   onScanCode: () => void
   onPasteCode: (code: string) => void
 }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const [pasting, setPasting] = useState(false)
+  const router = useRouter()
+  const signIn = usePhoneAccountOn()
   const wide = props.isWideLayout && {
     maxWidth: props.contentMaxWidth,
     width: '100%' as const,
     alignSelf: 'center' as const
+  }
+  if (signIn?.account && props.hostsRead) {
+    return <AccountNoComputer email={signIn.account.email} onScanCode={props.onScanCode} />
   }
   return (
     <>
@@ -51,6 +61,13 @@ export function MobileHomeEmptyState(props: {
           label={t('app.pairScan.pasteCode', 'Paste code')}
           onPress={() => setPasting(true)}
         />
+        {signIn && !signIn.account ? (
+          <SheetSecondaryButton
+            icon={UserRound}
+            label={t('account.signIn.title', 'Sign in to APIMes')}
+            onPress={() => router.push('/sign-in')}
+          />
+        ) : null}
       </View>
       <TextInputModal
         visible={pasting}

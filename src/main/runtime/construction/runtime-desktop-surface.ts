@@ -1,3 +1,4 @@
+import type { PhoneApproval } from '#shared/apimes/phone-confirm'
 import type { NotificationSettings } from '../../../shared/notifications/notification-settings-types'
 
 /** Optional desktop facilities for runtime hosts, addressed by window id with plain data so a host outside Electron main can supply them.
@@ -40,6 +41,8 @@ export type RuntimeDesktopSurface = {
   }): boolean
   /** Takes down a bot item's banners; on macOS also those from before a restart, only `ids` when given. */
   removeNotifications?(paneKey: string, ids?: readonly string[]): void
+  /** Phones waiting for a person here to allow them. Absent where nobody could answer. */
+  phoneApprovalsChanged?(pending: readonly PhoneApproval[]): void
   /** Sends to every open renderer window. Absent where there is no desktop. */
   sendToRenderers?(channel: string, payload: unknown): void
   /** Whether this window is open; its renderer may already be gone during teardown. */

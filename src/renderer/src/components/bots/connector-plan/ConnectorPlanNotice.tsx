@@ -14,7 +14,7 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
-import type { ConnectorAccess } from '../../../../../shared/bots/connector-access'
+import { sharingNeedsPlan, type ConnectorAccess } from '../../../../../shared/bots/connector-access'
 import { OrcaSignInButton } from '../../orca-profiles/OrcaSignInProgress'
 import { useStudioPlanRecheck } from '../../mobile/use-studio-plan-recheck'
 import { connectorPlanBanner, connectorPlanRowLabel } from './connector-plan-copy'
@@ -39,6 +39,29 @@ export function ConnectorPlanNotice({
   ) : null
 }
 
+/** Why agents on this host can't be shared yet, with the subscription step; nothing once they can. */
+export function SharingPlanNotice({
+  hostId,
+  className
+}: {
+  hostId: ExecutionHostId
+  className?: string
+}): React.JSX.Element | null {
+  const t = useTranslate()
+  const access = useConnectorAccess(hostId)
+  return isApimesForkActive() && sharingNeedsPlan(access) ? (
+    <ConnectorPlanNoticeView
+      access={access}
+      hostId={hostId}
+      text={t(
+        'apimes.connectorPlan.sharing',
+        'Sharing an agent comes with a Studio subscription. The people you share with don’t need one.'
+      )}
+      className={className}
+    />
+  ) : null
+}
+
 /** A host's access, and GitHub's row label where it isn't simply usable (APIMes only). */
 export function useConnectorPlanRow(hostId: ExecutionHostId): {
   access: ConnectorAccess
@@ -51,10 +74,13 @@ export function useConnectorPlanRow(hostId: ExecutionHostId): {
 export function ConnectorPlanNoticeView({
   access,
   hostId,
+  text,
   quiet = false,
   className
 }: {
   access: ConnectorAccess
+  /** Said instead of the connectors' own words. */
+  text?: string
   hostId: ExecutionHostId
   quiet?: boolean
   className?: string
@@ -98,7 +124,7 @@ export function ConnectorPlanNoticeView({
         className
       )}
     >
-      <p>{banner.text}</p>
+      <p>{text ?? banner.text}</p>
       <div className="flex flex-wrap gap-2 empty:hidden">
         {banner.signIn && local ? (
           <OrcaSignInButton size="xs" onConnected={reread}>

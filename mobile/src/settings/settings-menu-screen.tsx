@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useRouter } from 'expo-router'
 import { DefaultAgentViewCard } from './default-agent-view-card'
-import { MobileSettingsSection } from './mobile-settings-menu'
+import { MobileSettingsSection, type MobileSettingsMenuItem } from './mobile-settings-menu'
 import { mobileSettingsMenuGroups } from './mobile-settings-menu-items'
 import { SettingsScreen, SettingsSection } from './settings-screen-frame'
 import { appearanceOptions } from './appearance-settings-screen'
@@ -11,11 +11,14 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 export default function SettingsMenuScreen({
   push,
   onBack,
+  accountItem,
   openExternal,
   children
 }: {
   push: (route: string) => void
   onBack?: () => void
+  /** Left out where the phone can't sign in, as on a page a computer serves. */
+  accountItem?: MobileSettingsMenuItem
   openExternal: (url: string) => Promise<unknown>
   /** Notices that need the user, between the surfaces and help. */
   children?: ReactNode
@@ -34,7 +37,8 @@ export default function SettingsMenuScreen({
       title={t('common.settings', 'Settings')}
       onBack={onBack ?? (() => router.back())}
     >
-      <MobileSettingsSection first items={hosts} />
+      {accountItem ? <MobileSettingsSection first items={[accountItem]} /> : null}
+      <MobileSettingsSection first={!accountItem} items={hosts} />
       <MobileSettingsSection items={looks} />
       <SettingsSection>
         <DefaultAgentViewCard />

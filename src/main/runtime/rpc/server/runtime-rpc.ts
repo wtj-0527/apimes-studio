@@ -1,5 +1,6 @@
 // Why: the single security boundary for the bundled CLI — auth-token enforcement, metadata publication, transport orchestration.
 import type { BotShareProvisionPhoneParams } from '../../../../shared/bots/sharing/bot-share-phone'
+import type { PhoneApprovals } from '../../../phone-account-access/phone-approvals'
 import type { DesktopPairingNotification } from '../../../../shared/remote-runtime/pairing/desktop-pairing-notification'
 import {
   APIMES_DAEMON_IDLE_STOP_CLOSE_CODE,
@@ -223,6 +224,11 @@ export class OrcaRuntimeRpcServer implements BotShareDevices {
     connectionClaim?: DeviceOrcaAccount | null
   ): PairedDeviceTypist | null {
     return this.parts.deviceNames.typistOf(deviceId, connectionClaim)
+  }
+
+  /** The phones waiting for a person here; read by the app's own window, never over RPC. */
+  phoneApprovals(): PhoneApprovals | null {
+    return this.runtime.phoneAccess?.approvals ?? null
   }
 
   endAccountPhones(removedSessionIds?: readonly string[]): void {

@@ -28,6 +28,16 @@ import {
 } from '../bots/shared-with-me/shared-bot-home-cleanup'
 import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 import { onTeamSharingSwitched, teamSharingOn } from '../bots/team-share/team-sharing-switch'
+import type { BotInviteCloudCall } from '../bots/team-share/bot-invite-email'
+import {
+  confirmAccountEmailCode,
+  sendAccountEmailCode
+} from '../bots/shared-with-me/account-email-verification'
+import {
+  getActiveCloudCapabilities,
+  onTeamCapabilitiesInvalidated
+} from '../orca-profiles/cloud-auth/active-team-capabilities'
+import { ACCOUNT_EMAIL_CODE, type AccountEmailConfirmResult } from '#shared/apimes/account-email'
 
 const ShareArgs = lazyZodSchema(() => z.object({ shareId: BotShareIdSchema }))
 const SendAgainArgs = lazyZodSchema(() =>
@@ -36,6 +46,7 @@ const SendAgainArgs = lazyZodSchema(() =>
     clientMessageId: z.string().min(1)
   })
 )
+const EmailCodeArgs = lazyZodSchema(() => z.object({ code: z.string().regex(ACCOUNT_EMAIL_CODE) }))
 const HostArgs = lazyZodSchema(() => z.object({ environmentId: z.string().min(1) }))
 const SidebarOrderArgs = lazyZodSchema(() =>
   z.object({
@@ -79,8 +90,13 @@ export function registerSharedBotHostsHandlers(args: {
   phoneSharesChanged: () => void
   ownAgents: () => OwnAgents
   onOwnKeyReady: (listener: () => void) => void
+  /** Calls the sign-in service as the signed-in account; null signed out. */
+  accountCall: () => BotInviteCloudCall | null
+  refreshAccount: () => Promise<unknown>
 }): SharedBotHosts {
   const failures = new SharedBotHostFailures()
+  // A server that doesn't say asks for nothing.
+  const emailUnverified = () => getActiveCloudCapabilities()?.emailVerified === false
   const send = (state: SharedBotHostsState): void => {
     hosts.phones.noteListed(args.phoneSharesChanged)
     for (const window of BrowserWindow.getAllWindows()) {
@@ -100,7 +116,8 @@ export function registerSharedBotHostsHandlers(args: {
       invites: runningConnectorInvites(args.cloud),
       account: () => args.cloud()?.signedInAccount() ?? null,
       connectorOrigin: () => args.cloud()?.origin() ?? null,
-      publish: send
+      publish: send,
+      emailUnverified
     },
     teamSharingOn,
     args.ownAgents
@@ -115,7 +132,9 @@ export function registerSharedBotHostsHandlers(args: {
     'sharedBotHosts:accept',
     'sharedBotHosts:decline',
     'sharedBotHosts:dialHeldNow',
-    'sharedBotHosts:setSidebarOrder'
+    'sharedBotHosts:setSidebarOrder',
+    'sharedBotHosts:sendEmailCode',
+    'sharedBotHosts:confirmEmailCode'
   ]
   for (const channel of channels) {
     ipcMain.removeHandler(channel)
@@ -137,6 +156,22 @@ export function registerSharedBotHostsHandlers(args: {
   ipcMain.handle(
     'sharedBotHosts:decline',
     (_event, raw: unknown) => teamSharingOn() && hosts.decline(ShareArgs.parse(raw).shareId)
+  )
+  ipcMain.handle('sharedBotHosts:sendEmailCode', () =>
+    teamSharingOn() ? sendAccountEmailCode(args.accountCall()) : { status: 'failed' }
+  )
+  ipcMain.handle(
+    'sharedBotHosts:confirmEmailCode',
+    async (_event, raw: unknown): Promise<AccountEmailConfirmResult> => {
+      const { code } = EmailCodeArgs.parse(raw)
+      const result = await confirmAccountEmailCode(args.accountCall(), code)
+      if (result.status === 'verified') {
+        // The saved capabilities still say unverified until they are read again.
+        await args.refreshAccount().catch(() => {})
+        void hosts.emailVerified()
+      }
+      return result
+    }
   )
   ipcMain.handle('sharedBotHosts:dialHeldNow', (_event, raw: unknown) => {
     const { environmentId } = HostArgs.parse(raw)
@@ -189,6 +224,14 @@ export function registerSharedBotHostsHandlers(args: {
   if (!args.isFenced() && teamSharingOn()) {
     start()
   }
+  let unverified = emailUnverified()
+  onTeamCapabilitiesInvalidated(() => {
+    if (unverified !== emailUnverified()) {
+      unverified = !unverified
+      void hosts.ready().then(() => send(hosts.state()))
+      void hosts.refresh()
+    }
+  })
   onTeamSharingSwitched((on) => {
     if (args.isFenced()) {
       return

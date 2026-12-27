@@ -38,6 +38,7 @@ export type SharedBotPhoneGrantsDeps = {
   origin: () => string | null
   /** The shares offered to the account, and its Accept or Decline of one, which phones show too. */
   requests: () => readonly SharedBotPhoneRequest[]
+  needsEmail?: () => boolean
   answer: (shareId: string, accept: boolean) => Promise<boolean>
 }
 
@@ -60,7 +61,8 @@ export class SharedBotPhoneGrants {
   phoneShares(): SharedBotsPhoneList {
     return {
       shares: this.paired().map((entry) => this.phoneShare(entry)),
-      requests: [...this.deps.requests()]
+      requests: [...this.deps.requests()],
+      ...(this.deps.needsEmail?.() ? { needsEmail: true as const } : {})
     }
   }
 

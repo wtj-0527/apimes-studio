@@ -9,6 +9,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useBotHostOrcaAccount } from '@/lib/bot-host-orca-account'
 import type { Bot } from '../../../../../shared/bot-types'
 import { botAccountDisplayName } from '../../../../../shared/bots/chats/bot-home-of'
+import { BOT_MAX_PEOPLE, sharePlaceTaken } from '#shared/bots/sharing/bot-team-shares'
+import { sharingNeedsPlan } from '#shared/bots/connector-access'
+import { isApimesForkActive } from '#shared/branding/apimes-fork-mode'
+import { useConnectorAccess } from '@/lib/bot-connector-access'
 import { botErrorMessage } from '../core/bot-presentation'
 import {
   teamSharePeople,
@@ -77,6 +81,21 @@ export function useBotTeamShareList(
       ? { name: botAccountDisplayName(account) ?? account.email, email: account.email }
       : null
   const failed = (error: unknown) => toast.error(botErrorMessage(error))
+  const access = useConnectorAccess(bot.hostId)
+  /** Why these many more can't be shared with; the Share dialog and Settings show the plan's step. */
+  const refusal = (more: number): string | null =>
+    isApimesForkActive() && sharingNeedsPlan(access)
+      ? t(
+          'apimes.connectorPlan.sharing',
+          'Sharing an agent comes with a Studio subscription. The people you share with don’t need one.'
+        )
+      : (bot.shares ?? []).filter(sharePlaceTaken).length + more > BOT_MAX_PEOPLE
+        ? t(
+            'bots.teamShare.full',
+            'An agent can be shared with up to {{count}} people. Remove someone first.',
+            { count: BOT_MAX_PEOPLE }
+          )
+        : null
   const stagedKeys = new Set(staged.map((suggestion) => suggestion.key))
   const suggestions =
     teamShareSuggestions(query, bot.shares)?.filter(
@@ -103,6 +122,11 @@ export function useBotTeamShareList(
     names: readonly string[],
     save: () => Promise<unknown>
   ): Promise<boolean> => {
+    const refused = refusal(names.length)
+    if (refused) {
+      toast.message(refused)
+      return false
+    }
     if (!(await askGive(names))) {
       return false
     }

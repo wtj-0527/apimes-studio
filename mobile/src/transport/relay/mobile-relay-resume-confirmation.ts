@@ -1,3 +1,4 @@
+import type { ShowPass } from '../../account/computers/phone-pass'
 import {
   PairingGetEndpointsResultSchema,
   type DeviceResumeConfirmed
@@ -45,6 +46,7 @@ export function createMobileRelayResumeConfirmationTracker(args: {
   relayHostId: string
   resumeConfirmReqId: string
   hostId?: string
+  showPass?: ShowPass
   isClosed: () => boolean
   sendEarlyRpc: (method: string, params: unknown) => Promise<RpcResponse>
   onConfirmed: (confirmed: DeviceResumeConfirmed) => void
@@ -66,6 +68,9 @@ export function createMobileRelayResumeConfirmationTracker(args: {
     }
     started = true
     try {
+      if (args.showPass) {
+        await args.showPass(args.sendEarlyRpc)
+      }
       const confirmed = await confirmMobileRelayResume(args)
       if (!confirmed || args.isClosed()) {
         return
@@ -79,9 +84,16 @@ export function createMobileRelayResumeConfirmationTracker(args: {
   }
   return {
     startEarly: (): void => {
-      void start()
+      if (!args.showPass) {
+        void start()
+      }
     },
     startAuthenticated: (connected: () => void): void => {
+      if (args.showPass) {
+        // The confirmation needs the pass, so its answer is what tells that the computer serves this phone.
+        void start().then(() => args.isClosed() || connected())
+        return
+      }
       void start()
       connected()
     },

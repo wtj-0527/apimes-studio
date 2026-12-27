@@ -21,6 +21,7 @@ import { proveRelayHostChallenge } from './relay-control-challenge'
 import { RelayControlLiveness } from './relay-control-liveness'
 import { closeRelayControlSocket } from './relay-control-socket-close'
 import { createRelayControlSocket } from './relay-control-socket-factory'
+import { RelayShareDeviceOffer } from './relay-share-device-offer'
 import { controlWebSocketUrl } from './relay-control-url'
 
 type RelayControlState = 'idle' | 'opening' | 'proving' | 'active' | 'draining' | 'closed'
@@ -33,6 +34,7 @@ export class RelayControlClient {
   private readonly createSocket: NonNullable<RelayControlClientOptions['createSocket']>
   private readonly liveness: RelayControlLiveness
   private readonly requests: RelayControlRequests
+  private readonly shareDeviceOffer = new RelayShareDeviceOffer()
   private socket: WebSocket | null = null
   private state: RelayControlState = 'idle'
   private renewedWhileConnecting: string | null = null
@@ -129,6 +131,15 @@ export class RelayControlClient {
     return this.requests.createInvite(reqId, relayDeviceId, (payload) => this.sendActive(payload))
   }
 
+  /** Tells the relay the device reaches a shared bot; nothing on a relay that takes no declarations. */
+  async declareShareDevice(relayDeviceId: string, reqId: string = randomUUID()): Promise<void> {
+    if (await this.shareDeviceOffer.received()) {
+      await this.requests.declareShareDevice(reqId, relayDeviceId, (payload) =>
+        this.sendActive(payload)
+      )
+    }
+  }
+
   revokeDevice(relayDeviceId: string, reqId: string = randomUUID()): Promise<void> {
     return this.requests.revokeDevice(reqId, relayDeviceId, (payload) => this.sendActive(payload))
   }
@@ -216,6 +227,9 @@ export class RelayControlClient {
     if (this.liveness.handleLivenessMessage(message)) {
       return
     }
+    if (this.shareDeviceOffer.take(message)) {
+      return
+    }
     const connection = RelayConnectionOpenMessageSchema.safeParse(message)
     if (connection.success) {
       // Drain refuses new phones but still owns conn-opens issued earlier; dropping them strands pending attaches.
@@ -267,6 +281,7 @@ export class RelayControlClient {
     }
     this.state = 'active'
     this.liveness.start()
+    this.shareDeviceOffer.expect()
     this.connectResolve?.(ack.data)
     this.clearConnectPromise()
     if (this.renewedWhileConnecting) {

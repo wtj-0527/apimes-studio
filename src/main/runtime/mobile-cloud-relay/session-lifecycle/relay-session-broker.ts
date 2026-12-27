@@ -119,12 +119,18 @@ export class RelaySessionBroker {
     }
   }
 
-  async createPairingRelay(relayDeviceId: string): Promise<PairingRelay> {
+  async createPairingRelay(
+    relayDeviceId: string,
+    { shareDevice = false }: { shareDevice?: boolean } = {}
+  ): Promise<PairingRelay> {
     await ensureServerClock(this.options.authConfig.relayDirectorUrl)
     const assignment = this.originPool.activeAssignment
     const control = this.originPool.activeControl
     if (!assignment || !control) {
       throw new Error(`relay_${this.originPool.controlFailure ?? 'control_not_active'}`)
+    }
+    if (shareDevice) {
+      await control.declareShareDevice(relayDeviceId)
     }
     const invite = await control.createInvite(relayDeviceId)
     this.assertCurrent()

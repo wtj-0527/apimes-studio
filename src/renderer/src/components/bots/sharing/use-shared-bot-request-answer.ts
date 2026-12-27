@@ -15,8 +15,9 @@ export function useSharedBotRequestAnswer(shareId: string): {
     const done = await (
       accept ? window.api.sharedBotHosts.accept(args) : window.api.sharedBotHosts.decline(args)
     ).catch(() => false)
+    // Answered, its row is gone by now, unless this device was one too many.
+    setAnswering(false)
     if (!done) {
-      setAnswering(false)
       toast.error(t('bots.share.requestFailed', 'Couldn’t answer the request. Try again.'))
     }
   }

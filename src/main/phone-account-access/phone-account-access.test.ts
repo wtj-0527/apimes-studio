@@ -11,6 +11,7 @@ import {
   ComputerRegisterRequestSchema,
   ComputerRegisterSchema
 } from '../../../cloud/packages/connector-contract/src/computer-messages'
+import { phoneConfirmDigits } from '#shared/apimes/phone-confirm'
 import { openComputerCode } from '../../shared/bots/sharing/bot-team-share-seal'
 import { createDefaultLocalOrcaProfile } from '../../shared/orca-profiles/orca-profiles'
 import { APIMES_STUDIO_CLOUD_PHONE_SIGN_IN_FLAG } from '../../shared/orca-profiles/orca-cloud-capabilities'
@@ -70,6 +71,10 @@ let wake: FakeWakeSockets
 let connectorCloud: FakeConnectorCloud
 let account: string | null
 let onMint: () => void
+let asksPerson: boolean
+let switchedOn: boolean
+let flipSwitch: () => void
+let approvedPhones: AccountPhonesStore
 let freshWakeToken: () => Promise<{ token: string; expiresAt: number }>
 let cloud: {
   online: boolean
@@ -204,6 +209,12 @@ function build(kind: 'desktop' | 'serve' = 'desktop'): PhoneAccountAccess {
     endPhones: () => server.endAccountPhones(),
     linkedAccount: () => 'ada',
     phones,
+    approved: asksPerson ? approvedPhones : { isApproved: () => true, approve: async () => {} },
+    switchedOn: () => switchedOn,
+    onSwitched: (listener) => {
+      flipSwitch = listener
+      return () => {}
+    },
     discardCode: (deviceId) => server.discardPendingMobilePairingDevice(deviceId),
     random: () => 0.5
   })
@@ -220,6 +231,8 @@ beforeEach(async () => {
   })
   await server.start()
   onMint = () => {}
+  asksPerson = false
+  switchedOn = true
   server.setMobileRelayPairingProvider({
     createPairingRelay: async (relayDeviceId) => {
       onMint()
@@ -299,8 +312,9 @@ beforeEach(async () => {
   })
   connector.connect()
   initializeActiveTeamProfile(root, profile)
+  approvedPhones = new AccountPhonesStore(root)
   phones = new SignedInPhones({
-    store: new AccountPhonesStore(root),
+    store: approvedPhones,
     signedInAccount: () => account,
     signOutPhone: async () => true,
     reportOpened: async () => true,
@@ -583,6 +597,107 @@ describe('a phone that asks to open this computer', () => {
     cloud.asks = [ask({ phonePass: other })]
     await wakeUp()
     expect(cloud.answers[1].answer).toEqual({ v: 1, state: 'refused', reason: 'bad_pass' })
+    expect(rows()).toEqual([])
+  })
+})
+
+describe('a phone nobody allowed here yet', () => {
+  beforeEach(() => {
+    asksPerson = true
+    access = build()
+    signIn()
+    cloud.asks = [ask()]
+  })
+
+  it('gets no code until a person allows it, and is remembered after a restart', async () => {
+    access.start()
+    await settle(5_000)
+    expect(cloud.answers).toEqual([])
+    expect(rows()).toEqual([])
+    const [waiting] = access.approvals.pending()
+    expect(waiting).toEqual({
+      requestId: 'open-1',
+      phoneName: "Ada's iPhone",
+      digits: phoneConfirmDigits(b64(phone.publicKey), 'open-1')
+    })
+    // A connection that already exists is held to the same answer.
+    const row = { accountId: 'ada', sessionId: 'rtf_phone', phoneKey: b64(phone.publicKey) }
+    expect(await access.renew(row, pass())).toBe('confirm_declined')
+
+    expect(access.approvals.answer('open-2', true)).toBe(false)
+    expect(access.approvals.answer('open-1', true)).toBe(true)
+    await settle()
+    expect(opened()).not.toBeNull()
+    expect(access.approvals.answer('open-1', true)).toBe(false)
+
+    vi.useRealTimers()
+    await approvedPhones.retrySave()
+    const reread = new AccountPhonesStore(root)
+    await reread.load()
+    expect(reread.isApproved(row)).toBe(true)
+    expect(reread.isApproved({ ...row, phoneKey: b64(thief.publicKey) })).toBe(false)
+    await phones.remove(row)
+    expect(approvedPhones.isApproved(row)).toBe(false)
+  })
+
+  it('is asked about once, under the request it shows now, and one answer ends them all', async () => {
+    access.start()
+    await settle()
+    cloud.asks = [ask(), ask({ requestId: 'open-2' })]
+    await wakeUp()
+    expect(access.approvals.pending()).toMatchObject([
+      { requestId: 'open-2', digits: phoneConfirmDigits(b64(phone.publicKey), 'open-2') }
+    ])
+    access.approvals.answer('open-2', true)
+    await settle()
+    expect(cloud.answers.map(({ answer }) => answer)).toMatchObject([
+      { state: 'refused', reason: 'confirm_timeout' },
+      { state: 'opened' }
+    ])
+    expect(rows()).toHaveLength(1)
+  })
+
+  it('is asked about again after Orca Cloud ended its sign-in and took it back', async () => {
+    access.start()
+    await settle()
+    access.approvals.answer('open-1', true)
+    await settle()
+    expect(rows()).toHaveLength(1)
+
+    // Its switch there went off and on before this computer read it.
+    cloud.asks = []
+    cloud.removed = ['rtf_phone']
+    await wakeUp()
+    expect(rows()).toEqual([])
+    cloud.removed = []
+    cloud.answers = []
+    cloud.asks = [ask({ requestId: 'open-2' })]
+    await wakeUp()
+    expect(cloud.answers).toEqual([])
+    expect(access.approvals.pending()).toMatchObject([{ requestId: 'open-2' }])
+  })
+
+  it('is refused when declined, unanswered for two minutes, or while the switch is off', async () => {
+    access.start()
+    await settle()
+    access.approvals.answer('open-1', false)
+    await settle()
+    expect(cloud.answers.at(-1)?.answer).toMatchObject({ reason: 'confirm_declined' })
+
+    await settle(MINUTE_MS)
+    cloud.asks = [ask({ requestId: 'open-2' })]
+    await wakeUp()
+    expect(access.approvals.pending()).toHaveLength(1)
+    await settle(2 * MINUTE_MS)
+    expect(cloud.answers.at(-1)).toMatchObject({ answer: { reason: 'confirm_timeout' } })
+    expect(access.approvals.pending()).toEqual([])
+
+    switchedOn = false
+    flipSwitch()
+    cloud.asks = [ask({ requestId: 'open-3' })]
+    await settle()
+    expect(cloud.registered.at(-1)).toMatchObject({ unavailable: 'phone_access_off' })
+    expect(cloud.answers.at(-1)).toMatchObject({ answer: { reason: 'phone_access_off' } })
     expect(rows()).toEqual([])
   })
 })

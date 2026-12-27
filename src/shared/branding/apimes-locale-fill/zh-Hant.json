@@ -14,6 +14,9 @@
       "buyPlan": "使用 APIMes 模型需要 Token Plan，購買後即可開始聊天。",
       "buyPlanOrSignInAgent": "使用 APIMes 模型需要 Token Plan。可以購買，或登入 {{agent}} 使用自己的帳號。"
     },
+    "connectorPlan": {
+      "sharing": "分享 bot 需要 Studio 訂閱。被你邀請的人不需要訂閱。"
+    },
     "modelPicker": {
       "apimesGroup": "APIMes",
       "apimesNoPlan": "使用 APIMes 的模型需要 Token Plan。",
@@ -40,7 +43,23 @@
   },
   "auto": {
     "components": {
+      "mobile": {
+        "phoneApproval": {
+          "account": "登入帳號：{{account}}",
+          "allow": "允許",
+          "decline": "拒絕",
+          "description": "請確認手機上顯示的數字相同",
+          "title": "允許這支手機連線？",
+          "unnamed": "沒有名稱的手機"
+        }
+      },
       "settings": {
+        "AccountPhonesSection": {
+          "lastUsed": "最近使用：{{when}}",
+          "list": "已登入的手機",
+          "switch": "登入同一帳號的手機可以直接連線",
+          "switchDescription": "不用掃碼。每支新手機第一次連線時，要先在這台電腦上點允許。"
+        },
         "RuntimeEnvironmentsPane": {
           "actionErrors": {
             "switchFailed": "切換伺服器失敗。"
@@ -95,6 +114,14 @@
         "sectionOnHostBots": "{{host}} 的 設定 › Bots › {{section}}",
         "signIn": "請先在{{place}}登入 GitHub（只需一次）。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。"
       },
+      "permission": {
+        "and": "、",
+        "deploy": "部署完成",
+        "needed": "這些事件需要新權限：{{events}}。在 GitHub 上同意後就能使用。",
+        "open": "開啟 GitHub",
+        "security": "安全警示",
+        "workflow": "工作流程執行完成"
+      },
       "repos": {
         "title": "它負責的儲存庫",
         "tooMany": "最多選 {{max}} 個儲存庫，或者全部勾選。"
@@ -133,6 +160,49 @@
       "send": "傳送",
       "title": "在新聊天中傳送給 bot",
       "unavailable": "{{bot}} 目前無法接收此任務。請選擇其他 bot。"
+    },
+    "share": {
+      "email": {
+        "again": "重新傳送",
+        "close": "關閉",
+        "code": "驗證碼",
+        "confirm": "驗證",
+        "dismiss": "不再提示",
+        "failed": "沒有成功。請檢查網路後重試。",
+        "menu": "驗證電子郵件，查看分享給你的 bot…",
+        "none": "這個帳號還沒有電子郵件。請先到 APIMes 網站綁定電子郵件，再回來重試。",
+        "open": "驗證電子郵件",
+        "prompt": "這台電腦要驗證一次電子郵件，才能使用別人分享的 bot。",
+        "retry": "重試",
+        "sending": "正在把驗證碼寄到你的帳號電子郵件…",
+        "sent": "請輸入寄到 {{email}} 的 6 位數驗證碼。",
+        "signedOut": "請重新登入 APIMes，然後再試。",
+        "title": "驗證電子郵件",
+        "tooOften": "嘗試次數太多，請過幾分鐘再試。",
+        "verified": "電子郵件已驗證",
+        "website": "開啟網站",
+        "wrongCode": "驗證碼不正確或已過期。"
+      },
+      "invite": {
+        "deviceLimit": "你使用 {{owner}} 的 bot 已占滿 10 個名額。每個 bot 在每台裝置上占一個，用 2 台裝置時最多用 5 個 bot。請讓 {{owner}} 先移除你，再重新分享一次。"
+      }
+    },
+    "teamShare": {
+      "devicesBusy": "同時連線的裝置太多，稍後會自動重試。",
+      "devicesFull": "無法連線：你的帳號可連線的分享裝置已滿。請移除不再需要分享的人。",
+      "devicesOff": "連不上：你的帳號現在不能使用分享。",
+      "full": "最多分享給 {{count}} 人。請先移除一個人。",
+      "give": {
+        "warningTrust": "對方會擁有和你一樣的存取權，只邀請你信任的人。"
+      }
+    },
+    "telegram": {
+      "setup": {
+        "retryScan": "再試一次掃碼",
+        "scanNeedsPlan": "掃碼綁定需要訂閱 Studio。不訂閱也可以改用機器人權杖。",
+        "scanNeedsSignIn": "登入 APIMes 帳號後才能掃碼綁定，也可以改用機器人權杖。",
+        "scanUnavailable": "現在不能掃碼綁定，可以改用機器人權杖。"
+      }
     }
   },
   "components": {
@@ -161,6 +231,10 @@
     "errors": {
       "recipeTrustMismatch": "配方 {{recipeId}} 在 orca.yaml 中已變更，需要核准後才能執行"
     }
+  },
+  "phoneApproval": {
+    "body": "{{phone}} · {{digits}}",
+    "title": "允許這支手機連線？"
   },
   "settings": {
     "integrations": {

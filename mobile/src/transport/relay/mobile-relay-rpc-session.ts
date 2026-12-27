@@ -1,3 +1,4 @@
+import type { ShowPass } from '../../account/computers/phone-pass'
 import type { MobileRelayRpcSession } from './mobile-relay-rpc-session-contract'
 import * as abort from '../../../../src/shared/concurrency/abort-signal-reason'
 import { sharedPromiseSettlementWaiters } from '../../../../src/shared/concurrency/promise-settlement-waiters'
@@ -45,6 +46,8 @@ export function connectMobileRelayRpcSession(args: {
   onLog?: ConnectionLogSink
   /** The paired host, so the capabilities its loaded page declares are advertised too. */
   hostId?: string
+  /** Only for a computer opened by sign-in: goes before any other call. */
+  showPass?: ShowPass
   prepareDeviceKeyAuth?: PrepareMobileDeviceKeyAuth
 }): MobileRelayRpcSession {
   const requestTimeoutMs = args.requestTimeoutMs ?? 30_000
@@ -61,6 +64,7 @@ export function connectMobileRelayRpcSession(args: {
     relayHostId: args.relay.relayHostId,
     resumeConfirmReqId: args.resumeConfirmReqId,
     hostId: args.hostId,
+    showPass: args.showPass,
     isClosed: () => closed,
     sendEarlyRpc: (method, params) => sendRpc(method, params, requestTimeoutMs, true),
     onConfirmed: (confirmed) => {

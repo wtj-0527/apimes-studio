@@ -6,6 +6,8 @@ import { BOT_AGENTS } from '../core/bot-agents'
 
 /** One bot's hello lists at most this many, as the connector contract's maxBotShares caps them. */
 export const BOT_MAX_SHARES = 50
+/** People one agent may be shared with at a time; the cloud takes no more (its CONNECTOR_SHARES_MAX_PER_BOT). */
+export const BOT_MAX_PEOPLE = 5
 const MAX_SHARE_EMAIL_LENGTH = 254
 
 /** An email as a share stores and compares it, as the contract's normalizeShareEmail does. */
@@ -22,6 +24,11 @@ export const BotShareEmailSchema = lazyZodSchema(() =>
     .refine((email) => email === normalizeShareEmail(email))
 )
 
+/** `full`: the owner's account has as many teammates' devices as it takes; `busy`: too many asked at
+ *  once, and it is tried again by itself; `off`: that account may not share now. */
+export const BOT_SHARE_DEVICE_REFUSALS = ['full', 'busy', 'off'] as const
+export type BotShareDeviceRefusal = (typeof BOT_SHARE_DEVICE_REFUSALS)[number]
+
 // shareId is minted on Add and kept when the invite resolves, so the cloud's row and a teammate's
 // accept name the same share throughout.
 export const BotShareSchema = lazyZodSchema(() =>
@@ -37,6 +44,8 @@ export const BotShareSchema = lazyZodSchema(() =>
       acceptedAt: z.number().optional(),
       /** When the teammate declined it: it stays listed for the owner, as declined, never offered again. */
       declinedAt: z.number().optional(),
+      /** Why their newest device couldn't be let in; gone once one is. */
+      deviceRefused: z.enum(BOT_SHARE_DEVICE_REFUSALS).optional().catch(undefined),
       /** The teammate's Home Chat with the agent; absent until they first open it. */
       homeSessionId: z.string().min(1).optional(),
       /** As Bot.chatStartedAt; an older host moving homeSessionId alone leaves it earlier, never later. */
@@ -132,7 +141,12 @@ export const BotSharesSchema = lazyZodSchema(() =>
     )
 )
 
-export const BOT_SHARES_FULL = `An agent can be shared with up to ${BOT_MAX_SHARES} people.`
+export const BOT_SHARES_FULL = `An agent can be shared with up to ${BOT_MAX_PEOPLE} people.`
+
+/** Whether the share counts toward BOT_MAX_PEOPLE; a declined one doesn't. */
+export function sharePlaceTaken(share: BotShare): boolean {
+  return share.kind === 'invite' || botShareUsable(share)
+}
 
 /** The list with an invite for each email not on it yet; throws BOT_SHARES_FULL past the cap. */
 export function withBotShareInvites(
@@ -145,7 +159,8 @@ export function withBotShareInvites(
     if (next.some((share) => share.email === email)) {
       continue
     }
-    if (next.length >= BOT_MAX_SHARES) {
+    // Declined shares stay listed but take no place.
+    if (next.length >= BOT_MAX_SHARES || next.filter(sharePlaceTaken).length >= BOT_MAX_PEOPLE) {
       throw new Error(BOT_SHARES_FULL)
     }
     next.push({ kind: 'invite', email, ...mint() })
@@ -238,6 +253,22 @@ export function botAccountShare(
 
 export type BotShareAnswer = { shareId: string; accountId: string; answer: 'accepted' | 'declined' }
 
+/** The list with why that account's device was refused, or without it; the same list if unchanged. */
+export function withBotShareDeviceRefused(
+  shares: readonly BotShare[],
+  { shareId, accountId }: { shareId: string; accountId: string },
+  refusal: BotShareDeviceRefusal | undefined
+): readonly BotShare[] {
+  const share = botAccountShare(shares, shareId, accountId)
+  if (!share || share.deviceRefused === refusal) {
+    return shares
+  }
+  const { deviceRefused: _was, ...rest } = share
+  return shares.map((entry) =>
+    entry === share ? { ...rest, ...(refusal ? { deviceRefused: refusal } : {}) } : entry
+  )
+}
+
 /** The list with that account's share marked accepted or declined at `at`; the same list once it is
  *  answered, or the share isn't that account's (removed, or shared again under a new id). */
 export function withBotShareAnswer(
@@ -271,13 +302,16 @@ export function withBotSharesReached(
     : shares
 }
 
-/** A declined share offered again: the same person under a new share id, so the teammate is asked
+/** A declined share offered again (throws BOT_SHARES_FULL with no place left): the same person under a new share id, so the teammate is asked
  *  afresh; the declined id is never offered again. */
 export function withBotShareRenewed(
   shares: readonly BotShare[],
   shareId: string,
   mint: () => { shareId: string; addedAt: number }
 ): readonly BotShare[] {
+  if (shares.filter(sharePlaceTaken).length >= BOT_MAX_PEOPLE) {
+    throw new Error(BOT_SHARES_FULL)
+  }
   return shares.map((share) => {
     if (share.shareId !== shareId || share.kind !== 'account' || share.declinedAt === undefined) {
       return share

@@ -133,6 +133,11 @@ export function connectorAccessOf(input: ConnectorAccessInput): ConnectorAccess 
   }
 }
 
+/** Whether the owner must subscribe before sharing an agent: nothing of a share leaves this host until then. */
+export function sharingNeedsPlan({ state }: Pick<ConnectorAccess, 'state'>): boolean {
+  return state === 'trial-available' || state === 'plan-required' || state === 'lapsed'
+}
+
 /** The capabilities' `studioPlan`, as the account service sent it; unreadable is none. */
 export function readConnectorStudioPlan(value: unknown): ConnectorStudioPlan | undefined {
   if (!isRecord(value)) {

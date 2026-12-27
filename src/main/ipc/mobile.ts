@@ -1,5 +1,8 @@
 import { formatDeviceKeyFingerprint } from '../runtime/rpc/server/pairing/device-key-fingerprint'
 import { usesLegacyE2EE } from '../runtime/rpc/server/pairing/device-sighting'
+import * as z from 'zod'
+import type { PhoneApproval } from '#shared/apimes/phone-confirm'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { app, ipcMain, shell, type IpcMainInvokeEvent } from 'electron'
 import type { IpcHandleRegistrar } from './lazy-ipc-handle-group'
 import type { RuntimeAccessGrant } from '../../shared/remote-runtime/host-catalog/runtime-access-grants'
@@ -51,6 +54,10 @@ function toRuntimeAccessGrant(
     ...(usesOlderPairingMethod(device, devices) ? { olderPairingMethod: true as const } : {})
   }
 }
+
+const PhoneApprovalAnswer = lazyZodSchema(() =>
+  z.object({ requestId: z.string(), allow: z.boolean() })
+)
 
 export type MobileHandlerDependencies = {
   firewallEnvironment?: WindowsMobileFirewallEnvironment
@@ -259,6 +266,19 @@ export function registerMobileHandlers(
     return true
   })
 
+  ipc.handle('mobile:listPhoneApprovals', (event: IpcMainInvokeEvent): PhoneApproval[] =>
+    isAppPage(event) ? (rpcServer.phoneApprovals()?.pending() ?? []) : []
+  )
+
+  ipc.handle('mobile:answerPhoneApproval', (event: IpcMainInvokeEvent, args: unknown): boolean => {
+    const answer = PhoneApprovalAnswer.safeParse(args).data
+    return (
+      isAppPage(event) &&
+      answer !== undefined &&
+      rpcServer.phoneApprovals()?.answer(answer.requestId, answer.allow) === true
+    )
+  })
+
   ipc.handle(
     'mobile:getRelayStatus',
     (): MobileRelayStatusDetail => dependencies.getRelayStatus?.() ?? { status: 'offline' }
@@ -272,6 +292,11 @@ export function registerMobileHandlers(
       return dependencies.consumePendingUnpairedDeviceAuthFailure?.(event.sender.id) ?? false
     })
   }
+}
+
+/** The app's own page, never a frame inside it: letting a phone in is a person's answer. */
+function isAppPage(event: IpcMainInvokeEvent): boolean {
+  return isWindowRenderer(event) && event.senderFrame === event.sender.mainFrame
 }
 
 function isWindowRenderer(event: IpcMainInvokeEvent): boolean {

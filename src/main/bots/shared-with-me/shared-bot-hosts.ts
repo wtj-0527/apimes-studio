@@ -32,6 +32,8 @@ import { hasRelayCredential } from './shared-bot-host-key'
 
 // How long a call on a dropped link waits for the share list to say whether it was a revoke.
 const SHARES_LIST_WAIT_MS = 5000
+const EMAIL_NOT_VERIFIED = 'email_not_verified'
+const SHARE_DEVICE_LIMIT = 'share_device_limit'
 
 export type SharedBotHostsDeps = Partial<Pick<SharedBotReadPaceDeps, 'invites' | 'random'>> & {
   userDataPath: string
@@ -41,6 +43,8 @@ export type SharedBotHostsDeps = Partial<Pick<SharedBotReadPaceDeps, 'invites' |
   /** Orca Cloud's connector origin, for this computer's phones; null without a cloud. */
   connectorOrigin?: () => string | null
   publish: (state: SharedBotHostsState) => void
+  /** This computer's sign-in is known not to have proved the account's email. */
+  emailUnverified?: () => boolean
   failures?: SharedBotHostFailures
   now?: () => number
 }
@@ -57,6 +61,10 @@ export class SharedBotHosts {
   private readonly now: () => number
   private loaded: Promise<void> | null = null
   private stopped = false
+  // The account whose accept the cloud refused for want of a verified email.
+  private emailRefusedFor: string | null = null
+  // Shares whose accept was one device too many: asked again only by another Accept.
+  private readonly overDeviceLimit = new Set<string>()
   private readonly sharing = new CloudSharesSupport(() => this.deps.account())
   /** This computer's phones' keys to the shared agents. */
   readonly phones: SharedBotPhoneGrants
@@ -81,6 +89,7 @@ export class SharedBotHosts {
       account: () => deps.account(),
       origin: () => deps.connectorOrigin?.() ?? null,
       requests: () => this.state().requests ?? [],
+      needsEmail: () => this.state().needsEmail === true,
       answer: (shareId, accept) => (accept ? this.accept(shareId) : this.decline(shareId))
     })
     this.pace = new SharedBotReadPace({
@@ -134,8 +143,28 @@ export class SharedBotHosts {
   }
 
   state(): SharedBotHostsState {
-    const requests = sharedBotRequests(this.store, this.shares)
-    return { hosts: this.views(), sharing: this.sharing.value, requests }
+    const requests = sharedBotRequests(this.store, this.shares, this.overDeviceLimit)
+    return {
+      hosts: this.views(),
+      sharing: this.sharing.value,
+      requests,
+      ...(this.needsEmail() ? { needsEmail: true as const } : {})
+    }
+  }
+
+  private needsEmail(): boolean {
+    const account = this.deps.account()
+    return (
+      account !== null &&
+      (this.emailRefusedFor === account || this.deps.emailUnverified?.() === true)
+    )
+  }
+
+  /** This sign-in just proved its email: its invites are read now. */
+  emailVerified(): Promise<void> {
+    this.emailRefusedFor = null
+    this.publish()
+    return this.refresh()
   }
 
   views(): SharedBotHostsState['hosts'] {
@@ -190,7 +219,9 @@ export class SharedBotHosts {
     }
     // Signed out: the account's shares, keys and links go with it. Any other failure keeps them.
     const shares = this.sharing.sharesIn(answer)
-    if (shares) {
+    if (shares?.length === 0 && this.needsEmail()) {
+      this.hideUntilVerified()
+    } else if (shares) {
       this.applyMine(shares, read)
     }
     applied()
@@ -255,19 +286,31 @@ export class SharedBotHosts {
     return entry ? this.held.sendAgain(entry, clientMessageId) : false
   }
 
+  /** An unverified sign-in is listed nothing, which says nothing of the shares: none is reached from
+   *  here meanwhile, but each keeps its keys for once the email is verified. */
+  private hideUntilVerified(): void {
+    this.shares = new Map()
+    this.links.forEach((link) => link.close())
+    this.links.clear()
+    this.store.list().forEach((entry) => endSharedBotHostConnections(entry.environmentId))
+  }
+
   /** Applies the cloud's list: the kept shares it no longer lists are removed. */
   private applyMine(shares: readonly MineShare[], read: number): void {
     this.shares = this.offerWaits.applyMine(this.shares, shares)
+    const closeLink = (shareId: string) => this.closeLink(shareId)
+    const refused = this.overDeviceLimit
+    applySharedBotMine({ store: this.store, held: this.held, closeLink, refused }, shares, read)
+  }
+
+  private closeLink(shareId: string): void {
+    this.links.get(shareId)?.close()
+    this.links.delete(shareId)
     // Its host's connections go even where no link was made here (the window's calls open them too).
-    const closeLink = (shareId: string) => {
-      this.links.get(shareId)?.close()
-      this.links.delete(shareId)
-      const environmentId = this.store.get(shareId)?.environmentId
-      if (environmentId) {
-        endSharedBotHostConnections(environmentId)
-      }
+    const environmentId = this.store.get(shareId)?.environmentId
+    if (environmentId) {
+      endSharedBotHostConnections(environmentId)
     }
-    applySharedBotMine({ store: this.store, held: this.held, closeLink }, shares, read)
   }
 
   /** Accept: keeps the share and runs its accept and pairing; false when it isn't offered now. */
@@ -280,6 +323,7 @@ export class SharedBotHosts {
       return false
     }
     this.offerWaits.resetBackoff(shareId)
+    this.overDeviceLimit.delete(shareId)
     this.store.put(
       this.store.get(shareId) ?? { ...newSharedBotHostEntry(share), placedAt: this.now() }
     )
@@ -314,6 +358,14 @@ export class SharedBotHosts {
         devicePublicKey: entry.deviceKey.publicKeyB64,
         sealKey: entry.sealKey.publicKeyB64
       })
+      if (answer?.ok === false && answer.error === EMAIL_NOT_VERIFIED) {
+        this.emailRefusedFor = this.deps.account()
+      }
+      if (answer?.ok === false && answer.error === SHARE_DEVICE_LIMIT) {
+        this.overDeviceLimit.add(entry.shareId)
+        this.closeLink(entry.shareId)
+        this.store.remove(new Set([entry.shareId]))
+      }
       if (answer?.ok && !this.stopped) {
         this.store.put({ ...(this.store.get(entry.shareId) ?? entry), acceptedAt: this.now() })
         this.offerWaits.accepted(entry)

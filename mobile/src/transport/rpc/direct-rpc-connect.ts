@@ -1,3 +1,4 @@
+import type { ShowPass } from '../../account/computers/phone-pass'
 import type { PeerSocket } from '../../../../src/shared/apimes/p2p/peer-socket'
 import { DirectRpcClient } from './direct-rpc-client'
 import type { ConnectionLogSink } from '../../diagnostics/connection/connection-log-types'
@@ -6,6 +7,8 @@ import type { PrepareMobileDeviceKeyAuth } from '../encryption/mobile-device-key
 import type { RpcClient } from './rpc-client-contract'
 
 export type ConnectOptions = {
+  /** Only for a computer opened by sign-in: goes before any other call. */
+  showPass?: ShowPass
   downloadSignal?: AbortSignal
   peerSocket?: PeerSocket
   onStateChange?: (state: ConnectionState) => void

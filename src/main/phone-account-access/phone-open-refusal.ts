@@ -1,4 +1,4 @@
-import type { ComputerRefusal } from '../../shared/connector-computer-contract'
+import type { PhoneOpenRefusal } from '#shared/apimes/phone-confirm'
 import type { ConnectorRuntimeKind } from '../connector-cloud/connector-machine'
 
 /** Whether this phone may open this computer: null, or why not. Every rule on that belongs here. */
@@ -12,7 +12,9 @@ export function phoneOpenRefusal(facts: {
   kind: ConnectorRuntimeKind
   /** A company turned Orca Relay off. */
   relayBlocked: boolean
-}): ComputerRefusal | null {
+  /** The person turned this on for this computer. */
+  switchedOn: boolean
+}): PhoneOpenRefusal | null {
   if (facts.phone.accountId !== facts.account) {
     return 'not_this_account'
   }
@@ -22,5 +24,8 @@ export function phoneOpenRefusal(facts: {
   if (facts.kind !== 'desktop') {
     return 'failed'
   }
-  return facts.relayBlocked ? 'company_rule' : null
+  if (facts.relayBlocked) {
+    return 'company_rule'
+  }
+  return facts.switchedOn ? null : 'phone_access_off'
 }

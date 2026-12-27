@@ -12,7 +12,7 @@ import { botErrorMessage } from '../core/bot-presentation'
 import { useBotHostLabel } from '../hosts/use-bot-host-label'
 import { BotConnectorRow } from '../connectors/BotConnectorRow'
 import type { BotConnectorTitle } from '../connectors/bot-connector-titles'
-import { gitHubGlobalFirstMessage } from './bot-github-copy'
+import { gitHubEventName, gitHubGlobalFirstMessage } from './bot-github-copy'
 import { BotWhoCanAskList } from '../access/BotWhoCanAskList'
 import { connectorAddAccessLabel } from '../connectors/bot-connectors'
 import { GitHubAskSection } from './GitHubAskSection'
@@ -24,6 +24,7 @@ import {
   type ConnectorGitHubInstallation,
   gitHubLoginFor
 } from '../../../../../shared/connector-bot-github-contract'
+import { gitHubMissingEvents } from '#shared/apimes/github-missing-events'
 import { useGitHubWhoCanAsk } from './use-github-who-can-ask'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { useConnectorAccess } from '@/lib/bot-connector-access'
@@ -156,13 +157,28 @@ export function BotGitHubCard({
       })
     }
   }
+  const missing = gitHubMissingEvents(installation)
+  const lead =
+    notice ??
+    (github && missing.length > 0 ? (
+      <p role="status" className="text-xs leading-5 text-muted-foreground">
+        {t(
+          'bots.github.permission.needed',
+          'These events need a new permission: {{events}}. Agree to it on GitHub, and they start working.',
+          { events: missing.map(gitHubEventName).join(t('bots.github.permission.and', ', ')) }
+        )}{' '}
+        <Button variant="link" size="inlineText" onClick={addRepositories}>
+          {t('bots.github.permission.open', 'Open GitHub')}
+        </Button>
+      </p>
+    ) : null)
   return (
     <BotConnectorRow
       connector={{ id: 'github', Icon: GitHubIcon }}
       name={title ?? 'GitHub'}
       description={face.description}
       status={face.status ?? planStatus}
-      lead={notice}
+      lead={lead}
       checking={view.status === 'loading'}
       bot={bot}
       howToAsk=""

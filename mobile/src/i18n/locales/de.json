@@ -1,4 +1,10 @@
 {
+  "account": {
+    "open": {
+      "accessOff": "Öffne auf diesem Computer Einstellungen → Mobilgeräte und aktiviere „Let phones signed in to the same account connect“.",
+      "phonesFull": "Das Smartphone-Limit deines Tarifs ist erreicht. Entferne auf dem Computer unter Einstellungen → Mobilgeräte ein Smartphone und versuche es erneut."
+    }
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Agenteneigene Anmeldung verwenden",

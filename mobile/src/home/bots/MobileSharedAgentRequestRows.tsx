@@ -40,11 +40,14 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 
 type HostRequest = { pairedHostId: string; request: SharedBotPhoneRequest }
 
-/** Every paired computer's requests, followed as their lists change. */
-export function useSharedAgentRequests(hostIds: readonly string[]): readonly HostRequest[] {
-  const [byHost, setByHost] = useState<ReadonlyMap<string, readonly SharedBotPhoneRequest[]>>(
-    new Map()
-  )
+type PhoneAgents = ReturnType<typeof phoneSharedAgents>
+
+/** What `read` says of each paired computer, followed as their lists change. */
+function useOfEachHost<T>(
+  hostIds: readonly string[],
+  read: (agents: PhoneAgents, hostId: string) => T
+): readonly (readonly [hostId: string, value: T])[] {
+  const [byHost, setByHost] = useState<ReadonlyMap<string, T>>(new Map())
   const key = hostIds.join('\n')
   useEffect(() => {
     const agents = phoneSharedAgents()
@@ -54,19 +57,41 @@ export function useSharedAgentRequests(hostIds: readonly string[]): readonly Hos
       .map((hostId) =>
         watchPhoneSharedAgents(
           agents,
-          () => agents.requests(hostId),
+          () => read(agents, hostId),
           (next) => setByHost((shown) => new Map(shown).set(hostId, next))
         )
       )
     return () => stops.forEach((stop) => stop())
-  }, [key])
+  }, [key, read])
   // A computer unpaired since keeps no rows: its requests could no longer be answered.
   return useMemo(() => {
     const paired = new Set(key.split('\n'))
-    return [...byHost]
-      .filter(([pairedHostId]) => paired.has(pairedHostId))
-      .flatMap(([pairedHostId, requests]) => requests.map((request) => ({ pairedHostId, request })))
+    return [...byHost].filter(([pairedHostId]) => paired.has(pairedHostId))
   }, [byHost, key])
+}
+
+const readRequests = (agents: PhoneAgents, hostId: string) => agents.requests(hostId)
+const readNeedsEmail = (agents: PhoneAgents, hostId: string) => agents.needsEmail(hostId)
+
+/** Every paired computer's requests. */
+export function useSharedAgentRequests(hostIds: readonly string[]): readonly HostRequest[] {
+  const byHost = useOfEachHost(hostIds, readRequests)
+  return useMemo(
+    () =>
+      byHost.flatMap(([pairedHostId, requests]) =>
+        requests.map((request) => ({ pairedHostId, request }))
+      ),
+    [byHost]
+  )
+}
+
+/** The paired computers whose account must verify its email before its invites show. */
+export function useHostsNeedingEmail(hostIds: readonly string[]): readonly string[] {
+  const byHost = useOfEachHost(hostIds, readNeedsEmail)
+  return useMemo(
+    () => byHost.flatMap(([hostId, needsEmail]) => (needsEmail ? [hostId] : [])),
+    [byHost]
+  )
 }
 
 const FACT_ICONS: readonly AppIcon[] = [Laptop, Eye, Moon]
@@ -135,6 +160,15 @@ function InviteSheetContent({
               )
             })}
           </ListGroup>
+          {request.deviceLimit ? (
+            <Text style={styles.limit}>
+              {t(
+                'bots.share.invite.deviceLimit',
+                'You have used all 10 places for {{owner}}’s bots. Each bot takes one place on each device, so 2 devices can use 5 bots. Ask {{owner}} to remove you first, then share it again.',
+                { owner }
+              )}
+            </Text>
+          ) : null}
           {services.length > 0 ? (
             <View style={styles.uses}>
               <Text style={styles.usesLabel}>{t('bots.share.invite.uses', 'Uses')}</Text>
@@ -173,13 +207,15 @@ function RequestRow({ pairedHostId, request, divider }: HostRequest & { divider:
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
   const [open, setOpen] = useState(false)
-  const [answering, setAnswering] = useState(false)
+  const [sent, setSent] = useState(false)
+  // Listed again with the limit, the request waits for another answer.
+  const answering = sent && !request.deviceLimit
   const answer = async (accept: boolean): Promise<void> => {
     setOpen(false)
-    setAnswering(true)
+    setSent(true)
     const done = await phoneSharedAgents().answerRequest(pairedHostId, request.shareId, accept)
     if (!done) {
-      setAnswering(false)
+      setSent(false)
       Alert.alert(t('bots.share.requestFailed', 'Couldn’t answer the request. Try again.'))
     }
   }
@@ -223,13 +259,19 @@ function RequestRow({ pairedHostId, request, divider }: HostRequest & { divider:
             <View style={styles.person}>
               <UserRound size={10} color={colors.textMuted} />
             </View>
-            <View style={styles.invited}>
-              {before ? <Text style={[styles.line, styles.fixed]}>{before}</Text> : null}
+            {request.deviceLimit ? (
               <Text numberOfLines={1} style={styles.line}>
-                {request.ownerName}
+                {t('bots.share.invite.deviceLimitShort', 'No places left')}
               </Text>
-              {after ? <Text style={[styles.line, styles.fixed]}>{after}</Text> : null}
-            </View>
+            ) : (
+              <View style={styles.invited}>
+                {before ? <Text style={[styles.line, styles.fixed]}>{before}</Text> : null}
+                <Text numberOfLines={1} style={styles.line}>
+                  {request.ownerName}
+                </Text>
+                {after ? <Text style={[styles.line, styles.fixed]}>{after}</Text> : null}
+              </View>
+            )}
           </View>
         </View>
         {answering ? (
@@ -312,6 +354,11 @@ const stylesSheet = themedStyleSheet((colors) => ({
     textAlign: 'center',
     marginTop: spacing.sm,
     marginBottom: spacing.md
+  },
+  limit: {
+    fontSize: typography.metaSize,
+    color: colors.textSecondary,
+    marginTop: spacing.md
   },
   uses: {
     flexDirection: 'row',

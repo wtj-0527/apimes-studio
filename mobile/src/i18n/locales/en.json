@@ -9196,9 +9196,14 @@
         "ownWorkspace": "You get your own chats, terminals and browser tabs on {{owner}}’s computer, using {{owner}}’s accounts.",
         "everyoneSeesChats": "Everyone with access sees all of {{name}}’s chats.",
         "pausesThere": "It pauses while that computer is off.",
-        "uses": "Uses"
+        "uses": "Uses",
+        "deviceLimit": "You have used all 10 places for {{owner}}’s bots. Each bot takes one place on each device, so 2 devices can use 5 bots. Ask {{owner}} to remove you first, then share it again.",
+        "deviceLimitShort": "No places left"
       },
-      "sameLinkShort": "Copies already made stay as they are."
+      "sameLinkShort": "Copies already made stay as they are.",
+      "email": {
+        "onComputer": "Verify your email once in APIMes Studio on {{name}} to use bots shared with you."
+      }
     },
     "settingsView": {
       "sharing": "Sharing",
@@ -9396,6 +9401,9 @@
       "repos": {
         "title": "Repositories it works in",
         "tooMany": "Pick at most {{max}} repositories, or all of them."
+      },
+      "permission": {
+        "neededPhone": "Some new GitHub events need a permission you haven’t agreed to yet. On the computer, open this page in Settings → Bots → Connectors to agree on GitHub."
       }
     },
     "connect": {
@@ -10971,5 +10979,68 @@
     "errorRestart": "Temporary file expired. Restarting upload",
     "errorLegacy": "Update this computer to receive larger files",
     "retry": "Retry"
+  },
+  "account": {
+    "title": "Account",
+    "signIn": {
+      "title": "Sign in to APIMes",
+      "continue": "Continue in browser",
+      "message": "Use the same account as on your computer to connect without a code.",
+      "unreachable": "Can’t reach APIMes. Check your internet connection.",
+      "failed": "Couldn’t sign in. Please try again."
+    },
+    "computers": {
+      "online": "Online",
+      "offline": "Offline",
+      "title": "My computers"
+    },
+    "open": {
+      "allow": "Tap Allow on the computer. Check that it shows the same number and this phone’s name.",
+      "connecting": "Connecting…",
+      "scan": "Scan a code instead",
+      "accessOff": "On that computer, open Settings → Mobile and turn on “Let phones signed in to the same account connect”.",
+      "declined": "This phone was declined on the computer.",
+      "noAnswer": "Nobody tapped Allow on the computer in time. Try again when you’re next to it.",
+      "phonesFull": "Your plan’s phone limit is reached. Remove a phone in Settings → Mobile on the computer, then try again.",
+      "offline": "That computer is offline. Open APIMes Studio on it, then try again.",
+      "companyRule": "Your team doesn’t allow phones on that computer.",
+      "signedOut": "You were signed out. Sign in again on this phone.",
+      "failed": "Couldn’t connect to that computer. Please try again."
+    },
+    "delete": {
+      "confirmEmail": "Type your email to confirm",
+      "title": "Delete your APIMes account?",
+      "message": "This permanently deletes {{email}} and its cloud data. Projects and files on your computers stay.",
+      "action": "Delete account",
+      "failed": "Couldn’t delete your account. Nothing was changed. Try again, or contact APIMes support.",
+      "manualTitle": "We can’t delete this account automatically",
+      "manualMessage": "Contact APIMes support and we’ll delete it.",
+      "unnamedTeam": "a team",
+      "ownerTitle": "You own {{name}}",
+      "ownerMessage": "Make someone else the owner and ask them to remove you, or delete the team.",
+      "memberTitle": "You’re in {{name}}",
+      "memberMessage": "Ask a team admin to remove you from the team, then delete your account.",
+      "failedTitle": "Couldn’t delete your account",
+      "failedMessage": "Nothing was changed. Try again, or contact APIMes support.",
+      "startedTitle": "Deletion started, but hit a problem",
+      "startedMessage": "Contact APIMes support if you need help.",
+      "unsureTitle": "Couldn’t confirm deletion",
+      "unsureMessage": "Check your internet connection and try again, or contact APIMes support."
+    },
+    "noComputer": {
+      "scan": "Scan QR code instead",
+      "message": "Sign in there as {{email}} and it shows up here.",
+      "title": "Open APIMes Studio\non your computer",
+      "waiting": "Waiting for your computer"
+    },
+    "signOut": {
+      "title": "Sign out of APIMes?",
+      "message": "Computers you paired with a QR code stay on this phone.",
+      "action": "Sign out"
+    },
+    "signedInAs": "Signed in as",
+    "start": {
+      "scan": "Scan QR code"
+    }
   }
 }

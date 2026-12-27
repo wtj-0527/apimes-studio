@@ -30,6 +30,7 @@ const NO_HOSTS = indexSharedBotHosts([])
 const NO_REQUESTS: readonly SharedBotRequestView[] = []
 let catalog = NO_HOSTS
 let requests: readonly SharedBotRequestView[] = NO_REQUESTS
+let needsEmail = false
 // Whether this account's Orca Cloud takes shares; null until it answers either way.
 let sharing: boolean | null = null
 // Until main first answers, the list says nothing about which shares are gone.
@@ -63,6 +64,7 @@ function setState(next: SharedBotHostsState): void {
     }
   }
   requests = next.sharing === true ? (next.requests ?? NO_REQUESTS) : NO_REQUESTS
+  needsEmail = next.sharing === true && next.needsEmail === true
   sharing = next.sharing
   hydrated = true
   markListed()
@@ -86,6 +88,7 @@ export function installSharedBotHostCatalog(
     const before = catalog
     catalog = NO_HOSTS
     requests = NO_REQUESTS
+    needsEmail = false
     pendingOrderSaves.clear()
     sharing = null
     hydrated = false
@@ -279,6 +282,11 @@ export function useSharedBotRequests(enabled = true): readonly SharedBotRequestV
     enabled ? subscribeSharedBotHosts : subscribeToNothing,
     enabled ? () => requests : readNoSharedRequests
   )
+}
+
+/** The account must verify its email before any invite sent to it is listed. */
+export function useSharedBotsNeedEmail(): boolean {
+  return useSyncExternalStore(subscribeSharedBotHosts, () => needsEmail)
 }
 
 export function useSharedBotHosts(): readonly SharedBotHostView[] {

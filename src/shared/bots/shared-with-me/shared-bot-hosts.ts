@@ -101,6 +101,8 @@ export type SharedBotHostsState = {
   /** Shares that wait for this account's Accept or Decline: nothing of them is paired yet. Absent:
    *  none. */
   requests?: SharedBotRequestView[]
+  /** The account hasn't proved its email, so the cloud lists none of the invites sent to it. */
+  needsEmail?: true
 }
 
 /** A share offered to this account, before it accepts: who shared what. */
@@ -113,6 +115,8 @@ export type SharedBotRequestView = {
   botPurpose?: string
   /** Its mascot and services from its owner's hello; absent from an older host or cloud. */
   agentCard?: AgentCard
+  /** Accepted here, but this owner has no place left for the account: each device on each share takes one. */
+  deviceLimit?: true
 }
 
 // A new chat started while the host is away: its id until the host starts it from the first held message.

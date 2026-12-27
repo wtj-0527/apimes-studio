@@ -145,7 +145,9 @@ export const E2EE_KEY_UNAVAILABLE_GUIDANCE =
 
 export type MobileRelayPairingProvider = {
   createPairingRelay(
-    relayDeviceId: string
+    relayDeviceId: string,
+    /** `shareDevice`: a teammate's, reaching a shared bot; never the owner's own phone. */
+    kind?: { shareDevice?: boolean }
   ): Promise<{ relay: PairingRelay; binding: RelayDeviceBinding }>
   onDeviceRevokeQueued(item: RelayRevokeOutboxItem): void
   onDemandStateChanged?(): void

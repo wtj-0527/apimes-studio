@@ -82,7 +82,9 @@ function hosts(
   mine: () => MineShare[] | Promise<MineShare[]>,
   now: () => number,
   hold: SharedBotsCloud['hold'] = async () => ({ ok: true, value: { status: 'held' } }),
-  phoneSharesChanged?: () => void
+  phoneSharesChanged?: () => void,
+  emailUnverified?: () => boolean,
+  acceptError?: () => string | null
 ) {
   const holds: [string, ConnectorShareHoldRequest][] = []
   const dir = mkdtempSync(join(tmpdir(), 'shared-bot-hosts-'))
@@ -112,6 +114,10 @@ function hosts(
     },
     accept: async (shareId, request) => {
       accepts.push([shareId, request])
+      const error = acceptError?.()
+      if (error) {
+        return { ok: false, status: 409, error, retryAfterMs: null }
+      }
       return { ok: true, value: { status: 'queued' } }
     },
     decline: async (shareId) => {
@@ -137,7 +143,8 @@ function hosts(
       published.push(state.hosts.map((view) => view.shareId))
       service.phones.noteListed(phoneSharesChanged)
     },
-    now
+    now,
+    emailUnverified
   })
   return { service, accepts, declines, holds, published, mineReads: () => mineReads, dir }
 }
@@ -161,6 +168,52 @@ describe('shared agent pairing', () => {
     expect(accepts).toHaveLength(2)
     const [first, second] = accepts
     expect(second).toEqual(first)
+  })
+
+  it('keeps an accepted share’s device keys while this sign-in has not verified its email', async () => {
+    let unverified = false
+    const { service, accepts, published } = hosts(
+      () => (unverified ? [] : [share()]),
+      () => 1_000,
+      undefined,
+      undefined,
+      () => unverified
+    )
+    await service.refresh()
+    unverified = true
+    await service.refresh()
+    expect(published.at(-1)).toEqual([])
+    expect(service.state().needsEmail).toBe(true)
+    unverified = false
+    await service.emailVerified()
+    service.stop()
+    expect(published.at(-1)).toEqual(['share-1'])
+    expect(service.store.get('share-1')?.deviceKey.publicKeyB64).toBe(
+      accepts[0]?.[1].devicePublicKey
+    )
+  })
+
+  it('asks again only on another Accept once this device was one too many', async () => {
+    let error: string | null = 'share_device_limit'
+    const { service, accepts } = hosts(
+      () => [share()],
+      () => 1_000,
+      undefined,
+      undefined,
+      undefined,
+      () => error
+    )
+    await service.refresh()
+    await service.refresh()
+    expect(accepts).toHaveLength(1)
+    expect(service.state().hosts).toEqual([])
+    expect(service.state().requests).toMatchObject([{ shareId: 'share-1', deviceLimit: true }])
+    error = null
+    await service.accept('share-1')
+    service.stop()
+    expect(accepts).toHaveLength(2)
+    expect(service.state().requests).toEqual([])
+    expect(service.state().hosts).toMatchObject([{ shareId: 'share-1' }])
   })
 
   it('never dials an invite that is past its expiry or that the relay refused', () => {

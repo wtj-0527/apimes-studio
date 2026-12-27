@@ -1,17 +1,19 @@
 // A teammate's computer asks for a key for its phone: a child of its own share device row, bound to the
 // same bot and account, whose share credential Orca Cloud holds before the phone hears of it.
 import type { Bot } from '../../../../../shared/bot-types'
-import {
-  sealBotTeamShareOffer,
-  type BotTeamShareOffer
-} from '../../../../../shared/bots/sharing/bot-team-share-seal'
+import { sealBotTeamShareOffer } from '../../../../../shared/bots/sharing/bot-team-share-seal'
 import type {
   BotShareProvisionedPhone,
   BotShareProvisionPhoneParams
 } from '../../../../../shared/bots/sharing/bot-share-phone'
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import type { BotSharePhoneCredential } from '../../../../bots/team-share/bot-share-phone-credentials'
-import { bindBotShareDevice, inviteBotShareDevice, type BotShareOfferDeps } from './bot-share-offer'
+import {
+  bindBotShareDevice,
+  inviteBotShareDevice,
+  onFreshRowIfPaired,
+  type BotShareOfferDeps
+} from './bot-share-offer'
 
 export type BotSharePhoneDeps = BotShareOfferDeps & {
   bots: () => readonly Pick<Bot, 'id' | 'shares'>[]
@@ -44,20 +46,22 @@ export async function provisionBotSharePhone(
   if (!share) {
     throw new Error('share_phone_refused')
   }
-  const { device, added } = await bindBotShareDevice(deps.store, {
-    botId,
-    accountId,
-    devicePublicKey: params.devicePublicKey,
-    phone: { parentDeviceId, shareId: share.shareId }
-  })
-  const credential = { botId, shareId: share.shareId, deviceId: device.deviceId }
-  if (!(await deps.installCredential(credential, params.credentialHash))) {
-    if (added) {
-      await deps.store.remove(device.deviceId)
+  const { device, offer } = await onFreshRowIfPaired(deps, async () => {
+    const { device, added } = await bindBotShareDevice(deps.store, {
+      botId,
+      accountId,
+      devicePublicKey: params.devicePublicKey,
+      phone: { parentDeviceId, shareId: share.shareId }
+    })
+    const credential = { botId, shareId: share.shareId, deviceId: device.deviceId }
+    if (!(await deps.installCredential(credential, params.credentialHash))) {
+      if (added) {
+        await deps.store.remove(device.deviceId)
+      }
+      throw new Error('share_credential_not_installed')
     }
-    throw new Error('share_credential_not_installed')
-  }
-  const offer: BotTeamShareOffer = await inviteBotShareDevice(deps, device)
+    return { device, offer: await inviteBotShareDevice(deps, device) }
+  })
   // A remove that landed meanwhile found no phone row to end; end the one just made.
   if (shareOf()?.shareId !== share.shareId) {
     await deps.revokeDevices(botId, accountId)

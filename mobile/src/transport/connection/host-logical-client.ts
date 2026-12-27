@@ -11,6 +11,7 @@ import type { ConnectionLogSink } from '../../diagnostics/connection/connection-
 import type { HostProfile } from '../../host-catalog/host-profile'
 import { directPathForEndpoint } from '../relay/mobile-direct-endpoint-probe'
 import { startMobileEndpointLifecycle } from './mobile-endpoint-lifecycle'
+import { keepPassShown, showPassOf } from '../../account/computers/phone-pass'
 import { watchHostRevocation } from './host-revocation-watch'
 import {
   setHostPairingRefused,
@@ -43,6 +44,7 @@ export function openHostLogicalClient(
       : connect(host.endpoint, host.deviceToken, host.publicKeyB64, {
           onLog,
           hostId: host.id,
+          showPass: showPassOf(host),
           previouslyConnected: options?.previouslyConnected,
           prepareDeviceKeyAuth:
             Platform.OS === 'web'
@@ -98,6 +100,7 @@ export function openHostLogicalClient(
   })
   // A definite revocation: cached screens go at once and stay gone until the desktop accepts this
   // phone again; drafts stay until the host is removed.
+  const stopPass = keepPassShown(host, logical)
   const stopPageCapabilities = readvertiseOnPageChange(host.id, logical)
   const stopDeviceKeyMigration = watchHostDeviceKeyMigration(host.id, logical)
   const stopRevocationWipe = watchHostRevocation(logical, (revoked) => {
@@ -117,6 +120,7 @@ export function openHostLogicalClient(
     stopRevocationWipe()
     stopDeviceKeyMigration()
     stopPageCapabilities()
+    stopPass()
     appStateSubscription.remove()
     endpointLifecycle.stop()
     closeLogical()

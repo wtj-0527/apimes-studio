@@ -1,4 +1,3 @@
-import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 import * as z from 'zod'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { THIS_COMPUTER_PATH } from '../../shared/connector-computer-contract'
@@ -28,10 +27,7 @@ export async function leaveAccount(
   session: OrcaCloudSession,
   fetchImpl: typeof globalThis.fetch = mainSessionFetch
 ): Promise<void> {
-  if (
-    isApimesForkActive() ||
-    session.capabilities?.flags?.[APIMES_STUDIO_CLOUD_PHONE_SIGN_IN_FLAG] !== true
-  ) {
+  if (session.capabilities?.flags?.[APIMES_STUDIO_CLOUD_PHONE_SIGN_IN_FLAG] !== true) {
     return
   }
   const phones = new AccountPhonesStore(userDataPath)

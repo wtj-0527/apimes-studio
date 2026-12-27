@@ -224,3 +224,78 @@ describe('RelayControlOrigin conn-open in the same read as host-hello-ack', () =
     ])
   })
 })
+
+describe('share-device declarations on a control', () => {
+  const OFFER = { type: 'share-device-offer', v: 1 }
+  const INVITE = { inviteToken: 'C'.repeat(43), expiresAt: NOW + 600_000, maxAttempts: 5 }
+  const origins: RelayControlOrigin[] = []
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: NOW })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  afterEach(async () => {
+    await Promise.all(origins.splice(0).map((origin) => origin.close()))
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  const sent = (socket: FakeControlSocket): Record<string, unknown>[] =>
+    socket.sent.map((frame) => JSON.parse(frame)).filter((frame) => 'reqId' in frame)
+
+  function relay() {
+    const { origin, controls } = setup()
+    origins.push(origin)
+    return async (...after: unknown[]) => {
+      const dialed = controls.length
+      const opening = origin.open()
+      await vi.advanceTimersByTimeAsync(0)
+      const socket = controls[dialed]!
+      socket.open()
+      socket.deliver(helloAck(5), ...after)
+      await opening
+      return { client: origin.control, socket }
+    }
+  }
+
+  it('sends an older relay no declaration, and its invite still works', async () => {
+    const { client, socket } = await relay()()
+    const declared = client.declareShareDevice('mate-1')
+    await vi.advanceTimersByTimeAsync(1_000)
+    await declared
+    expect(sent(socket)).toEqual([])
+    const invite = client.createInvite('mate-1', 'r1')
+    socket.deliver({ type: 'invite-created', reqId: 'r1', ...INVITE })
+    expect((await invite).inviteToken).toBe(INVITE.inviteToken)
+  })
+
+  it('declares once offered, waits for an offer still on its way, and passes a refusal on', async () => {
+    const { client, socket } = await relay()()
+    const declared = client.declareShareDevice('mate-1', 'r1')
+    await vi.advanceTimersByTimeAsync(10)
+    expect(sent(socket)).toEqual([])
+    socket.deliver(OFFER)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sent(socket)).toEqual([
+      { type: 'share-device-declare', v: 1, reqId: 'r1', relayDeviceId: 'mate-1' }
+    ])
+    socket.deliver({ type: 'share-device-declared', v: 1, reqId: 'r1' })
+    await declared
+    const refused = client.declareShareDevice('mate-2', 'r2')
+    await vi.advanceTimersByTimeAsync(0)
+    socket.deliver({ type: 'control-error', reqId: 'r2', code: 'share_device_limit' })
+    await expect(refused).rejects.toThrow('share_device_limit')
+  })
+
+  it('never carries an offer over to the next connection', async () => {
+    const connect = relay()
+    const before = await connect(OFFER)
+    before.socket.terminate()
+    const { client, socket } = await connect()
+    const declared = client.declareShareDevice('mate-1')
+    await vi.advanceTimersByTimeAsync(1_000)
+    await declared
+    expect(sent(socket)).toEqual([])
+  })
+})

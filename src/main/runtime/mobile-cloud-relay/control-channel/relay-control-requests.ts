@@ -5,6 +5,7 @@ import {
   RelayDeviceRevokedMessageSchema,
   RelayDeviceResumeConfirmedMessageSchema,
   RelayInviteCreatedMessageSchema,
+  RelayShareDeviceDeclaredMessageSchema,
   type RelayDeviceCredentialInstalledMessage,
   type RelayDeviceCredentialInstallStatusResultMessage,
   type RelayDeviceResumeConfirmedMessage,
@@ -12,7 +13,7 @@ import {
 } from './relay-control-protocol'
 
 type PendingRequest = {
-  kind: 'invite' | 'revoke' | 'install' | 'install-status' | 'confirm'
+  kind: 'invite' | 'declare' | 'revoke' | 'install' | 'install-status' | 'confirm'
   resolve: (value: unknown) => void
   reject: (error: Error) => void
   timer: ReturnType<typeof setTimeout>
@@ -41,6 +42,7 @@ export type DeviceCredentialInstallInput = {
 
 type RelayControlRequestPayload =
   | { type: 'invite-create'; reqId: string; relayDeviceId: string }
+  | { type: 'share-device-declare'; v: 1; reqId: string; relayDeviceId: string }
   | { type: 'device-revoke'; reqId: string; relayDeviceId: string }
   | ({ type: 'device-credential-install'; v: 1; reqId: string } & DeviceCredentialInstallInput)
   | { type: 'device-credential-install-status'; v: 1; reqId: string; relayDeviceId: string }
@@ -71,6 +73,19 @@ export class RelayControlRequests {
       { type: 'invite-create', reqId, relayDeviceId },
       send
     ) as Promise<RelayInviteCreatedMessage>
+  }
+
+  async declareShareDevice(
+    reqId: string,
+    relayDeviceId: string,
+    send: SendRelayControlRequest
+  ): Promise<void> {
+    await this.request(
+      reqId,
+      'declare',
+      { type: 'share-device-declare', v: 1, reqId, relayDeviceId },
+      send
+    )
   }
 
   revokeDevice(reqId: string, relayDeviceId: string, send: SendRelayControlRequest): Promise<void> {
@@ -142,9 +157,13 @@ export class RelayControlRequests {
       pending.resolve(invite.data)
       return true
     }
-    if (pending.kind === 'revoke') {
-      const revoked = RelayDeviceRevokedMessageSchema.safeParse(message)
-      if (!revoked.success) {
+    if (pending.kind === 'revoke' || pending.kind === 'declare') {
+      const done = (
+        pending.kind === 'revoke'
+          ? RelayDeviceRevokedMessageSchema
+          : RelayShareDeviceDeclaredMessageSchema
+      ).safeParse(message)
+      if (!done.success) {
         return false
       }
       this.finish(reqId)

@@ -1,11 +1,9 @@
-import { Trash2 } from 'lucide-react'
-import { Button } from '../../../ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import type { PairedMobileDevice } from '../../../mobile/paired-mobile-devices'
 import { LegacyEncryptionNotice } from '../../legacy-encryption-notice'
 import { formatPairedAt } from '@/components/mobile/paired-device-time'
 import { SettingsGroupScrollRows } from '../../section-layout/SettingsGroup'
+import { PhoneDeviceRow } from './PhoneDeviceRow'
 
 type MobilePairedDevicesSectionProps = {
   devices: readonly PairedMobileDevice[]
@@ -42,57 +40,34 @@ export function MobilePairedDevicesSection({
             rowsClassName="space-y-2"
           >
             {devices.map((device) => (
-              <div
+              <PhoneDeviceRow
                 key={device.deviceId}
-                className="flex items-center justify-between rounded-lg border border-border/60 px-3 py-2"
+                name={device.name}
+                onRemove={() => onRevokeDevice(device.deviceId)}
               >
-                <div>
-                  <div className="text-sm font-medium">{device.name}</div>
-                  <div className="text-muted-foreground text-xs">
-                    {t('auto.components.settings.MobilePane.254a6d09e4', 'Paired')}{' '}
-                    {formatPairedAt(device.pairedAt, intlLocale)}
-                    {device.keyFingerprint ? (
-                      <span className="ml-2 font-mono text-[11px]">{device.keyFingerprint}</span>
-                    ) : null}
-                  </div>
-                  {device.usesLegacyEncryption ? (
-                    <LegacyEncryptionNotice
-                      message={t(
-                        'auto.components.settings.MobilePane.legacyEncryption',
-                        'Uses older encryption. Update the Orca app on this device.'
-                      )}
-                    />
-                  ) : device.olderPairingMethod ? (
-                    <div className="text-muted-foreground text-xs">
-                      {t(
-                        'auto.components.settings.MobilePane.olderPairingMethod',
-                        'Uses an older pairing method. Update the Orca app on this phone.'
-                      )}
-                    </div>
+                <div className="text-muted-foreground text-xs">
+                  {t('auto.components.settings.MobilePane.254a6d09e4', 'Paired')}{' '}
+                  {formatPairedAt(device.pairedAt, intlLocale)}
+                  {device.keyFingerprint ? (
+                    <span className="ml-2 font-mono text-[11px]">{device.keyFingerprint}</span>
                   ) : null}
                 </div>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost-destructive"
-                      size="sm"
-                      onClick={() => onRevokeDevice(device.deviceId)}
-                      aria-label={t(
-                        'auto.components.mobile.MobileHero.34f878d04f',
-                        'Remove {{value0}}',
-                        {
-                          value0: device.name
-                        }
-                      )}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    {t('auto.components.mobile.phoneRemoval.remove', 'Remove')}
-                  </TooltipContent>
-                </Tooltip>
-              </div>
+                {device.usesLegacyEncryption ? (
+                  <LegacyEncryptionNotice
+                    message={t(
+                      'auto.components.settings.MobilePane.legacyEncryption',
+                      'Uses older encryption. Update the Orca app on this device.'
+                    )}
+                  />
+                ) : device.olderPairingMethod ? (
+                  <div className="text-muted-foreground text-xs">
+                    {t(
+                      'auto.components.settings.MobilePane.olderPairingMethod',
+                      'Uses an older pairing method. Update the Orca app on this phone.'
+                    )}
+                  </div>
+                ) : null}
+              </PhoneDeviceRow>
             ))}
           </SettingsGroupScrollRows>
         </div>

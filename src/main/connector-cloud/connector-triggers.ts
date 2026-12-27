@@ -153,6 +153,8 @@ export async function runTriggerDelivery(
     bots: readonly Pick<Bot, 'id'>[]
     webhook: (delivery: TriggerDelivery, event: AutomationRunEvent) => boolean | Promise<boolean>
     run: (automationId: string, event: AutomationRunEvent) => Promise<unknown>
+    /** The pull request is this bot's own work, which never wakes it. */
+    ownPullRequest: (delivery: TriggerDelivery) => Promise<boolean>
   },
   delivery: TriggerDelivery
 ): Promise<boolean> {
@@ -163,6 +165,9 @@ export async function runTriggerDelivery(
   // Its ledger, not the run, confirms a call.
   if (event.source === 'webhook') {
     return deps.webhook(delivery, event)
+  }
+  if (takesOwnEvents(event) && (await deps.ownPullRequest(delivery))) {
+    return false
   }
   return Boolean(await deps.run(delivery.automationId, event))
 }

@@ -14,6 +14,7 @@ import { TeammateDeviceOffers } from '../teammate-device-offers'
 import { TeammateDevices } from '../teammate-devices'
 import type { WebSocketListener } from '../websocket-listener'
 import { AccountPhoneSessions } from './account-phone-sessions'
+import type { BotShareGrant } from './bot-share-device-store'
 import { DeclaredDesktopClients } from './declared-desktop-clients'
 import { DelegatedPhoneSync } from './delegated-phone-sync'
 import type { DeviceEntry } from './device-entry'
@@ -100,6 +101,12 @@ export function createPairingParts(host: PairingPartsHost) {
     desktopClients
   })
   const delegatedPhones = new DelegatedPhoneSync({ identity, desktopClients, removeDevices })
+  const shareIdOf = (grant: BotShareGrant): string | null =>
+    runtime.bots
+      .list()
+      .find((bot) => bot.id === grant.botId)
+      ?.shares?.find((share) => share.kind === 'account' && share.accountId === grant.accountId)
+      ?.shareId ?? null
   const teammateDevices = new TeammateDevices({
     store: () => identity.botShareDevices,
     registry: () => identity.deviceRegistry,
@@ -107,6 +114,7 @@ export function createPairingParts(host: PairingPartsHost) {
     teammates: () => runtime.phoneAccess?.teammates,
     queueRelayDeviceRevoke: credentials.queueRelayRevoke,
     removePhoneCredential: (phone) => phoneCredentials.remove(phone),
+    shareIdOf,
     relayDemandChanged: () => relayPairing.demandChanged(),
     forgetNavigationState: (deviceId) => runtime.forgetClientNavigationState(deviceId),
     settleRemovedClient
@@ -138,6 +146,16 @@ export function createPairingParts(host: PairingPartsHost) {
     queueRelayDeviceRevoke: credentials.queueRelayRevoke,
     teammates: () => runtime.phoneAccess?.teammates,
     bots: () => runtime.bots.list(),
+    keepPlace: async ({ devicePublicKey, ...grant }) => {
+      const shareId = shareIdOf(grant)
+      if (shareId) {
+        await phoneCredentials
+          .keep({ botId: grant.botId, shareId, deviceId: devicePublicKey })
+          .catch((error: unknown) =>
+            console.warn('[bots] could not keep a shared device’s place', error)
+          )
+      }
+    },
     connectorCloud: () => runtime.getConnectorCloud()
   })
   // What minting an offer asks of the server, for its owner and for clients already paired.

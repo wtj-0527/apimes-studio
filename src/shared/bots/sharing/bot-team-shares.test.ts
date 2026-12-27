@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BotSchema } from '../../bot-types'
 import {
-  BOT_MAX_SHARES,
+  BOT_MAX_PEOPLE,
   BOT_SHARES_FULL,
   BotSharesSchema,
   withBotShareInvites,
@@ -31,7 +31,7 @@ describe('bot share list', () => {
   it('adds each new email once, normalized, and refuses past the cap', () => {
     const shares = withBotShareInvites([invite], [' ALICE@example.com', 'Bob@Example.com'], mint)
     expect(shares.map((share) => share.email)).toEqual(['alice@example.com', 'bob@example.com'])
-    const full = Array.from({ length: BOT_MAX_SHARES }, (_, index) => `p${index}@example.com`)
+    const full = Array.from({ length: BOT_MAX_PEOPLE }, (_, index) => `p${index}@example.com`)
     expect(() => withBotShareInvites([invite], full, mint)).toThrow(BOT_SHARES_FULL)
   })
 

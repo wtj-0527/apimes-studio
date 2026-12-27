@@ -20,6 +20,7 @@ import {
   gitHubLinkedAccounts,
   type ConnectorGitHubInstallation
 } from '../../../../src/shared/connector-bot-github-contract'
+import { gitHubMissingEvents } from '../../../../src/shared/apimes/github-missing-events'
 import type { BotUpdateParams } from '../../../../src/shared/rpc-contract/bots-params'
 import { ListRow, LIST_LEADING_INSET } from '../../components/list/ListGroup'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
@@ -265,6 +266,14 @@ export function MobileBotGitHubPage(props: {
       ) : null}
       {state && !ready ? (
         <SettingsNote>{gitHubGlobalFirstNote(state, hostName, t)}</SettingsNote>
+      ) : null}
+      {ready && gitHubMissingEvents(installation).length > 0 ? (
+        <SettingsNote>
+          {t(
+            'bots.github.permission.neededPhone',
+            'Some new GitHub events need a permission you haven’t agreed to yet. On the computer, open this page in Settings → Bots → Connectors to agree on GitHub.'
+          )}
+        </SettingsNote>
       ) : null}
       {account ? (
         <SettingsSection title={t('bots.connect.account', 'Account')}>
