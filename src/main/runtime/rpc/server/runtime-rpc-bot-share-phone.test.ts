@@ -256,8 +256,9 @@ describe('the phone credential outbox', () => {
     await outbox.keep(second)
     let letIn = false
     const keeping = outbox.keep(first).then(() => (letIn = true))
-    await vi.waitFor(() => expect(outbox.pending()).toEqual([]))
-    await new Promise((resolve) => setTimeout(resolve, 20))
+    // Asked later and with nothing on its way, so it ends after `keeping` would have.
+    await outbox.keep(second)
+    expect(outbox.pending()).toEqual([])
     expect(letIn).toBe(false)
     sent()
     await Promise.all([keeping, draining])
