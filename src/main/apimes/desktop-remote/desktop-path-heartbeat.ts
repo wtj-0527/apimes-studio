@@ -32,6 +32,7 @@ export class DesktopPathHeartbeat {
   }
   heard() {
     this.heardAt = performance.now()
+    this.network.heard()
   }
   // The network moved under this path, so do not wait out the allowance.
   probe() {

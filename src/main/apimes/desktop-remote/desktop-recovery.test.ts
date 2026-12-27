@@ -397,3 +397,20 @@ it('keeps a relay connection that answers after a network change', async () => {
   expect(control['ws']).toBe(old)
   expect(state.leases).toBe(1)
 })
+it.each([
+  ['keeps a busy relay connection that has not answered yet', 1000, true],
+  ['replaces a relay connection that only had buffered data', 0, false]
+])('%s after a network change', async (_, wait, kept) => {
+  const { control, state, server } = await setup('direct')
+  const old = control['ws']!
+  state.pong = false
+  control.probeNetwork()
+  await vi.advanceTimersByTimeAsync(wait)
+  const credit = once(old, 'message')
+  for (const ws of server.clients) {
+    ws.send(JSON.stringify({ type: 'credit' }))
+  }
+  await credit
+  await vi.advanceTimersByTimeAsync(2000 - wait)
+  expect(control['ws'] === old).toBe(kept)
+})

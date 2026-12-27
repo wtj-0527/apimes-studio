@@ -215,3 +215,35 @@ it.each<DesktopRoute>(['direct', 'peer', 'relay'])(
     path.close()
   }
 )
+
+// A busy link answers late. Closing it would cut off a transfer that is still moving.
+it.each([
+  ['keeps a link whose data still arrives', 200, 2500, 0],
+  ['does not trust data that was already buffered', 20, 400, 1]
+])('%s after the network moved', async (_, every, until, losses) => {
+  const path = link('relay', 300, 20)
+  await vi.advanceTimersByTimeAsync(20100)
+  path.client.send = () => {}
+  path.device.heartbeat.probe()
+  for (let at = 0; at < until; at += every) {
+    path.host.delivery.send(JSON.stringify('x'))
+    await vi.advanceTimersByTimeAsync(every)
+  }
+  await vi.advanceTimersByTimeAsync(Math.max(0, 2100 - until))
+  expect(path.lost).toHaveLength(losses)
+  path.close()
+})
+it('does not trust buffered data that a stall kept unread', async () => {
+  const path = link('relay', 300, 20)
+  await vi.advanceTimersByTimeAsync(20100)
+  path.client.send = () => {}
+  path.device.heartbeat.probe()
+  const clock = performance.now.bind(performance)
+  vi.spyOn(performance, 'now').mockImplementation(() => clock() + 700)
+  await vi.advanceTimersByTimeAsync(100)
+  path.host.delivery.send(JSON.stringify('x'))
+  await vi.advanceTimersByTimeAsync(1950)
+  expect(path.lost.map(({ side }) => side)).toEqual(['device'])
+  vi.restoreAllMocks()
+  path.close()
+})

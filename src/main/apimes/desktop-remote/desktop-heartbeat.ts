@@ -14,6 +14,7 @@ export function heartbeat(ws: WebSocket, live: () => boolean, lost: (reason: str
   const network = new NetworkProbe(() => lost('network_changed'))
   const heard = () => {
     last = performance.now()
+    network.heard()
   }
   const probe = (missed: number) => {
     if (!live()) {
@@ -59,6 +60,7 @@ export function socketProbe(socket: Socket, lost: () => void) {
   }
   const network = new NetworkProbe(lost)
   socket.on('pong', (data) => network.answered(data.toString()))
+  socket.on('message', () => network.heard())
   socket.once('close', () => network.stop())
   return () => network.start((id) => socket.ping(id))
 }

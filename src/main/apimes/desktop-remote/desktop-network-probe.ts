@@ -1,11 +1,16 @@
 import { resumeSecret } from './desktop-path-proof'
 
 const answerMs = 2000
+const tickMs = 100
+const drainTicks = 5
 
-// One question to a link after the network under it moved. An answer keeps the link.
+// One question to a link after the network under it moved. An answer, or anything else the other
+// end sent since, keeps the link.
 export class NetworkProbe {
   private id?: string
   private timer?: NodeJS.Timeout
+  private drain?: NodeJS.Timeout
+  private drained = false
   constructor(private lost: () => void) {}
   start(send: (id: string) => void) {
     this.stop()
@@ -17,6 +22,12 @@ export class NetworkProbe {
       return this.lost()
     }
     this.wait(3)
+    this.readOld(drainTicks)
+  }
+  heard() {
+    if (this.id && this.drained) {
+      this.stop()
+    }
   }
   answered(id: unknown) {
     if (!this.id || id !== this.id) {
@@ -27,7 +38,23 @@ export class NetworkProbe {
   }
   stop() {
     clearTimeout(this.timer)
+    clearTimeout(this.drain)
     this.id = undefined
+    this.drained = false
+  }
+  // Data that came in before the move may still wait in local buffers. Half a second without a
+  // stall reads all of it, so what follows is new.
+  private readOld(left: number) {
+    const due = performance.now() + tickMs
+    this.drain = setTimeout(() => {
+      if (performance.now() - due > tickMs) {
+        return this.readOld(drainTicks)
+      }
+      if (left > 1) {
+        return this.readOld(left - 1)
+      }
+      this.drained = true
+    }, tickMs)
   }
   private wait(stalls: number) {
     const due = performance.now() + answerMs
