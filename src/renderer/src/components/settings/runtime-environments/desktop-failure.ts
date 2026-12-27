@@ -13,6 +13,11 @@ export function useDesktopFailure(error?: string) {
       return t('desktopAccess.denied', 'Ask the other computer for a new pairing code.')
     case 'duplicate':
       return t('desktopAccess.duplicate', 'This computer has already been added.')
+    case 'different_computer':
+      return t(
+        'desktopAccess.differentComputer',
+        'This code is from a different computer. Copy it on the computer you are re-pairing.'
+      )
     case 'expired':
     case 'revoked':
       return t('desktopAccess.expired', 'This pairing code is invalid or expired. Copy a new one.')

@@ -4,6 +4,9 @@ export class DesktopJoin {
   private active?: AbortController
   private saved?: { id: string; claimId?: string }
 
+  /** `environmentId` re-pairs that saved computer instead of adding one. */
+  constructor(private environmentId?: string) {}
+
   cancel() {
     this.active?.abort()
     this.active = undefined
@@ -23,19 +26,20 @@ export class DesktopJoin {
     this.active = attempt
     const { signal } = attempt
     let claimId = this.saved?.claimId
+    let kept = !!this.saved
     const finish = () => {
       if (!claimId) {
         return
       }
       const id = claimId
       claimId = undefined
-      return request({ action: this.saved ? 'finishFirst' : 'revoke', id })
+      return request({ action: kept ? 'finishFirst' : 'revoke', id })
     }
     signal.addEventListener('abort', finish, { once: true })
     let error: string | undefined
     try {
       if (!this.saved) {
-        let r = await request({ action: 'claim', code })
+        let r = await request({ action: 'claim', code, environmentId: this.environmentId })
         while (!signal.aborted && !r.error && r.state === 'pending' && r.claim) {
           claimId = r.claim.id
           await new Promise((resolve) => setTimeout(resolve, 1500))
@@ -50,6 +54,8 @@ export class DesktopJoin {
           }
         }
         claimId = r.claim?.id
+        // Revoking a re-pair would remove a computer the user already had.
+        kept = !!r.repaired
         if (signal.aborted) {
           if (claimId) {
             await finish()
@@ -61,6 +67,7 @@ export class DesktopJoin {
           return
         }
         this.saved = { id: r.environmentId, claimId }
+        kept = true
       }
       const ok = await connect(this.saved.id, signal)
       const result = await finish()

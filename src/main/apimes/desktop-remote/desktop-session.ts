@@ -5,11 +5,9 @@ import { DesktopControl } from './desktop-control'
 import { desktopOpener } from './desktop-client'
 import { hostGrants, serveDesktop } from './desktop-host'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
-import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
-import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
-import { removeEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
 import { FirstConnection, nextHold } from './first-connection'
+import { findGrant, removeSavedComputer } from './desktop-saved-computer'
 
 export class DesktopSession {
   protected changes = new RouteChanges()
@@ -99,11 +97,15 @@ export class DesktopSession {
       { once: true }
     )
   }
+  private get ready() {
+    return !this.stopped && !this.suspended && this.api.current()
+  }
+  ungranted(id: string, key: string) {
+    return this.ready && !findGrant(this.api.local.grants, id, key)
+  }
   connect = (id: string, key: string, caps: readonly string[]) => {
-    const g = this.api.local.grants.find(
-      (g) => g.environmentId === id && g.hostPublicKeyB64 === key
-    )
-    if (!g || this.stopped || this.suspended || !this.api.current()) {
+    const g = findGrant(this.api.local.grants, id, key)
+    if (!g || !this.ready) {
       return
     }
     if (!this.available(g)) {
@@ -160,17 +162,14 @@ export class DesktopSession {
   }
   protected async forget(g: Grant) {
     const local = this.api.local
+    // A re-pair keeps the computer and replaces its grant, so a late refusal must not remove it.
+    const current = local.grants.includes(g)
     this.controls.get(g.grantId)?.close()
     this.holds.delete(g.grantId)
     local.grants = local.grants.filter((row) => row !== g)
     await this.api.save()
-    if (g.environmentId) {
-      try {
-        await removeEnvironment(getRuntimeEnvironmentRegistryRoot(), g.environmentId)
-      } catch {
-        return
-      }
-      publishRuntimeEnvironmentCatalogChanged()
+    if (current && g.environmentId) {
+      await removeSavedComputer(g.environmentId)
     }
   }
   removed(id: string) {

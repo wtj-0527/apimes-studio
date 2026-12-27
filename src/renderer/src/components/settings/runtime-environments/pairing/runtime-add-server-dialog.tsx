@@ -1,4 +1,5 @@
 import { DesktopConnect } from '../desktop-dialog'
+import { isPairingLinkInput } from '../../../../../../shared/remote-runtime/pairing/pairing'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -39,7 +40,7 @@ export function RuntimeAddServerDialog({
   onSubmit
 }: RuntimeAddServerDialogProps): React.JSX.Element {
   const t = useTranslate()
-  const simple = connect && (!accessLink.trim() || /^[a-zA-Z0-9_-]{1,64}$/.test(accessLink.trim()))
+  const simple = connect && !isPairingLinkInput(accessLink)
   const takenNames = useAppStoreKey('runtimeEnvironments')
   return (
     <Dialog

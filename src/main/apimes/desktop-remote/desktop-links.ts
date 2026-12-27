@@ -4,6 +4,8 @@ import { DESKTOP_ENDPOINT } from '../../../shared/apimes/desktop-remote'
 export const desktopLinks: {
   pairing?: (environmentId: string) => boolean
   retry?: (environmentId: string) => void
+  /** True once this account's saved grants are loaded and none is for this computer. */
+  ungranted?: (environmentId: string, hostKey: string) => boolean
   checkProxy?: () => void
   networkChanged?: () => void
   retryScheduled?: (id: string) => void
@@ -25,16 +27,19 @@ export function desktopChannel(
 ): AuthenticatedRuntimeChannelOpener {
   return (events) => {
     const open = desktopLinks.open?.(environmentId, key, caps)
-    if (!open) {
-      return {
-        ok: false,
-        error: new RemoteRuntimeClientError(
-          'relay_credential_unavailable',
-          'Desktop access unavailable'
-        )
-      }
+    if (open) {
+      return open(events)
     }
-    return open(events)
+    // Grants load after startup, sign-in and wake. Only a loaded account can say access is gone.
+    return desktopLinks.ungranted?.(environmentId, key)
+      ? {
+          ok: false,
+          error: new RemoteRuntimeClientError(
+            'relay_credential_unavailable',
+            'Desktop access unavailable'
+          )
+        }
+      : unavailableDesktop('Desktop access is not ready')(events)
   }
 }
 

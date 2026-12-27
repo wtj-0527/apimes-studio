@@ -1,45 +1,23 @@
 import { desktopRoutes } from '../../../shared/apimes/desktop-remote'
 import { DesktopMeasurement } from './desktop-measurement'
 import { DesktopInvitations, matchesGrant, sameClaim } from './desktop-invitations'
-import { RuntimeEnvironmentStoreError } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { randomUUID } from 'node:crypto'
 import type { Grant } from './desktop-api'
+import { registerHost, savedComputer } from './desktop-saved-computer'
+import { removeEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
-import {
-  addEnvironmentFromPairingCode,
-  removeEnvironment
-} from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import type {
   DesktopCommand,
   DesktopView,
   DesktopPairing
 } from '../../../shared/apimes/desktop-remote'
 
-async function registerHost(g: Grant) {
-  const id = randomUUID()
-  try {
-    const env = await addEnvironmentFromPairingCode(getRuntimeEnvironmentRegistryRoot(), {
-      name: g.name,
-      pairingCode: '',
-      desktop: { id, grantId: g.grantId, hostPublicKeyB64: g.hostPublicKeyB64 }
-    })
-    g.environmentId = env.id
-    g.name = env.name
-  } catch (error) {
-    const code =
-      error instanceof RuntimeEnvironmentStoreError ? error.pairingFailure?.errorCode : undefined
-
-    if (code?.startsWith('alreadyPaired')) {
-      throw new Error('duplicate')
-    }
-    throw error
-  }
-}
 export const errors = new Set([
   'desktop_account_limit',
   'duplicate',
+  'different_computer',
   'invalid_token',
   'account_inactive',
   'studio_plan_required',
@@ -58,6 +36,7 @@ export const errors = new Set([
 export class DesktopService extends DesktopInvitations {
   private joining = false
   private claims = new Map<string, DesktopPairing>()
+  private repairs = new Map<string, string>()
   protected override invalidate() {
     for (const claimId of this.claims.keys()) {
       this.api.local.revocations.push({ claimId })
@@ -66,10 +45,10 @@ export class DesktopService extends DesktopInvitations {
       void this.api.save().catch(() => {})
     }
     this.claims.clear()
+    this.repairs.clear()
     super.invalidate()
   }
   private async saveGrant(p: DesktopPairing) {
-    const { local } = this.api
     const { grantId, hostId, deviceKey, hostPublicKeyB64, hostKey, deviceId } = p
     const g: Grant = {
       grantId,
@@ -81,21 +60,42 @@ export class DesktopService extends DesktopInvitations {
       name: p.hostName
     }
     const epoch = this.epoch
-    await registerHost(g)
+    const saved = await savedComputer(hostPublicKeyB64, this.repairs.get(grantId))
+    await registerHost(g, saved)
     if (this.epoch !== epoch || !this.api.current() || !this.claims.has(grantId)) {
-      if (g.environmentId) {
+      // A re-paired computer still opens with its earlier grant.
+      if (g.environmentId && !saved) {
         await removeEnvironment(getRuntimeEnvironmentRegistryRoot(), g.environmentId)
       }
       throw new Error('forbidden')
     }
-    local.grants.push(g)
-    await this.api.save()
+    await this.replaceGrants(g)
     if (this.epoch !== epoch || !this.api.current() || !this.claims.has(grantId)) {
       throw new Error('forbidden')
     }
     this.startFirst(g)
     publishRuntimeEnvironmentCatalogChanged()
-    return g.environmentId
+    return { environmentId: g.environmentId, ...(saved ? { repaired: true as const } : {}) }
+  }
+  /** Saves the new grant in place of any the computer had, and revokes those. */
+  private async replaceGrants(g: Grant) {
+    const { local } = this.api
+    const replaced = local.grants.filter((row) => row.environmentId === g.environmentId)
+    const revoked: typeof local.revocations = replaced.map((row) => ({ claimId: row.grantId }))
+    local.grants = [...local.grants.filter((row) => !replaced.includes(row)), g]
+    local.revocations.push(...revoked)
+    try {
+      await this.api.save()
+    } catch (error) {
+      local.grants = [...local.grants.filter((row) => row !== g), ...replaced]
+      local.revocations = local.revocations.filter((row) => !revoked.includes(row))
+      throw error
+    }
+    for (const row of replaced) {
+      this.controls.get(row.grantId)?.close()
+      this.holds.delete(row.grantId)
+    }
+    this.drain()
   }
   private measurement = new DesktopMeasurement()
   async command(cmd: DesktopCommand): Promise<DesktopView> {
@@ -217,6 +217,7 @@ export class DesktopService extends DesktopInvitations {
     }
     if (cmd.action === 'revoke') {
       this.claims.delete(cmd.id)
+      this.repairs.delete(cmd.id)
       const g = local.grants.find((g) => g.grantId === cmd.id)
       local.revocations.push({ claimId: cmd.id })
       if (g && !g.environmentId && local.inviteId) {
@@ -273,12 +274,15 @@ export class DesktopService extends DesktopInvitations {
           throw new Error('invalid_proof')
         }
         this.claims.set(p.claimId, p)
+        if (cmd.action === 'claim' && cmd.environmentId) {
+          this.repairs.set(p.claimId, cmd.environmentId)
+        }
         if (p.state === 'pending') {
           result.claim = { id: p.claimId }
           return result
         }
         try {
-          result.environmentId = await this.saveGrant(p)
+          Object.assign(result, await this.saveGrant(p))
           result.claim = { id: p.claimId }
         } catch (e) {
           await this.command({ action: 'revoke', id: p.claimId })
@@ -286,6 +290,7 @@ export class DesktopService extends DesktopInvitations {
         }
       }
       this.claims.delete(p.claimId)
+      this.repairs.delete(p.claimId)
       return result
     } finally {
       this.joining = false

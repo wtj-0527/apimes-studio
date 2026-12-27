@@ -2,6 +2,7 @@ import type { SshFieldError } from './add-remote-host-ssh-actions'
 import { useFieldError } from '@/components/ui/field-error'
 import { readPrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { useRef, useState } from 'react'
+import { PairingInput } from '@/components/runtime-access/PairingInput'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
@@ -245,25 +246,22 @@ export function RemoteServerFields({
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="add-server-pairing-code">
-          {t('auto.components.sidebar.AddRemoteHostDialog.accessLink', 'Access link')}
+          {t('desktopAccess.codeOrLink', 'Pairing code or access link')}
         </Label>
-        <Input
+        <PairingInput
           id="add-server-pairing-code"
           aria-invalid={inputError || loopbackBlocked}
           aria-describedby={pairingCodeDescriptionId}
           value={pairingCode}
           disabled={disabled}
-          onChange={(event) => onPairingCodeChange(event.target.value)}
-          placeholder={t(
-            'auto.components.sidebar.AddRemoteHostDialog.pairingCodePlaceholder',
-            'orca://pair?code=...'
-          )}
+          onValueChange={onPairingCodeChange}
+          placeholder={t('desktopAccess.paste', 'Paste a pairing code or access link')}
           className="font-mono"
         />
         <p id="add-server-pairing-code-help" className="text-xs text-muted-foreground">
           {t(
-            'auto.components.sidebar.AddRemoteHostDialog.pairingHelpShareComputer',
-            'Create this under Settings → Remote Orca Servers → Share this computer on the other computer.'
+            'desktopAccess.whereToCopy',
+            'On the other computer, open Settings → Remote Hosts, choose Share and copy the pairing code.'
           )}
         </p>
         {inputError ? (

@@ -27,7 +27,8 @@ export type DesktopCommand =
   | { action: 'measure'; id: string; route: 'peer' | 'relay'; token: string }
   | { action: 'cancelMeasure'; token: string }
   | { action: 'list' | 'create' }
-  | { action: 'claim'; code: string }
+  /** `environmentId` re-pairs that saved computer, and refuses a code from any other. */
+  | { action: 'claim'; code: string; environmentId?: string }
   | { action: 'status' | 'revoke' | 'finishFirst'; id: string }
 export type DesktopView = {
   enabled: boolean
@@ -38,6 +39,8 @@ export type DesktopView = {
   trial?: boolean
   account?: string
   environmentId?: string
+  /** The code re-paired a saved computer instead of adding one. */
+  repaired?: true
   invite?: DesktopInvite
   state?: DesktopPairing['state']
   claim?: { id: string }

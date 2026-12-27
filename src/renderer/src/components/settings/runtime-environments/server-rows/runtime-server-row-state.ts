@@ -140,8 +140,8 @@ function getRevokedDescription(
     )
   }
   return t(
-    'auto.components.settings.RuntimeEnvironmentsPane.accessRevoked',
-    '{{value0}} no longer accepts this computer. Re-pair it with a new access link.',
-    { value0: name }
+    'desktopAccess.repairNeeded',
+    '{{name}} no longer accepts this computer. Re-pair it with a new pairing code.',
+    { name }
   )
 }
