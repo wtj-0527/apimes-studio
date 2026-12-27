@@ -5,14 +5,13 @@ import type { JWTVerifyGetKey } from 'jose'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { RelayAccountMeter } from '../accounts/relay-account-meter.js'
 import type { RelayConfig } from '../config.js'
-import { binding, verifyDesktopLease, type DesktopLease } from './desktop-auth.js'
+import { binding, verifyDesktopLease } from './desktop-auth.js'
 import { DESKTOP_ADMISSION, DesktopAdmission, type DesktopEntry } from './desktop-admission.js'
 import { DesktopBandwidth } from './desktop-bandwidth.js'
 import { desktopConsumer } from './desktop-consume.js'
+import { desktopPairs, type Endpoint, type Pair } from './desktop-pairs.js'
 import { desktopWatcher } from './desktop-watch.js'
 import { DeviceLimit, postDesktop, temporary } from './desktop-report.js'
-type Endpoint = { correlated: boolean; ws: WebSocket; id: DesktopLease; until: number }
-type Pair = { id: DesktopLease; host?: Endpoint; device?: Endpoint }
 function send(ws: WebSocket, data: object) {
   if (ws.readyState === 1) {
     ws.send(JSON.stringify(data))
@@ -30,28 +29,24 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
     maxPayload: 16384,
     perMessageDeflate: false
   })
-  const pairs = new Map<string, Pair>()
   const bandwidth = new DesktopBandwidth(limits)
+  const {
+    live: pairs,
+    owns,
+    cut,
+    claim
+  } = desktopPairs(
+    limits.sessions,
+    () => meter.maxDesktopLinksPerAccount,
+    (grantId) => bandwidth.remove(grantId)
+  )
+  let accepted = 0
   let traffic = new Map<string, number>()
   let stopped = false
   const admission = new DesktopAdmission()
   const tick = setInterval(() => bandwidth.tick(), 10)
   tick.unref()
   const post = postDesktop.bind(null, api, continuity)
-  function cut(pair: Pair, code = 4001) {
-    if (pairs.get(pair.id.grantId) !== pair) {
-      return
-    }
-    pairs.delete(pair.id.grantId)
-    bandwidth.remove(pair.id.grantId)
-    for (const end of [pair.host, pair.device]) {
-      if (end) {
-        end.until = 0
-        end.ws.close(code === 4006 && !end.correlated ? 4003 : code, 'desktop closed')
-        setTimeout(() => end.ws.terminate(), 500).unref()
-      }
-    }
-  }
   const watcher = desktopWatcher(post, pairs, cut)
   // A pair that still lacks one side keeps the door open for it.
   const full = () =>
@@ -60,6 +55,7 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
     2 * limits.sessions + DESKTOP_ADMISSION.slots + DESKTOP_ADMISSION.returningSlots
   function admit(ws: WebSocket, entry: DesktopEntry) {
     entry.close = () => ws.terminate()
+    const order = ++accepted
     let end: Endpoint | undefined
     let pair: Pair | undefined
     let nonce = randomBytes(32).toString('base64url')
@@ -152,25 +148,11 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
           throw new Error('expired')
         }
         if (!end) {
-          let current = pairs.get(id.grantId)
-          if (!current) {
-            const live = [...pairs.values()]
-            if (live.filter((p) => p.id.sub === id.sub).length >= meter.maxDesktopLinksPerAccount) {
-              ws.close(4005, 'desktop_account_limit')
-              return
-            }
-            if (live.length >= limits!.sessions || live.some((p) => p.id.hostId === id.hostId)) {
-              throw new Error('busy')
-            }
-            current = { id }
-            pairs.set(id.grantId, current)
+          pair = claim(id, order)
+          if (!pair.host && !pair.device) {
             watcher.restart()
           }
-          if (binding(current.id) !== binding(id) || current[id.side]) {
-            throw new Error('wrong pair')
-          }
-          pair = current
-          end = { ws, id, until, correlated: !!requestId }
+          end = { ws, id, until, order, correlated: !!requestId }
           pair[id.side] = end
           entry.end()
           void watcher.watch()
@@ -199,6 +181,10 @@ export function desktopRelay(config: RelayConfig, jwks: JWTVerifyGetKey, meter: 
       }
     }
     ws.on('message', (data, binary) => {
+      // A closing connection can still deliver what was already on its way.
+      if (pair && !owns(pair)) {
+        return
+      }
       if (!binary) {
         void control(data.toString()).catch((error) => {
           if (error instanceof DeviceLimit) {
