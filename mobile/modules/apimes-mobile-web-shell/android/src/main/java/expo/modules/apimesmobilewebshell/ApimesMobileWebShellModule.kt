@@ -1,6 +1,5 @@
 package expo.modules.apimesmobilewebshell
 
-import android.content.ActivityNotFoundException
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.pm.PackageManager
@@ -51,13 +50,7 @@ class ApimesMobileWebShellModule : Module() {
       folder = folder,
       allowedMimeByExtension = allowedMimeByExtension
     )
-    val intent = buildDocumentViewerIntent(parsedUri, canonicalMime)
-    try {
-      activity.startActivity(intent)
-    } catch (error: ActivityNotFoundException) {
-      // The bridge forwards this code to the page as a refusal it can name.
-      throw CodedException(noViewerCode, "No installed app opens $canonicalMime", error)
-    }
+    startViewer(activity, buildDocumentViewerIntent(parsedUri, canonicalMime), noViewerCode)
   }
 
   // Callbacks and OnDestroy can run off the main thread, and the pool's WebViews must not.
@@ -126,7 +119,7 @@ class ApimesMobileWebShellModule : Module() {
         allowedMimeByExtension = PDF_MIME_BY_EXTENSION,
         noViewerCode = "native_pdf_no_viewer"
       )
-    }
+    }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("presentDocument") { uri: String, mime: String ->
       presentInViewer(
@@ -136,7 +129,7 @@ class ApimesMobileWebShellModule : Module() {
         allowedMimeByExtension = OFFICE_MIME_BY_EXTENSION,
         noViewerCode = "native_document_no_viewer"
       )
-    }
+    }.runOnQueue(Queues.MAIN)
 
     // Check before transferring up to 256 MB over mobile/relay when no installed app handles the type.
     AsyncFunction("canPresentDocument") { mime: String ->

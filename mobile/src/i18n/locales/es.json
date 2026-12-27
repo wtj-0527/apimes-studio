@@ -3265,7 +3265,12 @@
       "needsNewerOrca": "Abrir documentos de Office requiere una versión más reciente.",
       "noViewer": "Ninguna app de este teléfono puede abrir este documento",
       "tooLarge": "Los archivos de más de 256 MB no se pueden abrir en el teléfono",
-      "attachmentNeedsUpdate": "Actualiza APIMes Mobile para abrir adjuntos del chat en otra aplicación."
+      "attachmentNeedsUpdate": "Actualiza APIMes Mobile para abrir adjuntos del chat en otra aplicación.",
+      "offline": "La conexión con tu ordenador se cortó antes de que llegara el archivo. Vuelve a conectarte y reinténtalo.",
+      "timeout": "La descarga tardó demasiado. Comprueba la red y reinténtalo.",
+      "noSpace": "El teléfono no tiene espacio. Libera algo y reinténtalo.",
+      "unavailable": "El ordenador no pudo leer este archivo. Puede que se haya eliminado o cambiado, o que sea demasiado grande.",
+      "viewerFailed": "El archivo se descargó, pero el teléfono no pudo iniciar una aplicación para mostrarlo."
     },
     "unsavedEditsOffer": {
       "changedSince": "Modificado en el ordenador después de tus cambios de {{time}}",

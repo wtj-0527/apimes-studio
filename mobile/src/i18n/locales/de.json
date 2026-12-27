@@ -3185,7 +3185,12 @@
       "needsNewerOrca": "Das Öffnen von Office-Dokumenten erfordert eine neuere Version.",
       "noViewer": "Keine App auf diesem Telefon kann dieses Dokument öffnen",
       "tooLarge": "Dateien über 256 MB können nicht auf dem Telefon geöffnet werden",
-      "attachmentNeedsUpdate": "Aktualisiere APIMes Mobile, um Chat-Anhänge in einer anderen App zu öffnen."
+      "attachmentNeedsUpdate": "Aktualisiere APIMes Mobile, um Chat-Anhänge in einer anderen App zu öffnen.",
+      "offline": "Die Verbindung zum Computer brach ab, bevor die Datei ankam. Verbinde dich neu und versuche es noch einmal.",
+      "timeout": "Der Download hat zu lange gedauert. Prüfe das Netzwerk und versuche es noch einmal.",
+      "noSpace": "Auf dem Telefon ist kein Speicherplatz mehr frei. Gib Platz frei und versuche es noch einmal.",
+      "unavailable": "Der Computer konnte die Datei nicht lesen. Sie wurde vielleicht entfernt oder geändert oder ist zu groß.",
+      "viewerFailed": "Die Datei wurde geladen, aber das Telefon konnte keine App zum Anzeigen starten."
     },
     "unsavedEditsOffer": {
       "changedSince": "Auf dem Desktop geändert seit deinen Änderungen von {{time}}",

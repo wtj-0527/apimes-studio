@@ -3178,7 +3178,12 @@
       "needsNewerOrca": "Office 문서를 열려면 더 최신 버전이 필요합니다.",
       "noViewer": "이 휴대폰에 이 문서를 열 수 있는 앱이 없습니다.",
       "tooLarge": "256MB보다 큰 파일은 휴대폰에서 열 수 없습니다",
-      "attachmentNeedsUpdate": "다른 앱에서 채팅 첨부 파일을 열려면 APIMes 모바일을 업데이트하세요."
+      "attachmentNeedsUpdate": "다른 앱에서 채팅 첨부 파일을 열려면 APIMes 모바일을 업데이트하세요.",
+      "offline": "파일을 다 받기 전에 컴퓨터와의 연결이 끊겼습니다. 다시 연결한 후 재시도하세요.",
+      "timeout": "다운로드가 너무 오래 걸렸습니다. 네트워크를 확인한 후 재시도하세요.",
+      "noSpace": "휴대폰 저장 공간이 부족합니다. 공간을 확보한 후 재시도하세요.",
+      "unavailable": "컴퓨터가 이 파일을 읽지 못했습니다. 삭제되었거나 변경되었거나 너무 클 수 있습니다.",
+      "viewerFailed": "파일은 다운로드되었지만 휴대폰에서 파일을 표시할 앱을 시작하지 못했습니다."
     },
     "unsavedEditsOffer": {
       "changedSince": "{{time}} 편집 이후 데스크톱에서 변경됨",

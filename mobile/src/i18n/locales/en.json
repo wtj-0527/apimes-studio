@@ -2957,7 +2957,12 @@
       "needsNewerOrca": "Opening Office documents needs a newer version.",
       "noViewer": "No app on this phone can open this document",
       "tooLarge": "Files larger than 256 MB can’t be opened on the phone",
-      "attachmentNeedsUpdate": "Update APIMes Mobile to open chat attachments in another app."
+      "attachmentNeedsUpdate": "Update APIMes Mobile to open chat attachments in another app.",
+      "offline": "The connection to your computer dropped before the file arrived. Reconnect, then retry.",
+      "timeout": "The download took too long. Check the network, then retry.",
+      "noSpace": "This phone is out of space. Free some up, then retry.",
+      "unavailable": "The computer couldn’t read this file. It may have been removed or changed, or be too large.",
+      "viewerFailed": "The file downloaded, but the phone couldn’t start an app to show it."
     },
     "fileExplorerRow": {
       "loading": "Loading…",

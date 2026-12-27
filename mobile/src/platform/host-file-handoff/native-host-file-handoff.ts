@@ -3,6 +3,7 @@ import { AppState, Platform } from 'react-native'
 import { File as FsFile } from 'expo-file-system'
 import { useFocusEffect, useNavigation } from 'expo-router'
 import { safeStageBasename } from './safe-stage-basename'
+import type { AttachmentTextRead } from '../../../../src/shared/attachment-text/attachment-text-source'
 import { attachmentBase64Ranges } from '../../../../src/shared/agent-session/agent-session-attachment-paged-read'
 import {
   createMobileChatAttachmentReader,
@@ -48,6 +49,23 @@ export function hostFileRequestPath(request: HostFileRequest): string {
   return 'attachmentPath' in request ? request.attachmentPath : request.relativePath
 }
 
+// A slow link can miss one range's deadline while still connected; ask again rather than drop the file.
+const RANGE_ATTEMPTS = 3
+
+function patientReader(read: AttachmentTextRead): AttachmentTextRead {
+  return async (request, signal) => {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await read(request, signal)
+      } catch (error) {
+        if (attempt === RANGE_ATTEMPTS || signal?.aborted || !/timed? ?out/i.test(String(error))) {
+          throw error
+        }
+      }
+    }
+  }
+}
+
 // A chat attachment lives in the host's attachment store, read by range like the page's preview.
 async function downloadChatAttachment(
   client: RpcClient,
@@ -57,7 +75,7 @@ async function downloadChatAttachment(
   download: boolean,
   onProgress?: (bytes: number, total: number) => void
 ): Promise<string> {
-  const read = createMobileChatAttachmentReader(client)
+  const read = patientReader(createMobileChatAttachmentReader(client))
   let written = 0
   for await (const range of attachmentBase64Ranges(
     (request) => read(download ? { ...request, download: true } : request, signal),

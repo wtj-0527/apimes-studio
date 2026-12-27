@@ -29,12 +29,13 @@ const stage = z.enum([
   'no_handler',
   'record_write',
   'record_read',
-  'resume'
+  'resume',
+  'launch'
 ])
 const route = z.enum(['direct', 'lan', 'tailscale', 'relay', 'p2p', 'unknown'])
 const failure = z.object({
   at: z.number().int().nonnegative(),
-  operation: z.enum(['pair', 'download']),
+  operation: z.enum(['pair', 'download', 'view']),
   reason: z.enum(['timeout', 'refused', 'offline', 'storage', 'interrupted', 'failed']),
   steps: z.array(z.tuple([stage, route, z.number().int().nonnegative()])).max(12)
 })

@@ -3062,7 +3062,12 @@
       "needsNewerOrca": "Office belgelerini açmak daha yeni bir sürüm gerektirir.",
       "noViewer": "Bu telefonda bu belgeyi açabilen bir uygulama yok",
       "tooLarge": "256 MB’tan büyük dosyalar telefonda açılamaz",
-      "attachmentNeedsUpdate": "Sohbet eklerini başka bir uygulamada açmak için APIMes Mobile'ı güncelleyin."
+      "attachmentNeedsUpdate": "Sohbet eklerini başka bir uygulamada açmak için APIMes Mobile'ı güncelleyin.",
+      "offline": "Dosya ulaşmadan bilgisayarınızla bağlantı kesildi. Yeniden bağlanıp tekrar deneyin.",
+      "timeout": "İndirme çok uzun sürdü. Ağı denetleyip tekrar deneyin.",
+      "noSpace": "Telefonda yer kalmadı. Yer açıp tekrar deneyin.",
+      "unavailable": "Bilgisayar bu dosyayı okuyamadı. Silinmiş, değiştirilmiş veya çok büyük olabilir.",
+      "viewerFailed": "Dosya indirildi, ancak telefon onu gösterecek bir uygulama başlatamadı."
     },
     "unsavedEditsOffer": {
       "changedSince": "Düzenlemelerinizden ({{time}}) sonra masaüstünde değişti",

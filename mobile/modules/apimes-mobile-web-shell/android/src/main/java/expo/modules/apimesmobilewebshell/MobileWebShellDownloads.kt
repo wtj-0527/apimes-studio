@@ -118,10 +118,19 @@ internal fun openSavedFile(activity: Activity, uri: Uri, name: String, mime: Str
     setDataAndType(uri, viewerMime(name, mime))
     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
   }
+  startViewer(activity, view, "native_open_no_app")
+}
+
+/** Every open goes through the "Open with" chooser: launching the default app directly can be refused by the phone. */
+internal fun startViewer(activity: Activity, view: Intent, noAppCode: String) {
   if (view.resolveActivity(activity.packageManager) == null) {
-    throw CodedException("native_open_no_app", "No installed app opens ${view.type}", null)
+    throw CodedException(noAppCode, "No installed app opens ${view.type}", null)
   }
-  activity.startActivity(Intent.createChooser(view, null))
+  try {
+    activity.startActivity(Intent.createChooser(view, null))
+  } catch (error: RuntimeException) {
+    throw CodedException("native_viewer_failed", "The phone did not start an app for ${view.type}", error)
+  }
 }
 
 /** `size` is what was saved, or negative for a record that predates sizes; a shorter file no longer has it all. */

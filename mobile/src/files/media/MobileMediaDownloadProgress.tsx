@@ -1,4 +1,5 @@
 import { ActivityIndicator, Text, View } from 'react-native'
+import { MobileStateButton } from '../../components/feedback/MobileStateView'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useThemedStyles } from '../../theme/themed-styles'
@@ -9,11 +10,13 @@ import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
 export function MobileMediaDownloadProgress({
   bytes,
   total,
-  loadingLabel
+  loadingLabel,
+  onCancel
 }: {
   bytes: number
   total: number
   loadingLabel: string
+  onCancel?: () => void
 }) {
   const styles = useThemedStyles(filePreviewStylesSheet)
   const colors = useMobileColors()
@@ -35,6 +38,9 @@ export function MobileMediaDownloadProgress({
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
         </View>
+      ) : null}
+      {onCancel ? (
+        <MobileStateButton label={t('common.cancel', 'Cancel')} onPress={onCancel} />
       ) : null}
     </View>
   )
