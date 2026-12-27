@@ -34148,7 +34148,6 @@
         "title": "Verify your email",
         "sent": "Enter the 6-digit code we sent to {{email}}.",
         "sending": "Sending a code to your account’s email…",
-        "notSent": "No code was sent.",
         "code": "Code",
         "website": "Open website",
         "again": "Send again",

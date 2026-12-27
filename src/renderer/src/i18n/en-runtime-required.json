@@ -2095,9 +2095,6 @@
       "youAndOthers_other": "You and {{count}} others"
     },
     "share": {
-      "email": {
-        "notSent": "No code was sent."
-      },
       "ownersComputer": "{{name}}’s computer",
       "review": {
         "files_one": "{{count}} file",
