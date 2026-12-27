@@ -1,8 +1,8 @@
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import { revealInFileManager } from '@/lib/files/os-open/reveal-in-file-manager'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../../shared/execution-host/execution-host'
-import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { forgetSavedBotFile } from './bot-file-download-store'
 
 /** A copy saved on this computer, whichever computer the chat's file came from. */

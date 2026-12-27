@@ -97,7 +97,11 @@ describe('BotFileCardView', () => {
 describe('a file from another computer', () => {
   // The chat's file is on the paired computer; every path below is on this one.
   const target = { kind: 'environment', environmentId: 'office' } as const
-  const runtimeContext = { target } as RuntimeFileOperationArgs
+  const runtimeContext: RuntimeFileOperationArgs = {
+    target,
+    worktreeId: null,
+    worktreePath: null
+  }
   const store = '/srv/agent-session-attachments/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f'
   const startDownloadedFile = vi.fn()
   const finishDownloadedFile = vi.fn()

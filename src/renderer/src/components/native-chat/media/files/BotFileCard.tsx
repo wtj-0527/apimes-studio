@@ -16,7 +16,7 @@ import {
   formatDownloadAmount,
   formatDownloadSpeed
 } from '../../../../../../shared/attachment-text/download-progress'
-import { verbatim } from '../../../../../../shared/branding/apimes-brand'
+import { verbatim } from '#shared/branding/apimes-brand'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { basename, dirname } from '@/lib/path'
 import {

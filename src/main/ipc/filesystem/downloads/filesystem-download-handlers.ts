@@ -43,7 +43,7 @@ export function registerFilesystemDownloadHandlers(
     if (result.canceled || !result.filePath) {
       return null
     }
-    rememberDownloadFolder(result.filePath)
+    await rememberDownloadFolder(result.filePath)
     await context.approvePickedPath?.(result.filePath).catch(() => {})
     return result.filePath
   }

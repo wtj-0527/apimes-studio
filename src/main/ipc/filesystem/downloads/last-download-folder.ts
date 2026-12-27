@@ -1,8 +1,8 @@
 import { app } from 'electron'
 import { readFile, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { withTimeout } from '../../../../shared/concurrency/promise-timeout-fallback'
-import { writeFileAtomically } from '../../../filesystem/atomic-file-publication'
+import { withTimeout } from '#shared/concurrency/promise-timeout-fallback'
+import { durableWriteTempPath, writeFileDurable } from '../../../filesystem/durable-file-write'
 
 const FILE_NAME = 'last-download-folder.json'
 // An unplugged drive or offline share must not hold the save dialog back.
@@ -39,9 +39,10 @@ export async function downloadDialogPath(name: string): Promise<string> {
   return join((await lastDownloadFolder()) ?? app.getPath('downloads'), name)
 }
 
-export function rememberDownloadFolder(destinationPath: string): void {
+export async function rememberDownloadFolder(destinationPath: string): Promise<void> {
   try {
-    writeFileAtomically(recordPath(), JSON.stringify({ folder: dirname(destinationPath) }))
+    const record = JSON.stringify({ folder: dirname(destinationPath) })
+    await writeFileDurable(durableWriteTempPath(recordPath()), recordPath(), record)
   } catch (error) {
     console.warn('[downloads] Could not remember the save folder:', error)
   }
