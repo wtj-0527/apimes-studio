@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -16,7 +17,6 @@ import android.provider.MediaStore
 import com.facebook.react.bridge.Arguments
 import expo.modules.kotlin.exception.CodedException
 
-private const val STORAGE = "com.android.externalstorage.documents"
 private data class Folder(val uri: Uri, val label: String, val grant: Boolean)
 
 private fun Context.savedFolder(file: Uri, tree: Uri?, labels: Map<String, String>): Folder {
@@ -90,15 +90,33 @@ private fun Context.systemHandlers(intent: Intent): List<Intent> {
   }
 }
 
+private const val VIVO_FILE_MANAGER = "com.android.filemanager"
+
+@Suppress("DEPRECATION")
+private fun Context.vivoFileManagerVersion(): Long? = if (!isVivo(Build.MANUFACTURER)) null else runCatching {
+  val info = packageManager.getPackageInfo(VIVO_FILE_MANAGER, 0)
+  if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+}.getOrNull()
+
+/** Proven on a phone exactly as written: given a file's path instead, it shows the storage root. */
+@Suppress("DEPRECATION")
+private fun Context.vivoFolderIntent(folder: Uri): Intent? {
+  val path = vivoFolderPath(vivoFileManagerVersion(), folder.authority, DocumentsContract.getDocumentId(folder),
+    Environment.getExternalStorageDirectory().absolutePath) ?: return null
+  return Intent("com.android.filemanager.FILE_OPEN").setPackage(VIVO_FILE_MANAGER)
+    .putExtra("FilePathToBeOpenAfterScan", path)
+    .putExtra("com.iqoo.secure", true)
+    .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+    .takeIf { systemHandlers(it).isNotEmpty() }
+}
+
 /** Intents that name the folder itself. `readable`: a file manager can be handed, or already has, access to it. */
 private fun Context.folderIntents(route: FolderRoute, folder: Uri, readable: (String) -> Boolean): List<Intent> {
+  if (route == FolderRoute.VIVO_FOLDER) return listOfNotNull(vivoFolderIntent(folder))
   val view = Intent(Intent.ACTION_VIEW).setDataAndType(folder, DocumentsContract.Document.MIME_TYPE_DIR)
   return systemHandlers(view).filter {
     val pkg = it.component?.packageName.orEmpty()
-    when (route) {
-      FolderRoute.DIRECTORY -> pkg in fileManagers && readable(pkg)
-      FolderRoute.DOCUMENTS_UI -> pkg in documentsUi
-    }
+    if (route == FolderRoute.DIRECTORY) pkg in fileManagers && readable(pkg) else pkg in documentsUi
   }
 }
 
@@ -111,6 +129,7 @@ internal fun canOpenFolders(context: Context): Boolean {
 private fun Activity.launchFolder(folder: Folder): List<FolderAttempt> =
   openDownloadLocation(folderRoutes(Build.MANUFACTURER)) { route ->
     val intents = when (route) {
+      FolderRoute.VIVO_FOLDER -> folderIntents(route, folder.uri) { true }
       FolderRoute.DIRECTORY -> folderIntents(route, folder.uri) { pkg ->
         // MediaStore ownership gives us no grant to forward for an external-storage document.
         folder.grant || packageManager.checkPermission(
@@ -147,7 +166,9 @@ internal fun folderOpenLog(context: Context): List<String> =
 private fun Context.recordFolderOpen(source: String, custom: Boolean, attempts: List<FolderAttempt>) {
   val app = applicationContext
   val at = System.currentTimeMillis()
-  fun line(after: String) = folderLogLine(at, source, custom, Build.VERSION.SDK_INT, Build.MANUFACTURER, attempts, after)
+  val manager = vivoFileManagerVersion()
+  fun line(after: String) =
+    folderLogLine(at, source, custom, Build.VERSION.SDK_INT, Build.MANUFACTURER, manager, attempts, after)
   fun save(edit: (List<String>) -> List<String>) = synchronized(FOLDER_LOG) {
     app.folderLog().edit().putString("log", edit(folderOpenLog(app)).joinToString("\n")).apply()
   }

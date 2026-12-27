@@ -1907,6 +1907,7 @@
     "botFile": {
       "open": "Abrir",
       "openFolder": "Abrir pasta",
+      "openWith": "Abrir com…",
       "viewLocation": "Ver local salvo",
       "saveLocation": "Local do arquivo",
       "saveTo": "Salvar em…",

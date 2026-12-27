@@ -62,5 +62,8 @@ setAppTokenSource({
   token: appAttestation.token,
   refresh: appAttestation.refresh,
   status: appAttestation.status,
+  retrying: appAttestation.retrying,
+  lastFailure: appAttestation.lastFailure,
+  subscribe: appAttestation.subscribe,
   installId: phoneInstallId.current
 })

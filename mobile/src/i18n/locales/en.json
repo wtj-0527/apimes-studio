@@ -5590,7 +5590,8 @@
       "unavailable": "Cannot read the saved file right now",
       "videoTooLarge": "This video is too large to play here. Download it to watch.",
       "playVideo": "Play",
-      "enlargeVideo": "Full screen"
+      "enlargeVideo": "Full screen",
+      "openWith": "Open with…"
     }
   },
   "sourceControl": {
@@ -10917,9 +10918,6 @@
     },
     "route": {
       "allowedTitle": "Routes this phone may use",
-      "lanHint": "Same Wi-Fi or Tailscale; the fastest",
-      "p2pHint": "Direct across networks, without the relay",
-      "relayHint": "Reaches from any network; the fallback",
       "lan": "LAN direct"
     }
   },

@@ -21,12 +21,12 @@ class DownloadFolderPolicyTest {
   }
 
   @Test fun aFolderOpensOnlyInAnAppThatWasGivenIt() {
-    // vivo's file manager accepts the request, then shows the storage root.
-    for (maker in listOf("vivo", "VIVO")) assertEquals(listOf(FolderRoute.DOCUMENTS_UI), folderRoutes(maker))
-    assertEquals(listOf(FolderRoute.DIRECTORY, FolderRoute.DOCUMENTS_UI), folderRoutes("samsung"))
-
-    val absent = openDownloadLocation(folderRoutes("vivo")) { FolderLaunch.NONE }
-    assertEquals(listOf(FolderAttempt(FolderRoute.DOCUMENTS_UI, FolderLaunch.NONE)), absent)
+    for (maker in listOf("vivo", "VIVO", "iQOO")) {
+      assertEquals(listOf(FolderRoute.VIVO_FOLDER, FolderRoute.DOCUMENTS_UI), folderRoutes(maker))
+    }
+    for (maker in listOf("samsung", "OPPO", "Xiaomi", "HUAWEI", "Google")) {
+      assertEquals(listOf(FolderRoute.DIRECTORY, FolderRoute.DOCUMENTS_UI), folderRoutes(maker))
+    }
 
     val second = openDownloadLocation(folderRoutes("xiaomi")) {
       if (it == FolderRoute.DIRECTORY) FolderLaunch.FAILED else FolderLaunch.STARTED
@@ -37,11 +37,43 @@ class DownloadFolderPolicyTest {
     assertEquals(listOf(FolderAttempt(FolderRoute.DIRECTORY, FolderLaunch.STARTED)), first)
   }
 
+  @Test fun vivoFallsBackToTheSystemFilesScreenWhenItsManagerIsMissingOrFails() {
+    for (result in listOf(FolderLaunch.NONE, FolderLaunch.FAILED)) {
+      val attempts = openDownloadLocation(folderRoutes("vivo")) {
+        if (it == FolderRoute.VIVO_FOLDER) result else FolderLaunch.STARTED
+      }
+      assertEquals(listOf(FolderAttempt(FolderRoute.VIVO_FOLDER, result),
+        FolderAttempt(FolderRoute.DOCUMENTS_UI, FolderLaunch.STARTED)), attempts)
+    }
+    val opened = openDownloadLocation(folderRoutes("vivo")) { FolderLaunch.STARTED }
+    assertEquals(listOf(FolderAttempt(FolderRoute.VIVO_FOLDER, FolderLaunch.STARTED)), opened)
+  }
+
+  @Test fun vivoIsGivenAPathOnlyOnATestedVersionAndForTheMainStorage() {
+    val root = "/storage/emulated/0"
+    fun path(version: Long?, id: String, authority: String = STORAGE) =
+      vivoFolderPath(version, authority, id, root)
+    val saved = "primary:Download/APIMes"
+    assertEquals("/storage/emulated/0/Download/APIMes", path(100017000, saved))
+    assertEquals("/storage/emulated/0/Download/APIMes", path(100017001, saved))
+    assertEquals("/storage/emulated/0/Documents/我的 文件", path(100017000, "primary:Documents/我的 文件"))
+
+    assertEquals(null, path(100016999, saved))
+    assertEquals(null, path(null, saved))
+    for (id in listOf("1A2B-3C4D:Download", "home:APIMes", "primary:", "primary:../x", "primary:a//b")) {
+      assertEquals(id, null, path(100017000, id))
+    }
+    assertEquals(null, path(100017000, saved, authority = "com.example.cloud.documents"))
+  }
+
   @Test fun aLoggedTapKeepsTheFormatTheReportAccepts() {
     val attempts = listOf(
       FolderAttempt(FolderRoute.DIRECTORY, FolderLaunch.NONE), FolderAttempt(FolderRoute.DOCUMENTS_UI, FolderLaunch.STARTED))
     assertEquals("1798300000000 chat default sdk35 oppo1 directory:none,documents_ui:started left",
-      folderLogLine(1798300000000, "chat", false, 35, "OPPO/ 1", attempts, "left"))
+      folderLogLine(1798300000000, "chat", false, 35, "OPPO/ 1", null, attempts, "left"))
+    val vivo = listOf(FolderAttempt(FolderRoute.VIVO_FOLDER, FolderLaunch.STARTED))
+    assertEquals("1798300000000 files custom sdk36 vivo fm100017000 vivo_folder:started left",
+      folderLogLine(1798300000000, "files", true, 36, "vivo", 100017000, vivo, "left"))
   }
 
   @Test fun mediaStoreMovesFollowTheCurrentParentAndMissingMetadataUsesTheSavedFolder() {

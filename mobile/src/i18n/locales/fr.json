@@ -1907,6 +1907,7 @@
     "botFile": {
       "open": "Ouvrir",
       "openFolder": "Ouvrir le dossier",
+      "openWith": "Ouvrir avec…",
       "viewLocation": "Emplacement",
       "saveLocation": "Emplacement du fichier",
       "saveTo": "Enregistrer dans…",

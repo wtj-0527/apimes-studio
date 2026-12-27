@@ -52,11 +52,6 @@ export function NetworkContent({
   const { preferences } = useDesktopAccess()
   const outgoing = devices.some((d) => d.environmentId)
   const disabled = preferences && !desktopRoutes.some((route) => preferences[route])
-  const hints = {
-    direct: t('computers.lanHint', 'Same Wi-Fi or Tailscale; the fastest'),
-    peer: t('computers.p2pHint', 'Direct across networks, without the relay'),
-    relay: t('computers.relayHint', 'Reaches from any network; the fallback')
-  }
   async function apply(command: DesktopCommand) {
     const result = await desktopRequest(command)
     if (!result.enabled || result.error) {
@@ -131,11 +126,10 @@ export function NetworkContent({
             <div key={route}>
               <div className="flex items-center gap-3 px-2 py-2 text-sm">
                 <span
-                  className="min-w-0 flex-1 select-none"
+                  className="flex min-w-0 flex-1 select-none"
                   onClick={inPopover && route === 'peer' ? tapPeer : undefined}
                 >
                   <DesktopRouteLabel icon route={route} />
-                  <span className="block pl-5 text-xs text-muted-foreground">{hints[route]}</span>
                 </span>
                 <Switch
                   checked={preferences[route]}

@@ -46,7 +46,7 @@ export class RelayReconnectController {
   private readonly retryTimer: RelayRetryTimer
   private readonly credentials = new RelayCredentialEligibility(() => this.dependencies.now())
   private readonly delays = new RelayRetryDelays((length) => this.dependencies.randomBytes(length))
-  private readonly evidence = new RelayRecoveryEvidence(this.delays, () => this.dependencies.now())
+  readonly evidence = new RelayRecoveryEvidence(this.delays, () => this.dependencies.now())
 
   constructor(
     private readonly dependencies: RelayReconnectDependencies,

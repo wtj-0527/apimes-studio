@@ -1907,6 +1907,7 @@
     "botFile": {
       "open": "Abrir",
       "openFolder": "Abrir carpeta",
+      "openWith": "Abrir con…",
       "viewLocation": "Ver ubicación",
       "saveLocation": "Ubicación del archivo",
       "saveTo": "Guardar en…",

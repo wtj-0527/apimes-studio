@@ -1883,6 +1883,7 @@
       "needsUpdate": "更新 App 後才能儲存檔案",
       "open": "開啟",
       "openFolder": "開啟所在資料夾",
+      "openWith": "用其他應用程式開啟",
       "viewLocation": "查看儲存位置",
       "saveLocation": "儲存位置",
       "saveTo": "另存到⋯",
@@ -10851,9 +10852,6 @@
     },
     "route": {
       "lan": "區域網路直連",
-      "lanHint": "同一 Wi-Fi 或 Tailscale，最快",
-      "p2pHint": "不同網路也能直連，不經中繼",
-      "relayHint": "任何網路都能連，作為備援",
       "allowedTitle": "允許使用的線路"
     }
   },

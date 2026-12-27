@@ -1,3 +1,4 @@
+import type { HostCatalogEntry } from '../host-catalog/host-profile'
 import type { Translate } from '../i18n/mobile-i18n'
 import type { RelayHostReachability } from '../transport/relay/relay-host-reachability'
 import type { MobileConnectionPath } from '../transport/connection/stable-logical-rpc-client'
@@ -70,6 +71,53 @@ export function classifyHomeHostConnection(
     t
   )
   return { state, verdict }
+}
+
+/** What an unreadable or missing pairing says, ahead of any connection verdict. */
+export function pairingCredentialVerdict(
+  status: HostCatalogEntry['credentialStatus'] | undefined,
+  t: Translate
+): ConnectionVerdict | null {
+  switch (status) {
+    case 'missing':
+      return {
+        kind: 'auth-failed',
+        label: t('components.hostCard.pairingInvalid', 'Pairing invalid')
+      }
+    case 'temporarily-unavailable':
+      return {
+        kind: 'warning',
+        label: t(
+          'components.hostCard.pairingTemporarilyUnavailable',
+          'Pairing temporarily unavailable'
+        )
+      }
+    case 'ready':
+    case undefined:
+      return null
+  }
+}
+
+/** A computer's row reduced to the state whose dot matches it: amber dialing or warning, red for an error. */
+export function homeHostDotState(
+  state: ConnectionState,
+  verdict: ConnectionVerdict
+): ConnectionState {
+  switch (verdict.kind) {
+    case 'unreachable':
+    case 'auth-failed':
+      return 'auth-failed'
+    case 'warning':
+      return 'reconnecting'
+    case 'normal':
+      return state === 'connected' || !isConnectionDialing(verdict) ? state : 'connecting'
+  }
+}
+
+/** Home's one dot for all computers: online, else still connecting, else the worst of the rest. */
+export function homeFleetDotState(states: readonly ConnectionState[]): ConnectionState {
+  const order: ConnectionState[] = ['connected', 'connecting', 'reconnecting', 'auth-failed']
+  return order.find((state) => states.includes(state)) ?? 'disconnected'
 }
 
 /** Paired desktops that answer nothing until something changes: not connected and not dialing, as

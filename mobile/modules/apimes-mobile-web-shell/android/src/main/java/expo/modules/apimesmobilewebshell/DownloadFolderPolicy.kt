@@ -1,17 +1,36 @@
 package expo.modules.apimesmobilewebshell
 
 /** Ways to open one particular folder. A file manager's first page is not one: it shows the storage root. */
-internal enum class FolderRoute { DIRECTORY, DOCUMENTS_UI }
+internal enum class FolderRoute { VIVO_FOLDER, DIRECTORY, DOCUMENTS_UI }
 
 /** STARTED: another app took the folder, which is all Android reports. NONE: no app here takes it. */
 internal enum class FolderLaunch { STARTED, FAILED, NONE }
 
 internal data class FolderAttempt(val route: FolderRoute, val result: FolderLaunch)
 
-/** vivo's file manager opens at the storage root whatever it is asked for, so its phones use the system Files screen. */
+internal fun isVivo(manufacturer: String) = manufacturer.lowercase() in listOf("vivo", "iqoo")
+
 internal fun folderRoutes(manufacturer: String): List<FolderRoute> =
-  if (manufacturer.equals("vivo", true)) listOf(FolderRoute.DOCUMENTS_UI)
+  if (isVivo(manufacturer)) listOf(FolderRoute.VIVO_FOLDER, FolderRoute.DOCUMENTS_UI)
   else listOf(FolderRoute.DIRECTORY, FolderRoute.DOCUMENTS_UI)
+
+/**
+ * com.android.filemanager 10.0.17.0, seen opening the folder on a V2324HA with Android 16.
+ * An older version may show the storage root instead, and Android would not tell us.
+ */
+internal const val VIVO_FOLDER_TESTED_VERSION = 100017000L
+
+internal const val STORAGE = "com.android.externalstorage.documents"
+
+/** The real path to hand vivo's file manager, or null when it is too old or the folder is not in the phone's main storage. */
+internal fun vivoFolderPath(
+  version: Long?, authority: String?, documentId: String, root: String
+): String? {
+  if (version == null || version < VIVO_FOLDER_TESTED_VERSION) return null
+  if (authority != STORAGE || !documentId.startsWith("primary:")) return null
+  val path = documentId.removePrefix("primary:").trimEnd('/')
+  return if (path.split('/').any { it.isEmpty() || it == "." || it == ".." }) null else "$root/$path"
+}
 
 internal fun openDownloadLocation(
   routes: List<FolderRoute>, launch: (FolderRoute) -> FolderLaunch
@@ -26,11 +45,13 @@ internal fun openDownloadLocation(
 
 /** One tap for the diagnostics report: never a file name, path or URI. */
 internal fun folderLogLine(
-  at: Long, source: String, custom: Boolean, sdk: Int, manufacturer: String, attempts: List<FolderAttempt>, after: String
+  at: Long, source: String, custom: Boolean, sdk: Int, manufacturer: String, managerVersion: Long?,
+  attempts: List<FolderAttempt>, after: String
 ): String {
   val maker = manufacturer.lowercase().filter { it in 'a'..'z' || it in '0'..'9' }.take(20).ifEmpty { "unknown" }
+  val manager = managerVersion?.let { " fm$it" }.orEmpty()
   val tried = attempts.joinToString(",") { "${it.route.name.lowercase()}:${it.result.name.lowercase()}" }
-  return "$at $source ${if (custom) "custom" else "default"} sdk$sdk $maker $tried $after"
+  return "$at $source ${if (custom) "custom" else "default"} sdk$sdk $maker$manager $tried $after"
 }
 
 internal fun downloadRelativePath(path: String?): String =

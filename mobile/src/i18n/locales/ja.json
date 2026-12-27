@@ -1845,6 +1845,7 @@
     "botFile": {
       "open": "開く",
       "openFolder": "フォルダを開く",
+      "openWith": "別のアプリで開く",
       "viewLocation": "保存場所を表示",
       "saveLocation": "保存場所",
       "saveTo": "別の場所に保存…",

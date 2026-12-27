@@ -1,3 +1,4 @@
+import { subscribeAppCheck } from '../../app-attestation/app-token-source'
 import { MobileEndpointNudgeRouter } from './mobile-endpoint-nudge-router'
 import { DirectReturnProbe } from '../relay/mobile-direct-return-probe'
 import { sampleRoundTripMs } from '../relay/mobile-direct-path-latency'
@@ -170,7 +171,16 @@ export function bindSupervisorLogicalState(
   ) {
     handleSupervisorLogicalStateChange({ state: 'connected', ...runtime })
   }
-  return unsubscribe
+  // An app token that lands mid-backoff is worth a dial now, not at the end of the wait.
+  const unsubscribeAppCheck = subscribeAppCheck(() => {
+    if (runtime.relayReconnect.evidence.syncAppCheck()) {
+      runtime.relayReconnect.restartBackoff()
+    }
+  })
+  return () => {
+    unsubscribeAppCheck()
+    unsubscribe()
+  }
 }
 
 function handleSupervisorLogicalStateChange(

@@ -1729,6 +1729,7 @@
     "botFile": {
       "open": "Aç",
       "openFolder": "Klasörü aç",
+      "openWith": "Birlikte aç…",
       "viewLocation": "Konumu göster",
       "saveLocation": "Kayıt konumu",
       "saveTo": "Şuraya kaydet…",
