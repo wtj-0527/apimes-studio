@@ -125,7 +125,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     columnGap: spacing.xsm,
     rowGap: spacing.xxs
   },
-  title: { flexShrink: 1 },
+  // minWidth: a long word with no spaces breaks instead of running past the card.
+  title: { flexShrink: 1, minWidth: 0 },
   badge: {
     ...type.badge,
     overflow: 'hidden',

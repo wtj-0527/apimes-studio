@@ -16,6 +16,9 @@ import { rereadMobileBotQuestion } from './mobile-bot-question-reads'
 
 export type MobileBotQuestionTarget = { hostKey: string; uid: string; questionId: string }
 
+/** The chat an answer was given in: the one that asked, or the item's own chat, which shows the ask too. */
+export type MobileBotQuestionPlace = 'asking-chat' | 'item-chat'
+
 /** Null where the host can't take an answer by its question: it goes through the item's page. */
 export function useMobileBotQuestionSupport(): { requestIds: boolean; skills: boolean } | null {
   const questionIds = useOptionalRouteCapability(BOTS_ITEM_COMMENT_QUESTION_ID_RUNTIME_CAPABILITY)
@@ -24,13 +27,34 @@ export function useMobileBotQuestionSupport(): { requestIds: boolean; skills: bo
   return questionIds ? { requestIds, skills } : null
 }
 
+const ITEM_CHAT = 'item-chat:'
+
+/** Names the send and where it was made, which the host keeps on the answer. */
+export const mobileBotQuestionRequestId = (
+  questionId: string,
+  once: string,
+  place: MobileBotQuestionPlace
+): string => `chat-question:${questionId}:${place === 'item-chat' ? ITEM_CHAT : ''}${once}`
+
+/** The chat an answer was given in; null for one given elsewhere (the item's page, the desktop, Slack). */
+export function mobileBotQuestionAnsweredIn(
+  questionId: string,
+  requestId: string | null
+): MobileBotQuestionPlace | null {
+  const sent = `chat-question:${questionId}:`
+  if (!requestId?.startsWith(sent)) {
+    return null
+  }
+  // Older phones named no chat: the asking one, which acts on the answer, shows it.
+  return requestId.startsWith(ITEM_CHAT, sent.length) ? 'item-chat' : 'asking-chat'
+}
+
 /** What went wrong, or null once the host took it. */
-export const mobileBotQuestionRequestId = (questionId: string, once: string): string =>
-  `chat-question:${questionId}:${once}`
 
 export async function sendMobileBotQuestionAnswer({
   client,
   target: { hostKey, uid, questionId },
+  place,
   text,
   skills,
   once,
@@ -41,6 +65,7 @@ export async function sendMobileBotQuestionAnswer({
 }: {
   client: RpcClient | null
   target: MobileBotQuestionTarget
+  place: MobileBotQuestionPlace
   text: string
   /** Skills picked in the message box, by the file the bot loads. */
   skills?: readonly BotItemCommentSkill[]
@@ -60,7 +85,7 @@ export async function sendMobileBotQuestionAnswer({
     return t('chat.question.notSent', 'Couldn’t send your answer. Try again.')
   }
   const now = mobileBotQuestionState(questionId, fresh)
-  const requestId = mobileBotQuestionRequestId(questionId, once)
+  const requestId = mobileBotQuestionRequestId(questionId, once, place)
   if (
     again &&
     now.kind === 'answered' &&
