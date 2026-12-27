@@ -1,0 +1,177 @@
+// @orca-isolated-worker
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import nacl from 'tweetnacl'
+import { DesktopApi, digest } from './desktop-api'
+import { DesktopControl } from './desktop-control'
+import { DesktopService } from './desktop-pairing'
+import { getMainHttpClient } from '../../network/http-client'
+import { resetServerClockForTests } from '../../network/server-clock'
+import { getOrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
+import { ElectronSecretStore } from '../../host/electron-secret-store'
+import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
+import type { OrcaCloudSession } from '../../orca-profiles/cloud-session/profile-cloud-session-store'
+
+const state = vi.hoisted(() => {
+  const value: { profile: string; session?: OrcaCloudSession } = { profile: '' }
+  return value
+})
+vi.mock('../../orca-profiles/cloud-auth/active-team-capabilities', () => ({
+  getActiveOrcaSessionAccount: () => '1',
+  isActiveCloudFlagOn: () => true,
+  getActiveCloudCapabilities: () => ({}),
+  getActiveOrcaSessionProfile: () => ({
+    id: state.profile,
+    cloud: { userId: '1', cloudProfileId: 'cloud' }
+  })
+}))
+vi.mock('../../orca-profiles/cloud-session/profile-cloud-session-store', () => ({
+  orcaCloudSessionKey: (id: string) => id,
+  readStoredTeamPolicySession: async () => state.session
+}))
+vi.mock('../../orca-profiles/cloud-session/profile-cloud-session-owner', () => ({
+  readCloudSession: () =>
+    state.session ? { status: 'found', session: state.session } : { status: 'missing' },
+  takeCloudSessionTicket: () => 1,
+  commitCloudSessionRotation: (...args: OrcaCloudSession[]) => (state.session = args[4]),
+  signOutRevokedCloudSession: () => {
+    state.session = undefined
+    return true
+  }
+}))
+
+const hour = 3_600_000
+let profiles = 0
+let service: DesktopService | undefined
+beforeEach(() => vi.useFakeTimers({ now: 1_700_000_000_000 }))
+afterEach(() => {
+  service?.stop()
+  resetServerClockForTests()
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+})
+
+function setup(expired: boolean) {
+  state.profile = `profile-${++profiles}`
+  state.session = {
+    accessToken: 'old',
+    refreshToken: `refresh-${profiles}`,
+    expiresAt: Date.now() + (expired ? -1000 : hour),
+    capabilities: { flags: {}, refreshedAt: 1 }
+  }
+  const auth = getOrcaCloudAuthConfig(
+    {
+      APIMES_STUDIO_CLOUD_API_URL: 'https://api.invalid',
+      APIMES_STUDIO_CLOUD_CLIENT_ID: 'fixture'
+    },
+    false,
+    false
+  )
+  if (!auth.configured) {
+    throw new Error('config')
+  }
+  const key = Buffer.alloc(32, 1).toString('base64')
+  const secret = Buffer.from(nacl.sign.keyPair().secretKey).toString('base64')
+  const api = new DesktopApi(
+    auth.config,
+    'unused',
+    '1',
+    { grants: [], revocations: [], secret },
+    'unused',
+    new ElectronSecretStore()
+  )
+  vi.spyOn(api, 'save').mockResolvedValue()
+  const grant = {
+    grantId: 'grant',
+    hostId: digest(key).slice(0, 16),
+    hostKey: api.publicKey,
+    hostPublicKeyB64: key,
+    deviceKey: 'device',
+    deviceId: 'device',
+    name: 'fixture'
+  }
+  api.local.grants.push(grant)
+  const calls = { incoming: 0, refresh: 0, lease: 0 }
+  const cloud = { accepts: 'new', reason: 'invalid_token', refresh: 'ok' }
+  vi.spyOn(getMainHttpClient(), 'fetch').mockImplementation(async (input, init) => {
+    const { pathname } = new URL(input)
+    if (pathname.endsWith('/refresh')) {
+      calls.refresh++
+      if (cloud.refresh !== 'ok') {
+        return Response.json({ error: 'unavailable' }, { status: 503 })
+      }
+      return Response.json({
+        accessToken: 'new',
+        refreshToken: `next-${profiles}`,
+        expiresAt: Date.now() + hour,
+        cloud: { cloudProfileId: 'cloud', userId: '1', email: 'a@example.com' },
+        capabilities: { flags: {}, refreshedAt: 1 }
+      })
+    }
+    const action = pathname.endsWith('/lease') ? 'lease' : 'incoming'
+    calls[action]++
+    if (new Headers(init?.headers).get('authorization') !== `Bearer ${cloud.accepts}`) {
+      return Response.json({ error: cloud.reason }, { status: 401 })
+    }
+    return Response.json({ grantIds: [], ticket: 'fixture', serverNow: Date.now() })
+  })
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the poll only reads the host key.
+  const server = { getE2EEKeypair: () => ({ publicKeyB64: key }) } as OrcaRuntimeRpcServer
+  return { api, grant, calls, cloud, server }
+}
+
+it.each([true, false])(
+  'refreshes a refused login once and keeps asking at the usual pace (expired: %s)',
+  async (expired) => {
+    const { api, server, calls } = setup(expired)
+    service = new DesktopService(api, server)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(calls).toMatchObject({ refresh: 1, incoming: 2 })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(calls).toMatchObject({ refresh: 1, incoming: 12 })
+  }
+)
+
+it('does not end a connection because its login expired between two renewals', async () => {
+  const { api, calls } = setup(true)
+  const lease = { grantId: 'grant', revision: 1 }
+  expect(await api.call('lease', lease)).toMatchObject({ ticket: 'fixture' })
+  expect(calls).toMatchObject({ refresh: 1, lease: 2 })
+})
+
+it.each([
+  ['the account is inactive', 'account_inactive', 'ok'],
+  ['the refresh keeps failing', 'invalid_token', 'down'],
+  ['a refreshed login is refused too', 'invalid_token', 'ok']
+])('asks less and less while %s, and at once after a new login', async (_, reason, refresh) => {
+  const { api, server, grant, calls, cloud } = setup(true)
+  Object.assign(cloud, { accepts: 'none', reason, refresh })
+  service = new DesktopService(api, server)
+  const open = new DesktopControl(api, { ...grant, grantId: 'open', environmentId: 'desk' })
+  service['track'](open.grant, open)
+  await vi.advanceTimersByTimeAsync(30 * 60_000)
+  // Every 2s this was 900 times.
+  expect(calls.incoming).toBeLessThanOrEqual(25)
+  expect(calls.refresh).toBeLessThanOrEqual(25)
+  expect(open.signal.aborted).toBe(false)
+  const before = calls.incoming
+  cloud.accepts = 'signed-in'
+  state.session = { ...state.session!, accessToken: 'signed-in', expiresAt: Date.now() + hour }
+  service.loginChanged()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(calls.incoming).toBe(before + 1)
+  await vi.advanceTimersByTimeAsync(10_000)
+  expect(calls.incoming).toBe(before + 6)
+})
+
+it('asks again at once after the computer wakes', async () => {
+  const { api, server, calls, cloud } = setup(false)
+  Object.assign(cloud, { accepts: 'none', reason: 'account_inactive' })
+  service = new DesktopService(api, server)
+  await vi.advanceTimersByTimeAsync(5 * 60_000)
+  const before = calls.incoming
+  service.suspend(true)
+  service.resume()
+  service.networkChanged()
+  await vi.advanceTimersByTimeAsync(0)
+  expect(calls.incoming).toBe(before + 1)
+})

@@ -64,7 +64,10 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
   desktopLinks.retry = (id) => service?.retry(id)
   desktopLinks.open = (...args) => service?.connect(...args)
   desktopLinks.remove = (id) => service?.removed(id)
-  const stop = onTeamCapabilitiesInvalidated(refresh)
+  const stop = onTeamCapabilitiesInvalidated(() => {
+    service?.loginChanged()
+    void refresh()
+  })
   function recover() {
     invalidateSystemProxyLookupCache()
     if (!service || sleeping || disposed) {

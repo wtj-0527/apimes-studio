@@ -6,6 +6,7 @@ import {
   type DesktopAuthority
 } from './desktop-authorization-response'
 import { desktopFeature } from './desktop-link-features'
+import { loginAfterRefusal } from './desktop-login'
 import { mainSessionFetch } from '../../network/main-session-fetch'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import { randomUUID, createHash } from 'node:crypto'
@@ -130,43 +131,53 @@ export class DesktopApi {
     const auth = profile?.cloud
       ? await readStoredTeamPolicySession(profile.id, this.root)
       : undefined
-    if (
-      !auth ||
-      !profile?.cloud ||
-      !sessionBelongsToProfile(auth, profile.cloud) ||
-      profile.id !== getActiveOrcaSessionProfile(this.root)?.id ||
-      !this.current()
-    ) {
+    const valid = () => profile?.id === getActiveOrcaSessionProfile(this.root)?.id && this.current()
+    if (!auth || !profile?.cloud || !sessionBelongsToProfile(auth, profile.cloud) || !valid()) {
       throw new Error('invalid_token')
     }
-    const payload = Buffer.from(
-      JSON.stringify({
-        ...data,
-        userId: this.userId,
-        version: 1,
-        operationId,
-        issuedAt: serverNow()
-      })
-    ).toString('base64url')
-    const signature = Buffer.from(
-      this.sign(Buffer.from(`apimes-desktop-v1\n${action}\n${payload}`))
-    ).toString('base64url')
-    const independent = action === 'renew' || action === 'watch'
-    const response = await mainSessionFetch(
-      new URL(`/v1/desktop-pairing/${action}`, this.config.apiBaseUrl),
-      {
+    const url = new URL(`/v1/desktop-pairing/${action}`, this.config.apiBaseUrl)
+    const signed = (accessToken: string, id: string): RequestInit => {
+      if (!valid()) {
+        throw new Error('invalid_token')
+      }
+      const payload = Buffer.from(
+        JSON.stringify({
+          ...data,
+          userId: this.userId,
+          version: 1,
+          operationId: id,
+          issuedAt: serverNow()
+        })
+      ).toString('base64url')
+      const signature = Buffer.from(
+        this.sign(Buffer.from(`apimes-desktop-v1\n${action}\n${payload}`))
+      ).toString('base64url')
+      return {
         method: 'POST',
         redirect: 'error',
         headers: {
-          authorization: `Bearer ${auth.accessToken}`,
+          authorization: `Bearer ${accessToken}`,
           'content-type': 'application/json'
         },
-        body: JSON.stringify({ payload, signature, publicKey: this.publicKey }),
-        signal: signal ?? AbortSignal.timeout(14000)
+        body: JSON.stringify({ payload, signature, publicKey: this.publicKey })
       }
-    ).catch((error: unknown) => {
+    }
+    const independent = action === 'renew' || action === 'watch'
+    const limit = signal ?? AbortSignal.timeout(14000)
+    const send = (accessToken: string) =>
+      mainSessionFetch(url, { ...signed(accessToken, operationId), signal: limit })
+    let response = await send(auth.accessToken).catch((error: unknown) => {
       throw independent ? requestFailure(error) : error
     })
+    // Independent renewals treat a refused login as final, which bounds how long access lasts.
+    const login = independent
+      ? undefined
+      : await loginAfterRefusal(response, this.config, this.root, profile, auth)
+    if (login) {
+      void response.body?.cancel().catch(() => {})
+      limit.throwIfAborted()
+      response = await send(login.accessToken)
+    }
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: each reader validates the fields its action returns.
     const result = (await (independent
       ? authorizationBody(response)

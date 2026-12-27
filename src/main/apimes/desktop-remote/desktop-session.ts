@@ -8,8 +8,10 @@ import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
 import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
 import { removeEnvironment } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
-import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
+import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { FirstConnection, nextHold } from './first-connection'
+import { revokeRemote } from './desktop-revocations'
+import { LoginHold } from './desktop-login'
 
 export class DesktopSession {
   protected changes = new RouteChanges()
@@ -151,6 +153,7 @@ export class DesktopSession {
     this.checkIncoming()
   }
   resume = () => {
+    this.login.clear()
     this.controls.forEach((c) => c.wake())
     this.suspended = false
   }
@@ -198,46 +201,9 @@ export class DesktopSession {
         continue
       }
       this.draining.add(r)
-      void this.revokeOne(r)
+      void revokeRemote(this.api, r, (g) => this.forget(g))
         .catch(() => {})
         .finally(() => this.draining.delete(r))
-    }
-  }
-  private async revokeOne(r: { claimId?: string; inviteId?: string }) {
-    const { revocations } = this.api.local
-    try {
-      try {
-        await this.api.call('revoke', r)
-      } catch (e) {
-        if (!r.inviteId || !(e instanceof Error) || e.message !== 'conflict') {
-          throw e
-        }
-        const state = await this.api.call<DesktopPairing>('status', { inviteId: r.inviteId })
-        if (
-          state.inviteId !== r.inviteId ||
-          !state.claimId ||
-          state.hostKey !== this.api.publicKey
-        ) {
-          throw e
-        }
-        r.claimId = state.claimId
-        delete r.inviteId
-        const grant = this.api.local.grants.find((g) => g.grantId === r.claimId)
-        await (grant ? this.forget(grant) : this.api.save())
-        await this.api.call('revoke', r)
-      }
-    } catch (e) {
-      if (
-        !(e instanceof Error) ||
-        !['forbidden', 'revoked', 'expired', 'invite_invalid'].includes(e.message)
-      ) {
-        throw e
-      }
-    }
-    const i = revocations.indexOf(r)
-    if (i !== -1) {
-      revocations.splice(i, 1)
-      await this.api.save()
     }
   }
   protected poll = () => {
@@ -252,11 +218,26 @@ export class DesktopSession {
     this.checkIncoming()
     setTimeout(this.poll, 2000).unref()
   }
+  private login = new LoginHold()
+  /** The saved login changed, by a refresh or a new sign-in. */
+  loginChanged() {
+    if (this.login.active) {
+      this.login.clear()
+      this.checkIncoming()
+    }
+  }
   protected checkIncoming() {
-    if (!this.polling && !this.stopped && !this.suspended && this.api.current()) {
+    if (
+      !this.polling &&
+      !this.login.active &&
+      !this.stopped &&
+      !this.suspended &&
+      this.api.current()
+    ) {
       this.polling = true
       void this.incoming()
-        .catch(() => {})
+        .then(() => this.login.clear())
+        .catch((error) => this.login.refused(error))
         .finally(() => {
           this.polling = false
         })
