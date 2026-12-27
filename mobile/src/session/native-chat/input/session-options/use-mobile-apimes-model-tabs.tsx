@@ -12,13 +12,15 @@ import type { SessionOptionDescriptor } from '../../../../../../src/shared/nativ
 import { tuiAgentDisplayName } from '../../../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 import {
   apimesModelInitialSection,
-  apimesModelSection,
-  apimesModelTabbed
+  apimesModelTabbed,
+  apimesModelTabRows
 } from '../../../../../../src/shared/apimes/apimes/apimes-model-sections'
 
 export type MobileApimesModelTabs = {
   /** The tab strip, or null where the page keeps one list. */
   frequent?: boolean
+  /** The open tab holds one source's models, and so does its search. */
+  oneSource?: boolean
   tabs: React.ReactNode
   /** The model option with only the open tab's models. */
   descriptor: SessionOptionDescriptor | undefined
@@ -47,10 +49,7 @@ export function useMobileApimesModelTabs(
     return { tabs: null, descriptor: model, empty: null }
   }
   const frequent = tab === 'frequent' && !searching
-  const shown =
-    enabled && (searching || frequent)
-      ? choices
-      : choices.filter((choice) => apimesModelSection(choice, agent) === tab)
+  const shown = apimesModelTabRows(choices, tab, agent)
   const name = (agent && tuiAgentDisplayName(agent)) || agent || ''
   const tabs = (
     <MobileSegmentedControl<ModelTab>
@@ -88,6 +87,7 @@ export function useMobileApimesModelTabs(
           )
   return {
     frequent,
+    oneSource: tab !== 'frequent',
     tabs,
     descriptor: { ...model, kind: { ...model.kind, choices: shown } },
     empty

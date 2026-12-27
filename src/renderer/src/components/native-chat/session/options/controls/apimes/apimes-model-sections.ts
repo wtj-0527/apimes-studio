@@ -5,5 +5,6 @@ export {
   apimesModelInitialSection,
   apimesModelSection,
   apimesModelTabbed,
+  apimesModelTabRows,
   type ApimesModelSection
 } from '../../../../../../../../shared/apimes/apimes/apimes-model-sections'

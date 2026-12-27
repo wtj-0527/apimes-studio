@@ -38,6 +38,13 @@ export function useSetupModelHighlight(
         ?.scrollIntoView({ block: 'nearest' })
     }
   }, [reassert, returnTo, value, root, catalogSize])
+  // A list scrolled while browsing would otherwise keep a search's best matches above the fold.
+  useLayoutEffect(() => {
+    const list = query ? root.current?.querySelector('[cmdk-list]') : null
+    if (list) {
+      list.scrollTop = 0
+    }
+  }, [query, root])
   return {
     // The flag spans one event: set before cmdk handles it, cleared once it bubbles past the list.
     command: {

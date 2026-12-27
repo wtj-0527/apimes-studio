@@ -17,10 +17,14 @@ import {
 } from '../../../shared/apimes/apimes/apimes-agent-wiring'
 import type { AgentSessionModelCatalogResult } from '../../../shared/agent-session/agent-session-wire'
 import type { AgentSessionModelOption } from '../../../shared/agent-session/options/model-catalog/agent-session-model-option'
-import type { AgentModelCatalogService } from '../../native-chat/agent-model-catalog/agent-model-catalog-service-contract'
+import type {
+  AgentModelCatalogReadParams,
+  AgentModelCatalogService
+} from '../../native-chat/agent-model-catalog/agent-model-catalog-service-contract'
 import { getAgentSessionOptionCatalog } from '../../../shared/agent-session/options/agent-session-option-catalog'
 import { agentPickerModelFromCatalogModel } from '../../../shared/agent-launch/picker/agent-launch-picker-catalog'
 
+import { familyEfforts } from './apimes-family-efforts'
 import { ownLoginMissing } from './apimes-own-sign-in'
 import { ownModelId, routesModelPerChat } from '../../../shared/apimes/apimes/apimes-model-route'
 
@@ -61,8 +65,17 @@ export function parseApimesModels(body: unknown): ApimesModel[] {
 
 export type ApimesModelList = {
   current: () => Promise<ApimesModel[] | null>
+  /** The request bringing a newer list than `current` last answered; null when none runs. */
+  refreshing: () => Promise<ApimesModel[] | null> | null
   /** APIMes holds an APIMes key for this APIMes (signed in). */
   signedIn: () => boolean
+}
+
+function withinFirstWait<T>(request: Promise<T>): Promise<T | null> {
+  return Promise.race([
+    request,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), FIRST_WAIT_MS).unref?.())
+  ])
 }
 
 /** The signed-in key's models, cached per key; null when APIMes is not signed in to APIMes. */
@@ -107,6 +120,7 @@ export function createApimesModelList(deps: {
   }
 
   return {
+    refreshing: () => inflight?.done ?? null,
     signedIn: () =>
       Boolean(readApimesKey(deps.claudeEnv() ?? {}, deps.baseUrl?.() ?? apimesBaseUrl())),
     async current() {
@@ -124,44 +138,9 @@ export function createApimesModelList(deps: {
         // Serve the previous list while the refresh runs.
         return cached.models
       }
-      return Promise.race([
-        loading,
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), FIRST_WAIT_MS).unref?.())
-      ])
+      return withinFirstWait(loading)
     }
   }
-}
-
-/** Claude models on APIMes take these reasoning levels (王总 12-05). */
-const CLAUDE_EFFORTS = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'xhigh', label: 'Extra high' },
-  { value: 'max', label: 'Max' }
-]
-
-/** GPT models take the same levels with Codex's descriptions, plus Ultra where the agent takes it
- *  (Codex; Claude Code's --effort and Pi's --thinking stop at max). */
-const GPT_EFFORTS = [
-  { value: 'low', label: 'Low', description: 'Fast responses with lighter reasoning' },
-  {
-    value: 'medium',
-    label: 'Medium',
-    description: 'Balances speed and reasoning depth for everyday tasks'
-  },
-  { value: 'high', label: 'High', description: 'Greater reasoning depth for complex problems' },
-  {
-    value: 'xhigh',
-    label: 'Extra high',
-    description: 'Extra high reasoning depth for complex problems'
-  },
-  { value: 'max', label: 'Max', description: 'Maximum reasoning depth for the hardest problems' }
-]
-const ULTRA_EFFORT = {
-  value: 'ultra',
-  label: 'Ultra',
-  description: 'Maximum reasoning with automatic task delegation'
 }
 
 /** Agents whose chats take no reasoning level: MiMo's ACP names a variant as a model of its own
@@ -169,13 +148,6 @@ const ULTRA_EFFORT = {
  *  provider's model, Cline and Hermes none at all (ACP config options checked on 1.0.121, 3.0.76 and
  *  0.18.2). */
 const NO_EFFORT_AGENTS: ReadonlySet<string> = new Set(['mimo-code', 'copilot', 'cline', 'hermes'])
-
-function familyEfforts(agent: string, protocol: ApimesProtocol) {
-  if (protocol === 'messages') {
-    return CLAUDE_EFFORTS
-  }
-  return agent === 'codex' ? [...GPT_EFFORTS, ULTRA_EFFORT] : GPT_EFFORTS
-}
 
 /** The reasoning levels a model offers: the Claude or GPT levels for those families, else what the
  *  agent's own listing (routed to APIMes) or built-in catalog says for that id; else none. */
@@ -326,6 +298,11 @@ export function withOwnSignInOnly(
     : withModels(result, [], now)
 }
 
+type CatalogRead = Pick<
+  AgentModelCatalogReadParams,
+  'agent' | 'verifiedOnly' | 'savedOnly' | 'waitForListing'
+>
+
 /** The catalog service: APIMes's models for the agents it routes once signed in, else each
  *  agent's own models where its own login lists them. */
 export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read' | 'prepareSaved'>>(
@@ -337,21 +314,33 @@ export function withApimesModels<S extends Pick<AgentModelCatalogService, 'read'
     return service
   }
   const extend = async (
-    params: { agent: string; verifiedOnly?: boolean },
+    params: CatalogRead,
     result: AgentSessionModelCatalogResult
-  ): Promise<AgentSessionModelCatalogResult> =>
+  ): Promise<AgentSessionModelCatalogResult> => {
     // A verified-only read asks what the agent itself listed; APIMes's rows prove nothing there.
-    params.verifiedOnly && result.origin === 'unknown'
-      ? result
-      : list.signedIn()
-        ? withApimesModelRows(
-            params.agent,
-            result,
-            await list.current().catch(() => null),
-            Date.now,
-            listsOwnModelsBesideApimes(params.agent) && (await loginMissing(params.agent))
-          )
-        : withOwnSignInOnly(result, Date.now, await loginMissing(params.agent))
+    if (params.verifiedOnly && result.origin === 'unknown') {
+      return result
+    }
+    if (!list.signedIn()) {
+      return withOwnSignInOnly(result, Date.now, await loginMissing(params.agent))
+    }
+    let models = await list.current().catch(() => null)
+    const refreshing = params.savedOnly ? null : list.refreshing()
+    if (refreshing && params.waitForListing) {
+      models = (await withinFirstWait(refreshing)) ?? models
+    }
+    const answer = withApimesModelRows(
+      params.agent,
+      result,
+      models,
+      Date.now,
+      listsOwnModelsBesideApimes(params.agent) && (await loginMissing(params.agent))
+    )
+    // The open picker follows with a waiting read, so a model new on APIMes joins it by itself.
+    return refreshing && !params.waitForListing && apimesAgentWiring(params.agent)
+      ? { ...answer, listingInProgress: true }
+      : answer
+  }
   return {
     ...service,
     read: async (params) => extend(params, await service.read(params)),

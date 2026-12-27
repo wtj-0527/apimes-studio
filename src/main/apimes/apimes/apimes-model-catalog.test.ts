@@ -358,7 +358,8 @@ describe('withApimesModels', () => {
     const service = { read, prepareSaved: read }
     const wrapped = withApimesModels(service, {
       current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol', protocol: 'responses' }],
-      signedIn: () => true
+      signedIn: () => true,
+      refreshing: () => null
     })
     for (const answer of [
       await wrapped.read({ agent: 'claude' }),
@@ -368,6 +369,42 @@ describe('withApimesModels', () => {
     }
     // Kimi is not routed: it keeps its own listing.
     expect(ids(await wrapped.read({ agent: 'cursor' }))).toEqual(['opus', 'haiku'])
+  })
+
+  it('brings a model new on APIMes to the picker that is open, with no app update', async () => {
+    let served = ['claude-fable-5-1']
+    let answered = Promise.resolve()
+    let now = 0
+    const read = vi.fn(async (_params: { agent: string; waitForListing?: boolean }) =>
+      claudeListing()
+    )
+    const wrapped = withApimesModels(
+      { read, prepareSaved: read },
+      createApimesModelList({
+        claudeEnv: () => SIGNED_IN,
+        baseUrl: () => BASE,
+        fetch: () => answered.then(() => modelsResponse(served)),
+        now: () => now
+      })
+    )
+    const own = ['own/opus', 'own/haiku']
+    const first = await wrapped.read({ agent: 'claude' })
+    expect(ids(first)).toEqual(['claude-fable-5-1', ...own])
+    expect(first.listingInProgress).toBeUndefined()
+    served = ['claude-fable-5-1', 'claude-fable-5-2']
+    now = 11 * 60_000
+    let answer = (): void => undefined
+    answered = new Promise((resolve) => {
+      answer = resolve
+    })
+    const stale = await wrapped.read({ agent: 'claude' })
+    expect(ids(stale)).toEqual(['claude-fable-5-1', ...own])
+    expect(stale.listingInProgress).toBe(true)
+    const following = wrapped.read({ agent: 'claude', waitForListing: true })
+    answer()
+    const followed = await following
+    expect(ids(followed)).toEqual(['claude-fable-5-1', 'claude-fable-5-2', ...own])
+    expect(followed.listingInProgress).toBeUndefined()
   })
 
   it('leaves a verified-only read the agent has not listed alone', async () => {
@@ -381,7 +418,8 @@ describe('withApimesModels', () => {
       { read, prepareSaved: read },
       {
         current: async () => [{ id: 'gpt-6-sol', label: 'GPT-6 Sol', protocol: 'responses' }],
-        signedIn: () => true
+        signedIn: () => true,
+        refreshing: () => null
       }
     )
     expect(ids(await wrapped.read({ agent: 'codex' }))).toEqual(['gpt-6-sol'])
@@ -393,7 +431,7 @@ describe('withApimesModels', () => {
     const read = vi.fn(async (_params: { agent: string; verifiedOnly?: boolean }) => answer)
     const wrapped = withApimesModels(
       { read, prepareSaved: read },
-      { current: async () => null, signedIn: () => false }
+      { current: async () => null, signedIn: () => false, refreshing: () => null }
     )
     expect(ids(await wrapped.read({ agent: 'claude' }))).toEqual(['opus', 'haiku'])
     answer = { ...claudeListing(), unavailable: { reason: 'notSignedIn' } }
@@ -407,7 +445,7 @@ describe('withApimesModels', () => {
     const loginMissing = vi.fn(async (agent: string) => agent === 'grok')
     const wrapped = withApimesModels(
       { read, prepareSaved: read },
-      { current: async () => [], signedIn: () => true },
+      { current: async () => [], signedIn: () => true, refreshing: () => null },
       loginMissing
     )
     expect(ids(await wrapped.read({ agent: 'grok' }))).toEqual([])
@@ -420,7 +458,7 @@ describe('withApimesModels', () => {
     const read = vi.fn(async (_params: { agent: string }) => claudeListing())
     const wrapped = withApimesModels(
       { read, prepareSaved: read },
-      { current: async () => null, signedIn: () => false },
+      { current: async () => null, signedIn: () => false, refreshing: () => null },
       async (agent) => agent === 'grok'
     )
     expect(ids(await wrapped.read({ agent: 'grok' }))).toEqual([])
@@ -430,8 +468,12 @@ describe('withApimesModels', () => {
   it('is the upstream service in upstream mode', () => {
     setApimesUpstreamTestMode(true)
     const service = { read: vi.fn(async () => claudeListing()), prepareSaved: vi.fn() }
-    expect(withApimesModels(service, { current: async () => null, signedIn: () => false })).toBe(
-      service
-    )
+    expect(
+      withApimesModels(service, {
+        current: async () => null,
+        signedIn: () => false,
+        refreshing: () => null
+      })
+    ).toBe(service)
   })
 })
