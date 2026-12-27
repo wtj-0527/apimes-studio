@@ -14,7 +14,14 @@ import { useFileSharer } from '../../platform/file-sharing/file-sharer'
 import { useThemedStyles } from '../../theme/themed-styles'
 import { chatAttachmentPreviewStylesSheet } from '../preview/mobile-file-preview-styles'
 
-export function SaveAttachment({ path }: { path: string }) {
+export function SaveAttachment({
+  path,
+  savedOnly = false
+}: {
+  path: string
+  /** Offers nothing until the file is on this phone. */
+  savedOnly?: boolean
+}) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(chatAttachmentPreviewStylesSheet)
   const sharer = useFileSharer()
@@ -22,7 +29,7 @@ export function SaveAttachment({ path }: { path: string }) {
   const pending = useRef<(() => void) | null>(null)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  if (!sharer) {
+  if (!sharer || (savedOnly && !saved)) {
     return null
   }
   const save = async () => {
@@ -70,7 +77,11 @@ export function SaveAttachment({ path }: { path: string }) {
     >
       {(failure ?? note) ? <Text style={styles.errorText}>{failure ?? note}</Text> : null}
       {saved && !saving ? (
-        <SavedFileActions name={chatFileBaseName(path)} saved={saved} />
+        <SavedFileActions
+          name={chatFileBaseName(path)}
+          saved={saved}
+          openLabel={t('chat.botFile.openWith', 'Open with…')}
+        />
       ) : (
         <SheetPrimaryButton
           label={
