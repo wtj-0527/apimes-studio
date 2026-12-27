@@ -67,6 +67,11 @@ vi.mock('expo-file-system', () => {
   return { File, Directory: class {}, Paths: { cache: { uri: 'cache:' } } }
 })
 
+vi.mock('expo-keep-awake', () => ({
+  activateKeepAwakeAsync: async () => {},
+  deactivateKeepAwake: async () => {}
+}))
+
 vi.mock('../media-picking/native-media-device', () => ({
   // As the real one does, a fresh folder clears what the last one held.
   freshCacheFolder: (name: string) => {
@@ -174,7 +179,7 @@ describe('one video save at a time', () => {
     // The shared copy is reused, so staging is a local copy that cancelling cannot stop.
     const saving = saver.serve(open('a.mp4'))
     const settled = expect(saving).rejects.toThrow('cancelled')
-    await vi.waitFor(() => expect(phone.folders).toContain('orca-video-save'))
+    await vi.waitFor(() => expect(phone.folders).toContain('apimes-studio-video-save'))
     await saver.serve({ action: 'cancel' })
     saver.dispose()
 

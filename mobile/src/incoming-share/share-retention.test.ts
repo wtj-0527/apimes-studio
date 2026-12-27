@@ -30,7 +30,7 @@ it('does not discard a staged upload when a mirrored tab list temporarily omits 
     ]
   }))
   const stop = watchDraft(scope, new Set(['audio']), (key) => discarded.push(key ?? 'all'))
-  pruneMobileNativeChatTabDrafts('pc', 'work', ['other'])
+  pruneMobileNativeChatTabDrafts('pc', 'work', [], ['other'])
   expect(discarded).toEqual([])
   expect(readMobileNativeChatDraftInputs(scope).files[0]?.id).toBe('audio')
   stop()

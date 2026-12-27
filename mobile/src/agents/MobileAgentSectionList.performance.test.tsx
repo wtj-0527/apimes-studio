@@ -110,9 +110,6 @@ vi.mock('../home/tabs/MobileHomeTabHeader', () => ({
   useMobileHomeTabTitle: () => ({ scrollProps: {} }),
   MobileHomeTabHeader: () => null
 }))
-vi.mock('../home/tabs/MobileHomeTabComputer', () => ({
-  useHomeTabComputer: () => ({ computer: null, picker: null })
-}))
 vi.mock('../home/tabs/MobileHomeAgentsBottomBar', () => ({ MobileHomeAgentsBottomBar: () => null }))
 vi.mock('../home/tabs/MobileHomeTabEmpty', () => ({ MobileHomeTabEmpty: () => null }))
 vi.mock('../components/feedback/MobileStateView', () => ({ MobileStateView: () => null }))

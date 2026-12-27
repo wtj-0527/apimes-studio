@@ -132,7 +132,7 @@ describe('Home bot dots by host-qualified home', () => {
       hostId: 'mac-2',
       entry: {
         ...working(home, 'pane'),
-        bot: { id: desktopBot.id, name: desktopBot.name, avatar: null }
+        bot: { id: desktopBot.id, name: desktopBot.name, avatar: null, chatSessionId: null }
       },
       title: 'Review',
       forked: false,
