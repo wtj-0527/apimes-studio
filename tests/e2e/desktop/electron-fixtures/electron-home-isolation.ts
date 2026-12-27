@@ -120,9 +120,10 @@ export function createElectronHomeIsolation({
     realHome,
     env: {
       ...stripAmbientHomeAndCodexEnv(inheritedEnv),
+      // Before the test's own env: a spec may point these at its loopback server.
+      ...offlineApimesEnv,
       ...Object.fromEntries(definedEnvEntries(launchEnv)),
       ...extraEnv,
-      ...offlineApimesEnv,
       // Packaged serve otherwise replaces the first Studio launcher it finds on PATH.
       ...(process.platform !== 'win32'
         ? { APIMES_STUDIO_CLI_INSTALL_PATH: path.join(isolatedHome, '.local', 'bin', 'apimes') }
