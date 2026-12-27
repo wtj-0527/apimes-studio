@@ -41,7 +41,7 @@ export function desktopSource(address: string): string {
   const host = new URL(`http://[${address}]`).hostname.slice(1, -1)
   const mapped = /^::ffff:([\da-f]+):([\da-f]+)$/.exec(host)
   if (mapped) {
-    const [high, low] = mapped.slice(1).map((part) => parseInt(part, 16))
+    const [high, low] = mapped.slice(1).map((part) => Number.parseInt(part, 16))
     return [high! >> 8, high! & 255, low! >> 8, low! & 255].join('.')
   }
   const [left, right] = host.split('::')
