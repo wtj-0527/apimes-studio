@@ -45,6 +45,7 @@ export function useAutomationListSearch({
   listFilter,
   botHost = null,
   rows: catalogRows,
+  now,
   externalAutomationEntries: hostExternalEntries,
   repoMap,
   worktreeMap,
@@ -59,6 +60,8 @@ export function useAutomationListSearch({
   /** Where a bot filter's automations are listed; see `automationListBotHost`. */
   botHost?: AutomationListBotHost | null
   rows: readonly AutomationListRow[]
+  /** Hides waits whose time has passed. */
+  now: number
   externalAutomationEntries: readonly ExternalAutomationListEntry[]
   repoMap: ReadonlyMap<string, Repo>
   worktreeMap?: AutomationWorkspaceNameLookup
@@ -91,7 +94,7 @@ export function useAutomationListSearch({
   const activeListSearchQuery =
     deferredListSearchResolution.status === 'active' ? deferredListSearchResolution.query : null
   const isListSearchActive = activeListSearchQuery !== null
-  const hostRows = useMemo(() => listedAutomationRows(catalogRows), [catalogRows])
+  const hostRows = useMemo(() => listedAutomationRows(catalogRows, now), [catalogRows, now])
   const rows = useMemo(
     () => filterAutomationListRows(hostRows, listFilter, { botHost }),
     [botHost, hostRows, listFilter]

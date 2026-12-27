@@ -59,7 +59,9 @@ const ownerItemSchema = z.object({
 export const automationListSchema = z
   .object({
     automations: salvagingArray(automationSchema),
-    items: salvagingArray(ownerItemSchema)
+    items: salvagingArray(ownerItemSchema),
+    // Waits whose one run has started; the host deletes each once that run finishes.
+    firedWaits: salvagedOptional('firedWaits', z.array(z.string()))
   })
   .transform((reply) => {
     // Only exactly one readable owner attributes a row to this host; duplicates leave the row out.
@@ -67,9 +69,10 @@ export const automationListSchema = z
     for (const item of reply.items) {
       owners.set(item.automationId, owners.has(item.automationId) ? null : item)
     }
+    const fired = new Set(reply.firedWaits)
     return reply.automations.flatMap((automation) => {
       const item = owners.get(automation.id)
-      return item ? [{ automation, item }] : []
+      return item ? [{ automation, item, firedWait: fired.has(automation.id) }] : []
     })
   })
 export const runSchema = z.looseObject({
@@ -154,7 +157,11 @@ export const sshInventorySchema = z.object({
   )
 })
 export type MobileAutomation = z.output<typeof automationSchema>
-export type MobileAutomationRow = z.output<typeof automationListSchema>[number]
+export type MobileAutomationRow = {
+  automation: MobileAutomation
+  item: z.output<typeof ownerItemSchema>
+  firedWait?: boolean
+}
 export type MobileAutomationRun = z.output<typeof runSchema>
 export type AutomationSetup = z.output<typeof setupInventorySchema>['setups'][number]
 export type AutomationWorkspace = z.output<typeof workspaceSchema>

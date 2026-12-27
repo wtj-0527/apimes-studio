@@ -21781,7 +21781,6 @@
           "result": "Ergebnis"
         },
         "listGroups": {
-          "reminders": "Einmalige Erinnerungen",
           "attention": "Erfordert Aufmerksamkeit",
           "active": "Aktiv",
           "paused": "Pausiert"

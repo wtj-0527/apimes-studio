@@ -20652,7 +20652,6 @@
           "result": "結果"
         },
         "listGroups": {
-          "reminders": "1 回限りのリマインダー",
           "attention": "対応が必要",
           "active": "アクティブ",
           "paused": "一時停止中"

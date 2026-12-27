@@ -28,8 +28,7 @@ export function useAutomationsListChrome(controller: AutomationsPageController) 
     !list.scopedExternal.loading &&
     list.scopedExternal.failures.length === 0 &&
     !list.externalManagersUnchecked
-      ? // Include pending reminders even when their group is folded.
-        list.searchCounts.hostRowCount
+      ? list.searchCounts.hostRowCount
       : null
   const tabs = (current: 'automations' | 'runs'): React.ReactNode => (
     <RailPageNav

@@ -69,8 +69,6 @@ export type AutomationsListPanelProps = {
   notice: React.ReactNode
   hasListItems: boolean
   hasFilteredListItems: boolean
-  remindersExpanded: boolean
-  onRemindersExpandedChange: (expanded: boolean) => void
   listSearchQuery: string
   isListSearchQueryTooLarge: boolean
   onListSearchQueryChange: (query: string) => void
@@ -165,8 +163,6 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
   const pendingKeyboardScrollRef = useRef(false)
   const [sentinel, scrolledUnder] = useScrolledUnder()
   const { groups, showHost, rowKeys, visibleItems } = useAutomationListGroups({
-    remindersExpanded: props.remindersExpanded,
-    searchActive: searchCounts.searchActive,
     sortedListItems,
     needsMigration,
     repoForRow,
@@ -357,11 +353,6 @@ export function AutomationsListPanel(props: AutomationsListPanelProps): React.JS
                 <AutomationListGroupSection
                   key={group.id}
                   group={group}
-                  onToggle={
-                    group.id === 'reminders' && !searchCounts.searchActive
-                      ? () => props.onRemindersExpandedChange(group.collapsed)
-                      : undefined
-                  }
                   isFirst={groupIndex === 0}
                   renderItem={(item) =>
                     item.kind === 'local' ? (
