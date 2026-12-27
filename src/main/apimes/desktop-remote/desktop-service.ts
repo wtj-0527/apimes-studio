@@ -23,6 +23,13 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
   let opening: Promise<void> | undefined
   let disposed = false
   let sleeping = false
+  function retryLinks() {
+    for (const grant of service?.api.local.grants ?? []) {
+      if (grant.environmentId) {
+        desktopLinks.retryScheduled?.(grant.environmentId)
+      }
+    }
+  }
   async function refresh() {
     if (service && !service.api.current()) {
       service.stop()
@@ -51,6 +58,8 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
             })
             if (sleeping) {
               service.suspend()
+            } else {
+              retryLinks()
             }
           }
         } catch {
@@ -64,7 +73,13 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
   }
   desktopLinks.pairing = (id) => service?.pairing(id) ?? false
   desktopLinks.retry = (id) => service?.retry(id)
-  desktopLinks.open = (...args) => service?.connect(...args)
+  desktopLinks.open = (...args) => {
+    if (!service) {
+      void refresh()
+    }
+    return service?.connect(...args)
+  }
+  desktopLinks.ungranted = (...args) => service?.ungranted(...args) ?? false
   desktopLinks.remove = (id) => service?.removed(id)
   const stop = onTeamCapabilitiesInvalidated(() => {
     service?.loginChanged()
@@ -76,11 +91,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
       return
     }
     service.networkChanged(moved)
-    for (const grant of service.api.local.grants) {
-      if (grant.environmentId) {
-        desktopLinks.retryScheduled?.(grant.environmentId)
-      }
-    }
+    retryLinks()
   }
   desktopLinks.networkChanged = () => recover()
   const unsubscribe = onProxySessionReadinessChanged(() => queueMicrotask(() => recover()))
@@ -178,6 +189,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
     delete desktopLinks.pairing
     delete desktopLinks.retry
     delete desktopLinks.open
+    delete desktopLinks.ungranted
     delete desktopLinks.remove
     unsubscribe()
     delete desktopLinks.checkProxy

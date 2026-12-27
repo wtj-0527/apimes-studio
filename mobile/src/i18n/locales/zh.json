@@ -1765,6 +1765,9 @@
       "saving": "正在保存…"
     },
     "botFile": {
+      "videoTooLarge": "视频太大，这里放不了，请下载后观看。",
+      "playVideo": "播放",
+      "enlargeVideo": "全屏",
       "download": "下载",
       "retry": "重试下载",
       "cancel": "取消下载",
@@ -1814,7 +1817,9 @@
       "readMore": "轻点以阅读更多",
       "wordsOnly": "这里只能用文字回答。关闭此栏后即可向聊天发送文件",
       "noLongerOpen": "此问题已无需回答。关闭此栏即可返回聊天",
-      "openInItems": "在“事项”中打开"
+      "openInItems": "在“事项”中打开",
+      "answered": "已回答",
+      "answeredWith": "已回答：{{answer}}"
     }
   },
   "common": {

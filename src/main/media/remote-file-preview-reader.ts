@@ -1,5 +1,6 @@
 import { MAX_FILE_RANGE_READ_BYTES } from '../../shared/file-content/file-range-read'
 import type { RemoteFilePreviewAddress } from '../../shared/file-preview/remote-file-preview-address'
+import { attachmentDownloadChunkSchema } from '../../shared/attachment-text/attachment-download-chunk'
 import { remoteFileRequest } from '../../shared/file-access/remote-file-locator'
 import { isRenewableTerminalFileGrantRefusal } from '../../shared/file-access/terminal-file-grant-refusal'
 import type { RuntimeFileReadChunkResult } from '../../shared/file-content/runtime-file-read'
@@ -22,10 +23,29 @@ export class RemotePreviewGrantLapsedError extends Error {}
 
 export type GrantedRemoteFilePreviewAddress = Extract<RemoteFilePreviewAddress, { grantId: string }>
 
-export type RemotePreviewFileSnapshot = { size: number; mtime: number; ctime?: number }
+export type RemotePreviewFileSnapshot = {
+  size: number
+  mtime: number
+  ctime?: number
+  /** A chat attachment's version, which its host gives instead of times. */
+  snapshot?: string
+}
 
 /** Whether a read may wake an idle host; untagged reads keep the routing's default. */
 export type RemotePreviewCallIntent = { wake?: true; background?: true }
+
+function remotePreviewRequest(
+  address: RemoteFilePreviewAddress,
+  operation: 'stat' | 'readChunk'
+): { method: string; params: Record<string, unknown> } {
+  return address.attachmentPath === undefined
+    ? remoteFileRequest(address.worktree, address, operation)
+    : {
+        method: 'agentSessionAttachment.readTextChunk',
+        // The store has no stat: a one-byte read tells the size. `download` lifts the preview cap.
+        params: { path: address.attachmentPath, offset: 0, length: 1, download: true }
+      }
+}
 
 async function callRemote(
   address: RemoteFilePreviewAddress,
@@ -35,7 +55,7 @@ async function callRemote(
   signal: AbortSignal,
   intent?: RemotePreviewCallIntent
 ): Promise<unknown> {
-  const { method, params } = remoteFileRequest(address.worktree, address, operation)
+  const { method, params } = remotePreviewRequest(address, operation)
   const response = await callRuntimeEnvironment(
     // The registry the pairing IPC writes; the canonical path can differ in casing.
     getRuntimeEnvironmentRegistryRoot(),
@@ -70,6 +90,10 @@ export async function statRemotePreviewFile(
   intent?: RemotePreviewCallIntent
 ): Promise<RemotePreviewFileSnapshot> {
   const result = await callRemote(address, 'stat', null, STAT_TIMEOUT_MS, signal, intent)
+  if (address.attachmentPath !== undefined) {
+    const { size, snapshot } = attachmentDownloadChunkSchema.parse(result)
+    return { size, mtime: 0, snapshot }
+  }
   if (
     !isRecord(result) ||
     typeof result.size !== 'number' ||

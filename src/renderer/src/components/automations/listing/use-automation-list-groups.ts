@@ -18,16 +18,12 @@ const EMPTY_HOST_LABELS: ReadonlyMap<string, string> = new Map()
 
 /** The list's groups, their flattened render order, and whether it needs a Host column. */
 export function useAutomationListGroups({
-  remindersExpanded,
-  searchActive,
   sortedListItems,
   needsMigration,
   repoForRow,
   repoMap,
   hostLabelById = EMPTY_HOST_LABELS
 }: {
-  remindersExpanded: boolean
-  searchActive: boolean
   sortedListItems: readonly AutomationListViewItem[]
   needsMigration?: (row: AutomationListRow) => boolean
   repoForRow?: (row: AutomationListRow) => Repo | undefined
@@ -37,14 +33,10 @@ export function useAutomationListGroups({
   const t = useTranslate()
   const groups = useMemo(
     () =>
-      groupAutomationListItems(
-        sortedListItems,
-        (item) =>
-          automationListItemNeedsAttention(item, (local) => Boolean(needsMigration?.(local.row))),
-        remindersExpanded,
-        searchActive
+      groupAutomationListItems(sortedListItems, (item) =>
+        automationListItemNeedsAttention(item, (local) => Boolean(needsMigration?.(local.row)))
       ),
-    [remindersExpanded, searchActive, needsMigration, sortedListItems]
+    [needsMigration, sortedListItems]
   )
   const showHost = useMemo(
     () =>
@@ -64,10 +56,7 @@ export function useAutomationListGroups({
     [hostLabelById, repoForRow, repoMap, sortedListItems, t]
   )
   // Why: keyboard traversal and focus recovery read render order, which the groups own.
-  const orderedItems = useMemo(
-    () => groups.flatMap((group) => (group.collapsed ? [] : group.items)),
-    [groups]
-  )
+  const orderedItems = useMemo(() => groups.flatMap((group) => group.items), [groups])
   const rowKeys = useMemo(
     () => orderedItems.filter((item) => item.kind === 'local').map((item) => item.id),
     [orderedItems]

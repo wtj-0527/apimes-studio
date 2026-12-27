@@ -5328,8 +5328,6 @@
         }
       },
       "remotePairingCopy": {
-        "invalidInput": "Digite um link de acesso do Orca ou um código de pareamento simples.",
-        "mobileOnly": "Este link concede acesso somente mobile. Gere um link para outro cliente Orca.",
         "invalidDestination": "Este link de acesso contém um destino inválido.",
         "unsupportedDestination": "Este link de acesso contém um destino não suportado.",
         "nonConnectableDestination": "Este link de acesso contém um destino não conectável.",
@@ -5339,8 +5337,6 @@
         "lan": "Endereço de LAN privada",
         "public": "Endereço público",
         "custom": "Hostname personalizado",
-        "extraTextOrQuotes": "Remova aspas ou texto extra ao redor do link orca://pair?....",
-        "whitespaceInCode": "Este código de pareamento contém espaços ou quebras de linha. Copie-o como uma única linha contínua.",
         "incompleteCode": "Este código de pareamento parece incompleto ou cortado. Copie o link completo e tente novamente.",
         "expiredLink": "Este link de acesso expirou. Gere um novo link no outro host.",
         "unsupportedVersion": "Este link de acesso usa uma versão sem suporte. Atualize o Orca nos dois dispositivos e gere um novo link.",
@@ -8097,7 +8093,6 @@
           "updatingServers": "Atualizando servidores…",
           "sshTunnelRequired": "Túnel SSH necessário",
           "serverAlreadyPaired": "Este servidor já está pareado como {{value0}}; a conexão foi atualizada.",
-          "accessRevoked": "{{value0}} não aceita mais este computador. Pareie novamente com um novo link de acesso.",
           "managedAccessRevoked": "{{value0}} não aceita mais este computador, e o Orca não conseguiu parear novamente por SSH. Conecte para tentar novamente.",
           "connectAccessRevoked": "{{value0}} não aceita mais este computador. Conecte para tentar novamente.",
           "repair": "Parear novamente…",
@@ -12524,7 +12519,6 @@
           "submit": "Parear novamente",
           "success": "Pareado novamente com {{name}}",
           "failed": "Falha ao parear novamente",
-          "descriptionShareComputer": "{{name}} não aceita mais este computador. Em {{name}}, abra Configurações → Servidores Orca remotos → Compartilhar este computador, crie um link para outro Orca e cole-o aqui.",
           "accessLinkHelp": "Em um servidor sem tela, execute `orca pair` lá para obter um link."
         },
         "usageCredentialHost": {
@@ -15076,8 +15070,6 @@
           "identityFilePlaceholder": "~/.ssh/id_ed25519 (opcional)",
           "nameInOrca": "Nome no Orca",
           "serverNamePlaceholder": "Máquina de dev",
-          "accessLink": "Link de acesso",
-          "pairingCodePlaceholder": "orca://pair?code=...",
           "sshImportAlreadySynced": "~/.ssh/config já está sincronizado.",
           "sshImportFailed": "Falha ao importar a configuração SSH.",
           "sshAlreadyExists": "Esse host SSH já está no Orca.",
@@ -15115,7 +15107,6 @@
           "serverRunsAsYou": "Este dispositivo poderá executar comandos como você neste servidor.",
           "serverSshTitle": "Adicionar host SSH a {{server}}",
           "serverSshDescription": "{{server}} salva este host e se conecta a ele. Senhas e frases-senha são solicitadas ao conectar.",
-          "pairingHelpShareComputer": "Crie isto em Configurações → Servidores Orca remotos → Compartilhar este computador no outro computador.",
           "sshImportSynced_one": "{{count}} host adicionado ao Orca.",
           "sshImportSynced_other": "{{count}} hosts adicionados ao Orca.",
           "sshImportSynced_many": "{{count}} hosts adicionados ao Orca.",
@@ -18692,7 +18683,6 @@
           "result": "Resultado"
         },
         "listGroups": {
-          "reminders": "Lembretes únicos",
           "attention": "Precisam de atenção",
           "active": "Ativas",
           "paused": "Pausadas"

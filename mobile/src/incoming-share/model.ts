@@ -103,7 +103,8 @@ export function retainedBatch(batch: Batch, hosts: ReadonlySet<string>, now: num
       ? batch
       : { ...batch, created: now, target: undefined, opened: false, presentation: 'choosing' }
   }
-  if (batch.intent && now - batch.created < 7 * 86400000) {
+  // A share the app has not shown yet has only been promised as saved, so it waits as long as a choice.
+  if ((batch.intent || batch.presentation === 'new') && now - batch.created < 7 * 86400000) {
     return batch
   }
   return !batch.presentation || now - batch.created >= 86400000 ? null : batch

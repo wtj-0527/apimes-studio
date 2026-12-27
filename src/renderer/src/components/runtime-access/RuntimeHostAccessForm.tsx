@@ -5,6 +5,7 @@ import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { Checkbox } from '../ui/checkbox'
 import { Input } from '../ui/input'
+import { PairingInput } from './PairingInput'
 import { Label } from '../ui/label'
 import { useTranslate } from '@/i18n/use-translate'
 import {
@@ -81,15 +82,15 @@ export function RuntimeHostAccessForm({
         <Label htmlFor="runtime-server-access-link">
           {t('auto.components.settings.RuntimeHostAccessForm.accessLink', 'Access link')}
         </Label>
-        <Input
+        <PairingInput
           id="runtime-server-access-link"
           aria-invalid={inputError || loopbackBlocked || failure !== null}
           aria-describedby={describedBy}
           value={accessLink}
           disabled={busy}
-          onChange={(event) => {
+          onValueChange={(value) => {
             setAllowLoopback(false)
-            onAccessLinkChange(event.target.value)
+            onAccessLinkChange(value)
           }}
           placeholder={t(
             'auto.components.settings.RuntimeHostAccessForm.accessLinkPlaceholder',

@@ -130,7 +130,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     opacity: feedback.pressedOpacity
   },
   wrap: {
-    flexShrink: 1
+    flexShrink: 1,
+    minWidth: 0
   },
   label: {
     fontSize: 14,

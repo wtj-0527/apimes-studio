@@ -1,5 +1,5 @@
 import { Loader2, Link2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { parseHostAccessLink } from '../../../../shared/remote-runtime/pairing/remote-pairing-address'
 import {
@@ -11,15 +11,21 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import { translateHostAccessLinkError } from '@/lib/remote-pairing/remote-pairing-copy'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
-import { refreshRuntimeEnvironmentCatalog } from '@/runtime/rpc/environment-revisions/runtime-environment-pairing-refresh'
-import { clearRuntimeCompatibilityCache } from '@/runtime/rpc/compatibility/runtime-compatibility-cache'
-import { useAppStore } from '@/store/index'
+import { DesktopJoin } from '../../../../shared/apimes/desktop-join'
+import { computerPairingCode } from '../../../../shared/remote-runtime/pairing/pairing'
+import {
+  desktopRequest,
+  useDesktopAccess
+} from '@/components/settings/runtime-environments/desktop-access'
+import { useDesktopFailure } from '@/components/settings/runtime-environments/desktop-failure'
+import { RenewStudio } from '@/components/settings/runtime-environments/desktop-renew'
+import { connectSavedComputer, refreshPairedComputer } from './connect-saved-computer'
+import { PairingInput } from './PairingInput'
 import {
   RuntimeHostAccessFailureAlert,
   type RuntimeHostAccessFailure
@@ -81,10 +87,51 @@ function RuntimeRepairForm({
   const mountedRef = useMountedRef()
   const parsed = useMemo(() => parseHostAccessLink(accessLink), [accessLink])
   const [attempted, setAttempted] = useState(false)
-  const inputError = (attempted || accessLink.trim() !== '') && !parsed.ok
+  const { enabled: acceptsCodes } = useDesktopAccess()
+  const code = useMemo(
+    () => (acceptsCodes ? computerPairingCode(accessLink) : null),
+    [acceptsCodes, accessLink]
+  )
+  const [join] = useState(() => new DesktopJoin(environmentId))
+  const [joinError, setJoinError] = useState<string>()
+  const joinFailure = useDesktopFailure(joinError)
+  const inputError = (attempted || accessLink.trim() !== '') && !parsed.ok && !code
+  useEffect(() => () => join.cancel(), [join])
+
+  const succeed = (): void => {
+    onRepaired?.()
+    toast.success(
+      t('auto.components.settings.RuntimeRepairDialog.success', 'Re-paired with {{name}}', {
+        name
+      })
+    )
+    if (mountedRef.current) {
+      onClose()
+    }
+  }
+
+  const submitCode = (value: string): void => {
+    setBusy(true)
+    setJoinError(undefined)
+    void join.submit(value, desktopRequest, connectSavedComputer, (reason) => {
+      setBusy(false)
+      if (reason) {
+        setJoinError(reason)
+      } else {
+        succeed()
+      }
+    })
+  }
 
   const submit = async (): Promise<void> => {
-    if (!parsed.ok || busy) {
+    if (busy) {
+      return
+    }
+    if (code) {
+      submitCode(code)
+      return
+    }
+    if (!parsed.ok) {
       return
     }
     setBusy(true)
@@ -100,18 +147,8 @@ function RuntimeRepairForm({
         }
         return
       }
-      clearRuntimeCompatibilityCache(environmentId)
-      await refreshRuntimeEnvironmentCatalog()
-      await useAppStore.getState().readRuntimeHostStatusSnapshots()
-      onRepaired?.()
-      toast.success(
-        t('auto.components.settings.RuntimeRepairDialog.success', 'Re-paired with {{name}}', {
-          name
-        })
-      )
-      if (mountedRef.current) {
-        onClose()
-      }
+      await refreshPairedComputer(environmentId)
+      succeed()
     } catch (error) {
       toast.error(
         readIpcErrorDetail(error) ??
@@ -139,42 +176,51 @@ function RuntimeRepairForm({
         </DialogTitle>
         <DialogDescription>
           {t(
-            'auto.components.settings.RuntimeRepairDialog.descriptionShareComputer',
-            '{{name}} no longer accepts this computer. On {{name}}, open Settings → Remote Orca Servers → Share this computer, create a link for another Orca, then paste it here.',
+            'desktopAccess.repairHint',
+            '{{name}} no longer accepts this computer. On {{name}}, open Settings → Remote Hosts, choose Share, copy the pairing code and paste it here. Both computers must be signed in to the same account.',
             { name }
           )}
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-2">
         <Label htmlFor="runtime-repair-access-link">
-          {t('auto.components.settings.RuntimeHostAccessForm.accessLink', 'Access link')}
+          {t('desktopAccess.codeOrLink', 'Pairing code or access link')}
         </Label>
-        <Input
+        <PairingInput
           id="runtime-repair-access-link"
           autoFocus
           value={accessLink}
           disabled={busy}
-          aria-invalid={inputError || failure !== null}
+          aria-invalid={inputError || failure !== null || Boolean(joinFailure)}
           aria-describedby={
             failure
               ? 'runtime-repair-error'
-              : inputError
+              : inputError || joinFailure
                 ? 'runtime-repair-access-link-error'
                 : 'runtime-repair-access-link-help'
           }
-          onChange={(event) => {
+          onValueChange={(value) => {
+            join.cancel()
+            setJoinError(undefined)
             setFailure(null)
-            setAccessLink(event.target.value)
+            setAccessLink(value)
           }}
-          placeholder={t(
-            'auto.components.settings.RuntimeHostAccessForm.accessLinkPlaceholder',
-            'orca://pair?code=...'
-          )}
+          placeholder={t('desktopAccess.paste', 'Paste a pairing code or access link')}
           className="min-w-0 font-mono"
         />
         {inputError && !parsed.ok ? (
           <p id="runtime-repair-access-link-error" className="text-xs text-destructive">
             {translateHostAccessLinkError(parsed.kind, t)}
+          </p>
+        ) : joinError === 'studio_plan_required' ? (
+          <RenewStudio />
+        ) : joinFailure ? (
+          <p
+            id="runtime-repair-access-link-error"
+            role="alert"
+            className="text-xs text-destructive"
+          >
+            {joinFailure}
           </p>
         ) : null}
         <p id="runtime-repair-access-link-help" className="text-xs text-muted-foreground">
@@ -192,7 +238,16 @@ function RuntimeRepairForm({
         />
       ) : null}
       <DialogFooter>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy && !code}
+          onClick={() => {
+            join.cancel()
+            setBusy(false)
+            onClose()
+          }}
+        >
           {t('auto.components.settings.RuntimeHostAccessForm.cancel', 'Cancel')}
         </Button>
         <Button type="submit" disabled={busy}>

@@ -26,6 +26,8 @@ import {
   useNativeChatLinkClick
 } from '../../links/actions/native-chat-link-click-context'
 import type { NativeChatFileOpener } from '../../links/actions/use-native-chat-file-link-click'
+import { nativeChatAttachmentPreviewKind } from '../../../../../../shared/native-chat/attachments/native-chat-attachment-preview-kind'
+import { BotFileCard } from '../files/BotFileCard'
 import { NativeChatAttachmentPreview } from '../files/NativeChatAttachmentPreview'
 import { NativeChatMarkdownImageOwnerContext } from '../images/native-chat-markdown-image-owner'
 import { useNativeChatVisualOwner } from '../visuals/native-chat-visual-owner'
@@ -265,6 +267,7 @@ export function NativeChatTextAttachments({
   hideTokens = true,
   runtimeContext,
   stagedScope,
+  inlineVideo = false,
   renderText
 }: {
   content: string
@@ -272,6 +275,8 @@ export function NativeChatTextAttachments({
   hideTokens?: boolean
   runtimeContext?: RuntimeFileOperationArgs | null
   stagedScope?: string | null
+  /** Play a sent video in place instead of showing its file card. */
+  inlineVideo?: boolean
   renderText: (text: string) => ReactNode
 }) {
   const stagedPaths = useNativeChatStagedScopePaths(stagedScope)
@@ -298,14 +303,22 @@ export function NativeChatTextAttachments({
   return (
     <>
       {!hideTokens || text || paths.length === 0 ? renderText(hideTokens ? text : content) : null}
-      {paths.map((path) => (
-        <AttachmentButton
-          key={JSON.stringify([path, runtimeContext])}
-          path={path}
-          runtimeContext={runtimeContext}
-          stagedScope={stagedScope}
-        />
-      ))}
+      {paths.map((path) =>
+        inlineVideo &&
+        isChatAttachmentStorePath(path) &&
+        nativeChatAttachmentPreviewKind(path) === 'video' ? (
+          <div key={path} className="mt-2 w-96 max-w-full first:mt-0">
+            <BotFileCard path={path} runtimeContext={runtimeContext} />
+          </div>
+        ) : (
+          <AttachmentButton
+            key={JSON.stringify([path, runtimeContext])}
+            path={path}
+            runtimeContext={runtimeContext}
+            stagedScope={stagedScope}
+          />
+        )
+      )}
     </>
   )
 }

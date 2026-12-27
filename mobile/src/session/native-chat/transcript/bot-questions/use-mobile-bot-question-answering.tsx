@@ -140,7 +140,8 @@ export function useMobileBotQuestionAnswering(
       sameMobileBotQuestion(sent.question, answering) &&
       answers?.some(
         ({ requestId }) =>
-          requestId === mobileBotQuestionRequestId(sent.question.questionId, sent.id)
+          requestId ===
+          mobileBotQuestionRequestId(sent.question.questionId, sent.id, sent.question.place)
       )
     ) {
       // It arrived; only the reply to its send was lost.
@@ -244,6 +245,7 @@ export function useMobileBotQuestionAnswering(
       const failed = await sendMobileBotQuestionAnswer({
         client: host?.client ?? null,
         target: answering,
+        place: answering.place,
         text,
         skills,
         once,

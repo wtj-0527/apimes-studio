@@ -1,12 +1,31 @@
-import type { RemoteFileLocator } from '../file-access/remote-file-locator'
+import { remoteFilePath, type RemoteFileLocator } from '../file-access/remote-file-locator'
+import { isChatAttachmentStorePath } from '../native-chat/attachments/native-chat-text-attachment-references'
 
-/** A file on a paired runtime that the desktop streams to a viewer by byte range. */
-export type RemoteFilePreviewAddress = {
-  environmentId: string
+type RemotePreviewHost = { environmentId: string; expectedEnvironmentPairingRevision?: number }
+
+/** A workspace or granted file, read through the host's `files.*` methods. */
+export type RemoteWorkspaceFilePreviewAddress = RemotePreviewHost & {
   /** Runtime worktree selector, e.g. 'id:wt-1'. */
   worktree: string
-  expectedEnvironmentPairingRevision?: number
+  attachmentPath?: never
 } & RemoteFileLocator
+
+/** A chat attachment in the host's own store, which belongs to no workspace. */
+export type RemoteAttachmentPreviewAddress = RemotePreviewHost & {
+  attachmentPath: string
+  worktree?: never
+  grantId?: never
+}
+
+/** A file on a paired runtime that the desktop streams to a viewer by byte range. */
+export type RemoteFilePreviewAddress =
+  | RemoteWorkspaceFilePreviewAddress
+  | RemoteAttachmentPreviewAddress
+
+/** The path that names the file's type. */
+export function remotePreviewPath(address: RemoteFilePreviewAddress): string {
+  return address.attachmentPath ?? remoteFilePath(address)
+}
 
 function nonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0 && !value.includes('\0')
@@ -39,25 +58,28 @@ export function parseRemoteFilePreviewAddress(value: unknown): RemoteFilePreview
   const fields: ReadonlyMap<string, unknown> = new Map(Object.entries(value))
   const environmentId = fields.get('environmentId')
   const worktree = fields.get('worktree')
-  const expectedEnvironmentPairingRevision = fields.get('expectedEnvironmentPairingRevision')
-  const locator = parseLocator(fields)
+  const attachmentPath = fields.get('attachmentPath')
+  const revision = fields.get('expectedEnvironmentPairingRevision')
   if (
-    !locator ||
     typeof environmentId !== 'string' ||
     !environmentId ||
-    typeof worktree !== 'string' ||
-    !worktree ||
-    (expectedEnvironmentPairingRevision !== undefined &&
-      !Number.isSafeInteger(expectedEnvironmentPairingRevision))
+    (revision !== undefined && !Number.isSafeInteger(revision))
   ) {
     return null
   }
-  return {
+  const host: RemotePreviewHost = {
     environmentId,
-    worktree,
-    ...locator,
-    ...(typeof expectedEnvironmentPairingRevision === 'number'
-      ? { expectedEnvironmentPairingRevision }
-      : {})
+    ...(typeof revision === 'number' ? { expectedEnvironmentPairingRevision: revision } : {})
   }
+  if (attachmentPath !== undefined) {
+    return worktree === undefined &&
+      nonEmptyString(attachmentPath) &&
+      isChatAttachmentStorePath(attachmentPath)
+      ? { ...host, attachmentPath }
+      : null
+  }
+  const locator = parseLocator(fields)
+  return locator && typeof worktree === 'string' && worktree
+    ? { ...host, worktree, ...locator }
+    : null
 }

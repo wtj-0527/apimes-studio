@@ -46,6 +46,8 @@ export async function loginAfterRefusal(
 export class LoginHold {
   private until = 0
   private count = 0
+  /** `resume` sends at once what waited for the login. */
+  constructor(private resume: () => void) {}
   get active() {
     return performance.now() < this.until
   }
@@ -57,6 +59,20 @@ export class LoginHold {
       (error.message === 'invalid_token' || error.message === 'account_inactive')
     ) {
       this.until = performance.now() + Math.min(300_000, 5000 * 2 ** this.count++)
+    }
+  }
+  /** The saved login changed. It is not known to work yet, so only a wait under way ends. */
+  changed() {
+    if (this.active) {
+      this.accepted()
+    }
+  }
+  /** The service took a request, so the login works. */
+  accepted = () => {
+    const held = this.active
+    this.clear()
+    if (held) {
+      this.resume()
     }
   }
   clear() {

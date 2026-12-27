@@ -5,7 +5,9 @@ export class DesktopReportError extends Error {
     message: string,
     readonly permanent: boolean,
     readonly status = 0,
-    readonly retryMs = 0
+    readonly retryMs = 0,
+    // One of the known error codes, never other text from the answer.
+    override readonly cause?: string
   ) {
     super(message)
   }
@@ -15,15 +17,16 @@ export const temporary = (error: unknown) =>
     ? !error.permanent
     : error instanceof TypeError ||
       (error instanceof Error && ['AbortError', 'TimeoutError'].includes(error.name))
+const known: Record<number, string[]> = {
+  // invalid_token here means the relay's own secret was refused, not a session.
+  401: ['account_inactive'],
+  402: ['studio_plan_required', 'relay_daily_limit'],
+  403: ['forbidden', 'invalid_proof', 'desktop_disabled'],
+  409: ['conflict', 'device_limit'],
+  410: ['revoked', 'expired']
+}
+const codes = new Set([...Object.values(known).flat(), 'invalid_token', 'rate_limited'])
 function permanentStatus(status: number, error: unknown) {
-  const known: Record<number, string[]> = {
-    // invalid_token here means the relay's own secret was refused, not a session.
-    401: ['account_inactive'],
-    402: ['studio_plan_required', 'relay_daily_limit'],
-    403: ['forbidden', 'invalid_proof', 'desktop_disabled'],
-    409: ['conflict', 'device_limit'],
-    410: ['revoked', 'expired']
-  }
   return typeof error === 'string' && known[status]?.includes(error) === true
 }
 function retryDelay(value: string) {
@@ -61,7 +64,8 @@ export async function postDesktop(
       'desktop denied',
       permanentStatus(response.status, body?.error),
       response.status,
-      retryDelay(response.headers.get('retry-after') ?? '')
+      retryDelay(response.headers.get('retry-after') ?? ''),
+      codes.has(String(body?.error)) ? String(body?.error) : undefined
     )
   }
   const result = (await response.json()) as {

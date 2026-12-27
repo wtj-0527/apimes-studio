@@ -62,7 +62,7 @@ const CoveredPage = memo(
 )
 
 export function AutomationListPage(
-  props: Omit<ComponentProps<typeof AutomationList>, 'rows' | 'loaded'> & {
+  props: Omit<ComponentProps<typeof AutomationList>, 'loaded'> & {
     catalog: ReturnType<typeof useAutomationCatalog>
     header: (bar: AutomationHeaderBar) => ReactNode
     notes: ReactNode
@@ -146,7 +146,7 @@ export function AutomationListPage(
         ) : (
           <AutomationList
             search={props.search}
-            rows={catalog.rows}
+            rows={props.rows}
             loaded={catalog.loaded}
             disabled={disabled}
             projectName={props.projectName}

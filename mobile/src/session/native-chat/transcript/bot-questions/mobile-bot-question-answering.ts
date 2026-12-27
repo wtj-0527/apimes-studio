@@ -9,11 +9,12 @@ import {
   prepareStructuredAgentSessionComposerCommand
 } from '../../../../../../src/shared/agent-session/view/structured-agent-session-composer'
 import type { MobileNativeChatSendIntent } from '../../composer/delivery/mobile-native-chat-send'
-import type { MobileBotQuestionTarget } from './mobile-bot-question-send'
+import type { MobileBotQuestionPlace, MobileBotQuestionTarget } from './mobile-bot-question-send'
 
 export type MobileBotQuestionAnswering = MobileBotQuestionTarget & {
   /** The item's bot, whose notices say when it is answered elsewhere. */
   botId: string | null
+  place: MobileBotQuestionPlace
   question: string
 }
 

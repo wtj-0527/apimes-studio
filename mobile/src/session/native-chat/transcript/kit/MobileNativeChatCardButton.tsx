@@ -72,12 +72,7 @@ export function MobileNativeChatCardButton({
         <MotionView
           style={[swapping && styles.swapping, cssTransition(['opacity'], SWAP_MS, EASE_OUT)]}
         >
-          <Text
-            numberOfLines={1}
-            style={[styles.label, { color: ink }, scaledType(15, fontScale, 5)]}
-          >
-            {shown}
-          </Text>
+          <Text style={[styles.label, { color: ink }, scaledType(15, fontScale, 5)]}>{shown}</Text>
         </MotionView>
       }
       spinnerColor={ink}
@@ -89,6 +84,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   button: {
     minHeight: CHAT_CARD_BUTTON,
     paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     borderRadius: radii.control,
     flexDirection: 'row',
     alignItems: 'center',

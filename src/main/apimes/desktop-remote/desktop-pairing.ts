@@ -1,45 +1,19 @@
 import { desktopRoutes } from '../../../shared/apimes/desktop-remote'
 import { DesktopMeasurement } from './desktop-measurement'
+import { DesktopGrants } from './desktop-grants'
 import { DesktopInvitations, matchesGrant, sameClaim } from './desktop-invitations'
-import { RuntimeEnvironmentStoreError } from '../../../shared/remote-runtime/host-store/runtime-environment-store-records'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { randomUUID } from 'node:crypto'
-import type { Grant } from './desktop-api'
-import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
-import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
-import {
-  addEnvironmentFromPairingCode,
-  removeEnvironment
-} from '../../../shared/remote-runtime/host-store/runtime-environment-store'
 import type {
   DesktopCommand,
   DesktopView,
   DesktopPairing
 } from '../../../shared/apimes/desktop-remote'
 
-async function registerHost(g: Grant) {
-  const id = randomUUID()
-  try {
-    const env = await addEnvironmentFromPairingCode(getRuntimeEnvironmentRegistryRoot(), {
-      name: g.name,
-      pairingCode: '',
-      desktop: { id, grantId: g.grantId, hostPublicKeyB64: g.hostPublicKeyB64 }
-    })
-    g.environmentId = env.id
-    g.name = env.name
-  } catch (error) {
-    const code =
-      error instanceof RuntimeEnvironmentStoreError ? error.pairingFailure?.errorCode : undefined
-
-    if (code?.startsWith('alreadyPaired')) {
-      throw new Error('duplicate')
-    }
-    throw error
-  }
-}
 export const errors = new Set([
   'desktop_account_limit',
   'duplicate',
+  'different_computer',
   'invalid_token',
   'account_inactive',
   'studio_plan_required',
@@ -56,48 +30,24 @@ export const errors = new Set([
   'storage'
 ])
 export class DesktopService extends DesktopInvitations {
+  private grants = new DesktopGrants({
+    api: this.api,
+    epoch: () => this.epoch,
+    hold: (rows) => this.revocations.hold(rows),
+    drain: () => this.drain(),
+    forget: (g) => this.forget(g),
+    release: (g) => {
+      this.controls.get(g.grantId)?.close()
+      this.holds.delete(g.grantId)
+    },
+    startFirst: (g) => this.startFirst(g)
+  })
   private joining = false
-  private claims = new Map<string, DesktopPairing>()
+  private measurement = new DesktopMeasurement()
   protected override invalidate() {
-    for (const claimId of this.claims.keys()) {
-      this.api.local.revocations.push({ claimId })
-    }
-    if (this.claims.size) {
-      void this.api.save().catch(() => {})
-    }
-    this.claims.clear()
+    this.grants.invalidate()
     super.invalidate()
   }
-  private async saveGrant(p: DesktopPairing) {
-    const { local } = this.api
-    const { grantId, hostId, deviceKey, hostPublicKeyB64, hostKey, deviceId } = p
-    const g: Grant = {
-      grantId,
-      hostId,
-      deviceKey,
-      hostPublicKeyB64,
-      hostKey,
-      deviceId,
-      name: p.hostName
-    }
-    const epoch = this.epoch
-    await registerHost(g)
-    if (this.epoch !== epoch || !this.api.current() || !this.claims.has(grantId)) {
-      if (g.environmentId) {
-        await removeEnvironment(getRuntimeEnvironmentRegistryRoot(), g.environmentId)
-      }
-      throw new Error('forbidden')
-    }
-    local.grants.push(g)
-    await this.api.save()
-    if (this.epoch !== epoch || !this.api.current() || !this.claims.has(grantId)) {
-      throw new Error('forbidden')
-    }
-    this.startFirst(g)
-    publishRuntimeEnvironmentCatalogChanged()
-    return g.environmentId
-  }
-  private measurement = new DesktopMeasurement()
   async command(cmd: DesktopCommand): Promise<DesktopView> {
     const api = this.api,
       local = api.local
@@ -206,6 +156,15 @@ export class DesktopService extends DesktopInvitations {
       const attempt = this.first.get(cmd.id)
       const reason = this.holds.get(cmd.id)?.error ?? attempt?.error
       attempt?.stop()
+      const undone = this.undone.get(cmd.id)
+      if (undone && !(await undone)) {
+        result.error = 'storage'
+        return result
+      }
+      if (undone) {
+        this.undone.delete(cmd.id)
+        result.restored = true
+      }
       if (reason && errors.has(reason)) {
         result.error = reason
       }
@@ -216,7 +175,8 @@ export class DesktopService extends DesktopInvitations {
       return result
     }
     if (cmd.action === 'revoke') {
-      this.claims.delete(cmd.id)
+      this.grants.claims.delete(cmd.id)
+      this.grants.repairs.delete(cmd.id)
       const g = local.grants.find((g) => g.grantId === cmd.id)
       local.revocations.push({ claimId: cmd.id })
       if (g && !g.environmentId && local.inviteId) {
@@ -249,12 +209,12 @@ export class DesktopService extends DesktopInvitations {
           p = await api.call<DesktopPairing>('status', { claimOperationId: operation })
         }
       } else if (cmd.action === 'status') {
-        const previous = this.claims.get(cmd.id)
+        const previous = this.grants.claims.get(cmd.id)
         if (!previous) {
           throw new Error('expired')
         }
         p = await api.call<DesktopPairing>('status', { claimId: cmd.id })
-        if (!this.claims.has(cmd.id) || !sameClaim(previous, p)) {
+        if (!this.grants.claims.has(cmd.id) || !sameClaim(previous, p)) {
           throw new Error('invalid_proof')
         }
       } else {
@@ -272,20 +232,24 @@ export class DesktopService extends DesktopInvitations {
         ) {
           throw new Error('invalid_proof')
         }
-        this.claims.set(p.claimId, p)
+        this.grants.claims.set(p.claimId, p)
+        if (cmd.action === 'claim' && cmd.environmentId) {
+          this.grants.repairs.set(p.claimId, cmd.environmentId)
+        }
         if (p.state === 'pending') {
           result.claim = { id: p.claimId }
           return result
         }
         try {
-          result.environmentId = await this.saveGrant(p)
+          Object.assign(result, await this.grants.save(p))
           result.claim = { id: p.claimId }
         } catch (e) {
           await this.command({ action: 'revoke', id: p.claimId })
           throw e
         }
       }
-      this.claims.delete(p.claimId)
+      this.grants.claims.delete(p.claimId)
+      this.grants.repairs.delete(p.claimId)
       return result
     } finally {
       this.joining = false

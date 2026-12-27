@@ -43,10 +43,8 @@ import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
 import { spacing } from '../../theme/mobile-theme'
 import type { MobileFilePreviewRouteParams } from '../preview/mobile-file-preview-route'
 import { AttachmentTextScrollView } from './AttachmentTextScrollView'
-import {
-  exceedsAttachmentClipboardFrame,
-  formatAttachmentPreviewError
-} from './MobileChatAttachmentPreview'
+import { exceedsAttachmentClipboardFrame } from './MobileChatAttachmentPreview'
+import { formatAttachmentPreviewError } from './attachment-preview-error'
 import { useRetryOnReadyResource } from '../preview/use-mobile-file-preview-load'
 import {
   TEXT_ATTACHMENT_HOST_UPDATE_ERROR,

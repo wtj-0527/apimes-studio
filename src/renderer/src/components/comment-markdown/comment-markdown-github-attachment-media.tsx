@@ -1,5 +1,6 @@
 import { GitHubBodyImageUrlsContext } from './comment-markdown-github-image-urls'
 import React from 'react'
+import { guardMediaPlayback } from '../../../../shared/media-playback/media-playback-guard'
 
 export const InsideMarkdownAnchorContext = React.createContext(false)
 
@@ -81,6 +82,11 @@ export function GitHubUserAttachmentVideo({
   onLinkClick?: FallbackLinkClickHandler
 }): React.ReactElement {
   const [failed, setFailed] = React.useState(false)
+  const videoRef = React.useRef<HTMLVideoElement>(null)
+  React.useEffect(
+    () => (videoRef.current ? guardMediaPlayback(videoRef.current) : undefined),
+    [failed]
+  )
 
   if (failed) {
     return (
@@ -92,6 +98,7 @@ export function GitHubUserAttachmentVideo({
 
   return (
     <video
+      ref={videoRef}
       src={href}
       controls
       preload="metadata"
