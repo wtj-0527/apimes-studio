@@ -4,7 +4,7 @@ import { SharePublicKeySchema } from './share-messages.js'
 // Proof that a phone's key belongs to a sign-in: a JWS the sign-in service signs (ES256, its published
 // keys) when a phone signs in or refreshes. The computer checks it itself, so whoever runs the
 // connector can't open one. The connector only passes it on.
-export const PHONE_PASS_AUDIENCE = 'orca-phone-pass'
+export const PHONE_PASS_AUDIENCE = 'apimes-phone-pass'
 export const PHONE_PASS_PURPOSE = 'phone-pass'
 
 export const PhonePassSchema = z.string().min(1).max(4096)

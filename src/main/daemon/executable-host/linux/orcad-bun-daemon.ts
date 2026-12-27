@@ -20,7 +20,7 @@ import { daemonMayStillRunFromPidRecord } from '../../launch/daemon-legacy-proce
 import {
   resolveNodePartnerDaemonHost,
   type NodePartnerDaemonHost
-} from './orcad-node-partner-daemon'
+} from './apimes-studiod-node-partner-daemon'
 
 /** `1` or `0` replaces the host's switch, for tests and support. */
 const SERVER_BUN_DAEMON_ENV = 'APIMES_STUDIO_SERVER_BUN_DAEMON'

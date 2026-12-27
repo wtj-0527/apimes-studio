@@ -192,7 +192,9 @@ export const CONNECTOR_CLOUD_FEATURES = [
   // rule's `label`), issue_closed, deploy_finished and security_alert; ci_failed on a failing check.
   'triggers.github2',
   // Not listed here: APIMes Studio's connector also lists `triggers.github3` (comment, review,
-  // review_comment, ci_failed, ci_passed, ci_finished) and `triggers.ci_finished`.
+  // review_comment, ci_failed, ci_passed, ci_finished) and `triggers.ci_finished`; and
+  // `triggers.github4` (pr_opened, pr_pushed, pr_ready, review_requested, assigned, mentioned, labeled,
+  // issue_closed, pr_conflicted), `triggers.deployments` and `triggers.security_alerts`.
   // github.workflow_finished: one GitHub Actions run, named by a rule's `run`, finished.
   'triggers.workflows',
   // A rule's `exceptFrom`: never these people's events.

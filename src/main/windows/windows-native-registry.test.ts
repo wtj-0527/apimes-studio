@@ -87,7 +87,7 @@ function loadRegistryPackageWithSeededAddon(addonExports: unknown): WindowsNativ
   copyFileSync(join(repoRoot, 'native/windows-registry/index.js'), join(packageDir, 'index.js'))
   const addonDir = join(packageDir, 'build', 'Release')
   mkdirSync(addonDir, { recursive: true })
-  const addonPath = join(addonDir, 'orca_windows_registry.node')
+  const addonPath = join(addonDir, 'apimes_studio_windows_registry.node')
   writeFileSync(addonPath, '')
   const resolvedAddonPath = nodeRequire.resolve(addonPath)
   const resolvedIndexPath = nodeRequire.resolve(join(packageDir, 'index.js'))

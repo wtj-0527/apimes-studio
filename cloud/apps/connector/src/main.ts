@@ -1,4 +1,5 @@
 import { githubConfig } from './github-config.js'
+import { accountFeatures, telegramConfig } from './account-config.js'
 import { readFileSync } from 'node:fs'
 import { createLocalJWKSet } from 'jose'
 import { connector } from './server.js'
@@ -36,7 +37,15 @@ const webhooks =
         key: Buffer.from(process.env.CONNECTOR_WEBHOOK_KEY ?? '', 'hex')
       }
     : undefined
-connector(db, CONNECTOR_ISSUER, keys, webhooks, githubConfig()).listen(
+connector(
+  db,
+  CONNECTOR_ISSUER,
+  keys,
+  webhooks,
+  githubConfig(),
+  accountFeatures(),
+  telegramConfig()
+).listen(
   Number(PORT ?? 8787),
   '127.0.0.1'
 )

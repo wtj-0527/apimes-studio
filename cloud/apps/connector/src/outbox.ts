@@ -1,6 +1,7 @@
 import { ConnectorMetrics } from './metrics.js'
 import { ConnectorUsage } from './usage.js'
 import { DatabaseSync } from 'node:sqlite'
+import { migrate } from './schema.js'
 import {
   CONNECTOR_LIMITS,
   type ConnectorDelivery,
@@ -9,7 +10,11 @@ import {
 } from '@apimes-cloud/connector-contract'
 
 export type Owner = [account: string, machine: string]
+/** ready: hold it until then. mergeKey: it replaces one still waiting. lane: after its lane's earlier ones. */
+export type EnqueueOptions = { ready?: number; mergeKey?: string; lane?: string }
 export type PlanPolicy = { enforced: boolean; purgeDays: number }
+// Events that keep coming still reach the bot this long after the first.
+const MAX_MERGE_WAIT_MS = 300000
 export const LAPSED_ACCOUNTS = 'SELECT account FROM plans WHERE plan_until>0 AND plan_until<=?'
 export class Outbox {
   readonly db: DatabaseSync
@@ -23,40 +28,7 @@ export class Outbox {
   ) {
     this.db = new DatabaseSync(file)
     this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA busy_timeout=3000;`)
-    const version = () => this.db.prepare('PRAGMA user_version').get()?.user_version
-    if (version() === 0) {
-      this.db.exec(`BEGIN IMMEDIATE;
- CREATE TABLE hosts(account TEXT,machine TEXT,rev INTEGER,first INTEGER,hello TEXT,PRIMARY KEY(account,machine));
- CREATE TABLE deliveries(account TEXT,machine TEXT,id TEXT,expires INTEGER,body TEXT,state TEXT DEFAULT 'queued',lease INTEGER DEFAULT 0,result TEXT,PRIMARY KEY(account,machine,id));
- CREATE INDEX expiry ON deliveries(expires);
- CREATE INDEX pending ON deliveries(account,machine,state,lease);
- PRAGMA user_version=1; COMMIT;`)
-    }
-    if (version() === 1) {
-      this.transaction(() => {
-        if (version() === 1) {
-          this.db.exec(`ALTER TABLE hosts ADD COLUMN plan_until INTEGER;
- ALTER TABLE hosts ADD COLUMN plan_at INTEGER;
- PRAGMA user_version=2;`)
-        }
-      })
-    }
-    if (version() === 2) {
-      this.transaction(() => {
-        if (version() === 2) {
-          this.db
-            .exec(`CREATE TABLE plans(account TEXT PRIMARY KEY,plan_until INTEGER,plan_at INTEGER NOT NULL);
- INSERT INTO plans SELECT account,plan_until,plan_at FROM (
- SELECT account,plan_until,plan_at,row_number() OVER (
- PARTITION BY account ORDER BY plan_at DESC,plan_until ASC) AS position
- FROM hosts WHERE plan_at IS NOT NULL) WHERE position=1;
- PRAGMA user_version=3;`)
-        }
-      })
-    }
-    if (version() !== 3) {
-      throw new Error('unsupported schema')
-    }
+    migrate(this.db, file)
     if (
       !this.db
         .prepare('PRAGMA table_info(deliveries)')
@@ -107,11 +79,14 @@ export class Outbox {
       )
       .run(owner[0], until, issuedAt)
   }
+  lapsed(account: string, now: number) {
+    return (
+      this.policy.enforced &&
+      !this.db.prepare('SELECT 1 FROM plans WHERE account=? AND plan_until>?').get(account, now)
+    )
+  }
   refuse(account: string, now: number) {
-    if (
-      !this.policy.enforced ||
-      this.db.prepare('SELECT 1 FROM plans WHERE account=? AND plan_until>?').get(account, now)
-    ) {
+    if (!this.lapsed(account, now)) {
       return false
     }
     this.metrics?.inc('refused_plan_total')
@@ -136,7 +111,7 @@ export class Outbox {
     }
     this.db.prepare('DELETE FROM deliveries WHERE expires<=?').run(now)
   }
-  enqueue(owner: Owner, d: ConnectorDelivery, now: number) {
+  enqueue(owner: Owner, d: ConnectorDelivery, now: number, options: EnqueueOptions = {}) {
     if (this.refuse(owner[0], now) || d.expiresAt <= now || d.expiresAt > now + 86400000) {
       return 'invalid'
     }
@@ -149,6 +124,20 @@ export class Outbox {
       ) {
         return 'duplicate'
       }
+      const { mergeKey = null, lane = null } = options
+      let ready = options.ready ?? 0
+      let queuedAt = now
+      if (mergeKey) {
+        const waiting = this.db
+          .prepare(
+            "DELETE FROM deliveries WHERE account=? AND machine=? AND merge_key=? AND state='queued' AND lease=0 RETURNING queued_at"
+          )
+          .get(...owner, mergeKey)
+        if (waiting) {
+          queuedAt = Number(waiting.queued_at)
+          ready = Math.min(ready, Math.max(now, queuedAt + MAX_MERGE_WAIT_MS))
+        }
+      }
       if (
         Number(
           this.db
@@ -160,11 +149,29 @@ export class Outbox {
       }
       this.db
         .prepare(
-          'INSERT INTO deliveries(account,machine,id,expires,body,queued_at) VALUES(?,?,?,?,?,?)'
+          'INSERT INTO deliveries(account,machine,id,expires,body,queued_at,ready,merge_key,lane) VALUES(?,?,?,?,?,?,?,?,?)'
         )
-        .run(...owner, d.deliveryId, d.expiresAt, JSON.stringify(d), now)
+        .run(
+          ...owner,
+          d.deliveryId,
+          d.expiresAt,
+          JSON.stringify(d),
+          queuedAt,
+          ready,
+          mergeKey,
+          lane
+        )
       return 'queued'
     })
+  }
+  /** When this machine's next held-back delivery may go out; null when none is held back. */
+  nextReady(owner: Owner, now: number) {
+    const row = this.db
+      .prepare(
+        "SELECT min(ready) at FROM deliveries WHERE account=? AND machine=? AND state='queued' AND ready>?"
+      )
+      .get(...owner, now)
+    return row?.at ? Number(row.at) : null
   }
   private host(owner: Owner, rev: number) {
     return this.db
@@ -194,14 +201,18 @@ export class Outbox {
       let bytes = 0
       const rows = this.db
         .prepare(
-          `SELECT body,lease FROM deliveries WHERE account=? AND machine=? AND state!='done' AND expires>? AND lease<=? AND (? OR id NOT GLOB 'call_*') AND (? OR id NOT GLOB 'gh_*') ORDER BY rowid LIMIT ?`
+          `SELECT body,lease FROM deliveries d WHERE account=? AND machine=? AND state!='done' AND expires>? AND lease<=? AND ready<=? AND (? OR id NOT GLOB 'call_*') AND (? OR id NOT GLOB 'gh_*')
+ AND (lane IS NULL OR NOT EXISTS (SELECT 1 FROM deliveries p WHERE p.account=d.account AND p.machine=d.machine AND p.lane=d.lane AND p.state!='done' AND p.expires>? AND p.rowid<d.rowid))
+ ORDER BY rowid LIMIT ?`
         )
         .all(
           ...owner,
           now,
           now,
+          now,
           Number(webhooks),
           Number(github),
+          now,
           CONNECTOR_LIMITS.maxDeliveriesPerPoll
         )
       const lease = this.db.prepare(
@@ -241,6 +252,11 @@ export class Outbox {
           now
         )
         if (ack.step === 'done' && updated) {
+          this.db
+            .prepare(
+              "UPDATE deliveries SET body=json_remove(body,'$.sealed','$.phonePass') WHERE account=? AND machine=? AND id=? AND lane IS NOT NULL"
+            )
+            .run(...owner, ack.deliveryId)
           this.usage?.add(owner[0], 'delivered')
         }
         if (ack.step === 'done' && updated?.queued_at) {

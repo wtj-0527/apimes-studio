@@ -35,7 +35,7 @@ export function reusePreparedWindowsRegistryAddon(
   }
   const candidate = resolve(
     root,
-    'native/windows-registry/build/Release/orca_windows_registry.node'
+    'native/windows-registry/build/Release/apimes_studio_windows_registry.node'
   )
   try {
     if (readPeMachine(candidate) !== PE_MACHINE[arch]) {
@@ -100,7 +100,7 @@ export function buildWindowsRegistryAddon(
   if (result.code !== 0) {
     throw new Error(`node-gyp failed for ${arch} with exit ${result.code}`)
   }
-  const built = join(workDir, 'build', 'Release', 'orca_windows_registry.node')
+  const built = join(workDir, 'build', 'Release', 'apimes_studio_windows_registry.node')
   if (!existsSync(built)) {
     throw new Error(`node-gyp reported success but ${built} is missing.`)
   }

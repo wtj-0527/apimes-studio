@@ -1,4 +1,4 @@
-import { resolveNodePartnerDaemonHost } from '../../../main/daemon/executable-host/linux/orcad-node-partner-daemon'
+import { resolveNodePartnerDaemonHost } from '../../../main/daemon/executable-host/linux/apimes-studiod-node-partner-daemon'
 import { NODE_RUNTIME_PIN } from '#shared/node-runtime/node-runtime-pin'
 import { isBunAotExecutable } from '#shared/runtime/bun-compiled-executable'
 import { getPackagedElectronExecutable } from '../../runtime/app-launch/packaged-cli-interpreter'

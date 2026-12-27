@@ -10,7 +10,7 @@ function loadNativeReader(): (() => unknown) | null {
     const addon: unknown = requireNative(
       join(
         app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'out/native'),
-        'orca_menu_dead_key.node'
+        'apimes_studio_menu_dead_key.node'
       )
     )
     if (typeof addon === 'object' && addon !== null && 'keyboardType' in addon) {

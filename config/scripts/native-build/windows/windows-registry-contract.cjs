@@ -15,7 +15,7 @@ const CONTRACT_VERSION_EXPORT_MARKER = Buffer.from(CONTRACT_VERSION_EXPORT_MARKE
 const ARCH_BY_ELECTRON_BUILDER_ENUM = { 1: 'x64', 3: 'arm64' }
 
 function windowsRegistryAddonPath(packageDir) {
-  return join(packageDir, 'build', 'Release', 'orca_windows_registry.node')
+  return join(packageDir, 'build', 'Release', 'apimes_studio_windows_registry.node')
 }
 
 function assertWindowsRegistryAddonBinary({

@@ -49,6 +49,8 @@ jobs:
         with:
           node-version: '24'
       - run: pnpm audit:branding
+      # Packaged file names of every platform, including the ones PRs do not package.
+      - run: node config/scripts/release/apimes/verify-package-brand.cjs
       - run: pnpm generate:plugin-declarative-runtime --check
 
   # Keep required verify present for docs-only PRs while routing expensive jobs by inputs; empty diffs fail closed to full checks.
@@ -1093,10 +1095,14 @@ jobs:
         env:
           APIMES_STUDIO_BACKGROUND_LAUNCH: '1'
           APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+        # The release's own config, so the release's name check sees the tree it will ship.
         # Prepare once with every hook, then isolate the format-specific mutations.
         run: |
-          pnpm exec electron-builder --config config/electron-builder.config.cjs --linux dir --x64 --publish never
+          pnpm exec electron-builder --config config/apimes-builder.config.cjs --linux dir --x64 --publish never
           node config/scripts/desktop-distribution/linux/package-linux-formats.mjs
+
+      - name: Check packaged file names
+        run: node config/scripts/release/apimes/verify-package-brand.cjs dist/linux-unpacked
 
       - wait: shutdown-fixture-cache
 
@@ -1325,7 +1331,10 @@ jobs:
       - name: Package unpacked app
         env:
           APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME: '1'
-        run: pnpm exec electron-builder --config config/electron-builder.config.cjs --dir
+        run: pnpm exec electron-builder --config config/apimes-builder.config.cjs --dir --publish never
+
+      - name: Check packaged file names
+        run: node config/scripts/release/apimes/verify-package-brand.cjs dist/win-unpacked
 
       - name: Smoke packaged Windows PTY native capability
         id: win-pty-smoke

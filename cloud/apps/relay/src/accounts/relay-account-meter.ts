@@ -5,6 +5,8 @@
 // its answer. The paired-phone limit is enforced where a phone gets its relay credential
 // (credentials/credential-store.ts).
 
+import type { PairedPhoneLimit } from '../credentials/account-devices.js'
+
 export const RELAY_DEFAULT_MAX_PAIRED_PHONES_PER_ACCOUNT = 3
 
 export type RelayAccountRefusal =
@@ -117,5 +119,13 @@ export class RelayAccountMeter {
   // Phones paired to these relay hosts neither need room under the limit nor take any.
   get limitExemptHosts(): ReadonlySet<string> {
     return this.exemptHosts
+  }
+
+  deviceLimits(maxShareDevices: number | undefined): PairedPhoneLimit {
+    return {
+      max: this.maxPairedPhones,
+      exemptHosts: this.exemptHosts,
+      ...(maxShareDevices === undefined ? {} : { maxShareDevices })
+    }
   }
 }

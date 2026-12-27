@@ -11,6 +11,7 @@ import {
   type PostgresPoolPressureCounts
 } from './postgres-pool-pressure.js'
 import { applyPostgresSchema } from '@apimes-cloud/postgres-schema/apply-postgres-schema'
+import { ACCOUNT_DEVICES_SCHEMA } from './account-devices-schema.js'
 import { POSTGRES_STATEMENT_STATS_MIGRATION } from './postgres-statement-stats.js'
 import { relaySqlitePath } from './relay-sqlite-file.js'
 import { reportPostgresQueryFailure } from './postgres-query-failure.js'
@@ -170,18 +171,7 @@ CREATE TABLE IF NOT EXISTS relay_devices (
 CREATE INDEX IF NOT EXISTS relay_devices_current_hash ON relay_devices(relay_host_id, current_hash);
 CREATE INDEX IF NOT EXISTS relay_devices_grace_hash ON relay_devices(relay_host_id, grace_hash);
 
--- APIMes Studio: the hashed phone key (install id, else app-token subject) of each pairing, so a phone pairing the
--- same desktop again replaces its earlier pairing (credentials/credential-store.ts).
-CREATE TABLE IF NOT EXISTS relay_phone_app_keys (
-  user_id TEXT NOT NULL,
-  relay_host_id TEXT NOT NULL,
-  relay_device_id TEXT NOT NULL,
-  app_key TEXT NOT NULL,
-  updated_at BIGINT NOT NULL,
-  PRIMARY KEY (user_id, relay_host_id, relay_device_id)
-);
-CREATE INDEX IF NOT EXISTS relay_phone_app_keys_phone ON relay_phone_app_keys(user_id, relay_host_id, app_key);
-
+${ACCOUNT_DEVICES_SCHEMA}
 CREATE TABLE IF NOT EXISTS relay_install_results (
   user_id TEXT NOT NULL,
   relay_host_id TEXT NOT NULL,
@@ -788,6 +778,7 @@ const POSTGRES_TRANSACTION_PHASES = [
   ['relay_devices', 'credential'],
   ['relay_install_results', 'credential'],
   ['relay_phone_app_keys', 'credential'],
+  ['relay_share_devices', 'credential'],
   ['relay_rate_windows', 'rate-limit'],
   ['relay_audit_events', 'audit']
 ] as const

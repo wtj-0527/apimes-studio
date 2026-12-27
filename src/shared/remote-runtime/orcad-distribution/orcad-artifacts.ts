@@ -121,7 +121,7 @@ export const APIMES_DAEMON_EMOJI_SHORTCODE_DATASET =
 export const APIMES_DAEMON_VERSION = '0.1.0'
 export const APIMES_DAEMON_LAUNCHER_FILENAME = 'apimes-studiod.js'
 export const APIMES_DAEMON_SERVER_ENTRY_FILENAME = 'apimes-studiod-server.js'
-export const APIMES_DAEMON_BOOT_FILENAME = 'orcad-boot.js'
+export const APIMES_DAEMON_BOOT_FILENAME = 'apimes-studiod-boot.js'
 /** Set by the launcher on the server it starts and stays attached to. */
 export const APIMES_DAEMON_BUNDLED_LAUNCHER_ENV = 'APIMES_STUDIO_BUNDLED_LAUNCHER_CHANNEL'
 

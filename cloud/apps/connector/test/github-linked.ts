@@ -25,7 +25,8 @@ export type Suite = {
 export async function linked(
   checkSuites: () => Suite[] = () => [],
   file = ':memory:',
-  mention?: string
+  mention?: string,
+  api: (path: string) => object | undefined = () => undefined
 ) {
   const db = new Outbox(file)
   const previous = { secret: crypto.randomUUID(), until: Date.now() + 60000 }
@@ -47,12 +48,17 @@ export async function linked(
         pem,
         origin: 'https://connector.apimes.com',
         ...(mention ? { mention } : {}),
+        github4: true,
         request: async (url, init) => {
           const path = new URL(String(url)).pathname
           calls.push(`${init?.method ?? 'GET'} ${path}`)
           if (init?.method === 'POST' && path.endsWith('/comments')) {
             answers.push(JSON.parse(String(init.body)).body)
             return Response.json({ id: 1 }, { status: 201 })
+          }
+          const answer = api(path)
+          if (answer) {
+            return Response.json(answer)
           }
           switch (path) {
             case '/login/oauth/access_token':
@@ -112,7 +118,7 @@ export async function linked(
   }
   expect(manage(a, '/connect/redeem', redeem)[0]).toBe(200)
   expect(manage(a, '/connect/redeem', redeem)[0]).toBe(409)
-  const hello = (events: { event: string; subject?: string }[], owners = [a, ...others]) => {
+  const hello = (events: ({ event: string } & Record<string, unknown>)[], owners = [a, ...others]) => {
     const h = ConnectorHelloRequestSchema.parse({
       v: 1,
       contract: 1,
@@ -134,7 +140,7 @@ export async function linked(
           sharedAppWorkspaces: [{ source: 'github', workspaceId: '10', members: [] }]
         }
       ],
-      triggers: events.map(({ event, subject }) => ({
+      triggers: events.map(({ event, ...filters }) => ({
         id: event,
         event,
         source: 'github',
@@ -142,7 +148,7 @@ export async function linked(
         botId: 'bot',
         graceMinutes: 10,
         in: ['github:10:20'],
-        ...(subject ? { subject } : {})
+        ...filters
       }))
     })
     h.bots?.push({ ...h.bots[0]!, id: 'second', handle: 'other' })

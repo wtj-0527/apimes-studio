@@ -34,6 +34,9 @@ const META_DDL = `CREATE TABLE IF NOT EXISTS edge_meta (
   schema_version INTEGER NOT NULL
 )`
 export const OBJECT_DDL: readonly string[] = [...OBJECT_STORE_SCHEMA, ASSIGNMENT_DDL, MOVE_DDL]
+// A new table older code never reads needs no version: raising it would lock a rolled-back deploy
+// out of every object already opened. Created on open instead, in objects that lack it.
+const ADDED_DDL = OBJECT_STORE_SCHEMA.filter((statement) => /\brelay_share_devices\b/.test(statement))
 
 // Everything the credential store keeps for the host. A host moving onto the edge brings its
 // devices; invites, bases, results and audit rows from an earlier stay (possibly another account
@@ -41,6 +44,7 @@ export const OBJECT_DDL: readonly string[] = [...OBJECT_STORE_SCHEMA, ASSIGNMENT
 const HOST_DATA_TABLES = [
   'relay_audit_events',
   'relay_devices',
+  'relay_share_devices',
   'relay_invites',
   'relay_connection_bases',
   'relay_direct_authorizations',
@@ -233,8 +237,11 @@ export class ObjectStore implements AssignmentSource {
 export function openSchema(sql: ObjectSql): void {
   sql.exec(META_DDL)
   const stored = Number(sql.exec('SELECT schema_version FROM edge_meta WHERE id = 1').toArray()[0]?.schema_version ?? 0)
-  if (stored === OBJECT_SCHEMA_VERSION) { return }
   if (stored > OBJECT_SCHEMA_VERSION) { throw new Error('edge_object_schema_newer') }
+  if (stored > 0) {
+    for (const statement of ADDED_DDL) { sql.exec(statement) }
+  }
+  if (stored === OBJECT_SCHEMA_VERSION) { return }
   if (stored === 0) {
     for (const statement of OBJECT_DDL) { sql.exec(statement) }
   } else {
