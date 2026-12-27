@@ -108,7 +108,7 @@ export function orcadStandaloneTargetNativeArtifacts(target: string): string[] {
       files.push('bin/apimes-studio-worktree-cow-clone')
     }
     if (target.startsWith('darwin-')) {
-      files.push('bin/apimes-studio-process-query', 'orcad.libsqlite3.dylib')
+      files.push('bin/apimes-studio-process-query', 'apimes-studiod.libsqlite3.dylib')
     }
   }
   return files

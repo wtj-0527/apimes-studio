@@ -32,9 +32,13 @@ SLOT = re.compile(r'(?<![\w-])orcad-(?=v?[0-9]+\.[0-9]|\(\\d|\*/|\$\{(?:version|
 # Import paths (`./orcad-artifacts`) and source files (`orcad-template-variant.ts`) are left alone.
 LITERALS = [
     (re.compile(r'orca-worktree-cow-clone'), 'apimes-studio-worktree-cow-clone'),
+    # Packaged files the release brand check refuses: the unpacked CLI entry, SQLite and the native addons.
+    (re.compile(r'(?<![\w-])orcad-node-partner-daemon(?![\w-])'), 'apimes-studiod-node-partner-daemon'),
+    (re.compile(r'(?<![\w.-])orcad\.libsqlite3\.dylib\b'), 'apimes-studiod.libsqlite3.dylib'),
+    (re.compile(r'(?<!\w)orca_(menu_dead_key|history_swipe|shipit_scheduling|windows_(?:notifications|power|registry|security))(?!\w)'), r'apimes_studio_\1'),
     (re.compile(r'\.orca-(memories-migration|pending-commit\.json|outbound|owned|empty|cow-stage|hook-curl)\b'), r'.apimes-studio-\1'),
     (re.compile(r'\.orcad-(probe|launch\.lock|launch-boot-)'), r'.apimes-studiod-\1'),
-    (re.compile(r'(?<![\w.-])orcad(-server)?\.js\b'), r'apimes-studiod\1.js'),
+    (re.compile(r'(?<![\w.-])orcad(-server|-boot)?\.js\b'), r'apimes-studiod\1.js'),
     (re.compile(r'(?<![\w.:-])orcad-template(?=\.json\b|[^\w.-]|$)', re.M), 'apimes-studiod-template'),
     (re.compile(r'(?<![\w/.-])orcad-artifacts(?![\w.-])'), 'apimes-studiod-artifacts'),
     (re.compile(r'(?<![\w-])orcad-secret-store-(?=\$\{|\*)'), 'apimes-studiod-secret-store-'),

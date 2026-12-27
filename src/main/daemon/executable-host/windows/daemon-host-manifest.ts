@@ -26,7 +26,7 @@ export const WINDOWS_PROCESS_TREE_REQUIRED = [
 export const WINDOWS_REGISTRY_REQUIRED = [
   'package.json',
   'index.js',
-  'build/Release/orca_windows_registry.node'
+  'build/Release/apimes_studio_windows_registry.node'
 ] as const
 
 export type CopyOp = {

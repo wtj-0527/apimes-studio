@@ -61,7 +61,7 @@ export function reusePreparedWindowsSecurityAddon(
   }
   const candidate = resolve(
     root,
-    'native/windows-security/build/Release/orca_windows_security.node'
+    'native/windows-security/build/Release/apimes_studio_windows_security.node'
   )
   try {
     if (
@@ -138,7 +138,7 @@ export function buildWindowsSecurityAddon(
   if (result.code !== 0) {
     throw new Error(`node-gyp failed for ${arch} with exit ${result.code}`)
   }
-  const built = join(workDir, 'build', 'Release', 'orca_windows_security.node')
+  const built = join(workDir, 'build', 'Release', 'apimes_studio_windows_security.node')
   if (!existsSync(built)) {
     throw new Error(`node-gyp reported success but ${built} is missing.`)
   }

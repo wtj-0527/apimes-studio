@@ -55,8 +55,14 @@ export function buildInstallFixture(root: string): void {
   for (const name of ['package.json', 'index.js']) {
     cpSync(join(actualRegistryDir, name), join(registryDir, name))
   }
-  writeFileSync(join(registryDir, 'build', 'Release', 'orca_windows_registry.node'), 'native')
-  writeFileSync(join(registryDir, 'build', 'Release', 'orca_windows_registry.pdb'), 'symbols')
+  writeFileSync(
+    join(registryDir, 'build', 'Release', 'apimes_studio_windows_registry.node'),
+    'native'
+  )
+  writeFileSync(
+    join(registryDir, 'build', 'Release', 'apimes_studio_windows_registry.pdb'),
+    'symbols'
+  )
   writeFileSync(join(registryDir, 'build', 'Release', 'obj', 'addon.obj'), 'intermediate')
   const processTreeDir = join(root, 'resources', 'node_modules', '@vscode', 'windows-process-tree')
   mkdirSync(join(processTreeDir, 'build', 'Release'), { recursive: true })
