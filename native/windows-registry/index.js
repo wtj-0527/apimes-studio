@@ -24,7 +24,7 @@ function assertAddonContract(loaded) {
 let addon = null
 function getAddon() {
   if (!addon) {
-    addon = assertAddonContract(require('./build/Release/orca_windows_registry.node'))
+    addon = assertAddonContract(require('./build/Release/apimes_studio_windows_registry.node'))
   }
   return addon
 }

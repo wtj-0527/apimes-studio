@@ -1,6 +1,18 @@
 const { strict: assert } = require('node:assert')
-const { readdirSync } = require('node:fs')
+const { execFileSync } = require('node:child_process')
+const { readFileSync, readdirSync } = require('node:fs')
+const { join } = require('node:path')
 const config = require('../../../apimes-builder.config.cjs')
+const {
+  COMPAT_SERVER_TARGETS,
+  SERVER_TARGETS
+} = require('../../../../src/shared/node-runtime/node-runtime-pin.ts')
+const {
+  orcadArtifactFilenames
+} = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-artifacts.ts')
+const {
+  orcadStandaloneArtifactFilenames
+} = require('../../../../src/shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts.ts')
 
 const unexpected = new Set()
 
@@ -69,10 +81,37 @@ for (const platform of [config.win, config.mac, config.linux]) {
     checkPath(typeof file === 'string' ? file : (file.to ?? file.from))
   }
 }
-if (process.argv[2]) {
-  for (const file of readdirSync(process.argv[2], { recursive: true })) {
+// PR packages carry no server template and only their own platform, so check every target's names here.
+for (const target of [...SERVER_TARGETS, ...COMPAT_SERVER_TARGETS]) {
+  for (const file of [
+    ...orcadArtifactFilenames(target, []),
+    ...orcadStandaloneArtifactFilenames(target, [])
+  ]) {
     checkPath(file)
   }
+}
+// The macOS and Windows addons are named by node-gyp, not by the builder config.
+const native = join(__dirname, '../../../../native')
+for (const dir of readdirSync(native)) {
+  let gyp
+  try {
+    gyp = readFileSync(join(native, dir, 'binding.gyp'), 'utf8')
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
+      continue
+    }
+    throw error
+  }
+  for (const [, name] of gyp.matchAll(/["']target_name["']\s*:\s*["']([^"']+)["']/g)) {
+    checkPath(`native/${dir}/${name}.node`)
+  }
+}
+for (const target of process.argv.slice(2)) {
+  const files = target.endsWith('.tar.gz')
+    ? execFileSync('tar', ['-tzf', target], { encoding: 'utf8', maxBuffer: 2 ** 26 }).split('\n')
+    : readdirSync(target, { recursive: true })
+  assert.ok(files.length > 1, `${target} is empty`)
+  files.forEach(checkPath)
 }
 
 if (unexpected.size) {

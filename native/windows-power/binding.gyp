@@ -1,7 +1,7 @@
 {
   "targets": [
     {
-      "target_name": "orca_windows_power",
+      "target_name": "apimes_studio_windows_power",
       "sources": ["src/addon.cc"],
       "libraries": ["powrprof.lib"],
       "include_dirs": ["<!@(node -p \"require('node-addon-api').include\")"],

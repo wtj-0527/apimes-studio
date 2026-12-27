@@ -475,7 +475,7 @@ module.exports = {
     'out/main/codex/**',
     // The CLI loads the socket-dir check; tsc-emitted output also needs its mode constants beside it.
     'out/main/daemon/endpoint/publication/daemon-{socket-endpoint-path,private-file-modes}.js',
-    'out/main/daemon/executable-host/linux/orcad-node-partner-daemon.js',
+    'out/main/daemon/executable-host/linux/apimes-studiod-node-partner-daemon.js',
     'out/main/copilot/**',
     'out/main/cursor/**',
     'out/main/droid/**',
@@ -706,14 +706,14 @@ module.exports = {
         resourcesDir,
         architecture,
         'macos-menu-dead-key',
-        'orca_menu_dead_key.node'
+        'apimes_studio_menu_dead_key.node'
       )
       await signMacStandaloneHelper(menuDeadKeyAddon, 'Menu dead-key guard', context.packager)
       const historySwipeAddon = buildMacNativeAddon(
         resourcesDir,
         architecture,
         'macos-history-swipe',
-        'orca_history_swipe.node'
+        'apimes_studio_history_swipe.node'
       )
       await signMacStandaloneHelper(
         historySwipeAddon,

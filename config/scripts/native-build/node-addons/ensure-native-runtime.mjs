@@ -71,8 +71,16 @@ if (runtime === 'node') {
     process.platform === 'darwin' &&
     process.env.APIMES_STUDIO_REUSE_PREPARED_NATIVE_RUNTIME !== '1'
   ) {
-    ensureMacNativeAddon('macos-menu-dead-key', 'menu-dead-key.m', 'orca_menu_dead_key.node')
-    ensureMacNativeAddon('macos-history-swipe', 'history-swipe-lift.m', 'orca_history_swipe.node')
+    ensureMacNativeAddon(
+      'macos-menu-dead-key',
+      'menu-dead-key.m',
+      'apimes_studio_menu_dead_key.node'
+    )
+    ensureMacNativeAddon(
+      'macos-history-swipe',
+      'history-swipe-lift.m',
+      'apimes_studio_history_swipe.node'
+    )
   }
 } else {
   console.error(

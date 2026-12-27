@@ -38,7 +38,7 @@ import {
   resolveDaemonBunAotRuntimePath,
   resolveTerminalDaemonJitRuntimePath
 } from './daemon-aot-runtime-relocation'
-import type { NodePartnerDaemonHost } from '../executable-host/linux/orcad-node-partner-daemon'
+import type { NodePartnerDaemonHost } from '../executable-host/linux/apimes-studiod-node-partner-daemon'
 import { TERMINAL_SPAWN_ADMISSION_ARG } from '../admission/terminal-spawn-admission-mode'
 import { FD_CLOSING_EXEC_ARGS } from './daemon-fd-closing-exec'
 import { appImageEphemeralRootOf } from '../../../shared/desktop-distribution/appimage/appimage-ephemeral-root'
