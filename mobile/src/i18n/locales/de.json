@@ -1721,7 +1721,9 @@
       "readMore": "Zum Weiterlesen tippen",
       "wordsOnly": "Nur Text möglich. Zum Senden von Dateien im Chat diese Leiste schließen.",
       "noLongerOpen": "Keine Antwort mehr nötig. Leiste schließen, um zum Chat zurückzukehren.",
-      "openInItems": "Unter „Einträge“ öffnen"
+      "openInItems": "Unter „Einträge“ öffnen",
+      "answered": "Beantwortet",
+      "answeredWith": "Beantwortet: {{answer}}"
     }
   },
   "common": {

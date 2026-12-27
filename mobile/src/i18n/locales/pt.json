@@ -1774,7 +1774,9 @@
       "readMore": "Toque para ler mais",
       "wordsOnly": "Só é possível responder com texto. Feche esta barra para enviar arquivos no chat.",
       "noLongerOpen": "Não é mais preciso responder. Feche esta barra para voltar ao chat.",
-      "openInItems": "Abrir em Itens"
+      "openInItems": "Abrir em Itens",
+      "answered": "Respondida",
+      "answeredWith": "Respondida: {{answer}}"
     }
   },
   "common": {

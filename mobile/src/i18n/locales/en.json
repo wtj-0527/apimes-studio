@@ -5539,7 +5539,9 @@
       "readMore": "Tap to read more",
       "wordsOnly": "An answer here is words only. Close this to send files to the chat.",
       "noLongerOpen": "This no longer needs an answer. Close this to go back to the chat.",
-      "openInItems": "Open in Items"
+      "openInItems": "Open in Items",
+      "answered": "Answered",
+      "answeredWith": "Answered: {{answer}}"
     },
     "turnEffects": {
       "automationUpdated": "{{name}} updated",

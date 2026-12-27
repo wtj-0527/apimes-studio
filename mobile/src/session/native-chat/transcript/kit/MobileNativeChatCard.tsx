@@ -339,7 +339,8 @@ export function MobileNativeChatCardActions({
   }
   const stacks =
     actions.length > 2 ||
-    (actions.length === 2 && actions.some(({ label }) => label.length * fontScale > SHARED_LABEL))
+    (actions.length === 2 &&
+      actions.some(({ label }) => labelWidth(label) * fontScale > SHARED_LABEL))
   const buttons = actions.map((action, index) => (
     <MobileNativeChatCardButton
       key={action.label}
@@ -358,6 +359,11 @@ export function MobileNativeChatCardActions({
 
 /** The longest label that fits half a narrow phone's card. */
 const SHARED_LABEL = 15
+
+/** In Latin letters: a Chinese, Japanese or Korean character is about two wide. */
+const labelWidth = (label: string): number =>
+  label.length +
+  (label.match(/[\u1100-\u11ff\u2e80-\ud7a3\uf900-\ufaff\uff00-\uff60]/g)?.length ?? 0)
 
 const stylesSheet = themedStyleSheet((colors) => ({
   card: chatCardSurface(colors),

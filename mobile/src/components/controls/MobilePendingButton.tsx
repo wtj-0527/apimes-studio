@@ -108,7 +108,7 @@ export function MobilePendingButton({
           {/* The content keeps the button's size while it spins. */}
           {icon ? <View style={pending && styles.hidden}>{icon}</View> : null}
           {iconOnly ? null : labelContent ? (
-            <View style={pending && styles.hidden}>{labelContent}</View>
+            <View style={[styles.labelContent, pending && styles.hidden]}>{labelContent}</View>
           ) : (
             <Text style={[labelStyle, pending && styles.hidden]} numberOfLines={numberOfLines}>
               {label}
@@ -126,6 +126,8 @@ export function MobilePendingButton({
 const styles = StyleSheet.create({
   pressed: { opacity: feedback.pressedOpacity },
   disabled: { opacity: feedback.disabledOpacity },
+  // Gives way to the button's width, so long words wrap or end in it.
+  labelContent: { flexShrink: 1, minWidth: 0 },
   hidden: { opacity: 0 },
   spinner: StyleSheet.absoluteFill
 })
