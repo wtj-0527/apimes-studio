@@ -1,15 +1,18 @@
-import { createServer, type IncomingMessage } from 'node:http'
-import { isIP } from 'node:net'
-import { jwtVerify, type JWTVerifyGetKey } from 'jose'
-import { z, ZodError } from 'zod'
+import { createServer } from 'node:http'
+import type { JWTVerifyGetKey } from 'jose'
+import { ZodError } from 'zod'
 import {
-  CONNECTOR_LIMITS,
+  CONNECTOR_CLOUD_BOT_SHARES_FEATURE,
   CONNECTOR_PATHS,
+  CONNECTOR_WAKE_FEATURE,
+  CONNECTOR_WAKE_MAX_HOLD_MS,
   ConnectorDeliverySchema,
   ConnectorHelloRequestSchema,
   ConnectorPollRequestSchema,
   ConnectorAcksRequestSchema
 } from '@apimes-cloud/connector-contract'
+import { accountRoutes, sharing, under, type AccountFeatures } from './account-routes.js'
+import { bearer, addressOf, body, Quota, raw } from './http-request.js'
 import { Webhooks } from './webhooks.js'
 import { root, type GitHubConfig } from './github-auth.js'
 import { GitHubConnector } from './github-actions.js'
@@ -19,76 +22,79 @@ import {
   CONNECTOR_CLOUD_WEBHOOKS_FEATURE
 } from '@apimes-cloud/connector-contract'
 import type { Outbox, Owner } from './outbox.js'
+import { Computers, COMPUTERS_ROOT } from './computers.js'
+import { Introspection, Unavailable, type Identity } from './introspection.js'
+import { Shares } from './shares.js'
+import {
+  TELEGRAM_PAIRINGS,
+  TELEGRAM_WEBHOOK,
+  TelegramPairings,
+  type TelegramConfig
+} from './telegram.js'
+import { WakeHub } from './wake.js'
 
-class Quota {
-  private counts = new Map<string, number>()
-  private until = 0
-  allow(key: string, max: number) {
-    if (Date.now() >= this.until) {
-      this.counts.clear()
-      this.until = Date.now() + 60000
-    }
-    const n = this.counts.get(key) ?? 0
-    if (n >= max || (!n && this.counts.size >= 50000)) {
-      return false
-    }
-    this.counts.set(key, n + 1)
-    return true
-  }
-}
-async function raw(req: IncomingMessage, limit: number) {
-  const chunks: Buffer[] = []
-  let size = 0
-  for await (const chunk of req) {
-    size += chunk.length
-    if (size > limit) {
-      throw new RangeError('request too large')
-    }
-    chunks.push(chunk)
-  }
-  return Buffer.concat(chunks)
-}
-async function body(req: IncomingMessage) {
-  return JSON.parse((await raw(req, CONNECTOR_LIMITS.maxRequestBytes)).toString()) as unknown
-}
-const identity = z.object({
-  sub: z.string().regex(/^[1-9]\d*$/),
-  mid: z.uuidv4(),
-  purpose: z.literal('connector-host'),
-  exp: z.number().int(),
-  iat: z.number().int(),
-  aud: z.literal('apimes-connector'),
-  plan_until: z.number().int().optional()
-})
 export function connector(
   db: Outbox,
   issuer: string,
   keys: JWTVerifyGetKey,
   config?: { origin: string; key: Buffer },
-  gh?: GitHubConfig
+  gh?: GitHubConfig,
+  accounts?: AccountFeatures,
+  telegramConfig?: TelegramConfig
 ) {
   const quota = new Quota()
-  const waiting = new Map<string, () => void>()
-  const github = gh
-    ? new GitHubConnector(db, gh, (owner) => waiting.get(owner.join(':'))?.())
+  const hub = new WakeHub(accounts?.wakeUrl ?? null, (owner, now) => db.nextReady(owner, now))
+  const wake = (owner: Owner) => hub.wake(owner)
+  const github = gh ? new GitHubConnector(db, gh, wake) : null
+  const hooks = config ? new Webhooks(db, config.origin, config.key, wake) : null
+  const telegram = telegramConfig ? new TelegramPairings(db, telegramConfig) : null
+  const sessions = accounts
+    ? new Introspection(
+        accounts.introspection,
+        {
+          sessions: () => computers?.watched() ?? [],
+          ended: (ids) => computers?.markEnded(ids)
+        },
+        () => db.metrics?.inc('session_check_failed_total')
+      )
     : null
-  const hooks = config
-    ? new Webhooks(db, config.origin, config.key, (owner) => waiting.get(owner.join(':'))?.())
-    : null
+  const shares = accounts?.sharing ? new Shares(db, hub, accounts.sharing.maxPerBot) : null
+  const computers: Computers | null =
+    accounts?.computers && sessions ? new Computers(db, hub, sessions) : null
+  const { connectorClaims, signInOf, hold, answerShares, answerComputers, upgrade } = accountRoutes({
+    db,
+    hub,
+    quota,
+    issuer,
+    keys,
+    sessions,
+    shares,
+    computers,
+    wakeUrl: accounts?.wakeUrl
+  })
+  const conflicts = setInterval(() => void github?.checkConflicts(Date.now()), 5000)
+  conflicts.unref()
   const sweep = setInterval(() => {
     db.sweep(Date.now())
     hooks?.sweep(Date.now())
     github?.sweep(Date.now())
+    telegram?.sweep(Date.now())
+    shares?.sweep(Date.now())
+    computers?.sweep(Date.now())
   }, 60000)
   sweep.unref()
   const server = createServer({ maxHeaderSize: 16384 }, async (req, res) => {
-    function send(status: number, value?: unknown) {
+    function send(status: number, value?: unknown, headers: Record<string, string> = {}) {
       if (res.destroyed) {
         return
       }
       db.metrics?.inc(`responses_total{code="${status}"}`)
       console.info('connector', status)
-      res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+      res.writeHead(status, {
+        'content-type': 'application/json',
+        'cache-control': 'no-store',
+        ...headers
+      })
       res.end(JSON.stringify(value))
     }
     try {
@@ -109,18 +115,11 @@ export function connector(
         })
         return res.end(db.metrics.render(db.db, Date.now()))
       }
-      const header = req.headers['x-real-ip']
-      const ip =
-        addr === '127.0.0.1' &&
-        process.env.CONNECTOR_TRUST_PROXY === '1' &&
-        typeof header === 'string' &&
-        isIP(header)
-          ? header
-          : addr
+      const ip = addressOf(req)
       if (!ip || !quota.allow(`ip:${ip}`, 600)) {
         return send(429)
       }
-      const token = req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1]
+      const token = bearer(req)
       if (github && req.method === 'POST' && req.url === '/v1/connector/github/webhook') {
         db.metrics?.inc('events_total')
         return send(...(await github.receive(await raw(req, 1024 * 1024), req.headers)))
@@ -184,19 +183,38 @@ export function connector(
           )
         )
       }
+      if (telegram && req.method === 'POST' && req.url === TELEGRAM_WEBHOOK) {
+        return send(
+          ...(await telegram.receive(
+            await raw(req, 256 * 1024),
+            req.headers['x-telegram-bot-api-secret-token']
+          ))
+        )
+      }
+      const route = req.url?.split('?')[0] ?? ''
+      // Off, these answer 404 even without a token: an app then reads them as not supported.
+      if ((under(route, CONNECTOR_PATHS.shares) && !shares) || (under(route, COMPUTERS_ROOT) && !computers)) {
+        return send(404)
+      }
       if (!token) {
         return send(401)
       }
-      const claims = await jwtVerify(token, keys, {
-        algorithms: ['ES256'],
-        issuer,
-        audience: 'apimes-connector',
-        maxTokenAge: 300
-      })
-        .then(({ payload }) => identity.parse(payload))
-        .catch(() => null)
-      if (!claims || claims.exp - claims.iat > 300) {
+      if (under(route, CONNECTOR_PATHS.shares)) {
+        return await answerShares(req, res, token, send)
+      }
+      if (under(route, COMPUTERS_ROOT)) {
+        return await answerComputers(req, res, token, send)
+      }
+      const claims = await connectorClaims(token)
+      if (!claims) {
         return send(401)
+      }
+      const who: Identity | null = await signInOf(token, claims)
+      if (sessions && claims.sid && !who) {
+        return send(401)
+      }
+      if (claims.scope) {
+        return send(403, { error: 'shares_only' })
       }
       const owner: Owner = [claims.sub, claims.mid]
       if (!quota.allow(`account:${claims.sub}`, 240)) {
@@ -220,17 +238,23 @@ export function connector(
         return
       }
       db.usage?.seen(...owner, Date.now())
-      const key = owner.join(':')
       const path = req.url
       if (github && path?.startsWith(`${root}/`) && req.method) {
         const method = req.method
         const input = method === 'POST' || method === 'PUT' ? await body(req) : null
+        const url = new URL(path, 'https://localhost')
+        if (method === 'GET' && url.pathname === `${root}/state`) {
+          await github.refreshPermissions(owner)
+        }
         if (denied(Date.now())) {
           return
         }
+        if (method === 'GET' && url.pathname === `${root}/users`) {
+          return send(...(await github.users(owner, url.searchParams.get('q') ?? '')))
+        }
         return send(
           ...db.transaction(() =>
-            github.manage(owner, method, new URL(path, 'https://localhost'), input)
+            github.manage(owner, method, url, input)
           )
         )
       }
@@ -249,28 +273,57 @@ export function connector(
       }
       if (req.method === 'PUT' && path === CONNECTOR_PATHS.hello) {
         const h = ConnectorHelloRequestSchema.parse(await body(req))
+        await github?.refreshPermissions(owner)
         if (denied(Date.now())) {
           return
         }
         if (h.contract !== 1 || h.botPages) {
           return send(400, { error: 'unsupported' })
         }
+        const shared = Boolean(shares) && sharing(who)
         const helloRev = db.transaction(() => {
           hooks?.hello(owner, h)
-          return db.hello(owner, h)
+          const rev = db.hello(owner, h)
+          shares?.hello(owner, h, shared ? (who?.displayName ?? '') : null)
+          return rev
         })
-        waiting.get(key)?.()
+        wake(owner)
         console.info('hello', helloRev)
         return send(200, {
           helloRev,
+          ...(who && hub.offer && h.features.includes(CONNECTOR_WAKE_FEATURE)
+            ? { wake: hub.offer }
+            : {}),
           features: [
+            ...(shared ? [CONNECTOR_CLOUD_BOT_SHARES_FEATURE] : []),
             ...(hooks ? [CONNECTOR_CLOUD_WEBHOOKS_FEATURE] : []),
-            ...(github ? ['triggers.github2', 'triggers.github3', 'triggers.ci_finished'] : []),
+            ...(github?.features ?? []),
             // GitHub issues only; every other source answers unsupported. No /replies: a GitHub
             // conversation's answers never become comments, so /actions is the one way to write.
             ...(github?.actionsEnabled ? ['actions', 'set'] : [])
           ]
         })
+      }
+      if (telegram && path && under(path, TELEGRAM_PAIRINGS) && req.method) {
+        const { method } = req
+        const input = method === 'POST' ? await body(req) : null
+        if (denied(Date.now())) {
+          return
+        }
+        return send(...db.transaction(() => telegram.manage(owner, method, path, input)))
+      }
+      if (shares && sharing(who) && path?.startsWith(`${CONNECTOR_PATHS.bots}/`) && req.method) {
+        const { method } = req
+        const [bot, kind, ...rest] = path.slice(CONNECTOR_PATHS.bots.length + 1).split('/')
+        if (kind === 'shares') {
+          const input = method === 'PUT' ? await body(req) : null
+          if (denied(Date.now())) {
+            return
+          }
+          return send(
+            ...db.transaction(() => shares.host(owner, method, [bot, ...rest].join('/'), input))
+          )
+        }
       }
       if (req.method !== 'POST') {
         return send(404)
@@ -308,7 +361,7 @@ export function connector(
         }
         const result = db.enqueue(owner, delivery, Date.now())
         if (result === 'queued') {
-          waiting.get(key)?.()
+          wake(owner)
         }
         return send(result === 'full' ? 429 : result === 'invalid' ? 400 : 200, { result })
       }
@@ -320,11 +373,14 @@ export function connector(
         return
       }
       const deadline = Math.min(
-        Date.now() + Math.min(q.holdMs ?? 65000, 65000),
+        Date.now() +
+          (q.holdMs === undefined
+            ? 65000
+            : Math.max(0, Math.min(q.holdMs, CONNECTOR_WAKE_MAX_HOLD_MS))),
         until,
         claims.exp * 1000 - 500
       )
-      if (waiting.has(key)) {
+      if (hub.isPolling(owner)) {
         return send(429)
       }
       while (!res.destroyed) {
@@ -340,17 +396,15 @@ export function connector(
           console.info('poll', r.deliveries.length)
           return send(200, { v: 1, serverNow: now, holdMs: 65000, ...r })
         }
-        await new Promise<void>((resolve) => {
-          const timer = setTimeout(finish, Math.min(deadline - now, 30000))
-          function finish() {
-            clearTimeout(timer)
-            res.off('close', finish)
-            waiting.delete(key)
-            resolve()
-          }
-          waiting.set(key, finish)
-          res.once('close', finish)
-        })
+        const cut = await hold(
+          res,
+          claims.sid,
+          Math.min(deadline - now, 30000, (db.nextReady(owner, now) ?? Infinity) - now),
+          (done) => hub.poll(owner, done)
+        )
+        if (cut) {
+          return send(401)
+        }
       }
     } catch (error) {
       if (error instanceof RangeError) {
@@ -359,9 +413,18 @@ export function connector(
       if (error instanceof SyntaxError || error instanceof ZodError) {
         return send(400)
       }
+      if (error instanceof Unavailable) {
+        return send(503, { error: 'unavailable' }, { 'retry-after': '10' })
+      }
       send(500)
     }
   })
-  server.on('close', () => clearInterval(sweep))
+  server.on('upgrade', upgrade)
+  server.on('close', () => {
+    clearInterval(sweep)
+    clearInterval(conflicts)
+    sessions?.close()
+    hub.close()
+  })
   return server
 }

@@ -33,6 +33,10 @@ export type ComputerRefusal =
   | 'expired'
   | 'bad_pass'
   | 'pass_expired'
+  | 'confirm_declined'
+  | 'confirm_timeout'
+  | 'phones_full'
+  | 'phone_access_off'
 
 /** PUT `${computers}/this`: this computer, as the account's phones list it. */
 export type ComputerRegisterRequest = {

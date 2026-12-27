@@ -11,8 +11,10 @@ import {
   ConnectorConnectStartRequestSchema,
   GITHUB_LOGIN_PATTERN
 } from '@apimes-cloud/connector-contract'
+import type { GitHubConfig } from './github-config.js'
 import { LAPSED_ACCOUNTS, type Outbox, type Owner } from './outbox.js'
 
+export type { GitHubConfig }
 export const root = CONNECTOR_PATHS.github
 export class GitHubError extends Error {
   constructor(
@@ -50,22 +52,6 @@ type Trip = {
   nonce: string | null
   workspace: string | null
   expires: number
-}
-export type GitHubConfig = {
-  appId: string
-  slug: string
-  clientId: string
-  clientSecret: string
-  previous?: { secret: string; until: number }
-  secret: string
-  pem: string
-  origin: string
-  returnScheme?: 'apimes-studio' | 'orca'
-  /** The login people @mention to ask a bot, without its @; unset, only `/<slug>` asks. */
-  mention?: string
-  /** `/actions`, when on: the only repositories and bots that may write, by numeric id and bot id. */
-  actions?: { writeRepos: readonly string[]; writeBots: readonly string[] }
-  request?: typeof fetch
 }
 export class GitHubAuth {
   protected get db() {
@@ -150,7 +136,7 @@ CREATE INDEX IF NOT EXISTS gh_expiry ON gh_seen(at);
     }
     return response.status === 204 ? null : response.json()
   }
-  private appJwt() {
+  protected appJwt() {
     return new SignJWT()
       .setProtectedHeader({ alg: 'RS256' })
       .setIssuer(this.config.appId)
@@ -581,6 +567,7 @@ AND json_extract(body,'$.asker.role')='member' AND (json_extract(body,'$.placeId
         Object.groupBy(rows, (row) => String(row.installation))
       ).map(([installationId, items]) => ({
         installationId,
+        ...this.installationExtras(installationId),
         accountLogin: items?.[0]?.org,
         repositories: items?.map((r) => ({
           fullName: r.name,
@@ -612,6 +599,10 @@ AND json_extract(body,'$.asker.role')='member' AND (json_extract(body,'$.placeId
       return [204]
     }
     return [404]
+  }
+  /** What an installation in `state` says beside its repositories. */
+  protected installationExtras(_installation: string): { missingEvents?: string[] } {
+    return {}
   }
   private unlink(owner: Owner) {
     this.db

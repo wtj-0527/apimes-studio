@@ -25,7 +25,13 @@ export const COMPUTER_REFUSALS = [
   'expired',
   // No phone pass, or one that isn't real; pass_expired: refresh the sign-in and ask again.
   'bad_pass',
-  'pass_expired'
+  'pass_expired',
+  // The computer asked its owner about a new phone: they said no, or didn't answer in time.
+  'confirm_declined',
+  'confirm_timeout',
+  // The computer already has as many phones as the plan allows, or its owner turned phone sign-in off.
+  'phones_full',
+  'phone_access_off'
 ] as const
 export type ComputerRefusal = (typeof COMPUTER_REFUSALS)[number]
 const Refusal = z.string().min(1).max(64)
@@ -70,6 +76,8 @@ export const ComputerRegisterSchema = z.object({
   // an answer without it doesn't count as having heard from the cloud. A full list may leave some out:
   // if it holds none from an earlier answer, the computer drops every signed-in phone.
   removedSessionIds: z.array(SessionId).max(CONNECTOR_LIMITS.maxRemovedPhoneSessions),
+  // The same for teammates' phones let into a shared agent; a cloud that doesn't follow them leaves it out.
+  removedShareSessionIds: z.array(SessionId).max(CONNECTOR_LIMITS.maxRemovedPhoneSessions).optional(),
   // As a hello's, for a computer with no connector.
   wake: ConnectorHelloWakeOfferSchema
 })

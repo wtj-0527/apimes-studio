@@ -1,6 +1,6 @@
 import { createHmac, generateKeyPairSync } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
@@ -74,12 +74,19 @@ it('upgrades a version 1 database in place and keeps its rows', () => {
     for (let i = 0; i < 2; i++) {
       const box = new Outbox(file, false, { enforced: true, purgeDays: 30 })
       expect(box.refuse('7', Date.now())).toBe(true)
-      expect(box.db.prepare('PRAGMA user_version').get()?.user_version).toBe(3)
+      expect(box.db.prepare('PRAGMA user_version').get()?.user_version).toBe(4)
       expect(box.db.prepare('SELECT rev,plan_until,plan_at FROM hosts').all()).toEqual([
         { rev: 3, plan_until: null, plan_at: null }
       ])
       box.close()
     }
+    // One copy, from before the upgrade: what an older build is rolled back to.
+    const copies = readdirSync(dir).filter((name) => name.endsWith('.bak'))
+    expect(copies).toHaveLength(1)
+    const copy = new DatabaseSync(join(dir, copies[0]!))
+    expect(copy.prepare('PRAGMA user_version').get()?.user_version).toBe(1)
+    expect(copy.prepare('SELECT rev FROM hosts').all()).toEqual([{ rev: 3 }])
+    copy.close()
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
@@ -266,7 +273,7 @@ it('migrates the latest signed account expiry conservatively across legacy machi
   try {
     const old = new DatabaseSync(file)
     old.exec(`CREATE TABLE hosts(account TEXT,machine TEXT,plan_until INTEGER,plan_at INTEGER);
- CREATE TABLE deliveries(queued_at INTEGER);
+ CREATE TABLE deliveries(account TEXT,machine TEXT,queued_at INTEGER);
  INSERT INTO hosts VALUES('7','a',9000,1),('7','b',NULL,2),('8','a',5000,2),('8','b',7000,2);
  PRAGMA user_version=2;`)
     old.close()

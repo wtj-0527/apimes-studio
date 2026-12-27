@@ -487,7 +487,7 @@ describe('a phone that asks to open this computer', () => {
     ['signed with the published key as a secret', hmacPass, 'bad_pass'],
     ['signed by an unpublished key', () => pass({}, secondKey), 'bad_pass'],
     ['from another issuer', () => pass({ iss: 'https://other.example.test' }), 'bad_pass'],
-    ['made for something else', () => pass({ aud: 'orca-connector-wake' }), 'bad_pass'],
+    ['made for something else', () => pass({ aud: 'apimes-connector-wake' }), 'bad_pass'],
     ['made for another purpose', () => pass({ purpose: 'connector-wake' }), 'bad_pass'],
     ['dated ahead', () => pass({ iat: nowS() + 600, exp: nowS() + HOUR_S }), 'bad_pass'],
     ['made to last too long', () => pass({ exp: nowS() + 4 * HOUR_S }), 'bad_pass'],

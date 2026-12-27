@@ -4,6 +4,9 @@ import { RELAY_PROTOCOL_LIMITS } from '@apimes-cloud/relay-contract/protocol-lim
 import type { DeviceCredentialInstalled, DeviceResumeConfirmed } from '@apimes-cloud/relay-contract/credential-messages'
 import type { RelayDatabase, SqlRow } from '../database/database.js'
 import { changes, HeapWindowReaper } from './heap-window-reaper.js'
+import { AccountDevices, type PairedPhoneLimit } from './account-devices.js'
+import { number, optionalNumber, string } from './relay-row-values.js'
+import { RelayStoreError } from './relay-store-error.js'
 import { ResumeConfirmedAuditBuffer } from './resume-confirmed-audit-buffer.js'
 
 const CREDENTIAL_GRACE_MS = 24 * 60 * 60 * 1000
@@ -29,6 +32,8 @@ const CONFIRM_RESULT_REAP_BUDGET = {
   maxRowsPerTick: 250,
   budgetMs: 250
 }
+
+export { RelayStoreError }
 
 export type RelayIdentity = { userId: string; relayHostId: string }
 export type CredentialReservation = RelayIdentity & {
@@ -60,15 +65,6 @@ export type InstallInput = RelayIdentity & {
   appKey?: string
 }
 
-// APIMes Studio subscription: the paired-phone limit, and the relay hosts free of it.
-export type PairedPhoneLimit = { max: number; exemptHosts?: ReadonlySet<string> }
-
-export class RelayStoreError extends Error {
-  constructor(readonly code: string) {
-    super(code)
-  }
-}
-
 export function hashCredential(token: string): string {
   return createHash('sha256').update(token).digest('base64url')
 }
@@ -77,22 +73,6 @@ function equalHash(left: string, right: string): boolean {
   const leftBytes = Buffer.from(left)
   const rightBytes = Buffer.from(right)
   return leftBytes.length === rightBytes.length && timingSafeEqual(leftBytes, rightBytes)
-}
-
-function number(row: SqlRow, field: string): number {
-  const value = Number(row[field])
-  if (!Number.isSafeInteger(value)) throw new RelayStoreError(`invalid_${field}`)
-  return value
-}
-
-function optionalNumber(row: SqlRow, field: string): number | undefined {
-  return row[field] === null || row[field] === undefined ? undefined : number(row, field)
-}
-
-function string(row: SqlRow, field: string): string {
-  const value = row[field]
-  if (typeof value !== 'string') throw new RelayStoreError(`invalid_${field}`)
-  return value
 }
 
 // Memory confirms renew a device at most this often (design decision 3: at most once a day of use).
@@ -164,110 +144,30 @@ export class RelayCredentialStore {
 
   // Only memory confirms add to it, so its flush timer never starts on a director.
   readonly resumeAudit: ResumeConfirmedAuditBuffer
-  // APIMes Studio subscription: the most live paired phones one account may hold; null = no limit.
-  private pairedPhoneLimit: (() => number | PairedPhoneLimit) | null = null
+  private readonly devices: AccountDevices
 
   constructor(
     private readonly database: RelayDatabase,
     private readonly now: () => number = Date.now
   ) {
     this.resumeAudit = new ResumeConfirmedAuditBuffer(database, now)
+    this.devices = new AccountDevices((transaction, event) => this.auditWith(transaction, event))
   }
 
-  // The limit is read at each install, so APIMes' latest answer applies at once.
   setPairedPhoneLimit(limit: (() => number | PairedPhoneLimit) | null): void {
-    this.pairedPhoneLimit = limit
+    this.devices.limit = limit
   }
 
-  // A phone new to this account (or revoked before) may take a relay credential only while the
-  // account holds fewer live paired phones than the limit. Live = not revoked, and its current or
-  // grace credential not yet expired (a phone unused for the resume TTL stops counting). Phones
-  // already paired keep renewing when the limit is lowered.
-  private async assertPairedPhoneRoom(
-    transaction: Pick<RelayDatabase, 'query'>,
-    input: InstallInput,
-    current: SqlRow | undefined,
-    now: number
-  ): Promise<void> {
-    const answer = this.pairedPhoneLimit?.()
-    const { max: limit, exemptHosts = new Set<string>() } =
-      typeof answer === 'number' ? { max: answer } : (answer ?? { max: undefined })
-    if (limit === undefined || !(limit >= 1)) {
-      return
-    }
-    if (current && optionalNumber(current, 'revoked_at') === undefined) {
-      return
-    }
-    // The review desktop pairs every reviewer's phone; its phones never count against the account.
-    if (exemptHosts.has(input.relayHostId)) {
-      return
-    }
-    const exempt = [...exemptHosts]
-    const rows = await transaction.query(
-      `SELECT COUNT(*) AS live FROM relay_devices
-       WHERE user_id = ? AND revoked_at IS NULL
-         AND (current_expires_at > ? OR grace_expires_at > ?)
-         AND NOT (relay_host_id = ? AND relay_device_id = ?)
-         ${exempt.length > 0 ? `AND relay_host_id NOT IN (${exempt.map(() => '?').join(', ')})` : ''}`,
-      [input.userId, now, now, input.relayHostId, input.relayDeviceId, ...exempt]
-    )
-    if (Number(rows[0]?.live ?? 0) >= limit) {
-      throw new RelayStoreError('paired_phone_limit')
-    }
+  async isShareDevice(identity: RelayIdentity, relayDeviceId: string): Promise<boolean> {
+    return await this.devices.isShared(this.database, identity, relayDeviceId)
   }
 
-  // A phone pairing this desktop again (a retry after a pairing the phone gave up on, or a new
-  // pairing that replaces an old one) is the same phone: revoke its earlier pairings with this
-  // desktop before the limit counts them. The phone is known by its install id or app-token subject.
-  private async replaceSamePhone(
-    transaction: RelayDatabase,
-    input: InstallInput,
-    current: SqlRow | undefined,
-    now: number
-  ): Promise<void> {
-    if (!input.appKey || (current && optionalNumber(current, 'revoked_at') === undefined)) {
-      return
-    }
-    const earlier = await transaction.query(
-      `SELECT k.relay_device_id AS relay_device_id FROM relay_phone_app_keys k
-       JOIN relay_devices d ON d.user_id = k.user_id AND d.relay_host_id = k.relay_host_id
-         AND d.relay_device_id = k.relay_device_id
-       WHERE k.user_id = ? AND k.relay_host_id = ? AND k.app_key = ?
-         AND k.relay_device_id <> ? AND d.revoked_at IS NULL`,
-      [input.userId, input.relayHostId, input.appKey, input.relayDeviceId]
-    )
-    for (const row of earlier) {
-      const relayDeviceId = string(row, 'relay_device_id')
-      await transaction.query(
-        `UPDATE relay_devices SET revoked_at = ?, updated_at = ?
-         WHERE user_id = ? AND relay_host_id = ? AND relay_device_id = ?`,
-        [now, now, input.userId, input.relayHostId, relayDeviceId]
-      )
-      await this.auditWith(transaction, {
-        type: 'device-revoked',
-        userId: input.userId,
-        relayHostId: input.relayHostId,
-        relayDeviceId,
-        detail: { replacedBy: input.relayDeviceId }
-      })
-    }
-  }
-
-  private async rememberPhoneAppKey(
-    transaction: RelayDatabase,
-    input: InstallInput,
-    now: number
-  ): Promise<void> {
-    if (!input.appKey) {
-      return
-    }
-    await transaction.query(
-      `INSERT INTO relay_phone_app_keys (user_id, relay_host_id, relay_device_id, app_key, updated_at)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT (user_id, relay_host_id, relay_device_id) DO UPDATE SET
-         app_key = excluded.app_key, updated_at = excluded.updated_at`,
-      [input.userId, input.relayHostId, input.relayDeviceId, input.appKey, now]
-    )
+  async declareShareDevice(identity: RelayIdentity, relayDeviceId: string): Promise<void> {
+    const now = this.now()
+    await this.database.transaction(async (transaction) => {
+      await this.consumeRateWith(transaction, `account:${identity.userId}`, 'share-declare', 60, 60_000, now)
+      await this.devices.declareShared(transaction, identity, relayDeviceId, now)
+    })
   }
 
   async createInvite(identity: RelayIdentity, relayDeviceId: string): Promise<{
@@ -516,9 +416,7 @@ export class RelayCredentialStore {
         [input.userId, input.relayHostId, input.relayDeviceId]
       )
       const current = devices[0]
-      await this.replaceSamePhone(transaction, input, current, now)
-      await this.assertPairedPhoneRoom(transaction, input, current, now)
-      await this.rememberPhoneAppKey(transaction, input, now)
+      await this.devices.admit(transaction, input, current, now)
       if (input.expectedCurrentHash) {
         if (!current || !equalHash(string(current, 'current_hash'), input.expectedCurrentHash)) {
           throw new RelayStoreError('current_hash_mismatch')
@@ -799,6 +697,7 @@ export class RelayCredentialStore {
          WHERE user_id = ? AND relay_host_id = ? AND relay_device_id = ?`,
         ['invalidated', now, identity.userId, identity.relayHostId, relayDeviceId]
       )
+      await this.devices.forgetShared(transaction, identity, relayDeviceId)
       await this.auditWith(transaction, {
         type: 'device-revoked',
         ...identity,

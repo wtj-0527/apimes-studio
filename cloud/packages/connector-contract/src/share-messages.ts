@@ -96,7 +96,9 @@ export const ShareAcceptFields = {
   ...DeviceAsk,
   // Asked by a phone's own sign-in, as the cloud read its token: this device gets chat only. Sent only
   // to a host that lists CONNECTOR_SHARE_PHONES_FEATURE.
-  phone: z.literal(true).optional()
+  phone: z.literal(true).optional(),
+  // Beside it, the phone's signed pass, as the phone sent it: the host believes only this.
+  phonePass: z.string().min(1).max(4096).optional()
 }
 
 // A message the teammate sent while the host was away, sealed to the host's key. The host opens it,
@@ -204,7 +206,9 @@ export const ConnectorShareHeldSchema = z.object({ v: z.literal(1), held: Held }
 export const CONNECTOR_SHARE_ERRORS = [
   'unknown_share',
   'host_not_sharing',
-  'owner_needs_update'
+  'owner_needs_update',
+  // The caller's account has no verified email yet, so no invite is shown or taken.
+  'email_not_verified'
 ] as const
 
 export type ConnectorBotShare = z.infer<typeof ConnectorBotShareSchema>

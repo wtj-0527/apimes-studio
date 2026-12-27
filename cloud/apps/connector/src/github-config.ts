@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
-import type { GitHubConfig } from './github-auth.js'
 // A comma-separated allow list; unset is none.
 const list = (item: RegExp) =>
   z
@@ -9,6 +8,25 @@ const list = (item: RegExp) =>
     .optional()
     .transform((value) => (value ?? '').split(',').map((part) => part.trim()).filter(Boolean))
     .pipe(z.array(z.string().regex(item)))
+
+export type GitHubConfig = {
+  appId: string
+  slug: string
+  clientId: string
+  clientSecret: string
+  previous?: { secret: string; until: number }
+  secret: string
+  pem: string
+  origin: string
+  returnScheme?: 'apimes-studio' | 'orca'
+  /** The login people @mention to ask a bot, without its @; unset, only `/<slug>` asks. */
+  mention?: string
+  /** `/actions`, when on: the only repositories and bots that may write, by numeric id and bot id. */
+  actions?: { writeRepos: readonly string[]; writeBots: readonly string[] }
+  /** The rest of GitHub's events (github-events.ts); off, only the ones sent before. */
+  github4?: boolean
+  request?: typeof fetch
+}
 
 export function githubConfig(): GitHubConfig | undefined {
   if (process.env.CONNECTOR_GITHUB_ENABLED !== '1') {
@@ -28,6 +46,7 @@ export function githubConfig(): GitHubConfig | undefined {
       CONNECTOR_RETURN_SCHEME: z.enum(['apimes-studio', 'orca']).optional(),
       CONNECTOR_PUBLIC_ORIGIN: z.literal('https://connector.apimes.com'),
       CONNECTOR_GITHUB_ACTIONS_ENABLED: z.enum(['0', '1']).optional(),
+      CONNECTOR_GITHUB4_ENABLED: z.enum(['0', '1']).optional(),
       // The name people @mention to ask a bot (`@apimes-bot …`); unset, only `/<slug>` asks.
       CONNECTOR_GITHUB_MENTION: z
         .string()
@@ -59,6 +78,7 @@ export function githubConfig(): GitHubConfig | undefined {
     pem: readFileSync(file, 'utf8'),
     returnScheme: env.CONNECTOR_RETURN_SCHEME,
     origin: env.CONNECTOR_PUBLIC_ORIGIN,
+    github4: env.CONNECTOR_GITHUB4_ENABLED === '1',
     ...(env.CONNECTOR_GITHUB_MENTION ? { mention: env.CONNECTOR_GITHUB_MENTION } : {}),
     ...(env.CONNECTOR_GITHUB_ACTIONS_ENABLED === '1'
       ? {

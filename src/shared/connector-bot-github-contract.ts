@@ -78,7 +78,10 @@ export const ConnectorGitHubState = lazyZodSchema(() =>
               rule: RepositoryRule.nullable().optional()
             })
           )
-          .nullable()
+          .nullable(),
+        /** Events the cloud can send whose permission this installation hasn't granted yet, such as
+         *  'security_alert'; absent from an older cloud. */
+        missingEvents: z.array(z.string()).optional().catch(undefined)
       })
     ),
     /** True when GitHub refuses Orca because the organization's IP allow list blocks it. */
