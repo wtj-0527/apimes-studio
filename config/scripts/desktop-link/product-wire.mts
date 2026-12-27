@@ -46,11 +46,17 @@ export async function network(mbps = 3) {
     )
   let relay = startRelay()
   server.on('upgrade', (r, s, b) => {
-    if (!relay) {
+    const entry = relay?.enter(s.remoteAddress)
+    if (!entry) {
       s.destroy()
       return
     }
-    relay.sockets.handleUpgrade(r, s, b, relay.admit)
+    relay.upgrade(
+      [r, s, b],
+      entry,
+      () => {},
+      () => {}
+    )
   })
   function control(side: string, key) {
     const api = {
