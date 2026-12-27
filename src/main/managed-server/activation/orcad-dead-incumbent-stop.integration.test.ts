@@ -27,6 +27,7 @@ import {
   APIMES_DAEMON_READINESS_FILENAME
 } from '../install/orcad-remote-host-support'
 import type { OrcadHostTransport } from '../install/orcad-host-transport'
+import { APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-executable'
 import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform'
 import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { readWslOrcadIncumbent } from '../../wsl/orcad/wsl-orcad-incumbent'
@@ -211,7 +212,7 @@ describeOnPosix('rolling back past an incumbent that could not start', () => {
 // The app quit while a Bun server hung in its start, so nothing but its PID file names it.
 describe.skipIf(process.platform !== 'linux')('recovering from an interrupted Bun start', () => {
   it('stops the hung server, and never a Node one', async () => {
-    const executable = join(remoteDir, 'orcad')
+    const executable = join(remoteDir, APIMES_DAEMON_STANDALONE_POSIX_EXECUTABLE)
     const server = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
       argv0: `${executable} --json`
     })
