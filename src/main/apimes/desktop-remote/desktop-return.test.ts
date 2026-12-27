@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { AuthorizationUnavailable } from './desktop-authorization'
+import { AuthorizationUnavailable } from './desktop-authorization-response'
 import { DesktopRecovery } from './desktop-recovery'
 import { slowLink } from './desktop-slow-link.fixture'
 

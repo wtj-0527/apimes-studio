@@ -15,6 +15,7 @@ import {
   failedPeers
 } from './desktop-routes'
 import { bindSignaling } from './desktop-probe'
+import { socketProbe } from './desktop-heartbeat'
 import { desktopStats, type DesktopStats } from './desktop-stats'
 import { openSealedFrame } from '../../../shared/remote-runtime/remote-runtime-sealed-frame'
 import { selectDirect } from './desktop-direct'
@@ -72,6 +73,9 @@ async function dial(
       session = { id: sessionId, secret: key }
     }
   }
+  if (!plan.includes('direct')) {
+    control.log.lanMissed('lan_disabled')
+  }
   const { route, value } = await chooseRoute<{
     socket: Socket
     handshake?: Awaited<ReturnType<typeof authenticate>>
@@ -80,8 +84,12 @@ async function dial(
     {
       async direct() {
         control.stage = 'direct_handshake'
-        const first = await selectDirect(addresses, control.signal, (s) =>
-          authenticate(control, s, caps)
+        const first = await selectDirect(
+          addresses,
+          control.signal,
+          (s) => authenticate(control, s, caps),
+          undefined,
+          (reason) => control.log.lanMissed(reason)
         )
         if (!first) {
           if (!control.signal.aborted && addresses.length) {
@@ -181,6 +189,7 @@ export function desktopOpener(
         transport = result
         const { selected, route, handshake } = result
         bindSignaling(control, result, events.onBinary)
+        control.probeData = socketProbe(selected, () => control.stopWith('network_changed'))
         selected.onclose = (event) => {
           if (route === 'peer' && control.live()) {
             stats.finish(true)

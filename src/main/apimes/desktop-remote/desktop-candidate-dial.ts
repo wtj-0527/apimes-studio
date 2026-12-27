@@ -16,7 +16,13 @@ export async function dialCandidate(
 ) {
   if (route === 'direct') {
     const { addresses } = discoverRoutes(await request('rediscover'))
-    return selectDirect(addresses, control.signal, (s) => authenticate(control, s, caps))
+    return selectDirect(
+      addresses,
+      control.signal,
+      (s) => authenticate(control, s, caps),
+      undefined,
+      (reason) => control.log.lanMissed(reason)
+    )
   }
   if (route === 'relay' && (await request('relay')) !== true) {
     throw new Error('unavailable')

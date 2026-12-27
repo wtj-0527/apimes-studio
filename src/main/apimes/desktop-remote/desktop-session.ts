@@ -3,12 +3,15 @@ import { unavailableDesktop } from './desktop-links'
 import type { DesktopApi, Grant } from './desktop-api'
 import { DesktopControl } from './desktop-control'
 import { desktopOpener } from './desktop-client'
-import { hostGrants, serveDesktop } from './desktop-host'
+import { serveDesktop } from './desktop-host'
+import type { E2EEKeypair } from '../../runtime/rpc/server/pairing/e2ee-keypair'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { FirstConnection, nextHold } from './first-connection'
 import { findGrant, removeSavedComputer, restoreSavedPairing } from './desktop-saved-computer'
+import { DesktopIncoming } from './desktop-incoming'
 import { DesktopRevocations } from './desktop-revocations'
+import { LoginHold } from './desktop-login'
 
 export class DesktopSession {
   protected changes = new RouteChanges()
@@ -62,16 +65,14 @@ export class DesktopSession {
     this.undone.set(g.grantId, undo)
   }
   protected revocations: DesktopRevocations
-  protected drain() {
-    this.revocations.drain()
-  }
+  protected drain = () => this.revocations.drain()
   protected holds = new Map<
     string,
     { until: number; count: number; error?: DesktopControl['failure'] }
   >()
   protected routes = new Map<string, DesktopRoute>()
   protected controls = new Map<string, DesktopControl>()
-  protected polling = false
+  private incoming: DesktopIncoming
   protected suspended = false
   protected stopped = false
   constructor(
@@ -79,7 +80,17 @@ export class DesktopSession {
     protected server: OrcaRuntimeRpcServer,
     private checkNetwork?: () => void
   ) {
-    this.revocations = new DesktopRevocations(api, (g) => this.forget(g))
+    api.accepted = this.login.accepted
+    this.revocations = new DesktopRevocations(api, (g) => this.forget(g), this.login)
+    this.incoming = new DesktopIncoming({
+      api,
+      server,
+      login: this.login,
+      ready: () => this.ready,
+      available: (g) => this.available(g),
+      connected: (g) => this.controls.has(g.grantId),
+      serve: (g, key) => this.serve(g, key)
+    })
     for (const g of api.local.grants.filter((g) => g.pending || g.replacedLink)) {
       api.local.revocations.push({ claimId: g.grantId })
       void this.forget(g).catch(() => this.suspend())
@@ -186,18 +197,27 @@ export class DesktopSession {
     this.first.forEach((attempt) => attempt.stop())
     this.controls.forEach((c) => c.suspend(sleep))
   }
-  networkChanged() {
+  networkChanged(moved = false) {
     for (const hold of this.holds.values()) {
       if (!hold.error) {
         hold.until = 0
       }
     }
-    this.controls.forEach((control) => control.retryNow())
+    this.controls.forEach((control) => {
+      control.retryNow()
+      if (moved) {
+        control.probeNetwork()
+      }
+    })
     this.checkIncoming()
   }
   resume = () => {
+    this.login.clear()
     this.controls.forEach((c) => c.wake())
     this.suspended = false
+    if (this.api.current()) {
+      this.drain()
+    }
   }
   stop() {
     this.stopped = true
@@ -245,55 +265,34 @@ export class DesktopSession {
       return
     }
     if (!this.suspended && this.api.current()) {
-      this.drain()
+      if (!this.login.active) {
+        this.drain()
+      }
       this.pollInvite()
       this.checkNetwork?.()
     }
     this.checkIncoming()
     setTimeout(this.poll, 2000).unref()
   }
-  protected checkIncoming() {
-    if (!this.polling && !this.stopped && !this.suspended && this.api.current()) {
-      this.polling = true
-      void this.incoming()
-        .catch(() => {})
-        .finally(() => {
-          this.polling = false
-        })
+  private login = new LoginHold(() => {
+    if (!this.suspended) {
+      this.drain()
+      this.checkIncoming()
     }
-  }
-  protected async incoming() {
-    const key = this.server.getE2EEKeypair()
-    if (!key) {
-      return
-    }
-    const hosts = hostGrants(this.api, key.publicKeyB64)
-    if (!hosts.some((g) => this.available(g)) || hosts.some((g) => this.controls.has(g.grantId))) {
-      return
-    }
-    const { grantIds } = await this.api.call<{ grantIds: string[] }>('incoming', {
-      hostId: hosts[0]!.hostId
-    })
-    if (this.stopped || this.suspended) {
-      return
-    }
-    for (const id of grantIds) {
-      const g = hosts.find((g) => g.grantId === id)
-      if (!g || !this.available(g) || !this.api.local.grants.includes(g)) {
-        continue
-      }
-      const control = new DesktopControl(
-        this.api,
-        g,
-        key,
-        () => void this.forget(g).catch(() => this.suspend()),
-        () => this.offline(g)
-      )
-      this.track(g, control)
-      void serveDesktop(control, this.server, (r) => this.connected(id, r), this.api).catch(
-        control.close
-      )
-      break
-    }
+  })
+  /** The saved login changed, by a refresh or a new sign-in. */
+  loginChanged = () => this.login.changed()
+  protected checkIncoming = () => this.incoming.check()
+  private serve(g: Grant, key: E2EEKeypair) {
+    const control = new DesktopControl(
+      this.api,
+      g,
+      key,
+      () => void this.forget(g).catch(() => this.suspend()),
+      () => this.offline(g)
+    )
+    this.track(g, control)
+    const connected = (route: DesktopRoute) => this.connected(g.grantId, route)
+    void serveDesktop(control, this.server, connected, this.api).catch(control.close)
   }
 }

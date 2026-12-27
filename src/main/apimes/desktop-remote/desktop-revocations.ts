@@ -1,5 +1,6 @@
 import type { DesktopPairing } from '../../../shared/apimes/desktop-remote'
 import type { DesktopApi, Grant } from './desktop-api'
+import type { LoginHold } from './desktop-login'
 
 type Revocation = DesktopApi['local']['revocations'][number]
 
@@ -8,8 +9,10 @@ export class DesktopRevocations {
   private busy = new Set<Revocation>()
   constructor(
     private api: DesktopApi,
-    private forget: (g: Grant) => Promise<unknown>
+    private forget: (g: Grant) => Promise<unknown>,
+    private login: Pick<LoginHold, 'clear' | 'refused'>
   ) {}
+  /** Keeps these from being sent, whatever asks for it, until released. */
   hold(rows: Revocation[]) {
     rows.forEach((row) => this.busy.add(row))
     return () => rows.forEach((row) => this.busy.delete(row))
@@ -21,7 +24,8 @@ export class DesktopRevocations {
       }
       this.busy.add(r)
       void this.revoke(r)
-        .catch(() => {})
+        .then(() => this.login.clear())
+        .catch((error) => this.login.refused(error))
         .finally(() => this.busy.delete(r))
     }
   }

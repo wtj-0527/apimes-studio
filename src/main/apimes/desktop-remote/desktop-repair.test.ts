@@ -68,6 +68,7 @@ function grant(grantId: string, host: number, environmentId?: string): Grant {
 function fakeApi(grants: Grant[], claimHost = 1) {
   const local: DesktopApi['local'] = { secret: '', grants, revocations: [] }
   const revoked: unknown[] = []
+  const login = { refused: false }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: in-memory session API that never opens a transport.
   const api = {
     local,
@@ -81,11 +82,14 @@ function fakeApi(grants: Grant[], claimHost = 1) {
       }
       if (action === 'revoke') {
         revoked.push(data)
+        if (login.refused) {
+          throw new Error('account_inactive')
+        }
       }
       return {}
     }
   } as unknown as DesktopApi
-  return { api, local, revoked }
+  return { api, local, revoked, login }
 }
 
 const savedMini = () =>
@@ -303,3 +307,55 @@ it('reports a failed restore and puts the access link back on the next try', asy
     { id: mini.id, endpoints: mini.endpoints }
   ])
 })
+
+// Revoking the old grant before the new one is saved would lose the pairing if saving then failed.
+it.each(['the wait for a login', 'a new login', 'an accepted request', 'waking'])(
+  'does not revoke the old pairing during %s until the new one is saved',
+  async (event) => {
+    const mini = await savedMini()
+    const old = { claimId: 'old' }
+    const { api, local, revoked, login } = fakeApi([grant('old', 1, mini.id)])
+    service = new DesktopService(api, server)
+    login.refused = true
+    local.revocations.push({ claimId: 'other' })
+    service['drain']()
+    await vi.waitFor(() => expect(service!['login'].active).toBe(true))
+    const saving = Promise.withResolvers<void>()
+    api.save = vi.fn(async () => {}).mockImplementationOnce(() => saving.promise)
+    const claimed = service.command(claim(mini.id))
+    void claimed.catch(() => {})
+    await vi.waitFor(() => expect(local.revocations).toContainEqual(old))
+    revoked.length = 0
+    login.refused = event === 'the wait for a login'
+    if (event === 'the wait for a login') {
+      service['poll']()
+      service['drain']()
+    } else if (event === 'a new login') {
+      service.loginChanged()
+    } else if (event === 'an accepted request') {
+      api.accepted?.()
+    } else {
+      service.suspend(true)
+      service.resume()
+    }
+    await vi.waitFor(() => expect(revoked).toContainEqual({ claimId: 'other' }))
+    expect(revoked).not.toContainEqual(old)
+    saving.resolve()
+    if (event === 'waking') {
+      await expect(claimed).rejects.toThrow('forbidden')
+      service['drain']()
+      expect(revoked).not.toContainEqual(old)
+      expect(local.grants.map((row) => row.grantId)).toEqual(['old'])
+      return
+    }
+    await claimed
+    await vi.waitFor(() => expect(revoked).toContainEqual(old))
+    if (login.refused) {
+      expect(local.revocations).toContainEqual(old)
+      login.refused = false
+      service.loginChanged()
+    }
+    await vi.waitFor(() => expect(local.revocations).toEqual([]))
+    expect(local.grants.map((row) => row.grantId)).toEqual(['new'])
+  }
+)

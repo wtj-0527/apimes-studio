@@ -1,5 +1,13 @@
 import WebSocket from 'ws'
 import { isIPv4 } from 'node:net'
+export type LanMiss =
+  | 'lan_disabled'
+  | 'lan_no_address'
+  | 'lan_unreachable'
+  | 'lan_timeout'
+  | 'lan_not_verified'
+// What the attempt that got furthest ran into.
+const progress: LanMiss[] = ['lan_no_address', 'lan_unreachable', 'lan_timeout', 'lan_not_verified']
 function direct(address: string, signal: AbortSignal) {
   return new Promise<WebSocket>((resolve, reject) => {
     const url = new URL(address)
@@ -23,7 +31,10 @@ function direct(address: string, signal: AbortSignal) {
       signal.removeEventListener('abort', stop)
       reject(new Error('closed'))
     })
-    s.on('error', () => reject(new Error('network')))
+    s.on('error', (error: NodeJS.ErrnoException) => {
+      const late = error.code === 'ETIMEDOUT' || error.message.includes('timed out')
+      reject(new Error(late ? 'timeout' : 'network'))
+    })
     s.once('open', () => resolve(s))
   })
 }
@@ -32,13 +43,18 @@ export async function selectDirect<T>(
   addresses: string[],
   signal: AbortSignal,
   authenticate: (s: WebSocket) => Promise<T>,
-  open = direct
+  open = direct,
+  missed?: (reason: LanMiss) => void
 ) {
   if (signal.aborted) {
     return null
   }
   const attempts = addresses.map(() => new AbortController())
   let winner: AbortController | undefined
+  let furthest = 0
+  const miss = (reason: LanMiss) => {
+    furthest = Math.max(furthest, progress.indexOf(reason))
+  }
   const stop = () => {
     for (const attempt of attempts) {
       if (attempt !== winner) {
@@ -52,8 +68,10 @@ export async function selectDirect<T>(
     return await Promise.any(
       addresses.map(async (address, i) => {
         const attempt = attempts[i]!
+        let opened = false
         try {
           const socket = await open(address, attempt.signal)
+          opened = true
           const handshake = await authenticate(socket)
           if (
             signal.aborted ||
@@ -69,11 +87,19 @@ export async function selectDirect<T>(
           socket.once('close', () => signal.removeEventListener('abort', close))
           return { socket, handshake }
         } catch (error) {
+          const late =
+            attempt.signal.aborted || (error instanceof Error && error.message === 'timeout')
+          miss(late ? 'lan_timeout' : opened ? 'lan_not_verified' : 'lan_unreachable')
           attempt.abort()
           throw error
         }
       })
-    ).catch(() => null)
+    ).catch(() => {
+      if (!signal.aborted) {
+        missed?.(progress[furthest]!)
+      }
+      return null
+    })
   } finally {
     clearTimeout(timer)
     signal.removeEventListener('abort', stop)

@@ -372,3 +372,45 @@ it('rejects an old lease reply on a correlated relay', async () => {
   await message
   expect(control['deadline']).toBe(30000)
 })
+
+it('replaces a relay connection that a network change left dead without waiting for its heartbeat', async () => {
+  const { control, state, peer } = await setup('direct')
+  const old = control['ws']!
+  state.pong = false
+  control.probeNetwork()
+  await vi.advanceTimersByTimeAsync(1999)
+  expect(control['ws']).toBe(old)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(control['ws']).toBeUndefined()
+  state.pong = true
+  await vi.advanceTimersByTimeAsync(250)
+  await settle(() => control['authenticated'])
+  expect(peer.readyState).toBe(1)
+})
+it('keeps a relay connection that answers after a network change', async () => {
+  const { control, state } = await setup('relay')
+  const old = control['ws']!
+  const pong = once(old, 'pong')
+  control.probeNetwork()
+  await pong
+  await vi.advanceTimersByTimeAsync(3000)
+  expect(control['ws']).toBe(old)
+  expect(state.leases).toBe(1)
+})
+it.each([
+  ['keeps a busy relay connection that has not answered yet', 1000, true],
+  ['replaces a relay connection that only had buffered data', 0, false]
+])('%s after a network change', async (_, wait, kept) => {
+  const { control, state, server } = await setup('direct')
+  const old = control['ws']!
+  state.pong = false
+  control.probeNetwork()
+  await vi.advanceTimersByTimeAsync(wait)
+  const credit = once(old, 'message')
+  for (const ws of server.clients) {
+    ws.send(JSON.stringify({ type: 'credit' }))
+  }
+  await credit
+  await vi.advanceTimersByTimeAsync(2000 - wait)
+  expect(control['ws'] === old).toBe(kept)
+})

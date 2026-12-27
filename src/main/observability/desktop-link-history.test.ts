@@ -118,3 +118,62 @@ it('does not report a host that nobody has connected to', async () => {
   host.end('peer_offline')
   expect(app.desktopLinkHistoryRecord()).toBeNull()
 })
+
+it('tells a refused ticket from a lost connection, without saying whose it was', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'desktop-link-history-'))
+  const app = await startApp(directory)
+  app.recordDesktopLink('network-changed')
+  app.recordDesktopLink('proxy-changed')
+  expect(app.desktopLinkHistoryRecord()).toBeNull()
+  const log = new app.DesktopLinkLog('device')
+  log.relay = () => ({ relayResume: true, renewal: false })
+  log.lanMissed('lan_timeout')
+  log.lanMissed('lan_timeout')
+  log.connected('peer')
+  const trace = { step: 'answer' as const, httpStatus: 503, systemProxy: true, direct: false }
+  const withToken = { ...trace, token: 'alice' }
+  log.ticketFailed('lease_failed', withToken, 120.4)
+  log.ticketFailed('lease_timeout', { step: 'send', systemProxy: true, direct: true }, 4000)
+  await vi.advanceTimersByTimeAsync(2000)
+  log.controlRestored('renewed')
+  log.controlLost('heartbeat_timeout', undefined, 16_000)
+  log.controlRestored('reconnected')
+  log.pathLost('network_changed', 2100)
+  const { link, payload } = bundled(app, directory)
+  const side = 'device'
+  expect(link.slice(3)).toMatchObject([
+    { event: 'lan-missed', side, reason: 'lan_timeout' },
+    { event: 'connected', side, route: 'peer' },
+    {
+      ...trace,
+      event: 'ticket-failed',
+      side,
+      route: 'peer',
+      reason: 'lease_failed',
+      requestMs: 120
+    },
+    {
+      event: 'ticket-failed',
+      side,
+      route: 'peer',
+      reason: 'lease_timeout',
+      step: 'send',
+      systemProxy: true,
+      direct: true,
+      requestMs: 4000
+    },
+    { event: 'ticket-restored', side, route: 'peer', reason: 'renewed', recoveryMs: 2000 },
+    {
+      event: 'control-lost',
+      side,
+      route: 'peer',
+      reason: 'heartbeat_timeout',
+      relayResume: true,
+      renewal: false,
+      silentMs: 16_000
+    },
+    { event: 'control-restored', side, route: 'peer', reason: 'reconnected', recoveryMs: 0 },
+    { event: 'path-lost', side, route: 'peer', reason: 'network_changed', silentMs: 2100 }
+  ])
+  expect(payload).not.toContain('alice')
+})

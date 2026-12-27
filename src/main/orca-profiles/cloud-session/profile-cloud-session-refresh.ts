@@ -115,7 +115,7 @@ function isRetryableCloudRefreshRejection(error: unknown): boolean {
 async function attemptCloudSessionRefresh(
   key: string,
   config: OrcaCloudAuthConfig,
-  active: ActiveOrcaProfileState,
+  active: Pick<ActiveOrcaProfileState, 'profile'>,
   userDataPath: string,
   session: OrcaCloudSession
 ): Promise<CloudSessionRefreshAttempt> {
@@ -151,7 +151,7 @@ async function attemptCloudSessionRefresh(
 
 async function refreshStoredCloudSession(
   config: OrcaCloudAuthConfig,
-  active: ActiveOrcaProfileState,
+  active: Pick<ActiveOrcaProfileState, 'profile'>,
   userDataPath: string,
   session: OrcaCloudSession
 ): Promise<OrcaCloudSession> {
@@ -207,7 +207,7 @@ async function refreshStoredCloudSession(
 
 export async function readFreshOrcaCloudSession(
   config: OrcaCloudAuthConfig,
-  active: ActiveOrcaProfileState,
+  active: Pick<ActiveOrcaProfileState, 'profile'>,
   userDataPath: string
 ): Promise<FreshCloudSessionResult> {
   const session = readCloudSession(active.profile.id, userDataPath)
@@ -238,7 +238,7 @@ export async function readFreshOrcaCloudSession(
 
 export async function forceRefreshOrcaCloudSession(
   config: OrcaCloudAuthConfig,
-  active: ActiveOrcaProfileState,
+  active: Pick<ActiveOrcaProfileState, 'profile'>,
   userDataPath: string,
   session: OrcaCloudSession
 ): Promise<FreshCloudSessionResult> {
@@ -259,7 +259,7 @@ export async function forceRefreshOrcaCloudSession(
 
 export async function runWithFreshOrcaCloudSession<T>(
   config: OrcaCloudAuthConfig,
-  active: ActiveOrcaProfileState,
+  active: Pick<ActiveOrcaProfileState, 'profile'>,
   userDataPath: string,
   operation: (session: OrcaCloudSession) => Promise<T>
 ): Promise<CloudSessionOperationResult<T>> {
@@ -296,7 +296,7 @@ export async function runWithFreshOrcaCloudSession<T>(
  */
 export async function refreshAfterRejectedAccessToken(
   config: OrcaCloudAuthConfig,
-  active: ActiveOrcaProfileState,
+  active: Pick<ActiveOrcaProfileState, 'profile'>,
   userDataPath: string,
   session: OrcaCloudSession
 ): Promise<FreshCloudSessionResult | { status: 'skipped' }> {

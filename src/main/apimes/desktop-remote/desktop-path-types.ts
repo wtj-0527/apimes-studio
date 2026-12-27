@@ -16,7 +16,7 @@ export type Hooks = {
   live: () => boolean
   /** `reason`: why it replaced a path that still worked. */
   active: (carrier: Carrier, reason: 'route_silent' | 'preferred_route') => void
-  lost: (reason: string) => void
+  lost: (reason: string, silentMs?: number) => void
   expire: (reason: string) => void
   suspect: () => void
   recovered?: () => void

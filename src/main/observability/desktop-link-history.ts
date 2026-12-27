@@ -8,6 +8,9 @@ import { createDiagnosticHistory, historyEntryFields } from './diagnostic-histor
 const EVENTS = [
   'app-started',
   'computer-woke',
+  // Only that it happened, never which network or proxy.
+  'network-changed',
+  'proxy-changed',
   'connected',
   'connect-failed',
   'route-changed',
@@ -16,6 +19,11 @@ const EVENTS = [
   // The relay connection that authorizes the link. The link can outlive a drop of it.
   'control-lost',
   'control-restored',
+  // Asking the service for the next ticket. A failure drops nothing by itself.
+  'ticket-failed',
+  'ticket-restored',
+  'ticket-direct',
+  'lan-missed',
   'session-ended',
   'queue-full',
   'terminal-lost',
@@ -47,8 +55,14 @@ const KNOWN_REASONS = new Set<string>([
   'invalid_lease_ack',
   'invalid_proof',
   'invalid_token',
+  'lan_disabled',
+  'lan_no_address',
+  'lan_not_verified',
+  'lan_timeout',
+  'lan_unreachable',
   'lease_failed',
   'lease_timeout',
+  'network_changed',
   'network_error',
   'path_closed',
   'paused',
@@ -82,6 +96,9 @@ const KNOWN_REASONS = new Set<string>([
   'stream',
   'studio_plan_required'
 ])
+const TICKET_STEPS = ['clock', 'account', 'send', 'answer'] as const
+const milliseconds = () => z.number().int().nonnegative().optional().catch(undefined)
+const flag = () => z.boolean().optional().catch(undefined)
 const SIDES = ['host', 'device'] as const
 
 const EntrySchema = lazyZodSchema(() =>
@@ -96,27 +113,50 @@ const EntrySchema = lazyZodSchema(() =>
       .transform((reason) => (KNOWN_REASONS.has(reason) ? reason : 'other'))
       .optional(),
     closeCode: z.number().int().min(1000).max(4999).optional().catch(undefined),
-    /** The longest one, when repeats folded. */
-    recoveryMs: z.number().int().nonnegative().optional().catch(undefined)
+    /** How far a ticket request got, and the answer it got. */
+    step: z.enum(TICKET_STEPS).optional().catch(undefined),
+    httpStatus: z.number().int().min(100).max(599).optional().catch(undefined),
+    systemProxy: flag(),
+    direct: flag(),
+    relayResume: flag(),
+    renewal: flag(),
+    /** The longest ones, when repeats folded. */
+    recoveryMs: milliseconds(),
+    requestMs: milliseconds(),
+    /** Since the other end was last heard. */
+    silentMs: milliseconds()
   })
 )
 type Entry = z.infer<typeof EntrySchema>
+const IDENTITY = [
+  'event',
+  'side',
+  'route',
+  'previousRoute',
+  'reason',
+  'closeCode',
+  'step',
+  'httpStatus',
+  'systemProxy',
+  'direct',
+  'relayResume',
+  'renewal'
+] as const
+const DURATIONS = ['recoveryMs', 'requestMs', 'silentMs'] as const
 
 const history = createDiagnosticHistory<Entry>({
   schema: () => EntrySchema,
-  same: (a, b) =>
-    a.event === b.event &&
-    a.side === b.side &&
-    a.route === b.route &&
-    a.previousRoute === b.previousRoute &&
-    a.reason === b.reason &&
-    a.closeCode === b.closeCode,
+  same: (a, b) => IDENTITY.every((key) => a[key] === b[key]),
   // A link that flaps folds across its recoveries too; only a restart keeps drops apart.
   boundary: (entry) => entry.event === 'app-started',
-  fold: (prior, next) =>
-    prior.recoveryMs === undefined || next.recoveryMs === undefined
-      ? next
-      : { ...next, recoveryMs: Math.max(prior.recoveryMs, next.recoveryMs) }
+  fold: (prior, next) => ({
+    ...next,
+    ...Object.fromEntries(
+      DURATIONS.flatMap((key) =>
+        next[key] === undefined ? [] : [[key, Math.max(prior[key] ?? 0, next[key])]]
+      )
+    )
+  })
 })
 
 /** Loads what the last run saved, then starts saving. Never called where local diagnostics are off. */
@@ -131,7 +171,15 @@ export type DesktopLinkDetail = {
   previousRoute?: DesktopRoute
   reason?: string
   closeCode?: number
+  step?: (typeof TICKET_STEPS)[number]
+  httpStatus?: number
+  systemProxy?: boolean
+  direct?: boolean
+  relayResume?: boolean
+  renewal?: boolean
   recoveryMs?: number
+  requestMs?: number
+  silentMs?: number
 }
 
 export function recordDesktopLink(event: DesktopLinkEvent, detail: DesktopLinkDetail = {}): void {
@@ -139,17 +187,26 @@ export function recordDesktopLink(event: DesktopLinkEvent, detail: DesktopLinkDe
     at: new Date().toISOString(),
     event,
     ...detail,
-    ...(detail.recoveryMs === undefined ? {} : { recoveryMs: Math.round(detail.recoveryMs) })
+    ...Object.fromEntries(
+      DURATIONS.map((key) => [key, detail[key] === undefined ? undefined : Math.round(detail[key])])
+    )
   })
   if (entry.success) {
     history.record(entry.data)
   }
 }
 
+const COMPUTER_EVENTS = new Set<Entry['event']>([
+  'app-started',
+  'computer-woke',
+  'network-changed',
+  'proxy-changed'
+])
+
 /** The bundle's record; null on a computer that never linked to another. */
 export function desktopLinkHistoryRecord(): Record<string, unknown> | null {
   const entries = history.entries()
-  return entries.some(({ event }) => event !== 'app-started' && event !== 'computer-woke')
+  return entries.some(({ event }) => !COMPUTER_EVENTS.has(event))
     ? { type: 'desktop-link-history', entries }
     : null
 }
