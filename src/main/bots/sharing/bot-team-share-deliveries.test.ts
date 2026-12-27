@@ -201,6 +201,14 @@ describe('a share its teammate declined', () => {
     })
     expect(hello[0]?.sharedWith).toEqual([{ shareId: 'share-bob', email: 'bob@example.com' }])
   })
+
+  it('goes to the cloud with the invited email, whether or not its account is known', () => {
+    const hello = connectorBots({ getBots: () => [makeTestBot({ id: 'bot-1', shares })] })
+    expect(hello[0]?.sharedWith).toEqual([
+      { shareId: 'share-alice', accountId: 'acct-alice', email: 'alice@example.com' },
+      { shareId: 'share-bob', email: 'bob@example.com' }
+    ])
+  })
 })
 
 describe('invite resolved on the host', () => {

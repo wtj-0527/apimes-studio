@@ -80,7 +80,12 @@ describe('a pull request the owner’s account opened', () => {
 
   async function runs(
     pr: Partial<typeof HEAD> | undefined,
-    workspace: { branch?: string; repo?: string; owner?: Partial<WorkspaceBotOwner> } = {}
+    workspace: {
+      branch?: string
+      repo?: string
+      owner?: Partial<WorkspaceBotOwner>
+      pairedBranch?: string
+    } = {}
   ): Promise<boolean> {
     const delivery = ConnectorDelivery.parse({
       kind: 'trigger',
@@ -122,7 +127,21 @@ describe('a pull request the owner’s account opened', () => {
                 }
               }),
               checkout: async () => ({ branch: workspace.branch ?? 'refs/heads/fix-login' }),
-              repository: async () => ({ owner: 'acme', repo: workspace.repo ?? 'web' })
+              repository: async () => ({ owner: 'acme', repo: workspace.repo ?? 'web' }),
+              pairedComputers: async () => [{ environmentId: 'off' }, { environmentId: 'mini' }],
+              pairedWorkspaces: async (environmentId) => {
+                if (environmentId === 'off') {
+                  throw new Error('offline')
+                }
+                return [
+                  {
+                    repoId: 'repo-9',
+                    branch: workspace.pairedBranch ?? 'refs/heads/elsewhere',
+                    botOwner: { installationId: 'here', botId: 'agent-1', how: 'created' }
+                  }
+                ]
+              },
+              pairedRepository: async () => ({ owner: 'acme', repo: 'web' })
             },
             pull
           )
@@ -133,6 +152,8 @@ describe('a pull request the owner’s account opened', () => {
 
   it('never wakes the bot whose own workspace the branch is', async () => {
     expect(await runs(HEAD)).toBe(false)
+    // A worker it sent to a paired computer.
+    expect(await runs(HEAD, { branch: 'main', pairedBranch: 'fix-login' })).toBe(false)
   })
 
   it('wakes it on the owner’s own pull request', async () => {
