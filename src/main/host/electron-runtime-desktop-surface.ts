@@ -8,6 +8,7 @@ import {
 import type { RuntimeDesktopSurface } from '../runtime/construction/runtime-desktop-surface'
 import { electronRendererWindows } from './electron-renderer-windows'
 import { translateMain } from '../i18n/main-i18n'
+import { publishPhoneApprovals } from './electron-phone-approval-notice'
 import { encodeRepoIconPng } from './electron-repo-icon-png'
 import { electronBrowserTabFaviconFetch } from './electron-browser-tab-favicon-fetch'
 import { holdPowerSaveBlocker } from '../power/power-save-blocker-hold'
@@ -93,6 +94,7 @@ export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
     }
     removeMacosPaneNotifications(paneKey, ids)
   },
+  phoneApprovalsChanged: publishPhoneApprovals,
   sendToRenderers: (channel, payload) => {
     for (const window of BrowserWindow.getAllWindows()) {
       if (window.isDestroyed()) {

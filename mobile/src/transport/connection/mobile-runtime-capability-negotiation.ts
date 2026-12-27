@@ -1,3 +1,4 @@
+import type { ShowPass } from '../../account/computers/phone-pass'
 import {
   MOBILE_RUNTIME_CLIENT_CAPABILITY_UPDATE_METHOD,
   mobileRuntimeClientCapabilityUpdateParams
@@ -50,12 +51,23 @@ export async function settleMobileRuntimeCapabilities(
 export function negotiateMobileRuntimeCapabilities(args: {
   sendRequest: CapabilityRequest
   hostId?: string
+  showPass?: ShowPass
   current: () => boolean
   onReady: () => void
   onFailure: () => void
 }): void {
   const settle = () => settleMobileRuntimeCapabilities(args.sendRequest, args.hostId)
-  void settle()
+  // The wait for a pass can outlast the socket it is for.
+  const sendOnThisOne: CapabilityRequest = async (method, params) => {
+    if (!args.current()) {
+      throw new Error('connection replaced')
+    }
+    return args.sendRequest(method, params)
+  }
+  const settled = args.showPass
+    ? args.showPass(sendOnThisOne).then(() => (args.current() ? settle() : undefined))
+    : settle()
+  void settled
     .then(() => {
       if (args.current()) {
         args.onReady()

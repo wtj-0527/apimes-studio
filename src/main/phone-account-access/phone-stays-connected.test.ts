@@ -184,7 +184,10 @@ beforeEach(async () => {
       discardCode: (deviceId) => server.discardPendingMobilePairingDevice(deviceId),
       endPhones: () => server.endAccountPhones(),
       linkedAccount: () => linked,
-      phones: kept
+      phones: kept,
+      approved: { isApproved: () => true, approve: async () => {} },
+      switchedOn: () => true,
+      onSwitched: () => () => {}
     })
   access = accessWith(phones)
   runtime.parts.bots.phoneAccess = access

@@ -58,6 +58,8 @@ import { HOME_BOT_PINS_KEY, seedHomeBotPins } from '../src/home/bots/home-bot-pi
 import { HOME_TAB_ORDER_KEY, seedHomeTabOrder } from '../src/home/tabs/home-tab-order'
 import { subscribeMobileUiLanguage } from '../src/i18n/mobile-i18n'
 import { startDeviceStore } from '../src/device-store/device-store'
+import { phoneAccount } from '../src/account/phone-account'
+import { PhoneComputersUpkeep } from '../src/account/computers/PhoneComputersUpkeep'
 import { appAttestation } from '../src/app-attestation/app-attestation-runtime'
 import { startJsStallWatch } from '../src/diagnostics/js-stall-watch'
 import {
@@ -180,6 +182,7 @@ export default function RootLayout() {
   useEffect(() => appUpdateChecker.start(), [])
   // APIMes fork layer: the app token the relay asks for when APIMes admits only official apps.
   useEffect(() => appAttestation.start(), [])
+  useEffect(() => phoneAccount.start(), [])
   useEffect(() => startAndroidForegroundPushPresentation(), [])
   useEffect(() => startJsStallWatch(), [])
 
@@ -289,6 +292,7 @@ export default function RootLayout() {
       <DownloadLifecycle />
       <PeerDownloads />
       <OrcaQueryProvider>
+        <PhoneComputersUpkeep />
         <NotificationViewingTracker />
         <LaunchPlaceRestore stored={storedLaunchPlace} />
         <View style={styles.root} onLayout={onNavigatorLayout}>
@@ -324,6 +328,8 @@ export default function RootLayout() {
                       options={{ headerShown: false, presentation: 'modal', gestureEnabled: false }}
                     />
                     <Stack.Screen name="settings" options={{ headerShown: false }} />
+                    <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+                    <Stack.Screen name="account" options={{ headerShown: false }} />
                     <Stack.Screen name="host-settings" options={{ headerShown: false }} />
                     <Stack.Screen name="appearance-settings" options={{ headerShown: false }} />
                     <Stack.Screen name="terminal-settings" options={{ headerShown: false }} />

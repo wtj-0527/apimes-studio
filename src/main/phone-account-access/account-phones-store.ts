@@ -17,13 +17,20 @@ const Saved = lazyZodSchema(() =>
       z.object({ accountId: z.string(), sessionId: z.string(), signedOut: z.boolean() })
     ),
     announced: z.array(z.string()),
-    emailed: z.array(z.string())
+    emailed: z.array(z.string()),
+    // APIMes: the phones a person allowed here. A file from before has none.
+    approved: z
+      .array(z.object({ accountId: z.string(), sessionId: z.string(), phoneKey: z.string() }))
+      .catch([])
   })
 )
+
+type ApprovedPhone = { accountId: string; sessionId: string; phoneKey: string }
 
 export class AccountPhonesStore {
   private readonly path: string
   private removed: z.infer<typeof Saved>['removed'] = []
+  private approved: z.infer<typeof Saved>['approved'] = []
   private readonly told: Record<'announced' | 'emailed', string[]> = { announced: [], emailed: [] }
   private loaded: Promise<void> | null = null
   private writes: Promise<void> = Promise.resolve()
@@ -41,11 +48,13 @@ export class AccountPhonesStore {
     this.loaded ??= readFile(this.path, 'utf8')
       .then((text) => Saved.parse(JSON.parse(text)))
       .then(
-        ({ removed, announced, emailed }) => {
+        ({ removed, announced, emailed, approved }) => {
           this.unreadable = false
           this.removedOnDisk = removed.map(({ sessionId }) => sessionId)
           const again = this.removedSessionIds()
           this.removed.unshift(...removed.filter((phone) => !again.includes(phone.sessionId)))
+          const gone = this.removedSessionIds()
+          this.approved.unshift(...approved.filter((phone) => !gone.includes(phone.sessionId)))
           this.told.announced.unshift(...announced)
           this.told.emailed.unshift(...emailed)
         },
@@ -71,7 +80,34 @@ export class AccountPhonesStore {
     if (!this.removedSessionIds().includes(sessionId)) {
       this.removed = [...this.removed, { accountId, sessionId, signedOut: false }].slice(-MAX_KEPT)
     }
+    this.approved = this.approved.filter((phone) => phone.sessionId !== sessionId)
     return this.save()
+  }
+
+  /** Whether a person allowed this very phone here: its account, its sign-in and its key. */
+  isApproved(phone: ApprovedPhone): boolean {
+    return this.approved.some(
+      (each) =>
+        each.accountId === phone.accountId &&
+        each.sessionId === phone.sessionId &&
+        each.phoneKey === phone.phoneKey
+    )
+  }
+
+  approve({ accountId, sessionId, phoneKey }: ApprovedPhone): Promise<void> {
+    if (!this.isApproved({ accountId, sessionId, phoneKey })) {
+      this.approved = [...this.approved, { accountId, sessionId, phoneKey }].slice(-MAX_KEPT)
+    }
+    return this.save()
+  }
+
+  /** Signing out or switching account forgets whom the old account's person allowed. */
+  forgetApproved(keptAccount: string | null): void {
+    const kept = this.approved.filter((phone) => phone.accountId === keptAccount)
+    if (kept.length < this.approved.length) {
+      this.approved = kept
+      void this.save()
+    }
   }
 
   /** This account's removed phones that the sign-in service has not signed out yet. */
@@ -120,7 +156,7 @@ export class AccountPhonesStore {
         const written = this.removedSessionIds()
         await writeSecureFileAsync(
           this.path,
-          JSON.stringify({ removed: this.removed, ...this.told }),
+          JSON.stringify({ removed: this.removed, approved: this.approved, ...this.told }),
           { durable: 'compatible', onPublished: () => (this.removedOnDisk = written) }
         )
       })

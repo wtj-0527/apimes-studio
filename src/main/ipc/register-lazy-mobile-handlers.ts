@@ -15,7 +15,9 @@ const LAZY_MOBILE_CHANNELS = [
   'mobile:getWindowsFirewallStatus',
   'mobile:repairWindowsFirewall',
   'mobile:openWindowsNetworkSettings',
-  'mobile:getRelayStatus'
+  'mobile:getRelayStatus',
+  'mobile:listPhoneApprovals',
+  'mobile:answerPhoneApproval'
 ] as const
 
 export function registerLazyMobileHandlers(

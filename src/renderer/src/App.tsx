@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { PhoneApprovalPrompt } from './components/mobile/pairing/PhoneApprovalPrompt'
 import { ConfirmationDialogProvider } from './components/dismiss/confirmation/confirmation-dialog'
 import { BrowserWebAuthnAccountDialog } from './components/browser-pane/page-prompts/browser-webauthn-account-dialog'
 import { BrowserExtensionInstallDialog } from './components/browser-pane/page-prompts/browser-extension-install-dialog'
@@ -193,6 +194,7 @@ function App(): React.JSX.Element {
           <>
             <ConfirmationDialogProvider>
               {desktop && <BrowserPagePrompts />}
+              {desktop && <PhoneApprovalPrompt />}
               <AddToChatPointMenuHost />
               <LinkRoutingPreferenceDialogProvider>
                 <AppBackgroundServices />

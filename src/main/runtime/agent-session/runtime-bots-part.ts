@@ -58,7 +58,8 @@ import type { RuntimeBots, RuntimeBotsDeps } from './runtime-bots-contract'
 
 export class RuntimeBotsPart implements RuntimeBots, BotMessagingHosts {
   /** Phones opened by sign-in; null on a host without Orca Cloud. */
-  phoneAccess: Pick<PhoneAccountAccess, 'renew' | 'phones' | 'teammates'> | null = null
+  phoneAccess: Pick<PhoneAccountAccess, 'renew' | 'phones' | 'teammates' | 'approvals'> | null =
+    null
   /** This host's signed-in Orca Cloud calls, set where its connector installs. */
   botCloudAuth: BotInviteCloudCall | null = null
   /** The host's access requests; null on a host without a connector. */

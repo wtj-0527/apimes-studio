@@ -34,6 +34,11 @@ export const CONNECTOR_CLOUD_FEATURES = [
   // APIMes Studio's connector: issue_opened, comment, review, review_comment and CI results
   // (STUDIO_GITHUB3_EVENT_KINDS in automation-github-triggers.ts).
   'triggers.github3',
+  // APIMes Studio's connector: the rest of GitHub that needs no new permission
+  // (STUDIO_GITHUB4_EVENT_KINDS), then deploy_finished and security_alert, each once its app may send it.
+  'triggers.github4',
+  'triggers.deployments',
+  'triggers.security_alerts',
   // github.workflow_finished and a rule's `run` (WORKFLOW_EVENT_KINDS in automation-github-triggers.ts).
   'triggers.workflows',
   // github.ci_finished (CI_FINISHED_EVENT_KINDS in automation-github-triggers.ts).

@@ -37,7 +37,8 @@ export async function runPairing(
   signal: AbortSignal,
   onProgress: () => void,
   stage: ReturnType<typeof traceTransfer>['stage'],
-  onJournalSaved: (journalId: string) => void
+  onJournalSaved: (journalId: string) => void,
+  openedBy?: string
 ): Promise<{ hostId: string }> {
   const isDisposed = () => signal.aborted
   assertMobilePairingOffer(offer)
@@ -45,7 +46,7 @@ export async function runPairing(
   // Use the preserved host id for every artifact so re-pairing updates one card (STA-1840).
   const nativeRelay = offer.relay && dependencies.platform !== 'web'
   const [identity, recovered] = await Promise.all([
-    dependencies.resolveHostIdentity(offer.publicKeyB64, `host-${now}`),
+    dependencies.resolveHostIdentity(offer.publicKeyB64, `host-${now}`, openedBy),
     nativeRelay ? dependencies.recoverPendingJournal(offer) : undefined
   ])
   assertPairingActive(isDisposed)
@@ -59,6 +60,7 @@ export async function runPairing(
       offer: { ...offer, relay: offer.relay },
       hostId,
       hostName,
+      openedBy,
       now
     })
     await dependencies.saveJournal(journal)
@@ -132,6 +134,7 @@ export async function runPairing(
       offer,
       hostId,
       hostName,
+      openedBy,
       now,
       client: winner.client,
       status: winner.status,
@@ -170,6 +173,7 @@ export async function runPairing(
       offer,
       hostId,
       hostName,
+      openedBy,
       now,
       client: winner.client,
       status: winner.status,

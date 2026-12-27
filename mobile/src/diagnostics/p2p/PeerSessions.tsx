@@ -11,6 +11,7 @@ import {
 import { prepareMobileDeviceKeyAuthSession } from '../../transport/encryption/mobile-device-key-auth-session'
 import { connect } from '../../transport/rpc/direct-rpc-connect'
 import type { StableLogicalRpcClient } from '../../transport/connection/stable-logical-rpc-client'
+import { showPassOf } from '../../account/computers/phone-pass'
 import type { HostProfile } from '../../host-catalog/host-profile'
 import { randomV4Uuid } from '../../platform/random-v4-uuid'
 import { openPeerSession } from './p2p-diagnostics-rpc'
@@ -65,6 +66,7 @@ export function upgradePeer(
   const entry: Entry = { id: randomV4Uuid(), socket, client }
   const next = connect(host.endpoint, host.deviceToken, host.publicKeyB64, {
     hostId: host.id,
+    showPass: showPassOf(host),
     peerSocket: socket,
     prepareDeviceKeyAuth: (allowDeviceKey) =>
       prepareMobileDeviceKeyAuthSession({

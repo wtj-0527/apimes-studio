@@ -7,6 +7,7 @@ import { INVITE_COOLDOWN_MS } from './pairing-relay-candidate'
 import { PairingCodeRejectedError } from './pairing-candidate-race'
 import type { PairingOffer } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { runPairing, LostPairingReply } from './run-pairing'
+import { trackScan } from './running-scans'
 import { createPairingStageDeadline } from './pairing-stage-deadline'
 
 export type PreProfilePairingAttempt = {
@@ -23,6 +24,8 @@ export function startPreProfilePairing(args: {
   timeoutMs: number
   connectOptions?: ConnectOptions
   onRetry?: (retrying: boolean) => void
+  /** The phone's sign-in that opens this computer; left out when it is paired by code. */
+  openedBy?: string
   dependencies?: Partial<Dependencies>
 }): PreProfilePairingAttempt {
   const dependencies = { ...defaultDependencies, ...args.dependencies }
@@ -89,7 +92,8 @@ export function startPreProfilePairing(args: {
       },
       (journalId) => {
         savedJournalId = journalId
-      }
+      },
+      args.openedBy
     )
   }
   const result = start()
@@ -142,6 +146,10 @@ export function startPreProfilePairing(args: {
       }
       clients.clear()
     })
+
+  if (!args.openedBy) {
+    trackScan(result)
+  }
 
   return {
     result,

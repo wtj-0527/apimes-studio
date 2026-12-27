@@ -13,6 +13,7 @@ import { useMobilePairedDeviceRevocation } from './pairing/use-mobile-paired-dev
 import type { PairingNetworkInterface } from '../../../../../shared/remote-runtime/pairing/pairing-address-auto-selection'
 import { MachineNameField } from '../../machine-identity/MachineNameField'
 import { MobilePairingQrSection } from './pairing/MobilePairingQrSection'
+import { AccountPhonesSection } from './pairing/AccountPhonesSection'
 import { MobilePairedDevicesSection } from './pairing/MobilePairedDevicesSection'
 import { MobileAutoRestoreFitSection } from './MobileAutoRestoreFitSection'
 import { MobilePairingConnectionOptions } from '../../mobile/pairing/MobilePairingConnectionOptions'
@@ -417,9 +418,14 @@ export function MobilePane(): React.JSX.Element {
         <WslHostsSignedOutMobileNotice visible={signedIn && connectionMode === 'automatic'} />
       </div>
 
+      <AccountPhonesSection
+        devices={devices.filter((device) => device.signedIn)}
+        onRemove={(deviceId) => void revokeDevice(deviceId)}
+      />
+
       <div id={MOBILE_SETTING_ANCHORS.devices} data-settings-row="" className="py-4">
         <MobilePairedDevicesSection
-          devices={devices}
+          devices={devices.filter((device) => !device.signedIn)}
           hasQrCode={qrDataUrl != null}
           onRevokeDevice={(deviceId) => void revokeDevice(deviceId)}
         />

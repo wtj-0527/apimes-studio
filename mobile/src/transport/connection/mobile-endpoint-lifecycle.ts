@@ -1,4 +1,5 @@
 import { translate } from '../../i18n/mobile-i18n'
+import { showPassOf } from '../../account/computers/phone-pass'
 import type { RoutePreferences } from './peer-route-policy'
 import { randomSecureBytes } from '../../platform/random-secure-bytes'
 import type { ConnectionLogSink } from '../../diagnostics/connection/connection-log-types'
@@ -195,6 +196,7 @@ export function openHostDirect(
     onLog,
     downloadSignal,
     hostId: host.id,
+    showPass: showPassOf(host),
     prepareDeviceKeyAuth: (allowDeviceKey) =>
       prepareMobileDeviceKeyAuthSession({
         hostId: host.id,
@@ -238,6 +240,7 @@ function createSupervisor(
         onHostCloseReason,
         onLog,
         hostId: host.id,
+        showPass: showPassOf(host),
         prepareDeviceKeyAuth: (allowDeviceKey) =>
           prepareMobileDeviceKeyAuthSession({
             hostId: host.id,
