@@ -25744,8 +25744,7 @@
       "botFile": {
         "videoUnsupported": "這裡無法播放這種格式的影片，請下載後用其他應用程式開啟。",
         "videoUnreadable": "讀不到這部影片，可能已被移動或刪除。",
-        "systemOpen": "使用系統程式開啟",
-        "open": "打開",
+        "open": "開啟",
         "download": "下載",
         "retry": "重試下載",
         "cancel": "取消下載",
@@ -25753,6 +25752,9 @@
         "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
         "starting": "正在開始下載…",
         "savedToDownloads": "已儲存到「下載」 · {{size}}",
+        "savedToFolder": "已儲存到「{{folder}}」 · {{size}}",
+        "saveAs": "另存為…",
+        "openFolder": "開啟所在資料夾",
         "saved": "已儲存 · {{size}}",
         "overLimit": "超過 {{size}} MiB 檔案上限",
         "failed": "下載失敗，連線正常後重試"

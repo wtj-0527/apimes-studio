@@ -38,6 +38,7 @@ import {
   CLI_IPC_CHANNELS,
   registerLazyCliHandlers
 } from '../ipc/register-core-handlers/lazy-setup-ipc-handlers'
+import { createBackendDesktopCoreCalls } from '../ipc/runtime-client/backend-core-calls'
 import { registerNativeUIHandlers } from '../ipc/ui'
 import { registerLazyNativeChatFrameCaptureHandler } from '../window/capture/lazy-native-chat-frame-capture'
 import {
@@ -254,7 +255,14 @@ export function registerBackendNativeIpc(options: RegisterBackendNativeIpcOption
       countHiddenBrowserPages(typeof hiddenForMs === 'number' ? hiddenForMs : 0)
     )
   })
-  const downloadContext = createDownloadSessionContext()
+  const downloadContext = createDownloadSessionContext(async (path) => {
+    const { approvePickedUncPaths } = await import('../ipc/shell/shell-core-port')
+    const coreCalls = createBackendDesktopCoreCalls(state.backend)
+    await approvePickedUncPaths([path], {
+      approveUncHost: async (host, persist) =>
+        (await coreCalls.approveUncHost(host, persist)).approved
+    })
+  })
   registerLazyFilesystemSecondaryHandlers(downloadContext)
   registerLazyNativeChatFrameCaptureHandler()
   const disposeDesktopActions = registerBackendDesktopActions(state.backend, nativeSettings)

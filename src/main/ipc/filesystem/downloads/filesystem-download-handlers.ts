@@ -1,9 +1,9 @@
-import { join, parse } from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { BrowserWindow, dialog, ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import { randomUUID } from 'node:crypto'
 import { open, writeFile } from 'node:fs/promises'
 import { SshHostNotServedError } from '../../../providers/ssh-host-not-served-error'
+import { downloadDialogPath, rememberDownloadFolder } from './last-download-folder'
 import { sanitizeLocalDownloadFilename } from './local-download-filename'
 import { abortWhenRendererGone } from '../../renderer-requests/renderer-lifetime-abort'
 import type { DownloadSessionContext } from '../filesystem-handler-context'
@@ -12,7 +12,6 @@ import {
   decodeDownloadedFileContent,
   DOWNLOAD_SESSION_TTL_MS,
   inspectDownloadDestination,
-  promoteDownloadedFileWithoutOverwrite,
   promoteDownloadedFile,
   createSiblingTransferPath,
   type DownloadFileResult
@@ -30,6 +29,24 @@ export function registerFilesystemDownloadHandlers(
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
   const { downloadSessions, closeDownloadSession } = context
+
+  /** The path picked in the save dialog, or null when the user backs out. */
+  async function pickDestination(
+    sender: Electron.WebContents,
+    suggestedName: string
+  ): Promise<string | null> {
+    const options = { defaultPath: await downloadDialogPath(suggestedName) }
+    const parentWindow = sender.isDestroyed() ? null : BrowserWindow.fromWebContents(sender)
+    const result = parentWindow
+      ? await dialog.showSaveDialog(parentWindow, options)
+      : await dialog.showSaveDialog(options)
+    if (result.canceled || !result.filePath) {
+      return null
+    }
+    rememberDownloadFolder(result.filePath)
+    await context.approvePickedPath?.(result.filePath).catch(() => {})
+    return result.filePath
+  }
 
   ipc.handle(
     'fs:downloadFile',
@@ -54,15 +71,11 @@ export function registerFilesystemDownloadHandlers(
       }
       const content = args.content
       const encoding = args?.encoding === 'base64' ? 'base64' : 'utf8'
-      const parentWindow = BrowserWindow.fromWebContents(event.sender) ?? undefined
-      const dialogResult = parentWindow
-        ? await dialog.showSaveDialog(parentWindow, { defaultPath: suggestedName })
-        : await dialog.showSaveDialog({ defaultPath: suggestedName })
-      if (dialogResult.canceled || !dialogResult.filePath) {
+      const destinationPath = await pickDestination(event.sender, suggestedName)
+      if (!destinationPath) {
         return { canceled: true }
       }
 
-      const destinationPath = dialogResult.filePath
       const destinationVersion = await inspectDownloadDestination(destinationPath)
       const tempPath = createSiblingTransferPath(destinationPath, 'download')
       let promoted = false
@@ -83,7 +96,7 @@ export function registerFilesystemDownloadHandlers(
     'fs:startDownloadedFile',
     async (
       event,
-      args: { suggestedName?: string; direct?: boolean }
+      args: { suggestedName?: string }
     ): Promise<
       { canceled: true } | { canceled: false; transferId: string; destinationPath: string }
     > => {
@@ -108,19 +121,12 @@ export function registerFilesystemDownloadHandlers(
       let tempPath: string | null = null
       let handle: Awaited<ReturnType<typeof open>> | null = null
       try {
-        const parentWindow = BrowserWindow.fromWebContents(event.sender) ?? undefined
-        const direct = args.direct === true
-        const dialogResult = direct
-          ? { canceled: false, filePath: join(app.getPath('downloads'), suggestedName) }
-          : parentWindow
-            ? await dialog.showSaveDialog(parentWindow, { defaultPath: suggestedName })
-            : await dialog.showSaveDialog({ defaultPath: suggestedName })
-        if (lifetime.signal.aborted || dialogResult.canceled || !dialogResult.filePath) {
+        const destinationPath = await pickDestination(event.sender, suggestedName)
+        if (lifetime.signal.aborted || !destinationPath) {
           return { canceled: true }
         }
 
-        const destinationPath = dialogResult.filePath
-        const destinationVersion = direct ? null : await inspectDownloadDestination(destinationPath)
+        const destinationVersion = await inspectDownloadDestination(destinationPath)
         if (lifetime.signal.aborted) {
           return { canceled: true }
         }
@@ -138,7 +144,6 @@ export function registerFilesystemDownloadHandlers(
         downloadSessions.set(transferId, {
           destinationPath,
           tempPath,
-          direct,
           destinationVersion,
           handle,
           cleanupTimer,
@@ -187,16 +192,6 @@ export function registerFilesystemDownloadHandlers(
       }
       let promoted = false
       try {
-        if (session.direct) {
-          const { dir, name, ext } = parse(session.destinationPath)
-          const destinationPath = await promoteDownloadedFileWithoutOverwrite(
-            session.tempPath,
-            session.destinationPath,
-            async () => join(dir, `${name}-${randomUUID()}${ext}`)
-          )
-          promoted = true
-          return { canceled: false, destinationPath }
-        }
         await promoteDownloadedFile(
           session.tempPath,
           session.destinationPath,

@@ -1,12 +1,4 @@
-import {
-  createElement,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentType,
-  type ReactNode
-} from 'react'
+import { createElement, useCallback, useEffect, useRef, useState, type ComponentType } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Maximize2, Play } from '../../../../components/icons/app-icons'
@@ -56,7 +48,6 @@ export function MobileInlineVideo({
   path,
   caption,
   action,
-  footer,
   onEnlarge,
   onProblem
 }: {
@@ -64,8 +55,6 @@ export function MobileInlineVideo({
   path: string
   caption: string
   action: Action | null
-  /** A saved video's actions, under its name. */
-  footer?: ReactNode
   /** Opens the full-page player, for a phone whose page can't go full screen itself. */
   onEnlarge?: () => void
   /** Why it can't play here. Must be stable. */
@@ -222,7 +211,6 @@ export function MobileInlineVideo({
           {caption}
         </Text>
       </View>
-      {footer}
     </View>
   )
 }

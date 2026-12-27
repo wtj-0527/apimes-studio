@@ -3,6 +3,7 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../../../shared/execution-host/execution-host'
+import type { ShellOpenLocalPathFailureReason } from '../../../../../shared/shell/opening/shell-open-types'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { getLocalFileManager } from './local-file-manager-label'
@@ -74,20 +75,24 @@ export function getOpenFileRevealOwner(
   })
 }
 
-/** Shows a path in the OS file manager when this computer can reach it, and says why when it cannot. */
-export async function revealInFileManager(path: string, owner: LocalPathOpenOwner): Promise<void> {
+/** Shows a path in the OS file manager when this computer can reach it, and says why when it cannot.
+ *  Resolves to that reason, or null once shown. */
+export async function revealInFileManager(
+  path: string,
+  owner: LocalPathOpenOwner
+): Promise<ShellOpenLocalPathFailureReason | null> {
   const ownerHostId = getLocalPathOpenOwnerHostId(owner)
   if (isRevealOrEditorOpenBlocked(owner) || ownerHostId === 'unresolved') {
     showLocalPathOpenBlockedToast()
-    return
+    return 'remote-runtime-unsupported'
   }
   const result = await window.api.shell.openInFileManager(path, ownerHostId)
   if (result.ok) {
-    return
+    return null
   }
   if (result.reason === 'remote-runtime-unsupported') {
     showLocalPathOpenBlockedToast()
-    return
+    return result.reason
   }
   toast.error(
     result.reason === 'launch-failed'
@@ -97,4 +102,5 @@ export async function revealInFileManager(path: string, owner: LocalPathOpenOwne
           'File not found. It may have been moved or deleted.'
         )
   )
+  return result.reason
 }
