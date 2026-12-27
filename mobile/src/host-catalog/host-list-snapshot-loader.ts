@@ -1,5 +1,6 @@
 import { readHostDeviceKey } from '../host-credentials/host-device-key-store'
 import { readHostDeviceToken } from '../host-credentials/host-device-token-store'
+import { recordPairingReadFailure } from '../host-credentials/pairing-read-failure'
 import { getHostCredentialWriteRevision } from '../host-credentials/host-credential-write-revision'
 import { scheduleOrphanedMobileRelayCleanup } from '../transport/relay/mobile-relay-orphan-cleanup'
 import { multiGetAsyncStorage } from '../storage/async-storage-batch'
@@ -94,6 +95,7 @@ export async function loadHostListSnapshotData(args: {
     relays: overlayState.relays,
     tokenCache: args.tokenCache,
     readToken: readHostDeviceToken,
+    onReadFailed: recordPairingReadFailure,
     getRevision: args.getRevision
   })
   // Wait for every connectable profile's key read so immediate socket opens (including un-scrubbed keys) sign synchronously.

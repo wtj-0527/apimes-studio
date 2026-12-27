@@ -1971,7 +1971,7 @@
       "openHost": "Aç: {{title}}",
       "pairingInvalid": "Eşleştirme geçersiz",
       "pairingTemporarilyUnavailable": "Eşleştirme geçici olarak kullanılamıyor",
-      "unlockHint": "Telefonunuzun kilidini açın, ardından yeniden denemek için dokunun",
+      "retryHint": "Yeniden denemek için dokunun. Bu durum sürerse telefonunuzu yeniden başlatın.",
       "worktreeAccessibilitySummary": "{{summary}}, {{activeCount}} etkin",
       "offlineSameWifiOnly": "Çevrimdışı · yalnızca aynı Wi-Fi",
       "tapToPairAgain": "Yeniden eşleştirmek için dokunun",
@@ -9733,7 +9733,11 @@
         "tooLarge": "Bu bot paylaşılamayacak kadar büyük. Bazı bellek dosyalarını veya becerileri paylaşım dışında bırakıp yeniden deneyin.",
         "unreachable": "APIMes Cloud'a ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
         "newerSchema": "Bu paylaşılan botu açmak için APIMes'yı güncelleyin.",
-        "packageInvalid": "Bu paylaşılan bot açılamadı. Paylaşan kişiden yeni bir bağlantı isteyin."
+        "downloadRefused": "Bilgisayarınızdaki APIMes bu paylaşılan botu indiremiyor. Bilgisayarda güncelleyip yeniden deneyin.",
+        "downloadExpired": "İndirme tamamlanmadan süresi doldu. Yeniden deneyin.",
+        "downloadFailed": "Bu paylaşılan bot tamamen indirilemedi. Yeniden deneyin.",
+        "computerOffline": "Bilgisayarınız bağlı değil. Bağlayıp yeniden deneyin.",
+        "packageInvalid": "Bu paylaşılan bot açılamadı. Bilgisayarınızda APIMes'i güncelleyip yeniden deneyin veya yeni bir bağlantı isteyin."
       },
       "reconnect": "Paylaşmak için APIMes’da yeniden oturum açın.",
       "flag": {

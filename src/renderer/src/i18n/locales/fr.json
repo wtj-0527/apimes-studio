@@ -34211,6 +34211,9 @@
         "tooLarge": "Ce bot est trop volumineux pour être partagé. Excluez une partie de la mémoire ou des skills, puis réessayez.",
         "unreachable": "Impossible de joindre Orca Cloud. Vérifiez votre connexion et réessayez.",
         "newerSchema": "Mettez à jour Orca pour ouvrir ce bot partagé.",
+        "downloadRefused": "Cette version d’Orca ne peut pas télécharger ce bot partagé. Mettez Orca à jour, puis réessayez.",
+        "downloadExpired": "Le téléchargement a expiré avant la fin. Réessayez.",
+        "downloadFailed": "Ce bot partagé n’a pas été téléchargé entièrement. Réessayez.",
         "packageInvalid": "Impossible d’ouvrir ce bot partagé. Demandez un nouveau lien à la personne qui l’a partagé."
       },
       "duplicateSkill": "Même nom, dans {{folder}} · non partagée",
