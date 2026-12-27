@@ -1,7 +1,7 @@
 import { desktopRoutes } from '../../../shared/apimes/desktop-remote'
 import { DesktopMeasurement } from './desktop-measurement'
 import { DesktopGrants } from './desktop-grants'
-import { matchesGrant, sameClaim } from './desktop-invitations'
+import { DesktopInvitations, matchesGrant, sameClaim } from './desktop-invitations'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { randomUUID } from 'node:crypto'
 import type {
@@ -29,9 +29,25 @@ export const errors = new Set([
   'peer_offline',
   'storage'
 ])
-export class DesktopService extends DesktopGrants {
+export class DesktopService extends DesktopInvitations {
+  private grants = new DesktopGrants({
+    api: this.api,
+    epoch: () => this.epoch,
+    hold: (rows) => this.revocations.hold(rows),
+    drain: () => this.drain(),
+    forget: (g) => this.forget(g),
+    release: (g) => {
+      this.controls.get(g.grantId)?.close()
+      this.holds.delete(g.grantId)
+    },
+    startFirst: (g) => this.startFirst(g)
+  })
   private joining = false
   private measurement = new DesktopMeasurement()
+  protected override invalidate() {
+    this.grants.invalidate()
+    super.invalidate()
+  }
   async command(cmd: DesktopCommand): Promise<DesktopView> {
     const api = this.api,
       local = api.local
@@ -159,8 +175,8 @@ export class DesktopService extends DesktopGrants {
       return result
     }
     if (cmd.action === 'revoke') {
-      this.claims.delete(cmd.id)
-      this.repairs.delete(cmd.id)
+      this.grants.claims.delete(cmd.id)
+      this.grants.repairs.delete(cmd.id)
       const g = local.grants.find((g) => g.grantId === cmd.id)
       local.revocations.push({ claimId: cmd.id })
       if (g && !g.environmentId && local.inviteId) {
@@ -193,12 +209,12 @@ export class DesktopService extends DesktopGrants {
           p = await api.call<DesktopPairing>('status', { claimOperationId: operation })
         }
       } else if (cmd.action === 'status') {
-        const previous = this.claims.get(cmd.id)
+        const previous = this.grants.claims.get(cmd.id)
         if (!previous) {
           throw new Error('expired')
         }
         p = await api.call<DesktopPairing>('status', { claimId: cmd.id })
-        if (!this.claims.has(cmd.id) || !sameClaim(previous, p)) {
+        if (!this.grants.claims.has(cmd.id) || !sameClaim(previous, p)) {
           throw new Error('invalid_proof')
         }
       } else {
@@ -216,24 +232,24 @@ export class DesktopService extends DesktopGrants {
         ) {
           throw new Error('invalid_proof')
         }
-        this.claims.set(p.claimId, p)
+        this.grants.claims.set(p.claimId, p)
         if (cmd.action === 'claim' && cmd.environmentId) {
-          this.repairs.set(p.claimId, cmd.environmentId)
+          this.grants.repairs.set(p.claimId, cmd.environmentId)
         }
         if (p.state === 'pending') {
           result.claim = { id: p.claimId }
           return result
         }
         try {
-          Object.assign(result, await this.saveGrant(p))
+          Object.assign(result, await this.grants.save(p))
           result.claim = { id: p.claimId }
         } catch (e) {
           await this.command({ action: 'revoke', id: p.claimId })
           throw e
         }
       }
-      this.claims.delete(p.claimId)
-      this.repairs.delete(p.claimId)
+      this.grants.claims.delete(p.claimId)
+      this.grants.repairs.delete(p.claimId)
       return result
     } finally {
       this.joining = false

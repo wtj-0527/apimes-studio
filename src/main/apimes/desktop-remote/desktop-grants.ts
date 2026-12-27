@@ -1,7 +1,7 @@
 import type { DesktopPairing } from '../../../shared/apimes/desktop-remote'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
-import type { Grant } from './desktop-api'
-import { DesktopInvitations } from './desktop-invitations'
+import type { DesktopApi, Grant } from './desktop-api'
+import type { DesktopRevocations } from './desktop-revocations'
 import {
   registerHost,
   removeSavedComputer,
@@ -10,22 +10,36 @@ import {
   usesAccount
 } from './desktop-saved-computer'
 
-export class DesktopGrants extends DesktopInvitations {
-  protected claims = new Map<string, DesktopPairing>()
+/** What saving a grant needs from the session that will use it. */
+type GrantSession = {
+  api: Pick<DesktopApi, 'local' | 'save' | 'current'>
+  /** Changes when the session sleeps, signs out or stops. */
+  epoch: () => number
+  hold: DesktopRevocations['hold']
+  drain: () => void
+  forget: (g: Grant) => Promise<unknown>
+  /** Closes the connection of a grant that was replaced. */
+  release: (g: Grant) => void
+  startFirst: (g: Grant) => void
+}
+
+/** Claims in progress on this computer, and the grants they turn into. */
+export class DesktopGrants {
+  readonly claims = new Map<string, DesktopPairing>()
   /** Claims the user started with Re-pair, by the saved computer they chose. */
-  protected repairs = new Map<string, string>()
-  protected override invalidate() {
+  readonly repairs = new Map<string, string>()
+  constructor(private session: GrantSession) {}
+  invalidate() {
     for (const claimId of this.claims.keys()) {
-      this.api.local.revocations.push({ claimId })
+      this.session.api.local.revocations.push({ claimId })
     }
     if (this.claims.size) {
-      void this.api.save().catch(() => {})
+      void this.session.api.save().catch(() => {})
     }
     this.claims.clear()
     this.repairs.clear()
-    super.invalidate()
   }
-  protected async saveGrant(p: DesktopPairing) {
+  async save(p: DesktopPairing) {
     const { grantId, hostId, deviceKey, hostPublicKeyB64, hostKey, deviceId } = p
     const g: Grant = {
       grantId,
@@ -36,9 +50,13 @@ export class DesktopGrants extends DesktopInvitations {
       deviceId,
       name: p.hostName
     }
-    const epoch = this.epoch
+    const epoch = this.session.epoch()
     const check = () => {
-      if (this.epoch !== epoch || !this.api.current() || !this.claims.has(grantId)) {
+      if (
+        this.session.epoch() !== epoch ||
+        !this.session.api.current() ||
+        !this.claims.has(grantId)
+      ) {
         throw new Error('forbidden')
       }
     }
@@ -66,26 +84,26 @@ export class DesktopGrants extends DesktopInvitations {
         await registerHost(g, link)
         check()
       } catch (error) {
-        await this.forget(g)
+        await this.session.forget(g)
         throw error
       }
     }
-    this.startFirst(g)
+    this.session.startFirst(g)
     publishRuntimeEnvironmentCatalogChanged()
     return { environmentId: g.environmentId, ...(saved ? { repaired: true as const } : {}) }
   }
   /** Saves the new grant in place of any the computer had. Those are revoked only once it is kept. */
   private async replaceGrants(g: Grant, check: () => void) {
-    const { local } = this.api
+    const { local } = this.session.api
     const replaced = local.grants.filter((row) => row.environmentId === g.environmentId)
     const revoked = replaced.map((row) => ({ claimId: row.grantId }))
     g.replacedLink ??= replaced.find((row) => row.replacedLink)?.replacedLink
-    const release = this.revocations.hold(revoked)
+    const release = this.session.hold(revoked)
     local.grants = [...local.grants.filter((row) => !replaced.includes(row)), g]
     local.revocations.push(...revoked)
     let written = false
     try {
-      await this.api.save()
+      await this.session.api.save()
       written = true
       check()
     } catch (error) {
@@ -94,16 +112,15 @@ export class DesktopGrants extends DesktopInvitations {
         local.revocations.splice(local.revocations.indexOf(row), 1)
       }
       if (written) {
-        await this.api.save()
+        await this.session.api.save()
       }
       throw error
     } finally {
       release()
     }
     for (const row of replaced) {
-      this.controls.get(row.grantId)?.close()
-      this.holds.delete(row.grantId)
+      this.session.release(row)
     }
-    this.drain()
+    this.session.drain()
   }
 }
