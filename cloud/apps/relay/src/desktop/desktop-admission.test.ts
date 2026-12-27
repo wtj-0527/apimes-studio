@@ -122,6 +122,26 @@ it('makes room when every slot is taken, first for returning sources', async (co
   expect(new Set(await statuses(each(20, (i) => `203.0.113.${i}`)))).toEqual(new Set([101]))
 })
 
+it('shares slots and failures across a larger IPv6 network', async (context) => {
+  const { dial, pair, statuses } = await relayServer(context)
+  const near = (i: number) => `2001:db8:1:${i.toString(16)}::1`
+  await pair(near(999), '1')
+  const first = await statuses(each(64, near))
+  expect(first.filter((status) => status === 101)).toHaveLength(32)
+  expect(await statuses([near(100), near(999), '2001:db8:2::1'])).toEqual([429, 101, 101])
+  expect(new Set(await statuses(each(20, (i) => `198.51.100.${i}`)))).toEqual(new Set([101]))
+  await delay(2100)
+  expect(new Set(await statuses(each(20, (i) => near(200 + i))))).toEqual(new Set([101]))
+  for (let i = 0; i < 60; i++) {
+    const { ws } = await dial(near(300 + i))
+    if (ws.readyState === WebSocket.OPEN) {
+      ws.close()
+      await once(ws, 'close')
+    }
+  }
+  expect(await statuses([near(400), near(999), '2001:db8:2::1'])).toEqual([429, 101, 101])
+})
+
 it('limits how often one account connects and runs four checks at a time', async () => {
   const admission = new DesktopAdmission()
   const connect = (source: string, account: string) => {
@@ -152,4 +172,5 @@ it('treats one IPv6 network and mapped IPv4 addresses as one source', () => {
   expect(desktopSource('2001:db8::1')).toBe('2001:db8:0:0')
   expect(desktopSource('2001:db8:1:3::1')).not.toBe(desktopSource('2001:db8:1:2::1'))
   expect(desktopSource('::ffff:192.0.2.1')).toBe('192.0.2.1')
+  expect(desktopSource('::ffff:c000:201')).toBe('192.0.2.1')
 })

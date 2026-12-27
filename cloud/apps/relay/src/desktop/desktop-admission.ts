@@ -7,6 +7,9 @@ export const DESKTOP_ADMISSION = {
   returningSlots: 16,
   slotsPerSource: 16,
   failuresPerSourcePerMinute: 30,
+  // An IPv6 /48 holds many sources, so it has totals of its own. An IPv4 address never reaches them.
+  slotsPerNetwork: 32,
+  failuresPerNetworkPerMinute: 60,
   // An account has two links by default, so this is 15 for each of its four ends.
   provedPerAccountPerMinute: 60,
   concurrentChecks: 4,
@@ -14,7 +17,7 @@ export const DESKTOP_ADMISSION = {
   proofMs: 5000,
   // Longer than the 4 s request to the authorization service.
   checkMs: 6000,
-  // When every slot is taken, a socket can make room after this time divided by its source's slots.
+  // When every slot is taken, a socket can make room after this time divided by its network's slots.
   settledMs: 2000,
   returningMs: 600_000,
   remembered: 4096
@@ -28,19 +31,28 @@ export type DesktopEntry = {
   // Ends the entry. It counts against its source unless it was proved.
   end(): void
 }
-type Waiting = { source: string; at: number; entry: DesktopEntry }
+type Waiting = { source: string; network: string; at: number; entry: DesktopEntry }
 
 // One IPv6 customer usually holds a whole /64.
 export function desktopSource(address: string): string {
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address)
-  if (mapped || !isIPv6(address) || address.includes('%')) {
-    return mapped?.[1] ?? address.slice(0, 64)
+  if (!isIPv6(address) || address.includes('%')) {
+    return address.slice(0, 64)
   }
-  const [left, right] = new URL(`http://[${address}]`).hostname.slice(1, -1).split('::')
+  const host = new URL(`http://[${address}]`).hostname.slice(1, -1)
+  const mapped = /^::ffff:([\da-f]+):([\da-f]+)$/.exec(host)
+  if (mapped) {
+    const [high, low] = mapped.slice(1).map((part) => parseInt(part, 16))
+    return [high! >> 8, high! & 255, low! >> 8, low! & 255].join('.')
+  }
+  const [left, right] = host.split('::')
   const head = left ? left.split(':') : []
   const tail = right ? right.split(':') : []
   const gap = right === undefined ? 0 : 8 - head.length - tail.length
   return [...head, ...Array<string>(gap).fill('0'), ...tail].slice(0, 4).join(':')
+}
+
+function desktopNetwork(source: string) {
+  return source.split(':').slice(0, 3).join(':')
 }
 
 class MinuteCounter {
@@ -67,6 +79,7 @@ export class DesktopAdmission {
   private waiting = new Set<Waiting>()
   private proved = 0
   private failures = new MinuteCounter()
+  private networkFailures = new MinuteCounter()
   private accounts = new MinuteCounter()
   private returning = new Map<string, number>()
   private checks = 0
@@ -74,16 +87,21 @@ export class DesktopAdmission {
 
   enter(address: string): DesktopEntry | undefined {
     const source = desktopSource(address)
-    const mine = [...this.waiting].filter((item) => item.source === source).length
+    const network = desktopNetwork(source)
+    const near = [...this.waiting].filter((item) => item.network === network)
+    const mine = near.filter((item) => item.source === source).length
+    const known = performance.now() - (this.returning.get(source) ?? -Infinity) < limits.returningMs
+    const extra = known ? limits.returningSlots : 0
     if (
       mine >= limits.slotsPerSource ||
-      this.failures.get(source) + mine >= limits.failuresPerSourcePerMinute
+      this.failures.get(source) + mine >= limits.failuresPerSourcePerMinute ||
+      // A source that proved a ticket does not depend on its neighbours.
+      (!known && this.networkFailures.get(network) >= limits.failuresPerNetworkPerMinute) ||
+      (near.length >= limits.slotsPerNetwork + extra && !this.makeRoom(network))
     ) {
       return undefined
     }
-    const known = performance.now() - (this.returning.get(source) ?? -Infinity) < limits.returningMs
-    const slots = limits.slots + (known ? limits.returningSlots : 0)
-    if (this.waiting.size + this.proved >= slots && !this.makeRoom()) {
+    if (this.waiting.size + this.proved >= limits.slots + extra && !this.makeRoom()) {
       return undefined
     }
     let state: 'waiting' | 'proved' | 'ended' = 'waiting'
@@ -103,28 +121,32 @@ export class DesktopAdmission {
         if (state === 'waiting') {
           this.waiting.delete(item)
           this.failures.add(source)
+          this.networkFailures.add(network)
         } else if (state === 'proved') {
           this.proved--
         }
         state = 'ended'
       }
     }
-    const item = { source, at: performance.now(), entry }
+    const item = { source, network, at: performance.now(), entry }
     this.waiting.add(item)
     return entry
   }
 
-  // Age times the number of slots its source holds decides, so a source with one slot keeps it longest.
-  private makeRoom() {
+  // Age times the number of slots its network holds decides, so a lone slot is kept longest.
+  // Inside one full network, its sources are compared instead.
+  private makeRoom(within?: string) {
+    const items = [...this.waiting].filter((item) => !within || item.network === within)
+    const group = within ? 'source' : 'network'
     const held = new Map<string, number>()
-    for (const { source } of this.waiting) {
-      held.set(source, (held.get(source) ?? 0) + 1)
+    for (const item of items) {
+      held.set(item[group], (held.get(item[group]) ?? 0) + 1)
     }
     const now = performance.now()
     let most: number = limits.settledMs
     let chosen: Waiting | undefined
-    for (const item of this.waiting) {
-      const weight = (now - item.at) * held.get(item.source)!
+    for (const item of items) {
+      const weight = (now - item.at) * held.get(item[group])!
       if (weight >= most) {
         most = weight
         chosen = item
