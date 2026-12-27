@@ -32,7 +32,7 @@
   "stablyai.orca-multipass-recipes": {
     "description": {
       "sha256": "f364793d2f2c84ec789dd4d03a5cc77dfc672f9339b188cd6615004a5f5f0146",
-      "text": "為一次性 Multipass 工作區提供經過稽覈的生命週期配置範例。"
+      "text": "為一次性 Multipass 工作區提供經過審核的生命週期配置範例。"
     }
   },
   "stablyai.orca-excalidraw": {
@@ -420,13 +420,13 @@
   "a-runshine.github-board": {
     "description": {
       "sha256": "087a883ffa2ad92eb4f58bc217bf9d2726335d1bd0f0686bc7612541a1259073",
-      "text": "非官方社羣外掛，與 GitHub 無隸屬或背書關係。把 GitHub issue 與 PR 的顯式關係畫出來。"
+      "text": "非官方社群外掛，與 GitHub 無隸屬或背書關係。把 GitHub issue 與 PR 的顯式關係畫出來。"
     }
   },
   "a97652216-oss.regia-beta": {
     "description": {
-      "sha256": "6a537ccd3bc1ab365825dfaaaa01b1d1c739ac389d1ef38bca9e5b9809ed897f",
-      "text": "Beta Hub · Orca 開源團隊駕駛艙與全能動態審稿臺：3秒看懂產品線總覽；預設免審零焦慮、任務完成自動清標；支援大屏動態審稿（橫豎智慧分屏/拼接圖滑塊閃爍/區域性框選裁剪PNG批註/影片Range206流式A-B對比與截幀批註）；支援透過/打回/跳過人工稽覈與批次撤銷；一鍵匯出返修包與聚類驗收標準（MD/JSON），內建AI預審協同欄、意見反饋直髮郵箱、Mac懸浮球與7套主題（純本機零上傳）。"
+      "sha256": "23ea4cf70e07de753a73e80ea18e8104bd8a2ac53599396855510faa94940618",
+      "text": "Beta Hub · 機器人與 Worker 即時看板。檢視任務標題、執行時間、限額和受阻提示。審稿台支援原圖縮放、並排與滑桿對比、影片畫面擷取、逐則複製註解給智能體，以及依勾選範圍匯出本機 Markdown 修改包。保留免審規則、批次復原、驗收標準匯出和 Mac 懸浮球。"
     }
   },
   "aamonnaig4.activity-monitor": {
@@ -510,7 +510,7 @@
   "adamrussak.graphify-studio": {
     "description": {
       "sha256": "daa5753b2cc1d516f0cf545a619261242f6bef62801c80abd568503458ab884a",
-      "text": "將 Graphify 程式碼圖轉成 AI 上下文。選擇符號、路徑或環路後，可複製提示詞、填入智能體對話草稿或啟動新智能體。還提供 WebGL 社羣圖、呼叫流程和影響範圍 DAG 及風險雷達圖。"
+      "text": "將 Graphify 程式碼圖轉成 AI 上下文。選擇符號、路徑或環路後，可複製提示詞、填入智能體對話草稿或啟動新智能體。還提供 WebGL 社群圖、呼叫流程和影響範圍 DAG 及風險雷達圖。"
     }
   },
   "adamski93.whalesong": {
@@ -528,7 +528,7 @@
   "adamthewilliam.pr-tour": {
     "description": {
       "sha256": "fd095f35214e1c472a68ee450302b4d4978eddbe0e457cc8b855234e6f312f7e",
-      "text": "先了解 PR，再按便於理解的順序瀏覽差異。智能體為每個待審 PR 編寫指南，說明改動、原因、影響、風險和發現，逐項導覽，並起草可釋出到 GitHub 的評審意見。"
+      "text": "先了解 PR，再按便於理解的順序瀏覽差異。智能體為每個待審 PR 編寫指南，說明改動、原因、影響、風險和發現，逐項導覽，並起草可發布到 GitHub 的評審意見。"
     }
   },
   "addisflava.llm-router": {
@@ -1030,7 +1030,7 @@
   "applixus-a-s.getasoplan": {
     "description": {
       "sha256": "d63e3654783d88773cb5e9d2427efb19db9e0a09fc358cd9aaa5c62467b6561e",
-      "text": "將 Orca 智能體接入 getasoplan，為 App Store 和 Google Play 做 ASO。研究關鍵詞與競品，按商店限制起草上架文案，傳送前先稽覈。"
+      "text": "將 Orca 智能體接入 getasoplan，為 App Store 和 Google Play 做 ASO。研究關鍵詞與競品，按商店限制起草上架文案，傳送前先審核。"
     }
   },
   "appricoder.teamwork-orca": {
@@ -1074,11 +1074,11 @@
   "arieladasme.git-sync": {
     "description": {
       "sha256": "9fc5a0c2ee84f8b9e22d0f788300673c8581f456ae386ee5def87b485bb7cd6b",
-      "text": "受 GitHub Desktop 啟發，在 Orca 狀態列和側邊欄提供智慧同步按鈕，跨本地工作區一鍵抓取、推送、拉取和釋出。倉庫按緊急程度排序、按專案分組，每個倉庫獨立使用 GitHub 帳號，無需 gh auth switch。支援檢視 PR 的 CI 檢查和行內逐詞提交差異。"
+      "text": "受 GitHub Desktop 啟發，在 Orca 狀態列和側邊欄提供智慧同步按鈕，跨本地工作區一鍵抓取、推送、拉取和發布。倉庫按緊急程度排序、按專案分組，每個倉庫獨立使用 GitHub 帳號，無需 gh auth switch。支援檢視 PR 的 CI 檢查和行內逐詞提交差異。"
     },
     "fullDescription": {
       "sha256": "6eee38f2d48cec0f22cbdc89a0dcc78d41da68520a0c4469255906174728e7f4",
-      "text": "受 GitHub Desktop 啟發，在 Orca 狀態列和側邊欄提供智慧同步按鈕，跨本機工作區一鍵抓取、推送、拉取和釋出。存放庫按緊急程度排序、按專案分組，每個存放庫獨立使用 GitHub 帳號，無需 gh auth switch。支援檢視 PR 的 CI 檢查和行內逐詞提交差異。代理程式完成任務後自動重新整理。支援英語、西班牙語、日語和中文。與 GitHub 無關聯。"
+      "text": "受 GitHub Desktop 啟發，在 Orca 狀態列和側邊欄提供智慧同步按鈕，跨本機工作區一鍵抓取、推送、拉取和發布。存放庫按緊急程度排序、按專案分組，每個存放庫獨立使用 GitHub 帳號，無需 gh auth switch。支援檢視 PR 的 CI 檢查和行內逐詞提交差異。代理程式完成任務後自動重新整理。支援英語、西班牙語、日語和中文。與 GitHub 無關聯。"
     }
   },
   "arifirdaus3.session-insights": {
@@ -1401,8 +1401,8 @@
   },
   "bertrank.stryl-bot": {
     "description": {
-      "sha256": "d426f1dff19f99191da10ddc6fa03819ad00c52b9be3652461e2d6a2b1c4fb9d",
-      "text": "將 Orca 接入 Stryl，即時接收 @提及和私信，支援桌面通知、快速回復和 Stryl MCP 伺服器。Orca 智能體預設自動回覆，可隨時切換到 Off 或 Webhook。"
+      "sha256": "af5353f3223c53aae2255388d1026f4892f2013271a69dc62da8fa41c9054a1d",
+      "text": "連接 Stryl，即時接收 @提及和私訊，支援桌面通知、快速回覆和 Stryl MCP 伺服器。預設由本機機器人自動回覆，可隨時切換到智能體、Webhook（一鍵設定 webhook.call）或關閉。"
     }
   },
   "bf16-ai.bf16": {
@@ -1456,7 +1456,7 @@
   "bogdancstrike.taiga": {
     "description": {
       "sha256": "f77809d6340c43e4f08d70c26435c7e83a71b754543647b8cdcaee331ce80c3c",
-      "text": "非官方社羣整合，與 Taiga 無關聯。在 Orca 中操作 Taiga 看板，拖動卡片、跟進衝刺、編輯、評論和勾選驗收條件。將使用者故事交給獨立工作樹中的智能體，完成後建立拉取請求並以你的身份更新 Taiga。"
+      "text": "非官方社群整合，與 Taiga 無關聯。在 Orca 中操作 Taiga 看板，拖動卡片、跟進衝刺、編輯、評論和勾選驗收條件。將使用者故事交給獨立工作樹中的智能體，完成後建立拉取請求並以你的身份更新 Taiga。"
     }
   },
   "boge-si.project-board": {
@@ -1521,14 +1521,14 @@
   },
   "braposo.boatyard": {
     "description": {
-      "sha256": "23d217ba2c4860cc6d78933c06c37ec7b79df9d57753b1e993bb9346b2e60325",
-      "text": "在看板檢視各機器人的事項、提供商用量和執行中的執行者，建立機器人和技能，接收待處理提醒。僅在本地執行，更改需你確認。"
+      "sha256": "1cd11360ab88a1bf886fc4007be0a621ab6ac600eb971b12bb8e7b3d06f74a85",
+      "text": "產品開發控制中心。組建機器人團隊，設定規則和模型，追蹤工作與決策，檢視執行者、用量限額和完成證明。在本機執行，變更需你確認。"
     }
   },
   "brekit.kanban-for-bot": {
     "description": {
       "sha256": "be8959bfff0f2eaff14ca0366960d013ecd8b87eaf04008e6ac32233e62a3f5f",
-      "text": "跨 Orca 機器人檢視智能體動態、稽覈問題並開啟各自的任務板。可用 Orca 標籤頁、只讀瀏覽器連結或 Mac 上可選的 Kanban Float。預設關閉回覆，每次確認回答只傳送訊息，保留任務狀態。派生自 Bot Kanban Board。"
+      "text": "跨 Orca 機器人檢視智能體動態、審核問題並開啟各自的任務板。可用 Orca 標籤頁、只讀瀏覽器連結或 Mac 上可選的 Kanban Float。預設關閉回覆，每次確認回答只傳送訊息，保留任務狀態。派生自 Bot Kanban Board。"
     }
   },
   "brezinben.noctis": {
@@ -1722,21 +1722,21 @@
   "ccyet.grok-bot-direct": {
     "description": {
       "sha256": "ba2822471f5f479dc53065d7d15756b58d8a1d4c6231ade79afce4fcf7791990",
-      "text": "非官方社羣外掛，與 Grok、xAI 或 Cursor 無關聯，也未獲其背書。提供雙引擎側邊欄（grok-bot-sdk 直連和 GBA 回退）、全寬工作臺標籤頁、完整雲端歷史、即時 SSE 回覆、一鍵 Orca 分派和內建 MCP 伺服器。源自 WoYun520 的低開銷版本。"
+      "text": "非官方社群外掛，與 Grok、xAI 或 Cursor 無關聯，也未獲其背書。提供雙引擎側邊欄（grok-bot-sdk 直連和 GBA 回退）、全寬工作臺標籤頁、完整雲端歷史、即時 SSE 回覆、一鍵 Orca 分派和內建 MCP 伺服器。源自 WoYun520 的低開銷版本。"
     },
     "fullDescription": {
       "sha256": "08a3d79f54a3f3e40cf40dcffa25aad26fbbf83aa615ffe3691f22364dd5bbe1",
-      "text": "非官方社羣外掛，與 Grok、xAI 或 Cursor 無關聯，也未獲其背書。提供雙引擎側邊欄（grok-bot-sdk 直連和 GBA 回退）、全寬工作臺分頁、完整雲端歷史、即時 SSE 回覆、一鍵 Orca 分派和內建 MCP 伺服器。源自 WoYun520 的低開銷版本。基於 WoYun520/orca-mira-plugins（MIT），每次呼叫無需啟動子行程，複用 HTTP 連線並精簡 MCP 資料。OAuth 權杖僅儲存在 Orca 的加密金鑰庫中。"
+      "text": "非官方社群外掛，與 Grok、xAI 或 Cursor 無關聯，也未獲其背書。提供雙引擎側邊欄（grok-bot-sdk 直連和 GBA 回退）、全寬工作臺分頁、完整雲端歷史、即時 SSE 回覆、一鍵 Orca 分派和內建 MCP 伺服器。源自 WoYun520 的低開銷版本。基於 WoYun520/orca-mira-plugins（MIT），每次呼叫無需啟動子行程，複用 HTTP 連線並精簡 MCP 資料。OAuth 權杖僅儲存在 Orca 的加密金鑰庫中。"
     }
   },
   "ccyet.muse-browser": {
     "description": {
       "sha256": "da250d82c0221f0d2bad83af21bf524028727348ce99ed4ae594369dadecbec9",
-      "text": "非官方社羣外掛，與 muse.ai / Meta 無任何關聯，也未獲其認可。雙引擎（自動 / 日常 Chrome 免登複用 / 後臺靜默無頭 Chrome）直連 Muse (muse.ai)，不動本機 Muse.app，支援 Orca 右側邊欄與雙欄大屏收發、內嵌高畫質影片播放、一鍵派發 Orca 及內建 MCP 伺服器。（基於 WoYun520/orca-mira-plugins 的低開銷最佳化版：頁面內等待、CDP 長連線、空閒回收）。"
+      "text": "非官方社群外掛，與 muse.ai / Meta 無任何關聯，也未獲其認可。雙引擎（自動 / 日常 Chrome 免登複用 / 後臺靜默無頭 Chrome）直連 Muse (muse.ai)，不動本機 Muse.app，支援 Orca 右側邊欄與雙欄大屏收發、內嵌高畫質影片播放、一鍵派發 Orca 及內建 MCP 伺服器。（基於 WoYun520/orca-mira-plugins 的低開銷最佳化版：頁面內等待、CDP 長連線、空閒回收）。"
     },
     "fullDescription": {
       "sha256": "4183d2e8cecb5a448b64bb8a29fa8a97c472cb0d4a37822fa207d1a68d413541",
-      "text": "非官方社羣外掛，與 muse.ai / Meta 無任何關聯，也未獲其認可。雙引擎（自動 / 日常 Chrome 免登複用 / 背景靜默無頭 Chrome）直連 Muse (muse.ai)，不動本機 Muse.app，支援 Orca 右側邊欄與雙欄大屏收發、內嵌高畫質影片播放、一鍵派發 Orca 及內建 MCP 伺服器。（基於 WoYun520/orca-mira-plugins 的低開銷最佳化版：頁面內等待、CDP 長連線、空閒回收）。資料目錄也可放在外接盤。"
+      "text": "非官方社群外掛，與 muse.ai / Meta 無任何關聯，也未獲其認可。雙引擎（自動 / 日常 Chrome 免登複用 / 背景靜默無頭 Chrome）直連 Muse (muse.ai)，不動本機 Muse.app，支援 Orca 右側邊欄與雙欄大屏收發、內嵌高畫質影片播放、一鍵派發 Orca 及內建 MCP 伺服器。（基於 WoYun520/orca-mira-plugins 的低開銷最佳化版：頁面內等待、CDP 長連線、空閒回收）。資料目錄也可放在外接盤。"
     }
   },
   "ccyet.token-monitor": {
@@ -1873,8 +1873,8 @@
   },
   "chibarie.obsidian-prism-themes": {
     "description": {
-      "sha256": "80f0961bd84d42005c5d618308c74919d8962fd59124a4112a2147f0d7cacc7d",
-      "text": "6 套原生 79-Token Orca 介面主題與配套 16 色終端主題（深空黑曜 / 鈦晶深藍 / 暖炭玄巖 / 白晝冷晶 / 暖白畫冊 / 星雲鈦白），完整覆蓋編輯器語法高亮、Git Diff、聊天區域與柔和靜態光學底紋。基於 Tisu769871669/orca-obsidian-prism 與 RMvdesi/obsidian-prism 色彩令牌適配（GPL-3.0-only）。"
+      "sha256": "381c6bde4e70113e56b47394637c981871b8e8128e99764b1733b2de9f4b9f51",
+      "text": "13 套介面主題與同名 16 色終端機主題：6 套經典配色、6 幅離線風景，以及 12 秒無聲循環的 Prism-Spectrum。選用風景或流光主題後，將終端機「背景不透明度」調至 80% 左右即可看見桌布。"
     }
   },
   "chiduk.project-canvas": {
@@ -1904,7 +1904,7 @@
   "chloebian-cyber.boxlite-cloud": {
     "description": {
       "sha256": "30a0dd1ece7b05ab02436b9fd907b474819ce2cc682314200c89b896424c4bbe",
-      "text": "社羣測試版。透過 SSH 在獨立的 BoxLite Cloud 微型虛擬機器上執行每個工作區，可在 Orca 內停止、重啟和刪除。需要本地輔助程式，雲用量另行計費。"
+      "text": "社群測試版。透過 SSH 在獨立的 BoxLite Cloud 微型虛擬機器上執行每個工作區，可在 Orca 內停止、重啟和刪除。需要本地輔助程式，雲用量另行計費。"
     }
   },
   "chocologism.latex-revise-studio": {
@@ -2024,17 +2024,17 @@
   "cmdaltctr.release-status": {
     "description": {
       "sha256": "9149a9c4fc4f1e7104682462135411be2577ff617869ce41e75218af28bab9cd",
-      "text": "面向透過 GitHub 釋出的開發者，顯示 Orca 當前工作區專案的拉取請求、GitHub Actions 檢查和釋出狀態。可檢視任意分支或已新增倉庫的檢查、重新執行失敗項並讓智能體接手釋出。"
+      "text": "面向透過 GitHub 發布的開發者，顯示 Orca 當前工作區專案的拉取請求、GitHub Actions 檢查和發布狀態。可檢視任意分支或已新增倉庫的檢查、重新執行失敗項並讓智能體接手發布。"
     }
   },
   "cmoussalli.dotnetorca": {
     "description": {
       "sha256": "daf89bd4cfa47661c999d9b79eaa4bd9ed5028d77ee4c116c5c0928d57d99a45",
-      "text": "非官方社羣外掛，與 Microsoft 無關聯，也未獲其背書。為 Orca 提供 .NET 開發工具，發現、執行和構建 .NET 專案，檢視錯誤列表、即時日誌、端點和 .http 請求，支援帶覆蓋率的測試資源管理器、NuGet、EF Core 遷移、SDK、使用者機密和 dotnet new。"
+      "text": "非官方社群外掛，與 Microsoft 無關聯，也未獲其背書。為 Orca 提供 .NET 開發工具，發現、執行和構建 .NET 專案，檢視錯誤列表、即時日誌、端點和 .http 請求，支援帶覆蓋率的測試資源管理器、NuGet、EF Core 遷移、SDK、使用者機密和 dotnet new。"
     },
     "fullDescription": {
       "sha256": "8035421c369fba2112f885896b2a2a3d8ae0cdc414327cda00080aa9077fd8b1",
-      "text": "非官方社羣外掛，與 Microsoft 無關聯，也未獲其背書。為 Orca 提供 .NET 開發工具，發現、執行和建置 .NET 專案，檢視錯誤列表、即時日誌、端點和 .http 請求，支援帶覆蓋率的測試資源管理器、NuGet、EF Core 遷移、SDK、使用者機密和 dotnet new。支援生成專案骨架、管理引用、Docker 和 Aspire、即時計數器、追蹤和轉儲。每個工作樹可使用獨立埠，可選啟用代理程式橋接。支援 Visual Studio 釋出配置（資料夾、FTP、IIS Web Deploy、包、容器登錄檔、Azure）和 .NET MAUI 平臺（Android、Windows、iOS、Mac Catalyst），可選擇 Android 裝置和模擬器、檢視 logcat，並透過二維碼或配對碼進行無線 ADB 配對。"
+      "text": "非官方社群外掛，與 Microsoft 無關聯，也未獲其背書。為 Orca 提供 .NET 開發工具，發現、執行和建置 .NET 專案，檢視錯誤列表、即時日誌、端點和 .http 請求，支援帶覆蓋率的測試資源管理器、NuGet、EF Core 遷移、SDK、使用者機密和 dotnet new。支援生成專案骨架、管理引用、Docker 和 Aspire、即時計數器、追蹤和轉儲。每個工作樹可使用獨立埠，可選啟用代理程式橋接。支援 Visual Studio 發布配置（資料夾、FTP、IIS Web Deploy、包、容器登錄檔、Azure）和 .NET MAUI 平臺（Android、Windows、iOS、Mac Catalyst），可選擇 Android 裝置和模擬器、檢視 logcat，並透過二維碼或配對碼進行無線 ADB 配對。"
     }
   },
   "cnzgray.mattpocock-workflow": {
@@ -2184,7 +2184,7 @@
   "cuni0716.monokai-pro-ce-theme": {
     "description": {
       "sha256": "5d489907143d951c96b9e774bd2ceee05af36e0a594e2e42ad5bcbcaa534a728",
-      "text": "Monokai Pro（CE）是面向 Orca 的 Monokai Pro 社羣版，提供預設濾鏡的應用、語法和終端配色。"
+      "text": "Monokai Pro（CE）是面向 Orca 的 Monokai Pro 社群版，提供預設濾鏡的應用、語法和終端配色。"
     }
   },
   "curlh.otop": {
@@ -2352,7 +2352,7 @@
   "ddki.mise": {
     "description": {
       "sha256": "27bd1867f851f2dbf074527705f6d8defb8a62ddc821c40cb70b1ff5224c381e",
-      "text": "為 Orca 新增 mise（mise-en-place）和 pitchfork 支援的非官方社羣外掛，涵蓋工具、任務、環境變數、守護程序、初始化、專案、設定、守護程序監管及 MCP 伺服器。與 mise 專案無關聯，也未獲其背書。"
+      "text": "為 Orca 新增 mise（mise-en-place）和 pitchfork 支援的非官方社群外掛，涵蓋工具、任務、環境變數、守護程序、初始化、專案、設定、守護程序監管及 MCP 伺服器。與 mise 專案無關聯，也未獲其背書。"
     }
   },
   "ddki.mobile": {
@@ -2532,7 +2532,7 @@
   "diwakersurya.board-status": {
     "description": {
       "sha256": "838043c515de409bc8cb2c02fb34e10421c26d82d5145146d37d69739b1866bf",
-      "text": "將每個 Orca 智能體的狀態釋出到 Vercel Board（預設使用本地 `board serve`）。在專案頻道為每個會話建立討論串，待你處理或完成時回覆，支援按狀態標籤篩選。"
+      "text": "將每個 Orca 智能體的狀態發布到 Vercel Board（預設使用本地 `board serve`）。在專案頻道為每個會話建立討論串，待你處理或完成時回覆，支援按狀態標籤篩選。"
     }
   },
   "dixitram.ticket-board": {
@@ -2556,7 +2556,7 @@
   "dohaidang.vietnamese": {
     "description": {
       "sha256": "5a4e328f419885a1e632d9b351bf0d4a16aac7d20847f750b4b86d840572bf4c",
-      "text": "使用越南語操作 Orca 的 AI 聊天、設定、Git、SSH 和工作工具。社羣語言包，不執行程式碼，也不請求訪問許可權。"
+      "text": "使用越南語操作 Orca 的 AI 聊天、設定、Git、SSH 和工作工具。社群語言包，不執行程式碼，也不請求訪問許可權。"
     }
   },
   "dohaidang.wallpaper-studio": {
@@ -2652,7 +2652,7 @@
   "dsbugaev.slicemap": {
     "description": {
       "sha256": "318bc06f3c5ae18fa0311741413870529589fc2a4de04430278458cfd5ad3ccb",
-      "text": "在 Orca 側邊欄檢視 Slicemap 釋出，按階段瀏覽使用者故事和下一項故事。點選開始即可在工作樹中啟動智能體處理該故事。透過瀏覽器登入，無需貼上金鑰。"
+      "text": "在 Orca 側邊欄檢視 Slicemap 發布，按階段瀏覽使用者故事和下一項故事。點選開始即可在工作樹中啟動智能體處理該故事。透過瀏覽器登入，無需貼上金鑰。"
     }
   },
   "duck-juice.launch-board": {
@@ -2733,8 +2733,8 @@
   },
   "ebbop.italiano": {
     "description": {
-      "sha256": "b22e652ce0b052973a06834efbd7a173e611a06c37c5241f98c5c03bc136870f",
-      "text": "jAI Studio 為 Orca 工作區、智能體和設定提供義大利語介面。已翻譯 27.486 條中的 27.486 條（100%），對應 Orca 1.4.322。非官方社群語言包。"
+      "sha256": "7c9478281c80f4dea3012bd2a2222692a89d589fa150ecef9b64d19e3b35918d",
+      "text": "jAI Studio 為工作區、智能體和設定提供義大利語介面。已翻譯 27,612 則中的 27,612 則（100%），對應上游 1.4.323。非官方社群語言套件。"
     }
   },
   "ebrgr.backlog-md": {
@@ -2824,13 +2824,13 @@
   "elonzh.fafa": {
     "description": {
       "sha256": "631481b12b1ca40c550bf17408aac78a701f18358d4798b781694cb1702b95cb",
-      "text": "本地優先的微信公眾號 Markdown 釋出工具箱，直接在 Orca 中預覽、檢查、匯出和推送草稿。"
+      "text": "本地優先的微信公眾號 Markdown 發布工具箱，直接在 Orca 中預覽、檢查、匯出和推送草稿。"
     }
   },
   "elourenco.legion": {
     "description": {
       "sha256": "5b4b5e43360c9aad94e5b01558da0260ff48095b380332fd7a123706310b6439",
-      "text": "AI 智能體團隊與你商定預期結果，展示交付成果和驗證依據，並跟進 PR 直至合併。由你在 Orca 中核准計劃和釋出。"
+      "text": "AI 智能體團隊與你商定預期結果，展示交付成果和驗證依據，並跟進 PR 直至合併。由你在 Orca 中核准計劃和發布。"
     }
   },
   "emamalet.git-log": {
@@ -2959,14 +2959,14 @@
   },
   "eszetael.polski": {
     "description": {
-      "sha256": "7697057dde9127097fa6e394ce2061620bfe64072bcbc7bf95fec7a29500fe99",
-      "text": "Orca 1.4.321 的波蘭語介面翻譯，覆蓋率 100%，完整支援波蘭語複數變化。由社羣 Eszetael_Lab 提供。"
+      "sha256": "b5e16b2b458d310e9939c2d4513aa031c2308a0a8954159e97afb0ab76350a2e",
+      "text": "波蘭語介面翻譯，對應上游 1.4.323，涵蓋率 100%，完整支援波蘭語複數變化。由社群 Eszetael_Lab 提供。"
     }
   },
   "etheranl.reviewdock": {
     "description": {
-      "sha256": "9a1461bb46eb0e0d64f3855c755642e9adbd956eee6aa7952048d1eef75be651",
-      "text": "在 Orca 中讓 Codex、Claude、Gemini、Devin 和 Cursor 多個智能體並行審查程式碼和架構。統一設定 6 級審查範圍，自動交叉審查或由主審篩選。支援在修復前核准計畫、按輪翻頁、即時檢視問題和復原修補程式。100% 本機執行。"
+      "sha256": "3b7a06b8e9639f56ced855dca16616217b36a127a236cb11dbb578b1652f16c2",
+      "text": "讓 Codex、Claude、Gemini、Devin 和 Cursor 一起審查程式碼和計畫：找出真正的 Bug、確認修復方案、套用可復原的修補程式。100% 在本機執行。"
     }
   },
   "etherll.usage-insights": {
@@ -3119,8 +3119,8 @@
   },
   "fawaikuangtuzhangfei.workbench-prompts": {
     "description": {
-      "sha256": "32f63ece2b5c1dde24d36a95faf98854689b2d82c12188d6d7cadf97d6fdc3d4",
-      "text": "Orca 本機提示詞庫。在側欄搜尋、填空和複製提示詞。標籤和置頂項可拖曳排序，普通項按最近複製時間排列。從數字生命卡茲克在 X 上的分享中精選了 11 則提示詞，可一鍵匯入。"
+      "sha256": "db613d17709ec9316bfc8424a096a73e2dcc21b486926f812e232de21b8baa90",
+      "text": "本機提示詞庫，支援提示詞管理、標籤搜尋、範本填空和快速複製。按 Enter 填空或複製，也可使用 9 個固定編號的捷徑。內含 11 則整理自數字生命卡茲克分享的精選提示詞。支援中英文。"
     }
   },
   "feifeifeimoon.neo-brutalism": {
@@ -3250,7 +3250,7 @@
   "flux-ai-agent.fluxcut": {
     "description": {
       "sha256": "0b32a35aa7818a5b8e942e8253f0bfcf958b3186c753e0a11d928519fdf8e432",
-      "text": "在專用 Orca 終端為 Claude Code 或 Codex 設定 Fluxcut 的 MCP 伺服器和 maker 技能。智能體執行影片製作步驟，你負責批准和釋出。"
+      "text": "在專用 Orca 終端為 Claude Code 或 Codex 設定 Fluxcut 的 MCP 伺服器和 maker 技能。智能體執行影片製作步驟，你負責批准和發布。"
     }
   },
   "flybywind2.gencode-usage": {
@@ -3388,7 +3388,7 @@
   "gdelco.kanvas": {
     "description": {
       "sha256": "8ca418138e41251204e85e831fcee5cbb6df9668586a877f142032f07192b50e",
-      "text": "將 XMihura 的 Kanvas 任務板及其關係圖和看板檢視作為 Orca 編輯器開啟專案的 kanvas.json，與 Kanvas CLI 和智能體同步。獨立社羣整合。"
+      "text": "將 XMihura 的 Kanvas 任務板及其關係圖和看板檢視作為 Orca 編輯器開啟專案的 kanvas.json，與 Kanvas CLI 和智能體同步。獨立社群整合。"
     }
   },
   "gdulamat.ork-db": {
@@ -3732,7 +3732,7 @@
   "haofeng0705.dingtalk-chat": {
     "description": {
       "sha256": "988e6291641cd7e2fe37999223c6014597b0088225df1e725cbda9916531fc2d",
-      "text": "非官方社羣外掛：在 Orca 外掛區檢視釘釘會話並直接聊天，全部由本機 DWS CLI 驅動。"
+      "text": "非官方社群外掛：在 Orca 外掛區檢視釘釘會話並直接聊天，全部由本機 DWS CLI 驅動。"
     }
   },
   "harlan1012.milestone-timeline": {
@@ -3786,7 +3786,7 @@
   "haxudev.foundry-hosted-agents": {
     "description": {
       "sha256": "a55c7e50eb62a1a1bcfd17885cc81d0a2f45acacd7f93b093295b54ba96a1a61",
-      "text": "非官方社羣外掛，與 Microsoft 無關聯。透過 Entra ID 身份驗證、動態發現和可選的原生 ACP 橋接，將 Orca 連線到 Microsoft Foundry Hosted Agents。"
+      "text": "非官方社群外掛，與 Microsoft 無關聯。透過 Entra ID 身份驗證、動態發現和可選的原生 ACP 橋接，將 Orca 連線到 Microsoft Foundry Hosted Agents。"
     }
   },
   "hds-vdomingos.github-explorer": {
@@ -3798,7 +3798,7 @@
   "heartinsert.topology-dispatch": {
     "description": {
       "sha256": "543d6d1d7d7a792f429a6946c2e3af7ca5c5ba6b310c7b2a80ae295aa1b2852a",
-      "text": "根據機器人釋出的快照直觀展示任務卡依賴、分派佇列和執行槽位。"
+      "text": "根據機器人發布的快照直觀展示任務卡依賴、分派佇列和執行槽位。"
     }
   },
   "heath0xff.stillwater": {
@@ -3894,7 +3894,7 @@
   "hlhr202.kubernetes": {
     "description": {
       "sha256": "58dfc035353e18c3002619283fcb5be92b0ceee39489761f4c4259979a7170df",
-      "text": "在 Orca 瀏覽 Kubernetes 叢集、工作負載、清單、日誌、事件、容器終端、埠轉發和 Helm 倉庫及釋出。"
+      "text": "在 Orca 瀏覽 Kubernetes 叢集、工作負載、清單、日誌、事件、容器終端、埠轉發和 Helm 倉庫及發布。"
     }
   },
   "hmdrams-dev.alias": {
@@ -4017,8 +4017,8 @@
   },
   "iamroma.running-thread-board": {
     "description": {
-      "sha256": "943a5bd4c1b1a362050ffc29bd3f125e0fc0fa8286480631a8d351027ecb2247",
-      "text": "分層展示 Bot、工作階段和 Worker，即時檢視哪些任務正在執行、哪些等你處理。可按狀態篩選、切換深淺主題，直接開啟 Bot 對話和待辦事項。任務結束後保留 7 天，也可隨時手動關閉。僅讀取本機 Orca 資料。"
+      "sha256": "bacbc6dfd595c73d579009efb1f42d1055dc295d55bf8b0da668ec1d2dc25e16",
+      "text": "把精力留給等你處理的事。分層展示 Bot、工作階段與 Worker，即時檢視哪些任務在執行、哪些等你處理。可檢視最近活躍的任務、依狀態篩選、切換深淺主題，直達 Bot 對話與待辦事項。任務結束後保留 7 天。僅讀取本機資料。"
     }
   },
   "ianluo.orange-robot": {
@@ -4376,7 +4376,7 @@
   "iteradahq.iterada": {
     "description": {
       "sha256": "548f3bd5f4742e1645b1828414e4c43cfbed7fa3d9733f33cbf71a3120d9da91",
-      "text": "請 Iterada 執行變更或釋出當前工作樹分支。Iterada 會按專案規則檢查、合併和部署。需安裝 Iterada 終端應用。"
+      "text": "請 Iterada 執行變更或發布當前工作樹分支。Iterada 會按專案規則檢查、合併和部署。需安裝 Iterada 終端應用。"
     }
   },
   "iuihikilio01-ship-it.claudeniubi-quota": {
@@ -4388,7 +4388,7 @@
   "ivanha-dev.openproject": {
     "description": {
       "sha256": "a66246d98464b01f2c5b11d29593e4b5de1adaafc213c1d6c2a7efc827213bc8",
-      "text": "為 OpenProject CE 提供社羣開發的 Orca 側邊欄和 Rust MCP 整合，寫入工單時有保護措施。"
+      "text": "為 OpenProject CE 提供社群開發的 Orca 側邊欄和 Rust MCP 整合，寫入工單時有保護措施。"
     }
   },
   "ivanmunozruiz.agent-town": {
@@ -4476,7 +4476,7 @@
   "jamesjfoong.github-workbench": {
     "description": {
       "sha256": "b6a5c51d025994062e20ebc3aba4391391873d6c63e7d275b0a35cda75c286a6",
-      "text": "在 Orca 側邊欄瀏覽 GitHub 議題關係、拉取請求、Actions 檢查和釋出狀態。"
+      "text": "在 Orca 側邊欄瀏覽 GitHub 議題關係、拉取請求、Actions 檢查和發布狀態。"
     }
   },
   "jameslatajan.openspec": {
@@ -4499,8 +4499,8 @@
   },
   "janvier-s.agent-voice": {
     "description": {
-      "sha256": "e4d9f512c65751a3695ff15897df1af72a5d10e23aacd017e8b974558097ce7f",
-      "text": "在 Orca 用 Microsoft Edge 神經語音朗讀 AI 智能體回覆，支援自動回讀 OpenCode 1/2。側邊欄可調整語言、聲音、語速和音量，另有狀態列開關和熱鍵。"
+      "sha256": "05a3789b1b5caa87eeaea619859c50680ca3a68d94ae19be93d65798413c1a9a",
+      "text": "邊工作邊聽程式開發智能體的回覆朗讀，語音自然，可離線或線上使用。朗讀時逐字跟隨，點選任一句子即可跳至該處，還能從歷史記錄重播。"
     }
   },
   "jargez.docker-vm": {
@@ -4556,7 +4556,7 @@
   "jecyxyf.colab-plugin": {
     "description": {
       "sha256": "26accd70b8cb8390effba28faa41e3d8af9ec2af4bc42acf815b2ce3e233583b",
-      "text": "在 Orca 申請 Google Colab GPU 或 TPU，支援自動重試。執行或定時執行 Python 指令碼、檢視終端輸出、跟蹤 GPU 用量和計算單元、掛載 Drive、傳輸檔案並接入程式設計智能體。非官方社羣外掛，與 Google 無關聯，也未獲其背書。"
+      "text": "在 Orca 申請 Google Colab GPU 或 TPU，支援自動重試。執行或定時執行 Python 指令碼、檢視終端輸出、跟蹤 GPU 用量和計算單元、掛載 Drive、傳輸檔案並接入程式設計智能體。非官方社群外掛，與 Google 無關聯，也未獲其背書。"
     }
   },
   "jecyxyf.tps-plugin": {
@@ -4688,13 +4688,13 @@
   "joneszeng.orchestra": {
     "description": {
       "sha256": "e3410b7f057a81f67088a2ce08086164ac076eb06c53e14d48c9c64180c494a9",
-      "text": "非官方社羣外掛。檢視和控制本機或已儲存伺服器上的 Orca 編排執行，提供可平移縮放的 DAG、可調整大小的窗格、隱藏執行、聚焦工作區及寫入預覽。"
+      "text": "非官方社群外掛。檢視和控制本機或已儲存伺服器上的 Orca 編排執行，提供可平移縮放的 DAG、可調整大小的窗格、隱藏執行、聚焦工作區及寫入預覽。"
     }
   },
   "joneszeng.swarm-radar": {
     "description": {
       "sha256": "048ebd6f120efad1b069e8461f1e3ab6d15db99279f4bce030e07a6213d60e0b",
-      "text": "非官方社羣外掛。只讀觀察 AGY /swarm 會話和 Orca 編排執行，突出關鍵訊號，支援自適應拓撲圖、自動定位工作區和鍵盤分揀。"
+      "text": "非官方社群外掛。只讀觀察 AGY /swarm 會話和 Orca 編排執行，突出關鍵訊號，支援自適應拓撲圖、自動定位工作區和鍵盤分揀。"
     }
   },
   "jonstuebe.todos": {
@@ -4784,7 +4784,7 @@
   "junkaleb-hash.between-bots": {
     "description": {
       "sha256": "d86bccf54de3c0bd58c457892309c34a5991ac2f15f27e8b5e6cd1b9ddeebb0f",
-      "text": "非官方社羣外掛，是向 Orca 提交的一項提案的可執行示例。選擇機器人後，右側邊欄逐行展示它與各隊友的交流，等待你的機器人標紅。僅讀取，不向外部服務傳送內容。"
+      "text": "非官方社群外掛，是向 Orca 提交的一項提案的可執行示例。選擇機器人後，右側邊欄逐行展示它與各隊友的交流，等待你的機器人標紅。僅讀取，不向外部服務傳送內容。"
     }
   },
   "jvm-builds.runner": {
@@ -4819,8 +4819,8 @@
   },
   "kaichenqu.multica-inbox": {
     "description": {
-      "sha256": "a53ee72989d3d82ed4219de1e7dac257490a85096810643268f4580eb8a710d0",
-      "text": "以樹狀檢視顯示 Multica 收件箱，提供狀態標籤頁、搜尋、篩選、議題詳情、評論和批次修改。介面跟隨 Orca 的語言，支援英語和簡體中文。與 Multica 無關聯。"
+      "sha256": "56717cfdd6abd94f3360565f9f315778d023fe0d1ecad44aac2f28177cfd0f06",
+      "text": "以樹狀檢視顯示 Multica 收件匣，提供狀態分頁、搜尋、篩選、議題詳情、留言、批次修改、新增議題和收件匣封存。介面支援英文和簡體中文，跟隨應用程式語言。與 Multica 無關聯。"
     }
   },
   "kaio3o.pixel-base": {
@@ -4838,7 +4838,7 @@
   "kajiczech.mission-control": {
     "description": {
       "sha256": "e457bb5b1878793a96f316a885662f8abee6059a06d6f986d8fba19fa3ff60f3",
-      "text": "智能體執行工作，你做決策。Mission Control 學習倉庫運作方式，適應你的工作流，推動每個議題從計劃到釋出。採用模組化設計，可替換跟蹤器、評審、步驟和模型。測試版。"
+      "text": "智能體執行工作，你做決策。Mission Control 學習倉庫運作方式，適應你的工作流，推動每個議題從計劃到發布。採用模組化設計，可替換跟蹤器、評審、步驟和模型。測試版。"
     }
   },
   "kakashisenpai-hi.macbook-antigravity-meter": {
@@ -5025,8 +5025,8 @@
   },
   "krautdawg.vergabemeister": {
     "description": {
-      "sha256": "f528f8fbc0db8382f6fb664a6b1dc49024e994d82569d83319fac80dd867b116",
-      "text": "德國公共招標投標助手，幫助查詢和篩選招標專案、記錄要求及截止日期、填表和檢查提交材料。需要 VergabeMeister 帳號。"
+      "sha256": "edf79b9e0f76bfeab395844d7c31526e47924da9553d94828aac5a5c6844a811",
+      "text": "尋找德國和歐盟公共招標案。智能體會引用公告原文核對符合程度、截止日期和要求，並協助準備投標。提供免費方案，需要帳號。"
     }
   },
   "kslive.claude-limits": {
@@ -5408,7 +5408,7 @@
   "lotiger.lotiger-wecom": {
     "description": {
       "sha256": "bc42aaf3b55d3a35779ddc7da7eb458c65fc0a011bc9051927a486c5595cac1b",
-      "text": "在企業微信裡私聊機器人或在群裡 @ 它，讓 Orca 智能體回覆訊息、收發圖片和檔案、設定提醒。支援多個機器人和跨裝置協作。由社羣開發，非騰訊或企業微信官方產品。"
+      "text": "在企業微信裡私聊機器人或在群裡 @ 它，讓 Orca 智能體回覆訊息、收發圖片和檔案、設定提醒。支援多個機器人和跨裝置協作。由社群開發，非騰訊或企業微信官方產品。"
     }
   },
   "lucas-caribe.agent-kanban": {
@@ -5496,7 +5496,7 @@
   "maliot100x.gta6-autoclipper-agent": {
     "description": {
       "sha256": "584948618fa02435e40ac5686f4f87c795faa8a6fc99c7828e024716013e75f2",
-      "text": "為 Orca 智能體提供非官方 GTA 6 剪輯工作臺，與 Rockstar Games 或 Take-Two Interactive 無關聯，也未獲其背書。安裝倉庫、Python venv 和 37 個技能，為各剪輯、排版、研究及釋出工具新增命令。"
+      "text": "為 Orca 智能體提供非官方 GTA 6 剪輯工作臺，與 Rockstar Games 或 Take-Two Interactive 無關聯，也未獲其背書。安裝倉庫、Python venv 和 37 個技能，為各剪輯、排版、研究及發布工具新增命令。"
     }
   },
   "mambattu.solidity": {
@@ -5567,8 +5567,8 @@
   },
   "markup-carve.carve-preview": {
     "description": {
-      "sha256": "677db66fe5015baa1ded963fdd249913d51d204a82bac6050c608fed198342ae",
-      "text": "為 Carve（.crv）檔案新增預覽檢視，使用標準 Carve 擴充套件渲染文件，隨輸入即時更新。"
+      "sha256": "4f4d7590ddac0c2d7e468aa7e2d0c8aab13568a36925ac604939c1a4fe5337d8",
+      "text": "為 Carve（.crv）檔案新增預覽檢視，使用標準 Carve 擴充功能轉譯文件，隨輸入即時更新。同時為智能體提供 Carve MCP 伺服器，用於檢查、格式化和轉換。"
     }
   },
   "mars-crater.jsonnet-syntax": {
@@ -5621,20 +5621,20 @@
   },
   "matteoeusebi.italiano": {
     "description": {
-      "sha256": "4f3f9747aef2f73cbfffe8ab62946c0534f50d367b20c83931354e17504ee495",
-      "text": "Orca 義大利語介面，提供完整翻譯、統一術語表和自動檢查。對應 Orca 1.4.322。非官方社群語言包。"
+      "sha256": "fbca8e851108887344f2995eb4d3cc89e60701a3ab83f3fa34eb28601e246207",
+      "text": "義大利語介面，提供完整翻譯、統一詞彙表和自動檢查。對應上游 1.4.323。非官方社群語言套件。"
     }
   },
   "matteoeusebi.project-notes": {
     "description": {
       "sha256": "de8e3f4ebd01585cd1be27e5f0aab3cb437323531feabfba40f5ee5e997a4e1d",
-      "text": "為單個專案、組織或全部專案新增筆記，配合 Claude Code 終端任務使用。明確繫結的機器人可在聊天中只讀訪問，終端提案在面板中審批，狀態列顯示數量。非官方社羣外掛。"
+      "text": "為單個專案、組織或全部專案新增筆記，配合 Claude Code 終端任務使用。明確繫結的機器人可在聊天中只讀訪問，終端提案在面板中審批，狀態列顯示數量。非官方社群外掛。"
     }
   },
   "matteoeusebi.workspace-guard": {
     "description": {
       "sha256": "24d9223f4c5f85fd6e47d4599b5fce0f12bccc82e536298c0f2ffb6a73faa706",
-      "text": "阻止 Orca 終端中的 Claude Code 編輯工作區外檔案，並報告其他智能體向工作區外寫入的操作。非官方社羣外掛。"
+      "text": "阻止 Orca 終端中的 Claude Code 編輯工作區外檔案，並報告其他智能體向工作區外寫入的操作。非官方社群外掛。"
     }
   },
   "mattgagliardi.agent37-sandbox": {
@@ -5700,13 +5700,13 @@
   "mberetvas.dbt-syntax": {
     "description": {
       "sha256": "9e55d2c2b3678b32858652c0e812ffb40879676f015a40176d6a5d9503b078be",
-      "text": "為 dbt SQL 模型（Analytics SQL + Jinja2）提供非官方社羣語法高亮。與 dbt Labs 無關聯。"
+      "text": "為 dbt SQL 模型（Analytics SQL + Jinja2）提供非官方社群語法高亮。與 dbt Labs 無關聯。"
     }
   },
   "mberetvas.marimo-notebooks": {
     "description": {
       "sha256": "0134bad2c1b2552b80e5b44fb8d85d3e7e85352d61ecbf6d9a2eb68459fc9f41",
-      "text": "非官方社羣外掛。查詢 marimo 筆記本，在 Orca 瀏覽器標籤頁中開啟，並管理其執行所用的 uv 環境。"
+      "text": "非官方社群外掛。查詢 marimo 筆記本，在 Orca 瀏覽器標籤頁中開啟，並管理其執行所用的 uv 環境。"
     }
   },
   "mcpware.ramroom": {
@@ -5769,12 +5769,12 @@
   },
   "meteorpark.looknmedam": {
     "description": {
-      "sha256": "47c7b57286d94ae1c5d78c1df4365622123a272e44b83ced346b6b84a35bcfe5",
-      "text": "側欄按 Orca 工作區分組，用角色標籤標出等你核准、已失敗或剛完成的智能體工作階段。智能體等待時會發出桌面通知，點選或按快速鍵即可跳至目標。還可重新開啟已關閉的工作階段。支援英語、韓語和中文。"
+      "sha256": "0c2d4c91a1471157b3cdd4ac6f60dde94af7d5ee1b6db74a6638941fb97e4f96",
+      "text": "側欄依專案分資料夾，用角色標籤標出各工作區中等你核准、已失敗或剛完成的智能體工作階段。智能體等待時會發出桌面通知，點選或按快速鍵即可跳至該處，還可重新開啟已關閉的工作階段。支援英文、韓文和中文等語言。"
     },
     "fullDescription": {
-      "sha256": "09f07272bddfa14e408f38b0963227f091cce66869e9fde7a601450ed27c5555",
-      "text": "側欄按 Orca 工作區分組，用角色標籤標出等你核准、已失敗或剛完成的智能體工作階段。智能體等待時會發出桌面通知，點選或按快速鍵即可跳至目標。還可重新開啟已關閉的工作階段。支援英語、韓語、中文和日語。"
+      "sha256": "f0cc0a4709adfe991fdc0f855799123f33c56c0fd3430ab90fd6b949d68e8dd1",
+      "text": "側欄依專案分資料夾，用角色標籤標出各工作區中等你核准、已失敗或剛完成的智能體工作階段。智能體等待時會發出桌面通知，點選或按快速鍵即可跳至該處，還可重新開啟已關閉的工作階段。支援英文、韓文、中文和日文。"
     }
   },
   "mgj96.claude-usage-miner": {
@@ -5819,8 +5819,8 @@
   },
   "mike666wq.alma-console": {
     "description": {
-      "sha256": "354796614ff01001b7c4a7aeb089d1fa9192144e34027b306c08819f055e4e06",
-      "text": "在 Orca 側邊欄或編輯器標籤頁瀏覽 Alma 專案、閱讀和繼續對話、選擇模型及跟蹤執行。"
+      "sha256": "3b5432f288a77fed66df711c8fad053d19396da10f3728e546758ce06f19cd74",
+      "text": "Alma 的非官方社群外掛，與 Alma 或 yetone 無隸屬關係，也未獲其認可。可與本機 Alma 聊天、使用 Git 工作樹並審查程式碼。"
     }
   },
   "ming-log.codebuddy-credits": {
@@ -6198,7 +6198,7 @@
   "ngoclinh93qt.bot-factory": {
     "description": {
       "sha256": "a747dfd091c9b4bf8a361775aa5c38a733d3f44ee60a2ec324e89e68bc6f08a8",
-      "text": "組建並執行 AI 程式設計智能體團隊，根據 GitHub 議題構建、評審、測試和釋出應用。在面板將流水線安裝到倉庫，啟動九個機器人和排程器。團隊面板按階段顯示各工位，可編輯機器人、列及工位。"
+      "text": "組建並執行 AI 程式設計智能體團隊，根據 GitHub 議題構建、評審、測試和發布應用。在面板將流水線安裝到倉庫，啟動九個機器人和排程器。團隊面板按階段顯示各工位，可編輯機器人、列及工位。"
     }
   },
   "ngoclinh93qt.bot-metrics": {
@@ -6210,7 +6210,7 @@
   "ngxuancam.backlog-tasks": {
     "description": {
       "sha256": "140159291b5748b0bfd0746be43f58c5b686b283702575a9deaecda9bc808376",
-      "text": "非官方社羣外掛，非 Nulab 製作，也未獲其背書。在 Orca 使用 Nulab Backlog，檢視和篩選議題、關聯議題及拉取請求、附件，一鍵交給帶技能的智能體。"
+      "text": "非官方社群外掛，非 Nulab 製作，也未獲其背書。在 Orca 使用 Nulab Backlog，檢視和篩選議題、關聯議題及拉取請求、附件，一鍵交給帶技能的智能體。"
     }
   },
   "nhangen.git-issues": {
@@ -6276,7 +6276,7 @@
   "nivaldomcj.plastic-theme": {
     "description": {
       "sha256": "0c774cef771dad0107c65a55d12ae542185df7187351b0ff00c4580355edb0a0",
-      "text": "社羣移植的 Will Stone 版 VS Code Plastic 主題和配色，包括 Bright 和 Soft 版本、Hadi Alqattan 的 Plastic Legacy 及配套終端配色。"
+      "text": "社群移植的 Will Stone 版 VS Code Plastic 主題和配色，包括 Bright 和 Soft 版本、Hadi Alqattan 的 Plastic Legacy 及配套終端配色。"
     }
   },
   "nknwns.wakatime": {
@@ -6369,18 +6369,18 @@
   },
   "ohthanasak.thai-language-pack": {
     "description": {
-      "sha256": "836fd2cb07dd9a58f0f52413c0ce0372014a337d03b7a84339d9dfd23ff71e1b",
-      "text": "Orca 泰語（th）介面翻譯，覆蓋 Orca 1.4.322 中 100% 的可翻譯字串。日期採用佛曆（พ.ศ.）。"
+      "sha256": "e855e9f0b7c550b832e11b5b9c45a55138a4116ea7a89bee61aee4ea367b43c2",
+      "text": "泰語（th）介面翻譯，涵蓋上游 1.4.323 中 100% 的可翻譯字串。日期採用佛曆（พ.ศ.）。"
     }
   },
   "olegoliyar-cmd.oliyar-uk": {
     "description": {
-      "sha256": "77e6ee53f1b05c2b6769696bb93485d918c897fd7ff3eb30598698c1994b1329",
-      "text": "Orca 烏克蘭語語言包，涵蓋所有按鈕、選單和提示。每天自動更新，新版 Orca 釋出當天即可獲得翻譯。目前對應 Orca 1.4.322，共 30 671 條，覆蓋率 100%。僅含譯文，無程式碼，不必權限。"
+      "sha256": "99bac7f24cfb5ea101a3fbd1d325defa5a9d1ef61471f37867281680d03210ea",
+      "text": "烏克蘭語介面語言套件，涵蓋所有按鈕、選單和提示。每天自動更新，上游新版發布當天即可獲得翻譯。目前對應上游 1.4.323，共 30,795 則，涵蓋率 100%。僅含譯文，無程式碼，不需權限。"
     },
     "fullDescription": {
-      "sha256": "423ed28fa040a87071cfee2e9cc9a0895d50f62544e1d0821c6c127fd68a3ae0",
-      "text": "Orca 烏克蘭語語言包，涵蓋所有按鈕、選單和提示。每天自動更新，新版 Orca 釋出當天即可獲得翻譯。目前對應 Orca 1.4.322，共 30 671 條，覆蓋率 100%。僅含譯文，無程式碼，不必權限。"
+      "sha256": "df02019599ab9fa641deb008a05d29e1441f5f4b0e8273d396850bdccaa41d73",
+      "text": "烏克蘭語介面語言套件，涵蓋所有按鈕、選單和提示。每天自動更新，上游新版發布當天即可獲得翻譯。目前對應上游 1.4.323，共 30,795 則，涵蓋率 100%。僅含譯文，無程式碼，不需權限。"
     }
   },
   "omar227.peonping": {
@@ -6517,8 +6517,8 @@
   },
   "parkth1026.parkth1026-pstack-orca": {
     "description": {
-      "sha256": "05aa5790c331f5181fbc403176fafce3b6216d2d63549b1dfc8cbcc75ae780d2",
-      "text": "在 Orca 執行 pstack 工作流。透過原生技能或可移植的 pstack-orca 入口協調程式設計、測試和跨智能體評審。"
+      "sha256": "0996dbc920784d3ddd8ad0a633a35597abcd8e5d8369914d2b163f06a7a30203",
+      "text": "為 pstack 提供精簡的原生多 CLI 編排、可編輯的提示詞啟動器、圖解指南和純 Markdown 技能同步。"
     }
   },
   "patrickschababerle.peer-bridge": {
@@ -6785,8 +6785,8 @@
   },
   "qqeasonchen.wecom-bot-bridge": {
     "description": {
-      "sha256": "eca909c7aebdc84f2de6bba544d8716b3cc0dbde8ed35d4d6c4280741244a800",
-      "text": "非官方社群外掛，與騰訊或企業微信無隸屬關係，也未獲其背書。掃描條碼將企業微信機器人接入 Orca，不必登入 Orca Cloud，內網可用。支援卡片、Orca 代管工作階段、本機 Claude CLI 和 Orca Cloud Bot。"
+      "sha256": "f562b7b1f3168be11d38772af66821e386aa61a3c5418e9f56f2179561426d7c",
+      "text": "連接企業微信機器人，三種模式任選：應用程式代管工作階段（Claude Code / Codex）、本機 Claude Code · Codex CLI、雲端 Bot。掃描 QR Code 即可連接，不需登入雲端帳號，內網可用，支援企業微信卡片選擇。"
     }
   },
   "qtssuisz.bot-timeline": {
@@ -6979,8 +6979,8 @@
   },
   "ricardo121380.botstack": {
     "description": {
-      "sha256": "8110187648b365315afc6333be2ad922f7af8759b37b9cfaae0421d873756534",
-      "text": "跨 Orca 機器人跟蹤令牌預算、比較盲審結果和核對證據。"
+      "sha256": "cec9e2e42a2d938e6abd17ce4c7dbe6e9f553ac4dc87ba979930c6259c5d9a4b",
+      "text": "依角色管理機器人助理，批次處理決策、核實交接並追蹤用量。"
     }
   },
   "ricardogranar.touch-bar": {
@@ -7200,7 +7200,7 @@
   "sabre-coder.release-downloads": {
     "description": {
       "sha256": "c2463fa6eb4a92d1224d968c966d1c3d42eac2b45cb004b46aa8d241bcec90d8",
-      "text": "離線核對 GitHub 釋出下載量。比較兩份快照，扣除測試請求並複製 Markdown 報告。"
+      "text": "離線核對 GitHub 發布下載量。比較兩份快照，扣除測試請求並複製 Markdown 報告。"
     }
   },
   "sachabigou.synthwave-2077": {
@@ -7370,7 +7370,7 @@
   "sekaikunkun.wecom-agent-bridge": {
     "description": {
       "sha256": "32c9761584813431e7b56c447a426bf1a7f009ae515b3a6e97de86d412b63635",
-      "text": "Orca 社羣企業微信（WeCom）私聊與群聊橋接。繫結專用智能體，查詢或按授權執行自動化任務。"
+      "text": "Orca 社群企業微信（WeCom）私聊與群聊橋接。繫結專用智能體，查詢或按授權執行自動化任務。"
     }
   },
   "selenehyun.verdict": {
@@ -7510,7 +7510,7 @@
   "shanemmyang.workbuddy-community": {
     "description": {
       "sha256": "d25f49e4e378803d6a18676f0dd35a3c576fb15f4162d9b30b77232b265773b3",
-      "text": "非官方社羣外掛。在當前工作區啟動或切回 CodeBuddy 終端，按需檢視本機 Auto 記錄和模型倍率。"
+      "text": "非官方社群外掛。在當前工作區啟動或切回 CodeBuddy 終端，按需檢視本機 Auto 記錄和模型倍率。"
     }
   },
   "shaurgon.conport-orca": {
@@ -7567,8 +7567,8 @@
   },
   "shienaz.quiver-todo": {
     "description": {
-      "sha256": "dd8196d2ebcf14a7508b2a2c63d0a558c6da0b2dcaf5f325cc7bf74726c6d255",
-      "text": "可在應用程式和桌面使用的本機優先任務與專案側邊欄。支援重複任務、選用提醒、手動專注、專案上下文、日曆截止日期和跨處理程序同步。"
+      "sha256": "458382f7b43c3411fe96be776feb2a2798c714cee0ae2e38bf6fd04ed212f351",
+      "text": "可在應用程式和桌面使用的本機優先任務與專案側欄。支援唯讀索引 Obsidian 筆記、重複任務、選用提醒、手動專注、專案脈絡、行事曆截止日期和跨處理程序同步。"
     }
   },
   "shimabox.orukai": {
@@ -7688,7 +7688,7 @@
   "slg1119.rabbitmq-visualizer": {
     "description": {
       "sha256": "437387b4b8b9379818d339dbbc1fa9e5f58dc5d2bb56fad8f20cdf95655e6af4",
-      "text": "在 Orca 使用 RabbitMQ 和 Amazon SQS，提供即時狀態列、佇列監控、訊息釋出、死信佇列重新投遞、關注列表、提醒、代理配置及供智能體使用的 MCP 伺服器。RabbitMQ 還支援管理交換機、連線、拓撲和即時流量。"
+      "text": "在 Orca 使用 RabbitMQ 和 Amazon SQS，提供即時狀態列、佇列監控、訊息發布、死信佇列重新投遞、關注列表、提醒、代理配置及供智能體使用的 MCP 伺服器。RabbitMQ 還支援管理交換機、連線、拓撲和即時流量。"
     }
   },
   "sloweyyy.codex-import-cleanup": {
@@ -7872,7 +7872,7 @@
     },
     "fullDescription": {
       "sha256": "b521b4882d74ab96abf9172b82f2ea557997b811c436cf22107c8089bcf4336a",
-      "text": "基於 Antigravity 外掛 Obsidian Prism 和 agy-powertools 的 Orca 主題、寵物及本機用量報告。Windows 聊天功能需要 Install.cmd。作者將停止開發和維護，歡迎協作者接手。長期維護者可選擇接收存放庫所有權，原作者將轉為協作者。Orca 以存放庫所有者為釋出者，在 Stably 確認轉讓前暫停收錄更新，轉讓前會先確認是否需要重新上架。請透過 https://github.com/starryhe37/obsidian-prism-orca/issues 聯絡作者。"
+      "text": "基於 Antigravity 外掛 Obsidian Prism 和 agy-powertools 的 Orca 主題、寵物及本機用量報告。Windows 聊天功能需要 Install.cmd。作者將停止開發和維護，歡迎協作者接手。長期維護者可選擇接收存放庫所有權，原作者將轉為協作者。Orca 以存放庫所有者為發布者，在 Stably 確認轉讓前暫停收錄更新，轉讓前會先確認是否需要重新上架。請透過 https://github.com/starryhe37/obsidian-prism-orca/issues 聯絡作者。"
     }
   },
   "steinlabz.octopus": {
@@ -7992,7 +7992,7 @@
   "svchord.doubao-acp": {
     "description": {
       "sha256": "11ace2763b066ee5e05b7f1d1f9cf80700bdd20fb7007a4a602719e39ed5806f",
-      "text": "非官方社羣外掛。在側邊欄生成並複製 Orca Command，把內建 Auggie ACP 槽位連線到本機豆包 CLI，並支援固定模型、推理強度和許可權模式。"
+      "text": "非官方社群外掛。在側邊欄生成並複製 Orca Command，把內建 Auggie ACP 槽位連線到本機豆包 CLI，並支援固定模型、推理強度和許可權模式。"
     }
   },
   "svillebrun.claude-usage-live": {
@@ -8088,7 +8088,7 @@
   "taplioofficial.taplio-for-linkedin": {
     "description": {
       "sha256": "8b3832579f065d3b72fc47a116d83e4632743eed66b23872795af20a8e84fe02",
-      "text": "為 Orca 啟動的智能體提供 Taplio MCP 伺服器，可起草、定時釋出和釋出 LinkedIn 帖子，尋找發帖靈感和潛在客戶，評論、點贊並閱讀 LinkedIn 分析。使用 Taplio 帳號登入，確認後才會釋出。"
+      "text": "為 Orca 啟動的智能體提供 Taplio MCP 伺服器，可起草、定時發布和發布 LinkedIn 帖子，尋找發帖靈感和潛在客戶，評論、點贊並閱讀 LinkedIn 分析。使用 Taplio 帳號登入，確認後才會發布。"
     }
   },
   "tat-l.mission-control-panel": {
@@ -8100,7 +8100,7 @@
   "tauri-epo.pstack-orca": {
     "description": {
       "sha256": "a21720e73555eb94dc4d254cdeeb26ff500951c6de6e1b0f13882d7a8a264f57",
-      "text": "社羣移植的 pstack，源自 Lauren Tan 為嚴謹智能體工作設計的技能包，含 Matt Pocock 的五個技能。為 Claude Code、Codex、Antigravity、Cursor 和 Grok 安裝技能，將委派任務路由至 Orca 執行者。"
+      "text": "社群移植的 pstack，源自 Lauren Tan 為嚴謹智能體工作設計的技能包，含 Matt Pocock 的五個技能。為 Claude Code、Codex、Antigravity、Cursor 和 Grok 安裝技能，將委派任務路由至 Orca 執行者。"
     }
   },
   "tayduynguyen.encoding-explorer": {
@@ -8496,7 +8496,7 @@
   "v-jimit.linear-releases": {
     "description": {
       "sha256": "0fe1ae73fb2d3b6490c27a7cb6db1b4978848b8af058dd1b100fb56f722fe61f",
-      "text": "在 Orca 中處理和釋出 Linear Releases。為每個議題啟動智能體工作區、跟蹤進度、檢查就緒情況併發布，與 Linear 雙向同步。"
+      "text": "在 Orca 中處理和發布 Linear Releases。為每個議題啟動智能體工作區、跟蹤進度、檢查就緒情況併發布，與 Linear 雙向同步。"
     }
   },
   "v1cferr.git-sync": {
@@ -8544,7 +8544,7 @@
   "vale-c.theme-studio": {
     "description": {
       "sha256": "c818004ec0649e188e6277f3c82617af293a5c16844a5c1c8faebb8e8c3c564e",
-      "text": "在 Orca 中製作 Orca 主題，選擇幾種顏色、即時預覽、修正對比度問題並匯出可釋出的主題外掛。"
+      "text": "在 Orca 中製作 Orca 主題，選擇幾種顏色、即時預覽、修正對比度問題並匯出可發布的主題外掛。"
     }
   },
   "vale-c.tokyonight": {
@@ -8724,7 +8724,7 @@
   "wds980312.dingtalk-personal-copilot": {
     "description": {
       "sha256": "b4f7b630cc376cb8e6e3a53eafea9d10bbb4056eb9755aee38609bd92db885c9",
-      "text": "Orca 的釘釘（DingTalk）個人助手，將選定的釘釘個人即時訊息轉發給本地 Orca 機器人，以你的身份傳送稽覈後的回覆或自動回覆。"
+      "text": "Orca 的釘釘（DingTalk）個人助手，將選定的釘釘個人即時訊息轉發給本地 Orca 機器人，以你的身份傳送審核後的回覆或自動回覆。"
     }
   },
   "web-monster.stream-deck-control": {
@@ -8783,8 +8783,8 @@
   },
   "williaminla.founders-guide": {
     "description": {
-      "sha256": "286bb60ca1649f7647ffd3dfb2b4b356a30f59ab6824c3cd8326e9ee47bd20cf",
-      "text": "檢視哪些智能體需要你，跟蹤功能、測試改動並決定接下來開發什麼。只讀，不傳送 AI 請求。"
+      "sha256": "b1ed61cec54633d21d084cf701b64fcefe3faab4e3bee123f3d2c424ec3aa18c",
+      "text": "選擇你想要的開發方式，取得一項明確的下一步建議，並為此專案資料夾中的新 Codex 對話完成一次性設定。不讀取對話，不自動傳送。"
     }
   },
   "williamscohen.feishu-bridge": {
@@ -8860,11 +8860,11 @@
   "woyun520.craft-flow": {
     "description": {
       "sha256": "dd06befb2ee38b627b82ac630bb66e831c09e38d82d20c8ffd98b1167a5417b8",
-      "text": "非官方社羣外掛（完整移植自 MIT 開源專案 ZSeven-W/craft-flow v0.4.1，零外部 npm 依賴，與 Google 及上游作者 Fini Yang無隸屬關係）。雙引擎登入式 Google Flow（獨立 Profile 後臺靜默 CDP + 12-14 /image & /video 斜槓直出 + 日常 Chrome 兜底）、兩步查價防誤扣點與 7 天找回；一鍵本機 Apple Vision 零積分。"
+      "text": "非官方社群外掛（完整移植自 MIT 開源專案 ZSeven-W/craft-flow v0.4.1，零外部 npm 依賴，與 Google 及上游作者 Fini Yang無隸屬關係）。雙引擎登入式 Google Flow（獨立 Profile 後臺靜默 CDP + 12-14 /image & /video 斜槓直出 + 日常 Chrome 兜底）、兩步查價防誤扣點與 7 天找回；一鍵本機 Apple Vision 零積分。"
     },
     "fullDescription": {
       "sha256": "4fceb859db7c2ea783c6b311810a88b015776c4af8c1f20a6067ea39c4abf4f7",
-      "text": "非官方社羣外掛，完整移植自 MIT 開源專案 ZSeven-W/craft-flow v0.4.1，無外部 npm 依賴，與 Google 和上游作者 Fini Yang 無隸屬關係。雙引擎登入 Google Flow（獨立配置背景靜默 CDP、12-14 /image 和 /video 斜槓直出、日常 Chrome 兜底），兩步查價防誤扣點，支援 7 天找回。使用本機 Apple Vision（零積分）或 Gemini API 自動分離 4 層真 RGBA 圖層並生成 3D 爆炸檢視。支援 Scene Builder 時間軸多鏡頭粗剪、本機 ffmpeg 匯出、活字 SVG 海報編輯器和工作流廣場（12 個創意模組、8 套 Flow Pack、SHA-256 原始碼稽覈）。可選用 Gemini API 或 Vertex AI 加密金鑰（secrets:own）啟用進階工具，提供含 17 個工具的 HMAC 迴環 MCP。"
+      "text": "非官方社群外掛，完整移植自 MIT 開源專案 ZSeven-W/craft-flow v0.4.1，無外部 npm 依賴，與 Google 和上游作者 Fini Yang 無隸屬關係。雙引擎登入 Google Flow（獨立配置背景靜默 CDP、12-14 /image 和 /video 斜槓直出、日常 Chrome 兜底），兩步查價防誤扣點，支援 7 天找回。使用本機 Apple Vision（零積分）或 Gemini API 自動分離 4 層真 RGBA 圖層並生成 3D 爆炸檢視。支援 Scene Builder 時間軸多鏡頭粗剪、本機 ffmpeg 匯出、活字 SVG 海報編輯器和工作流廣場（12 個創意模組、8 套 Flow Pack、SHA-256 原始碼審核）。可選用 Gemini API 或 Vertex AI 加密金鑰（secrets:own）啟用進階工具，提供含 17 個工具的 HMAC 迴環 MCP。"
     }
   },
   "woyun520.disk-cleaner": {
@@ -8876,23 +8876,23 @@
   "woyun520.grok-bot-direct": {
     "description": {
       "sha256": "8d2cba46844f1490838e2f7f4e0c4e5681b696084302c1d15b4e5065df8475b8",
-      "text": "非官方社羣外掛，與 Grok、xAI 或 Cursor 無關聯。提供雙引擎側邊欄（grok-bot-sdk 直連和 GBA 回退）、全寬工作臺標籤頁、完整雲端歷史、即時 SSE 回覆、一鍵 Orca 分派和內建 MCP 伺服器。採用低開銷加固設計，子程序數為 0。"
+      "text": "非官方社群外掛，與 Grok、xAI 或 Cursor 無關聯。提供雙引擎側邊欄（grok-bot-sdk 直連和 GBA 回退）、全寬工作臺標籤頁、完整雲端歷史、即時 SSE 回覆、一鍵 Orca 分派和內建 MCP 伺服器。採用低開銷加固設計，子程序數為 0。"
     },
     "fullDescription": {
       "sha256": "a76fe194516f12849580b8aef3ff38e27ee6dd9b4e05414e7253ceb8bba396b4",
-      "text": "非官方社羣外掛，與 Grok、xAI 或 Cursor 無關聯。提供雙引擎側邊欄（grok-bot-sdk 直連和 GBA 回退）、全寬工作臺分頁、完整雲端歷史、即時 SSE 回覆、一鍵 Orca 分派和內建 MCP 伺服器。採用低開銷加固設計，子行程數為 0。每次 SDK 呼叫均不啟動子行程，使用持久 HTTP 連線池、精簡的增量 MCP 資料、secrets:own 加密儲存和雙向認證的 HMAC 迴環橋接。"
+      "text": "非官方社群外掛，與 Grok、xAI 或 Cursor 無關聯。提供雙引擎側邊欄（grok-bot-sdk 直連和 GBA 回退）、全寬工作臺分頁、完整雲端歷史、即時 SSE 回覆、一鍵 Orca 分派和內建 MCP 伺服器。採用低開銷加固設計，子行程數為 0。每次 SDK 呼叫均不啟動子行程，使用持久 HTTP 連線池、精簡的增量 MCP 資料、secrets:own 加密儲存和雙向認證的 HMAC 迴環橋接。"
     }
   },
   "woyun520.muse-browser": {
     "description": {
       "sha256": "2694770a107ef43f5f33c059a8ae241b719638c9bb6bb6d1ca62ca494cbc95ef",
-      "text": "非官方社羣外掛（與 muse.ai / Meta 無官方關聯）。雙引擎（自動 / 日常 Chrome 免登複用 / 後臺靜默無頭 Chrome）直連 muse.ai，不動本機 Muse.app，支援 Orca 側欄與雙欄大屏、內嵌高畫質影片播放、一鍵派發與內建 MCP；低開銷最佳化：持久 CDP 連線、頁面內等待、空閒 10 分鐘自動回收無頭瀏覽器、資料目錄支援外接盤。"
+      "text": "非官方社群外掛（與 muse.ai / Meta 無官方關聯）。雙引擎（自動 / 日常 Chrome 免登複用 / 後臺靜默無頭 Chrome）直連 muse.ai，不動本機 Muse.app，支援 Orca 側欄與雙欄大屏、內嵌高畫質影片播放、一鍵派發與內建 MCP；低開銷最佳化：持久 CDP 連線、頁面內等待、空閒 10 分鐘自動回收無頭瀏覽器、資料目錄支援外接盤。"
     }
   },
   "woyun520.weixin-bot": {
     "description": {
       "sha256": "f6fd626f67aa5680b9788453182c9ef326919c09ecd17f4b9c5bb6d9b5344e4c",
-      "text": "非官方社羣外掛（與騰訊微信官方無隸屬關係）。基於 MIT 開源 iLink Bot 協議，在 Orca 側欄掃碼登入實現手機微信與 Orca 雙向對話、發圖發檔案、遠端派發 Orca Bot 及內建 MCP 推送工具。"
+      "text": "非官方社群外掛（與騰訊微信官方無隸屬關係）。基於 MIT 開源 iLink Bot 協議，在 Orca 側欄掃碼登入實現手機微信與 Orca 雙向對話、發圖發檔案、遠端派發 Orca Bot 及內建 MCP 推送工具。"
     }
   },
   "wqliang.wecom-bridge": {
@@ -8976,7 +8976,7 @@
   "wwshuyu29-wq.launch-desk": {
     "description": {
       "sha256": "a80d3446faaf07f74551abe3e7f5267ac3203bf0ea46275f64874830871c38cc",
-      "text": "Orca 多通路交付物審查與釋出工作台。按通路顯示現有內容還夠釋出多少天，提供 2D LED 路由矩陣、可直接釋出的文案、本機影片審查工具、帶 AI 同步提示詞的批次貼上匯入，以及連續 7 天釋出記錄。"
+      "text": "Orca 多通路交付物審查與發布工作台。按通路顯示現有內容還夠發布多少天，提供 2D LED 路由矩陣、可直接發布的文案、本機影片審查工具、帶 AI 同步提示詞的批次貼上匯入，以及連續 7 天發布記錄。"
     }
   },
   "wwzz0314.python-editor": {
@@ -9000,7 +9000,7 @@
   "x-taqu.japanese": {
     "description": {
       "sha256": "6ebcaaa4ea59f45424d144e2655c90a2b5f798b0ebb36809c6e67dd0401a7bf6",
-      "text": "將 Orca 介面顯示為日語，內建日語譯文缺失的內容由 DeepL 機器翻譯補充。非官方社羣翻譯。"
+      "text": "將 Orca 介面顯示為日語，內建日語譯文缺失的內容由 DeepL 機器翻譯補充。非官方社群翻譯。"
     }
   },
   "x7peeps.bot-world-cn": {
@@ -9174,13 +9174,13 @@
   "yohaneowo.grill-me-orca-sync": {
     "description": {
       "sha256": "7f083e0a12f6591d96ee1bd0527949fef3444e56c45d79ca8d323853ef787429",
-      "text": "獨立維護的 Matt Pocock 的 grill-me、grilling、grill-with-docs 和 domain-modeling 技能社羣版，上游更新經過驗證。可為 Claude Code、Codex、Antigravity、Cursor 和 Grok 安裝技能。"
+      "text": "獨立維護的 Matt Pocock 的 grill-me、grilling、grill-with-docs 和 domain-modeling 技能社群版，上游更新經過驗證。可為 Claude Code、Codex、Antigravity、Cursor 和 Grok 安裝技能。"
     }
   },
   "yohaneowo.pstack-orca-sync": {
     "description": {
       "sha256": "500408690aa9f90e70e8ec4b91b768be1e91ff251b978e2a96d378f48675ea1c",
-      "text": "獨立維護的 Lauren Tan 的 pstack 社羣版，上游更新經過驗證。可為 Claude Code、Codex、Antigravity、Cursor 和 Grok 安裝技能。"
+      "text": "獨立維護的 Lauren Tan 的 pstack 社群版，上游更新經過驗證。可為 Claude Code、Codex、Antigravity、Cursor 和 Grok 安裝技能。"
     }
   },
   "yohangwak.quick-prompts": {
@@ -9198,7 +9198,7 @@
   "yorinki.market-translator": {
     "description": {
       "sha256": "b1923e85539d1b58220944e745f03e9c4b48f4dad568e5c1c071bf28ce82f2f7",
-      "text": "在側欄中瀏覽自動翻譯成簡體中文的 Orca 外掛市場：官方與社羣外掛的名稱、簡介自動譯為中文，支援中英文搜尋、分類篩選、檢視詳情與一鍵安裝。"
+      "text": "在側欄中瀏覽自動翻譯成簡體中文的 Orca 外掛市場：官方與社群外掛的名稱、簡介自動譯為中文，支援中英文搜尋、分類篩選、檢視詳情與一鍵安裝。"
     }
   },
   "yoshhiide.codex-session-inspector": {
@@ -9216,7 +9216,7 @@
   "youxufkhan.agency-bots": {
     "description": {
       "sha256": "9c14c87f07da1de50abf76d09bbab7308bd5a8a1b110e637ebf11df1271bb623",
-      "text": "在側邊欄瀏覽 20 個機構部門的機器人，檢視各部門成員和交付內容。社羣專案，非 Orca 團隊製作。"
+      "text": "在側邊欄瀏覽 20 個機構部門的機器人，檢視各部門成員和交付內容。社群專案，非 Orca 團隊製作。"
     }
   },
   "ysydhc.multi-repo-diff": {
@@ -9282,7 +9282,7 @@
   "zdraveski.dandori": {
     "description": {
       "sha256": "fd9515a08fe7e986e20abbded96a204f26c0a7da5a269952efaac9636bd2e78b",
-      "text": "智能體待辦控制中心。用列表或看板規劃工作，將待辦交給 Claude、Codex 或其他程式設計智能體，回答問題並稽覈結果。支援專案、佇列、Markdown 筆記和倉庫中的待辦檔案。"
+      "text": "智能體待辦控制中心。用列表或看板規劃工作，將待辦交給 Claude、Codex 或其他程式設計智能體，回答問題並審核結果。支援專案、佇列、Markdown 筆記和倉庫中的待辦檔案。"
     }
   },
   "zdraveski.mission-control": {
@@ -9335,8 +9335,8 @@
   },
   "zhucl1006.needs-you-inbox": {
     "description": {
-      "sha256": "94f220644e7797f8422980a7ac3e2d36fca642bca5480fff34118dc5cae5b445",
-      "text": "跨 Bot 協作指揮台與統一核准收件匣，原生支援 macOS 和 Windows。自動彙總跨層級父子單據，在同一畫面檢視待拍板、正在執行和已完成的事項，聚焦子 Worker 的回饋。分析 Antigravity、Claude Code 和 Codex 三條執行鏈，按 Bot 追溯令牌消耗，提供 5 要素說明浮層和一鍵最佳化。可動態生成防止問題復發的規則，支援 UTF-8 複製、啟動獨立 Chat 或安全預覽 Diff 後原子寫入專案 AGENTS.md。"
+      "sha256": "8fd5edd20611008a25bf3eb442362389e45f06f6c6d83e8d3e2d2ba947d2f390",
+      "text": "跨 Bot 協作指揮台與統一核准收件匣，原生支援 macOS 和 Windows。自動彙整跨層級父子單據，在同一畫面檢視待決定、正在執行和已完成的事項，聚焦子 Worker 的回饋。Token 面板分析 Antigravity、Claude Code 和 Codex 三條執行鏈，異常優先，可點選頂端列 KPI 檢視釋義、依 Bot 去除重複並摺疊明細，附 5 要素說明浮層和一鍵最佳化。可動態產生防止問題復發的規則，支援 UTF-8 複製、啟動獨立 Chat 或安全預覽 Diff 後以原子方式寫入專案 AGENTS.md。"
     }
   },
   "zifengjiang.workspace-namer": {
@@ -9513,8 +9513,8 @@
   },
   "yjun1806.bot-flow": {
     "description": {
-      "sha256": "158fcc555ec05cecd6f4c82c4135f69f6eef6fa17cbe7270a4c8e54f7f46d0f6",
-      "text": "即時查看機器人編排情況。每組一條時間軸，顯示各機器人正在執行的任務、發起人和等待你答覆的事項。"
+      "sha256": "abddcc3c9ed67830f5a2e3290d9391575e548dc33a77bbe7b3f4ddfc1b7c5ff7",
+      "text": "即時檢視機器人編排情況：每個機器人在執行什麼、由誰發起、進度如何，以及哪些事項等你答覆。"
     }
   },
   "yjw7yao.like-mira-4layers": {
@@ -9553,8 +9553,8 @@
   },
   "oddieradhie.delivery-desk": {
     "description": {
-      "sha256": "9c2a4aa060d2fba787217a6b3a888ff7640347329c95124f528bc07cbfb96b33",
-      "text": "在唯讀收件匣中監控 Kerjan 工單、Jira Cloud、Linear、GitHub、GitLab 合併請求和 Jenkins 建置，支援自動關聯和手動傳送到 Orca。"
+      "sha256": "53dd32a0f2269cf6163279e6d5fe3d6cd441f9dc706e6300948c6209a5f33a2c",
+      "text": "透過收件匣、看板、衝刺、待辦清單和動態檢視，監控 Kerjan、Jira Cloud、Linear、GitHub、GitLab 合併請求和 Jenkins 建置。預設唯讀，可選擇開啟 Kerjan、Jira 和 Linear 工單更新，也可手動傳送到應用程式中。"
     }
   },
   "weshipwork.blood": {
@@ -9595,8 +9595,8 @@
   },
   "403nvforbidden.seashanty": {
     "description": {
-      "sha256": "f5b67a0045f855cd3f928ef972a48c742422638de2767add6f83ee49f60a90f3",
-      "text": "一人喊號，眾人齊心。在 Orca 中用一張圖編排智能體工作流程，檢視各機器人負責的專案、在專案中的 Claude Code 和 Codex 工作階段，以及哪些工作階段需要你處理。時間軸記錄誰在何時工作。提供整頁檢視、側欄面板和狀態列，不需連網。"
+      "sha256": "0325d53f0eb2287654be57158f1e58d12b15e28e45e33b8ab67e52bdf6b5d42b",
+      "text": "僅支援 Mac。一人喊號，眾人齊心。用一張地圖呈現智能體工作流程編排：哪個機器人負責哪個專案、在專案中有哪些 Claude Code 和 Codex 工作階段、哪些需要你處理。時間軸記錄誰在何時工作。提供整頁檢視、側欄面板和狀態列，不使用網路。"
     }
   },
   "aftres.logideal": {
@@ -9619,8 +9619,8 @@
   },
   "arukasaeled.qq-theme": {
     "description": {
-      "sha256": "54597fb585c485ac4ec3529e511b2f30e3f66a1e3ff02e901f1e44c802a7e4d9",
-      "text": "受 QQ 啟發的 Orca 主題，採用扁平聊天介面和藍色訊息點綴，緊湊的聯絡人清單對比分明。"
+      "sha256": "0c8f78fcdf6395ff4b34b3576afecfdfc964d89a46192b131b9b26188716aec6",
+      "text": "QQ Dark 和 QQ Light 兩款配色主題，帶有藍色點綴、聊天泡泡和側欄醒目提示。保留標準視窗版面。"
     }
   },
   "awish310.circleci": {
@@ -9643,14 +9643,14 @@
   },
   "caorong.ai-markdown-reader": {
     "description": {
-      "sha256": "857d49c76a0605bca317857227cd65ba96ce3853f4aa9c1c9c3ad33b7b46b93e",
-      "text": "逐章閱讀 Markdown 長文、書籍和文件。選取文字後可向 Claude、Codex 或其他智能體提問、討論或新增批註。回答和筆記自動儲存在原檔案旁。"
+      "sha256": "ae66f1fc730d417263ec542ae5ac9de21ef0f907a9aa6a95e552d0c0e66ede0b",
+      "text": "逐章閱讀 Markdown 長文、書籍和文件。先看導讀抓重點，再選取原文向 Claude、Codex 或其他智能體提問、討論。回答和筆記自動儲存在原檔案旁。"
     }
   },
   "ccoalm.ccl-skills": {
     "description": {
       "sha256": "e79344690264b535f51d9191566e8d03b364730005bbfd7d4aee2f46cacf07c9",
-      "text": "為 Orca 在本機啟動的 Claude Code 終端機新增工程技能及其鉤子，涵蓋軟體規劃、建置、除錯、測試、審查和釋出。"
+      "text": "為 Orca 在本機啟動的 Claude Code 終端機新增工程技能及其鉤子，涵蓋軟體規劃、建置、除錯、測試、審查和發布。"
     }
   },
   "charlestaiy.context-insight": {
@@ -9667,14 +9667,18 @@
   },
   "chenpu17.eyecare-themes": {
     "description": {
-      "sha256": "b2c0b9ba83f4fdc552d6d6378cc797a4160345d51039b467ace1aa309af78a26",
-      "text": "為 Orca 提供含 E-Ink Folio 和 E-Ink Night 在內的 10 款預設（5 款淺色、5 款深色），配有編輯器和終端機配色、可選檔案圖示、主題庫及狀態列控制元件。"
+      "sha256": "dae08bef148e75746d1c781654c7c52a61f7007330ff0d2cb03012efb982e670",
+      "text": "14 款預設主題（7 款淺色、7 款深色），包括 Aurora Dawn、Aurora Night、Flamingo Cay、Luminous Bay 和兩款 E-Ink 主題。編輯器與終端機配色一致，另有選用檔案圖示、主題庫和狀態列控制項。"
     }
   },
   "cnltx.vscode-one-dark-pro-custom": {
     "description": {
-      "sha256": "061d25d761f8fe17cd1c6fd0938ac546ff8c66f6f2e2a151be83da81675c4082",
-      "text": "將 VS Code 的 One Dark Pro（非鮮豔版，#282c34）移植到 Orca，沿用使用者的 Dark+ 詞法和語義配色，搭配終端機色板和 TextMate C/C++ 語法醒目提示，讓型別、函式、變數、巨集和常數的顏色接近 VS Code。"
+      "sha256": "b95832e422e427f131c767d74362a8a54e7c001a53db625bdd7b88f906e683d0",
+      "text": "One Dark Pro Flat（#282c34）柔和底色，含兩款主題：Natural Black（均衡的高對比色調）和 Natural Black+（VS Code Dark+ 自訂配色，搭配 C/C++ TextMate 語法醒目提示）。注意：啟用後會啟動 C/C++ 語法，導致上游 1.4.322 中 Ctrl+Click 失效。"
+    },
+    "fullDescription": {
+      "sha256": "06ad440d5351ac15bb6a4d1467b0419d0f3d0a4f72a1575a7e53f626c04d6d7f",
+      "text": "One Dark Pro Flat（#282c34）柔和底色，含兩款主題：Natural Black（均衡的高對比色調）和 Natural Black+（VS Code Dark+ 自訂配色，搭配 C/C++ TextMate 語法醒目提示）。注意：啟用後會啟動 C/C++ 語法，導致上游 1.4.322 中 Ctrl+Click 失效（issue #82103）；如需正常使用 Ctrl+Click，請改用獨立的 local.natural-black。"
     }
   },
   "coldfire-x.agent-calendar": {
@@ -9685,8 +9689,8 @@
   },
   "cozooo.diffreplay": {
     "description": {
-      "sha256": "a61abfab148c9c27e6df5d7e05c7944779ee84c7099120bd9ec7ae483d14d0f6",
-      "text": "跨專案瀏覽智能體活動，按輪次或步驟審查差異、復原改動，並在恢復前預覽結果。"
+      "sha256": "ceb0af80980664dc3841139bf9031072aa0e7d461f59912cfc5dbd475d403a0e",
+      "text": "按輪次或步驟搜尋智能體的改動，比較歷史版本，還原選取的檔案。"
     }
   },
   "curlh.sharedimages": {
@@ -9923,6 +9927,352 @@
     "description": {
       "sha256": "23672414bd7bef702e96be068b52341907a96b165c28b2fe41cf9d544b782b23",
       "text": "評估目前工作區的智能體指令檔（AGENTS.md、CLAUDE.md、.cursorrules、SKILL.md）並給分。若智能體的變更讓指令不再適用，會發出提醒。"
+    }
+  },
+  "751822306.cn-usage-monitor": {
+    "description": {
+      "sha256": "fd65c0ed4a52ef18ef239d5986c150f2838a4d458103c0a18c1f723d46df2086",
+      "text": "在側欄和狀態列監控中國科大詞元計畫與 Qoder CN Credits 用量，分別列出預算週期、個人額度和共用額度。非官方 Windows 外掛。"
+    }
+  },
+  "812344707.astercrew": {
+    "description": {
+      "sha256": "69d036812c9ce13fc46bb28752d5426213f26e2eeca065f0a9d4c5750ce226d0",
+      "text": "在一張畫布上呈現專案、分支和機器人。檢視工作狀態，一鍵找到有未讀訊息的工作區或 Bot 對話。簡體中文介面，適用於 macOS。"
+    }
+  },
+  "agenticworkflowprotocol.awp": {
+    "description": {
+      "sha256": "4bd60f11496a28d7f18e0f7e9ed5d8d481acc1c2103b6951a9110d2db3087c47",
+      "text": "驗證工作區中的 Agentic Workflow Protocol（AWP）v1 工作流程檔案，並執行其中明確支援的部分：終端機裡的智能體步驟、指令步驟、核准和提問。逐步執行，日誌儲存在磁碟上。"
+    }
+  },
+  "aimark-dai.newyear-lanterns": {
+    "description": {
+      "sha256": "43fcd4a58db1c7343d4076a698fa568f4aaaed17bc48f11678a1afaca7c7267a",
+      "text": "靛夜燈火動態桌布，搭配深色終端機配色和燈籠檔案圖示。Windows 使用者請將終端機背景不透明度設為 0.82，並開啟系統透明效果。"
+    }
+  },
+  "aimark-dai.wechat-direct-bridge": {
+    "description": {
+      "sha256": "49143a60d7eb3184c300dfd361f6728afc7aff0f089cb82422a517f951e62300",
+      "text": "掃描 QR Code 直連本機機器人，接收微信私訊、回覆檔案，並自動提醒接續對話。"
+    }
+  },
+  "allen0039.agy-scout": {
+    "description": {
+      "sha256": "6932738374bb5a64c6301de70d15e1ab96a4202b5e9e10ff9bfe9258c44dcc03",
+      "text": "監控多個車隊的 AGY 共乘配額，提供風險控管護欄和官方餘量校準。填 3 個參數即可加入，支援 5h/7d/30d/今日週期、自訂規則進度和手動回報官方餘量。"
+    }
+  },
+  "amano-tooko.cae-lanes": {
+    "description": {
+      "sha256": "84f3445027bb152f2248a912e58dff6ad6c90105f21bfa03a97134b95490607f",
+      "text": "以 3D 方式檢視預先算好的 CalculiX 結果。可探查節點數值，並比較懸臂梁和帶孔板的網格收斂情況，完全離線。"
+    }
+  },
+  "amano-tooko.quest": {
+    "description": {
+      "sha256": "d69558706d4cbf3842ea91e3c4a5eba37f2b28889949c5e206fc672c5407df61",
+      "text": "讓智能體執行背景工作並檢查結果。可在 Quest 側欄檢視去識別化的快照。"
+    }
+  },
+  "andiez02dev.ass3m": {
+    "description": {
+      "sha256": "81da57894f61e8523b9a4b1f43e96d553e21610caead4c04ce1d2790c3acda3d",
+      "text": "檢視每項 AI 程式開發任務從規劃到 PR 的進展，以及哪個智能體需要你處理。安裝設定支援 macOS。"
+    }
+  },
+  "answerzhao.agent-token-usage": {
+    "description": {
+      "sha256": "277d14a6ee5f0c108c4b5e3b713c94c926cf43ef75c0e96604dc141de5eaa1d1",
+      "text": "顯示 Codex、Claude Code、Antigravity、Devin CLI 和 Pi 的本機 Token 用量。離線讀取本機用量資料，不需外部 CLI。僅統計 Token，不含費用。"
+    }
+  },
+  "arigalil.openspec-logbook": {
+    "description": {
+      "sha256": "65f928b6a6dfedb92d310f769b46681a1e1a093ecb61fcf8f12b9242acd5da21",
+      "text": "在右側欄追蹤 OpenSpec 工作進度。"
+    }
+  },
+  "ashandileo.background-inspector": {
+    "description": {
+      "sha256": "ad8cd71f5ad6996975221b6d0ea9b8725fc8115fceb927e4d1ce4a75b2de846e",
+      "text": "檢視目前對話中 Claude Code 的背景工作流程、子智能體和 shell 指令正在做什麼。只讀取本機檔案，絕不修改。"
+    }
+  },
+  "benoittravers.model-fallback": {
+    "description": {
+      "sha256": "608e6968372be0f92998627acd42bdc108a09f5c6aa6ca2976f0bf17bdad3705",
+      "text": "當 5 小時或每週用量額度低於你設定的門檻時，自動將機器人、固定的機器人自動化和新啟動的本機 CLI 智能體切換到備用智能體、模型或推理強度，額度重置後自動恢復。"
+    }
+  },
+  "boysheo.aseprite-viewer": {
+    "description": {
+      "sha256": "6146057f9709431c13f5274f719aea00cccf20c673bca07883f7dc6add579acb",
+      "text": "預覽 .aseprite 和 .ase 檔案，支援影格時間軸、標籤、播放和切換畫布背景。"
+    }
+  },
+  "bybogon.revive": {
+    "description": {
+      "sha256": "d07ec85ed45d01d5a82bff9433c40bc65c67aba0161e11bfcbb126b058f53de2",
+      "text": "儲存並恢復終端機 CLI 程式、分割版面、已命名的空間、工作樹複本，以及原本的 AI 程式開發智能體對話，電腦或常駐程式重新啟動後仍可找回。"
+    }
+  },
+  "caizhidian-ops.mac-mem-watch": {
+    "description": {
+      "sha256": "8114a4f5f70efb97597c91b3d1d7b3475d618b4b82af623ffdfa22c7abcc639d",
+      "text": "在 Mac 上同時執行多個智能體？用簡體中文面板檢視記憶體壓力、置換空間和 CPU，找出占用高的應用程式。"
+    }
+  },
+  "chengshx.xhai-qqbot": {
+    "description": {
+      "sha256": "9420b778d7711069a63f7496deb9a24d4dbb013ac143bc2d7be1ff2294a97c70",
+      "text": "設定並執行 QQ 官方機器人連接器，支援 QQ 私訊、群組 @、關鍵字喚醒、接續聊天和主動傳送。提供任務佇列與即時看板，可將最近攔截的對話一鍵加入允許清單，自訂固定指令和隨機提示語。附有分頁式設定面板和連線狀態。"
+    }
+  },
+  "chenleshu.farlantern-model-control": {
+    "description": {
+      "sha256": "766738acde0c82ab2a7cbe05e6e01274be77492509a6005102409a19e5e222b7",
+      "text": "跨機器監控 AI 模型引擎，檢視帳號用量，並在支援的主機上設定簽章控制。"
+    }
+  },
+  "chimf.db-studio": {
+    "description": {
+      "sha256": "a2adae9550df18fa3ebe0485caed2f8f8b93e78c3cf8cd3400fb9c14475b587b",
+      "text": "多資料庫工作台，支援 SQL 查詢、物件瀏覽、表格編輯、資料匯出和 SSH 通道。支援 MySQL、PostgreSQL、SQL Server、Oracle、Redis、ClickHouse、SQLite、金倉及達夢（需自備驅動程式）。"
+    }
+  },
+  "chimf.ssh-manager": {
+    "description": {
+      "sha256": "5649705aea6169b3f8799283830840f03605da8107f6a4c633c23b6118796ab0",
+      "text": "專業 SSH 與 SFTP 管理外掛，支援分組主機樹、多種驗證方式、跳板機、連接埠轉送和互動式終端機。可透過 SFTP 直接傳輸檔案和目錄，按兩下檔案即可在本機編輯，儲存後自動回傳。"
+    }
+  },
+  "chocolzs.y-orac-self-host-relay": {
+    "description": {
+      "sha256": "7276d59f3a7b2207f42e67ba8488cee67dd3c64cf573b65be58e51dd70f0228e",
+      "text": "Yet Another Self Host Relay 讓你透過自架中繼配對手機版或另一台桌面版。可在側欄建立 QR Code 和配對連結、檢視已連線裝置並撤銷存取權限。"
+    }
+  },
+  "desearch-ai.desearch": {
+    "description": {
+      "sha256": "d329b0c60870a313c42357a3f6ab3180842a77a901e9355592bf77b2214f2479",
+      "text": "使用你的 Desearch API 帳號搜尋網頁和 X。"
+    }
+  },
+  "erow.bot-monitor": {
+    "description": {
+      "sha256": "fffcc02f910b4ae0ce4083f518ba073413dfec320acc06389a3d6a14241a7076",
+      "text": "以唯讀方式檢視編排資料庫：機器人之間的訊息往來、誰在問誰，以及正在處理的任務。"
+    }
+  },
+  "fancylk.gitea-review": {
+    "description": {
+      "sha256": "1e4cdac7e99c6c304192b04a8576118767b15313987f0680981105ec6963771d",
+      "text": "瀏覽和審查 Gitea 拉取請求：提供檔案樹、逐檔差異和已檢視標記，合併前需確認。"
+    }
+  },
+  "gkvbum.api-pet": {
+    "description": {
+      "sha256": "0a088b820f23df2de5f49e53a4c0c1e0e9780dc6a8c4baf123c4f1eec2aa34e4",
+      "text": "在狀態列檢視多個 API 帳號的餘額，餘額偏低時收到提醒。可在側欄分別切換 Claude Code 和 Codex 的代理伺服器。"
+    }
+  },
+  "gkvbum.kvbu-theme": {
+    "description": {
+      "sha256": "81484a2d04bf1ff2d2e4d76af975386050b626601035d69588143a8026397abc",
+      "text": "深海軍藍主題。聊天與程式碼共用同一背景，搭配石板灰訊息泡泡、藍綠色點綴和成套的 16 色終端機色盤。"
+    }
+  },
+  "hamntood.omega-theme": {
+    "description": {
+      "sha256": "9c34a91f35e46d398e66ea0872a8476c6e9d350350751d423db4df748f4d5d2d",
+      "text": "深淺兩款玻璃質感主題：終端機和聊天背後映出層疊藍光，搭配一致的終端機配色和檔案圖示。"
+    }
+  },
+  "j-nack.watches": {
+    "description": {
+      "sha256": "d49b4334b7fc039984e687a1644ef3026643d05c454bff47fbd6b4f53b3e6b97",
+      "text": "讓智能體等待郵件回覆、審查或檔案變更，等待期間不使用 AI。Watches 每隔幾分鐘檢查一次，有變化時喚醒對話。僅支援 macOS；經你要求才會新增背景工作。"
+    }
+  },
+  "j3w1.j3w1-theme": {
+    "description": {
+      "sha256": "dd8b6d0808af501f74edc3ccd01d1d155a5d726a09707d236ee45072011f53bc",
+      "text": "適用於應用程式、程式碼編輯器和終端機的 OLED 純黑深色主題，採用玫瑰色文字、內斂的紅色點綴和語意化語法配色。內建含提示字元圖示的 Hack Nerd Font，用於終端機和編輯器。"
+    }
+  },
+  "jaxwang1991.agent-model-switch": {
+    "description": {
+      "sha256": "f2a4d4f68c9b7008813fb55fb1c76f6a63cb14da3d92c39f17853dc9becf44e2",
+      "text": "跨供應商管理各機器人和各任務的主要與備用 Worker 模型策略，支援零侵入 MCP 查詢，並可在額度不足時依任務切換。"
+    }
+  },
+  "jaylooloomi.cloud-tasks": {
+    "description": {
+      "sha256": "a8deefe175fe59d6b84a311924c3f77e2ee951c9a4bea9793f7196231d9422ed",
+      "text": "非官方外掛。將任務傳送給 Codex、Claude 和 Antigravity 雲端智能體，並在一個面板中追蹤進度。"
+    }
+  },
+  "jeffli2002.agent-team-coordinator": {
+    "description": {
+      "sha256": "f265dbd5546be96a6dbef0375103625f77245b019fc965de3a1e7e321de24f71",
+      "text": "由選定的工作階段派工、核對原生回執並驗收。首次使用請在本機離線安裝配套的 stdio 服務。"
+    }
+  },
+  "juanvillasanteg.fleetstats": {
+    "description": {
+      "sha256": "ccbef24d6a102f4d5068db0f7186de36a9c534f8e8e5ef5b2d5164fe33b8d87c",
+      "text": "監控本機和所有已連接主機的系統狀態：CPU、記憶體、GPU、溫度、耗電、網路、磁碟、電池和處理程序，最多保留 6 小時歷史記錄。"
+    }
+  },
+  "kissfeng.git-workbench": {
+    "description": {
+      "sha256": "a30fc2a914153cff25f5bb822bf92a9db4191e03f45d7568333e1d8e94f3a38d",
+      "text": "右側欄中的本機與多主機 Git 工作台：尋找本機資料夾和已配對主機中的儲存庫，檢視差異，按區塊或行暫存，並管理提交、分支、stash、衝突和工作樹。"
+    }
+  },
+  "kumopixel-studio.yunxiao-panel": {
+    "description": {
+      "sha256": "049daadc49c650b2bc3ec16fbb8c548fc3f470f97f3b58ab8ab62404ce599651",
+      "text": "右側欄裡的 AI 研發交付助手：集中處理收件匣、Projex 工作項目、Codeup PR/MR、Flow 流水線核准與產出物，以及 TestHub/AppStack/Packages。內建 MCP 與 Hooks，提供寬螢幕研發看板和多工作區批次派發。"
+    }
+  },
+  "libertyzz120.task-inbox": {
+    "description": {
+      "sha256": "3bdcf59e5d65bf4687af390ac231d9bac9d2c457a74f4c77803e6feeed87470d",
+      "text": "統一收取本機所有 Bot 的任務與訊息，支援彙整待決定事項、一鍵跳至原對話、一鍵標為已讀，以及唯讀預覽本機檔案。"
+    }
+  },
+  "liyd-607.ugreen-nas": {
+    "description": {
+      "sha256": "059f4017be2efc867e5052c1369e7d1abd6ac9993cce6ad91b5a25c3e7c98827",
+      "text": "連接綠聯 NAS（UGOS Pro），提供檔案管理、Docker 維運和硬碟健康檢查，共 22 個 MCP 工具。"
+    }
+  },
+  "merlin2105.agent-usage": {
+    "description": {
+      "sha256": "ed966b49e12397f45c3942e13183acfd585f2a7c55352df8225927c85e860fc3",
+      "text": "在一個側欄面板中檢視所有已設定智能體的限額、重置時間和餘額，以及本機 CPU 和記憶體。目前僅支援 Linux。提供英文和德文介面。"
+    }
+  },
+  "miffyblueboo.waypoint": {
+    "description": {
+      "sha256": "81d7122434315b9b46696b419529c60883d55d328706c9c44b90d3b703299fee",
+      "text": "從目前對話檢視派工流程和進度。"
+    }
+  },
+  "mr-blithe.opencode-metrics": {
+    "description": {
+      "sha256": "34f3ea687d4a886081c868f973516eb2289e26ad8da544e914114405fce2ef9b",
+      "text": "在側欄追蹤 OpenCode 每次回覆或模型呼叫的生成速度、模型使用情況、Token 數和費用。"
+    }
+  },
+  "musherm.frontier-route": {
+    "description": {
+      "sha256": "037253e9944319103b687df0061f34cb63d2d5571eb8a109617d19b34de32060",
+      "text": "為本機編排繪製固定的使用者端柏拉圖前緣，依嚴格順序分派簡單、中等和困難任務，將專案選擇儲存到 .frontier-route.json，並平衡每週訂閱週期的用量。"
+    }
+  },
+  "paper-blue.triage-inbox": {
+    "description": {
+      "sha256": "bd454f7418018a990969b4d6cd4de172c7b05a90a258dbd935a6d389a32f10a2",
+      "text": "以鍵盤操作為主的本機核准與審查收件匣。透過本機 CLI 彙整需要你決定的 Bot 事項、附實際標題的審查討論串和摺疊顯示的執行中任務，並即時核實狀態。無第三方遙測。"
+    }
+  },
+  "phantom9999.bot-soul-studio": {
+    "description": {
+      "sha256": "14c83720543a9a244c1ccbb1bc1b31ad804d189586d26302c7bb1fdf007c8403",
+      "text": "瀏覽精選 AI 專家人格庫，並一鍵用人格系統提示詞建立 Bot。內建中英文提示詞來源（英文：msitarzewski/agency-agents，中文：jnMetaCode/agency-agents-zh），首次使用時自動淺層複製到本機快取，可在面板右上角切換語言並增量同步。左側依職能分組瀏覽，右側檢視簡介和完整 Markdown 提示詞。點選「创建 Bot」並在官方確認卡片中確認後，會自動將完整系統提示詞寫入新 Bot 的 SOUL.md。"
+    }
+  },
+  "pixartseu.pixarts-theme": {
+    "description": {
+      "sha256": "ea26da4125be5ffa23fea5ac0cc585dfb0883e14a93893bbdc30a830fcb8a0af",
+      "text": "中性底色搭配 Pixarts 橘：深色和淺色主題各一款，程式碼與終端機配色一致。"
+    }
+  },
+  "ranjeetre.cc-voice-button": {
+    "description": {
+      "sha256": "1fe8a06b1bb0103e77ab4c99ba03a2ee6688e1769f2bed2eea6e96b16e1efa54",
+      "text": "在訊息框中為 Claude Code 的 /voice 功能新增按鈕。點選按鈕或按住空白鍵說話，文字會即時顯示，按 Enter 後才會傳送。僅支援 Windows。非 Anthropic 出品。"
+    }
+  },
+  "robosled.what-uses-my-ram": {
+    "description": {
+      "sha256": "65fbf1ba967239585e28fb5fbdd53ac73b39b62787cfc7b3eab509f78435baeb",
+      "text": "依專案檢視哪些智能體、指令和應用程式正在占用這台 Mac 的記憶體，以及哪些工作在等待記憶體和等待原因。唯讀，僅支援 macOS。不需 Robosled 即可使用；搭配 Robosled 還能顯示執行中和等待中的指令。"
+    }
+  },
+  "skillguild-ai.codespaces-for-orca": {
+    "description": {
+      "sha256": "56e20a6fc9feee79e976c265e184fbce0c2b492417788833a4918c24ee0f566b",
+      "text": "讓機器人建立 GitHub Codespace，並把工作交給其中的智能體。面板顯示哪些正在執行、執行到何時以及大致費用。建立、調整規格或刪除前，機器人都會先詢問你。"
+    }
+  },
+  "songcojp.pulse": {
+    "description": {
+      "sha256": "02524ca59eb16b8182203bc86b5996548d140dbc52550a64a2c3c23ea77a8534",
+      "text": "負責人指揮中心，支援目標派工、回報驗收、機器人組織架構，以及事項與子任務追蹤。"
+    }
+  },
+  "stablyai.polish": {
+    "description": {
+      "sha256": "3167046f84f21ce49ee96ac8fdd037787f7eeda97a0c200bf1eabb9c1cfec615",
+      "text": "官方波蘭語介面翻譯。"
+    }
+  },
+  "stablyai.ukrainian": {
+    "description": {
+      "sha256": "9ce23a719db321bcd3b65faf198fbff452a113727635224dc6262f176fbc1e70",
+      "text": "官方烏克蘭語介面翻譯。"
+    }
+  },
+  "tinphancr7.markdown-vista": {
+    "description": {
+      "sha256": "41a7d06633e2d35b1a12c0edf15cebea89081976c143ccd8d7d361fbb907cda4",
+      "text": "離線閱讀、瀏覽和編輯 Markdown，提供附格式工具列的分割檢視、搜尋、可勾選清單、Mermaid、KaTeX 和匯出功能。支援英文和越南文。"
+    }
+  },
+  "w00kyz.chamada": {
+    "description": {
+      "sha256": "db405beb8539b04855da26f8f08b4d1ee8db1436919adb1002169371c1bb9440",
+      "text": "與 Claude 語音對話。點選狀態列按鈕，即可透過 Claude Code 內建的 /voice 呼叫同一個全域 Claude 對話，所有工作區通用。介面為巴西葡萄牙文。"
+    }
+  },
+  "whohahaha.tibo-forecast": {
+    "description": {
+      "sha256": "cfe8d965e2d41327a3389d1e5295e1abcec732621295fa2f51e844f2a3bf22e4",
+      "text": "在側欄和狀態列顯示 Codex 額度重置預測，包括等級、倒數計時、公開來源、本機用量與觸發記錄。"
+    }
+  },
+  "wuduozhi.wechat-bridge": {
+    "description": {
+      "sha256": "659c1f9be31f844c11fd5df793f81e286fd72f24b7e3f1b64b28aedbba1013e3",
+      "text": "自行開發的微信 ClawBot（騰訊 iLink 協定）橋接：在本機面板掃描 QR Code 綁定，透過長輪詢收發媒體，合併短時間內的連續訊息，並依 message_id 與 requestId 去除重複。訊息依主題轉到對應對話，與飛書橋接共用主題表和上下文。"
+    }
+  },
+  "yanhaizhe.pdf-reader": {
+    "description": {
+      "sha256": "ad1c082eb155901f10070ca16f428d3b437b01b876d45ca64b7382367779d72f",
+      "text": "閱讀和註解 PDF，支援 Markdown 筆記、全文搜尋、縮圖與儲存閱讀進度。"
+    }
+  },
+  "yohangwak.clip-notes": {
+    "description": {
+      "sha256": "c3c1a43add0a7e85f62f7e6826d946294f86460421f5a0608e499846fe39bb29",
+      "text": "聊天摘錄與 Markdown 剪貼簿。從對話或網頁拖曳選取並複製任意片段（表格、部分列、標題、行內程式碼、程式碼區塊、清單、數學式、TSV），轉成整潔的 GFM Markdown。支援一鍵複製表格為 MD/CSV、依章節複製、標籤和配套 Markdown 編輯器。100% 在本機執行。"
+    },
+    "fullDescription": {
+      "sha256": "7b0a441f6fcab86d5a6ce1ace56a991ea68978c2f60fae0dc3ead5899f055d51",
+      "text": "聊天摘錄與 Markdown 剪貼簿。從對話或網頁拖曳選取並複製任意片段（表格、部分列、標題、行內程式碼、程式碼區塊、清單、數學式、TSV），轉成整潔的 GFM Markdown。支援一鍵複製表格為 MD/CSV、依章節複製、標籤和配套 Markdown 編輯器。100% 在本機執行，採用 sandboxed-ui。"
+    }
+  },
+  "zhyqboy.jira-board": {
+    "description": {
+      "sha256": "eee179c35821727a05218d7814e223f7c7dea28dc90ce52d53e93f750ef1458d",
+      "text": "依 Jira 單號彙整本機工作區，展開可檢視各階段、工作階段與原始狀態。可隨時開啟原生工作區看板。"
     }
   }
 }
