@@ -16,7 +16,10 @@ import type {
   AgentPickerDraft
 } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 import type { useAgentLaunchSetupState } from './agent-launch-setup-state'
-import type { agentLaunchSetupModelRows } from './agent-launch-setup-option-rows'
+import {
+  agentLaunchSetupModelFilter,
+  type agentLaunchSetupModelRows
+} from './agent-launch-setup-option-rows'
 export function useLaunchModelFavorites(
   entry: AgentPickerEntry,
   state: ReturnType<typeof useAgentLaunchSetupState>,
@@ -48,7 +51,21 @@ export function useLaunchModelFavorites(
       !browsing && (model.unlisted || (currentModel === model.id && !modelInArguments))
     const key = favoriteKey(entry.agent, model)
     const source = favorites ? modelSource(entry.agent, key) : undefined
-    const detail = modelRows.details.get(model.id)
+    const duplicate = modelRows.details.get(model.id)
+    const detail =
+      [source, duplicate !== source ? duplicate : null].filter(Boolean).join(' · ') || undefined
+    // cmdk would drop only its own item and leave the pin beside it.
+    if (
+      !search &&
+      modelQuery &&
+      !agentLaunchSetupModelFilter(
+        model.id,
+        modelQuery,
+        detail ? [model.label, detail] : [model.label]
+      )
+    ) {
+      return null
+    }
     return (
       <FavoriteRow
         key={model.id}
@@ -59,9 +76,7 @@ export function useLaunchModelFavorites(
         <AgentPickerModelRow
           value={model.id}
           label={model.label}
-          detail={
-            [source, detail !== source ? detail : null].filter(Boolean).join(' · ') || undefined
-          }
+          detail={detail}
           legacy={Boolean(modelQuery.trim() && model.legacy)}
           current={current}
           disabled={state.modelDisabled}

@@ -30,6 +30,17 @@ export function apimesModelSection(choice: Choice, agent?: string): ApimesModelS
     : 'own'
 }
 
+/** What a tab lists and searches: its own account's models. Frequent alone crosses accounts. */
+export function apimesModelTabRows<T extends Choice>(
+  rows: readonly T[],
+  tab: ApimesModelSection | 'frequent',
+  agent?: string
+): T[] {
+  return tab === 'frequent'
+    ? [...rows]
+    : rows.filter((row) => apimesModelSection(row, agent) === tab)
+}
+
 /** Whether the rows hold both accounts' models. */
 export function apimesModelHasBothSections(rows: readonly Choice[], agent?: string): boolean {
   const sections = new Set(rows.map((row) => apimesModelSection(row, agent)))

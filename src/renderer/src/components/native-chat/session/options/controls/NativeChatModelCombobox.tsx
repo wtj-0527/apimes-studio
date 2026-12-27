@@ -41,8 +41,8 @@ import { useSetupModelHighlight } from '../../../../agent/use-setup-model-highli
 import { isApimesForkActive } from '../../../../../../../shared/branding/apimes-fork-mode'
 import {
   apimesModelInitialSection,
-  apimesModelSection,
-  apimesModelTabbed
+  apimesModelTabbed,
+  apimesModelTabRows
 } from './apimes/apimes-model-sections'
 import { ApimesModelSectionTabs } from './apimes/ApimesModelSectionTabs'
 import { ApimesModelSectionEmpty } from './apimes/ApimesModelSectionEmpty'
@@ -86,9 +86,6 @@ export function NativeChatModelCombobox({
   const t = useTranslate()
   const favorites = useContext(ChatFavorites)
   const group = frequentModels(agent ?? '', choices, favorites?.state)
-  const searchLabel = favorites
-    ? t('apimes.modelPicker.searchAll', 'Search all models…')
-    : (placeholder ?? t('components.native-chat.composer.searchModels', 'Search models…'))
   const search = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
   const [query, setQuery] = useState('')
@@ -102,8 +99,11 @@ export function NativeChatModelCombobox({
   if (!selected && favorites && choices.length) {
     setTab(tab)
   }
-  const inTab = (choice: SessionOptionSelectChoice) =>
-    !tabbed || apimesModelSection(choice, agent) === tab
+  const tabChoices = tabbed ? apimesModelTabRows(choices, tab, agent) : choices
+  const searchLabel =
+    favorites && (!tabbed || tab === 'frequent')
+      ? t('apimes.modelPicker.searchAll', 'Search all models…')
+      : (placeholder ?? t('components.native-chat.composer.searchModels', 'Search models…'))
   const [legacyExpanded, toggleLegacy] = useLegacyModelsExpanded(
     choices.some((choice) => choice.value === currentValue && choice.legacy)
   )
@@ -123,19 +123,22 @@ export function NativeChatModelCombobox({
     const text = searchTexts?.get(value) ?? nativeChatModelSearchText([value, ...(keywords ?? [])])
     return matches(text) ? 1 : 0
   }
-  const all = !!favorites && searching
+  // Rows that miss the search never render: cmdk drops only its own item, leaving the pin beside it.
+  const matching = matcher
+    ? tabChoices.filter((choice) => matcher(searchTexts?.get(choice.value) ?? ''))
+    : tabChoices
   const showGroup = !!favorites && !searching && (!tabbed || tab === 'frequent')
   const onlyGroup = showGroup && tabbed
   const priority = new Set(group.rows.map((item) => item.value))
   const sections = modelPickerSections({
     models: onlyGroup
       ? []
-      : all
-        ? [...choices].sort(
+      : favorites && searching
+        ? [...matching].sort(
             (a, b) =>
               modelSearchPriority(b, query, priority) - modelSearchPriority(a, query, priority)
           )
-        : choices.filter((choice) => inTab(choice) && (!showGroup || !group.rows.includes(choice))),
+        : matching.filter((choice) => !showGroup || !group.rows.includes(choice)),
     current: currentValue,
     query: searching ? query : '',
     expanded: legacyExpanded
@@ -271,7 +274,6 @@ export function NativeChatModelCombobox({
               {/* One keyed array, so a row moving between sections keeps its highlight. */}
               {[
                 ...sections.rows.map((choice) => renderChoice(choice)),
-                ...(sections.legacy?.rows ?? []).map((choice) => renderChoice(choice)),
                 <AgentPickerLegacyModelsToggle
                   key="legacy-toggle"
                   total={sections.legacy?.count ?? 0}

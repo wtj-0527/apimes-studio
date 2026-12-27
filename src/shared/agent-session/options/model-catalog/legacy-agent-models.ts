@@ -1,5 +1,6 @@
 import { groupedBy } from '../../../collections/grouped-by'
 import { optionCatalogAgent } from '../option-catalog-agent'
+import { apimesModelRoute, providerModelId } from '../../../apimes/apimes/apimes-model-route'
 
 type ListedModel = {
   id: string
@@ -151,13 +152,24 @@ export function classifyAgentModels(
     return cached
   }
   const listed = models.filter((model) => !model.runningOnly)
-  const classOf =
-    catalogAgent === 'claude' ? classifyClaudeModels(listed) : supersededCodexModels(listed)
+  const classify = catalogAgent === 'claude' ? classifyClaudeModels : supersededCodexModels
+  const classOf = classify(listed)
   const classes = { legacy: new Set<string>(), hidden: new Set<string>() }
   for (const model of listed) {
     const modelClass = model.isDefault ? null : classOf(model)
     if (modelClass) {
       classes[modelClass].add(model.id)
+    }
+  }
+  // APIMes: the official account's `own/<id>` rows fold by the same versions, among themselves.
+  // Never hidden: a pinned alias would read as unavailable.
+  const own = listed
+    .filter((model) => apimesModelRoute(model.id) === 'own')
+    .map((model) => ({ ...model, id: providerModelId(model.id), row: model.id }))
+  const ownClassOf = classify(own)
+  for (const model of own) {
+    if (!model.isDefault && ownClassOf(model) === 'legacy') {
+      classes.legacy.add(model.row)
     }
   }
   byAgent.set(catalogAgent, classes)

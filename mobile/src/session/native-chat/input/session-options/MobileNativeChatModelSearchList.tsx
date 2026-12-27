@@ -160,7 +160,7 @@ export function MobileNativeChatModelSearchList({
         value={query}
         onChangeText={setQuery}
         placeholder={
-          favorites
+          favorites && !modelTabs.oneSource
             ? t('apimes.modelPicker.searchAll', 'Search all models…')
             : t('chat.sessionOptionPickers.searchModels', 'Search models')
         }
@@ -190,6 +190,8 @@ export function MobileNativeChatModelSearchList({
         )
       ) : (
         <FlatList
+          // A search starts at its first match, wherever browsing had scrolled to.
+          key={matches ? 'search' : 'browse'}
           data={items}
           extraData={`${colorScheme}:${Boolean(matches)}`}
           keyExtractor={selectListItemKey}
