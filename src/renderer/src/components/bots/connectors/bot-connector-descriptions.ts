@@ -1,7 +1,10 @@
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store'
-import { openBotConnectorsTab } from '../bot-settings-open'
-import { botConnectorRowKey, openBotConnectorPage } from './bot-connector-page'
+import { openBotConnectorsTab } from '@/lib/bots/settings/bot-settings-open'
+import {
+  botConnectorRowKey,
+  openBotConnectorPage
+} from '../../../lib/bots/settings/bot-connector-page'
 import type { BotConnector } from './bot-connectors'
 import type { Bot } from '../../../../../shared/bot-types'
 

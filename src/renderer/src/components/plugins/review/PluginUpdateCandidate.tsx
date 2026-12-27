@@ -16,10 +16,13 @@ import { Button } from '../../ui/button'
 import { Checkbox } from '../../ui/checkbox'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../../ui/collapsible'
 import { PluginConsentProvenance } from './PluginConsentProvenance'
-import { pluginCatalogDisplayName } from '../presentation/apimes-plugin-catalog-name'
+import { pluginCatalogDisplayName } from '@/store/plugins/installation/apimes-plugin-catalog-name'
 import { pluginKeyOwner } from './PluginUpdateIdentity'
-import { pluginPointsFromManifest, pluginTrust } from '../presentation/plugin-access-profile'
-import { pluginTrustWarnings } from '../presentation/plugin-consent-copy'
+import {
+  pluginPointsFromManifest,
+  pluginTrust
+} from '@/store/plugins/installation/plugin-access-profile'
+import { pluginTrustWarnings } from '@/store/plugins/installation/plugin-consent-copy'
 import { pluginCapabilityDescription } from '../presentation/plugin-capability-presentation'
 import { editorGrowth, type EditorManifest } from './plugin-update-editor-growth'
 

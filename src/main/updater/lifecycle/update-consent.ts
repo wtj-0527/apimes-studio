@@ -19,7 +19,13 @@ function coversTargets(approved: RestartTargets | null, current: RestartTargets 
 export class UpdateConsent {
   private preview?: { revision: string; key: string; targets: RestartTargets | null }
   private intent?: { version: string; targets: RestartTargets | null }
-  constructor(private readonly read: () => RestartTargets | null) {}
+  private read: () => RestartTargets | null = () => null
+
+  connect(read: () => RestartTargets | null): void {
+    this.read = read
+    this.cancel()
+  }
+
   private targets(): RestartTargets | null {
     try {
       return this.read()

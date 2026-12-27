@@ -22,7 +22,7 @@ import {
   retryNativeChatStagedUpload,
   uploadProgressPercent,
   useNativeChatStagedUploadState
-} from '../../drafts/native-chat-staged-uploads'
+} from '../../../../store/native-chat/drafts/native-chat-staged-uploads'
 import { composerRowFiles, removeComposerRowFile } from './native-chat-composer-file-row'
 
 const NO_FILES: string[] = []

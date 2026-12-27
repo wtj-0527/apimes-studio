@@ -21,18 +21,21 @@ import { TabBarAgentPickerEntry } from '../tab-bar/create-entry/TabBarAgentPicke
 import { findPinnedHomeTabId } from '../tab-bar/model/pinned-home-tab'
 import type { TabBarItem } from '../tab-bar/model/tab-bar-item-model'
 import { canCloseChatPane } from '../native-chat/pane/actions/use-structured-chat-pane-actions'
-import BotChatsPanel from './BotChatsPanel'
-import { BotHomeChat } from './BotHomeChat'
+import BotChatsPanel from './chats/BotChatsPanel'
+import { BotHomeChat } from './home-chat/BotHomeChat'
 import { useViewedTeammateName } from './people/use-viewed-teammate-name'
-import { displayedTabOrder, homeBotLookupFor } from './bot-home-tab-order'
-import { openBotSession } from './bot-session-open'
-import { findBotByWorkspace, isBotChatTab } from './bot-workspace'
+import {
+  displayedTabOrder,
+  homeBotLookupFor
+} from '../../lib/workspace/tabs/order/bot-home-tab-order'
+import { openBotSession } from './chats/bot-session-open'
+import { findBotByWorkspace, isBotChatTab } from '../../lib/bots/workspaces/bot-workspace'
 import { structuredAgentSessionTargetForTab } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
-import { useBotNewChatLaunch } from './use-bot-new-chat-launch'
-import { openWorkspaceHomeChatRow } from './workspace-agent-target'
+import { useBotNewChatLaunch } from './chats/use-bot-new-chat-launch'
+import { openWorkspaceHomeChatRow } from './work/workspace-agent-target'
 import type { Bot } from '../../../../shared/bot-types'
-import type { BotChatTreeChat } from '../../../../shared/bots/bot-chat-tree'
-import { resolveWorkspaceAgent } from '../../../../shared/bots/workspace-agent-resolution'
+import type { BotChatTreeChat } from '../../../../shared/bots/chat-tree/bot-chat-tree'
+import { resolveWorkspaceAgent } from '../../../../shared/bots/work/workspace-agent-resolution'
 import { STRUCTURED_AGENT_SESSION_REVEAL_RUNTIME_CAPABILITY } from '../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
 import {
   STRUCTURED_AGENT_SESSION_CLIENT_LAUNCH_MODE_CAPABILITY,
@@ -52,7 +55,7 @@ import {
   OWNER_VIEW_ACCOUNT,
   personWorkspaceKey
 } from '../../../../shared/workspace/identity/person-workspace-key'
-import { OWNER_UNMADE_HOME_ID } from '../../../../shared/bots/bot-chat-tree-homes'
+import { OWNER_UNMADE_HOME_ID } from '../../../../shared/bots/chat-tree/bot-chat-tree-homes'
 import { folderWorkspaceKey } from '../../../../shared/workspace/identity/workspace-scope'
 import type { Tab } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { offerTeamSharing } from '@/runtime/hosts/shared-bot-hosts/team-sharing-offered.test-fixture'

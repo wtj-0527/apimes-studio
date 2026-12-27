@@ -13,6 +13,7 @@ import { useShellStorage } from '../../platform/shell-storage/shell-storage'
 import { multiGetAsyncStorage } from '../../storage/async-storage-batch'
 import { persistMirrored, subscribeMirroredKey } from '../../storage/mirrored-storage-keys'
 import { appKey } from '../../storage/app-storage-names'
+import { subscribeToNothing } from '../../../../src/shared/collections/subscribe-to-nothing'
 
 const MODE_KEY = appKey('terminalPredictiveEchoMode')
 const STYLE_KEY = appKey('terminalPredictiveEchoStyle')
@@ -35,8 +36,6 @@ let pendingStyleWrites = 0
 let writeChain: Promise<void> = Promise.resolve()
 const listeners = new Set<() => void>()
 let mirroredUnsubs: (() => void)[] | null = null
-const noopSubscribe = () => () => {}
-
 function publish(nextMode: PredictiveEchoMode, nextStyle: PredictiveEchoStyle): void {
   if (nextMode === snapshot.mode && nextStyle === snapshot.style) {
     return
@@ -102,7 +101,7 @@ const readSnapshot = () => snapshot
 export function useTerminalPredictiveEchoSettings(): MobileTerminalPredictiveEchoSettings {
   const shellStorage = useShellStorage()
   const saved = useSyncExternalStore(
-    shellStorage === null ? subscribe : noopSubscribe,
+    shellStorage === null ? subscribe : subscribeToNothing,
     readSnapshot,
     readSnapshot
   )

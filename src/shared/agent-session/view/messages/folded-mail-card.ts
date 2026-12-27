@@ -8,6 +8,7 @@ import { parseOrcaSessionAddress } from '../../identity/orca-session-address'
 import { isTerminalHandle } from '../../../terminal/terminal-handle-prefix'
 import { BACKGROUND_WAKE_SENDER } from '../../../orchestration/mailbox/background-wake-sender'
 import { isReservedSystemMailSender } from '../../../orchestration/mailbox/system-mail-senders'
+import { UNNAMED_SENDER } from '../../../orchestration/mailbox/sender-address-name'
 import { collapseRepeatedReplyPrefixes } from '../../../orchestration/mailbox/reply-subject'
 import { createMailSenderLookup, mailSenderKey } from './mail-message-sender'
 import { agentMessageSavedKind } from './agent-message-presentation'
@@ -56,7 +57,12 @@ export function isSelfNamedScriptSender(sender: AgentMessageSender | undefined):
     return false
   }
   const address = sender.party.address.trim()
-  if (!address || address === BACKGROUND_WAKE_SENDER || isReservedSystemMailSender(address)) {
+  if (
+    !address ||
+    address === UNNAMED_SENDER ||
+    address === BACKGROUND_WAKE_SENDER ||
+    isReservedSystemMailSender(address)
+  ) {
     return false
   }
   if (

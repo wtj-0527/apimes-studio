@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setMainHttpClient } from '../network/http-client'
-import { ComposioApi, ComposioKeyScopeError, ComposioUnavailableError } from './composio-api'
+import { ComposioApi } from './composio-api'
+import { ComposioKeyScopeError, ComposioUnavailableError } from './composio-api-errors'
 import { ComposioKeyHealth } from './composio-key-health'
 
 const forbidden = (slug: string, message: string) => async () =>

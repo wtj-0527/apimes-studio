@@ -11,8 +11,11 @@ import { connectorPlanRowLabel } from '../connector-plan/connector-plan-copy'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { BotAppBrandLogo, hasBotAppBrand } from '../apps/BotAppBrandLogo'
-import { BOT_CONNECTOR_NAMES, type BotTemplate } from '../../../../../shared/bots/bot-templates'
-import { botTemplatePartWords } from '../../../../../shared/bots/bot-template-text'
+import {
+  BOT_CONNECTOR_NAMES,
+  type BotTemplate
+} from '../../../../../shared/bots/create/bot-templates'
+import { botTemplatePartWords } from '../../../../../shared/bots/create/bot-template-text'
 
 export function BotTemplateComesWithHeading(): React.JSX.Element {
   const t = useTranslate()

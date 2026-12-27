@@ -43,6 +43,16 @@ function openRefusalCopy(error: unknown): string {
 
 const unsupportedStatus = new WeakSet<object>()
 
+// Names the refusals retrying cannot fix; anything else stays as it came.
+function withRefusalCopy(error: unknown, tooLarge: string, hostOutdated: string): unknown {
+  const reason = error instanceof NativeVerbError ? error.reason : null
+  return reason === 'native_media_too_large'
+    ? new FileShareRefusedError(tooLarge)
+    : reason === 'native_file_host_outdated'
+      ? new FileShareRefusedError(hostOutdated)
+      : error
+}
+
 // Older shells lack the verb, so callers get null and offer no Share.
 export function useFileSharer(): FileSharer | null {
   const verbs = useNativeVerbs()
@@ -54,6 +64,7 @@ export function useFileSharer(): FileSharer | null {
     if (!verbs.canShareFiles) {
       return null
     }
+    const host = executionHost ? { executionHost } : {}
     function paramsFor(target?: DownloadTarget) {
       if (!target) {
         return undefined
@@ -208,7 +219,29 @@ export function useFileSharer(): FileSharer | null {
                       error.reason === 'native_file_not_saved')
                 )
               }
+            },
+      saveVideo: verbs.canSaveVideos
+        ? async (file) => {
+            try {
+              await verbs.saveVideo({ ...file, ...host })
+            } catch (error) {
+              throw withRefusalCopy(
+                error,
+                translate(
+                  'files.filePreviewShare.videoTooLarge',
+                  'Videos over 256 MB can’t be saved to the phone'
+                ),
+                translate(
+                  'files.filePreviewShare.videoHostOutdated',
+                  'Update Orca where this workspace runs to save videos'
+                )
+              )
             }
+          }
+        : null,
+      cancelVideoSave: () => {
+        void verbs.cancelVideoSave().catch(() => {})
+      }
     }
   }, [verbs, executionHost, client, queries])
 }

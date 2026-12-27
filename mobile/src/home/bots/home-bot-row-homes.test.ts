@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' }, AppState: {} }))
 
-import { DEFAULT_BOT_SIDEBAR_VIEW } from '../../../../src/shared/bots/bot-sidebar-view'
+import { DEFAULT_BOT_SIDEBAR_VIEW } from '../../../../src/shared/bots/sidebar/bot-sidebar-view'
 import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
@@ -132,7 +132,7 @@ describe('Home bot dots by host-qualified home', () => {
       hostId: 'mac-2',
       entry: {
         ...working(home, 'pane'),
-        bot: { id: desktopBot.id, name: desktopBot.name, avatar: null }
+        bot: { id: desktopBot.id, name: desktopBot.name, avatar: null, chatSessionId: null }
       },
       title: 'Review',
       forked: false,

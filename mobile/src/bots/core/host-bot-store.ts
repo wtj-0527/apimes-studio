@@ -2,11 +2,12 @@ import type { QueryClient } from '@tanstack/react-query'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/execution-host'
 import { useCallback, useSyncExternalStore } from 'react'
 import * as sender from '../../../../src/shared/agent-session/view/messages/agent-message-sender-bot'
-import type { BotRowStatus } from '../../../../src/shared/bots/bot-row-status'
+import type { BotRowStatus } from '../../../../src/shared/bots/sidebar/bot-row-status'
 import type { PhoneBot } from './host-bots-operations'
-import type { BotOthersWork } from '../../../../src/shared/bots/bot-others-work'
+import type { BotOthersWork } from '../../../../src/shared/bots/sharing/bot-others-work'
 import type { HostBotsEntry, PendingHostBotRead } from './host-bot-store-types'
 import { createListenerSet } from '../../../../src/shared/collections/listener-set'
+import { subscribeToNothing } from '../../../../src/shared/collections/subscribe-to-nothing'
 
 export type { PendingHostBotRead } from './host-bot-store-types'
 
@@ -40,7 +41,6 @@ export function subscribeHostBots(l: (changedKey?: string) => void, key?: string
   return once(() => (botsListeners.delete(l), void (key && bumpKey(key, -1))))
 }
 
-const subscribeToNothing = () => () => {}
 const keyWatchers = new Map<string, number>()
 const pendingEvict = new Set<string>()
 let allWatchers = 0
@@ -150,6 +150,12 @@ export const listedHostBotsMeta = (
   key: string
 ): Pick<HostBotsEntry, 'source' | 'installationId' | 'epoch'> | undefined => entries.get(key)
 
+export function setBotHostKeys(key: string, bots: readonly PhoneBot[]): void {
+  for (const bot of bots) {
+    botHostKeys.set(bot, key)
+  }
+}
+
 export function publishHostBots(
   key: string,
   read: Pick<HostBotsEntry, 'bots' | 'hideBotCreated'> &
@@ -163,9 +169,7 @@ export function publishHostBots(
   pendingEvict.delete(key)
   const { bots, hideBotCreated, needsYou = {}, connectorAccess } = read
   const { connectorStatus, threadReplies = false } = read
-  for (const bot of bots) {
-    botHostKeys.set(bot, key)
-  }
+  setBotHostKeys(key, bots)
   entries.set(key, {
     listedUpdatedAt: Date.now(),
     source,
@@ -241,7 +245,7 @@ export function readListedHostBots(key: string): readonly PhoneBot[] {
   return entries.get(key)?.bots ?? []
 }
 
-/** The listing key this exact bot object was published under; copies have none. */
+/** The listing key for this exact bot object. Copies have none. */
 export function hostKeyOfBot(bot: object): string | undefined {
   return botHostKeys.get(bot)
 }

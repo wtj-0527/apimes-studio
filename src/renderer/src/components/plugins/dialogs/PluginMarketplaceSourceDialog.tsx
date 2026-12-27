@@ -18,7 +18,7 @@ import { Input } from '../../ui/input'
 import { Label } from '../../ui/label'
 import { managedCatalogLabel } from '../presentation/plugin-author'
 import { isApimesForkActive } from '../../../../../shared/branding/apimes-fork-mode'
-import { pluginCatalogSourceDisplayName } from '../presentation/apimes-plugin-catalog-name'
+import { pluginCatalogSourceDisplayName } from '@/store/plugins/installation/apimes-plugin-catalog-name'
 import { verbatim } from '../../../../../shared/branding/apimes-brand'
 
 type PluginMarketplaceSourceDialogProps = {
@@ -137,6 +137,7 @@ export function PluginMarketplaceSourceDialog({
       <DialogContent
         surface="security"
         scrollable
+        busy={busyAction !== null}
         className="sm:max-w-xl"
         onOpenAutoFocus={(event) => {
           event.preventDefault()

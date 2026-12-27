@@ -16,13 +16,13 @@ import {
   unreachableUploadError,
   uploadFailureReasonFromError,
   uploadResultFailureError
-} from './native-chat-staged-upload-failure'
+} from '../../../store/native-chat/drafts/native-chat-staged-upload-failure'
 import {
   getNativeChatStagedUploadState,
   retryNativeChatStagedUpload,
   setNativeChatStagedUploadRetryHandler,
   setNativeChatStagedUploadState
-} from './native-chat-staged-uploads'
+} from '../../../store/native-chat/drafts/native-chat-staged-uploads'
 
 const OWNER = {
   kind: 'runtime-session' as const,

@@ -68,7 +68,9 @@ it('ignores late completion after cancel and allows a failed retry to restart', 
         }
       },
       progress: async () => undefined,
-      cancel: () => {}
+      cancel: () => {},
+      saveVideo: async () => {},
+      cancelVideoSave: () => {}
     },
     'app.apk',
     (state) => states.push(state.status)
@@ -93,7 +95,9 @@ it('treats a save the user backed out of as cancelled, not failed, and can start
         }
       },
       progress: async () => undefined,
-      cancel: () => {}
+      cancel: () => {},
+      saveVideo: async () => {},
+      cancelVideoSave: () => {}
     },
     'a.csv',
     (state) => states.push(state.status)

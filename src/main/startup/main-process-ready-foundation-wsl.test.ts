@@ -60,7 +60,7 @@ vi.mock('../window/activation/foreground-activation-policy', () => ({
   isBackgroundLaunch: () => true
 }))
 vi.mock('./gpu-recovery/gpu-lifecycle', () => ({ updateGpuAccelerationAboutPanel: () => {} }))
-vi.mock('./diagnostics/startup-diagnostics', () => ({ logStartupMilestone: () => {} }))
+vi.mock('../diagnostics/startup-diagnostics', () => ({ logStartupMilestone: () => {} }))
 vi.mock('../host/serve-keychain-guard', () => ({
   withholdUnreachableKeychainForServe: async () => {}
 }))
@@ -77,6 +77,9 @@ describe('the ready foundation’s WSL mapped drive load', () => {
   it.each([false, true])('tells it whether this launch serves (serve: %s)', async (serve) => {
     fixture.state.isServeMode = serve
     await expect(initializeReadyFoundation()).rejects.toBe(STOP)
-    expect(fixture.loadWslMappedDriveStartup).toHaveBeenCalledWith('/user-data', serve)
+    expect(fixture.loadWslMappedDriveStartup).toHaveBeenCalledWith(
+      '/user-data',
+      expect.objectContaining({ serveMode: serve })
+    )
   })
 })

@@ -6,7 +6,7 @@ import {
   type Bot,
   type BotWakeConnectionField
 } from '../bot-types'
-import { makeTestBot } from './bot.test-fixture'
+import { makeTestBot } from './core/bot.test-fixture'
 
 // Classify every field on `Bot` so adding a new connector field fails both typecheck and this test
 // until `BOT_WAKE_CONNECTION_FIELDS` and `botHasWakeConnection` decide whether it can wake a bot.

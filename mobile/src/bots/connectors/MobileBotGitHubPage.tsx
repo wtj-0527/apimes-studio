@@ -7,7 +7,7 @@ import { saveRemovingMembers } from '../core/bot-sheet-operations'
 import { gitHubAskExample } from '../../../../src/shared/bots/github-ask'
 import { MobileGitHubRepositories, repositoryIds } from './MobileGitHubRepositories'
 import { RepositoryRow } from './MobileGitHubRepositoryRule'
-import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/bot-templates'
+import { BOT_CONNECTOR_NAMES } from '../../../../src/shared/bots/create/bot-templates'
 import { useRef, useState, type ReactNode } from 'react'
 import { BookMarked, Ellipsis, Unlink } from '../../components/icons/app-icons'
 import {

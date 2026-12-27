@@ -137,7 +137,7 @@ function sendNotice(
     if (!db) {
       return 'failed'
     }
-    if (db.getMessageById(notice.id)) {
+    if (db.inbox.getMessageById(notice.id)) {
       return 'duplicate'
     }
     // APIMes: in the app's name where it is written, so readers show it as stored (mail-text-as-written.ts).
@@ -145,7 +145,7 @@ function sendNotice(
       subject: replaceWrappedDispatchCapabilities(notice.subject).value,
       body: replaceWrappedDispatchCapabilities(notice.body).value
     })
-    const message = db.insertMessage({
+    const message = db.messages.insertMessage({
       id: notice.id,
       from: AUTOMATION_RUN_OWNER_NOTICE_SENDER,
       to: formatOrcaSessionAddress(recipientSessionId),

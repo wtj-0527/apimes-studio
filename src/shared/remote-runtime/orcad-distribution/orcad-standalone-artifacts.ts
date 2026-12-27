@@ -3,7 +3,7 @@
 
 /** Native executable binaries across POSIX and Windows (`.exe`) for format/arch verification. */
 export function isOrcadNativeBinaryArtifact(filename: string): boolean {
-  return /(?:^|\/)(?:(?:apimes-studiod|rg|spawn-helper|apimes-studio-provider-exec|apimes-studio-process-query|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar|apimes-studio-worktree-cow-clone)|(?:apimes-studiod|rg|orca|apimes-studio-terminal-host|apimes-studio-sidecar|journal-file-lock)\.exe)$/.test(
+  return /(?:^|\/)(?:(?:apimes-studiod|rg|spawn-helper|apimes-studio-provider-exec|apimes-studio-process-query|journal-file-lock|apimes-studio-terminal-host|apimes-studio-sidecar|apimes-studio-worktree-cow-clone)|(?:apimes-studiod|rg|apimes|apimes-studio-terminal-host|apimes-studio-sidecar|journal-file-lock)\.exe)$/.test(
     filename
   )
 }
@@ -57,6 +57,19 @@ const STANDALONE_COMMON_FILES: readonly string[] = [
   'ripgrep/licenses/UNLICENSE',
   'native-chat-visuals/.claude-plugin/plugin.json',
   'native-chat-visuals/skills/apimes-studio-chat-visuals/SKILL.md',
+  'resources/plugins/declarative/orca-components-data.d.ts',
+  'resources/plugins/declarative/orca-components-layout.d.ts',
+  'resources/plugins/declarative/orca-components.d.ts',
+  'resources/plugins/declarative/orca-runtime.mjs',
+  'resources/plugins/declarative/orca-test-hooks.mjs',
+  'resources/plugins/declarative/orca-test-register.mjs',
+  'resources/plugins/declarative/orca-testing.mjs',
+  'resources/plugins/declarative/orca.d.ts',
+  'resources/plugins/types/orca-frame.d.ts',
+  'resources/plugins/types/orca-host.d.ts',
+  'resources/plugins/types/orca-services.d.ts',
+  'resources/plugins/types/orca-testing.d.ts',
+  'resources/plugins/types/orca-worker.d.ts',
   'out/mobile-web/manifest.json'
 ]
 

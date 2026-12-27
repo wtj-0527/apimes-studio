@@ -3,7 +3,7 @@ import {
   normalizeSupportedUiLocale,
   type SupportedUiLocale
 } from '../../../../../shared/i18n/ui-locale'
-import { isUpstreamDefaultCatalog } from './apimes-plugin-catalog-name'
+import { isUpstreamDefaultCatalog } from '@/store/plugins/installation/apimes-plugin-catalog-name'
 import type { PluginListEntry } from '../list/plugin-list-entries'
 import platforms from './descriptions/platforms.json'
 

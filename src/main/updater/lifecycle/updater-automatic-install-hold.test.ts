@@ -87,7 +87,7 @@ describe('update restart preparation', () => {
     })
     updater.checkForUpdatesFromMenu()
     await vi.advanceTimersByTimeAsync(0)
-    const preview = updater.getCard()
+    const preview = updater['card'].snapshot()
     expect(needsRestartConfirmation(preview.impact)).toBe(false)
     const run = (revision: string) =>
       updater.runCard('desktop', { runtimeId: 'desktop', action: 'update', revision })
@@ -100,14 +100,14 @@ describe('update restart preparation', () => {
       state: 'downloaded',
       automaticInstallHeld: true
     })
-    const paused = updater.getCard()
+    const paused = updater['card'].snapshot()
     expect(paused.restartVersion).toBeUndefined()
     expect(paused.impact).toEqual({ chats: 1, terminals: 1 })
     expect(needsRestartConfirmation(paused.impact)).toBe(true)
     await expect(run(preview.revision)).rejects.toThrow('update_changed')
     work = { chats: ['replacement'], terminals: ['p1'] }
     await expect(run(paused.revision)).rejects.toThrow('update_changed')
-    const fresh = updater.getCard()
+    const fresh = updater['card'].snapshot()
     autoUpdater.quitAndInstall.mockImplementationOnce(() => {
       throw new Error('installer reached')
     })
@@ -135,12 +135,12 @@ describe('update restart preparation', () => {
     })
     updater.checkForRemoteServerUpdate('old-client', {})
     await vi.advanceTimersByTimeAsync(0)
-    expect(needsRestartConfirmation(updater.getCard().impact)).toBe(true)
+    expect(needsRestartConfirmation(updater['card'].snapshot().impact)).toBe(true)
     updater.downloadRemoteServerUpdate('old-client')
     autoUpdater.emit('update-downloaded', { version: '1.1.0', files: [] })
     await vi.advanceTimersByTimeAsync(1000)
     expect(updater.getUpdateStatus()).toMatchObject({ state: 'downloaded', version: '1.1.0' })
-    expect(updater.getCard().restartVersion).toBeUndefined()
+    expect(updater['card'].snapshot().restartVersion).toBeUndefined()
     autoUpdater.quitAndInstall.mockImplementationOnce(() => {
       throw new Error('legacy install')
     })
@@ -190,7 +190,7 @@ describe('update restart preparation', () => {
       const request = {
         runtimeId: 'desktop',
         action: 'update' as const,
-        revision: updater.getCard().revision
+        revision: updater['card'].snapshot().revision
       }
       await expect(updater.runCard('other', request)).rejects.toThrow('update_changed')
       await updater.runCard('desktop', request)
@@ -220,15 +220,13 @@ describe('update restart preparation', () => {
     '%s cannot reach the native installer before %s completes',
     async (trigger, pending) => {
       const gate = Promise.withResolvers<void>()
-      class DesktopUpdater extends UpdaterSetup {
-        protected override async prepareRendererForInstall(): Promise<boolean> {
-          if (pending === 'checkpoint') {
-            await gate.promise
-          }
-          return trigger === 'remote'
+      const updater = new UpdaterSetup()
+      vi.spyOn(updater['updater'].preparation, 'prepareRenderer').mockImplementation(async () => {
+        if (pending === 'checkpoint') {
+          await gate.promise
         }
-      }
-      const updater = new DesktopUpdater()
+        return trigger === 'remote'
+      })
       updater.setupAutoUpdater(null, {
         getAutomaticUpdateMode: () => 'auto',
         getLastUpdateCheckAt: Date.now,

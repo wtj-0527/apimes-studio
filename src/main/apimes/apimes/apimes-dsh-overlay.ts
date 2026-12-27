@@ -13,7 +13,7 @@ import { isMap, isScalar, isSeq, parseDocument, Document, YAMLMap } from 'yaml'
 import { runProcess } from '@orca/process-host'
 import { resolveTuiAgentLaunchEnv } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { DSH_LAUNCH_SPEC } from '../../dsh/dsh-acp-launch-spec'
-import { resolveAcpLaunchCommandAsync } from '../../acp/launch/acp-launch-command'
+import { resolveAcpLaunchCommand } from '../../acp/launch/acp-launch-command'
 import { hostShellEnvironment } from '../../runtime/agent-session/environment/structured-agent-shell-environment'
 import { APIMES_KEY_ENV, trimBaseUrl } from '../../../shared/apimes/apimes/apimes-agent-routing'
 import {
@@ -140,7 +140,7 @@ export const dumpDshConfig: DumpConfig = async (launchEnv) => {
       env[name] = value
     }
   }
-  const { command, prefixArgs } = await resolveAcpLaunchCommandAsync(DSH_LAUNCH_SPEC, env, {
+  const { command, prefixArgs } = await resolveAcpLaunchCommand(DSH_LAUNCH_SPEC, env, {
     dataDirectory: null
   })
   if (!isAbsolute(command)) {

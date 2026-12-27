@@ -4,9 +4,12 @@ import os from 'node:os'
 import path from 'node:path'
 import { RuntimeClient } from '../../../src/cli/runtime/client'
 import { resolveElectronExecutable } from './daemon-generation-runtime-fixture'
-import { getE2ECompletedOnboardingProfile } from './e2e-completed-onboarding-profile'
-import { createElectronHomeIsolation } from './electron-home-isolation'
-import { getIsolatedElectronArgs, getOrcaElectronLaunchArgs } from './electron-launch-args'
+import { getE2ECompletedOnboardingProfile } from '../../e2e/desktop/electron-fixtures/e2e-completed-onboarding-profile'
+import { createElectronHomeIsolation } from '../../e2e/desktop/electron-fixtures/electron-home-isolation'
+import {
+  getIsolatedElectronArgs,
+  getOrcaElectronLaunchArgs
+} from '../../e2e/desktop/electron-fixtures/electron-launch-args'
 import { cleanupE2EDaemons } from './electron-process-shutdown'
 import {
   isHeadlessPairedRuntimeServeReadyLine,

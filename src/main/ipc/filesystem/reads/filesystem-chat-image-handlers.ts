@@ -2,7 +2,7 @@ import type { ConvertedImageDestination } from '../../../../shared/native-chat/i
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import type { FilesystemHandlerContext } from '../filesystem-handler-context'
 import { getAgentSessionAttachmentStore } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
-import { resolveLocalFileRequestPath } from '../access/local-file-access-resolution'
+import { resolveLocalFileRequestPath } from '../../../filesystem/access/local-file-access-resolution'
 import { guardWslUncPathAccess } from '../../../wsl/filesystem/wsl-unc-access-gate'
 
 export function registerChatImageHandlers(

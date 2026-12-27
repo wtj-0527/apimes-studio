@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EVENT_ONLY_SCHEDULE } from '../../../../../shared/automation-event-triggers'
 import { fixtureCos } from '../../../component-fixtures/fixture-bot-panel'
-import { ItemAutomationChip } from './ItemAutomationChip'
+import { ItemAutomationChip } from './links/ItemAutomationChip'
 
 const WATCH_WAIT = {
   id: 'watch-pr-41230',
@@ -21,7 +21,7 @@ const WATCH_WAIT = {
   once: { by: 1_700_010_000_000 }
 }
 
-vi.mock('../use-bot-activity', () => ({
+vi.mock('../work/use-bot-activity', () => ({
   useBotActivity: () => ({
     workers: [],
     inProgress: [],

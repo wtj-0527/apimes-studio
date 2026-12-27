@@ -1,7 +1,7 @@
 import { limitShareChats } from '../../../../../shared/ai-vault/share-directory-limit'
 import { getStructuredAgentSessionHost } from '../../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import { isStructuredWorkerChat } from '../../../orchestration/terminal-authority/structured-sessions/structured-worker-custody'
-import { isBotGroupMemberSession } from '../../../../../shared/bots/bot-group'
+import { isBotGroupMemberSession } from '../../../../../shared/bots/groups/bot-group'
 import { prepareStructuredChatCliFork } from '../../../../ai-vault/structured-sessions/structured-chat-cli-fork'
 import { writeAiVaultSessionHandoffSnapshot } from '../../../../ai-vault/session-handoff-snapshot'
 import { prepareAiVaultSessionHandoffPrompts } from '../../../../ai-vault/session-handoff-prompt'
@@ -63,6 +63,7 @@ export const AI_VAULT_METHODS = [
     requires: ['sessionSearch'],
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: AiVaultSearchRequestSchema,
     handler: async (params, context) => {
       const transport = sessionSearchTransportForClient(context.clientKind)
@@ -88,6 +89,7 @@ export const AI_VAULT_METHODS = [
     requires: ['sessionSearch'],
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: AiVaultSearchStatusRequestSchema,
     handler: (params, { clientKind }) =>
       sessionSearchServiceStatus(params, sessionSearchTransportForClient(clientKind))
@@ -97,6 +99,7 @@ export const AI_VAULT_METHODS = [
     requires: ['sessionSearch'],
     permission: 'settings-write',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: AiVaultSetSearchEnabledParamsSchema,
     handler: async (params, { runtime, clientKind, pairedDeviceId }) => {
       // Only authenticated paired clients may flip host consent; local callers write settings directly.
@@ -117,6 +120,7 @@ export const AI_VAULT_METHODS = [
     name: 'aiVault.resolveSessionTitles',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: AiVaultSessionTitlesParams,
     handler: (params, { runtime, signal }) =>
       runtime.resolveAiVaultSessionTitles(params.requests, signal)
@@ -125,6 +129,8 @@ export const AI_VAULT_METHODS = [
     name: 'aiVault.listSessions',
     permission: 'workspace',
     share: 'not-shared',
+    // Transcripts live on the host that ran the agent, which is also where resume launches it.
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: AiVaultListSessionsParams,
     handler: async (params, { runtime, clientKind, clientCapabilities, signal }) => {
       await ensurePersistedStructuredAgentSessionHostUnlessRefused(() =>
@@ -178,7 +184,8 @@ export const AI_VAULT_METHODS = [
             force: params.force,
             scopePaths: params.scopePaths,
             scopeOnly: params.scopeOnly,
-            includeAntigravityIdeSessions: params.includeAntigravityIdeSessions
+            includeAntigravityIdeSessions: params.includeAntigravityIdeSessions,
+            includeArchived: params.includeArchived
           },
           signal
         )
@@ -209,6 +216,7 @@ export const AI_VAULT_METHODS = [
     name: 'aiVault.prepareSessionResume',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: AiVaultPrepareSessionResumeParams,
     handler: async (params, { runtime }) => {
       if ('sourceChat' in params) {
@@ -252,6 +260,7 @@ export const AI_VAULT_METHODS = [
     name: 'aiVault.prepareSessionHandoff',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: AiVaultPrepareSessionHandoffParams,
     handler: (params) => writeAiVaultSessionHandoffSnapshot(params)
   }),
@@ -259,6 +268,7 @@ export const AI_VAULT_METHODS = [
     name: 'aiVault.prepareSessionHandoffPrompt',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: AiVaultPrepareSessionHandoffPromptParams,
     handler: (params) => prepareAiVaultSessionHandoffPrompts(params)
   }),
@@ -266,6 +276,7 @@ export const AI_VAULT_METHODS = [
     name: 'aiVault.deleteSession',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'refused', teammate: 'refused' },
     params: AiVaultDeleteSessionParams,
     handler: async (params, { runtime }) => {
       const hostFailed = hasAppEnvironment()

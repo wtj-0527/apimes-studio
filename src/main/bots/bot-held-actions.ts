@@ -2,18 +2,18 @@
 // item word for word. Only the owner's "Approve and send" on that item sends it, through this host
 // as the owner's turn, exactly as approved (its sha256 is checked); the bot has no other way out.
 import { randomUUID } from 'node:crypto'
-import { botItemEventId, BOT_ITEM_LIMITS } from '../../shared/bots/bot-items'
+import { botItemEventId, BOT_ITEM_LIMITS } from '../../shared/bots/items/bot-items'
 import {
   botItemPickedReplies,
   botItemQuestionShape,
   type BotItemAsk
-} from '../../shared/bots/bot-item-ask'
+} from '../../shared/bots/items/bot-item-ask'
 import type {
   ConnectorActionArgs,
   ConnectorActionResponse
 } from '../../shared/connector-action-contract'
-import type { BotItemsRemote } from './bot-items-ops'
-import type { BotItemBotActor } from './bot-items-input'
+import type { BotItemsRemote } from './items/bot-items-ops'
+import type { BotItemBotActor } from './items/bot-items-input'
 import type { BotHeldActionsStore, HeldAction } from './bot-held-actions-store'
 import {
   APPROVE,

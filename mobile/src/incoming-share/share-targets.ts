@@ -1,6 +1,6 @@
 import type { MobileRenderableRepoIcon } from '../host-screen/host-screen-reply-schema'
 import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
-import { isBotGroupMemberSession } from '../../../src/shared/bots/bot-group'
+import { isBotGroupMemberSession } from '../../../src/shared/bots/groups/bot-group'
 import { projectChats, paneAddress } from './share-projects'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import { botHomeWorktreeId } from '../bots/core/host-bots-read'

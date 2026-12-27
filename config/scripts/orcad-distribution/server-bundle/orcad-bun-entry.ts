@@ -1,7 +1,8 @@
 import process from 'node:process'
 import {
   isOrcaInternalChildName,
-  isInternalChildFlag
+  isInternalChildFlag,
+  PROVIDER_SUPERVISOR_ENTRY
 } from '../../../../src/shared/runtime/orcad-internal-child'
 import { enableZodJitlessForBunAot } from '../../../../src/shared/schema/lazy-zod-schema'
 import { excludeReservedMemoryFromCoreDumps } from '../../desktop-build/orca-runtime-core-dump'
@@ -15,6 +16,12 @@ if (typeof __ORCA_BUN_AOT__ === 'boolean' && __ORCA_BUN_AOT__) {
 }
 
 async function bootOrcadBunBinary(): Promise<void> {
+  if (process.argv[2] === PROVIDER_SUPERVISOR_ENTRY) {
+    const { superviseProvider } =
+      await import('../../../../src/main/provider-process/provider-supervisor-entry')
+    superviseProvider()
+    return
+  }
   if (isInternalChildFlag(process.argv[2])) {
     const childName = process.argv[3] ?? ''
     const remainingArgs = process.argv.slice(4)

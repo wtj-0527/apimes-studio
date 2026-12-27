@@ -10,9 +10,9 @@ import {
   type HeldActionSend
 } from './bot-held-actions'
 import { BotHeldActionsStore } from './bot-held-actions-store'
-import { BOT_ITEMS_OPS, callBotItemsOp, type BotItemsRemote } from './bot-items-ops'
-import type { BotItemBotActor, BotItemOwnerActor } from './bot-items-input'
-import { BotItemsStore } from './bot-items-store'
+import { BOT_ITEMS_OPS, callBotItemsOp, type BotItemsRemote } from './items/bot-items-ops'
+import type { BotItemBotActor, BotItemOwnerActor } from './items/bot-items-input'
+import { BotItemsStore } from './items/bot-items-store'
 
 const BOT: BotItemBotActor = { kind: 'bot', botId: 'support', chatId: 'run' }
 const OWNER: BotItemOwnerActor = { kind: 'owner' }

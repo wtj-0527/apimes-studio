@@ -8,7 +8,12 @@ import { describeNetworkAddress } from './network-address-label'
 import { AddressPicker, type AddressOption } from '../../../network/AddressPicker'
 import { parseServerShareAddress } from '../../../../../../shared/network/server-share-address'
 import { GeneratedUrlRow, UnavailableUrlRow } from './RuntimePairingGeneratedUrlRows'
-import type { RuntimePairingIntent, RuntimePairingInterface } from './runtime-pairing-link-state'
+import {
+  runtimePairingReachForIntent,
+  type RuntimePairingIntent,
+  type RuntimePairingInterface
+} from './runtime-pairing-link-state'
+import type { RuntimePairingReach } from '#shared/remote-runtime/pairing/runtime-pairing-reach'
 import type { RuntimePairingLinkExpiry } from './use-runtime-pairing-link-expiry'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
@@ -25,6 +30,7 @@ type RuntimePairingGeneratorFormProps = {
   runtimePairingUrl: string | null
   copiedTarget: 'web' | 'pairing' | null
   generatedAddress: string | null
+  generatedReach: RuntimePairingReach | null
   grantRemoved: boolean
   linkExpiry: RuntimePairingLinkExpiry
   onIntentChange: (intent: RuntimePairingIntent) => void
@@ -46,6 +52,7 @@ export function RuntimePairingGeneratorForm({
   runtimePairingUrl,
   copiedTarget,
   generatedAddress,
+  generatedReach,
   grantRemoved,
   linkExpiry,
   onIntentChange,
@@ -95,7 +102,9 @@ export function RuntimePairingGeneratorForm({
       )
     }
   ]
-  const generatedIsCurrent = generatedAddress === selectedAddress
+  // Why: a custom 127.0.0.1 link is open to the network, so the address alone can't tell it from a local-only one.
+  const generatedIsCurrent =
+    generatedAddress === selectedAddress && generatedReach === runtimePairingReachForIntent(intent)
   // Why: while the chosen interface is disconnected, its alert already says what to do.
   const staleGeneratedLink =
     generatedAddress !== null && !generatedIsCurrent && !grantRemoved && !disconnectedInterface

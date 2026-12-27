@@ -2,7 +2,7 @@ import { startBotFile } from '../../../../bots/start-bot-file'
 import { defineMethod } from '../../core'
 import { ChatFilesParams } from '../../../../../shared/rpc-contract/connectors/connector-params'
 import { sessionCallerOf } from '../../../orchestration/addressing/orchestration-caller-identity'
-import { botOfSession } from '../../../../bots/bot-session-tabs'
+import { botOfSession } from '../../../../bots/chats/bot-session-tabs'
 import {
   getAgentSessionAttachmentStore,
   getAgentSessionAttachmentClaimer
@@ -16,6 +16,7 @@ export const CHAT_FILES_METHOD = defineMethod({
   name: 'connector.chatFiles',
   permission: 'workspace',
   share: 'not-shared',
+  callers: { phone: 'refused', teammate: 'refused' },
   params: ChatFilesParams,
   handler: async ({ sessionId, action }, ctx) => {
     const store = getAgentSessionAttachmentStore()

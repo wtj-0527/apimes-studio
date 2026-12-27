@@ -359,6 +359,7 @@ function loadNativeModule(moduleName) {
       !security.currentUserSid() ||
       !security.hasNativeExport('tcpClientOwnerAsync') ||
       !security.hasNativeExport('driveConnectionsAsync') ||
+      !security.hasNativeExport('processResourcesAsync') ||
       !security.hasNativeExport('compareAndWriteGenericCredential') ||
       !security.hasNativeExport('dpapiUnprotectData')
     ) {

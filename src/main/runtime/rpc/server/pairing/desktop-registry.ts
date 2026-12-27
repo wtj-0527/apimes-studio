@@ -1,28 +1,28 @@
-import { DeviceRegistrySightings } from './device-registry-sightings'
-import type { DeviceEntry } from './device-entry'
-export class DesktopRegistry extends DeviceRegistrySightings {
-  protected desktop?: {
-    entry: DeviceEntry
-    live: () => boolean
-    mayOpen: () => boolean
-    connected: (name?: string) => void
-  }
+import {
+  findPrincipalDevice,
+  type AuthenticatedPrincipalBinding,
+  type DeviceEntry
+} from './device-entry'
 
-  override updateLastSeenDeferred(
-    ...args: Parameters<DeviceRegistrySightings['updateLastSeenDeferred']>
-  ) {
-    this.noteDesktopConnection(args[0])
-    return super.updateLastSeenDeferred(...args)
-  }
+type DesktopBinding = {
+  entry: DeviceEntry
+  live: () => boolean
+  mayOpen: () => boolean
+  connected: (name?: string) => void
+}
 
-  noteDesktopConnection(id: string, name?: string) {
-    const binding = this.desktop
+/** The account's other computer signed in to this host; it lives in memory, never in the devices file. */
+export class DesktopRegistry {
+  private binding?: DesktopBinding
+
+  noteConnection(id: string, name?: string): void {
+    const binding = this.binding
     if (binding?.entry.deviceId === id && binding.live()) {
       binding.connected(name)
     }
   }
 
-  bindDesktop(
+  bind(
     entry: DeviceEntry,
     live: () => boolean,
     signal: AbortSignal,
@@ -30,20 +30,33 @@ export class DesktopRegistry extends DeviceRegistrySightings {
     mayOpen: () => boolean = live
   ): void {
     const binding = { entry, live, connected, mayOpen }
-    this.desktop = binding
+    this.binding = binding
     signal.addEventListener(
       'abort',
       () => {
-        if (this.desktop === binding) {
-          this.desktop = undefined
+        if (this.binding === binding) {
+          this.binding = undefined
         }
       },
       { once: true }
     )
   }
 
-  override getDevice(id: string): DeviceEntry | null {
-    const d = this.desktop
-    return d?.entry.deviceId === id && d.live() ? d.entry : super.getDevice(id)
+  getDevice(id: string): DeviceEntry | null {
+    const binding = this.binding
+    return binding?.entry.deviceId === id && binding.live() ? binding.entry : null
+  }
+
+  refuses(id: string): boolean {
+    return this.binding?.entry.deviceId === id && !this.binding.mayOpen()
+  }
+
+  /** Undefined when the principal names another device. */
+  principal(principal: AuthenticatedPrincipalBinding): DeviceEntry | null | undefined {
+    const binding = this.binding
+    if (binding?.entry.deviceId !== principal.deviceId) {
+      return undefined
+    }
+    return binding.live() ? findPrincipalDevice([binding.entry], principal) : null
   }
 }

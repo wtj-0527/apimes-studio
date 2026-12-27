@@ -79,9 +79,13 @@ function createHarness(initialUI: Partial<PersistedUIState> = {}) {
     ...initialUI
   }
   const storeDouble = {
-    getOnboardingProgress: () => ui,
-    saveStarNagCleanAgentRuns: (runs: number) => {
-      ui = { ...ui, starNagCleanAgentRuns: runs }
+    parts: {
+      preferences: {
+        getOnboardingProgress: () => ui,
+        saveStarNagCleanAgentRuns: (runs: number) => {
+          ui = { ...ui, starNagCleanAgentRuns: runs }
+        }
+      }
     },
     getUI: () => {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: StarNagService only reads/writes starNag* UI fields.

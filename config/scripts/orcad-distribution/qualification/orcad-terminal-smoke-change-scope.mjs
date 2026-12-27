@@ -5,6 +5,7 @@ import {
   collectNodeServerInputs
 } from '../../node-server/qualification/node-server-change-scope.mjs'
 import {
+  APIMES_DAEMON_BOOT_ENTRY_POINT,
   APIMES_DAEMON_CHILD_ENTRY_POINTS,
   APIMES_DAEMON_ENTRY_POINT,
   APIMES_DAEMON_LAUNCHER_ENTRY_POINT
@@ -13,6 +14,7 @@ import {
 const ENTRY_POINTS = [
   APIMES_DAEMON_ENTRY_POINT,
   APIMES_DAEMON_LAUNCHER_ENTRY_POINT,
+  APIMES_DAEMON_BOOT_ENTRY_POINT,
   ...Object.values(APIMES_DAEMON_CHILD_ENTRY_POINTS),
   'src/cli/index.ts',
   'config/scripts/orcad-distribution/prebuilds/build-orcad-node.mjs',

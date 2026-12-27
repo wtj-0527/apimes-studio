@@ -1,8 +1,8 @@
 // An answer to a GitHub issue that couldn't even be held (its issue can't be read): a Needs you
 // item says why, with the words that didn't go.
-import { BOT_ITEM_LIMITS } from '../../shared/bots/bot-items'
+import { BOT_ITEM_LIMITS } from '../../shared/bots/items/bot-items'
 import type { HeldActionWriter } from './bot-held-action-words'
-import type { BotItemsRemote } from './bot-items-ops'
+import type { BotItemsRemote } from './items/bot-items-ops'
 
 export async function noticeUnsentAnswer(
   items: BotItemsRemote,

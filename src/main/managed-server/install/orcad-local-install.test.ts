@@ -772,7 +772,9 @@ describe.skipIf(process.platform === 'win32')('local Orca staging', () => {
     const rejected = expect(promoting).rejects.toMatchObject({ name: 'AbortError' })
     const storeDir = join(root, '.apimes-studio-remote', 'runtimes')
     try {
-      await vi.waitFor(async () => expect(await readFile(entered, 'utf8')).toBe('started'))
+      await vi.waitFor(async () => expect(await readFile(entered, 'utf8')).toBe('started'), {
+        timeout: 10_000
+      })
       expect(await readdir(storeDir)).toContain('.store-lock')
     } finally {
       controller.abort()

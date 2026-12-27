@@ -17,7 +17,7 @@ import {
   hostNotSignedIn,
   unknownHostSignInHint,
   withServerSignInSteps
-} from './bots/host-orca-sign-in'
+} from './bots/hosts/host-orca-sign-in'
 import type { ConnectorAccessState } from './bots/connector-access'
 
 // An older host's bots omit the connectors it doesn't have. webhooks: whether the Orca Cloud of the

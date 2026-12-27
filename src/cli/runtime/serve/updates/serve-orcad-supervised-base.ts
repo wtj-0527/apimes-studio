@@ -1,6 +1,7 @@
 import { readFile, stat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { isValidAppVersion } from '../../../../shared/app-lifecycle/identity/app-version'
+import { cliCommandName } from '../../../../shared/branding/apimes-machine-names'
 import { APIMES_DAEMON_TEMPLATE_MANIFEST_FILENAME } from '../../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
 import {
   APIMES_DAEMON_ACTIVATION_FILENAME,
@@ -32,18 +33,22 @@ export async function readSupervisedOrcadBase(
   appRoot: string,
   userDataPath: string
 ): Promise<SupervisedOrcadBase | null> {
-  // A compiled server's CLI names its own `apimes-studiod` folder as the app root.
-  const root = basename(appRoot) === 'apimes-studiod' ? dirname(appRoot) : appRoot
-  try {
-    await stat(join(root, 'bin', 'orca-ide'))
-    const manifest = parseOrcadServerTarballManifest(await readFile(join(root, 'VERSION'), 'utf8'))
-    if (manifest) {
-      const build = { orcadVersion: manifest.orcadVersion, dir: join(root, 'apimes-studiod') }
-      const { appVersion, runtime } = manifest
-      return { kind: 'tarball', appVersion, runtime, build: async () => build }
+  // A compiled server's CLI names its own `apimes-studiod` folder as the app root; an install may have that name too.
+  const roots = basename(appRoot) === 'apimes-studiod' ? [appRoot, dirname(appRoot)] : [appRoot]
+  for (const root of roots) {
+    try {
+      await stat(join(root, 'bin', cliCommandName('orca-ide')))
+      const manifest = parseOrcadServerTarballManifest(
+        await readFile(join(root, 'VERSION'), 'utf8')
+      )
+      if (manifest) {
+        const build = { orcadVersion: manifest.orcadVersion, dir: join(root, 'apimes-studiod') }
+        const { appVersion, runtime } = manifest
+        return { kind: 'tarball', appVersion, runtime, build: async () => build }
+      }
+    } catch {
+      // Not a server tarball; it may be the desktop package.
     }
-  } catch {
-    // Not a server tarball; it may be the desktop package.
   }
   return basename(appRoot) === PACKAGED_APP_ROOT_NAME
     ? readPackageBase(appRoot, userDataPath)
@@ -100,7 +105,7 @@ async function readPackageBase(
         appRoot,
         userDataPath,
         usesMacUpdateHandoff: false,
-        env: { ...process.env, [SERVE_RUNTIME_ENV]: 'apimes-studiod' }
+        env: { ...process.env, [SERVE_RUNTIME_ENV]: 'orcad' }
       })
       if (selection.kind !== 'orcad') {
         throw new Error(`the package's server could not be prepared: ${selection.reason}`)

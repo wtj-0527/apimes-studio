@@ -1,5 +1,5 @@
 import type { PetPicture } from '../../../../shared/pets/desktop-pet'
-import type { DetectedSpriteCacheEntry } from './pet-blob-cache'
+import type { DetectedSpriteCacheEntry } from '../../store/slices/ui/pet-blob-cache'
 import { APIMES_PET_SPRITE } from './apimes-bundled-pets'
 export async function desktopPicture(
   url: string,

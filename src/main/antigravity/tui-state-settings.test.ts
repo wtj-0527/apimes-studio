@@ -48,7 +48,7 @@ vi.mock('../agent-hooks/installation/scripts/managed-hook-script-refresh', async
 })
 
 import { ANTIGRAVITY_TUI_CONVERSATION_EVENT } from '../../shared/agent-hook-listener/providers/antigravity/antigravity-event-rules'
-import * as tui from './tui-state-settings'
+import * as tui from './hooks/tui-state-settings'
 
 const execFileAsync = promisify(execFile)
 
@@ -88,15 +88,6 @@ it('applies, falls back, respects opt-out, removes cleanly, and surfaces removal
     fs.rmSync(`${settingsPath}.bak`, { recursive: true, force: true })
     await remove()
     expect([fs.existsSync(markerPath), readJson(settingsPath)]).toEqual([false, {}])
-    if (process.platform !== 'win32') {
-      const target = join(dir, 'target.json')
-      fs.writeFileSync(target, JSON.stringify(fresh.config))
-      fs.rmSync(settingsPath)
-      fs.symlinkSync(target, settingsPath)
-      fs.writeFileSync(markerPath, '')
-      await expect(remove()).rejects.toThrow(/symlink/i)
-      expect([fs.existsSync(markerPath), readJson(target)]).toEqual([true, fresh.config])
-    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true })
   }

@@ -47,7 +47,7 @@ async function sharedManagerDir(dir: string | null): Promise<string | null> {
   })
 }
 
-async function resolveStandaloneRuntimeDir(
+export async function resolveStandaloneRuntimeDir(
   env: NodeJS.ProcessEnv,
   canonicalDir: string | null,
   allowPrivateSocket: boolean

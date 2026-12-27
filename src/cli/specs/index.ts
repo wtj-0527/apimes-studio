@@ -19,6 +19,7 @@ import { AGENT_HOOK_COMMAND_SPECS } from './agent-hooks'
 import { AGENT_LAUNCH_COMMAND_SPECS } from './agent-launch'
 import { SLACK_COMMAND_SPECS } from './slack'
 import { GITHUB_ISSUE_COMMAND_SPECS } from './github-issues'
+import { DISCORD_COMMAND_SPECS } from './discord'
 import { LARK_COMMAND_SPECS } from './lark'
 import { TELEGRAM_COMMAND_SPECS } from './telegram'
 import { GOOGLE_COMMAND_SPECS } from './google'
@@ -79,6 +80,7 @@ export const COMMAND_SPECS: CommandSpec[] = [
   ...CHAT_COMMAND_SPECS,
   ...SLACK_COMMAND_SPECS,
   ...GITHUB_ISSUE_COMMAND_SPECS,
+  ...DISCORD_COMMAND_SPECS,
   ...LARK_COMMAND_SPECS,
   ...TELEGRAM_COMMAND_SPECS,
   ...GOOGLE_COMMAND_SPECS,

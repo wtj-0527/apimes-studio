@@ -2,7 +2,7 @@ import { createElement } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, expect, it, vi } from 'vitest'
 import { BOT_ITEM_NO_FILTER } from '../../../../src/shared/bots/bot-item-groups'
-import { makeTestBotItem } from '../../../../src/shared/bots/bot-item.test-fixture'
+import { makeTestBotItem } from '../../../../src/shared/bots/items/bot-item.test-fixture'
 import { feedback } from '../../theme/mobile-theme'
 import type { PhoneBot } from '../core/host-bots-operations'
 import { MobileBotItemsTab } from './MobileBotItemsTab'
@@ -38,7 +38,7 @@ vi.mock('../../components/list/ListGroup', () => ({
   LIST_LEADING_INSET: 0,
   LIST_ROW_PADDING: 12
 }))
-vi.mock('../MobileBotSettingsOffline', () => ({ MobileBotSettingsOffline: () => null }))
+vi.mock('../settings/MobileBotSettingsOffline', () => ({ MobileBotSettingsOffline: () => null }))
 vi.mock('./MobileBotItemsAllClear', () => ({ MobileBotItemsAllClear: () => null }))
 vi.mock('./MobileBotItemRow', () => ({
   MobileBotItemRow: ({ disabled }: { disabled: boolean }) => createElement('Row', { disabled })

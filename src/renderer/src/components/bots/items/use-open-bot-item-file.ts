@@ -5,11 +5,11 @@ import {
   useNativeChatLinkActionRequest,
   useNativeChatLinkClick
 } from '../../native-chat/links/actions/native-chat-link-click-context'
-import { useBotItemLinkOpened } from './bot-item-link-opened'
+import { useBotItemLinkOpened } from './links/bot-item-link-opened'
 import { prefersAttachmentPreview } from '../../native-chat/media/text/native-chat-attachment-click'
 import { NativeChatAttachmentOpener } from '../../native-chat/media/text/NativeChatTextAttachments'
 import { isChatAttachmentStorePath } from '../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
-import { handleBotItemFileLinkClick, type BotItemFileContext } from './bot-item-file-open'
+import { handleBotItemFileLinkClick, type BotItemFileContext } from './opening/bot-item-file-open'
 
 export function useOpenBotItemFile(
   fileContext: BotItemFileContext | undefined

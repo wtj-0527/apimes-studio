@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { WorktreeStatus } from '../worktree/row-display/worktree-status-rollup'
-import { botFoldLiveStatus, countLiveBotWorkspaces } from './bot-sidebar-workspaces'
+import { botFoldLiveStatus, countLiveBotWorkspaces } from './sidebar/bot-sidebar-workspaces'
 
 it('marks a folded bot for work that needs you or is running, never for a failure', () => {
   const foldMark = (...statuses: WorktreeStatus[]) =>

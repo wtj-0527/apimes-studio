@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { CONNECTOR_PATHS } from '../../shared/connectors/connector-cloud-contract'
-import { makeTestBot } from '../bots/bot.test-fixture'
+import { makeTestBot } from '../bots/core/bot.test-fixture'
 import { BotSlackIconShownRecords } from '../bots/connectors/bot-slack-icon-shown'
 import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
@@ -59,7 +59,7 @@ vi.mock('./connector-token-mint', () => ({
   })
 }))
 vi.mock('../google/google-connect', () => ({ getGoogleConnect: () => null }))
-vi.mock('../runtime/rpc/methods/bots-composio-upkeep', () => ({
+vi.mock('../runtime/rpc/methods/bots/composio/composio-upkeep', () => ({
   installComposioUpkeep: () => ({ soon: () => {}, stop: () => {} })
 }))
 vi.mock('../lark/lark-host-install', () => ({
@@ -71,12 +71,12 @@ vi.mock('../orca-profiles/cloud-auth/active-team-capabilities', () => ({
   onTeamFeatureBlockChanged: () => () => {},
   getActiveCloudCapabilities: () => undefined
 }))
-vi.mock('../bots/bot-access-request-watch', () => ({
+vi.mock('../bots/access/bot-access-request-watch', () => ({
   botAccessSeenFile: (dir: string) => join(dir, 'access-seen.json'),
   createBotAccessRequestWatch: () => ({ start: () => () => {} })
 }))
-vi.mock('../bots/bot-access-host', () => ({ botAccessHost: () => ({}) }))
-vi.mock('../bots/bot-could-not-finish', () => ({
+vi.mock('../bots/access/bot-access-host', () => ({ botAccessHost: () => ({}) }))
+vi.mock('../bots/automations/bot-could-not-finish', () => ({
   notifyBotCouldNotFinish: () => {},
   runtimeBotOwnerNotice: () => ({})
 }))

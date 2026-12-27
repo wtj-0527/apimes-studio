@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { CircleAlert } from '../../../components/icons/app-icons'
 import type { AutomationRowMark } from '../../../../../src/shared/automations/automation-chat-row'
-import { botWaitTimeFormat } from '../../../../../src/shared/bots/bot-row-line'
+import { botWaitTimeFormat } from '../../../../../src/shared/bots/sidebar/bot-row-line'
 import { useMobileNativeChatMessageTimeLabel } from './messages/MobileNativeChatMessageTime'
 import {
   MobileNativeChatDetailsSheet,

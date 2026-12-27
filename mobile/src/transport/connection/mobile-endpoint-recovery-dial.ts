@@ -101,12 +101,20 @@ export type RelayRecoveryDialOutcome = {
   withdrewWithoutDial: boolean
 }
 
+const withdrawn: RelayRecoveryDialOutcome = {
+  clearPendingReplace: false,
+  setPendingReplace: false,
+  retryAfterOperation: false,
+  withdrewWithoutDial: true
+}
+
 export async function executeRelayRecoveryDial(args: {
   getBundle: () => MobileRelayCredentialBundle | null
   forceReplacement: boolean
   ownsRecovery: boolean
   endsWithSession: boolean
-  extraAbort?: () => boolean
+  isCancelled: () => boolean
+  extraAbort: () => boolean
   logical: StableLogicalRpcClient
   relayReconnect: RelayReconnectController
   sessionEstablisher: MobileRelaySessionEstablisher
@@ -131,6 +139,10 @@ export async function executeRelayRecoveryDial(args: {
     args.adoptBundle(selection.bundle)
   }
   if (selection.credentials.length === 0) {
+    // A pre-background miss must not put the queued foreground recovery on a slow reprobe.
+    if (args.isCancelled()) {
+      return withdrawn
+    }
     args.logical.setRecoveryPath(null)
     relayDiagnosticLog.logRelayCredentialUnavailable(args.logRelay, selection.bundle !== null)
     args.relayReconnect.armCredentialReprobe()
@@ -143,13 +155,8 @@ export async function executeRelayRecoveryDial(args: {
   }
   const recoveryNeeded =
     args.forceReplacement || args.relayReconnect.needsRecovery(args.logical.getState())
-  if (!args.isActive() || !recoveryNeeded || args.extraAbort?.()) {
-    return {
-      clearPendingReplace: false,
-      setPendingReplace: false,
-      retryAfterOperation: false,
-      withdrewWithoutDial: true
-    }
+  if (!args.isActive() || !recoveryNeeded || args.extraAbort()) {
+    return withdrawn
   }
   args.logical.setRecoveryPath('relay', args.relayReconnect.failureCount.current())
   // The relay refuses a phone without an app token, so a dial ahead of the check only fails.
@@ -180,12 +187,7 @@ export async function executeRelayRecoveryDial(args: {
     (args.endsWithSession && args.logical.getState() !== 'connected')
   ) {
     args.logical.setRecoveryPath(null)
-    return {
-      clearPendingReplace: false,
-      setPendingReplace: false,
-      retryAfterOperation: false,
-      withdrewWithoutDial: true
-    }
+    return withdrawn
   }
   const scheduleRetry = (!args.forceReplacement || args.ownsRecovery) && args.isActive()
   const spare =

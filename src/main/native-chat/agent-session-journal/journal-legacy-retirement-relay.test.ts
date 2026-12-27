@@ -9,8 +9,8 @@ import {
   LEGACY_JOURNAL_RETIREMENT_CLIENT_CAPABILITY
 } from '../../../shared/remote-runtime/protocol/legacy-journal-retirement-relay'
 import { legacyJournalRetirementSchema } from '../../../shared/telemetry/schemas/telemetry-legacy-journal-retirement-schema'
-import { observeRemoteLegacyJournalRetirement } from '../../ipc/runtime-environments/subscriptions/remote-legacy-journal-retirement'
-import { decodeRuntimeEnvironmentSubscriptionEvents } from '../../ipc/runtime-environments/subscriptions/runtime-environment-subscription-events'
+import { observeRemoteLegacyJournalRetirement } from '../../runtime/environments/subscriptions/remote-legacy-journal-retirement'
+import { decodeRuntimeEnvironmentSubscriptionEvents } from '../../runtime/environments/subscriptions/runtime-environment-subscription-events'
 import type { Store } from '../../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { RpcDispatcher } from '../../runtime/rpc/dispatcher'
@@ -93,7 +93,10 @@ it('relays a headless outcome through paired client events only with consent, on
     onClientEvent: () => () => {},
     registerSubscriptionCleanup: (id: string, cleanup: () => void) =>
       subscriptions.set(id, cleanup),
-    getClientSettings: () => ({})
+    getClientSettings: () => ({}),
+    parts: {
+      startupPrompts: { getNativeChatLaunchDraftResolutionClientEventSnapshot: () => [] }
+    }
   }
   const dispatcher = new RpcDispatcher({
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the client-events dispatcher uses only the runtime identity, settings and subscription callbacks here.
@@ -486,6 +489,9 @@ it('does not offer legacy-journal retirement to a bot-share teammate desktop', a
     registerSubscriptionCleanup: (id: string, cleanup: () => void) =>
       subscriptions.set(id, cleanup),
     getClientSettings: () => ({}),
+    parts: {
+      startupPrompts: { getNativeChatLaunchDraftResolutionClientEventSnapshot: () => [] }
+    },
     readAgentWorkspaceSet: async () => null,
     bots: { list: () => [] }
   }

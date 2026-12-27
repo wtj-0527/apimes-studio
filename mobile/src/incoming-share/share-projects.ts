@@ -1,5 +1,5 @@
 import { chatPaneKeySessionId } from '../../../src/shared/agent-session/view/chat-pane-address'
-import { isBotGroupMemberSession } from '../../../src/shared/bots/bot-group'
+import { isBotGroupMemberSession } from '../../../src/shared/bots/groups/bot-group'
 import { everyRow, hostAgents, listedAgentVerdict } from '../agents/agent-list-rows'
 import type { HostWorktreeInfo } from '../worktree/catalog/home-worktree-info'
 import type { Target } from './model'

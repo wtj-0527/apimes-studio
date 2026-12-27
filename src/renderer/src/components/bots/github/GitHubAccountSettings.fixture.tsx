@@ -2,7 +2,7 @@
 import { withBotConnectorRuntime } from '@/lib/bot-connector-host-calls.test-fixture'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
 import { stubBots } from '../../../component-fixtures/fixture-bots'
-import { makeTestBot } from '../../../../../shared/bots/bot.test-fixture'
+import { makeTestBot } from '../../../../../shared/bots/core/bot.test-fixture'
 import { ConfirmationDialogProvider } from '../../dismiss/confirmation/confirmation-dialog'
 import { GitHubAccountSettings } from './GitHubAccountSettings'
 

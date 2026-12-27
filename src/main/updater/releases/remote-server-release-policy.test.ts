@@ -25,7 +25,7 @@ import {
   validatePinnedInstallPolicy,
   type RemoteServerPolicyContext
 } from './remote-server-release-policy'
-import { enforceRemoteServerUpdaterPolicy } from '../../ipc/runtime-environments/connectivity/remote-server-updater-policy-gate'
+import { enforceRemoteServerUpdaterPolicy } from '../../runtime/environments/connectivity/remote-server-updater-policy-gate'
 import { resolveHostPinnedRemoteTarget } from './updater-pinned-remote-target'
 import { validateRemoteServerReleaseTarget } from './remote-server-release-target'
 

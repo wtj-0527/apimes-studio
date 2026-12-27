@@ -5,12 +5,12 @@ import {
   applyApimesMachineNames,
   verbatim
 } from '../../shared/branding/apimes-brand'
-import { botItemRequestMail } from '../bots/bot-items-mail-text'
+import { botItemRequestMail } from '../bots/items/bot-items-mail-text'
 import { brandMailCardText } from '../runtime/orchestration/mailbox/structured-mail/apimes-mail-card-brand'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
 import { orchestrationMailNotice } from '../../shared/agent-session/journal/agent-session-message-source'
 import { testOrcaSessionId } from '../../shared/agent-session/identity/orca-session-address-test-fixture'
-import { automationResultsPreamble } from '../../shared/bots/bot-automation-result-note'
+import { automationResultsPreamble } from '../../shared/bots/automations/bot-automation-result-note'
 import { applyApimesAgentBrandOutsideQuotes } from '../../shared/branding/apimes-agent-text-brand'
 import { sideChatHandoverMail } from '../bots/bot-side-chat-handover-mail'
 import {
@@ -105,7 +105,7 @@ describe('what people and bots wrote stays as written', () => {
       promptId: 'p1',
       what: 'Keep Orca?'
     })
-    const mail = db.getMessageById(automationRunPromptNoticeId('r1', 'p1'))
+    const mail = db.inbox.getMessageById(automationRunPromptNoticeId('r1', 'p1'))
     expect(mail?.subject).toBe('Automation "Orca nightly" is waiting on a question')
     expect(mail?.body).toContain('Prompt: Keep Orca?')
     expect(mail?.body).toContain('apimes automations runs --id a1')

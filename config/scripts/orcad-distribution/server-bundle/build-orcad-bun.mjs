@@ -32,6 +32,7 @@ import {
   APIMES_DAEMON_CLI_ENTRY_FILENAME,
   APIMES_DAEMON_CLI_PACKAGE_FILENAME,
   APIMES_DAEMON_COMPUTER_USE_RUNTIME_ARTIFACTS,
+  APIMES_DAEMON_PLUGIN_AUTHORING_ARTIFACTS,
   APIMES_DAEMON_EMOJI_SHORTCODE_DATASET,
   APIMES_DAEMON_SERVER_TARGET_FILENAME,
   APIMES_DAEMON_VERSION_FILENAME,
@@ -57,6 +58,7 @@ import { stageOrcadWindowsRegistry } from './orcad-windows-registry.mjs'
 import { resolveBuildSourceCommit } from '../../build-identity/build-source-commit.mjs'
 import { verifyNativeBinaryFormat } from '../../native-build/native-binary-format.mjs'
 import { windowsConptyRuntimeDir } from '../prebuilds/orcad-prebuild-slot-contents.mjs'
+import { prepareAgentLaunchSmoke, verifyAgentLaunch } from './orcad-agent-launch-smoke.mjs'
 import { recordOrcadAotOrderProfile, resolveOrcadAotOrderConfig } from './orcad-aot-order.mjs'
 import { BUN_AOT_TYPED_SOURCE_ARGS } from '../../desktop-build/bun-aot-typed-source.mjs'
 
@@ -395,6 +397,10 @@ cpSync(join(ROOT, 'resources', 'licenses', 'ripgrep'), join(outDir, 'ripgrep', '
 cpSync(join(ROOT, 'resources', 'native-chat-visuals'), join(outDir, 'native-chat-visuals'), {
   recursive: true
 })
+for (const artifact of APIMES_DAEMON_PLUGIN_AUTHORING_ARTIFACTS) {
+  mkdirSync(dirname(join(outDir, artifact)), { recursive: true })
+  copyFileSync(join(ROOT, artifact), join(outDir, artifact))
+}
 for (const artifact of APIMES_DAEMON_COMPUTER_USE_RUNTIME_ARTIFACTS) {
   mkdirSync(dirname(join(outDir, artifact)), { recursive: true })
   copyFileSync(join(ROOT, 'native', ...artifact.split('/')), join(outDir, ...artifact.split('/')))
@@ -525,10 +531,13 @@ if (shouldSmoke) {
     }
     const userDataDir = join(isolatedCwd, 'user-data')
     mkdirSync(userDataDir, { recursive: true })
+    const agentLaunchEnv = isWindowsTarget
+      ? null
+      : prepareAgentLaunchSmoke(isolatedCwd, userDataDir)
     await new Promise((resolveSmoke, rejectSmoke) => {
       const child = spawn(orcadBinPath, ['--port', '0', '--json', '--no-pairing'], {
         cwd: isolatedCwd,
-        env: { ...process.env, APIMES_STUDIO_USER_DATA: userDataDir },
+        env: { ...process.env, ...agentLaunchEnv, APIMES_STUDIO_USER_DATA: userDataDir },
         stdio: ['ignore', 'pipe', 'pipe']
       })
       let stdout = ''
@@ -568,6 +577,19 @@ if (shouldSmoke) {
             child.kill('SIGKILL')
             rejectSmoke(new Error(`Unexpected startup error during Bun orcad boot:\n${stderr}`))
             return
+          }
+          if (agentLaunchEnv) {
+            try {
+              verifyAgentLaunch(orcadBinPath, {
+                folder: isolatedCwd,
+                userDataDir,
+                timeout: SMOKE_PROBE_TIMEOUT_MS
+              })
+            } catch (error) {
+              child.kill('SIGKILL')
+              rejectSmoke(error)
+              return
+            }
           }
           child.kill('SIGTERM')
           const shutdownTimer = setTimeout(() => {

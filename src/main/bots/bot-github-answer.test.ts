@@ -8,8 +8,8 @@ import { answerGitHubThread, GITHUB_ANSWER_STALE_MS } from './bot-github-answer'
 import { noticeUnsentAnswer } from './bot-github-answer-notice'
 import { BotHeldActions, type HeldActionSend } from './bot-held-actions'
 import { BotHeldActionsStore } from './bot-held-actions-store'
-import { BOT_ITEMS_OPS, callBotItemsOp, type BotItemsRemote } from './bot-items-ops'
-import { BotItemsStore } from './bot-items-store'
+import { BOT_ITEMS_OPS, callBotItemsOp, type BotItemsRemote } from './items/bot-items-ops'
+import { BotItemsStore } from './items/bot-items-store'
 
 const NOW = 1_800_000_000_000
 const THREAD = 'github:10:30:17'

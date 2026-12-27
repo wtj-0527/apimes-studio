@@ -6,7 +6,7 @@ import {
   commitBotToolOAuth,
   readBotToolOAuth,
   type BotToolOAuthEntry
-} from '../bot-tool-credentials'
+} from '../tools/bot-tool-credentials'
 import {
   TOKEN_DEADLINE_MS,
   expiring,

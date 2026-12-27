@@ -22,6 +22,7 @@ import { playPageHaptic } from './native-capabilities/page-haptics'
 import { useMobileWebShellBridge } from './page-document/use-mobile-web-shell-bridge'
 import type { MobileWebShellRuntime } from './session/mobile-web-shell-runtime'
 import { useKeyboardOcclusion } from '../platform/keyboard/keyboard-occlusion'
+import { useSupportedVideoSave } from '../platform/file-sharing/native-file-share'
 import { useShellNativeVerbs } from './native-capabilities/use-shell-native-verbs'
 import { keepPairConfirmServerName } from '../pairing/pair-confirm-server-name'
 import { useShellPageBack } from './routing/use-shell-page-back'
@@ -245,8 +246,7 @@ export function MobileWebShellScreen({
     colorScheme,
     uiLocale,
     pageRoutes,
-    pageRouteGrants,
-    routeGrants,
+    ...useSupportedVideoSave({ routeGrants, pageRouteGrants }),
     ownsHostArea,
     session: state,
     sessionEstablished: pageReady,

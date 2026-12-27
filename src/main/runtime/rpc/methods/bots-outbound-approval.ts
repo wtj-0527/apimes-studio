@@ -4,7 +4,7 @@
 import { BotSetOutboundApproval } from '../../../../shared/rpc-contract/bots-tools-params'
 import { defineMethod, InvalidArgumentError } from '../core'
 import { isAgentRpcCaller } from '../callers/rpc-caller-identity'
-import { targetBot } from './bots-tools-target'
+import { targetBot } from './bots/tools/tools-target'
 
 export const BOT_OUTBOUND_APPROVAL_METHODS = [
   defineMethod({
@@ -12,6 +12,7 @@ export const BOT_OUTBOUND_APPROVAL_METHODS = [
     permission: 'workspace',
     // The owner's alone: a teammate sharing the bot never changes what its GitHub writes need.
     share: 'not-shared',
+    callers: { phone: 'execution-host', teammate: 'refused' },
     params: BotSetOutboundApproval,
     handler: async (params, context) => {
       if (!params.github && (!context.caller || isAgentRpcCaller(context.caller))) {

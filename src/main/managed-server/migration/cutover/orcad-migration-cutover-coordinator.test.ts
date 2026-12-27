@@ -50,7 +50,7 @@ async function setup() {
   const store = createSqliteTestStore(Store, {
     dataFile: join(userDataPath, 'apimes-studio-data.json')
   })
-  store.addSshTarget(TARGET)
+  store.parts.sshTargets.addSshTarget(TARGET)
   store.addRepo({
     id: 'repo-1',
     path: '/srv/app',

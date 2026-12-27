@@ -1,5 +1,5 @@
-import type { CustomPet } from '../../../shared/pets/pet-types'
-import type { PetImportFailure } from '../../../shared/pets/pet-import-failure-copy'
+import type { CustomPet } from '#shared/pets/pet-types'
+import type { PetImportFailure } from '#shared/pets/pet-import-failure-copy'
 
 import type { PetState, PetCommand, PetPicture } from '../../../shared/pets/desktop-pet'
 export type PetApi = {

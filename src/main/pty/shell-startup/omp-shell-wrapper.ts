@@ -59,18 +59,28 @@ __apimes_studio_omp_cwd_is_usable() {
     [[ -d "$__apimes_studio_physical_cwd" && "$__apimes_studio_physical_cwd" -ef . ]]
   fi
 }
+__apimes_studio_omp_exec() {
+  if [[ "\${OSTYPE:-}" == darwin* ]]; then
+    # Why only omp: macOS gives it Orca's Dock icon, but Claude Code needs the ID to recognize its terminal (#21768).
+    # Why exec: macOS bash would stay the foreground process instead of omp. The last command keeps
+    # the shell's own not-found message, which automations read; an alias would hide that omp is missing.
+    ( unset -f omp; unalias omp 2>/dev/null || :; unset __CFBundleIdentifier; command -v omp >/dev/null && exec omp "$@"; command omp "$@" )
+  else
+    command omp "$@"
+  fi
+}
 __apimes_studio_omp_invoke() {
   local __apimes_studio_use_extension="$1"
   shift
   if [[ $__apimes_studio_use_extension -eq 1 && -n "\${APIMES_STUDIO_OMP_STATUS_EXTENSION:-}" && -f "\${APIMES_STUDIO_OMP_STATUS_EXTENSION}" ]]; then
     if [[ "\${1:-}" == "launch" ]]; then
       shift
-      command omp launch --extension "\${APIMES_STUDIO_OMP_STATUS_EXTENSION}" "$@"
+      __apimes_studio_omp_exec launch --extension "\${APIMES_STUDIO_OMP_STATUS_EXTENSION}" "$@"
     else
-      command omp --extension "\${APIMES_STUDIO_OMP_STATUS_EXTENSION}" "$@"
+      __apimes_studio_omp_exec --extension "\${APIMES_STUDIO_OMP_STATUS_EXTENSION}" "$@"
     fi
   else
-    command omp "$@"
+    __apimes_studio_omp_exec "$@"
   fi
 }
 __apimes_studio_omp() {
@@ -131,9 +141,8 @@ if ($env:APIMES_STUDIO_OMP_STATUS_EXTENSION -or -not (Test-Path Function:omp)) {
                 }
                 $argv = @($js) + $argv
             }
-            $argv = @(__ApimesStudioEscapeNativeArgs $exe $argv)
         }
-        if ($exe) { & $exe @argv } else {
+        if ($exe) { $argv = @(__OrcaEscapeNativeArgs $exe $argv); & $exe @argv } else {
             $global:LASTEXITCODE = 127
             Write-Error "omp not found, or its batch file cuts multi-line prompts"
         }

@@ -193,7 +193,7 @@ export function desktopOpener(
         const { selected, route, handshake } = result
         bindSignaling(control, result, events.onBinary)
         control.probeData = socketProbe(selected, () => control.stopWith('network_changed'))
-        selected.onclose = (event) => {
+        selected.onclose = (event: { code: number }) => {
           if (route === 'peer' && control.live()) {
             stats.finish(true)
             failedPeers.set(id, performance.now() + 30000)
@@ -201,7 +201,7 @@ export function desktopOpener(
           control.dataCloseCode = event.code
           control.stopWith('data_socket_close')
         }
-        selected.onmessage = (e) => {
+        selected.onmessage = (e: { data: unknown }) => {
           if (!control.live()) {
             return control.close()
           }

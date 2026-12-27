@@ -1,4 +1,4 @@
-import { isEventTargetInsideFloatingWorkspacePanel } from '@/components/floating-terminal/workspace/floating-workspace-terminal-actions'
+import { isEventTargetInsideFloatingWorkspacePanel } from '@/store/workspaces/floating/floating-workspace-terminal-actions'
 import { orcaIdPrefix } from '../../../../../shared/branding/apimes-machine-names'
 import { getFrontOpenDialog } from '@/lib/overlay-interaction/visible-overlay'
 

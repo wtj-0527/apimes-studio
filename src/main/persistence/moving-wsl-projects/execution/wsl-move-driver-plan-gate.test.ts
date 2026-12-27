@@ -41,6 +41,7 @@ function relaunchedDeps(inFlightAutomationRunIds: string[] = []) {
   let recorded = false
   const deps = {
     userDataPath: '/unused',
+    checkDistro: async () => 'present' as const,
     connectHost: async () => ({
       environmentId: 'wsl:Ubuntu',
       name: 'Ubuntu',

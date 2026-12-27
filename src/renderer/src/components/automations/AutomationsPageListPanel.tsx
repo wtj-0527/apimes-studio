@@ -16,6 +16,7 @@ import { AutomationsPageSkeleton } from './AutomationsPageSkeleton'
 import { preloadAutomationsEditorDialog } from './LazyAutomationsPageEditorDialog'
 import { nextAutomationListSort } from './listing/automation-list-view'
 import { ExternalAutomationUncheckedHostsLine } from './external/ExternalAutomationUncheckedHostsLine'
+import { externalAutomationScopes } from './external/external-automation-scope-client'
 import { externalAutomationScopeKey } from './external/external-automation-scope-keys'
 import { AUTOMATIONS_FLUSH_BAND_CLASS } from './use-automations-list-chrome'
 
@@ -107,10 +108,14 @@ export function AutomationsPageListPanel({
                   'auto.components.automations.AutomationsPage.19a6e30eae',
                   'Refresh automations'
                 )}
-                busy={isLoading}
+                busy={isLoading || list.scopedExternal.loading}
                 onRefresh={() => {
                   hostCatalog.refreshHosts()
-                  void pageRefresh.refresh()
+                  void pageRefresh.refresh({
+                    refreshExternalScopeKeys: externalAutomationScopes(
+                      list.externalScopeEntries
+                    ).map(externalAutomationScopeKey)
+                  })
                 }}
               />
               <RailPagePrimaryButton
@@ -154,9 +159,12 @@ export function AutomationsPageListPanel({
                   }
                 }
                 void pageRefresh.refresh({
-                  refreshExternalScopeKeys: list.scopedExternal.failures.map((failure) =>
-                    externalAutomationScopeKey(failure.scope)
-                  )
+                  // Why: forced probes never share a read, so repeated clicks would stack CLI processes.
+                  refreshExternalScopeKeys: list.scopedExternal.loading
+                    ? undefined
+                    : list.scopedExternal.failures.map((failure) =>
+                        externalAutomationScopeKey(failure.scope)
+                      )
                 })
               }}
             />
@@ -165,7 +173,7 @@ export function AutomationsPageListPanel({
           onRecoverHost={(action, entry) => {
             hostCatalog.recover(action, entry ?? list.displayCatalog.resolution.entry)
             if (action === 'retry') {
-              void pageRefresh.refresh()
+              void pageRefresh.refresh({ refreshExternalScopeKeys: [] })
             }
           }}
           sortedListItems={list.sortedListItems}

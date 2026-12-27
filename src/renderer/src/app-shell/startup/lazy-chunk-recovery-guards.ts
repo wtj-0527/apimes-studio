@@ -1,6 +1,8 @@
 // Keep the reload guard across landed reloads, but let a surviving document clear its own token.
 import { orcaIdPrefix } from '../../../../shared/branding/apimes-machine-names'
-const RELOAD_GUARD_KEY = `${orcaIdPrefix()}lazy-chunk-reload-attempted`
+// Why per build: a browser tab outlives many server updates, and each one needs its own reload.
+const reloadGuardKey = (): string =>
+  `${orcaIdPrefix()}lazy-chunk-reload-attempted:${APIMES_STUDIO_BUILD_COMMIT}`
 // Kept across the session up to MAX_RESTART_ATTEMPTS_PER_SESSION so reload-landed recovery cannot loop.
 const RESTART_GUARD_KEY = `${orcaIdPrefix()}lazy-chunk-restart-attempted`
 const MAX_RESTART_ATTEMPTS_PER_SESSION = 2
@@ -62,7 +64,7 @@ function removeStorageGuard(key: string): void {
 }
 
 export function readChunkReloadGuardState(): ReloadGuardState {
-  const entry = readStorageGuard(RELOAD_GUARD_KEY)
+  const entry = readStorageGuard(reloadGuardKey())
   if (!entry.ok) {
     // Blocked storage cannot prove prior recovery; refuse reload to prevent corrupt-chunk loops.
     return 'unavailable'
@@ -74,11 +76,11 @@ export function readChunkReloadGuardState(): ReloadGuardState {
 }
 
 export function markChunkReloadAttempted(): boolean {
-  return writeStorageGuard(RELOAD_GUARD_KEY)
+  return writeStorageGuard(reloadGuardKey())
 }
 
 export function clearChunkReloadGuard(): void {
-  removeStorageGuard(RELOAD_GUARD_KEY)
+  removeStorageGuard(reloadGuardKey())
 }
 
 export function readChunkRestartGuardState(): RestartGuardState {
@@ -103,7 +105,10 @@ export function markChunkRestartAttempted(): boolean {
   return true
 }
 
-type ReloadBreadcrumbName = 'lazy_chunk_reload' | 'lazy_chunk_reload_vetoed'
+type ReloadBreadcrumbName =
+  | 'lazy_chunk_reload'
+  | 'lazy_chunk_reload_vetoed'
+  | 'lazy_chunk_alternate_loaded'
 
 export function recordReloadBreadcrumb(
   name: ReloadBreadcrumbName,

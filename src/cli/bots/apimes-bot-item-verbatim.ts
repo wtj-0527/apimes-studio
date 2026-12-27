@@ -1,7 +1,7 @@
 // APIMes fork layer (docs/apimes/FORK.md): the CLI rebrands what it prints, but an item's words are
 // the owner's and bots', so "清理 Orca 残留" must read back as written.
 import { verbatim } from '../../shared/branding/apimes-brand'
-import type { BotItem, BotItemEvent, BotItemLinkView } from '../../shared/bots/bot-items'
+import type { BotItem, BotItemEvent, BotItemLinkView } from '../../shared/bots/items/bot-items'
 import type { BotItemsView } from './bot-item-cli-status'
 
 function asWritten(text: string): string

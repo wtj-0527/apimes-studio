@@ -53,9 +53,6 @@
     }
   },
   "bots": {
-    "folders": {
-      "hiddenByHost": "主機篩選條件隱藏了 {{name}}。"
-    },
     "github": {
       "account": {
         "descriptionOnHostPluralV2": "{{host}} 的 Bot 在 GitHub 上以這些帳號工作。每個 Bot 負責哪些儲存庫、什麼時候接手、誰能叫它，在它的連接器裡設定。",
@@ -127,21 +124,42 @@
         "unlinkNote": "此處的所有 bot 都會移出 {{place}}，並清除它們在那裡的 Linear 人員。沒有剩餘 Linear 工作區的 bot 會失去 Linear 喚醒。",
         "unlinkTitle": "取消連結 {{place}}？"
       }
+    },
+    "sendTask": {
+      "menu": "傳送給 bot…",
+      "moreWorkspaceActions": "更多工作區操作",
+      "notSent": "無法傳送給 {{bot}}。請再試一次。",
+      "note": "它要做什麼？",
+      "send": "傳送",
+      "title": "在新聊天中傳送給 bot",
+      "unavailable": "{{bot}} 目前無法接收此任務。請選擇其他 bot。"
     }
   },
   "components": {
     "native-chat": {
-      "question": {
-        "backToDraft": "返回草稿",
-        "full": "完整內容",
-        "less": "收合",
-        "question": "問題"
+      "movedProjectChat": {
+        "open": "在那裡新增聊天",
+        "text": "此專案已移至 {{distro}} 主機，因此新聊天會在那裡開始"
+      }
+    },
+    "workspace": {
+      "delete": {
+        "lostTexts": {
+          "chatDrafts_other": "將刪除 {{count}} 則未傳送的聊天訊息",
+          "keptFiles_other": "將刪除 {{count}} 個檔案中未儲存的編輯（所屬工作區已不存在）：{{files}}",
+          "savedTerminals_other": "將刪除 {{count}} 個終端機中已儲存的文字"
+        }
       }
     }
   },
   "connectors": {
     "callback": {
       "githubReturn": "返回應用程式查看 GitHub 授權結果"
+    }
+  },
+  "ephemeralVm": {
+    "errors": {
+      "recipeTrustMismatch": "配方 {{recipeId}} 在 orca.yaml 中已變更，需要核准後才能執行"
     }
   },
   "settings": {
@@ -152,11 +170,6 @@
     "navigation": {
       "browse": "瀏覽設定",
       "skip": "跳至設定內容"
-    }
-  },
-  "wslMove": {
-    "orchestrator": {
-      "distroReplacedWindowNotSaved": "未移動任何內容。請檢查所有視窗中未儲存的變更，分別備份各版本後再重試移至主機。"
     }
   }
 }

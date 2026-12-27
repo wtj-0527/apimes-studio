@@ -3,7 +3,7 @@ import { routeNativeChatHref } from '../../../../../../shared/native-chat/file-a
 import { isChatAttachmentStorePath } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
 import { NativeChatAttachmentPreview } from '../../media/files/NativeChatAttachmentPreview'
 import { NativeChatMarkdownImageOwnerContext } from '../../media/images/native-chat-markdown-image-owner'
-import { useNativeChatVisualOwner } from '../../media/visuals/native-chat-visual-owner'
+import { useNativeChatVisualOwner } from '../../../../lib/agent-session/tab-identity/native-chat-visual-owner'
 import {
   NativeChatFileOpenContext,
   NativeChatLinkClickContext

@@ -282,6 +282,9 @@ async function runScenario({ scenario, browser, origin, scripts, mockHost, artif
     if (frame.method === 'native.speech.act') {
       return { status: 'unsupported' }
     }
+    if (frame.method === 'native.share.inbox') {
+      return { batches: [] }
+    }
     if (frame.method === 'native.a11y.announce') {
       return { ok: true }
     }

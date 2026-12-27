@@ -11,7 +11,7 @@ import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrom
 import { useActiveEditorTransientDraft } from '@/components/diff-comments/active-diff-comment-drafts'
 import type { RuntimeFileReadArgs } from '@/runtime/files/runtime-file-client-types'
 import { BinaryFileDefaultAppButton } from './BinaryFileDefaultAppButton'
-import type { EditorTabViewStateOwner } from '@/components/editor/model-lifetime/retention/editor-view-state-cache'
+import type { EditorTabViewStateOwner } from '@/lib/editor/view-state/editor-view-state-cache'
 import { useMediaPlayback } from './use-media-playback'
 import { readVideoTabNotes, saveVideoTabNotes } from './video-tab-notes'
 

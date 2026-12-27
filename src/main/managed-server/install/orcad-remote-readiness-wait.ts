@@ -11,7 +11,8 @@ import {
   APIMES_DAEMON_READINESS_FILENAME,
   APIMES_DAEMON_READINESS_MAX_BYTES,
   APIMES_DAEMON_LAUNCH_MACHINE_COMMAND,
-  POSIX_NO_SUCH_PROCESS_CASE
+  POSIX_NO_SUCH_PROCESS_CASE,
+  posixKillZeroErrorCapture
 } from './orcad-remote-host-support'
 import {
   parseOrcadReadinessOutput,
@@ -48,7 +49,7 @@ function posixReadinessWaitCommand(
     // Fail early only on proven exit from the launching machine; shared homes and unverified PIDs must keep waiting.
     `apimes_studio_launch_here() { apimes_studio_recorded=$(cat ${pidMachine} 2>/dev/null) && [ -n "$apimes_studio_recorded" ] && [ "$apimes_studio_recorded" = "$(${APIMES_DAEMON_LAUNCH_MACHINE_COMMAND} 2>/dev/null)" ]; };`,
     `apimes_studio_launch_exited() { apimes_studio_launch_here || return 1; pid=$(cat ${pidFile} 2>/dev/null); case "$pid" in "" | *[!0-9]*) return 1;; esac;`,
-    `probe_error=$(LC_ALL=C kill -0 "$pid" 2>&1) || { case "$probe_error" in ${POSIX_NO_SUCH_PROCESS_CASE}) return 0;; esac; return 1; };`,
+    `probe_error=${posixKillZeroErrorCapture('"$pid"')} || { case "$probe_error" in ${POSIX_NO_SUCH_PROCESS_CASE}) return 0;; esac; return 1; };`,
     // A zombie has exited too. /proc first (minimal distros ship no ps, #65477); ps on macOS. State follows the last ") ".
     'if apimes_studio_launch_stat=$(cat "/proc/$pid/stat" 2>/dev/null); then apimes_studio_launch_stat=${apimes_studio_launch_stat##*") "};',
     'else apimes_studio_launch_stat=$(ps -o stat= -p "$pid" 2>/dev/null) || apimes_studio_launch_stat=; fi;',

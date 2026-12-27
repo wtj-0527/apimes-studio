@@ -9,7 +9,7 @@ import {
   FAKE_USER_SID
 } from '../../shared/secure-storage/windows-security-addon.test-fixture'
 import { hardenedDaclSddl } from '../../shared/secure-storage/windows-secure-dacl'
-import { credential, refreshedWithoutIdToken } from './native-account-test-fixtures'
+import { credential, refreshedWithoutIdToken } from './accounts/native-account-test-fixtures'
 
 const PANE_KEY = 'tab-1:11111111-1111-4111-8111-111111111111'
 let dir: string | undefined
@@ -45,10 +45,10 @@ async function setupFileStoreHost(existingDir?: string) {
   ] = await Promise.all([
     import('../../shared/app-lifecycle/app-environment'),
     import('../../shared/secure-storage/secret-store'),
-    import('./agy-account-selection'),
-    import('./native-account-host'),
-    import('./native-account-launch'),
-    import('./agy-terminal-authority')
+    import('./accounts/agy-account-selection'),
+    import('./accounts/native-account-host'),
+    import('./accounts/native-account-launch'),
+    import('./credentials/agy-terminal-authority')
   ])
 
   const secretStore = {
@@ -132,10 +132,10 @@ async function setupKeyringHost() {
     import('../../shared/app-lifecycle/app-environment'),
     import('../../shared/secure-storage/secret-store'),
     import('../../shared/secure-storage/windows-security-addon'),
-    import('./agy-account-selection'),
-    import('./native-account-host'),
-    import('./native-account-launch'),
-    import('./agy-terminal-authority')
+    import('./accounts/agy-account-selection'),
+    import('./accounts/native-account-host'),
+    import('./accounts/native-account-launch'),
+    import('./credentials/agy-terminal-authority')
   ])
 
   const fakeSecurity = createFakeWindowsSecurity()

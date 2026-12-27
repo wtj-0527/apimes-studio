@@ -5,9 +5,9 @@ import { SETTINGS_STORAGE_KEY, UI_STORAGE_KEY, writeJson } from '../web-storage'
 import { createWebSettingsApi } from './web-settings-api'
 import { getStoredSettings, writeStoredSettings } from './web-preferences-store'
 import {
-  resetUnsavedWebCohortsForTests,
   WEB_APP_RAIL_COHORT_STORAGE_KEY,
-  WEB_DEFAULTS_COHORT_STORAGE_KEY
+  WEB_DEFAULTS_COHORT_STORAGE_KEY,
+  WEB_NEW_MESSAGES_COHORT_STORAGE_KEY
 } from './web-defaults-cohort'
 
 let setItemSpy: MockInstance<Storage['setItem']> | null = null
@@ -28,7 +28,16 @@ describe('web app rail default cohort', () => {
     setItemSpy?.mockRestore()
     setItemSpy = null
     window.localStorage.clear()
-    resetUnsavedWebCohortsForTests()
+    // Frozen markers drop answers a failed write left in memory.
+    for (const key of [
+      WEB_DEFAULTS_COHORT_STORAGE_KEY,
+      WEB_APP_RAIL_COHORT_STORAGE_KEY,
+      WEB_NEW_MESSAGES_COHORT_STORAGE_KEY
+    ]) {
+      window.localStorage.setItem(key, 'new')
+    }
+    getStoredSettings()
+    window.localStorage.clear()
   })
 
   it('starts App rail and Activity Center off and the sidebar Mobile item off for a new browser, and keeps a later opt-in', async () => {

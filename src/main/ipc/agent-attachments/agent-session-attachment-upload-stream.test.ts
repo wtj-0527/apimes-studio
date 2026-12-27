@@ -8,20 +8,31 @@ import { CHAT_UPLOAD_LIMITS } from '../../../shared/agent-session/agent-session-
 import { setMainUiLanguage, translateMain } from '../../i18n/main-i18n'
 import { AgentSessionAttachmentStore } from '../../native-chat/agent-session-attachments/agent-session-attachment-store'
 import { receiveAttachmentUploadStream } from '../../native-chat/agent-session-attachments/agent-session-attachment-upload-stream-receiver'
-import { advanceRuntimeEnvironmentTransportGeneration } from '../runtime-environments/connections/runtime-environment-transport-generation'
+import { advanceRuntimeEnvironmentTransportGeneration } from '../../runtime/environments/connections/runtime-environment-transport-generation'
 import {
-  uploadBufferToAgentSessionAttachments,
+  uploadPasteToAgentSessionAttachments,
   uploadExternalPathsToAgentSessionAttachments
 } from './agent-session-attachment-upload'
 
 const transport = vi.hoisted(() => ({ call: vi.fn(), subscribe: vi.fn() }))
-vi.mock('../runtime-environments/requests/runtime-environment-transport-routing', () => ({
+vi.mock('../../runtime/environments/requests/runtime-environment-transport-routing', () => ({
   callRuntimeEnvironment: transport.call,
   subscribeRuntimeEnvironment: transport.subscribe
 }))
 vi.mock('../../../shared/remote-runtime/host-store/runtime-environment-store', () => ({
-  resolveEnvironment: async () => ({ runtimeId: 'host-process', pairingRevision: 1 })
+  resolveEnvironment: async () => ({ id: 'server', runtimeId: 'host-process', pairingRevision: 1 })
 }))
+
+type PasteTarget = Parameters<typeof uploadExternalPathsToAgentSessionAttachments>[0]
+const uploadBuffer = (target: PasteTarget, name: string, bytes: Buffer) =>
+  uploadPasteToAgentSessionAttachments(
+    target,
+    target.environmentId,
+    target.userDataPath,
+    bytes,
+    name,
+    target.translate
+  )
 
 const roots: string[] = []
 afterEach(async () => {
@@ -138,7 +149,7 @@ it('commits exact binary file bytes with at most 2 MiB awaiting a disk acknowled
 it('discards a buffer upload when all bytes arrive but the final event is lost', async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const { root, target, hostEnded } = await connectStore({ dropEnd: true })
-  const result = uploadBufferToAgentSessionAttachments(target, 'paste.png', randomBytes(262_157))
+  const result = uploadBuffer(target, 'paste.png', randomBytes(262_157))
   const timedOut = expect(result).rejects.toThrow('The host stopped receiving the attachment.')
   await hostEnded
   await vi.advanceTimersByTimeAsync(60_000)
@@ -150,14 +161,14 @@ it('localizes streamed attachment upload and over-limit errors via main UI langu
   const { path, target } = await connectStore()
   const localizedTarget = { ...target, translate: translateMain }
   const runStreamFailure = async (
-    uploadTarget: Parameters<typeof uploadBufferToAgentSessionAttachments>[0],
+    uploadTarget: PasteTarget,
     trigger: (callbacks: { onEvent: (event: unknown) => void; onClose: () => void }) => void
   ): Promise<string> => {
     transport.subscribe.mockImplementationOnce(async (_p, _id, _m, _params, _ms, callbacks) => {
       queueMicrotask(() => trigger(callbacks))
       return { requestId: 'upload-stream', sendBinary: () => true, close: () => {} }
     })
-    return uploadBufferToAgentSessionAttachments(uploadTarget, 'paste.png', Buffer.from('ok')).then(
+    return uploadBuffer(uploadTarget, 'paste.png', Buffer.from('ok')).then(
       () => {
         throw new Error('expected upload failure')
       },
@@ -201,11 +212,7 @@ it('localizes streamed attachment upload and over-limit errors via main UI langu
       close: () => {}
     }
   })
-  const stalled = uploadBufferToAgentSessionAttachments(
-    localizedTarget,
-    'paste.png',
-    Buffer.from('ok')
-  )
+  const stalled = uploadBuffer(localizedTarget, 'paste.png', Buffer.from('ok'))
   const stalledMessage = expect(stalled).rejects.toThrow(
     'ホストが添付ファイルの受信を停止しました。'
   )

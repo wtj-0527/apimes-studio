@@ -37,6 +37,10 @@ export async function settleMobileRuntimeCapabilities(
       return
     }
     if (!response.ok) {
+      if (response.error.code === 'phone_pass_required') {
+        // It serves this phone nothing yet, so this is no connection; the next dial tries a pass again.
+        throw new Error(response.error.code)
+      }
       console.warn('[net] mobile capability negotiation unavailable', response.error.code)
       return
     }
@@ -50,7 +54,8 @@ export function negotiateMobileRuntimeCapabilities(args: {
   onReady: () => void
   onFailure: () => void
 }): void {
-  void settleMobileRuntimeCapabilities(args.sendRequest, args.hostId)
+  const settle = () => settleMobileRuntimeCapabilities(args.sendRequest, args.hostId)
+  void settle()
     .then(() => {
       if (args.current()) {
         args.onReady()

@@ -1,5 +1,5 @@
 import type { BotMascotId } from '../bot-avatar'
-import type { BotAvatarOutfit } from '../bots/bot-avatar-outfit'
+import type { BotAvatarOutfit } from '../bots/avatars/bot-avatar-outfit'
 import type { Point } from './desktop-pet'
 
 export type Side = 'left' | 'right'

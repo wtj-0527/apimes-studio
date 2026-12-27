@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Bot } from '../../shared/bot-types'
 import { setApimesUpstreamTestMode } from '../../shared/branding/apimes-fork-mode'
 import { automationDeadlinePrompt } from '../automations/automation-event-prompt'
-import { generatedBotHomeFiles } from '../bots/bot-home'
+import { generatedBotHomeFiles } from '../bots/workspaces/bot-home'
 import { lookAroundCommandRefusal } from '../bots/bot-look-around-policy'
-import { prepareTidyUpFormat } from '../bots/bot-memory-tidy-up-format'
-import { quotedBotMemory } from '../bots/bot-preamble'
+import { prepareTidyUpFormat } from '../bots/soul-memory/bot-memory-tidy-up-format'
+import { quotedBotMemory } from '../bots/turns/bot-preamble'
 
 beforeEach(() => setApimesUpstreamTestMode(false))
 afterEach(() => setApimesUpstreamTestMode(true))
@@ -74,6 +74,8 @@ describe('bot agent text', () => {
   })
 
   it("says an automation's deadline in this app's name", () => {
-    expect(automationDeadlinePrompt('Check CI', 0, false)).toContain('[APIMes Studio: it is ')
+    expect(automationDeadlinePrompt('Check CI', 0, false)).toContain(
+      '[APIMes Studio: this was due '
+    )
   })
 })

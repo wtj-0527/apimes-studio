@@ -10,7 +10,7 @@ import { reconcileSourceControlSettingsUpdate } from '../persistence/applying-se
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import { getDefaultSettings } from '../../shared/orca-profiles/constants'
 
-vi.mock('../startup/shell-environment/login-shell-environment', () => ({
+vi.mock('../shell-environment/login-shell-environment', () => ({
   captureLoginShellEnvironment: async () => ({ env: process.env })
 }))
 

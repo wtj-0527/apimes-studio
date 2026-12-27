@@ -9,7 +9,7 @@ import type { StoreRuntimeState } from '../store-runtime-state'
 import * as cohorts from './new-profile-cohort-seeds'
 export function captureAudience(
   savedProfile: unknown,
-  runtime: Pick<StoreRuntimeState, 'loadNeedsSave'>
+  runtime: Pick<StoreRuntimeState, 'load'>
 ): ChatUiLaunchTipAudience {
   const saved = isPlainRecord(savedProfile) ? savedProfile.chatUiLaunchTipAudience : undefined
   const kept = saved === undefined ? null : parseChatUiLaunchTipAudience(saved)
@@ -17,7 +17,7 @@ export function captureAudience(
     return kept
   }
   // Persist this decision before later settings changes can alter the apparent audience.
-  runtime.loadNeedsSave = true
+  runtime.load.requestSave()
   if (!isPlainRecord(savedProfile) || cohorts.isTelemetryOnlyProfile(savedProfile)) {
     return NEW_PROFILE_CHAT_UI_LAUNCH_TIP_AUDIENCE
   }

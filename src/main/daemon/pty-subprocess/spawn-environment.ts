@@ -244,6 +244,8 @@ export function finalizeDaemonPtyEnvironment(
     if (
       upper === 'APIMES_STUDIO_AGENT_HOOK_NODE' ||
       upper === 'APIMES_STUDIO_TERMINAL_HOST_BIN' ||
+      upper === 'APIMES_STUDIO_APPIMAGE_GENERATION_ROOT' ||
+      upper === 'APIMES_STUDIO_APPIMAGE_APP_VERSION' ||
       upper === 'APIMES_STUDIO_APP_RESOURCES_PATH'
     ) {
       delete env[key]

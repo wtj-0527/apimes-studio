@@ -1,8 +1,8 @@
 // The notice Home Chat gets when a side chat's (or a replaced Home Chat's) active work moves to it.
 import { verbatim } from '../../shared/branding/apimes-brand'
 import { appMailInOwnName } from '../../shared/orchestration/mailbox/mail-text-as-written'
-import { clipTitle } from './bot-side-chat-active-runs'
-import type { BotItemRecord } from './bot-items-schema'
+import { clipTitle } from './runs/bot-side-chat-active-runs'
+import type { BotItemRecord } from './items/bot-items-schema'
 
 export type SideChatHandoverMailInput = {
   chatId: string
@@ -38,7 +38,7 @@ export function sideChatHandoverMail(input: SideChatHandoverMailInput): {
       ? `Handed over ${runCount} active ${runCount === 1 ? 'Run' : 'Runs'} with pending worker mail or questions.`
       : ''
   const lead = isRep
-    ? `Your previous Home Chat (${label}) was replaced. Its active orchestration Runs and chat-bound waits were handed over here.`
+    ? `Your previous Home Chat (${label}) was replaced. Its active orchestration Runs, chat-bound waits and open incoming requests were handed over here.`
     : `Side chat ${label} was ${reason}. Orca handed its custody over to Home Chat, so worker reports, item mail, and linked waits now route here.`
   const aLine = automations.length
     ? `Active waits/automations routed here: ${automations.map((a) => quoted(clipTitle(a.name) ?? a.id)).join(', ')}.`

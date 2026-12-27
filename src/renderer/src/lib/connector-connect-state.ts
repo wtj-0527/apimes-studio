@@ -58,7 +58,7 @@ export async function startConnectorConnect(
     onOpened?: (destination: HttpLinkDestination) => void
     /** GitHub: the trip adds access, for `workspace` if named (see ConnectorConnectStartRequest). */
     addAccess?: { workspace?: string }
-    /** A host too old to add access: the trip is dropped before its page opens. */
+    /** A host too old to add access, or to return it to this browser: no sign-in page opens. */
     onOlderHost?: () => void
   } = {}
 ): Promise<void> {
@@ -83,7 +83,14 @@ export async function startConnectorConnect(
       FAILED.error
     )
     if (!resolved.ok) {
-      await settle(hostId, source, request, resolved)
+      const older = resolved.olderHost && request === trip.latest ? options.onOlderHost : undefined
+      await settle(
+        hostId,
+        source,
+        request,
+        older ? { ok: false, error: trips.CONNECTOR_TRIP_CANCELLED } : resolved
+      )
+      older?.()
       return
     }
     if (request !== trip.latest) {

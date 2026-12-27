@@ -3,7 +3,7 @@
 import { useContext, useState, type ReactNode } from 'react'
 import { Pressable, Text, View, type Insets } from 'react-native'
 import { ChevronRight } from '../../../../components/icons/app-icons'
-import type { BotItemNoteView } from '../../../../../../src/shared/bots/bot-item-note'
+import type { BotItemNoteView } from '../../../../../../src/shared/bots/items/bot-item-note'
 import { BotChatOpenContext } from '../../../../bots/items/bot-item-open'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { triggerError, triggerSelection } from '../../../../platform/haptics/haptics'

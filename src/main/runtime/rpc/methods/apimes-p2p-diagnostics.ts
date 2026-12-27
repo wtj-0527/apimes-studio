@@ -30,6 +30,7 @@ export const APIMES_P2P_DIAGNOSTICS_METHODS = [
     name: 'p2pDiagnostics.sessionV1',
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: P2pDiagnosticsOpenParams,
     handler: async ({ offerSdp }, ctx) => {
       const id = ownerPhoneId(ctx)
@@ -43,6 +44,7 @@ export const APIMES_P2P_DIAGNOSTICS_METHODS = [
     name: P2P_DIAGNOSTICS_OPEN_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: P2pDiagnosticsOpenParams,
     handler: async ({ sessionId, offerSdp, download }, ctx): Promise<P2pDiagnosticsOpenResult> => {
       const deviceId = ownerPhoneId(ctx)
@@ -104,6 +106,7 @@ export const APIMES_P2P_DIAGNOSTICS_METHODS = [
     name: P2P_DIAGNOSTICS_CLOSE_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: P2pDiagnosticsCloseParams,
     handler: async ({ sessionId }, ctx) => {
       const deviceId = ownerPhoneId(ctx)
@@ -122,6 +125,7 @@ export const APIMES_P2P_DIAGNOSTICS_METHODS = [
     name: P2P_DIAGNOSTICS_RELAY_CHUNK_METHOD,
     permission: 'workspace',
     share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: P2pDiagnosticsRelayChunkParams,
     handler: async ({ length, binaryReplyId }, { sendBinary }) =>
       replyFileChunk(

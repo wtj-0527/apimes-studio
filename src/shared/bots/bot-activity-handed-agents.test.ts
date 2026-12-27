@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AGENT_SESSION_RESTART_WORK_CONTINUATION_MESSAGE } from '../agent-session/lifecycle/stopping/agent-session-restart-continuation'
-import { handedAgentRows, type BotHandedAgentObservation } from './bot-activity-handed-agents'
+import { handedAgentRows, type BotHandedAgentObservation } from './work/bot-activity-handed-agents'
 
 const agent = (
   entry: Partial<BotHandedAgentObservation['entry']>,

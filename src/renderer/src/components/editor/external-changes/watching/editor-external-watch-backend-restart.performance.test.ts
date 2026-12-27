@@ -15,10 +15,10 @@ import type { FileWatchSnapshot } from '../../../../../../shared/file-watch/file
 import type { FsChangedPayload } from '../../../../../../shared/file-watch/filesystem-change-event'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { useSourceControlWatchConsumer } from './source-control-watch-consumers'
+import { useSourceControlWatchConsumer } from '../../../../lib/editor/external-changes/watching/source-control-watch-consumers'
 import { VISIBLE_FILE_WATCH_DELAY_MS, VisibleFileWatches } from './editor-visible-file-watches'
-import type { VisibleFileWatchTarget } from './editor-visible-file-watch-targets'
-import { __resetLocalWatchPauseStoreForTests } from '../reload-from-disk/editor-watch-pause-store'
+import type { VisibleFileWatchTarget } from '../../../../lib/editor/external-changes/watching/editor-visible-file-watch-targets'
+import { __resetLocalWatchPauseStoreForTests } from '../../../../lib/editor/external-changes/editor-watch-pause-store'
 
 const initial = useAppStore.getState()
 const readyListeners = new Set<(incarnation: string) => void>()

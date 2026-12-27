@@ -91,7 +91,7 @@ vi.mock('../main-process-state', () => ({
   }
 }))
 
-vi.mock('../../bots/bot-subsystems', async () => {
+vi.mock('../../bots/core/bot-subsystems', async () => {
   const { ConnectorCloud } = await import('../../connector-cloud/connector-cloud')
   return {
     installConnectorHost: ({ isFenced, userDataPath }: ConnectorHostOptions) => {
@@ -168,7 +168,7 @@ vi.mock('../../orca-profiles/managed-policy/managed-policy-state', () => ({
   isSignInRequiredByManagedPolicy: () => false
 }))
 vi.mock('../quit/app-relaunch', () => ({ relaunchApp: () => {} }))
-vi.mock('../../ipc/browser/desktop-browser-bridge-reconcile', () => ({
+vi.mock('../../runtime/desktop-browser-bridge/desktop-browser-bridge-reconcile', () => ({
   disposeDesktopBrowserBridgeControl: () => {}
 }))
 vi.mock('../../tray/system-tray', () => ({ destroySystemTray: () => {} }))
@@ -193,7 +193,7 @@ vi.mock('../../agent-hooks/server/agent-hook-server', () => ({
   agentHookServer: { stop: () => {} }
 }))
 vi.mock('../../ipc/ssh/ssh-shutdown-drain', () => ({ beginSshShutdown: async () => {} }))
-vi.mock('../../ipc/pty/provider/kill-all', () => ({ killAllPty: () => {} }))
+vi.mock('../../providers/pty/kill-all', () => ({ killAllPty: () => {} }))
 vi.mock('../../daemon/providers/lifecycle/daemon-provider-state', () => ({
   disconnectDaemon: async () => {},
   shutdownDaemon: async () => {}

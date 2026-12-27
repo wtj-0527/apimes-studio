@@ -1,7 +1,10 @@
 import { createElement } from 'react'
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { botChatFoldKey, type BotChatTreeChat } from '../../../src/shared/bots/bot-chat-tree'
+import {
+  botChatFoldKey,
+  type BotChatTreeChat
+} from '../../../src/shared/bots/chat-tree/bot-chat-tree'
 import { chatPaneKey } from '../../../src/shared/agent-session/view/chat-pane-address'
 import type { Worktree } from '../worktree/workspace-list/workspace-list-types'
 import { hostBotChatItems } from './host-bot-chat-items'

@@ -3,6 +3,7 @@ import { Loader2, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { advanceServerRemoval, serverRemovalStep, type ServerRemovalState } from './server-removal'
 import { useTranslate } from '@/i18n/use-translate'
+import { ServerUnsavedTextsNotice } from '../../../sidebar/host-lifecycle/ServerUnsavedTextsNotice'
 import { Button } from '../../../ui/button'
 import {
   Dialog,
@@ -12,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '../../../ui/dialog'
+import { DialogError } from '../../../ui/dialog-parts'
 
 export function RuntimeEnvironmentSwitchDialog({
   pendingSwitchValue,
@@ -35,38 +37,38 @@ export function RuntimeEnvironmentSwitchDialog({
   const t = useTranslate()
   return (
     <Dialog open={pendingSwitchValue !== null} onOpenChange={onOpenChange}>
-      <DialogContent
-        className="max-w-sm sm:max-w-sm"
-        showCloseButton={false}
-        onCloseAutoFocus={onCloseAutoFocus}
-      >
+      <DialogContent size="confirm" scrollable onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
-          <DialogTitle className="text-sm">
+          <DialogTitle>
             {t('auto.components.settings.RuntimeEnvironmentsPane.6f303a89a3', 'Switch server')}
           </DialogTitle>
-          <DialogDescription>
-            {t(
-              'auto.components.settings.RuntimeEnvironmentsPane.b2290ed203',
-              'Orca will focus this host and load its projects. Existing terminals and browser tabs on other hosts stay alive.'
-            )}
+          <DialogDescription asChild>
+            <div className="space-y-3">
+              <p>
+                {t(
+                  'auto.components.settings.RuntimeEnvironmentsPane.b2290ed203',
+                  'Orca will focus this host and load its projects. Existing terminals and browser tabs on other hosts stay alive.'
+                )}
+              </p>
+              {pendingSwitchValue ? (
+                <div className="rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-xs">
+                  <div>
+                    {t('auto.components.settings.RuntimeEnvironmentsPane.05e0fc3ebf', 'Switch to')}
+                  </div>
+                  <div className="mt-0.5 font-medium break-words text-foreground">
+                    {getEnvironmentLabel(pendingSwitchValue)}
+                  </div>
+                </div>
+              ) : null}
+            </div>
           </DialogDescription>
         </DialogHeader>
-        {pendingSwitchValue ? (
-          <div className="rounded-md border border-border/70 bg-muted/35 px-3 py-2 text-xs">
-            <div className="text-muted-foreground">
-              {t('auto.components.settings.RuntimeEnvironmentsPane.05e0fc3ebf', 'Switch to')}
-            </div>
-            <div className="mt-0.5 truncate font-medium">
-              {getEnvironmentLabel(pendingSwitchValue)}
-            </div>
-          </div>
-        ) : null}
-        {switchError ? <p className="text-sm text-destructive">{switchError}</p> : null}
+        {switchError ? <DialogError>{switchError}</DialogError> : null}
         <DialogFooter>
-          <Button variant="outline" onClick={onCancel} disabled={switchingValue !== null}>
+          <Button variant="outline" size="sm" onClick={onCancel} disabled={switchingValue !== null}>
             {t('auto.components.settings.RuntimeEnvironmentsPane.af53761f31', 'Cancel')}
           </Button>
-          <Button onClick={onConfirm} disabled={switchingValue !== null}>
+          <Button size="sm" onClick={onConfirm} disabled={switchingValue !== null}>
             {switchingValue !== null ? <Loader2 className="animate-spin" /> : null}
             {t('auto.components.settings.RuntimeEnvironmentsPane.d2e00809e4', 'Switch')}
           </Button>
@@ -78,6 +80,7 @@ export function RuntimeEnvironmentSwitchDialog({
 
 export function RuntimeEnvironmentRemoveDialog(
   props: ServerRemovalState & {
+    environmentId: string
     name: string
     onClose: () => void
   }
@@ -179,6 +182,9 @@ export function RuntimeEnvironmentRemoveDialog(
             {description}
           </DialogDescription>
         </DialogHeader>
+        {step === 'switch' ? null : (
+          <ServerUnsavedTextsNotice environmentId={props.environmentId} />
+        )}
         {failed ? (
           <p role="alert" className="text-sm text-destructive">
             {step === 'switch'

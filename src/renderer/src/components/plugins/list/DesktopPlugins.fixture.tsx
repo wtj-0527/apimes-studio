@@ -3,7 +3,7 @@ import { setRendererUiLanguage } from '@/i18n/i18n'
 import { DesktopPlugins } from './DesktopPlugins'
 import type { ComputerPlugins, DesktopPlugin } from './desktop-plugins'
 import { PluginInstallConsent } from '../review/PluginInstallConsent'
-import { pluginTrust } from '../presentation/plugin-access-profile'
+import { pluginTrust } from '../../../store/plugins/installation/plugin-access-profile'
 import { Button } from '../../ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 function plugin(name: string, description: string): DesktopPlugin {

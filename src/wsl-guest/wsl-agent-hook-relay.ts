@@ -28,6 +28,8 @@ import {
 import { errorMessage } from '../shared/errors/error-message'
 
 async function main(): Promise<void> {
+  // Non-AOT standalone orcad launches this script with BUN_BE_BUN=1; strip it before spawning child CLIs.
+  delete process.env.BUN_BE_BUN
   const windowsPort = Number(process.env.APIMES_STUDIO_AGENT_HOOK_PORT ?? '')
   const token = process.env.APIMES_STUDIO_AGENT_HOOK_TOKEN ?? ''
   if (!Number.isInteger(windowsPort) || windowsPort <= 0 || token.length === 0) {

@@ -11,9 +11,9 @@ import {
 } from './pet-model-ids'
 import { apimesBundledPet } from './apimes-bundled-pets'
 
-export { DEFAULT_PET_ID, GREMLIN_PET_ID, OPENCODE_PET_ID, isBundledPetId, type BundledPetId }
+export { isBundledPetId }
 
-export type BundledPet = {
+type BundledPet = {
   id: BundledPetId
   label: string
   url: string

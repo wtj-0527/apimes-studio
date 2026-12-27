@@ -116,30 +116,32 @@ function NoticeRow({ notice }: { notice: NativeChatComposerNotice }): React.JSX.
             isHostWarning && 'text-destructive'
           )}
         />
-        <p
-          className={cn(
-            'min-w-0 flex-1 select-text py-px leading-5 [overflow-wrap:anywhere]',
-            'text-muted-foreground',
-            isError && 'text-foreground',
-            isHostWarning && 'text-destructive'
-          )}
-        >
-          {notice.content ?? notice.text}
-        </p>
-        {notice.secondaryAction ? (
-          // Same size as the action beside it (Install is a large primary button), outlined.
-          <Button
-            type="button"
-            variant="outline"
-            size={notice.action?.primary ? 'lg' : 'xs'}
-            className={cn('shrink-0', notice.action?.primary && 'h-auto min-h-10')}
-            disabled={notice.secondaryAction.disabled}
-            onClick={notice.secondaryAction.onClick}
+        <div className="flex min-w-0 flex-1 flex-wrap items-start gap-2">
+          <p
+            className={cn(
+              'min-w-0 flex-1 basis-56 select-text py-px leading-5 [overflow-wrap:anywhere]',
+              'text-muted-foreground',
+              isError && 'text-foreground',
+              isHostWarning && 'text-destructive'
+            )}
           >
-            {notice.secondaryAction.label}
-          </Button>
-        ) : null}
-        {notice.action ? <NoticeAction {...notice.action} /> : null}
+            {notice.content ?? notice.text}
+          </p>
+          {notice.secondaryAction ? (
+            // Same size as the action beside it (Install is a large primary button), outlined.
+            <Button
+              type="button"
+              variant="outline"
+              size={notice.action?.primary ? 'lg' : 'xs'}
+              className={cn('shrink-0', notice.action?.primary && 'h-auto min-h-10')}
+              disabled={notice.secondaryAction.disabled}
+              onClick={notice.secondaryAction.onClick}
+            >
+              {notice.secondaryAction.label}
+            </Button>
+          ) : null}
+          {notice.action ? <NoticeAction {...notice.action} /> : null}
+        </div>
         {notice.onDismiss ? (
           <Button
             type="button"

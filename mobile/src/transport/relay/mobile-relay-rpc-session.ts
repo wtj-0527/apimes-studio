@@ -103,18 +103,15 @@ export function connectMobileRelayRpcSession(args: {
       dialStage.advance('handshaking')
       publishState('handshaking')
     },
-    onReadyAccepted: () => {
-      // Pipeline capabilities (counter 1) and pairing.getEndpoints (counter 2) right behind e2ee_auth (counter 0).
-      void resumeConfirmation.start()
-    },
+    // Pipeline capabilities (counter 1) and pairing.getEndpoints (counter 2) right behind e2ee_auth (counter 0).
+    onReadyAccepted: resumeConfirmation.startEarly,
     onAuthenticated: () => {
       keyAuth?.onAuthenticated()
-      if (!resumeConfirmation.isStarted()) {
-        void resumeConfirmation.start()
-      }
-      lastConnectedAt = Date.now()
-      livenessWatchdog.start(livenessIdentity)
-      publishState('connected')
+      resumeConfirmation.startAuthenticated(() => {
+        lastConnectedAt = Date.now()
+        livenessWatchdog.start(livenessIdentity)
+        publishState('connected')
+      })
     },
     onText: (plaintext) => {
       noteInbound()

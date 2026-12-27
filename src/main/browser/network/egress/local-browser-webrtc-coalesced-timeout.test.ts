@@ -4,8 +4,8 @@ import { app, session } from 'electron'
 import { APIMES_STUDIO_BROWSER_PARTITION } from '../../../../shared/browser/browser-session-partition'
 import { PROXY_PROBE_URL } from '../../../network/proxy-policy-resolution'
 import { applyProxySettingsToSession } from '../../../network/proxy-settings'
+import { FOCUS_REVERIFY_COOLDOWN_MS } from './local-browser-webrtc-session-state'
 import {
-  FOCUS_REVERIFY_COOLDOWN_MS,
   reverifyLocalBrowserWebRtcPolicies,
   syncLocalBrowserWebRtcPolicyForGuest
 } from './local-browser-webrtc-policy'

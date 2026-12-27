@@ -370,6 +370,7 @@ export function RuntimeServerRow({
       />
       {removeOpen ? (
         <RuntimeEnvironmentRemoveDialog
+          environmentId={environment.id}
           name={paired ? computer.computerTitle : environment.name}
           active={isActive}
           managed={Boolean(deployment)}

@@ -242,10 +242,10 @@
         "chatFrom": "{{chat}} · from {{source}}",
         "kept": "APIMes · {{chat}} wrote over it",
         "owner": "You, in Settings",
+        "cli": "From the Orca CLI",
         "bot": "Forget, from {{chat}}",
         "undo": "Undo",
-        "tidyUp": "Tidy-up · Undo puts back all of its MEMORY.md changes",
-        "cli": "From the Orca CLI"
+        "tidyUp": "Tidy-up · Undo puts back all of its MEMORY.md changes"
       },
       "githubStatus": {
         "notInstalled": "APIMes not installed",
@@ -354,8 +354,6 @@
       "title": "Updates",
       "updateAll": "Update all",
       "doneNote": "Updated rows leave the list next time you open this screen.",
-      "installingVersion": "Installing {{version}}…",
-      "restartReconnect": "Restarting the desktop app. Reconnecting automatically…",
       "updatingTo": "Updating to {{version}}…",
       "hide": "Hide",
       "version": "Version",
@@ -391,6 +389,7 @@
       "serverUpdateAnyway": "Update {{server}} anyway?",
       "updateAnyway": "Update anyway",
       "notNow": "Not now",
+      "updateAnywayLegacyChats": "Current chats and terminals can keep running. This older server could interrupt messages sent during the update. Wait until it finishes to send more.",
       "updateAnywayUncounted": "APIMes couldn’t count the terminals on this host. The update goes ahead only if no terminal daemon is running there, and any terminals APIMes’s server runs itself will end.",
       "updateAnywayCounted": "Terminals are running on this host. They keep running through the update, and their panes reconnect when APIMes’s server restarts.",
       "serverUpdatedTo": "{{server}} updated to {{version}}",
@@ -405,7 +404,8 @@
         "serveNotSupervised": "This apimes serve process was not started by an update-capable supervisor. Keep it running and update APIMes through its service manager.",
         "serveUpdateIncomplete": "The server update did not complete: {{reason}}"
       },
-      "updateAnywayLegacyChats": "Current chats and terminals can keep running. This older server could interrupt messages sent during the update. Wait until it finishes to send more."
+      "installingVersion": "Installing {{version}}…",
+      "restartReconnect": "Restarting the desktop app. Reconnecting automatically…"
     },
     "updateNotice": {
       "toast": "Needs a newer APIMes on {{host}}",
@@ -515,14 +515,14 @@
       "predictiveEchoStyle": "Predicted text style"
     },
     "pairing": {
+      "codeExpired": "This pairing code is no longer valid. Get a new code on your computer.",
       "wrongLink": "Scan a mobile pairing code on your computer.",
       "noRelay": "Could not connect to the relay.",
       "noReply": "Your computer did not respond.",
       "retrying": "Slow network. Retrying…",
       "retry": "Retry",
       "computer": "This computer",
-      "relayBusy": "Relay is busy. Try again shortly.",
-      "codeExpired": "This pairing code is no longer valid. Get a new code on your computer."
+      "relayBusy": "Relay is busy. Try again shortly."
     }
   },
   "appMove": {
@@ -710,7 +710,6 @@
     }
   },
   "diagnostics": {
-    "feedbackDisabled": "Feedback submission is disabled.",
     "connectionDiagnosticsView": {
       "stateWithAttempt": "{{state}} · attempt {{attempts}}",
       "copyReport": "Copy report",
@@ -898,6 +897,7 @@
       "cannotReachTailscale": "Cannot reach {{host}} — check Tailscale",
       "cannotReach": "Cannot reach {{host}}"
     },
+    "feedbackDisabled": "Feedback submission is disabled.",
     "p2p": {
       "run": "Test P2P direct connection",
       "running": "Testing P2P…",
@@ -924,14 +924,14 @@
       "openAiCompatibleLabel": "OpenAI-compatible",
       "inUseNeedsUpdate": "Dictation is already in use on another device. {{update}} to dictate from both.",
       "connectionTooSlow": "Connection is too slow for voice dictation. Try again when the connection improves.",
-      "doubaoNeedsKey": "Needs a Doubao key",
-      "doubaoMeta": "Doubao API · live text",
-      "doubaoLabel": "Doubao",
       "modelInUse": "This speech model is busy. Wait a moment and try again.",
       "modelNotDownloadable": "This speech model cannot be downloaded.",
       "modelUnknown": "This speech model is no longer available.",
       "modelNotDeletable": "This speech model cannot be deleted.",
-      "dictationUnavailable": "Voice dictation is unavailable right now."
+      "dictationUnavailable": "Voice dictation is unavailable right now.",
+      "doubaoNeedsKey": "Needs a Doubao key",
+      "doubaoMeta": "Doubao API · live text",
+      "doubaoLabel": "Doubao"
     },
     "controls": {
       "start": "Dictate",
@@ -991,11 +991,6 @@
     }
   },
   "home": {
-    "replies": {
-      "heading": "Needs you",
-      "seeAll": "See all",
-      "addComputer": "Add computer"
-    },
     "appUpdateCard": {
       "title": "APIMes {{version}} is available",
       "updateAccessibilityLabel": "APIMes {{version}} is available, tap to update",
@@ -1049,10 +1044,10 @@
     "tabs": {
       "automations": "Automations",
       "feed": "Feed",
-      "navigationSessions": "Agents",
       "agents": "Agents",
       "bots": "Bots",
       "sessions": "Sessions",
+      "navigationSessions": "Agents",
       "computers": "Computers"
     },
     "usage": {
@@ -1065,14 +1060,8 @@
       "addAccountsOnComputer": "Add accounts in APIMes on your computer, in Settings → Accounts.",
       "openComputerAccountsHint": "Opens this computer’s accounts"
     },
-    "activeAgents": {
-      "heading": "Active",
-      "nothingRunning": "Nothing running",
-      "seeAll": "See all agents"
-    },
     "bots": {
       "noBotsTitle": "No bots yet",
-      "seeAll": "See all bots",
       "offOneBody": "To turn them on, open APIMes on {{host}} and go to Settings › Bots › Enable bots.",
       "offServerBody": "To turn them on, open APIMes on {{desktop}} and go to Settings › Bots › Enable bots on {{host}}.",
       "offManyTitle": "Bots are off on your computers",
@@ -1090,10 +1079,6 @@
       "pairComputer": "Pair a computer to see its bots here.",
       "needsNewerOrca": "Bots need a newer version.",
       "search": "Search bots",
-      "filterNeedsYou": "Needs you only",
-      "filterPaused": "Paused",
-      "filterPausedLabel": "Show paused bots",
-      "clearSearchAndFilters": "Clear search and filters",
       "newGroupOn": "New group on",
       "new": "New bot or group",
       "loading": "Loading bots…",
@@ -1103,7 +1088,12 @@
       "pairTitle": "Bots on your phone",
       "firstBody": "Start with a template or describe what you want your bot to do.",
       "discoveryFailed": "Couldn’t load the servers on {{host}}.",
-      "readFailed": "Couldn’t load bots on {{host}}."
+      "readFailed": "Couldn’t load bots on {{host}}.",
+      "seeAll": "See all bots",
+      "filterNeedsYou": "Needs you only",
+      "filterPaused": "Paused",
+      "filterPausedLabel": "Show paused bots",
+      "clearSearchAndFilters": "Clear search and filters"
     },
     "computers": {
       "pairComputer": "Pair a computer",
@@ -1135,11 +1125,6 @@
     "more": {
       "artifacts": "Artifacts"
     },
-    "fleet": {
-      "summary": "{{online}} of {{count}} computers online",
-      "showAll": "All computers",
-      "all": "All"
-    },
     "feed": {
       "ask": {
         "plan": "Plan ready for your review",
@@ -1154,6 +1139,21 @@
         "openSite": "Wants to open {{site}}",
         "useTool": "Wants to use {{tool}}"
       }
+    },
+    "replies": {
+      "heading": "Needs you",
+      "seeAll": "See all",
+      "addComputer": "Add computer"
+    },
+    "activeAgents": {
+      "heading": "Active",
+      "nothingRunning": "Nothing running",
+      "seeAll": "See all agents"
+    },
+    "fleet": {
+      "summary": "{{online}} of {{count}} computers online",
+      "showAll": "All computers",
+      "all": "All"
     }
   },
   "hooks": {
@@ -1205,10 +1205,10 @@
       "unchecked": "Changes could not be checked",
       "ignoredNamesMore": "{{names}} and more",
       "ignoredNamesCount": "{{names}} +{{value0}}",
+      "archiveHookOnlyInCheckout": "The archive script won't run: it's in the checkout's orca.yaml, but the project root has no orca.yaml.",
       "ignoredUnchecked": "Ignored files could not be fully checked",
       "removeTitle": "Remove workspace",
-      "removeFolderMessage": "Remove \"{{name}}\" from APIMes? The folder on disk is kept.",
-      "archiveHookOnlyInCheckout": "The archive script won't run: it's in the checkout's orca.yaml, but the project root has no orca.yaml."
+      "removeFolderMessage": "Remove \"{{name}}\" from APIMes? The folder on disk is kept."
     },
     "hostScreenOverlays": {
       "deleteConfirmMessage": "Delete \"{{name}}\" ({{branch}})?",
@@ -1749,14 +1749,14 @@
       "worktreeAccessibilitySummary": "{{summary}}, {{activeCount}} active",
       "pairingInvalid": "Pairing invalid",
       "pairingTemporarilyUnavailable": "Pairing temporarily unavailable",
-      "retryHint": "Tap to retry. If this keeps happening, restart your phone.",
       "openHost": "Open {{title}}",
       "hostActions": "Actions for {{title}}",
       "needsYou_one": "{{count}} needs you",
       "needsYou_other": "{{count}} need you",
       "offlineSameWifiOnly": "Offline · same Wi-Fi only",
       "tapToPairAgain": "Tap to pair again",
-      "serverTooLarge": "{{name}}: too many workspaces to list"
+      "serverTooLarge": "{{name}}: too many workspaces to list",
+      "retryHint": "Tap to retry. If this keeps happening, restart your phone."
     },
     "htmlPreview": {
       "previewRenderedHtml": "Preview rendered HTML",
@@ -2074,8 +2074,7 @@
         "waitOver": "Wait over",
         "ranTimes": "Ran {{count}} times",
         "didNotFinish": "{{count}} didn't finish",
-        "messages": "{{count}} messages",
-        "since": "since {{time}}"
+        "messages": "{{count}} messages"
       },
       "botRequest": {
         "asked": "Asked",
@@ -2790,7 +2789,20 @@
       "certificateChallengeChanged": "The certificate request changed. Retry the page and review the new warning.",
       "certificateProceedFailed": "APIMes could not approve this certificate request. Retry the page and try again.",
       "certificateChallengeUnavailable": "This certificate request is no longer available. Retry the page to request a new one.",
-      "thisAddress": "this address"
+      "thisAddress": "this address",
+      "cantReachHost": "Can't reach {{value0}}",
+      "cantLoadPage": "Can't load this page",
+      "blockedTitle": "{{host}} is blocked",
+      "blockedDescription": "An extension blocked this page. To open it, allow this site in the extension, then retry.",
+      "notRunningTitle": "Nothing is running on {{host}} yet",
+      "notRunningDescription": "Start the dev server for this address.",
+      "refusedTitle": "{{host}} refused to connect",
+      "refusedDescription": "The site may be down, or the address may be wrong.",
+      "dnsTitle": "Couldn't find {{host}}",
+      "dnsDescription": "Check the address for typos.",
+      "offlineTitle": "You're offline",
+      "timeoutTitle": "{{host}} took too long to respond",
+      "resetTitle": "The connection to {{host}} was interrupted"
     },
     "pagePrompt": {
       "downloadStarted": "Downloading to {{path}} on the host",
@@ -2848,11 +2860,11 @@
       "emptyState": "No files found",
       "loading": "Loading files…",
       "searching": "Searching…",
+      "contentSearchIncomplete": "Some matches inside files may be missing.",
       "searchPlaceholder": "Search files",
       "inFiles": "In files",
       "newEntry": "New",
-      "add": "Add",
-      "contentSearchIncomplete": "Some matches inside files may be missing."
+      "add": "Add"
     },
     "fileMarkdownPreview": {
       "viewSource": "View Markdown source",
@@ -2875,14 +2887,20 @@
     },
     "filePreviewShare": {
       "preparing": "Preparing file to share…",
-      "retry": "Retry share"
+      "retry": "Retry share",
+      "savingVideo": "Saving video…",
+      "saveVideoFailed": "Couldn't save video",
+      "videoTooLarge": "Videos over 256 MB can’t be saved to the phone",
+      "videoHostOutdated": "Update Orca where this workspace runs to save videos"
     },
     "filePreviewEditableSource": {
       "editorLabel": "{{title}} editor"
     },
     "filePreviewActions": {
       "openInSession": "Open in session",
-      "saveFirst": "Save your changes first"
+      "saveFirst": "Save your changes first",
+      "saveVideo": "Save video",
+      "videoSaved": "Video saved"
     },
     "filePreviewScreen": {
       "fileActions": "More file actions",
@@ -3156,6 +3174,7 @@
     "header": {
       "showSidebar": "Show sidebar",
       "backToWorktrees": "Back to worktrees",
+      "backToChat": "Back to chat",
       "terminalTitle": "Terminal",
       "reconnectToDesktop": "Reconnect to desktop",
       "moreActions": "More session actions",
@@ -3626,6 +3645,7 @@
       "pluginInputRequired": "{{agent}} stopped because the \"{{plugin}}\" plugin is waiting for input in a terminal pane. Disable the plugin for chat sessions, or run the task in a {{agent}} terminal.",
       "hostFault": "APIMes ran into a problem, so this didn't go through.",
       "hostFaultTryAgain": "APIMes ran into a problem, so this didn't go through. Try again.",
+      "hostDiskFull": "{{agent}} stopped because the disk on the computer running this chat was full.",
       "hostStopped": "{{agent}} never finished starting, so APIMes stopped it.",
       "providerRateLimited": "{{agent}} is rate-limited and retrying.",
       "providerRetrying": "{{agent}} hit a temporary problem and is retrying.",
@@ -3730,7 +3750,6 @@
       "signInThenRunCommand": "Sign in, then run /{{command}} again.",
       "signInThenSend": "Sign in, then send your message again.",
       "thenSendAgain": "Then send your message again.",
-      "codexProviderHistoryUnavailable": "Codex couldn’t load this chat’s history on the selected provider. Your original chat is still here.",
       "historyTooLarge": "This conversation's history is too large to restore here.",
       "managedAccountEnvOverride": "This Claude launch sets its own Anthropic sign-in variables. Remove them to use a managed Claude account.",
       "accountSwitchInProgress": "{{agent}}'s setup is changing on this host. Try again after it finishes.",
@@ -3748,15 +3767,16 @@
       "botToolsNeedStatusHooks": "{{agent}} bots need Agent status hooks: they are how a bot's tools act as the bot. Turn them on for {{agent}} in Settings → Agents, then start a new chat.",
       "botToolsGatewayOutdated": "{{agent}}'s gateway is still running an older copy of APIMes's plugin, so this bot's tools can't act as the bot. Run `hermes gateway stop`, then start a new chat.",
       "launchPreparationFailed": "APIMes couldn't prepare {{agent}} to start on the computer running this chat.",
+      "wslDriveWorkspaceOffline": "This workspace is inside {{distro}}, which Orca no longer opens from Windows. On your computer, remove it from Orca (its files stay in {{distro}}), or open it from a WSL terminal.",
       "conversationOpenElsewhere": "Another Codex window, terminal or chat has this conversation open. Close it there and try again.",
+      "conversationHeldByOrcaServer": "Orca's own Codex server still holds this conversation. Close your other Codex chats, wait about two minutes, then try again.",
       "conversationOpenInTerminal": "{{agent}} is already running this conversation in another terminal. Quit {{agent}} there or close that terminal to continue here.",
       "chooseClaudeAccount": "Choose or add one in Claude Accounts settings.",
       "chooseClaudeAccountThenRunCommand": "Choose or add one in Claude Accounts settings, then run /{{command}} again.",
       "chooseClaudeAccountThenSend": "Choose or add one in Claude Accounts settings, then send your message again.",
       "unconfirmed": "Couldn't confirm whether this was sent. It hasn't been resent.",
       "permissionCheckUnavailable": "{{agent}} couldn't check tool permissions. Some actions did not run. You can continue in this chat.",
-      "hostDiskFull": "{{agent}} stopped because the disk on the computer running this chat was full.",
-      "conversationHeldByOrcaServer": "Orca's own Codex server still holds this conversation. Close your other Codex chats, wait about two minutes, then try again."
+      "codexProviderHistoryUnavailable": "Codex couldn’t load this chat’s history on the selected provider. Your original chat is still here."
     },
     "writeNotice": {
       "notDoneReadHistory": "This chat's history couldn't be loaded.",
@@ -4074,11 +4094,6 @@
     }
   },
   "chat": {
-    "botContext": {
-      "soulUpdated": "Soul updated",
-      "bothUpdated": "Soul and memory updated",
-      "memoryUpdated": "Memory updated"
-    },
     "tidyUp": {
       "tidiedMemory": "Tidied memory",
       "changes_one": "{{count}} change",
@@ -4193,7 +4208,11 @@
       "couldNotSend": "Couldn't send",
       "couldNotSendRetryAfterTurn": "Couldn't send · retry after this turn",
       "sendFailedWaitForAgent": "Couldn't send — tap Send to retry once the agent finishes",
-      "stoppedBeforeSent": "Stopped before it was sent"
+      "stoppedBeforeSent": "Stopped before it was sent",
+      "stopCommands": "Stop all commands to switch harness to {{agent}}",
+      "stopCommandsTitle": "Stop all {{from}} background commands so this chat can switch harness to {{agent}}?",
+      "stopCommandsWarning": "This includes every command running when Codex handles the request, even ones started after you confirm. Dev servers may stop and won't restart on their own. Your message stays queued.",
+      "stopCommandsConfirm": "Stop all commands"
     },
     "offlineQueue": {
       "failed": "Couldn't send — tap Send to retry",
@@ -4380,6 +4399,7 @@
       "modelFallback": "Claude switched models: {{from}} → {{to}}.",
       "codexModelRerouted": "Codex switched models: {{from}} → {{to}}.",
       "forkedFrom": "Forked from",
+      "forkedFromSchedules": "Scheduled tasks stayed with the original chat.",
       "signIn": "Sign in",
       "signInHint": "Opens a terminal on the computer running this chat",
       "notSignedIn": "{{agent}} isn't signed in.",
@@ -4472,14 +4492,14 @@
     },
     "hostStatus": {
       "historyRepaired": "Part of this chat's history couldn't be loaded.",
-      "historyGap": "Some messages here haven't loaded yet.",
       "historyItemTooLarge": "This part of the chat was too large to show.",
       "continuedOutside": "Continued outside this chat.",
       "continuedOutsideRewound": "Continued outside this chat. Earlier replies above are no longer in this conversation's history.",
       "continuedInNewHome": "Continued in a new Home Chat.",
       "antigravityOutdated": "Your Antigravity CLI is older than 1.5.15. A background subagent can be stopped when this chat goes idle, and a finished background command may not show until your next message. Run \"agy update\", then start a new chat.",
       "dshSandboxKept": "This chat was saved with the DeepSeek Harness sandbox on, so commands and file changes start in the sandbox. With Full access, APIMes automatically approves requests to run outside it. To work without the sandbox, start a new chat.",
-      "antigravityUpdated": "Antigravity CLI updated. Start a new chat to use the new version."
+      "antigravityUpdated": "Antigravity CLI updated. Start a new chat to use the new version.",
+      "historyGap": "Some messages here haven't loaded yet."
     },
     "orcaStop": {
       "update": "APIMes on {{machine}} restarted for an update while this response was in progress.",
@@ -4788,6 +4808,22 @@
       "checks_other": "{{count}} checks",
       "last-check": "Last goal check"
     },
+    "piGoal": {
+      "label": "Goal",
+      "statusLabel": "Status",
+      "objectiveLabel": "Goal",
+      "usageLabel": "Usage",
+      "tokenUsage": "{{used}} / {{budget}} tokens",
+      "status": {
+        "active": "active",
+        "continuation": "continuing",
+        "paused": "paused",
+        "resumed": "resumed",
+        "cleared": "cleared",
+        "budgetLimited": "budget reached",
+        "complete": "achieved"
+      }
+    },
     "rewind": {
       "title": "Rewind to here?",
       "confirmation": "Discard this message and everything after it? The message returns to the composer so you can edit and resend it. File changes on disk are kept.",
@@ -4806,6 +4842,8 @@
       "outcomeUnknownReturned": "APIMes couldn't confirm whether the conversation went back to this message. Your message is back in the composer, and APIMes checks the conversation before your next message is sent.",
       "timeout": "The chat didn't update after going back to this message. Reopen it to see the latest.",
       "pending": "Wait for the conversation to go back to the earlier message.",
+      "folderUnverified": "Orca couldn't check where this drive leads. Nothing was changed. Try again. If this keeps happening, restart or update Orca.",
+      "folderChanged": "Orca can't confirm this drive letter still leads to the folder the snapshot was taken in. Nothing was changed.",
       "checkpointUnavailable": "The file snapshot for this message is no longer available. Nothing was changed.",
       "workspaceBusy": "Another chat is active in this workspace. Stop it first to rewind files, or keep file changes.",
       "gitIndexLocked": "Git is busy in this workspace (.git/index.lock is held). Wait for the other Git operation to finish and try again.",
@@ -4814,6 +4852,8 @@
       "unavailableWorkspaceBusy": "Another chat is active in this workspace. Stop it first to rewind files.",
       "unavailableCaptureFailed": "The file snapshot for this message could not be saved.",
       "unavailableNoCheckpoint": "No file snapshot was saved for this message.",
+      "unavailableFolderUnverified": "Orca couldn't check where this drive leads. Try again. If this keeps happening, restart or update Orca.",
+      "unavailableFolderChanged": "Orca can't confirm this drive letter still leads to the folder the snapshot was taken in.",
       "unavailableExpired": "The file snapshot for this message is no longer available.",
       "confirmationBase": "Discard this message and everything after it. The message returns to the composer so you can edit and resend it.",
       "confirmWithFiles": "Rewind chat & files",
@@ -4821,6 +4861,7 @@
       "restoreFilesDescription": "Undoes both agent and manual file edits made since this turn.",
       "checkingSnapshot": "Checking file snapshot...",
       "filesRestoreFailedAfterRewind": "Chat was rewound, but workspace files could not be restored. File changes on disk were kept.",
+      "filesPartlyRestored": "Chat was rewound, but the files in {{folder}} may be only partly restored. A backup of your previous files was kept in {{backupDir}}.",
       "filesRestorePartialAfterRewind": "Chat was rewound, but workspace file restore and rollback did not finish cleanly. A backup of your previous files was kept on disk."
     },
     "urlRequest": {
@@ -5004,14 +5045,6 @@
           "heading": "Setting up Google",
           "waiting": "Waiting for you"
         },
-        "account": {
-          "which": "Which Google account?"
-        },
-        "services": {
-          "canUse": "What can {{bot}} use?",
-          "changesToo": "It can read and change what you pick.",
-          "findsNames": "It also looks up names in your contacts."
-        },
         "continue": "Continue",
         "connect": {
           "signIn": "Sign in to Google",
@@ -5067,15 +5100,6 @@
             "project": "Check the project at the top is the one you just made.",
             "enable": "Click <b>Next</b>, then <b>Enable</b>."
           },
-          "branding": {
-            "begin": "Click <b>Get started</b>",
-            "app": "App name <b>Orca</b>",
-            "emails": "Your own email for <b>support</b> and <b>contact</b>",
-            "isExternal": "Audience <b>External</b>",
-            "isInternal": "Audience <b>Internal</b>",
-            "isEither": "Audience <b>External</b> for Gmail, <b>Internal</b> for work",
-            "accept": "Tick <b>I agree</b>, then <b>Create</b>"
-          },
           "links": {
             "domain": "Under <b>App domain</b>, paste the home page and privacy policy links.",
             "authorized": "Under <b>Authorized domains</b>, add the domain.",
@@ -5089,6 +5113,15 @@
             "type": "Application type: <b>Desktop app</b>, then <b>Create</b>.",
             "agent": "If you see <b>Use this client for an AI-powered agent</b>, tick it.",
             "download": "Click <b>Download JSON</b>. APIMes saves the key."
+          },
+          "branding": {
+            "begin": "Click <b>Get started</b>",
+            "app": "App name <b>Orca</b>",
+            "emails": "Your own email for <b>support</b> and <b>contact</b>",
+            "isExternal": "Audience <b>External</b>",
+            "isInternal": "Audience <b>Internal</b>",
+            "isEither": "Audience <b>External</b> for Gmail, <b>Internal</b> for work",
+            "accept": "Tick <b>I agree</b>, then <b>Create</b>"
           }
         },
         "blocker": {
@@ -5114,6 +5147,14 @@
         "connectTitle": "Connect Google",
         "connectHow": "{{bot}} sets it up for you in Google Cloud.",
         "dontSetUp": "Don’t set up Google",
+        "account": {
+          "which": "Which Google account?"
+        },
+        "services": {
+          "canUse": "What can {{bot}} use?",
+          "changesToo": "It can read and change what you pick.",
+          "findsNames": "It also looks up names in your contacts."
+        },
         "keepChatting": "You can keep chatting.",
         "paused": "Google setup is paused",
         "savedSoFar": "Everything so far is saved.",
@@ -5133,19 +5174,6 @@
         "pausedWhy": "Turn them on once the old {{name}} is off.",
         "openAutomations": "Open automations",
         "stayedUnchanged": "{{things}} stayed in {{app}}, unchanged."
-      },
-      "importPlan": {
-        "bringAgain": "Bring {{name}} over from {{app}} again",
-        "bring": "Bring {{name}} over from {{app}}",
-        "things": "{{count}} things come over.",
-        "nothingPicked": "Nothing is picked.",
-        "pick": "Pick what comes over",
-        "bringOver": "Bring it over",
-        "bringing": "Bringing {{name}} over",
-        "neverCopied": "Keys and logins are never copied.",
-        "leftOutTitle": "Left out",
-        "alreadyTitle": "Already here",
-        "staysTitle": "Stays in {{app}}"
       },
       "composio": {
         "setUpTitle": "{{app}} needs a one-time setup in Composio",
@@ -5232,7 +5260,20 @@
         "failed": "Failed",
         "todo": "Not started"
       },
-      "finishOnComputer": "Finish it in Orca on your computer"
+      "finishOnComputer": "Finish it in Orca on your computer",
+      "importPlan": {
+        "bringAgain": "Bring {{name}} over from {{app}} again",
+        "bring": "Bring {{name}} over from {{app}}",
+        "things": "{{count}} things come over.",
+        "nothingPicked": "Nothing is picked.",
+        "pick": "Pick what comes over",
+        "bringOver": "Bring it over",
+        "bringing": "Bringing {{name}} over",
+        "neverCopied": "Keys and logins are never copied.",
+        "leftOutTitle": "Left out",
+        "alreadyTitle": "Already here",
+        "staysTitle": "Stays in {{app}}"
+      }
     },
     "eventRow": {
       "running": "Running",
@@ -5459,62 +5500,6 @@
       "waitingOnTasks_one": "Waiting on {{count}} background task",
       "waitingOnTasks_other": "Waiting on {{count}} background tasks"
     },
-    "botImage": {
-      "save": "Save",
-      "cancel": "Cancel",
-      "saving": "Saving…"
-    },
-    "botFile": {
-      "download": "Download",
-      "retry": "Retry download",
-      "cancel": "Cancel download",
-      "file": "File",
-      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
-      "starting": "Starting download…",
-      "saved": "Saved · {{size}}",
-      "failed": "Couldn't download. Retry when connected.",
-      "needsUpdate": "Update the app to save files",
-      "open": "Open",
-      "openFolder": "Open folder",
-      "openWith": "Open with…",
-      "viewLocation": "Show location",
-      "saveLocation": "Save location",
-      "saveTo": "Save to…",
-      "savedTo": "Saved to {{folder}}",
-      "openFileManager": "Open file manager",
-      "openFileManagerHint": "You will need to find the folder yourself",
-      "openFileManagerFailed": "Couldn't open the file manager",
-      "installFromFiles": "To install it, tap it in the system Files app or your file manager.",
-      "location": "Look in {{folder}}",
-      "defaultFolder": "Downloads/APIMes",
-      "selectedFolder": "your chosen folder",
-      "noAppToOpen": "No app can open this type of file",
-      "openNeedsDownload": "Download it again to open it",
-      "openNeedsUpdate": "Update the app to open files",
-      "openFailed": "Couldn't open the file",
-      "noRecord": "No saved file record on this phone",
-      "denied": "Access to the saved file was denied",
-      "unavailable": "Cannot read the saved file right now",
-      "videoTooLarge": "This video is too large to play here. Download it to watch.",
-      "playVideo": "Play",
-      "enlargeVideo": "Full screen"
-    },
-    "piGoal": {
-      "label": "Goal",
-      "statusLabel": "Status",
-      "objectiveLabel": "Goal",
-      "usageLabel": "Usage",
-      "tokenUsage": "{{used}} / {{budget}} tokens",
-      "status": {
-        "active": "active",
-        "continuation": "continuing",
-        "paused": "paused",
-        "resumed": "resumed",
-        "cleared": "cleared",
-        "budgetLimited": "budget reached",
-        "complete": "achieved"
-      }
-    },
     "botNotice": {
       "settings": "Settings"
     },
@@ -5523,6 +5508,11 @@
       "updated": "Updated",
       "created": "Created",
       "ran": "Ran"
+    },
+    "botContext": {
+      "soulUpdated": "Soul updated",
+      "bothUpdated": "Soul and memory updated",
+      "memoryUpdated": "Memory updated"
     },
     "sessionDivider": {
       "newAgentSession": "New {{agent}} session",
@@ -5562,6 +5552,46 @@
       "remembered_one": "{{count}} thing remembered",
       "remembered_other": "{{count}} things remembered",
       "title": "What changed"
+    },
+    "botImage": {
+      "save": "Save",
+      "cancel": "Cancel",
+      "saving": "Saving…"
+    },
+    "botFile": {
+      "download": "Download",
+      "retry": "Retry download",
+      "cancel": "Cancel download",
+      "file": "File",
+      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
+      "starting": "Starting download…",
+      "saved": "Saved · {{size}}",
+      "failed": "Couldn't download. Retry when connected.",
+      "needsUpdate": "Update the app to save files",
+      "open": "Open",
+      "openFolder": "Open folder",
+      "viewLocation": "Show location",
+      "saveLocation": "Save location",
+      "saveTo": "Save to…",
+      "savedTo": "Saved to {{folder}}",
+      "openFileManager": "Open file manager",
+      "openFileManagerHint": "You will need to find the folder yourself",
+      "openFileManagerFailed": "Couldn't open the file manager",
+      "installFromFiles": "To install it, tap it in the system Files app or your file manager.",
+      "location": "Look in {{folder}}",
+      "defaultFolder": "Downloads/APIMes",
+      "selectedFolder": "your chosen folder",
+      "noAppToOpen": "No app can open this type of file",
+      "openNeedsDownload": "Download it again to open it",
+      "openNeedsUpdate": "Update the app to open files",
+      "openFailed": "Couldn't open the file",
+      "noRecord": "No saved file record on this phone",
+      "denied": "Access to the saved file was denied",
+      "unavailable": "Cannot read the saved file right now",
+      "videoTooLarge": "This video is too large to play here. Download it to watch.",
+      "playVideo": "Play",
+      "enlargeVideo": "Full screen",
+      "openWith": "Open with…"
     }
   },
   "sourceControl": {
@@ -6253,6 +6283,8 @@
       "browseProjects": "Browse projects",
       "noItems": "No project items",
       "items": "Items",
+      "noField": "No {{field}}",
+      "currentIteration": "Current",
       "pullRequestSubtitle": "Pull request · {{repository}}{{number}}",
       "issueSubtitle": "Issue · {{repository}}{{number}}",
       "itemSubtitle": "Project item · {{repository}}{{number}}",
@@ -6738,19 +6770,19 @@
       "checkNeutral": "Neutral"
     },
     "jiraConnect": {
-      "title": "Connect Jira",
-      "siteUrl": "your-team.atlassian.net",
-      "email": "Atlassian email",
-      "apiToken": "API token",
-      "createToken": "Create an API token",
-      "failed": "Connection failed",
-      "serverNeedsUpdate": "This server needs an APIMes update first. Connect Jira in APIMes desktop instead.",
-      "updateHost": "Update APIMes on this host to browse Jira on mobile.",
       "savedTitle": "Jira account saved",
       "refreshFailed": "Couldn't refresh Jira yet.",
       "refreshStillFailed": "Still couldn't refresh Jira.",
       "savedTargetMoved": "Jira is saved, but Tasks now uses another computer.",
-      "tasksComputerStorageHint": "Your token is stored on the computer Orca uses for Tasks."
+      "title": "Connect Jira",
+      "siteUrl": "your-team.atlassian.net",
+      "email": "Atlassian email",
+      "apiToken": "API token",
+      "tasksComputerStorageHint": "Your token is stored on the computer Orca uses for Tasks.",
+      "createToken": "Create an API token",
+      "failed": "Connection failed",
+      "serverNeedsUpdate": "This server needs an APIMes update first. Connect Jira in APIMes desktop instead.",
+      "updateHost": "Update APIMes on this host to browse Jira on mobile."
     },
     "github": {
       "needsNewerOrca": "Editing GitHub items needs a newer version.",
@@ -6813,8 +6845,6 @@
     "hostedReview": {
       "priorityUrgent": "Urgent",
       "noReviewers": "No reviewers",
-      "unknownHead": "unknown head",
-      "base": "base",
       "closePullRequestTitle": "Close Pull Request",
       "closePrConfirm": "Close PR #{{number}}?",
       "closePrLabel": "Close PR",
@@ -8024,6 +8054,7 @@
         "links": "Links",
         "activity": "Activity",
         "showEarlier": "Show earlier",
+        "earlierFailed": "Couldn’t show earlier.",
         "showEarlierCount": "Show {{count}} earlier",
         "showLess": "Show less",
         "showMore": "Show more",
@@ -8550,6 +8581,7 @@
       "changesHeading": "Changes",
       "homeChatContinuesOn": "Home Chat continues on {{agent}}",
       "newChatsUse": "New chats and automations use {{agent}}",
+      "groupsSwitchToo": "Groups switch too",
       "staysSameHeading": "Stays the same",
       "keptItems": "Home Chat history, memory, skills and tools",
       "otherChatsKeep": "Other chats keep their agent"
@@ -8650,13 +8682,13 @@
       "signInFailure": {
         "unsupported": "This app isn’t supported yet.",
         "unavailable": "Can’t reach this app. Check the address, then try again.",
+        "privateSignInServer": "This app’s sign-in server, {{origin}}, is on a private address. Orca blocks that for an app on a public address.",
         "noTool": "This bot no longer has that tool.",
         "desktopOnly": "Sign in from APIMes on {{host}}.",
+        "noKeyring": "This computer has no system keyring, so Orca can’t save a sign-in here.",
         "denied": "Access wasn’t allowed.",
         "expired": "The sign-in expired. Try again.",
-        "couldNotSignIn": "Couldn’t sign in. Try again.",
-        "privateSignInServer": "This app’s sign-in server, {{origin}}, is on a private address. Orca blocks that for an app on a public address.",
-        "noKeyring": "This computer has no system keyring, so Orca can’t save a sign-in here."
+        "couldNotSignIn": "Couldn’t sign in. Try again."
       },
       "trust": "Only add software you trust.",
       "argument": "Argument",
@@ -9117,11 +9149,11 @@
         "tooLarge": "This bot is too large to share. Leave out some memory or skills, then try again.",
         "unreachable": "Couldn't reach APIMes Cloud. Check your connection and try again.",
         "newerSchema": "Update APIMes to open this shared bot.",
+        "packageInvalid": "This shared bot couldn't be opened. Update APIMes on your computer and try again, or ask for a new link.",
         "downloadRefused": "APIMes on your computer can't download this shared bot. Update it there, then try again.",
         "downloadExpired": "The download expired before it finished. Try again.",
         "downloadFailed": "This shared bot didn't download completely. Try again.",
-        "computerOffline": "Your computer isn't connected. Connect it, then try again.",
-        "packageInvalid": "This shared bot couldn't be opened. Update APIMes on your computer and try again, or ask for a new link."
+        "computerOffline": "Your computer isn't connected. Connect it, then try again."
       },
       "reconnect": "Sign in to APIMes again to share.",
       "flag": {
@@ -9338,6 +9370,7 @@
         "unlink": "Unlink GitHub account",
         "title": "GitHub event wakes"
       },
+      "addMore": "Add repositories or an organization",
       "connect": {
         "ipAllowList": "Your organization's IP allow list blocks APIMes. In your GitHub organization settings, under IP allow list, turn on \"Enable IP allow list configuration for installed GitHub Apps\"."
       },
@@ -9363,8 +9396,7 @@
       "repos": {
         "title": "Repositories it works in",
         "tooMany": "Pick at most {{max}} repositories, or all of them."
-      },
-      "addMore": "Add repositories or an organization"
+      }
     },
     "connect": {
       "finishOnHost": "Finish connecting {{service}} in APIMes on {{host}}.",
@@ -9562,12 +9594,12 @@
       "groupMentionUnavailable": "Correct the unavailable or ambiguous bot mention before sending.",
       "groupReplierNotMember": "Choose a room member under Replies: first.",
       "groupMailNeverStarted": "This mail never started a turn.",
+      "groupRemoteCompact": "{{name}} runs on {{host}}, so it can't be compacted from here.",
       "groupRemoteUnreachable": "Couldn't reach {{host}}. {{detail}}",
       "groupRemoteUnreachableRetry": "Couldn't reach {{host}}. {{detail}} Post again to retry.",
       "composioKeyCantCreateSessions": "This Composio key can’t create sessions. It needs {{permission}}.",
       "composioKeyNeedsPermission": "This Composio key is missing a permission. It needs {{permission}}.",
-      "composioKeyMissingPermission": "This Composio key is missing a permission APIMes needs.",
-      "groupRemoteCompact": "{{name}} runs on {{host}}, so it can't be compacted from here."
+      "composioKeyMissingPermission": "This Composio key is missing a permission APIMes needs."
     },
     "usageLimit": {
       "continuesAt": "Continues at {{time}}",
@@ -9596,11 +9628,6 @@
       "tidyUp": "Tidy-up"
     },
     "newAgentChatUnavailable": "Unavailable",
-    "connectorAccess": {
-      "held": "This computer can’t receive GitHub events or webhooks right now. Check Settings → Bots → Connectors on the computer.",
-      "device": "GitHub event wakes aren’t open on this computer yet.",
-      "unreachable": "Can’t reach the connector service; the computer keeps retrying."
-    },
     "discord": {
       "whoCanAsk": {
         "emptyHint": "Ask them to mention @APIMes Studio in {{server}} first.",
@@ -9626,6 +9653,11 @@
         "peopleIn": "People in {{org}}",
         "noMatchWithGroups": "No group or person matching “{{query}}”"
       }
+    },
+    "connectorAccess": {
+      "held": "This computer can’t receive GitHub events or webhooks right now. Check Settings → Bots → Connectors on the computer.",
+      "device": "GitHub event wakes aren’t open on this computer yet.",
+      "unreachable": "Can’t reach the connector service; the computer keeps retrying."
     }
   },
   "mobileWebShell": {
@@ -9646,6 +9678,8 @@
   },
   "automations": {
     "mobile": {
+      "wslBridgeOffline": "Projects in {{distro}} opened from Windows are offline. On your computer, move them to the {{distro}} host, or remove them from Orca. If {{distro}} uses WSL 1, convert it there first: {{command}}",
+      "wslBridgeOfflineDrive": "Windows-drive projects opened through {{distro}} are offline. On your computer, open them at their Windows drive path, or remove them from Orca.",
       "reuseAgentSession": "Reuse agent session",
       "allAutomations": "All automations",
       "runOnSchedule": "Run {{name}} on schedule",
@@ -9808,6 +9842,7 @@
       "workspaceHostAmbiguous": "Its workspace spans more than one host, so it has no single owner."
     },
     "runFailures": {
+      "precheckExitLine": "Exit {{exitCode}} · {{line}}",
       "noDispatchHost": "No APIMes window was available to launch the automation.",
       "unevaluableSchedule": "APIMes could not evaluate this automation and skipped the occurrence.",
       "noRunnableHost": "This automation has no host to run on.",
@@ -9840,8 +9875,6 @@
         "unsupported": "The selected automation host does not support this project."
       },
       "wslDistroStopped": "The WSL distro {{distro}} is stopped, so this scheduled run did not start it. Start the distro or use Run now; later runs go ahead while it runs.",
-      "wslBridgeOffline": "Projects in {{distro}} opened from Windows are offline. Move them to the {{distro}} host, or remove them from APIMes.",
-      "wslBridgeOfflineDrive": "Windows-drive projects opened through {{distro}} are offline. Open them at their Windows drive path, or remove them from APIMes.",
       "botsOff": "Bots are turned off in Settings, so APIMes skipped this run.",
       "botsOffByTeam": "Bots are turned off by your team, so APIMes skipped this run.",
       "botMissing": "The bot this automation runs as no longer exists.",
@@ -9865,6 +9898,7 @@
       "agentCommandMissing": "Automation agent did not start; this host could not run its command ({{missingCommandLine}}).",
       "agentNoResultWithin6h": "{{agent}} did not report a result within 6 hours. Open the chat before running again.",
       "agentUnconfirmedAfterRestart": "{{agent}} could not confirm this run after APIMes restarted. Open its workspace before running again.",
+      "agentStoppedOnError": "{{agent}} stopped on an error before it finished this run.",
       "agentStoppedReporting": "{{agent}} stopped reporting this run's result. Open the chat before running again.",
       "blocked": {
         "trustWorkspace": "The agent is waiting for you to trust this folder.",
@@ -9874,9 +9908,7 @@
         "approval": "The agent is waiting for you to approve an action.",
         "signIn": "The agent is waiting for you to sign in.",
         "prompt": "The agent stopped at a prompt that needs your answer."
-      },
-      "precheckExitLine": "Exit {{exitCode}} · {{line}}",
-      "agentStoppedOnError": "{{agent}} stopped on an error before it finished this run."
+      }
     },
     "botTarget": {
       "fieldLabel": "Bot or project",
@@ -10018,6 +10050,11 @@
                 "message": "Codex usage updates the next time Codex runs."
               }
             },
+            "muse": {
+              "notReported": {
+                "label": "No usage in this window yet"
+              }
+            },
             "1804cd8c3f": "Refreshing sign-in",
             "bf2e739f18": "Sign-in unavailable",
             "f8f0f9d8cc": "Network issue",
@@ -10032,6 +10069,11 @@
               "expired": {
                 "label": "Sign-in expired",
                 "message": "Run cursor-agent login in a terminal on the computer running APIMes, then retry usage."
+              }
+            },
+            "copilot": {
+              "cached": {
+                "label": "Cached usage"
               }
             },
             "usage": {
@@ -10059,16 +10101,6 @@
               "refresh": {
                 "label": "Run Vibe to refresh",
                 "message": "Run vibe in a terminal on the computer running APIMes and wait for it to start, then retry usage."
-              }
-            },
-            "copilot": {
-              "cached": {
-                "label": "Cached usage"
-              }
-            },
-            "muse": {
-              "notReported": {
-                "label": "No usage in this window yet"
               }
             }
           },
@@ -10170,6 +10202,11 @@
           "copilotNoWslSignIn": "No GitHub Copilot CLI sign-in found in WSL ({{distro}}) — run `copilot login` there.",
           "copilotUnexpectedUsageResponse": "Unexpected response from GitHub Copilot usage API.",
           "copilotCreditsNotReadYet": "Copilot CLI login found, but AI credits could not be read yet. Run a Copilot CLI command or sign in to the same account with `gh auth login`.",
+          "copilotCachedGhSignedOut": "Showing Copilot CLI's cached usage. Sign in with `gh auth login` to refresh.",
+          "copilotCachedGhMissing": "Showing Copilot CLI's cached usage. Install GitHub CLI and sign in to refresh.",
+          "copilotCachedGhMismatch": "Showing Copilot CLI's cached usage for @{{copilotLogin}}. GitHub CLI is signed in as @{{ghLogin}}.",
+          "copilotCachedRefreshFailed": "GitHub CLI could not refresh Copilot CLI's cached usage.",
+          "copilotCachedWslGhSetup": "Showing Copilot CLI's cached usage from WSL ({{distro}}). Sign in the Windows GitHub CLI as @{{login}} to refresh.",
           "grokRefreshCancelled": "Grok usage refresh was cancelled.",
           "grokCapabilityCheckFailed": "Grok CLI capability check failed",
           "grokUsageTimedOut": "Grok usage request timed out",
@@ -10177,6 +10214,7 @@
           "museApiKeySignIn": "Muse usage is unavailable. Muse is signed in with an API key, not a subscription.",
           "museNoAllowance": "Muse usage is unavailable. This account has no Muse subscription allowance.",
           "museAllowanceNotReported": "Muse usage is unavailable. Muse did not report a subscription allowance.",
+          "museUsageNotReported": "Muse has not reported usage in this window yet. Usage appears after you next use Muse.",
           "opencodeGoFailedStatus": "OpenCode Go usage request failed ({{status}})",
           "opencodeGoFailedNetwork": "OpenCode Go usage request failed (network error)",
           "opencodeGoFailedErrorName": "OpenCode Go usage request failed ({{errorName}})",
@@ -10201,18 +10239,12 @@
           "antigravityNoQuotaReported": "Antigravity usage is not available. The Antigravity CLI did not report a quota.",
           "antigravityNoQuotaReportedExit": "Antigravity usage is not available. The Antigravity CLI did not report a quota (exit {{code}}).",
           "antigravitySignedOut": "Antigravity usage is not available. Sign in with `agy` to report this account’s quota.",
+          "antigravityAccountUnconfirmed": "Antigravity usage is not available. Orca could not confirm which account it belongs to. Refresh usage to try again.",
           "antigravityRefreshCancelled": "Antigravity usage refresh was cancelled.",
           "antigravityCliTooOld": "Antigravity usage needs agy {{minVersion}} or newer (found {{detectedVersion}}). Update the agy CLI to show quota in the status bar.",
           "antigravityCliVersionUnreadable": "Antigravity usage is unavailable because the agy CLI version could not be read. Update agy to {{minVersion}} or newer.",
           "antigravityUnifiedSessionCliTooOld": "Antigravity usage needs agy {{minVersion}} or newer for the active unified session (found {{detectedVersion}}). Run `agy update` to show accurate quota.",
-          "zcodeAccountChanged": "ZCode Coding Plan account changed during refresh",
-          "copilotCachedGhSignedOut": "Showing Copilot CLI's cached usage. Sign in with `gh auth login` to refresh.",
-          "copilotCachedGhMissing": "Showing Copilot CLI's cached usage. Install GitHub CLI and sign in to refresh.",
-          "copilotCachedGhMismatch": "Showing Copilot CLI's cached usage for @{{copilotLogin}}. GitHub CLI is signed in as @{{ghLogin}}.",
-          "copilotCachedRefreshFailed": "GitHub CLI could not refresh Copilot CLI's cached usage.",
-          "copilotCachedWslGhSetup": "Showing Copilot CLI's cached usage from WSL ({{distro}}). Sign in the Windows GitHub CLI as @{{login}} to refresh.",
-          "museUsageNotReported": "Muse has not reported usage in this window yet. Usage appears after you next use Muse.",
-          "antigravityAccountUnconfirmed": "Antigravity usage is not available. Orca could not confirm which account it belongs to. Refresh usage to try again."
+          "zcodeAccountChanged": "ZCode Coding Plan account changed during refresh"
         }
       },
       "codex": {
@@ -10676,6 +10708,18 @@
       "native": "Crash native code"
     }
   },
+  "github": {
+    "hiddenComment": {
+      "abuse": "Comment by {{author}} marked as abuse",
+      "duplicate": "Comment by {{author}} marked as duplicate",
+      "lowQuality": "Comment by {{author}} marked as low quality",
+      "offTopic": "Comment by {{author}} marked as off-topic",
+      "outdated": "Comment by {{author}} marked as outdated",
+      "resolved": "Comment by {{author}} marked as resolved",
+      "spam": "Comment by {{author}} marked as spam",
+      "hidden": "Hidden comment by {{author}}"
+    }
+  },
   "studioUpdate": {
     "remaining": "About {{time}} left",
     "underMinute": "Less than 1 min left",
@@ -10927,17 +10971,5 @@
     "errorRestart": "Temporary file expired. Restarting upload",
     "errorLegacy": "Update this computer to receive larger files",
     "retry": "Retry"
-  },
-  "github": {
-    "hiddenComment": {
-      "abuse": "Comment by {{author}} marked as abuse",
-      "duplicate": "Comment by {{author}} marked as duplicate",
-      "lowQuality": "Comment by {{author}} marked as low quality",
-      "offTopic": "Comment by {{author}} marked as off-topic",
-      "outdated": "Comment by {{author}} marked as outdated",
-      "resolved": "Comment by {{author}} marked as resolved",
-      "spam": "Comment by {{author}} marked as spam",
-      "hidden": "Hidden comment by {{author}}"
-    }
   }
 }

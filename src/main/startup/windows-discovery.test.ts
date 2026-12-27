@@ -13,9 +13,9 @@ import { queryWindowsDiscovery } from '../worker-thread-child-process/worker-thr
 import type * as protocol from '../worker-thread-child-process/worker-thread-child-process-protocol'
 import * as registry from '../pty/environment/windows-environment-path'
 import { installMainProcessLaunchers } from './main-process-launchers'
-import { captureLoginShellEnvironment as loginEnv } from './shell-environment/login-shell-environment'
-import * as shellPath from './shell-environment/hydrate-shell-path'
-import { createWindowsShellPathHydration } from './shell-environment/windows-shell-path-hydration'
+import { captureLoginShellEnvironment as loginEnv } from '../shell-environment/login-shell-environment'
+import * as shellPath from '../shell-environment/hydrate-shell-path'
+import { createWindowsShellPathHydration } from '../shell-environment/windows-shell-path-hydration'
 
 vi.mock('../worker-threads/worker-thread-spawn', () => ({ spawnWorkerThread: () => transport }))
 

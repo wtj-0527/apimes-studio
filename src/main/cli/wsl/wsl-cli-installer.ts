@@ -47,7 +47,7 @@ type WslCliInstallerOptions = {
   wslRunner?: WslCliRun
 }
 
-export type ManagedWslCliRepairResult = {
+type ManagedWslCliRepairResult = {
   changed: boolean
   managed: boolean
   status: CliInstallStatus
@@ -319,11 +319,4 @@ async function runWslCommand(
     throw new Error(describeWslProcessFailure(result))
   }
   return result.stdout
-}
-
-export const _internals = {
-  buildWslBridgeScript,
-  buildWslLauncher,
-  getBridgePathFromCommandPath,
-  parseManagedLauncherTarget
 }

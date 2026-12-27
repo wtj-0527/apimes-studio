@@ -22,7 +22,7 @@ import {
 import {
   formatBotItemReportHint,
   type BotItemReportFact
-} from '../../../../../shared/bots/bot-item-report-hint'
+} from '../../../../../shared/bots/items/bot-item-report-hint'
 import { cliCommandName } from '../../../../../shared/branding/apimes-machine-names'
 
 // The fields of this host's own bot-request record that name a paired sender, in every shape it
@@ -36,8 +36,11 @@ const RecordedBotRequest = lazyZodSchema(() =>
   })
 )
 
-function readBotRequestRecord(msg: MessageRow, peerMail: MessageFormattingOptions['peerMail']) {
-  const row = peerMail?.getBotRequest(msg.id)
+function readBotRequestRecord(
+  msg: MessageRow,
+  senderRecords: MessageFormattingOptions['senderRecords']
+) {
+  const row = senderRecords?.botRequests.getBotRequest(msg.id)
   if (!row) {
     return null
   }
@@ -51,7 +54,7 @@ function readBotRequestRecord(msg: MessageRow, peerMail: MessageFormattingOption
 
 function pairedSenderOf(
   msg: MessageRow,
-  peerMail: MessageFormattingOptions['peerMail'],
+  senderRecords: MessageFormattingOptions['senderRecords'],
   record: ReturnType<typeof readBotRequestRecord>
 ): string | null {
   const paired = record ? savedPairedSender(record) : null
@@ -59,7 +62,10 @@ function pairedSenderOf(
     return pairedSenderName(paired, msg.from_handle)
   }
   const computer = pairedLabelComputer(msg.from_handle)
-  if (!computer || peerMail?.getPeerMailMessage(msg.id)?.sender_label !== msg.from_handle) {
+  if (
+    !computer ||
+    senderRecords?.peerMail.getPeerMailMessage(msg.id)?.sender_label !== msg.from_handle
+  ) {
     return null
   }
   const saved = readAnswerSenderSnapshot(msg.answer_sender_snapshot)
@@ -83,9 +89,9 @@ export type MessageFormattingOptions = {
   authority?: MessageFormattingAuthority
   /** Recorded links distinguish peer mail from local messages with similar sender labels; a bot
    *  request's own record names a paired sender. */
-  peerMail?: {
-    getPeerMailMessage(id: string): { sender_label: string } | undefined
-    getBotRequest(id: string): { record: string } | undefined
+  senderRecords?: {
+    peerMail: { getPeerMailMessage(id: string): { sender_label: string } | undefined }
+    botRequests: { getBotRequest(id: string): { record: string } | undefined }
   }
   supportedActionHints?: readonly string[]
   /** The CLI name the recipient runs; a chat's reply line must name the one it has. */
@@ -155,8 +161,8 @@ export function formatMessageBannerWithContent(
         : authority === 'legacy_read_only'
           ? ' [LEGACY READ-ONLY]'
           : ''
-  const botRequest = readBotRequestRecord(msg, options.peerMail)
-  const paired = pairedSenderOf(msg, options.peerMail, botRequest)
+  const botRequest = readBotRequestRecord(msg, options.senderRecords)
+  const paired = pairedSenderOf(msg, options.senderRecords, botRequest)
   const systemSender = isReservedSystemMailSender(msg.from_handle)
   const from =
     paired ??

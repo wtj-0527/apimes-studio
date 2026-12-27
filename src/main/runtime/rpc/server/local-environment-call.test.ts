@@ -11,8 +11,8 @@ import {
   removeEnvironment
 } from '../../../../shared/remote-runtime/host-store/runtime-environment-store'
 import { LOCAL_ENVIRONMENT_CALL } from '../../../../shared/remote-runtime/rpc/local-environment-call'
-import { runtimeEnvironmentConnectionPairingKey } from '../../../ipc/runtime-environments/connections/runtime-environment-capability-evidence'
-import { sharedControlConnections } from '../../../ipc/runtime-environments/connections/runtime-environment-connection-caches'
+import { runtimeEnvironmentConnectionPairingKey } from '../../environments/connections/runtime-environment-capability-evidence'
+import { sharedControlConnections } from '../../environments/connections/runtime-environment-connection-caches'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import { defineMethod } from '../core'
 import { PAIRING_METHODS } from '../methods/pairing/pairing'
@@ -28,15 +28,18 @@ afterEach(async () => {
 })
 
 class LocalServer extends OrcaRuntimeRpcServer {
-  tryForward(fields: Record<string, unknown>) {
-    return this.handleMessage(
-      JSON.stringify({
-        id: 'request',
-        authToken: this.authToken,
-        method: LOCAL_ENVIRONMENT_CALL,
-        ...fields
-      })
-    )
+  tryForward(fields: Record<string, unknown>): Promise<unknown> {
+    const request = JSON.stringify({
+      id: 'request',
+      authToken: this.parts.metadata['options'].authToken,
+      method: LOCAL_ENVIRONMENT_CALL,
+      ...fields
+    })
+    return new Promise((resolve) => {
+      void this.parts.lifecycle['host'].localRequests.receive(request, (reply) =>
+        resolve(JSON.parse(reply))
+      )
+    })
   }
 }
 
@@ -59,6 +62,7 @@ it('keeps paired forwarding out of restricted calls and the desktop consent rece
         name: 'status.get',
         permission: 'workspace',
         share: 'not-shared',
+        callers: { phone: 'refused', teammate: 'accountWide' },
         params: null,
         handler: () => ({ runtimeProtocolVersion: 3, agentCliReceiptToken: 'desktop-only' })
       })

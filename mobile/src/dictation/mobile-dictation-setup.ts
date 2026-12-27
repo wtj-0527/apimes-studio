@@ -1,11 +1,19 @@
-import * as hostErrors from '../../../src/shared/speech/dictation/host-dictation-error-messages'
+import {
+  DICTATION_SESSION_LOST_MESSAGE,
+  hostDictationErrorMessage
+} from '../../../src/shared/speech/dictation/host-dictation-error-messages'
 import { translate, type Translate } from '../i18n/mobile-i18n'
 import { MOBILE_DICTATION_CONNECTION_SLOW_ERROR_MESSAGE } from './recording/mobile-dictation-pending-audio-budget'
 import type { UnvalidatedRpcRequestPort } from '../transport/rpc/unvalidated-rpc-request-port'
 import type { RpcResponse } from '../transport/rpc/rpc-wire-types'
 import { interpretOrThrowRefusalMessage } from '../transport/rpc/rpc-refusal-message'
 import { LogicalClientCutoverError } from '../transport/connection/logical-client-cutover-error'
-import * as operations from './mobile-dictation-operations'
+import {
+  dictationConfigWrite,
+  dictationModelDelete,
+  dictationModelDownload,
+  dictationSetupRead
+} from './mobile-dictation-operations'
 import { phoneSpeechLocale } from '../platform/speech/on-device-speech-locale'
 import type { MobileSpeechModelReply, MobileSpeechSetupReply } from './dictation-reply-schema'
 
@@ -69,7 +77,7 @@ export function dictationSetupErrorMessage(message: string, t: Translate): strin
     case 'voice_dictation_unavailable':
       return t('dictation.setup.dictationUnavailable', 'Voice dictation is unavailable right now.')
     default:
-      return message
+      return hostDictationErrorMessage(message) ?? message
   }
 }
 
@@ -100,7 +108,7 @@ export function dictationFailureMessage(
       'Connection is too slow for voice dictation. Try again when the connection improves.'
     )
   }
-  const fallback = hostErrors.hostDictationErrorMessage(message)
+  const fallback = hostDictationErrorMessage(message)
   if (fallback === undefined) {
     return dictationSetupErrorMessage(message, t)
   }
@@ -123,7 +131,7 @@ export function dictationFailureMessage(
 }
 
 export function dictationSessionLostMessage(t: Translate): string {
-  return t('dictation.setup.sessionLost', hostErrors.DICTATION_SESSION_LOST_MESSAGE)
+  return t('dictation.setup.sessionLost', DICTATION_SESSION_LOST_MESSAGE)
 }
 
 export function dictationSessionErrorMessage(
@@ -195,7 +203,7 @@ export async function fetchDictationSetup(
     throw new DictationHostUpdateError(speechlessServerMessage(translate))
   }
   return interpretOrThrowRefusalMessage(
-    () => operations.dictationSetupRead.interpret(reply),
+    () => dictationSetupRead.interpret(reply),
     translate('dictation.setup.loadFailed', 'Failed to load dictation models')
   )
 }
@@ -205,13 +213,13 @@ async function requestDictationSetupReply(
   params: { worktreeId?: string; locale: string | undefined }
 ): Promise<RpcResponse> {
   try {
-    return await operations.dictationSetupRead.request(client, params)
+    return await dictationSetupRead.request(client, params)
   } catch (error) {
     if (!(error instanceof LogicalClientCutoverError)) {
       throw error
     }
     // Replay this read on authenticated replacement; mutations must surface cutover to avoid replaying unknown commits.
-    return operations.dictationSetupRead.request(client, params)
+    return dictationSetupRead.request(client, params)
   }
 }
 
@@ -219,9 +227,9 @@ export async function downloadDictationModel(
   client: UnvalidatedRpcRequestPort,
   modelId: string
 ): Promise<void> {
-  const reply = await operations.dictationModelDownload.request(client, { modelId })
+  const reply = await dictationModelDownload.request(client, { modelId })
   interpretOrThrowRefusalMessage(
-    () => operations.dictationModelDownload.interpret(reply),
+    () => dictationModelDownload.interpret(reply),
     translate('dictation.setup.downloadFailed', 'Failed to start download')
   )
 }
@@ -230,12 +238,12 @@ export async function deleteDictationModel(
   client: UnvalidatedRpcRequestPort,
   modelId: string
 ): Promise<MobileSpeechSetup> {
-  const reply = await operations.dictationModelDelete.request(client, {
+  const reply = await dictationModelDelete.request(client, {
     modelId,
     locale: phoneSpeechLocale()
   })
   return interpretOrThrowRefusalMessage(
-    () => operations.dictationModelDelete.interpret(reply),
+    () => dictationModelDelete.interpret(reply),
     translate('dictation.setup.deleteFailed', 'Failed to delete model')
   )
 }
@@ -249,12 +257,12 @@ export async function setDictationConfig(
     dictationHoldToRecord?: boolean
   }
 ): Promise<MobileSpeechSetup> {
-  const reply = await operations.dictationConfigWrite.request(client, {
+  const reply = await dictationConfigWrite.request(client, {
     ...params,
     locale: phoneSpeechLocale()
   })
   return interpretOrThrowRefusalMessage(
-    () => operations.dictationConfigWrite.interpret(reply),
+    () => dictationConfigWrite.interpret(reply),
     translate('dictation.setup.updateFailed', 'Failed to update dictation settings')
   )
 }

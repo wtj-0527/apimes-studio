@@ -49,7 +49,7 @@ async function bundle(archivePath: string, sourceDirectory: string) {
 }
 
 async function botContent(): Promise<string> {
-  const { BOT_PACKAGE_MANIFEST_PATH } = await import('../../shared/bots/bot-package')
+  const { BOT_PACKAGE_MANIFEST_PATH } = await import('../../shared/bots/sharing/bot-package')
   const directory = join(root, `bot-${Math.random().toString(36).slice(2)}`)
   const manifest = join(directory, ...BOT_PACKAGE_MANIFEST_PATH.split('/'))
   await mkdir(join(manifest, '..'), { recursive: true })

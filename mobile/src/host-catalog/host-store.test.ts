@@ -51,7 +51,9 @@ import { dropSharedHostListLoad } from './host-list-load-sharing'
 import { connectionLogStore } from '../diagnostics/connection/persisted-connection-log-store'
 import { loadHostCatalog, updateHostNameAndEndpoint } from './host-store'
 import { hasUnreadPairing, startUnreadPairingRetry } from './unread-pairing-retry'
-import { writeStoredHostProfiles } from './host-metadata-store'
+import { STORED_HOST_PROFILES_STORAGE_KEY, writeStoredHostProfiles } from './host-metadata-store'
+import { hostListMutationsSettled } from './host-list-mutation-queue'
+import { isHostUserDisconnected, setHostUserDisconnected } from './host-user-disconnect'
 import {
   clearPersistedHostInstallation,
   updateHostDescriptor
@@ -149,5 +151,30 @@ describe('host-store cold-start catalog loading', () => {
     await updateHostDescriptor('host-1', { ...desc, installationId: 'inst-desk-2' })
     await clearPersistedHostInstallation('host-1')
     expect(await reload()).toBeUndefined()
+  })
+
+  it('holds a disconnected computer after a relaunch, and a list read in flight never undoes Connect', async () => {
+    const row = {
+      id: 'host-held',
+      name: 'Desk',
+      endpoint: 'ws://10.0.0.1:6768',
+      publicKeyB64: 'pk1',
+      lastConnected: 20
+    }
+    await writeStoredHostProfiles([{ ...row, userDisconnected: true }])
+    await loadHostCatalog()
+    expect(isHostUserDisconnected('host-held')).toBe(true)
+
+    const read = loadHostCatalog()
+    setHostUserDisconnected('host-held', false)
+    await read
+    expect(isHostUserDisconnected('host-held')).toBe(false)
+    await hostListMutationsSettled()
+    const stored = () => JSON.parse(storage.get(STORED_HOST_PROFILES_STORAGE_KEY)!)[0]
+    expect(stored().userDisconnected).toBeUndefined()
+
+    setHostUserDisconnected('host-held', true)
+    await hostListMutationsSettled()
+    expect(stored().userDisconnected).toBe(true)
   })
 })

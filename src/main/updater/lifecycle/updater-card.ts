@@ -6,25 +6,24 @@ import {
   type CardRequest,
   type UpdateCardSnapshot
 } from '../../../shared/updater/update-card'
-import { UpdateConsent, type RestartTargets } from './update-consent'
-import { isMacInstallRequested } from '../mac-install/updater-mac-install'
 import type { RemoteServerUpdaterSnapshot } from '../../../shared/remote-runtime/host-catalog/remote-server-update'
-import type { UpdateCheckOptions, UpdateStatus } from '../../../shared/updater/update-status-types'
-import { UpdaterDownloadInstall } from './updater-download-install'
+import type { UpdaterCollaborators } from '../updater-collaborators'
+import type { RemoteServerUpdates } from './remote-server-updates'
 
-export abstract class UpdaterCard extends UpdaterDownloadInstall {
-  setRestartReader(read: () => RestartTargets | null): void {
-    this.consent = new UpdateConsent(read)
-  }
-  getCard(): UpdateCardSnapshot {
-    const status = this.currentStatus
+/** What the update card shows and what its buttons do, on this computer and for paired ones. */
+export class UpdaterCard {
+  constructor(
+    private readonly updater: UpdaterCollaborators,
+    private readonly remote: Pick<RemoteServerUpdates, 'assertAvailable' | 'snapshot'>
+  ) {}
+
+  snapshot(): UpdateCardSnapshot {
+    const { settings, consent, downloads } = this.updater
+    const status = this.updater.status.current
     const version = 'version' in status ? status.version : undefined
-    const policy = this.getTeamUpdatePolicy?.()
-    const restartVersion = this.consent.pending() ? version : undefined
-    const blocked =
-      status.state === 'downloading'
-        ? !this.downloadCancel || this.downloadCancel.token.cancelled
-        : !!restartVersion
+    const policy = settings.teamPolicy()
+    const restartVersion = consent.pending() ? version : undefined
+    const blocked = status.state === 'downloading' ? !downloads.canCancel : !!restartVersion
     const actions = blocked ? [] : updateCardActions(status, policy?.updateDelayDays === undefined)
     const key = JSON.stringify([
       status.state,
@@ -36,15 +35,15 @@ export abstract class UpdaterCard extends UpdaterDownloadInstall {
     ])
     return {
       // A new terminal must not invalidate Cancel while the download is running.
-      ...this.consent.describe(
+      ...consent.describe(
         key,
         actions.some((action) => cardRestarts(status, action))
       ),
       ...(restartVersion ? { restartVersion } : {}),
       actions,
-      mode: this.getEffectiveAutomaticUpdateMode(),
+      mode: settings.effectiveMode(),
       preferences: {
-        mode: this.isTeamUpdatesDisabled()
+        mode: settings.isTeamUpdatesDisabled()
           ? 'disabled'
           : policy?.forceUpdates
             ? 'forced'
@@ -53,31 +52,41 @@ export abstract class UpdaterCard extends UpdaterDownloadInstall {
               : 'editable',
         delayLocked: policy?.updateDelayDays !== undefined
       },
-      delayDays: policy?.updateDelayDays ?? this.getUpdateDelayDays?.() ?? 0,
+      delayDays: policy?.updateDelayDays ?? settings.updateDelayDays?.() ?? 0,
       dismissed:
-        status.state === 'available' && !!version && this.getDismissedVersion?.() === version
+        status.state === 'available' && !!version && settings.dismissedVersion() === version
     }
   }
-  async runCard(runtimeId: string, request: CardRequest): Promise<RemoteServerUpdaterSnapshot> {
+  async run(runtimeId: string, request: CardRequest): Promise<RemoteServerUpdaterSnapshot> {
     const { action, revision } = request
-    const status = this.currentStatus
-    const remote = runtimeId !== ''
-    if (this.updateInstallMode !== 'interactive') {
+    const {
+      settings,
+      consent,
+      feed,
+      status: publisher,
+      teamRules,
+      handoff,
+      nudges,
+      chosenBuilds,
+      requiredRestart,
+      checks,
+      downloads,
+      installs
+    } = this.updater
+    const status = publisher.current
+    if (settings.installMode !== 'interactive') {
       throw new Error('remote_update_manual_required')
     }
-    if (remote) {
-      this.assertRemoteServerUpdateAvailable()
+    if (runtimeId !== '') {
+      this.remote.assertAvailable()
     }
-    const card = this.getCard()
+    const card = this.snapshot()
     if (
       request.runtimeId !== runtimeId ||
       revision !== card.revision ||
       !card.actions.includes(action) ||
-      this.quitAndInstallInProgress ||
-      this.pendingQuitAndInstallTimer ||
-      isMacInstallRequested() ||
-      this.localBuildSelectionInProgress ||
-      this.pinnedBuildSelectionInProgress
+      handoff.isAdmitted ||
+      feed.isSelectingBuild
     ) {
       throw new Error('update_changed')
     }
@@ -85,114 +94,40 @@ export abstract class UpdaterCard extends UpdaterDownloadInstall {
     const restart = cardRestarts(status, action)
     if (
       restart &&
-      (!version ||
-        version !== this.getPendingInstallVersion() ||
-        this.holdUpdateForTeamPolicy(version))
+      (!version || version !== publisher.pendingInstallVersion() || teamRules.hold(version))
     ) {
       throw new Error('update_changed')
     }
-    this.consent.accept(revision, restart ? version : undefined)
+    consent.accept(revision, restart ? version : undefined)
     if (action === 'dismiss' && status.state === 'available') {
-      await this.dismissVersion?.(status.version)
-      if (this.currentStatus === status) {
+      await settings.dismissVersion(status.version)
+      if (publisher.current === status) {
         if (status.activeNudgeId) {
-          this.dismissNudge()
+          nudges.dismiss()
         }
-        this.dismissAvailableUpdate()
-        this.sendToMainWindow('updater:cardDismissed', status.version)
+        chosenBuilds.dismiss()
+        publisher.notifyWindow('updater:cardDismissed', status.version)
       }
     } else if (action === 'snooze') {
-      await this.snoozeRequiredUpdate()
+      await requiredRestart.snooze()
     } else if (action === 'skipDelay') {
-      this.checkForUpdatesFromMenu({ ignoreUpdateDelay: true })
+      checks.checkFromMenu({ ignoreUpdateDelay: true })
     } else if (status.state === 'downloading') {
-      this.cancelDownload(action === 'retry')
+      downloads.cancel(action === 'retry')
     } else if (!restart) {
-      this.checkForUpdatesFromMenu()
+      checks.checkFromMenu()
     } else if (
       status.state === 'downloaded' ||
       (status.state === 'error' && status.retryAction === 'install')
     ) {
-      this.quitAndInstall('card')
+      installs.request('card')
     } else {
-      this.downloadUpdate()
-      if (this.currentStatus === status) {
-        this.consent.cancel()
+      downloads.download()
+      if (publisher.current === status) {
+        consent.cancel()
         throw new Error('update_changed')
       }
     }
-    return this.getRemoteServerUpdaterSnapshot(runtimeId)
-  }
-  getRemoteServerUpdaterSnapshot(runtimeId: string): RemoteServerUpdaterSnapshot {
-    const snapshot = super.getRemoteServerUpdaterSnapshot(runtimeId)
-    if (this.updateInstallMode === 'interactive') {
-      snapshot.card = this.getCard()
-    }
-    return snapshot
-  }
-
-  checkForUpdates(): void {
-    this.checkForUpdatesInBackground()
-  }
-
-  checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
-    super.checkForUpdatesFromMenu(options)
-  }
-
-  downloadUpdate(automatic = false): void {
-    super.downloadUpdate(automatic)
-  }
-
-  dismissNudge(): void {
-    this.nudgeCampaign.dismiss()
-  }
-
-  dismissAvailableUpdate(): void {
-    super.dismissAvailableUpdate()
-  }
-
-  protected publishDownloadStatus(status: UpdateStatus): void {
-    if (status.state === 'downloading' && this.isRequiredTeamUpdate(status.version)) {
-      this.sendStatus({ ...status, ...this.requiredUpdateStatusFields() })
-      return
-    }
-    if (status.state === 'downloaded') {
-      this.finishMacStaging()
-      if (this.holdUpdateForTeamPolicy(status.version)) {
-        return
-      }
-      if (this.consent.pending()) {
-        if (
-          this.quitAndInstallInProgress ||
-          this.pendingQuitAndInstallTimer ||
-          isMacInstallRequested()
-        ) {
-          return
-        }
-        if (this.consent.permits(status.version)) {
-          this.sendStatus({ ...status, installing: true }, { force: true })
-          this.quitAndInstall('card')
-          return
-        }
-        this.consent.cancel()
-        status = { ...status, automaticInstallHeld: true }
-      }
-      if (this.isRequiredTeamUpdate(status.version)) {
-        this.publishRequiredDownload(status)
-        return
-      }
-    }
-    if (status.state !== 'downloaded' || status.version !== this.automaticDownloadVersion) {
-      this.sendStatus(status)
-      return
-    }
-    if (this.pendingQuitAndInstallTimer || this.quitAndInstallInProgress) {
-      return
-    }
-    const automatic = this.isAutomaticDownloadAndInstallEnabled()
-    this.sendStatus(automatic ? { ...status, installing: true } : status, { force: true })
-    if (automatic) {
-      this.quitAndInstall('automatic')
-    }
+    return this.remote.snapshot(runtimeId)
   }
 }

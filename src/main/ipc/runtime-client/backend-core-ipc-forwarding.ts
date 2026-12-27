@@ -9,6 +9,7 @@ import {
   BACKEND_RUNTIME_CONTROL_NOTIFY_METHOD,
   isBackendRuntimeControlInvokeChannel
 } from '../../../shared/backend/backend-control-lane'
+import { BACKEND_FILESYSTEM_UNINTERRUPTED_WRITE_CHANNELS } from '../../../shared/backend/backend-filesystem-ipc-channels'
 import {
   BACKEND_CORE_IPC_INVOKE_CHANNELS,
   BACKEND_RENDERER_NOTIFY_CHANNELS,
@@ -25,14 +26,11 @@ import {
   windowOfSender
 } from '../../window/app-window-registry'
 import { abortWhenRendererGone } from '../renderer-requests/renderer-lifetime-abort'
-import {
-  routeAgentStatusHostSend,
-  tagAgentStatusSnapshotForSender
-} from './backend-agent-status-routing'
+import { tagAgentStatusSnapshotForSender } from './backend-agent-status-routing'
 import type { BackendRuntimeControlClient } from './backend-runtime-forwarding'
 import { worktreeSenderWindow } from './backend-worktree-visibility'
 
-export { routeAgentStatusHostSend, tagAgentStatusSnapshotForSender }
+export { tagAgentStatusSnapshotForSender }
 
 export type BackendCoreIpcForwarder = {
   register(): void
@@ -44,6 +42,10 @@ export type BackendCoreIpcForwarder = {
   ): Promise<unknown>
   listRepos(event: IpcMainInvokeEvent): Promise<unknown>
 }
+
+const UNINTERRUPTED_WRITE_CHANNELS = new Set<string>(
+  BACKEND_FILESYSTEM_UNINTERRUPTED_WRITE_CHANNELS
+)
 
 function resolveCoreSenderWindow(sender: WebContents, channel: BackendCoreIpcInvokeChannel) {
   if (channel.startsWith('worktrees:')) {
@@ -95,6 +97,18 @@ export function createBackendCoreIpcForwarder(
     if (!isCurrentRenderer(event)) {
       throw new Error(`Core IPC call (${channel}) must originate from the current main frame`)
     }
+    if (channel === 'workspacePorts:kill') {
+      const request = args[0]
+      // In backend mode the backend's process.pid check only protects itself, not Electron main.
+      if (
+        typeof request === 'object' &&
+        request !== null &&
+        'pid' in request &&
+        request.pid === process.pid
+      ) {
+        return { ok: false, reason: 'Orca cannot stop its own process.' }
+      }
+    }
     if (channel === 'gh:reportVisiblePRRefreshCandidates') {
       const incarnation = options.getBackendIncarnation()
       const report = args[0]
@@ -113,9 +127,12 @@ export function createBackendCoreIpcForwarder(
     options.trackSender(event.sender)
     const controller = new AbortController()
     activeControllers.add(controller)
-    const lifetime = abortWhenRendererGone(event.sender)
+    // User file mutations must finish once accepted even if the issuing window closes or reloads.
+    const lifetime = UNINTERRUPTED_WRITE_CHANNELS.has(channel)
+      ? null
+      : abortWhenRendererGone(event.sender)
     const abortCall = (): void => controller.abort()
-    lifetime.signal.addEventListener('abort', abortCall, { once: true })
+    lifetime?.signal.addEventListener('abort', abortCall, { once: true })
     try {
       const result = await backend.callRuntimeControl(
         isBackendRuntimeControlInvokeChannel(channel)
@@ -141,8 +158,8 @@ export function createBackendCoreIpcForwarder(
       throw error
     } finally {
       activeControllers.delete(controller)
-      lifetime.signal.removeEventListener('abort', abortCall)
-      lifetime.dispose()
+      lifetime?.signal.removeEventListener('abort', abortCall)
+      lifetime?.dispose()
     }
   }
 
@@ -158,13 +175,22 @@ export function createBackendCoreIpcForwarder(
       return
     }
     options.trackSender(event.sender)
+    const lifetime = channel === 'nativeChat:subscribe' ? abortWhenRendererGone(event.sender) : null
     void backend
-      .callRuntimeControl(BACKEND_RUNTIME_CONTROL_NOTIFY_METHOD, {
-        channel,
-        args,
-        senderId: event.sender.id
-      })
+      .callRuntimeControl(
+        BACKEND_RUNTIME_CONTROL_NOTIFY_METHOD,
+        {
+          channel,
+          args,
+          senderId: event.sender.id
+        },
+        undefined,
+        lifetime ? { waitSignal: lifetime.signal } : undefined
+      )
       .catch(() => {})
+      .finally(() => {
+        lifetime?.dispose()
+      })
   }
 
   const removeHandlers = (): void => {

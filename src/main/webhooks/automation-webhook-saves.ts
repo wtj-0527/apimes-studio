@@ -9,7 +9,7 @@ import type { Automation } from '../../shared/automations/automation-definition'
 import type { Bot } from '../../shared/bot-types'
 import { WEBHOOKS_NOT_CONNECTED } from './webhook-hooks'
 import type { AutomationWebhooks } from './webhook-host-service'
-import type { OrcaSignInServer } from '../../shared/bots/host-orca-sign-in'
+import type { OrcaSignInServer } from '../../shared/bots/hosts/host-orca-sign-in'
 import type { ConnectorAccessState } from '../../shared/bots/connector-access'
 import { STUDIO_GITHUB_EVENT_KINDS } from '../../shared/automation-github-triggers'
 

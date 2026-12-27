@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Grant } from './desktop-api'
 import { desktopEndpoint } from '../../../shared/apimes/desktop-remote'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
-import { getRuntimeEnvironmentRegistryRoot } from '../../ipc/runtime-environments/catalog/runtime-environment-registry-root'
+import { getRuntimeEnvironmentRegistryRoot } from '../../runtime/environments/catalog/runtime-environment-registry-root'
 import {
   addEnvironmentFromPairingCode,
   listEnvironments,

@@ -3,17 +3,10 @@ import { PLUGIN_GIT_TIMEOUT_CODE } from '../../../../../shared/plugins/installat
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { errorMessage } from '../../../../../shared/errors/error-message'
+import { isGitConnectionFailure } from '#shared/git/remotes/git-access-failure'
 
 function errorText(cause: unknown): string {
   return errorMessage(cause).toLowerCase()
-}
-
-// Lines Git and SSH print only when no connection was made.
-const GIT_CONNECTION_FAILURE_LINE =
-  /^(?:fatal: unable to access '[^'\n]*': (?:could not resolve (?:host|proxy): |failed to connect to )|ssh: (?:could not resolve hostname |connect to host \S+ port \d+: ))/im
-
-export function isPluginGitConnectionFailure(detail: string): boolean {
-  return GIT_CONNECTION_FAILURE_LINE.test(detail)
 }
 
 function missingManifest(detail: string): boolean {
@@ -74,7 +67,7 @@ export function pluginInstallErrorMessage(cause: unknown): string {
     )
   }
   // Why before the Git heuristic: SSH follows a failed connection with a line about access rights.
-  if (isPluginGitConnectionFailure(detail)) {
+  if (isGitConnectionFailure(detail)) {
     return translate(
       'auto.components.settings.pluginInstallAction.downloadFailed',
       'Couldn’t download. Check your connection.'

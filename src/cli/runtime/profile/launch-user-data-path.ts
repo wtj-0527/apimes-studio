@@ -1,7 +1,7 @@
 import { devProfilePaths } from '../../../shared/branding/apimes-dev-profile'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { SERVE_USER_DATA_PATH_ENV } from '../../../shared/remote-runtime/serve-supervisor/serve-user-data-path'
+import { SERVE_USER_DATA_PATH_ENV } from '#shared/remote-runtime/serve-supervisor/serve-user-data-path'
 import { getPlatformUserDataPath } from './metadata'
 
 /** Dev builds read APIMES_STUDIO_DEV_USER_DATA_PATH rather than --user-data-dir. */

@@ -63,7 +63,7 @@ __apimes_studio_update_user_debug_trap() {
   local __apimes_studio_debug_trap_spec="$1" __apimes_studio_unchanged_debug_trap_spec="$2"
   local __apimes_studio_debug_trap_command
   [[ "$__apimes_studio_debug_trap_spec" != "$__apimes_studio_unchanged_debug_trap_spec" ]] || return 0
-  [[ "$__apimes_studio_debug_trap_spec" != "trap -- '__apimes_studio_osc133_preexec' DEBUG" ]] || return 0
+  [[ "$__apimes_studio_debug_trap_spec" != "trap -- '__apimes_studio_osc133_preexec"* ]] || return 0
   if [[ -z "$__apimes_studio_debug_trap_spec" ]]; then
     __apimes_studio_user_debug_trap=""
     unset __apimes_studio_chained_debug_trap
@@ -82,7 +82,7 @@ __apimes_studio_run_user_debug_trap() {
 __apimes_studio_adopt_outer_debug_trap() {
   local __apimes_studio_debug_trap_spec="\${__apimes_studio_outer_debug_trap_spec:-}"
   unset __apimes_studio_outer_debug_trap_spec
-  __apimes_studio_update_user_debug_trap "$__apimes_studio_debug_trap_spec" "trap -- '__apimes_studio_osc133_preexec' DEBUG"
+  __apimes_studio_update_user_debug_trap "$__apimes_studio_debug_trap_spec" "trap -- '__apimes_studio_osc133_preexec \\"\\$_\\"' DEBUG"
 }
 __apimes_studio_run_prompt_command_array() {
   local __apimes_studio_exit_code="\${__apimes_studio_prompt_status:-$?}" __apimes_studio_prompt_part __apimes_studio_prompt_index __apimes_studio_user_count
@@ -91,7 +91,7 @@ __apimes_studio_run_prompt_command_array() {
   local __apimes_studio_in_prompt_dispatch=1 __apimes_studio_dispatching_user_prompt_command=""
   unset __apimes_studio_prompt_status
   __apimes_studio_adopt_outer_debug_trap
-  trap '__apimes_studio_osc133_preexec' DEBUG
+  trap '__apimes_studio_osc133_preexec "$_"' DEBUG
   for __apimes_studio_prompt_part in "\${__apimes_studio_prompt_command_prefix[@]+"\${__apimes_studio_prompt_command_prefix[@]}"}"; do
     if (( __apimes_studio_exit_code == 0 )); then
       eval "$__apimes_studio_prompt_part"
@@ -167,7 +167,7 @@ __apimes_studio_normalize_prompt_command() {
     __apimes_studio_prompt_status_capture_command="$__apimes_studio_prompt_status_variable=\\$?"
     __apimes_studio_prompt_status_value="\\\${$__apimes_studio_prompt_status_variable}"
     # Why: a changed DEBUG trap misses the capture command, and bash <= 4.3 reverts traps set in functions.
-    PROMPT_COMMAND="$__apimes_studio_prompt_status_capture_command; __apimes_studio_in_legacy_prompt_wrapper=1; __apimes_studio_prompt_status=$__apimes_studio_prompt_status_value"'; __apimes_studio_prompt_had_functrace=""; if [[ -o functrace ]]; then __apimes_studio_prompt_had_functrace=1; set +T; fi; __apimes_studio_outer_debug_trap_spec="$(trap -p DEBUG)"; [[ -z "$__apimes_studio_prompt_had_functrace" ]] || set -T; unset __apimes_studio_prompt_had_functrace; __apimes_studio_run_prompt_command_array; __apimes_studio_finish_legacy_prompt_dispatch; trap __apimes_studio_osc133_preexec DEBUG; unset __apimes_studio_in_legacy_prompt_wrapper'
+    PROMPT_COMMAND="$__apimes_studio_prompt_status_capture_command; __apimes_studio_in_legacy_prompt_wrapper=1; __apimes_studio_prompt_status=$__apimes_studio_prompt_status_value"'; __apimes_studio_prompt_had_functrace=""; if [[ -o functrace ]]; then __apimes_studio_prompt_had_functrace=1; set +T; fi; __apimes_studio_outer_debug_trap_spec="$(trap -p DEBUG)"; [[ -z "$__apimes_studio_prompt_had_functrace" ]] || set -T; unset __apimes_studio_prompt_had_functrace; __apimes_studio_run_prompt_command_array; __apimes_studio_finish_legacy_prompt_dispatch; trap "__apimes_studio_osc133_preexec \\"\\$_\\"" DEBUG; unset __apimes_studio_in_legacy_prompt_wrapper'
   fi
 }
 __apimes_studio_prepend_prompt_command() {

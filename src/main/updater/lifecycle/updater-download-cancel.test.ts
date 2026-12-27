@@ -104,7 +104,7 @@ describe('cancelling an update download', () => {
     const downloading = await updater.runCard('desktop', {
       runtimeId: 'desktop',
       action: 'update',
-      revision: updater.getCard().revision
+      revision: updater['card'].snapshot().revision
     })
     if (!downloading.card) {
       throw new Error('missing download card')

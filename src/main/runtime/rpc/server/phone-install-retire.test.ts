@@ -2,9 +2,9 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import nacl from 'tweetnacl'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { DeviceRegistry } from './pairing/device-registry'
-import { RuntimeRpcMobileDevices } from './runtime-rpc-mobile-devices'
+import { PairedDeviceRemoval } from './pairing/paired-device-removal'
 
 const INSTALL = 'AbCdEfGhIjKlMnOpQrStUvWxYz012345'
 
@@ -12,29 +12,23 @@ function publicKey(): string {
   return Buffer.from(nacl.sign.keyPair().publicKey).toString('base64')
 }
 
-class TestMobileDevices extends RuntimeRpcMobileDevices {
-  readonly revokedRelay: string[] = []
-  constructor(registry: DeviceRegistry) {
-    super({
-      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: test stub only exercises mobile device revocation.
-      runtime: {
-        forgetClientNavigationState: vi.fn(),
-        configureNotificationDismissalStore: vi.fn()
-      } as never,
-      userDataPath: mkdtempSync(join(tmpdir(), 'apimes-phone-install-')),
-      methods: []
-    })
-    this.deviceRegistry = registry
-    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: minimal socket wiring stub for terminateDeviceConnections.
-    this.mobileSocketWiring = { terminateDeviceConnections: vi.fn() } as never
-  }
-  override queueRelayDeviceRevoke(binding: { relayDeviceId: string }): boolean {
-    this.revokedRelay.push(binding.relayDeviceId)
-    return true
-  }
-  retire(deviceId: string): boolean {
-    return this.retireEarlierPhonePairings(deviceId)
-  }
+function removalFor(registry: DeviceRegistry) {
+  const revokedRelay: string[] = []
+  const removal = new PairedDeviceRemoval({
+    identity: { deviceRegistry: registry },
+    credentials: {
+      queueRelayRevoke: (binding) => {
+        revokedRelay.push(binding.relayDeviceId)
+        return true
+      },
+      queuePushUnregister: () => {}
+    },
+    relayPairing: { demandChanged: () => {} },
+    sockets: { terminateDevice: () => {} },
+    forgetNavigationState: () => {},
+    forgetPairedComputer: () => {}
+  })
+  return { revokedRelay, retire: (id: string) => removal.retireEarlierPhonePairings(id) }
 }
 
 describe('one phone install keeps one pairing (APIMes fork layer)', () => {
@@ -59,7 +53,7 @@ describe('one phone install keeps one pairing (APIMes fork layer)', () => {
       phoneInstallId: INSTALL
     })
 
-    const devices = new TestMobileDevices(registry)
+    const devices = removalFor(registry)
     expect(devices.retire(newKey.deviceId)).toBe(true)
     expect(registry.getDevice(oldKey.deviceId)).toBeNull()
     expect(registry.getDevice(oldAnchor.deviceId)).toBeNull()
@@ -81,7 +75,7 @@ describe('one phone install keeps one pairing (APIMes fork layer)', () => {
       phoneInstallId: INSTALL
     })
 
-    expect(new TestMobileDevices(registry).retire(secondKey.deviceId)).toBe(true)
+    expect(removalFor(registry).retire(secondKey.deviceId)).toBe(true)
     expect(registry.getDevice(firstKey.deviceId)).toBeNull()
     expect(registry.getDevice(secondKey.deviceId)).not.toBeNull()
     expect(registry.getDevice(anchor.deviceId)).not.toBeNull()

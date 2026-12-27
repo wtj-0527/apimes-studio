@@ -9,7 +9,7 @@ import { queryWindowsProcessIdentity as inspectWindowsIdentity } from './windows
 import {
   isStartupDiagnosticsEnabled,
   logStartupDiagnostic
-} from '../../../startup/diagnostics/startup-diagnostics'
+} from '../../../diagnostics/startup-diagnostics'
 
 import {
   START_TIME_TOLERANCE_MS,

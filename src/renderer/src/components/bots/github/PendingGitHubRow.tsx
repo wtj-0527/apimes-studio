@@ -6,7 +6,7 @@ import { BotConnectorDetails, BotConnectorRowFrame } from '../connectors/BotConn
 import { ConnectorPageBrowserPicker } from '../connectors/ConnectorPageBrowserPicker'
 import { BotAppBrandLogo } from '../apps/BotAppBrandLogo'
 import { botToolSignInBrowserChoices, botToolSignInWords } from '../tools/bot-tool-sign-in-action'
-import { useBotHostLabel } from '../use-bot-host-label'
+import { useBotHostLabel } from '../hosts/use-bot-host-label'
 import { botGitHubErrorMessage } from './bot-github-copy'
 
 const GITHUB_ORIGIN = 'https://github.com'

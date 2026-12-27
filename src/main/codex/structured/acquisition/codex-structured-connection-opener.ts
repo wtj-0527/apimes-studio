@@ -313,16 +313,16 @@ export async function prepareCodexConnectionLaunch(
 export async function initializeNamedCodexLaunch(
   connection: CodexAppServerConnection,
   { cwd, codexVersion }: { cwd: string; codexVersion?: string | null },
-  signal?: AbortSignal
+  mcpApps: boolean,
+  { signal }: Pick<StructuredAgentSessionAcquireInput, 'signal'>
 ) {
-  const init = await waitForPromiseWithSignal(
-    initializeCodexAppServerConnection(connection, DEFAULT_CODEX_REQUEST_TIMEOUT_MS, codexVersion),
-    signal
+  const wait = <T>(work: Promise<T>): Promise<T> => waitForPromiseWithSignal(work, signal)
+  const init = await wait(
+    initializeCodexAppServerConnection(connection, DEFAULT_CODEX_REQUEST_TIMEOUT_MS, codexVersion, {
+      mcpApps
+    })
   )
-  const configured = await waitForPromiseWithSignal(
-    readCodexConfiguredLaunchDefaults(connection, undefined, cwd),
-    signal
-  )
+  const configured = await wait(readCodexConfiguredLaunchDefaults(connection, undefined, cwd))
   if (!configured?.hostCredentials) {
     throw new Error('Codex could not confirm the requested sign-in')
   }

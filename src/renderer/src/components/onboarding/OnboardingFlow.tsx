@@ -17,7 +17,10 @@ import { WindowsTerminalStep } from './WindowsTerminalStep'
 import { useOnboardingFlow } from './use-onboarding-flow'
 import { OnboardingSkipConfirmationDialog } from './OnboardingSkipConfirmationDialog'
 import { OnboardingFooter } from './OnboardingFooter'
-import { shouldRequestOnboardingSkipConfirmation } from './onboarding-dismiss-target'
+import {
+  isDialogOpenOverOnboarding,
+  shouldRequestOnboardingSkipConfirmation
+} from './onboarding-dismiss-target'
 import logo from '../../../../../resources/logo.svg'
 import { useTranslate } from '@/i18n/use-translate'
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
@@ -102,7 +105,7 @@ function SetupSteps({ onboarding, onOnboardingChange }: OnboardingFlowProps): Re
   // Depend on stable callbacks/step ID so the changing flow object cannot churn the key listener.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (!canNavigate() || languagePickerOpen || skipConfirmOpen) {
+      if (!canNavigate() || languagePickerOpen || skipConfirmOpen || isDialogOpenOverOnboarding()) {
         return
       }
       // Do not submit while typing in clone URL or another editable field.
@@ -126,7 +129,8 @@ function SetupSteps({ onboarding, onOnboardingChange }: OnboardingFlowProps): Re
         event.key !== 'Escape' ||
         isImeOwnedKeyboardEvent(event) ||
         skipConfirmOpen ||
-        languagePickerOpen
+        languagePickerOpen ||
+        isDialogOpenOverOnboarding()
       ) {
         return
       }
@@ -169,7 +173,7 @@ function SetupSteps({ onboarding, onOnboardingChange }: OnboardingFlowProps): Re
             'max-w-[1100px]'
           )}
         >
-          <div className="relative flex h-full min-h-0 flex-col px-6 pb-6 pt-8 sm:px-8 sm:pb-8 sm:pt-9">
+          <div className="relative flex h-full min-h-0 flex-col px-6 pb-6 pt-8 sm:px-8 sm:pb-8 sm:pt-9 [@media(max-height:620px)]:py-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 text-base font-semibold tracking-tight">
                 <img
@@ -187,7 +191,7 @@ function SetupSteps({ onboarding, onOnboardingChange }: OnboardingFlowProps): Re
               />
             </div>
 
-            <div className="mt-10 flex items-center gap-2 transition-[margin-top] duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none">
+            <div className="mt-10 flex items-center gap-2 [@media(max-height:620px)]:mt-3 transition-[margin-top] duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none">
               <OnboardingStepper
                 progressSteps={flow.progressSteps}
                 stepIndex={stepIndex}
@@ -196,7 +200,7 @@ function SetupSteps({ onboarding, onOnboardingChange }: OnboardingFlowProps): Re
               />
             </div>
 
-            <div className="mt-8 shrink-0">
+            <div className="mt-8 shrink-0 [@media(max-height:620px)]:mt-3">
               {stepIndex === 0 && (
                 <div className="mb-2 text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
                   <BrandCasedText
@@ -207,11 +211,11 @@ function SetupSteps({ onboarding, onOnboardingChange }: OnboardingFlowProps): Re
                   />
                 </div>
               )}
-              <h1 className="text-[34px] font-semibold leading-[1.15] tracking-tight text-foreground">
+              <h1 className="text-[34px] font-semibold leading-[1.15] tracking-tight text-foreground [@media(max-height:620px)]:text-xl">
                 {copy.title}
               </h1>
               {copy.subtitle ? (
-                <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+                <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground [@media(max-height:620px)]:mt-1 [@media(max-height:620px)]:text-[13px]">
                   {copy.subtitle}
                 </p>
               ) : null}
@@ -220,7 +224,7 @@ function SetupSteps({ onboarding, onOnboardingChange }: OnboardingFlowProps): Re
             <div
               ref={stepFades.ref}
               className={cn(
-                'min-h-0 flex-1 transition-[margin-top] duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+                'min-h-0 flex-1 [@media(max-height:620px)]:mt-4 transition-[margin-top] duration-[760ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
                 // Agent permissions stay outside the capped grid scroll; other steps use the outer scroller.
                 currentStep.id === 'agent'
                   ? 'mt-10 flex flex-col overflow-hidden'

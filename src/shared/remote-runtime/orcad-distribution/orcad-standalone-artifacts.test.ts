@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest'
 import {
+  APIMES_DAEMON_BOOT_FILENAME,
   APIMES_DAEMON_LAUNCHER_FILENAME,
   APIMES_DAEMON_NATIVE_CHAT_VISUALS_ARTIFACTS,
+  APIMES_DAEMON_PLUGIN_AUTHORING_ARTIFACTS,
   APIMES_DAEMON_RIPGREP_LICENSE_ARTIFACTS,
   APIMES_DAEMON_SERVER_ENTRY_FILENAME,
   APIMES_DAEMON_WINDOWS_REGISTRY_FILENAME,
@@ -24,9 +26,11 @@ function rootWorkerEntries(filenames: string[]): string[] {
 // which no build emits; the bundles emit computer-sidecar.js).
 it('standalone slots ship exactly the Node slots’ worker entries', () => {
   const nodeWorkers = rootWorkerEntries(orcadTemplateCommonFilenames([])).filter(
-    // The compiled orcad binary replaces the launcher and server bundles.
+    // The compiled orcad binary replaces the launcher, boot and server bundles.
     (name) =>
-      name !== APIMES_DAEMON_LAUNCHER_FILENAME && name !== APIMES_DAEMON_SERVER_ENTRY_FILENAME
+      name !== APIMES_DAEMON_LAUNCHER_FILENAME &&
+      name !== APIMES_DAEMON_BOOT_FILENAME &&
+      name !== APIMES_DAEMON_SERVER_ENTRY_FILENAME
   )
   expect(rootWorkerEntries(orcadStandaloneTemplateCommonFilenames([]))).toEqual(nodeWorkers)
 })
@@ -49,6 +53,15 @@ it('standalone slots list exactly the staged native-chat-visuals files', () => {
       name.startsWith('native-chat-visuals/')
     )
   ).toEqual([...APIMES_DAEMON_NATIVE_CHAT_VISUALS_ARTIFACTS])
+})
+
+// A renamed entry here names a file no build stages, so the standalone server package cannot be made.
+it('standalone slots list exactly the staged plugin authoring files', () => {
+  expect(
+    orcadStandaloneTemplateCommonFilenames([])
+      .filter((name) => name.startsWith('resources/plugins/'))
+      .sort()
+  ).toEqual([...APIMES_DAEMON_PLUGIN_AUTHORING_ARTIFACTS].sort())
 })
 
 // Desktop packaging deduplicates ripgrep in every template; a schema-6 standalone

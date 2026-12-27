@@ -1,4 +1,4 @@
-import type { BotGroup } from './bot-group'
+import type { BotGroup } from './groups/bot-group'
 
 export const compactRoomBots = [
   { id: 'scout', name: 'Scout' },

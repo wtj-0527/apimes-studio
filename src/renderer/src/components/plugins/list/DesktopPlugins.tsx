@@ -16,7 +16,7 @@ import { DesktopPluginsHeading } from './DesktopPluginsHeading'
 import { PluginListGroup } from './PluginListGroup'
 import { pluginListEntryFromListing } from './plugin-list-entries'
 import { installButtonLabel } from '../catalog/PluginCardAction'
-import { sourceInstallTrustPrompt } from '../presentation/plugin-install-trust'
+import { sourceInstallTrustPrompt } from '../../../store/plugins/installation/plugin-install-trust'
 import { usePluginInstallTrust } from '../state/use-plugin-install-trust'
 import type { usePluginInstallAction } from '../state/use-plugin-install-action'
 import {

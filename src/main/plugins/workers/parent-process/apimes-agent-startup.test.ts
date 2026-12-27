@@ -17,7 +17,7 @@ import { PluginService } from '../../plugin-service'
 import { installTestPlugin } from '../../plugin-service.test-fixture'
 import { installPluginHookRunner } from '../../hooks/plugin-hook-participants'
 import { setPluginHookRunner } from '../../hooks/plugin-hook-dispatch'
-import { injectTerminalLaunchEnv } from '../../../ipc/pty/spawn/terminal-project-env'
+import { injectAgentPluginCliEnv } from '../../../ipc/pty/spawn/terminal-project-env'
 import { sealStructuredSessionChildAsync } from '../../../runtime/agent-session/environment/structured-session-child-env'
 import { prepareAgentPluginCli } from './apimes-plugin-cli'
 
@@ -56,12 +56,7 @@ it.skipIf(process.platform === 'win32')(
       installPluginHookRunner(service)
       const discovery = service.initialize()
       const terminal: Record<string, string> = { APIMES_STUDIO_TERMINAL_HANDLE: 'term_first' }
-      const start = injectTerminalLaunchEnv(undefined, {
-        env: terminal,
-        spawnOptions: { env: terminal },
-        worktreeId: undefined,
-        localDaemonAgent: true
-      })
+      const start = injectAgentPluginCliEnv(terminal)
       const chat = sealStructuredSessionChildAsync({
         sessionId: 'first',
         spawnToken: 'fixture',
@@ -87,22 +82,12 @@ it.skipIf(process.platform === 'win32')(
       expect(prepareAgentPluginCli()).toBeUndefined()
       approved = false
       const next: Record<string, string> = { APIMES_STUDIO_TERMINAL_HANDLE: 'term_next' }
-      await injectTerminalLaunchEnv(undefined, {
-        env: next,
-        spawnOptions: { env: next },
-        worktreeId: undefined,
-        localDaemonAgent: true
-      })
+      await injectAgentPluginCliEnv(next)
       expect(next).toEqual({ APIMES_STUDIO_TERMINAL_HANDLE: 'term_next' })
       await service.reconcileActivationState()
       approved = true
       await service.reconcileActivationState()
-      await injectTerminalLaunchEnv(undefined, {
-        env: next,
-        spawnOptions: { env: next },
-        worktreeId: undefined,
-        localDaemonAgent: true
-      })
+      await injectAgentPluginCliEnv(next)
       expect(next.AGENT_TEAM_NODE).toBe(terminal.AGENT_TEAM_NODE)
     } finally {
       setPluginHookRunner(null)

@@ -1,3 +1,4 @@
+import { packagedProductIdentity } from '../../../shared/branding/apimes-package-identity'
 import { delimiter } from 'node:path'
 
 const APPIMAGE_RUNTIME_ENV_KEYS = [
@@ -15,6 +16,9 @@ const APPDIR_PATH_LIST_ENV_KEYS = [
   'XDG_DATA_DIRS',
   'GSETTINGS_SCHEMA_DIR'
 ] as const
+
+// Electron exports package.json's desktopName; Chromium children would adopt it as their window class.
+const chromeDesktopName = (): string => `${packagedProductIdentity().linuxExecutableName}.desktop`
 
 // electron-builder's AppRun exports XDG_DATA_DIRS="$APPDIR/usr/share/[:inherited]" + this suffix.
 const APPRUN_XDG_DATA_DIRS_SUFFIX = ':/usr/share/gnome:/usr/local/share/:/usr/share/'
@@ -57,7 +61,13 @@ export function removeOwnAppImageMountFromPath(value: string): string {
 }
 
 export function removeAppImageRuntimeEnv(env: NodeJS.ProcessEnv): void {
-  if (process.platform !== 'linux' || (!env.APPIMAGE && !env.APPDIR && !env.ARGV0)) {
+  if (process.platform !== 'linux') {
+    return
+  }
+  if (env.CHROME_DESKTOP === chromeDesktopName()) {
+    delete env.CHROME_DESKTOP
+  }
+  if (!env.APPIMAGE && !env.APPDIR && !env.ARGV0) {
     return
   }
 

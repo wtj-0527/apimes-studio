@@ -3,7 +3,7 @@
 Use these to make, check, load, install and manage APIMes Studio plugins (themes, terminal themes, icon
 themes, syntaxes, language packs, custom editors, panels, TSX component panels). All commands take
 `--json`; branch on `error.code`, not on wording. To design, write and debug a plugin end to end,
-invoke the `orca-plugin-authoring` skill.
+invoke the `apimes-studio-plugin-authoring` skill.
 
 ```text
 STUDIO plugin create <dir> --template <theme|terminal-theme|icon-theme|syntax|language-pack|editor|panel|components|worker-panel> [--id <id>] [--name <name>] --json
