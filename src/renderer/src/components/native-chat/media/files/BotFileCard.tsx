@@ -23,6 +23,8 @@ import {
   chatFileTypeLabel,
   splitChatFileName
 } from '../../../../../../shared/native-chat/attachments/chat-file-name'
+import { NativeChatInlineVideo } from './NativeChatInlineVideo'
+import type { InlineVideoProblem } from './use-inline-video-source'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import {
   botFileSize,
@@ -60,6 +62,46 @@ export function BotFileCard({
     }
   }, [path, target])
   const savedPath = state.status === 'done' ? state.savedPath : null
+  const [problem, setProblem] = useState<InlineVideoProblem | null>(null)
+  const onStart = () => startBotFileDownload(path, target)
+  const onCancel = () => cancelBotFileDownload(path, target)
+  const onOpen = savedPath
+    ? () =>
+        void window.api.shell
+          .openPath(savedPath, LOCAL_EXECUTION_HOST_ID)
+          .catch(() =>
+            toast.error(
+              t(
+                'components.native-chat.textAttachmentPreview.openFailed',
+                'Unable to open attachment. Try again.'
+              )
+            )
+          )
+    : null
+  const video = nativeChatAttachmentPreviewKind(path) === 'video'
+  if (video && target && !problem) {
+    const name = chatFileBaseName(path)
+    return (
+      <NativeChatInlineVideo
+        key={JSON.stringify([path, target])}
+        path={path}
+        target={target}
+        visible={owner?.isVisible !== false}
+        caption={botFileMeta(state, size, name, t)}
+        onProblem={setProblem}
+        action={
+          <BotFileAction
+            variant="media-tool"
+            state={state}
+            name={name}
+            onStart={onStart}
+            onCancel={onCancel}
+            onOpen={onOpen}
+          />
+        }
+      />
+    )
+  }
   return (
     <>
       {preview && (
@@ -73,7 +115,7 @@ export function BotFileCard({
       )}
       <BotFileCardView
         onPreview={
-          previewable
+          previewable && !problem
             ? (event) =>
                 handleChatAttachmentClick(event, {
                   path,
@@ -86,22 +128,28 @@ export function BotFileCard({
         path={path}
         state={state}
         size={size}
-        onStart={() => startBotFileDownload(path, target)}
-        onCancel={() => cancelBotFileDownload(path, target)}
-        onOpen={
-          savedPath
-            ? () =>
-                void window.api.shell
-                  .openPath(savedPath, LOCAL_EXECUTION_HOST_ID)
-                  .catch(() =>
-                    toast.error(
-                      t(
-                        'components.native-chat.textAttachmentPreview.openFailed',
-                        'Unable to open attachment. Try again.'
-                      )
-                    )
-                  )
-            : null
+        onStart={onStart}
+        onCancel={onCancel}
+        onOpen={onOpen}
+        note={
+          problem?.kind === 'unsupported'
+            ? {
+                text: t(
+                  'components.native-chat.botFile.videoUnsupported',
+                  'This video’s format can’t be played here. Download it to open it in another app.'
+                )
+              }
+            : problem
+              ? {
+                  text:
+                    problem.detail ??
+                    t(
+                      'components.native-chat.botFile.videoUnreadable',
+                      'Couldn’t read this video. It may have been moved or deleted.'
+                    ),
+                  onRetry: () => setProblem(null)
+                }
+              : undefined
         }
       />
     </>
@@ -115,7 +163,8 @@ export function BotFileCardView({
   size,
   onStart,
   onCancel,
-  onOpen
+  onOpen,
+  note
 }: {
   onPreview?: React.MouseEventHandler<HTMLButtonElement>
   path: string
@@ -125,6 +174,8 @@ export function BotFileCardView({
   onCancel: () => void
   /** Opens the saved copy; null when there is none to open (the web client hands it to the browser). */
   onOpen: (() => void) | null
+  /** Why a video is shown as a card instead of playing here. */
+  note?: { text: string; onRetry?: () => void }
 }): React.JSX.Element {
   const t = useTranslate()
   const name = chatFileBaseName(path)
@@ -163,7 +214,7 @@ export function BotFileCardView({
       </span>
     </>
   )
-  return (
+  const card = (
     <div
       data-testid="bot-file-card"
       data-state={state.status}
@@ -237,15 +288,34 @@ export function BotFileCardView({
       ) : null}
     </div>
   )
+  if (!note) {
+    return card
+  }
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-1">
+      {card}
+      <p className="max-w-80 text-xs text-chat-foreground-faint" role="status">
+        {note.text}
+        {note.onRetry ? (
+          <Button variant="link" size="inlineText" className="ml-1.5" onClick={note.onRetry}>
+            {t('common.retry', 'Retry')}
+          </Button>
+        ) : null}
+      </p>
+    </div>
+  )
 }
 
 function BotFileAction({
+  variant = 'ghost-muted',
   state,
   name,
   onStart,
   onCancel,
   onOpen
 }: {
+  /** `media-tool` over a picture, where a finished download's Open is an icon too. */
+  variant?: 'ghost-muted' | 'media-tool'
   state: BotFileDownloadState
   name: string
   onStart: () => void
@@ -253,7 +323,7 @@ function BotFileAction({
   onOpen: (() => void) | null
 }): React.JSX.Element | null {
   const t = useTranslate()
-  if (state.status === 'done') {
+  if (state.status === 'done' && !(variant === 'media-tool' && onOpen)) {
     return onOpen ? (
       <Button variant="ghost" size="xs" className="shrink-0" onClick={onOpen}>
         {t('components.native-chat.botFile.open', 'Open')}
@@ -265,12 +335,18 @@ function BotFileAction({
       ? [X, t('components.native-chat.botFile.cancel', 'Cancel download'), onCancel]
       : state.status === 'failed'
         ? [RotateCw, t('components.native-chat.botFile.retry', 'Retry download'), onStart]
-        : [Download, t('components.native-chat.botFile.download', 'Download'), onStart]
+        : state.status === 'done' && onOpen
+          ? [
+              ExternalLink,
+              t('components.native-chat.botFile.systemOpen', 'Open with system app'),
+              onOpen
+            ]
+          : [Download, t('components.native-chat.botFile.download', 'Download'), onStart]
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
-          variant="ghost-muted"
+          variant={variant}
           size="icon-toolbar"
           className="shrink-0"
           aria-label={`${label}: ${name}`}

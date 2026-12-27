@@ -15,6 +15,7 @@ export class AssignmentRejectionLogWindow<TSample> {
   constructor(
     private readonly options: {
       windowMs: number
+      maxKeys?: number
       onWindowClosed: (input: { key: string; suppressed: number; sample: TSample }) => void
       schedule?: (callback: () => void, delayMs: number) => CancelWindow
     }
@@ -32,7 +33,7 @@ export class AssignmentRejectionLogWindow<TSample> {
     const schedule = this.options.schedule ?? defaultSchedule
     const window: RejectionWindow<TSample> = { suppressed: 0, sample, cancel: () => undefined }
     this.windows.set(key, window)
-    if (this.windows.size > MAX_TRACKED_KEYS) {
+    if (this.windows.size > (this.options.maxKeys ?? MAX_TRACKED_KEYS)) {
       this.close(this.windows.keys().next().value!)
     }
     window.cancel = schedule(() => this.close(key), this.options.windowMs)

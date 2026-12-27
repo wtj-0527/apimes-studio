@@ -5,18 +5,14 @@ import {
   subscribeToNotesInFlight
 } from '@/store/slices/diff-comments/notes-send-in-flight'
 import type { NativeChatMediaNote } from '@/components/native-chat/media/notes/native-chat-media-notes'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { useActiveEditorTransientDraft } from '@/components/diff-comments/active-diff-comment-drafts'
 import type { RuntimeFileReadArgs } from '@/runtime/files/runtime-file-client-types'
 import { BinaryFileDefaultAppButton } from './BinaryFileDefaultAppButton'
-import {
-  type EditorTabViewStateOwner,
-  mediaPlaybackStateCache,
-  mediaVolumePreference,
-  setWithLRU
-} from '@/components/editor/model-lifetime/retention/editor-view-state-cache'
+import type { EditorTabViewStateOwner } from '@/components/editor/model-lifetime/retention/editor-view-state-cache'
+import { useMediaPlayback } from './use-media-playback'
 import { readVideoTabNotes, saveVideoTabNotes } from './video-tab-notes'
 
 const VideoNotesViewer = lazy(async () => ({
@@ -75,79 +71,19 @@ export default function MediaViewer({
     !window.matchMedia('(pointer: coarse)').matches
   const showDefaultApp = source && !isPairedWebClientWindow()
   useActiveEditorTransientDraft(isPlaying || Boolean(tabPlayer), containerRef)
-  useEffect(() => {
-    const media = mediaRef.current
-    if (!media) {
-      return
-    }
-    const syncPlaying = (): void => {
-      setIsPlaying(!media.paused && !media.ended)
-    }
-    syncPlaying()
-    let lastSyncedVolume = { ...mediaVolumePreference }
-    media.volume = lastSyncedVolume.volume
-    media.muted = lastSyncedVolume.muted
-    const saveVolume = (): void => {
-      lastSyncedVolume = { volume: media.volume, muted: media.muted }
-      Object.assign(mediaVolumePreference, lastSyncedVolume)
-    }
-    // Loading a source resets playbackRate to defaultPlaybackRate, so speed is restored with position.
-    const restorePlayback = (): void => {
-      const saved = playbackCacheKey ? mediaPlaybackStateCache.get(playbackCacheKey) : undefined
-      if (!saved) {
-        return
-      }
-      media.playbackRate = saved.playbackRate
-      // Unfinalized recordings such as screen-captured WebM report Infinity and cannot seek reliably.
-      if (Number.isFinite(media.duration)) {
-        media.currentTime = Math.min(saved.currentTime, media.duration)
-      }
-    }
-    media.addEventListener('volumechange', saveVolume)
-    media.addEventListener('loadedmetadata', restorePlayback, { once: true })
-    media.addEventListener('play', syncPlaying)
-    media.addEventListener('playing', syncPlaying)
-    media.addEventListener('pause', syncPlaying)
-    media.addEventListener('ended', syncPlaying)
-    // Strict Mode replays cleanup while retaining the DOM element.
-    media.src = src
-    return () => {
-      media.removeEventListener('volumechange', saveVolume)
-      media.removeEventListener('loadedmetadata', restorePlayback)
-      media.removeEventListener('play', syncPlaying)
-      media.removeEventListener('playing', syncPlaying)
-      media.removeEventListener('pause', syncPlaying)
-      media.removeEventListener('ended', syncPlaying)
-      setIsPlaying(false)
-      // volumechange is queued, so a change made right before leaving may not have fired yet.
-      if (media.volume !== lastSyncedVolume.volume || media.muted !== lastSyncedVolume.muted) {
-        saveVolume()
-      }
-      // NaN duration means metadata never loaded, so currentTime and playbackRate are still defaults.
-      if (playbackCacheKey && !Number.isNaN(media.duration)) {
-        setWithLRU(
-          mediaPlaybackStateCache,
-          playbackCacheKey,
-          {
-            currentTime: media.ended ? 0 : media.currentTime,
-            playbackRate: media.playbackRate
-          },
-          undefined,
-          viewStateOwner
-        )
-      }
-      media.pause()
-      media.removeAttribute('src')
-      media.load()
-    }
-  }, [src, playbackCacheKey, viewStateOwner])
+  useMediaPlayback({
+    mediaRef,
+    src,
+    autoPlay,
+    playbackCacheKey,
+    viewStateOwner,
+    onPlayingChange: setIsPlaying
+  })
 
   const playerProps = {
     ref: (element: HTMLMediaElement | null): void => {
       mediaRef.current = element
     },
-    src,
-    autoPlay,
     controls: true,
     preload: 'metadata',
     'aria-label': filePath.split(/[/\\]/).pop() || filePath,

@@ -24516,6 +24516,8 @@
         "seconds": "{{seconds}} 秒"
       },
       "botFile": {
+        "videoUnsupported": "这里放不了这种格式的视频，请下载后用其他应用打开。",
+        "videoUnreadable": "读不到这个视频，可能已被移动或删除。",
         "systemOpen": "用系统程序打开",
         "open": "打开",
         "download": "下载",

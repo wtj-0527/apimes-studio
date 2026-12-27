@@ -64,6 +64,19 @@ it('claims each arrival once and persists removal and dismissal across restarts'
   expect((await (await import('./inbox')).refreshInbox('foreground')).batches).toEqual([])
   expect(data.has(id)).toBe(false)
 })
+it('keeps an unfinished share when a newer one replaces it on screen', async () => {
+  const inbox = await import('./inbox')
+  const later = id.replace(/^./, 'e')
+  await inbox.refreshInbox('foreground')
+  data.set(
+    later,
+    JSON.stringify({ id: later, created: 2000, presentation: 'new', items: [{ text: 'later' }] })
+  )
+  expect((await inbox.refreshInbox('arrival')).batches.map((b) => b.id)).toEqual([later])
+  await inbox.waitForPairing(id)
+  expect((await inbox.refreshInbox('arrival')).batches).toEqual([])
+  expect((await inbox.refreshInbox('foreground')).batches.map((b) => b.id)).toEqual([id])
+})
 it('retains a dismissed offline draft across restart and imports it once in its chosen chat', async () => {
   const inbox = await import('./inbox')
   const next = await inbox.refreshInbox('foreground')

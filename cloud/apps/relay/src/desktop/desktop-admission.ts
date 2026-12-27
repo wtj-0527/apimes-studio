@@ -55,7 +55,7 @@ function desktopNetwork(source: string) {
   return source.split(':').slice(0, 3).join(':')
 }
 
-class MinuteCounter {
+export class MinuteCounter {
   private counts = new Map<string, { since: number; count: number }>()
   get(key: string) {
     const entry = this.counts.get(key)

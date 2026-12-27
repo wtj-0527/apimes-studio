@@ -25750,6 +25750,8 @@
         "hoursMinutesSeconds": "{{hours}} 小時 {{minutes}} 分 {{seconds}} 秒"
       },
       "botFile": {
+        "videoUnsupported": "這裡無法播放這種格式的影片，請下載後用其他應用程式開啟。",
+        "videoUnreadable": "讀不到這部影片，可能已被移動或刪除。",
         "systemOpen": "使用系統程式開啟",
         "open": "打開",
         "download": "下載",

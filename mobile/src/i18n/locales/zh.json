@@ -1765,6 +1765,9 @@
       "saving": "正在保存…"
     },
     "botFile": {
+      "videoTooLarge": "视频太大，这里放不了，请下载后观看。",
+      "playVideo": "播放",
+      "enlargeVideo": "全屏",
       "download": "下载",
       "retry": "重试下载",
       "cancel": "取消下载",

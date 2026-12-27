@@ -58,6 +58,8 @@ private func inbox() throws -> URL {
   return root
 }
 
+private struct Claim: Decodable { let presentation: String? }
+
 private struct DirectoryRead {
   var snapshot: ShareDirectory?
   var legacy = [Destination]()
@@ -163,15 +165,19 @@ private func thumbnail(_ url: URL) -> UIImage? {
   var targets: [Destination] { directoryRead.legacy }
   var computers: [ShareComputer] { directoryRead.snapshot?.hosts ?? [] }
   var displayComputers: [ShareComputer] { directoryRead.snapshot?.displayHosts ?? [] }
-  var canChoose: Bool { !targets.isEmpty || computers.contains { $0.rows.contains { !$0.disabled } } }
   var hasRows: Bool { !targets.isEmpty || computers.contains { !$0.rows.isEmpty } }
   var chosen: ShareRow? { batch.intent.flatMap { directoryRead.snapshot?.find($0) } }
   @Published var selected: Destination?
   @Published var ready = false
   @Published var status = ""
   @Published var saved = false
+  @Published var opening = false
+  @Published var refused = false
   var directory: URL?
   weak var context: NSExtensionContext?
+  var launch: ((@escaping @MainActor (Bool) -> Void) -> Void)?
+  private(set) var staged = false
+  private var attempt = 0
 
   func load(_ context: NSExtensionContext) async {
     self.context = context
@@ -207,18 +213,101 @@ private func thumbnail(_ url: URL) -> UIImage? {
           batch.items.append(Item(text: text, error: batch.items.count >= Limits.items ? "count" : (text.utf8.count > 65536 ? "text" : nil)))
         }
       }
+      if Task.isCancelled { return }
       if batch.items.isEmpty { batch.items.append(Item(error: "read")) }
       ready = true
-    } catch { NSLog("[share] staging failed (%ld)", (error as NSError).code); status = label("saveError") }
+    } catch {
+      NSLog("[share] staging failed (%ld)", (error as NSError).code)
+      status = label("saveError")
+      refused = true
+    }
+  }
+
+  var usable: [Item] { batch.items.filter { $0.error == nil } }
+
+  // Returns false once the app has taken the batch: writing it again would import the share twice.
+  private func stage(_ value: Batch) throws -> Bool {
+    guard let directory else { throw CocoaError(.fileNoSuchFile) }
+    let file = directory.appendingPathComponent("batch.json")
+    if staged {
+      guard FileManager.default.fileExists(atPath: file.path) else { return false }
+      let claim = try JSONDecoder().decode(Claim.self, from: Data(contentsOf: file))
+      if claim.presentation != "new" { return false }
+    }
+    if value.items.allSatisfy({ $0.error != nil }) {
+      if staged { try FileManager.default.removeItem(at: file) }
+      staged = false
+      return true
+    }
+    try JSONEncoder().encode(value).write(to: file, options: [.atomic, .completeFileProtection])
+    staged = true
+    return true
   }
 
   func remove(_ item: Item) {
+    let previous = batch.items
     batch.items.removeAll { $0.id == item.id }
-    if let directory { try? FileManager.default.removeItem(at: directory.appendingPathComponent(item.key)) }
+    guard let directory else { return }
+    do {
+      if staged {
+        var value = batch
+        value.intent = nil
+        guard try stage(value) else { return }
+      }
+      try? FileManager.default.removeItem(at: directory.appendingPathComponent(item.key))
+    } catch {
+      NSLog("[share] staging failed (%ld)", (error as NSError).code)
+      batch.items = previous
+      status = label("saveError")
+    }
+  }
+
+  // The app asks where to send it, so the choice made here by default is left out.
+  func openAutomatically() {
+    guard ready, !opening, !refused else { return }
+    guard !usable.isEmpty else { refused = true; return }
+    var value = batch
+    value.intent = nil
+    open(value)
+  }
+
+  private func open(_ value: Batch) {
+    do { _ = try stage(value) } catch {
+      NSLog("[share] staging failed (%ld)", (error as NSError).code)
+      status = label("saveError")
+      refused = true
+      return
+    }
+    guard let launch else { return refuse() }
+    opening = true
+    attempt += 1
+    let current = attempt
+    launch { [weak self] opened in
+      guard let self else { return }
+      if opened { self.context?.completeRequest(returningItems: nil) }
+      else if self.opening, self.attempt == current { self.refuse() }
+    }
+    Task { [weak self] in
+      try? await Task.sleep(nanoseconds: 3_000_000_000)
+      guard let self, self.opening, self.attempt == current else { return }
+      self.refuse()
+    }
+  }
+
+  private func refuse() {
+    NSLog("[share] app open refused")
+    opening = false
+    guard refused else {
+      refused = true
+      status = label("openFailed")
+      return
+    }
+    saved = true
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { self.context?.completeRequest(returningItems: nil) }
   }
 
   func save() {
-    guard let directory, ready, !saved else { return }
+    guard ready, !saved, !opening else { return }
     let read = DirectoryRead.read()
     if let intent = batch.intent, read.snapshot?.find(intent) == nil {
       directoryRead = read
@@ -234,14 +323,9 @@ private func thumbnail(_ url: URL) -> UIImage? {
       return
     }
     batch.target = selected
-    do {
-      var valid = batch
-      valid.items.removeAll { $0.error != nil }
-      try JSONEncoder().encode(valid).write(to: directory.appendingPathComponent("batch.json"),
-                                           options: [.atomic, .completeFileProtection])
-      saved = true
-      DispatchQueue.main.asyncAfter(deadline: .now() + 1.3) { self.context?.completeRequest(returningItems: nil) }
-    } catch { NSLog("[share] staging failed (%ld)", (error as NSError).code); status = label("saveError") }
+    var valid = batch
+    valid.items = usable
+    open(valid)
   }
 }
 
@@ -280,7 +364,7 @@ private struct ShareView: View {
     VStack(spacing: 12) {
       Text(label("title")).font(.headline).frame(maxWidth: .infinity)
         .overlay(alignment: .trailing) {
-          if !state.saved { Button(action: cancel) { Image(systemName: "xmark").foregroundStyle(.primary) }.buttonStyle(.plain) }
+          if !state.saved && !state.opening { Button(action: cancel) { Image(systemName: "xmark").foregroundStyle(.primary) }.buttonStyle(.plain) }
         }
       if state.saved {
         Spacer()
@@ -288,12 +372,16 @@ private struct ShareView: View {
         Text(label("saved")).font(.headline)
         Text(label("continue")).foregroundStyle(.secondary)
         Spacer()
+      } else if !state.refused || state.opening {
+        Spacer()
+        ProgressView()
+        Text(label("opening")).foregroundStyle(.secondary)
+        Spacer()
       } else {
         if !state.status.isEmpty { Text(state.status).foregroundStyle(.red) }
         ScrollView(.horizontal, showsIndicators: false) {
           HStack { ForEach(state.batch.items.filter { $0.error == nil }) { preview($0) } }
         }.fixedSize(horizontal: false, vertical: true)
-        if !state.ready { ProgressView() }
         if state.hasRows {
           HStack {
             Image(systemName: "magnifyingglass")
@@ -346,11 +434,11 @@ private struct ShareView: View {
         TextField(label("addNote"), text: $state.batch.note)
           .padding(12).background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
         Button { state.save() } label: {
-          Text(!state.canChoose ? label("save") : label("addToDraft"))
+          Text(label("open"))
             .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
             .foregroundStyle(Color(uiColor: .systemBackground))
             .background(Color.primary, in: RoundedRectangle(cornerRadius: 12))
-        }.disabled(!state.ready || (state.canChoose && state.selected == nil && state.chosen == nil) || !state.batch.items.contains { $0.error == nil })
+        }.disabled(!state.ready || state.usable.isEmpty)
       }
     }.padding().background(Color(uiColor: .systemGroupedBackground))
   }
@@ -359,11 +447,16 @@ private struct ShareView: View {
 final class ShareController: UIViewController {
   private let state = ShareState()
   private var loading: Task<Void, Never>?
+  private var appeared = false
   override func viewDidLoad() {
     super.viewDidLoad()
     preferredContentSize = CGSize(width: 390, height: 760)
     let host = UIHostingController(rootView: ShareView(state: state) { [weak self] in
       self?.loading?.cancel()
+      if self?.state.staged == true {
+        self?.extensionContext?.completeRequest(returningItems: nil)
+        return
+      }
       if let directory = self?.state.directory { try? FileManager.default.removeItem(at: directory) }
       self?.extensionContext?.cancelRequest(withError: CocoaError(.userCancelled))
     })
@@ -372,7 +465,33 @@ final class ShareController: UIViewController {
     host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     view.addSubview(host.view)
     host.didMove(toParent: self)
-    if let context = extensionContext { loading = Task { await state.load(context) } }
+    state.launch = { [weak self] done in self?.openApp(done) ?? done(false) }
+    if let context = extensionContext {
+      loading = Task {
+        await state.load(context)
+        if appeared { state.openAutomatically() }
+      }
+    }
+  }
+
+  // The responder chain only reaches the application once the view is on screen.
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    appeared = true
+    state.openAutomatically()
+  }
+
+  // Apple gives share extensions no supported way to open their app, so a refusal must stay harmless.
+  private func openApp(_ done: @escaping @MainActor (Bool) -> Void) {
+    var responder: UIResponder? = self
+    while let current = responder {
+      if let application = current as? UIApplication, let url = URL(string: "apimes-studio://incoming-share") {
+        application.open(url, options: [:]) { done($0) }
+        return
+      }
+      responder = current.next
+    }
+    done(false)
   }
 }
 

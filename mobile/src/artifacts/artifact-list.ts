@@ -1,14 +1,17 @@
 import * as z from 'zod'
+import { apimesCloud } from '../../../src/shared/branding/apimes-cloud'
 import { defineRpcOperation } from '../transport/rpc/rpc-operation'
 import { rpcResultVariant } from '../transport/rpc/rpc-operation-result-reader'
 
+// The viewer opens this address in a WebView, so only this build's own share site is accepted.
+function isArtifactShareUrl(shareUrl: string): boolean {
+  const prefix = `${apimesCloud().artifactsApiUrl}/a/`
+  return shareUrl.startsWith(prefix) && /^[A-Za-z0-9_-]{1,128}$/.test(shareUrl.slice(prefix.length))
+}
+
 const item = z
   .object({
-    shareUrl: z
-      .string()
-      .regex(
-        /^https:\/\/(?:share\.onorca\.dev|share\.orca\.dev|share-staging\.onorca\.dev|staging\.share\.onorca\.dev)\/a\/[A-Za-z0-9_-]{1,128}$/
-      ),
+    shareUrl: z.string().refine(isArtifactShareUrl),
     artifact: z.object({
       slug: z.string().min(1),
       title: z.string().nullish(),

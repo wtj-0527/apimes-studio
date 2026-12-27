@@ -48,10 +48,11 @@ afterEach(() => vi.unstubAllGlobals())
 
 it('keeps the attachment and position across interruptions, pausing only in background until manual resume', async () => {
   vi.stubGlobal('document', new EventTarget())
-  const media = {
-    paused: false,
+  const media = Object.assign(new EventTarget(), {
+    tagName: 'VIDEO',
+    paused: true,
     currentTime: 17,
-    src: 'blob:clip#t=0.001',
+    src: '',
     getAttribute() {
       return this.src
     },
@@ -67,7 +68,7 @@ it('keeps the attachment and position across interruptions, pausing only in back
     async play() {
       this.paused = false
     }
-  }
+  })
   let page: ReactTestRenderer
   await act(async () => {
     page = create(
@@ -75,7 +76,15 @@ it('keeps the attachment and position across interruptions, pausing only in back
         params={{ hostId: 'host', worktreeId: 'folder', absolutePath: '/clip.mp4' }}
       />,
       {
-        createNodeMock: (element) => (element.type === 'video' ? media : null)
+        createNodeMock: (element) => {
+          if (element.type !== 'video') {
+            return null
+          }
+          // On the JSX element, a render React throws away would play with nothing to stop it.
+          expect(element.props).not.toHaveProperty('src')
+          expect(element.props).not.toHaveProperty('autoPlay')
+          return media
+        }
       }
     )
   })

@@ -13,6 +13,10 @@ Studio reads APIMES_STUDIO_DISABLED_DESKTOP_FEATURES at startup. Comma-separated
 
 Disable the backend feature uniformly, then drain the relay cells and restore the recorded digest or restart with STUDIO_DESKTOP_CONTINUITY_DISABLED=1. Roll back authorization service binaries last. Cell shutdown discards all in-memory pairs and forwarding queues, including mobile connections on that cell. Legacy clients reconnect under their original rules. Negotiated desktop sessions require both endpoints alive, valid authorization and a compatible replacement path within 90 seconds to resume. Otherwise reconnect with fresh authentication and reconcile unknown writes manually. No relay database can recover pending operations.
 
+## Relay logs
+
+The relay writes one JSON line when a desktop connection ends (`apimes_relay_desktop_ended`) and one when a ticket check fails (`apimes_relay_desktop_check_failed`). `link` is random for each pair and matches its two ends. `first` is the end whose connection ended the link, or `relay`. The other end then shows `peer_ended`. `reason` tells the cause, and `code` is the close code received from that client or sent to it. For checks, `outcome` separates `refused` from `temporary`, and `status` is the HTTP status, or null without an answer. Repeats of one reason on one end of a pairing within a minute are counted in `suppressed` on a closing line, which describes the latest. Desktops measure the heartbeat themselves, so a heartbeat timeout shows as `client_closed`, usually with 1006. The lines hold no tickets, accounts, addresses or computer names.
+
 ## Isolation checks
 
 Run the Desktop link isolation workflow before merging. The 30-minute outage check runs on a local machine with `outage.mts` (see below), so the hosted desktop-link-30m label is optional. Only use disposable GitHub-hosted runners for network faults.
