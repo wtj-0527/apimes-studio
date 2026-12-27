@@ -92,7 +92,8 @@ export function pairingCredentialVerdict(
           'Pairing temporarily unavailable'
         )
       }
-    default:
+    case 'ready':
+    case undefined:
       return null
   }
 }
