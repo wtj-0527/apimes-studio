@@ -161,6 +161,9 @@ export class DesktopSession {
     this.login.clear()
     this.controls.forEach((c) => c.wake())
     this.suspended = false
+    if (this.api.current()) {
+      this.drain()
+    }
   }
   stop() {
     this.stopped = true
@@ -207,7 +210,8 @@ export class DesktopSession {
       }
       this.draining.add(r)
       void revokeRemote(this.api, r, (g) => this.forget(g))
-        .catch(() => {})
+        .then(() => this.login.clear())
+        .catch((error) => this.login.refused(error))
         .finally(() => this.draining.delete(r))
     }
   }
@@ -216,7 +220,9 @@ export class DesktopSession {
       return
     }
     if (!this.suspended && this.api.current()) {
-      this.drain()
+      if (!this.login.active) {
+        this.drain()
+      }
       this.pollInvite()
       this.checkNetwork?.()
     }
@@ -228,6 +234,7 @@ export class DesktopSession {
   loginChanged() {
     if (this.login.active) {
       this.login.clear()
+      this.drain()
       this.checkIncoming()
     }
   }
@@ -241,7 +248,6 @@ export class DesktopSession {
     ) {
       this.polling = true
       void this.incoming()
-        .then(() => this.login.clear())
         .catch((error) => this.login.refused(error))
         .finally(() => {
           this.polling = false
@@ -260,6 +266,7 @@ export class DesktopSession {
     const { grantIds } = await this.api.call<{ grantIds: string[] }>('incoming', {
       hostId: hosts[0]!.hostId
     })
+    this.login.clear()
     if (this.stopped || this.suspended) {
       return
     }

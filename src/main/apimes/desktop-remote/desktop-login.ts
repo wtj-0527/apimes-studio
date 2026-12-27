@@ -42,7 +42,7 @@ export async function loginAfterRefusal(
     : undefined
 }
 
-/** Spaces out the question for incoming connections while the login is refused. */
+/** Spaces out the polled requests while the login is refused. */
 export class LoginHold {
   private until = 0
   private count = 0
@@ -50,7 +50,9 @@ export class LoginHold {
     return performance.now() < this.until
   }
   refused(error: unknown) {
+    // Requests refused together count once.
     if (
+      !this.active &&
       error instanceof Error &&
       (error.message === 'invalid_token' || error.message === 'account_inactive')
     ) {

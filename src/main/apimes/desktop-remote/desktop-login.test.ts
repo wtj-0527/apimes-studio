@@ -90,7 +90,7 @@ function setup(expired: boolean) {
     name: 'fixture'
   }
   api.local.grants.push(grant)
-  const calls = { incoming: 0, refresh: 0, lease: 0 }
+  const calls = { incoming: 0, refresh: 0, lease: 0, revoke: 0 }
   const cloud = { accepts: 'new', reason: 'invalid_token', refresh: 'ok' }
   vi.spyOn(getMainHttpClient(), 'fetch').mockImplementation(async (input, init) => {
     const { pathname } = new URL(input)
@@ -107,7 +107,8 @@ function setup(expired: boolean) {
         capabilities: { flags: {}, refreshedAt: 1 }
       })
     }
-    const action = pathname.endsWith('/lease') ? 'lease' : 'incoming'
+    const name = pathname.split('/').at(-1)
+    const action = name === 'lease' || name === 'revoke' ? name : 'incoming'
     calls[action]++
     if (new Headers(init?.headers).get('authorization') !== `Bearer ${cloud.accepts}`) {
       return Response.json({ error: cloud.reason }, { status: 401 })
@@ -175,3 +176,34 @@ it('asks again at once after the computer wakes', async () => {
   await vi.advanceTimersByTimeAsync(0)
   expect(calls.incoming).toBe(before + 1)
 })
+
+// Losing the request would leave a removed computer paired at the service.
+it.each(['a new login', 'waking'])(
+  'keeps an unsent removal through a refused login and sends it at once after %s',
+  async (recovery) => {
+    const { api, server, calls, cloud } = setup(true)
+    Object.assign(cloud, { accepts: 'none' })
+    // Nobody connects to this computer, so only the removal asks.
+    api.local.grants = []
+    api.local.revocations.push({ claimId: 'removed' })
+    service = new DesktopService(api, server)
+    await vi.advanceTimersByTimeAsync(30 * 60_000)
+    expect(calls).toMatchObject({ incoming: 0, refresh: expect.any(Number) })
+    expect(calls.refresh).toBeGreaterThan(0)
+    // Every 2s this was 900 times.
+    expect(calls.revoke).toBeLessThanOrEqual(25)
+    expect(api.local.revocations).toEqual([{ claimId: 'removed' }])
+    const before = calls.revoke
+    cloud.accepts = 'signed-in'
+    state.session = { ...state.session!, accessToken: 'signed-in', expiresAt: Date.now() + hour }
+    if (recovery === 'waking') {
+      service.suspend(true)
+      service.resume()
+    } else {
+      service.loginChanged()
+    }
+    await vi.advanceTimersByTimeAsync(0)
+    expect(calls.revoke).toBe(before + 1)
+    expect(api.local.revocations).toEqual([])
+  }
+)
