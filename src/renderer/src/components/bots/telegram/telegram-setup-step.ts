@@ -25,7 +25,8 @@ export type TelegramSetupStep =
       webhookUrl: string
       error: string | null
     }
-  | { kind: 'token'; error: string | null }
+  /** `scanFailed`: opened by itself, as one-tap pairing couldn't start. */
+  | { kind: 'token'; error: string | null; scanFailed?: true }
   /** Connected by token: waits for the owner to send `code` to the bot. */
   | { kind: 'claim'; bot: ConnectorTelegramBotStatus; code: string; error: string | null }
   | {
@@ -42,7 +43,7 @@ export type TelegramSetupAction =
   | { type: 'expired' }
   | { type: 'webhook_conflict'; pairingId: string; webhookUrl: string }
   | { type: 'connected'; bot: ConnectorTelegramBotStatus }
-  | { type: 'show_token' }
+  | { type: 'show_token'; scanFailed?: true }
   | { type: 'claim'; bot: ConnectorTelegramBotStatus; code: string }
   | { type: 'error'; error: string }
 
@@ -80,7 +81,7 @@ export function reduceTelegramSetupStep(
     case 'connected':
       return { kind: 'connected', bot: action.bot, error: null }
     case 'show_token':
-      return { kind: 'token', error: null }
+      return { kind: 'token', error: null, ...(action.scanFailed ? { scanFailed: true } : {}) }
     case 'claim':
       return { kind: 'claim', bot: action.bot, code: action.code, error: null }
     case 'error':

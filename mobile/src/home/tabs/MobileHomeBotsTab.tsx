@@ -25,8 +25,10 @@ import { homeBotsNotice } from '../bots/home-bots-notice'
 import { HomeBotsReadFailure } from '../bots/HomeBotsReadFailure'
 import { MobileHomeBotList } from '../bots/MobileHomeBotRow'
 import { useHomeNewGroup } from '../bots/use-home-new-group'
+import { SettingsNote } from '../../settings/settings-screen-frame'
 import {
   MobileSharedAgentRequestRows,
+  useHostsNeedingEmail,
   useSharedAgentRequests
 } from '../bots/MobileSharedAgentRequestRows'
 import type { MobileHomeData } from '../use-mobile-home-data'
@@ -99,7 +101,8 @@ export function MobileHomeBotsTab(props: {
   })
   const hostIds = useMemo(() => data.hostCatalog.map((host) => host.id), [data.hostCatalog])
   const requests = useSharedAgentRequests(hostIds)
-  const listed = requests.length > 0
+  const emailHosts = useHostsNeedingEmail(hostIds)
+  const listed = requests.length > 0 || emailHosts.length > 0
   const canCreate = props.onNewBot !== undefined
   const notice = useMemo(
     () => homeBotsNotice(data.bots, t, listed, canCreate),
@@ -325,6 +328,17 @@ export function MobileHomeBotsTab(props: {
           keyboardDismissMode="on-drag"
         >
           <View style={styles.content}>
+            {data.hostCatalog
+              .filter((host) => emailHosts.includes(host.id))
+              .map((host) => (
+                <SettingsNote key={host.id}>
+                  {t(
+                    'bots.share.email.onComputer',
+                    'Verify your email once in APIMes Studio on {{name}} to use bots shared with you.',
+                    { name: host.name }
+                  )}
+                </SettingsNote>
+              ))}
             <MobileSharedAgentRequestRows requests={requests} />
             {!narrowed && notice.failures.length > 0 ? (
               <HomeBotsReadFailure failures={notice.failures} inline />

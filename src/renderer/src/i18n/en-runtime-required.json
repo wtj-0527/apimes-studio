@@ -2095,6 +2095,9 @@
       "youAndOthers_other": "You and {{count}} others"
     },
     "share": {
+      "email": {
+        "prompt": "Verify your email to see invites from other people."
+      },
       "ownersComputer": "{{name}}’s computer",
       "review": {
         "files_one": "{{count}} file",
@@ -2109,6 +2112,11 @@
         "preview": {
           "ask": "<mention/> summarize this thread"
         }
+      }
+    },
+    "teamShare": {
+      "give": {
+        "warning": "They’ll have the same access you have on this computer."
       }
     },
     "webhooks": {

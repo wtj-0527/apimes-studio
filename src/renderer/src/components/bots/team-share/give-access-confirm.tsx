@@ -85,8 +85,8 @@ export function GiveAccessFacts({ t, agent }: { t: Translate; agent: string }): 
           <ShieldAlert className={cn('mt-0.5 size-4 shrink-0', TONE.high.icon)} aria-hidden />
           <span className={cn('min-w-0 text-sm leading-5 font-medium', TONE.high.ink)}>
             {t(
-              'bots.teamShare.give.warning',
-              'They’ll have the same access you have on this computer.'
+              'bots.teamShare.give.warningTrust',
+              'They’ll have the same access you have. Only invite people you trust.'
             )}
           </span>
         </p>

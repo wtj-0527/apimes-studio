@@ -233,6 +233,8 @@ export function createConnectorCloud({
             revokeDevices: async (botId, accountId) =>
               (await runtime.botShareDevices?.revokeBotShareDevices(botId, accountId)) ?? false,
             putOffer: (...offer) => shares.putBotShareOffer(runtime.getConnectorCloud(), ...offer),
+            noteRefused: (asked, refusal) =>
+              shares.noteBotShareDeviceRefused(runtime.bots, asked, refusal),
             markAccepted: (answer) => shares.answerBotShare(runtime.bots, answer, Date.now())
           },
           delivery

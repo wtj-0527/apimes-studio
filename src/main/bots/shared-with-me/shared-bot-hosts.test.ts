@@ -82,7 +82,8 @@ function hosts(
   mine: () => MineShare[] | Promise<MineShare[]>,
   now: () => number,
   hold: SharedBotsCloud['hold'] = async () => ({ ok: true, value: { status: 'held' } }),
-  phoneSharesChanged?: () => void
+  phoneSharesChanged?: () => void,
+  emailUnverified?: () => boolean
 ) {
   const holds: [string, ConnectorShareHoldRequest][] = []
   const dir = mkdtempSync(join(tmpdir(), 'shared-bot-hosts-'))
@@ -137,7 +138,8 @@ function hosts(
       published.push(state.hosts.map((view) => view.shareId))
       service.phones.noteListed(phoneSharesChanged)
     },
-    now
+    now,
+    emailUnverified
   })
   return { service, accepts, declines, holds, published, mineReads: () => mineReads, dir }
 }
@@ -161,6 +163,29 @@ describe('shared agent pairing', () => {
     expect(accepts).toHaveLength(2)
     const [first, second] = accepts
     expect(second).toEqual(first)
+  })
+
+  it('keeps an accepted share’s device keys while this sign-in has not verified its email', async () => {
+    let unverified = false
+    const { service, accepts, published } = hosts(
+      () => (unverified ? [] : [share()]),
+      () => 1_000,
+      undefined,
+      undefined,
+      () => unverified
+    )
+    await service.refresh()
+    unverified = true
+    await service.refresh()
+    expect(published.at(-1)).toEqual([])
+    expect(service.state().needsEmail).toBe(true)
+    unverified = false
+    await service.emailVerified()
+    service.stop()
+    expect(published.at(-1)).toEqual(['share-1'])
+    expect(service.store.get('share-1')?.deviceKey.publicKeyB64).toBe(
+      accepts[0]?.[1].devicePublicKey
+    )
   })
 
   it('never dials an invite that is past its expiry or that the relay refused', () => {

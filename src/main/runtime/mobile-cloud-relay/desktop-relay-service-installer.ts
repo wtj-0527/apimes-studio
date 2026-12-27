@@ -31,7 +31,7 @@ function pairingProviderFor(
   host: RelayProviderHost
 ): MobileRelayPairingProvider {
   return {
-    createPairingRelay: (relayDeviceId) => service.createPairingRelay(relayDeviceId),
+    createPairingRelay: (relayDeviceId, kind) => service.createPairingRelay(relayDeviceId, kind),
     onDeviceRevokeQueued: (item) => service.onDeviceRevokeQueued(item),
     onDemandStateChanged: () => service.demandStateChanged(),
     getEndpoints: (context, params) => service.getEndpoints(context, params),

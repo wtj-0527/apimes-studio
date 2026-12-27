@@ -205,6 +205,14 @@ Plugins (`src/renderer/src/store/plugins/installation/apimes-plugin-catalog-name
 
 Settings → General → Startup → Open at login (`apimesOpenAtLogin`, off unless turned on; unset never touches the login item). Bots and automations run only while the app runs, so an unattended machine needs it after a restart. macOS and Windows use Electron's login item; Linux gets `~/.config/autostart/apimes-studio.desktop` (the AppImage path when there is one). Applied when the setting changes and re-registered after the first window when on, so a moved or updated app keeps starting. Dev builds never register.
 
+## Phone sign-in, sharing and Telegram pairing
+
+- Phones signed in to the same APIMes account open a computer without a code (`mobile/src/account`, `src/main/phone-account-access`). The computer's own switch (`accountPhonesCanConnect`, Settings › Mobile) is off by default. Beyond upstream, a new phone waits for the person at the computer: `PhoneApprovals` holds the request until Allow in the main process, and both sides show two digits made from the phone's key and the request (`src/shared/apimes/phone-confirm.ts`). Turning the switch off, here or for the account, forgets every allowed phone.
+- Phone account deletion shows only once `GET /v1/desktop/auth/clients/apimes-studio-mobile` answers `accountDeletion: true`.
+- Sharing with teammates: the owner's account needs a Studio subscription (`sharingNeedsPlan`), the invited person's doesn't. An agent has at most five people (`BOT_MAX_PEOPLE`); the cloud drops the rest silently. Each computer verifies the account's email once before it lists anything shared with it (`emailVerified` in the capabilities is per sign-in; `account-email-verification.ts`). An unverified sign-in's empty list never drops kept shares or their keys.
+- A teammate's device is declared to the relay before its invite (`share-device-declare`), only on a control connection whose relay sent `share-device-offer`. The relay counts such devices apart from paired phones and skips the official-app check for computers. The owner's own phones are never declared.
+- Telegram setup starts with the QR code and opens the bot token step by itself when the service can't start a pairing.
+
 ## Links to Orca's sites (`src/shared/branding/apimes-links.ts`)
 
 APIMes does not open Orca's own destinations: orca.dev, onorca.dev, `github.com/stablyai/orca`, its Discord and X accounts, and `help@stably.ai`. The guard sits in the renderer link opener, `shell:openUrl` and the main window's external-link policy. Entry points that only lead there are hidden: the Help menu's Docs, Changelog, GitHub, Discord and X items, plus the GitHub star prompt, the star buttons in Settings and onboarding, and the star entry in Settings search. Starring Orca's repository with the user's `gh` is also off.

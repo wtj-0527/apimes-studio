@@ -5,7 +5,10 @@ import { useTranslate } from '@/i18n/use-translate'
 import { botTelegramCalls } from '@/lib/bot-connector-host-calls'
 import { refreshBotTelegram } from '@/lib/bot-telegram-state'
 import type { Bot } from '../../../../../shared/bot-types'
-import { BOT_TELEGRAM_CONNECT_FAILED } from '../../../../../shared/connector-bot-telegram-contract'
+import {
+  BOT_TELEGRAM_CONNECT_FAILED,
+  BOT_TELEGRAM_LINK_LIMIT
+} from '../../../../../shared/connector-bot-telegram-contract'
 import { ConnectorSetupDialog, useSetupStepAside } from '../connectors/connector-setup-surface'
 import {
   TELEGRAM_BRAND,
@@ -17,13 +20,13 @@ import {
 } from './BotTelegramSetupSteps'
 import {
   formatTelegramCountdown,
+  INITIAL_TELEGRAM_SETUP_STEP,
   reduceTelegramSetupStep,
   startTelegramPairingPollLoop,
   telegramClaimGone,
   telegramTokenConnectLeftover,
   type TelegramSetupStep
 } from './telegram-setup-step'
-import { apimesTelegramInitialSetupStep } from './apimes-telegram-setup-step'
 import { prepareTelegramPairingPhotoJpeg } from './telegram-pairing-avatar'
 
 const POLL_MS = 2_000
@@ -46,7 +49,7 @@ export function BotTelegramSetupDialog({
   open,
   onOpenChange,
   replaceTelegramBotId,
-  initialStep = apimesTelegramInitialSetupStep()
+  initialStep = INITIAL_TELEGRAM_SETUP_STEP
 }: {
   bot: Bot
   /** Reconnect: the link the new bot replaces once it pairs. */
@@ -93,18 +96,25 @@ export function BotTelegramSetupDialog({
     if (seq !== startSeq.current) {
       return
     }
-    const res = await calls.startPairing({
-      botId: bot.id,
-      ...(replaceRef.current ? { replaceTelegramBotId: replaceRef.current } : {}),
-      ...(profilePhotoJpeg ? { profilePhotoJpeg } : {})
-    })
+    const res = await calls
+      .startPairing({
+        botId: bot.id,
+        ...(replaceRef.current ? { replaceTelegramBotId: replaceRef.current } : {}),
+        ...(profilePhotoJpeg ? { profilePhotoJpeg } : {})
+      })
+      .catch(() => ({ ok: false as const, error: BOT_TELEGRAM_CONNECT_FAILED }))
     if (seq !== startSeq.current) {
       // Closed or restarted while starting: this pairing is nobody's, so cancel it.
       void (res.ok && calls.cancelPairing({ pairingId: res.value.pairingId }))
       return
     }
     if (!res.ok) {
-      dispatch({ type: 'error', error: res.error })
+      // A token needs no cloud, so setup goes on with it; at the link limit neither way connects.
+      dispatch(
+        res.error === BOT_TELEGRAM_LINK_LIMIT
+          ? { type: 'error', error: res.error }
+          : { type: 'show_token', scanFailed: true }
+      )
       return
     }
     pairingIdRef.current = res.value.pairingId
@@ -370,6 +380,7 @@ export function BotTelegramSetupDialog({
         <TelegramTokenStep
           botName={bot.name}
           error={step.error}
+          scanFailed={step.scanFailed === true}
           busy={busy}
           onEdit={() => dispatch({ type: 'clear_error' })}
           onSubmit={handleConnectToken}

@@ -221,6 +221,7 @@ const LINK_SLOT = '{link}'
 export function TelegramTokenStep(p: {
   botName: string
   error: string | null
+  scanFailed: boolean
   busy: boolean
   onEdit: () => void
   onSubmit: (token: string) => void
@@ -255,6 +256,14 @@ export function TelegramTokenStep(p: {
           }
         }}
       >
+        {p.scanFailed ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            {t(
+              'bots.telegram.setup.scanUnavailable',
+              'Connecting by QR code isn’t available right now. You can use a bot token instead.'
+            )}
+          </p>
+        ) : null}
         <p className="text-sm text-muted-foreground">
           {before}
           <Button
@@ -316,7 +325,9 @@ export function TelegramTokenStep(p: {
         </div>
         <DialogFooter>
           <Button type="button" variant="ghost" disabled={p.busy} onClick={p.onBack}>
-            {t('bots.telegram.setup.back', 'Back')}
+            {p.scanFailed
+              ? t('bots.telegram.setup.retryScan', 'Try the QR code again')
+              : t('bots.telegram.setup.back', 'Back')}
           </Button>
           <Button type="submit" disabled={p.busy}>
             {p.busy ? <Loader2 className="size-3.5 animate-spin" /> : null}

@@ -1,4 +1,67 @@
 {
+  "account": {
+    "computers": {
+      "offline": "離線",
+      "online": "在線",
+      "title": "我的電腦"
+    },
+    "delete": {
+      "action": "刪除帳號",
+      "confirmEmail": "輸入你的電子郵件來確認",
+      "failed": "沒有刪除帳號，什麼都沒有改變。請重試，或聯絡 APIMes 客服。",
+      "failedMessage": "什麼都沒有改變。請重試，或聯絡 APIMes 客服。",
+      "failedTitle": "沒有刪除帳號",
+      "manualMessage": "請聯絡 APIMes 客服，由我們來刪除。",
+      "manualTitle": "這個帳號不能自動刪除",
+      "memberMessage": "請讓團隊管理員把你移出團隊，然後再刪除帳號。",
+      "memberTitle": "你在 {{name}} 中",
+      "message": "這會永久刪除 {{email}} 和它的雲端資料。電腦上的專案和檔案會保留。",
+      "ownerMessage": "請把擁有者轉給別人並讓對方移除你，或者刪除這個團隊。",
+      "ownerTitle": "你是 {{name}} 的擁有者",
+      "startedMessage": "需要協助請聯絡 APIMes 客服。",
+      "startedTitle": "已開始刪除，但遇到了問題",
+      "title": "刪除你的 APIMes 帳號？",
+      "unnamedTeam": "一個團隊",
+      "unsureMessage": "請檢查網路後重試，或聯絡 APIMes 客服。",
+      "unsureTitle": "無法確認是否已刪除"
+    },
+    "noComputer": {
+      "message": "在電腦上登入 {{email}}，它就會出現在這裡。",
+      "scan": "改為掃描 QR 碼",
+      "title": "在電腦上開啟\nAPIMes Studio",
+      "waiting": "正在等待你的電腦"
+    },
+    "open": {
+      "accessOff": "請在那台電腦上開啟「設定 › 手機」，打開「登入同一帳號的手機可以直接連線」。",
+      "allow": "在電腦上點允許。請確認電腦上顯示的數字和手機名稱都相同。",
+      "companyRule": "你的團隊不允許手機連線到那台電腦。",
+      "connecting": "正在連線…",
+      "declined": "電腦上拒絕了這支手機。",
+      "failed": "沒有連上那台電腦，請重試。",
+      "noAnswer": "電腦上沒有及時點允許。請到電腦旁再試一次。",
+      "offline": "那台電腦不在線。請在電腦上開啟 APIMes Studio，再試一次。",
+      "phonesFull": "手機名額已滿。請在電腦的「設定 › 手機」裡移除一支手機，再試一次。",
+      "scan": "改用掃碼",
+      "signedOut": "登入已結束，請在這支手機上重新登入。"
+    },
+    "signIn": {
+      "continue": "在瀏覽器中繼續",
+      "failed": "沒有登入成功，請重試。",
+      "message": "使用和電腦上相同的帳號，不用掃碼就能連線。",
+      "title": "登入 APIMes",
+      "unreachable": "無法連線到 APIMes，請檢查網路。"
+    },
+    "signOut": {
+      "action": "登出",
+      "message": "用 QR 碼配對的電腦會保留在這支手機上。",
+      "title": "登出 APIMes？"
+    },
+    "signedInAs": "目前登入",
+    "start": {
+      "scan": "掃描 QR 碼"
+    },
+    "title": "帳號"
+  },
   "apimes": {
     "download": {
       "openDownloadPage": "開啟下載頁面"
@@ -53,9 +116,17 @@
         "sectionOnHost": "{{host}} 的 設定 › Bots › {{section}}",
         "signIn": "請先在{{place}}登入 GitHub（只需一次）。之後每個 bot 只需設定誰可以叫它，以及哪些存放庫和事件會喚醒它。"
       },
+      "permission": {
+        "neededPhone": "有些新的 GitHub 事件還缺少權限。請在電腦的「設定 → Bot → 連接器」裡開啟這一頁，到 GitHub 上同意。"
+      },
       "repos": {
         "title": "它負責的儲存庫",
         "tooMany": "最多選 {{max}} 個儲存庫，或者全部勾選。"
+      }
+    },
+    "share": {
+      "email": {
+        "onComputer": "請在電腦「{{name}}」的 APIMes Studio 裡驗證一次電子郵件，才能使用別人分享的 bot。"
       }
     }
   },

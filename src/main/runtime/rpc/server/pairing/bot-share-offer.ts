@@ -2,6 +2,7 @@
 // and account (and, for a phone, the computer that asked for it), with a fresh Relay invite on it. An
 // invite lives ten minutes, so a repeat ask after it lapsed mints another on the same row, never a
 // second row.
+import { RELAY_SHARE_DEVICE_CODES } from '../../../../../shared/apimes/relay-share-device-codes'
 import type { BotTeamShareOffer } from '../../../../../shared/bots/sharing/bot-team-share-seal'
 import { isDevicePublicKeyB64 } from '../../../../../shared/remote-runtime/pairing/device-key-proof'
 import type { RelayDeviceBinding } from '../../../mobile-cloud-relay/pairing/relay-revoke-outbox'
@@ -24,14 +25,43 @@ export type BotShareOfferDeps = {
   hostPublicKeyB64: string
   bindRelay: (deviceId: string, binding: RelayDeviceBinding) => Promise<boolean>
   revokeRelay: (binding: RelayDeviceBinding) => void
+  /** Ends one row at once: Relay credential, row and live sockets. */
+  endDevice: (deviceId: string) => Promise<boolean>
 }
 
 export async function mintBotShareOffer(
   deps: BotShareOfferDeps,
   ask: BotShareOfferAsk
 ): Promise<BotTeamShareOffer> {
-  const { device } = await bindBotShareDevice(deps.store, ask)
-  return await inviteBotShareDevice(deps, device)
+  return await onFreshRowIfPaired(deps, async () => {
+    const { device } = await bindBotShareDevice(deps.store, ask)
+    return await inviteBotShareDevice(deps, device)
+  })
+}
+
+class ShareDeviceAlreadyPairedError extends Error {
+  constructor(readonly deviceId: string) {
+    super(RELAY_SHARE_DEVICE_CODES.alreadyPaired)
+  }
+}
+
+/** A row the relay took as a paired phone (made before it knew share devices) is never declared one:
+ *  that row ends and the ask runs once more, on a new device id. */
+export async function onFreshRowIfPaired<T>(
+  deps: Pick<BotShareOfferDeps, 'endDevice'>,
+  attempt: () => Promise<T>
+): Promise<T> {
+  try {
+    return await attempt()
+  } catch (error) {
+    if (
+      !(error instanceof ShareDeviceAlreadyPairedError) ||
+      !(await deps.endDevice(error.deviceId))
+    ) {
+      throw error
+    }
+    return await attempt()
+  }
 }
 
 /** The ask's row: the one its key already has under the same bot, account and parent, else a new one. */
@@ -73,7 +103,13 @@ export async function inviteBotShareDevice(
   deps: BotShareOfferDeps,
   device: BotShareDevice
 ): Promise<BotTeamShareOffer> {
-  const { relay, binding } = await deps.relay.createPairingRelay(device.deviceId)
+  const { relay, binding } = await deps.relay
+    .createPairingRelay(device.deviceId, { shareDevice: true })
+    .catch((error: unknown) => {
+      throw error instanceof Error && error.message === RELAY_SHARE_DEVICE_CODES.alreadyPaired
+        ? new ShareDeviceAlreadyPairedError(device.deviceId)
+        : error
+    })
   const current = deps.store.get(device.deviceId)
   if (!current) {
     // Revoked while the invite was minted: the cloud must forget that invite too.

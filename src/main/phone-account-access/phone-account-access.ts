@@ -127,7 +127,11 @@ export class PhoneAccountAccess {
 
   private changed(): void {
     this.deps.phones.keepOnly(this.deps.linkedAccount())
-    const account = phoneSignInOn() ? this.deps.cloud.signedInAccount() : null
+    const signedIn = this.deps.cloud.signedInAccount()
+    if (signedIn && !(phoneSignInOn() && this.deps.switchedOn())) {
+      this.deps.phones.forgetAllowed()
+    }
+    const account = phoneSignInOn() ? signedIn : null
     this.serve(account && JSON.stringify([account, relayBlocked(), this.deps.switchedOn()]))
   }
 

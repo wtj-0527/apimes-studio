@@ -15,6 +15,8 @@ export type OrcaCloudCapabilities = {
   desktopTrial?: boolean
   planExpiresAt?: number
   studioPlan?: ConnectorStudioPlan
+  /** APIMes: whether this one sign-in proved the account's email; absent from a server that doesn't say. */
+  emailVerified?: boolean
 }
 
 /**

@@ -56,6 +56,7 @@ export class PhoneSharedAgents {
   // Listed by a computer but with no key here yet (its host wasn't reached): shown, not callable.
   private readonly awaitingKey = new Map<string, readonly SharedBotPhoneShare[]>()
   private readonly requestsOf = new Map<string, readonly SharedBotPhoneRequest[]>()
+  private readonly needsEmailOf = new Set<string>()
   private readonly sharingOfferedByHost = new Map<string, boolean>()
   private readonly follows = new PhoneSharedAgentFollows<UnvalidatedRpcRequestPort>(
     (pairedHostId, client, applied) => this.followComputer({ pairedHostId, client }, applied)
@@ -115,6 +116,7 @@ export class PhoneSharedAgents {
     if (read.kind === 'refused' || list) {
       this.sharingOfferedByHost.set(pairedHostId, read.kind === 'ok')
       this.requestsOf.set(pairedHostId, list?.requests ?? [])
+      this.needsEmailOf[list?.needsEmail ? 'add' : 'delete'](pairedHostId)
       const listed = new Set((list?.shares ?? []).map((share) => share.shareId))
       for (const entry of this.store.list()) {
         if (entry.pairedHostId === pairedHostId && !listed.has(entry.shareId)) {
@@ -163,6 +165,11 @@ export class PhoneSharedAgents {
   /** The shares offered to the computer's account that wait for Accept or Decline. */
   requests(pairedHostId: string): readonly SharedBotPhoneRequest[] {
     return this.requestsOf.get(pairedHostId) ?? []
+  }
+
+  /** The computer's account hasn't verified its email, so none of its invites are listed. */
+  needsEmail(pairedHostId: string): boolean {
+    return this.needsEmailOf.has(pairedHostId)
   }
 
   /** Accept or Decline, through the computer; its shares are followed again once it took it. */

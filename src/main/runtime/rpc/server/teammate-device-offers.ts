@@ -27,7 +27,7 @@ type TeammateDeviceOffersHost = Pick<BotSharePhoneDeps, 'bots'> & {
 
 export class TeammateDeviceOffers {
   constructor(
-    private readonly devices: Pick<TeammateDevices, 'phones' | 'revoke'>,
+    private readonly devices: Pick<TeammateDevices, 'phones' | 'revoke' | 'endDevice'>,
     private readonly host: TeammateDeviceOffersHost
   ) {}
 
@@ -81,7 +81,8 @@ export class TeammateDeviceOffers {
       relay,
       hostPublicKeyB64,
       bindRelay: this.host.setRelayDeviceBinding,
-      revokeRelay: this.host.queueRelayDeviceRevoke
+      revokeRelay: this.host.queueRelayDeviceRevoke,
+      endDevice: (deviceId) => this.devices.endDevice(deviceId)
     }
   }
 }

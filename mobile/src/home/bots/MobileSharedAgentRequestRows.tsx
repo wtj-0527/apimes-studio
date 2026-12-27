@@ -40,11 +40,14 @@ import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 
 type HostRequest = { pairedHostId: string; request: SharedBotPhoneRequest }
 
-/** Every paired computer's requests, followed as their lists change. */
-export function useSharedAgentRequests(hostIds: readonly string[]): readonly HostRequest[] {
-  const [byHost, setByHost] = useState<ReadonlyMap<string, readonly SharedBotPhoneRequest[]>>(
-    new Map()
-  )
+type PhoneAgents = ReturnType<typeof phoneSharedAgents>
+
+/** What `read` says of each paired computer, followed as their lists change. */
+function useOfEachHost<T>(
+  hostIds: readonly string[],
+  read: (agents: PhoneAgents, hostId: string) => T
+): readonly (readonly [hostId: string, value: T])[] {
+  const [byHost, setByHost] = useState<ReadonlyMap<string, T>>(new Map())
   const key = hostIds.join('\n')
   useEffect(() => {
     const agents = phoneSharedAgents()
@@ -54,19 +57,41 @@ export function useSharedAgentRequests(hostIds: readonly string[]): readonly Hos
       .map((hostId) =>
         watchPhoneSharedAgents(
           agents,
-          () => agents.requests(hostId),
+          () => read(agents, hostId),
           (next) => setByHost((shown) => new Map(shown).set(hostId, next))
         )
       )
     return () => stops.forEach((stop) => stop())
-  }, [key])
+  }, [key, read])
   // A computer unpaired since keeps no rows: its requests could no longer be answered.
   return useMemo(() => {
     const paired = new Set(key.split('\n'))
-    return [...byHost]
-      .filter(([pairedHostId]) => paired.has(pairedHostId))
-      .flatMap(([pairedHostId, requests]) => requests.map((request) => ({ pairedHostId, request })))
+    return [...byHost].filter(([pairedHostId]) => paired.has(pairedHostId))
   }, [byHost, key])
+}
+
+const readRequests = (agents: PhoneAgents, hostId: string) => agents.requests(hostId)
+const readNeedsEmail = (agents: PhoneAgents, hostId: string) => agents.needsEmail(hostId)
+
+/** Every paired computer's requests. */
+export function useSharedAgentRequests(hostIds: readonly string[]): readonly HostRequest[] {
+  const byHost = useOfEachHost(hostIds, readRequests)
+  return useMemo(
+    () =>
+      byHost.flatMap(([pairedHostId, requests]) =>
+        requests.map((request) => ({ pairedHostId, request }))
+      ),
+    [byHost]
+  )
+}
+
+/** The paired computers whose account must verify its email before its invites show. */
+export function useHostsNeedingEmail(hostIds: readonly string[]): readonly string[] {
+  const byHost = useOfEachHost(hostIds, readNeedsEmail)
+  return useMemo(
+    () => byHost.flatMap(([hostId, needsEmail]) => (needsEmail ? [hostId] : [])),
+    [byHost]
+  )
 }
 
 const FACT_ICONS: readonly AppIcon[] = [Laptop, Eye, Moon]

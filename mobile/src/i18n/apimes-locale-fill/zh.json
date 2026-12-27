@@ -1,4 +1,67 @@
 {
+  "account": {
+    "computers": {
+      "offline": "离线",
+      "online": "在线",
+      "title": "我的电脑"
+    },
+    "delete": {
+      "action": "删除账号",
+      "confirmEmail": "输入你的邮箱来确认",
+      "failed": "没有删除账号，什么都没有改变。请重试，或联系 APIMes 客服。",
+      "failedMessage": "什么都没有改变。请重试，或联系 APIMes 客服。",
+      "failedTitle": "没有删除账号",
+      "manualMessage": "请联系 APIMes 客服，由我们来删除。",
+      "manualTitle": "这个账号不能自动删除",
+      "memberMessage": "请让团队管理员把你移出团队，然后再删除账号。",
+      "memberTitle": "你在 {{name}} 中",
+      "message": "这会永久删除 {{email}} 和它的云端数据。电脑上的项目和文件会保留。",
+      "ownerMessage": "请把所有者转给别人并让对方移除你，或者删除这个团队。",
+      "ownerTitle": "你是 {{name}} 的所有者",
+      "startedMessage": "需要帮助请联系 APIMes 客服。",
+      "startedTitle": "已开始删除，但遇到了问题",
+      "title": "删除你的 APIMes 账号？",
+      "unnamedTeam": "一个团队",
+      "unsureMessage": "请检查网络后重试，或联系 APIMes 客服。",
+      "unsureTitle": "不能确认是否已删除"
+    },
+    "noComputer": {
+      "message": "在电脑上登录 {{email}}，它就会出现在这里。",
+      "scan": "改为扫描二维码",
+      "title": "在电脑上打开\nAPIMes Studio",
+      "waiting": "正在等待你的电脑"
+    },
+    "open": {
+      "accessOff": "请在那台电脑上打开“设置 › 手机”，开启“登录同一账号的手机可以直接连接”。",
+      "allow": "在电脑上点允许。请确认电脑上显示的数字和手机名都相同。",
+      "companyRule": "你的团队不允许手机连接那台电脑。",
+      "connecting": "正在连接…",
+      "declined": "电脑上拒绝了这台手机。",
+      "failed": "没有连上那台电脑，请重试。",
+      "noAnswer": "电脑上没有及时点允许。请到电脑旁再试一次。",
+      "offline": "那台电脑不在线。请在电脑上打开 APIMes Studio，再试一次。",
+      "phonesFull": "手机名额已满。请在电脑的“设置 › 手机”里移除一台手机，再试一次。",
+      "scan": "改用扫码",
+      "signedOut": "登录已结束，请在这台手机上重新登录。"
+    },
+    "signIn": {
+      "continue": "在浏览器中继续",
+      "failed": "没有登录成功，请重试。",
+      "message": "使用和电脑上相同的账号，不用扫码就能连接。",
+      "title": "登录 APIMes",
+      "unreachable": "连不上 APIMes，请检查网络。"
+    },
+    "signOut": {
+      "action": "退出登录",
+      "message": "用二维码配对的电脑会保留在这台手机上。",
+      "title": "退出 APIMes 登录？"
+    },
+    "signedInAs": "当前登录",
+    "start": {
+      "scan": "扫描二维码"
+    },
+    "title": "账号"
+  },
   "app": {
     "pairScan": {
       "reviewCodeFailed": "无法验证审核码，请检查网络后重试",
@@ -20,9 +83,17 @@
         "sectionOnHost": "{{host}} 的 设置 › Bots › {{section}}",
         "signIn": "请先在{{place}}登录 GitHub（只需一次）。之后每个 bot 只需设置谁可以叫它，以及哪些仓库和事件会唤醒它。"
       },
+      "permission": {
+        "neededPhone": "有些新的 GitHub 事件还缺少权限。请在电脑的“设置 → Bot → 连接器”里打开这一页，去 GitHub 上同意。"
+      },
       "repos": {
         "title": "它负责的仓库",
         "tooMany": "最多选 {{max}} 个仓库，或者全部勾选。"
+      }
+    },
+    "share": {
+      "email": {
+        "onComputer": "请在电脑“{{name}}”的 APIMes Studio 里验证一次邮箱，才能使用别人分享的 bot。"
       }
     }
   },

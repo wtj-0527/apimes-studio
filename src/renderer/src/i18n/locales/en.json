@@ -17086,6 +17086,12 @@
           "noArgs": "No args",
           "repoCustomArgs": "Repository custom args",
           "globalCustomArgs": "Global custom args"
+        },
+        "AccountPhonesSection": {
+          "list": "Signed-in phones",
+          "switch": "Let phones signed in to the same account connect",
+          "switchDescription": "No code to scan. You allow each new phone on this computer first.",
+          "lastUsed": "Last used {{when}}"
         }
       },
       "right": {
@@ -19265,6 +19271,13 @@
           "pairedDescription": "It can’t connect until you pair it again.",
           "removed": "Phone removed",
           "notRemoved": "Couldn’t remove the phone"
+        },
+        "phoneApproval": {
+          "unnamed": "Phone with no name",
+          "title": "Allow this phone to connect?",
+          "description": "Make sure the phone shows the same number.",
+          "allow": "Allow",
+          "decline": "Decline"
         }
       },
       "gitlab": {
@@ -32456,6 +32469,14 @@
         "mergedPrompt": "This pull request was merged. Clean up its branch and linked issues.",
         "closedPrompt": "This pull request was closed without merging. Tidy up anything it left behind.",
         "issuePrompt": "A new issue was opened. Look into it and reply with what you find."
+      },
+      "permission": {
+        "needed": "These events need a new permission: {{events}}. Agree to it on GitHub, and they start working.",
+        "and": ", ",
+        "open": "Open GitHub",
+        "workflow": "finished workflow runs",
+        "deploy": "finished deployments",
+        "security": "security alerts"
       }
     },
     "automations": {
@@ -34110,6 +34131,25 @@
         "ownWorkspace": "You get your own chats, terminals and browser tabs on {{owner}}’s computer, using {{owner}}’s accounts.",
         "everyoneSeesChats": "Everyone with access sees all of {{name}}’s chats.",
         "pausesThere": "It pauses while that computer is off."
+      },
+      "email": {
+        "none": "This account has no email yet. Add one on the APIMes website, then try again.",
+        "tooOften": "Too many tries. Wait a few minutes, then try again.",
+        "signedOut": "Sign in to APIMes again, then try again.",
+        "wrongCode": "That code is wrong or has expired.",
+        "failed": "Something went wrong. Check your connection and try again.",
+        "prompt": "Verify your email to see invites from other people.",
+        "open": "Verify email",
+        "verified": "Email verified",
+        "title": "Verify your email",
+        "sent": "Enter the 6-digit code we sent to {{email}}.",
+        "sending": "Sending a code to your account’s email…",
+        "notSent": "No code was sent.",
+        "code": "Code",
+        "website": "Open website",
+        "again": "Send again",
+        "retry": "Try again",
+        "confirm": "Verify"
       }
     },
     "apps": {
@@ -35221,9 +35261,13 @@
         "titleOne": "Give {{person}} access to {{name}} on your computer?",
         "titleMany": "Give {{count}} people access to {{name}} on your computer?",
         "confirm": "Give access",
-        "warning": "They’ll have the same access you have on this computer."
+        "warning": "They’ll have the same access you have on this computer.",
+        "warningTrust": "They’ll have the same access you have. Only invite people you trust."
       },
-      "teammate": "Teammate"
+      "teammate": "Teammate",
+      "devicesFull": "Can’t connect: your account has reached its limit of shared devices. Remove someone you no longer share with.",
+      "devicesBusy": "Too many devices are connecting. Trying again soon.",
+      "full": "An agent can be shared with up to {{count}} people. Remove someone first."
     },
     "sharingPage": {
       "teammates": "Teammates",
@@ -35426,7 +35470,9 @@
         "connect": "Connect",
         "claimLead": "Send this to {{bot}} in Telegram to finish:",
         "openBot": "Open {{bot}}",
-        "claimWaiting": "Waiting for your message…"
+        "claimWaiting": "Waiting for your message…",
+        "scanUnavailable": "Connecting by QR code isn’t available right now. You can use a bot token instead.",
+        "retryScan": "Try the QR code again"
       },
       "serviceName": "Telegram",
       "card": {
@@ -37197,12 +37243,17 @@
       "cardDevice": "In limited beta; this computer isn’t in it yet.",
       "cardUnreachable": "Can’t reach the connector service; try again shortly.",
       "webhooksPaused": "Not accepting calls while paused",
-      "rowOff": "Not available yet"
+      "rowOff": "Not available yet",
+      "sharing": "Sharing an agent comes with a Studio subscription. The people you share with don’t need one."
     },
     "plugins": {
       "upstreamCatalog": "Upstream official catalog",
       "communityCatalog": "Community catalog",
       "worksWithThisVersion": "Works with this version"
     }
+  },
+  "phoneApproval": {
+    "title": "Allow this phone to connect?",
+    "body": "{{phone}} · {{digits}}"
   }
 }

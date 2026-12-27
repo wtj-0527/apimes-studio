@@ -91,6 +91,13 @@ export function formatAutomationTriggerOptions(
           ? [
               '  Your own issues, comments and reviews never start it (the bot works as you); CI results do, whoever caused them. ci_passed and ci_finished need subject=. A rule left on every comment or CI run wakes the bot each time: add subject= or from=.'
             ]
+          : []),
+        ...(events.includes('labeled')
+          ? ['  label=<name>  github.labeled only: only this label (any case)']
+          : []),
+        ...(events.includes('pr_conflicted') ? ['  github.pr_conflicted needs subject=.'] : []),
+        ...(events.includes('workflow_finished')
+          ? [RUN_TRIGGER_OPTION, `  ${WORKFLOW_WAIT_RECIPE}`]
           : [])
       ].join('\n')
     }

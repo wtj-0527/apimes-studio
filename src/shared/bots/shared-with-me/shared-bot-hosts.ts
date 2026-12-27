@@ -101,6 +101,8 @@ export type SharedBotHostsState = {
   /** Shares that wait for this account's Accept or Decline: nothing of them is paired yet. Absent:
    *  none. */
   requests?: SharedBotRequestView[]
+  /** The account hasn't proved its email, so the cloud lists none of the invites sent to it. */
+  needsEmail?: true
 }
 
 /** A share offered to this account, before it accepts: who shared what. */

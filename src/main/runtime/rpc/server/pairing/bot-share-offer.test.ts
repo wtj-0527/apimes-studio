@@ -43,7 +43,11 @@ function setup() {
     hostPublicKeyB64: Buffer.from(nacl.box.keyPair().publicKey).toString('base64'),
     bindRelay: (deviceId: string, binding: RelayDeviceBinding) =>
       store.setRelayBinding(deviceId, binding),
-    revokeRelay: vi.fn()
+    revokeRelay: vi.fn(),
+    endDevice: vi.fn(async (deviceId: string) => {
+      await store.remove(deviceId)
+      return true
+    })
   }
   return { store, deps, createPairingRelay }
 }
@@ -61,5 +65,18 @@ describe('minting a share offer', () => {
     ])
     expect(a.deviceId).toBe(b.deviceId)
     expect(store.list()).toHaveLength(1)
+  })
+
+  it('gives a device the relay holds as a paired phone a new id, and ends the old row', async () => {
+    const { store, deps, createPairingRelay } = setup()
+    const ask = { ...alice, devicePublicKey: key() }
+    const old = await mintBotShareOffer(deps, ask)
+    createPairingRelay.mockRejectedValueOnce(new Error('device_already_paired'))
+    const next = await mintBotShareOffer(deps, ask)
+    expect(deps.endDevice).toHaveBeenCalledExactlyOnceWith(old.deviceId)
+    expect(next.deviceId).not.toBe(old.deviceId)
+    expect(store.list().map((row) => row.deviceId)).toEqual([next.deviceId])
+    // The relay takes a device only when told it is a teammate's.
+    expect(createPairingRelay).toHaveBeenLastCalledWith(next.deviceId, { shareDevice: true })
   })
 })

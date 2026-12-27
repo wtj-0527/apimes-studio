@@ -62,6 +62,13 @@ export class TeammateDevices {
     return ended
   }
 
+  /** Ends one device, with the phones provisioned under it. */
+  async endDevice(deviceId: string): Promise<boolean> {
+    const store = this.host.store()
+    const device = store?.get(deviceId)
+    return store && device ? await this.endDevices(store, [device]) : false
+  }
+
   /** Ends the phone `deviceId` its teammate's computer `parentDeviceId` asked for, and no other. */
   async revokePhone(parentDeviceId: string, deviceId: string): Promise<boolean> {
     const store = this.host.store()

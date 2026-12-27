@@ -1,3 +1,7 @@
+import type {
+  AccountEmailCodeResult,
+  AccountEmailConfirmResult
+} from '../../shared/apimes/account-email'
 import type { SharedBotHostsState } from '../../shared/bots/shared-with-me/shared-bot-hosts'
 
 /** The agents shared with this Orca account, and held messages sent again. */
@@ -10,6 +14,9 @@ export type SharedBotHostsApi = {
   accept: (args: { shareId: string }) => Promise<boolean>
   /** Declines it for good; false when it isn't offered now. */
   decline: (args: { shareId: string }) => Promise<boolean>
+  /** Mails the account's own address a code, which proves it so invites to it are listed. */
+  sendEmailCode?: () => Promise<AccountEmailCodeResult>
+  confirmEmailCode?: (args: { code: string }) => Promise<AccountEmailConfirmResult>
   /** The user opened an agent whose computer isn't linked: a wait after a refusal ends now. */
   dialHeldNow?: (args: { environmentId: string }) => Promise<void>
   /** Saves this viewer's sidebar order for a shared agent locally. */

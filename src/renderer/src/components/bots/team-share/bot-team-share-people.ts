@@ -4,7 +4,8 @@ import { botAccountDisplayName } from '../../../../../shared/bots/chats/bot-home
 import {
   BotShareEmailSchema,
   normalizeShareEmail,
-  type BotShare
+  type BotShare,
+  type BotShareDeviceRefusal
 } from '../../../../../shared/bots/sharing/bot-team-shares'
 
 /** An Orca account's answer to the share: not yet, Accept, or Decline. */
@@ -18,6 +19,8 @@ export type TeamSharePerson =
       email: string
       /** Their answer to the share; unset reads as accepted. */
       answer?: TeamShareAnswer
+      /** Why their newest device couldn't be let in. */
+      deviceRefused?: BotShareDeviceRefusal
     }
   | {
       kind: 'invite'
@@ -56,7 +59,8 @@ export function teamSharePeople(shares: readonly BotShare[] | undefined): TeamSh
               ? 'declined'
               : share.acceptedAt !== undefined
                 ? 'accepted'
-                : 'pending'
+                : 'pending',
+          ...(share.deviceRefused ? { deviceRefused: share.deviceRefused } : {})
         }
       : { kind: 'invite', key: share.shareId, email: share.email }
   )

@@ -122,7 +122,8 @@ async function accept(
             },
             hostPublicKeyB64: boxKey(),
             bindRelay: (deviceId, binding) => store.setRelayBinding(deviceId, binding),
-            revokeRelay: vi.fn()
+            revokeRelay: vi.fn(),
+            endDevice: async () => false
           },
           {
             ...ask,

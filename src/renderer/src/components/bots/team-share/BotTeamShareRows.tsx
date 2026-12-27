@@ -34,6 +34,14 @@ function PersonAvatar(): React.JSX.Element {
 
 function useSubline(person: TeamSharePerson): string {
   const t = useTranslate()
+  if (person.kind === 'account' && person.deviceRefused) {
+    return person.deviceRefused === 'full'
+      ? t(
+          'bots.teamShare.devicesFull',
+          'Can’t connect: your account has reached its limit of shared devices. Remove someone you no longer share with.'
+        )
+      : t('bots.teamShare.devicesBusy', 'Too many devices are connecting. Trying again soon.')
+  }
   switch (person.kind) {
     case 'account':
       // Someone with access shows their email; anyone else, only where they stand.
@@ -52,7 +60,8 @@ function RowShell({
   name,
   subline,
   trailing,
-  muted = false
+  muted = false,
+  wrap = false
 }: {
   avatar: React.ReactNode
   name: string
@@ -60,6 +69,8 @@ function RowShell({
   trailing: React.ReactNode
   /** Greyed out: asked, not in yet. */
   muted?: boolean
+  /** The subline is a sentence to read whole. */
+  wrap?: boolean
 }): React.JSX.Element {
   return (
     <li
@@ -78,7 +89,14 @@ function RowShell({
         >
           {name}
         </div>
-        <div className="truncate text-xs leading-4 text-muted-foreground">{subline}</div>
+        <div
+          className={cn(
+            'text-xs leading-4 text-muted-foreground',
+            wrap ? 'break-words' : 'truncate'
+          )}
+        >
+          {subline}
+        </div>
       </div>
       <div className="flex shrink-0 items-center">{trailing}</div>
     </li>
@@ -188,6 +206,7 @@ export function TeamSharePersonRow({
       subline={subline}
       trailing={trailing}
       muted={teamSharePersonWaiting(person)}
+      wrap={person.kind === 'account' && person.deviceRefused !== undefined}
     />
   )
 }

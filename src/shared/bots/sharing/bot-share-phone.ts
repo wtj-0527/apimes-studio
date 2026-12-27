@@ -81,7 +81,9 @@ export const SharedBotsPhoneList = lazyZodSchema(() =>
   z.object({
     shares: z.array(SharedBotPhoneShare),
     // Absent from a computer from before Accept.
-    requests: z.array(SharedBotPhoneRequest).max(50).optional()
+    requests: z.array(SharedBotPhoneRequest).max(50).optional(),
+    // The computer's account must verify its email there before any invite to it is listed.
+    needsEmail: z.literal(true).optional().catch(undefined)
   })
 )
 export type SharedBotsPhoneList = z.infer<typeof SharedBotsPhoneList>

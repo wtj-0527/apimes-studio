@@ -53,6 +53,12 @@ export class SignedInPhones {
     void store.load().then(() => store.forgetApproved(this.keptAccount))
   }
 
+  /** Phone sign-in was turned off: once on again, each phone is confirmed here afresh. */
+  forgetAllowed(): void {
+    const { store } = this.deps
+    void store.load().then(() => store.forgetApproved(null))
+  }
+
   heard(listed: readonly string[]): void {
     // A full list leaves the oldest out. With none heard of before, one may have ended unheard.
     if (
