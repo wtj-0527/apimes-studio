@@ -12,7 +12,8 @@ export type DesktopAuthority = {
 export class AuthorizationUnavailable extends Error {
   constructor(
     readonly retryMs = 0,
-    readonly uncertain = false
+    readonly uncertain = false,
+    readonly unreadable = false
   ) {
     super('authorization_unavailable')
   }
@@ -77,6 +78,10 @@ export async function authorizationBody(response: Response) {
     )
   }
   const body = await completeBody(response)
+  // No JSON value parses to undefined, so this answer was empty or cut short and decided nothing.
+  if (response.status === 200 && body === undefined) {
+    throw new AuthorizationUnavailable(0, false, true)
+  }
   checkAuthorizationResponse(response.status, body, response.headers.get('retry-after') ?? '')
   return body
 }

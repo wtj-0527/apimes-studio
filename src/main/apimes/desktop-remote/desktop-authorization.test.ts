@@ -129,10 +129,74 @@ it.each<[Error, boolean]>([
   expect(requestFailure(error) instanceof AuthorizationUnavailable).toBe(temporary)
 })
 it('rejects malformed successes and matching denials', async () => {
-  await expect(authorizationBody(new Response(''))).rejects.toThrow('invalid_authorization')
+  for (const body of ['null', '"ok"', '{"error":"revoked"}']) {
+    await expect(authorizationBody(new Response(body))).rejects.toThrow('invalid_authorization')
+  }
   expect(() => checkAuthorizationResponse(403, { error: 'forbidden' })).toThrow(
     'authorization_denied'
   )
+})
+const answers = [
+  ['empty', 200, ''],
+  ['cut short', 200, '{"changed":false,"serverNow":1'],
+  ['refused', 403, '{"error":"forbidden"}']
+] as const
+it.each(
+  answers.flatMap(([name, status, body]) =>
+    (['watch', 'renew'] as const).flatMap((action) =>
+      (['relay', 'direct'] as const).map((route) => [name, action, route, status, body] as const)
+    )
+  )
+)('ends access on time after a %s %s answer on %s', async (name, only, route, status, body) => {
+  const answer = await authorizationBody(new Response(body, { status })).catch((e: unknown) => e)
+  vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
+  let broken = false
+  let holds = 0
+  const ended: string[] = []
+  const access = new DesktopAuthorization(
+    {
+      enabled: () => true,
+      request: async (action, request, operationId) => {
+        if (broken && action === only) {
+          throw answer
+        }
+        const serverNow = Math.floor(performance.now())
+        const until = { expiresAt: serverNow + 30000, offlineUntil: serverNow + 300000 }
+        return action === 'watch'
+          ? { changed: false, serverNow }
+          : { ...request, ...until, operationId, serverNow, planExpiresAt: 900000, side: 'host' }
+      }
+    },
+    'grant',
+    'session',
+    'host',
+    () => route,
+    (reason) => ended.push(reason)
+  )
+  access.onHold = () => holds++
+  access.start()
+  await vi.advanceTimersByTimeAsync(1)
+  broken = true
+  await vi.advanceTimersByTimeAsync(9998)
+  if (name === 'refused') {
+    expect([access.live, ended]).toEqual([false, ['authorization_denied']])
+    return
+  }
+  await vi.advanceTimersByTimeAsync(20000)
+  expect([access.online, holds, ended]).toEqual([true, 0, []])
+  await vi.advanceTimersByTimeAsync(2)
+  if (only === 'watch') {
+    expect([access.online, holds, ended]).toEqual([true, 0, []])
+  } else if (route === 'direct') {
+    // An answer nobody can read must not start the offline allowance.
+    expect([access.live, ended]).toEqual([false, ['authorization_expired']])
+  } else {
+    expect([access.live, access.holding, holds, ended]).toEqual([false, true, 1, []])
+    broken = false
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(access.online).toBe(true)
+  }
+  access.close()
 })
 it('waits for the other device without moving the original joint deadline', async () => {
   const { state, access } = fixture('direct', 45000)
@@ -409,7 +473,7 @@ it.each([20000, 60000, 90000, -1])(
     access.close()
   }
 )
-type Backend = 'ok' | 'down' | 'hangs' | 'pending' | 'revoked' | 'disabled'
+type Backend = 'ok' | 'down' | 'unreadable' | 'hangs' | 'pending' | 'revoked' | 'disabled'
 // The clock runs ahead of the timers, as it does while the event loop is busy.
 function busyLoop(seed: number) {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -438,6 +502,9 @@ function busyLoop(seed: number) {
         }
         if (mode === 'down') {
           throw new AuthorizationUnavailable(random(3000))
+        }
+        if (mode === 'unreadable') {
+          throw new AuthorizationUnavailable(0, false, true)
         }
         if (mode === 'hangs') {
           return new Promise<never>(() => {})
@@ -484,7 +551,7 @@ function busyLoop(seed: number) {
   }
   return { access, run, clock, random, catchUp, pass }
 }
-it.each(['down', 'hangs', 'pending'] as const)(
+it.each(['down', 'unreadable', 'hangs', 'pending'] as const)(
   'holds a relay session whose message comes before the expiry timer: %s',
   async (backend) => {
     const { access, run, clock, pass, catchUp } = busyLoop(1)
@@ -539,7 +606,7 @@ it('keeps every limit whatever order expiry, answers, refusals, sleep and clock 
       const label = `seed ${seed} step ${step} at ${clock.now} ${run.backend}`
       const action = random(20)
       if (action < 7) {
-        const next: Backend[] = ['ok', 'ok', 'down', 'down', 'hangs', 'pending']
+        const next: Backend[] = ['ok', 'ok', 'down', 'unreadable', 'hangs', 'pending']
         run.backend = refused ? run.backend : next[random(next.length)]!
       } else if (action === 7 && random(6) === 0 && !refused) {
         refused = random(2) ? 'revoked' : 'authorization_denied'

@@ -172,7 +172,7 @@ export class DesktopAuthorization {
     const limit = action === 'renew' ? 4000 : 15000
     const timer = setTimeout(() => timeout.abort(new AuthorizationUnavailable()), limit)
     if (action === 'renew') {
-      this.renewBy = started + limit
+      this.renewBy = Math.min(this.renewBy, started + limit)
     }
     const signal = AbortSignal.any([this.lifetime.signal, this.requests.signal, timeout.signal])
     const body = { grantId: this.grantId, revision: 1, sessionId: this.sessionId }
@@ -233,7 +233,7 @@ export class DesktopAuthorization {
           this.blocked = true
           this.api.blockedWatch?.()
         }
-      } else if (action === 'renew' && this.confirmed && !this.uncertain) {
+      } else if (action === 'renew' && this.confirmed && !this.uncertain && !error.unreadable) {
         this.unavailable = true
         this.arm()
       }
