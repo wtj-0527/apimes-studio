@@ -5,6 +5,7 @@ import {
 } from '../../network/system-proxy-lookup-cache'
 import { app, ipcMain, powerMonitor } from 'electron'
 import { recordDesktopLink } from '../../observability/desktop-link-history'
+import { NetworkWatch } from './desktop-network-watch'
 import { DesktopApi, enabled } from './desktop-api'
 import { desktopLinks } from './desktop-links'
 import { getOrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
@@ -42,6 +43,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
           if (!disposed && api.current()) {
             let nextCheck = performance.now() + 10000
             service = new DesktopService(api, server, () => {
+              checkAddresses()
               if (performance.now() >= nextCheck) {
                 nextCheck = performance.now() + 10000
                 checkProxy()
@@ -68,20 +70,30 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
     service?.loginChanged()
     void refresh()
   })
-  function recover() {
+  function recover(moved = false) {
     invalidateSystemProxyLookupCache()
     if (!service || sleeping || disposed) {
       return
     }
-    service.networkChanged()
+    service.networkChanged(moved)
     for (const grant of service.api.local.grants) {
       if (grant.environmentId) {
         desktopLinks.retryScheduled?.(grant.environmentId)
       }
     }
   }
-  desktopLinks.networkChanged = recover
-  const unsubscribe = onProxySessionReadinessChanged(() => queueMicrotask(recover))
+  desktopLinks.networkChanged = () => recover()
+  const unsubscribe = onProxySessionReadinessChanged(() => queueMicrotask(() => recover()))
+  const network = new NetworkWatch()
+  const checkAddresses = () => {
+    if (sleeping || !service?.api.local.grants.some((grant) => !grant.pending)) {
+      return
+    }
+    const change = network.check()
+    if (change && change !== 'offline') {
+      recover(change === 'moved')
+    }
+  }
   let previous: string | undefined
   let checking = false
   const checkProxy = () => {
@@ -107,7 +119,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
         }
         const current = JSON.stringify(routes)
         if (previous !== undefined && previous !== current) {
-          recover()
+          recover(true)
         }
         previous = current
       })

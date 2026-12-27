@@ -242,6 +242,7 @@ export function clientPath(
     sequence++
     path.pause()
   }
+  control.probeData = () => path.heartbeat.probe()
   control.onNetwork = () => {
     retry.wake()
     if (path.active && desktopFeature('migration') && path.active.route !== allowed[0]) {

@@ -191,3 +191,27 @@ it('reads the answers queued during a stall before giving up', async () => {
   skipped.mockRestore()
   path.close()
 })
+
+it.each<DesktopRoute>(['direct', 'peer', 'relay'])(
+  'gives up a dead %s link 2s after the network moved and keeps one that answers late',
+  async (route) => {
+    const path = link(route, 300, 20)
+    await vi.advanceTimersByTimeAsync(20100)
+    path.device.heartbeat.probe()
+    path.host.heartbeat.probe()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(path.lost).toEqual([])
+    path.state.from = path.now()
+    path.state.to = path.now() + 800
+    path.device.heartbeat.probe()
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(path.lost).toEqual([])
+    path.state.from = path.now()
+    path.state.to = Infinity
+    path.device.heartbeat.probe()
+    path.host.heartbeat.probe()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(path.lost).toHaveLength(2)
+    path.close()
+  }
+)

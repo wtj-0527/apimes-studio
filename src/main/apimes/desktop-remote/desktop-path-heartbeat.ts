@@ -1,3 +1,4 @@
+import { NetworkProbe } from './desktop-network-probe'
 import { resumeSecret } from './desktop-path-proof'
 import type { Carrier } from './desktop-path-types'
 
@@ -15,14 +16,25 @@ export class DesktopPathHeartbeat {
   private rtt = 0
   private stalls = 0
   private silent = false
+  private network = new NetworkProbe(() => this.path && this.lost(this.path, 'network_changed'))
   constructor(
     private suspect: () => void,
     private recovered: () => void,
-    private lost: (path: Carrier) => void,
+    private lost: (path: Carrier, reason: string) => void,
     private pinged: (id: string) => void = () => {}
   ) {}
   get suspected() {
     return this.silent
+  }
+  // The network moved under this path, so do not wait out the allowance.
+  probe() {
+    const path = this.path
+    if (path) {
+      this.network.start((id) => {
+        path.send(JSON.stringify({ type: 'ping', id }))
+        this.pinged(id)
+      })
+    }
   }
   start(path: Carrier) {
     this.stop()
@@ -32,11 +44,13 @@ export class DesktopPathHeartbeat {
   }
   stop() {
     clearTimeout(this.timer)
+    this.network.stop()
     this.path = undefined
     this.challenge = undefined
     this.silent = false
   }
   pong(id: unknown) {
+    this.network.answered(id)
     if (!this.challenge || id !== this.challenge) {
       return false
     }
@@ -77,7 +91,7 @@ export class DesktopPathHeartbeat {
       path.send(JSON.stringify({ type: 'ping', id: this.challenge }))
       this.pinged(this.challenge)
     } catch {
-      return this.lost(path)
+      return this.lost(path, 'heartbeat_timeout')
     }
     this.watch()
   }
@@ -95,7 +109,7 @@ export class DesktopPathHeartbeat {
     const limit = Math.min(13000, allowance[path.route] + 7 * this.rtt)
     const remaining = this.since + limit - performance.now()
     if (this.silent && remaining <= 0) {
-      return this.lost(path)
+      return this.lost(path, 'heartbeat_timeout')
     }
     if (!this.silent) {
       this.silent = true

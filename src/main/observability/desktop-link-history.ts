@@ -49,6 +49,7 @@ const KNOWN_REASONS = new Set<string>([
   'invalid_token',
   'lease_failed',
   'lease_timeout',
+  'network_changed',
   'network_error',
   'path_closed',
   'paused',

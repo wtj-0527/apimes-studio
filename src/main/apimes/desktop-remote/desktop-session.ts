@@ -143,13 +143,18 @@ export class DesktopSession {
     this.first.forEach((attempt) => attempt.stop())
     this.controls.forEach((c) => c.suspend(sleep))
   }
-  networkChanged() {
+  networkChanged(moved = false) {
     for (const hold of this.holds.values()) {
       if (!hold.error) {
         hold.until = 0
       }
     }
-    this.controls.forEach((control) => control.retryNow())
+    this.controls.forEach((control) => {
+      control.retryNow()
+      if (moved) {
+        control.probeNetwork()
+      }
+    })
     this.checkIncoming()
   }
   resume = () => {

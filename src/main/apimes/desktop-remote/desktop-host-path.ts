@@ -115,6 +115,7 @@ export function hostPath(
   control.continuity = true
   const bind = () => {
     control.onPause = () => path.pause()
+    control.probeData = () => path.heartbeat.probe()
     control.onDataLost = () => {
       if (path.active?.route === 'relay') {
         path.drop(path.active, 'relay_lost')

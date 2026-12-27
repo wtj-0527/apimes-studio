@@ -175,6 +175,7 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
   }
   const states: string[] = []
   const hosts: DesktopControl[] = []
+  const devices: DesktopControl[] = []
   function shared(legacy = false) {
     const paired = {
       endpoint: `${DESKTOP_ENDPOINT}fixture`,
@@ -190,7 +191,9 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
         } else {
           hosts.push(startHost())
         }
-        return desktopOpener(make(), caps, ['relay'], () => {})
+        const control = make()
+        devices.push(control)
+        return desktopOpener(control, caps, ['relay'], () => {})
       }
     })
     cleanup.add(() => connection.close())
@@ -241,5 +244,10 @@ export async function fixture(cleanup: Set<() => void | Promise<void>>, continui
     }
     attach(signaling, true)
   }
-  return { states, shared, requests, startHost, make, drop, hosts, service }
+  // The network under both ends is gone: sockets stay open and nothing arrives.
+  const strand = () => {
+    relay.clients.forEach((ws) => ws.pause())
+    pair = []
+  }
+  return { states, shared, requests, startHost, make, drop, hosts, devices, service, strand }
 }

@@ -6,24 +6,14 @@ import { DesktopRelayLanes } from './desktop-relay-lanes'
 import { DesktopLinkLog, traceControl } from './desktop-link-log'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { refusals } from './desktop-lease'
-export abstract class DesktopRecovery {
-  correlated = false
-  pairEpoch = 0
-  continuity = false
+import { DesktopControlState } from './desktop-control-state'
+export abstract class DesktopRecovery extends DesktopControlState {
   refreshRelay() {
     this.disconnected('signal_lost')
   }
   protected readyTimeout?: NodeJS.Timeout
   protected renewal?: NodeJS.Timeout
   protected nonce = ''
-  onRelayLost?: () => void
-  onPaired?: () => void
-  onDataLost?: () => void
-  preferredRoutes?: DesktopRoute[]
-  migrate?: (routes: DesktopRoute[], force: boolean) => void
-  onPause?: () => void
-  onOnline?: () => void
-  onNetwork?: () => void
   private asleep?: number
   suspend(sleep: boolean) {
     if (!sleep || !this.continuity || !this.independent || !this.onPause) {
@@ -56,8 +46,6 @@ export abstract class DesktopRecovery {
   failure?: 'desktop_account_limit'
   networkFailure = false
   denied = false
-  route?: DesktopRoute
-  resumable = false
   private started = performance.now()
   protected interrupt(reason: string) {
     this.log.controlLost(reason, this.relayCloseCode)
@@ -211,7 +199,9 @@ export abstract class DesktopRecovery {
   constructor(
     private side: 'host' | 'device',
     readonly log = new DesktopLinkLog(side)
-  ) {}
+  ) {
+    super()
+  }
   protected ws?: WebSocket
   protected authenticated = false
   get paired() {
@@ -227,9 +217,6 @@ export abstract class DesktopRecovery {
   probeBusy = () => this.lanes.probeBusy()
   protected relayStage = 'idle'
   protected relayCloseCode?: number
-  dataCloseCode?: number
-  directResult?: (success: boolean) => void
-  dataBuffered = () => 0
   stopWith(reason: string) {
     if (!this.signal.aborted) {
       this.log.end(reason, this.dataCloseCode ?? this.relayCloseCode)

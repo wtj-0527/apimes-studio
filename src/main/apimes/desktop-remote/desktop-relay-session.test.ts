@@ -135,3 +135,19 @@ it('holds a request that arrives before the expiry timer and runs it once after 
   expect(await answer).toMatchObject({ ok: true, result: 'received' })
   expect(requests).toEqual(['repo.list', 'repo.write'])
 })
+
+it('finishes a request on a new connection within seconds of a network change', async () => {
+  const { shared, requests, states, hosts, devices, strand } = await fixture(cleanup, true)
+  const call = shared()
+  expect(await call('repo.list')).toMatchObject({ ok: true })
+  states.length = 0
+  strand()
+  // The request gives up after 5s; the heartbeats need 9s to 16s.
+  const answer = call('repo.write')
+  for (const control of [...hosts, ...devices]) {
+    control.probeNetwork()
+  }
+  expect(await answer).toMatchObject({ ok: true, result: 'received' })
+  expect(requests).toEqual(['repo.list', 'repo.write'])
+  expect(states).not.toContain('reconnecting')
+})
