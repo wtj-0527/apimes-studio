@@ -16,6 +16,7 @@ import {
 } from '@apimes-cloud/connector-contract'
 import type { Reply } from './github-auth.js'
 import type { Outbox, Owner } from './outbox.js'
+import { ASKING, cardOf, FAIR, isTheirs, type Card, type Guest, type Row } from './share-rows.js'
 import type { WakeHub } from './wake.js'
 
 const DAY = 86400000
@@ -23,39 +24,15 @@ const MAX_WAITING_MESSAGES = 50
 const MAX_WAITING_BYTES = 20 * 1024 * 1024
 const MAX_WAITING_ACCEPTS = 20
 const MAX_SHARE_DEVICES = 20
-// One person's devices on everything one owner shares with them; the relay's places are the owner's.
+// One person's devices on all an owner shares with them, each counted once per share: as many
+// places as they take of the owner's on the relay.
 const MAX_PERSON_DEVICES = 10
 const MAX_PENDING_PER_PERSON = 20
 const MAX_SHARES_PER_PERSON = 100
 const MAX_LISTED = 200
 
-/** email: verified by this very sign-in, normalized; null, it reaches no share. */
-export type Guest = { account: string; email: string | null; name?: string | undefined }
-type Row = {
-  id: string
-  account: string
-  machine: string
-  bot: string
-  email: string | null
-  guest: string | null
-  declined: number
-  accepted: number
-  guest_name: string | null
-  card: string | null
-}
-/** What its host's hello said of a share. invited: it still lists the email, not who took it. */
-type Card = Pick<ConnectorHelloRequest, 'hostKey'> &
-  Pick<NonNullable<ConnectorHelloRequest['bots']>[number], 'botPurpose' | 'agentCard'> & {
-    botName: string
-    ownerName: string
-    invited?: boolean
-  }
-const cardOf = (row: Row): Card | null => (row.card ? JSON.parse(row.card) : null)
 const refuse = (status: number, error: ConnectorShareError): Reply => [status, { error }]
 const unknown = refuse(404, 'unknown_share')
-// The account alone isn't enough: someone else may have signed it up with this email first.
-const isTheirs = (row: Row, guest: Guest) =>
-  row.guest === guest.account && row.email !== null && row.email === guest.email
 
 /** Bots shared with other accounts: who may reach which, and what waits for the host, in order. */
 export class Shares {
@@ -111,7 +88,13 @@ export class Shares {
         this.remove(row)
         continue
       }
-      const card = JSON.stringify({ ...now.card, invited: 'email' in now.entry })
+      const card = JSON.stringify({ ...now.card, invited: !('accountId' in now.entry) })
+      // Lost with an earlier row; one already known never changes.
+      if (row.email === null && now.entry.email) {
+        row.email = now.entry.email
+        this.db.prepare('UPDATE shares SET email=? WHERE id=?').run(row.email, row.id)
+        this.hub.guestChanged({ account: row.guest, email: row.email })
+      }
       this.db.prepare('UPDATE shares SET card=? WHERE id=? AND card IS NOT ?').run(card, row.id, card)
       if (!row.declined) {
         counts.set(row.bot, (counts.get(row.bot) ?? 0) + 1)
@@ -122,22 +105,22 @@ export class Shares {
     for (const [id, { bot, entry, card }] of listed) {
       const guest = 'accountId' in entry ? entry.accountId : null
       const taken = this.row(id)
-      const invited = taken?.guest === guest ? taken?.email : null
-      const email = 'email' in entry ? entry.email : (invited ?? null)
+      const known = guest && (taken?.guest ?? guest) === guest ? taken?.email : null
+      const email = known ?? entry.email ?? null
       if (guest === owner[0] || (taken && taken.account !== owner[0])) {
         continue
       }
       if (taken && taken.machine === owner[1]) {
         continue
       }
-      const person = `${bot}:${email ?? guest}`
+      const person = [email, guest].flatMap((key) => (key ? [`${bot}:${key}`] : []))
       const held = this.db
         .prepare(
           'SELECT count(*) shares,coalesce(sum(accepted=0),0) pending FROM shares WHERE account=? AND declined=0 AND id!=? AND (email=? OR guest=?)'
         )
         .get(owner[0], id, email, guest)
       if (
-        people.has(person) ||
+        person.some((key) => people.has(key)) ||
         (counts.get(bot) ?? 0) >= this.maxPerBot ||
         Number(held?.pending) >= MAX_PENDING_PER_PERSON ||
         Number(held?.shares) >= MAX_SHARES_PER_PERSON
@@ -150,7 +133,7 @@ export class Shares {
         this.remove(taken)
       }
       counts.set(bot, (counts.get(bot) ?? 0) + 1)
-      people.add(person)
+      person.forEach((key) => people.add(key))
       this.db
         .prepare(
           'INSERT INTO shares(id,account,machine,bot,email,guest,declined,card) VALUES(?,?,?,?,?,?,?,?)'
@@ -162,7 +145,7 @@ export class Shares {
           email,
           guest,
           taken?.declined ?? 0,
-          JSON.stringify({ ...card, invited: 'email' in entry })
+          JSON.stringify({ ...card, invited: guest === null })
         )
       this.hub.guestChanged({ account: guest, email })
     }
@@ -251,7 +234,7 @@ export class Shares {
     const { email } = guest
     const invited = this.db
       .prepare(
-        'SELECT s.* FROM shares s JOIN hosts h USING(account,machine) WHERE s.guest IS NULL AND s.email=? AND s.account!=? AND h.sharing=1 ORDER BY s.rowid LIMIT ?'
+        `SELECT s.* FROM shares s JOIN hosts h USING(account,machine) WHERE s.guest IS NULL AND s.email=? AND s.account!=? AND h.sharing=1 ORDER BY ${FAIR},s.rowid LIMIT ?`
       )
       .all(email, guest.account, MAX_LISTED) as Row[]
     const name = guest.name?.trim().slice(0, CONNECTOR_LIMITS.maxDisplayTextLength) || null
@@ -265,7 +248,7 @@ export class Shares {
     const now = Date.now()
     const rows = this.db
       .prepare(
-        'SELECT s.* FROM shares s JOIN hosts h USING(account,machine) WHERE s.guest=? AND s.email=? AND s.declined=0 AND s.card IS NOT NULL AND h.sharing=1 ORDER BY s.rowid LIMIT ?'
+        `SELECT s.* FROM shares s JOIN hosts h USING(account,machine) WHERE s.guest=? AND s.email=? AND s.declined=0 AND s.card IS NOT NULL AND h.sharing=1 ORDER BY s.accepted DESC,${FAIR},s.rowid LIMIT ?`
       )
       .all(guest.account, email, MAX_LISTED) as Row[]
     const shares = rows.flatMap((row) => {
@@ -344,9 +327,9 @@ export class Shares {
       }
       const { known, n } = this.db
         .prepare(
-          'SELECT coalesce(max(k.device_key=?),0) known,count(DISTINCT k.device_key) n FROM share_keys k JOIN shares s ON s.id=k.share WHERE s.account=? AND s.guest=?'
+          'SELECT coalesce(max(s.id=? AND k.device_key=?),0) known,count(*) n FROM share_keys k JOIN shares s ON s.id=k.share WHERE s.account=? AND s.guest=?'
         )
-        .get(devicePublicKey, row.account, row.guest) as { known: number; n: number }
+        .get(row.id, devicePublicKey, row.account, row.guest) as { known: number; n: number }
       if (!known && n >= MAX_PERSON_DEVICES) {
         return refuse(409, 'share_device_limit')
       }
@@ -357,7 +340,7 @@ export class Shares {
       if (!this.send(row, { ...fields, ...(deviceName ? { deviceName } : {}) })) {
         return [503]
       }
-      this.db.prepare('INSERT OR IGNORE INTO share_keys VALUES(?,?)').run(row.id, devicePublicKey)
+      this.db.prepare('INSERT OR IGNORE INTO share_keys(share,device_key) VALUES(?,?)').run(row.id, devicePublicKey)
       // The offer to come replaces it, and a wait for that one must not end on this.
       this.db
         .prepare('DELETE FROM share_offers WHERE share=? AND device_key=?')
@@ -479,7 +462,13 @@ export class Shares {
           'DELETE FROM share_offers WHERE share=? AND device_key NOT IN (SELECT device_key FROM share_offers WHERE share=? ORDER BY at DESC LIMIT ?)'
         )
         .run(row.id, row.id, MAX_SHARE_DEVICES)
-      this.db.prepare('UPDATE shares SET accepted=1 WHERE id=?').run(row.id)
+      // Only for a device that asked, so a host can't mark its own invites accepted.
+      const asked = this.db
+        .prepare('UPDATE share_keys SET offered=1 WHERE share=? AND device_key=?')
+        .run(row.id, devicePublicKey)
+      if (asked.changes) {
+        this.db.prepare('UPDATE shares SET accepted=1 WHERE id=?').run(row.id)
+      }
       this.hub.guestChanged({ account: row.guest, email: row.email })
       return [204]
     }
@@ -488,6 +477,10 @@ export class Shares {
     }
     if (method === 'DELETE') {
       this.db.prepare('DELETE FROM share_devices WHERE share=? AND device=?').run(row.id, device)
+      // Or one that accepted, named by its key: its place is free, unless it is asking again.
+      this.db
+        .prepare(`DELETE FROM share_keys WHERE share=? AND device_key=? AND NOT ${ASKING}`)
+        .run(row.id, device, Date.now())
       return [204]
     }
     if (method !== 'PUT') {
@@ -508,6 +501,8 @@ export class Shares {
   }
   sweep(now: number) {
     this.db.prepare('DELETE FROM share_offers WHERE at<=?').run(now - DAY)
+    // Asked, and never let in.
+    this.db.prepare(`DELETE FROM share_keys WHERE offered=0 AND NOT ${ASKING}`).run(now)
     this.db
       .prepare('DELETE FROM share_held WHERE at<=?')
       .run(now - CONNECTOR_LIMITS.requestWaitMs)

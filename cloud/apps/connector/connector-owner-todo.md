@@ -204,21 +204,30 @@
 
 ### 上线顺序
 
-1. 先上线 Go 后端（身份校验、唤醒令牌），`bots.teamSharing` 和 `mobile.signInWithPass` 保持关闭。批量会话查询必须已支持电脑会话；旧的只认手机会话，会每 20 秒断开所有在线电脑。检查：用一个在线电脑的会话编号查询，`ended` 里不能有它。
+1. 先上线 Go 后端（身份校验、唤醒令牌），`bots.teamSharing` 和 `mobile.signInWithPass` 保持关闭。批量会话查询必须已支持电脑会话；旧的只认手机会话，会每 20 秒断开所有在线电脑，而且返回 200，连接服务看不出异常。**设 `APIMES_STUDIO_INTROSPECT_KEY` 之前必须在服务器上实测**：用一台正常在线电脑的会话编号查询，`ended` 里不能有它；再加一个不存在的编号，`ended` 里只应有这个编号。不符合就停在这一步。
+
+    set +x
+    read -rs -p 'Introspect key: ' k; echo
+    printf 'header = "authorization: Bearer %s"\n' "$k" | curl -fsS --config - -H 'content-type: application/json' \
+      -d '{"v":1,"sessionIds":["<在线电脑的会话编号>","999999999"]}' "$APIMES_STUDIO_INTROSPECT_URL"
+    unset k
+    # 应得到 {"ended":["999999999"]}
+
 2. 停连接服务，备份 SQLite，再升级并启动，新开关先不开。即使开关全关，启动也会把数据库升到版本 4，旧程序打不开。
 3. 设 `APIMES_STUDIO_INTROSPECT_KEY` 后观察 2 分钟，`connector_session_check_failed_total` 不增长，电脑没有每 20 秒重连。
 4. 升级中继。director、cell、relay-edge 任意顺序都不影响现有手机的配对、换凭证和撤销。建议按 director、cell、relay-edge 逐步升级，每步检查：
    - director：`select to_regclass('relay_share_devices')` 不为空。为空时，已升级的 cell 按旧规则工作，不接受分享设备。
    - cell：每升一台，用测试手机配对、断开重连、撤销各一次，再看配对错误有没有增加。
    - relay-edge：没有启用就跳过。已有的 Durable Object 下次打开时自动补表，结构版本不变，所以可以直接退回旧版。升级后用边缘上的测试电脑配对并撤销一次。边缘不发分享设备 offer，上面的电脑按普通手机处理。
-5. 按下面逐项打开连接服务的开关，每开一项观察一段时间。手机免扫码要求即时唤醒同时打开，否则服务启动时直接报错。
-6. 打开分享时，再给各 cell 设 `APIMES_STUDIO_RELAY_SHARE_DEVICES_ENABLED=true`。cell 在 director 建表后不用重启，电脑下次连接时就能用。
+5. 按下面逐项打开连接服务的开关，每开一项观察一段时间。手机免扫码要求即时唤醒同时打开，否则服务启动时直接报错。`CONNECTOR_GITHUB4_ENABLED` 要等带“核对 Bot 自己的 PR”的桌面版本发布后再开，否则 Bot 会被自己开的 PR 叫醒。
+6. **所有 cell 都升级完**，才能打开分享设备：给各 cell 设 `APIMES_STUDIO_RELAY_SHARE_DEVICES_ENABLED=true`。cell 在 director 建表后不用重启，电脑下次连接时就能用。
 7. 最后由后端按账号名单打开两个能力。
 
 ### 数据库升级和回退
 
 - 首次启动自动从旧版本升到 4。升级前先在同目录生成完整副本 `outbox.sqlite.v3-<毫秒>.bak`，副本写不出来就不升级。同一旧版本只保留最新一份副本，升级反复失败也不会越积越多；要长期保留的备份请放到别的目录。磁盘至少留一份数据库大小的空间。确认稳定后手工删除副本，里面的数据和正式库一样敏感。
 - 只想停用某项功能：把对应开关设为 0 并重启，数据保留，不必退版本。
+- 要退回旧版 cell：先在后端关闭 `bots.teamSharing`，等分享设备全部撤销后再退。否则分享设备会占用主人的配对手机名额，主人配不了新手机，已配对的不受影响。检查：`select count(*) from relay_devices d join relay_share_devices s using (user_id, relay_host_id, relay_device_id) where d.revoked_at is null` 为 0。
 - 要退回旧程序：**第一步先在后端关闭 `bots.teamSharing`，等 5 分钟**，让已发出的访客令牌过期；旧程序不认 `scope=shares`，会把访客当成付费电脑。然后再退。旧程序打不开版本 4，必须同时换回副本。副本之后新增的投递和绑定会丢失。
 
     db=/var/lib/apimes-connector/outbox.sqlite
@@ -304,4 +313,4 @@
 - 登出或移除设备：服务每 20 秒核对一次，最迟 30 秒内断开。核对失败的那一轮不断开任何人。
 - 后端关闭 `mobile.signInWithPass` 会断开所有免扫码手机，重新打开后要在电脑上再确认。扫码配对的手机不受影响。
 - 手机打开电脑的请求只存在内存里，重启后手机要重新点一次。
-- 新增指标（带 connector_ 前缀）：`session_check_failed_total` 持续增长说明 Go 后端的身份校验有问题，此时撤销会延迟生效，要告警；`shares_over_limit_total` 是超过人数上限被忽略的分享；`github_permission_check_failed_total` 是读取 GitHub 权限失败的次数。
+- 新增指标（带 connector_ 前缀）：`session_check_failed_total` 持续增长说明 Go 后端的身份校验有问题，此时撤销会延迟生效，要告警；`shares_over_limit_total` 是超过人数上限被忽略的分享；`github_own_pull_skipped_total` 是正文带我们的标记、因此没有触发的主人 PR；`github_permission_check_failed_total` 是读取 GitHub 权限失败的次数。

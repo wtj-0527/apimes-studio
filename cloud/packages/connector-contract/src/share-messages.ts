@@ -61,8 +61,13 @@ export const AgentCardSchema = z
 export type AgentCard = NonNullable<z.infer<typeof AgentCardSchema>>
 
 // One person a bot is shared with, in its hello: an Orca account, or an email not yet resolved to one.
+// An account's `email`, the one invited, only restores what the cloud lost; an older cloud ignores it.
 export const ConnectorBotShareSchema = z.union([
-  z.object({ shareId: ShareIdSchema, accountId: OpaqueIdSchema }),
+  z.object({
+    shareId: ShareIdSchema,
+    accountId: OpaqueIdSchema,
+    email: ShareEmailSchema.optional().catch(undefined)
+  }),
   z.object({ shareId: ShareIdSchema, email: ShareEmailSchema })
 ])
 
@@ -128,7 +133,8 @@ export const ConnectorShareOfferRequestSchema = z.object({
 
 // PUT `${bots}/<bot id>/shares/<share id>/devices/<device id>`: a teammate's phone's share
 // credential, by hash, before the host gives the phone its grant; a repeat replaces the hash. DELETE
-// the same path when the phone is removed. Only for a bot of the calling host and a share it lists.
+// the same path when the phone is removed; with the public key of a device that accepted as its id,
+// when that device is, which frees its place under the person's limit. Only for a bot of the calling host and a share it lists.
 export const ConnectorShareDeviceRequestSchema = z.object({
   v: z.literal(1),
   credentialHash: ShareCredentialHashSchema
@@ -209,7 +215,7 @@ export const CONNECTOR_SHARE_ERRORS = [
   'owner_needs_update',
   // The caller's account has no verified email yet, so no invite is shown or taken.
   'email_not_verified',
-  // A new device, past how many one person may use on everything this owner shares with them.
+  // A new device, past how many one person may use on all this owner shares with them, counted per share.
   'share_device_limit'
 ] as const
 

@@ -17,7 +17,8 @@ import {
   type IntrospectionConfig
 } from './introspection.js'
 import type { Outbox, Owner } from './outbox.js'
-import { shareWait, type Guest, type Shares } from './shares.js'
+import type { Guest } from './share-rows.js'
+import { shareWait, type Shares } from './shares.js'
 import { isWakePath, refuseUpgrade, type WakeHub } from './wake.js'
 
 const identity = z.object({

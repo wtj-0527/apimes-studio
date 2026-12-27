@@ -1,4 +1,4 @@
-import { readdirSync, rmSync } from 'node:fs'
+import { existsSync, readdirSync, rmSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
 
@@ -18,7 +18,7 @@ const STEPS = [
  PARTITION BY account ORDER BY plan_at DESC,plan_until ASC) AS position
  FROM hosts WHERE plan_at IS NOT NULL) WHERE position=1;`,
   // ready: not handed out before this. merge_key: a newer one replaces one still waiting.
-  // lane: handed out one at a time, in order. sharing: the host's last hello could share bots.
+  // lane: handed out one at a time, in order. share_keys.offered: its host let the device in. sharing: the host's last hello could share bots.
   `ALTER TABLE deliveries ADD COLUMN ready INTEGER NOT NULL DEFAULT 0;
  ALTER TABLE deliveries ADD COLUMN merge_key TEXT;
  ALTER TABLE deliveries ADD COLUMN lane TEXT;
@@ -31,7 +31,7 @@ const STEPS = [
  CREATE INDEX share_emails ON shares(email);
  CREATE TABLE share_offers(share TEXT,device_key TEXT,sealed TEXT,at INTEGER,PRIMARY KEY(share,device_key));
  CREATE TABLE share_devices(hash TEXT PRIMARY KEY,share TEXT NOT NULL,device TEXT NOT NULL,UNIQUE(share,device));
- CREATE TABLE share_keys(share TEXT,device_key TEXT,PRIMARY KEY(share,device_key));
+ CREATE TABLE share_keys(share TEXT,device_key TEXT,offered INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(share,device_key));
  CREATE TABLE share_held(share TEXT,sender TEXT,message TEXT,delivery TEXT,at INTEGER,PRIMARY KEY(share,sender,message));
  CREATE TRIGGER share_removed AFTER DELETE ON shares BEGIN
  DELETE FROM share_offers WHERE share=OLD.id;
@@ -51,7 +51,12 @@ const STEPS = [
 
 /** Copies the database beside itself, keeping only the newest copy of its version. */
 function backUp(db: DatabaseSync, file: string, version: number) {
-  const copy = `${file}.v${version}-${Date.now()}.bak`
+  let at = Date.now()
+  // Never an earlier copy's name: a failure below removes this one.
+  while (existsSync(`${file}.v${version}-${at}.bak`)) {
+    at++
+  }
+  const copy = `${file}.v${version}-${at}.bak`
   try {
     db.prepare('VACUUM INTO ?').run(copy)
   } catch (error) {

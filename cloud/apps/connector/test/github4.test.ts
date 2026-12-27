@@ -189,19 +189,25 @@ it("asks again who may see an alert when GitHub didn't say, then tells them once
   expect(queued()).toEqual([])
 })
 
-it("doesn't start a bot on a pull request it may have opened itself", async () => {
-  const { hello, send, queued } = await linked()
+it("starts on each of the owner's pull requests in a busy repository, but not on a marked one", async () => {
+  const { hello, send, queued, polled } = await linked()
   hello([{ event: 'pr_opened', fromOwner: true }, { event: 'issue_closed' }])
   const opened = (number: number, body = '') => {
     const p = pull('opened', { sender: owner })
-    return { ...p, number, pull_request: { ...p.pull_request, number, body } }
+    const head = { ...p.pull_request.head, ref: `fix-${number}`, repo: { id: 21 } }
+    return { ...p, number, pull_request: { ...p.pull_request, number, body, head } }
   }
-  await send('1', opened(1, 'Done <!-- apimes:run -->'), 'pull_request')
+  await send('0', opened(100, 'Done <!-- apimes:run -->'), 'pull_request')
   expect(queued()).toEqual([])
-  await send('2', opened(2), 'pull_request')
-  expect(queued()).toEqual(['pr_opened'])
-  await send('3', opened(3), 'pull_request')
-  expect(queued()).toEqual([])
+  for (let n = 1; n <= 5; n++) {
+    const issue = { number: 50 + n, title: 'T', updated_at: at, closed_at: at }
+    await send(`i${n}`, { ...inRepo, action: 'closed', issue }, 'issues')
+    expect(queued()).toEqual(['issue_closed'])
+    await send(`p${n}`, opened(n), 'pull_request')
+    expect(polled()).toMatchObject([
+      { event: { pr: { repoId: '20', headRepoId: '21', headRef: `fix-${n}`, number: n } } }
+    ])
+  }
 })
 
 it('starts a bot on mentions at most 30 times an hour, counting only those of its owner', async () => {

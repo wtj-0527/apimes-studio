@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
 import { WebSocket } from 'ws'
+import { Shares } from '../src/shares.js'
+import type { WakeHub } from '../src/wake.js'
 import { accounts, helloBody, key32, machine, type Session } from './accounts.js'
 
 const owner: Session = { id: '1', user: '7', kind: 'desktop', email: 'owner@x.com' }
@@ -275,21 +277,98 @@ it('tells a host that was away for days who took the invite, before their accept
   }
 })
 
-it("caps one person's devices on what an owner shares with them", async () => {
+it("caps one person's devices per share, and frees a revoked one's place", async () => {
+  const t = await shared()
+  try {
+    const two = helloBody(invite)
+    const second = { ...two.bots[0]!, id: 'bot2', sharedWith: [{ shareId: 'share-2', email: 'ann@x.com' }] }
+    await t.call(t.host, 'PUT', '/v1/connector/hello', { ...two, bots: [...two.bots, second] })
+    await t.mine()
+    const accept = async (share: number, n: number) => {
+      const body = { ...device, devicePublicKey: key32(n) }
+      const said = await t.call(t.ann, 'POST', `/v1/shares/share-${share}/accept`, body)
+      return said.body.error ?? said.status
+    }
+    const revoke = async (n: number, bot = 'bot', share = 1) => {
+      const path = `/v1/connector/bots/${bot}/shares/share-${share}/devices/${encodeURIComponent(key32(n))}`
+      expect((await t.call(t.host, 'DELETE', path)).status).toBe(204)
+    }
+    // The same five devices on two bots take ten places.
+    for (let n = 251; n < 256; n++) {
+      expect(await accept(1, n)).toBe(202)
+      expect(await accept(2, n)).toBe(202)
+    }
+    expect(await accept(1, 30)).toBe('share_device_limit')
+    expect(await accept(1, 251)).toBe(202)
+    // Still asking: its host may be about to let it in.
+    await revoke(251)
+    expect(await accept(1, 30)).toBe('share_device_limit')
+    t.db.db.exec("UPDATE share_keys SET offered=1; UPDATE deliveries SET state='done'")
+    await revoke(251)
+    expect(await accept(1, 30)).toBe(202)
+    expect(await accept(2, 30)).toBe('share_device_limit')
+    // Refused by its host, a device keeps no place.
+    t.db.db.exec("UPDATE deliveries SET state='done'")
+    new Shares(t.db, {} as WakeHub, 5).sweep(Date.now())
+    expect(await accept(2, 30)).toBe(202)
+  } finally {
+    t.close()
+  }
+})
+
+it('restores a lost email from an account entry, and never changes one it has', async () => {
   const t = await shared()
   try {
     await t.hello()
     await t.mine()
-    const accept = async (n: number) => {
-      const body = { ...device, devicePublicKey: key32(n) }
-      const said = await t.call(t.ann, 'POST', '/v1/shares/share-1/accept', body)
-      return said.body.error ?? said.status
+    const entry = { shareId: 'share-1', accountId: '8' }
+    const emailNow = () => t.db.db.prepare('SELECT email FROM shares').all()
+    const mallory = { ...entry, email: 'mallory@x.com' }
+    await t.hello([mallory])
+    expect(emailNow()).toEqual([{ email: 'ann@x.com' }])
+    const newer = await t.sign({ ...owner, id: '10' }, 'connector', machine(5))
+    const move = (listed: object) =>
+      t.call(newer, 'PUT', '/v1/connector/hello', helloBody([listed]))
+    await move(mallory)
+    expect(emailNow()).toEqual([{ email: 'ann@x.com' }])
+    // The old computer says it is gone before the new one lists it.
+    await t.call(newer, 'PUT', '/v1/connector/hello', helloBody([]))
+    await move(entry)
+    expect(await t.mine()).toEqual([])
+    expect((await move({ ...entry, email: 'Not an email' })).status).toBe(200)
+    expect(emailNow()).toEqual([{ email: null }])
+    await move({ ...entry, email: 'ann@x.com' })
+    expect(await t.mine()).toHaveLength(1)
+    const unverified = { ...guest, id: '40', email: null }
+    expect(await t.mine(await t.sign(unverified, 'connector', machine(6)))).toEqual([])
+  } finally {
+    t.close()
+  }
+})
+
+it("shows a real invite however many others were sent first", async () => {
+  const t = await shared()
+  try {
+    const flood = t.db.db.prepare(
+      "INSERT INTO shares(id,account,machine,bot,email,card) VALUES(?,?,'m','b','ann@x.com',?)"
+    )
+    const card = JSON.stringify({ botName: 'B', ownerName: 'O' })
+    for (let owned = 0; owned < 12; owned++) {
+      t.db.hello([`9${owned}`, 'm'], helloBody([]) as never)
+      for (let n = 0; n < 20; n++) {
+        flood.run(`flood-${owned}-${n}`, `9${owned}`, card)
+      }
     }
-    for (let n = 20; n < 30; n++) {
-      expect(await accept(n)).toBe(202)
-    }
-    expect(await accept(30)).toBe('share_device_limit')
-    expect(await accept(20)).toBe(202)
+    t.db.db.exec('UPDATE hosts SET sharing=1')
+    await t.hello()
+    await t.mine()
+    const shown: { shareId: string }[] = await t.mine()
+    expect(shown).toHaveLength(200)
+    expect(shown.map(({ shareId }) => shareId)).toContain('share-1')
+    // Its own host can't pass an invite off as accepted.
+    const offer = { v: 1, devicePublicKey: key32(9), sealedOffer: 'x' }
+    await t.call(t.host, 'PUT', '/v1/connector/bots/bot/shares/share-1/offer', offer)
+    expect(t.db.db.prepare("SELECT accepted FROM shares WHERE id='share-1'").get()?.accepted).toBe(0)
   } finally {
     t.close()
   }

@@ -677,7 +677,8 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
           ) {
             continue
           }
-          if (e.event === 'pr_opened' && actorId === row.user && this.maybeOwn(owner, bot.id, e, now)) {
+          // The bot opens its own as its owner; the desktop tells the unmarked ones by their branch.
+          if (e.ours && actorId === row.user) {
             this.outbox.metrics?.inc('github_own_pull_skipped_total')
             continue
           }

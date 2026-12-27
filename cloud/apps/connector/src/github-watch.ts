@@ -3,7 +3,7 @@ import type { ConnectorHelloRequest } from '@apimes-cloud/connector-contract'
 import { GitHubError, numeric, type repo, type GitHubConfig, type Reply } from './github-auth.js'
 import { clip, eventSender as sender, inRepo, type GitHubEvent as RoutedEvent } from './github-events.js'
 import { GitHubPermissions } from './github-permissions.js'
-import type { Outbox, Owner } from './outbox.js'
+import type { Outbox } from './outbox.js'
 
 // GitHub works a pull request's mergeability out on request; ask again until it has.
 const CONFLICT_CHECK_MS = 3000
@@ -148,22 +148,6 @@ WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
       this.outbox.metrics?.inc('github_alert_check_failed_total')
     }
     return { viewers, unknown: [...unknown] }
-  }
-  /**
-   * Whether the owner's new pull request may be this bot's work: it opens them as its owner, so one
-   * that follows an event it was given here within the hour doesn't start it again.
-   */
-  protected maybeOwn(owner: Owner, bot: string, e: RoutedEvent, now: number) {
-    const place = Buffer.from(JSON.stringify(['bot', bot])).toString('base64url')
-    return (
-      e.ours ||
-      this.db
-        .prepare(
-          "SELECT 1 FROM deliveries WHERE account=? AND machine=? AND id GLOB ? AND queued_at>? AND (json_extract(body,'$.botId')=? OR json_extract(body,'$.placeId')=?) AND json_extract(body,'$.event.key') IS NOT ?"
-        )
-        .get(...owner, `gh_${e.installation}_${e.repository.id}_*`, now - 3600000, bot, place, e.key) !==
-        undefined
-    )
   }
   protected rulesOf(row: Record<string, unknown>) {
     const hello: ConnectorHelloRequest = JSON.parse(String(row.hello))
