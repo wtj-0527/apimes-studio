@@ -122,13 +122,14 @@ async function startHome() {
 }
 
 it('waits for the first app check instead of dialing into a refusal', async () => {
-  appCheck(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 3_000))
-    return granted()
-  })
+  const answer = Promise.withResolvers<Response>()
+  appCheck(() => answer.promise)
   const home = await startHome()
   expect(home.read()).toBe('connecting')
   await vi.advanceTimersByTimeAsync(3_000)
+  expect(home.dials).toEqual([])
+  answer.resolve(granted())
+  await vi.advanceTimersByTimeAsync(0)
   expect(home.read()).toBe('connected')
   expect(home.dials).toEqual(['app', 'app'])
   expect([...home.seen]).toEqual(['connecting', 'connected'])
