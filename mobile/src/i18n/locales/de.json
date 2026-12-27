@@ -1972,7 +1972,7 @@
       "openHost": "{{title}} öffnen",
       "pairingInvalid": "Kopplung ungültig",
       "pairingTemporarilyUnavailable": "Kopplung vorübergehend nicht verfügbar",
-      "unlockHint": "Telefon entsperren, dann zum erneuten Versuch tippen",
+      "retryHint": "Zum erneuten Versuch tippen. Wenn das weiterhin passiert, starte dein Telefon neu.",
       "worktreeAccessibilitySummary": "{{summary}}, {{activeCount}} aktiv",
       "tapToPairAgain": "Zum erneuten Koppeln tippen",
       "serverTooLarge": "{{name}}: zu viele Arbeitsbereiche zum Auflisten"
@@ -9327,7 +9327,11 @@
         "tooLarge": "Dieser Bot ist zu groß zum Teilen. Lass einen Teil des Gedächtnisses oder einige Skills weg und versuche es erneut.",
         "unreachable": "APIMes Cloud konnte nicht erreicht werden. Prüfe deine Verbindung und versuche es erneut.",
         "newerSchema": "Aktualisiere APIMes, um diesen geteilten Bot zu öffnen.",
-        "packageInvalid": "Dieser geteilte Bot konnte nicht geöffnet werden. Bitte die Person, die ihn geteilt hat, um einen neuen Link."
+        "downloadRefused": "APIMes auf deinem Computer kann diesen geteilten Bot nicht herunterladen. Aktualisiere es dort und versuche es erneut.",
+        "downloadExpired": "Der Download ist vor dem Abschluss abgelaufen. Versuche es erneut.",
+        "downloadFailed": "Dieser geteilte Bot wurde nicht vollständig heruntergeladen. Versuche es erneut.",
+        "computerOffline": "Dein Computer ist nicht verbunden. Verbinde ihn und versuche es erneut.",
+        "packageInvalid": "Dieser geteilte Bot konnte nicht geöffnet werden. Aktualisiere APIMes auf deinem Computer und versuche es erneut, oder bitte um einen neuen Link."
       },
       "reconnect": "Melde dich erneut bei APIMes an, um zu teilen.",
       "flag": {

@@ -145,7 +145,10 @@ export function MobileHomeDesktopRow(props: {
   const credentialHint = credentialMissing
     ? t('components.hostCard.tapToPairAgain', 'Tap to pair again')
     : credentialUnavailable
-      ? t('components.hostCard.unlockHint', 'Unlock your phone, then tap to retry')
+      ? t(
+          'components.hostCard.retryHint',
+          'Tap to retry. If this keeps happening, restart your phone.'
+        )
       : null
   // The verdict's own second line (what to check on the desktop); credential copy wins.
   const verdictDetail =

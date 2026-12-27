@@ -20,7 +20,13 @@ export const BOT_SHARE_ERRORS = {
   unreachable: 'bot_share_unreachable',
   /** The shared bot package requires a newer Orca schema. */
   newerSchema: 'bot-package-newer-schema',
-  /** The shared bot package was damaged, unverifiable, or its download grant expired. */
+  /** The package is stored where this version doesn't download from. */
+  downloadRefused: 'bot_share_download_refused',
+  /** The signed download ran out before it finished; the next try gets a new one. */
+  downloadExpired: 'bot_share_download_expired',
+  /** What arrived wasn't the whole package. */
+  downloadFailed: 'bot_share_download_failed',
+  /** The shared bot package is gone, damaged or unverifiable. */
   packageInvalid: 'bot_share_package_invalid'
 } as const
 

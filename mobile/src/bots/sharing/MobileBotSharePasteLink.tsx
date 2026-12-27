@@ -9,6 +9,7 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useClipboardReader } from '../../platform/clipboard/clipboard'
 import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { botShareComputerOffline } from './bot-share-copy'
 import { MobileBotTextButton } from '../core/MobileBotTextButton'
 
 export function MobileBotSharePasteLink(props: {
@@ -30,6 +31,7 @@ export function MobileBotSharePasteLink(props: {
   const shareId = props.reachable ? parsed : null
   const error =
     props.error ??
+    (props.reachable ? null : botShareComputerOffline(t)) ??
     (feedback === 'clipboard'
       ? t('session.useTerminalPaste.clipboardReadFailed', "Couldn't read the clipboard")
       : feedback === 'link' && !parsed

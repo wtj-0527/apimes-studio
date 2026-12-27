@@ -73,11 +73,39 @@ function isTransientHttpStatus(status: number): boolean {
   return status === 408 || status === 425 || status === 429 || status >= 500
 }
 
-type ReceiveFailure = 'unreachable' | 'newerSchema' | 'packageInvalid'
+type ReceiveFailure =
+  | 'unreachable'
+  | 'newerSchema'
+  | 'downloadRefused'
+  | 'downloadExpired'
+  | 'downloadFailed'
+  | 'packageInvalid'
+
+const REFUSED_DOWNLOADS = new Set([
+  'skill-download-origin-rejected',
+  'skill-download-url-rejected',
+  'skill-download-cross-origin-redirect'
+])
+const UNUSABLE_PACKAGES = new Set([
+  'skill-download-archive-identity-invalid',
+  'skill-download-size-invalid'
+])
+
+/** Storage answers 403 once a signed address runs out, and 404 or 410 when the package is gone. */
+function storageRefusal(status: number): ReceiveFailure {
+  if (status === 403) {
+    return 'downloadExpired'
+  }
+  return status === 404 || status === 410 ? 'packageInvalid' : 'downloadFailed'
+}
 
 const RECEIVE_FAILURE_ENGLISH: Record<ReceiveFailure, string> = {
   unreachable: "Couldn't reach Orca Cloud. Check your connection and try again.",
   newerSchema: 'Update Orca to open this shared bot.',
+  downloadRefused:
+    "This computer can't download this shared bot yet. Update Orca on the computer, then try again.",
+  downloadExpired: 'The download expired before it finished. Try again.',
+  downloadFailed: "This shared bot didn't download completely. Try again.",
   packageInvalid: "This shared bot couldn't be opened. Ask the person who shared it for a new link."
 }
 
@@ -104,7 +132,7 @@ export function classifyBotShareReviewFailure(error: unknown): unknown {
   if (message === 'skill-download-transport-failed') {
     const status = statusCodeOf(error)
     return status !== null && status >= 400 && status < 500 && !isTransientHttpStatus(status)
-      ? receiveFailure('packageInvalid')
+      ? receiveFailure(storageRefusal(status))
       : receiveFailure('unreachable')
   }
   const errno = errnoOf(error)
@@ -120,13 +148,25 @@ export function classifyBotShareReviewFailure(error: unknown): unknown {
   ) {
     return receiveFailure('unreachable')
   }
+  if (REFUSED_DOWNLOADS.has(message)) {
+    return receiveFailure('downloadRefused')
+  }
+  if (message === 'skill-download-grant-expired') {
+    return receiveFailure('downloadExpired')
+  }
+  if (
+    message.startsWith('skill-download-') &&
+    !UNUSABLE_PACKAGES.has(message) &&
+    message !== 'skill-download-write-failed' &&
+    message !== 'skill-download-cancelled'
+  ) {
+    return receiveFailure('downloadFailed')
+  }
   if (
     message.startsWith('bot-package-') ||
     (message.startsWith('skill-package-') && message !== 'skill-package-extraction-write-failed') ||
     message.startsWith('skill-bundle-') ||
-    (message.startsWith('skill-download-') &&
-      message !== 'skill-download-write-failed' &&
-      message !== 'skill-download-cancelled') ||
+    UNUSABLE_PACKAGES.has(message) ||
     message === 'skill-path-escape' ||
     message === 'skill-case-collision'
   ) {

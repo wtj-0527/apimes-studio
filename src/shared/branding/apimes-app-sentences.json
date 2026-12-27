@@ -939,6 +939,7 @@
   "This chat's agent may still be running under a newer version of Orca, so this version won't start a second one. Update Orca to reconnect to it.",
   "This chat's previous agent exited, but Orca couldn't confirm all of its subprocesses stopped, so it won't start a second one yet. Send again in a moment. If it keeps happening, restart the terminal daemon on the computer running this chat.",
   "This client sent `agent send` without a request ID, so Orca did not send it. Use the Orca CLI. Nothing was sent.",
+  "This computer can't download this shared bot yet. Update Orca on the computer, then try again.",
   "This computer has projects or folders for this host that its Orca server doesn’t have yet, often added by an older version of Orca. Move them to this host’s Orca server in SSH Hosts settings to continue.",
   "This computer's Orca Cloud doesn't send github.ci_finished yet: wait on github.ci_passed and github.ci_failed instead, or try again after it updates.",
   "This computer's Orca Cloud doesn't send github.workflow_finished yet: make it a reminder at the time the run should be done (--once --by), or try again after it updates.",

@@ -34393,6 +34393,9 @@
         "tooLarge": "此 bot 太大，無法分享。請去掉部分記憶或技能後重試。",
         "unreachable": "無法連線到 Orca Cloud。請檢查網路連線，然後重試。",
         "newerSchema": "請更新 APIMes Studio 以開啟這個分享的 bot。",
+        "downloadRefused": "此版本的 Orca 無法下載這個分享的 bot。請更新 Orca 後再試一次。",
+        "downloadExpired": "下載在完成前已過期。請再試一次。",
+        "downloadFailed": "這個分享的 bot 沒有下載完整。請再試一次。",
         "packageInvalid": "無法開啟這個分享的 bot。請向分享者索取新連結。"
       },
       "duplicateSkill": "名稱相同，位於 {{folder}} · 未分享",

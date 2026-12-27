@@ -62,6 +62,21 @@ function copyFor(code: BotShareErrorCode): string {
       )
     case BOT_SHARE_ERRORS.newerSchema:
       return translate('bots.share.error.newerSchema', 'Update Orca to open this shared bot.')
+    case BOT_SHARE_ERRORS.downloadRefused:
+      return translate(
+        'bots.share.error.downloadRefused',
+        "This version of Orca can't download this shared bot. Update Orca, then try again."
+      )
+    case BOT_SHARE_ERRORS.downloadExpired:
+      return translate(
+        'bots.share.error.downloadExpired',
+        'The download expired before it finished. Try again.'
+      )
+    case BOT_SHARE_ERRORS.downloadFailed:
+      return translate(
+        'bots.share.error.downloadFailed',
+        "This shared bot didn't download completely. Try again."
+      )
     case BOT_SHARE_ERRORS.packageInvalid:
       return translate(
         'bots.share.error.packageInvalid',

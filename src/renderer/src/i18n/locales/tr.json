@@ -33045,6 +33045,9 @@
         "tooLarge": "Bu bot paylaşılamayacak kadar büyük. Bazı bellek dosyalarını veya becerileri paylaşım dışında bırakıp yeniden deneyin.",
         "unreachable": "Orca Cloud'a ulaşılamadı. Bağlantınızı kontrol edip yeniden deneyin.",
         "newerSchema": "Bu paylaşılan botu açmak için Orca'yı güncelleyin.",
+        "downloadRefused": "Orca'nın bu sürümü bu paylaşılan botu indiremiyor. Orca'yı güncelleyip yeniden deneyin.",
+        "downloadExpired": "İndirme tamamlanmadan süresi doldu. Yeniden deneyin.",
+        "downloadFailed": "Bu paylaşılan bot tamamen indirilemedi. Yeniden deneyin.",
         "packageInvalid": "Bu paylaşılan bot açılamadı. Paylaşan kişiden yeni bir bağlantı isteyin."
       },
       "shareBot": "Botu paylaş…",

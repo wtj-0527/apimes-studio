@@ -33512,6 +33512,9 @@
         "tooLarge": "此 bot 太大，无法分享。请去掉部分记忆或技能后重试",
         "unreachable": "无法连接到 Orca Cloud。请检查网络连接后重试。",
         "newerSchema": "请更新 Orca 以打开这个共享 bot。",
+        "downloadRefused": "此版本的 Orca 无法下载这个共享 bot。请更新 Orca 后重试。",
+        "downloadExpired": "下载在完成前已过期。请重试。",
+        "downloadFailed": "这个共享 bot 没有下载完整。请重试。",
         "packageInvalid": "无法打开这个共享 bot。请向分享者索取新链接。"
       },
       "duplicateSkill": "同名，位于 {{folder}} · 不会分享",
