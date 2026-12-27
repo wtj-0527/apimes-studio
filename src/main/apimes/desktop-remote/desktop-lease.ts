@@ -44,7 +44,7 @@ export async function acquireTicket(control: DesktopControl, renewal = false) {
     throw new AuthorizationUnavailable(wait)
   }
   const start = performance.now()
-  const trace: TicketTrace = { step: 'clock' }
+  const trace: TicketTrace = { step: 'clock', deadline: renewal ? start + 4000 : undefined }
   // Four 4s attempts plus 250/500/1000ms backoff fit inside the remaining 20s.
   const timeout = new AbortController()
   const timer = renewal

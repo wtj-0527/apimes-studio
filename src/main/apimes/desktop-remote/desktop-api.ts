@@ -167,6 +167,7 @@ export class DesktopApi {
     }
     const independent = action === 'renew' || action === 'watch'
     const limit = signal ?? AbortSignal.timeout(14000)
+    trace.deadline ??= performance.now() + 14000
     const send = async (accessToken: string) => {
       trace.step = 'send'
       const response =

@@ -27,6 +27,8 @@ async function setup(options: {
   proxy?: string
   viaProxy: (signal: AbortSignal) => Promise<Response>
   tls?: boolean
+  status?: number
+  answered?: () => void
 }) {
   setDefaultProxySessionResolver(() => ({
     resolveProxy: async () => options.proxy ?? 'PROXY 192.0.2.1:7890',
@@ -35,7 +37,8 @@ async function setup(options: {
   const direct: string[] = []
   const listener: RequestListener = (request, response) => {
     direct.push(String(request.headers.operation))
-    response.end('direct')
+    response.statusCode = options.status ?? 200
+    response.end('direct', options.answered)
   }
   let server = createServer(listener)
   if (options.tls) {
@@ -56,7 +59,7 @@ async function setup(options: {
     proxied.push(String(new Headers(init?.headers).get('operation')))
     return options.viaProxy(init!.signal!)
   })
-  const trace: TicketTrace = { step: 'send' }
+  const trace: TicketTrace = { step: 'send', deadline: performance.now() + 4000 }
   let operation = 0
   const url = new URL(`${options.tls ? 'https' : 'http'}://127.0.0.1:${address.port}/`)
   const run = (signal = AbortSignal.timeout(10_000)) =>
@@ -127,4 +130,43 @@ it('still verifies the certificate on the direct request', async () => {
   const { run, direct } = await setup({ viaProxy: failing('CONNECTION_CLOSED'), tls: true })
   await expect(run()).rejects.toThrow()
   expect(direct).toEqual([])
+})
+
+// The network a proxy is there to avoid can refuse the direct request while the proxy is only slow.
+it.each([
+  ['a ticket', 200],
+  ['a refusal', 410]
+])('waits for %s from a slow proxy after a direct refusal', async (_, status) => {
+  const refused = Promise.withResolvers<void>()
+  const { run, trace, direct } = await setup({
+    status: 403,
+    answered: refused.resolve,
+    viaProxy: async (signal) => {
+      await refused.promise
+      // ast-grep-ignore: test-no-real-time-wait -- the direct answer has to arrive over a real socket first.
+      await new Promise((resolve) => setTimeout(resolve, 300))
+      signal.throwIfAborted()
+      return new Response('proxied', { status })
+    }
+  })
+  const response = await run(AbortSignal.timeout(4000))
+  expect([response.status, await response.text()]).toEqual([status, 'proxied'])
+  expect(direct).toHaveLength(1)
+  expect(trace.direct).toBe(false)
+})
+it.each([
+  ['never answers', hanging],
+  [
+    'fails later',
+    () =>
+      new Promise<Response>((_, reject) =>
+        setTimeout(() => reject(new Error('net::ERR_CONNECTION_RESET')), 2500)
+      )
+  ],
+  ['is dead', failing('PROXY_CONNECTION_FAILED')]
+])('returns the direct refusal in time when the proxy %s', async (_, viaProxy) => {
+  const { run, trace } = await setup({ status: 403, viaProxy })
+  const response = await run(AbortSignal.timeout(4000))
+  expect([response.status, await response.text()]).toEqual([403, 'direct'])
+  expect(trace.direct).toBe(true)
 })

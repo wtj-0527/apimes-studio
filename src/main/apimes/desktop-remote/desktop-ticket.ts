@@ -10,11 +10,15 @@ export type TicketTrace = {
   systemProxy?: boolean
   /** The system proxy did not answer, so the request also went out without it. */
   direct?: boolean
+  /** When the caller stops waiting, on the `performance` clock. */
+  deadline?: number
 }
 
 // A renewal has 4s in total. Two seconds are several round trips through a working proxy, and leave
 // as long for a new direct connection. The WebSocket allows 3s because its dials have 10s or more.
 export const PROXY_ANSWER_MS = 2000
+// Leaves time to read a direct refusal before the caller gives up.
+const HANDOVER_MS = 250
 
 // Certificate errors, a proxy login and Orca's own proxy guard are answers, not a dead proxy.
 const DEAD_PROXY = new Set(
@@ -49,7 +53,8 @@ async function usesSystemProxy(url: URL) {
 /**
  * Like the relay WebSocket, a system proxy gets a head start and then races one direct request.
  * `init` signs each request anew: the service refuses a repeated operation, and issuing a second
- * ticket neither spends the first nor takes a connection slot.
+ * ticket neither spends the first nor takes a connection slot. A direct answer without a ticket may
+ * come from the network the proxy is there to avoid, so it only counts once the proxy has none.
  */
 export async function fetchTicket(
   url: URL,
@@ -95,15 +100,17 @@ export async function fetchTicket(
   return new Promise<Response>((resolve, reject) => {
     let settled = false
     let failures = 0
+    let refusal: Response | undefined
+    let patience: ReturnType<typeof setTimeout> | undefined
     const finish = (loser: AbortController, run: () => void) => {
       settled = true
+      clearTimeout(patience)
       loser.abort()
       run()
     }
     const failed = (error: unknown) => {
-      if (++failures === 2 && !settled) {
-        settled = true
-        reject(error)
+      if (!settled && (++failures === 2 || refusal)) {
+        finish(viaDirect, () => reject(error))
       }
     }
     const won = (loser: AbortController, straight: boolean) => (response: Response) => {
@@ -114,12 +121,23 @@ export async function fetchTicket(
       trace.direct = straight
       finish(loser, () => resolve(response))
     }
+    const wonDirect = won(viaProxy, true)
     proxied.then(won(viaDirect, false), (error) => {
+      if (!settled && !signal.aborted && refusal) {
+        return wonDirect(refusal)
+      }
       if (!settled && !signal.aborted && !dead(error)) {
         return finish(viaDirect, () => reject(error))
       }
       failed(error)
     })
-    direct.then(won(viaProxy, true), failed)
+    direct.then((response) => {
+      if (settled || response.ok || failures) {
+        return wonDirect(response)
+      }
+      refusal = response
+      const left = (trace.deadline ?? 0) - HANDOVER_MS - performance.now()
+      patience = setTimeout(() => wonDirect(response), Math.max(0, left))
+    }, failed)
   })
 }
