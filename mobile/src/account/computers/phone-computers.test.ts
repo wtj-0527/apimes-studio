@@ -288,7 +288,7 @@ it('asks a computer again once it no longer takes the phone, and keeps the one e
         release: () => {},
         getState: () => state,
         isPairingRejected: () => false,
-        getRelayHostReachability: () => undefined,
+        getRelayHostReachability: () => 'connecting',
         subscribeHostState: () => () => {},
         refreshHostClient: (hostId) => void refreshed.push(hostId)
       },

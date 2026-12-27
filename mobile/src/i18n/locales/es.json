@@ -1,4 +1,10 @@
 {
+  "account": {
+    "open": {
+      "accessOff": "En ese equipo, abre Ajustes → Móvil y activa «Let phones signed in to the same account connect».",
+      "phonesFull": "Has alcanzado el límite de teléfonos de tu plan. Quita un teléfono en Ajustes → Móvil en el equipo y vuelve a intentarlo."
+    }
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Usar el inicio de sesión del propio agente",

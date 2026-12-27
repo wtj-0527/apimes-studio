@@ -1,4 +1,10 @@
 {
+  "account": {
+    "open": {
+      "accessOff": "そのコンピュータで「設定」→「モバイル」を開き、「Let phones signed in to the same account connect」をオンにしてください。",
+      "phonesFull": "プランで接続できるスマートフォンの上限に達しました。コンピュータの「設定」→「モバイル」でスマートフォンを1台削除してから、もう一度お試しください。"
+    }
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Agent 自体のログイン情報を使用",

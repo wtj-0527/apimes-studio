@@ -67,6 +67,7 @@ export class BotSharePhoneCredentialOutbox {
   // A removal queued while a drain was out: that drain goes round once more for it.
   private drainAgain = false
   private timer: ReturnType<typeof setTimeout> | null = null
+  private sending: { item: BotSharePhoneCredential; done: Promise<unknown> } | null = null
 
   constructor(
     userDataPath: string,
@@ -85,14 +86,18 @@ export class BotSharePhoneCredentialOutbox {
     void this.drain()
   }
 
-  /** The device was let in again: a removal still waiting would take its new place. */
+  /** The device is let in again: a removal still waiting, or on its way, would take its new place. */
   async keep(device: BotSharePhoneCredential): Promise<void> {
     await this.load()
     await this.save((items) =>
       items.some((item) => sameDevice(item, device))
         ? items.filter((item) => !sameDevice(item, device))
         : null
-    )
+    ).finally(async () => {
+      if (this.sending && sameDevice(this.sending.item, device)) {
+        await this.sending.done
+      }
+    })
   }
 
   /** Every queued removal the cloud has now taken is gone from the outbox. */
@@ -139,14 +144,11 @@ export class BotSharePhoneCredentialOutbox {
       if (!this.enabled()) {
         return
       }
-      const sent = cloud
-        ? await cloud.call(
-            shareDevicePath(item.botId, item.shareId, item.deviceId),
-            undefined,
-            z.undefined(),
-            { method: 'DELETE' }
-          )
-        : null
+      // Kept while an earlier one was sent.
+      if (!this.items.some((entry) => sameDevice(entry, item))) {
+        continue
+      }
+      const sent = cloud ? await this.send(cloud, item) : null
       // A share the cloud no longer has took its phones' credentials with it.
       if (sent?.ok || (sent && sent.status === 404 && sent.error === UNKNOWN_SHARE_REFUSAL)) {
         await this.save((items) => items.filter((entry) => !sameDevice(entry, item))).catch(
@@ -157,6 +159,24 @@ export class BotSharePhoneCredentialOutbox {
     if (this.items.length > 0 && this.enabled()) {
       this.timer = setTimeout(() => void this.drain(), RETRY_MS)
       this.timer.unref?.()
+    }
+  }
+
+  private async send(
+    cloud: CredentialRemovalCloud,
+    item: BotSharePhoneCredential
+  ): Promise<ConnectorResult<undefined>> {
+    const call = cloud.call(
+      shareDevicePath(item.botId, item.shareId, item.deviceId),
+      undefined,
+      z.undefined(),
+      { method: 'DELETE' }
+    )
+    this.sending = { item, done: call.catch(() => {}) }
+    try {
+      return await call
+    } finally {
+      this.sending = null
     }
   }
 

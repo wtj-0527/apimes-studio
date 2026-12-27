@@ -657,6 +657,26 @@ describe('a phone nobody allowed here yet', () => {
     expect(rows()).toHaveLength(1)
   })
 
+  it('is asked about again after Orca Cloud ended its sign-in and took it back', async () => {
+    access.start()
+    await settle()
+    access.approvals.answer('open-1', true)
+    await settle()
+    expect(rows()).toHaveLength(1)
+
+    // Its switch there went off and on before this computer read it.
+    cloud.asks = []
+    cloud.removed = ['rtf_phone']
+    await wakeUp()
+    expect(rows()).toEqual([])
+    cloud.removed = []
+    cloud.answers = []
+    cloud.asks = [ask({ requestId: 'open-2' })]
+    await wakeUp()
+    expect(cloud.answers).toEqual([])
+    expect(access.approvals.pending()).toMatchObject([{ requestId: 'open-2' }])
+  })
+
   it('is refused when declined, unanswered for two minutes, or while the switch is off', async () => {
     access.start()
     await settle()

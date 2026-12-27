@@ -110,6 +110,15 @@ export class AccountPhonesStore {
     }
   }
 
+  /** These sign-ins ended: one that comes back is confirmed here afresh. */
+  forgetApprovedSessions(sessionIds: readonly string[]): void {
+    const kept = this.approved.filter((phone) => !sessionIds.includes(phone.sessionId))
+    if (kept.length < this.approved.length) {
+      this.approved = kept
+      void this.save()
+    }
+  }
+
   /** This account's removed phones that the sign-in service has not signed out yet. */
   toSignOut(accountId: string): string[] {
     return this.removed.flatMap((phone) =>

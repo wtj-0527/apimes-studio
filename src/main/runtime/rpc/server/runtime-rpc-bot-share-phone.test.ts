@@ -227,4 +227,41 @@ describe('the phone credential outbox', () => {
       '/v1/connector/bots/bot-1/shares/share-alice/devices/phone-b'
     ])
   })
+
+  it('sends no removal for a device let in again, and lets it in only after one on its way ends', async () => {
+    const deletes: string[] = []
+    let sent = () => {}
+    const cloud = {
+      call: async (path: string) => {
+        deletes.push(path.split('/').at(-1) ?? '')
+        await new Promise<void>((resolve) => (sent = resolve))
+        return { ok: true as const, value: undefined }
+      }
+    }
+    let on = false
+    const outbox = new BotSharePhoneCredentialOutbox(
+      userDataPath,
+      () => cloud,
+      () => on
+    )
+    const first = { botId: 'bot-1', shareId: 'share-alice', deviceId: 'first' }
+    const second = { ...first, deviceId: 'second' }
+    await outbox.remove(first)
+    await outbox.remove(second)
+    await outbox.drain()
+    on = true
+    const draining = outbox.drain()
+    await vi.waitFor(() => expect(deletes).toEqual(['first']))
+
+    await outbox.keep(second)
+    let letIn = false
+    const keeping = outbox.keep(first).then(() => (letIn = true))
+    await vi.waitFor(() => expect(outbox.pending()).toEqual([]))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(letIn).toBe(false)
+    sent()
+    await Promise.all([keeping, draining])
+    outbox.stop()
+    expect(deletes).toEqual(['first'])
+  })
 })

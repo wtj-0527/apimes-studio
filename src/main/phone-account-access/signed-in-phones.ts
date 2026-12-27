@@ -70,6 +70,8 @@ export class SignedInPhones {
       this.deps.forgetPhones(null)
     }
     this.listed = listed
+    // The cloud's switch may be off and on again before this computer hears of it.
+    this.deps.store.forgetApprovedSessions(listed)
     // A removal whose cleanup failed is tried again.
     const ended = this.sessionIds()
     if (ended.length > 0) {

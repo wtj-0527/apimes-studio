@@ -1,4 +1,10 @@
 {
+  "account": {
+    "open": {
+      "accessOff": "O bilgisayarda Ayarlar → Mobil bölümünü açın ve “Let phones signed in to the same account connect” seçeneğini etkinleştirin.",
+      "phonesFull": "Planınızın telefon sınırına ulaşıldı. Bilgisayarda Ayarlar → Mobil bölümünden bir telefonu kaldırıp yeniden deneyin."
+    }
+  },
   "accounts": {
     "screen": {
       "agentLogin": "Ajanın kendi oturum açma bilgilerini kullan",

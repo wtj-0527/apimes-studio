@@ -132,6 +132,7 @@ function deviceRefusalOf(error: unknown): BotShareDeviceRefusal | null {
       return 'busy'
     case RELAY_SHARE_DEVICE_CODES.unavailable:
       return 'off'
+    case null:
     default:
       return null
   }
