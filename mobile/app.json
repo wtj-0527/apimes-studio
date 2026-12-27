@@ -2,7 +2,7 @@
   "expo": {
     "name": "APIMes",
     "slug": "apimes-studio",
-    "version": "0.0.6",
+    "version": "0.0.7",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -112,7 +112,7 @@
         }
       ],
       "googleServicesFile": "./google-services.json",
-      "versionCode": 603
+      "versionCode": 700
     },
     "plugins": [
       "expo-router",
