@@ -9,6 +9,7 @@ import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { BOTS_GROUP_KEY } from '../../../../../shared/sidebar-list/sections/group-keys'
 import type { SidebarBotsSectionProps } from './SidebarBotsSection'
+import { useSharedBotEmailPromptShown } from '../sharing/shared-bot-email-dismissal'
 import { hasBotFolderPreference, subscribeBotFolders } from '../folders/bot-folder-preference'
 import { SidebarBotsEmptySection } from './SidebarBotsEmptySection'
 
@@ -93,7 +94,8 @@ export function SidebarBotsSectionGate({
   const groupCount = useBotGroups().length
   const requestCount = useSharedBotRequests().length
   const hasFolders = useSyncExternalStore(subscribeBotFolders, hasBotFolderPreference, () => false)
-  const listed = hasBots || groupCount > 0 || requestCount > 0 || hasFolders
+  const asksEmail = useSharedBotEmailPromptShown()
+  const listed = hasBots || groupCount > 0 || requestCount > 0 || hasFolders || asksEmail
   const knownEmpty = useKnownNoBot(!listed) && !listed
   const collapsed = useAppStoreKey('collapsedGroups', (groups) => groups.has(BOTS_GROUP_KEY))
   // Sticky: the full section owns its dialogs and menus, so it never unmounts back to the light one.

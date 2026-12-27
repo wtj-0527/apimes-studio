@@ -10,7 +10,7 @@ export function computerRefusalMessage(
     case 'access-off':
       return t(
         'account.open.accessOff',
-        'On that computer, open Settings › Mobile and turn on “Let phones signed in to the same account connect”.'
+        'On that computer, open Settings → Mobile and turn on “Let phones signed in to the same account connect”.'
       )
     case 'declined':
       return t('account.open.declined', 'This phone was declined on the computer.')
@@ -22,7 +22,7 @@ export function computerRefusalMessage(
     case 'phones-full':
       return t(
         'account.open.phonesFull',
-        'Your plan’s phone limit is reached. Remove a phone in Settings › Mobile on the computer, then try again.'
+        'Your plan’s phone limit is reached. Remove a phone in Settings → Mobile on the computer, then try again.'
       )
     case 'offline':
       return t(

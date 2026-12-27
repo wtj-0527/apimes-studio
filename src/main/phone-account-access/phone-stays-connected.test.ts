@@ -77,6 +77,10 @@ let removed: string[]
 let removedTeammates: unknown
 let answers: ComputerOpenAnswer[]
 let linked: string | null
+let switchedOn: boolean
+let flipSwitch: () => void
+// Null: every phone counts as allowed here.
+let allowed: AccountPhonesStore | null
 let email: { works: boolean; asked: string[] }
 let signOut: { works: boolean; asked: string[] }
 let wake: (event: InviteWakeEvent) => void
@@ -93,9 +97,9 @@ function signIn(
   })
 }
 
-const signedInPhones = (): SignedInPhones =>
+const signedInPhones = (store = new AccountPhonesStore(root)): SignedInPhones =>
   new SignedInPhones({
-    store: new AccountPhonesStore(root),
+    store,
     signedInAccount: () => linked,
     signOutPhone: async (sessionId) => {
       signOut.asked.push(sessionId)
@@ -130,6 +134,9 @@ beforeEach(async () => {
   })
   resetAuth()
   linked = 'ada'
+  switchedOn = true
+  flipSwitch = () => {}
+  allowed = null
   email = { works: true, asked: [] }
   signOut = { works: true, asked: [] }
   asks = []
@@ -138,7 +145,7 @@ beforeEach(async () => {
   answers = []
   initializeActiveTeamProfile(root, profile)
   const cloud = {
-    signedInAccount: () => 'ada',
+    signedInAccount: () => linked,
     invites: {
       listen: (listener: typeof wake) => {
         wake = listener
@@ -185,9 +192,15 @@ beforeEach(async () => {
       endPhones: () => server.endAccountPhones(),
       linkedAccount: () => linked,
       phones: kept,
-      approved: { isApproved: () => true, approve: async () => {} },
-      switchedOn: () => true,
-      onSwitched: () => () => {}
+      approved: {
+        isApproved: (asking) => allowed?.isApproved(asking) ?? true,
+        approve: async (asking) => allowed?.approve(asking)
+      },
+      switchedOn: () => switchedOn,
+      onSwitched: (listener) => {
+        flipSwitch = listener
+        return () => {}
+      }
     })
   access = accessWith(phones)
   runtime.parts.bots.phoneAccess = access
@@ -308,6 +321,82 @@ describe('a phone opened by sign-in, once connected', () => {
     expect(await again.status()).toBe('ok')
   })
 
+  it.each<[string, () => void, () => void]>([
+    [
+      'its switch is turned off and on',
+      () => {
+        switchedOn = false
+        flipSwitch()
+      },
+      () => {
+        switchedOn = true
+        flipSwitch()
+      }
+    ],
+    ['the account’s switch is turned off and on', () => signIn({}), () => signIn()],
+    [
+      'this computer signs out and in again',
+      () => {
+        linked = null
+        observeActiveTeamSession(root, profile.id, undefined)
+      },
+      () => {
+        linked = 'ada'
+        signIn()
+      }
+    ]
+  ])(
+    'is refused and asks a person here afresh after %s',
+    async (_name, off, on) => {
+      access.stop()
+      allowed = new AccountPhonesStore(root)
+      const phones = signedInPhones(allowed)
+      await phones.load()
+      access = accessWith(phones)
+      runtime.parts.bots.phoneAccess = access
+      const allow = async (requestId: string) => {
+        asks = [{ ...openAsk(), requestId }]
+        await register()
+        expect(access.approvals.pending()).toMatchObject([{ requestId }])
+        answers = []
+        access.approvals.answer(requestId, true)
+        await later(1_000)
+        code = codeOf(requestId)
+        return await connect(code)
+      }
+      signIn()
+      access.start()
+      const mine = await allow('open-1')
+      const qr = await qrPhone()
+      const terminal = await mine.watch()
+      const old = code
+
+      off()
+      await io(() => terminal.ended)
+      expect(terminal.ended).toBe(true)
+      on()
+      await later(1_000)
+      // A definite no, which is what makes the phone ask again.
+      await expect((await connect(old)).status()).rejects.toThrow('rejected the pairing token')
+      expect(rowOfPhone()).toBeUndefined()
+      expect(await qr.status()).toBe('ok')
+
+      expect(await (await allow('open-2')).status()).toBe('ok')
+    },
+    20_000
+  )
+
+  it('keeps its allowed phones when it starts before its sign-in has loaded', async () => {
+    access.stop()
+    allowed = new AccountPhonesStore(root)
+    const mine = { accountId: 'ada', sessionId: 'rtf_phone', phoneKey: b64(phone.publicKey) }
+    await allowed.approve(mine)
+    access = accessWith(signedInPhones(allowed))
+    access.start()
+    await later(1_000)
+    expect(allowed.isApproved(mine)).toBe(true)
+  })
+
   it.each<[string, () => string, string]>([
     ['another phone’s', () => pass({ sid: 'rtf_other' }), 'bad_pass'],
     ['for another key', () => pass({ phoneKey: b64(thief.publicKey) }), 'bad_pass'],
@@ -357,14 +446,14 @@ describe('a phone opened by sign-in, once connected', () => {
   })
 
   const rows = () => server.getDeviceRegistry()!.listDevices()
-  const rowOfPhone = () => rows().find(({ accountPhone }) => accountPhone)!.deviceId
+  const rowOfPhone = () => rows().find(({ accountPhone }) => accountPhone)?.deviceId
 
   it('is cut off for good by Remove while offline, and signed out once that works again', async () => {
     const mine = await openPhone()
     const qr = await qrPhone()
     const terminal = await mine.watch()
     signOut.works = false
-    expect(await server.revokeMobileDevice(rowOfPhone())).toEqual({
+    expect(await server.revokeMobileDevice(rowOfPhone()!)).toEqual({
       revoked: true,
       stillSignedIn: true
     })
@@ -564,7 +653,17 @@ describe('a phone opened by sign-in, once connected', () => {
 
     it('is cut off and deleted when its sign-in ends, and nothing else is', async () => {
       const own = await openPhone()
-      const ended = await acceptPhone()
+      const key = nacl.sign.keyPair()
+      const freed: string[] = []
+      let cloudUp = false
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: freeing a place only calls the cloud.
+      vi.spyOn(runtime, 'getConnectorCloud').mockReturnValue({
+        call: async (path: string, _body: unknown, _schema: unknown, { method }: RequestInit) => {
+          freed.push(`${method} ${path}`)
+          return cloudUp ? { ok: true } : { ok: false, status: 503, error: null }
+        }
+      } as unknown as ReturnType<typeof runtime.getConnectorCloud>)
+      const ended = await acceptPhone({}, key)
       const second = await acceptPhone({ sid: 'rtf_second' })
       const computer = await accept({})
       const [mine, other, desk] = [
@@ -589,6 +688,16 @@ describe('a phone opened by sign-in, once connected', () => {
         'ok'
       ])
       expect((await ended.reach()).signedIn).toBe(false)
+
+      // Its place on that share is given back, however long Orca Cloud takes to hear it.
+      const place = `DELETE /v1/connector/bots/agent-1/shares/share-bob/devices/${encodeURIComponent(b64(key.publicKey))}`
+      await io(() => freed.length > 0)
+      expect(freed).toEqual([place])
+      cloudUp = true
+      await later(6 * MINUTE_MS)
+      await io(() => freed.length > 1)
+      await later(6 * MINUTE_MS)
+      expect(freed).toEqual([place, place])
     })
 
     it('never counts as the owner’s own phone, even on a share that names the owner', async () => {

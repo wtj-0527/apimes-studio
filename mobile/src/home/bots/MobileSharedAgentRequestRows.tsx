@@ -164,7 +164,7 @@ function InviteSheetContent({
             <Text style={styles.limit}>
               {t(
                 'bots.share.invite.deviceLimit',
-                'You already use {{owner}}’s bots on 10 devices, the most allowed. Ask {{owner}} to stop sharing and share again, then accept.',
+                'You have used all 10 places for {{owner}}’s bots. Each bot takes one place on each device, so 2 devices can use 5 bots. Ask {{owner}} to remove you first, then share it again.',
                 { owner }
               )}
             </Text>
@@ -261,7 +261,7 @@ function RequestRow({ pairedHostId, request, divider }: HostRequest & { divider:
             </View>
             {request.deviceLimit ? (
               <Text numberOfLines={1} style={styles.line}>
-                {t('bots.share.invite.deviceLimitShort', 'Device limit reached')}
+                {t('bots.share.invite.deviceLimitShort', 'No places left')}
               </Text>
             ) : (
               <View style={styles.invited}>

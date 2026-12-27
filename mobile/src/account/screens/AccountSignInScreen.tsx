@@ -3,7 +3,8 @@ import { Text, useWindowDimensions, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { ApimesStudioLogo } from '../../components/icons/ApimesStudioLogo'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
-import { spacing } from '../../theme/mobile-theme'
+import { radii, spacing } from '../../theme/mobile-theme'
+import { useMobileColorScheme } from '../../theme/use-mobile-color-scheme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { phoneAccount, type SignInResult } from '../phone-account'
 import { AccountButton } from './AccountButton'
@@ -22,6 +23,7 @@ export function AccountSignInScreen() {
   const text = useThemedStyles(accountTextStylesSheet)
   const styles = useThemedStyles(stylesSheet)
   const on = useSignInScreen()
+  const dark = useMobileColorScheme() === 'dark'
   const { fontScale } = useWindowDimensions()
   const [pending, setPending] = useState(false)
   // Undefined until something is tapped here, so a problem from before the app closed shows first.
@@ -62,7 +64,9 @@ export function AccountSignInScreen() {
       }
     >
       <View style={styles.space} />
-      <ApimesStudioLogo size={38} />
+      <View style={dark && styles.logoTile}>
+        <ApimesStudioLogo size={38} />
+      </View>
       <Text style={[text.title, text.centred, styles.title]} accessibilityRole="header">
         {t('account.signIn.title', 'Sign in to APIMes')}
       </Text>
@@ -80,7 +84,13 @@ export function AccountSignInScreen() {
   )
 }
 
-const stylesSheet = themedStyleSheet(() => ({
+const stylesSheet = themedStyleSheet((colors) => ({
+  // The mark is dark, so it needs a light ground in dark mode.
+  logoTile: {
+    padding: spacing.sm,
+    borderRadius: radii.tile,
+    backgroundColor: colors.surfaceBright
+  },
   title: { marginTop: spacing.lg },
   space: { flexGrow: 1, flexBasis: 0, alignSelf: 'stretch' },
   actions: { gap: 10 }

@@ -47,21 +47,15 @@ export function TelegramQrStep(p: {
     <p role="status" className="text-xs text-destructive">
       {p.error === 'signed_out'
         ? t('bots.telegram.setup.signedOutError', 'Sign in to Orca Cloud to connect Telegram.')
-        : p.error === BOT_TELEGRAM_LINK_LIMIT
+        : p.pairing
           ? t(
-              'bots.telegram.setup.linkLimitError',
-              '{{name}} already has {{count}} Telegram bots. Remove one, then try again.',
-              { name: p.botName, count: BOT_MAX_CONNECTOR_WORKSPACES }
+              'bots.telegram.setup.connectError',
+              "Couldn't finish connecting to Telegram. Check your connection and try again."
             )
-          : p.pairing
-            ? t(
-                'bots.telegram.setup.connectError',
-                "Couldn't finish connecting to Telegram. Check your connection and try again."
-              )
-            : t(
-                'bots.telegram.setup.startError',
-                "Couldn't start Telegram setup. Check your connection and try again."
-              )}{' '}
+          : t(
+              'bots.telegram.setup.startError',
+              "Couldn't start Telegram setup. Check your connection and try again."
+            )}{' '}
       <Button type="button" variant="link" size="inlineText" onClick={p.onRetry}>
         {t('bots.telegram.setup.tryAgain', 'Try again')}
       </Button>
@@ -87,13 +81,39 @@ export function TelegramQrStep(p: {
       </span>
     </p>
   )
+  const header = (
+    <ConnectorSetupHeader
+      connector={TELEGRAM_BRAND}
+      title={t('bots.telegram.setup.title', 'Connect {{name}} to Telegram', { name: p.botName })}
+      intro=""
+    />
+  )
+  if (p.error === BOT_TELEGRAM_LINK_LIMIT) {
+    // Neither a code nor a token connects until one is removed.
+    return (
+      <>
+        {header}
+        <p role="status" className="text-sm text-muted-foreground">
+          {t(
+            'bots.telegram.setup.linkLimitError',
+            '{{name}} already has {{count}} Telegram bots. Remove one, then try again.',
+            { name: p.botName, count: BOT_MAX_CONNECTOR_WORKSPACES }
+          )}
+        </p>
+        <DialogFooter>
+          <Button type="button" variant="ghost" onClick={p.onClose}>
+            {t('bots.telegram.setup.close', 'Close')}
+          </Button>
+          <Button type="button" onClick={p.onRetry}>
+            {t('bots.telegram.setup.tryAgain', 'Try again')}
+          </Button>
+        </DialogFooter>
+      </>
+    )
+  }
   return (
     <>
-      <ConnectorSetupHeader
-        connector={TELEGRAM_BRAND}
-        title={t('bots.telegram.setup.title', 'Connect {{name}} to Telegram', { name: p.botName })}
-        intro=""
-      />
+      {header}
       <ConnectorQrStep
         qrValue={deepLink}
         qrLabel={t('bots.telegram.setup.qrAria', 'QR code to connect {{name}} to Telegram', {
@@ -221,7 +241,8 @@ const LINK_SLOT = '{link}'
 export function TelegramTokenStep(p: {
   botName: string
   error: string | null
-  scanFailed: boolean
+  /** Why scanning can't start, when setup came here by itself. */
+  scanNotice: React.ReactNode
   busy: boolean
   onEdit: () => void
   onSubmit: (token: string) => void
@@ -256,14 +277,7 @@ export function TelegramTokenStep(p: {
           }
         }}
       >
-        {p.scanFailed ? (
-          <p role="status" className="text-xs text-muted-foreground">
-            {t(
-              'bots.telegram.setup.scanUnavailable',
-              'Connecting by QR code isn’t available right now. You can use a bot token instead.'
-            )}
-          </p>
-        ) : null}
+        {p.scanNotice}
         <p className="text-sm text-muted-foreground">
           {before}
           <Button
@@ -325,7 +339,7 @@ export function TelegramTokenStep(p: {
         </div>
         <DialogFooter>
           <Button type="button" variant="ghost" disabled={p.busy} onClick={p.onBack}>
-            {p.scanFailed
+            {p.scanNotice
               ? t('bots.telegram.setup.retryScan', 'Try the QR code again')
               : t('bots.telegram.setup.back', 'Back')}
           </Button>

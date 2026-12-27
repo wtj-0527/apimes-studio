@@ -1628,6 +1628,8 @@
     "bots.telegram.setup.qrAria",
     "bots.telegram.setup.qrLead",
     "bots.telegram.setup.retryScan",
+    "bots.telegram.setup.scanNeedsPlan",
+    "bots.telegram.setup.scanNeedsSignIn",
     "bots.telegram.setup.scanUnavailable",
     "bots.telegram.setup.signedOutError",
     "bots.telegram.setup.startError",

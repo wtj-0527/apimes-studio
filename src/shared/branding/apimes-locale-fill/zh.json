@@ -98,9 +98,12 @@
     "share": {
       "email": {
         "again": "重新发送",
+        "close": "关闭",
         "code": "验证码",
         "confirm": "验证",
+        "dismiss": "不再提示",
         "failed": "没有成功。请检查网络后重试。",
+        "menu": "验证邮箱，查看分享给你的 bot…",
         "none": "这个账号还没有邮箱。请先去 APIMes 网站绑定邮箱，再回来重试。",
         "notSent": "验证码没有发出。",
         "open": "验证邮箱",
@@ -116,7 +119,7 @@
         "wrongCode": "验证码不对或已过期。"
       },
       "invite": {
-        "deviceLimit": "你已在 10 台设备上使用 {{owner}} 分享的 bot，不能再加了。请让 {{owner}} 停止分享后重新分享，再接受。"
+        "deviceLimit": "你使用 {{owner}} 的 bot 已占满 10 个名额。每个 bot 在每台设备上占一个，用 2 台设备时最多用 5 个 bot。请让 {{owner}} 先移除你，再重新分享一次。"
       }
     },
     "teamShare": {
@@ -131,6 +134,8 @@
     "telegram": {
       "setup": {
         "retryScan": "再试一次扫码",
+        "scanNeedsPlan": "扫码绑定需要订阅 Studio。不订阅也可以改用机器人令牌。",
+        "scanNeedsSignIn": "登录 APIMes 账号后才能扫码绑定，也可以改用机器人令牌。",
         "scanUnavailable": "现在不能扫码绑定，可以改用机器人令牌。"
       }
     }

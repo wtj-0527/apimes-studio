@@ -1652,7 +1652,7 @@
       "muteNotificationsDescription": "不再发送系统通知。未读圆点仍会显示",
       "teamDisabled": "你的团队已关闭 Bots",
       "askRemoveAccess": "移除访问权限前询问",
-      "askRemoveAccessDescription": "在与你共享 bot 的人失去访问权限之前进行确认",
+      "askRemoveAccessDescription": "在与你分享 bot 的人失去访问权限之前进行确认",
       "permissionDefaultShort": "默认",
       "permissionDefaultTooltip": "来自“设置 → 智能体”",
       "permissionDefaultTooltipOnHost": "来自 {{host}} 上的“设置 → 智能体”",
@@ -1958,7 +1958,7 @@
       "tooltip": "关闭后，智能体每次发送消息都需要批准。",
       "switchLabel": "始终允许 {{server}} 上的智能体向这里的 bots 发送消息",
       "updateServer": "请更新 {{server}} 上的 Orca",
-      "sharedAgent": "{{agent}}（共享）"
+      "sharedAgent": "{{agent}}（分享）"
     },
     "about": {
       "star": {
@@ -2064,7 +2064,7 @@
       "hostUnsupported": "{{host}} 需要更新版本的 Orca 才能分享技能。请更新 {{host}} 上的 Orca。"
     },
     "linkedAccounts": {
-      "description": "让共享给你的 bots 能在各项服务上识别你的身份。",
+      "description": "让分享给你的 bots 能在各项服务上识别你的身份。",
       "unlink": "解除关联",
       "linkAccount": "关联账户",
       "anotherAccount": "其他账户",
@@ -2078,8 +2078,8 @@
       "unreachable": "无法连接到 Orca Cloud。请检查网络连接后重试。",
       "retry": "重试",
       "unlinkTitle": "要解除与 {{service}} 账户 {{name}} 的关联吗？",
-      "unlinkNoteWorkspace": "在该工作区中，共享给你的 bots 将无法识别你的身份。",
-      "unlinkNote": "在 {{service}} 上，共享给你的 bots 将无法识别你的身份。",
+      "unlinkNoteWorkspace": "在该工作区中，分享给你的 bots 将无法识别你的身份。",
+      "unlinkNote": "在 {{service}} 上，分享给你的 bots 将无法识别你的身份。",
       "slackOff": "暂不支持关联 Slack。",
       "unlinkTitleIn": "要解除与 {{workspace}} 中的账户 {{name}} 的关联吗？"
     },
@@ -29677,7 +29677,7 @@
     "memoryUnavailable": "内存不可用",
     "terminalsNotMeasured_other": "{{count}} 个终端未测量",
     "unmeasuredTerminals": "未测量的终端",
-    "sharedWithTeammates": "与队友共享",
+    "sharedWithTeammates": "与队友分享",
     "teammateTerminal": "终端",
     "killTeammateTerminal": "强制退出 {{name}} 的终端，窗格中所有未保存的工作都会丢失，这无法撤销",
     "homeFolder": "主文件夹",
@@ -32559,7 +32559,7 @@
       "markUnread": "标记为未读",
       "delete": "删除 bot",
       "settings": "Bot 设置…",
-      "share": "共享…",
+      "share": "分享…",
       "permissionNeeded": "需要权限"
     },
     "panel": {
@@ -33562,17 +33562,17 @@
         "avatarRefused": "Orca Cloud 拒绝了 bot 的头像。请换一个头像后重试",
         "tooLarge": "此 bot 太大，无法分享。请去掉部分记忆或技能后重试",
         "unreachable": "无法连接到 Orca Cloud。请检查网络连接后重试。",
-        "newerSchema": "请更新 Orca 以打开这个共享 bot。",
-        "packageInvalid": "无法打开这个共享 bot。请向分享者索取新链接。",
-        "downloadRefused": "此版本的 Orca 无法下载这个共享 bot。请更新 Orca 后重试。",
+        "newerSchema": "请更新 Orca 以打开这个分享的 bot。",
+        "packageInvalid": "无法打开这个分享的 bot。请向分享者索取新链接。",
+        "downloadRefused": "此版本的 Orca 无法下载这个分享的 bot。请更新 Orca 后重试。",
         "downloadExpired": "下载在完成前已过期。请重试。",
-        "downloadFailed": "这个共享 bot 没有下载完整。请重试。"
+        "downloadFailed": "这个分享的 bot 没有下载完整。请重试。"
       },
       "duplicateSkill": "同名，位于 {{folder}} · 不会分享",
       "invite": {
         "invitedYou": "{{owner}} 邀请了你",
         "view": "查看邀请",
-        "sharedWithYou": "{{owner}} 与你共享了它",
+        "sharedWithYou": "{{owner}} 与你分享了它",
         "uses": "使用",
         "ownWorkspace": "你会在 {{owner}} 的电脑上拥有自己的聊天、终端和浏览器标签页，并使用 {{owner}} 的账号。",
         "everyoneSeesChats": "所有有权访问的人都能看到 {{name}} 的全部聊天。",
@@ -33583,8 +33583,8 @@
       "isShared": "{{name}} 已分享",
       "manageLinks": "管理链接",
       "shareCopy": "发送副本…",
-      "sharedBy": "由 {{name}} 共享",
-      "sharedWith": "已共享给 {{names}}",
+      "sharedBy": "由 {{name}} 分享",
+      "sharedWith": "已分享给 {{names}}",
       "ownersComputer": "{{name}} 的电脑",
       "requestFailed": "无法回应此请求。请重试。",
       "accept": "接受",
@@ -34132,7 +34132,7 @@
       "workerDisplay": "工作者显示选项",
       "hideSleepingWorkers": "隐藏休眠的工作者",
       "hideSleepingWorkersAria": "隐藏没有任何内容在运行的 bot 工作者工作区",
-      "hideShared": "隐藏共享智能体",
+      "hideShared": "隐藏别人分享的智能体",
       "hideSleepingBots": "隐藏休眠的 bots",
       "noneMatch": "没有符合这些筛选条件的 bots。",
       "hidePoppedOut": "隐藏已弹出到独立窗口的 bots"
@@ -35082,13 +35082,13 @@
       "resendInvite": "重新发送邀请",
       "suggestions": "推荐",
       "thisComputer": "本机",
-      "title": "共享 {{name}}",
+      "title": "分享 {{name}}",
       "you": "{{name}}（你）",
       "declined": "已拒绝",
       "personActions": "{{name}} 的操作",
-      "shareAgain": "再次共享",
+      "shareAgain": "再次分享",
       "cancel": "取消",
-      "shareStaged": "共享",
+      "shareStaged": "分享",
       "discardOne": "{{name}} 将不会获得访问权限。",
       "discardMany": "这些成员将不会获得访问权限。",
       "discard": "放弃",
@@ -35104,7 +35104,7 @@
       "namesAnd": " 和 ",
       "namesAndOneOther": "{{first}}、{{second}} 和另外 1 人",
       "namesAndOthers": "{{first}}、{{second}} 和另外 {{count}} 人",
-      "accessWarning": "获得共享权限的人可以通过 {{name}} 使用 {{host}} 和你的账户，拥有与你相同的访问权限。",
+      "accessWarning": "获得分享权限的人可以通过 {{name}} 使用 {{host}} 和你的账户，拥有与你相同的访问权限。",
       "back": "返回",
       "give": {
         "files": "运行命令，更改你的任何文件",
@@ -35244,7 +35244,7 @@
       "noMatch": "没有匹配的成员。",
       "newSinceLooked": "自上次查看以来的新增内容",
       "emptyNote": "每位队友都有自己的 {{name}} 工作区，运行在你的电脑上。你可以查看他们的工作。",
-      "shareButton": "共享",
+      "shareButton": "分享",
       "viewing": "正在查看 {{name}} 的工作区",
       "back": "返回",
       "backTip": "返回（Esc）",
@@ -35494,7 +35494,7 @@
     },
     "sharedAgents": {
       "ownerOffline": "{{ownerName}} 的电脑处于离线状态",
-      "unshared": "此智能体已停止共享。"
+      "unshared": "此智能体已停止分享。"
     },
     "windowMenu": {
       "busy": "bot 正在窗口间移动。",

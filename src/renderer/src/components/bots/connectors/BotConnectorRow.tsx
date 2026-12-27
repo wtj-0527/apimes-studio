@@ -195,7 +195,7 @@ export function BotConnectorRow(props: {
       }}
       narrowSpans={props.body !== undefined}
     >
-      {props.lead ? <div className="mt-2">{props.lead}</div> : null}
+      {props.lead ? <div className="mt-2 mb-4">{props.lead}</div> : null}
       {props.body ?? (
         <fieldset
           disabled={props.disabled}

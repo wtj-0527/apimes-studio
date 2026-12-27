@@ -164,9 +164,12 @@
     "share": {
       "email": {
         "again": "重新傳送",
+        "close": "關閉",
         "code": "驗證碼",
         "confirm": "驗證",
+        "dismiss": "不再提示",
         "failed": "沒有成功。請檢查網路後重試。",
+        "menu": "驗證電子郵件，查看分享給你的 bot…",
         "none": "這個帳號還沒有電子郵件。請先到 APIMes 網站綁定電子郵件，再回來重試。",
         "notSent": "驗證碼沒有寄出。",
         "open": "驗證電子郵件",
@@ -182,7 +185,7 @@
         "wrongCode": "驗證碼不正確或已過期。"
       },
       "invite": {
-        "deviceLimit": "你已在 10 台裝置上使用 {{owner}} 分享的 bot，不能再加了。請讓 {{owner}} 停止分享後重新分享，再接受。"
+        "deviceLimit": "你使用 {{owner}} 的 bot 已占滿 10 個名額。每個 bot 在每台裝置上占一個，用 2 台裝置時最多用 5 個 bot。請讓 {{owner}} 先移除你，再重新分享一次。"
       }
     },
     "teamShare": {
@@ -197,6 +200,8 @@
     "telegram": {
       "setup": {
         "retryScan": "再試一次掃碼",
+        "scanNeedsPlan": "掃碼綁定需要訂閱 Studio。不訂閱也可以改用機器人權杖。",
+        "scanNeedsSignIn": "登入 APIMes 帳號後才能掃碼綁定，也可以改用機器人權杖。",
         "scanUnavailable": "現在不能掃碼綁定，可以改用機器人權杖。"
       }
     }

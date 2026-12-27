@@ -9682,11 +9682,11 @@
         "avatarRefused": "APIMes Cloud 拒绝了此 bot 的头像。请换一张图片后重试",
         "tooLarge": "此 bot 太大，无法分享。请去掉部分记忆或技能后重试",
         "unreachable": "无法连接到 APIMes Cloud。请检查网络连接后重试。",
-        "newerSchema": "请更新 APIMes 以打开这个共享 bot。",
-        "packageInvalid": "无法打开这个共享 bot。请在电脑上更新 APIMes 后重试，或索取新链接。",
-        "downloadRefused": "电脑上的 APIMes 无法下载这个共享 bot。请在电脑上更新后重试。",
+        "newerSchema": "请更新 APIMes 以打开这个分享的 bot。",
+        "packageInvalid": "无法打开这个分享的 bot。请在电脑上更新 APIMes 后重试，或索取新链接。",
+        "downloadRefused": "电脑上的 APIMes 无法下载这个分享的 bot。请在电脑上更新后重试。",
         "downloadExpired": "下载在完成前已过期。请重试。",
-        "downloadFailed": "这个共享 bot 没有下载完整。请重试。",
+        "downloadFailed": "这个分享的 bot 没有下载完整。请重试。",
         "computerOffline": "电脑未连接。请先连上电脑，然后重试。"
       },
       "reconnect": "请重新登录 APIMes 以分享",
@@ -9723,14 +9723,14 @@
       "invite": {
         "invitedYou": "{{owner}} 邀请了你",
         "view": "查看邀请",
-        "sharedWithYou": "{{owner}} 与你共享了它",
+        "sharedWithYou": "{{owner}} 与你分享了它",
         "ownWorkspace": "你会在 {{owner}} 的电脑上拥有自己的聊天、终端和浏览器标签页，并使用 {{owner}} 的账号。",
         "everyoneSeesChats": "所有有权访问的人都能看到 {{name}} 的全部聊天。",
         "pausesThere": "那台电脑关机时它会暂停。",
         "uses": "使用"
       },
       "shareCopy": "发送副本…",
-      "sharedBy": "由 {{name}} 共享",
+      "sharedBy": "由 {{name}} 分享",
       "requestFailed": "无法回应此请求。请重试。",
       "accept": "接受",
       "decline": "拒绝"
@@ -10165,12 +10165,12 @@
       "tidyUp": "整理"
     },
     "shared": {
-      "chatOf": "{{name}} · 由 {{owner}} 共享",
+      "chatOf": "{{name}} · 由 {{owner}} 分享",
       "offline": "{{owner}} 的电脑已离线。消息会暂存，待其恢复在线后发送。",
       "back": "返回 bots",
       "removedTitle": "你不再拥有对 {{name}} 的访问权限",
       "removedTitleUnnamed": "你不再拥有对此 bot 的访问权限",
-      "removedBody": "{{owner}} 已停止与你共享。",
+      "removedBody": "{{owner}} 已停止与你分享。",
       "backToBots": "返回 bots",
       "newChat": "新建聊天",
       "yourChats": "你的聊天",
@@ -10180,7 +10180,7 @@
     "newAgentChatUnavailable": "不可用",
     "sharedAgents": {
       "ownerOffline": "{{ownerName}} 的电脑处于离线状态",
-      "unshared": "此智能体已停止共享。",
+      "unshared": "此智能体已停止分享。",
       "notSent": "未发送，请重试。"
     },
     "discord": {

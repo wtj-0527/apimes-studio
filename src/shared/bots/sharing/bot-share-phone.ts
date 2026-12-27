@@ -73,7 +73,7 @@ export const SharedBotPhoneRequest = lazyZodSchema(() =>
     botPurpose: z.string().min(1).max(1000).optional(),
     // Its mascot and services; absent from a computer from before cards.
     agentCard: AgentCardSchema,
-    // The account already uses this owner's agents on as many devices as it may.
+    // This owner has no place left for the account: each device on each share takes one.
     deviceLimit: z.literal(true).optional().catch(undefined)
   })
 )

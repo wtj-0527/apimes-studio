@@ -18,6 +18,7 @@ import {
   TelegramTokenStep,
   TelegramWebhookStep
 } from './BotTelegramSetupSteps'
+import { TelegramScanNotice } from './TelegramScanNotice'
 import {
   formatTelegramCountdown,
   INITIAL_TELEGRAM_SETUP_STEP,
@@ -380,7 +381,7 @@ export function BotTelegramSetupDialog({
         <TelegramTokenStep
           botName={bot.name}
           error={step.error}
-          scanFailed={step.scanFailed === true}
+          scanNotice={step.scanFailed ? <TelegramScanNotice hostId={bot.hostId} /> : null}
           busy={busy}
           onEdit={() => dispatch({ type: 'clear_error' })}
           onSubmit={handleConnectToken}

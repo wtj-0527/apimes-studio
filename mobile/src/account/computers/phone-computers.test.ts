@@ -275,6 +275,40 @@ it('opens a computer with this sign-in’s key and pass, and asks only once', as
   expect(cloud.asks).toHaveLength(1)
 })
 
+it('asks a computer again once it no longer takes the phone, and keeps the one entry', async () => {
+  const app = await signedInApp()
+  const first = await app.open(STUDIO)
+  const { openListedComputer } = await import('./open-listed-computer')
+  const refreshed: string[] = []
+  const tap = (state: 'connected' | 'auth-failed') =>
+    openListedComputer(STUDIO, {
+      computers: app.phoneComputers,
+      connections: {
+        acquire: () => null,
+        release: () => {},
+        getState: () => state,
+        isPairingRejected: () => false,
+        getRelayHostReachability: () => undefined,
+        subscribeHostState: () => () => {},
+        refreshHostClient: (hostId) => void refreshed.push(hostId)
+      },
+      signal: new AbortController().signal,
+      onAsked: () => {}
+    })
+  expect(await tap('connected')).toEqual(first)
+  expect(cloud.asks).toHaveLength(1)
+
+  cloud.answer = () => ({ v: 1, state: 'refused', reason: 'confirm_declined' })
+  expect(await tap('auth-failed')).toEqual({ status: 'declined' })
+  expect(refreshed).toEqual([])
+
+  cloud.answer = codeFor(STUDIO.publicKey)
+  expect(await tap('auth-failed')).toEqual(first)
+  expect(cloud.asks).toHaveLength(3)
+  expect(refreshed).toHaveLength(1)
+  expect(app.stored()).toEqual([STUDIO.publicKey])
+})
+
 it('refuses a code that is not from the computer that was tapped', async () => {
   const app = await signedInApp()
   cloud.answer = codeFor(OFFICE.publicKey)

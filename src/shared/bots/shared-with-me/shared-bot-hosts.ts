@@ -115,7 +115,7 @@ export type SharedBotRequestView = {
   botPurpose?: string
   /** Its mascot and services from its owner's hello; absent from an older host or cloud. */
   agentCard?: AgentCard
-  /** Accepted here, but the account already uses this owner's agents on as many devices as it may. */
+  /** Accepted here, but this owner has no place left for the account: each device on each share takes one. */
   deviceLimit?: true
 }
 

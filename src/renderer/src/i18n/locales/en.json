@@ -34134,7 +34134,7 @@
         "ownWorkspace": "You get your own chats, terminals and browser tabs on {{owner}}’s computer, using {{owner}}’s accounts.",
         "everyoneSeesChats": "Everyone with access sees all of {{name}}’s chats.",
         "pausesThere": "It pauses while that computer is off.",
-        "deviceLimit": "You already use {{owner}}’s bots on 10 devices, the most allowed. Ask {{owner}} to stop sharing and share again, then accept."
+        "deviceLimit": "You have used all 10 places for {{owner}}’s bots. Each bot takes one place on each device, so 2 devices can use 5 bots. Ask {{owner}} to remove you first, then share it again."
       },
       "email": {
         "none": "This account has no email yet. Add one on the APIMes website, then try again.",
@@ -34153,7 +34153,10 @@
         "website": "Open website",
         "again": "Send again",
         "retry": "Try again",
-        "confirm": "Verify"
+        "confirm": "Verify",
+        "dismiss": "Dismiss",
+        "close": "Close",
+        "menu": "Verify email to see bots shared with you…"
       }
     },
     "apps": {
@@ -35476,7 +35479,9 @@
         "openBot": "Open {{bot}}",
         "claimWaiting": "Waiting for your message…",
         "scanUnavailable": "Connecting by QR code isn’t available right now. You can use a bot token instead.",
-        "retryScan": "Try the QR code again"
+        "retryScan": "Try the QR code again",
+        "scanNeedsPlan": "Connecting by QR code comes with a Studio subscription. Without one, you can use a bot token.",
+        "scanNeedsSignIn": "Sign in to your APIMes account to connect by QR code, or use a bot token."
       },
       "serviceName": "Telegram",
       "card": {

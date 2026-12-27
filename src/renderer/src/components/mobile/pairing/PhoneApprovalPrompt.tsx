@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { translate } from '@/i18n/i18n'
+import { useLanguageReadiness } from '@/i18n/language-readiness'
 import { useTranslate } from '@/i18n/use-translate'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
@@ -96,6 +97,8 @@ function askInTurn(confirm: ConfirmationDialogContextValue): () => void {
 
 export function PhoneApprovalPrompt(): null {
   const confirm = useConfirmationDialog()
-  useEffect(() => askInTurn(confirm), [confirm])
+  // The dialog keeps the words it opened with, so a phone already waiting at launch waits for them.
+  const languageReady = useLanguageReadiness((state) => state.ready)
+  useEffect(() => (languageReady ? askInTurn(confirm) : undefined), [confirm, languageReady])
   return null
 }

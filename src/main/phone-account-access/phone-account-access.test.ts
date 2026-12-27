@@ -640,6 +640,23 @@ describe('a phone nobody allowed here yet', () => {
     expect(approvedPhones.isApproved(row)).toBe(false)
   })
 
+  it('is asked about once, under the request it shows now, and one answer ends them all', async () => {
+    access.start()
+    await settle()
+    cloud.asks = [ask(), ask({ requestId: 'open-2' })]
+    await wakeUp()
+    expect(access.approvals.pending()).toMatchObject([
+      { requestId: 'open-2', digits: phoneConfirmDigits(b64(phone.publicKey), 'open-2') }
+    ])
+    access.approvals.answer('open-2', true)
+    await settle()
+    expect(cloud.answers.map(({ answer }) => answer)).toMatchObject([
+      { state: 'refused', reason: 'confirm_timeout' },
+      { state: 'opened' }
+    ])
+    expect(rows()).toHaveLength(1)
+  })
+
   it('is refused when declined, unanswered for two minutes, or while the switch is off', async () => {
     access.start()
     await settle()

@@ -9197,8 +9197,8 @@
         "everyoneSeesChats": "Everyone with access sees all of {{name}}’s chats.",
         "pausesThere": "It pauses while that computer is off.",
         "uses": "Uses",
-        "deviceLimit": "You already use {{owner}}’s bots on 10 devices, the most allowed. Ask {{owner}} to stop sharing and share again, then accept.",
-        "deviceLimitShort": "Device limit reached"
+        "deviceLimit": "You have used all 10 places for {{owner}}’s bots. Each bot takes one place on each device, so 2 devices can use 5 bots. Ask {{owner}} to remove you first, then share it again.",
+        "deviceLimitShort": "No places left"
       },
       "sameLinkShort": "Copies already made stay as they are.",
       "email": {
@@ -10998,10 +10998,10 @@
       "allow": "Tap Allow on the computer. Check that it shows the same number and this phone’s name.",
       "connecting": "Connecting…",
       "scan": "Scan a code instead",
-      "accessOff": "On that computer, open Settings › Mobile and turn on “Let phones signed in to the same account connect”.",
+      "accessOff": "On that computer, open Settings → Mobile and turn on “Let phones signed in to the same account connect”.",
       "declined": "This phone was declined on the computer.",
       "noAnswer": "Nobody tapped Allow on the computer in time. Try again when you’re next to it.",
-      "phonesFull": "Your plan’s phone limit is reached. Remove a phone in Settings › Mobile on the computer, then try again.",
+      "phonesFull": "Your plan’s phone limit is reached. Remove a phone in Settings → Mobile on the computer, then try again.",
       "offline": "That computer is offline. Open APIMes Studio on it, then try again.",
       "companyRule": "Your team doesn’t allow phones on that computer.",
       "signedOut": "You were signed out. Sign in again on this phone.",
