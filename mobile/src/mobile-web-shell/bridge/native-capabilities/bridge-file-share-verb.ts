@@ -15,6 +15,9 @@ export const fileOpenSavedParamsSchema = z.strictObject({
   executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional()
 })
 
+// `folder` shows the file in its folder; older shells refuse it as params.
+const savedAttachment = fileOpenSavedParamsSchema.extend({ folder: z.literal(true).optional() })
+
 const workspaceFolder = z.strictObject({
   action: z.literal('openSaved'),
   worktreeId: z.string().min(1),
@@ -22,7 +25,7 @@ const workspaceFolder = z.strictObject({
   executionHost: fileOpenSavedParamsSchema.shape.executionHost
 })
 export type BridgeFileOpenSavedParams =
-  | Omit<z.infer<typeof fileOpenSavedParamsSchema>, 'action'>
+  | Omit<z.infer<typeof savedAttachment>, 'action'>
   | Omit<z.infer<typeof workspaceFolder>, 'action'>
 
 export const fileShareResultSchema = z.strictObject({
@@ -67,6 +70,6 @@ export const fileShareParamsSchema = z.union([
     save: z.literal(true).optional()
   }),
   z.strictObject({ action: z.literal('cancel'), target: downloadTarget }),
-  fileOpenSavedParamsSchema,
+  savedAttachment,
   workspaceFolder
 ])

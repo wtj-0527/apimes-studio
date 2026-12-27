@@ -2,6 +2,9 @@ import {
   FileShareCancelledError,
   FileShareRefusedError
 } from '../../platform/file-sharing/file-sharer-contract'
+import { chatFileBaseName } from '../../../../src/shared/native-chat/attachments/chat-file-name'
+import { markMobileBotFileSaved } from './mobile-bot-file-downloads'
+import { SavedFileActions, useSavedFileOpener } from './SavedFileActions'
 import { useRef, useState } from 'react'
 import { Text, View } from 'react-native'
 import { SheetPrimaryButton } from '../../components/sheets/SheetPrimaryButton'
@@ -15,6 +18,7 @@ export function SaveAttachment({ path }: { path: string }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(chatAttachmentPreviewStylesSheet)
   const sharer = useFileSharer()
+  const { saved, note } = useSavedFileOpener(path, sharer)
   const pending = useRef<(() => void) | null>(null)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -35,6 +39,9 @@ export function SaveAttachment({ path }: { path: string }) {
     setSaving(true)
     try {
       await sharer.share({ attachmentPath: path })
+      if (sharer.open && pending.current === cancel) {
+        markMobileBotFileSaved(path)
+      }
     } catch (error) {
       if (pending.current === cancel && !(error instanceof FileShareCancelledError)) {
         setFailure(
@@ -61,15 +68,19 @@ export function SaveAttachment({ path }: { path: string }) {
         gap: spacing.sm
       }}
     >
-      {failure ? <Text style={styles.errorText}>{failure}</Text> : null}
-      <SheetPrimaryButton
-        label={
-          saving
-            ? t('chat.attachmentPreview.cancelSave', 'Saving… Cancel')
-            : t('chat.attachmentPreview.saveFile', 'Save file')
-        }
-        onPress={saving ? () => pending.current?.() : () => void save()}
-      />
+      {(failure ?? note) ? <Text style={styles.errorText}>{failure ?? note}</Text> : null}
+      {saved && !saving ? (
+        <SavedFileActions name={chatFileBaseName(path)} saved={saved} />
+      ) : (
+        <SheetPrimaryButton
+          label={
+            saving
+              ? t('chat.attachmentPreview.cancelSave', 'Saving… Cancel')
+              : t('chat.attachmentPreview.saveFile', 'Save file')
+          }
+          onPress={saving ? () => pending.current?.() : () => void save()}
+        />
+      )}
     </View>
   )
 }

@@ -1791,7 +1791,7 @@
       "failed": "下載失敗，連線正常後重試",
       "needsUpdate": "更新 App 後才能儲存檔案",
       "open": "開啟",
-      "openFolder": "開啟資料夾",
+      "openFolder": "開啟所在資料夾",
       "noAppToOpen": "沒有可以開啟這種檔案的應用程式",
       "openNeedsDownload": "請重新下載後再開啟",
       "openNeedsUpdate": "更新應用程式後才能開啟檔案",

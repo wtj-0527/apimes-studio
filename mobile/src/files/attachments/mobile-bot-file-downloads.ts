@@ -16,6 +16,8 @@ export type MobileBotFileState =
   | Exclude<DownloadState, { status: 'cancelled' | 'done' }>
   | { status: 'done' | 'idle' }
 
+// A status read can fail while the phone app is still starting; a saved file must not stay offered as a download.
+const STATUS_RETRY_MS = [1000, 3000, 10_000]
 const IDLE: MobileBotFileState = { status: 'idle' }
 // Module state, so a save keeps its card's progress while the transcript recycles the row.
 const states = new Map<string, MobileBotFileState>()
@@ -50,6 +52,7 @@ export function useMobileBotFileState(
     }
     let disposed = false
     let timer: ReturnType<typeof setTimeout> | undefined
+    let failures = 0
     const meter = createDownloadMeter(Date.now)
     async function refresh() {
       const sample = await status!(path)
@@ -74,16 +77,34 @@ export function useMobileBotFileState(
         phase: sample.state,
         progress: meter(sample.bytes, sample.total)
       })
-      timer = setTimeout(
+      timer = setTimeout(check, sample.state === 'paused' ? 1500 : 500)
+    }
+    function check() {
+      clearTimeout(timer)
+      refresh().then(
         () => {
-          void refresh().catch(() => {})
+          failures = 0
         },
-        sample.state === 'paused' ? 1500 : 500
+        () => {
+          const delay = STATUS_RETRY_MS[failures++]
+          if (!disposed && delay !== undefined) {
+            timer = setTimeout(check, delay)
+          }
+        }
       )
     }
-    void refresh().catch(() => {})
+    check()
+    const stopReconnect = sharer.open
+      ? sharer.onReconnect?.(() => {
+          if (!states.has(path)) {
+            failures = 0
+            check()
+          }
+        })
+      : undefined
     return () => {
       disposed = true
+      stopReconnect?.()
       clearTimeout(timer)
     }
   }, [path, sharer])
@@ -113,11 +134,20 @@ export function startMobileBotFileDownload(sharer: FileSharer, path: string): vo
   void job.start()
 }
 
-/** Opens the saved copy in an app the user picks; rejects with copy the card can show. */
-export async function openMobileBotFile(sharer: FileSharer, path: string): Promise<void> {
+/** Records a save made outside the card, so the card offers the file too. */
+export function markMobileBotFileSaved(path: string): void {
+  publish(path, { status: 'done' })
+}
+
+/** Opens the saved copy in an app the user picks, or its folder; rejects with copy the card can show. */
+export async function openMobileBotFile(
+  sharer: FileSharer,
+  path: string,
+  folder?: true
+): Promise<void> {
   const previous = states.get(path)
   try {
-    await sharer.open?.({ attachmentPath: path })
+    await sharer.open?.({ attachmentPath: path, ...(folder ? { folder } : {}) })
   } catch (error) {
     if (
       error instanceof FileShareRefusedError &&

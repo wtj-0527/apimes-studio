@@ -94,9 +94,16 @@ export function canPresentDocument(mime: string): Promise<boolean> {
   return Promise.resolve(true)
 }
 
+export type SavedCopy = { uri: string; size: number; mime: string; folderUri?: string }
+
 type DownloadsModule = {
   saveToDownloads: (uri: string, name: string, mime: string) => Promise<string>
-  savedFileStatus: (uri: string) => Promise<'readable' | 'missing' | 'denied' | 'unavailable'>
+  savedFileStatus: (
+    uri: string,
+    size: number
+  ) => Promise<'readable' | 'missing' | 'denied' | 'unavailable'>
+  findSavedCopies: (name: string, folder: string | null) => Promise<SavedCopy[]>
+  savedFileHasBytes: (uri: string, offset: number, base64: string) => Promise<boolean>
   openSavedFolder: (
     uri: string,
     folder: string | null,
@@ -114,8 +121,25 @@ export function saveToDownloads(uri: string, name: string, mime: string): Promis
   )
 }
 
-export function savedFileStatus(uri: string) {
-  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').savedFileStatus(uri)
+/** A file shorter than `size`, when that is known, counts as missing. */
+export function savedFileStatus(uri: string, size?: number) {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').savedFileStatus(
+    uri,
+    size ?? -1
+  )
+}
+
+/** Android: copies this installation saved under `name`, in the picked folder and in Downloads. */
+export function findSavedCopies(name: string, folder: string | null) {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').findSavedCopies(name, folder)
+}
+
+export function savedFileHasBytes(uri: string, offset: number, base64: string) {
+  return requireNativeModule<DownloadsModule>('ApimesMobileWebShell').savedFileHasBytes(
+    uri,
+    offset,
+    base64
+  )
 }
 
 export function openSavedFolder(

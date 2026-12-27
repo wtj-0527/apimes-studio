@@ -1778,7 +1778,7 @@
       "failed": "下载失败，连接正常后重试",
       "needsUpdate": "更新 App 后才能保存文件",
       "open": "打开",
-      "openFolder": "打开文件夹",
+      "openFolder": "打开所在文件夹",
       "location": "请前往{{folder}}查看",
       "defaultFolder": "下载/APIMes",
       "selectedFolder": "你选择的文件夹",

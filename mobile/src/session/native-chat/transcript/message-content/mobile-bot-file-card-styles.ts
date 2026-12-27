@@ -6,13 +6,19 @@ export const stylesSheet = themedStyleSheet((colors) => ({
   card: {
     width: '100%',
     maxWidth: 360,
-    minHeight: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
     borderRadius: radii.surface,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
     overflow: 'hidden'
+  },
+  row: {
+    minHeight: 58,
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
+  saved: {
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.md
   },
   body: {
     flex: 1,
@@ -22,6 +28,9 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     gap: 10,
     paddingVertical: spacing.md,
     paddingLeft: spacing.md
+  },
+  bodyAlone: {
+    paddingRight: spacing.md
   },
   icon: {
     width: ICON_SIZE,
@@ -58,15 +67,6 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     width: 44,
     height: 44,
     marginRight: spacing.xs,
-    borderRadius: radii.control,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  openAction: {
-    minWidth: 44,
-    height: 44,
-    marginRight: spacing.xs,
-    paddingHorizontal: spacing.md,
     borderRadius: radii.control,
     alignItems: 'center',
     justifyContent: 'center'

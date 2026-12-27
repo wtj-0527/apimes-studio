@@ -205,7 +205,7 @@ async function complete(task: Task, saved: Result) {
     if (!saved) {
       throw new Error('Missing download location')
     }
-    await rememberDownload(task, saved)
+    await rememberDownload(task, { ...saved, size: task.progress?.total })
     if (!queue.tasks.includes(task)) {
       return
     }

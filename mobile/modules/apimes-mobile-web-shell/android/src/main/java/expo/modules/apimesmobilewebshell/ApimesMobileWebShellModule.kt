@@ -161,8 +161,16 @@ class ApimesMobileWebShellModule : Module() {
       saveFileToDownloads(context, Uri.parse(uri), name, mime)
     }
 
-    AsyncFunction("savedFileStatus") { uri: String ->
-      savedFileStatus(appContext.reactContext ?: throw Exceptions.ReactContextLost(), Uri.parse(uri))
+    AsyncFunction("savedFileStatus") { uri: String, size: Double ->
+      savedFileStatus(appContext.reactContext ?: throw Exceptions.ReactContextLost(), Uri.parse(uri), size.toLong())
+    }
+
+    AsyncFunction("findSavedCopies") { name: String, folder: String? ->
+      findSavedCopies(appContext.reactContext ?: throw Exceptions.ReactContextLost(), name, folder?.let { Uri.parse(it) })
+    }
+
+    AsyncFunction("savedFileHasBytes") { uri: String, offset: Double, base64: String ->
+      savedFileHasBytes(appContext.reactContext ?: throw Exceptions.ReactContextLost(), Uri.parse(uri), offset.toLong(), base64)
     }
 
     AsyncFunction("openSavedFolder") { uri: String, folder: String?, labels: Map<String, String> ->
