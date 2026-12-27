@@ -34140,7 +34140,7 @@
         "signedOut": "Sign in to APIMes again, then try again.",
         "wrongCode": "That code is wrong or has expired.",
         "failed": "Something went wrong. Check your connection and try again.",
-        "prompt": "Verify your email to see invites from other people.",
+        "prompt": "Verify your email once on this computer to use bots shared with you.",
         "open": "Verify email",
         "verified": "Email verified",
         "title": "Verify your email",

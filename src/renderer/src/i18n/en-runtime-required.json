@@ -2096,7 +2096,7 @@
     },
     "share": {
       "email": {
-        "prompt": "Verify your email to see invites from other people."
+        "prompt": "Verify your email once on this computer to use bots shared with you."
       },
       "ownersComputer": "{{name}}’s computer",
       "review": {
