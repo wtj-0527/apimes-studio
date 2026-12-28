@@ -1,6 +1,7 @@
 import type {
   AccountEmailCodeResult,
-  AccountEmailConfirmResult
+  AccountEmailConfirmResult,
+  AccountInviteProofResult
 } from '#shared/apimes/account-email'
 import type { SharedBotHostsState } from '../../shared/bots/shared-with-me/shared-bot-hosts'
 
@@ -17,6 +18,8 @@ export type SharedBotHostsApi = {
   /** Mails the account's own address a code, which proves it so invites to it are listed. */
   sendEmailCode?: () => Promise<AccountEmailCodeResult>
   confirmEmailCode?: (args: { code: string }) => Promise<AccountEmailConfirmResult>
+  /** Proves the account's email with an invite email's link, then reads its invites. */
+  proveByInvite?: (args: { token: string }) => Promise<AccountInviteProofResult>
   /** The user opened an agent whose computer isn't linked: a wait after a refusal ends now. */
   dialHeldNow?: (args: { environmentId: string }) => Promise<void>
   /** Saves this viewer's sidebar order for a shared agent locally. */

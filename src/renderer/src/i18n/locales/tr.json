@@ -33120,7 +33120,25 @@
       "ownersComputer": "{{name}} adlı kişinin bilgisayarı",
       "requestFailed": "İstek yanıtlanamadı. Yeniden deneyin.",
       "accept": "Kabul et",
-      "decline": "Reddet"
+      "decline": "Reddet",
+      "email": {
+        "reason": "Sizinle paylaşılan botlar hesabınızın e-postasına gelir. Siz olduğunuzu onaylamak için bir kez doğrulayın."
+      },
+      "inviteLink": {
+        "title": "Davetini aç",
+        "signIn": "Davet e-postasının gönderildiği hesapla giriş yap.",
+        "confirm": "{{account}} olarak giriş yaptın. Seninle paylaşılan botları görmek için bu hesapla devam et.",
+        "continue": "Devam et",
+        "useCode": "Bunun yerine kod gönder",
+        "wrongAccount": "Bu davet başka bir hesaba gönderildi. O hesapla giriş yapıp bağlantıyı yeniden aç.",
+        "ended": "Bu bağlantının süresi dolmuş veya daha önce kullanılmış. Yeni bir davet iste.",
+        "unsupported": "Bu bağlantı şu anda hesabını doğrulayamıyor.",
+        "disabled": "Paylaşılan botlar bu hesapta kullanılamıyor.",
+        "noneTitle": "Kabul edilecek bir şey yok",
+        "none": "Bot artık seninle paylaşılmıyor olabilir ya da onu zaten kabul ettin.",
+        "severalTitle": "Seninle paylaşılan botlar",
+        "several": "Kabul etmek veya reddetmek için her birini görüntüle."
+      }
     },
     "upNext": {
       "lookNow": "Şimdi göz at",

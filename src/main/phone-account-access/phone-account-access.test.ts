@@ -72,8 +72,6 @@ let connectorCloud: FakeConnectorCloud
 let account: string | null
 let onMint: () => void
 let asksPerson: boolean
-let switchedOn: boolean
-let flipSwitch: () => void
 let approvedPhones: AccountPhonesStore
 let freshWakeToken: () => Promise<{ token: string; expiresAt: number }>
 let cloud: {
@@ -210,11 +208,6 @@ function build(kind: 'desktop' | 'serve' = 'desktop'): PhoneAccountAccess {
     linkedAccount: () => 'ada',
     phones,
     approved: asksPerson ? approvedPhones : { isApproved: () => true, approve: async () => {} },
-    switchedOn: () => switchedOn,
-    onSwitched: (listener) => {
-      flipSwitch = listener
-      return () => {}
-    },
     discardCode: (deviceId) => server.discardPendingMobilePairingDevice(deviceId),
     random: () => 0.5
   })
@@ -232,7 +225,6 @@ beforeEach(async () => {
   await server.start()
   onMint = () => {}
   asksPerson = false
-  switchedOn = true
   server.setMobileRelayPairingProvider({
     createPairingRelay: async (relayDeviceId) => {
       onMint()
@@ -677,7 +669,7 @@ describe('a phone nobody allowed here yet', () => {
     expect(access.approvals.pending()).toMatchObject([{ requestId: 'open-2' }])
   })
 
-  it('is refused when declined, unanswered for two minutes, or while the switch is off', async () => {
+  it('is refused when declined, or unanswered for two minutes', async () => {
     access.start()
     await settle()
     access.approvals.answer('open-1', false)
@@ -691,13 +683,6 @@ describe('a phone nobody allowed here yet', () => {
     await settle(2 * MINUTE_MS)
     expect(cloud.answers.at(-1)).toMatchObject({ answer: { reason: 'confirm_timeout' } })
     expect(access.approvals.pending()).toEqual([])
-
-    switchedOn = false
-    flipSwitch()
-    cloud.asks = [ask({ requestId: 'open-3' })]
-    await settle()
-    expect(cloud.registered.at(-1)).toMatchObject({ unavailable: 'phone_access_off' })
-    expect(cloud.answers.at(-1)).toMatchObject({ answer: { reason: 'phone_access_off' } })
     expect(rows()).toEqual([])
   })
 })

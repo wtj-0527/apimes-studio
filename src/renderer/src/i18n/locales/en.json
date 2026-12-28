@@ -17104,8 +17104,6 @@
         },
         "AccountPhonesSection": {
           "list": "Signed-in phones",
-          "switch": "Let phones signed in to the same account connect",
-          "switchDescription": "No code to scan. You allow each new phone on this computer first.",
           "lastUsed": "Last used {{when}}"
         }
       },
@@ -34157,8 +34155,6 @@
         "signedOut": "Sign in to APIMes again, then try again.",
         "wrongCode": "That code is wrong or has expired.",
         "failed": "Something went wrong. Check your connection and try again.",
-        "prompt": "Verify your email once on this computer to use bots shared with you.",
-        "open": "Verify email",
         "verified": "Email verified",
         "title": "Verify your email",
         "sent": "Enter the 6-digit code we sent to {{email}}.",
@@ -34168,9 +34164,24 @@
         "again": "Send again",
         "retry": "Try again",
         "confirm": "Verify",
-        "dismiss": "Dismiss",
         "close": "Close",
-        "menu": "Verify email to see bots shared with you…"
+        "menu": "Verify email to see bots shared with you…",
+        "reason": "Bots people share with you go to your account’s email. Verify it once to confirm it’s you."
+      },
+      "inviteLink": {
+        "title": "Open your invite",
+        "signIn": "Sign in with the account the invite email was sent to.",
+        "confirm": "You’re signed in as {{account}}. Continue with this account to see the bots shared with you.",
+        "continue": "Continue",
+        "useCode": "Email me a code instead",
+        "wrongAccount": "This invite was sent to a different account. Sign in with that one, then open the link again.",
+        "ended": "This link has expired or was already used. Ask for a new invite.",
+        "unsupported": "This link can’t confirm your account right now.",
+        "disabled": "Shared bots aren’t available for this account.",
+        "noneTitle": "Nothing to accept",
+        "none": "The bot may no longer be shared with you, or you already accepted it.",
+        "severalTitle": "Bots shared with you",
+        "several": "View each one to accept or decline it."
       }
     },
     "apps": {

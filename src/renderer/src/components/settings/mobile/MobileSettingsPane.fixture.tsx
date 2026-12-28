@@ -35,3 +35,13 @@ export const ending = defineFixture({
     </ConfirmationDialogProvider>
   )
 })
+
+/** A phone let in by signing in, listed with Remove; no switch turns that way in off. */
+export const signedInPhone = defineFixture({
+  ...ending,
+  setup() {
+    ending.setup?.()
+    const phone = { deviceId: 'phone', name: 'Pixel 9', pairedAt: now, lastSeenAt: now }
+    window.api.mobile.listDevices = async () => ({ devices: [{ ...phone, signedIn: true }] })
+  }
+})

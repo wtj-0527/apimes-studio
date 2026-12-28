@@ -19,9 +19,7 @@
       "settings": {
         "AccountPhonesSection": {
           "lastUsed": "最近使用：{{when}}",
-          "list": "已登录的手机",
-          "switch": "登录同一账号的手机可以直接连接",
-          "switchDescription": "不用扫码。每台新手机第一次连接时，要先在这台电脑上点允许。"
+          "list": "已登录的手机"
         },
         "RuntimeEnvironmentsPane": {
           "actionErrors": {
@@ -101,12 +99,9 @@
         "close": "关闭",
         "code": "验证码",
         "confirm": "验证",
-        "dismiss": "不再提示",
         "failed": "没有成功。请检查网络后重试。",
         "menu": "验证邮箱，查看分享给你的 bot…",
         "none": "这个账号还没有邮箱。请先去 APIMes 网站绑定邮箱，再回来重试。",
-        "open": "验证邮箱",
-        "prompt": "这台电脑要验证一次邮箱，才能使用别人分享的 bot。",
         "retry": "重试",
         "sending": "正在把验证码发到你的账号邮箱…",
         "sent": "请输入发到 {{email}} 的 6 位验证码。",

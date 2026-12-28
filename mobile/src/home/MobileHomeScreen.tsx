@@ -48,7 +48,7 @@ import { HomeNetwork } from './MobileHomeNetwork'
 import { HomeComputerChromeProvider } from './scope/HomeComputerChrome'
 import { useHomeComputerChromeValue } from './scope/use-home-computer-chrome-value'
 import { useHomeNewAutomation } from './use-home-new-automation'
-import { useComputerOpening } from '../account/screens/AccountComputers'
+import { useAccountComputers, useComputerOpening } from '../account/screens/AccountComputers'
 import { isPairingRefused } from '../account/computers/open-listed-computer'
 import { phoneComputers } from '../account/computers/phone-computers'
 import { useRpcClientContext } from '../transport/connection/client-context'
@@ -56,6 +56,8 @@ import { MobileHomeTabBar, HomeTabBarUnderKeyboard, HomeTabPane } from './tabs/M
 
 // Floating button height (56), gap above the tab bar, hitSlop (6), and breathing room for trailing controls.
 const FAB_CLEARANCE = 56 + spacing.lg + 6 + spacing.md
+// Home stays in front for long, so it asks less often than the account's own page.
+const HOME_COMPUTERS_REFRESH_MS = 30_000
 
 export function MobileHomeScreen() {
   const styles = useThemedStyles(stylesSheet)
@@ -117,7 +119,7 @@ export function MobileHomeScreen() {
   const { router, setHostCatalog, bots, allClients } = data
   const sessionsTab = useHomeSessionsSegment(useCallback(() => selectTab('agents'), [selectTab]))
   const connections = useRpcClientContext()
-  const { open: askAgain, sheet: openingSheet } = useComputerOpening()
+  const { open: openComputer, sheet: openingSheet } = useComputerOpening()
   const openHost = useCallback(
     (host: HostCatalogEntry) => {
       if (host.credentialStatus === 'missing') {
@@ -136,12 +138,12 @@ export function MobileHomeScreen() {
         void phoneComputers
           .find(host.publicKeyB64)
           .catch(() => null)
-          .then((computer) => (computer ? askAgain(computer) : router.push(`/h/${host.id}`)))
+          .then((computer) => (computer ? openComputer(computer) : router.push(`/h/${host.id}`)))
       } else {
         router.push(`/h/${host.id}`)
       }
     },
-    [askAgain, connections, router, setHostCatalog, t]
+    [openComputer, connections, router, setHostCatalog, t]
   )
 
   const openHostActions = useCallback((host: HostCatalogEntry) => {
@@ -214,7 +216,11 @@ export function MobileHomeScreen() {
   )
   const actionConnection = actionTarget ? classifyHomeHostConnection(actionTarget, data, t) : null
 
-  const { chrome, routes } = useHomeComputerChromeValue(data, openHostActions)
+  const accountComputers = useAccountComputers(HOME_COMPUTERS_REFRESH_MS)
+  const { chrome, routes } = useHomeComputerChromeValue(data, openHostActions, {
+    computers: accountComputers,
+    onConnect: openComputer
+  })
   const newAutomation = useHomeNewAutomation(
     data.connectedHosts,
     chrome.scope.hostId,

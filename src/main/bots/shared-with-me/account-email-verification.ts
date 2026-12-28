@@ -2,7 +2,8 @@
 import * as z from 'zod'
 import type {
   AccountEmailCodeResult,
-  AccountEmailConfirmResult
+  AccountEmailConfirmResult,
+  AccountInviteProofResult
 } from '#shared/apimes/account-email'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { mainSessionFetch } from '../../network/main-session-fetch'
@@ -89,4 +90,62 @@ export async function confirmAccountEmailCode(
     }
   }
   return { status: Verified.safeParse(answer.body).success ? 'verified' : 'failed' }
+}
+
+const INVITE_REFUSALS: ReadonlyMap<string | undefined, AccountInviteProofResult['status']> =
+  new Map([
+    ['invite_invalid', 'link-ended'],
+    ['invite_expired', 'link-ended'],
+    ['invite_used', 'link-ended'],
+    ['wrong_account', 'wrong-account'],
+    ['disabled', 'disabled']
+  ])
+
+function inviteRefusal(
+  status: number,
+  code: string | undefined
+): AccountInviteProofResult['status'] {
+  const known = INVITE_REFUSALS.get(code)
+  if (known) {
+    return known
+  }
+  if (status === 429) {
+    return 'too-often'
+  }
+  return status === 404 || (code === undefined && status < 500) ? 'unsupported' : 'failed'
+}
+
+/**
+ * Proves the email with the token from an invite email's link. An ended link still counts once the
+ * account turns out to be verified: its first answer may have been lost.
+ */
+export async function proveAccountEmailByInvite(args: {
+  call: BotInviteCloudCall | null
+  token: string
+  refreshAccount: () => Promise<unknown>
+  /** Undefined when the server doesn't say, so it asks for no proof. */
+  emailVerified: () => boolean | undefined
+  fetchImpl?: typeof fetch
+}): Promise<AccountInviteProofResult> {
+  const { token, fetchImpl = mainSessionFetch } = args
+  const answer = await post(args.call, `${PATH}/invite`, { token }, fetchImpl)
+  if (typeof answer === 'string') {
+    return { status: answer }
+  }
+  const status = !answer.ok
+    ? inviteRefusal(answer.status, answer.code)
+    : Verified.safeParse(answer.body).success
+      ? 'verified'
+      : 'unsupported'
+  if (status !== 'verified' && status !== 'link-ended' && status !== 'unsupported') {
+    return { status }
+  }
+  await args.refreshAccount().catch(() => {})
+  const verified = args.emailVerified()
+  return {
+    status:
+      verified === true || (status === 'unsupported' && verified === undefined)
+        ? 'verified'
+        : status
+  }
 }

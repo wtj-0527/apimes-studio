@@ -6,25 +6,28 @@
       "continue": "Continuer dans le navigateur",
       "message": "Utilisez le même compte que sur votre ordinateur pour vous connecter sans code.",
       "unreachable": "Impossible de joindre APIMes. Vérifiez votre connexion Internet.",
-      "failed": "Connexion impossible. Réessayez."
+      "failed": "Connexion impossible. Réessayez.",
+      "instead": "Se connecter sans code"
     },
     "computers": {
       "online": "En ligne",
       "offline": "Hors ligne",
-      "title": "Mes ordinateurs"
+      "title": "Mes ordinateurs",
+      "connect": "Toucher pour connecter",
+      "notConnected": "Pas encore connecté"
     },
     "open": {
       "allow": "Touchez Autoriser sur l’ordinateur. Vérifiez qu’il affiche le même numéro et le nom de ce téléphone.",
       "connecting": "Connexion…",
       "scan": "Scanner plutôt un code",
-      "accessOff": "Sur cet ordinateur, ouvrez Paramètres → Mobile et activez « Let phones signed in to the same account connect ».",
       "declined": "Ce téléphone a été refusé sur l’ordinateur.",
       "noAnswer": "Personne n’a touché Autoriser à temps sur l’ordinateur. Réessayez quand vous serez à côté.",
       "phonesFull": "La limite de téléphones de votre forfait est atteinte. Supprimez un téléphone dans Paramètres → Mobile sur l’ordinateur, puis réessayez.",
       "offline": "Cet ordinateur est hors ligne. Ouvrez-y APIMes Studio, puis réessayez.",
       "companyRule": "Votre équipe n’autorise pas les téléphones sur cet ordinateur.",
       "signedOut": "Vous avez été déconnecté. Reconnectez-vous sur ce téléphone.",
-      "failed": "Impossible de se connecter à cet ordinateur. Veuillez réessayer."
+      "failed": "Impossible de se connecter à cet ordinateur. Veuillez réessayer.",
+      "computerOutdated": "Cet ordinateur utilise une ancienne version d’APIMes Studio. Mettez-la à jour sur l’ordinateur, puis réessayez."
     },
     "delete": {
       "confirmEmail": "Saisissez votre e-mail pour confirmer",
@@ -3441,7 +3444,8 @@
     },
     "emptyState": {
       "connectComputer": "Connectez votre ordinateur",
-      "openSettingsMobile": "Ouvrez APIMes sur votre ordinateur, puis Paramètres → Mobile."
+      "openSettingsMobile": "Ouvrez APIMes sur votre ordinateur, puis Paramètres → Mobile.",
+      "signInOrScan": "Connectez-vous avec le même compte que sur votre ordinateur. Ou scannez le code affiché dans Paramètres → Mobile sur celui-ci."
     },
     "automationsTab": {
       "connectDesktop": "Connectez {{desktop}} pour afficher et exécuter des automatisations.",
@@ -9943,9 +9947,6 @@
         "sharedBy": "Partagé par {{who}}"
       },
       "sameLinkShort": "Les copies déjà créées restent telles quelles.",
-      "email": {
-        "onComputer": "Vérifiez votre e-mail une fois dans APIMes Studio sur {{name}} pour utiliser les bots partagés avec vous."
-      },
       "invite": {
         "invitedYou": "{{owner}} vous a invité",
         "view": "Voir l’invitation",

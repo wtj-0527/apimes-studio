@@ -120,6 +120,22 @@ export function homeFleetDotState(states: readonly ConnectionState[]): Connectio
   return order.find((state) => states.includes(state)) ?? 'disconnected'
 }
 
+/** Home's bar: every computer it lists, those of the account not connected yet included. */
+export function homeFleetSummary(
+  paired: readonly ConnectionState[],
+  toConnect: readonly { online: boolean }[]
+): { dot: ConnectionState; online: number; count: number } {
+  const states = [
+    ...paired,
+    ...toConnect.map(({ online }) => (online ? 'connected' : 'disconnected'))
+  ]
+  return {
+    dot: homeFleetDotState(states),
+    online: states.filter((state) => state === 'connected').length,
+    count: states.length
+  }
+}
+
 /** Paired desktops that answer nothing until something changes: not connected and not dialing, as
  *  their Home rows say (Disconnected, Can't connect, Can't reach, re-pair). */
 export function homeUnreachableHostIds(

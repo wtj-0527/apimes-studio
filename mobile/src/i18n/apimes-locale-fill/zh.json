@@ -32,7 +32,6 @@
       "waiting": "正在等待你的电脑"
     },
     "open": {
-      "accessOff": "请在那台电脑上打开“设置 → 移动端”，开启“登录同一账号的手机可以直接连接”。",
       "allow": "在电脑上点允许。请确认电脑上显示的数字和手机名都相同。",
       "companyRule": "你的团队不允许手机连接那台电脑。",
       "connecting": "正在连接…",
@@ -92,9 +91,6 @@
       }
     },
     "share": {
-      "email": {
-        "onComputer": "请在电脑“{{name}}”的 APIMes Studio 里验证一次邮箱，才能使用别人分享的 bot。"
-      },
       "invite": {
         "deviceLimit": "你使用 {{owner}} 的 bot 已占满 10 个名额。每个 bot 在每台设备上占一个，用 2 台设备时最多用 5 个 bot。请让 {{owner}} 先移除你，再重新分享一次。",
         "deviceLimitShort": "名额已满"

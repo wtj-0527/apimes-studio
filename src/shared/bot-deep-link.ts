@@ -1,3 +1,4 @@
+import { ACCOUNT_INVITE_TOKEN } from './apimes/account-email'
 import { ACCESS_REQUEST_TOKEN_PATTERN } from './connector-bot-access-contract'
 import {
   parseConnectorLinkUrl,
@@ -23,6 +24,9 @@ export { parseConnectorLinkUrl, type ConnectorLinkDeepLink, type ConnectorLinkSo
 /** `orca://bot/access-request?t=<token>`, the owner's "Review in Orca" on a request for access to a bot. */
 export type BotAccessRequestDeepLink = { token: string }
 
+/** `orca://bot/invite?t=<token>`, the button on an invite email's page. Never log the token. */
+export type BotInviteDeepLink = { token: string }
+
 /** A pulled bot link: main focused its terminal, the renderer opens its chat, or it is gone. */
 export type BotDeepLinkOutcome =
   | { kind: 'chat'; workspaceId: string; sessionId: string; itemId?: string }
@@ -31,10 +35,12 @@ export type BotDeepLinkOutcome =
   | { kind: 'missing' }
   | ({ kind: 'connector-link' } & ConnectorLinkDeepLink)
   | ({ kind: 'access-request' } & BotAccessRequestDeepLink)
+  | ({ kind: 'invite' } & BotInviteDeepLink)
   | { kind: 'bot-share'; shareId: string }
   | { kind: 'bot-item'; botId: string; botItem: number }
 
 const ACCESS_REQUEST_PATH = 'access-request'
+const INVITE_PATH = 'invite'
 
 const BOT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 // Matched exactly against stored links, never used as a path; bounded and printable only.
@@ -56,7 +62,12 @@ export function parseBotDeepLink(value: string): BotDeepLink | null {
     return null
   }
   const botId = url.pathname.match(/^\/([^/]+)\/?$/)?.[1]
-  if (!botId || !BOT_ID_PATTERN.test(botId) || botId === ACCESS_REQUEST_PATH) {
+  if (
+    !botId ||
+    !BOT_ID_PATTERN.test(botId) ||
+    botId === ACCESS_REQUEST_PATH ||
+    botId === INVITE_PATH
+  ) {
     return null
   }
   const botItemParam = url.searchParams.get('botItem')
@@ -114,22 +125,30 @@ export function formatBotDeepLink({
   return url.toString()
 }
 
-export function parseBotAccessRequestDeepLink(value: string): BotAccessRequestDeepLink | null {
+function parseBotTokenLink(value: string, path: string, pattern: RegExp): { token: string } | null {
   let url: URL
   try {
     url = new URL(value.trim())
   } catch {
     return null
   }
-  if (
-    !isOrcaUrlProtocol(url.protocol) ||
-    url.host !== 'bot' ||
-    url.pathname !== `/${ACCESS_REQUEST_PATH}`
-  ) {
+  if (!isOrcaUrlProtocol(url.protocol) || url.host !== 'bot' || url.pathname !== `/${path}`) {
     return null
   }
   const token = url.searchParams.get('t')
-  return token !== null && ACCESS_REQUEST_TOKEN_PATTERN.test(token) ? { token } : null
+  return token !== null && pattern.test(token) ? { token } : null
+}
+
+export function parseBotAccessRequestDeepLink(value: string): BotAccessRequestDeepLink | null {
+  return parseBotTokenLink(value, ACCESS_REQUEST_PATH, ACCESS_REQUEST_TOKEN_PATTERN)
+}
+
+export function parseBotInviteDeepLink(value: string): BotInviteDeepLink | null {
+  return parseBotTokenLink(value, INVITE_PATH, ACCOUNT_INVITE_TOKEN)
+}
+
+export function formatBotInviteDeepLink({ token }: BotInviteDeepLink): string {
+  return `${orcaUrlScheme()}://bot/${INVITE_PATH}?t=${encodeURIComponent(token)}`
 }
 
 export function formatBotAccessRequestDeepLink({ token }: BotAccessRequestDeepLink): string {

@@ -33603,7 +33603,25 @@
       "ownersComputer": "{{name}} 的电脑",
       "requestFailed": "无法回应此请求。请重试。",
       "accept": "接受",
-      "decline": "拒绝"
+      "decline": "拒绝",
+      "email": {
+        "reason": "别人分享给你的 bot 会发到你的账号邮箱。验证一次，确认是你本人。"
+      },
+      "inviteLink": {
+        "title": "打开邀请",
+        "signIn": "请登录收到邀请邮件的那个账号。",
+        "confirm": "当前登录的是 {{account}}。用这个账号继续，就能看到别人分享给你的 bot。",
+        "continue": "继续",
+        "useCode": "改用邮箱验证码",
+        "wrongAccount": "这个邀请发给了另一个账号。请登录那个账号，再重新打开链接。",
+        "ended": "这个链接已过期或已经用过。请让对方重新邀请你。",
+        "unsupported": "这个链接暂时无法确认你的账号。",
+        "disabled": "这个账号暂时不能使用别人分享的 bot。",
+        "noneTitle": "没有待接受的邀请",
+        "none": "对方可能已停止分享这个 bot，或者你已经接受过了。",
+        "severalTitle": "分享给你的 bot",
+        "several": "逐个查看，再选择接受或拒绝。"
+      }
     },
     "automations": {
       "paused": "已暂停",

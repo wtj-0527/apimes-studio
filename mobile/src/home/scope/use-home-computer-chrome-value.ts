@@ -1,5 +1,7 @@
 import { replaceEqualDeep } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
+import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
+import { computersToConnect } from '../../account/computers/computers-to-connect'
 import type { HostCatalogEntry } from '../../host-catalog/host-profile'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { ConnectionState } from '../../transport/connection/connection-state'
@@ -16,7 +18,11 @@ import type { HomeComputerChromeValue } from './HomeComputerChrome'
 /** What every Home tab's bar and computer strip read: the computers, their routes and the scope. */
 export function useHomeComputerChromeValue(
   data: MobileHomeData,
-  onHostActions: (host: HostCatalogEntry) => void
+  onHostActions: (host: HostCatalogEntry) => void,
+  account: {
+    computers: readonly ListedComputer[]
+    onConnect: (computer: ListedComputer) => void
+  }
 ): { chrome: HomeComputerChromeValue; routes: readonly HomeHostRoute[] } {
   const pairedHostIds = useMemo(() => data.hostCatalog.map((host) => host.id), [data.hostCatalog])
   const scope = useHomeComputerScope({
@@ -70,6 +76,12 @@ export function useHomeComputerChromeValue(
       ),
     [hostRoutes, dotStates]
   )
+  const { computers, onConnect } = account
+  // Before the phone's own list is read, a computer it already has would look new.
+  const toConnect = useMemo(
+    () => (data.hostCatalogAuthoritative ? computersToConnect(computers, data.hostCatalog) : []),
+    [computers, data.hostCatalog, data.hostCatalogAuthoritative]
+  )
   const chrome = useMemo(
     (): HomeComputerChromeValue => ({
       hosts: data.sortedHostCatalog,
@@ -77,9 +89,20 @@ export function useHomeComputerChromeValue(
       routes: Object.fromEntries(routes.map((route) => [route.id, route.status])),
       needsYouByHost: data.needsYouByHost,
       scope,
-      onHostActions
+      onHostActions,
+      toConnect,
+      onConnect
     }),
-    [data.sortedHostCatalog, dotStates, routes, data.needsYouByHost, scope, onHostActions]
+    [
+      data.sortedHostCatalog,
+      dotStates,
+      routes,
+      data.needsYouByHost,
+      scope,
+      onHostActions,
+      toConnect,
+      onConnect
+    ]
   )
   return { chrome, routes }
 }

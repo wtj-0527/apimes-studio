@@ -4,7 +4,6 @@ import { displayText } from '../connector-cloud/connector-places'
 import { requestWithSignIn, type SignInCall } from '../connector-cloud/connector-invite-wake'
 import { mainSessionFetch } from '../network/main-session-fetch'
 import type { getOrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-cloud-auth-config'
-import type { Store } from '../persistence/loading-store/store'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { AccountPhonesStore } from './account-phones-store'
 import { phoneSignOutUrl } from './leave-account'
@@ -58,8 +57,7 @@ export function createPhoneAccountAccess(
   kind: ConnectorRuntimeKind,
   authConfig: ReturnType<typeof getOrcaCloudAuthConfig>,
   userDataPath: string,
-  linkedAccount: () => string | null,
-  store: Pick<Store, 'getSettings' | 'onSettingsChanged'>
+  linkedAccount: () => string | null
 ): PhoneAccountAccess | null {
   const cloud = runtime.getConnectorCloud()
   if (!cloud || !authConfig.configured) {
@@ -98,13 +96,6 @@ export function createPhoneAccountAccess(
       forgetPhones: (kept) => runtime.botShareDevices?.forgetAccountPhones(kept)
     }),
     approved: phonesStore,
-    switchedOn: () => store.getSettings().accountPhonesCanConnect === true,
-    onSwitched: (listener) =>
-      store.onSettingsChanged((updates) => {
-        if (updates.accountPhonesCanConnect !== undefined) {
-          listener()
-        }
-      }),
     // Checked again here, so no path makes a code for a phone nobody allowed.
     mintCode: async (deviceName, pass) =>
       phonesStore.isApproved(pass)

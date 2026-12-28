@@ -12,7 +12,9 @@ import { PairScanFooter } from '../src/pairing/PairScanFooter'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { CameraOff, ChevronLeft, CircleAlert } from '../src/components/icons/app-icons'
+import { CameraOff, ChevronLeft, CircleAlert, UserRound } from '../src/components/icons/app-icons'
+import { usePhoneAccountOn } from '../src/account/phone-account'
+import { SheetPrimaryButton } from '../src/components/sheets/SheetPrimaryButton'
 import { decodePairingUrl } from '../src/pairing/pairing'
 import { getPairingScanErrorMessage } from '../src/pairing/pairing-scan-error-message'
 import { takePastedPairingCode } from '../src/pairing/pasted-pairing-code'
@@ -287,6 +289,9 @@ export default function PairScanScreen() {
     processingRef.current = false
   }
 
+  const account = usePhoneAccountOn()
+  // Goes back to a sign-in page this one was opened from, rather than stacking a second.
+  const signIn = account && !account.account ? () => router.dismissTo('/sign-in') : undefined
   // The sheet opens over whatever is showing; only submitting a code moves on.
   const pasteAction = {
     label: t('app.pairScan.pasteCode', 'Paste code'),
@@ -362,7 +367,15 @@ export default function PairScanScreen() {
               }
         }
         bottomInset={insets.bottom}
-      />
+      >
+        {signIn ? (
+          <SheetPrimaryButton
+            icon={UserRound}
+            label={t('account.signIn.instead', 'Sign in without a code')}
+            onPress={signIn}
+          />
+        ) : null}
+      </MobileStateView>
     )
   } else {
     body = (
@@ -379,7 +392,7 @@ export default function PairScanScreen() {
             <ScanReticle size={reticleSize} decoded={decoded} />
           </>
         ) : null}
-        <PairScanFooter label={pasteAction.label} onPaste={pasteAction.onPress} />
+        <PairScanFooter label={pasteAction.label} onPaste={pasteAction.onPress} onSignIn={signIn} />
       </View>
     )
   }

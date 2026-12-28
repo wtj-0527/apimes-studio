@@ -111,6 +111,12 @@ export function VerifyEmailDialog({ onClose }: { onClose: () => void }): React.J
                   ? refusalLine(t, refusal)
                   : null}
           </DialogDescription>
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'bots.share.email.reason',
+              'Bots people share with you go to your account’s email. Verify it once to confirm it’s you.'
+            )}
+          </p>
         </DialogHeader>
         <form
           className="space-y-4"

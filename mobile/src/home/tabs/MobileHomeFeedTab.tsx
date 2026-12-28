@@ -24,6 +24,7 @@ import { useResponsiveLayout } from '../../layout/responsive-layout'
 import { MotionView } from '../../components/motion/css-transition'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { phoneComputers } from '../../account/computers/phone-computers'
 import type { HostCatalogEntry } from '../../host-catalog/host-profile'
 import { MobileHomeAppUpdateCard } from '../MobileHomeAppUpdateCard'
 import { MobileHomeAnnouncementCard } from '../MobileHomeAnnouncementCard'
@@ -41,7 +42,7 @@ import {
   MobileHomeTabHeader,
   useMobileHomeTabTitle
 } from './MobileHomeTabHeader'
-import { useHomeScopeHostId } from '../scope/HomeComputerChrome'
+import { useHomeComputerChrome } from '../scope/HomeComputerChrome'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { FeedSearch, type FeedSearchProps } from '../search/FeedSearch'
 
@@ -61,7 +62,8 @@ export function MobileHomeFeedTab(
   const t = useMobileTranslation()
   const { isWideLayout, contentMaxWidth } = useResponsiveLayout()
   const { data } = props
-  const scopedId = useHomeScopeHostId()
+  const chrome = useHomeComputerChrome()
+  const scopedId = chrome?.scope.hostId ?? null
   const botRows = useMemo(() => feedBots(data.bots.rows, scopedId), [data.bots.rows, scopedId])
   const replies = useMemo(
     () =>
@@ -122,7 +124,8 @@ export function MobileHomeFeedTab(
   // Pull to refresh reads every connected computer's agents and workspaces again.
   const refresh = () => {
     setRefreshing(true)
-    void data.refreshAgents().finally(() => setRefreshing(false))
+    const computers = phoneComputers.refresh().catch(() => undefined)
+    void Promise.all([data.refreshAgents(), computers]).finally(() => setRefreshing(false))
   }
   const hostEntries = scopedId
     ? data.sortedHostCatalog.filter((host) => host.id === scopedId)
@@ -180,6 +183,8 @@ export function MobileHomeFeedTab(
                 hostLastConnected={data.hostLastConnected}
                 hostConnections={data.hostConnections}
                 hosts={hostEntries}
+                toConnect={scopedId ? [] : (chrome?.toConnect ?? [])}
+                onConnect={chrome?.onConnect}
                 hostStates={data.hostStates}
                 needsYouByHost={data.needsYouByHost}
                 worktreeInfo={data.worktreeInfo}

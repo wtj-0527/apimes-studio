@@ -58,12 +58,21 @@ const BotShareReceiveFlow = lazy(() =>
     default: module.BotShareReceiveFlow
   }))
 )
+const BotInviteLinkDialog = lazy(() =>
+  import('../components/bots/sharing/BotInviteLinkDialog').then((module) => ({
+    default: module.BotInviteLinkDialog
+  }))
+)
 
 function BotShareReceiveMount(): React.JSX.Element | null {
   const request = useBotShareReceiveRequest()
   return request ? (
     <Suspense fallback={null}>
-      <BotShareReceiveFlow key={request.key} request={request} />
+      {'inviteToken' in request ? (
+        <BotInviteLinkDialog key={request.key} token={request.inviteToken} />
+      ) : (
+        <BotShareReceiveFlow key={request.key} request={request} />
+      )}
     </Suspense>
   ) : null
 }

@@ -9,8 +9,8 @@ export function computerRefusalMessage(
   switch (refusal) {
     case 'access-off':
       return t(
-        'account.open.accessOff',
-        'On that computer, open Settings → Mobile and turn on “Let phones signed in to the same account connect”.'
+        'account.open.computerOutdated',
+        'That computer runs an older APIMes Studio. Update it there, then try again.'
       )
     case 'declined':
       return t('account.open.declined', 'This phone was declined on the computer.')

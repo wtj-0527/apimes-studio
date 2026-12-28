@@ -11,22 +11,25 @@ import { SettingsSection } from '../../settings/settings-screen-frame'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { usePhoneAccountOn } from '../phone-account'
 import { phoneComputers } from '../computers/phone-computers'
 import { useOpenComputer, type OpeningComputer } from '../computers/use-open-computer'
 import { computerRefusalMessage } from './computer-refusal-message'
 
-const REFRESH_MS = 10_000
-
 /** The account's computers, read again while the screen is in front. */
-export function useAccountComputers(): readonly ListedComputer[] {
+export function useAccountComputers(refreshMs = 10_000): readonly ListedComputer[] {
+  const signedInAs = usePhoneAccountOn()?.account?.email
   const { computers } = useSyncExternalStore(phoneComputers.subscribe, phoneComputers.getState)
   useFocusEffect(
     useCallback(() => {
+      if (!signedInAs) {
+        return undefined
+      }
       const refresh = () => void phoneComputers.refresh().catch(() => undefined)
       refresh()
-      const timer = setInterval(refresh, REFRESH_MS)
+      const timer = setInterval(refresh, refreshMs)
       return () => clearInterval(timer)
-    }, [])
+    }, [refreshMs, signedInAs])
   )
   return computers
 }
@@ -50,15 +53,52 @@ export function useComputerOpening(): {
   return { open, sheet }
 }
 
+/** A computer of the account this phone hasn't connected to: its state, then what a tap does. */
+export function ComputerToConnectRow({
+  computer,
+  onConnect
+}: {
+  computer: ListedComputer
+  onConnect: (computer: ListedComputer) => void
+}) {
+  const t = useMobileTranslation()
+  const colors = useMobileColors()
+  return (
+    <ListRow
+      title={computer.name}
+      emphasis="content"
+      subtitle={
+        computer.online
+          ? t('account.computers.online', 'Online')
+          : t('account.computers.offline', 'Offline')
+      }
+      subtitleNote={
+        computer.online
+          ? { text: t('account.computers.connect', 'Tap to connect'), color: colors.accentBlue }
+          : {
+              text: t('account.computers.notConnected', 'Not connected yet'),
+              color: colors.textMuted
+            }
+      }
+      leading={<Laptop size={21} color={colors.textMuted} />}
+      navigates
+      onPress={() => onConnect(computer)}
+    />
+  )
+}
+
 /** One row per computer; a tap connects this phone to it. */
 export function AccountComputers({
   computers,
   title,
-  first
+  first,
+  toConnect = false
 }: {
   computers: readonly ListedComputer[]
   title?: string
   first?: boolean
+  /** The phone has none of them yet, so each row says a tap connects. */
+  toConnect?: boolean
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -66,20 +106,24 @@ export function AccountComputers({
   return (
     <>
       <SettingsSection title={title} first={first} separatorInset={LIST_LEADING_INSET}>
-        {computers.map((computer) => (
-          <ListRow
-            key={computer.computerId}
-            title={computer.name}
-            subtitle={
-              computer.online
-                ? t('account.computers.online', 'Online')
-                : t('account.computers.offline', 'Offline')
-            }
-            leading={<Laptop size={18} color={colors.textSecondary} />}
-            navigates
-            onPress={() => open(computer)}
-          />
-        ))}
+        {computers.map((computer) =>
+          toConnect ? (
+            <ComputerToConnectRow key={computer.computerId} computer={computer} onConnect={open} />
+          ) : (
+            <ListRow
+              key={computer.computerId}
+              title={computer.name}
+              subtitle={
+                computer.online
+                  ? t('account.computers.online', 'Online')
+                  : t('account.computers.offline', 'Offline')
+              }
+              leading={<Laptop size={18} color={colors.textSecondary} />}
+              navigates
+              onPress={() => open(computer)}
+            />
+          )
+        )}
       </SettingsSection>
       {sheet}
     </>
