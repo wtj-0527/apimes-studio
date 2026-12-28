@@ -143,7 +143,7 @@ export function createNativeHostFileHandoff(options: {
   beforeDownload?: (request: HostFileRequest) => Promise<void>
   onProgress?: (bytes: number, total: number) => void
   saveAttachment?: (uri: string, file: FsFile, request: HostFileRequest) => Promise<void>
-  present: (uri: string, file: FsFile) => Promise<void>
+  present: (uri: string, file: FsFile, request: HostFileRequest) => Promise<void>
 }) {
   let current: AbortController | null = null
   return {
@@ -281,7 +281,7 @@ export function createNativeHostFileHandoff(options: {
       }
       await (request.save && options.saveAttachment
         ? options.saveAttachment(uri, stagedFile, request)
-        : options.present(uri, stagedFile))
+        : options.present(uri, stagedFile, request))
     },
     cancel: () => current?.abort()
   }

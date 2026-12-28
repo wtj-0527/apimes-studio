@@ -7,9 +7,17 @@ export type DocumentKind = 'pdf' | 'office'
 export type DocumentOpener = {
   /** A workspace file, or a chat attachment in the host's attachment store. */
   open: (
-    file: { worktreeId: string; relativePath: string } | { attachmentPath: string }
+    file: { worktreeId: string; relativePath: string } | { attachmentPath: string },
+    /** In another app of the user's choice; only where `asksElsewhere`. */
+    options?: { elsewhere: true }
   ) => Promise<void>
   cancel: () => void
+  /** Whether the document is shown inside this app rather than handed to another. */
+  showsInApp: () => Promise<boolean>
+  /** The in-app viewer can also hand the document on; iPhone's own viewer has its share button instead. */
+  asksElsewhere: boolean
+  /** Settles when the in-app viewer closes, with whether the file is saved on the phone. */
+  closed: () => Promise<boolean>
 }
 
 // A refusal retrying cannot fix (no viewer app, outdated host), so the preview offers no Retry.

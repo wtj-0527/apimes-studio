@@ -1,4 +1,5 @@
 import { UnopenedFolderSheet } from '../src/files/attachments/UnopenedFolderSheet'
+import { PdfViewerHost } from '../src/files/media/presentation/MobilePdfViewer'
 import { mountDownloads } from '../src/platform/downloads/downloads'
 import { startAndroidForegroundPushPresentation } from '../src/notifications/foreground-delivery/android-foreground-push'
 import { registerPushDismissalTask } from '../src/notifications/dismissal/push-background-dismissal'
@@ -364,6 +365,7 @@ export default function RootLayout() {
                 <BotLinkRouter />
                 <IncomingShareRouter />
                 <UnopenedFolderSheet />
+                <PdfViewerHost />
               </SideRailProvider>
             </ThemeProvider>
             {isRetiredGithubAndroidApp ? <AppMoveScreen /> : null}

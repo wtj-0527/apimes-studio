@@ -70,6 +70,10 @@ export type NativeVerbs = {
   canOpenPdf: boolean
   openPdf: (params: BridgePdfOpenParams) => Promise<void>
   cancelPdf: () => Promise<void>
+  // Android shells that show PDFs themselves; asked rather than granted, as older ones refuse the question.
+  showsPdfInApp: () => Promise<boolean>
+  // Settles when that viewer closes, with whether the file is saved on the phone.
+  pdfClosed: () => Promise<boolean>
   canOpenDocuments: boolean
   openDocument: (params: BridgeDocumentOpenParams) => Promise<void>
   cancelDocument: () => Promise<void>
@@ -152,6 +156,8 @@ export const NATIVE_VERB_REASONS = [
   'native_file_timeout',
   'native_file_no_space',
   'native_viewer_failed',
+  'native_pdf_encrypted',
+  'native_pdf_damaged',
   'native_verb_not_a_verb',
   'bridge_cap_exceeded',
   'bridge_host_disposed',
@@ -237,6 +243,11 @@ export function useNativeVerbs(): NativeVerbs {
       cancelPdf: async () => {
         await call('native.pdf.view', { action: 'cancel' }, pdfViewResultSchema)
       },
+      showsPdfInApp: async () =>
+        (await call('native.pdf.view', { action: 'support' }, pdfViewResultSchema)).inApp === true,
+      pdfClosed: async () =>
+        (await call('native.pdf.view', { action: 'waitClosed' }, pdfViewResultSchema)).saved ===
+        true,
       canOpenDocuments: has('native.document.view'),
       openDocument: async (params) => {
         await call('native.document.view', { action: 'open', ...params }, documentViewResultSchema)

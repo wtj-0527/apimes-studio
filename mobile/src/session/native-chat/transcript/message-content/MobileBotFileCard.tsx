@@ -2,7 +2,14 @@ import { createElement, useContext, useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useMobileNativeChatOpenFile } from '../../links/mobile-native-chat-open-file-context'
 import { attachmentKind } from '../../../../files/attachments/attachment-download'
-import { Download, FolderOpen, Play, RotateCw, X } from '../../../../components/icons/app-icons'
+import {
+  Download,
+  Eye,
+  FolderOpen,
+  Play,
+  RotateCw,
+  X
+} from '../../../../components/icons/app-icons'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import type { SupportedUiLocale } from '../../../../../../src/shared/i18n/ui-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../../../i18n/use-mobile-translation'
@@ -21,6 +28,7 @@ import {
   type MobileBotFileState
 } from '../../../../files/attachments/mobile-bot-file-downloads'
 import { useSavedFileOpener } from '../../../../files/attachments/SavedFileActions'
+import { usePdfCardOpen } from '../../../../files/attachments/use-pdf-card-open'
 import { MobileInlineVideo } from './MobileInlineVideo'
 import { MobileBotCardHostContext } from '../bot-cards/mobile-bot-card-host'
 import {
@@ -101,9 +109,10 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
   const { client, action } = controls
   const openFile = useMobileNativeChatOpenFile()
   const kind = attachmentKind(path)
-  const preview = openFile && kind !== 'download' ? () => openFile(path) : null
-  // Android has no viewer of its own for a PDF or Office file, so Open keeps handing it to one.
-  const opensHere = preview !== null && kind !== 'pdf' && kind !== 'office'
+  const pdf = usePdfCardOpen(path, kind === 'pdf' ? openFile : undefined)
+  const preview = pdf ? pdf.open : openFile && kind !== 'download' ? () => openFile(path) : null
+  // Android hands an Office file to another app, as phone apps without a PDF viewer do a PDF.
+  const opensHere = preview !== null && (pdf !== null || (kind !== 'pdf' && kind !== 'office'))
   const saved = controls.saved && opensHere ? { ...controls.saved, open: preview } : controls.saved
   const [videoProblem, setVideoProblem] = useState<string | null>(null)
   if (videoProblem) {
@@ -136,7 +145,14 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
       />
     )
   }
-  return <FileCard controls={{ ...controls, saved }} preview={preview} />
+  const shown = pdf?.opening
+    ? {
+        ...controls,
+        caption: t('files.pdfPreview.opening', 'Opening PDF...'),
+        action: { Icon: X, label: t('common.cancel', 'Cancel'), run: pdf.cancel }
+      }
+    : controls
+  return <FileCard controls={{ ...shown, saved }} preview={preview} />
 }
 
 /** Type icon, name, size, Open and one action, in desktop's order. */
@@ -200,14 +216,13 @@ function FileCard({
         {open ? (
           <Pressable
             testID="bot-file-open"
-            style={({ pressed }) => [styles.open, pressed && pressedStyle]}
+            style={({ pressed }) => [styles.action, pressed && pressedStyle]}
             accessibilityRole="button"
             accessibilityLabel={`${openLabel}: ${name}`}
+            hitSlop={4}
             onPress={open}
           >
-            <Text style={styles.openText} numberOfLines={1}>
-              {openLabel}
-            </Text>
+            <Eye size={20} color={colors.textSecondary} strokeWidth={2} />
           </Pressable>
         ) : null}
         {paused ? (

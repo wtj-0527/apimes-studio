@@ -3217,7 +3217,12 @@
       "opening": "正在打开 PDF…",
       "updateRequired": "更新 APIMes Mobile 才能打开 PDF",
       "needsNewerOrca": "打开 PDF 需要更新的版本。",
-      "noViewer": "此手机上没有能打开 PDF 的应用"
+      "noViewer": "此手机上没有能打开 PDF 的应用",
+      "encrypted": "此 PDF 有密码保护，无法在这里显示。",
+      "damaged": "此 PDF 已损坏或不完整。",
+      "renderFailed": "手机无法显示此 PDF 的内容。",
+      "pageFailed": "无法显示此页",
+      "position": "第 {{page}} 页，共 {{count}} 页"
     },
     "documentPreview": {
       "openFailed": "无法打开此文档",

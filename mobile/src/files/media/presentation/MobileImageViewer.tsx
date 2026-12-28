@@ -5,7 +5,6 @@ import {
   Easing,
   Modal,
   Platform,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -14,11 +13,12 @@ import {
 } from 'react-native'
 import { ChevronLeft, ChevronRight, ImageOff, X } from '../../../components/icons/app-icons'
 import { useWindowSafeAreaInsets } from '../../../layout/side-safe-area'
-import { feedback, radii, spacing, typography } from '../../../theme/mobile-theme'
+import { spacing, typography } from '../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../theme/themed-styles'
 import { useMobileColors } from '../../../theme/use-mobile-color-scheme'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import type { PanZoomSize } from '../../../../../src/shared/document-preview/pan-zoom-view'
+import { VIEWER_BUTTON_SIZE, ViewerButton, viewerButtonStylesSheet } from './ViewerButton'
 import { MobilePanZoomImage } from './MobilePanZoomImage'
 import { REDUCED_MOTION_FADE_MS, SHEET_CURVE } from '../../../components/motion/sheet-motion-values'
 import { useReduceMotion } from '../../../platform/accessibility/use-reduced-motion'
@@ -27,8 +27,6 @@ import { useBackClaim } from '../../../navigation/use-back-claim'
 const VIEWER_EASING = Easing.bezier(...SHEET_CURVE)
 const VIEWER_OPEN_MS = 250
 const VIEWER_CLOSE_MS = 200
-// Page Pressables ignore hitSlop, so each round button is itself the 44pt target.
-const BUTTON_SIZE = 44
 // A cached image loads within a frame or two; only a real wait shows the spinner.
 const LOADING_DELAY_MS = 250
 
@@ -76,14 +74,15 @@ export function MobileImageViewer({
 }): React.JSX.Element {
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
+  const buttonStyles = useThemedStyles(viewerButtonStylesSheet)
   const t = useMobileTranslation()
   const insets = useWindowSafeAreaInsets()
   const controlsTop = insets.top + spacing.sm
   const stepping = onPrevious !== undefined || onNext !== undefined
   const contentInsets = useMemo(
     () => ({
-      top: controlsTop + BUTTON_SIZE + spacing.sm,
-      topCornerWidth: stepping ? spacing.lg + 2 * (BUTTON_SIZE + spacing.sm) : 0,
+      top: controlsTop + VIEWER_BUTTON_SIZE + spacing.sm,
+      topCornerWidth: stepping ? spacing.lg + 2 * (VIEWER_BUTTON_SIZE + spacing.sm) : 0,
       right: insets.right,
       bottom: insets.bottom,
       left: insets.left
@@ -144,43 +143,41 @@ export function MobileImageViewer({
         </Animated.View>
         {stepping ? (
           <>
-            <StepButton
+            <ViewerButton
               icon={ChevronLeft}
               label={t('chat.nativeChatImageViewer.previousImage', 'Previous image')}
               onPress={onPrevious ?? null}
-              style={{ top: controlsTop, left: insets.left + spacing.lg }}
+              style={[styles.floating, { top: controlsTop, left: insets.left + spacing.lg }]}
             />
-            <StepButton
+            <ViewerButton
               icon={ChevronRight}
               label={t('chat.nativeChatImageViewer.nextImage', 'Next image')}
               onPress={onNext ?? null}
-              style={{
-                top: controlsTop,
-                left: insets.left + spacing.lg + BUTTON_SIZE + spacing.sm
-              }}
+              style={[
+                styles.floating,
+                {
+                  top: controlsTop,
+                  left: insets.left + spacing.lg + VIEWER_BUTTON_SIZE + spacing.sm
+                }
+              ]}
             />
           </>
         ) : null}
-        <Pressable
-          style={({ pressed }) => [
-            styles.close,
-            { top: controlsTop, right: insets.right + spacing.lg },
-            pressed && { opacity: feedback.pressedOpacity }
-          ]}
+        <ViewerButton
+          icon={X}
+          label={t('chat.nativeChatImageViewer.closeImage', 'Close image')}
           onPress={close}
-          accessibilityRole="button"
-          accessibilityLabel={t('chat.nativeChatImageViewer.closeImage', 'Close image')}
-        >
-          <X size={22} color={colors.textPrimary} strokeWidth={2} />
-        </Pressable>
+          style={[styles.floating, { top: controlsTop, right: insets.right + spacing.lg }]}
+        />
         {Actions && uri && state === 'loaded' ? (
           <Actions
             uri={uri}
             buttonStyle={[
-              styles.close,
+              buttonStyles.button,
+              styles.floating,
               {
                 top: controlsTop,
-                right: insets.right + spacing.lg + BUTTON_SIZE + spacing.sm
+                right: insets.right + spacing.lg + VIEWER_BUTTON_SIZE + spacing.sm
               }
             ]}
             toastInset={insets.bottom}
@@ -188,38 +185,6 @@ export function MobileImageViewer({
         ) : null}
       </Animated.View>
     </Modal>
-  )
-}
-
-function StepButton({
-  icon: Icon,
-  label,
-  onPress,
-  style
-}: {
-  icon: typeof ChevronLeft
-  label: string
-  onPress: (() => void) | null
-  style: ViewStyle
-}): React.JSX.Element {
-  const colors = useMobileColors()
-  const styles = useThemedStyles(stylesSheet)
-  return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.close,
-        style,
-        !onPress && { opacity: feedback.disabledOpacity },
-        pressed && { opacity: feedback.pressedOpacity }
-      ]}
-      onPress={onPress ?? undefined}
-      disabled={!onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !onPress }}
-    >
-      <Icon size={22} color={colors.textPrimary} strokeWidth={2} />
-    </Pressable>
   )
 }
 
@@ -314,13 +279,5 @@ const stylesSheet = themedStyleSheet((colors) => ({
     fontSize: typography.bodySize,
     color: colors.textSecondary
   },
-  close: {
-    position: 'absolute',
-    width: BUTTON_SIZE,
-    height: BUTTON_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.pill,
-    backgroundColor: colors.bgRaised
-  }
+  floating: { position: 'absolute' }
 }))

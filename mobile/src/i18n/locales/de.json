@@ -3283,7 +3283,12 @@
       "opening": "PDF wird geöffnet…",
       "updateRequired": "APIMes Mobile aktualisieren, um PDFs zu öffnen",
       "needsNewerOrca": "Das Öffnen von PDFs erfordert eine neuere Version.",
-      "noViewer": "Keine App auf diesem Telefon kann PDFs öffnen"
+      "noViewer": "Keine App auf diesem Telefon kann PDFs öffnen",
+      "encrypted": "Diese PDF ist passwortgeschützt und kann hier nicht angezeigt werden.",
+      "damaged": "Diese PDF ist beschädigt oder unvollständig.",
+      "renderFailed": "Dieses Telefon konnte die PDF nicht darstellen.",
+      "pageFailed": "Seite kann nicht angezeigt werden",
+      "position": "Seite {{page}} von {{count}}"
     },
     "documentPreview": {
       "openFailed": "Dieses Dokument konnte nicht geöffnet werden",

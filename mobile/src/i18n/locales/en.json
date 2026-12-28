@@ -2947,7 +2947,12 @@
       "opening": "Opening PDF...",
       "open": "Open PDF",
       "needsNewerOrca": "Opening PDFs needs a newer version.",
-      "noViewer": "No app on this phone can open PDFs"
+      "noViewer": "No app on this phone can open PDFs",
+      "encrypted": "This PDF is password-protected, so it can’t be shown here.",
+      "damaged": "This PDF is damaged or incomplete.",
+      "renderFailed": "This phone couldn’t draw the PDF.",
+      "pageFailed": "Couldn’t show this page",
+      "position": "Page {{page}} of {{count}}"
     },
     "documentPreview": {
       "openFailed": "Unable to open this document",

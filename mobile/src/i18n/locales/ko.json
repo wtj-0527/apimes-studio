@@ -3276,7 +3276,12 @@
       "opening": "PDF 여는 중…",
       "updateRequired": "PDF를 열려면 APIMes 모바일을 업데이트하세요.",
       "needsNewerOrca": "PDF를 열려면 더 최신 버전이 필요합니다.",
-      "noViewer": "이 휴대폰에 PDF를 열 수 있는 앱이 없습니다."
+      "noViewer": "이 휴대폰에 PDF를 열 수 있는 앱이 없습니다.",
+      "encrypted": "이 PDF는 암호로 보호되어 있어 여기에서 표시할 수 없습니다.",
+      "damaged": "이 PDF는 손상되었거나 불완전합니다.",
+      "renderFailed": "이 휴대폰에서 PDF 내용을 표시하지 못했습니다.",
+      "pageFailed": "이 페이지를 표시할 수 없음",
+      "position": "{{count}}페이지 중 {{page}}페이지"
     },
     "documentPreview": {
       "openFailed": "이 문서를 열 수 없습니다.",

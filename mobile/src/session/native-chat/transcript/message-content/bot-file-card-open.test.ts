@@ -7,7 +7,7 @@ import { MobileBotFileCard } from './MobileBotFileCard'
 
 const phone = vi.hoisted(() => {
   const openedOutside: unknown[] = []
-  return { saved: true, missing: false, openedOutside }
+  return { saved: true, missing: false, openedOutside, pdfInApp: false, pdfRefused: false }
 })
 vi.mock('react-native', () => ({
   Platform: { OS: 'android' },
@@ -18,6 +18,7 @@ vi.mock('react-native', () => ({
 }))
 vi.mock('../../../../components/icons/app-icons', () => ({
   Download: 'Icon',
+  Eye: 'Icon',
   FolderOpen: 'Icon',
   Play: 'Icon',
   RotateCw: 'Icon',
@@ -47,6 +48,27 @@ const sharer = {
 }
 vi.mock('../../../../platform/file-sharing/file-sharer', () => ({ useFileSharer: () => sharer }))
 
+vi.mock('expo-router', () => ({ useFocusEffect: () => {} }))
+vi.mock('../../../../mobile-web-shell/bridge/page-lifecycle/bridge-app-inactive', () => ({
+  onPageAppInactive: () => () => {}
+}))
+const viewed: unknown[] = []
+const opener = {
+  showsInApp: async () => phone.pdfInApp,
+  asksElsewhere: true,
+  closed: async () => false,
+  cancel: () => {},
+  open: async (file: unknown) => {
+    if (phone.pdfRefused) {
+      throw new Error('This PDF is damaged or incomplete.')
+    }
+    viewed.push(file)
+  }
+}
+vi.mock('../../../../platform/document-viewing/document-opener', () => ({
+  useDocumentOpener: () => opener
+}))
+
 const stored = (name: string) =>
   `/data/agent-session-attachments/11111111-1111-4111-8111-111111111111/${name}`
 
@@ -73,7 +95,11 @@ async function tap(name: string, saved: boolean) {
   const went = async (button: typeof open) => {
     previewed.length = 0
     phone.openedOutside.length = 0
+    viewed.length = 0
     await act(async () => button?.props.onPress?.())
+    if (viewed.length) {
+      return 'viewer'
+    }
     return previewed[0] === path ? 'preview' : phone.openedOutside.length ? 'other app' : null
   }
   const result = { card: await went(card), open: open ? await went(open) : 'no button' }
@@ -90,6 +116,16 @@ it('opens a file this app can show in this app, before and after it is saved', a
   expect(await tap('paper.pdf', true)).toEqual({ card: 'preview', open: 'other app' })
   expect(await tap('files.zip', true)).toEqual({ card: 'other app', open: 'other app' })
   expect(await tap('app.apk', true)).toEqual({ card: 'other app', open: 'no button' })
+})
+
+it('opens a PDF in the viewer where the phone app has one, and its reason page when that fails', async () => {
+  phone.pdfInApp = true
+  expect(await tap('paper.pdf', false)).toEqual({ card: 'viewer', open: 'viewer' })
+  expect(await tap('paper.pdf', true)).toEqual({ card: 'viewer', open: 'viewer' })
+  phone.pdfRefused = true
+  expect(await tap('paper.pdf', true)).toEqual({ card: 'preview', open: 'preview' })
+  phone.pdfRefused = false
+  phone.pdfInApp = false
 })
 
 it('offers a saved file that was moved or deleted as a download again', async () => {
