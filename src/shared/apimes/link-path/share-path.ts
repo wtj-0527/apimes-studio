@@ -1,3 +1,4 @@
+import { sharedAgentPool } from './desktop-budget'
 import { DesktopDelivery, type Payload } from './desktop-delivery'
 import { DesktopPath } from './desktop-path'
 import { CarrierClosed, type Carrier } from './desktop-path-types'
@@ -11,6 +12,9 @@ const TICK_MS = 4_000
 /** A Relay link silent this long no longer vouches for the direct one. */
 export const RELAY_SILENCE_MS = 20_000
 const RELAY_QUEUE = 65_536
+// The other end says it moved as soon as it has, on a relay link that had just answered.
+const UNMOVED_DIRECT_MS = 8_000
+const UNMOVED_MS = 28_000
 
 export type ShareControl =
   | { t: 'open' }
@@ -45,17 +49,18 @@ export class SharePath {
   delivery?: DesktopDelivery
   private moved = false
   private peerMoved = false
-  // Numbered messages that overtook what the other end had already put on the Relay link.
-  private held: Payload[] = []
   private relayCount = 0
   private relayCarrier?: Carrier
   private heardAt = performance.now()
   private aliveAt = 0
   private timer?: ReturnType<typeof setInterval>
+  private unmoved?: ReturnType<typeof setTimeout>
   private closed = false
 
   constructor(
     private readonly side: 'host' | 'device',
+    /** Who is at the other end: what waits for one person never takes another's room. */
+    private readonly person: string,
     private readonly relay: RelayLink,
     private readonly hooks: Hooks
   ) {}
@@ -81,14 +86,10 @@ export class SharePath {
     }
     const delivery = new DesktopDelivery(
       this.side,
-      (body) => {
-        if (this.peerMoved) {
-          this.hooks.deliver(body)
-        } else {
-          this.held.push(body)
-        }
-      },
-      () => this.hooks.fail('delivery_failed')
+      (body) => this.hooks.deliver(body),
+      () => this.hooks.fail('delivery_failed'),
+      // Numbered messages can overtake what the other end had already put on the Relay link.
+      { pool: sharedAgentPool(this.person), hold: !this.peerMoved }
     )
     this.delivery = delivery
     this.path = new DesktopPath(this.side, 'share', key, delivery, {
@@ -98,6 +99,7 @@ export class SharePath {
         if (!this.moved) {
           this.control({ t: 'moved' })
           this.moved = true
+          this.awaitMoved()
         }
         this.watch()
         this.hooks.route(carrier.route)
@@ -141,9 +143,8 @@ export class SharePath {
     const message: ShareControl = JSON.parse(text.slice(1))
     if (message.t === 'moved') {
       this.peerMoved = true
-      for (const body of this.held.splice(0)) {
-        this.hooks.deliver(body)
-      }
+      clearTimeout(this.unmoved)
+      this.delivery?.release()
     } else if (message.t === 'alive' && this.side === 'host') {
       this.control(message)
     }
@@ -201,6 +202,16 @@ export class SharePath {
     this.path?.restrict(['relay'])
   }
 
+  private awaitMoved() {
+    if (this.peerMoved) {
+      return
+    }
+    this.unmoved = setTimeout(() => {
+      this.dropDirect()
+      this.unmoved = setTimeout(() => this.hooks.fail('unmoved'), UNMOVED_MS - UNMOVED_DIRECT_MS)
+    }, UNMOVED_DIRECT_MS)
+  }
+
   // A closed Relay link ends everything at once; this finds one that only went quiet.
   private watch() {
     this.timer ??= setInterval(() => {
@@ -224,7 +235,7 @@ export class SharePath {
     }
     this.closed = true
     clearInterval(this.timer)
-    this.held = []
+    clearTimeout(this.unmoved)
     this.path?.close()
   }
 }

@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { sharedAgentPool } from '#shared/apimes/link-path/desktop-budget'
 import { DesktopDelivery } from '#shared/apimes/link-path/desktop-delivery'
 import { desktopReplies } from '#shared/apimes/link-path/desktop-reply'
 
@@ -8,11 +9,12 @@ afterEach(() => {
     delivery.close()
   }
 })
-function host() {
+function host(teammate?: string) {
   const delivery = new DesktopDelivery(
     'host',
     () => {},
-    () => {}
+    () => {},
+    { pool: teammate ? sharedAgentPool(teammate) : undefined }
   )
   open.push(delivery)
   return delivery
@@ -48,4 +50,52 @@ it('keeps room for replies when other sessions have filled the process', () => {
   }
   expect(overflow).not.toHaveBeenCalled()
   expect(sessions.reduce((sum, delivery) => sum + delivery.bytes, 0)).toBeLessThan(24 * 1024 * 1024)
+})
+
+const MB = 1024 * 1024
+const fill = (delivery: DesktopDelivery) => {
+  while (delivery.send('x'.repeat(4096))) {}
+}
+/** Takes the first piece of a message of `size` bytes, and never the rest. */
+const start = (delivery: DesktopDelivery, size: number) => {
+  delivery.attach(
+    0,
+    () => {},
+    () => false
+  )
+  const data = Buffer.alloc(8192).toString('base64')
+  delivery.receive({ seq: 1, kind: 'binary', size, offset: 0, data })
+}
+
+it('leaves the owner’s own computers their room, whatever teammates leave waiting', () => {
+  const teammates = ['ann', 'bob', 'cat', 'dan', 'eve', 'fay']
+  for (const name of teammates) {
+    fill(host(name))
+    try {
+      start(host(name), 8 * MB)
+    } catch {}
+  }
+  const own = host()
+  expect(own.send('x'.repeat(4 * MB))).toBe(true)
+  expect(() => start(own, 4 * MB)).not.toThrow()
+})
+
+it('bounds one teammate on however many links, and still answers the others', () => {
+  const links = Array.from({ length: 4 }, () => host('ann'))
+  links.forEach(fill)
+  expect(links.reduce((sum, { bytes }) => sum + bytes, 0)).toBeLessThanOrEqual(8 * MB)
+  start(links[0]!, 8 * MB)
+  expect(() => start(links[1]!, 8 * MB)).toThrow('desktop_overflow')
+  fill(host('bob'))
+  expect(host('cat').send('x'.repeat(4 * MB))).toBe(true)
+})
+
+it('keeps a slow teammate connected when others have filled all that teammates share', () => {
+  ;['ann', 'bob', 'cat', 'dan'].map((name) => fill(host(name)))
+  const overflow = vi.fn()
+  const slow = host('eve')
+  for (let i = 0; i < 256; i++) {
+    desktopReplies(slow, call, overflow).text(answer)
+  }
+  expect(overflow).not.toHaveBeenCalled()
 })

@@ -1,4 +1,5 @@
 import type { DesktopRoute } from '#shared/apimes/desktop-remote'
+import { DirectPlaces } from '#shared/apimes/link-path/direct-places'
 import type { ShareDirect } from '#shared/apimes/link-path/share-path-client'
 import { desktopLinks } from '../../apimes/desktop-remote/desktop-links'
 import {
@@ -6,6 +7,7 @@ import {
   loadP2pDiagnosticsPort
 } from '../../apimes/p2p/p2p-diagnostics-port'
 
+const places = new DirectPlaces(4)
 const routes = new Map<string, DesktopRoute>()
 const listeners = new Set<(environmentId: string) => void>()
 
@@ -24,6 +26,7 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
     return undefined
   }
   return {
+    places,
     dial: async (...args) => {
       const port = await loadP2pDiagnosticsPort()
       if (!port?.share) {

@@ -10,6 +10,7 @@ import { socketCarrier } from './desktop-carrier'
 import type { Payload } from './desktop-delivery'
 import { resumeSecret } from './desktop-path-proof'
 import type { Carrier } from './desktop-path-types'
+import type { DirectPlaces } from './direct-places'
 import { SharePath, type ShareControl } from './share-path'
 
 /** Opens a channel to the host with an offer that `negotiate` answers. Rejects when it can't. */
@@ -22,6 +23,8 @@ export type ShareDirectDial = (
 
 export type ShareDirect = {
   dial: ShareDirectDial
+  /** Shared by every link of this device; one that finds none free stays on the relay until one is. */
+  places?: DirectPlaces
   /** False while the app is in the background: no new route, and any open one ends. */
   allowed?: () => boolean
   onAllowed?: (listener: () => void) => () => void
@@ -32,7 +35,7 @@ type Options = {
   platform: RelayClientPlatform
   hostPublicKeyB64: string
   credential: PairedE2EEClientCredential
-  relay: ConstructorParameters<typeof SharePath>[1]
+  relay: ConstructorParameters<typeof SharePath>[2]
   direct: ShareDirect
   deliver: (body: Payload) => void
   fail: (error: Error) => void
@@ -43,6 +46,7 @@ const SIGN_IN_MS = 12_000
 const FIRST_RETRY_MS = 2_000
 const LONGEST_RETRY_MS = 120_000
 const HELD_MS = 60_000
+const DRAIN_MS = 20_000
 // A direct route takes a hidden window at each end, so only a share in use gets one.
 const USED_MS = 60_000
 const IDLE_MS = 10 * 60_000
@@ -70,13 +74,14 @@ export class SharePathClient {
   private usedAt = -Infinity
   private answer?: { n: number; settle: (sdp: string | null) => void }
   private check?: { id: string; settle: () => void }
+  private drained?: () => void
   private retry?: ReturnType<typeof setTimeout>
   private fallback?: ReturnType<typeof setTimeout>
   private idle?: ReturnType<typeof setTimeout>
   private lan = false
 
   constructor(private readonly options: Options) {
-    this.share = new SharePath('device', options.relay, {
+    this.share = new SharePath('device', options.hostPublicKeyB64, options.relay, {
       deliver: (body) => {
         if (typeof body !== 'string' || body.length > 4096) {
           this.used()
@@ -139,6 +144,7 @@ export class SharePathClient {
     clearTimeout(this.fallback)
     clearTimeout(this.idle)
     this.stopFollowing?.()
+    this.options.direct.places?.leave(this.placeFreed)
     this.answer?.settle(null)
     this.share.close()
     this.options.direct.onRoute?.(undefined)
@@ -167,6 +173,8 @@ export class SharePathClient {
       this.share.dropDirect()
     } else if (message.t === 'answer' && message.n === this.answer?.n) {
       this.answer.settle(message.sdp)
+    } else if (message.t === 'alive') {
+      this.drained?.()
     } else if (message.t === 'moved') {
       // The host may have moved on a route that died before this end saw it.
       this.returnToRelay()
@@ -205,8 +213,15 @@ export class SharePathClient {
     this.retry = setTimeout(() => void this.upgrade(), wait + Math.random() * 250)
   }
 
+  private readonly placeFreed = () => this.plan()
+
   private async upgrade() {
     if (!this.wanted || this.dialing || performance.now() - this.usedAt > USED_MS) {
+      return
+    }
+    const { places } = this.options.direct
+    const release = places?.take(this.placeFreed)
+    if (release === null) {
       return
     }
     this.dialing = true
@@ -222,8 +237,12 @@ export class SharePathClient {
           }
         }
       )
+      if (release) {
+        socket.on('close', release)
+      }
       const carrier = await this.signIn(socket)
       await this.verify(carrier)
+      await this.relayDrained()
       for (
         let i = 0;
         i < 600 && this.share.path?.active && this.share.delivery?.transferring;
@@ -248,11 +267,22 @@ export class SharePathClient {
     } catch {
       this.failures++
       socket?.close()
+      release?.()
     } finally {
       this.dialing = false
       this.returnToRelay()
       this.plan()
     }
+  }
+
+  /** Each end's word that it moved goes behind what the relay link still holds, so not while it lags. */
+  private async relayDrained() {
+    if (this.share.numbered) {
+      return
+    }
+    const answered = new Promise<void>((resolve) => (this.drained = resolve))
+    this.share.control({ t: 'alive' })
+    await within(DRAIN_MS, answered, 'relay busy')
   }
 
   /** Only a route that lasts clears the wait before the next try; one nobody uses is let go. */

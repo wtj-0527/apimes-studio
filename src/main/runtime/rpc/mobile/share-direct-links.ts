@@ -10,7 +10,10 @@ import {
   type ShareControl
 } from '#shared/apimes/link-path/share-path'
 import type { PeerSocket } from '#shared/apimes/p2p/peer-socket'
-import { loadP2pDiagnosticsPort } from '../../../apimes/p2p/p2p-diagnostics-port'
+import {
+  hasP2pDiagnosticsPort,
+  loadP2pDiagnosticsPort
+} from '../../../apimes/p2p/p2p-diagnostics-port'
 import type { ShareDirectPermits } from '../../../bots/team-share/share-direct-permits'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 import type { E2EEChannel } from './e2ee/e2ee-channel'
@@ -24,12 +27,22 @@ import { attachPeer, type SessionSocket } from './peer-session'
 
 /** Beside the owner's own phones, which have 8 of their own. */
 const MAX_SHARE_PEERS = 8
+const MAX_PEERS_EACH = 3
 const MAX_OFFERS = 4
 const OFFER_REFILL_MS = 30_000
 const CANDIDATE_MS = 30_000
 
-const peers = new Map<string, PeerSocket>()
+const peers = new Map<string, { peer: PeerSocket; accountId: string }>()
 const offers = new Map<string, { left: number; at: number }>()
+
+/** Whether another device of `accountId` would be one too many; one that has a place keeps it. */
+function full(deviceId: string, accountId: string): boolean {
+  const others = [...peers].filter(([id]) => id !== deviceId)
+  return (
+    others.length >= MAX_SHARE_PEERS ||
+    others.filter(([, held]) => held.accountId === accountId).length >= MAX_PEERS_EACH
+  )
+}
 
 // Kept past the connection: dialing the relay again must not refill it.
 function takeOffer(deviceId: string): boolean {
@@ -74,6 +87,7 @@ class ShareLink {
       clientCapabilities.some((name) => name === SHARE_DIRECT_CAPABILITY)
     this.share = new SharePath(
       'host',
+      socket.device.botShare!.accountId,
       {
         send: (text) => channel.sendText(text),
         transcript: () => socket.transcriptHashB64,
@@ -92,7 +106,11 @@ class ShareLink {
       }
     )
     // After this sign-in's own reply, which must come first.
-    this.stopFollowing = host.permits.follow(socket.device.botShare!, () => void this.follow())
+    this.stopFollowing = host.permits.follow(
+      socket.device.botShare!,
+      () => void this.follow(),
+      this.takesDirect && hasP2pDiagnosticsPort()
+    )
   }
 
   private get permitted() {
@@ -129,7 +147,8 @@ class ShareLink {
   }
 
   private async negotiate(key: string, sdp: string): Promise<string | null> {
-    const { deviceId } = this.socket.device
+    const { deviceId, botShare } = this.socket.device
+    const { accountId } = botShare!
     if (
       !this.permitted ||
       this.answering ||
@@ -144,21 +163,20 @@ class ShareLink {
     this.answering = true
     try {
       const port = await loadP2pDiagnosticsPort()
-      const full = () => peers.size - Number(peers.has(deviceId)) >= MAX_SHARE_PEERS
-      if (!port?.share || !this.permitted || full()) {
+      if (!port?.share || !this.permitted || full(deviceId, accountId)) {
         return null
       }
       this.key = key
       this.share.start(key)
       const answer = await port.share.answer(sdp, (peer) => {
-        if (!this.permitted || full()) {
+        if (!this.permitted || full(deviceId, accountId)) {
           throw new Error('Session expired')
         }
-        peers.get(deviceId)?.close()
-        peers.set(deviceId, peer)
+        peers.get(deviceId)?.peer.close()
+        peers.set(deviceId, { peer, accountId })
         this.peer = peer
         const closed = () => {
-          if (peers.get(deviceId) === peer) {
+          if (peers.get(deviceId)?.peer === peer) {
             peers.delete(deviceId)
           }
         }

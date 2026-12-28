@@ -4,11 +4,12 @@ const isOverlay = (address: string) =>
 
 /**
  * A description without the addresses of VPNs and virtual networks: a teammate may learn where this
- * device is reached, not what private networks it is on.
+ * device is reached, not what private networks it is on. `own`: which of this device's own addresses
+ * are on real network hardware, where it can tell.
  */
 export function withoutVirtualCandidates(
   sdp: string,
-  virtual: ReadonlySet<string> = new Set()
+  own: ReadonlySet<string> | 'all' | 'none' = 'all'
 ): string {
   const lines = sdp.split(/\r?\n/)
   const kept = lines.flatMap((line) => {
@@ -24,10 +25,11 @@ export function withoutVirtualCandidates(
     const type = fields[fields.indexOf('typ') + 1]
     const related = fields[fields.indexOf('raddr') + 1]?.toLowerCase() ?? ''
     // A public address in 100.64/10 is a carrier's, so only this device's own are overlay ones.
-    if (virtual.has(address) || (type === 'host' && isOverlay(address))) {
+    const from = type === 'host' ? address : related
+    if (isOverlay(from) || (typeof own === 'object' && !own.has(from))) {
       return []
     }
-    if (type !== 'host' && (virtual.has(related) || isOverlay(related))) {
+    if (type === 'host' && own === 'none') {
       return []
     }
     return [line.replace(/ raddr \S+ rport \d+/, ' raddr 0.0.0.0 rport 9')]

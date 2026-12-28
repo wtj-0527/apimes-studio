@@ -1,7 +1,7 @@
 import type { ShareDirectDial } from '#shared/apimes/link-path/share-path-client'
 import { withoutVirtualCandidates } from '#shared/apimes/p2p/direct-candidates'
 import type { PeerSocket } from '#shared/apimes/p2p/peer-socket'
-import { virtualAddresses } from '../apimes/p2p/virtual-addresses'
+import { hardwareAddresses } from '../apimes/p2p/hardware-addresses'
 import { answerPeer } from './electron-peer-session'
 
 const OPEN_MS = 20_000
@@ -14,7 +14,7 @@ export async function answerSharePeer(offer: string, attach: (socket: PeerSocket
     undefined,
     true
   )
-  return withoutVirtualCandidates(answer, virtualAddresses())
+  return withoutVirtualCandidates(answer, await hardwareAddresses())
 }
 
 export const dialSharePeer: ShareDirectDial = async (negotiate, signal, onLan) => {
@@ -38,7 +38,7 @@ export const dialSharePeer: ShareDirectDial = async (negotiate, signal, onLan) =
         })
       },
       undefined,
-      (offer) => negotiate(withoutVirtualCandidates(offer, virtualAddresses())),
+      async (offer) => negotiate(withoutVirtualCandidates(offer, await hardwareAddresses())),
       true,
       onLan
     ).catch(reject)

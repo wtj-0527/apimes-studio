@@ -5,15 +5,67 @@ const processLimit = 32 * 1024 * 1024
 // Kept for short replies, so that a backlog of events cannot cost a request its answer.
 const replyReserve = 1024 * 1024
 const queueLimit = processLimit - receiveLimit
+
+/** What sessions that share a limit hold between them. */
+export type BudgetPool = {
+  fits: (bytes: number, reserved: boolean) => boolean
+  takes: (bytes: number) => boolean
+  add: (sending: number, receiving: number) => void
+}
+
 let retained = 0
 let queued = 0
-
 // Sending and receiving are counted apart, and sending always leaves room to finish one message
 // that a peer has already started. Sharing one limit made two full queues refuse each other.
+const ownComputers: BudgetPool = {
+  fits: (bytes, reserved) =>
+    queued + bytes <= queueLimit - (reserved ? 0 : 2 * replyReserve) &&
+    retained + bytes <= processLimit,
+  takes: (bytes) => retained + bytes <= processLimit,
+  add: (sending, receiving) => {
+    queued += sending
+    retained += sending + receiving
+  }
+}
+
+const personSending = 8 * 1024 * 1024
+const personReceiving = 12 * 1024 * 1024
+const people = 3
+type Held = { sending: number; receiving: number }
+const everyone: Held = { sending: 0, receiving: 0 }
+const persons = new Map<string, Held>()
+
+/** For links between two accounts: apart from the user's own computers, and bounded for each person. */
+export function sharedAgentPool(person: string): BudgetPool {
+  const held = () => persons.get(person) ?? { sending: 0, receiving: 0 }
+  return {
+    // Short replies need no room in what others may have filled.
+    fits: (bytes, reserved) =>
+      held().sending + bytes <= personSending + (reserved ? replyReserve : 0) &&
+      (reserved || everyone.sending + bytes <= people * personSending),
+    takes: (bytes) =>
+      held().receiving + bytes <= personReceiving &&
+      everyone.receiving + bytes <= people * personReceiving,
+    add: (sending, receiving) => {
+      const now = held()
+      now.sending += sending
+      now.receiving += receiving
+      everyone.sending += sending
+      everyone.receiving += receiving
+      if (now.sending || now.receiving) {
+        persons.set(person, now)
+      } else {
+        persons.delete(person)
+      }
+    }
+  }
+}
+
 export class DesktopBudget {
   private out = 0
   private in = 0
   private paused = false
+  constructor(private readonly pool: BudgetPool = ownComputers) {}
   get sending() {
     return this.out
   }
@@ -23,14 +75,12 @@ export class DesktopBudget {
   fits(bytes: number, reserved: boolean) {
     return (
       this.out + bytes <= sessionLimit + (reserved ? replyReserve : 0) &&
-      queued + bytes <= queueLimit - (reserved ? 0 : 2 * replyReserve) &&
-      retained + bytes <= processLimit
+      this.pool.fits(bytes, reserved)
     )
   }
   send(delta: number) {
     this.out += delta
-    queued += delta
-    retained += delta
+    this.pool.add(delta, 0)
     if (this.out >= sessionLimit * 0.75) {
       this.paused = true
     }
@@ -39,11 +89,11 @@ export class DesktopBudget {
     }
   }
   receive(delta: number) {
-    if (delta > 0 && (this.in + delta > receiveLimit || retained + delta > processLimit)) {
+    if (delta > 0 && (this.in + delta > receiveLimit || !this.pool.takes(delta))) {
       throw new Error('desktop_overflow')
     }
     this.in += delta
-    retained += delta
+    this.pool.add(0, delta)
   }
   clear() {
     this.send(-this.out)

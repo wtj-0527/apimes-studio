@@ -15,7 +15,9 @@ it('tells a teammate no VPN or virtual address, not even as where a public one c
     'a=end-of-candidates',
     ''
   ].join('\r\n')
-  expect(withoutVirtualCandidates(sdp, new Set(['10.8.0.2'])).split('\r\n')).toEqual([
+  expect(
+    withoutVirtualCandidates(sdp, new Set(['192.168.1.5', '100.101.2.3'])).split('\r\n')
+  ).toEqual([
     'v=0',
     'c=IN IP4 0.0.0.0',
     'a=candidate:1 1 udp 2122 192.168.1.5 5000 typ host generation 0',

@@ -1,4 +1,5 @@
 import { BotSharePhoneCredentialOutbox } from '../../../../bots/team-share/bot-share-phone-credentials'
+import { desktopLinks } from '../../../../apimes/desktop-remote/desktop-links'
 import { ShareDirectPermits } from '../../../../bots/team-share/share-direct-permits'
 import { teamSharingOn } from '../../../../bots/team-share/team-sharing-switch'
 import { forgetPairedDeviceBrowserTabs } from '../../../browser/client-pages/client-hosted-browser-tab-records'
@@ -111,7 +112,12 @@ export function createPairingParts(host: PairingPartsHost) {
   const shareDirect = new ShareDirectPermits({
     cloud: () => runtime.getConnectorCloud(),
     shareIdOf,
-    end: (accountId) => sockets.close(({ device }) => device.botShare?.accountId === accountId)
+    end: (accountId) => sockets.close(({ device }) => device.botShare?.accountId === accountId),
+    allowed: () => desktopLinks.allowsPeer?.() ?? true,
+    onAllowed: (listener) => {
+      desktopLinks.peerSwitched.add(listener)
+      return () => void desktopLinks.peerSwitched.delete(listener)
+    }
   })
   const teammateDevices = new TeammateDevices({
     store: () => identity.botShareDevices,

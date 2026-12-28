@@ -7,6 +7,8 @@ import {
 import type { BotShareGrant } from '../../runtime/rpc/server/pairing/bot-share-device-store'
 
 const ASK_MS = 10_000
+// Where nobody could go direct, only an account that is gone is looked for: still inside 30 seconds.
+const ASK_IDLE_MS = 20_000
 // A teammate's Orca that connects again and again can't use up the owner's calls.
 const ASK_GAP_MS = 1_000
 const ASK_TIMEOUT_MS = 8_000
@@ -21,7 +23,7 @@ type Cloud = {
     options: { method: 'POST'; timeoutMs: number }
   ) => Promise<{ ok: true; value: ConnectorSharePermits } | { ok: false }>
 }
-type Follower = { grant: BotShareGrant; changed: () => void }
+type Follower = { grant: BotShareGrant; changed: () => void; direct: boolean }
 
 /**
  * Whether each connected teammate may be reached without the relay now, asked of the cloud while they
@@ -38,6 +40,8 @@ export class ShareDirectPermits {
   private askedAt = -Infinity
   private dueAt = Infinity
   private again = false
+  private unanswered = false
+  private stopWatching?: () => void
 
   constructor(
     private readonly host: {
@@ -45,17 +49,28 @@ export class ShareDirectPermits {
       shareIdOf: (grant: BotShareGrant) => string | null
       /** Closes every connection of a teammate whose account is gone. */
       end: (accountId: string) => void
+      /** Whether the owner allows direct routes on this computer; it may change at any time. */
+      allowed?: () => boolean
+      onAllowed?: (listener: () => void) => () => void
     }
   ) {}
 
+  private get allowed(): boolean {
+    return this.host.allowed?.() !== false
+  }
+
   permitted(grant: BotShareGrant): boolean {
-    const shareId = this.host.shareIdOf(grant)
+    const shareId = this.allowed ? this.host.shareIdOf(grant) : null
     return shareId !== null && (this.until.get(shareId) ?? 0) > performance.now()
   }
 
-  /** Asks about `grant` for as long as it is followed; `changed` may mean more or less is permitted. */
-  follow(grant: BotShareGrant, changed: () => void): () => void {
-    const follower = { grant, changed }
+  /**
+   * Asks about `grant` for as long as it is followed; `changed` may mean more or less is permitted.
+   * `direct`: whether both ends could go direct at all.
+   */
+  follow(grant: BotShareGrant, changed: () => void, direct: boolean): () => void {
+    const follower = { grant, changed, direct }
+    this.stopWatching ??= this.host.onAllowed?.(() => this.tell())
     this.followers.add(follower)
     if (this.gone.has(grant.accountId)) {
       // After the sign-in that is under way.
@@ -69,6 +84,8 @@ export class ShareDirectPermits {
         if (!this.gone.size) {
           this.stopAsking()
         }
+        this.stopWatching?.()
+        this.stopWatching = undefined
         clearTimeout(this.expiry)
         this.until.clear()
       }
@@ -102,6 +119,7 @@ export class ShareDirectPermits {
     }
     this.asking = true
     this.again = false
+    this.unanswered = false
     this.askedAt = performance.now()
     const accounts = new Map<string, BotShareGrant>()
     const grants = [...this.gone.values(), ...[...this.followers].map(({ grant }) => grant)]
@@ -120,7 +138,9 @@ export class ShareDirectPermits {
     await Promise.all(groups.map((shareIds) => this.askFor(shareIds, accounts)))
     this.asking = false
     if (this.followers.size) {
-      this.askIn(this.again ? ASK_GAP_MS : ASK_MS)
+      const direct = this.allowed && [...this.followers].some((follower) => follower.direct)
+      const pace = direct || this.unanswered ? ASK_MS : ASK_IDLE_MS
+      this.askIn(this.again ? ASK_GAP_MS : pace)
     }
   }
 
@@ -137,6 +157,7 @@ export class ShareDirectPermits {
       })
       .catch(() => null)
     if (!answer?.ok) {
+      this.unanswered = true
       return
     }
     for (const shareId of shareIds) {

@@ -1,5 +1,5 @@
 import { base64, fromBase64, utf8, utf8Text } from './link-bytes'
-import { DesktopBudget } from './desktop-budget'
+import { DesktopBudget, type BudgetPool } from './desktop-budget'
 import { checkSequence, DesktopOperations, operationId } from './desktop-operations'
 export type Payload = string | Uint8Array
 type Item = {
@@ -36,7 +36,9 @@ export class DesktopDelivery {
   private offset = 0
   private next = 1
   private received = 0
-  private budget = new DesktopBudget()
+  private budget: DesktopBudget
+  // Messages not to be handled yet. Unacknowledged, they also hold back an honest sender.
+  private held?: { body: Payload; cost: number }[]
   private closed = false
   private operations = new DesktopOperations()
   private pending = new Set<string>()
@@ -47,8 +49,12 @@ export class DesktopDelivery {
   constructor(
     private side: 'host' | 'device',
     private dispatch: (body: Payload) => void,
-    private fail: () => void
-  ) {}
+    private fail: () => void,
+    options: { pool?: BudgetPool; hold?: boolean } = {}
+  ) {
+    this.budget = new DesktopBudget(options.pool)
+    this.held = options.hold ? [] : undefined
+  }
   get cursor() {
     return this.received
   }
@@ -131,7 +137,23 @@ export class DesktopDelivery {
     this.out.clear()
     this.pending.clear()
     this.operations.clear()
+    this.held = undefined
     this.budget.clear()
+  }
+  /** Handles what was held, and everything after it as it comes. */
+  release() {
+    const { held } = this
+    this.held = undefined
+    for (const { body, cost } of held ?? []) {
+      if (this.closed) {
+        return
+      }
+      this.budget.receive(-cost)
+      this.dispatch(body)
+    }
+    if (held?.length) {
+      this.write?.({ ack: this.received })
+    }
   }
   validate(cursor: number) {
     if (!Number.isSafeInteger(cursor) || cursor < this.ack || cursor > this.highest) {
@@ -250,7 +272,15 @@ export class DesktopDelivery {
       return this.write({ ack: seq })
     }
     if (!this.incoming) {
-      this.budget.receive(size + 512)
+      try {
+        this.budget.receive(size + 512)
+      } catch (error) {
+        // An honest sender stops at what is unacknowledged, well before this.
+        if (this.held?.length) {
+          return this.fail()
+        }
+        throw error
+      }
       this.incoming = { seq, bytes: new Uint8Array(size), used: 0, kind, operationSeq }
     }
     const item = this.incoming
@@ -283,9 +313,20 @@ export class DesktopDelivery {
       throw new Error('missing_operation_sequence')
     }
     if (this.accept(body, operationSeq ?? 0)) {
+      if (this.held) {
+        return this.hold(this.held, body, size + 512)
+      }
       this.dispatch(body)
     }
     this.write?.({ ack: seq })
+  }
+  private hold(held: { body: Payload; cost: number }[], body: Payload, cost: number) {
+    try {
+      this.budget.receive(cost)
+    } catch {
+      return this.fail()
+    }
+    held.push({ body, cost })
   }
   private accept(body: Payload, seq: number) {
     if (this.side === 'device') {

@@ -4,8 +4,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { DesktopRoute } from '#shared/apimes/desktop-remote'
+import { DirectPlaces } from '#shared/apimes/link-path/direct-places'
 import type { ShareDirectDial } from '#shared/apimes/link-path/share-path-client'
 import { SHARE_SCOPED } from '#shared/bots/sharing/bot-share-rpc-methods'
+import { desktopLinks } from '../../../apimes/desktop-remote/desktop-links'
 import type { ConnectorCloud } from '../../../connector-cloud/connector-cloud'
 import type { PeerSocket } from '#shared/apimes/p2p/peer-socket'
 import { withTeamSharingOn } from '../../../bots/team-share/team-sharing-switch.test-fixture'
@@ -47,7 +49,7 @@ async function until(done: () => boolean, step = 0, most = 5_000): Promise<numbe
   return performance.now() - from
 }
 
-async function setUp() {
+async function setUp(bots = ['bot', 'other'], places?: DirectPlaces) {
   const ran: string[] = []
   // Named as a call a teammate may make.
   const count = defineMethod({
@@ -62,7 +64,7 @@ async function setUp() {
     }
   })
   const host = await startShareHostBehindCappedCell(cleanups, {
-    bots: ['bot', 'other'],
+    bots,
     accounts: ['ann'],
     capacity: 4,
     methods: [
@@ -92,12 +94,12 @@ async function setUp() {
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a share's connection only makes calls.
   vi.spyOn(host.runtime, 'getConnectorCloud').mockReturnValue({ call } as unknown as ConnectorCloud)
   const direct = directChannels()
-  let route: DesktopRoute | undefined
+  const routes = new Map<number, DesktopRoute | undefined>()
   const teammate = (allowed: boolean, dial = direct.dial, share = allowed ? 0 : 1) =>
     teammateDesktop(
       host,
       cleanups,
-      allowed ? { dial, onRoute: (next) => (route = next) } : undefined
+      allowed ? { dial, places, onRoute: (next) => routes.set(share, next) } : undefined
     ).shareLink(host.shares[share]!)
   let link: ReturnType<typeof teammate>
   const open = async (allowed = true, dial?: ShareDirectDial, share?: number) => {
@@ -121,7 +123,7 @@ async function setUp() {
   const openDirect = async () => {
     const opened = await open()
     await opened.ask('google.status', { tag: 'first' })
-    await until(() => route === 'peer', 20)
+    await until(() => routes.get(0) === 'peer', 20)
     ran.length = 0
     return opened
   }
@@ -133,7 +135,7 @@ async function setUp() {
     open,
     openDirect,
     again: () => link.open(),
-    route: () => route
+    route: (share = 0) => routes.get(share)
   }
 }
 
@@ -324,4 +326,62 @@ it('signs in no other device on a channel than the one whose relay link asked fo
   await until(() => t.direct.channels.length >= 2, 20, 60_000)
   await until(() => t.direct.open() === 0, 20, 60_000)
   expect(t.route()).not.toBe('peer')
+})
+
+it('gives one teammate 3 of the direct places, and the next one when it is given back', async () => {
+  const t = await setUp(['a', 'b', 'c', 'd'])
+  const links: Opened[] = []
+  for (const share of [0, 1, 2, 3]) {
+    links.push(await t.open(true, undefined, share))
+    await links[share]!.ask('google.status', { tag: 'x' })
+    if (share < 3) {
+      await until(() => t.route(share) === 'peer', 20, 20_000)
+    }
+  }
+  const { asked } = t.cloud
+  await until(() => t.cloud.asked > asked + 1, 200, 30_000)
+  expect([t.direct.open(), t.route(3) ?? 'relay']).toEqual([3, 'relay'])
+  await links[3]!.ask('google.status', { tag: 'x' })
+  links[0]!.channel!.close()
+  await until(() => t.route(3) === 'peer', 20, 60_000)
+  expect(links[3]!.closed()).toBeNull()
+})
+
+it('opens no more direct routes than this device has places, and the next once one is free', async () => {
+  const t = await setUp(undefined, new DirectPlaces(1))
+  const first = await t.openDirect()
+  const next = await t.open(true, undefined, 1)
+  await next.ask('google.status', { tag: 'x' })
+  await until(() => t.cloud.asked > 3, 200, 60_000)
+  expect([t.direct.state.offers, t.route(1) ?? 'relay']).toEqual([1, 'relay'])
+  await next.ask('google.status', { tag: 'x' })
+  first.channel!.close()
+  await until(() => t.route(1) === 'peer', 20, 20_000)
+})
+
+it('returns to the relay at once when the owner turns direct routes off, and back', async () => {
+  let allows = true
+  desktopLinks.allowsPeer = () => allows
+  cleanups.push(() => void delete desktopLinks.allowsPeer)
+  const turn = (next: boolean) => {
+    allows = next
+    desktopLinks.peerSwitched.forEach((switched) => switched())
+  }
+  const { t, opened, took } = await measure(() => turn(false))
+  expect(took).toBeLessThan(1_000)
+  const { offers } = t.direct.state
+  await until(() => t.cloud.asked > 4, 200, 90_000)
+  expect((await opened.ask('google.status', { tag: 'x' })).ok).toBe(true)
+  expect([t.direct.state.offers, opened.closed()]).toEqual([offers, null])
+  turn(true)
+  await until(() => t.route() === 'peer', 20, 60_000)
+})
+
+it('asks the cloud half as often about a teammate that could never go direct', async () => {
+  const t = await setUp()
+  await t.open(false)
+  await until(() => t.cloud.asked > 0, 20)
+  const { asked } = t.cloud
+  await vi.advanceTimersByTimeAsync(100_000)
+  expect(t.cloud.asked - asked).toBeLessThanOrEqual(5)
 })
