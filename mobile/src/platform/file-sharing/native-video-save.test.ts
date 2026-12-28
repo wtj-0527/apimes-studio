@@ -54,7 +54,7 @@ vi.mock('expo-file-system', () => {
       phone.files.add(this.uri)
     }
     open() {
-      return { writeBytes: async () => {}, close: () => {} }
+      return { writeBytesSync: () => {}, close: () => {} }
     }
     delete() {
       phone.files.delete(this.uri)

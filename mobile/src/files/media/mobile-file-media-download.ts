@@ -6,6 +6,7 @@ import type { MobileWorktreeFileMedia } from './mobile-file-media'
 import type { MobileTerminalArtifactPreviewSource } from '../terminal-artifacts/mobile-terminal-artifact-grant-refresh'
 import type { RpcFailure } from '../../transport/rpc/rpc-wire-types'
 import type { SendRequestOptions } from '../../transport/rpc/unvalidated-rpc-request-port'
+import { sendReadsAcrossReconnects } from '../../transport/connection/read-across-reconnects'
 import { isMobileMethodUnavailableError } from '../../transport/rpc/mobile-method-unavailable'
 import { assertChunkMatchesRequest, decodeChunkBase64 } from './mobile-media-chunk-bytes'
 import { expectFileChunkBinaryReply } from '../../transport/rpc/file-chunk-binary-inbox'
@@ -137,13 +138,14 @@ export async function statMobileMediaTarget(
 }
 
 export async function downloadMobileFileMedia(
-  client: MobileFilePreviewRpcSender,
+  sender: MobileFilePreviewRpcSender & Parameters<typeof sendReadsAcrossReconnects>[0],
   media: MobileMediaDownloadTarget,
   sink: MobileMediaSink | (() => MobileMediaSink),
   signal: AbortSignal,
   onProgress: (bytes: number, total: number) => void,
   download: MobileMediaDownloadOptions = {}
 ): Promise<string> {
+  const client = sendReadsAcrossReconnects(sender)
   const options = { failWhenDisconnected: true, timeoutMs: CHUNK_TIMEOUT_MS, signal }
   let activeArtifact =
     'source' in media && media.source === 'terminalArtifact' ? media.artifact : null

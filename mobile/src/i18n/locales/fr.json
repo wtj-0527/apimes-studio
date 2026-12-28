@@ -3382,6 +3382,7 @@
       "offline": "La connexion à votre ordinateur a été coupée avant l’arrivée du fichier. Reconnectez-vous, puis réessayez.",
       "timeout": "Le téléchargement a pris trop de temps. Vérifiez le réseau, puis réessayez.",
       "noSpace": "Ce téléphone n’a plus d’espace. Libérez-en, puis réessayez.",
+      "writeFailed": "Ce téléphone n’a pas pu enregistrer le fichier. Redémarrez l’app, puis réessayez.",
       "unavailable": "L’ordinateur n’a pas pu lire ce fichier. Il a peut-être été supprimé ou modifié, ou il est trop volumineux.",
       "viewerFailed": "Le fichier a été téléchargé, mais le téléphone n’a pas pu lancer d’application pour l’afficher."
     },

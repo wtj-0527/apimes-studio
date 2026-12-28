@@ -18,6 +18,8 @@ import {
   type DocumentOpener
 } from './document-opener-contract'
 
+const OPEN_ATTEMPTS = 3
+
 type OpenParams = Parameters<NativeVerbs['openPdf']>[0]
 
 const VIEWERS: Record<
@@ -84,6 +86,26 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
     if (!viewer.granted(verbs)) {
       return null
     }
+    let cancelled = 0
+    // Older phone apps drop a file when the connection changes route midway, and say only that it failed.
+    const openAgain = async (params: OpenParams) => {
+      const started = cancelled
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          return await viewer.open(verbs, params)
+        } catch (error) {
+          if (
+            attempt === OPEN_ATTEMPTS ||
+            started !== cancelled ||
+            !('attachmentPath' in params) ||
+            !(error instanceof NativeVerbError && error.reason === 'native_verb_failed') ||
+            client.getState() !== 'connected'
+          ) {
+            throw error
+          }
+        }
+      }
+    }
     return {
       showsInApp: () =>
         hostOs() !== 'android'
@@ -95,7 +117,7 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
       closed: () => (hostOs() === 'android' ? verbs.pdfClosed() : Promise.resolve(false)),
       open: async (file, options) => {
         try {
-          await viewer.open(verbs, {
+          await openAgain({
             ...file,
             ...options,
             ...(executionHost ? { executionHost } : {})
@@ -138,6 +160,7 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
         }
       },
       cancel: () => {
+        cancelled += 1
         void viewer.cancel(verbs).catch(() => {})
       }
     }

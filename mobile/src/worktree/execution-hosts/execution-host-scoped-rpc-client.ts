@@ -55,6 +55,10 @@ export function routeRpcClientCalls(
     getLastConnectedAt: () => client.getLastConnectedAt(),
     getLastInboundAt: client.getLastInboundAt && (() => client.getLastInboundAt?.() ?? null),
     getGeneration: client.getGeneration && (() => client.getGeneration?.() ?? 0),
+    getPendingPath: client.getPendingPath && (() => client.getPendingPath?.() ?? null),
+    getRelayHostReachability:
+      client.getRelayHostReachability && (() => client.getRelayHostReachability!()),
+    isPairingRejected: client.isPairingRejected && (() => client.isPairingRejected!()),
     carriesRpcEnvelope: client.carriesRpcEnvelope && (() => client.carriesRpcEnvelope?.() ?? true),
     onStateChange: (listener) => client.onStateChange(listener),
     notifyForeground: (reason) => client.notifyForeground(reason),

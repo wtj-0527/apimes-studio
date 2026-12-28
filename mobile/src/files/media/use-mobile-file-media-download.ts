@@ -1,3 +1,4 @@
+import { sendReadsAcrossReconnects } from '../../transport/connection/read-across-reconnects'
 import { useEffect, useRef, useState } from 'react'
 import { RASTER_IMAGE_PREVIEW_HEADER_MAX_BYTES } from '../../../../src/shared/file-preview/raster-image-preview-limits'
 import type { MobileFilePreviewRpcSender } from '../preview/mobile-file-preview-operations'
@@ -147,8 +148,17 @@ export function useMobileFileMediaDownload({
             }
           }
           if (!forceFullDownload && !isImage && isProgressiveMp4Candidate(mimeType)) {
+            let wrapped = activeClient
+            let reads = sendReadsAcrossReconnects(wrapped)
             const liveClient: MobileFilePreviewRpcSender = {
-              sendRequest: (...args) => (clientRef.current ?? activeClient).sendRequest(...args)
+              sendRequest: (...args) => {
+                const current = clientRef.current ?? activeClient
+                if (current !== wrapped) {
+                  wrapped = current
+                  reads = sendReadsAcrossReconnects(current)
+                }
+                return reads.sendRequest(...args)
+              }
             }
             const rangeSource = await openMobileFileMediaRangeSource(
               liveClient,

@@ -3140,6 +3140,7 @@
       "offline": "Dosya ulaşmadan bilgisayarınızla bağlantı kesildi. Yeniden bağlanıp tekrar deneyin.",
       "timeout": "İndirme çok uzun sürdü. Ağı denetleyip tekrar deneyin.",
       "noSpace": "Telefonda yer kalmadı. Yer açıp tekrar deneyin.",
+      "writeFailed": "Telefon dosyayı kaydedemedi. Uygulamayı yeniden başlatıp tekrar deneyin.",
       "unavailable": "Bilgisayar bu dosyayı okuyamadı. Silinmiş, değiştirilmiş veya çok büyük olabilir.",
       "viewerFailed": "Dosya indirildi, ancak telefon onu gösterecek bir uygulama başlatamadı."
     },
