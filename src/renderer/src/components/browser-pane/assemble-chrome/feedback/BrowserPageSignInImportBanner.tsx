@@ -3,15 +3,15 @@ import { toast } from 'sonner'
 import { useMountedRef } from '@/hooks/useMountedRef'
 import { useTranslate } from '@/i18n/use-translate'
 import { browserCookieImportFailureText } from '@/lib/browser/cookies/browser-cookie-import-error-copy'
-import { emitBrowserCookieImportToast } from '@/lib/browser/cookies/browser-cookie-import-toast'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { BrowserSignInImportOffer } from '../../../../../../shared/browser/cookies/browser-sign-in-import-offer'
-import type { BrowserCookieImportSummary } from '../../../../../../shared/browser/workspaces/browser-workspace-types'
 import { useBrowserAgentDrivesAnyPage } from '@/lib/browser/agent-activity/browser-agent-activity-state'
 import { useBrowserPageCookieImport } from '../profile-routing/use-browser-page-cookie-import'
+import { announceBrowserSignInImport } from './announce-browser-sign-in-import'
+import type { BrowserSignInImportDone } from './announce-browser-sign-in-import'
+import { useBrowserPasskeyHandoff } from './browser-passkey-handoff-state'
 import {
   BrowserSignInImportBanner,
-  shortBrowserLabel,
   type BrowserSignInImportBannerPhase
 } from './BrowserSignInImportBanner'
 import {
@@ -23,12 +23,6 @@ import { appStoreActions } from '@/store/actions'
 
 // Under this an import reads as instant; past it the button shows it's working.
 const SPINNER_DELAY_MS = 200
-
-export type BrowserSignInImportDone = {
-  site: string
-  browserLabel: string
-  summary: BrowserCookieImportSummary
-}
 
 type BannerProps = {
   browserPageId: string
@@ -49,8 +43,10 @@ export function BrowserPageSignInImportBanner(props: BannerProps): React.JSX.Ele
     (settings) => settings?.browserSuggestSignInImport !== false
   )
   const hostMountedRef = useMountedRef()
+  // A passkey handoff already offers this import, with its own way back.
+  const handedOff = useBrowserPasskeyHandoff(props.browserPageId) !== null
   // Keyed so a new offer starts from its own phase.
-  return offer && enabled ? (
+  return offer && enabled && !handedOff ? (
     <SignInImportOfferBanner
       key={offer.offerId}
       offer={offer}
@@ -132,21 +128,11 @@ function SignInImportOfferBanner({
       onReloadPage()
     }
     const done = { site, browserLabel: source.browserLabel, summary: result.summary }
-    const hasWarning =
-      Boolean(result.summary.warning) || (result.summary.partitionSkippedCookies ?? 0) > 0
-    if (confirmed && onImported && hostMountedRef.current && !hasWarning) {
-      onImported(done)
-      return
-    }
-    emitBrowserCookieImportToast(
-      result.summary,
-      t('browser.signInImport.imported', 'Imported {{count}} {{site}} cookies from {{browser}}', {
-        count: result.summary.importedCookies,
-        site,
-        browser: shortBrowserLabel(source.browserLabel),
-        defaultValue_one: 'Imported {{count}} {{site}} cookie from {{browser}}'
-      }),
-      result
+    announceBrowserSignInImport(
+      done,
+      result,
+      confirmed && hostMountedRef.current ? onImported : undefined,
+      t
     )
   }
 

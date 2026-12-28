@@ -311,13 +311,18 @@ export class ForeignSqliteReaderClient {
   }
 
   /** Null when the worker could not answer, so callers don't remember a failure as "no source". */
-  readBrowserSiteCookieSource(site: string, nowMs: number): Promise<SiteCookieSourceRead | null> {
+  readBrowserSiteCookieSource(
+    site: string,
+    nowMs: number,
+    browserFamily?: string
+  ): Promise<SiteCookieSourceRead | null> {
     return this.browserSiteCookieSource
-      .readWithStatus(`${site}\u0000${nowMs}`, (id) => ({
+      .readWithStatus(`${site}\u0000${nowMs}\u0000${browserFamily ?? ''}`, (id) => ({
         id,
         kind: 'browserSiteCookieSource',
         site,
-        nowMs
+        nowMs,
+        browserFamily
       }))
       .then((result) => (result.ok ? result.value : null))
   }

@@ -104,12 +104,16 @@ async function detectSourceBrowsers(): Promise<DetectedBrowser[]> {
 /** The profile on this computer that most recently wrote importable cookies for the site. */
 export async function readBrowserSiteCookieSource(
   site: string,
-  nowMs: number
+  nowMs: number,
+  browserFamily?: string
 ): Promise<SiteCookieSource | null> {
   let best: SiteCookieSource | null = null
   let profilesAttempted = 0
   let profilesRead = 0
   for (const browser of await detectSourceBrowsers()) {
+    if (browserFamily !== undefined && browser.family !== browserFamily) {
+      continue
+    }
     const directories = (
       browser.profiles.length
         ? browser.profiles.map((profile) => profile.directory)

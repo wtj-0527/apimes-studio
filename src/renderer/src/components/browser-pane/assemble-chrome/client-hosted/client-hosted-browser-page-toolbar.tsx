@@ -16,7 +16,7 @@ import type { BrowserAddressBarEditSessionBinding } from '../address-bar/use-bro
 import { BrowserPageStateChips } from '../address-bar/browser-address-chips'
 import { BrowserPasswordSaveButton } from '../../passwords/BrowserPasswordSaveButton'
 import { RemoteRuntimeEgressIndicator } from '../feedback/browser-egress-indicator'
-import { BrowserPagePasskeyBanner } from '../feedback/BrowserPasskeyRequestBanner'
+import { BrowserPagePasskeyBanner } from '../feedback/BrowserPagePasskeyBanner'
 import { BrowserPageSignInImportBanner } from '../feedback/BrowserPageSignInImportBanner'
 import { BrowserChromeToolbar } from '../toolbar/browser-chrome-toolbar'
 import { BrowserReloadControl } from '../toolbar/browser-reload-control'
@@ -215,7 +215,11 @@ export function ClientHostedBrowserPageToolbar({
       <BrowserPagePasskeyBanner
         browserPageId={browserPageId}
         pageUrl={browserTab.url}
+        worktreeId={worktreeId}
+        profileId={browserProfileId}
+        clientHostEnvironmentId={runtimeEnvironmentId}
         resolveOpenExternal={resolveOpenExternal}
+        navigateToUrl={navigateToUrl}
       />
       <BrowserPageSignInImportBanner
         browserPageId={browserPageId}

@@ -6,11 +6,9 @@ import { BrowserGuestGrabBanner } from '../../annotate/browser-guest-grab-banner
 import type { useBrowserGuestAnnotateTools } from '../../annotate/use-browser-guest-annotate-tools'
 import { formatPermissionNotice, formatPopupNotice } from '../../navigate/browser-notices'
 import type { BrowserResourceNotice } from '../../navigate/use-browser-page-resource-notices'
-import { BrowserPagePasskeyBanner } from './BrowserPasskeyRequestBanner'
-import {
-  BrowserPageSignInImportBanner,
-  type BrowserSignInImportDone
-} from './BrowserPageSignInImportBanner'
+import { BrowserPagePasskeyBanner } from './BrowserPagePasskeyBanner'
+import { BrowserPageSignInImportBanner } from './BrowserPageSignInImportBanner'
+import type { BrowserSignInImportDone } from './announce-browser-sign-in-import'
 
 const COUNT_FORMAT: Intl.NumberFormatOptions = {}
 
@@ -85,6 +83,7 @@ export function BrowserPageChromeBanners({
   browserPageId,
   pageUrl,
   resolveOpenExternal,
+  navigateToUrl,
   resourceNotice,
   setResourceNotice,
   onReloadPage,
@@ -96,6 +95,7 @@ export function BrowserPageChromeBanners({
   browserPageId: string
   pageUrl: string
   resolveOpenExternal: (url: string) => (() => void) | null
+  navigateToUrl: (url: string) => void
   resourceNotice: BrowserResourceNotice | null
   setResourceNotice: (notice: string | null) => void
   onReloadPage: () => void
@@ -124,7 +124,11 @@ export function BrowserPageChromeBanners({
       <BrowserPagePasskeyBanner
         browserPageId={browserPageId}
         pageUrl={pageUrl}
+        worktreeId={worktreeId}
+        profileId={signInImport.profileId}
         resolveOpenExternal={resolveOpenExternal}
+        navigateToUrl={navigateToUrl}
+        onImported={signInImport.onImported}
       />
       <BrowserPageSignInImportBanner
         browserPageId={browserPageId}

@@ -77,7 +77,7 @@ export function handleForeignSqliteReaderRequest(
         // Lazy: keeps cookie-source detection and public-suffix data out of the worker's static closure.
         return import('./readers/browser-site-cookie-source')
           .then(({ readBrowserSiteCookieSource }) =>
-            readBrowserSiteCookieSource(request.site, request.nowMs)
+            readBrowserSiteCookieSource(request.site, request.nowMs, request.browserFamily)
           )
           .then(
             (source): ForeignSqliteReaderResponse => ({ id, ok: true, value: { source } }),

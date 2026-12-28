@@ -31,6 +31,20 @@ export function findSiteCookieSource(site: string): Promise<SiteCookieSource | n
   return result
 }
 
+/** Same question for one browser (any when null), asked by a click, so never answered from the cache. */
+export async function readSiteCookieSourceNow(
+  site: string,
+  browserFamily: string | null
+): Promise<SiteCookieSource | null> {
+  forgetSiteCookieSource(site)
+  const read = await readForeignBrowserSiteCookieSource(
+    site,
+    Date.now(),
+    browserFamily ?? undefined
+  )
+  return read?.source ?? null
+}
+
 /** After an import the source's answer is stale for this site. */
 export function forgetSiteCookieSource(site: string): void {
   cache.delete(site)

@@ -608,6 +608,21 @@
         "systemDetail": "Les clés d’accès du système ne sont pas disponibles dans le navigateur d’Orca.",
         "cancel": "Annuler la clé d’accès",
         "openInBrowser": "Ouvrir dans le navigateur"
+      },
+      "handoff": {
+        "defaultBrowser": "votre navigateur par défaut",
+        "unsupportedTitle": "Impossible d’importer des connexions depuis {{browser}}",
+        "unsupportedDetail": "Vous connecter là-bas ne vous connecte pas ici. Annulez la clé d’accès et choisissez une autre méthode de vérification sur cette page.",
+        "waitingTitle": "Après vous être connecté à {{site}} dans {{browser}}, revenez ici pour importer la connexion",
+        "waitingDetail": "Les deux navigateurs ne partagent pas leurs connexions. Seul {{site}} est importé.",
+        "noLoginTitle": "Aucune connexion à {{site}} trouvée dans {{browser}}",
+        "noLoginDetail": "Terminez la connexion là-bas, attendez environ 30 secondes que le navigateur l’enregistre, puis réessayez.",
+        "noNewLoginTitle": "Pas encore de nouvelle connexion à {{site}} dans {{browser}}",
+        "noNewLoginDetail": "Si vous venez de vous connecter, attendez environ 30 secondes et réessayez. Si vous y étiez déjà connecté, importez la connexion existante.",
+        "refusedTitle": "{{site}} demande toujours de vous connecter",
+        "refusedDetail": "La connexion dans {{browser}} n’est peut-être pas terminée, ou {{site}} n’accepte pas les connexions importées. Importez à nouveau ou connectez-vous autrement sur cette page.",
+        "importAnyway": "Importer quand même",
+        "importAction": "Importer la connexion"
       }
     },
     "annotateNav": {

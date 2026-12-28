@@ -1,16 +1,9 @@
-import { useState } from 'react'
-import { ExternalLink, KeyRound, X } from 'lucide-react'
+import { ExternalLink, KeyRound } from 'lucide-react'
 import { isMacUserAgent } from '@/app-shell/platform/user-agent-platform'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import {
-  formatBrowserPasskeyOriginLabel,
-  resolveBrowserPasskeyExternalUrl
-} from '../../../../../../shared/browser/prompts/browser-passkey-request'
-import {
-  clearBrowserPasskeyRequest,
-  useBrowserPasskeyRequest
-} from './browser-passkey-request-state'
+import { formatBrowserPasskeyOriginLabel } from '../../../../../../shared/browser/prompts/browser-passkey-request'
+import { BrowserPasskeyBannerFrame } from './BrowserPasskeyBannerFrame'
 
 export function BrowserPasskeyRequestBanner({
   origin,
@@ -18,6 +11,7 @@ export function BrowserPasskeyRequestBanner({
   onOpenExternal,
   onDismiss,
   cancelling = false,
+  opening = false,
   isMac = isMacUserAgent()
 }: {
   origin: string
@@ -25,6 +19,7 @@ export function BrowserPasskeyRequestBanner({
   onOpenExternal: (() => void) | null
   onDismiss: () => void
   cancelling?: boolean
+  opening?: boolean
   isMac?: boolean
 }): React.JSX.Element {
   const t = useTranslate()
@@ -44,112 +39,37 @@ export function BrowserPasskeyRequestBanner({
         "System passkeys aren't available in Orca's browser."
       )
 
-  const singleRowAlign = onOpenExternal ? '@[660px]:items-center' : '@[500px]:items-center'
-  const singleRowResetMargin = onOpenExternal ? '@[660px]:mt-0' : '@[500px]:mt-0'
-
   return (
-    // Why pl-3/pr-2: the key icon aligns with the toolbar's back button, the × with its trailing edge.
-    <div
-      role="status"
-      data-browser-passkey-banner="true"
-      className="@container border-b border-border/60 bg-background py-2 pl-3 pr-2 text-[13px] text-foreground"
+    <BrowserPasskeyBannerFrame
+      icon={<KeyRound className="size-4 text-status-warning" aria-hidden />}
+      title={title}
+      detail={detail}
+      wide={onOpenExternal !== null}
+      onDismiss={onDismiss}
     >
-      <div className={`flex items-start gap-2 ${singleRowAlign}`}>
-        <KeyRound
-          className={`mt-0.5 size-4 shrink-0 text-status-warning ${singleRowResetMargin}`}
-          aria-hidden
-        />
-        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="min-w-[180px] flex-1">
-            <div className="truncate font-medium leading-[18px]" title={title}>
-              {title}
-            </div>
-            <div className="mt-0.5 text-xs leading-4 text-muted-foreground">{detail}</div>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-            <Button
-              type="button"
-              size="xs-notice"
-              variant="outline"
-              className="shrink-0"
-              disabled={cancelling}
-              onClick={onCancelPasskey}
-            >
-              {t('browser.passkey.notice.cancel', 'Cancel passkey')}
-            </Button>
-            {onOpenExternal ? (
-              <Button
-                type="button"
-                size="xs-notice"
-                variant="default"
-                className="shrink-0"
-                onClick={onOpenExternal}
-              >
-                <ExternalLink className="size-3" aria-hidden />
-                {t('browser.passkey.notice.openInBrowser', 'Open in browser')}
-              </Button>
-            ) : null}
-          </div>
-        </div>
+      <Button
+        type="button"
+        size="xs-notice"
+        variant="outline"
+        className="shrink-0"
+        disabled={cancelling}
+        onClick={onCancelPasskey}
+      >
+        {t('browser.passkey.notice.cancel', 'Cancel passkey')}
+      </Button>
+      {onOpenExternal ? (
         <Button
           type="button"
-          size="icon-xs"
-          variant="muted-field-icon"
-          className={`-mt-0.5 shrink-0 ${singleRowResetMargin}`}
-          onClick={onDismiss}
-          aria-label={t('auto.components.browser.pane.BrowserPane.2fdca7df09', 'Dismiss')}
+          size="xs-notice"
+          variant="default"
+          className="shrink-0"
+          disabled={opening}
+          onClick={onOpenExternal}
         >
-          <X className="size-3.5" />
+          <ExternalLink className="size-3" aria-hidden />
+          {t('browser.passkey.notice.openInBrowser', 'Open in browser')}
         </Button>
-      </div>
-    </div>
-  )
-}
-
-export function BrowserPagePasskeyBanner({
-  browserPageId,
-  pageUrl,
-  resolveOpenExternal
-}: {
-  browserPageId: string
-  pageUrl: string
-  resolveOpenExternal: (url: string) => (() => void) | null
-}): React.JSX.Element | null {
-  const passkeyRequest = useBrowserPasskeyRequest(browserPageId)
-  const [dismissedRequestId, setDismissedRequestId] = useState<number | null>(null)
-  const [cancellingRequestId, setCancellingRequestId] = useState<number | null>(null)
-
-  if (!passkeyRequest || dismissedRequestId === passkeyRequest.requestId) {
-    return null
-  }
-
-  const cancelling = cancellingRequestId === passkeyRequest.requestId
-  const targetUrl = resolveBrowserPasskeyExternalUrl(pageUrl, passkeyRequest.origin)
-  const onOpenExternal =
-    resolveOpenExternal(targetUrl) ?? (targetUrl !== pageUrl ? resolveOpenExternal(pageUrl) : null)
-  const handleCancelPasskey = (): void => {
-    const activeRequestId = passkeyRequest.requestId
-    setCancellingRequestId(activeRequestId)
-    void window.api.browser
-      .cancelPasskeyRequest({ browserPageId, requestId: activeRequestId })
-      .then((cancelled) => {
-        if (!cancelled) {
-          clearBrowserPasskeyRequest(browserPageId, activeRequestId)
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        setCancellingRequestId((current) => (current === activeRequestId ? null : current))
-      })
-  }
-
-  return (
-    <BrowserPasskeyRequestBanner
-      origin={passkeyRequest.origin}
-      cancelling={cancelling}
-      onCancelPasskey={handleCancelPasskey}
-      onOpenExternal={onOpenExternal}
-      onDismiss={() => setDismissedRequestId(passkeyRequest.requestId)}
-    />
+      ) : null}
+    </BrowserPasskeyBannerFrame>
   )
 }

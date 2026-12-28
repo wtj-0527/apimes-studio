@@ -111,9 +111,10 @@ export function readForeignBrowserHistory(
 /** Reads cookie hosts and times only, never values; Safari is never read. */
 export function readForeignBrowserSiteCookieSource(
   site: string,
-  nowMs: number
+  nowMs: number,
+  browserFamily?: string
 ): Promise<SiteCookieSourceRead | null> {
-  return sharedClient.readBrowserSiteCookieSource(site, nowMs)
+  return sharedClient.readBrowserSiteCookieSource(site, nowMs, browserFamily)
 }
 
 /** Return oldest-first rows after cursor; unreadable or unavailable readers answer []. */

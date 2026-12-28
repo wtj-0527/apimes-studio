@@ -26756,6 +26756,21 @@
         "systemDetail": "APIMes Studio のブラウザではシステムのパスキーを使用できません。",
         "cancel": "パスキーをキャンセル",
         "openInBrowser": "ブラウザで開く"
+      },
+      "handoff": {
+        "defaultBrowser": "既定のブラウザ",
+        "unsupportedTitle": "{{browser}} からはログインをインポートできません",
+        "unsupportedDetail": "そちらでサインインしても、ここではサインインされません。パスキーをキャンセルし、このページで別の確認方法を選んでください。",
+        "waitingTitle": "{{browser}} で {{site}} にサインインしたら、ここに戻ってログインをインポートしてください",
+        "waitingDetail": "2 つのブラウザはログインを共有しません。インポートされるのは {{site}} だけです。",
+        "noLoginTitle": "{{browser}} に {{site}} のログインが見つかりません",
+        "noLoginDetail": "そちらでサインインを完了し、ブラウザが保存するまで約 30 秒待ってから、もう一度お試しください。",
+        "noNewLoginTitle": "{{browser}} にまだ新しい {{site}} のログインがありません",
+        "noNewLoginDetail": "サインインした直後なら、約 30 秒待ってからもう一度お試しください。以前からサインイン済みなら、既存のログインをインポートできます。",
+        "refusedTitle": "{{site}} がまだサインインを求めています",
+        "refusedDetail": "{{browser}} でのサインインが完了していないか、{{site}} がインポートされたログインを受け付けていない可能性があります。もう一度インポートするか、このページで別の方法でサインインしてください。",
+        "importAnyway": "それでもインポート",
+        "importAction": "ログインをインポート"
       }
     },
     "annotateNav": {

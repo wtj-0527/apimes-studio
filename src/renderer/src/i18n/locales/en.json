@@ -879,6 +879,21 @@
         "systemDetail": "System passkeys aren't available in Orca's browser.",
         "cancel": "Cancel passkey",
         "openInBrowser": "Open in browser"
+      },
+      "handoff": {
+        "defaultBrowser": "your default browser",
+        "unsupportedTitle": "Logins can’t be imported from {{browser}}",
+        "unsupportedDetail": "Signing in there won’t sign you in here. Cancel the passkey and choose another way to verify on this page.",
+        "waitingTitle": "After signing in to {{site}} in {{browser}}, come back here to import the login",
+        "waitingDetail": "The two browsers don’t share logins. Only {{site}} is imported.",
+        "noLoginTitle": "No {{site}} login found in {{browser}}",
+        "noLoginDetail": "Finish signing in there, wait about 30 seconds for the browser to save it, then try again.",
+        "noNewLoginTitle": "No new {{site}} login in {{browser}} yet",
+        "noNewLoginDetail": "If you just signed in, wait about 30 seconds and try again. If you were already signed in there, import what it has.",
+        "refusedTitle": "{{site}} still asks you to sign in",
+        "refusedDetail": "The sign-in in {{browser}} may not be finished, or {{site}} doesn’t accept imported logins. Import again, or sign in on this page another way.",
+        "importAnyway": "Import anyway",
+        "importAction": "Import login"
       }
     },
     "annotateNav": {

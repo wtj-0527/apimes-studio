@@ -27236,6 +27236,21 @@
         "systemDetail": "Las llaves de acceso del sistema no están disponibles en el navegador de Orca.",
         "cancel": "Cancelar llave de acceso",
         "openInBrowser": "Abrir en el navegador"
+      },
+      "handoff": {
+        "defaultBrowser": "tu navegador predeterminado",
+        "unsupportedTitle": "No se pueden importar inicios de sesión desde {{browser}}",
+        "unsupportedDetail": "Iniciar sesión allí no inicia sesión aquí. Cancela la llave de acceso y elige otra forma de verificarte en esta página.",
+        "waitingTitle": "Después de iniciar sesión en {{site}} con {{browser}}, vuelve aquí para importarla",
+        "waitingDetail": "Los dos navegadores no comparten inicios de sesión. Solo se importa {{site}}.",
+        "noLoginTitle": "No se encontró un inicio de sesión de {{site}} en {{browser}}",
+        "noLoginDetail": "Termina de iniciar sesión allí, espera unos 30 segundos a que el navegador lo guarde y vuelve a intentarlo.",
+        "noNewLoginTitle": "Aún no hay un nuevo inicio de sesión de {{site}} en {{browser}}",
+        "noNewLoginDetail": "Si acabas de iniciar sesión, espera unos 30 segundos y reinténtalo. Si ya tenías la sesión iniciada allí, importa la existente.",
+        "refusedTitle": "{{site}} sigue pidiendo que inicies sesión",
+        "refusedDetail": "Puede que el inicio de sesión en {{browser}} no haya terminado o que {{site}} no acepte inicios de sesión importados. Impórtalo de nuevo o inicia sesión en esta página de otra forma.",
+        "importAnyway": "Importar de todos modos",
+        "importAction": "Importar inicio de sesión"
       }
     },
     "annotateNav": {

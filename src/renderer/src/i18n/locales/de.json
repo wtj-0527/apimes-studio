@@ -1005,6 +1005,21 @@
         "systemDetail": "System-Passkeys sind in Orcas Browser nicht verfügbar.",
         "cancel": "Passkey abbrechen",
         "openInBrowser": "Im Browser öffnen"
+      },
+      "handoff": {
+        "defaultBrowser": "deinem Standardbrowser",
+        "unsupportedTitle": "Anmeldungen können nicht aus {{browser}} importiert werden",
+        "unsupportedDetail": "Wenn du dich dort anmeldest, bist du hier nicht angemeldet. Brich den Passkey ab und wähle auf dieser Seite eine andere Bestätigungsmethode.",
+        "waitingTitle": "Melde dich in {{browser}} bei {{site}} an und komm dann hierher zurück, um die Anmeldung zu importieren",
+        "waitingDetail": "Die beiden Browser teilen keine Anmeldungen. Nur {{site}} wird importiert.",
+        "noLoginTitle": "Keine {{site}}-Anmeldung in {{browser}} gefunden",
+        "noLoginDetail": "Schließe die Anmeldung dort ab, warte etwa 30 Sekunden, bis der Browser sie gespeichert hat, und versuche es erneut.",
+        "noNewLoginTitle": "Noch keine neue {{site}}-Anmeldung in {{browser}}",
+        "noNewLoginDetail": "Wenn du dich gerade angemeldet hast, warte etwa 30 Sekunden und versuche es erneut. Warst du dort schon angemeldet, importiere die vorhandene Anmeldung.",
+        "refusedTitle": "{{site}} verlangt weiterhin eine Anmeldung",
+        "refusedDetail": "Die Anmeldung in {{browser}} ist vielleicht nicht abgeschlossen, oder {{site}} akzeptiert keine importierten Anmeldungen. Importiere erneut oder melde dich auf dieser Seite anders an.",
+        "importAnyway": "Trotzdem importieren",
+        "importAction": "Anmeldung importieren"
       }
     },
     "annotateNav": {

@@ -2116,6 +2116,21 @@
         "systemDetail": "As chaves de acesso do sistema não estão disponíveis no navegador do Orca.",
         "cancel": "Cancelar chave de acesso",
         "openInBrowser": "Abrir no navegador"
+      },
+      "handoff": {
+        "defaultBrowser": "seu navegador padrão",
+        "unsupportedTitle": "Não é possível importar logins do {{browser}}",
+        "unsupportedDetail": "Entrar lá não faz login aqui. Cancele a chave de acesso e escolha outra forma de verificação nesta página.",
+        "waitingTitle": "Depois de entrar em {{site}} no {{browser}}, volte aqui para importar o login",
+        "waitingDetail": "Os dois navegadores não compartilham logins. Apenas {{site}} é importado.",
+        "noLoginTitle": "Nenhum login de {{site}} encontrado no {{browser}}",
+        "noLoginDetail": "Conclua o login lá, aguarde cerca de 30 segundos para o navegador salvá-lo e tente novamente.",
+        "noNewLoginTitle": "Ainda não há um novo login de {{site}} no {{browser}}",
+        "noNewLoginDetail": "Se você acabou de entrar, aguarde cerca de 30 segundos e tente novamente. Se já estava conectado lá, importe o login existente.",
+        "refusedTitle": "{{site}} ainda pede que você entre",
+        "refusedDetail": "O login no {{browser}} pode não ter terminado, ou {{site}} não aceita logins importados. Importe novamente ou entre nesta página de outra forma.",
+        "importAnyway": "Importar mesmo assim",
+        "importAction": "Importar login"
       }
     },
     "annotateNav": {
