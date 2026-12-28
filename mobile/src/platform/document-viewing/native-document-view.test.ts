@@ -129,6 +129,8 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   default: { getItem: async () => saved.record, setItem: async () => {} }
 }))
 
+import { createStableLogicalRpcClient } from '../../transport/connection/stable-logical-rpc-client'
+import { FakeSession } from '../../transport/connection/mobile-endpoint-supervisor-test-fakes'
 import { documentOpenFailureCopy } from './document-open-failure-copy'
 import {
   documentViewParamsSchema,
@@ -492,6 +494,94 @@ describe('opening a chat PDF', () => {
     const uri = presentPdf.mock.calls[0]![0]
     expect(uri.endsWith('/客户手册-示例.pdf')).toBe(true)
     expect(Buffer.concat(fsState.files.get(uri) ?? []).toString()).toBe('%PDF-1.4 示例')
+  })
+
+  const RANGE = 262_143
+  const pdfBytes = (fill: string) => Buffer.alloc(RANGE * 3, fill)
+
+  /** A connection to a computer that holds `body`; `onRange` runs as each full range is answered. */
+  function connectionTo(body: Buffer, onRange: () => void = () => {}) {
+    const session = new FakeSession('connected')
+    const snapshot = body.toString('utf8', 0, 1).repeat(64)
+    session.sendRequest.mockImplementation(async (method, params): Promise<RpcResponse> => {
+      if (method === 'status.get') {
+        const capabilities = ['native-chat.text-attachment-read.v1']
+        return { id: 's', ok: true, result: { capabilities } }
+      }
+      if (method === 'files.stat') {
+        const stat = { size: body.length, isDirectory: false, mtime: body[0], ctime: body[0] }
+        return { id: 's', ok: true, result: stat }
+      }
+      const { offset, length, expectedSnapshot } = z
+        .object({ offset: z.number(), length: z.number(), expectedSnapshot: z.string().optional() })
+        .parse(params)
+      if (expectedSnapshot && expectedSnapshot !== snapshot) {
+        return { id: 'c', ok: false, error: { code: 'failed', message: 'Attachment changed.' } }
+      }
+      const bytes = body.subarray(offset, offset + length)
+      if (length > 1) {
+        onRange()
+      }
+      return {
+        id: 'c',
+        ok: true,
+        result: {
+          snapshot,
+          size: body.length,
+          contentBase64: bytes.toString('base64'),
+          bytesRead: bytes.length,
+          eof: offset + bytes.length === body.length
+        }
+      }
+    })
+    return session
+  }
+  const shownBytes = () => Buffer.concat(fsState.files.get(presentPdf.mock.calls[0]![0]) ?? [])
+
+  it.each([
+    ['resumes', 'a'],
+    ['starts over on a changed file', 'b']
+  ])('%s when the relay gives way to a direct connection midway', async (_name, fill) => {
+    let moved = false
+    const direct = connectionTo(pdfBytes(fill))
+    const relay = connectionTo(pdfBytes('a'), () => {
+      if (!moved) {
+        moved = true
+        void client.migrateTo(direct, 'p2p', undefined, () => false)
+      }
+    })
+    const client = createStableLogicalRpcClient(relay, 'relay')
+    const viewer = createNativePdfViewer(
+      () => client,
+      () => true,
+      'host-1'
+    )
+    await viewer.serve({ action: 'open', attachmentPath })
+    expect(client.getActivePath()).toBe('p2p')
+    expect(shownBytes().equals(pdfBytes(fill))).toBe(true)
+  })
+
+  it.each([
+    ['resumes', 'a'],
+    ['starts over on a changed file', 'b']
+  ])('%s when the connection drops under a workspace PDF', async (_name, fill) => {
+    let dropped = false
+    const relay = connectionTo(pdfBytes('a'), () => {
+      if (!dropped) {
+        dropped = true
+        client.suspendActiveSession()
+        setTimeout(() => client.resumeDial(connectionTo(pdfBytes(fill)), 'relay'), 5)
+        throw new Error('Connection closed')
+      }
+    })
+    const client = createStableLogicalRpcClient(relay, 'relay')
+    const viewer = createNativePdfViewer(
+      () => client,
+      () => true,
+      'host-1'
+    )
+    await viewer.serve({ action: 'open', worktreeId: 'wt-1', relativePath: 'docs/spec.pdf' })
+    expect(shownBytes().equals(pdfBytes(fill))).toBe(true)
   })
 
   it('tells a timeout from a phone that refuses to start the viewer', async () => {

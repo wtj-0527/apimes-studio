@@ -2966,6 +2966,7 @@
       "offline": "The connection to your computer dropped before the file arrived. Reconnect, then retry.",
       "timeout": "The download took too long. Check the network, then retry.",
       "noSpace": "This phone is out of space. Free some up, then retry.",
+      "writeFailed": "This phone couldn’t store the file. Restart the app, then retry.",
       "unavailable": "The computer couldn’t read this file. It may have been removed or changed, or be too large.",
       "viewerFailed": "The file downloaded, but the phone couldn’t start an app to show it."
     },

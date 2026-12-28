@@ -6,6 +6,7 @@ import {
   readShellRefusalCode,
   type BridgeNativeRefusalCode
 } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
+import { PhoneWriteError } from '../host-file-handoff/native-host-file-handoff'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 
 export type DocumentOpenStep = 'read' | 'launch'
@@ -16,6 +17,7 @@ const TRACE_REASONS: Partial<
   native_file_offline: 'offline',
   native_file_timeout: 'timeout',
   native_file_no_space: 'storage',
+  native_file_write_failed: 'storage',
   native_verb_failed: 'failed'
 }
 
@@ -38,7 +40,13 @@ function refusalCode(
   if (/ENOSPC|disk write|no space/i.test(text)) {
     return 'native_file_no_space'
   }
-  if (client?.getState() !== 'connected' || /connection changed/i.test(text)) {
+  if (error instanceof PhoneWriteError) {
+    return 'native_file_write_failed'
+  }
+  if (
+    client?.getState() !== 'connected' ||
+    /connection (changed|migration|closed|lost)|not connected|client (suspended|closed)/i.test(text)
+  ) {
     return 'native_file_offline'
   }
   if (/timed? ?out/i.test(text)) {
@@ -62,7 +70,7 @@ export function documentOpenRefusal(
     trace.stage(step, client?.getActivePath?.())
     trace.fail(
       TRACE_REASONS[code] ?? 'refused',
-      step === 'launch' ? launchFailureType(error) : undefined
+      launchFailureType(error instanceof PhoneWriteError ? error.cause : error)
     )
   }
   return new BridgeNativeVerbRefusedError(code, error instanceof Error ? error.message : code)

@@ -26,6 +26,12 @@ export function documentOpenFailureCopy(
       'This phone is out of space. Free some up, then retry.'
     )
   }
+  if (reason === 'native_file_write_failed') {
+    return translate(
+      'files.documentPreview.writeFailed',
+      'This phone couldn’t store the file. Restart the app, then retry.'
+    )
+  }
   if (reason === 'native_file_unavailable') {
     return translate(
       'files.documentPreview.unavailable',

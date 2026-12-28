@@ -3302,6 +3302,7 @@
       "offline": "Die Verbindung zum Computer brach ab, bevor die Datei ankam. Verbinde dich neu und versuche es noch einmal.",
       "timeout": "Der Download hat zu lange gedauert. Prüfe das Netzwerk und versuche es noch einmal.",
       "noSpace": "Auf dem Telefon ist kein Speicherplatz mehr frei. Gib Platz frei und versuche es noch einmal.",
+      "writeFailed": "Das Telefon konnte die Datei nicht speichern. Starte die App neu und versuche es noch einmal.",
       "unavailable": "Der Computer konnte die Datei nicht lesen. Sie wurde vielleicht entfernt oder geändert oder ist zu groß.",
       "viewerFailed": "Die Datei wurde geladen, aber das Telefon konnte keine App zum Anzeigen starten."
     },

@@ -66,6 +66,38 @@ function patientReader(read: AttachmentTextRead): AttachmentTextRead {
   }
 }
 
+/** The phone could not keep the bytes; the connection and the computer are fine. */
+export class PhoneWriteError extends Error {
+  constructor(cause: unknown) {
+    super(`phone write failed: ${String(cause)}`, { cause })
+    this.name = 'PhoneWriteError'
+  }
+}
+
+function writing<T>(write: () => T): T {
+  try {
+    return write()
+  } catch (error) {
+    throw new PhoneWriteError(error)
+  }
+}
+
+/** Starts over once when the file changed midway, so two versions are never joined. */
+async function restartIfChanged<T>(signal: AbortSignal, read: () => Promise<T>): Promise<T> {
+  try {
+    return await read()
+  } catch (error) {
+    // The host's refusal of a range from a changed attachment reads as "Unable to read".
+    if (
+      signal.aborted ||
+      !/changed (while|during)|unable to read this attachment/i.test(String(error))
+    ) {
+      throw error
+    }
+    return read()
+  }
+}
+
 // A chat attachment lives in the host's attachment store, read by range like the page's preview.
 async function downloadChatAttachment(
   client: RpcClient,
@@ -100,8 +132,10 @@ function filePresentationUri(file: FsFile): string {
 }
 
 function cacheFileSink(file: FsFile): MobileMediaSink {
-  file.create({ overwrite: true })
-  const handle = file.open()
+  const handle = writing(() => {
+    file.create({ overwrite: true })
+    return file.open()
+  })
   let closed = false
   const close = () => {
     if (!closed) {
@@ -110,7 +144,8 @@ function cacheFileSink(file: FsFile): MobileMediaSink {
     }
   }
   return {
-    append: (bytes) => handle.writeBytes(bytes),
+    // Synchronous: callers may not wait, and the bytes must land in order before the file closes.
+    append: (bytes) => writing(() => handle.writeBytesSync(bytes)),
     finish: () => {
       close()
       return filePresentationUri(file)
@@ -172,19 +207,25 @@ export function createNativeHostFileHandoff(options: {
       if ('attachmentPath' in request) {
         clearCachedHandoff(options.folder)
         const file = new FsFile(freshCacheFolder(options.folder), basename)
-        const sink = cacheFileSink(file)
         const release = options.holdDownload?.(controller.signal)
-        const uri = await downloadChatAttachment(
-          scoped,
-          request.attachmentPath,
-          sink,
-          controller.signal,
-          !!options.saveAttachment,
-          options.onProgress
-        )
+        const uri = await restartIfChanged(controller.signal, async () => {
+          const sink = cacheFileSink(file)
+          try {
+            return await downloadChatAttachment(
+              scoped,
+              request.attachmentPath,
+              sink,
+              controller.signal,
+              !!options.saveAttachment,
+              options.onProgress
+            )
+          } catch (error) {
+            sink.dispose()
+            throw error
+          }
+        })
           .finally(release)
           .catch((error: unknown) => {
-            sink.dispose()
             throw error instanceof Error && error.message === TEXT_ATTACHMENT_HOST_UPDATE_ERROR
               ? new BridgeNativeVerbRefusedError(options.outdatedHostCode, error.message)
               : error
@@ -201,54 +242,57 @@ export function createNativeHostFileHandoff(options: {
       let stagedFile: FsFile | null = null
       let newlyStagedStat: MobileMediaStat | null = null
       let release: (() => void) | undefined
-      const uri = await downloadMobileFileMedia(
-        scoped,
-        { worktreeId, relativePath },
-        () => {
-          clearCachedHandoff(options.folder)
-          stagedFile = new FsFile(freshCacheFolder(options.folder), basename)
-          release = options.holdDownload?.(controller.signal)
-          return cacheFileSink(stagedFile)
-        },
-        controller.signal,
-        (bytes, total) => options.onProgress?.(bytes, total),
-        {
-          allowEmpty: options.allowEmpty,
-          reuseCached: async (stat) => {
-            const hit = findReusableCacheEntry(options.folder, token, generation, key, stat)
-            if (!hit) {
-              return null
-            }
-            if (hit.sameFolder) {
-              stagedFile = hit.entry.file
-              return hit.entry.uri
-            }
-            // Copy locally into this verb's own folder so viewers keep folder confinement and Share URIs survive preview eviction.
+      const download = () =>
+        downloadMobileFileMedia(
+          scoped,
+          { worktreeId, relativePath },
+          () => {
             clearCachedHandoff(options.folder)
-            const destination = new FsFile(freshCacheFolder(options.folder), basename)
-            try {
-              await hit.entry.file.copy(destination)
-            } catch (error) {
-              discardUnreturnedMediaFile(destination)
-              // Re-download only when the source was evicted; surface destination errors (e.g. ENOSPC) directly.
-              if (!hit.entry.file.exists) {
+            release?.()
+            stagedFile = new FsFile(freshCacheFolder(options.folder), basename)
+            release = options.holdDownload?.(controller.signal)
+            return cacheFileSink(stagedFile)
+          },
+          controller.signal,
+          (bytes, total) => options.onProgress?.(bytes, total),
+          {
+            allowEmpty: options.allowEmpty,
+            reuseCached: async (stat) => {
+              const hit = findReusableCacheEntry(options.folder, token, generation, key, stat)
+              if (!hit) {
                 return null
               }
-              throw error
+              if (hit.sameFolder) {
+                stagedFile = hit.entry.file
+                return hit.entry.uri
+              }
+              // Copy locally into this verb's own folder so viewers keep folder confinement and Share URIs survive preview eviction.
+              clearCachedHandoff(options.folder)
+              const destination = new FsFile(freshCacheFolder(options.folder), basename)
+              try {
+                await hit.entry.file.copy(destination)
+              } catch (error) {
+                discardUnreturnedMediaFile(destination)
+                // Re-download only when the source was evicted; surface destination errors (e.g. ENOSPC) directly.
+                if (!hit.entry.file.exists) {
+                  return null
+                }
+                throw error
+              }
+              if (controller.signal.aborted || !options.isFocused()) {
+                discardUnreturnedMediaFile(destination)
+                throw new Error(`the ${options.noun} open was cancelled`)
+              }
+              stagedFile = destination
+              newlyStagedStat = stat
+              return filePresentationUri(destination)
+            },
+            onCompletedStat: (stat) => {
+              newlyStagedStat = stat
             }
-            if (controller.signal.aborted || !options.isFocused()) {
-              discardUnreturnedMediaFile(destination)
-              throw new Error(`the ${options.noun} open was cancelled`)
-            }
-            stagedFile = destination
-            newlyStagedStat = stat
-            return filePresentationUri(destination)
-          },
-          onCompletedStat: (stat) => {
-            newlyStagedStat = stat
           }
-        }
-      )
+        )
+      const uri = await restartIfChanged(controller.signal, download)
         .finally(() => release?.())
         .catch((error: unknown) => {
           if (error instanceof MobileMediaHostOutdatedError) {

@@ -2,6 +2,10 @@ import { attachmentDownloadChunkSchema } from '../../../../src/shared/attachment
 import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { sharedPromiseSettlementWaiters } from '../../../../src/shared/concurrency/promise-settlement-waiters'
 import { recomputeOn } from '../../hooks/recompute-on'
+import {
+  connectionEpoch,
+  readsAcrossReconnects
+} from '../../transport/connection/read-across-reconnects'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import { hostStatusProbe } from '../../transport/connection/host-status-probe-operations'
 import { readHostStatusReply } from '../../query/host-status-query'
@@ -25,21 +29,13 @@ const textRead = bindDeferredRpcOperation(
 )
 
 type AttachmentReaderClient = UnvalidatedRpcRequestPort &
-  Pick<RpcClient, 'getState' | 'getLastConnectedAt' | 'getGeneration'>
+  Pick<RpcClient, 'getState' | 'getLastConnectedAt' | 'getGeneration' | 'onStateChange'>
 
-type LiveAttachmentReaderClient = AttachmentReaderClient &
-  Pick<RpcClient, 'onStateChange' | 'onConnectionPathChange'>
+type LiveAttachmentReaderClient = AttachmentReaderClient & Pick<RpcClient, 'onConnectionPathChange'>
 
 /** The host predates text attachment reads from a phone; the preview shows the shared update notice. */
 export const TEXT_ATTACHMENT_HOST_UPDATE_ERROR =
   'This host cannot open text attachments yet. Update APIMes on that host, then retry.'
-
-function attachmentReaderEpoch(client: AttachmentReaderClient | null): string {
-  if (!client) {
-    return ''
-  }
-  return `${client.getState()}:${client.getLastConnectedAt() ?? ''}:${client.getGeneration?.() ?? ''}`
-}
 
 export function useMobileChatAttachmentReader(
   client: LiveAttachmentReaderClient | null,
@@ -58,7 +54,7 @@ export function useMobileChatAttachmentReader(
         unsubPath?.()
       }
     },
-    () => attachmentReaderEpoch(client)
+    () => (client ? connectionEpoch(client) : '')
   )
   return useMemo(
     () => recomputeOn([epoch, clientState], () => createMobileChatAttachmentReader(client)),
@@ -83,70 +79,83 @@ export function useStableMobileChatAttachmentReader(read: AttachmentTextRead): A
   )
 }
 
+/** Reads one range. A range asked for again on a new connection is still refused if the file changed: it names the snapshot. */
 export function createMobileChatAttachmentReader(
   client: AttachmentReaderClient | null
 ): AttachmentTextRead {
-  const connectedAt = client?.getLastConnectedAt()
-  const generation = client?.getGeneration?.()
-  let status: ReturnType<typeof readHostStatusReply> | undefined
-  const assertCurrent = () => {
+  let status: { epoch: string; reply: ReturnType<typeof readHostStatusReply> } | undefined
+  const assertCurrent = (epoch?: string) => {
     if (
       !client ||
       client.getState() !== 'connected' ||
-      client.getLastConnectedAt() !== connectedAt ||
-      client.getGeneration?.() !== generation
+      (epoch !== undefined && connectionEpoch(client) !== epoch)
     ) {
       throw new Error('Connection changed. Retry to reopen the attachment.')
     }
   }
-  return Object.assign(
-    async (request: Parameters<typeof textRead.request>[1], signal?: AbortSignal) => {
-      signal?.throwIfAborted()
-      assertCurrent()
-      if (!request.expectedSnapshot) {
-        status = undefined
-      }
-      status ??= readHostStatusReply(client!, {
-        signal,
-        timeoutMs: 15_000,
-        failWhenDisconnected: true,
-        beforeSend: assertCurrent
-      })
-      const statusReply = await sharedPromiseSettlementWaiters(status).wait({
-        signal,
-        timeoutMs: 15_000
-      })
-      signal?.throwIfAborted()
-      assertCurrent()
-      const runtimeId = statusReply._meta?.runtimeId
-      const host = hostStatusProbe.interpret(statusReply)
-      if (
-        !host.accepted ||
-        !host.value?.capabilities?.includes(AGENT_SESSION_TEXT_ATTACHMENT_READ_CAPABILITY)
-      ) {
-        throw new Error(TEXT_ATTACHMENT_HOST_UPDATE_ERROR)
-      }
-      const reply = await sharedPromiseSettlementWaiters(
-        textRead.request(client!, request, {
+  const readOnce = async (
+    client: AttachmentReaderClient,
+    request: Parameters<typeof textRead.request>[1],
+    signal?: AbortSignal
+  ) => {
+    const epoch = connectionEpoch(client)
+    const beforeSend = () => assertCurrent(epoch)
+    signal?.throwIfAborted()
+    beforeSend()
+    if (!request.expectedSnapshot || status?.epoch !== epoch) {
+      status = {
+        epoch,
+        reply: readHostStatusReply(client, {
+          signal,
           timeoutMs: 15_000,
           failWhenDisconnected: true,
-          beforeSend: assertCurrent,
-          signal
+          beforeSend
         })
-      ).wait({ signal, timeoutMs: 15_000 })
-      signal?.throwIfAborted()
-      assertCurrent()
-      if (runtimeId && reply._meta?.runtimeId !== runtimeId) {
-        throw new Error('The attachment host changed. Close it and reopen it.')
       }
-      const chunk = textRead.interpret(reply)
-      if (!chunk) {
-        throw new Error(
-          'Unable to read this attachment. Reconnect and try again. The file may have been removed or changed.'
-        )
+    }
+    const statusReply = await sharedPromiseSettlementWaiters(status.reply).wait({
+      signal,
+      timeoutMs: 15_000
+    })
+    signal?.throwIfAborted()
+    beforeSend()
+    const runtimeId = statusReply._meta?.runtimeId
+    const host = hostStatusProbe.interpret(statusReply)
+    if (
+      !host.accepted ||
+      !host.value?.capabilities?.includes(AGENT_SESSION_TEXT_ATTACHMENT_READ_CAPABILITY)
+    ) {
+      throw new Error(TEXT_ATTACHMENT_HOST_UPDATE_ERROR)
+    }
+    const reply = await sharedPromiseSettlementWaiters(
+      textRead.request(client, request, {
+        timeoutMs: 15_000,
+        failWhenDisconnected: true,
+        beforeSend,
+        signal
+      })
+    ).wait({ signal, timeoutMs: 15_000 })
+    signal?.throwIfAborted()
+    beforeSend()
+    if (runtimeId && reply._meta?.runtimeId !== runtimeId) {
+      throw new Error('The attachment host changed. Close it and reopen it.')
+    }
+    const chunk = textRead.interpret(reply)
+    if (!chunk) {
+      throw new Error(
+        'Unable to read this attachment. Reconnect and try again. The file may have been removed or changed.'
+      )
+    }
+    return chunk
+  }
+  const repeat = client && readsAcrossReconnects(client)
+  return Object.assign(
+    async (request: Parameters<typeof textRead.request>[1], signal?: AbortSignal) => {
+      if (!client || !repeat) {
+        return assertCurrent()
       }
-      return chunk
+      return repeat(signal, () => readOnce(client, request, signal))
     },
-    { assertCurrent }
+    { assertCurrent: () => assertCurrent() }
   )
 }

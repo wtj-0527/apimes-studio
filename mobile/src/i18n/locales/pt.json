@@ -3382,6 +3382,7 @@
       "offline": "A conexão com o computador caiu antes de o arquivo chegar. Reconecte e tente novamente.",
       "timeout": "O download demorou demais. Verifique a rede e tente novamente.",
       "noSpace": "O telefone está sem espaço. Libere espaço e tente novamente.",
+      "writeFailed": "O telefone não conseguiu armazenar o arquivo. Reinicie o app e tente novamente.",
       "unavailable": "O computador não conseguiu ler este arquivo. Ele pode ter sido removido ou alterado, ou ser grande demais.",
       "viewerFailed": "O arquivo foi baixado, mas o telefone não conseguiu iniciar um app para exibi-lo."
     },
