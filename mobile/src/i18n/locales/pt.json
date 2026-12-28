@@ -2019,7 +2019,7 @@
       "location": "Procure em {{folder}}",
       "defaultFolder": "Downloads/APIMes",
       "selectedFolder": "sua pasta escolhida",
-      "noAppToOpen": "Nenhum app consegue abrir este tipo de arquivo",
+      "noAppToOpen": "Nenhum app neste celular consegue abrir este tipo de arquivo",
       "noRecord": "Não há registro do arquivo neste celular",
       "denied": "Acesso ao arquivo negado",
       "unavailable": "Não é possível ler o arquivo agora",
@@ -3363,7 +3363,7 @@
       "opening": "Abrindo PDF…",
       "updateRequired": "Atualize o APIMes Mobile para abrir PDFs",
       "needsNewerOrca": "Abrir PDFs requer uma versão mais recente.",
-      "noViewer": "Nenhum app neste celular consegue abrir PDFs",
+      "noViewer": "Nenhum app neste celular consegue abrir este tipo de arquivo",
       "encrypted": "Este PDF é protegido por senha e não pode ser exibido aqui.",
       "damaged": "Este PDF está danificado ou incompleto.",
       "renderFailed": "Este celular não conseguiu exibir o conteúdo do PDF.",
@@ -3376,7 +3376,7 @@
       "opening": "Abrindo documento…",
       "open": "Abrir documento",
       "needsNewerOrca": "Abrir documentos do Office requer uma versão mais recente.",
-      "noViewer": "Nenhum app neste celular consegue abrir este documento",
+      "noViewer": "Nenhum app neste celular consegue abrir este tipo de arquivo",
       "tooLarge": "Arquivos maiores que 256 MB não podem ser abertos no celular",
       "attachmentNeedsUpdate": "Atualize o APIMes Mobile para abrir anexos de chat em outro aplicativo.",
       "offline": "A conexão com o computador caiu antes de o arquivo chegar. Reconecte e tente novamente.",
@@ -3384,7 +3384,9 @@
       "noSpace": "O telefone está sem espaço. Libere espaço e tente novamente.",
       "writeFailed": "O telefone não conseguiu armazenar o arquivo. Reinicie o app e tente novamente.",
       "unavailable": "O computador não conseguiu ler este arquivo. Ele pode ter sido removido ou alterado, ou ser grande demais.",
-      "viewerFailed": "O arquivo foi baixado, mas o telefone não conseguiu iniciar um app para exibi-lo."
+      "viewerFailed": "O arquivo foi baixado, mas o telefone não conseguiu iniciar um app para exibi-lo.",
+      "interrupted": "A abertura foi interrompida. Mantenha o APIMes em primeiro plano e tente novamente.",
+      "appOutdated": "Esta versão antiga do APIMes Mobile não conseguiu abrir o arquivo. Atualize o app ou abra o arquivo em outro aplicativo."
     },
     "unsavedEditsOffer": {
       "changedSince": "Alterado no desktop desde suas edições de {{time}}",

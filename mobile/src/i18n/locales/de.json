@@ -1963,7 +1963,7 @@
       "location": "Sieh unter {{folder}} nach",
       "defaultFolder": "Downloads/APIMes",
       "selectedFolder": "dem gewählten Ordner",
-      "noAppToOpen": "Keine App kann diesen Dateityp öffnen",
+      "noAppToOpen": "Keine App auf diesem Telefon kann diesen Dateityp öffnen",
       "noRecord": "Kein Speichereintrag auf diesem Gerät",
       "denied": "Zugriff auf die Datei verweigert",
       "unavailable": "Datei momentan nicht lesbar",
@@ -3283,7 +3283,7 @@
       "opening": "PDF wird geöffnet…",
       "updateRequired": "APIMes Mobile aktualisieren, um PDFs zu öffnen",
       "needsNewerOrca": "Das Öffnen von PDFs erfordert eine neuere Version.",
-      "noViewer": "Keine App auf diesem Telefon kann PDFs öffnen",
+      "noViewer": "Keine App auf diesem Telefon kann diesen Dateityp öffnen",
       "encrypted": "Diese PDF ist passwortgeschützt und kann hier nicht angezeigt werden.",
       "damaged": "Diese PDF ist beschädigt oder unvollständig.",
       "renderFailed": "Dieses Telefon konnte die PDF nicht darstellen.",
@@ -3296,7 +3296,7 @@
       "opening": "Dokument wird geöffnet…",
       "open": "Dokument öffnen",
       "needsNewerOrca": "Das Öffnen von Office-Dokumenten erfordert eine neuere Version.",
-      "noViewer": "Keine App auf diesem Telefon kann dieses Dokument öffnen",
+      "noViewer": "Keine App auf diesem Telefon kann diesen Dateityp öffnen",
       "tooLarge": "Dateien über 256 MB können nicht auf dem Telefon geöffnet werden",
       "attachmentNeedsUpdate": "Aktualisiere APIMes Mobile, um Chat-Anhänge in einer anderen App zu öffnen.",
       "offline": "Die Verbindung zum Computer brach ab, bevor die Datei ankam. Verbinde dich neu und versuche es noch einmal.",
@@ -3304,7 +3304,9 @@
       "noSpace": "Auf dem Telefon ist kein Speicherplatz mehr frei. Gib Platz frei und versuche es noch einmal.",
       "writeFailed": "Das Telefon konnte die Datei nicht speichern. Starte die App neu und versuche es noch einmal.",
       "unavailable": "Der Computer konnte die Datei nicht lesen. Sie wurde vielleicht entfernt oder geändert oder ist zu groß.",
-      "viewerFailed": "Die Datei wurde geladen, aber das Telefon konnte keine App zum Anzeigen starten."
+      "viewerFailed": "Die Datei wurde geladen, aber das Telefon konnte keine App zum Anzeigen starten.",
+      "interrupted": "Das Öffnen wurde unterbrochen. Lass APIMes im Vordergrund und versuche es noch einmal.",
+      "appOutdated": "Diese ältere Version von APIMes Mobile konnte die Datei nicht öffnen. Aktualisiere die App oder öffne die Datei mit einer anderen App."
     },
     "unsavedEditsOffer": {
       "changedSince": "Auf dem Desktop geändert seit deinen Änderungen von {{time}}",

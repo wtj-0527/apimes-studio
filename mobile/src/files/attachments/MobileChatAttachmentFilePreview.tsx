@@ -62,7 +62,13 @@ export function MobileChatAttachmentFilePreview({
   const documentKind = kind === 'pdf' || kind === 'office' ? kind : null
   let body: React.ReactNode
   if (documentKind) {
-    body = <MobileDocumentPreview media={{ attachmentPath: path }} kind={documentKind} />
+    body = (
+      <MobileDocumentPreview
+        media={{ attachmentPath: path }}
+        kind={documentKind}
+        leave={router.back}
+      />
+    )
   } else if (!viewable) {
     body = (
       <View style={styles.state}>

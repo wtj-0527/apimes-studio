@@ -8,6 +8,8 @@ export type MobileFilePreviewShare = {
   failure: { message: string; retryable: boolean } | null
   cancel: () => void
   onPress: () => void
+  /** Shares, then says once the phone took the file. */
+  handOver: (onShown: () => void) => void
   savingVideo: boolean
   /** Null unless this is a video the phone can save. */
   saveVideo: ((onSaved: () => void) => void) | null
@@ -36,16 +38,18 @@ export function useMobileFilePreviewShare(
         }
       }
     : null
+  const handOver = (onShown?: () => void) => {
+    if (navigation.isFocused()) {
+      sharing.share({ name, relativePath }, onShown)
+    }
+  }
   const onVideoSaved = sharing.failure?.onVideoSaved
   return {
     busy: sharing.sharing !== null,
     failure: sharing.failure,
     cancel: sharing.cancel,
-    onPress: () => {
-      if (navigation.isFocused()) {
-        sharing.share({ name, relativePath })
-      }
-    },
+    onPress: () => handOver(),
+    handOver,
     savingVideo: sharing.savingVideo,
     saveVideo,
     retrySaveVideo: saveVideo && onVideoSaved ? () => saveVideo(onVideoSaved) : null

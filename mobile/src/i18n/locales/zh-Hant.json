@@ -1892,7 +1892,7 @@
       "openFileManagerHint": "需要自行找到該資料夾",
       "openFileManagerFailed": "無法開啟檔案管理",
       "installFromFiles": "安裝時，請在系統「檔案」或檔案管理中點選此安裝檔。",
-      "noAppToOpen": "沒有可以開啟這種檔案的應用程式",
+      "noAppToOpen": "手機上沒有可開啟這類檔案的 App",
       "openNeedsDownload": "請重新下載後再開啟",
       "openNeedsUpdate": "更新應用程式後才能開啟檔案",
       "openFailed": "無法開啟檔案"
@@ -3198,7 +3198,7 @@
       "opening": "正在開啟 PDF…",
       "updateRequired": "請更新 APIMes Mobile 以開啟 PDF",
       "needsNewerOrca": "開啟 PDF 需要更新的版本。",
-      "noViewer": "此手機上沒有可開啟 PDF 的 App",
+      "noViewer": "手機上沒有可開啟這類檔案的 App",
       "encrypted": "此 PDF 有密碼保護，無法在這裡顯示。",
       "damaged": "此 PDF 已損毀或不完整。",
       "renderFailed": "手機無法顯示此 PDF 的內容。",
@@ -3211,7 +3211,7 @@
       "opening": "正在開啟文件…",
       "open": "開啟文件",
       "needsNewerOrca": "開啟 Office 文件需要更新的版本。",
-      "noViewer": "此手機上沒有可開啟此文件的 App",
+      "noViewer": "手機上沒有可開啟這類檔案的 App",
       "tooLarge": "大於 256 MB 的檔案無法在手機上開啟",
       "attachmentNeedsUpdate": "請更新 APIMes Mobile，以在其他應用程式中開啟聊天附件。",
       "offline": "檔案尚未下載完成，與電腦的連線就中斷了。請重新連線後再試。",
@@ -3219,7 +3219,9 @@
       "noSpace": "手機儲存空間不足。請清理後重試。",
       "writeFailed": "手機無法儲存這個檔案。請重新啟動 App 後重試。",
       "unavailable": "電腦讀不到這個檔案，可能已被刪除、變更，或檔案過大。",
-      "viewerFailed": "檔案已下載，但手機無法啟動 App 來顯示它。"
+      "viewerFailed": "檔案已下載，但手機無法啟動 App 來顯示它。",
+      "interrupted": "開啟過程中斷。請停留在 APIMes 中再重試。",
+      "appOutdated": "手機上的 APIMes Mobile 版本較舊，未能開啟這個檔案。請更新，或用其他應用程式開啟。"
     },
     "unsavedEditsOffer": {
       "changedSince": "自你 {{time}} 的編輯後，已在電腦上變更",

@@ -2019,7 +2019,7 @@
       "location": "Busca en {{folder}}",
       "defaultFolder": "Descargas/APIMes",
       "selectedFolder": "la carpeta seleccionada",
-      "noAppToOpen": "Ninguna app puede abrir este tipo de archivo",
+      "noAppToOpen": "Ninguna app de este teléfono puede abrir este tipo de archivo",
       "noRecord": "No hay registro del archivo en este teléfono",
       "denied": "Se denegó el acceso al archivo",
       "unavailable": "No se puede leer el archivo ahora",
@@ -3363,7 +3363,7 @@
       "opening": "Abriendo PDF…",
       "updateRequired": "Actualiza APIMes Mobile para abrir archivos PDF",
       "needsNewerOrca": "Abrir PDF requiere una versión más reciente.",
-      "noViewer": "Ninguna app de este teléfono puede abrir archivos PDF",
+      "noViewer": "Ninguna app de este teléfono puede abrir este tipo de archivo",
       "encrypted": "Este PDF está protegido con contraseña y no se puede mostrar aquí.",
       "damaged": "Este PDF está dañado o incompleto.",
       "renderFailed": "Este teléfono no pudo mostrar el contenido del PDF.",
@@ -3376,7 +3376,7 @@
       "opening": "Abriendo documento…",
       "open": "Abrir documento",
       "needsNewerOrca": "Abrir documentos de Office requiere una versión más reciente.",
-      "noViewer": "Ninguna app de este teléfono puede abrir este documento",
+      "noViewer": "Ninguna app de este teléfono puede abrir este tipo de archivo",
       "tooLarge": "Los archivos de más de 256 MB no se pueden abrir en el teléfono",
       "attachmentNeedsUpdate": "Actualiza APIMes Mobile para abrir adjuntos del chat en otra aplicación.",
       "offline": "La conexión con tu ordenador se cortó antes de que llegara el archivo. Vuelve a conectarte y reinténtalo.",
@@ -3384,7 +3384,9 @@
       "noSpace": "El teléfono no tiene espacio. Libera algo y reinténtalo.",
       "writeFailed": "El teléfono no pudo guardar el archivo. Reinicia la app y reinténtalo.",
       "unavailable": "El ordenador no pudo leer este archivo. Puede que se haya eliminado o cambiado, o que sea demasiado grande.",
-      "viewerFailed": "El archivo se descargó, pero el teléfono no pudo iniciar una aplicación para mostrarlo."
+      "viewerFailed": "El archivo se descargó, pero el teléfono no pudo iniciar una aplicación para mostrarlo.",
+      "interrupted": "La apertura se interrumpió. Mantén APIMes en pantalla y reinténtalo.",
+      "appOutdated": "Esta versión antigua de APIMes Mobile no pudo abrir el archivo. Actualízala o abre el archivo con otra aplicación."
     },
     "unsavedEditsOffer": {
       "changedSince": "Modificado en el ordenador después de tus cambios de {{time}}",

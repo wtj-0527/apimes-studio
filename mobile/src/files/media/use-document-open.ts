@@ -7,6 +7,7 @@ import {
   type DocumentKind,
   type DocumentOpener
 } from '../../platform/document-viewing/document-opener-contract'
+import { documentOpenInterruptedCopy } from '../../platform/document-viewing/document-open-failure-copy'
 import { translate } from '../../i18n/mobile-i18n'
 
 export type DocumentOpenFailure = { message: string; retryable: boolean; hostOutdated: boolean }
@@ -54,30 +55,54 @@ export function useDocumentOpen({
       cardFailures.delete(attachmentPath)
     }
   }, [attachmentPath])
-  const stopPending = useRef<(() => void) | null>(null)
-  const stop = useCallback(() => stopPending.current?.(), [])
+  const pendingOpen = useRef<{ stop: () => void; interrupt: () => void } | null>(null)
+  const stop = useCallback(() => pendingOpen.current?.stop(), [])
+  const interrupt = useCallback(() => pendingOpen.current?.interrupt(), [])
   const run = (start: (opener: DocumentOpener) => Promise<void>) => {
     if (!opener) {
       return
     }
     stop()
     let pending = true
+    let left = false
     const settle = (next: DocumentOpenState) => {
       if (pending) {
         pending = false
         setState(next)
       }
     }
-    stopPending.current = () => {
+    const end = (next: DocumentOpenState) => {
       if (pending) {
         opener.cancel()
       }
-      settle({ status: 'idle' })
+      settle(next)
+    }
+    pendingOpen.current = {
+      stop: () => {
+        left = true
+        end({ status: 'idle' })
+      },
+      interrupt: () =>
+        end(
+          onFailed
+            ? { status: 'idle' }
+            : {
+                status: 'failed',
+                message: documentOpenInterruptedCopy(),
+                retryable: true,
+                hostOutdated: false
+              }
+        )
     }
     setState({ status: 'opening' })
     start(opener).then(
       () => {
-        settle({ status: 'idle' })
+        if (left) {
+          return
+        }
+        // The app it opened in can put this one in the background, which had ended the wait.
+        pending = false
+        setState({ status: 'idle' })
         onOpened?.()
       },
       (error: unknown) => {
@@ -96,7 +121,7 @@ export function useDocumentOpen({
   }
   // Hidden stack screens stay mounted, so blur, unmount and app backgrounding stop an open still downloading.
   useFocusEffect(useCallback(() => stop, [stop]))
-  useEffect(() => onPageAppInactive(stop), [stop])
+  useEffect(() => onPageAppInactive(interrupt), [interrupt])
   // A recycled transcript row takes another file.
   useEffect(() => stop, [attachmentPath, stop])
   return {

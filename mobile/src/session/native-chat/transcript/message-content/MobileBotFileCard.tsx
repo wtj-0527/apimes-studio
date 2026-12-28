@@ -28,7 +28,8 @@ import {
   type MobileBotFileState
 } from '../../../../files/attachments/mobile-bot-file-downloads'
 import { useSavedFileOpener } from '../../../../files/attachments/SavedFileActions'
-import { usePdfCardOpen } from '../../../../files/attachments/use-pdf-card-open'
+import { useDocumentCardOpen } from '../../../../files/attachments/use-document-card-open'
+import { useOpenOnceSaved } from '../../../../files/attachments/use-open-once-saved'
 import { MobileInlineVideo } from './MobileInlineVideo'
 import { MobileBotCardHostContext } from '../bot-cards/mobile-bot-card-host'
 import {
@@ -66,6 +67,7 @@ function useBotFileControls(path: string) {
         startMobileBotFileDownload(sharer, path)
       }
     : null
+  const openOnceSaved = useOpenOnceSaved(state.status, saved?.open)
   const cancel = () => cancelMobileBotFileDownload(path, sharer)
   // An iPhone saves through the share sheet, which never says where, so it offers the save again.
   const action = saved
@@ -97,6 +99,17 @@ function useBotFileControls(path: string) {
         : mobileBotFileMeta(state, size, name, !sharer, t, locale),
     action,
     saved,
+    // For a file with no preview: saved, then opened; an iPhone's share sheet is its way to another app.
+    // An APK only ever shows its folder.
+    saveAndOpen:
+      !start || /\.apk$/i.test(path)
+        ? null
+        : sharer?.open
+          ? () => {
+              openOnceSaved()
+              start()
+            }
+          : start,
     cancel
   }
 }
@@ -109,11 +122,14 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
   const { client, action } = controls
   const openFile = useMobileNativeChatOpenFile()
   const kind = attachmentKind(path)
-  const pdf = usePdfCardOpen(path, kind === 'pdf' ? openFile : undefined)
-  const preview = pdf ? pdf.open : openFile && kind !== 'download' ? () => openFile(path) : null
-  // Android hands an Office file to another app, as phone apps without a PDF viewer do a PDF.
-  const opensHere = preview !== null && (pdf !== null || (kind !== 'pdf' && kind !== 'office'))
-  const saved = controls.saved && opensHere ? { ...controls.saved, open: preview } : controls.saved
+  const documentKind = kind === 'pdf' || kind === 'office' ? kind : null
+  const doc = useDocumentCardOpen(path, documentKind, openFile)
+  // A saved copy that another app will show needs no second download.
+  const preview = doc
+    ? ((doc.inApp ? null : controls.saved?.open) ?? doc.open)
+    : openFile && kind !== 'download'
+      ? () => openFile(path)
+      : null
   const [videoProblem, setVideoProblem] = useState<string | null>(null)
   if (videoProblem) {
     return (
@@ -145,14 +161,17 @@ export function MobileBotFileCard({ path }: { path: string }): React.JSX.Element
       />
     )
   }
-  const shown = pdf?.opening
+  const shown = doc?.opening
     ? {
         ...controls,
-        caption: t('files.pdfPreview.opening', 'Opening PDF...'),
-        action: { Icon: X, label: t('common.cancel', 'Cancel'), run: pdf.cancel }
+        caption:
+          kind === 'pdf'
+            ? t('files.pdfPreview.opening', 'Opening PDF...')
+            : t('files.documentPreview.opening', 'Opening document...'),
+        action: { Icon: X, label: t('common.cancel', 'Cancel'), run: doc.cancel }
       }
     : controls
-  return <FileCard controls={{ ...shown, saved }} preview={preview} />
+  return <FileCard controls={shown} preview={preview} />
 }
 
 /** Type icon, name, size, Open and one action, in desktop's order. */
@@ -161,7 +180,7 @@ function FileCard({
   preview
 }: {
   controls: ReturnType<typeof useBotFileControls>
-  /** Opens the file's preview; null when it has none. */
+  /** Shows the file, here or in the phone's viewer; null when only another app can. */
   preview: (() => void) | null
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
@@ -169,9 +188,9 @@ function FileCard({
   const t = useMobileTranslation()
   const { name, running, paused, failed, action, saved } = controls
   const { stem, extension } = splitChatFileName(name)
-  const open = saved ? saved.open : running || failed ? null : preview
+  const open = running ? null : (preview ?? (saved ? saved.open : controls.saveAndOpen))
   const openLabel = t('chat.botFile.open', 'Open')
-  const primary = preview ?? saved?.open ?? (running && !paused ? null : action?.run)
+  const primary = preview ?? open ?? (running && !paused ? null : action?.run)
   return (
     <View
       testID="bot-file-card"

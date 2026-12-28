@@ -657,6 +657,16 @@ describe('opening a chat PDF', () => {
     presentPdf.mockRejectedValueOnce(new Error('Permission Denial: not exported'))
     await expect(openPdf(0)).rejects.toMatchObject({ code: 'native_viewer_failed' })
   })
+  it('names an open the phone dropped because its page was covered', async () => {
+    const direct = connectionTo(pdfBytes('a'))
+    const client = createStableLogicalRpcClient(direct, 'lan')
+    const viewer = createNativePdfViewer(
+      () => client,
+      () => direct.sendRequest.mock.calls.length === 0,
+      'host-1'
+    )
+    await expect(viewer.serve(chatPdf)).rejects.toMatchObject({ code: 'native_open_interrupted' })
+  })
   it('keeps the reason the phone gave when the connection has dropped since', () => {
     expect(documentOpenFailureCopy('native_viewer_failed', false)).toBe(
       'The file downloaded, but the phone couldn’t start an app to show it.'

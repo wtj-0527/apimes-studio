@@ -1,6 +1,13 @@
 import type { NativeVerbReason } from '../../mobile-web-shell/bridge/native-capabilities/use-native-verbs'
 import { translate } from '../../i18n/mobile-i18n'
 
+export function documentOpenInterruptedCopy(): string {
+  return translate(
+    'files.documentPreview.interrupted',
+    'Opening was interrupted. Keep APIMes in front, then retry.'
+  )
+}
+
 /** Says why a document did not open; null leaves the viewer's generic copy. */
 export function documentOpenFailureCopy(
   reason: NativeVerbReason | null,
@@ -13,6 +20,9 @@ export function documentOpenFailureCopy(
       'files.documentPreview.offline',
       'The connection to your computer dropped before the file arrived. Reconnect, then retry.'
     )
+  }
+  if (reason === 'native_open_interrupted') {
+    return documentOpenInterruptedCopy()
   }
   if (reason === 'native_file_timeout') {
     return translate(

@@ -1,5 +1,6 @@
 import type { ExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import type { Translate } from '../../i18n/mobile-i18n'
+import { noteFileTap } from './file-open-tap'
 
 export type MobileFilePreviewParamValue = string | string[] | undefined
 
@@ -155,9 +156,11 @@ export function mobileFilePreviewShellParams(
   )
 }
 
+/** For a tap only: the preview then opens the file without another one. */
 export function createMobileFilePreviewHref(
   params: MobileFilePreviewRouteParams
 ): MobileFilePreviewHref {
+  noteFileTap(params)
   return {
     pathname: '/h/[hostId]/files/preview/[worktreeId]',
     params

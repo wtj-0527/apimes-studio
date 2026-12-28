@@ -15,6 +15,7 @@ import { MobileFilePreviewDiscardModal } from './preview/MobileFilePreviewDiscar
 import { TransientToast, useTransientToast } from '../components/feedback/TransientToast'
 import { MobileFilePreviewBody } from './preview/MobileFilePreviewBody'
 import { usePreviewSourceMode } from './preview/documents/MobilePreviewSourceTabs'
+import { fileOpenKey, takeFileTap } from './preview/file-open-tap'
 import { MobileFilePreviewHeader } from './preview/MobileFilePreviewHeader'
 import { useMobileFilePreviewShare } from './preview/use-mobile-file-preview-share'
 import {
@@ -266,6 +267,19 @@ function MobileFilePreviewDocument({ route, routeKey }: Props & { routeKey: stri
   const title = previewParams?.name ?? displayNameFromPreviewPath(displayPath)
   const worktreeId = previewSource?.source === 'worktree' ? previewSource.worktreeId : undefined
   const share = useMobileFilePreviewShare(previewSourceKey, worktreeId, title, displayPath)
+  const handOver = share?.handOver
+  useEffect(() => {
+    // Nothing here can show this file, so the tap hands it to the phone's share sheet.
+    if (
+      preview.status === 'error' &&
+      preview.unavailable &&
+      handOver &&
+      worktreeId &&
+      takeFileTap(fileOpenKey({ worktreeId, relativePath: displayPath }))
+    ) {
+      handOver(() => router.back())
+    }
+  })
   const worktreeLabel = getWorktreeLabel(
     previewParams?.worktreeName,
     previewParams?.worktreeId ?? '',

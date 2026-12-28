@@ -81,6 +81,8 @@ export const BRIDGE_NATIVE_REFUSAL_CODES = [
   'native_file_write_failed',
   // The document arrived, but the phone would not start an app on it.
   'native_viewer_failed',
+  // The phone's page was covered, or the app left the front, before the document opened.
+  'native_open_interrupted',
   // Android's in-app PDF viewer: the file needs a password, or is broken.
   'native_pdf_encrypted',
   'native_pdf_damaged'
