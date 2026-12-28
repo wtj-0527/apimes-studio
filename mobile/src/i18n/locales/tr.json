@@ -1,8 +1,26 @@
 {
   "account": {
+    "signIn": {
+      "continue": "Tarayıcıda devam et",
+      "message": "Kodsuz bağlanmak için bilgisayarınızdaki hesabın aynısını kullanın."
+    },
+    "computers": {
+      "online": "Çevrimiçi",
+      "offline": "Çevrimdışı",
+      "title": "Bilgisayarlarım"
+    },
     "open": {
+      "allow": "Bilgisayarda İzin ver düğmesine tıklayın. Aynı numarayı ve bu telefonun adını gösterdiğini kontrol edin.",
+      "connecting": "Bağlanılıyor…",
+      "scan": "Bunun yerine kod tara",
       "accessOff": "O bilgisayarda Ayarlar → Mobil bölümünü açın ve “Let phones signed in to the same account connect” seçeneğini etkinleştirin.",
-      "phonesFull": "Planınızın telefon sınırına ulaşıldı. Bilgisayarda Ayarlar → Mobil bölümünden bir telefonu kaldırıp yeniden deneyin."
+      "declined": "Bu telefon bilgisayarda reddedildi.",
+      "noAnswer": "Bilgisayarda zamanında İzin ver düğmesine tıklanmadı. Bilgisayarın yanındayken yeniden deneyin.",
+      "phonesFull": "Planınızın telefon sınırına ulaşıldı. Bilgisayarda Ayarlar → Mobil bölümünden bir telefonu kaldırıp yeniden deneyin.",
+      "offline": "O bilgisayar çevrimdışı. Üzerinde APIMes Studio’yı açıp yeniden deneyin.",
+      "companyRule": "Ekibiniz o bilgisayara telefonla bağlanılmasına izin vermiyor.",
+      "signedOut": "Oturumunuz kapatıldı. Bu telefonda yeniden oturum açın.",
+      "failed": "O bilgisayara bağlanılamadı. Lütfen yeniden deneyin."
     }
   },
   "accounts": {
@@ -201,7 +219,10 @@
       "allowCamera": "Kameraya izin ver",
       "pointAtCode": "Kamerayı bilgisayarınızdaki APIMes'da gösterilen koda yöneltin",
       "scanCode": "Kodu tara",
-      "downloadCodeScanned": "Bu indirme kodu. Bilgisayarınızda Ayarlar → Mobil bölümündeki eşleştirme kodunu tarayın."
+      "downloadCodeScanned": "Bu indirme kodu. Bilgisayarınızda Ayarlar → Mobil bölümündeki eşleştirme kodunu tarayın.",
+      "reviewCodeInvalid": "Bu inceleme kodu geçersiz veya devre dışı bırakılmış",
+      "reviewHostUnavailable": "İnceleme bilgisayarı henüz hazır değil — bir dakika sonra yeniden deneyin",
+      "reviewCodeFailed": "İnceleme kodu kontrol edilemedi — ağı kontrol edip yeniden deneyin"
     },
     "terminalSettings": {
       "leaveAppHeading": "Uygulamadan ayrıldığınızda",
@@ -254,7 +275,14 @@
       "predictiveEchoStyle": "Tahmin edilen metin stili"
     },
     "pairing": {
-      "codeExpired": "Bu kodun süresi doldu veya kod daha önce kullanıldı. Bilgisayarınızda yeni bir kod gösterin."
+      "codeExpired": "Bu kodun süresi doldu veya kod daha önce kullanıldı. Bilgisayarınızda yeni bir kod gösterin.",
+      "wrongLink": "Bilgisayarınızdaki mobil eşleştirme kodunu tarayın.",
+      "noRelay": "Relay bağlantısı kurulamadı.",
+      "noReply": "Bilgisayarınız yanıt vermedi.",
+      "retrying": "Ağ yavaş. Yeniden deneniyor…",
+      "retry": "Yeniden dene",
+      "computer": "Bu bilgisayar",
+      "relayBusy": "Relay meşgul. Birazdan yeniden deneyin."
     }
   },
   "appMove": {
@@ -415,6 +443,11 @@
       "remembered_other": "{{count}} bilgi belleğe kaydedildi",
       "remembered_one": "{{count}} bilgi belleğe kaydedildi"
     },
+    "botImage": {
+      "save": "Kaydet",
+      "cancel": "İptal",
+      "saving": "Kaydediliyor…"
+    },
     "card": {
       "savedForLater": "{{what}} · daha sonra bakmak üzere kaydedildi",
       "moreOptions": "Diğer seçenekler",
@@ -482,7 +515,8 @@
       "removeImage": "Görseli kaldır",
       "uploadingFile": "{{name}} yükleniyor",
       "uploadingImage": "Görsel yükleniyor",
-      "imageNumber": "Görsel #{{number}}"
+      "imageNumber": "Görsel #{{number}}",
+      "dismissNotice": "Kapat"
     },
     "composerPlaceholder": {
       "waitingForTerminal": "Terminal bekleniyor…"
@@ -511,6 +545,8 @@
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "Kopyala, yeni sohbet aç",
+      "assistant": "Asistan",
+      "replyWithQuote": "Alıntıyla yanıtla",
       "clipboardRejected": "Metin panoya kopyalanamadı.",
       "copyFailed": "Kopyalanamadı",
       "copyMessage": "Mesajı kopyala",
@@ -1566,7 +1602,14 @@
       "loading": "Ek yükleniyor…",
       "markdownTruncated": "{{total}} öğeden ilk {{loaded}} tanesi gösteriliyor. Kalanını görmek için Kaynak sekmesine dokunun.",
       "changed": "Ek yüklenirken değişti.",
-      "saveFile": "Dosyayı kaydet"
+      "saveFile": "Dosyayı kaydet",
+      "downloading": "İndiriliyor",
+      "downloaded": "İndirme tamamlandı",
+      "cancelled": "İndirme iptal edildi",
+      "speed": "{{size}}/sn",
+      "cancelSave": "Kaydediliyor… İptal",
+      "saveNeedsUpdate": "Ekleri kaydetmek için mobil uygulamayı güncelleyin, ardından bu dosyayı yeniden açın.",
+      "saveFailed": "Dosya kaydedilemedi. Bağlantıyı, boş alanı ve bilgisayarın dosya sınırını kontrol edin, ardından baştan yeniden deneyin."
     },
     "agentSession": {
       "launchFailed": "{{agent}} sohbeti açılamadı.",
@@ -1574,7 +1617,9 @@
     },
     "fileAttachment": {
       "attachFailed": "Bu dosya eklenemedi",
-      "uploadFailed": "{{name}} yüklenemedi"
+      "uploadFailed": "{{name}} yüklenemedi",
+      "tooLarge": "{{name}} {{maxMb}} MB sınırını aşıyor. Daha küçük bir dosya seçin.",
+      "tooLargeUnnamed": "Bu dosya {{maxMb}} MB sınırını aşıyor. Daha küçük bir dosya seçin."
     },
     "promptSend": {
       "answerInTerminalView": "Bu soruyu terminal görünümünde yanıtlayın",
@@ -1734,6 +1779,15 @@
       "answeredWith": "Yanıtlandı: {{answer}}"
     },
     "botFile": {
+      "download": "İndir",
+      "retry": "İndirmeyi yeniden dene",
+      "cancel": "İndirmeyi iptal et",
+      "file": "Dosya",
+      "progress": "%{{percent}} · {{bytes}} / {{total}} · {{speed}}/sn",
+      "starting": "İndirme başlatılıyor…",
+      "saved": "Kaydedildi · {{size}}",
+      "failed": "İndirilemedi. Bağlantı kurulunca yeniden deneyin.",
+      "needsUpdate": "Dosyaları kaydetmek için uygulamayı güncelleyin",
       "open": "Aç",
       "openFolder": "Klasörü aç",
       "openWith": "Birlikte aç…",
@@ -1752,6 +1806,9 @@
       "noRecord": "Bu telefonda dosyanın kayıt bilgisi yok",
       "denied": "Dosyaya erişim reddedildi",
       "unavailable": "Dosya şu anda okunamıyor",
+      "videoTooLarge": "Bu video burada oynatılamayacak kadar büyük. İzlemek için indirin.",
+      "playVideo": "Oynat",
+      "enlargeVideo": "Tam ekran",
       "openNeedsDownload": "Açmak için yeniden indirin",
       "openNeedsUpdate": "Dosyaları açmak için uygulamayı güncelleyin",
       "openFailed": "Dosya açılamadı"
@@ -2797,7 +2854,15 @@
       "cannotReachTailscale": "{{host}} ana bilgisayarına ulaşılamıyor — Tailscale'i kontrol edin",
       "invalidEndpoint": "geçersiz uç nokta"
     },
-    "feedbackDisabled": "Geri bildirim gönderimi devre dışı."
+    "feedbackDisabled": "Geri bildirim gönderimi devre dışı.",
+    "p2p": {
+      "run": "Doğrudan P2P bağlantısını test et",
+      "running": "P2P test ediliyor…",
+      "summary": "Başarılı",
+      "last": "Son",
+      "export": "Sonuçları dışa aktar",
+      "clear": "Sonuçları temizle"
+    }
   },
   "dictation": {
     "setup": {
@@ -2820,7 +2885,10 @@
       "modelNotDownloadable": "Bu konuşma modeli indirilemiyor.",
       "modelUnknown": "Bu konuşma modeli artık kullanılamıyor.",
       "modelNotDeletable": "Bu konuşma modeli silinemiyor.",
-      "dictationUnavailable": "Sesli dikte şu anda kullanılamıyor."
+      "dictationUnavailable": "Sesli dikte şu anda kullanılamıyor.",
+      "doubaoNeedsKey": "Doubao anahtarı gerekiyor",
+      "doubaoMeta": "Doubao API · canlı metin",
+      "doubaoLabel": "Doubao"
     },
     "controls": {
       "start": "Dikte et",
@@ -3093,6 +3161,10 @@
     "mediaPreview": {
       "noPlayableMedia": "Bu dosyada oynatılabilir medya yok",
       "tooLarge": "{{max}} MB’den büyük dosyalar mobilde önizlenemez"
+    },
+    "download": {
+      "cancel": "{{name}} indirmesini durdur",
+      "file": "{{name}} dosyasını indir"
     }
   },
   "home": {
@@ -3114,7 +3186,8 @@
       "toggleFailed": "{{name}} güncellenemedi",
       "pairComputer": "Otomasyonları görüntülemek ve çalıştırmak için bir masaüstü bilgisayarla eşleştirin.",
       "needsNewerOrca": "Otomasyonlar için daha yeni bir sürüm gerekiyor.",
-      "loading": "Otomasyonlar yükleniyor…"
+      "loading": "Otomasyonlar yükleniyor…",
+      "newOn": "Yeni otomasyon için bilgisayar"
     },
     "listFooter": {
       "openTasksOn": "Görevler hangi bilgisayarda açılsın?"
@@ -3144,7 +3217,9 @@
       "feed": "Akış",
       "agents": "Ajanlar",
       "bots": "Botlar",
-      "sessions": "Oturumlar"
+      "sessions": "Oturumlar",
+      "navigationSessions": "Ajanlar",
+      "computers": "Bilgisayarlar"
     },
     "usage": {
       "active": "Etkin",
@@ -3198,7 +3273,8 @@
       "clearSearchAndFilters": "Aramayı ve filtreleri temizle"
     },
     "computers": {
-      "pairComputer": "Bir bilgisayar eşleştir"
+      "pairComputer": "Bir bilgisayar eşleştir",
+      "actions": "Bilgisayar işlemleri"
     },
     "hostCard": {
       "activeCount": "{{count}} etkin",
@@ -3241,10 +3317,20 @@
         "useTool": "{{tool}} kullanmak istiyor"
       }
     },
+    "replies": {
+      "heading": "Sizi bekliyor",
+      "seeAll": "Tümünü gör",
+      "addComputer": "Bilgisayar ekle"
+    },
     "activeAgents": {
       "heading": "Etkin",
       "nothingRunning": "Çalışan bir şey yok",
       "seeAll": "Tüm ajanları gör"
+    },
+    "fleet": {
+      "summary": "{{online}}/{{count}} bilgisayar çevrimiçi",
+      "showAll": "Tüm bilgisayarlar",
+      "all": "Tümü"
     }
   },
   "hooks": {
@@ -3347,7 +3433,9 @@
         "serveRestartPrepareFailed": "Denetlenen sunucu yeniden başlatması hazırlanamadı. APIMes çalışmaya devam ediyor.",
         "serveNotSupervised": "Bu apimes serve işlemi güncelleme destekli bir denetleyici tarafından başlatılmadı. Çalışır durumda bırakın ve APIMes’yı servis yöneticisi üzerinden güncelleyin.",
         "serveUpdateIncomplete": "Sunucu güncellemesi tamamlanamadı: {{reason}}"
-      }
+      },
+      "installingVersion": "{{version}} yükleniyor…",
+      "restartReconnect": "Masaüstü uygulaması yeniden başlatılıyor. Otomatik olarak yeniden bağlanılıyor…"
     },
     "updateNotice": {
       "toast": "{{host}} üzerinde daha yeni bir APIMes sürümü gerekiyor",
@@ -3533,7 +3621,8 @@
     },
     "worktreeDelete": {
       "trustArchiveScriptFailed": "Arşiv betiğine güvenilemedi."
-    }
+    },
+    "switchComputer": "Bilgisayar değiştir"
   },
   "navigation": {
     "hostStackScreens": {
@@ -3604,6 +3693,16 @@
       "now": "şimdi",
       "testsPassing": "Testler geçiyor.",
       "waitingOnYou": "Sizden yanıt bekleniyor."
+    },
+    "sessionViewPreview": {
+      "chatTitle": "Sohbet",
+      "chatCaption": "Claude Code, Codex ve diğerleri sohbet balonlarında; göndermek için yazın.",
+      "terminalTitle": "Terminal",
+      "terminalCaption": "Bilgisayarınızdaki terminalin aynısı, tuşlar dahil.",
+      "sampleAsk": "Oturum açma hatasını düzelt",
+      "sampleReply": "Tamam: 2 dosya değişti, testler geçti.",
+      "sampleEdit": "● Düzenle src/login.ts",
+      "sampleTests": "✓ 12 test geçti"
     },
     "onboardingPage": {
       "enableNotifications": "Bildirimleri etkinleştir",
@@ -4292,6 +4391,7 @@
       "codexSystemHomeMissing": "Bu sohbet başlatılmaya çalışıldığında Codex'in System Default klasörü yoktu. Bu sohbeti çalıştıran bilgisayarda aynı HOME değerine sahip bir terminal açıp aynı desteklenen Codex kurulumuyla `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` komutunu çalıştırın. Codex ~/.codex klasörünü oluşturduktan sonra bu komutu durdurup sohbeti yeniden deneyin.",
       "conversationOpenElsewhere": "Bu konuşma başka bir Codex penceresinde, terminalde veya sohbette açık. Orada kapatıp yeniden deneyin.",
       "permissionCheckUnavailable": "{{agent}} araç izinlerini kontrol edemedi. Bazı işlemler çalıştırılmadı. Bu sohbette devam edebilirsiniz.",
+      "codexProviderHistoryUnavailable": "Codex, seçili sağlayıcıda bu sohbetin geçmişini yükleyemedi. Özgün sohbetiniz hâlâ burada.",
       "antigravityAuthUnreachable": "Antigravity, oturumunuzu doğrulamak için Google'a ulaşamadı."
     },
     "fileReader": {
@@ -5143,7 +5243,12 @@
       "noToken": "Bu telefonda kullanılabilir anlık bildirim belirteci yok.",
       "registrationPending": "Bu masaüstünde anlık bildirim kaydı henüz hazır değil. Kısa süre sonra tekrar deneyin.",
       "liveFallbackScheduled": "{{reason}} Yerel test planlandı. Bildirimi kontrol edin. APIMes çalışır ve bağlı durumdayken canlı uyarılar alınabilir.",
-      "needsNewerOrca": "Anlık bildirimler daha yeni bir sürüm gerektirir."
+      "needsNewerOrca": "Anlık bildirimler daha yeni bir sürüm gerektirir.",
+      "presented": "Bildirimin Android bildirim panelinde göründüğü doğrulandı.",
+      "received": "Telefon testi aldı. Görüntülendiği doğrulanmadı.",
+      "suppressed": "Telefon testi aldı ancak bildirimi göstermedi.",
+      "queued": "Anlık bildirim hizmeti testi kabul etti.",
+      "failedQueue": "Anlık bildirim hizmeti testi kabul ettiğini doğrulamadı."
     },
     "notificationSettingsScreen": {
       "description": "Bir ajan sizden yanıt beklediğinde veya bir görevi tamamladığında bu cihazda bildirim alın.",
@@ -5279,6 +5384,14 @@
     },
     "feedback": {
       "title": "Geri bildirim gönder"
+    },
+    "saveFolder": {
+      "heading": "Dosyalar",
+      "folder": "Kayıt klasörü",
+      "storageRoot": "Cihaz depolama alanı",
+      "footer": "Sohbetten indirdiğiniz dosyalar buraya kaydedilir. Başka bir klasör seçmezseniz Download/APIMes kullanılır.",
+      "defaultFolder": "Download/APIMes",
+      "useDefault": "Download/APIMes klasörüne kaydet"
     }
   },
   "sourceControl": {
@@ -7818,8 +7931,10 @@
       },
       "allRepositories": "{{account}} hesabındaki tüm repository'ler",
       "account": {
-        "unlink": "GitHub hesabının bağlantısını kaldır"
+        "unlink": "GitHub hesabının bağlantısını kaldır",
+        "title": "GitHub olayıyla uyandırma"
       },
+      "addMore": "Repository veya kuruluş ekle",
       "connect": {
         "ipAllowList": "Kuruluşunuzun IP izin listesi APIMes'yı engelliyor. GitHub kuruluş ayarlarınızda IP allow list altında \"Enable IP allow list configuration for installed GitHub Apps\" seçeneğini açın."
       },
@@ -7827,6 +7942,27 @@
       "ghSignedOut": {
         "line": "{{host}} üzerinde gh oturumu kapalı. Orada gh auth login komutunu çalıştırın.",
         "copy": "{{text}} komutunu kopyala"
+      },
+      "globalFirst": {
+        "sectionOnHost": "{{host}} için Ayarlar › Botlar › {{section}}",
+        "signIn": "Önce şu bölümde bir kez GitHub oturumu açın: {{place}}. Sonrasında her bot için yalnızca kimlerin istekte bulunabileceğini ve botu hangi repository’lerin ve olayların uyandıracağını seçersiniz.",
+        "install": "@{{login}} olarak oturum açıldı. Önce şu bölümden APIMes uygulamasını repository’lerinize yükleyin: {{place}}."
+      },
+      "inherit": "Hesap kurallarını kullan",
+      "repoBot": "Repository botu",
+      "repoUsers": "GitHub kullanıcı kimliği eklenmezse yalnızca ben (virgülle ayrılmış, en fazla 50)",
+      "explicitOnly": "Bot adı zorunlu olsun",
+      "defaultUnavailable": "Bu bilgisayar o varsayılan botu kullanamıyor. GitHub’ı yenileyin ve botun erişimini kontrol edin.",
+      "ask": {
+        "wherePlain": "Bir sorunda veya pull request’te yorumunuza ya da satır notunuza {{example}} ile başlayın",
+        "unnamedRow": "Bot adı yazılmadığında yanıtlayan"
+      },
+      "repos": {
+        "title": "Çalıştığı repository’ler",
+        "tooMany": "En fazla {{max}} repository seçin veya tümünü seçin."
+      },
+      "permission": {
+        "neededPhone": "Bazı yeni GitHub olayları için henüz onaylamadığınız bir izin gerekiyor. GitHub’da onaylamak için bilgisayarda Ayarlar → Botlar → Bağlayıcılar bölümünden bu sayfayı açın."
       }
     },
     "connect": {
@@ -9648,7 +9784,9 @@
         "ownWorkspace": "{{owner}} adlı kişinin bilgisayarında kendi sohbetleriniz, terminalleriniz ve tarayıcı sekmeleriniz olur; {{owner}} adlı kişinin hesaplarını kullanırsınız.",
         "everyoneSeesChats": "Erişimi olan herkes {{name}} ajanının tüm sohbetlerini görür.",
         "pausesThere": "O bilgisayar kapalıyken duraklar.",
-        "uses": "Kullanır"
+        "uses": "Kullanır",
+        "deviceLimit": "{{owner}} adlı kişinin botları için ayrılan 10 yerin tümünü kullandınız. Her bot, her cihazda bir yer kaplar; yani 2 cihazda 5 bot kullanılabilir. {{owner}} adlı kişiden önce sizi kaldırmasını, sonra botu yeniden paylaşmasını isteyin.",
+        "deviceLimitShort": "Yer kalmadı"
       },
       "original": {
         "viewOriginal": "Orijinali görüntüle",
@@ -9657,6 +9795,9 @@
         "sharedBy": "Paylaşan: {{who}}"
       },
       "sameLinkShort": "Daha önce oluşturulan kopyalar olduğu gibi kalır.",
+      "email": {
+        "onComputer": "Sizinle paylaşılan botları kullanmak için {{name}} üzerindeki APIMes Studio’da e-postanızı bir kez doğrulayın."
+      },
       "receive": {
         "fromLink": "Bağlantıdan",
         "pasteDescription": "Sizinle paylaşılan bağlantıyı yapıştırın.",
@@ -9973,6 +10114,11 @@
         "peopleIn": "{{org}} içindeki kişiler",
         "noMatchWithGroups": "“{{query}}” ile eşleşen grup veya kişi bulunamadı"
       }
+    },
+    "connectorAccess": {
+      "held": "Bu bilgisayar şu anda GitHub olaylarını veya webhook’ları alamıyor. Bilgisayarda Ayarlar → Botlar → Bağlayıcılar bölümünü kontrol edin.",
+      "device": "GitHub olayıyla uyandırma bu bilgisayarda henüz kullanıma açılmadı.",
+      "unreachable": "Bağlayıcı hizmetine ulaşılamıyor. Bilgisayar yeniden denemeyi sürdürüyor."
     }
   },
   "sidebar": {
@@ -10441,16 +10587,78 @@
     },
     "dontSend": "Gönderme"
   },
+  "studioUpdate": {
+    "remaining": "Yaklaşık {{time}} kaldı",
+    "underMinute": "1 dakikadan az kaldı",
+    "noImpact": "Yeniden başlatma, çalışan oturumları veya terminalleri kesintiye uğratmaz.",
+    "impact": "Yeniden başlatma {{chats}} oturumu ve {{terminals}} terminali kesintiye uğratacak.",
+    "unknown": "Hangi oturumların ve terminallerin kesintiye uğrayacağı belirlenemedi.",
+    "restart": "Güncelle ve yeniden başlat",
+    "manual": "Bu güncellemeyi bilgisayarda tamamlayın.",
+    "checking": "Güncellemeler denetleniyor…",
+    "unsupported": "macOS {{version}} veya üstü gerekir.",
+    "delayed": "{{version}} sürümü şu tarihte kullanılabilir: {{date}}",
+    "installing": "Yükleniyor…",
+    "countdown": "{{seconds}} saniye içinde yeniden başlatılacak",
+    "waiting": "Yeniden başlatmadan önce etkin ajanlar bekleniyor.",
+    "next": "Yükleme, bir sonraki açılışta yeniden denenecek.",
+    "deadline": "Yeniden başlatma için son tarih: {{date}}",
+    "held": "Yeniden başlatma duraklatıldı. Etkilenen oturumları ve terminalleri inceleyin.",
+    "installBlocked": "Bilgisayarda uygulamanın diğer açık kopyalarını kapatın (PID {{pids}}), ardından buradan yeniden deneyin.",
+    "installServer": "Bilgisayarda apimes serve komutunu, çalıştığı terminalde Ctrl+C ile durdurun. launchd kullanıyorsanız ilgili profil için apimes serve service uninstall komutunu çalıştırın. Bu işlem cihazların bağlantısını keser. Buradan yeniden deneyin, ardından gerekirse hizmeti yeniden yükleyin.",
+    "installBrowser": "Bilgisayarda, listelenen tarayıcı yardımcısını Etkinlik Monitörü’nden sonlandırın. Başka bir bilgisayar bu Mac’i SSH üzerinden kullanıyorsa APIMes Studio’yı orada da güncelleyin. Ardından buradan yeniden deneyin.",
+    "installBusy": "Bilgisayardaki diğer güncellemenin bitmesini bekleyin, ardından buradan yeniden deneyin.",
+    "installPids": "Bilgisayarda şu işlem kimliklerini kontrol edin: {{pids}}.",
+    "failed": "Güncellenemedi",
+    "retry": "Yeniden dene",
+    "cancel": "İndirmeyi iptal et",
+    "dismiss": "Bu sürümü yok say",
+    "later": "Daha sonra anımsat",
+    "skip": "Gecikmeyi atla",
+    "auto": "Otomatik",
+    "notify": "Yalnızca bildir",
+    "off": "Kapalı",
+    "offline": "Çevrimdışı",
+    "changed": "Güncelleme ayrıntıları değişti. İnceleyip yeniden deneyin.",
+    "quit": "Bu güncelleme, bilgisayarda uygulamadan çıktığınızda da yüklenebilir.",
+    "mode": "Otomatik güncellemeler",
+    "delayTitle": "Güncelleme gecikmesi",
+    "immediate": "Hemen",
+    "days": "{{days}} gün",
+    "oneDay": "1 gün",
+    "saving": "Kaydediliyor…",
+    "saveFailed": "Bu ayar kaydedilemedi. Yeniden deneyin.",
+    "managed": "Ekibiniz tarafından ayarlandı",
+    "minimum": "Ekibiniz güncellemelerin açık kalmasını zorunlu kılıyor.",
+    "modeAutoDescription": "Uygun güncellemeleri indirir ve yüklemek için otomatik olarak yeniden başlatır.",
+    "modeNotifyDescription": "Arka planda kontrol eder ve bir güncelleme hazır olduğunda size bildirir.",
+    "modeOffDescription": "Arka planda kontrol yapılmaz. İstediğiniz zaman elle kontrol edin."
+  },
   "apimes": {
+    "partError": {
+      "message": "Bu mesaj gösterilemedi",
+      "part": "Bu bölüm gösterilemedi"
+    },
     "route": {
+      "allowedTitle": "Bu telefonun kullanabileceği yollar",
       "lan": "Doğrudan LAN bağlantısı"
     },
     "relayPlan": {
       "trialEnding": "Relay ücretsiz denemeniz {{date}} tarihinde sona erecek.",
-      "trialEnded": "Relay ücretsiz denemeniz sona erdi. Aynı ağda doğrudan bağlanmaya devam edebilirsiniz. Ayrıntılar için bilgisayarınıza bakın."
+      "trialEnded": "Relay ücretsiz denemeniz sona erdi. Aynı ağda doğrudan bağlanmaya devam edebilirsiniz. Ayrıntılar için bilgisayarınıza bakın.",
+      "requiredLabel": "{{host}} için Relay kullanılamıyor",
+      "requiredDetail": "Aynı ağda doğrudan bağlanmaya devam edebilirsiniz.",
+      "dailyLimitLabel": "Bugünkü Relay trafiği doldu",
+      "dailyLimitDetail": "Relay yarın yeniden kullanılabilir. Aynı ağda doğrudan bağlanmaya devam edebilirsiniz.",
+      "pairedLimit": "Bu bilgisayar telefon sınırına ulaştı. Kullanılmayan bir telefonu kaldırıp yeniden deneyin."
+    },
+    "download": {
+      "openDownloadPage": "İndirme sayfasını aç"
     },
     "network": {
       "peer": "Doğrudan P2P bağlantısı",
+      "signal": "P2P bağlantısı kurmak için Premium Relay veya Doğrudan seçeneğini açın.",
+      "routesTitle": "Bağlantı yolları",
       "saveFailed": "Kaydedilemedi. Tekrar deneyin.",
       "current": "Geçerli yol",
       "retry": "P2P’yi yeniden test et",
@@ -10463,10 +10671,134 @@
       "note": "Doğrudan bağlantı APIMes aktarıcısını kullanmaz. Test herkese açık STUN sunucularını ve yaklaşık 12 MiB veri kullanır. Bağlantı değişmez."
     },
     "aboutScreen": {
+      "tagline": "Masaüstünüzdeki kodlama ajanları cebinizde",
       "website": "APIMes web sitesi",
       "telegram": "APIMes Telegram grubu",
       "x": "X'te APIMes"
+    },
+    "troubleshoot": {
+      "limitIssue": "Relay çalışmayı durdurdu",
+      "limitDaily": "Bugünkü Relay trafiği dolmuş olabilir; yarın sıfırlanır. Bu sırada LAN üzerinden eşleştirme çalışmaya devam eder.",
+      "limitPhones": "Relay üzerinden çok fazla telefon eşleştirilmiş: Bilgisayarda Ayarlar → Mobil bölümünden kullanılmayan telefonların erişimini kaldırın.",
+      "sameNetwork": "Doğrudan bağlantı için iki cihazın da aynı ağda olması gerekir. Farklı ağlarda telefon Premium Relay üzerinden bağlanır.",
+      "vpnRouting": "VPN, yerel trafiği uzak bir sunucu üzerinden yönlendirebilir.",
+      "viaRelay": "Premium Relay üzerinden bağlanır"
+    },
+    "announcements": {
+      "hide": "Gizle",
+      "gotIt": "Anladım",
+      "more": "{{count}} tane daha"
+    },
+    "updateRequired": {
+      "title": "Devam etmek için APIMes’yı güncelleyin",
+      "description": "APIMes artık bu sürümü desteklemiyor. Uygulamayı kullanmaya devam etmek için {{min}} veya daha yeni bir sürüm yükleyin. Ajanlarınız ve sohbetleriniz bilgisayarınızda kalır.",
+      "current": "Bu uygulama: {{version}}",
+      "download": "Yeni sürümü indir",
+      "recheck": "Yeniden kontrol et"
+    },
+    "appAttestation": {
+      "temporary": "Uygulama doğrulaması tamamlanamadı. Birazdan yeniden deneyin.",
+      "temporaryDetail": "Bu durum sürerse sorunu bağlantı günlüğüyle birlikte bildirin.",
+      "offline": "Uygulama doğrulama sunucusuna ulaşılamadı. Yeniden deneyin.",
+      "offlineDetail": "İnternet bağlantınızı kontrol edip yeniden deneyin.",
+      "rejected": "Bu telefon resmî uygulama kontrolünü geçemedi. Lütfen sorunu bildirin.",
+      "rejectedDetail": "Bildiriminize bağlantı günlüğünü ekleyin.",
+      "requiredLabel": "Relay için APIMes’yı güncelleyin",
+      "requiredDetail": "Relay yalnızca en son resmî uygulamayı kabul eder. Uygulamayı güncelleyin. Aynı ağda doğrudan bağlanmaya devam edebilirsiniz."
+    },
+    "webShell": {
+      "loadingLatest": "En son APIMes yükleniyor"
+    },
+    "accounts": {
+      "apimesSignedIn": "APIMes oturumu açık",
+      "apimesSignedOut": "APIMes oturumu açık değil",
+      "apimesSignIn": "Bilgisayarda oturum açın: Ayarlar › Hesaplar.",
+      "apimesDefault": "APIMes üzerinden çalışır",
+      "apimesTitle": "APIMes"
+    },
+    "hostEdit": {
+      "connection": "Bağlantı",
+      "notConnected": "Bağlı değil",
+      "directAddress": "Doğrudan adres",
+      "directAuto": "Otomatik",
+      "directBackToAuto": "Otomatiğe dön"
+    },
+    "connection": {
+      "relay": "Premium Relay"
+    },
+    "usage": {
+      "signInOnComputer": "Token Plan kullanımınızı burada görmek için bilgisayarınızda APIMes oturumu açın.",
+      "unifiedSeat": {
+        "label": "Birleşik anahtar",
+        "failed": "Kaydedilemedi. Tekrar deneyin.",
+        "signIn": "Bunu değiştirmek için bilgisayarınızda yeniden APIMes oturumu açın."
+      }
+    },
+    "home": {
+      "sameNetworkOnly": "Yalnızca aynı ağda bağlanır. Her yerden bağlanmak için bilgisayarınızda APIMes oturumu açıp yeniden eşleştirin."
+    },
+    "modelPicker": {
+      "frequent": "Sık kullanılanlar",
+      "pin": "Sık kullanılanlara sabitle",
+      "unpin": "Sabitlemeyi kaldır",
+      "remove": "Sık kullanılanlardan kaldır",
+      "unavailable": "Geçici olarak kullanılamıyor",
+      "failed": "Değişiklikler kaydedilemedi. Yeniden deneyin.",
+      "frequentEmpty": "Burada görmek için bir model seçin veya sabitleyin.",
+      "searchAll": "Tüm modellerde ara…",
+      "ownSignedOut": "Kendi modellerini kullanmak için bilgisayarda {{agent}} oturumu açın.",
+      "apimesSignedOut": "APIMes modellerini kullanmak için bilgisayarda Token Plan içeren bir hesapla APIMes oturumu açın.",
+      "apimesGroup": "APIMes"
+    },
+    "hostUpdate": {
+      "title": "APIMes Studio",
+      "version": "Sürüm",
+      "channel": "Kanal",
+      "channelNightly": "Gecelik",
+      "channelStable": "Kararlı",
+      "confirmTitle": "Yeniden başlatılıp {{version}} yüklensin mi?",
+      "confirmMessage": "{{host}} üzerindeki APIMes Studio yeniden başlatılacak; çalışan oturumlar ve terminaller kesintiye uğrayacak.",
+      "confirmSessions": "Duracak oturumlar",
+      "confirmTerminals": "Duracak terminaller",
+      "restartInstall": "Yeniden başlat ve yükle",
+      "check": "Güncellemeleri denetle",
+      "checking": "Güncellemeler denetleniyor…",
+      "upToDate": "Güncel",
+      "checkAgain": "Yeniden kontrol et",
+      "available": "Yeni sürüm: {{version}}",
+      "releaseNotes": "Sürüm notları",
+      "updateNow": "APIMes Studio’yı güncelle ve yeniden başlat",
+      "warning": "{{host}} üzerindeki APIMes Studio, indirme bittikten sonra yeniden başlatılacak. Kesintiye uğrayacak oturumlar: {{sessions}}. Kesintiye uğrayacak terminaller: {{terminals}}.",
+      "download": "Güncellemeyi indir",
+      "downloading": "{{version}} indiriliyor",
+      "downloadingNoVersion": "İndiriliyor",
+      "downloaded": "{{version}} indirildi",
+      "restarting": "APIMes Studio yeniden başlatılıyor, yeniden bağlanılıyor…",
+      "updated": "{{version}} sürümüne güncellendi",
+      "checkFailed": "Güncellemeler denetlenemedi",
+      "updateFailed": "Güncellenemedi",
+      "tryAgain": "Yeniden dene",
+      "offline": "Güncellemeleri denetlemek için bilgisayara bağlanın.",
+      "restartingNote": "Bilgisayardaki APIMes Studio güncellemeyi yüklüyor. Yeniden açıldığında telefon tekrar bağlanır.",
+      "blockTooOld": "Bu bilgisayardaki APIMes Studio, telefondan güncellenemeyecek kadar eski. Bir kez bilgisayarda güncelleyin.",
+      "blockDevBuild": "Bu bilgisayarda bir geliştirme derlemesi çalışıyor. Telefondan değil, kaynak kodundan güncellenir.",
+      "blockUpdater": "Bilgisayarın güncelleyicisi şu anda kullanılamıyor. Güncellemeleri bilgisayarda denetleyin.",
+      "blockManual": "Bu bilgisayardaki APIMes Studio’nın doğrudan bilgisayarda güncellenmesi gerekiyor.",
+      "blockPolicy": "Bu bilgisayarda güncellemeler, güncelleme ilkesi tarafından kapatılmış.",
+      "notBack": "Bilgisayar henüz geri dönmedi. Yükleme hâlâ sürüyor olabilir."
     }
+  },
+  "downloads": {
+    "changed": "Dosya değişti. İndirme baştan başlatıldı.",
+    "waiting": "Bağlantı bekleniyor",
+    "resume": "Sürdür",
+    "cancel": "İptal",
+    "return": "Uygulamada sürdürün",
+    "done": "İndirme tamamlandı",
+    "failed": "İndirilemedi. Boş alanı kontrol edip yeniden deneyin.",
+    "limit": "Bu dosya indirme sınırını aşıyor.",
+    "background": "Arka plan indirmeleri",
+    "paused": "Duraklatıldı"
   },
   "incomingShare": {
     "sendWhenConnected": "Bilgisayar yeniden bağlandığında gönder",

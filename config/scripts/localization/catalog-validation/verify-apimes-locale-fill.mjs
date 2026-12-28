@@ -1,6 +1,7 @@
-// APIMes fork layer: every English UI string must have Chinese copy, either in the upstream catalog
-// or in the fork's fill catalog (src/shared/branding/apimes-locale-fill.ts explains the layering).
-// Fails on keys missing from both, fill entries English no longer has, and placeholder drift.
+// APIMes fork layer: every English UI string must have Chinese copy, and on the phone copy in every
+// language, either in the upstream catalog or in the fork's fill catalog
+// (src/shared/branding/apimes-locale-fill.ts explains the layering).
+// Fails on keys missing from both, fill entries English no longer has, and placeholder or tag drift.
 // `--fix` drops fill entries that upstream has since translated or removed.
 // After an upstream sync: `node config/scripts/localization/apimes-locale-fill/missing.mjs` lists the
 // keys to translate, `apply.mjs` merges the translations into the fill catalogs.
@@ -9,24 +10,30 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
-
-export const APIMES_FILL_LOCALES = ['zh', 'zh-Hant']
+import {
+  interpolationVariablesMatch,
+  resolveLocaleSourceKey
+} from '../../locale-catalog/locale-plural-forms.mjs'
 
 export const APIMES_FILL_SURFACES = [
   {
     name: 'desktop',
+    languages: ['zh', 'zh-Hant'],
     locales: path.join('src', 'renderer', 'src', 'i18n', 'locales'),
     fill: path.join('src', 'shared', 'branding', 'apimes-locale-fill')
   },
   {
     name: 'mobile',
+    languages: ['de', 'es', 'fr', 'ja', 'ko', 'pt', 'ru', 'tr', 'zh', 'zh-Hant'],
     locales: path.join('mobile', 'src', 'i18n', 'locales'),
     fill: path.join('mobile', 'src', 'i18n', 'apimes-locale-fill')
   }
 ]
 
 const PLURAL_SUFFIX = /^(.*)_(zero|one|two|few|many|other)$/
-const MARKS = /\{\{[^}]+\}\}|<\/?\d+\/?>/g
+// Opening tags count only when closed: `<question>` in a command hint is copy.
+const TAGS = /<(\w+)>(?=[\s\S]*<\/\1>)|<\/\w+>|<\w+\/>/g
+const VARIABLES = /\{\{[^}]+\}\}/g
 
 export function flatten(value, prefix = '', out = new Map()) {
   for (const [key, child] of Object.entries(value ?? {})) {
@@ -54,17 +61,35 @@ export function unflatten(entries) {
   return root
 }
 
-function marks(value) {
-  return [...(value.match(MARKS) ?? [])].sort().join('|')
+const sorted = (value, pattern) => [...(value.match(pattern) ?? [])].sort()
+
+/** Whether a translation keeps the tags and {{variables}} of the English string it translates. */
+export function marksMatch(sourceKey, english, translation) {
+  return (
+    sorted(english, TAGS).join('|') === sorted(translation, TAGS).join('|') &&
+    interpolationVariablesMatch(
+      sourceKey,
+      sorted(english, VARIABLES),
+      sorted(translation, VARIABLES)
+    )
+  )
 }
 
-/** English keys a locale needs: plural forms only for the categories that locale uses. */
+/** Keys a locale needs: English ones, with plural forms for exactly the categories that locale uses. */
 export function requiredKeys(enEntries, locale) {
-  const categories = new Set(new Intl.PluralRules(locale).resolvedOptions().pluralCategories)
-  return [...enEntries.keys()].filter((key) => {
+  const { pluralCategories } = new Intl.PluralRules(locale).resolvedOptions()
+  const keys = new Set()
+  for (const key of enEntries.keys()) {
     const plural = PLURAL_SUFFIX.exec(key)
-    return !plural || categories.has(plural[2])
-  })
+    if (!plural) {
+      keys.add(key)
+    } else if (enEntries.has(`${plural[1]}_other`)) {
+      pluralCategories.forEach((category) => keys.add(`${plural[1]}_${category}`))
+    } else if (pluralCategories.includes(plural[2])) {
+      keys.add(key)
+    }
+  }
+  return [...keys]
 }
 
 async function readJson(file) {
@@ -83,15 +108,20 @@ export async function inspectApimesLocaleFill(root = process.cwd()) {
   const results = []
   for (const surface of APIMES_FILL_SURFACES) {
     const en = flatten(await readJson(path.join(root, surface.locales, 'en.json')))
-    for (const locale of APIMES_FILL_LOCALES) {
+    for (const locale of surface.languages) {
       const catalog = flatten(await readJson(path.join(root, surface.locales, `${locale}.json`)))
       const fillPath = path.join(root, surface.fill, `${locale}.json`)
       const fill = flatten(await readJson(fillPath))
       const missing = requiredKeys(en, locale).filter((key) => !catalog.has(key) && !fill.has(key))
-      const stale = [...fill.keys()].filter((key) => !en.has(key))
-      const redundant = [...fill.keys()].filter((key) => en.has(key) && catalog.has(key))
-      const drift = [...fill.entries()]
-        .filter(([key, value]) => en.has(key) && marks(en.get(key)) !== marks(value))
+      const sourceOf = (key) => resolveLocaleSourceKey(en, locale, key)
+      const stale = [...fill.keys()].filter((key) => !sourceOf(key))
+      const redundant = [...fill.keys()].filter((key) => sourceOf(key) && catalog.has(key))
+      // Upstream values win at runtime, so they are the ones to compare where both exist.
+      const drift = [...new Map([...fill, ...catalog])]
+        .filter(
+          ([key, value]) =>
+            sourceOf(key) && !marksMatch(sourceOf(key), en.get(sourceOf(key)), value)
+        )
         .map(([key]) => key)
       results.push({
         surface: surface.name,
@@ -124,9 +154,9 @@ export async function main(root = process.cwd(), argv = process.argv.slice(2)) {
       result.stale = []
     }
     for (const { kind, keys } of [
-      { kind: 'untranslated (add to the fill catalog)', keys: result.missing },
+      { kind: 'untranslated (shown in English)', keys: result.missing },
       { kind: 'no longer in English (run with --fix)', keys: result.stale },
-      { kind: 'placeholders differ from English', keys: result.drift }
+      { kind: 'placeholders or tags differ from English', keys: result.drift }
     ]) {
       if (keys.length > 0) {
         failed = true
@@ -142,12 +172,12 @@ export async function main(root = process.cwd(), argv = process.argv.slice(2)) {
   }
   if (failed) {
     console.error(
-      '[apimes-locale-fill] Translate with config/scripts/localization/apimes-locale-fill/missing.mjs + apply.mjs.'
+      '[apimes-locale-fill] A new feature translates its own keys in locales/*.json. After an upstream sync use config/scripts/localization/apimes-locale-fill/missing.mjs + apply.mjs.'
     )
     return 1
   }
   console.log(
-    '[apimes-locale-fill] Chinese (zh, zh-Hant) covers every English string on desktop and mobile.'
+    '[apimes-locale-fill] Every English string is covered: Chinese on desktop, every language on mobile.'
   )
   return 0
 }

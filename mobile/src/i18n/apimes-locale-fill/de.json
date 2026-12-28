@@ -1,0 +1,10 @@
+{
+  "chat": {
+    "queuedMessages": {
+      "stopCommands": "Alle Befehle stoppen, um zu {{agent}} zu wechseln",
+      "stopCommandsConfirm": "Alle Befehle stoppen",
+      "stopCommandsTitle": "Alle Hintergrundbefehle von {{from}} stoppen, damit dieser Chat zu {{agent}} wechseln kann?",
+      "stopCommandsWarning": "Das betrifft alle Befehle, die laufen, wenn Codex die Anfrage verarbeitet, auch solche, die erst nach deiner Bestätigung gestartet wurden. Entwicklungsserver werden möglicherweise gestoppt und starten nicht von selbst neu. Deine Nachricht bleibt in der Warteschlange."
+    }
+  }
+}

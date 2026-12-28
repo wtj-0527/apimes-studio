@@ -1,0 +1,10 @@
+{
+  "chat": {
+    "queuedMessages": {
+      "stopCommands": "すべてのコマンドを停止してハーネスを {{agent}} に切り替え",
+      "stopCommandsConfirm": "すべてのコマンドを停止",
+      "stopCommandsTitle": "{{from}} のバックグラウンドコマンドをすべて停止し、このチャットのハーネスを {{agent}} に切り替えますか？",
+      "stopCommandsWarning": "Codex がリクエストを処理する時点で実行中のすべてのコマンドが対象です。確認後に開始されたものも含まれます。開発サーバーが停止する場合があり、自動では再起動しません。メッセージはキューに残ります。"
+    }
+  }
+}
