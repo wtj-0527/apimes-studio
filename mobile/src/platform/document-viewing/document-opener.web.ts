@@ -6,8 +6,10 @@ import {
   type NativeVerbReason,
   type NativeVerbs
 } from '../../mobile-web-shell/bridge/native-capabilities/use-native-verbs'
+import { usePageBridgeClient } from '../../transport/connection/client-context.web'
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
 import { translate } from '../../i18n/mobile-i18n'
+import { documentOpenFailureCopy } from './document-open-failure-copy'
 import {
   DocumentHostOutdatedError,
   DocumentOpenRefusedError,
@@ -55,6 +57,7 @@ const VIEWERS: Record<
 // Older shells lack the verb, so callers get null and ask for an app update instead.
 export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
   const verbs = useNativeVerbs()
+  const client = usePageBridgeClient()
   const server = parseExecutionHostId(useWorkspaceExecutionHost())
   const executionHost = server?.kind === 'runtime' ? server.id : undefined
   return useMemo(() => {
@@ -95,12 +98,17 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
               )
             )
           }
-          throw new Error(viewer.failedMessage())
+          throw new Error(
+            documentOpenFailureCopy(
+              error instanceof NativeVerbError ? error.reason : null,
+              client.getState() === 'connected'
+            ) ?? viewer.failedMessage()
+          )
         }
       },
       cancel: () => {
         void viewer.cancel(verbs).catch(() => {})
       }
     }
-  }, [kind, verbs, executionHost])
+  }, [kind, verbs, client, executionHost])
 }

@@ -1704,7 +1704,8 @@
       "hostUpdateFeature": "A pré-visualização de anexos precisa de uma versão mais recente.",
       "loading": "Carregando anexo…",
       "markdownTruncated": "Exibindo os primeiros {{loaded}} de {{total}}. Toque em Código-fonte para ver o restante.",
-      "changed": "O anexo foi alterado enquanto era carregado."
+      "changed": "O anexo foi alterado enquanto era carregado.",
+      "saveFile": "Salvar arquivo"
     },
     "agentSession": {
       "launchFailed": "Não foi possível abrir o chat de {{agent}}.",
@@ -3265,7 +3266,12 @@
       "needsNewerOrca": "Abrir documentos do Office requer uma versão mais recente.",
       "noViewer": "Nenhum app neste celular consegue abrir este documento",
       "tooLarge": "Arquivos maiores que 256 MB não podem ser abertos no celular",
-      "attachmentNeedsUpdate": "Atualize o APIMes Mobile para abrir anexos de chat em outro aplicativo."
+      "attachmentNeedsUpdate": "Atualize o APIMes Mobile para abrir anexos de chat em outro aplicativo.",
+      "offline": "A conexão com o computador caiu antes de o arquivo chegar. Reconecte e tente novamente.",
+      "timeout": "O download demorou demais. Verifique a rede e tente novamente.",
+      "noSpace": "O telefone está sem espaço. Libere espaço e tente novamente.",
+      "unavailable": "O computador não conseguiu ler este arquivo. Ele pode ter sido removido ou alterado, ou ser grande demais.",
+      "viewerFailed": "O arquivo foi baixado, mas o telefone não conseguiu iniciar um app para exibi-lo."
     },
     "unsavedEditsOffer": {
       "changedSince": "Alterado no desktop desde suas edições de {{time}}",

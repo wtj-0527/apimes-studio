@@ -3227,7 +3227,12 @@
       "needsNewerOrca": "打开 Office 文档需要更新的版本。",
       "noViewer": "此手机上没有能打开此文档的应用",
       "tooLarge": "大于 256 MB 的文件无法在手机上打开",
-      "attachmentNeedsUpdate": "更新 APIMes Mobile 以在其他应用中打开聊天附件。"
+      "attachmentNeedsUpdate": "更新 APIMes Mobile 以在其他应用中打开聊天附件。",
+      "offline": "文件还没下载完，与电脑的连接就断开了。请重新连接后再试。",
+      "timeout": "下载用时过长。请检查网络后重试。",
+      "noSpace": "手机存储空间不足。请清理后重试。",
+      "unavailable": "电脑读不到这个文件，可能已被删除、更改，或文件过大。",
+      "viewerFailed": "文件已下载，但手机没能启动应用来显示它。"
     },
     "unsavedEditsOffer": {
       "changedSince": "自你 {{time}} 的编辑后，桌面上的文件已更改",

@@ -1,3 +1,4 @@
+import * as z from 'zod'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fsState = vi.hoisted(() => {
@@ -103,12 +104,26 @@ vi.mock('../media-picking/native-media-device', () => ({
   }
 }))
 
+const presentPdf = vi.hoisted(() => vi.fn<(uri: string) => Promise<void>>(async () => {}))
+
+vi.mock('../../../modules/apimes-mobile-web-shell/src/index', () => ({
+  canPresentDocument: async () => true,
+  presentDocument: async () => {},
+  presentPdf
+}))
+
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: { getItem: async () => null, setItem: async () => {} }
+}))
+
+import { documentOpenFailureCopy } from './document-open-failure-copy'
 import {
   documentViewParamsSchema,
   pdfViewParamsSchema,
   readBridgeNativeVerbCall
 } from '../../mobile-web-shell/bridge/native-capabilities/bridge-native-verbs'
 import { downloadMobileFileMedia } from '../../files/media/mobile-file-media-download'
+import { createNativePdfViewer } from './native-document-view'
 import { createNativeHostFileHandoff } from '../host-file-handoff/native-host-file-handoff'
 import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
 import type { MobileFilePreviewRpcSender } from '../../files/preview/mobile-file-preview-operations'
@@ -402,5 +417,77 @@ describe('createNativeHostFileHandoff cache reuse, invalidation and failure hand
     releaseChunk?.()
     await expect(promise).rejects.toThrow('Media download cancelled')
     expect(disposed).toBe(1)
+  })
+})
+
+describe('opening a chat PDF', () => {
+  const attachmentPath =
+    '/Users/me/agent-session-attachments/12345678-1234-1234-1234-123456789abc/客户手册-示例.pdf'
+
+  function openPdf(timeouts: number) {
+    const body = Buffer.from('%PDF-1.4 示例')
+    let missed = 0
+    const client = makeFakeRpcClient(async (method, params): Promise<RpcResponse> => {
+      if (method === 'status.get') {
+        return {
+          id: 's',
+          ok: true,
+          result: { capabilities: ['native-chat.text-attachment-read.v1'] }
+        }
+      }
+      const { offset, length } = z.object({ offset: z.number(), length: z.number() }).parse(params)
+      if (length > 1 && missed < timeouts) {
+        missed += 1
+        throw new Error('Request timed out: agentSessionAttachment.readTextChunk')
+      }
+      const bytes = body.subarray(offset, offset + length)
+      return {
+        id: 'c',
+        ok: true,
+        result: {
+          snapshot: 'a'.repeat(64),
+          size: body.length,
+          contentBase64: bytes.toString('base64'),
+          bytesRead: bytes.length,
+          eof: offset + bytes.length === body.length
+        }
+      }
+    })
+    const viewer = createNativePdfViewer(
+      () => client,
+      () => true
+    )
+    return viewer.serve({ action: 'open', attachmentPath })
+  }
+
+  beforeEach(() => {
+    fsState.reset()
+    presentPdf.mockReset()
+  })
+
+  it('keeps the download when a slow link misses a range deadline', async () => {
+    await openPdf(2)
+    const uri = presentPdf.mock.calls[0]![0]
+    expect(uri.endsWith('/客户手册-示例.pdf')).toBe(true)
+    expect(Buffer.concat(fsState.files.get(uri) ?? []).toString()).toBe('%PDF-1.4 示例')
+  })
+
+  it('tells a timeout from a phone that refuses to start the viewer', async () => {
+    await expect(openPdf(3)).rejects.toMatchObject({ code: 'native_file_timeout' })
+    presentPdf.mockRejectedValueOnce(new Error('Permission Denial: not exported'))
+    await expect(openPdf(0)).rejects.toMatchObject({ code: 'native_viewer_failed' })
+  })
+  it('keeps the reason the phone gave when the connection has dropped since', () => {
+    expect(documentOpenFailureCopy('native_viewer_failed', false)).toBe(
+      'The file downloaded, but the phone couldn’t start an app to show it.'
+    )
+    expect(documentOpenFailureCopy('native_file_no_space', false)).toBe(
+      'This phone is out of space. Free some up, then retry.'
+    )
+    const offline =
+      'The connection to your computer dropped before the file arrived. Reconnect, then retry.'
+    expect(documentOpenFailureCopy('native_verb_failed', false)).toBe(offline)
+    expect(documentOpenFailureCopy(null, false)).toBe(offline)
+    expect(documentOpenFailureCopy('native_verb_failed', true)).toBeNull()
   })
 })

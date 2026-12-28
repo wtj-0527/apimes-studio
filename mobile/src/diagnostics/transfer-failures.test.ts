@@ -1,5 +1,10 @@
 import { expect, it, vi } from 'vitest'
-import { clipboardReport, traceTransfer, appendTransferFailures } from './transfer-failures'
+import {
+  clipboardReport,
+  launchFailureType,
+  traceTransfer,
+  appendTransferFailures
+} from './transfer-failures'
 const store = vi.hoisted(() => ({ raw: '' }))
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
@@ -62,4 +67,21 @@ it('copies structured evidence without connection names, messages or details', a
   expect(report).toContain('sdk36 vivo fm500 vivo_folder:failed,documents_ui:started left')
   expect(report).toContain('notification custom sdk36 vivo documents_ui:none unknown')
   expect(report).not.toContain('private')
+})
+
+it('copies the type of a refused app launch without its message', async () => {
+  store.raw = ''
+  const refused = Object.assign(
+    new Error(
+      "Call to function 'presentPdf' has been rejected.\n→ Caused by: Viewer launch failed (SecurityException) content://private/private.pdf"
+    ),
+    { code: 'native_viewer_failed' }
+  )
+  const trace = traceTransfer('view')
+  trace.stage('launch', 'lan')
+  trace.fail('refused', launchFailureType(refused))
+  const report = await appendTransferFailures('')
+  expect(report).toMatch(/view refused launch\/lan\/\d+ SecurityException$/)
+  expect(report).not.toContain('private')
+  expect(launchFailureType(new Error('content://private'))).toBeUndefined()
 })

@@ -12,6 +12,8 @@ import {
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
 import type { MobileWorktreeFileMedia } from './mobile-file-media'
 import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
+import { useOpenInOtherApp } from '../attachments/use-open-in-other-app'
+import { MobileMediaDownloadProgress } from './MobileMediaDownloadProgress'
 import { MobileLoadErrorState, MobileStateButton } from '../../components/feedback/MobileStateView'
 import { translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -124,7 +126,12 @@ export function MobileDocumentPreview({
     return <HostUpdateNotice variant="screen" feature={copy.needsNewerOrca} />
   }
   if (state.status === 'failed') {
-    return <MobileLoadErrorState error={state.message} onRetry={state.retryable ? open : null} />
+    const retry = state.retryable ? open : null
+    return 'attachmentPath' in media && retry ? (
+      <AttachmentOpenFailed path={media.attachmentPath} message={state.message} onRetry={retry} />
+    ) : (
+      <MobileLoadErrorState error={state.message} onRetry={retry} />
+    )
   }
   if (state.status === 'opening') {
     return (
@@ -138,5 +145,36 @@ export function MobileDocumentPreview({
     <View style={styles.state}>
       <MobileStateButton label={copy.open} onPress={open} />
     </View>
+  )
+}
+
+function AttachmentOpenFailed({
+  path,
+  message,
+  onRetry
+}: {
+  path: string
+  message: string
+  onRetry: () => void
+}) {
+  const t = useMobileTranslation()
+  const { progress, problem, cancel, start } = useOpenInOtherApp(path)
+  if (progress) {
+    return (
+      <MobileMediaDownloadProgress
+        bytes={progress.bytes}
+        total={progress.total}
+        loadingLabel={t('chat.botFile.starting', 'Starting download…')}
+        onCancel={cancel}
+      />
+    )
+  }
+  const retry = { label: t('common.retry', 'Retry'), onPress: onRetry }
+  return (
+    <MobileLoadErrorState
+      error={problem ?? message}
+      action={start ? { label: t('chat.botFile.openWith', 'Open with…'), onPress: start } : retry}
+      secondaryAction={start ? retry : null}
+    />
   )
 }

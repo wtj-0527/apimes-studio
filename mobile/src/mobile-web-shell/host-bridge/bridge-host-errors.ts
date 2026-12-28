@@ -72,7 +72,13 @@ export const BRIDGE_NATIVE_REFUSAL_CODES = [
   'native_file_not_saved',
   'native_file_missing',
   'native_file_denied',
-  'native_file_unavailable'
+  'native_file_unavailable',
+  // Why a document's download stopped: no connection, no answer in time, or a full phone.
+  'native_file_offline',
+  'native_file_timeout',
+  'native_file_no_space',
+  // The document arrived, but the phone would not start an app on it.
+  'native_viewer_failed'
 ] as const
 
 export type BridgeNativeRefusalCode = (typeof BRIDGE_NATIVE_REFUSAL_CODES)[number]
