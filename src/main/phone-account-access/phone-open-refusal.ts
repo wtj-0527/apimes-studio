@@ -12,8 +12,6 @@ export function phoneOpenRefusal(facts: {
   kind: ConnectorRuntimeKind
   /** A company turned Orca Relay off. */
   relayBlocked: boolean
-  /** The person turned this on for this computer. */
-  switchedOn: boolean
 }): PhoneOpenRefusal | null {
   if (facts.phone.accountId !== facts.account) {
     return 'not_this_account'
@@ -24,8 +22,5 @@ export function phoneOpenRefusal(facts: {
   if (facts.kind !== 'desktop') {
     return 'failed'
   }
-  if (facts.relayBlocked) {
-    return 'company_rule'
-  }
-  return facts.switchedOn ? null : 'phone_access_off'
+  return facts.relayBlocked ? 'company_rule' : null
 }

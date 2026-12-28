@@ -6,25 +6,28 @@
       "continue": "Continuar no navegador",
       "message": "Use a mesma conta do seu computador para se conectar sem código.",
       "unreachable": "Não foi possível acessar o APIMes. Verifique sua conexão com a internet.",
-      "failed": "Não foi possível entrar. Tente novamente."
+      "failed": "Não foi possível entrar. Tente novamente.",
+      "instead": "Entrar sem código"
     },
     "computers": {
       "online": "Online",
       "offline": "Offline",
-      "title": "Meus computadores"
+      "title": "Meus computadores",
+      "connect": "Toque para conectar",
+      "notConnected": "Ainda não conectado"
     },
     "open": {
       "allow": "Clique em Permitir no computador. Confira se ele mostra o mesmo número e o nome deste celular.",
       "connecting": "Conectando…",
       "scan": "Escanear um código",
-      "accessOff": "Nesse computador, abra Configurações → Celular e ative “Let phones signed in to the same account connect”.",
       "declined": "Este celular foi recusado no computador.",
       "noAnswer": "Ninguém clicou em Permitir no computador a tempo. Tente novamente quando estiver perto dele.",
       "phonesFull": "O limite de celulares do seu plano foi atingido. Remova um celular em Configurações → Celular no computador e tente novamente.",
       "offline": "Esse computador está offline. Abra o APIMes Studio nele e tente novamente.",
       "companyRule": "Sua equipe não permite celulares nesse computador.",
       "signedOut": "Sua sessão foi encerrada. Entre novamente neste celular.",
-      "failed": "Não foi possível conectar a esse computador. Tente novamente."
+      "failed": "Não foi possível conectar a esse computador. Tente novamente.",
+      "computerOutdated": "Esse computador usa uma versão antiga do APIMes Studio. Atualize-o e tente novamente."
     },
     "delete": {
       "confirmEmail": "Digite seu e-mail para confirmar",
@@ -3441,7 +3444,8 @@
     },
     "emptyState": {
       "connectComputer": "Conecte seu computador",
-      "openSettingsMobile": "Abra o APIMes no seu computador e vá em Configurações → Mobile."
+      "openSettingsMobile": "Abra o APIMes no seu computador e vá em Configurações → Mobile.",
+      "signInOrScan": "Entre com a mesma conta do seu computador. Ou escaneie o código que aparece nele, em Configurações → Mobile."
     },
     "automationsTab": {
       "connectDesktop": "Conecte {{desktop}} para ver e executar automações.",
@@ -9943,9 +9947,6 @@
         "sharedBy": "Compartilhado por {{who}}"
       },
       "sameLinkShort": "Cópias já feitas permanecem como estão.",
-      "email": {
-        "onComputer": "Verifique seu e-mail uma vez no APIMes Studio em {{name}} para usar os bots compartilhados com você."
-      },
       "invite": {
         "invitedYou": "{{owner}} convidou você",
         "view": "Ver convite",

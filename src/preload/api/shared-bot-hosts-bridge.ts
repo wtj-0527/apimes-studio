@@ -15,6 +15,7 @@ export const sharedBotHostsApi = {
   decline: (args) => ipcRenderer.invoke('sharedBotHosts:decline', args),
   sendEmailCode: () => ipcRenderer.invoke('sharedBotHosts:sendEmailCode'),
   confirmEmailCode: (args) => ipcRenderer.invoke('sharedBotHosts:confirmEmailCode', args),
+  proveByInvite: (args) => ipcRenderer.invoke('sharedBotHosts:proveByInvite', args),
   dialHeldNow: (args) => ipcRenderer.invoke('sharedBotHosts:dialHeldNow', args),
   setSidebarOrder: (args) => ipcRenderer.invoke('sharedBotHosts:setSidebarOrder', args)
 } satisfies PreloadApi['sharedBotHosts']

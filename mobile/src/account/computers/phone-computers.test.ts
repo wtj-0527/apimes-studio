@@ -309,6 +309,32 @@ it('asks a computer again once it no longer takes the phone, and keeps the one e
   expect(app.stored()).toEqual([STUDIO.publicKey])
 })
 
+it('lists each of the account’s computers once on Home, and asks none that was not tapped', async () => {
+  const app = await signedInApp()
+  const { computersToConnect } = await import('./computers-to-connect')
+  const { homeFleetSummary } = await import('../../home/home-host-connection-projection')
+  const store = await import('../../host-catalog/host-store')
+  const home = async () => {
+    await app.phoneComputers.refresh()
+    const hosts = await store.loadHostCatalog()
+    const toConnect = computersToConnect(app.phoneComputers.getState().computers, hosts)
+    const { online, count } = homeFleetSummary(
+      hosts.map(() => 'connected' as const),
+      toConnect
+    )
+    return { toConnect: toConnect.map((computer) => computer.name), online, count }
+  }
+  await scan(OFFICE.publicKey)
+  expect(await home()).toEqual({ toConnect: ['Studio Mac'], online: 2, count: 2 })
+  cloud.list = () =>
+    Response.json({ v: 1, serverNow: 1, computers: [{ ...STUDIO, online: false }, OFFICE] })
+  expect(await home()).toEqual({ toConnect: ['Studio Mac'], online: 1, count: 2 })
+  expect(cloud.asks).toEqual([])
+
+  expect(await app.open(STUDIO)).toMatchObject({ status: 'opened' })
+  expect(await home()).toEqual({ toConnect: [], online: 2, count: 2 })
+})
+
 it('refuses a code that is not from the computer that was tapped', async () => {
   const app = await signedInApp()
   cloud.answer = codeFor(OFFICE.publicKey)

@@ -71,7 +71,6 @@ function useOfEachHost<T>(
 }
 
 const readRequests = (agents: PhoneAgents, hostId: string) => agents.requests(hostId)
-const readNeedsEmail = (agents: PhoneAgents, hostId: string) => agents.needsEmail(hostId)
 
 /** Every paired computer's requests. */
 export function useSharedAgentRequests(hostIds: readonly string[]): readonly HostRequest[] {
@@ -81,15 +80,6 @@ export function useSharedAgentRequests(hostIds: readonly string[]): readonly Hos
       byHost.flatMap(([pairedHostId, requests]) =>
         requests.map((request) => ({ pairedHostId, request }))
       ),
-    [byHost]
-  )
-}
-
-/** The paired computers whose account must verify its email before its invites show. */
-export function useHostsNeedingEmail(hostIds: readonly string[]): readonly string[] {
-  const byHost = useOfEachHost(hostIds, readNeedsEmail)
-  return useMemo(
-    () => byHost.flatMap(([hostId, needsEmail]) => (needsEmail ? [hostId] : [])),
     [byHost]
   )
 }

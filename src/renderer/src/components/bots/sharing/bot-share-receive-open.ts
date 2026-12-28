@@ -4,12 +4,14 @@ import { createListenerSet } from '../../../../../shared/collections/listener-se
 
 /** A link to review, or `paste` to ask for one; `key` remounts the flow when the same link opens again. */
 export type BotShareReceiveRequest = { shareId: string | null; key: number }
+/** An invite email's link: held in memory only, and redeemed once the person confirms the account. */
+export type BotInviteLinkRequest = { inviteToken: string; key: number }
 
-let request: BotShareReceiveRequest | null = null
+let request: BotShareReceiveRequest | BotInviteLinkRequest | null = null
 let opened = 0
 const listeners = createListenerSet()
 
-function publish(next: BotShareReceiveRequest | null): void {
+function publish(next: BotShareReceiveRequest | BotInviteLinkRequest | null): void {
   request = next
   listeners.notify()
 }
@@ -20,10 +22,15 @@ export function openBotShareLink(shareId: string | null): void {
   publish({ shareId, key: opened })
 }
 
+export function openBotInviteLink(inviteToken: string): void {
+  opened += 1
+  publish({ inviteToken, key: opened })
+}
+
 export function closeBotShareLink(): void {
   publish(null)
 }
 
-export function useBotShareReceiveRequest(): BotShareReceiveRequest | null {
+export function useBotShareReceiveRequest(): BotShareReceiveRequest | BotInviteLinkRequest | null {
   return useSyncExternalStore(listeners.subscribe, () => request)
 }

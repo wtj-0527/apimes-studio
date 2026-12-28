@@ -71,7 +71,9 @@ it('names the route in use for all computers and for one, following each change'
               routes: { studio, mini },
               needsYouByHost: {},
               scope: { hostId, loaded: true, pick: () => {} },
-              onHostActions: () => {}
+              onHostActions: () => {},
+              toConnect: [],
+              onConnect: () => {}
             }
           },
           createElement(HomeRouteButton)

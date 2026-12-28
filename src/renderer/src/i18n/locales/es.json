@@ -35125,7 +35125,25 @@
       "ownersComputer": "Equipo de {{name}}",
       "requestFailed": "No se pudo responder a la solicitud. Inténtalo de nuevo.",
       "accept": "Aceptar",
-      "decline": "Rechazar"
+      "decline": "Rechazar",
+      "email": {
+        "reason": "Los bots que comparten contigo llegan al correo de tu cuenta. Verifícalo una vez para confirmar que eres tú."
+      },
+      "inviteLink": {
+        "title": "Abrir tu invitación",
+        "signIn": "Inicia sesión con la cuenta que recibió el correo de invitación.",
+        "confirm": "Has iniciado sesión como {{account}}. Continúa con esta cuenta para ver los bots que compartieron contigo.",
+        "continue": "Continuar",
+        "useCode": "Recibir un código por correo",
+        "wrongAccount": "Esta invitación se envió a otra cuenta. Inicia sesión con ella y vuelve a abrir el enlace.",
+        "ended": "Este enlace caducó o ya se usó. Pide una nueva invitación.",
+        "unsupported": "Este enlace no puede confirmar tu cuenta en este momento.",
+        "disabled": "Los bots compartidos no están disponibles para esta cuenta.",
+        "noneTitle": "Nada que aceptar",
+        "none": "Puede que el bot ya no se comparta contigo o que ya lo hayas aceptado.",
+        "severalTitle": "Bots compartidos contigo",
+        "several": "Abre cada uno para aceptarlo o rechazarlo."
+      }
     },
     "host": {
       "errors": {

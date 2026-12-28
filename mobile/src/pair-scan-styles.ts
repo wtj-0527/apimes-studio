@@ -4,6 +4,9 @@ import { themedStyleSheet } from '../src/theme/themed-styles'
 
 /** Text and glyphs over the camera, which stays dark in both themes. */
 export const CAMERA_INK = '#ffffff'
+export const CAMERA_GROUND = '#000000'
+/** The fade above the footer's first line. */
+export const CAMERA_FOOT_FADE_HEIGHT = spacing.xl * 2
 
 export const pairScanStylesSheet = themedStyleSheet((colors) => ({
   container: {
@@ -14,7 +17,7 @@ export const pairScanStylesSheet = themedStyleSheet((colors) => ({
   camera: {
     flex: 1,
     overflow: 'hidden',
-    backgroundColor: '#000000'
+    backgroundColor: CAMERA_GROUND
   },
   cameraFoot: {
     position: 'absolute',
@@ -23,7 +26,7 @@ export const pairScanStylesSheet = themedStyleSheet((colors) => ({
     bottom: 0,
     alignItems: 'center',
     gap: spacing.lg,
-    paddingTop: spacing.xl * 2,
+    paddingTop: CAMERA_FOOT_FADE_HEIGHT,
     paddingHorizontal: spacing.xl
   },
   cameraHint: {
@@ -41,6 +44,13 @@ export const pairScanStylesSheet = themedStyleSheet((colors) => ({
     borderRadius: radii.pill,
     backgroundColor: 'rgba(255, 255, 255, 0.16)'
   },
+  cameraSignIn: {
+    height: undefined,
+    minHeight: 44,
+    paddingVertical: spacing.sm,
+    backgroundColor: CAMERA_INK
+  },
+  cameraSignInLabel: { color: CAMERA_GROUND, flexShrink: 1, textAlign: 'center' },
   cameraPasteLabel: {
     color: CAMERA_INK,
     fontSize: 15,

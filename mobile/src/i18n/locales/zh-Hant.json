@@ -3276,7 +3276,8 @@
     },
     "emptyState": {
       "connectComputer": "連線至你的電腦",
-      "openSettingsMobile": "在電腦上開啟 APIMes，然後前往「設定」→「行動版」。"
+      "openSettingsMobile": "在電腦上開啟 APIMes，然後前往「設定」→「行動版」。",
+      "signInOrScan": "登入和電腦相同的帳號即可連線。也可以在電腦上開啟「設定」→「行動版」，掃描那裡的 QR 碼。"
     },
     "automationsTab": {
       "connectDesktop": "請連線 {{desktop}}，才能檢視及執行自動化。",
@@ -10921,5 +10922,17 @@
     "errorRestart": "電腦已清除暫存檔，正在重新上傳",
     "errorLegacy": "這台電腦需要更新才能接收較大的檔案",
     "retry": "重試"
+  },
+  "account": {
+    "computers": {
+      "connect": "點一下連線",
+      "notConnected": "尚未連線過"
+    },
+    "signIn": {
+      "instead": "登入 APIMes，不用掃碼"
+    },
+    "open": {
+      "computerOutdated": "那台電腦上的 APIMes Studio 版本較舊。請先在電腦上更新，再試一次。"
+    }
   }
 }

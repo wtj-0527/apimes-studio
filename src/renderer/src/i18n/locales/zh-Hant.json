@@ -34488,7 +34488,25 @@
       "ownersComputer": "{{name}} 的電腦",
       "requestFailed": "無法回覆此請求。請再試一次。",
       "accept": "接受",
-      "decline": "拒絕"
+      "decline": "拒絕",
+      "email": {
+        "reason": "別人分享給你的 bot 會寄到你的帳號電子郵件。驗證一次，確認是你本人。"
+      },
+      "inviteLink": {
+        "title": "開啟邀請",
+        "signIn": "請登入收到邀請郵件的那個帳號。",
+        "confirm": "目前登入的是 {{account}}。用這個帳號繼續，就能看到別人分享給你的 bot。",
+        "continue": "繼續",
+        "useCode": "改用電子郵件驗證碼",
+        "wrongAccount": "這個邀請寄給了另一個帳號。請登入那個帳號，再重新開啟連結。",
+        "ended": "這個連結已過期或已經用過。請對方重新邀請你。",
+        "unsupported": "這個連結暫時無法確認你的帳號。",
+        "disabled": "這個帳號暫時無法使用別人分享的 bot。",
+        "noneTitle": "沒有待接受的邀請",
+        "none": "對方可能已停止分享這個 bot，或者你已經接受過了。",
+        "severalTitle": "分享給你的 bot",
+        "several": "逐一查看，再選擇接受或拒絕。"
+      }
     },
     "host": {
       "errors": {

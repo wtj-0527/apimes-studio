@@ -37,7 +37,6 @@ import { updateBotShareInPlace } from '../sharing/bot-share-update-in-place'
 import { BotShareStopDialog } from '../sharing/BotShareStopDialog'
 import { ShareLinkCopyButton } from '../sharing/ShareLinkCopyButton'
 import { useBotShareLink, type BotShareLink, type LinkRead } from '../sharing/use-bot-share-link'
-import { SharingEmailNotice } from '../sharing/SharedBotEmailPrompt'
 import { SharingPlanNotice } from '../connector-plan/ConnectorPlanNotice'
 import { TeamShareAddField } from '../team-share/BotTeamShareAddField'
 import { TeamSharePeopleList, TeamShareRowsInset } from '../team-share/BotTeamShareRows'
@@ -196,7 +195,6 @@ function BotTeammatesGroup({ bot }: { bot: Bot }): React.JSX.Element {
       )}
     >
       <SharingPlanNotice hostId={bot.hostId} className="m-2.5" />
-      <SharingEmailNotice className="px-3 py-2" />
       <div data-inset-row="" className="flex min-w-0 items-center gap-2.5 py-2 pr-2.5 pl-3">
         <UserPlus className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <TeamShareAddField {...list} />

@@ -433,8 +433,6 @@ export type GlobalSettings = SettingsBase & {
   mobileAutoRestoreFitMs: number | null
   /** New QR pairing: absent/automatic allows Relay + local; local-only restricts to same network. */
   mobilePairingConnectionMode?: 'automatic' | 'local-only'
-  /** APIMes: phones signed in to this computer's account may ask to open it; off until turned on here. */
-  accountPhonesCanConnect?: boolean
   /** Explicit custom address restored when generating future mobile pairing codes. */
   mobilePairingCustomAddress?: string | null
   /** Saved custom addresses available in both mobile pairing pickers. */

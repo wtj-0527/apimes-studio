@@ -62,9 +62,6 @@ export type PhoneAccountAccessDeps = {
   phones: SignedInPhones
   /** The phones a person allowed here. */
   approved: Pick<AccountPhonesStore, 'isApproved' | 'approve'>
-  /** This computer's own switch, which the person turns on. */
-  switchedOn: () => boolean
-  onSwitched: (listener: () => void) => () => void
   teammates: TeammatePhones
   /** The account this computer is linked to, its session loaded or not; null once signed out. */
   linkedAccount: () => string | null
@@ -110,7 +107,6 @@ export class PhoneAccountAccess {
     }
     this.stops = [
       onTeamCapabilitiesInvalidated(() => this.changed()),
-      this.deps.onSwitched(() => this.changed()),
       this.deps.onComputerReady(() => this.schedule(0)),
       this.deps.cloud.invites.listen((event) => this.woke(event)),
       onSystemResume(() => {
@@ -131,11 +127,11 @@ export class PhoneAccountAccess {
     const signedIn = this.deps.cloud.signedInAccount()
     // Until the session has loaded, the cloud's switch reads as off without being so.
     const cloudOff = getActiveCloudCapabilities() !== undefined && !phoneSignInOn()
-    if (signedIn && (cloudOff || !this.deps.switchedOn())) {
+    if (signedIn && cloudOff) {
       this.deps.phones.forgetAllowed()
     }
     const account = phoneSignInOn() ? signedIn : null
-    this.serve(account && JSON.stringify([account, relayBlocked(), this.deps.switchedOn()]))
+    this.serve(account && JSON.stringify([account, relayBlocked()]))
   }
 
   private serve(next: string | null): void {
@@ -224,11 +220,7 @@ export class PhoneAccountAccess {
       return REGISTER_INTERVAL_MS
     }
     void this.phones.signOutRemoved()
-    const unavailable: PhoneOpenRefusal | null = relayBlocked()
-      ? 'company_rule'
-      : this.deps.switchedOn()
-        ? null
-        : 'phone_access_off'
+    const unavailable: PhoneOpenRefusal | null = relayBlocked() ? 'company_rule' : null
     const body = { v: 1, ...computer, ...(unavailable ? { unavailable } : {}) }
     const result = await invites.callComputers(THIS_COMPUTER_PATH, body, ComputerRegisterSchema)
     if (this.serving !== serving) {
@@ -312,8 +304,7 @@ export class PhoneAccountAccess {
       account: this.deps.cloud.signedInAccount(),
       removedSessionIds: this.deps.phones.sessionIds(),
       kind: this.deps.kind,
-      relayBlocked: relayBlocked(),
-      switchedOn: this.deps.switchedOn()
+      relayBlocked: relayBlocked()
     })
   }
 

@@ -34368,7 +34368,25 @@
       "ownersComputer": "Computer von {{name}}",
       "requestFailed": "Anfrage konnte nicht beantwortet werden. Erneut versuchen.",
       "accept": "Annehmen",
-      "decline": "Ablehnen"
+      "decline": "Ablehnen",
+      "email": {
+        "reason": "Mit dir geteilte Bots gehen an die E-Mail-Adresse deines Kontos. Bestätige sie einmal, damit klar ist, dass du es bist."
+      },
+      "inviteLink": {
+        "title": "Einladung öffnen",
+        "signIn": "Melde dich mit dem Konto an, an das die Einladung ging.",
+        "confirm": "Du bist als {{account}} angemeldet. Fahre mit diesem Konto fort, um die mit dir geteilten Bots zu sehen.",
+        "continue": "Weiter",
+        "useCode": "Stattdessen Code per E-Mail",
+        "wrongAccount": "Diese Einladung ging an ein anderes Konto. Melde dich damit an und öffne den Link erneut.",
+        "ended": "Dieser Link ist abgelaufen oder wurde schon verwendet. Bitte um eine neue Einladung.",
+        "unsupported": "Dieser Link kann dein Konto derzeit nicht bestätigen.",
+        "disabled": "Geteilte Bots sind für dieses Konto nicht verfügbar.",
+        "noneTitle": "Nichts anzunehmen",
+        "none": "Der Bot wird vielleicht nicht mehr mit dir geteilt, oder du hast ihn schon angenommen.",
+        "severalTitle": "Mit dir geteilte Bots",
+        "several": "Öffne jeden, um ihn anzunehmen oder abzulehnen."
+      }
     },
     "host": {
       "errors": {

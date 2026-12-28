@@ -7,8 +7,7 @@ import type { ComputerRefusal } from '../connector-computer-contract'
 export const PHONE_CONFIRM_REFUSALS = [
   'confirm_declined',
   'confirm_timeout',
-  'phones_full',
-  'phone_access_off'
+  'phones_full'
 ] as const
 export type PhoneConfirmRefusal = (typeof PHONE_CONFIRM_REFUSALS)[number]
 export type PhoneOpenRefusal = ComputerRefusal | PhoneConfirmRefusal

@@ -27,6 +27,8 @@ export function MobileHomeEmptyState(props: {
   const [pasting, setPasting] = useState(false)
   const router = useRouter()
   const signIn = usePhoneAccountOn()
+  const offersSignIn = signIn !== null && !signIn.account
+  const ScanButton = offersSignIn ? SheetSecondaryButton : SheetPrimaryButton
   const wide = props.isWideLayout && {
     maxWidth: props.contentMaxWidth,
     width: '100%' as const,
@@ -44,14 +46,28 @@ export function MobileHomeEmptyState(props: {
           centred
           icon={Laptop}
           title={t('home.emptyState.connectComputer', 'Connect your computer')}
-          message={t(
-            'home.emptyState.openSettingsMobile',
-            'Open APIMes on your computer, then Settings → Mobile.'
-          )}
+          message={
+            offersSignIn
+              ? t(
+                  'home.emptyState.signInOrScan',
+                  'Sign in with the same account as on your computer. Or scan the code there, in Settings → Mobile.'
+                )
+              : t(
+                  'home.emptyState.openSettingsMobile',
+                  'Open APIMes on your computer, then Settings → Mobile.'
+                )
+          }
         />
       </ScrollView>
       <View style={[styles.foot, wide]}>
-        <SheetPrimaryButton
+        {offersSignIn ? (
+          <SheetPrimaryButton
+            icon={UserRound}
+            label={t('account.signIn.instead', 'Sign in without a code')}
+            onPress={() => router.push('/sign-in')}
+          />
+        ) : null}
+        <ScanButton
           icon={ScanQrCode}
           label={t('app.pairScan.scanCode', 'Scan code')}
           onPress={props.onScanCode}
@@ -61,13 +77,6 @@ export function MobileHomeEmptyState(props: {
           label={t('app.pairScan.pasteCode', 'Paste code')}
           onPress={() => setPasting(true)}
         />
-        {signIn && !signIn.account ? (
-          <SheetSecondaryButton
-            icon={UserRound}
-            label={t('account.signIn.title', 'Sign in to APIMes')}
-            onPress={() => router.push('/sign-in')}
-          />
-        ) : null}
       </View>
       <TextInputModal
         visible={pasting}
