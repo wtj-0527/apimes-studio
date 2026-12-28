@@ -685,4 +685,56 @@ describe('a phone nobody allowed here yet', () => {
     expect(access.approvals.pending()).toEqual([])
     expect(rows()).toEqual([])
   })
+
+  it('stops being asked about after three misses, however often it signs in again', async () => {
+    let signIns = 0
+    // Signing out and in again gives the phone a new sign-in and a new key.
+    const askAnew = async () => {
+      signIns += 1
+      const requestId = `again-${signIns}`
+      const phoneKey = b64(nacl.box.keyPair().publicKey)
+      const sessionId = `rtf_again_${signIns}`
+      cloud.asks = [
+        ask({
+          requestId,
+          sessionId,
+          sealKey: phoneKey,
+          phonePass: pass({ sid: sessionId, phoneKey })
+        })
+      ]
+      await wakeUp()
+      return requestId
+    }
+    const pending = () => access.approvals.pending().map(({ requestId }) => requestId)
+    access.start()
+    await settle()
+    access.approvals.answer('open-1', true)
+    await settle()
+
+    access.approvals.answer(await askAnew(), false)
+    await settle()
+    expect(pending()).toEqual([])
+    const unanswered = await askAnew()
+    expect(pending()).toEqual([unanswered])
+    await settle(2 * MINUTE_MS)
+    const third = await askAnew()
+    expect(pending()).toEqual([third])
+    access.approvals.answer(third, false)
+    await settle()
+
+    const fourth = await askAnew()
+    expect(pending()).toEqual([])
+    expect(cloud.answers.at(-1)).toMatchObject({
+      id: fourth,
+      answer: { state: 'refused', reason: 'confirm_declined' }
+    })
+    // The phone a person allowed still opens it.
+    cloud.asks = [ask({ requestId: 'open-2' })]
+    await wakeUp()
+    expect(cloud.answers.at(-1)).toMatchObject({ id: 'open-2', answer: { state: 'opened' } })
+
+    await settle(31 * MINUTE_MS)
+    const later = await askAnew()
+    expect(pending()).toEqual([later])
+  })
 })

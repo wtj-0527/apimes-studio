@@ -5,6 +5,8 @@ import { themedStyleSheet } from '../src/theme/themed-styles'
 /** Text and glyphs over the camera, which stays dark in both themes. */
 export const CAMERA_INK = '#ffffff'
 export const CAMERA_GROUND = '#000000'
+/** The fade above the footer's first line. */
+export const CAMERA_FOOT_FADE_HEIGHT = spacing.xl * 2
 
 export const pairScanStylesSheet = themedStyleSheet((colors) => ({
   container: {
@@ -24,7 +26,7 @@ export const pairScanStylesSheet = themedStyleSheet((colors) => ({
     bottom: 0,
     alignItems: 'center',
     gap: spacing.lg,
-    paddingTop: spacing.xl * 2,
+    paddingTop: CAMERA_FOOT_FADE_HEIGHT,
     paddingHorizontal: spacing.xl
   },
   cameraHint: {

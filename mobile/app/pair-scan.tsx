@@ -1,4 +1,4 @@
-import * as reticle from '../src/pairing/pairing-scan-reticle-dimensions'
+import { reticleLayout } from '../src/pairing/pairing-scan-reticle-dimensions'
 import { useState, useRef, useCallback, useEffect } from 'react'
 import {
   AppState,
@@ -75,6 +75,7 @@ export default function PairScanScreen() {
   // Which way the last code came in, so a failure offers that way again first.
   const [lastCodePasted, setLastCodePasted] = useState(pastedCode !== null)
   const [cameraBounds, setCameraBounds] = useState({ width: 0, height: 0 })
+  const [footerHeight, setFooterHeight] = useState(0)
   const [logs, setLogs] = useState<ConnectionLogEntry[]>([])
   const logsRef = useRef<ConnectionLogEntry[]>([])
   const processingRef = useRef(false)
@@ -299,10 +300,7 @@ export default function PairScanScreen() {
   }
   const scanAction = { label: t('app.pairScan.scanCode', 'Scan code'), onPress: retry }
   // Keep QR guide square even on rectangular iPad previews.
-  const reticleSize = Math.min(
-    Math.round(Math.min(cameraBounds.width, cameraBounds.height) * reticle.SCALE),
-    reticle.MAX_SIZE
-  )
+  const reticle = reticleLayout(cameraBounds, footerHeight)
 
   let body
   if (status === 'connecting') {
@@ -389,10 +387,15 @@ export default function PairScanScreen() {
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
               onBarcodeScanned={decoded ? undefined : handleBarCodeScanned}
             />
-            <ScanReticle size={reticleSize} decoded={decoded} />
+            <ScanReticle {...reticle} decoded={decoded} />
           </>
         ) : null}
-        <PairScanFooter label={pasteAction.label} onPaste={pasteAction.onPress} onSignIn={signIn} />
+        <PairScanFooter
+          label={pasteAction.label}
+          onPaste={pasteAction.onPress}
+          onSignIn={signIn}
+          onContentHeight={setFooterHeight}
+        />
       </View>
     )
   }
