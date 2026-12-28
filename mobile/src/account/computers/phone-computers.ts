@@ -1,3 +1,4 @@
+import { replaceEqualDeep } from '@tanstack/react-query'
 import { createListenerSet } from '../../../../src/shared/collections/listener-set'
 import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
 import { dropSharedHostListLoad } from '../../host-catalog/host-list-load-sharing'
@@ -70,8 +71,12 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
   let removeHost: RemoveHost = async () => {}
 
   function show(next: PhoneComputersState): void {
-    state = next
-    listeners.notify()
+    // Screens read the list on a timer; the same answer redraws nothing.
+    const shown = replaceEqualDeep(state, next)
+    if (shown !== state) {
+      state = shown
+      listeners.notify()
+    }
   }
 
   /** Only housekeeping: they already count as not there. */
