@@ -1,30 +1,28 @@
-// APIMes fork layer: Chinese UI copy for keys upstream has not translated yet.
+// APIMes fork layer: UI copy for keys upstream has not translated yet: Chinese on the desktop, every
+// language on the phone.
 // Upstream adds English first and localizes in later batches, so every upstream sync brings
 // strings that would show in English to a Chinese UI (王总 12-10). The fork keeps its own
 // translations in separate fill catalogs and merges them under the upstream catalog when that
 // loads: upstream values always win (overwrite off), so a key upstream translates later simply
 // stops using the fill. The upstream catalogs stay identical to upstream, so syncs never conflict.
-// `pnpm verify:localization-catalogs` fails while a Chinese key is missing from both.
+// `pnpm verify:localization-catalogs` fails while such a key is missing from both.
 
 import type { i18n as I18n } from 'i18next'
+import { SUPPORTED_UI_LOCALES, type SupportedUiLocale } from '../i18n/ui-locale'
 import { isApimesForkActive } from './apimes-fork-mode'
-
-export const APIMES_LOCALE_FILL_LOCALES = ['zh', 'zh-Hant'] as const
 
 export type ApimesLocaleFill = Record<string, unknown>
 type FillLoader = () => ApimesLocaleFill | Promise<ApimesLocaleFill>
-export type ApimesLocaleFillLoaders = Partial<
-  Record<(typeof APIMES_LOCALE_FILL_LOCALES)[number], FillLoader>
->
+export type ApimesLocaleFillLoaders = Partial<Record<Exclude<SupportedUiLocale, 'en'>, FillLoader>>
 
 const NAMESPACE = 'translation'
 
-function isFillLocale(lng: string): lng is (typeof APIMES_LOCALE_FILL_LOCALES)[number] {
-  return APIMES_LOCALE_FILL_LOCALES.some((locale) => locale === lng)
+function isFillLocale(lng: string): lng is keyof ApimesLocaleFillLoaders {
+  return lng !== 'en' && SUPPORTED_UI_LOCALES.some((locale) => locale === lng)
 }
 
 /**
- * Fills a Chinese catalog's missing keys each time it is added (also after a plugin pack or a
+ * Fills a catalog's missing keys each time it is added (also after a plugin pack or a
  * newer catalog replaced it). Synchronous loaders fill before the add returns.
  */
 export function installApimesLocaleFill(i18n: I18n, loaders: ApimesLocaleFillLoaders): void {

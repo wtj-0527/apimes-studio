@@ -1,0 +1,10 @@
+{
+  "chat": {
+    "queuedMessages": {
+      "stopCommands": "Pare todos os comandos para mudar para {{agent}}",
+      "stopCommandsConfirm": "Parar todos os comandos",
+      "stopCommandsTitle": "Parar todos os comandos em segundo plano de {{from}} para que este chat possa mudar para {{agent}}?",
+      "stopCommandsWarning": "Isso inclui todos os comandos em execução quando o Codex processar a solicitação, mesmo os iniciados depois da sua confirmação. Servidores de desenvolvimento podem parar e não reiniciarão sozinhos. Sua mensagem continua na fila."
+    }
+  }
+}

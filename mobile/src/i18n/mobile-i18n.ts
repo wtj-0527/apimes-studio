@@ -10,6 +10,14 @@ import enRuntimeRequired from './en-runtime-required.json'
 import { importLocaleCatalog, onLocaleCatalogArrival } from './locale-catalog-imports'
 import { APIMES_BRAND_POST_PROCESSOR } from '../../../src/shared/branding/apimes-brand'
 import { installApimesLocaleFill } from '../../../src/shared/branding/apimes-locale-fill'
+import apimesFillDe from './apimes-locale-fill/de.json'
+import apimesFillEs from './apimes-locale-fill/es.json'
+import apimesFillFr from './apimes-locale-fill/fr.json'
+import apimesFillJa from './apimes-locale-fill/ja.json'
+import apimesFillKo from './apimes-locale-fill/ko.json'
+import apimesFillPt from './apimes-locale-fill/pt.json'
+import apimesFillRu from './apimes-locale-fill/ru.json'
+import apimesFillTr from './apimes-locale-fill/tr.json'
 import apimesFillZh from './apimes-locale-fill/zh.json'
 import apimesFillZhHant from './apimes-locale-fill/zh-Hant.json'
 import { createListenerSet } from '../../../src/shared/collections/listener-set'
@@ -33,8 +41,19 @@ void mobileI18n.init({
   interpolation: { escapeValue: false },
   postProcess: [APIMES_BRAND_POST_PROCESSOR.name]
 })
-// APIMes fork layer: Chinese copy for keys upstream has not translated yet (small, bundled, synchronous).
-installApimesLocaleFill(mobileI18n, { zh: () => apimesFillZh, 'zh-Hant': () => apimesFillZhHant })
+// APIMes fork layer: copy for keys upstream has not translated yet (small, bundled, synchronous).
+installApimesLocaleFill(mobileI18n, {
+  de: () => apimesFillDe,
+  es: () => apimesFillEs,
+  fr: () => apimesFillFr,
+  ja: () => apimesFillJa,
+  ko: () => apimesFillKo,
+  pt: () => apimesFillPt,
+  ru: () => apimesFillRu,
+  tr: () => apimesFillTr,
+  zh: () => apimesFillZh,
+  'zh-Hant': () => apimesFillZhHant
+})
 installKoreanParticles(mobileI18n)
 
 let activeLocale: SupportedUiLocale = DEFAULT_UI_LOCALE

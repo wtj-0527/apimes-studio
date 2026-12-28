@@ -1,8 +1,65 @@
 {
   "account": {
+    "title": "アカウント",
+    "signIn": {
+      "title": "APIMes にサインイン",
+      "continue": "ブラウザで続ける",
+      "message": "コンピュータと同じアカウントを使うと、コードなしで接続できます。",
+      "unreachable": "APIMes に接続できません。インターネット接続を確認してください。",
+      "failed": "サインインできませんでした。もう一度お試しください。"
+    },
+    "computers": {
+      "online": "オンライン",
+      "offline": "オフライン",
+      "title": "マイコンピュータ"
+    },
     "open": {
+      "allow": "コンピュータで「許可」を押してください。同じ番号とこのスマートフォンの名前が表示されていることを確認してください。",
+      "connecting": "接続中…",
+      "scan": "代わりに QR コードをスキャン",
       "accessOff": "そのコンピュータで「設定」→「モバイル」を開き、「Let phones signed in to the same account connect」をオンにしてください。",
-      "phonesFull": "プランで接続できるスマートフォンの上限に達しました。コンピュータの「設定」→「モバイル」でスマートフォンを1台削除してから、もう一度お試しください。"
+      "declined": "このスマートフォンの接続は、コンピュータで拒否されました。",
+      "noAnswer": "時間内にコンピュータで「許可」が押されませんでした。コンピュータのそばでもう一度お試しください。",
+      "phonesFull": "プランで接続できるスマートフォンの上限に達しました。コンピュータの「設定」→「モバイル」でスマートフォンを1台削除してから、もう一度お試しください。",
+      "offline": "そのコンピュータはオフラインです。コンピュータで APIMes Studio を開いてから、もう一度お試しください。",
+      "companyRule": "チームの設定により、そのコンピュータにはスマートフォンから接続できません。",
+      "signedOut": "サインアウトされました。このスマートフォンでもう一度サインインしてください。",
+      "failed": "そのコンピュータに接続できませんでした。もう一度お試しください。"
+    },
+    "delete": {
+      "confirmEmail": "確認のためメールアドレスを入力してください",
+      "title": "APIMes アカウントを削除しますか？",
+      "message": "{{email}} とそのクラウドデータを完全に削除します。コンピュータ上のプロジェクトとファイルはそのまま残ります。",
+      "action": "アカウントを削除",
+      "failed": "アカウントを削除できませんでした。変更は行われていません。もう一度お試しいただくか、APIMes サポートにお問い合わせください。",
+      "manualTitle": "このアカウントは自動では削除できません",
+      "manualMessage": "APIMes サポートにご連絡いただければ、こちらで削除します。",
+      "unnamedTeam": "チーム",
+      "ownerTitle": "{{name}} のオーナーです",
+      "ownerMessage": "他のメンバーにオーナー権限を移譲して自分を外してもらうか、チームを削除してください。",
+      "memberTitle": "{{name}} に所属しています",
+      "memberMessage": "チームの管理者にチームから外してもらってから、アカウントを削除してください。",
+      "failedTitle": "アカウントを削除できませんでした",
+      "failedMessage": "変更は行われていません。もう一度お試しいただくか、APIMes サポートにお問い合わせください。",
+      "startedTitle": "削除を開始しましたが、問題が発生しました",
+      "startedMessage": "サポートが必要な場合は、APIMes サポートにお問い合わせください。",
+      "unsureTitle": "削除を確認できませんでした",
+      "unsureMessage": "インターネット接続を確認してもう一度お試しいただくか、APIMes サポートにお問い合わせください。"
+    },
+    "noComputer": {
+      "scan": "代わりに QR コードをスキャン",
+      "message": "コンピュータで {{email}} としてサインインすると、ここに表示されます。",
+      "title": "コンピュータで\nAPIMes Studio を開く",
+      "waiting": "コンピュータを待っています"
+    },
+    "signOut": {
+      "title": "APIMes からサインアウトしますか？",
+      "message": "QR コードでペアリングしたコンピュータは、このスマートフォンに残ります。",
+      "action": "サインアウト"
+    },
+    "signedInAs": "サインイン中のアカウント",
+    "start": {
+      "scan": "QR コードをスキャン"
     }
   },
   "accounts": {
@@ -201,7 +258,10 @@
       "allowCamera": "カメラを許可",
       "pointAtCode": "コンピュータの APIMes に表示されたコードにカメラを向けてください",
       "scanCode": "コードをスキャン",
-      "downloadCodeScanned": "これはダウンロード用のコードです。コンピュータの「設定」→「モバイル」にあるペアリングコードをスキャンしてください。"
+      "downloadCodeScanned": "これはダウンロード用のコードです。コンピュータの「設定」→「モバイル」にあるペアリングコードをスキャンしてください。",
+      "reviewCodeInvalid": "この審査用コードは無効か、停止されています",
+      "reviewHostUnavailable": "審査用コンピュータの準備がまだできていません。1 分ほど待ってからもう一度お試しください",
+      "reviewCodeFailed": "審査用コードを確認できませんでした。ネットワークを確認して、もう一度お試しください"
     },
     "terminalSettings": {
       "leaveAppHeading": "アプリを離れたとき",
@@ -254,7 +314,14 @@
       "predictiveEchoStyle": "予測テキストのスタイル"
     },
     "pairing": {
-      "codeExpired": "このコードは期限切れか、すでに使用されています。コンピュータで新たにコードを表示してください。"
+      "codeExpired": "このコードは期限切れか、すでに使用されています。コンピュータで新たにコードを表示してください。",
+      "wrongLink": "コンピュータに表示されたモバイル用ペアリングコードをスキャンしてください。",
+      "noRelay": "Relay に接続できませんでした。",
+      "noReply": "コンピュータから応答がありませんでした。",
+      "retrying": "ネットワークが低速です。再試行中…",
+      "retry": "再試行",
+      "computer": "このコンピュータ",
+      "relayBusy": "Relay が混み合っています。しばらくしてからもう一度お試しください。"
     }
   },
   "appMove": {
@@ -414,6 +481,11 @@
       "title": "変更内容",
       "remembered_other": "{{count}} 件記憶しました"
     },
+    "botImage": {
+      "save": "保存",
+      "cancel": "キャンセル",
+      "saving": "保存中…"
+    },
     "card": {
       "savedForLater": "{{what}} を後で確認できるように保存しました",
       "moreOptions": "その他のオプション",
@@ -491,7 +563,8 @@
       "uploadingImage": "画像をアップロード中",
       "removeImage": "画像を削除",
       "uploadingFile": "「{{name}}」をアップロード中",
-      "imageNumber": "画像 #{{number}}"
+      "imageNumber": "画像 #{{number}}",
+      "dismissNotice": "閉じる"
     },
     "composerPlaceholder": {
       "waitingForTerminal": "ターミナルを待っています…"
@@ -521,6 +594,8 @@
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "コピーして新規チャット",
+      "assistant": "アシスタント",
+      "replyWithQuote": "引用して返信",
       "clipboardRejected": "クリップボードがテキストを受け付けませんでした。",
       "copyFailed": "コピーに失敗しました",
       "copyMessage": "メッセージをコピー",
@@ -1673,7 +1748,14 @@
       "loading": "添付ファイルを読み込み中…",
       "markdownTruncated": "{{total}} 中の先頭 {{loaded}} を表示しています。残りは「ソース」をタップしてください。",
       "changed": "読み込み中に添付ファイルが変更されました。",
-      "saveFile": "ファイルを保存"
+      "saveFile": "ファイルを保存",
+      "downloading": "ダウンロード中",
+      "downloaded": "ダウンロード完了",
+      "cancelled": "ダウンロードをキャンセルしました",
+      "speed": "{{size}}/s",
+      "cancelSave": "保存中… キャンセル",
+      "saveNeedsUpdate": "添付ファイルを保存するには、モバイルアプリを更新してから、このファイルを開き直してください。",
+      "saveFailed": "ファイルを保存できませんでした。接続、空き容量、コンピュータのファイルサイズ上限を確認してから、最初からやり直してください。"
     },
     "agentSession": {
       "launchFailed": "{{agent}} チャットを開けませんでした。",
@@ -1681,7 +1763,9 @@
     },
     "fileAttachment": {
       "attachFailed": "そのファイルを添付できませんでした",
-      "uploadFailed": "{{name}} をアップロードできませんでした"
+      "uploadFailed": "{{name}} をアップロードできませんでした",
+      "tooLarge": "{{name}} は {{maxMb}} MB を超えています。もっと小さいファイルを選んでください。",
+      "tooLargeUnnamed": "このファイルは {{maxMb}} MB を超えています。もっと小さいファイルを選んでください。"
     },
     "promptSend": {
       "answerInTerminalView": "この質問にはターミナルビューで回答してください",
@@ -1850,6 +1934,15 @@
       "answeredWith": "回答済み: {{answer}}"
     },
     "botFile": {
+      "download": "ダウンロード",
+      "retry": "ダウンロードを再試行",
+      "cancel": "ダウンロードをキャンセル",
+      "file": "ファイル",
+      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
+      "starting": "ダウンロードを開始中…",
+      "saved": "保存済み · {{size}}",
+      "failed": "ダウンロードできませんでした。接続後に再試行してください。",
+      "needsUpdate": "ファイルを保存するにはアプリを更新してください",
       "open": "開く",
       "openFolder": "フォルダを開く",
       "openWith": "別のアプリで開く",
@@ -1868,6 +1961,9 @@
       "noRecord": "この端末に保存記録がありません",
       "denied": "ファイルへのアクセスが拒否されました",
       "unavailable": "今はファイルを読み取れません",
+      "videoTooLarge": "この動画は大きすぎるため、ここでは再生できません。ダウンロードしてご覧ください。",
+      "playVideo": "再生",
+      "enlargeVideo": "全画面表示",
       "openNeedsDownload": "開くにはもう一度ダウンロードしてください",
       "openNeedsUpdate": "ファイルを開くにはアプリを更新してください",
       "openFailed": "ファイルを開けませんでした"
@@ -2913,7 +3009,15 @@
       "cannotReachTailscale": "{{host}} に接続できません — Tailscale を確認してください",
       "invalidEndpoint": "無効なエンドポイント"
     },
-    "feedbackDisabled": "フィードバックの送信は無効です。"
+    "feedbackDisabled": "フィードバックの送信は無効です。",
+    "p2p": {
+      "run": "P2P 直接接続をテスト",
+      "running": "P2P をテスト中…",
+      "summary": "成功",
+      "last": "前回",
+      "export": "結果をエクスポート",
+      "clear": "結果を消去"
+    }
   },
   "dictation": {
     "setup": {
@@ -2936,7 +3040,10 @@
       "modelNotDownloadable": "この音声モデルはダウンロードできません。",
       "modelUnknown": "この音声モデルは利用できなくなりました。",
       "modelNotDeletable": "この音声モデルは削除できません。",
-      "dictationUnavailable": "現在、音声入力を利用できません。"
+      "dictationUnavailable": "現在、音声入力を利用できません。",
+      "doubaoNeedsKey": "Doubao キーが必要",
+      "doubaoMeta": "Doubao API · リアルタイム表示",
+      "doubaoLabel": "Doubao"
     },
     "controls": {
       "start": "音声入力",
@@ -3209,6 +3316,10 @@
     "mediaPreview": {
       "noPlayableMedia": "このファイルには再生可能なメディアがありません",
       "tooLarge": "{{max}} MB を超えるファイルはモバイルでプレビューできません"
+    },
+    "download": {
+      "cancel": "{{name}} のダウンロードを停止",
+      "file": "{{name}} をダウンロード"
     }
   },
   "home": {
@@ -3230,7 +3341,8 @@
       "toggleFailed": "{{name}} を更新できませんでした",
       "pairComputer": "自動化を表示・実行するには、コンピュータとペアリングしてください。",
       "needsNewerOrca": "自動化を使うには、バージョンの更新が必要です。",
-      "loading": "自動化を読み込み中…"
+      "loading": "自動化を読み込み中…",
+      "newOn": "オートメーションの作成先"
     },
     "listFooter": {
       "openTasksOn": "どのコンピュータでタスクを開きますか？"
@@ -3266,7 +3378,9 @@
       "feed": "フィード",
       "agents": "Agent",
       "bots": "Bots",
-      "sessions": "セッション"
+      "sessions": "セッション",
+      "navigationSessions": "Agent",
+      "computers": "コンピュータ"
     },
     "usage": {
       "active": "使用中",
@@ -3314,7 +3428,8 @@
       "clearSearchAndFilters": "検索とフィルターをクリア"
     },
     "computers": {
-      "pairComputer": "コンピュータをペアリング"
+      "pairComputer": "コンピュータをペアリング",
+      "actions": "コンピュータの操作"
     },
     "hostCard": {
       "activeCount": "{{count}} 件アクティブ",
@@ -3357,10 +3472,20 @@
         "useTool": "{{tool}} を使おうとしています"
       }
     },
+    "replies": {
+      "heading": "対応が必要",
+      "seeAll": "すべて表示",
+      "addComputer": "コンピュータを追加"
+    },
     "activeAgents": {
       "heading": "アクティブ",
       "nothingRunning": "実行中のものはありません",
       "seeAll": "すべての Agent を表示"
+    },
+    "fleet": {
+      "summary": "コンピュータ {{count}} 台中 {{online}} 台がオンライン",
+      "showAll": "すべてのコンピュータ",
+      "all": "すべて"
     }
   },
   "hooks": {
@@ -3463,7 +3588,9 @@
         "serveRestartPrepareFailed": "監視対象サーバーの再起動を準備できませんでした。APIMes は引き続き実行中です。",
         "serveNotSupervised": "この apimes serve プロセスはアップデート対応のスーパーバイザーによって起動されていません。このまま実行を続け、サービスマネージャーから APIMes を更新してください。",
         "serveUpdateIncomplete": "サーバーのアップデートが完了しませんでした: {{reason}}"
-      }
+      },
+      "installingVersion": "{{version}} をインストール中…",
+      "restartReconnect": "デスクトップアプリを再起動中です。自動的に再接続します…"
     },
     "updateNotice": {
       "toast": "{{host}} の APIMes を更新する必要があります",
@@ -3653,7 +3780,8 @@
       "trustArchiveScriptFailed": "アーカイブスクリプトの信頼設定に失敗しました。",
       "keptUnconfirmed": "Git で確認できなかったため、Orca はワークスペースを保持しました。",
       "keptListed": "Git にこのパスのチェックアウトが登録されているため、Orca はワークスペースを保持しました。"
-    }
+    },
+    "switchComputer": "コンピュータを切り替え"
   },
   "navigation": {
     "hostStackScreens": {
@@ -3724,6 +3852,16 @@
       "now": "今",
       "testsPassing": "テストは成功しています。",
       "waitingOnYou": "対応を待っています。"
+    },
+    "sessionViewPreview": {
+      "chatTitle": "チャット",
+      "chatCaption": "Claude Code や Codex などとの会話を吹き出しで表示。入力して送信できます。",
+      "terminalTitle": "ターミナル",
+      "terminalCaption": "コンピュータのターミナルと同じ画面。キー操作もできます。",
+      "sampleAsk": "ログインのバグを直して",
+      "sampleReply": "完了: 2 個のファイルを変更、テストは成功しました。",
+      "sampleEdit": "● 編集 src/login.ts",
+      "sampleTests": "✓ 12 件のテストに成功"
     },
     "onboardingPage": {
       "enableNotifications": "通知を有効にする",
@@ -4420,6 +4558,7 @@
       "conversationOpenElsewhere": "別の Codex ウィンドウ、ターミナル、またはチャットでこの会話が開かれています。そちらを閉じてから、もう一度お試しください。",
       "conversationHeldByOrcaServer": "Orca 自身の Codex サーバーでこの会話がまだ開かれています。他の Codex チャットを閉じて 2 分ほど待ってから、もう一度お試しください。",
       "permissionCheckUnavailable": "{{agent}} はツール権限を確認できませんでした。一部の操作は実行されませんでした。このチャットで続行できます。",
+      "codexProviderHistoryUnavailable": "選択したプロバイダーで、Codex がこのチャットの履歴を読み込めませんでした。元のチャットはここに残っています。",
       "antigravityAuthUnreachable": "Antigravity が Google に接続できなかったため、サインインを確認できませんでした。"
     },
     "fileReader": {
@@ -5284,7 +5423,12 @@
       "noToken": "この端末ではプッシュトークンを利用できません。",
       "registrationPending": "このデスクトップではプッシュ登録がまだ完了していません。しばらくしてからもう一度お試しください。",
       "liveFallbackScheduled": "{{reason}} ローカルテストを予約しました。通知を確認してください。APIMes が実行中で接続されている間は、リアルタイムのアラートを受信できます。",
-      "needsNewerOrca": "プッシュ通知には新しいバージョンが必要です。"
+      "needsNewerOrca": "プッシュ通知には新しいバージョンが必要です。",
+      "presented": "Android の通知トレイで通知の表示を確認しました。",
+      "received": "スマートフォンがテスト通知を受信しました。表示は未確認です。",
+      "suppressed": "スマートフォンがテスト通知を受信し、表示を抑制しました。",
+      "queued": "プッシュサービスがテストを受け付けました。",
+      "failedQueue": "プッシュサービスの受け付けを確認できませんでした。"
     },
     "notificationSettingsScreen": {
       "description": "Agent が入力を必要とするときやタスクを完了したときに、このデバイスに通知が届きます。",
@@ -5401,6 +5545,14 @@
     },
     "feedback": {
       "title": "フィードバックを送信"
+    },
+    "saveFolder": {
+      "heading": "ファイル",
+      "folder": "保存先",
+      "storageRoot": "デバイスのストレージ",
+      "footer": "チャットからダウンロードしたファイルはここに保存されます。別のフォルダーを選ばない限り、保存先は Download/APIMes です。",
+      "defaultFolder": "Download/APIMes",
+      "useDefault": "Download/APIMes に保存"
     }
   },
   "sourceControl": {
@@ -5454,7 +5606,7 @@
       "checkOutBranchToSync": "コミットを同期する前にブランチをチェックアウトしてください",
       "checkingBranchStatus": "ブランチの状態を確認中…",
       "checkingPrStatus": "PR のステータスを確認中…",
-      "commit": "Commit",
+      "commit": "コミット",
       "commitAndForcePush": "ステージ済みの変更をコミットし、lease 付きで強制プッシュ",
       "commitAndPush": "ステージ済みの変更をコミットしてプッシュ",
       "commitAndTryPush": "ステージ済みの変更をコミットし、プッシュを試行",
@@ -5705,7 +5857,7 @@
       "updateReviewFailed": "リンクされたレビューの更新に失敗しました。"
     },
     "primaryAction": {
-      "commit": "Commit",
+      "commit": "コミット",
       "forcePush": "強制プッシュ",
       "forcePushFromDesktop": "デスクトップからこの PR のブランチを強制プッシュしてください",
       "publishBranch": "ブランチを公開",
@@ -9557,6 +9709,9 @@
         "sharedBy": "{{who}} が共有"
       },
       "sameLinkShort": "作成済みのコピーはそのままです。",
+      "email": {
+        "onComputer": "共有されたボットを使うには、{{name}} の APIMes Studio でメールアドレスを一度確認してください。"
+      },
       "invite": {
         "invitedYou": "{{owner}} さんから招待されました",
         "view": "招待を表示",
@@ -9564,7 +9719,9 @@
         "ownWorkspace": "{{owner}} さんのコンピュータ上に自分専用のチャット、ターミナル、ブラウザタブを持ち、{{owner}} さんのアカウントを使います。",
         "everyoneSeesChats": "アクセスできる全員が {{name}} のすべてのチャットを見られます。",
         "pausesThere": "そのコンピュータがオフの間は一時停止します。",
-        "uses": "使用サービス"
+        "uses": "使用サービス",
+        "deviceLimit": "{{owner}} のボットの利用枠 10 件をすべて使用しています。ボットはデバイスごとに 1 枠を使うため、2 台のデバイスでは 5 個のボットを使えます。まず {{owner}} にあなたを削除してもらい、その後もう一度共有してもらってください。",
+        "deviceLimitShort": "空き枠なし"
       },
       "shareCopy": "コピーを送信…",
       "sharedBy": "{{name}} が共有",
@@ -10003,8 +10160,10 @@
       },
       "allRepositories": "{{account}} のすべてのリポジトリ",
       "account": {
-        "unlink": "GitHub アカウントのリンクを解除"
+        "unlink": "GitHub アカウントのリンクを解除",
+        "title": "GitHub イベントによる起動"
       },
+      "addMore": "リポジトリまたは組織を追加",
       "connect": {
         "ipAllowList": "組織の IP 許可リストにより APIMes がブロックされています。GitHub 組織設定の「IP allow list」で「Enable IP allow list configuration for installed GitHub Apps」をオンにしてください。"
       },
@@ -10012,6 +10171,27 @@
       "ghSignedOut": {
         "line": "{{host}} の gh はサインアウトしています。そこで gh auth login を実行してください。",
         "copy": "{{text}} をコピー"
+      },
+      "globalFirst": {
+        "sectionOnHost": "{{host}} の「設定」›「Bots」›「{{section}}」",
+        "signIn": "まず {{place}} で GitHub に一度サインインしてください。その後は、質問できる人と、起動のきっかけにするリポジトリとイベントをボットごとに選ぶだけです。",
+        "install": "@{{login}} としてサインインしています。まず {{place}} で APIMes アプリをリポジトリにインストールしてください。"
+      },
+      "inherit": "アカウントのルールを使用",
+      "repoBot": "リポジトリのボット",
+      "repoUsers": "GitHub ユーザー ID を追加しない限り自分のみ（カンマ区切り、最大 50 件）",
+      "explicitOnly": "ボット名の指定を必須にする",
+      "defaultUnavailable": "このホストではそのデフォルトのボットを使えません。GitHub を更新して、ボットのアクセス権を確認してください。",
+      "ask": {
+        "wherePlain": "Issue や PR のコメントまたは行コメントを {{example}} で始めてください",
+        "unnamedRow": "ボット名の指定がないときの回答者"
+      },
+      "repos": {
+        "title": "作業するリポジトリ",
+        "tooMany": "リポジトリは最大 {{max}} 件まで選ぶか、すべてを選んでください。"
+      },
+      "permission": {
+        "neededPhone": "新しい GitHub イベントの一部に、まだ同意していない権限が必要です。コンピュータの「設定」→「Bots」→「コネクター」でこのページを開き、GitHub で同意してください。"
       }
     },
     "connect": {
@@ -10203,6 +10383,11 @@
         "peopleIn": "{{org}} のユーザー",
         "noMatchWithGroups": "「{{query}}」に一致するグループやユーザーはありません"
       }
+    },
+    "connectorAccess": {
+      "held": "このコンピュータは現在、GitHub イベントと Webhook を受信できません。コンピュータの「設定」→「Bots」→「コネクター」を確認してください。",
+      "device": "このコンピュータでは、GitHub イベントによる起動をまだ利用できません。",
+      "unreachable": "コネクターサービスに接続できません。コンピュータが自動的に再試行を続けます。"
     }
   },
   "hostMutation": {
@@ -10601,16 +10786,78 @@
       "hidden": "{{author}} の非表示コメント"
     }
   },
+  "studioUpdate": {
+    "remaining": "残り約 {{time}}",
+    "underMinute": "残り 1 分未満",
+    "noImpact": "再起動しても、実行中のセッションやターミナルは中断されません。",
+    "impact": "再起動すると、{{chats}} 件のセッションと {{terminals}} 件のターミナルが中断される見込みです。",
+    "unknown": "中断されるセッションとターミナルを特定できませんでした。",
+    "restart": "更新して再起動",
+    "manual": "このアップデートはコンピュータで完了してください。",
+    "checking": "アップデートを確認中…",
+    "unsupported": "macOS {{version}} 以降が必要です。",
+    "delayed": "{{version}} は {{date}} から利用可能",
+    "installing": "インストール中…",
+    "countdown": "{{seconds}} 秒後に再起動します",
+    "waiting": "実行中の Agent の終了を待ってから再起動します。",
+    "next": "次回の起動時にインストールを再試行します。",
+    "deadline": "{{date}} までに再起動してください",
+    "held": "再起動を一時停止しました。影響を受けるセッションとターミナルを確認してください。",
+    "installBlocked": "コンピュータで他のアプリインスタンス（PID {{pids}}）を終了してから、ここで再試行してください。",
+    "installServer": "コンピュータで、apimes serve を実行中のターミナルで Ctrl+C を押して停止してください。launchd の場合は、対象のプロファイルで apimes serve service uninstall を実行します。デバイスの接続は切れます。ここで再試行し、必要に応じてサービスを再インストールしてください。",
+    "installBrowser": "コンピュータの「アクティビティモニタ」で、一覧にあるブラウザヘルパーを終了してください。別のコンピュータが SSH 経由でこの Mac を使用している場合は、そちらの APIMes Studio も更新してください。その後、ここで再試行してください。",
+    "installBusy": "コンピュータで進行中の別のアップデートが終わるのを待ってから、ここで再試行してください。",
+    "installPids": "コンピュータで次のプロセス ID を確認してください: {{pids}}。",
+    "failed": "更新に失敗しました",
+    "retry": "再試行",
+    "cancel": "ダウンロードをキャンセル",
+    "dismiss": "このバージョンを無視",
+    "later": "後で通知",
+    "skip": "遅延をスキップ",
+    "auto": "自動",
+    "notify": "通知のみ",
+    "off": "オフ",
+    "offline": "オフライン",
+    "changed": "アップデートの内容が変わりました。確認してからもう一度お試しください。",
+    "quit": "このアップデートは、コンピュータでアプリを終了したときにもインストールできます。",
+    "mode": "自動アップデート",
+    "delayTitle": "アップデートの遅延",
+    "immediate": "すぐに",
+    "days": "{{days}} 日",
+    "oneDay": "1 日",
+    "saving": "保存中…",
+    "saveFailed": "この設定を保存できませんでした。もう一度お試しください。",
+    "managed": "チームによって設定されています",
+    "minimum": "チームの設定により、アップデートをオフにできません。",
+    "modeAutoDescription": "対象のアップデートをダウンロードし、自動的に再起動してインストールします。",
+    "modeNotifyDescription": "バックグラウンドで確認し、アップデートの準備ができたら通知します。",
+    "modeOffDescription": "バックグラウンドでの確認は行いません。いつでも手動で確認できます。"
+  },
   "apimes": {
+    "partError": {
+      "message": "このメッセージを表示できませんでした",
+      "part": "この部分を表示できませんでした"
+    },
     "route": {
+      "allowedTitle": "このスマートフォンで使える経路",
       "lan": "LAN 直接接続"
     },
     "relayPlan": {
       "trialEnding": "Relay の無料トライアルは{{date}}に終了します。",
-      "trialEnded": "Relay の無料トライアルは終了しました。同じネットワークでは引き続き直接接続できます。詳細はパソコンでご確認ください。"
+      "trialEnded": "Relay の無料トライアルは終了しました。同じネットワークでは引き続き直接接続できます。詳細はパソコンでご確認ください。",
+      "requiredLabel": "{{host}} では Relay を利用できません",
+      "requiredDetail": "同じネットワークでは引き続き直接接続できます。",
+      "dailyLimitLabel": "今日の Relay 通信量を使い切りました",
+      "dailyLimitDetail": "Relay は明日また使えます。同じネットワークでは引き続き直接接続できます。",
+      "pairedLimit": "このコンピュータに接続できるスマートフォンの上限に達しました。使っていないスマートフォンを削除して、もう一度お試しください。"
+    },
+    "download": {
+      "openDownloadPage": "ダウンロードページを開く"
     },
     "network": {
       "peer": "P2P 直接接続",
+      "signal": "P2P 接続を確立するには、Premium Relay または直接接続をオンにしてください。",
+      "routesTitle": "接続経路",
       "saveFailed": "保存できませんでした。もう一度お試しください。",
       "current": "現在の経路",
       "retry": "P2P を再テスト",
@@ -10623,10 +10870,134 @@
       "note": "直接接続では APIMes 中継を使用しません。テストでは公開 STUN サーバーと約 12 MiB の通信量を使用します。接続経路は変わりません。"
     },
     "aboutScreen": {
+      "tagline": "デスクトップのコーディング Agent を、ポケットの中に",
       "website": "APIMes ウェブサイト",
       "telegram": "APIMes の Telegram グループ",
       "x": "APIMes の X アカウント"
+    },
+    "troubleshoot": {
+      "limitIssue": "Relay が使えなくなった",
+      "limitDaily": "今日の Relay 通信量を使い切った可能性があります。明日リセットされます。その間も LAN ペアリングは使えます。",
+      "limitPhones": "Relay 経由でペアリングしたスマートフォンが多すぎます。コンピュータの「設定」→「モバイル」で、使っていないスマートフォンのアクセス権を取り消してください。",
+      "sameNetwork": "直接接続するには、両方のデバイスが同じネットワークにある必要があります。離れているときは、スマートフォンは Premium Relay 経由で接続します。",
+      "vpnRouting": "VPN では、ローカル通信がリモートサーバーを経由する場合があります。",
+      "viaRelay": "Premium Relay 経由で接続"
+    },
+    "announcements": {
+      "hide": "非表示",
+      "gotIt": "了解",
+      "more": "ほか {{count}} 件"
+    },
+    "updateRequired": {
+      "title": "続けるには APIMes を更新",
+      "description": "このバージョンの APIMes は提供を終了しました。引き続き使うには {{min}} 以降をインストールしてください。Agent とチャットはコンピュータに残ります。",
+      "current": "このアプリ: {{version}}",
+      "download": "新しいバージョンをダウンロード",
+      "recheck": "再確認"
+    },
+    "appAttestation": {
+      "temporary": "アプリの検証を完了できませんでした。しばらくしてからもう一度お試しください。",
+      "temporaryDetail": "問題が続く場合は、接続ログを添えて報告してください。",
+      "offline": "アプリ検証サーバーに接続できませんでした。もう一度お試しください。",
+      "offlineDetail": "インターネット接続を確認して、もう一度お試しください。",
+      "rejected": "このスマートフォンは公式アプリの検証に失敗しました。問題を報告してください。",
+      "rejectedDetail": "報告には接続ログを添えてください。",
+      "requiredLabel": "Relay を使うには APIMes を更新",
+      "requiredDetail": "Relay を使えるのは最新の公式アプリのみです。アプリを更新してください。同じネットワークでは引き続き直接接続できます。"
+    },
+    "webShell": {
+      "loadingLatest": "最新の APIMes を読み込み中"
+    },
+    "accounts": {
+      "apimesSignedIn": "APIMes にサインイン済み",
+      "apimesSignedOut": "APIMes に未サインイン",
+      "apimesSignIn": "コンピュータの「AI プロバイダーアカウント」からサインインしてください。",
+      "apimesDefault": "APIMes で実行",
+      "apimesTitle": "APIMes"
+    },
+    "hostEdit": {
+      "connection": "接続方法",
+      "notConnected": "未接続",
+      "directAddress": "直接接続アドレス",
+      "directAuto": "自動",
+      "directBackToAuto": "自動に戻す"
+    },
+    "connection": {
+      "relay": "Premium Relay"
+    },
+    "usage": {
+      "signInOnComputer": "Token Plan の使用量をここに表示するには、コンピュータで APIMes にサインインしてください。",
+      "unifiedSeat": {
+        "label": "統合キー",
+        "failed": "保存できませんでした。もう一度お試しください。",
+        "signIn": "変更するには、コンピュータで APIMes にもう一度サインインしてください。"
+      }
+    },
+    "home": {
+      "sameNetworkOnly": "同じネットワークでのみ接続できます。どこからでも接続するには、コンピュータで APIMes にサインインして、もう一度ペアリングしてください。"
+    },
+    "modelPicker": {
+      "frequent": "よく使う",
+      "pin": "「よく使う」にピン留め",
+      "unpin": "ピン留めを解除",
+      "remove": "「よく使う」から削除",
+      "unavailable": "一時的に利用不可",
+      "failed": "変更を保存できませんでした。もう一度お試しください。",
+      "frequentEmpty": "モデルを選択するかピン留めすると、ここに表示されます。",
+      "searchAll": "すべてのモデルを検索…",
+      "ownSignedOut": "コンピュータで {{agent}} にサインインすると、独自のモデルを使えます。",
+      "apimesSignedOut": "APIMes のモデルを使うには、Token Plan のあるアカウントで、コンピュータの APIMes にサインインしてください。",
+      "apimesGroup": "APIMes"
+    },
+    "hostUpdate": {
+      "title": "APIMes Studio",
+      "version": "バージョン",
+      "channel": "チャンネル",
+      "channelNightly": "Nightly",
+      "channelStable": "安定版",
+      "confirmTitle": "再起動して {{version}} をインストールしますか？",
+      "confirmMessage": "{{host}} の APIMes Studio が再起動し、実行中のセッションとターミナルは中断されます。",
+      "confirmSessions": "停止するセッション",
+      "confirmTerminals": "停止するターミナル",
+      "restartInstall": "再起動してインストール",
+      "check": "アップデートを確認",
+      "checking": "アップデートを確認中…",
+      "upToDate": "最新",
+      "checkAgain": "再確認",
+      "available": "新しいバージョン {{version}}",
+      "releaseNotes": "リリースノート",
+      "updateNow": "APIMes Studio を更新して再起動",
+      "warning": "ダウンロード後に {{host}} の APIMes Studio が再起動します。中断されるセッション: {{sessions}} 件。中断されるターミナル: {{terminals}} 件。",
+      "download": "アップデートをダウンロード",
+      "downloading": "{{version}} をダウンロード中",
+      "downloadingNoVersion": "ダウンロード中",
+      "downloaded": "{{version}} をダウンロード済み",
+      "restarting": "APIMes Studio を再起動中です。再接続しています…",
+      "updated": "{{version}} に更新しました",
+      "checkFailed": "アップデートを確認できませんでした",
+      "updateFailed": "更新できませんでした",
+      "tryAgain": "再試行",
+      "offline": "アップデートを確認するには、コンピュータに接続してください。",
+      "restartingNote": "コンピュータの APIMes Studio がアップデートをインストールしています。完了すると、スマートフォンは自動的に再接続します。",
+      "blockTooOld": "このコンピュータの APIMes Studio は古いため、スマートフォンから更新できません。一度コンピュータで更新してください。",
+      "blockDevBuild": "このコンピュータは開発ビルドを実行しています。スマートフォンからではなく、ソースから更新してください。",
+      "blockUpdater": "コンピュータのアップデート機能は現在利用できません。コンピュータでアップデートを確認してください。",
+      "blockManual": "このコンピュータの APIMes Studio は、コンピュータ本体で更新する必要があります。",
+      "blockPolicy": "このコンピュータのアップデートは、更新ポリシーによりオフになっています。",
+      "notBack": "コンピュータがまだオンラインに戻っていません。インストール中の可能性があります。"
     }
+  },
+  "downloads": {
+    "changed": "ファイルが変更されたため、最初からやり直しました。",
+    "waiting": "接続を待っています",
+    "resume": "再開",
+    "cancel": "キャンセル",
+    "return": "アプリで再開",
+    "done": "ダウンロード完了",
+    "failed": "ダウンロードに失敗しました。空き容量を確認して、もう一度お試しください。",
+    "limit": "このファイルはダウンロードの上限を超えています。",
+    "background": "バックグラウンドダウンロード",
+    "paused": "一時停止中"
   },
   "incomingShare": {
     "sendWhenConnected": "パソコンに再接続すると送信できます",

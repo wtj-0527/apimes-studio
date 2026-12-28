@@ -1,9 +1,10 @@
-// APIMes fork layer: writes the English strings Chinese still lacks (upstream catalog + fill) as
+// APIMes fork layer: writes the English strings each fill language still lacks (upstream catalog + fill) as
 // { "<surface>/<locale>": { key: english } } for translation; apply.mjs merges the result.
 // usage: node config/scripts/localization/apimes-locale-fill/missing.mjs [out.json]
 
 import fs from 'node:fs/promises'
 import process from 'node:process'
+import { resolveLocaleSourceKey } from '../../locale-catalog/locale-plural-forms.mjs'
 import { inspectApimesLocaleFill } from '../catalog-validation/verify-apimes-locale-fill.mjs'
 
 const out = process.argv[2] ?? '/tmp/apimes-locale-fill-missing.json'
@@ -14,7 +15,10 @@ for (const result of await inspectApimesLocaleFill(process.cwd())) {
     continue
   }
   todo[`${result.surface}/${result.locale}`] = Object.fromEntries(
-    result.missing.map((key) => [key, result.en.get(key)])
+    result.missing.map((key) => [
+      key,
+      result.en.get(resolveLocaleSourceKey(result.en, result.locale, key))
+    ])
   )
   total += result.missing.length
 }

@@ -1,8 +1,65 @@
 {
   "account": {
+    "title": "Compte",
+    "signIn": {
+      "title": "Se connecter à APIMes",
+      "continue": "Continuer dans le navigateur",
+      "message": "Utilisez le même compte que sur votre ordinateur pour vous connecter sans code.",
+      "unreachable": "Impossible de joindre APIMes. Vérifiez votre connexion Internet.",
+      "failed": "Connexion impossible. Réessayez."
+    },
+    "computers": {
+      "online": "En ligne",
+      "offline": "Hors ligne",
+      "title": "Mes ordinateurs"
+    },
     "open": {
+      "allow": "Touchez Autoriser sur l’ordinateur. Vérifiez qu’il affiche le même numéro et le nom de ce téléphone.",
+      "connecting": "Connexion…",
+      "scan": "Scanner plutôt un code",
       "accessOff": "Sur cet ordinateur, ouvrez Paramètres → Mobile et activez « Let phones signed in to the same account connect ».",
-      "phonesFull": "La limite de téléphones de votre forfait est atteinte. Supprimez un téléphone dans Paramètres → Mobile sur l’ordinateur, puis réessayez."
+      "declined": "Ce téléphone a été refusé sur l’ordinateur.",
+      "noAnswer": "Personne n’a touché Autoriser à temps sur l’ordinateur. Réessayez quand vous serez à côté.",
+      "phonesFull": "La limite de téléphones de votre forfait est atteinte. Supprimez un téléphone dans Paramètres → Mobile sur l’ordinateur, puis réessayez.",
+      "offline": "Cet ordinateur est hors ligne. Ouvrez-y APIMes Studio, puis réessayez.",
+      "companyRule": "Votre équipe n’autorise pas les téléphones sur cet ordinateur.",
+      "signedOut": "Vous avez été déconnecté. Reconnectez-vous sur ce téléphone.",
+      "failed": "Impossible de se connecter à cet ordinateur. Veuillez réessayer."
+    },
+    "delete": {
+      "confirmEmail": "Saisissez votre e-mail pour confirmer",
+      "title": "Supprimer votre compte APIMes ?",
+      "message": "Cette action supprime définitivement {{email}} et ses données cloud. Les projets et fichiers sur vos ordinateurs sont conservés.",
+      "action": "Supprimer le compte",
+      "failed": "Impossible de supprimer votre compte. Aucune modification n’a été effectuée. Réessayez ou contactez l’assistance APIMes.",
+      "manualTitle": "Nous ne pouvons pas supprimer ce compte automatiquement",
+      "manualMessage": "Contactez l’assistance APIMes et nous le supprimerons.",
+      "unnamedTeam": "l’équipe",
+      "ownerTitle": "Vous êtes propriétaire de {{name}}",
+      "ownerMessage": "Désignez quelqu’un d’autre comme propriétaire et demandez-lui de vous retirer, ou supprimez l’équipe.",
+      "memberTitle": "Vous êtes membre de {{name}}",
+      "memberMessage": "Demandez à un administrateur de l’équipe de vous en retirer, puis supprimez votre compte.",
+      "failedTitle": "Impossible de supprimer votre compte",
+      "failedMessage": "Aucune modification n’a été effectuée. Réessayez ou contactez l’assistance APIMes.",
+      "startedTitle": "Suppression lancée, mais un problème est survenu",
+      "startedMessage": "Contactez l’assistance APIMes si vous avez besoin d’aide.",
+      "unsureTitle": "Impossible de confirmer la suppression",
+      "unsureMessage": "Vérifiez votre connexion Internet et réessayez, ou contactez l’assistance APIMes."
+    },
+    "noComputer": {
+      "scan": "Scanner plutôt un QR code",
+      "message": "Connectez-vous-y en tant que {{email}} et votre ordinateur apparaîtra ici.",
+      "title": "Ouvrez APIMes Studio\nsur votre ordinateur",
+      "waiting": "En attente de votre ordinateur"
+    },
+    "signOut": {
+      "title": "Se déconnecter d’APIMes ?",
+      "message": "Les ordinateurs appairés avec un QR code restent sur ce téléphone.",
+      "action": "Se déconnecter"
+    },
+    "signedInAs": "Connecté en tant que",
+    "start": {
+      "scan": "Scanner le QR code"
     }
   },
   "accounts": {
@@ -205,7 +262,10 @@
       "allowCamera": "Autoriser la caméra",
       "pointAtCode": "Visez le code dans APIMes sur votre ordinateur",
       "scanCode": "Scanner le code",
-      "downloadCodeScanned": "C’est le code de téléchargement. Scannez le code d’appairage dans Paramètres → Mobile sur votre ordinateur."
+      "downloadCodeScanned": "C’est le code de téléchargement. Scannez le code d’appairage dans Paramètres → Mobile sur votre ordinateur.",
+      "reviewCodeInvalid": "Ce code d’évaluation n’est pas valide ou a été désactivé",
+      "reviewHostUnavailable": "L’ordinateur d’évaluation n’est pas encore prêt — réessayez dans une minute",
+      "reviewCodeFailed": "Impossible de vérifier le code d’évaluation — vérifiez le réseau et réessayez"
     },
     "terminalSettings": {
       "leaveAppHeading": "Lorsque vous quittez l'application",
@@ -261,7 +321,14 @@
       "predictiveEchoStyle": "Style du texte prédit"
     },
     "pairing": {
-      "codeExpired": "Ce code a expiré ou a déjà été utilisé. Affichez-en un nouveau sur votre ordinateur."
+      "codeExpired": "Ce code a expiré ou a déjà été utilisé. Affichez-en un nouveau sur votre ordinateur.",
+      "wrongLink": "Scannez un code d’appairage mobile sur votre ordinateur.",
+      "noRelay": "Connexion à Relay impossible.",
+      "noReply": "Votre ordinateur n’a pas répondu.",
+      "retrying": "Réseau lent. Nouvelle tentative…",
+      "retry": "Réessayer",
+      "computer": "Cet ordinateur",
+      "relayBusy": "Relay est saturé. Réessayez dans un instant."
     }
   },
   "appMove": {
@@ -423,6 +490,11 @@
       "remembered_other": "{{count}} informations mémorisées",
       "remembered_many": "{{count}} informations mémorisées"
     },
+    "botImage": {
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "saving": "Enregistrement…"
+    },
     "card": {
       "savedForLater": "{{what}} · enregistré pour plus tard",
       "moreOptions": "Plus d’options",
@@ -501,7 +573,8 @@
       "uploadingImage": "Envoi de l'image",
       "removeImage": "Retirer l'image",
       "uploadingFile": "Envoi de {{name}}",
-      "imageNumber": "Image #{{number}}"
+      "imageNumber": "Image #{{number}}",
+      "dismissNotice": "Ignorer"
     },
     "composerPlaceholder": {
       "waitingForTerminal": "En attente du terminal…"
@@ -531,6 +604,8 @@
     },
     "messageActionsSheet": {
       "copyAndStartNewChat": "Copier et créer un chat",
+      "assistant": "Assistant",
+      "replyWithQuote": "Répondre en citant",
       "clipboardRejected": "Le presse-papiers a refusé le texte.",
       "copyFailed": "Échec de la copie",
       "copyMessage": "Copier le message",
@@ -1729,7 +1804,14 @@
       "loading": "Chargement de la pièce jointe…",
       "markdownTruncated": "Affichage des {{loaded}} premiers sur {{total}}. Appuyez sur Source pour le reste.",
       "changed": "La pièce jointe a changé pendant son chargement.",
-      "saveFile": "Enregistrer le fichier"
+      "saveFile": "Enregistrer le fichier",
+      "downloading": "Téléchargement",
+      "downloaded": "Téléchargement terminé",
+      "cancelled": "Téléchargement annulé",
+      "speed": "{{size}}/s",
+      "cancelSave": "Enregistrement… Annuler",
+      "saveNeedsUpdate": "Mettez à jour l’app mobile pour enregistrer les pièces jointes, puis rouvrez ce fichier.",
+      "saveFailed": "Fichier non enregistré. Vérifiez la connexion, l’espace libre et la limite de taille des fichiers de l’ordinateur, puis recommencez depuis le début."
     },
     "agentSession": {
       "launchFailed": "Impossible d'ouvrir le chat {{agent}}.",
@@ -1737,7 +1819,9 @@
     },
     "fileAttachment": {
       "attachFailed": "Impossible de joindre ce fichier",
-      "uploadFailed": "Impossible de téléverser {{name}}"
+      "uploadFailed": "Impossible de téléverser {{name}}",
+      "tooLarge": "{{name}} dépasse {{maxMb}} Mo. Choisissez un fichier plus petit.",
+      "tooLargeUnnamed": "Ce fichier dépasse {{maxMb}} Mo. Choisissez un fichier plus petit."
     },
     "promptSend": {
       "answerInTerminalView": "Répondez à cette question dans la vue terminal",
@@ -1912,6 +1996,15 @@
       "answeredWith": "Répondu : {{answer}}"
     },
     "botFile": {
+      "download": "Télécharger",
+      "retry": "Réessayer le téléchargement",
+      "cancel": "Annuler le téléchargement",
+      "file": "Fichier",
+      "progress": "{{percent}} % · {{bytes}} / {{total}} · {{speed}}/s",
+      "starting": "Démarrage du téléchargement…",
+      "saved": "Enregistré · {{size}}",
+      "failed": "Échec du téléchargement. Réessayez une fois connecté.",
+      "needsUpdate": "Mettez à jour l’app pour enregistrer les fichiers",
       "open": "Ouvrir",
       "openFolder": "Ouvrir le dossier",
       "openWith": "Ouvrir avec…",
@@ -1930,6 +2023,9 @@
       "noRecord": "Aucune trace du fichier sur ce téléphone",
       "denied": "Accès au fichier refusé",
       "unavailable": "Fichier illisible pour le moment",
+      "videoTooLarge": "Cette vidéo est trop volumineuse pour être lue ici. Téléchargez-la pour la regarder.",
+      "playVideo": "Lire",
+      "enlargeVideo": "Plein écran",
       "openNeedsDownload": "Téléchargez-le à nouveau pour l’ouvrir",
       "openNeedsUpdate": "Mettez à jour l’app pour ouvrir les fichiers",
       "openFailed": "Impossible d’ouvrir le fichier"
@@ -2995,7 +3091,15 @@
       "cannotReachTailscale": "Impossible de joindre {{host}} — vérifiez Tailscale",
       "invalidEndpoint": "point de terminaison non valide"
     },
-    "feedbackDisabled": "L’envoi de commentaires est désactivé."
+    "feedbackDisabled": "L’envoi de commentaires est désactivé.",
+    "p2p": {
+      "run": "Tester la connexion P2P directe",
+      "running": "Test P2P…",
+      "summary": "Réussis",
+      "last": "Dernier",
+      "export": "Exporter les résultats",
+      "clear": "Effacer les résultats"
+    }
   },
   "dictation": {
     "setup": {
@@ -3018,7 +3122,10 @@
       "modelNotDownloadable": "Ce modèle vocal ne peut pas être téléchargé.",
       "modelUnknown": "Ce modèle vocal n'est plus disponible.",
       "modelNotDeletable": "Ce modèle vocal ne peut pas être supprimé.",
-      "dictationUnavailable": "La dictée vocale est indisponible pour le moment."
+      "dictationUnavailable": "La dictée vocale est indisponible pour le moment.",
+      "doubaoNeedsKey": "Clé Doubao requise",
+      "doubaoMeta": "API Doubao · texte en direct",
+      "doubaoLabel": "Doubao"
     },
     "controls": {
       "start": "Dicter",
@@ -3296,6 +3403,10 @@
     "mediaPreview": {
       "noPlayableMedia": "Ce fichier ne contient aucun média lisible",
       "tooLarge": "Les fichiers de plus de {{max}} Mo ne peuvent pas être prévisualisés sur mobile"
+    },
+    "download": {
+      "cancel": "Arrêter le téléchargement de {{name}}",
+      "file": "Télécharger {{name}}"
     }
   },
   "home": {
@@ -3317,7 +3428,8 @@
       "toggleFailed": "Impossible de mettre à jour {{name}}",
       "pairComputer": "Appairez un ordinateur pour afficher et exécuter des automatisations.",
       "needsNewerOrca": "Les automatisations nécessitent une version plus récente.",
-      "loading": "Chargement des automatisations…"
+      "loading": "Chargement des automatisations…",
+      "newOn": "Nouvelle automatisation sur"
     },
     "listFooter": {
       "openTasksOn": "Sur quel ordinateur ouvrir les tâches ?"
@@ -3353,7 +3465,9 @@
       "feed": "Fil",
       "agents": "Agents",
       "bots": "Bots",
-      "sessions": "Sessions"
+      "sessions": "Sessions",
+      "navigationSessions": "Agents",
+      "computers": "Ordinateurs"
     },
     "usage": {
       "active": "Actif",
@@ -3405,7 +3519,8 @@
       "clearSearchAndFilters": "Effacer la recherche et les filtres"
     },
     "computers": {
-      "pairComputer": "Appairer un ordinateur"
+      "pairComputer": "Appairer un ordinateur",
+      "actions": "Actions de l’ordinateur"
     },
     "hostCard": {
       "activeCount": "{{count}} actif(s)",
@@ -3449,10 +3564,20 @@
         "useTool": "Veut utiliser {{tool}}"
       }
     },
+    "replies": {
+      "heading": "À traiter",
+      "seeAll": "Tout voir",
+      "addComputer": "Ajouter un ordinateur"
+    },
     "activeAgents": {
       "heading": "Actifs",
       "nothingRunning": "Rien en cours",
       "seeAll": "Voir tous les agents"
+    },
+    "fleet": {
+      "summary": "Ordinateurs en ligne : {{online}} sur {{count}}",
+      "showAll": "Tous les ordinateurs",
+      "all": "Tous"
     }
   },
   "hooks": {
@@ -3556,7 +3681,9 @@
         "serveRestartPrepareFailed": "Impossible de préparer le redémarrage supervisé du serveur. APIMes continue de fonctionner.",
         "serveNotSupervised": "Ce processus apimes serve n’a pas été démarré par un superviseur compatible avec les mises à jour. Laissez-le tourner et mettez à jour APIMes via son gestionnaire de services.",
         "serveUpdateIncomplete": "La mise à jour du serveur ne s’est pas terminée : {{reason}}"
-      }
+      },
+      "installingVersion": "Installation de {{version}}…",
+      "restartReconnect": "Redémarrage de l’app de bureau. Reconnexion automatique…"
     },
     "updateNotice": {
       "toast": "Nécessite une version plus récente d'APIMes sur {{host}}",
@@ -3748,7 +3875,8 @@
       "trustArchiveScriptFailed": "Échec de l'approbation du script d'archivage.",
       "keptUnconfirmed": "Impossible de vérifier avec Git, donc Orca a conservé l’espace de travail.",
       "keptListed": "Git répertorie un checkout à cet emplacement, donc Orca a conservé l’espace de travail."
-    }
+    },
+    "switchComputer": "Changer d’ordinateur"
   },
   "navigation": {
     "hostStackScreens": {
@@ -3820,6 +3948,16 @@
       "now": "maintenant",
       "testsPassing": "Les tests passent.",
       "waitingOnYou": "En attente de votre intervention."
+    },
+    "sessionViewPreview": {
+      "chatTitle": "Chat",
+      "chatCaption": "Claude Code, Codex et d’autres sous forme de bulles de chat ; écrivez pour envoyer.",
+      "terminalTitle": "Terminal",
+      "terminalCaption": "Le même écran que le terminal de votre ordinateur, touches comprises.",
+      "sampleAsk": "Corrige le bug de connexion",
+      "sampleReply": "Terminé : 2 fichiers modifiés, les tests passent.",
+      "sampleEdit": "● Modifier src/login.ts",
+      "sampleTests": "✓ 12 tests réussis"
     },
     "onboardingPage": {
       "enableNotifications": "Activer les notifications",
@@ -4546,6 +4684,7 @@
       "conversationOpenElsewhere": "Une autre fenêtre, un autre terminal ou un autre chat Codex maintient cette conversation ouverte. Fermez-la là-bas et réessayez.",
       "conversationHeldByOrcaServer": "Le serveur Codex propre à Orca maintient encore cette conversation ouverte. Fermez vos autres chats Codex, attendez environ deux minutes, puis réessayez.",
       "permissionCheckUnavailable": "{{agent}} n’a pas pu vérifier les autorisations d’outils. Certaines actions n’ont pas été exécutées. Vous pouvez continuer dans ce chat.",
+      "codexProviderHistoryUnavailable": "Codex n’a pas pu charger l’historique de ce chat avec le fournisseur sélectionné. Votre chat d’origine est toujours ici.",
       "antigravityAuthUnreachable": "Antigravity n’a pas pu joindre Google pour vérifier votre connexion."
     },
     "fileReader": {
@@ -5419,7 +5558,12 @@
       "noToken": "Aucun jeton push n’est disponible sur ce téléphone.",
       "registrationPending": "L’inscription push n’est pas encore prête sur cet ordinateur. Réessayez dans un instant.",
       "liveFallbackScheduled": "{{reason}} Test local programmé. Vérifiez la notification. Les alertes en direct sont disponibles tant qu’APIMes est en cours d’exécution et connecté.",
-      "needsNewerOrca": "Les notifications push nécessitent une version plus récente."
+      "needsNewerOrca": "Les notifications push nécessitent une version plus récente.",
+      "presented": "Notification confirmée dans le volet de notifications Android.",
+      "received": "Le téléphone a reçu le test. L’affichage n’est pas confirmé.",
+      "suppressed": "Le téléphone a reçu le test et l’a bloqué.",
+      "queued": "Test accepté par le service de notifications push.",
+      "failedQueue": "Le service de notifications push n’a pas confirmé l’acceptation du test."
     },
     "notificationSettingsScreen": {
       "description": "Recevez une notification sur cet appareil lorsqu'un agent a besoin de votre intervention ou termine une tâche.",
@@ -5538,6 +5682,14 @@
     },
     "feedback": {
       "title": "Envoyer un avis"
+    },
+    "saveFolder": {
+      "heading": "Fichiers",
+      "folder": "Dossier de destination",
+      "storageRoot": "Stockage de l’appareil",
+      "footer": "Les fichiers téléchargés depuis le chat sont enregistrés ici, dans Download/APIMes sauf si vous choisissez un autre dossier.",
+      "defaultFolder": "Download/APIMes",
+      "useDefault": "Enregistrer dans Download/APIMes"
     }
   },
   "sourceControl": {
@@ -6422,7 +6574,7 @@
     },
     "legacySurface": {
       "loadIssuesFailed": "Impossible de charger les issues de {{source}}.",
-      "mergeAction": "Merge",
+      "mergeAction": "Merger",
       "mergeMethodTitle": "Méthode de merge",
       "mergePullRequestTitle": "Merger la pull request",
       "mergeRequestMergeMessage": "Choisissez comment fusionner cette merge request.",
@@ -9768,6 +9920,9 @@
         "sharedBy": "Partagé par {{who}}"
       },
       "sameLinkShort": "Les copies déjà créées restent telles quelles.",
+      "email": {
+        "onComputer": "Vérifiez votre e-mail une fois dans APIMes Studio sur {{name}} pour utiliser les bots partagés avec vous."
+      },
       "invite": {
         "invitedYou": "{{owner}} vous a invité",
         "view": "Voir l’invitation",
@@ -9775,7 +9930,9 @@
         "ownWorkspace": "Vous avez vos propres discussions, terminaux et onglets de navigateur sur l’ordinateur de {{owner}}, avec les comptes de {{owner}}.",
         "everyoneSeesChats": "Toutes les personnes ayant accès voient toutes les discussions de {{name}}.",
         "pausesThere": "Il se met en pause quand cet ordinateur est éteint.",
-        "uses": "Utilise"
+        "uses": "Utilise",
+        "deviceLimit": "Vous avez utilisé les 10 places dont vous disposez pour les bots de {{owner}}. Chaque bot occupe une place par appareil : avec 2 appareils, vous pouvez utiliser 5 bots. Demandez à {{owner}} de vous retirer d’abord, puis de partager à nouveau le bot.",
+        "deviceLimitShort": "Plus de place"
       },
       "shareCopy": "Envoyer une copie…",
       "sharedBy": "Partagé par {{name}}",
@@ -10216,8 +10373,10 @@
       },
       "allRepositories": "Tous les dépôts de {{account}}",
       "account": {
-        "unlink": "Dissocier le compte GitHub"
+        "unlink": "Dissocier le compte GitHub",
+        "title": "Réveils par GitHub"
       },
+      "addMore": "Ajouter des dépôts ou une organisation",
       "connect": {
         "ipAllowList": "La liste d’adresses IP autorisées de votre organisation bloque APIMes. Dans les paramètres de votre organisation GitHub, sous IP allow list, activez « Enable IP allow list configuration for installed GitHub Apps »."
       },
@@ -10225,6 +10384,27 @@
       "ghSignedOut": {
         "line": "gh est déconnecté sur {{host}}. Exécutez-y gh auth login.",
         "copy": "Copier {{text}}"
+      },
+      "globalFirst": {
+        "sectionOnHost": "Paramètres › Bots › {{section}} pour {{host}}",
+        "signIn": "Connectez-vous d’abord une fois à GitHub dans {{place}}. Ensuite, pour chaque bot, il suffit de choisir qui peut le solliciter et quels dépôts et événements le réveillent.",
+        "install": "Connecté en tant que @{{login}}. Installez d’abord l’app APIMes sur vos dépôts dans {{place}}."
+      },
+      "inherit": "Suivre les règles du compte",
+      "repoBot": "Bot du dépôt",
+      "repoUsers": "Moi uniquement, sauf si des ID utilisateur GitHub sont ajoutés (séparés par des virgules, 50 maximum)",
+      "explicitOnly": "Exiger un nom de bot",
+      "defaultUnavailable": "Cet hôte ne peut pas utiliser ce bot par défaut. Actualisez GitHub et vérifiez l’accès du bot.",
+      "ask": {
+        "wherePlain": "Commencez un commentaire, général ou sur une ligne, dans une issue ou une pull request par {{example}}",
+        "unnamedRow": "Répond si aucun bot n’est nommé"
+      },
+      "repos": {
+        "title": "Dépôts où il travaille",
+        "tooMany": "Choisissez {{max}} dépôts au maximum, ou tous."
+      },
+      "permission": {
+        "neededPhone": "Certains nouveaux événements GitHub nécessitent une autorisation que vous n’avez pas encore accordée. Sur l’ordinateur, ouvrez cette page dans Paramètres → Bots → Connecteurs pour l’accorder sur GitHub."
       }
     },
     "connect": {
@@ -10418,6 +10598,11 @@
         "peopleIn": "Personnes dans {{org}}",
         "noMatchWithGroups": "Aucun groupe ni aucune personne ne correspond à « {{query}} »"
       }
+    },
+    "connectorAccess": {
+      "held": "Cet ordinateur ne peut pas recevoir d’événements GitHub ni de webhooks pour le moment. Consultez Paramètres → Bots → Connecteurs sur l’ordinateur.",
+      "device": "Les réveils par GitHub ne sont pas encore disponibles sur cet ordinateur.",
+      "unreachable": "Impossible de joindre le service de connecteurs ; l’ordinateur continue de réessayer."
     }
   },
   "hostMutation": {
@@ -10822,16 +11007,78 @@
       "hidden": "Commentaire masqué de {{author}}"
     }
   },
+  "studioUpdate": {
+    "remaining": "Reste environ {{time}}",
+    "underMinute": "Reste moins de 1 min",
+    "noImpact": "Le redémarrage n’interrompra ni les sessions ni les terminaux en cours.",
+    "impact": "Interruptions prévues au redémarrage. Sessions : {{chats}}. Terminaux : {{terminals}}.",
+    "unknown": "Impossible de déterminer quelles sessions et quels terminaux seront interrompus.",
+    "restart": "Mettre à jour et redémarrer",
+    "manual": "Terminez cette mise à jour sur l’ordinateur.",
+    "checking": "Recherche de mises à jour…",
+    "unsupported": "Nécessite macOS {{version}} ou une version ultérieure.",
+    "delayed": "{{version}} disponible le {{date}}",
+    "installing": "Installation…",
+    "countdown": "Redémarrage dans {{seconds}} s",
+    "waiting": "En attente de la fin des agents actifs avant de redémarrer.",
+    "next": "L’installation sera retentée au prochain lancement.",
+    "deadline": "Redémarrez avant le {{date}}",
+    "held": "Redémarrage en pause. Vérifiez les sessions et terminaux concernés.",
+    "installBlocked": "Sur l’ordinateur, fermez les autres instances de l’app (PID {{pids}}), puis réessayez ici.",
+    "installServer": "Sur l’ordinateur, arrêtez apimes serve avec Ctrl+C dans son terminal. Pour launchd, exécutez apimes serve service uninstall dans le profil concerné. Les appareils seront déconnectés. Réessayez ici, puis réinstallez le service si nécessaire.",
+    "installBrowser": "Sur l’ordinateur, quittez le processus auxiliaire du navigateur indiqué dans Moniteur d’activité. Si un autre ordinateur utilise ce Mac via SSH, mettez-y aussi à jour APIMes Studio. Réessayez ensuite ici.",
+    "installBusy": "Attendez la fin de l’autre mise à jour sur l’ordinateur, puis réessayez ici.",
+    "installPids": "Sur l’ordinateur, vérifiez ces ID de processus : {{pids}}.",
+    "failed": "Échec de la mise à jour",
+    "retry": "Réessayer",
+    "cancel": "Annuler le téléchargement",
+    "dismiss": "Ignorer cette version",
+    "later": "Me rappeler plus tard",
+    "skip": "Ignorer le délai",
+    "auto": "Automatique",
+    "notify": "Avertir seulement",
+    "off": "Désactivé",
+    "offline": "Hors ligne",
+    "changed": "Les détails de la mise à jour ont changé. Vérifiez-les et réessayez.",
+    "quit": "Cette mise à jour peut aussi s’installer quand vous quittez l’app sur l’ordinateur.",
+    "mode": "Mises à jour automatiques",
+    "delayTitle": "Délai de mise à jour",
+    "immediate": "Immédiatement",
+    "days": "{{days}} jours",
+    "oneDay": "1 jour",
+    "saving": "Enregistrement…",
+    "saveFailed": "Impossible d’enregistrer ce réglage. Réessayez.",
+    "managed": "Défini par votre équipe",
+    "minimum": "Votre équipe exige que les mises à jour restent activées.",
+    "modeAutoDescription": "Télécharge les mises à jour éligibles et redémarre pour les installer automatiquement.",
+    "modeNotifyDescription": "Vérifie en arrière-plan et vous avertit lorsqu’une mise à jour est prête.",
+    "modeOffDescription": "Aucune vérification en arrière-plan. Vérifiez manuellement à tout moment."
+  },
   "apimes": {
+    "partError": {
+      "message": "Impossible d’afficher ce message",
+      "part": "Impossible d’afficher cette partie"
+    },
     "route": {
+      "allowedTitle": "Voies autorisées sur ce téléphone",
       "lan": "Connexion LAN directe"
     },
     "relayPlan": {
       "trialEnding": "Votre essai gratuit de Relay se termine le {{date}}.",
-      "trialEnded": "Votre essai gratuit de Relay est terminé. La connexion directe reste possible sur le même réseau. Consultez les détails sur votre ordinateur."
+      "trialEnded": "Votre essai gratuit de Relay est terminé. La connexion directe reste possible sur le même réseau. Consultez les détails sur votre ordinateur.",
+      "requiredLabel": "{{host}} : Relay indisponible",
+      "requiredDetail": "La connexion directe reste possible sur le même réseau.",
+      "dailyLimitLabel": "Trafic Relay du jour épuisé",
+      "dailyLimitDetail": "Relay sera de nouveau disponible demain. La connexion directe reste possible sur le même réseau.",
+      "pairedLimit": "Cet ordinateur a atteint sa limite de téléphones. Supprimez un téléphone inutilisé et réessayez."
+    },
+    "download": {
+      "openDownloadPage": "Ouvrir la page de téléchargement"
     },
     "network": {
       "peer": "Connexion P2P directe",
+      "signal": "Activez Relay Premium ou la connexion LAN directe pour établir une connexion P2P.",
+      "routesTitle": "Voies de connexion",
       "saveFailed": "Échec de l’enregistrement. Réessayez.",
       "current": "Chemin actuel",
       "retry": "Retester P2P",
@@ -10844,10 +11091,134 @@
       "note": "La connexion directe évite le relais APIMes. Le test utilise des serveurs STUN publics et environ 12 Mio de données sans changer la connexion."
     },
     "aboutScreen": {
+      "tagline": "Les agents de code de votre ordinateur, dans votre poche",
       "website": "Site web d’APIMes",
       "telegram": "Groupe Telegram APIMes",
       "x": "APIMes sur X"
+    },
+    "troubleshoot": {
+      "limitIssue": "Relay ne fonctionne plus",
+      "limitDaily": "Le trafic Relay du jour est peut-être épuisé : il sera réinitialisé demain. En attendant, l’appairage via LAN fonctionne toujours.",
+      "limitPhones": "Trop de téléphones appairés via Relay : révoquez les téléphones inutilisés sur l’ordinateur, dans Paramètres → Mobile.",
+      "sameNetwork": "Une connexion directe nécessite que les deux appareils soient sur le même réseau ; ailleurs, le téléphone se connecte via Relay Premium.",
+      "vpnRouting": "Un VPN peut acheminer le trafic local via un serveur distant.",
+      "viaRelay": "Se connecte via Relay Premium"
+    },
+    "announcements": {
+      "hide": "Masquer",
+      "gotIt": "Compris",
+      "more": "{{count}} de plus"
+    },
+    "updateRequired": {
+      "title": "Mettez à jour APIMes pour continuer",
+      "description": "APIMes ne prend plus en charge cette version. Installez {{min}} ou une version plus récente pour continuer à utiliser l’app ; vos agents et vos chats restent sur votre ordinateur.",
+      "current": "Cette app : {{version}}",
+      "download": "Télécharger la nouvelle version",
+      "recheck": "Revérifier"
+    },
+    "appAttestation": {
+      "temporary": "La vérification de l’app n’a pas pu aboutir. Réessayez dans un instant.",
+      "temporaryDetail": "Si cela se reproduit, signalez le problème en joignant le journal de connexion.",
+      "offline": "Impossible de joindre le serveur de vérification de l’app. Réessayez.",
+      "offlineDetail": "Vérifiez votre connexion Internet et réessayez.",
+      "rejected": "Ce téléphone n’a pas passé la vérification de l’app officielle. Veuillez signaler le problème.",
+      "rejectedDetail": "Joignez le journal de connexion à votre signalement.",
+      "requiredLabel": "Mettez à jour APIMes pour utiliser Relay",
+      "requiredDetail": "Relay n’accepte que la dernière version officielle de l’app. Mettez l’app à jour ; la connexion directe reste possible sur le même réseau."
+    },
+    "webShell": {
+      "loadingLatest": "Chargement de la dernière version d’APIMes"
+    },
+    "accounts": {
+      "apimesSignedIn": "Connecté à APIMes",
+      "apimesSignedOut": "Non connecté à APIMes",
+      "apimesSignIn": "Connectez-vous sur l’ordinateur : Paramètres › Comptes.",
+      "apimesDefault": "Fonctionne via APIMes",
+      "apimesTitle": "APIMes"
+    },
+    "hostEdit": {
+      "connection": "Connexion",
+      "notConnected": "Non connecté",
+      "directAddress": "Adresse directe",
+      "directAuto": "Automatique",
+      "directBackToAuto": "Revenir en automatique"
+    },
+    "connection": {
+      "relay": "Relay Premium"
+    },
+    "usage": {
+      "signInOnComputer": "Connectez-vous à APIMes sur votre ordinateur pour voir ici l’utilisation de votre Token Plan.",
+      "unifiedSeat": {
+        "label": "Clé unifiée",
+        "failed": "Échec de l’enregistrement. Réessayez.",
+        "signIn": "Reconnectez-vous à APIMes sur votre ordinateur pour modifier ce réglage."
+      }
+    },
+    "home": {
+      "sameNetworkOnly": "Se connecte uniquement sur le même réseau. Pour vous connecter de partout, connectez-vous à APIMes sur votre ordinateur et appairez de nouveau."
+    },
+    "modelPicker": {
+      "frequent": "Fréquents",
+      "pin": "Épingler aux Fréquents",
+      "unpin": "Désépingler",
+      "remove": "Retirer des Fréquents",
+      "unavailable": "Temporairement indisponible",
+      "failed": "Impossible d’enregistrer les modifications. Réessayez.",
+      "frequentEmpty": "Sélectionnez ou épinglez un modèle pour le voir ici.",
+      "searchAll": "Rechercher dans tous les modèles…",
+      "ownSignedOut": "Connectez-vous à {{agent}} sur l’ordinateur pour utiliser ses propres modèles.",
+      "apimesSignedOut": "Connectez-vous à APIMes sur l’ordinateur, avec un Token Plan, pour utiliser les modèles d’APIMes.",
+      "apimesGroup": "APIMes"
+    },
+    "hostUpdate": {
+      "title": "APIMes Studio",
+      "version": "Version",
+      "channel": "Canal",
+      "channelNightly": "Nightly",
+      "channelStable": "Stable",
+      "confirmTitle": "Redémarrer et installer {{version}} ?",
+      "confirmMessage": "APIMes Studio sur {{host}} va redémarrer ; les sessions et terminaux en cours seront interrompus.",
+      "confirmSessions": "Sessions interrompues",
+      "confirmTerminals": "Terminaux interrompus",
+      "restartInstall": "Redémarrer et installer",
+      "check": "Rechercher des mises à jour",
+      "checking": "Recherche de mises à jour…",
+      "upToDate": "À jour",
+      "checkAgain": "Revérifier",
+      "available": "Nouvelle version {{version}}",
+      "releaseNotes": "Notes de version",
+      "updateNow": "Mettre à jour et redémarrer APIMes Studio",
+      "warning": "APIMes Studio sur {{host}} redémarrera après le téléchargement. Sessions interrompues : {{sessions}}. Terminaux interrompus : {{terminals}}.",
+      "download": "Télécharger la mise à jour",
+      "downloading": "Téléchargement de {{version}}",
+      "downloadingNoVersion": "Téléchargement",
+      "downloaded": "{{version}} téléchargée",
+      "restarting": "APIMes Studio redémarre, reconnexion…",
+      "updated": "Mis à jour vers {{version}}",
+      "checkFailed": "Impossible de rechercher des mises à jour",
+      "updateFailed": "Impossible de mettre à jour",
+      "tryAgain": "Réessayer",
+      "offline": "Connectez-vous à l’ordinateur pour rechercher des mises à jour.",
+      "restartingNote": "APIMes Studio installe la mise à jour sur l’ordinateur. Le téléphone se reconnectera dès son retour.",
+      "blockTooOld": "La version d’APIMes Studio sur cet ordinateur est trop ancienne pour être mise à jour depuis le téléphone. Mettez-la à jour une fois sur l’ordinateur.",
+      "blockDevBuild": "Cet ordinateur exécute une version de développement, qui se met à jour depuis ses sources et non depuis le téléphone.",
+      "blockUpdater": "Le programme de mise à jour de l’ordinateur n’est pas disponible pour le moment. Recherchez des mises à jour sur l’ordinateur.",
+      "blockManual": "Sur cet ordinateur, APIMes Studio doit être mis à jour directement sur place.",
+      "blockPolicy": "Les mises à jour de cet ordinateur sont désactivées par sa politique de mise à jour.",
+      "notBack": "L’ordinateur n’est pas encore de retour. L’installation est peut-être toujours en cours."
     }
+  },
+  "downloads": {
+    "changed": "Le fichier a changé. Téléchargement repris depuis le début.",
+    "waiting": "En attente de connexion",
+    "resume": "Reprendre",
+    "cancel": "Annuler",
+    "return": "Reprendre dans l’app",
+    "done": "Téléchargement terminé",
+    "failed": "Échec du téléchargement. Vérifiez l’espace libre et réessayez.",
+    "limit": "Ce fichier dépasse la limite de téléchargement.",
+    "background": "Téléchargements en arrière-plan",
+    "paused": "En pause"
   },
   "incomingShare": {
     "sendWhenConnected": "Envoyer une fois l’ordinateur reconnecté",

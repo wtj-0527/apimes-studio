@@ -1,0 +1,10 @@
+{
+  "chat": {
+    "queuedMessages": {
+      "stopCommands": "Arrêter toutes les commandes pour passer à {{agent}}",
+      "stopCommandsConfirm": "Tout arrêter",
+      "stopCommandsTitle": "Arrêter toutes les commandes {{from}} en arrière-plan pour que ce chat passe à {{agent}} ?",
+      "stopCommandsWarning": "Cela inclut toutes les commandes en cours quand Codex traite la demande, même celles lancées après votre confirmation. Les serveurs de développement peuvent s’arrêter et ne redémarreront pas d’eux-mêmes. Votre message reste en file d’attente."
+    }
+  }
+}

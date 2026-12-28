@@ -1,19 +1,17 @@
 // APIMes fork layer: merges translations shaped like missing.mjs's output into the fill catalogs.
-// Placeholders and <0> tags must match English; existing fill entries are replaced.
+// Placeholders and tags must match English; existing fill entries are replaced.
 // usage: node config/scripts/localization/apimes-locale-fill/apply.mjs translations.json
 
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
+import { resolveLocaleSourceKey } from '../../locale-catalog/locale-plural-forms.mjs'
 import {
-  APIMES_FILL_LOCALES,
   APIMES_FILL_SURFACES,
   flatten,
+  marksMatch,
   unflatten
 } from '../catalog-validation/verify-apimes-locale-fill.mjs'
-
-const MARKS = /\{\{[^}]+\}\}|<\/?\d+\/?>/g
-const marks = (value) => [...(value.match(MARKS) ?? [])].sort().join('|')
 
 const input = process.argv[2]
 if (!input) {
@@ -24,7 +22,7 @@ const translations = JSON.parse(await fs.readFile(input, 'utf8'))
 for (const [target, entries] of Object.entries(translations)) {
   const [surfaceName, locale] = target.split('/')
   const surface = APIMES_FILL_SURFACES.find((s) => s.name === surfaceName)
-  if (!surface || !APIMES_FILL_LOCALES.includes(locale)) {
+  if (!surface?.languages.includes(locale)) {
     throw new Error(`Unknown fill target: ${target}`)
   }
   const en = flatten(JSON.parse(await fs.readFile(path.join(surface.locales, 'en.json'), 'utf8')))
@@ -32,11 +30,11 @@ for (const [target, entries] of Object.entries(translations)) {
   const fill = flatten(JSON.parse(await fs.readFile(fillPath, 'utf8')))
   let added = 0
   for (const [key, value] of Object.entries(entries)) {
-    const english = en.get(key)
-    if (english === undefined) {
+    const sourceKey = resolveLocaleSourceKey(en, locale, key)
+    if (sourceKey === undefined) {
       throw new Error(`[${target}] ${key} is not in en.json`)
     }
-    if (typeof value !== 'string' || marks(value) !== marks(english)) {
+    if (typeof value !== 'string' || !marksMatch(sourceKey, en.get(sourceKey), value)) {
       throw new Error(`[${target}] placeholders differ for ${key}: ${JSON.stringify(value)}`)
     }
     fill.set(key, value)
