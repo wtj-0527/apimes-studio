@@ -64,15 +64,6 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  open: {
-    minWidth: 44,
-    height: 44,
-    flexShrink: 0,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.control,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
   openText: {
     color: colors.textPrimary,
     fontSize: typography.bodySize,

@@ -26,8 +26,9 @@ const fsState = vi.hoisted(() => {
   }
 })
 
+const phone = vi.hoisted(() => ({ OS: 'ios' }))
 vi.mock('react-native', () => ({
-  Platform: { OS: 'ios' },
+  Platform: phone,
   AppState: { currentState: 'active', addEventListener: () => ({ remove: () => {} }) }
 }))
 
@@ -52,6 +53,9 @@ vi.mock('expo-file-system', () => {
     }
     get exists(): boolean {
       return fsState.files.has(this.uri)
+    }
+    get size(): number {
+      return (fsState.files.get(this.uri) ?? []).reduce((sum, part) => sum + part.length, 0)
     }
     create(): void {
       fsState.files.set(this.uri, [])
@@ -104,16 +108,25 @@ vi.mock('../media-picking/native-media-device', () => ({
   }
 }))
 
+const inspectPdf = vi.hoisted(() => vi.fn<(uri: string) => Promise<void>>(async () => {}))
+const saved = vi.hoisted((): { record: string | null } => ({ record: null }))
+const copySavedFile = vi.hoisted(
+  () => async (_from: string, to: string) =>
+    void fsState.files.set(to, [new Uint8Array(Buffer.from('%PDF-1.4 saved'))])
+)
 const presentPdf = vi.hoisted(() => vi.fn<(uri: string) => Promise<void>>(async () => {}))
 
 vi.mock('../../../modules/apimes-mobile-web-shell/src/index', () => ({
   canPresentDocument: async () => true,
   presentDocument: async () => {},
-  presentPdf
+  presentPdf,
+  savedFileStatus: async () => 'readable',
+  copySavedFile
 }))
+vi.mock('../../../modules/apimes-mobile-web-shell/src/pdf-viewer', () => ({ inspectPdf }))
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
-  default: { getItem: async () => null, setItem: async () => {} }
+  default: { getItem: async () => saved.record, setItem: async () => {} }
 }))
 
 import { documentOpenFailureCopy } from './document-open-failure-copy'
@@ -124,6 +137,7 @@ import {
 } from '../../mobile-web-shell/bridge/native-capabilities/bridge-native-verbs'
 import { downloadMobileFileMedia } from '../../files/media/mobile-file-media-download'
 import { createNativePdfViewer } from './native-document-view'
+import { closeShownPdf, markShownPdfSaved, readShownPdf } from './shown-pdf'
 import { createNativeHostFileHandoff } from '../host-file-handoff/native-host-file-handoff'
 import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
 import type { MobileFilePreviewRpcSender } from '../../files/preview/mobile-file-preview-operations'
@@ -424,7 +438,8 @@ describe('opening a chat PDF', () => {
   const attachmentPath =
     '/Users/me/agent-session-attachments/12345678-1234-1234-1234-123456789abc/客户手册-示例.pdf'
 
-  function openPdf(timeouts: number) {
+  let reads = 0
+  function pdfViewer(timeouts = 0) {
     const body = Buffer.from('%PDF-1.4 示例')
     let missed = 0
     const client = makeFakeRpcClient(async (method, params): Promise<RpcResponse> => {
@@ -435,6 +450,7 @@ describe('opening a chat PDF', () => {
           result: { capabilities: ['native-chat.text-attachment-read.v1'] }
         }
       }
+      reads += 1
       const { offset, length } = z.object({ offset: z.number(), length: z.number() }).parse(params)
       if (length > 1 && missed < timeouts) {
         missed += 1
@@ -453,16 +469,22 @@ describe('opening a chat PDF', () => {
         }
       }
     })
-    const viewer = createNativePdfViewer(
+    return createNativePdfViewer(
       () => client,
-      () => true
+      () => true,
+      'host-1'
     )
-    return viewer.serve({ action: 'open', attachmentPath })
   }
+  const openPdf = (timeouts: number) =>
+    pdfViewer(timeouts).serve({ action: 'open', attachmentPath })
 
   beforeEach(() => {
     fsState.reset()
     presentPdf.mockReset()
+    phone.OS = 'ios'
+    saved.record = null
+    reads = 0
+    closeShownPdf()
   })
 
   it('keeps the download when a slow link misses a range deadline', async () => {
@@ -489,5 +511,49 @@ describe('opening a chat PDF', () => {
     expect(documentOpenFailureCopy('native_verb_failed', false)).toBe(offline)
     expect(documentOpenFailureCopy(null, false)).toBe(offline)
     expect(documentOpenFailureCopy('native_verb_failed', true)).toBeNull()
+  })
+
+  it('shows a PDF inside the Android app, and hands the same file on when asked', async () => {
+    phone.OS = 'android'
+    const viewer = pdfViewer()
+    expect(await viewer.serve({ action: 'support' })).toEqual({ inApp: true })
+    await viewer.serve({ action: 'open', attachmentPath })
+    const uri = readShownPdf()?.uri
+    expect(uri?.endsWith('/客户手册-示例.pdf')).toBe(true)
+    expect(presentPdf).not.toHaveBeenCalled()
+
+    const closed = viewer.serve({ action: 'waitClosed' })
+    markShownPdfSaved()
+    closeShownPdf()
+    expect(await closed).toEqual({ saved: true })
+
+    const before = reads
+    await viewer.serve({ action: 'open', attachmentPath, elsewhere: true })
+    expect(presentPdf).toHaveBeenCalledExactlyOnceWith(uri)
+    expect(readShownPdf()).toBeNull()
+    expect(reads).toBe(before)
+  })
+
+  it('opens the saved copy without the computer, unless it is no longer the same size', async () => {
+    phone.OS = 'android'
+    const record = (size: number) =>
+      JSON.stringify({ uri: 'content://media/1', mime: 'application/pdf', size })
+    saved.record = record('%PDF-1.4 saved'.length)
+    await pdfViewer().serve({ action: 'open', attachmentPath })
+    expect(readShownPdf()?.saved).toBe(true)
+    expect(reads).toBe(0)
+
+    saved.record = record(999)
+    await pdfViewer().serve({ action: 'open', attachmentPath })
+    expect(reads).toBeGreaterThan(0)
+  })
+
+  it('refuses a locked PDF by name, before covering the screen', async () => {
+    phone.OS = 'android'
+    inspectPdf.mockRejectedValueOnce(
+      Object.assign(new Error('password'), { code: 'native_pdf_encrypted' })
+    )
+    await expect(openPdf(0)).rejects.toMatchObject({ code: 'native_pdf_encrypted' })
+    expect(readShownPdf()).toBeNull()
   })
 })

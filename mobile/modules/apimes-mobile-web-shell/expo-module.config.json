@@ -7,7 +7,8 @@
     "modules": [
       "expo.modules.apimesmobilewebshell.ApimesMobileWebShellModule",
       "expo.modules.apimesmobilewebshell.DownloadModule",
-      "expo.modules.apimesmobilewebshell.IncomingShareModule"
+      "expo.modules.apimesmobilewebshell.IncomingShareModule",
+      "expo.modules.apimesmobilewebshell.PdfViewerModule"
     ]
   }
 }

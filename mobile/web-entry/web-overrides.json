@@ -163,7 +163,7 @@
     },
     {
       "file": "src/platform/document-viewing/document-opener.web.ts",
-      "reason": "Native file routes never render a preview themselves: they mount this page, which cannot show a PDF or Office file because the shell's CSP refuses frames and objects. This one asks the shell through native.pdf.view or native.document.view, which downloads the file and shows it in Quick Look or the Android viewer for its type, cancels that download when the preview is left, and returns null on shells that do not grant the verb so the preview asks for an app update."
+      "reason": "Native file routes never render a preview themselves: they mount this page, which cannot show a PDF or Office file because the shell's CSP refuses frames and objects. This one asks the shell through native.pdf.view or native.document.view, which downloads the file and shows it in Quick Look, or on Android in the app's own PDF viewer or the installed Office app, cancels that download when the preview is left, and returns null on shells that do not grant the verb so the preview asks for an app update."
     },
     {
       "file": "src/platform/file-sharing/file-sharer.web.ts",

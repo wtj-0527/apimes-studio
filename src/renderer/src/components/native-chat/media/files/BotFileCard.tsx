@@ -5,7 +5,7 @@ import { nativeChatAttachmentPreviewKind } from '../../../../../../shared/native
 import { handleChatAttachmentClick } from '../text/native-chat-attachment-click'
 import { useNativeChatLinkClick } from '../../links/actions/native-chat-link-click-context'
 import { createNativeChatFileHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
-import { Download, FolderOpen, RotateCw, X } from 'lucide-react'
+import { Download, Eye, FolderOpen, RotateCw, X } from 'lucide-react'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -250,15 +250,23 @@ export function BotFileCardView({
         <div className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-2.5">{body}</div>
       )}
       {open && (
-        <Button
-          variant="ghost"
-          size="xs"
-          className="shrink-0"
-          data-native-chat-link-href={href}
-          onClick={open}
-        >
-          {openLabel}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="ghost-muted"
+              size="icon-toolbar"
+              className="shrink-0"
+              aria-label={`${openLabel}: ${name}`}
+              data-native-chat-link-href={href}
+              onClick={open}
+            >
+              <Eye className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top" sideOffset={4}>
+            {openLabel}
+          </TooltipContent>
+        </Tooltip>
       )}
       <BotFileAction
         state={state}

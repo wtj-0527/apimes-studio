@@ -32,6 +32,15 @@ export function documentOpenFailureCopy(
       'The computer couldn’t read this file. It may have been removed or changed, or be too large.'
     )
   }
+  if (reason === 'native_pdf_encrypted') {
+    return translate(
+      'files.pdfPreview.encrypted',
+      'This PDF is password-protected, so it can’t be shown here.'
+    )
+  }
+  if (reason === 'native_pdf_damaged') {
+    return translate('files.pdfPreview.damaged', 'This PDF is damaged or incomplete.')
+  }
   if (reason === 'native_viewer_failed') {
     return translate(
       'files.documentPreview.viewerFailed',

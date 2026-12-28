@@ -41,12 +41,12 @@ it('routes stored Markdown through chat links and falls back to the text preview
 
   fireEvent.click(screen.getByText('quarterly-report-final'))
   expect(onLinkClick).toHaveBeenCalledExactlyOnceWith(expect.anything(), href)
-  fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Open: quarterly-report-final.md' }))
   expect(onLinkClick).toHaveBeenNthCalledWith(2, expect.anything(), href)
   expect(screen.queryByRole('dialog')).toBeNull()
 
   rerender(card)
-  fireEvent.click(screen.getByRole('button', { name: 'Open' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Open: quarterly-report-final.md' }))
   expect(screen.getByRole('dialog')).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Copy contents' })).toBeTruthy()
 })
@@ -163,7 +163,7 @@ describe('a file from another computer', () => {
 
     openFilePath.mockResolvedValue(false)
     pathExists.mockResolvedValue(true)
-    fireEvent.click(await button('Open'))
+    fireEvent.click(await button('Open: visit.zip'))
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledExactlyOnceWith(
         'No app on this computer opened this file.'
@@ -190,7 +190,7 @@ describe('a file from another computer', () => {
       } else {
         openFilePath.mockResolvedValue(false)
         pathExists.mockResolvedValue(false)
-        fireEvent.click(await button('Open'))
+        fireEvent.click(await button('Open: gone.zip'))
       }
       await button('Download: gone.zip')
       expect(toast.error).toHaveBeenLastCalledWith(

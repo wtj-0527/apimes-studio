@@ -3121,7 +3121,12 @@
       "opening": "PDF açılıyor…",
       "updateRequired": "PDF'leri açmak için APIMes Mobile'ı güncelleyin",
       "needsNewerOrca": "PDF açmak daha yeni bir sürüm gerektirir.",
-      "noViewer": "Bu telefonda PDF açabilen bir uygulama yok"
+      "noViewer": "Bu telefonda PDF açabilen bir uygulama yok",
+      "encrypted": "Bu PDF parola korumalı olduğu için burada gösterilemiyor.",
+      "damaged": "Bu PDF bozuk veya eksik.",
+      "renderFailed": "Bu telefon PDF içeriğini gösteremedi.",
+      "pageFailed": "Bu sayfa gösterilemedi",
+      "position": "Sayfa {{page}} / {{count}}"
     },
     "documentPreview": {
       "openFailed": "Bu belge açılamadı",

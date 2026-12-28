@@ -3198,7 +3198,12 @@
       "opening": "正在開啟 PDF…",
       "updateRequired": "請更新 APIMes Mobile 以開啟 PDF",
       "needsNewerOrca": "開啟 PDF 需要更新的版本。",
-      "noViewer": "此手機上沒有可開啟 PDF 的 App"
+      "noViewer": "此手機上沒有可開啟 PDF 的 App",
+      "encrypted": "此 PDF 有密碼保護，無法在這裡顯示。",
+      "damaged": "此 PDF 已損毀或不完整。",
+      "renderFailed": "手機無法顯示此 PDF 的內容。",
+      "pageFailed": "無法顯示此頁",
+      "position": "第 {{page}} 頁，共 {{count}} 頁"
     },
     "documentPreview": {
       "openFailed": "無法開啟此文件",

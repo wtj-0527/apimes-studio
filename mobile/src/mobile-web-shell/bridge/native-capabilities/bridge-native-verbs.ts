@@ -139,17 +139,31 @@ function chatAttachmentOpenSchema(isType: (path: string) => boolean) {
   })
 }
 
+// In another app of the user's choice; only sent to a shell whose support says inApp.
+const elsewhere = z.literal(true).optional()
+
 export const pdfViewParamsSchema = z.union([
   z.strictObject({
     action: z.literal('open'),
     worktreeId: z.string().min(1),
     relativePath: z.string().refine((path) => mobileFileMediaMime(path) === PDF_MIME_TYPE),
-    executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional()
+    executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional(),
+    elsewhere
   }),
-  chatAttachmentOpenSchema((path) => mobileFileMediaMime(path) === PDF_MIME_TYPE),
-  z.strictObject({ action: z.literal('cancel') })
+  chatAttachmentOpenSchema((path) => mobileFileMediaMime(path) === PDF_MIME_TYPE).extend({
+    elsewhere
+  }),
+  z.strictObject({ action: z.literal('cancel') }),
+  // Whether PDFs are shown inside the app; older shells refuse it as params.
+  z.strictObject({ action: z.literal('support') }),
+  // Answers once the in-app viewer is closed; only asked of a shell whose support says inApp.
+  z.strictObject({ action: z.literal('waitClosed') })
 ])
-export const pdfViewResultSchema = z.strictObject({})
+export const pdfViewResultSchema = z.strictObject({
+  // Only answers support, and `saved` only waitClosed: older pages refuse a field they do not know.
+  inApp: z.boolean().optional(),
+  saved: z.boolean().optional()
+})
 
 // Distributes over the workspace and chat-attachment forms of an open.
 type OpenParams<T> = T extends { action: 'open' } ? Omit<T, 'action'> : never

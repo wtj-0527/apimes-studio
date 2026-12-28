@@ -3363,7 +3363,12 @@
       "opening": "Abriendo PDF…",
       "updateRequired": "Actualiza APIMes Mobile para abrir archivos PDF",
       "needsNewerOrca": "Abrir PDF requiere una versión más reciente.",
-      "noViewer": "Ninguna app de este teléfono puede abrir archivos PDF"
+      "noViewer": "Ninguna app de este teléfono puede abrir archivos PDF",
+      "encrypted": "Este PDF está protegido con contraseña y no se puede mostrar aquí.",
+      "damaged": "Este PDF está dañado o incompleto.",
+      "renderFailed": "Este teléfono no pudo mostrar el contenido del PDF.",
+      "pageFailed": "No se pudo mostrar esta página",
+      "position": "Página {{page}} de {{count}}"
     },
     "documentPreview": {
       "openFailed": "No se pudo abrir este documento",

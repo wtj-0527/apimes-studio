@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { hostOs } from '../host-os'
 import { parseExecutionHostId } from '../../../../src/shared/execution-host/execution-host'
 import {
   NativeVerbError,
@@ -54,6 +55,24 @@ const VIEWERS: Record<
   }
 }
 
+// One answer per phone app; a failed question is asked again.
+const pdfSupport = new WeakMap<object, Promise<boolean>>()
+
+function pdfShownInApp(client: object, verbs: NativeVerbs): Promise<boolean> {
+  let answer = pdfSupport.get(client)
+  if (!answer) {
+    answer = verbs.showsPdfInApp().catch((error: unknown) => {
+      if (error instanceof NativeVerbError && error.reason === 'native_verb_params') {
+        return false
+      }
+      pdfSupport.delete(client)
+      throw error
+    })
+    pdfSupport.set(client, answer)
+  }
+  return answer
+}
+
 // Older shells lack the verb, so callers get null and ask for an app update instead.
 export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
   const verbs = useNativeVerbs()
@@ -66,9 +85,21 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
       return null
     }
     return {
-      open: async (file) => {
+      showsInApp: () =>
+        hostOs() !== 'android'
+          ? Promise.resolve(true)
+          : kind === 'pdf'
+            ? pdfShownInApp(client, verbs)
+            : Promise.resolve(false),
+      asksElsewhere: hostOs() === 'android' && kind === 'pdf',
+      closed: () => (hostOs() === 'android' ? verbs.pdfClosed() : Promise.resolve(false)),
+      open: async (file, options) => {
         try {
-          await viewer.open(verbs, { ...file, ...(executionHost ? { executionHost } : {}) })
+          await viewer.open(verbs, {
+            ...file,
+            ...options,
+            ...(executionHost ? { executionHost } : {})
+          })
         } catch (error) {
           // A shell from before chat attachments refuses their params; only an app update helps.
           if (

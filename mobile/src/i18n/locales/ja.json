@@ -3276,7 +3276,12 @@
       "opening": "PDF を開いています…",
       "updateRequired": "PDF を開くには APIMes Mobile を更新してください。",
       "needsNewerOrca": "PDF を開くには新しいバージョンが必要です。",
-      "noViewer": "この端末には PDF を開けるアプリがありません"
+      "noViewer": "この端末には PDF を開けるアプリがありません",
+      "encrypted": "この PDF はパスワードで保護されているため、ここでは表示できません。",
+      "damaged": "この PDF は破損しているか、不完全です。",
+      "renderFailed": "このスマートフォンでは PDF の内容を表示できませんでした。",
+      "pageFailed": "このページを表示できません",
+      "position": "{{count}} ページ中 {{page}} ページ目"
     },
     "documentPreview": {
       "openFailed": "このドキュメントを開けませんでした",

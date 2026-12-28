@@ -12,7 +12,7 @@ function createNativeHostFileVerbs(
   isFocused: () => boolean,
   hostId: string
 ) {
-  const pdf = createNativePdfViewer(readClient, isFocused)
+  const pdf = createNativePdfViewer(readClient, isFocused, hostId)
   const document = createNativeDocumentViewer(readClient, isFocused)
   const share = createNativeFileSharer(readClient, isFocused, hostId)
   const video = createNativeVideoSaver(readClient, isFocused)

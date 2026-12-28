@@ -78,7 +78,10 @@ export const BRIDGE_NATIVE_REFUSAL_CODES = [
   'native_file_timeout',
   'native_file_no_space',
   // The document arrived, but the phone would not start an app on it.
-  'native_viewer_failed'
+  'native_viewer_failed',
+  // Android's in-app PDF viewer: the file needs a password, or is broken.
+  'native_pdf_encrypted',
+  'native_pdf_damaged'
 ] as const
 
 export type BridgeNativeRefusalCode = (typeof BRIDGE_NATIVE_REFUSAL_CODES)[number]
