@@ -1,6 +1,6 @@
 import { clientPath } from './desktop-client-path'
-import { leasedPathId, resumeSecret, type DesktopPath } from './desktop-path'
-import { desktopFeature } from './desktop-link-features'
+import { leasedPathId, resumeSecret, type DesktopPath } from '#shared/apimes/link-path/desktop-path'
+import { desktopFeature } from '#shared/apimes/link-path/desktop-link-features'
 import { authenticate, exchange, type Socket } from './desktop-authenticate'
 export { authenticate } from './desktop-authenticate'
 import { newDesktopSessionId } from './desktop-authorization'

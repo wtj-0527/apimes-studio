@@ -1,9 +1,10 @@
-import { DesktopBudget } from './desktop-budget'
+import { base64, fromBase64, utf8, utf8Text } from './link-bytes'
+import { DesktopBudget, type BudgetPool } from './desktop-budget'
 import { checkSequence, DesktopOperations, operationId } from './desktop-operations'
 export type Payload = string | Uint8Array
 type Item = {
   seq: number
-  bytes: Buffer
+  bytes: Uint8Array
   kind: 'text' | 'binary' | 'skip'
   id?: string
   cost: number
@@ -24,7 +25,7 @@ export class DesktopDelivery {
   private out = new Map<number, Item>()
   private incoming?: {
     seq: number
-    bytes: Buffer
+    bytes: Uint8Array
     used: number
     kind: Item['kind']
     operationSeq?: number
@@ -35,19 +36,25 @@ export class DesktopDelivery {
   private offset = 0
   private next = 1
   private received = 0
-  private budget = new DesktopBudget()
+  private budget: DesktopBudget
+  // Messages not to be handled yet. Unacknowledged, they also hold back an honest sender.
+  private held?: { body: Payload; cost: number }[]
   private closed = false
   private operations = new DesktopOperations()
   private pending = new Set<string>()
   private write?: (frame: DeliveryFrame) => void
   private blocked?: () => boolean
-  private immediate?: NodeJS.Immediate
-  private timer?: NodeJS.Timeout
+  private immediate?: ReturnType<typeof setImmediate>
+  private timer?: ReturnType<typeof setTimeout>
   constructor(
     private side: 'host' | 'device',
     private dispatch: (body: Payload) => void,
-    private fail: () => void
-  ) {}
+    private fail: () => void,
+    options: { pool?: BudgetPool; hold?: boolean } = {}
+  ) {
+    this.budget = new DesktopBudget(options.pool)
+    this.held = options.hold ? [] : undefined
+  }
   get cursor() {
     return this.received
   }
@@ -73,11 +80,11 @@ export class DesktopDelivery {
     if (id && (this.pending.has(id) || this.pending.size >= 256)) {
       return false
     }
-    const cost = Buffer.byteLength(body) + 512
+    const bytes = typeof body === 'string' ? utf8(body) : Uint8Array.from(body)
+    const cost = bytes.length + 512
     if (!this.budget.fits(cost, reserved)) {
       return false
     }
-    const bytes = Buffer.from(body)
     this.budget.send(cost)
     const operationSeq = id ? this.operations.assign() : undefined
     if (id) {
@@ -102,7 +109,7 @@ export class DesktopDelivery {
         item.kind = 'skip'
         this.budget.send(512 - item.cost)
         item.cost = 512
-        item.bytes = Buffer.alloc(0)
+        item.bytes = new Uint8Array(0)
         if (item.seq === this.next) {
           this.offset = 0
         }
@@ -130,7 +137,23 @@ export class DesktopDelivery {
     this.out.clear()
     this.pending.clear()
     this.operations.clear()
+    this.held = undefined
     this.budget.clear()
+  }
+  /** Handles what was held, and everything after it as it comes. */
+  release() {
+    const { held } = this
+    this.held = undefined
+    for (const { body, cost } of held ?? []) {
+      if (this.closed) {
+        return
+      }
+      this.budget.receive(-cost)
+      this.dispatch(body)
+    }
+    if (held?.length) {
+      this.write?.({ ack: this.received })
+    }
   }
   validate(cursor: number) {
     if (!Number.isSafeInteger(cursor) || cursor < this.ack || cursor > this.highest) {
@@ -191,7 +214,7 @@ export class DesktopDelivery {
           kind,
           size: bytes.length,
           offset,
-          data: data.toString('base64'),
+          data: base64(data),
           operationSeq: item.operationSeq
         })
         // The write may have found its link closed and detached.
@@ -249,29 +272,37 @@ export class DesktopDelivery {
       return this.write({ ack: seq })
     }
     if (!this.incoming) {
-      this.budget.receive(size + 512)
-      this.incoming = { seq, bytes: Buffer.alloc(size), used: 0, kind, operationSeq }
+      try {
+        this.budget.receive(size + 512)
+      } catch (error) {
+        // An honest sender stops at what is unacknowledged, well before this.
+        if (this.held?.length) {
+          return this.fail()
+        }
+        throw error
+      }
+      this.incoming = { seq, bytes: new Uint8Array(size), used: 0, kind, operationSeq }
     }
     const item = this.incoming
-    const chunk = Buffer.from(data, 'base64')
+    const chunk = fromBase64(data)
     if (
       item.kind !== kind ||
       item.operationSeq !== operationSeq ||
       item.bytes.length !== size ||
       offset !== item.used ||
       chunk.length !== Math.min(fragment, size - offset) ||
-      chunk.toString('base64') !== data
+      base64(chunk) !== data
     ) {
       throw new Error('invalid_fragment')
     }
-    chunk.copy(item.bytes, offset)
+    item.bytes.set(chunk, offset)
     item.used += chunk.length
     if (item.used !== size) {
       return
     }
     this.incoming = undefined
     this.budget.receive(-size - 512)
-    const body = kind === 'text' ? item.bytes.toString() : item.bytes
+    const body = kind === 'text' ? utf8Text(item.bytes) : item.bytes
     this.received = seq
     if (
       this.side === 'host' &&
@@ -282,9 +313,20 @@ export class DesktopDelivery {
       throw new Error('missing_operation_sequence')
     }
     if (this.accept(body, operationSeq ?? 0)) {
+      if (this.held) {
+        return this.hold(this.held, body, size + 512)
+      }
       this.dispatch(body)
     }
     this.write?.({ ack: seq })
+  }
+  private hold(held: { body: Payload; cost: number }[], body: Payload, cost: number) {
+    try {
+      this.budget.receive(cost)
+    } catch {
+      return this.fail()
+    }
+    held.push({ body, cost })
   }
   private accept(body: Payload, seq: number) {
     if (this.side === 'device') {

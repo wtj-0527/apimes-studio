@@ -1,3 +1,4 @@
+import { desktopLinks } from './desktop-links'
 import { desktopRoutes } from '../../../shared/apimes/desktop-remote'
 import { DesktopMeasurement } from './desktop-measurement'
 import { DesktopGrants } from './desktop-grants'
@@ -101,6 +102,9 @@ export class DesktopService extends DesktopInvitations {
         }
         next[cmd.route] = cmd.allowed
         local.routes = next
+        if (cmd.route === 'peer') {
+          desktopLinks.peerSwitched.forEach((switched) => switched())
+        }
         if (!cmd.allowed) {
           this.measurement.disable(cmd.route)
         }

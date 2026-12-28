@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, writeFileSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
-import type { DesktopPath } from '../../../src/main/apimes/desktop-remote/desktop-path.ts'
+import type { DesktopPath } from '../../../src/shared/apimes/link-path/desktop-path.ts'
 export async function finish(dir: string, host: boolean, path: DesktopPath) {
   // Closing announces an end that the other side would report as a lost session, so stay silent.
   if (path.active) {

@@ -22,6 +22,7 @@ import type {
   MobileSocketTransport,
   MobileSocketTransportMetadata
 } from './mobile-socket-transport'
+import { ShareDirectLinks } from './share-direct-links'
 import { RelayLinkLanes } from './relay-link-lanes'
 import { countIdleBlockingConnections } from './mobile-socket-idle-passive'
 
@@ -41,6 +42,7 @@ export class MobileSocketWiring {
   private readonly outboundMemoryBudget = createMobileE2EEOutboundMemoryBudget()
   private readonly laneMemoryBudget = laneOutboundMemoryBudget(this.outboundMemoryBudget)
   private readonly lanes: RelayLinkLanes
+  private readonly shareLinks: ShareDirectLinks | null
 
   readonly desktop: DesktopRuntimeChannels
   constructor(private readonly options: MobileSocketWiringOptions) {
@@ -57,6 +59,17 @@ export class MobileSocketWiring {
       (ws) => this.handleClose(ws)
     )
     this.onClose = options.onClose
+    this.shareLinks = options.shareDirect
+      ? new ShareDirectLinks({
+          permits: options.shareDirect,
+          wiring: this,
+          stillSignedIn: ({ ws, device }) =>
+            this.authenticatedSockets.has(ws) &&
+            socketStillAuthenticated(this.deviceStores, device),
+          onText: options.onText,
+          onBinary: options.onBinary
+        })
+      : null
     this.lanes = new RelayLinkLanes({
       takesLanes: () => !this.closedWith && options.takesLanes?.() === true,
       // At its opening, not its first message: the sign-in deadline starts here.
@@ -217,6 +230,7 @@ export class MobileSocketWiring {
         transport.setClientId(ws, device.deviceId)
         recordMobileSighting(socket, this.options.deviceRegistry, this.options.onPaired)
         this.options.onReady?.(socket)
+        this.shareLinks?.open(socket, readyChannel)
       },
       onError: (code, reason) => {
         const reportUnpairedDevice = code === 4001 && reason === 'Unauthorized'
@@ -239,9 +253,12 @@ export class MobileSocketWiring {
         return link.text(plaintext, reply)
       }
       const socket = this.authenticatedSockets.get(ws)
-      if (socket) {
-        this.options.onText(socket, plaintext, reply, sendBinary)
+      const share = this.shareLinks?.get(ws)
+      if (!socket || share?.receive(plaintext)) {
+        return
       }
+      const to = share?.replies(plaintext, reply, sendBinary) ?? { text: reply, binary: sendBinary }
+      this.options.onText(socket, plaintext, to.text, to.binary)
     })
     channel.onBinaryMessage((bytes) => {
       const socket = this.authenticatedSockets.get(ws)
@@ -275,6 +292,7 @@ export class MobileSocketWiring {
 
   private handleClose(ws: SessionSocket): void {
     this.lanes.closeLink(ws)
+    this.shareLinks?.close(ws)
     const socket = this.authenticatedSockets.get(ws) ?? null
     if (socket) {
       unregisterSignaling(socket.connectionId)

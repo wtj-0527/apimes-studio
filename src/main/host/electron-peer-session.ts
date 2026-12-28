@@ -10,7 +10,8 @@ export async function answerPeer(
   attach: (socket: PeerSocket) => void,
   attempt?: Attempt,
   receiveOffer?: (sdp: string) => Promise<string>,
-  resilient = false
+  resilient = false,
+  onLan?: (lan: boolean) => void
 ) {
   const win = openHiddenHelperWindow(session.fromPartition('apimes-peer'))
   const run = (script: string) => win.webContents.executeJavaScript(script)
@@ -35,19 +36,23 @@ export async function answerPeer(
   win.webContents.once('render-process-gone', lost)
   async function pump() {
     while (socket.readyState !== 3) {
-      const batch: string[] | null = await run('readPeer()')
+      const batch: (string | { lan: boolean })[] | null = await run('readPeer()')
       if (!batch) {
         return socket.close()
       }
       for (const frame of batch) {
-        socket.receive(frame)
+        if (typeof frame === 'string') {
+          socket.receive(frame)
+        } else {
+          onLan?.(frame.lan)
+        }
       }
     }
   }
   try {
     attach(socket)
     await win.loadURL('about:blank')
-    await run(CHANNEL_STATS + sessionPage(true, resilient))
+    await run(CHANNEL_STATS + sessionPage(true, resilient, undefined, !!onLan))
     if (attempt) {
       watchChannel(run, 'session', attempt)
     }

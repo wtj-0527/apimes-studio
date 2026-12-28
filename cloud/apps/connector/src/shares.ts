@@ -431,6 +431,16 @@ export class Shares {
       : [200, { v: 1, held: this.held(share) }]
   }
 
+  /** The teammate behind each of these shares the host has now, and whether the share runs. */
+  permitted(owner: Owner, ids: readonly string[]) {
+    return ids.flatMap((shareId) => {
+      const row = this.row(shareId)
+      return row?.guest && row.account === owner[0] && row.machine === owner[1]
+        ? [{ shareId, guest: row.guest, on: !row.declined && this.hostOf(row) !== null }]
+        : []
+    })
+  }
+
   /** The host's answers: a sealed offer for one device, and its teammates' phones' credentials. */
   host(owner: Owner, method: string, path: string, input: unknown): Reply {
     const [bot, share, what, device, ...rest] = path.split('/').map((part) => {

@@ -13,17 +13,19 @@ import type { MineShare } from './shared-bot-pairing'
 export function sharedBotReachView(
   entry: SharedBotHostEntry,
   share: MineShare | undefined,
-  link: Pick<SharedBotHostLink, 'current' | 'hostFull'>,
+  link: Pick<SharedBotHostLink, 'current' | 'hostFull' | 'route'>,
   from: {
     offerWaits: Pick<SharedBotOfferWaits, 'connecting'>
     held: Pick<SharedBotHeldSends, 'views'>
   }
 ): SharedBotHostView {
   const hostFull = link.hostFull()
+  const route = link.route()
   return sharedBotHostView(sharedBotCard(entry, share), {
     link: link.current(),
     accepting: from.offerWaits.connecting(entry.shareId, link.current()),
     ...(hostFull ? { hostFull } : {}),
+    ...(route ? { route } : {}),
     holds: entry.hostKey !== undefined,
     held: from.held.views(entry)
   })

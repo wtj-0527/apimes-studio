@@ -639,6 +639,9 @@ describe('a phone opened by sign-in, once connected', () => {
       // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: freeing a place only calls the cloud.
       vi.spyOn(runtime, 'getConnectorCloud').mockReturnValue({
         call: async (path: string, _body: unknown, _schema: unknown, { method }: RequestInit) => {
+          if (method !== 'DELETE') {
+            return { ok: false, status: 503, error: null }
+          }
           freed.push(`${method} ${path}`)
           return cloudUp ? { ok: true } : { ok: false, status: 503, error: null }
         }

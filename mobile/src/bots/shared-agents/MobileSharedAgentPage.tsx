@@ -122,6 +122,7 @@ export function MobileSharedAgentPage() {
         subtitle={t('bots.share.sharedBy', 'Shared by {{name}}', { name: view.ownerName })}
         onBack={back}
         labeledBack
+        route={view.route}
       />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}>
         {page.live ? null : <MobileSharedAgentOfflineLine view={view} />}

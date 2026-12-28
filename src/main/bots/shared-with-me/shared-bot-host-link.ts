@@ -5,6 +5,7 @@ import { getPreferredPairedRuntimeConnection } from '../../../shared/remote-runt
 import { sharedHostEnvironment } from '../../../shared/remote-runtime/pairing/shared-host-keys'
 import type { RemoteRuntimeSharedConnectionDiagnostics } from '../../../shared/remote-runtime/control/remote-runtime-shared-control-types'
 import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
+import type { DesktopRoute } from '#shared/apimes/desktop-remote'
 import type { SharedHostLink } from '../../../shared/remote-runtime/relay/client/shared-host-relay-link'
 import {
   closeRemoteRuntimeRequestConnection,
@@ -19,6 +20,7 @@ import {
   sharedHostFull,
   unlabelSharedHostFull
 } from '../../runtime/environments/connections/runtime-environment-relay-link'
+import { onSharedHostRoute, sharedHostRoute } from './shared-host-routes'
 
 type Settled = Exclude<SharedHostLink, 'connecting'>
 
@@ -30,6 +32,8 @@ export type SharedBotHostLink = {
   current: () => SharedHostLink
   /** The host is there but refused the last dial: it has as many connections as it takes. */
   hostFull: () => boolean
+  /** How messages travel now; undefined unless live. */
+  route: () => DesktopRoute | undefined
   /** Opens the host's connection unless it is live; resolves once that dial settles. */
   connect: () => Promise<Settled>
   /** The user wants it now: a wait after Relay's refusal ends, 2 s after that refusal at the earliest. */
@@ -48,7 +52,8 @@ export function sharedBotHostLink(deps: {
   /** Whether the share still has a credential to dial: once refused, it is unpaired until re-accepted. */
   hasCredential: () => boolean
   onLinkChanged: (link: SharedHostLink, previous: SharedHostLink) => void
-  onHostFullChanged?: () => void
+  /** It reads differently though its link state is the same. */
+  onReachChanged?: () => void
 }): SharedBotHostLink {
   const { environmentId } = deps
   let closed = false
@@ -129,7 +134,7 @@ export function sharedBotHostLink(deps: {
     const before = link
     setLink(linkOf(event.diagnostics, link))
     if (fullChanged && link === before && !closed) {
-      deps.onHostFullChanged?.()
+      deps.onReachChanged?.()
     }
     if (!dial) {
       return
@@ -142,6 +147,11 @@ export function sharedBotHostLink(deps: {
       // Closed after this dial tried (the close that reopened it is not its outcome), or refused at
       // once with no credential left to dial.
       settleDial(deps.hasCredential() ? 'offline' : 'unpaired')
+    }
+  })
+  const stopRoutes = onSharedHostRoute((id) => {
+    if (id === environmentId && link === 'live' && !closed) {
+      deps.onReachChanged?.()
     }
   })
   const connection = () => {
@@ -213,6 +223,7 @@ export function sharedBotHostLink(deps: {
   return {
     current: () => link,
     hostFull: () => hostFull && deps.hasCredential(),
+    route: () => (link === 'live' ? (sharedHostRoute(environmentId) ?? 'relay') : undefined),
     connect,
     dialHeldNow,
     noteHostOnline: (online) => {
@@ -227,7 +238,7 @@ export function sharedBotHostLink(deps: {
       unlabelSharedHostFull(environmentId)
       if (hostFull) {
         hostFull = false
-        deps.onHostFullChanged?.()
+        deps.onReachChanged?.()
       }
     },
     settled,
@@ -245,6 +256,7 @@ export function sharedBotHostLink(deps: {
     },
     close: () => {
       stopListening()
+      stopRoutes()
       setLink('unpaired')
       closed = true
       settleDial('unpaired')

@@ -2,7 +2,9 @@ import { isRpcResponse, type RpcResponse } from '../../rpc/rpc-response-shape'
 import type { RelayPhoneHello } from '../mobile-relay-phone-protocol'
 import type { PairedE2EEClientCredential } from './paired-e2ee-v2-physical-channel'
 import type { RelayClientPlatform } from './relay-client-platform'
-import { RelayE2eeLink, relayRequestCredentialFields } from './relay-e2ee-link'
+import type { ShareDirect } from '../../../apimes/link-path/share-path-client'
+import { openShareLink } from './share-direct-link'
+import { relayRequestCredentialFields } from './relay-e2ee-link'
 import { RelayRpcStreams } from './relay-rpc-streams'
 
 type PendingRequest = {
@@ -43,6 +45,8 @@ export function connectRelayRpcClient(
     clientCapabilities?: readonly string[]
     desktopPublicKeyB64: string
     requestTimeoutMs?: number
+    /** For a shared agent's host: how to reach it without the relay while it lets us. */
+    direct?: ShareDirect
   },
   events: RelayRpcClientEvents = {}
 ): RelayRpcClient {
@@ -66,59 +70,62 @@ export function connectRelayRpcClient(
           : new Promise<void>((resolve, reject) => authenticatedWaiters.add({ resolve, reject }))
   })
 
-  const link = new RelayE2eeLink({
-    platform: args.platform,
-    endpoint: args.endpoint,
-    credential: args.credential,
-    expectedCredentialKind: args.expectedCredentialKind,
-    authCredential: args.authCredential,
-    clientCapabilities: args.clientCapabilities,
-    desktopPublicKeyB64: args.desktopPublicKeyB64,
-    onOpen: events.onOpen,
-    onHello: (hello) => {
-      if (
-        args.expectedResumeVersion !== undefined &&
-        (hello.credentialKind !== 'resume' ||
-          hello.acceptedCredentialVersion !== args.expectedResumeVersion)
-      ) {
-        fail(new Error('relay resume credential version mismatch'))
-        return
-      }
-      events.onHello?.(hello)
-    },
-    onAuthenticated: () => {
-      authenticated = true
-      for (const waiter of authenticatedWaiters) {
-        waiter.resolve()
-      }
-      authenticatedWaiters.clear()
-      events.onAuthenticated?.()
-      for (const [id, request] of pending) {
-        if (request.unsentFrame !== null) {
-          send(id, request, request.unsentFrame)
+  const link = openShareLink(
+    {
+      platform: args.platform,
+      endpoint: args.endpoint,
+      credential: args.credential,
+      expectedCredentialKind: args.expectedCredentialKind,
+      authCredential: args.authCredential,
+      clientCapabilities: args.clientCapabilities,
+      desktopPublicKeyB64: args.desktopPublicKeyB64,
+      onOpen: events.onOpen,
+      onHello: (hello) => {
+        if (
+          args.expectedResumeVersion !== undefined &&
+          (hello.credentialKind !== 'resume' ||
+            hello.acceptedCredentialVersion !== args.expectedResumeVersion)
+        ) {
+          fail(new Error('relay resume credential version mismatch'))
+          return
         }
-      }
+        events.onHello?.(hello)
+      },
+      onAuthenticated: () => {
+        authenticated = true
+        for (const waiter of authenticatedWaiters) {
+          waiter.resolve()
+        }
+        authenticatedWaiters.clear()
+        events.onAuthenticated?.()
+        for (const [id, request] of pending) {
+          if (request.unsentFrame !== null) {
+            send(id, request, request.unsentFrame)
+          }
+        }
+      },
+      onText: (plaintext) => {
+        let value: unknown
+        try {
+          value = JSON.parse(plaintext)
+        } catch {
+          return
+        }
+        if (!isRpcResponse(value) || streams.handleResponse(value)) {
+          return
+        }
+        const request = pending.get(value.id)
+        if (request) {
+          clearTimeout(request.timer)
+          pending.delete(value.id)
+          request.resolve(value)
+        }
+      },
+      onBinary: () => {},
+      onError: fail
     },
-    onText: (plaintext) => {
-      let value: unknown
-      try {
-        value = JSON.parse(plaintext)
-      } catch {
-        return
-      }
-      if (!isRpcResponse(value) || streams.handleResponse(value)) {
-        return
-      }
-      const request = pending.get(value.id)
-      if (request) {
-        clearTimeout(request.timer)
-        pending.delete(value.id)
-        request.resolve(value)
-      }
-    },
-    onBinary: () => {},
-    onError: fail
-  })
+    args.direct
+  )
 
   function send(id: string, request: PendingRequest, frame: string): void {
     request.unsentFrame = null
@@ -168,6 +175,7 @@ export function connectRelayRpcClient(
         // Why before the auth wait: one budget covers reaching an authenticated host and its reply.
         const timer = setTimeout(() => {
           pending.delete(id)
+          link.retire?.(id)
           reject(new Error(`relay RPC timed out: ${method}`))
         }, requestTimeoutMs)
         const request: PendingRequest = { resolve, reject, timer, unsentFrame: frame }

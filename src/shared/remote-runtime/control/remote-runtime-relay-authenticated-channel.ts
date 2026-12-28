@@ -3,7 +3,8 @@ import { parseRuntimeRelayEndpoint } from '../pairing/runtime-relay-endpoint'
 import { RemoteRuntimeClientError } from '../remote-runtime-client-error'
 import { errorMessage } from '../../errors/error-message'
 import type { RelayClientPlatform } from '../relay/client/relay-client-platform'
-import { RelayE2eeLink } from '../relay/client/relay-e2ee-link'
+import type { ShareDirect } from '../../apimes/link-path/share-path-client'
+import { openShareLink, type ShareDirectLink } from '../relay/client/share-direct-link'
 import {
   keepRelayResumeCredential,
   type SharedHostLinkEntry
@@ -20,6 +21,7 @@ import {
   type RelayRuntimeDial
 } from './remote-runtime-relay-dial-memory'
 import type {
+  AuthenticatedRuntimeChannel,
   AuthenticatedRuntimeChannelEvents,
   AuthenticatedRuntimeChannelOpener,
   ChannelClose
@@ -48,6 +50,8 @@ export function relayRuntimeChannelOpener(
     clientCapabilities: readonly string[]
     randomBytes: (length: number) => Uint8Array
     newId: () => string
+    /** For a shared agent's host: how to reach it without the relay while it lets us. */
+    direct?: ShareDirect
     /** Kept by the host's control connection across dials; a fresh one per dial otherwise. */
     memory?: RelayRuntimeDialMemory
     /** The director lookup; tests reach a stand-in. */
@@ -90,10 +94,10 @@ function openRelayRuntimeChannel(
   entry: SharedHostLinkEntry,
   dial: RelayRuntimeDial,
   events: AuthenticatedRuntimeChannelEvents
-) {
+): AuthenticatedRuntimeChannel {
   let state: 'connecting' | 'open' | 'closed' = 'connecting'
   let ready = false
-  let link: RelayE2eeLink | null = null
+  let link: ShareDirectLink | null = null
   let cancelHold = (): void => {}
   // Settles the dial in flight: the cell admitted it (hello), or refused or dropped it first.
   let settleDial: ((result: { ok: true } | { ok: false; error: Error }) => void) | null = null
@@ -162,110 +166,113 @@ function openRelayRuntimeChannel(
     end(relayRefusedForRoom(error) ? memory.hostFull.error() : clientError, close)
   }
   const openLink = (relay: { cellUrl: string; relayHostId: string }) =>
-    new RelayE2eeLink({
-      platform: sockets.platform,
-      endpoint: { cellUrl: relay.cellUrl, relayHostId: relay.relayHostId },
-      ...(dial.kind === 'invite'
-        ? { credential: dial.inviteToken, expectedCredentialKind: 'invite' as const }
-        : { credential: dial.token, expectedCredentialKind: 'resume' as const }),
-      authCredential: connection.credential,
-      clientCapabilities: config.clientCapabilities,
-      // Token auth over Relay carries capabilities, as a direct socket's does.
-      v2TokenCapabilities: true,
-      desktopPublicKeyB64: connection.hostPublicKeyB64,
-      onOpen: () => {
-        state = 'open'
-        events.onTransportOpen()
-      },
-      onHello: (hello) => {
-        // It let this dial in, whichever credential it took.
-        memory.hostFull.clear()
-        if (
-          dial.kind === 'resume' &&
-          (hello.credentialKind !== 'resume' || hello.acceptedCredentialVersion !== dial.version)
-        ) {
-          // Never dialed again: Relay holds another credential for this computer.
-          const current = config.store.entry()
-          if (current) {
-            config.store.save(withoutRefusedDial(current, dial))
-          }
-          end(
-            new RemoteRuntimeClientError(
-              'relay_credential_mismatch',
-              'Relay resumed another credential.'
-            )
-          )
-          return
-        }
-        takeDial()?.({ ok: true })
-        events.onAuthenticating()
-      },
-      onAuthenticated: () => {
-        memory.noteConnected()
-        events.onAnswer()
-        // Invite, or an install that may have committed: install (idempotent per reqId) before
-        // anything else. Resume: renew alongside.
-        const mode = dial.kind === 'resume' ? 'renew' : 'install'
-        const kept = keepRelayResumeCredential(calls.port, mode, liveStore, 'runtime')
-        void kept.then(
-          (stored) => stored && state !== 'closed' && events.onCredentialKept?.(),
-          () => {}
-        )
-        const becomeReady = (): void => {
-          if (state !== 'closed' && !ready) {
-            ready = true
-            events.onAuthenticated()
-          }
-        }
-        if (mode === 'renew') {
-          becomeReady()
-          // Like the share link: a failed renewal is logged; the next dial confirms again.
-          void kept.catch((error: unknown) => {
-            if (state !== 'closed') {
-              console.warn('[remote-runtime] Relay resume renewal failed', errorMessage(error))
+    openShareLink(
+      {
+        platform: sockets.platform,
+        endpoint: { cellUrl: relay.cellUrl, relayHostId: relay.relayHostId },
+        ...(dial.kind === 'invite'
+          ? { credential: dial.inviteToken, expectedCredentialKind: 'invite' as const }
+          : { credential: dial.token, expectedCredentialKind: 'resume' as const }),
+        authCredential: connection.credential,
+        clientCapabilities: config.clientCapabilities,
+        // Token auth over Relay carries capabilities, as a direct socket's does.
+        v2TokenCapabilities: true,
+        desktopPublicKeyB64: connection.hostPublicKeyB64,
+        onOpen: () => {
+          state = 'open'
+          events.onTransportOpen()
+        },
+        onHello: (hello) => {
+          // It let this dial in, whichever credential it took.
+          memory.hostFull.clear()
+          if (
+            dial.kind === 'resume' &&
+            (hello.credentialKind !== 'resume' || hello.acceptedCredentialVersion !== dial.version)
+          ) {
+            // Never dialed again: Relay holds another credential for this computer.
+            const current = config.store.entry()
+            if (current) {
+              config.store.save(withoutRefusedDial(current, dial))
             }
-          })
-          return
-        }
-        void kept.then(becomeReady, (error: unknown) => {
-          // Admitted, yet the host can't confirm the install: drop it rather than redial it forever.
-          const current = dial.kind === 'pending-resume' ? config.store.entry() : undefined
-          if (current && state !== 'closed') {
-            config.store.save(withoutRefusedDial(current, dial))
-          }
-          end(
-            new RemoteRuntimeClientError(
-              'relay_credential_install_failed',
-              `Could not keep this server's Relay pairing: ${errorMessage(error)}`
+            end(
+              new RemoteRuntimeClientError(
+                'relay_credential_mismatch',
+                'Relay resumed another credential.'
+              )
             )
+            return
+          }
+          takeDial()?.({ ok: true })
+          events.onAuthenticating()
+        },
+        onAuthenticated: () => {
+          memory.noteConnected()
+          events.onAnswer()
+          // Invite, or an install that may have committed: install (idempotent per reqId) before
+          // anything else. Resume: renew alongside.
+          const mode = dial.kind === 'resume' ? 'renew' : 'install'
+          const kept = keepRelayResumeCredential(calls.port, mode, liveStore, 'runtime')
+          void kept.then(
+            (stored) => stored && state !== 'closed' && events.onCredentialKept?.(),
+            () => {}
           )
-        })
-      },
-      onText: (plaintext) => {
-        events.onAnswer()
-        events.onActivity?.()
-        if (!calls.answer(plaintext) && ready) {
-          events.onText(plaintext)
+          const becomeReady = (): void => {
+            if (state !== 'closed' && !ready) {
+              ready = true
+              events.onAuthenticated()
+            }
+          }
+          if (mode === 'renew') {
+            becomeReady()
+            // Like the share link: a failed renewal is logged; the next dial confirms again.
+            void kept.catch((error: unknown) => {
+              if (state !== 'closed') {
+                console.warn('[remote-runtime] Relay resume renewal failed', errorMessage(error))
+              }
+            })
+            return
+          }
+          void kept.then(becomeReady, (error: unknown) => {
+            // Admitted, yet the host can't confirm the install: drop it rather than redial it forever.
+            const current = dial.kind === 'pending-resume' ? config.store.entry() : undefined
+            if (current && state !== 'closed') {
+              config.store.save(withoutRefusedDial(current, dial))
+            }
+            end(
+              new RemoteRuntimeClientError(
+                'relay_credential_install_failed',
+                `Could not keep this server's Relay pairing: ${errorMessage(error)}`
+              )
+            )
+          })
+        },
+        onText: (plaintext) => {
+          events.onAnswer()
+          events.onActivity?.()
+          if (!calls.answer(plaintext) && ready) {
+            events.onText(plaintext)
+          }
+        },
+        onBinary: (plaintext) => {
+          events.onAnswer()
+          events.onActivity?.()
+          if (ready) {
+            events.onBinary(plaintext)
+          }
+        },
+        onError: (error) => {
+          // Each dial's own outcome: a director lookup failing after a 4404 keeps the 4404's hold.
+          memory.noteDialFailed(error, dialedKind)
+          const settle = takeDial()
+          if (settle) {
+            settle({ ok: false, error })
+            return
+          }
+          fail(error)
         }
       },
-      onBinary: (plaintext) => {
-        events.onAnswer()
-        events.onActivity?.()
-        if (ready) {
-          events.onBinary(plaintext)
-        }
-      },
-      onError: (error) => {
-        // Each dial's own outcome: a director lookup failing after a 4404 keeps the 4404's hold.
-        memory.noteDialFailed(error, dialedKind)
-        const settle = takeDial()
-        if (settle) {
-          settle({ ok: false, error })
-          return
-        }
-        fail(error)
-      }
-    })
+      config.direct
+    )
   const dialOnce = () =>
     new Promise<{ ok: true } | { ok: false; error: Error }>((resolve) => {
       if (state === 'closed') {
@@ -301,6 +308,7 @@ function openRelayRuntimeChannel(
     sendBinary: (plaintext: Uint8Array<ArrayBufferLike>) =>
       ready && (link?.sendBinary(plaintext) ?? false),
     backlogBytes: () => link?.backlogBytes() ?? 0,
+    retireRequest: (id) => link?.retire?.(id),
     close: shut
   }
 }

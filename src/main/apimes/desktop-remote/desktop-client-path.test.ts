@@ -2,8 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { DesktopLinkLog } from './desktop-link-log'
 import { clientPath } from './desktop-client-path'
-import { DesktopDelivery } from './desktop-delivery'
-import { DesktopPath, resumeSecret, type Carrier } from './desktop-path'
+import { DesktopDelivery } from '#shared/apimes/link-path/desktop-delivery'
+import { DesktopPath, resumeSecret, type Carrier } from '#shared/apimes/link-path/desktop-path'
 
 const mocks = vi.hoisted(() => ({
   selectDirect: vi.fn(),
@@ -14,7 +14,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('./desktop-direct', () => ({ selectDirect: mocks.selectDirect }))
 vi.mock('./desktop-peer', () => ({ dialPeer: mocks.dialPeer }))
 vi.mock('./desktop-authenticate', () => ({ authenticate: mocks.authenticate }))
-vi.mock('./desktop-link-features', () => ({ desktopFeature: () => true }))
+vi.mock('#shared/apimes/link-path/desktop-link-features', () => ({
+  desktopFeature: () => true
+}))
 vi.mock('./desktop-routes', () => ({ discoverRoutes: () => ({ addresses: [] }) }))
 vi.mock('./desktop-path-signaling', () => ({
   pathSignaling: () => ({ close: () => {}, request: mocks.request })

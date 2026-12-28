@@ -1,7 +1,7 @@
-import { timingSafeEqual } from 'node:crypto'
+import { base64Url, fromBase64Url, sameText } from './link-bytes'
 import { mac } from './desktop-path-proof'
 export { leasedPathId, resumeSecret, validSecret } from './desktop-path-proof'
-import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
+import type { DesktopRoute } from '../desktop-remote'
 import type { DesktopDelivery } from './desktop-delivery'
 import { DesktopPathWindow } from './desktop-path-window'
 import { DesktopPathHeartbeat } from './desktop-path-heartbeat'
@@ -12,9 +12,9 @@ export type { Carrier } from './desktop-path-types'
 type ActiveMessage = Parameters<DesktopDelivery['receive']>[0] & { type?: string; id?: string }
 export class DesktopPath {
   private epoch = 0
-  private key: Buffer
+  private key: Uint8Array
   private draining?: Carrier
-  private drainTimeout?: NodeJS.Timeout
+  private drainTimeout?: ReturnType<typeof setTimeout>
   private releaseOld() {
     clearTimeout(this.drainTimeout)
     const old = this.draining
@@ -23,8 +23,8 @@ export class DesktopPath {
   }
   private current?: Carrier
   private pending?: Candidate
-  private uncertain?: { epoch: number; key: Buffer }
-  private expiry?: NodeJS.Timeout
+  private uncertain?: { epoch: number; key: Uint8Array }
+  private expiry?: ReturnType<typeof setTimeout>
   readonly heartbeat: DesktopPathHeartbeat
   private window?: DesktopPathWindow
   private closed = false
@@ -36,7 +36,7 @@ export class DesktopPath {
     readonly delivery: DesktopDelivery,
     private hooks: Hooks
   ) {
-    this.key = Buffer.from(secret, 'base64url')
+    this.key = fromBase64Url(secret)
     this.heartbeat = new DesktopPathHeartbeat(
       hooks.suspect,
       () => hooks.recovered?.(),
@@ -56,10 +56,10 @@ export class DesktopPath {
   get recovering() {
     return !!this.expiry
   }
-  private derive(path: Carrier, epoch: number, key: Buffer) {
+  private derive(path: Carrier, epoch: number, key: Uint8Array) {
     return mac(key, this.context, path.transcript, path.route, epoch)
   }
-  private candidate(path: Carrier, epoch: number, key: Buffer) {
+  private candidate(path: Carrier, epoch: number, key: Uint8Array) {
     if (this.closed || this.pending || !path.transcript || !this.hooks.online()) {
       throw new Error('invalid_candidate')
     }
@@ -75,8 +75,8 @@ export class DesktopPath {
       JSON.stringify({
         type: 'bind',
         epoch,
-        proof: mac(key, 'device').toString('base64url'),
-        alternate: alternate && mac(alternate, 'device').toString('base64url')
+        proof: base64Url(mac(key, 'device')),
+        alternate: alternate && base64Url(mac(alternate, 'device'))
       })
     )
   }
@@ -102,13 +102,8 @@ export class DesktopPath {
         return path.send(JSON.stringify({ type: 'checked', id: msg.id }))
       }
       const { epoch, proof, type, cursor } = msg
-      const check = (key: Buffer, action: string, signature: unknown) => {
-        const expected = mac(key, action).toString('base64url')
-        return (
-          typeof signature === 'string' &&
-          signature.length === expected.length &&
-          timingSafeEqual(Buffer.from(expected), Buffer.from(signature))
-        )
+      const check = (key: Uint8Array, action: string, signature: unknown) => {
+        return typeof signature === 'string' && sameText(base64Url(mac(key, action)), signature)
       }
       if (!this.hooks.online() || !Number.isSafeInteger(epoch) || epoch <= this.epoch) {
         throw new Error('stale')
@@ -119,9 +114,7 @@ export class DesktopPath {
           throw new Error('proof')
         }
         this.candidate(path, epoch, key)
-        path.send(
-          JSON.stringify({ type: 'ready', epoch, proof: mac(key, 'host').toString('base64url') })
-        )
+        path.send(JSON.stringify({ type: 'ready', epoch, proof: base64Url(mac(key, 'host')) }))
         return
       }
       const pending = this.pending

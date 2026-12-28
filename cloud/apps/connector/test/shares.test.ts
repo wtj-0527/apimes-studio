@@ -384,3 +384,33 @@ it('reads an email outside ASCII as not verified', async () => {
     t.close()
   }
 })
+
+it('permits a direct route only for a share its own host still has, from the live answer', async () => {
+  const t = await shared()
+  const permits = async (token = t.host) =>
+    (await t.call(token, 'POST', '/v1/shares/permits', { v: 1, shareIds: ['share-1', 'gone'] })).body.shares
+  const share = { shareId: 'share-1', direct: true, guestActive: true }
+  try {
+    await t.hello()
+    expect(await permits()).toEqual([])
+    await t.mine()
+    expect(await permits()).toEqual([share])
+    // Neither the teammate nor another of the owner's computers can ask for it.
+    expect(await permits(t.ann)).toEqual([])
+    const other = await t.sign({ ...owner, id: '10' }, 'connector', machine(5))
+    expect(await permits(other)).toEqual([])
+    t.state.direct = false
+    expect(await permits()).toEqual([{ ...share, direct: false }])
+    t.state.direct = true
+    t.state.disabled = ['8']
+    expect(await permits()).toEqual([{ ...share, direct: false, guestActive: false }])
+    t.state.disabled = []
+    await t.call(t.ann, 'POST', '/v1/shares/share-1/decline', { v: 1 })
+    expect(await permits()).toEqual([{ ...share, direct: false }])
+    t.state.up = false
+    const down = await t.call(t.host, 'POST', '/v1/shares/permits', { v: 1, shareIds: ['share-1'] })
+    expect(down.status).toBe(503)
+  } finally {
+    t.close()
+  }
+})

@@ -1,6 +1,7 @@
 import type { SessionSocket } from '../mobile/peer-session'
 import { sharedHostOneLinkOn } from '../../../bots/team-share/shared-host-one-link-switch'
 import { MobileSocketWiring, type AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
+import type { MobileSocketWiringOptions } from '../mobile/mobile-socket-transport'
 import { UnpairedDeviceAuthThrottle } from '../mobile/unpaired-device-auth-throttle'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 import type { ClientAdmission } from './client-admission'
@@ -13,6 +14,7 @@ import { RuntimeClientConnectionLog } from './runtime-rpc-client-connection-log'
 type ClientSocketsHost = {
   admission: Pick<ClientAdmission, 'trackSocketRequest'>
   events: () => Pick<ClientSocketEvents, 'ready' | 'paired' | 'released' | 'deviceLeft'>
+  shareDirect: () => MobileSocketWiringOptions['shareDirect']
   answerText: (
     socket: AuthenticatedMobileSocket,
     plaintext: string,
@@ -89,6 +91,7 @@ export class ClientSockets {
       ...(botShareDevices ? { botShareDevices } : {}),
       e2eeKeypair,
       takesLanes: sharedHostOneLinkOn,
+      shareDirect: this.host.shareDirect(),
       onText: (socket, plaintext, reply, sendBinary) => {
         void this.host.admission.trackSocketRequest(socket, plaintext, reply, () =>
           this.host.answerText(socket, plaintext, reply, sendBinary)

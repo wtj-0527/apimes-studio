@@ -18,6 +18,9 @@ export class DesktopSession {
   protected get preferences() {
     return readPreferences(this.api.local.routes)
   }
+  get allowsPeer() {
+    return this.preferences.peer
+  }
   protected first = new Map<string, FirstConnection>()
   protected startFirst(g: Grant) {
     const id = g.grantId

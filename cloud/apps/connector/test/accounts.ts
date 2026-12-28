@@ -22,7 +22,7 @@ export async function accounts() {
   const db = new Outbox(':memory:')
   const tokens = new Map<string, { session: Session; tokenUse: string }>()
   const sessions = new Map<string, Session>()
-  const state = { up: true, asked: 0, sharing: true, phones: true }
+  const state = { up: true, asked: 0, sharing: true, phones: true, direct: true, disabled: [] as string[] }
   const isLive = (session: Session | undefined) =>
     session !== undefined && !session.ended && (session.kind === 'desktop' || state.phones)
   const request: typeof fetch = async (_url, init) => {
@@ -37,6 +37,15 @@ export async function accounts() {
         return Response.json({ error: 'invalid_request' }, { status: 400 })
       }
       return Response.json({ ended: ids.filter((id) => !isLive(sessions.get(id))) })
+    }
+    if (q.shareOwner) {
+      if (q.token !== undefined || !Array.isArray(q.accountIds)) {
+        return Response.json({ error: 'invalid_request' }, { status: 400 })
+      }
+      const ids: string[] = q.accountIds
+      const inactive = ids.filter((id) => state.disabled.includes(id))
+      const on = state.direct && !state.disabled.includes(q.shareOwner)
+      return Response.json({ direct: on ? ids.filter((id) => !inactive.includes(id)) : [], inactive })
     }
     const found = tokens.get(q.token)
     if (!found || !isLive(found.session)) {

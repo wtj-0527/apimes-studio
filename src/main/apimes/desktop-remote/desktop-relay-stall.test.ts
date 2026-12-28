@@ -1,8 +1,8 @@
 import type WebSocket from 'ws'
 import { afterEach, expect, it, vi } from 'vitest'
-import { socketCarrier } from './desktop-carrier'
-import { DesktopDelivery } from './desktop-delivery'
-import { DesktopPath, resumeSecret, type Carrier } from './desktop-path'
+import { socketCarrier } from '#shared/apimes/link-path/desktop-carrier'
+import { DesktopDelivery } from '#shared/apimes/link-path/desktop-delivery'
+import { DesktopPath, resumeSecret, type Carrier } from '#shared/apimes/link-path/desktop-path'
 import { DesktopRelayLanes } from './desktop-relay-lanes'
 
 type End = {

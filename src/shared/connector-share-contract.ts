@@ -190,6 +190,19 @@ export const ConnectorShareDeclineSchema = lazyZodSchema(() =>
   z.object({ status: z.literal('declined') })
 )
 
+// POST `${shares}/permits`: which of this host's shares may be reached without the relay now.
+export const SHARE_PERMITS_PATH = `${CONNECTOR_PATHS.shares}/permits`
+export const MAX_SHARE_PERMITS = 100
+export const ConnectorSharePermitsSchema = lazyZodSchema(() =>
+  z.object({
+    v: z.literal(1),
+    shares: z.array(
+      z.object({ shareId: BotShareIdSchema, direct: z.boolean(), guestActive: z.boolean() })
+    )
+  })
+)
+export type ConnectorSharePermits = z.infer<typeof ConnectorSharePermitsSchema>
+
 export function sharePath(shareId: string, tail: 'accept' | 'decline' | 'messages'): string {
   return `${CONNECTOR_PATHS.shares}/${encodeURIComponent(shareId)}/${tail}`
 }

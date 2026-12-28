@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto'
+import { sha256 } from '@noble/hashes/sha256'
+import { base64, utf8 } from './link-bytes'
 export type OperationBody = string | Uint8Array
 export function operationId(body: OperationBody) {
   if (typeof body !== 'string') {
@@ -42,7 +43,7 @@ export class DesktopOperations {
     if (!id) {
       return true
     }
-    const digest = createHash('sha256').update(body).digest('hex')
+    const digest = base64(sha256(utf8(body)))
     const old = this.summaries.get(id)
     if (old && old.digest !== digest) {
       throw new Error('operation_conflict')

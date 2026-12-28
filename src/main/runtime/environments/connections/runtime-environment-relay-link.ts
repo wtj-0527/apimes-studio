@@ -33,6 +33,8 @@ import {
   type SharedHostLinkMember
 } from '../../../../shared/remote-runtime/control/shared-host-links'
 import { isRuntimeEnvironmentManuallyDisconnected } from '../connectivity/runtime-environment-manual-disconnect'
+import type { ShareDirect } from '#shared/apimes/link-path/share-path-client'
+import { sharedHostDirect } from '../../../bots/shared-with-me/shared-host-routes'
 import { sharedHostOneLinkOn } from '../../../bots/team-share/shared-host-one-link-switch'
 import { pairedRuntimeConnectionIdentity } from '../../../../shared/remote-runtime/pairing/paired-runtime-connection'
 
@@ -61,7 +63,8 @@ export function relayControlChannelOpener(
   // A shared agent's host keeps its Relay credentials with its share; a test pairing, here.
   sharedHostRelay?: RuntimeRelayCredentialStore,
   // Shares of one host use one link between them.
-  member?: SharedHostLinkMember
+  member?: SharedHostLinkMember,
+  direct?: ShareDirect
 ): ((clientCapabilities: readonly string[]) => AuthenticatedRuntimeChannelOpener) | null {
   if (!isRuntimeRelayEndpoint(connection.endpoint)) {
     return null
@@ -83,7 +86,9 @@ export function relayControlChannelOpener(
       clientCapabilities,
       randomBytes: (length) => new Uint8Array(randomBytes(length)),
       newId: randomUUID,
-      memory
+      memory,
+      // Lanes are on the relay link itself, so a host reached by them stays on it.
+      direct: direct && !sharedHostOneLinkOn() ? direct : undefined
     })
     const own: AuthenticatedRuntimeChannelOpener = (events) => {
       if (!allowed()) {
@@ -188,7 +193,8 @@ export function controlLinkOptions(
     memory,
     platform,
     relay,
-    member
+    member,
+    relay ? sharedHostDirect(environmentId) : undefined
   )
   if (openChannel) {
     dialMemories.set(environmentId, memory)

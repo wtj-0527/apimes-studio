@@ -8,8 +8,8 @@ const drainTicks = 5
 // end sent since, keeps the link.
 export class NetworkProbe {
   private id?: string
-  private timer?: NodeJS.Timeout
-  private drain?: NodeJS.Timeout
+  private timer?: ReturnType<typeof setTimeout>
+  private drain?: ReturnType<typeof setTimeout>
   private drained = false
   constructor(private lost: () => void) {}
   start(send: (id: string) => void) {

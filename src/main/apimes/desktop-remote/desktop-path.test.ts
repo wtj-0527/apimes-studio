@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { DesktopPath, resumeSecret, type Carrier } from './desktop-path'
-import { DesktopDelivery } from './desktop-delivery'
+import { DesktopPath, resumeSecret, type Carrier } from '#shared/apimes/link-path/desktop-path'
+import { DesktopDelivery } from '#shared/apimes/link-path/desktop-delivery'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 const dispose = new Set<DesktopPath>()
 afterEach(() => {

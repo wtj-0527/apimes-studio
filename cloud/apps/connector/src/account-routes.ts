@@ -5,7 +5,8 @@ import { z } from 'zod'
 import {
   CONNECTOR_PATHS,
   CONNECTOR_WAKE_TOKEN_AUDIENCE,
-  CONNECTOR_WAKE_TOKEN_PURPOSE
+  CONNECTOR_WAKE_TOKEN_PURPOSE,
+  ConnectorSharePermitsRequestSchema
 } from '@apimes-cloud/connector-contract'
 import { COMPUTERS_ROOT, type Computers } from './computers.js'
 import { addressOf, bearer, body, type Quota } from './http-request.js'
@@ -152,6 +153,21 @@ export function accountRoutes(context: Context) {
     }
     if (!who.flags[SHARING_FLAG]) {
       return send(404)
+    }
+    if (claims && method === 'POST' && url.pathname === `${CONNECTOR_PATHS.shares}/permits`) {
+      const { shareIds } = ConnectorSharePermitsRequestSchema.parse(await body(req))
+      const found = shares.permitted([claims.sub, claims.mid], shareIds)
+      const access = found.length
+        ? await sessions.shareAccess(who.userId, [...new Set(found.map(({ guest }) => guest))])
+        : { direct: [], inactive: [] }
+      return send(200, {
+        v: 1,
+        shares: found.map(({ shareId, guest, on }) => ({
+          shareId,
+          direct: on && access.direct.includes(guest),
+          guestActive: !access.inactive.includes(guest)
+        }))
+      })
     }
     const guest: Guest = { account: who.userId, email: who.verifiedEmail, name: who.displayName }
     if (!read) {

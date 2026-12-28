@@ -36,6 +36,16 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
     const { answerPeer } = await import('./electron-peer-session')
     return answerPeer(offer, attach, attempt)
   }
+  readonly share: P2pDiagnosticsPort['share'] = {
+    answer: async (offer, attach) => {
+      const { answerSharePeer } = await import('./electron-share-peer')
+      return answerSharePeer(offer, attach)
+    },
+    dial: async (...args) => {
+      const { dialSharePeer } = await import('./electron-share-peer')
+      return dialSharePeer(...args)
+    }
+  }
   // One test per phone: a new one from the same phone replaces its last.
   private readonly byDevice = new Map<string, ActiveSession>()
 

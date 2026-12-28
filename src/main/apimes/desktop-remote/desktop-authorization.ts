@@ -1,4 +1,4 @@
-import { desktopFeature } from './desktop-link-features'
+import { desktopFeature } from '#shared/apimes/link-path/desktop-link-features'
 import { randomUUID } from 'node:crypto'
 import { waitForPromiseWithSignal } from '../../../shared/concurrency/abort-signal-reason'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'

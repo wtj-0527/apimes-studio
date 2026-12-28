@@ -3,7 +3,7 @@ import { expect, vi, type Mock } from 'vitest'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { clientPath } from './desktop-client-path'
 import { hostPath } from './desktop-host-path'
-import { resumeSecret } from './desktop-path'
+import { resumeSecret } from '#shared/apimes/link-path/desktop-path'
 
 type Lane = {
   text: (value: string, reply: (raw: string) => void) => void

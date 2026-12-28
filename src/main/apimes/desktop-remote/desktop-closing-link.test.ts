@@ -5,7 +5,7 @@ import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { DesktopLinkLog } from './desktop-link-log'
 import { clientPath } from './desktop-client-path'
 import { hostPath } from './desktop-host-path'
-import { resumeSecret } from './desktop-path'
+import { resumeSecret } from '#shared/apimes/link-path/desktop-path'
 
 const dialCandidate = vi.hoisted(() => vi.fn())
 vi.mock('./desktop-candidate-dial', () => ({ dialCandidate }))

@@ -1,5 +1,6 @@
 // The agents other people shared with this Orca account, as main publishes them to the window: each is
 // a host the app reaches over Orca Relay by its own environment id.
+import type { DesktopRoute } from '../../apimes/desktop-remote'
 import type { SharedHostLink } from '../../remote-runtime/relay/client/shared-host-relay-link'
 import type { AgentCard } from '../sharing/agent-card-contract'
 
@@ -35,6 +36,8 @@ export type SharedBotHostView = {
    *  a computer that names it. */
   accountId?: string
   link: SharedBotHostLink
+  /** How messages travel while it is live. Absent: not live, or an older main. */
+  route?: DesktopRoute
   /** Accepted here and not live yet, while its one share-list read that waits for the host's offer,
    *  and that offer's dial, are out: it reads as connecting rather than away. Absent from an older main. */
   accepting?: boolean
@@ -71,7 +74,7 @@ export function sharedBotHostView(
     | 'agentCard'
     | 'botPurpose'
   >,
-  reach: Pick<SharedBotHostView, 'link' | 'accepting' | 'hostFull' | 'holds' | 'held'>
+  reach: Pick<SharedBotHostView, 'link' | 'route' | 'accepting' | 'hostFull' | 'holds' | 'held'>
 ): SharedBotHostView {
   const { environmentId, shareId, botId, botName, ownerName, accountId } = share
   const { placedAt, sidebarOrder, agentCard, botPurpose } = share

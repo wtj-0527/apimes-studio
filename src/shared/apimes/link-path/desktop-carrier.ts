@@ -1,4 +1,4 @@
-import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
+import type { DesktopRoute } from '../desktop-remote'
 import { CarrierClosed, type Carrier } from './desktop-path-types'
 
 type Link = { readyState: number; bufferedAmount: number; close: () => void }

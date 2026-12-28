@@ -1,4 +1,4 @@
-import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
+import type { DesktopRoute } from '../desktop-remote'
 export class CarrierClosed extends Error {
   constructor() {
     super('closed')
@@ -21,4 +21,9 @@ export type Hooks = {
   suspect: () => void
   recovered?: () => void
 }
-export type Candidate = { path: Carrier; epoch: number; key: Buffer; timer: NodeJS.Timeout }
+export type Candidate = {
+  path: Carrier
+  epoch: number
+  key: Uint8Array
+  timer: ReturnType<typeof setTimeout>
+}

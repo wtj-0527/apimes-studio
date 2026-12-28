@@ -2,6 +2,7 @@ import type { DeviceEntry } from '../server/pairing/device-entry'
 import type { DeviceRegistry } from '../server/pairing/device-registry'
 import type { BotShareDeviceStore, BotShareGrant } from '../server/pairing/bot-share-device-store'
 import type { E2EEKeypair } from '../server/pairing/e2ee-keypair'
+import type { ShareDirectPermits } from '../../../bots/team-share/share-direct-permits'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 // What carries a device's socket, and what the wiring keeps of one that signed in.
 import type { SessionSocket } from './peer-session'
@@ -20,7 +21,11 @@ export type LaneCarrier = {
 }
 
 export type MobileSocketTransportMetadata =
-  | (DirectSocketSource & { peerDeviceId?: string })
+  | (DirectSocketSource & {
+      peerDeviceId?: string
+      /** Set for a share's direct route: once signed in it only carries that share's own connection. */
+      carry?: CarrySocket
+    })
   | {
       transport: 'relay'
       relayHostId: string
@@ -30,6 +35,12 @@ export type MobileSocketTransportMetadata =
       /** Set for a lane of another share's link (relay-link-lanes.ts). */
       carrier?: LaneCarrier
     }
+
+export type SocketCarriage = {
+  text: (value: string, reply: (value: string) => void) => void
+  close: () => void
+}
+export type CarrySocket = (socket: AuthenticatedMobileSocket) => SocketCarriage
 
 export type MobileSocketTransport = {
   onMessage(
@@ -65,6 +76,8 @@ export type MobileSocketWiringOptions = {
   e2eeKeypair: E2EEKeypair
   /** Whether a teammate's link may carry their other shares, read at each lane; absent, none may. */
   takesLanes?: () => boolean
+  /** Absent, teammates' connections stay on the relay. */
+  shareDirect?: Pick<ShareDirectPermits, 'permitted' | 'follow'>
   onText: (
     socket: AuthenticatedMobileSocket,
     plaintext: string,

@@ -7,6 +7,9 @@ export const desktopLinks: {
   /** True once this account's saved grants are loaded and none is for this computer. */
   ungranted?: (environmentId: string, hostKey: string) => boolean
   checkProxy?: () => void
+  /** False while P2P is off among the routes the user allows here. */
+  allowsPeer?: () => boolean
+  peerSwitched: Set<() => void>
   networkChanged?: () => void
   retryScheduled?: (id: string) => void
   shutdown?: () => void
@@ -16,7 +19,7 @@ export const desktopLinks: {
     hostKey: string,
     caps: readonly string[]
   ) => AuthenticatedRuntimeChannelOpener | undefined
-} = {}
+} = { peerSwitched: new Set() }
 export function desktopChannel(
   environmentId: string,
   key: string,

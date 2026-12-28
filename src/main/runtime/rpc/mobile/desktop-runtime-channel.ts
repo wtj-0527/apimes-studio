@@ -98,7 +98,9 @@ export class DesktopRuntimeChannels {
     )
   }
   open(socket: AuthenticatedMobileSocket) {
-    const handler = this.handlers.get(socket.device.deviceId)
+    const { transport } = socket
+    const carry = transport.transport === 'direct' ? transport.carry : undefined
+    const handler = carry ?? this.handlers.get(socket.device.deviceId)
     if (!handler) {
       return false
     }

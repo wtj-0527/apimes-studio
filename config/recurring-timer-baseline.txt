@@ -91,5 +91,6 @@
 1 src/renderer/src/lib/window-activity/window-visibility-interval.ts
 1 src/renderer/src/runtime/hosts/wsl/wsl-refused-read-watch.ts
 1 src/shared/agent-hook-listener/presence/tmux-agent-hook-owner.ts
+1 src/shared/apimes/link-path/share-path.ts # why: a heartbeat on the relay link that proves it still vouches for a direct route; runs only while one is in use
 1 src/shared/remote-runtime/control/remote-runtime-shared-control-app-heartbeat.ts
 1 src/shared/remote-runtime/remote-runtime-socket-liveness.ts
