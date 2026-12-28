@@ -163,8 +163,10 @@ export const VERIFY_CHECKS = [
       'src/renderer/',
       'src/shared/',
       LOCALES,
+      'mobile/src/i18n/',
       'config/scripts/verify-localization-catalog',
-      'config/scripts/localization/catalog-validation/verify-localization-catalog'
+      'config/scripts/localization/catalog-validation/verify-localization-catalog',
+      'config/scripts/localization/catalog-validation/verify-apimes-locale-fill'
     ]
   },
   {
