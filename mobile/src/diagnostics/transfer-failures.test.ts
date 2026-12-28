@@ -1,16 +1,21 @@
 import { expect, it, vi } from 'vitest'
+import { recordDocumentOpenFault } from './document-open-fault-log'
 import {
   clipboardReport,
   launchFailureType,
   traceTransfer,
   appendTransferFailures
 } from './transfer-failures'
-const store = vi.hoisted(() => ({ raw: '' }))
+const store = vi.hoisted(() => ({ raw: '', opens: '' }))
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
-    getItem: async () => store.raw,
-    setItem: async (_: string, value: string) => {
-      store.raw = value
+    getItem: async (key: string) => (key.includes('documentOpenFaults') ? store.opens : store.raw),
+    setItem: async (key: string, value: string) => {
+      if (key.includes('documentOpenFaults')) {
+        store.opens = value
+      } else {
+        store.raw = value
+      }
     }
   }
 }))
@@ -67,6 +72,26 @@ it('copies structured evidence without connection names, messages or details', a
   expect(report).toContain('sdk36 vivo fm500 vivo_folder:failed,documents_ui:started left')
   expect(report).toContain('notification custom sdk36 vivo documents_ui:none unknown')
   expect(report).not.toContain('private')
+})
+
+it('copies what the failed preview showed, and drops a record that holds a file name', async () => {
+  store.raw = ''
+  const fault = {
+    at: 1798300000000,
+    code: 'native_verb_failed',
+    step: 'read',
+    cause: 'ZodError',
+    route: 'lan',
+    app: '0.0.7 (5)',
+    desktop: '0.0.7-nightly.392',
+    page: '1a2b3c4d'
+  } as const
+  await recordDocumentOpenFault(fault)
+  expect(await appendTransferFailures('')).toContain(
+    '1798300000000 · native_verb_failed · read/ZodError/lan · app 0.0.7 (5) · desktop 0.0.7-nightly.392 · page 1a2b3c4d'
+  )
+  store.opens = JSON.stringify([{ ...fault, code: '客户手册.pdf' }])
+  expect(await appendTransferFailures('safe')).toBe('safe')
 })
 
 it('copies the type of a refused app launch without its message', async () => {

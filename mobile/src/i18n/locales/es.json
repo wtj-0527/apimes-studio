@@ -3415,6 +3415,21 @@
     "download": {
       "cancel": "Detener la descarga de {{name}}",
       "file": "Descargar {{name}}"
+    },
+    "openFault": {
+      "page": "se detuvo en la página",
+      "request": "la app del teléfono rechazó la solicitud",
+      "bridge": "se perdió entre la página y la app del teléfono",
+      "prepare": "antes de la descarga",
+      "read": "al descargar",
+      "write": "al guardar en el teléfono",
+      "launch": "al abrir el visor",
+      "noReason": "la app del teléfono no dio ningún motivo",
+      "app": "App {{version}}",
+      "appUnknown": "La app no indicó su compilación (app antigua)",
+      "desktop": "Equipo {{version}}",
+      "desktopUnknown": "Versión del equipo desconocida",
+      "pageBuild": "Página {{version}}"
     }
   },
   "home": {

@@ -1,4 +1,5 @@
 import { AttachmentOverSizeLimitError } from '../../../../src/shared/agent-session/agent-session-attachment-paged-read'
+import type { PhoneOpenFault } from '../../diagnostics/document-open-fault'
 import { launchFailureType, traceTransfer } from '../../diagnostics/transfer-failures'
 import { MobileMediaTooLargeError } from '../../files/media/mobile-file-media-download'
 import {
@@ -9,7 +10,36 @@ import {
 import { PhoneWriteError } from '../host-file-handoff/native-host-file-handoff'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 
-export type DocumentOpenStep = 'read' | 'launch'
+export type DocumentOpenStep = Exclude<PhoneOpenFault['step'], 'write'>
+
+const CONNECTION_LOST =
+  /connection (changed|migration|closed|lost|interrupted|replaced|retry limit)|migration superseded|not connected|client (suspended|closed)|session (changed|closed|disconnected|still busy|liveness)|socket write failed|channel not ready/i
+
+// Our own plain errors, named so their message need not leave the phone.
+const CAUSES: readonly (readonly [RegExp, string])[] = [
+  [/not focused/i, 'NotInFront'],
+  [/not base64/i, 'BadBytes'],
+  [/no known type/i, 'UnknownType'],
+  [CONNECTION_LOST, 'ConnectionLost'],
+  [/timed? ?out/i, 'Timeout'],
+  [/unable to read/i, 'HostRefused'],
+  [/host changed|changed (while|during)/i, 'Changed']
+]
+
+function causeName(error: unknown, code: BridgeNativeRefusalCode): string | undefined {
+  const origin = error instanceof PhoneWriteError ? error.cause : error
+  const type = launchFailureType(origin)
+  if (type && type !== code) {
+    return type
+  }
+  const text = String(origin)
+  return (
+    CAUSES.find(([pattern]) => pattern.test(text))?.[1] ??
+    (origin instanceof Error && origin.name !== 'BridgeNativeVerbRefusedError'
+      ? origin.name
+      : undefined)
+  )
+}
 
 const TRACE_REASONS: Partial<
   Record<BridgeNativeRefusalCode, Parameters<ReturnType<typeof traceTransfer>['fail']>[0]>
@@ -43,10 +73,7 @@ function refusalCode(
   if (error instanceof PhoneWriteError) {
     return 'native_file_write_failed'
   }
-  if (
-    client?.getState() !== 'connected' ||
-    /connection (changed|migration|closed|lost)|not connected|client (suspended|closed)/i.test(text)
-  ) {
+  if (client?.getState() !== 'connected' || CONNECTION_LOST.test(text)) {
     return 'native_file_offline'
   }
   if (/timed? ?out/i.test(text)) {
@@ -67,14 +94,21 @@ export function documentOpenRefusal(
   client: RpcClient | null
 ): BridgeNativeVerbRefusedError {
   const code = refusalCode(error, step, client)
+  const route = client?.getActivePath?.()
+  const fault: PhoneOpenFault = {
+    step: error instanceof PhoneWriteError ? 'write' : step,
+    cause: causeName(error, code),
+    route
+  }
   // Leaving the page cancels the open; that is not a failure to report.
   if (!/cancelled|aborted/i.test(String(error))) {
     const trace = traceTransfer('view')
-    trace.stage(step, client?.getActivePath?.())
-    trace.fail(
-      TRACE_REASONS[code] ?? 'refused',
-      launchFailureType(error instanceof PhoneWriteError ? error.cause : error)
-    )
+    trace.stage(fault.step, route)
+    trace.fail(TRACE_REASONS[code] ?? 'refused', fault.cause, code)
   }
-  return new BridgeNativeVerbRefusedError(code, error instanceof Error ? error.message : code)
+  return new BridgeNativeVerbRefusedError(
+    code,
+    error instanceof Error ? error.message : code,
+    fault
+  )
 }

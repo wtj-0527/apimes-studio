@@ -1,7 +1,7 @@
 import { useSettingsHostOrder } from '../src/settings/use-settings-host-order'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { installedVersion } from '../src/installed-version'
+import { installedAppLabel, installedVersion } from '../src/installed-version'
 import { clipboardReport } from '../src/diagnostics/transfer-failures'
 import { Platform } from 'react-native'
 import { folderOpenLog } from '../modules/apimes-mobile-web-shell/src/index'
@@ -115,7 +115,7 @@ export default function NativeConnectionLogRoute() {
             reconnectAttempts,
             activePath,
             pendingPath,
-            appVersion: installedVersion() ?? undefined,
+            appVersion: installedAppLabel() ?? installedVersion() ?? undefined,
             folderOpens:
               Platform.OS === 'android' ? await folderOpenLog().catch(() => []) : undefined
           })

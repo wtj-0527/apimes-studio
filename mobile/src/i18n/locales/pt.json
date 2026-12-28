@@ -3415,6 +3415,21 @@
     "download": {
       "cancel": "Parar de baixar {{name}}",
       "file": "Baixar {{name}}"
+    },
+    "openFault": {
+      "page": "parou na página",
+      "request": "o app do celular recusou a solicitação",
+      "bridge": "perdido entre a página e o app do celular",
+      "prepare": "antes do download",
+      "read": "ao baixar",
+      "write": "ao salvar no celular",
+      "launch": "ao abrir o visualizador",
+      "noReason": "o app do celular não informou o motivo",
+      "app": "App {{version}}",
+      "appUnknown": "Build do app não informado (app antigo)",
+      "desktop": "Computador {{version}}",
+      "desktopUnknown": "Versão do computador desconhecida",
+      "pageBuild": "Página {{version}}"
     }
   },
   "home": {

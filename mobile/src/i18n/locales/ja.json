@@ -3328,6 +3328,21 @@
     "download": {
       "cancel": "{{name}} のダウンロードを停止",
       "file": "{{name}} をダウンロード"
+    },
+    "openFault": {
+      "page": "ページで停止",
+      "request": "スマートフォンのアプリが要求を拒否",
+      "bridge": "ページとスマートフォンのアプリの間で中断",
+      "prepare": "ダウンロード前",
+      "read": "ダウンロード中",
+      "write": "スマートフォンへの保存中",
+      "launch": "ビューアの起動中",
+      "noReason": "スマートフォンのアプリから理由の通知なし",
+      "app": "アプリ {{version}}",
+      "appUnknown": "アプリのビルド番号の通知なし（旧バージョン）",
+      "desktop": "コンピューター {{version}}",
+      "desktopUnknown": "コンピューターのバージョン不明",
+      "pageBuild": "ページ {{version}}"
     }
   },
   "home": {

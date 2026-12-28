@@ -4,6 +4,8 @@ import {
 } from './connection/connection-log-types'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as z from 'zod'
+import { installedAppLabelSchema } from './document-open-fault'
+import { documentOpenFaultLines } from './document-open-fault-log'
 import { appKey } from '../storage/app-storage-names'
 
 const key = appKey('transfer-failures-v1')
@@ -39,7 +41,8 @@ const failure = z.object({
   operation: z.enum(['pair', 'download', 'view']),
   reason: z.enum(['timeout', 'refused', 'offline', 'storage', 'interrupted', 'failed']),
   steps: z.array(z.tuple([stage, route, z.number().int().nonnegative()])).max(12),
-  cause: z.string().regex(typeName).optional()
+  cause: z.string().regex(typeName).optional(),
+  code: z.string().regex(typeName).optional()
 })
 let writes = Promise.resolve()
 async function read() {
@@ -67,9 +70,9 @@ export function traceTransfer(operation: z.infer<typeof failure>['operation']) {
         steps.shift()
       }
     },
-    fail(reason: z.infer<typeof failure>['reason'], cause?: string) {
+    fail(reason: z.infer<typeof failure>['reason'], cause?: string, code?: string) {
       finish()
-      const entry = failure.safeParse({ at: Date.now(), operation, reason, steps, cause })
+      const entry = failure.safeParse({ at: Date.now(), operation, reason, steps, cause, code })
       if (!entry.success) {
         return
       }
@@ -103,15 +106,25 @@ export function launchFailureType(error: unknown): string | undefined {
 export async function appendTransferFailures(report: string) {
   await writes
   const entries = await read().catch((): z.infer<typeof failure>[] => [])
+  const opens = await documentOpenFaultLines()
+  const shown = opens.length ? [report, '', 'Documents that did not open (ms)', ...opens] : [report]
   if (!entries.length) {
-    return report
+    return shown.join('\n')
   }
   const rows = entries.map((e) =>
-    [e.at, e.operation, e.reason, ...e.steps.map((step) => step.join('/')), e.cause ?? '']
+    [
+      e.at,
+      e.operation,
+      e.reason,
+      ...e.steps.map((step) => step.join('/')),
+      e.cause ?? '',
+      e.code ?? ''
+    ]
+      .filter((part) => part !== '')
       .join(' ')
       .trim()
   )
-  return [report, '', 'Recent failures (ms)', ...rows].join('\n')
+  return [...shown, '', 'Recent failures (ms)', ...rows].join('\n')
 }
 
 // Written by the Android module (folderLogLine); anything else in it stays out of the report.
@@ -128,7 +141,11 @@ export function clipboardReport(args: {
   folderOpens?: readonly string[]
 }) {
   const lines = ['APIMes Mobile connection diagnostics']
-  if (args.appVersion && /^\d+\.\d+\.\d+$/.test(args.appVersion)) {
+  if (
+    args.appVersion &&
+    (/^\d+\.\d+\.\d+$/.test(args.appVersion) ||
+      installedAppLabelSchema.safeParse(args.appVersion).success)
+  ) {
     lines.push(`App ${args.appVersion}`)
   }
   const state = z

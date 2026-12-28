@@ -3328,6 +3328,21 @@
     "download": {
       "cancel": "{{name}} 다운로드 중지",
       "file": "{{name}} 다운로드"
+    },
+    "openFault": {
+      "page": "페이지에서 중단됨",
+      "request": "휴대폰 앱이 요청을 거부함",
+      "bridge": "페이지와 휴대폰 앱 사이에서 끊김",
+      "prepare": "다운로드 전",
+      "read": "다운로드 중",
+      "write": "휴대폰에 저장 중",
+      "launch": "뷰어 시작 중",
+      "noReason": "휴대폰 앱이 이유를 알리지 않음",
+      "app": "앱 {{version}}",
+      "appUnknown": "앱 빌드 번호 없음(이전 버전)",
+      "desktop": "컴퓨터 {{version}}",
+      "desktopUnknown": "컴퓨터 버전 알 수 없음",
+      "pageBuild": "페이지 {{version}}"
     }
   },
   "home": {

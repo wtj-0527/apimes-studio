@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { onPageAppInactive } from '../../mobile-web-shell/bridge/page-lifecycle/bridge-app-inactive'
+import type { DocumentOpenFault } from '../../diagnostics/document-open-fault'
+import { recordDocumentOpenFault } from '../../diagnostics/document-open-fault-log'
 import {
   DocumentHostOutdatedError,
+  DocumentOpenFailedError,
   DocumentOpenRefusedError,
   type DocumentKind,
   type DocumentOpener
@@ -10,7 +13,12 @@ import {
 import { documentOpenInterruptedCopy } from '../../platform/document-viewing/document-open-failure-copy'
 import { translate } from '../../i18n/mobile-i18n'
 
-export type DocumentOpenFailure = { message: string; retryable: boolean; hostOutdated: boolean }
+export type DocumentOpenFailure = {
+  message: string
+  retryable: boolean
+  hostOutdated: boolean
+  fault?: DocumentOpenFault | null
+}
 
 export type DocumentOpenState =
   | { status: 'opening' }
@@ -109,7 +117,13 @@ export function useDocumentOpen({
         if (!pending) {
           return
         }
+        const fault = error instanceof DocumentOpenFailedError ? error.fault : null
+        // Older phone apps neither accept the record nor copy it.
+        if (fault?.app) {
+          void recordDocumentOpenFault(fault)
+        }
         const failure = {
+          fault,
           message: error instanceof Error ? error.message : openFailedCopy(kind),
           retryable: !(error instanceof DocumentOpenRefusedError),
           hostOutdated: error instanceof DocumentHostOutdatedError

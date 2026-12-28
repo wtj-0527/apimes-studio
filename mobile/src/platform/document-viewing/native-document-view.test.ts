@@ -140,6 +140,12 @@ import {
   pdfViewParamsSchema,
   readBridgeNativeVerbCall
 } from '../../mobile-web-shell/bridge/native-capabilities/bridge-native-verbs'
+import {
+  BridgeErrorCaptureSchema,
+  captureBridgeError,
+  reconstructBridgeError
+} from '../../mobile-web-shell/bridge/protocol/bridge-error-capture'
+import { createNativeVerbServer } from '../../mobile-web-shell/native-capabilities/bridge-host-native-verbs'
 import { downloadMobileFileMedia } from '../../files/media/mobile-file-media-download'
 import { createNativePdfViewer } from './native-document-view'
 import { closeShownPdf, markShownPdfSaved, readShownPdf } from './shown-pdf'
@@ -656,6 +662,49 @@ describe('opening a chat PDF', () => {
     await expect(openPdf(3)).rejects.toMatchObject({ code: 'native_file_timeout' })
     presentPdf.mockRejectedValueOnce(new Error('Permission Denial: not exported'))
     await expect(openPdf(0)).rejects.toMatchObject({ code: 'native_viewer_failed' })
+  })
+  // Every one of these reached the page as an unexplained `native_verb_failed`.
+  it('names a link that drops under a connection that still reads as up', async () => {
+    const direct = connectionTo(pdfBytes('a'), () => {
+      throw new Error('Connection interrupted')
+    })
+    const client = createStableLogicalRpcClient(direct, 'lan')
+    const viewer = createNativePdfViewer(
+      () => client,
+      () => true,
+      'host-1'
+    )
+    await expect(viewer.serve(chatPdf)).rejects.toMatchObject({
+      code: 'native_file_offline',
+      fault: { step: 'read', cause: 'ConnectionLost', route: 'lan' }
+    })
+  })
+
+  it('names a phone that cannot make the folder for the file', async () => {
+    vi.spyOn(fsState, 'nextFolder').mockImplementationOnce(() => {
+      throw new Error('ERR /private/var/客户手册-示例.pdf')
+    })
+    await expect(openPdf(0)).rejects.toMatchObject({
+      code: 'native_file_write_failed',
+      fault: { step: 'write', cause: 'Error' }
+    })
+  })
+
+  it('carries where an open stopped to the page, and none of the message', async () => {
+    presentPdf.mockRejectedValueOnce(new TypeError(`cannot show ${attachmentPath}`))
+    const viewer = pdfViewer()
+    const serve = createNativeVerbServer({
+      granted: ['native.pdf.view'],
+      serveVerb: (_verb, params) => viewer.serve(params)
+    })
+    const refused = await serve('1', 'native.pdf.view', chatPdf).catch((error: unknown) => error)
+    const frame = JSON.stringify(captureBridgeError(refused))
+    expect(frame).not.toContain('客户手册')
+    const received = BridgeErrorCaptureSchema.parse(JSON.parse(frame))
+    expect(reconstructBridgeError(received)).toMatchObject({
+      code: 'native_viewer_failed',
+      cause: { code: { step: 'launch', cause: 'TypeError' } }
+    })
   })
   it('names an open the phone dropped because its page was covered', async () => {
     const direct = connectionTo(pdfBytes('a'))

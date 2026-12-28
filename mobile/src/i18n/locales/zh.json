@@ -3269,6 +3269,21 @@
     "download": {
       "cancel": "停止下载 {{name}}",
       "file": "下载 {{name}}"
+    },
+    "openFault": {
+      "page": "停在页面",
+      "request": "手机 App 拒绝了请求",
+      "bridge": "页面与手机 App 之间中断",
+      "prepare": "下载前",
+      "read": "下载中",
+      "write": "保存到手机",
+      "launch": "启动预览",
+      "noReason": "手机 App 没有给出原因",
+      "app": "App {{version}}",
+      "appUnknown": "App 未提供构建号（旧版）",
+      "desktop": "电脑 {{version}}",
+      "desktopUnknown": "电脑版本未知",
+      "pageBuild": "页面 {{version}}"
     }
   },
   "home": {
