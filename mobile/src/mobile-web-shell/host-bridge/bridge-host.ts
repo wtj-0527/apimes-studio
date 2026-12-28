@@ -126,6 +126,7 @@ export function createBridgeHost(options: BridgeHostOptions): BridgeHost {
           terminalKeyRail: routes.terminalKeyRail(),
           colorScheme: routes.colorScheme(),
           uiLocale: routes.uiLocale(),
+          appVersion: options.appVersion,
           pageRoutes,
           ...(parsedRouteGrants?.success === true
             ? { pageRouteGrants: parsedRouteGrants.data }

@@ -1,3 +1,4 @@
+import type { DocumentOpenFault } from '../../diagnostics/document-open-fault'
 import { applyApimesBrand } from '../../../../src/shared/branding/apimes-brand'
 
 /** PDFs go through native.pdf.view; Office files through native.document.view, which only newer shells grant. */
@@ -18,6 +19,17 @@ export type DocumentOpener = {
   asksElsewhere: boolean
   /** Settles when the in-app viewer closes, with whether the file is saved on the phone. */
   closed: () => Promise<boolean>
+}
+
+/** A failed open with what the page knows about where it stopped. */
+export class DocumentOpenFailedError extends Error {
+  constructor(
+    message: string,
+    readonly fault: DocumentOpenFault | null
+  ) {
+    super(message)
+    this.name = 'DocumentOpenFailedError'
+  }
 }
 
 // A refusal retrying cannot fix (no viewer app, outdated host), so the preview offers no Retry.

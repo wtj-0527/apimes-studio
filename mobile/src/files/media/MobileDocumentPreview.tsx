@@ -6,6 +6,7 @@ import type { DocumentKind } from '../../platform/document-viewing/document-open
 import { useDocumentShownInApp } from '../../platform/document-viewing/use-document-shown-in-app'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
 import type { MobileWorktreeFileMedia } from './mobile-file-media'
+import { documentOpenFaultCopy } from '../../platform/document-viewing/document-open-fault-copy'
 import { fileOpenKey, takeFileTap } from '../preview/file-open-tap'
 import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
 import { useOpenInOtherApp } from '../attachments/use-open-in-other-app'
@@ -103,19 +104,26 @@ export function MobileDocumentPreview({
   }
   if (state.status === 'failed') {
     const retry = state.retryable ? open : null
+    const footnote = state.fault ? documentOpenFaultCopy(state.fault, t) : null
     if (inApp && opener.asksElsewhere && retry) {
       return (
         <MobileLoadErrorState
           error={state.message}
+          footnote={footnote}
           action={{ label: t('chat.botFile.openWith', 'Open with…'), onPress: openElsewhere }}
           secondaryAction={{ label: t('common.retry', 'Retry'), onPress: retry }}
         />
       )
     }
     return 'attachmentPath' in media && retry ? (
-      <AttachmentOpenFailed path={media.attachmentPath} message={state.message} onRetry={retry} />
+      <AttachmentOpenFailed
+        path={media.attachmentPath}
+        message={state.message}
+        footnote={footnote}
+        onRetry={retry}
+      />
     ) : (
-      <MobileLoadErrorState error={state.message} onRetry={retry} />
+      <MobileLoadErrorState error={state.message} footnote={footnote} onRetry={retry} />
     )
   }
   if (state.status === 'opening') {
@@ -136,10 +144,12 @@ export function MobileDocumentPreview({
 function AttachmentOpenFailed({
   path,
   message,
+  footnote,
   onRetry
 }: {
   path: string
   message: string
+  footnote: string | null
   onRetry: () => void
 }) {
   const t = useMobileTranslation()
@@ -158,6 +168,7 @@ function AttachmentOpenFailed({
   return (
     <MobileLoadErrorState
       error={problem ?? message}
+      footnote={footnote}
       action={start ? { label: t('chat.botFile.openWith', 'Open with…'), onPress: start } : retry}
       secondaryAction={start ? retry : null}
     />

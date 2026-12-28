@@ -36,13 +36,17 @@ function createNativeViewer(
   findLocal?: (request: HostFileRequest) => Promise<FsFile | null>
 ) {
   // One open at a time, so the step belongs to the open that is running.
-  let step: DocumentOpenStep = 'read'
+  let step: DocumentOpenStep = 'prepare'
   let run = 0
   const present: typeof options.present = (uri, file, request) => {
     step = 'launch'
     return options.present(uri, file, request)
   }
-  const handoff = createNativeHostFileHandoff({ ...options, present })
+  const beforeDownload: typeof options.beforeDownload = async (request) => {
+    await options.beforeDownload?.(request)
+    step = 'read'
+  }
+  const handoff = createNativeHostFileHandoff({ ...options, beforeDownload, present })
   async function open(request: HostFileRequest) {
     run += 1
     const started = run
@@ -60,7 +64,7 @@ function createNativeViewer(
     serve: async (params: unknown): Promise<Record<string, never>> => {
       const request = parse(params)
       if (request.action === 'open') {
-        step = 'read'
+        step = 'prepare'
         await open(request).catch((error: unknown) => {
           throw documentOpenRefusal(error, step, options.readClient())
         })

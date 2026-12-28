@@ -10,15 +10,28 @@ import {
 import { usePageBridgeClient } from '../../transport/connection/client-context.web'
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
 import { translate } from '../../i18n/mobile-i18n'
+import {
+  readDocumentOpenFault,
+  type DocumentOpenFault
+} from '../../diagnostics/document-open-fault'
+import type { BridgeRpcClient } from '../../mobile-web-shell/bridge/client-state/bridge-rpc-client-contract'
+import { readRuntimeStatusProbe } from '../../transport/connection/runtime-status-probe'
 import { documentOpenFailureCopy } from './document-open-failure-copy'
 import {
   DocumentHostOutdatedError,
+  DocumentOpenFailedError,
   DocumentOpenRefusedError,
   type DocumentKind,
   type DocumentOpener
 } from './document-opener-contract'
 
 const OPEN_ATTEMPTS = 3
+// A dropped connection is tried again only once it is back.
+const RETRIED: readonly NativeVerbReason[] = [
+  'native_verb_failed',
+  'native_open_interrupted',
+  'native_file_offline'
+]
 
 type OpenParams = Parameters<NativeVerbs['openPdf']>[0]
 
@@ -81,6 +94,44 @@ function askPdfSupport(client: object, verbs: NativeVerbs) {
   return answer
 }
 
+const REFUSED_BEFORE_SERVING: readonly NativeVerbReason[] = [
+  'native_verb_unknown',
+  'native_verb_ungranted',
+  'native_verb_params',
+  'native_verb_result',
+  'native_verb_not_a_verb'
+]
+
+function failedStep(error: unknown): Pick<DocumentOpenFault, 'code' | 'step' | 'cause' | 'route'> {
+  if (!(error instanceof NativeVerbError)) {
+    return { code: 'page_error', step: 'page' }
+  }
+  const { reason, fault } = error
+  if (fault) {
+    return { code: reason, ...fault }
+  }
+  const step =
+    reason === 'ungranted'
+      ? 'page'
+      : REFUSED_BEFORE_SERVING.includes(reason)
+        ? 'request'
+        : reason.startsWith('native_')
+          ? 'app'
+          : 'bridge'
+  return { code: reason, step }
+}
+
+function openFault(error: unknown, client: BridgeRpcClient): DocumentOpenFault | null {
+  const session = client.getShellSession()
+  return readDocumentOpenFault({
+    ...failedStep(error),
+    at: Date.now(),
+    app: session?.appVersion ?? null,
+    desktop: readRuntimeStatusProbe(client)?.appVersion ?? null,
+    page: session?.buildId.slice(0, 8) ?? null
+  })
+}
+
 // Older shells lack the verb, so callers get null and ask for an app update instead.
 export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
   const verbs = useNativeVerbs()
@@ -104,10 +155,7 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
             attempt === OPEN_ATTEMPTS ||
             started !== cancelled ||
             !('attachmentPath' in params) ||
-            !(
-              error instanceof NativeVerbError &&
-              (error.reason === 'native_verb_failed' || error.reason === 'native_open_interrupted')
-            ) ||
+            !(error instanceof NativeVerbError && RETRIED.includes(error.reason)) ||
             client.getState() !== 'connected'
           ) {
             throw error
@@ -160,6 +208,7 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
               )
             )
           }
+          const fault = openFault(error, client)
           const explained = documentOpenFailureCopy(
             error instanceof NativeVerbError ? error.reason : null,
             client.getState() === 'connected'
@@ -171,14 +220,15 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
             error.reason === 'native_verb_failed' &&
             verbs.canOpenPdf &&
             (await askPdfSupport(client, verbs).catch(() => null)) === 'outdated'
-          throw new Error(
+          throw new DocumentOpenFailedError(
             explained ??
               (outdated
                 ? translate(
                     'files.documentPreview.appOutdated',
                     'This older version of APIMes Mobile couldn’t open the file. Update the app, or open the file in another app.'
                   )
-                : viewer.failedMessage())
+                : viewer.failedMessage()),
+            fault
           )
         }
       },

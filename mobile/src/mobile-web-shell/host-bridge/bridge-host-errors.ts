@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import type { PhoneOpenFault } from '../../diagnostics/document-open-fault'
 import type { BridgeRefusal } from '../bridge/protocol/bridge-caps'
 
 // Use delivery-unknown: the desktop may already have executed an in-flight request before bridge disposal.
@@ -94,7 +95,12 @@ export type BridgeNativeRefusalCode = (typeof BRIDGE_NATIVE_REFUSAL_CODES)[numbe
 export class BridgeNativeVerbRefusedError extends Error {
   readonly code: BridgeNativeRefusalCode
 
-  constructor(code: BridgeNativeRefusalCode, message: string) {
+  constructor(
+    code: BridgeNativeRefusalCode,
+    message: string,
+    /** Where a document's open stopped; crosses to the page beside the code. */
+    readonly fault?: PhoneOpenFault
+  ) {
     super(message)
     this.name = 'BridgeNativeVerbRefusedError'
     this.code = code

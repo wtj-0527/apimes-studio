@@ -3335,6 +3335,21 @@
     "download": {
       "cancel": "Download von {{name}} stoppen",
       "file": "{{name}} herunterladen"
+    },
+    "openFault": {
+      "page": "auf der Seite angehalten",
+      "request": "die Smartphone-App hat die Anfrage abgelehnt",
+      "bridge": "zwischen Seite und Smartphone-App verloren",
+      "prepare": "vor dem Download",
+      "read": "beim Herunterladen",
+      "write": "beim Speichern auf dem Smartphone",
+      "launch": "beim Starten der Anzeige",
+      "noReason": "die Smartphone-App nannte keinen Grund",
+      "app": "App {{version}}",
+      "appUnknown": "App-Build nicht gemeldet (ältere App)",
+      "desktop": "Computer {{version}}",
+      "desktopUnknown": "Computerversion unbekannt",
+      "pageBuild": "Seite {{version}}"
     }
   },
   "home": {

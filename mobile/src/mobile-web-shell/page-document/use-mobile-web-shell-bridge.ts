@@ -15,6 +15,7 @@ import type {
   ApimesMobileWebShellViewHandle,
   ApimesMobileWebShellViewProps
 } from '../../../modules/apimes-mobile-web-shell/src/index'
+import { installedAppLabel } from '../../installed-version'
 import { useHostClient } from '../../transport/connection/host-client-hooks'
 import { createBridgeDiagnosticReporter } from '../diagnostics/bridge-diagnostic-log'
 import { bridgeDiagnosticLine } from '../diagnostics/shell-bridge-log-lines'
@@ -192,6 +193,7 @@ export function useMobileWebShellBridge(args: MobileWebShellBridgeArgs): MobileW
       terminalKeyRail: latest.terminalKeyRail,
       colorScheme: latest.colorScheme,
       uiLocale: latest.uiLocale,
+      appVersion: installedAppLabel(),
       pageRoutes: latest.pageRoutes,
       pageRouteGrants: latest.pageRouteGrants,
       routeGrants: latest.routeGrants,

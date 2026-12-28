@@ -27,6 +27,8 @@ type MobileStateViewProps = {
   message?: string | null
   /** Raw text a person can open for support, never shown by default. */
   details?: string | null
+  /** Small print always shown under the message, such as a failure's codes for support. */
+  footnote?: string | null
   action?: MobileStateAction | null
   /** A second action beside the first, such as Back next to an update link. */
   secondaryAction?: MobileStateAction | null
@@ -44,6 +46,7 @@ export function MobileStateView({
   title,
   message,
   details,
+  footnote,
   action,
   secondaryAction,
   loading = false,
@@ -81,6 +84,11 @@ export function MobileStateView({
       )}
       <Text style={loading ? styles.message : styles.title}>{title}</Text>
       {message ? <Text style={styles.message}>{message}</Text> : null}
+      {footnote ? (
+        <Text style={styles.footnote} selectable>
+          {footnote}
+        </Text>
+      ) : null}
       {details ? <MobileStateDetails details={details} /> : null}
       {action && secondaryAction ? (
         <View style={styles.actions}>
@@ -182,6 +190,7 @@ function MobileStateDetails({ details }: { details: string }) {
 export function MobileLoadErrorState({
   error,
   title,
+  footnote,
   onRetry,
   action,
   secondaryAction,
@@ -189,6 +198,7 @@ export function MobileLoadErrorState({
 }: {
   error: unknown
   title?: string
+  footnote?: string | null
   onRetry?: (() => void) | null
   action?: MobileStateAction | null
   secondaryAction?: MobileStateAction | null
@@ -202,6 +212,7 @@ export function MobileLoadErrorState({
       title={title ?? t('common.loadError.title', 'Unable to Load')}
       message={message}
       details={details}
+      footnote={footnote}
       action={
         action !== undefined
           ? action
@@ -307,6 +318,13 @@ const stylesSheet = themedStyleSheet((colors) => ({
     ...type.emptyBody,
     maxWidth: 280,
     color: colors.textSecondary,
+    textAlign: 'center'
+  },
+  footnote: {
+    maxWidth: 300,
+    color: colors.textMuted,
+    fontSize: 11,
+    lineHeight: 15,
     textAlign: 'center'
   },
   detailsToggle: {

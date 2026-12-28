@@ -25,10 +25,15 @@ export function createNativeVerbServer(
       return await deps.serveVerb(verb, params)
     } catch (error) {
       console.warn('[web-shell-bridge] a native verb failed on this device', { verb }, error)
-      throw new BridgeNativeVerbRefusedError(
+      const refused = new BridgeNativeVerbRefusedError(
         readShellRefusalCode(error) ?? 'native_verb_failed',
         `${verb} could not be served on this device`
       )
+      if (error instanceof BridgeNativeVerbRefusedError && error.fault) {
+        // Error frames already carry a cause and its code; older pages ignore both.
+        refused.cause = Object.assign(new Error('open fault'), { code: error.fault })
+      }
+      throw refused
     }
   }
 

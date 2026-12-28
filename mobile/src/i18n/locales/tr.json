@@ -3173,6 +3173,21 @@
     "download": {
       "cancel": "{{name}} indirmesini durdur",
       "file": "{{name}} dosyasını indir"
+    },
+    "openFault": {
+      "page": "sayfada durdu",
+      "request": "telefon uygulaması isteği reddetti",
+      "bridge": "sayfa ile telefon uygulaması arasında kesildi",
+      "prepare": "indirmeden önce",
+      "read": "indirilirken",
+      "write": "telefona kaydedilirken",
+      "launch": "görüntüleyici açılırken",
+      "noReason": "telefon uygulaması neden belirtmedi",
+      "app": "Uygulama {{version}}",
+      "appUnknown": "Uygulama derlemesi bildirilmedi (eski sürüm)",
+      "desktop": "Bilgisayar {{version}}",
+      "desktopUnknown": "Bilgisayar sürümü bilinmiyor",
+      "pageBuild": "Sayfa {{version}}"
     }
   },
   "home": {

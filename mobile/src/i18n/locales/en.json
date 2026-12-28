@@ -3076,6 +3076,21 @@
     "download": {
       "cancel": "Stop downloading {{name}}",
       "file": "Download {{name}}"
+    },
+    "openFault": {
+      "page": "stopped on the page",
+      "request": "the phone app refused the request",
+      "bridge": "lost between the page and the phone app",
+      "prepare": "before the download",
+      "read": "downloading",
+      "write": "saving on the phone",
+      "launch": "starting the viewer",
+      "noReason": "the phone app gave no reason",
+      "app": "App {{version}}",
+      "appUnknown": "App build not reported (older app)",
+      "desktop": "Computer {{version}}",
+      "desktopUnknown": "Computer version unknown",
+      "pageBuild": "Page {{version}}"
     }
   },
   "session": {

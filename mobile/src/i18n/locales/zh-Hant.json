@@ -3250,6 +3250,21 @@
     "download": {
       "cancel": "停止下載 {{name}}",
       "file": "下載 {{name}}"
+    },
+    "openFault": {
+      "page": "停在頁面",
+      "request": "手機 App 拒絕了請求",
+      "bridge": "頁面與手機 App 之間中斷",
+      "prepare": "下載前",
+      "read": "下載中",
+      "write": "儲存到手機",
+      "launch": "啟動預覽",
+      "noReason": "手機 App 沒有提供原因",
+      "app": "App {{version}}",
+      "appUnknown": "App 未提供組建編號（舊版）",
+      "desktop": "電腦端 {{version}}",
+      "desktopUnknown": "電腦端版本不明",
+      "pageBuild": "頁面 {{version}}"
     }
   },
   "home": {

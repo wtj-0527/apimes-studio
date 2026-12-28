@@ -113,6 +113,8 @@ export type BridgeHostOptions = {
   terminalKeyRail?: BridgeTerminalKeyRail
   // Absent until the shell knows its language; publishUiLocale moves it later.
   uiLocale?: BridgeUiLocale
+  /** The installed app's version and build, for the page to name in a failure. */
+  appVersion?: string | null
   // Read identity at forward time because this host outlives renders; replace the page placeholder as init promised or the desktop refuses spoofed sends.
   readClientIdentity: () => string | null
   // Read allowlisted storage synchronously for every init so document reloads include writes made since mount.

@@ -1,3 +1,4 @@
+import { DOCUMENT_OPEN_FAULTS_KEY } from '../../diagnostics/document-open-fault'
 import { appKey } from '../../storage/app-storage-names'
 
 /**
@@ -79,7 +80,9 @@ export const PAGE_STORAGE_EXACT_KEYS = [
   appKey('terminalPredictiveEchoStyle'),
   /** Explicit per-page Desktop site / Mobile view choices in the browser pane. */
   appKey('browserViewModes'),
-  appKey('nativeChat:recentMentions')
+  appKey('nativeChat:recentMentions'),
+  /** Codes of the last documents that did not open, for the phone's copied diagnostics. */
+  DOCUMENT_OPEN_FAULTS_KEY
 ] as const
 
 /**
@@ -100,6 +103,7 @@ export const NEGOTIATED_PAGE_STORAGE_KEYS = [
   appKey('terminalPredictiveEchoStyle'),
   appKey('browserViewModes'),
   appKey('nativeChat:recentMentions'),
+  DOCUMENT_OPEN_FAULTS_KEY,
   appKey('botGroupItemsEverywhere'),
   CLOSED_BOT_GROUP_THREADS_PREFIX
 ] as const

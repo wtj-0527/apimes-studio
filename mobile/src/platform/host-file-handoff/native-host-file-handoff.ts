@@ -127,6 +127,10 @@ async function downloadChatAttachment(
   return sink.finish()
 }
 
+function stagedFileIn(folder: string, basename: string): FsFile {
+  return writing(() => new FsFile(freshCacheFolder(folder), basename))
+}
+
 function filePresentationUri(file: FsFile): string {
   return Platform.OS === 'android' ? file.contentUri : file.uri
 }
@@ -212,7 +216,7 @@ export function createNativeHostFileHandoff(options: {
       const scoped = executionHost ? scopeRpcClientToExecutionHost(client, executionHost) : client
       if ('attachmentPath' in request) {
         clearCachedHandoff(options.folder)
-        const file = new FsFile(freshCacheFolder(options.folder), basename)
+        const file = stagedFileIn(options.folder, basename)
         const release = options.holdDownload?.(controller.signal)
         const uri = await restartIfChanged(controller.signal, async () => {
           const sink = cacheFileSink(file)
@@ -255,7 +259,7 @@ export function createNativeHostFileHandoff(options: {
           () => {
             clearCachedHandoff(options.folder)
             release?.()
-            stagedFile = new FsFile(freshCacheFolder(options.folder), basename)
+            stagedFile = stagedFileIn(options.folder, basename)
             release = options.holdDownload?.(controller.signal)
             return cacheFileSink(stagedFile)
           },
@@ -274,7 +278,7 @@ export function createNativeHostFileHandoff(options: {
               }
               // Copy locally into this verb's own folder so viewers keep folder confinement and Share URIs survive preview eviction.
               clearCachedHandoff(options.folder)
-              const destination = new FsFile(freshCacheFolder(options.folder), basename)
+              const destination = stagedFileIn(options.folder, basename)
               try {
                 await hit.entry.file.copy(destination)
               } catch (error) {

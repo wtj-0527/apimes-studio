@@ -3415,6 +3415,21 @@
     "download": {
       "cancel": "Arrêter le téléchargement de {{name}}",
       "file": "Télécharger {{name}}"
+    },
+    "openFault": {
+      "page": "arrêté sur la page",
+      "request": "l’app du téléphone a refusé la demande",
+      "bridge": "perdu entre la page et l’app du téléphone",
+      "prepare": "avant le téléchargement",
+      "read": "pendant le téléchargement",
+      "write": "à l’enregistrement sur le téléphone",
+      "launch": "au lancement de la visionneuse",
+      "noReason": "l’app du téléphone n’a donné aucune raison",
+      "app": "App {{version}}",
+      "appUnknown": "Build de l’app non indiqué (ancienne app)",
+      "desktop": "Ordinateur {{version}}",
+      "desktopUnknown": "Version de l’ordinateur inconnue",
+      "pageBuild": "Page {{version}}"
     }
   },
   "home": {

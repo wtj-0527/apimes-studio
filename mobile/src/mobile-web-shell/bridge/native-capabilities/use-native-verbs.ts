@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import * as z from 'zod'
+import { phoneOpenFaultSchema, type PhoneOpenFault } from '../../../diagnostics/document-open-fault'
 import { usePageBridgeClient } from '../../../transport/connection/client-context.web'
 import {
   mediaNameResultSchema,
@@ -115,7 +116,12 @@ export type NativeVerbs = {
 export class NativeVerbError extends Error {
   readonly reason: NativeVerbReason
 
-  constructor(reason: NativeVerbReason, message: string) {
+  constructor(
+    reason: NativeVerbReason,
+    message: string,
+    /** Where the phone app says a document's open stopped; null from older apps. */
+    readonly fault: PhoneOpenFault | null = null
+  ) {
     super(message)
     this.name = 'NativeVerbError'
     this.reason = reason
@@ -181,6 +187,8 @@ function nativeVerbReason(error: unknown): NativeVerbReason {
   return known.success ? known.data : 'unreported'
 }
 
+const faultedErrorSchema = z.object({ cause: z.object({ code: phoneOpenFaultSchema }) })
+
 export function useNativeVerbs(): NativeVerbs {
   const client = usePageBridgeClient()
 
@@ -205,7 +213,8 @@ export function useNativeVerbs(): NativeVerbs {
           ? error
           : new NativeVerbError(
               nativeVerbReason(error),
-              error instanceof Error ? error.message : `${verb} failed`
+              error instanceof Error ? error.message : `${verb} failed`,
+              faultedErrorSchema.safeParse(error).data?.cause.code
             )
       }
     }
