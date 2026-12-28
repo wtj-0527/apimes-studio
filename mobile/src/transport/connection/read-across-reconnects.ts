@@ -1,64 +1,122 @@
+import { translate } from '../../i18n/mobile-i18n'
 import type { RpcClient } from '../rpc/rpc-client-contract'
+import { classifyConnection, isConnectionDialing } from './connection-health'
+import { getLastBackgroundResumeAt } from './socket-deadline-clock'
 
 type Connection = Pick<
   RpcClient,
   'getState' | 'getLastConnectedAt' | 'getGeneration' | 'onStateChange'
->
+> &
+  Partial<
+    Pick<
+      RpcClient,
+      'getReconnectAttempt' | 'getPendingPath' | 'getRelayHostReachability' | 'isPairingRejected'
+    >
+  >
 
 const ATTEMPTS = 3
 const RECONNECT_WAIT_MS = 20_000
+const RECHECK_MS = 500
+const RESUME_REDIAL_MS = 5_000
 
 /** Differs once the client moved to another physical connection, e.g. from the relay to a direct one. */
 export function connectionEpoch(client: Omit<Connection, 'onStateChange'>): string {
   return `${client.getState()}:${client.getLastConnectedAt() ?? ''}:${client.getGeneration?.() ?? ''}`
 }
 
-function untilConnected(client: Connection, signal?: AbortSignal): Promise<boolean> {
+/** Whether a dropped connection is worth waiting for; `lostMidway` says this transfer already had one. */
+function isComingBack(client: Connection, lostMidway: boolean): boolean {
+  const state = client.getState()
+  const verdict = classifyConnection(
+    {
+      state,
+      reconnectAttempts: client.getReconnectAttempt?.() ?? 0,
+      lastConnectedAt: client.getLastConnectedAt(),
+      pendingPath: client.getPendingPath?.(),
+      pairingRejected: client.isPairingRejected?.(),
+      relayHostReachability: client.getRelayHostReachability?.(),
+      omitAdvice: true
+    },
+    translate
+  )
+  if (isConnectionDialing(verdict)) {
+    return true
+  }
+  if (verdict.kind === 'auth-failed' || (verdict.kind === 'unreachable' && verdict.relay)) {
+    return false
+  }
+  // Leaving the app suspends the relay; returning redials it a moment later.
+  const resumedAt = getLastBackgroundResumeAt()
+  const resuming =
+    state === 'disconnected' && resumedAt !== null && Date.now() - resumedAt < RESUME_REDIAL_MS
+  return lostMidway || resuming
+}
+
+function untilConnected(
+  client: Connection,
+  lostMidway: boolean,
+  signal?: AbortSignal
+): Promise<boolean> {
   if (client.getState() === 'connected') {
     return Promise.resolve(true)
+  }
+  if (signal?.aborted || !isComingBack(client, lostMidway)) {
+    return Promise.resolve(false)
   }
   return new Promise((resolve) => {
     const settle = (connected: boolean) => {
       clearTimeout(timer)
+      clearInterval(recheck)
       unsubscribe()
-      signal?.removeEventListener('abort', onAbort)
+      signal?.removeEventListener('abort', giveUp)
       resolve(connected)
     }
-    const onAbort = () => settle(false)
-    const timer = setTimeout(onAbort, RECONNECT_WAIT_MS)
+    const giveUp = () => settle(false)
+    const timer = setTimeout(giveUp, RECONNECT_WAIT_MS)
+    // Polled, not judged on each change: a redial passes through 'disconnected' on its way.
+    const recheck = setInterval(() => {
+      if (!isComingBack(client, lostMidway)) {
+        giveUp()
+      }
+    }, RECHECK_MS)
     const unsubscribe = client.onStateChange((state) => {
       if (state === 'connected') {
         settle(true)
       }
     })
-    signal?.addEventListener('abort', onAbort, { once: true })
+    signal?.addEventListener('abort', giveUp, { once: true })
   })
 }
 
 /**
- * Repeats an idempotent read that its connection was swapped or lost under; other failures pass through.
- * Make one per transfer: it waits for a reconnect only once that transfer has seen a connection.
+ * Sends an idempotent read once connected, and repeats it when its connection was swapped or lost under
+ * it; other failures pass through. Make one per transfer.
  */
 export function readsAcrossReconnects(client: Connection) {
   let seenConnected = client.getState() === 'connected'
   return async <T>(signal: AbortSignal | undefined, read: () => Promise<T>): Promise<T> => {
+    let lost: { error: unknown } | null = null
     for (let attempt = 1; ; attempt += 1) {
+      const connected = await untilConnected(client, seenConnected, signal)
+      signal?.throwIfAborted()
+      if (!connected) {
+        if (lost) {
+          throw lost.error
+        }
+        // Not coming back: the read itself names why.
+        return read()
+      }
+      seenConnected = true
       const epoch = connectionEpoch(client)
-      seenConnected ||= client.getState() === 'connected'
       try {
         return await read()
       } catch (error) {
         const sameConnection =
           client.getState() === 'connected' && connectionEpoch(client) === epoch
-        if (
-          !seenConnected ||
-          sameConnection ||
-          attempt === ATTEMPTS ||
-          signal?.aborted ||
-          !(await untilConnected(client, signal))
-        ) {
+        if (sameConnection || attempt === ATTEMPTS || signal?.aborted) {
           throw error
         }
+        lost = { error }
       }
     }
   }

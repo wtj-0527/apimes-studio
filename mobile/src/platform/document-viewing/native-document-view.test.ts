@@ -129,7 +129,10 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   default: { getItem: async () => saved.record, setItem: async () => {} }
 }))
 
-import { createStableLogicalRpcClient } from '../../transport/connection/stable-logical-rpc-client'
+import {
+  createStableLogicalRpcClient,
+  type StableLogicalRpcClient
+} from '../../transport/connection/stable-logical-rpc-client'
 import { FakeSession } from '../../transport/connection/mobile-endpoint-supervisor-test-fakes'
 import { documentOpenFailureCopy } from './document-open-failure-copy'
 import {
@@ -582,6 +585,71 @@ describe('opening a chat PDF', () => {
     )
     await viewer.serve({ action: 'open', worktreeId: 'wt-1', relativePath: 'docs/spec.pdf' })
     expect(shownBytes().equals(pdfBytes(fill))).toBe(true)
+  })
+
+  const chatPdf = { action: 'open', attachmentPath }
+  const workspacePdf = { action: 'open', worktreeId: 'wt-1', relativePath: 'docs/spec.pdf' }
+
+  it.each([
+    ['a chat PDF', chatPdf],
+    ['a workspace PDF', workspacePdf]
+  ])('waits for a reconnect that was under way when %s was tapped', async (_name, params) => {
+    const direct = connectionTo(pdfBytes('a'))
+    const answer = direct.sendRequest.getMockImplementation()!
+    direct.sendRequest.mockImplementation(async (...args) => {
+      if (direct.getState() !== 'connected') {
+        throw new Error(`Not connected: ${args[0]}`)
+      }
+      return answer(...args)
+    })
+    direct.publishState('reconnecting')
+    const client = createStableLogicalRpcClient(direct, 'lan')
+    const viewer = createNativePdfViewer(
+      () => client,
+      () => true,
+      'host-1'
+    )
+    setTimeout(() => direct.publishState('connecting'), 5)
+    setTimeout(() => direct.publishState('connected'), 40)
+    await viewer.serve(params)
+    expect(shownBytes().equals(pdfBytes('a'))).toBe(true)
+  })
+
+  it.each([
+    ['suspended', (client: StableLogicalRpcClient) => client.suspendActiveSession()],
+    ['no longer paired', (client: StableLogicalRpcClient) => client.setPairingRejected(true)],
+    [
+      'refused as the computer is off',
+      (client: StableLogicalRpcClient) => client.setRelayHostReachability('host-offline')
+    ]
+  ])('does not wait for a connection that is %s', async (_name, stop) => {
+    const session = new FakeSession('reconnecting')
+    session.sendRequest.mockRejectedValue(new Error('Not connected'))
+    const client = createStableLogicalRpcClient(session, 'relay')
+    stop(client)
+    const viewer = createNativePdfViewer(
+      () => client,
+      () => true,
+      'host-1'
+    )
+    await expect(viewer.serve(chatPdf)).rejects.toMatchObject({ code: 'native_file_offline' })
+  })
+
+  it('stops waiting for a reconnect once the open is cancelled', async () => {
+    const session = new FakeSession('reconnecting')
+    session.sendRequest.mockRejectedValue(new Error('Not connected'))
+    const client = createStableLogicalRpcClient(session, 'lan')
+    const waiting = vi.spyOn(client, 'onStateChange')
+    const viewer = createNativePdfViewer(
+      () => client,
+      () => true,
+      'host-1'
+    )
+    const open = viewer.serve(chatPdf).catch((error: unknown) => String(error))
+    await vi.waitFor(() => expect(waiting).toHaveBeenCalled())
+    await viewer.serve({ action: 'cancel' })
+    expect(await open).toMatch(/abort/i)
+    expect(session.sendRequest).not.toHaveBeenCalled()
   })
 
   it('tells a timeout from a phone that refuses to start the viewer', async () => {
