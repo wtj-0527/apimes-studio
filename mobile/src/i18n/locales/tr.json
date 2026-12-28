@@ -1802,7 +1802,7 @@
       "location": "{{folder}} içinde arayın",
       "defaultFolder": "İndirilenler/APIMes",
       "selectedFolder": "seçtiğiniz klasör",
-      "noAppToOpen": "Bu dosya türünü açabilecek uygulama yok",
+      "noAppToOpen": "Bu telefonda bu tür dosyaları açabilen bir uygulama yok",
       "noRecord": "Bu telefonda dosyanın kayıt bilgisi yok",
       "denied": "Dosyaya erişim reddedildi",
       "unavailable": "Dosya şu anda okunamıyor",
@@ -3121,7 +3121,7 @@
       "opening": "PDF açılıyor…",
       "updateRequired": "PDF'leri açmak için APIMes Mobile'ı güncelleyin",
       "needsNewerOrca": "PDF açmak daha yeni bir sürüm gerektirir.",
-      "noViewer": "Bu telefonda PDF açabilen bir uygulama yok",
+      "noViewer": "Bu telefonda bu tür dosyaları açabilen bir uygulama yok",
       "encrypted": "Bu PDF parola korumalı olduğu için burada gösterilemiyor.",
       "damaged": "Bu PDF bozuk veya eksik.",
       "renderFailed": "Bu telefon PDF içeriğini gösteremedi.",
@@ -3134,7 +3134,7 @@
       "opening": "Belge açılıyor…",
       "open": "Belgeyi aç",
       "needsNewerOrca": "Office belgelerini açmak daha yeni bir sürüm gerektirir.",
-      "noViewer": "Bu telefonda bu belgeyi açabilen bir uygulama yok",
+      "noViewer": "Bu telefonda bu tür dosyaları açabilen bir uygulama yok",
       "tooLarge": "256 MB’tan büyük dosyalar telefonda açılamaz",
       "attachmentNeedsUpdate": "Sohbet eklerini başka bir uygulamada açmak için APIMes Mobile'ı güncelleyin.",
       "offline": "Dosya ulaşmadan bilgisayarınızla bağlantı kesildi. Yeniden bağlanıp tekrar deneyin.",
@@ -3142,7 +3142,9 @@
       "noSpace": "Telefonda yer kalmadı. Yer açıp tekrar deneyin.",
       "writeFailed": "Telefon dosyayı kaydedemedi. Uygulamayı yeniden başlatıp tekrar deneyin.",
       "unavailable": "Bilgisayar bu dosyayı okuyamadı. Silinmiş, değiştirilmiş veya çok büyük olabilir.",
-      "viewerFailed": "Dosya indirildi, ancak telefon onu gösterecek bir uygulama başlatamadı."
+      "viewerFailed": "Dosya indirildi, ancak telefon onu gösterecek bir uygulama başlatamadı.",
+      "interrupted": "Açma işlemi kesildi. APIMes’i ön planda tutup tekrar deneyin.",
+      "appOutdated": "APIMes Mobile’ın bu eski sürümü dosyayı açamadı. Uygulamayı güncelleyin veya dosyayı başka bir uygulamada açın."
     },
     "unsavedEditsOffer": {
       "changedSince": "Düzenlemelerinizden ({{time}}) sonra masaüstünde değişti",

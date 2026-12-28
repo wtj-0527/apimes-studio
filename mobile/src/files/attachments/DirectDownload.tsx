@@ -7,7 +7,12 @@ import { FileShareRefusedError } from '../../platform/file-sharing/file-sharer-c
 import { useThemedStyles } from '../../theme/themed-styles'
 import { chatAttachmentPreviewStylesSheet } from '../preview/mobile-file-preview-styles'
 import { formatPreviewByteLength } from '../preview/mobile-file-preview-response'
+import { chatFileBaseName } from '../../../../src/shared/native-chat/attachments/chat-file-name'
+import { fileOpenKey, takeFileTap } from '../preview/file-open-tap'
 import { attachmentDownload, type DownloadState } from './attachment-download'
+import { markMobileBotFileSaved } from './mobile-bot-file-downloads'
+import { SavedFileActions, useSavedFileOpener } from './SavedFileActions'
+import { useOpenOnceSaved } from './use-open-once-saved'
 
 export function DirectDownload({ path }: { path: string }) {
   const styles = useThemedStyles(chatAttachmentPreviewStylesSheet)
@@ -16,7 +21,25 @@ export function DirectDownload({ path }: { path: string }) {
   const size = (bytes: number) => formatPreviewByteLength(bytes, t, locale)
   const sharer = useFileSharer()
   const [state, setState] = useState<DownloadState>({ status: 'running' })
-  const job = useMemo(() => sharer && attachmentDownload(sharer, path, setState), [sharer, path])
+  const { saved, note } = useSavedFileOpener(path, sharer)
+  const openOnceSaved = useOpenOnceSaved(state.status, saved?.open)
+  const keepsFile = !!sharer?.open
+  const job = useMemo(
+    () =>
+      sharer &&
+      attachmentDownload(sharer, path, (next) => {
+        if (next.status === 'done' && keepsFile) {
+          markMobileBotFileSaved(path)
+        }
+        setState(next)
+      }),
+    [sharer, path, keepsFile]
+  )
+  useEffect(() => {
+    if (job && takeFileTap(fileOpenKey({ absolutePath: path }))) {
+      openOnceSaved()
+    }
+  }, [job, path, openOnceSaved])
   useEffect(() => {
     void job?.start()
     return () => job?.detach()
@@ -53,9 +76,12 @@ export function DirectDownload({ path }: { path: string }) {
   }
   if (state.status === 'done') {
     return (
-      <Text style={styles.stateText}>
-        {t('chat.attachmentPreview.downloaded', 'Download complete')}
-      </Text>
+      <>
+        <Text style={styles.stateText}>
+          {note ?? t('chat.attachmentPreview.downloaded', 'Download complete')}
+        </Text>
+        {saved ? <SavedFileActions name={chatFileBaseName(path)} saved={saved} /> : null}
+      </>
     )
   }
   const error = state.status === 'failed' ? state.error : null
@@ -71,7 +97,13 @@ export function DirectDownload({ path }: { path: string }) {
                 'File not saved. Check the connection, free space and the computer’s file limit, then retry from the start.'
               )}
       </Text>
-      <MobileStateButton label={t('common.retry', 'Retry')} onPress={() => void job.start()} />
+      <MobileStateButton
+        label={t('common.retry', 'Retry')}
+        onPress={() => {
+          openOnceSaved()
+          void job.start()
+        }}
+      />
     </>
   )
 }

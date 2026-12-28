@@ -25,6 +25,8 @@ type Props = {
   client: MobileFilePreviewRpcSender | null
   connected?: boolean
   title: string
+  /** As MobileDocumentPreview's. */
+  leave?: () => void
   refreshTerminalArtifactSource?: (
     source: MobileTerminalArtifactPreviewSource,
     refusal: RpcFailure['error'],
@@ -37,10 +39,10 @@ export function MobileFileMediaPreview(props: Props) {
   const key = mobileFileMediaIdentityKey(media)
   if (media.source !== 'terminalArtifact') {
     if (media.mimeType === PDF_MIME_TYPE) {
-      return <MobileDocumentPreview key={key} media={media} kind="pdf" />
+      return <MobileDocumentPreview key={key} media={media} kind="pdf" leave={props.leave} />
     }
     if (isOfficeDocumentMime(media.mimeType)) {
-      return <MobileDocumentPreview key={key} media={media} kind="office" />
+      return <MobileDocumentPreview key={key} media={media} kind="office" leave={props.leave} />
     }
   }
   return <MediaDownload key={key} {...props} />

@@ -15,7 +15,7 @@ export function savedFileLabels(file: SavedAndroidAttachment) {
   return {
     ...downloadFolderLabels(),
     ...(isAndroidPackage(file) ? {} : { open: translate('chat.botFile.open', 'Open') }),
-    noApp: translate('chat.botFile.noAppToOpen', 'No app can open this type of file'),
+    noApp: translate('chat.botFile.noAppToOpen', 'No app on this phone can open this type of file'),
     openFailed: translate('chat.botFile.openFailed', "Couldn't open the file")
   }
 }

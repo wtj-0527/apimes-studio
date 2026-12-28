@@ -2947,7 +2947,7 @@
       "opening": "Opening PDF...",
       "open": "Open PDF",
       "needsNewerOrca": "Opening PDFs needs a newer version.",
-      "noViewer": "No app on this phone can open PDFs",
+      "noViewer": "No app on this phone can open this type of file",
       "encrypted": "This PDF is password-protected, so it can’t be shown here.",
       "damaged": "This PDF is damaged or incomplete.",
       "renderFailed": "This phone couldn’t draw the PDF.",
@@ -2960,7 +2960,7 @@
       "opening": "Opening document...",
       "open": "Open document",
       "needsNewerOrca": "Opening Office documents needs a newer version.",
-      "noViewer": "No app on this phone can open this document",
+      "noViewer": "No app on this phone can open this type of file",
       "tooLarge": "Files larger than 256 MB can’t be opened on the phone",
       "attachmentNeedsUpdate": "Update APIMes Mobile to open chat attachments in another app.",
       "offline": "The connection to your computer dropped before the file arrived. Reconnect, then retry.",
@@ -2968,7 +2968,9 @@
       "noSpace": "This phone is out of space. Free some up, then retry.",
       "writeFailed": "This phone couldn’t store the file. Restart the app, then retry.",
       "unavailable": "The computer couldn’t read this file. It may have been removed or changed, or be too large.",
-      "viewerFailed": "The file downloaded, but the phone couldn’t start an app to show it."
+      "viewerFailed": "The file downloaded, but the phone couldn’t start an app to show it.",
+      "interrupted": "Opening was interrupted. Keep APIMes in front, then retry.",
+      "appOutdated": "This older version of APIMes Mobile couldn’t open the file. Update the app, or open the file in another app."
     },
     "fileExplorerRow": {
       "loading": "Loading…",
@@ -5592,7 +5594,7 @@
       "location": "Look in {{folder}}",
       "defaultFolder": "Downloads/APIMes",
       "selectedFolder": "your chosen folder",
-      "noAppToOpen": "No app can open this type of file",
+      "noAppToOpen": "No app on this phone can open this type of file",
       "openNeedsDownload": "Download it again to open it",
       "openNeedsUpdate": "Update the app to open files",
       "openFailed": "Couldn't open the file",

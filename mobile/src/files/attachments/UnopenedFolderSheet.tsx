@@ -104,7 +104,7 @@ export function UnopenedFolderSheet() {
           Alert.alert(
             file.name,
             error instanceof Error && 'code' in error && error.code === 'native_open_no_app'
-              ? t('chat.botFile.noAppToOpen', 'No app can open this type of file')
+              ? t('chat.botFile.noAppToOpen', 'No app on this phone can open this type of file')
               : openFailed
           )
         )

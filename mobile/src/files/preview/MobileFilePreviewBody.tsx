@@ -117,6 +117,7 @@ function MobileFilePreviewContent({ preview, linkParams, onOpenFileFailed, ...op
         client={activeClient}
         connected={options.connected}
         title={options.title}
+        leave={router.back}
         refreshTerminalArtifactSource={
           activeClient
             ? async (source, refusal, signal) => {

@@ -20,7 +20,7 @@ import {
 function openRefusalCopy(error: unknown): string {
   const reason = error instanceof NativeVerbError ? error.reason : null
   if (reason === 'native_open_no_app') {
-    return translate('chat.botFile.noAppToOpen', 'No app can open this type of file')
+    return translate('chat.botFile.noAppToOpen', 'No app on this phone can open this type of file')
   }
   if (reason === 'native_file_not_saved') {
     return translate('chat.botFile.noRecord', 'No saved file record on this phone')

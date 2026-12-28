@@ -5,6 +5,15 @@
 const DEVICE_STORE_GRANT = 'native.store.rows'
 // Every route lists relayed servers; with this a page hides those the phone pairs with directly.
 const DIRECT_PAIRINGS_GRANT = 'native.pairings.installations'
+// Older shells cannot open PDFs or Office files, share, save videos or follow HTML links; the preview does without each.
+const FILE_PREVIEW_GRANTS = [
+  'externalNavigation',
+  'native.pdf.view',
+  'native.document.view',
+  'native.file.share',
+  'native.video.save',
+  'native.image.act'
+]
 
 const DECLARED_PAGE_ROUTES = [
   // Home needs navigate/storage for session hops and app pins; shared protocol-wall Update action needs externalLink. Wide ownsHostArea permits sidebar.
@@ -104,7 +113,8 @@ const DECLARED_PAGE_ROUTES = [
   {
     pathname: '/h/[hostId]/items/[worktreeId]',
     grants: ['navigate', 'storage', 'externalLink', 'haptics', 'native.clipboard.write'],
-    optionalGrants: [DEVICE_STORE_GRANT]
+    // A file opens in the document it was tapped in, which needs the preview's grants.
+    optionalGrants: [...FILE_PREVIEW_GRANTS, DEVICE_STORE_GRANT]
   },
   // A group room: Back and its item hops navigate, Copy writes the clipboard, + picks photos and the mic dictates (all three media and audio verbs, as a chat's).
   // The mic's optional grants match the session's: without native.speech.act the computer transcribes, without native.a11y.announce the page's live region speaks.
@@ -124,9 +134,8 @@ const DECLARED_PAGE_ROUTES = [
       'native.audio.stop'
     ],
     optionalGrants: [
-      'externalNavigation',
+      ...FILE_PREVIEW_GRANTS,
       'native.media.skipped',
-      'native.image.act',
       'native.speech.act',
       'native.a11y.announce',
       DEVICE_STORE_GRANT

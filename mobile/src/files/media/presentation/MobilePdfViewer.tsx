@@ -55,7 +55,7 @@ function PdfViewer({ pdf }: { pdf: ShownPdf }) {
       traceFailure(launchFailureType(error))
       showToast(
         readShellRefusalCode(error) === 'native_pdf_no_viewer'
-          ? t('files.pdfPreview.noViewer', 'No app on this phone can open PDFs')
+          ? t('files.pdfPreview.noViewer', 'No app on this phone can open this type of file')
           : t('chat.botFile.openFailed', "Couldn't open the file")
       )
     })

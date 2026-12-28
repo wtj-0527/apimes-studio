@@ -1900,7 +1900,7 @@
       "location": "请前往{{folder}}查看",
       "defaultFolder": "下载/APIMes",
       "selectedFolder": "你选择的文件夹",
-      "noAppToOpen": "没有可以打开这种文件的应用",
+      "noAppToOpen": "手机上没有能打开这类文件的应用",
       "noRecord": "本机没有此文件的保存记录",
       "denied": "没有权限读取已保存的文件",
       "unavailable": "暂时无法读取已保存的文件",
@@ -3217,7 +3217,7 @@
       "opening": "正在打开 PDF…",
       "updateRequired": "更新 APIMes Mobile 才能打开 PDF",
       "needsNewerOrca": "打开 PDF 需要更新的版本。",
-      "noViewer": "此手机上没有能打开 PDF 的应用",
+      "noViewer": "手机上没有能打开这类文件的应用",
       "encrypted": "此 PDF 有密码保护，无法在这里显示。",
       "damaged": "此 PDF 已损坏或不完整。",
       "renderFailed": "手机无法显示此 PDF 的内容。",
@@ -3230,7 +3230,7 @@
       "opening": "正在打开文档…",
       "open": "打开文档",
       "needsNewerOrca": "打开 Office 文档需要更新的版本。",
-      "noViewer": "此手机上没有能打开此文档的应用",
+      "noViewer": "手机上没有能打开这类文件的应用",
       "tooLarge": "大于 256 MB 的文件无法在手机上打开",
       "attachmentNeedsUpdate": "更新 APIMes Mobile 以在其他应用中打开聊天附件。",
       "offline": "文件还没下载完，与电脑的连接就断开了。请重新连接后再试。",
@@ -3238,7 +3238,9 @@
       "noSpace": "手机存储空间不足。请清理后重试。",
       "writeFailed": "手机无法保存这个文件。请重启 App 后重试。",
       "unavailable": "电脑读不到这个文件，可能已被删除、更改，或文件过大。",
-      "viewerFailed": "文件已下载，但手机没能启动应用来显示它。"
+      "viewerFailed": "文件已下载，但手机没能启动应用来显示它。",
+      "interrupted": "打开过程被中断。请停留在 APIMes 中再重试。",
+      "appOutdated": "手机上的 APIMes Mobile 版本较旧，没能打开这个文件。请更新，或用其他应用打开。"
     },
     "unsavedEditsOffer": {
       "changedSince": "自你 {{time}} 的编辑后，桌面上的文件已更改",

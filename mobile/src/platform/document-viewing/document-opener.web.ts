@@ -41,7 +41,7 @@ const VIEWERS: Record<
     noViewer: 'native_pdf_no_viewer',
     hostOutdated: 'native_pdf_host_outdated',
     noViewerMessage: () =>
-      translate('files.pdfPreview.noViewer', 'No app on this phone can open PDFs'),
+      translate('files.pdfPreview.noViewer', 'No app on this phone can open this type of file'),
     failedMessage: () => translate('files.pdfPreview.openFailed', 'Unable to open this PDF')
   },
   office: {
@@ -51,25 +51,31 @@ const VIEWERS: Record<
     noViewer: 'native_document_no_viewer',
     hostOutdated: 'native_file_host_outdated',
     noViewerMessage: () =>
-      translate('files.documentPreview.noViewer', 'No app on this phone can open this document'),
+      translate(
+        'files.documentPreview.noViewer',
+        'No app on this phone can open this type of file'
+      ),
     failedMessage: () =>
       translate('files.documentPreview.openFailed', 'Unable to open this document')
   }
 }
 
 // One answer per phone app; a failed question is asked again.
-const pdfSupport = new WeakMap<object, Promise<boolean>>()
+const pdfSupport = new WeakMap<object, Promise<'in-app' | 'elsewhere' | 'outdated'>>()
 
-function pdfShownInApp(client: object, verbs: NativeVerbs): Promise<boolean> {
+function askPdfSupport(client: object, verbs: NativeVerbs) {
   let answer = pdfSupport.get(client)
   if (!answer) {
-    answer = verbs.showsPdfInApp().catch((error: unknown) => {
-      if (error instanceof NativeVerbError && error.reason === 'native_verb_params') {
-        return false
-      }
-      pdfSupport.delete(client)
-      throw error
-    })
+    answer = verbs
+      .showsPdfInApp()
+      .then((inApp) => (inApp ? ('in-app' as const) : ('elsewhere' as const)))
+      .catch((error: unknown) => {
+        if (error instanceof NativeVerbError && error.reason === 'native_verb_params') {
+          return 'outdated' as const
+        }
+        pdfSupport.delete(client)
+        throw error
+      })
     pdfSupport.set(client, answer)
   }
   return answer
@@ -98,7 +104,10 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
             attempt === OPEN_ATTEMPTS ||
             started !== cancelled ||
             !('attachmentPath' in params) ||
-            !(error instanceof NativeVerbError && error.reason === 'native_verb_failed') ||
+            !(
+              error instanceof NativeVerbError &&
+              (error.reason === 'native_verb_failed' || error.reason === 'native_open_interrupted')
+            ) ||
             client.getState() !== 'connected'
           ) {
             throw error
@@ -111,7 +120,7 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
         hostOs() !== 'android'
           ? Promise.resolve(true)
           : kind === 'pdf'
-            ? pdfShownInApp(client, verbs)
+            ? askPdfSupport(client, verbs).then((answer) => answer === 'in-app')
             : Promise.resolve(false),
       asksElsewhere: hostOs() === 'android' && kind === 'pdf',
       closed: () => (hostOs() === 'android' ? verbs.pdfClosed() : Promise.resolve(false)),
@@ -151,11 +160,25 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
               )
             )
           }
+          const explained = documentOpenFailureCopy(
+            error instanceof NativeVerbError ? error.reason : null,
+            client.getState() === 'connected'
+          )
+          // Phone apps from before the in-app PDF viewer may not name what went wrong, or start the app at all.
+          const outdated =
+            !explained &&
+            error instanceof NativeVerbError &&
+            error.reason === 'native_verb_failed' &&
+            verbs.canOpenPdf &&
+            (await askPdfSupport(client, verbs).catch(() => null)) === 'outdated'
           throw new Error(
-            documentOpenFailureCopy(
-              error instanceof NativeVerbError ? error.reason : null,
-              client.getState() === 'connected'
-            ) ?? viewer.failedMessage()
+            explained ??
+              (outdated
+                ? translate(
+                    'files.documentPreview.appOutdated',
+                    'This older version of APIMes Mobile couldn’t open the file. Update the app, or open the file in another app.'
+                  )
+                : viewer.failedMessage())
           )
         }
       },

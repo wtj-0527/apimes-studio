@@ -181,11 +181,17 @@ export function createNativeHostFileHandoff(options: {
   present: (uri: string, file: FsFile, request: HostFileRequest) => Promise<void>
 }) {
   let current: AbortController | null = null
+  const stopped = (signal?: AbortSignal) =>
+    new Error(
+      signal?.aborted
+        ? `the ${options.noun} open was cancelled`
+        : `the ${options.noun} page is not focused`
+    )
   return {
     open: async (request: HostFileRequest): Promise<void> => {
       const { executionHost } = request
       if (!options.isFocused()) {
-        throw new Error(`the ${options.noun} page is not focused`)
+        throw stopped()
       }
       const client = options.readClient()
       if (!client) {
@@ -200,7 +206,7 @@ export function createNativeHostFileHandoff(options: {
       if (options.beforeDownload) {
         await options.beforeDownload(request)
         if (controller.signal.aborted || !options.isFocused()) {
-          throw new Error(`the ${options.noun} open was cancelled`)
+          throw stopped(controller.signal)
         }
       }
       const scoped = executionHost ? scopeRpcClientToExecutionHost(client, executionHost) : client
@@ -232,7 +238,7 @@ export function createNativeHostFileHandoff(options: {
           })
         if (controller.signal.aborted || !options.isFocused()) {
           discardUnreturnedMediaFile(file)
-          throw new Error(`the ${options.noun} open was cancelled`)
+          throw stopped(controller.signal)
         }
         await (options.saveAttachment ?? options.present)(uri, file, request)
         return
@@ -281,7 +287,7 @@ export function createNativeHostFileHandoff(options: {
               }
               if (controller.signal.aborted || !options.isFocused()) {
                 discardUnreturnedMediaFile(destination)
-                throw new Error(`the ${options.noun} open was cancelled`)
+                throw stopped(controller.signal)
               }
               stagedFile = destination
               newlyStagedStat = stat
@@ -308,7 +314,7 @@ export function createNativeHostFileHandoff(options: {
         if (stagedFile && newlyStagedStat !== null) {
           discardUnreturnedMediaFile(stagedFile)
         }
-        throw new Error(`the ${options.noun} open was cancelled`)
+        throw stopped(controller.signal)
       }
       if (!stagedFile) {
         throw new Error(`the ${options.noun} could not be staged`)

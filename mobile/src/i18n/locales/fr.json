@@ -2019,7 +2019,7 @@
       "location": "Consultez {{folder}}",
       "defaultFolder": "Téléchargements/APIMes",
       "selectedFolder": "le dossier choisi",
-      "noAppToOpen": "Aucune app ne peut ouvrir ce type de fichier",
+      "noAppToOpen": "Aucune app de ce téléphone ne peut ouvrir ce type de fichier",
       "noRecord": "Aucune trace du fichier sur ce téléphone",
       "denied": "Accès au fichier refusé",
       "unavailable": "Fichier illisible pour le moment",
@@ -3363,7 +3363,7 @@
       "opening": "Ouverture du PDF…",
       "updateRequired": "Mettez à jour APIMes Mobile pour ouvrir des PDF.",
       "needsNewerOrca": "L’ouverture des PDF nécessite une version plus récente.",
-      "noViewer": "Aucune app de ce téléphone ne peut ouvrir les PDF",
+      "noViewer": "Aucune app de ce téléphone ne peut ouvrir ce type de fichier",
       "encrypted": "Ce PDF est protégé par un mot de passe et ne peut pas être affiché ici.",
       "damaged": "Ce PDF est endommagé ou incomplet.",
       "renderFailed": "Ce téléphone n’a pas pu afficher le contenu du PDF.",
@@ -3376,7 +3376,7 @@
       "opening": "Ouverture du document…",
       "open": "Ouvrir le document",
       "needsNewerOrca": "L’ouverture des documents Office nécessite une version plus récente.",
-      "noViewer": "Aucune app de ce téléphone ne peut ouvrir ce document",
+      "noViewer": "Aucune app de ce téléphone ne peut ouvrir ce type de fichier",
       "tooLarge": "Les fichiers de plus de 256 Mo ne peuvent pas être ouverts sur le téléphone",
       "attachmentNeedsUpdate": "Mettez APIMes Mobile à jour pour ouvrir les pièces jointes du chat dans une autre application.",
       "offline": "La connexion à votre ordinateur a été coupée avant l’arrivée du fichier. Reconnectez-vous, puis réessayez.",
@@ -3384,7 +3384,9 @@
       "noSpace": "Ce téléphone n’a plus d’espace. Libérez-en, puis réessayez.",
       "writeFailed": "Ce téléphone n’a pas pu enregistrer le fichier. Redémarrez l’app, puis réessayez.",
       "unavailable": "L’ordinateur n’a pas pu lire ce fichier. Il a peut-être été supprimé ou modifié, ou il est trop volumineux.",
-      "viewerFailed": "Le fichier a été téléchargé, mais le téléphone n’a pas pu lancer d’application pour l’afficher."
+      "viewerFailed": "Le fichier a été téléchargé, mais le téléphone n’a pas pu lancer d’application pour l’afficher.",
+      "interrupted": "L’ouverture a été interrompue. Gardez APIMes au premier plan, puis réessayez.",
+      "appOutdated": "Cette ancienne version d’APIMes Mobile n’a pas pu ouvrir le fichier. Mettez-la à jour ou ouvrez le fichier dans une autre application."
     },
     "unsavedEditsOffer": {
       "changedSince": "Modifié sur l'ordinateur depuis vos modifications de {{time}}",

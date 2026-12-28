@@ -1,14 +1,17 @@
+import { useLayoutEffect } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useDocumentOpener } from '../../platform/document-viewing/document-opener'
 import type { DocumentKind } from '../../platform/document-viewing/document-opener-contract'
-import { usePdfShownInApp } from '../../platform/document-viewing/use-pdf-shown-in-app'
+import { useDocumentShownInApp } from '../../platform/document-viewing/use-document-shown-in-app'
 import { HostUpdateNotice } from '../../host-update-notice/HostUpdateNotice'
 import type { MobileWorktreeFileMedia } from './mobile-file-media'
+import { fileOpenKey, takeFileTap } from '../preview/file-open-tap'
 import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
 import { useOpenInOtherApp } from '../attachments/use-open-in-other-app'
 import { MobileMediaDownloadProgress } from './MobileMediaDownloadProgress'
 import { MobileLoadErrorState, MobileStateButton } from '../../components/feedback/MobileStateView'
+import { useNavigation } from 'expo-router'
 import { useDocumentOpen } from './use-document-open'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useThemedStyles } from '../../theme/themed-styles'
@@ -46,27 +49,48 @@ function useDocumentCopy(kind: DocumentKind): Copy {
 // The shell downloads the file and shows it in Quick Look (iOS), or on Android in its own PDF viewer or the installed Office app.
 export function MobileDocumentPreview({
   media,
-  kind
+  kind,
+  leave
 }: {
   /** A workspace file, or a chat attachment in the host's attachment store. */
   media: Pick<MobileWorktreeFileMedia, 'worktreeId' | 'relativePath'> | { attachmentPath: string }
   kind: DocumentKind
+  /** Goes back once the document is showing. Only then does the tap that opened this page open the document. */
+  leave?: () => void
 }) {
   const styles = useThemedStyles(filePreviewStylesSheet)
   const colors = useMobileColors()
   const copy = useDocumentCopy(kind)
   const t = useMobileTranslation()
   const opener = useDocumentOpener(kind)
-  // Open only on a tap: this also mounts on hidden screens and after reconnects, where a viewer must not appear.
+  const navigation = useNavigation()
+  // Open only for a tap: this also mounts on hidden screens and after reconnects, where a viewer must not appear.
   const { state, open, openElsewhere } = useDocumentOpen({
     kind,
     opener,
     file:
       'attachmentPath' in media
         ? { attachmentPath: media.attachmentPath }
-        : { worktreeId: media.worktreeId, relativePath: media.relativePath }
+        : { worktreeId: media.worktreeId, relativePath: media.relativePath },
+    onOpened: () => {
+      if (leave && navigation.isFocused()) {
+        // Where leaving closes the phone's own screen, its PDF viewer would close with it.
+        void (navigation.canGoBack() ? Promise.resolve() : (opener?.closed() ?? Promise.resolve()))
+          .catch(() => undefined)
+          .then(leave)
+      }
+    }
   })
-  const inApp = usePdfShownInApp(opener)
+  const tapKey = fileOpenKey(
+    'attachmentPath' in media ? { absolutePath: media.attachmentPath } : media
+  )
+  useLayoutEffect(() => {
+    // A card's failed open comes here to be read, not tried again.
+    if (leave && opener && takeFileTap(tapKey) && state.status === 'idle') {
+      open()
+    }
+  })
+  const inApp = useDocumentShownInApp(kind, opener)
   if (!opener) {
     return (
       <View style={styles.state}>

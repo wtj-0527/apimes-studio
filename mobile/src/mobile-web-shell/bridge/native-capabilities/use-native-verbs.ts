@@ -157,6 +157,7 @@ export const NATIVE_VERB_REASONS = [
   'native_file_no_space',
   'native_file_write_failed',
   'native_viewer_failed',
+  'native_open_interrupted',
   'native_pdf_encrypted',
   'native_pdf_damaged',
   'native_verb_not_a_verb',

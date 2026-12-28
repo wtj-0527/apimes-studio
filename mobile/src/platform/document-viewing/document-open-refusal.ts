@@ -31,7 +31,7 @@ function refusalCode(
     return named
   }
   if (step === 'launch') {
-    return 'native_viewer_failed'
+    return /not focused/.test(String(error)) ? 'native_open_interrupted' : 'native_viewer_failed'
   }
   if (error instanceof AttachmentOverSizeLimitError || error instanceof MobileMediaTooLargeError) {
     return 'native_media_too_large'
@@ -52,6 +52,9 @@ function refusalCode(
   if (/timed? ?out/i.test(text)) {
     return 'native_file_timeout'
   }
+  if (/cancelled|aborted|not focused/i.test(text)) {
+    return 'native_open_interrupted'
+  }
   return /unable to read|host changed|changed while|changed during/i.test(text)
     ? 'native_file_unavailable'
     : 'native_verb_failed'
@@ -65,7 +68,7 @@ export function documentOpenRefusal(
 ): BridgeNativeVerbRefusedError {
   const code = refusalCode(error, step, client)
   // Leaving the page cancels the open; that is not a failure to report.
-  if (!/cancelled|aborted|not focused/i.test(String(error))) {
+  if (!/cancelled|aborted/i.test(String(error))) {
     const trace = traceTransfer('view')
     trace.stage(step, client?.getActivePath?.())
     trace.fail(

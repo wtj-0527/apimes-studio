@@ -55,14 +55,16 @@ export function useMobileBotFileState(
     let failures = 0
     const meter = createDownloadMeter(Date.now)
     async function refresh() {
+      const asked = states.get(path)
       const sample = await status!(path)
       if (disposed || jobs.has(path)) {
         return
       }
       if (!sample?.state) {
+        // A save that ended while this was asked is newer than the answer.
         if (
-          states.get(path)?.status === 'running' ||
-          (sharer?.open && states.get(path)?.status === 'done')
+          states.get(path) === asked &&
+          (asked?.status === 'running' || (sharer?.open && asked?.status === 'done'))
         ) {
           publish(path, IDLE)
         }
