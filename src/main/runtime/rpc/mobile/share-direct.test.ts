@@ -1,6 +1,7 @@
 // A teammate's connection on a direct route, end to end: the real host and client, with a stand-in
 // relay cell, cloud and direct channel. It must never do, lose or repeat what the relay would not,
 // and must end inside 30 seconds of whatever let it exist.
+import { setTimeout as realPause } from 'node:timers/promises'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { DesktopRoute } from '#shared/apimes/desktop-remote'
@@ -43,6 +44,8 @@ async function until(done: () => boolean, step = 0, most = 5_000): Promise<numbe
     }
     if (step) {
       await vi.advanceTimersByTimeAsync(step)
+      // The relay here is a real socket: a clock that runs far ahead of it looks like a dead link.
+      await realPause(2)
     }
     await new Promise((resolve) => setImmediate(resolve))
   }
