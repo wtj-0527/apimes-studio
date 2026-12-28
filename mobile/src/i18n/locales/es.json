@@ -1728,7 +1728,8 @@
       "hostUpdateFeature": "Las vistas previas de adjuntos requieren una versión más reciente.",
       "loading": "Cargando archivo adjunto…",
       "markdownTruncated": "Mostrando los primeros {{loaded}} de {{total}}. Toca Código fuente para ver el resto.",
-      "changed": "El adjunto cambió mientras se cargaba."
+      "changed": "El adjunto cambió mientras se cargaba.",
+      "saveFile": "Guardar archivo"
     },
     "agentSession": {
       "launchFailed": "No se pudo abrir el chat de {{agent}}.",

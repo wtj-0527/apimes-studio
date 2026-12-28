@@ -9,47 +9,13 @@ import {
 import { usePageBridgeClient } from '../../transport/connection/client-context.web'
 import { useWorkspaceExecutionHost } from '../../navigation/workspace-execution-host'
 import { translate } from '../../i18n/mobile-i18n'
+import { documentOpenFailureCopy } from './document-open-failure-copy'
 import {
   DocumentHostOutdatedError,
   DocumentOpenRefusedError,
   type DocumentKind,
   type DocumentOpener
 } from './document-opener-contract'
-
-// Older shells name none of these and answer native_verb_failed.
-function failureCopy(reason: NativeVerbReason | null, connected: boolean): string | null {
-  if (reason === 'native_file_offline' || !connected) {
-    return translate(
-      'files.documentPreview.offline',
-      'The connection to your computer dropped before the file arrived. Reconnect, then retry.'
-    )
-  }
-  if (reason === 'native_file_timeout') {
-    return translate(
-      'files.documentPreview.timeout',
-      'The download took too long. Check the network, then retry.'
-    )
-  }
-  if (reason === 'native_file_no_space') {
-    return translate(
-      'files.documentPreview.noSpace',
-      'This phone is out of space. Free some up, then retry.'
-    )
-  }
-  if (reason === 'native_file_unavailable') {
-    return translate(
-      'files.documentPreview.unavailable',
-      'The computer couldn’t read this file. It may have been removed or changed, or be too large.'
-    )
-  }
-  if (reason === 'native_viewer_failed') {
-    return translate(
-      'files.documentPreview.viewerFailed',
-      'The file downloaded, but the phone couldn’t start an app to show it.'
-    )
-  }
-  return null
-}
 
 type OpenParams = Parameters<NativeVerbs['openPdf']>[0]
 
@@ -133,7 +99,7 @@ export function useDocumentOpener(kind: DocumentKind): DocumentOpener | null {
             )
           }
           throw new Error(
-            failureCopy(
+            documentOpenFailureCopy(
               error instanceof NativeVerbError ? error.reason : null,
               client.getState() === 'connected'
             ) ?? viewer.failedMessage()

@@ -1,5 +1,5 @@
 import { AttachmentOverSizeLimitError } from '../../../../src/shared/agent-session/agent-session-attachment-paged-read'
-import { traceTransfer } from '../../diagnostics/transfer-failures'
+import { launchFailureType, traceTransfer } from '../../diagnostics/transfer-failures'
 import { MobileMediaTooLargeError } from '../../files/media/mobile-file-media-download'
 import {
   BridgeNativeVerbRefusedError,
@@ -60,7 +60,10 @@ export function documentOpenRefusal(
   if (!/cancelled|aborted|not focused/i.test(String(error))) {
     const trace = traceTransfer('view')
     trace.stage(step, client?.getActivePath?.())
-    trace.fail(TRACE_REASONS[code] ?? 'refused')
+    trace.fail(
+      TRACE_REASONS[code] ?? 'refused',
+      step === 'launch' ? launchFailureType(error) : undefined
+    )
   }
   return new BridgeNativeVerbRefusedError(code, error instanceof Error ? error.message : code)
 }

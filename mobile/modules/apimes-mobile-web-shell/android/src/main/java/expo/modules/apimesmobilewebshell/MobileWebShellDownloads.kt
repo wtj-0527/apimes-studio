@@ -129,7 +129,8 @@ internal fun startViewer(activity: Activity, view: Intent, noAppCode: String) {
   try {
     activity.startActivity(Intent.createChooser(view, null))
   } catch (error: RuntimeException) {
-    throw CodedException("native_viewer_failed", "The phone did not start an app for ${view.type}", error)
+    // launchFailureType reads the class name back; the platform's own text can name files and apps, so it stays out.
+    throw CodedException("native_viewer_failed", "Viewer launch failed (${error.javaClass.simpleName})", error)
   }
 }
 

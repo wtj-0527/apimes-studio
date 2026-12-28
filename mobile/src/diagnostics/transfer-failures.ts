@@ -33,11 +33,13 @@ const stage = z.enum([
   'launch'
 ])
 const route = z.enum(['direct', 'lan', 'tailscale', 'relay', 'p2p', 'unknown'])
+const typeName = /^[A-Za-z]\w{0,59}$/
 const failure = z.object({
   at: z.number().int().nonnegative(),
   operation: z.enum(['pair', 'download', 'view']),
   reason: z.enum(['timeout', 'refused', 'offline', 'storage', 'interrupted', 'failed']),
-  steps: z.array(z.tuple([stage, route, z.number().int().nonnegative()])).max(12)
+  steps: z.array(z.tuple([stage, route, z.number().int().nonnegative()])).max(12),
+  cause: z.string().regex(typeName).optional()
 })
 let writes = Promise.resolve()
 async function read() {
@@ -65,9 +67,9 @@ export function traceTransfer(operation: z.infer<typeof failure>['operation']) {
         steps.shift()
       }
     },
-    fail(reason: z.infer<typeof failure>['reason']) {
+    fail(reason: z.infer<typeof failure>['reason'], cause?: string) {
       finish()
-      const entry = failure.safeParse({ at: Date.now(), operation, reason, steps })
+      const entry = failure.safeParse({ at: Date.now(), operation, reason, steps, cause })
       if (!entry.success) {
         return
       }
@@ -86,6 +88,18 @@ export function traceTransfer(operation: z.infer<typeof failure>['operation']) {
   }
 }
 
+const launchError = z.object({ code: z.string().optional(), message: z.string().optional() })
+
+/** The exception type behind a refused app launch, else its code; never the message, which can name files. */
+export function launchFailureType(error: unknown): string | undefined {
+  const read = launchError.safeParse(error)
+  if (!read.success) {
+    return undefined
+  }
+  const type = /Viewer launch failed \((\w+)\)/.exec(read.data.message ?? '')?.[1] ?? read.data.code
+  return type && typeName.test(type) ? type : undefined
+}
+
 export async function appendTransferFailures(report: string) {
   await writes
   const entries = await read().catch((): z.infer<typeof failure>[] => [])
@@ -93,7 +107,9 @@ export async function appendTransferFailures(report: string) {
     return report
   }
   const rows = entries.map((e) =>
-    [e.at, e.operation, e.reason, ...e.steps.map((step) => step.join('/'))].join(' ')
+    [e.at, e.operation, e.reason, ...e.steps.map((step) => step.join('/')), e.cause ?? '']
+      .join(' ')
+      .trim()
   )
   return [report, '', 'Recent failures (ms)', ...rows].join('\n')
 }
@@ -159,8 +175,10 @@ export function traceSavedFile(
     | 'no_handler'
     | 'record_write'
     | 'record_read'
+    | 'launch',
+  cause?: string
 ) {
   const trace = traceTransfer('download')
   trace.stage(stageName)
-  trace.fail('storage')
+  trace.fail(stageName === 'launch' ? 'refused' : 'storage', cause)
 }

@@ -1704,7 +1704,8 @@
       "hostUpdateFeature": "A pré-visualização de anexos precisa de uma versão mais recente.",
       "loading": "Carregando anexo…",
       "markdownTruncated": "Exibindo os primeiros {{loaded}} de {{total}}. Toque em Código-fonte para ver o restante.",
-      "changed": "O anexo foi alterado enquanto era carregado."
+      "changed": "O anexo foi alterado enquanto era carregado.",
+      "saveFile": "Salvar arquivo"
     },
     "agentSession": {
       "launchFailed": "Não foi possível abrir o chat de {{agent}}.",

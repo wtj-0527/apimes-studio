@@ -1678,7 +1678,8 @@
       "hostUpdateFeature": "Anhang-Vorschauen erfordern eine neuere Version.",
       "loading": "Anhang wird geladen…",
       "markdownTruncated": "Die ersten {{loaded}} von {{total}} werden angezeigt. Tippe für den Rest auf „Quelltext“.",
-      "changed": "Der Anhang wurde während des Ladens geändert."
+      "changed": "Der Anhang wurde während des Ladens geändert.",
+      "saveFile": "Datei speichern"
     },
     "agentSession": {
       "launchFailed": "{{agent}}-Chat konnte nicht geöffnet werden.",

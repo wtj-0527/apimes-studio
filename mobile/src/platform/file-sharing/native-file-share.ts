@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { mobileFileMediaMime } from '../../files/media/mobile-file-media'
 import type { AttachmentTextChunk } from '../../../../src/shared/attachment-text/attachment-text-source'
 import type { FileProgress } from './file-sharer-contract'
-import { traceSavedFile } from '../../diagnostics/transfer-failures'
+import { launchFailureType, traceSavedFile } from '../../diagnostics/transfer-failures'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { createDownloadScreenLock } from './download-screen-lock'
 import { Platform } from 'react-native'
@@ -62,11 +62,11 @@ async function openSaved(
   try {
     await openSavedFile(saved.uri, saved.name, saved.mime)
   } catch (error) {
-    traceSavedFile(
-      error instanceof Error && 'code' in error && error.code === 'native_open_no_app'
-        ? 'no_handler'
-        : 'unavailable'
-    )
+    if (error instanceof Error && 'code' in error && error.code === 'native_open_no_app') {
+      traceSavedFile('no_handler')
+    } else {
+      traceSavedFile('launch', launchFailureType(error))
+    }
     throw error
   }
 }

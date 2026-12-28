@@ -116,6 +116,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   default: { getItem: async () => null, setItem: async () => {} }
 }))
 
+import { documentOpenFailureCopy } from './document-open-failure-copy'
 import {
   documentViewParamsSchema,
   pdfViewParamsSchema,
@@ -475,5 +476,18 @@ describe('opening a chat PDF', () => {
     await expect(openPdf(3)).rejects.toMatchObject({ code: 'native_file_timeout' })
     presentPdf.mockRejectedValueOnce(new Error('Permission Denial: not exported'))
     await expect(openPdf(0)).rejects.toMatchObject({ code: 'native_viewer_failed' })
+  })
+  it('keeps the reason the phone gave when the connection has dropped since', () => {
+    expect(documentOpenFailureCopy('native_viewer_failed', false)).toBe(
+      'The file downloaded, but the phone couldn’t start an app to show it.'
+    )
+    expect(documentOpenFailureCopy('native_file_no_space', false)).toBe(
+      'This phone is out of space. Free some up, then retry.'
+    )
+    const offline =
+      'The connection to your computer dropped before the file arrived. Reconnect, then retry.'
+    expect(documentOpenFailureCopy('native_verb_failed', false)).toBe(offline)
+    expect(documentOpenFailureCopy(null, false)).toBe(offline)
+    expect(documentOpenFailureCopy('native_verb_failed', true)).toBeNull()
   })
 })

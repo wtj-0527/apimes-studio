@@ -1565,7 +1565,8 @@
       "hostUpdateFeature": "Ek önizlemeleri için daha yeni bir sürüm gerekiyor.",
       "loading": "Ek yükleniyor…",
       "markdownTruncated": "{{total}} öğeden ilk {{loaded}} tanesi gösteriliyor. Kalanını görmek için Kaynak sekmesine dokunun.",
-      "changed": "Ek yüklenirken değişti."
+      "changed": "Ek yüklenirken değişti.",
+      "saveFile": "Dosyayı kaydet"
     },
     "agentSession": {
       "launchFailed": "{{agent}} sohbeti açılamadı.",

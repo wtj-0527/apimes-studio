@@ -1672,7 +1672,8 @@
       "hostUpdateFeature": "첨부 파일 미리 보기를 사용하려면 더 최신 버전이 필요합니다.",
       "loading": "첨부 파일 불러오는 중…",
       "markdownTruncated": "전체 {{total}} 중 처음 {{loaded}}을(를) 표시 중입니다. 나머지를 보려면 소스를 탭하세요.",
-      "changed": "불러오는 중에 첨부 파일이 변경되었습니다."
+      "changed": "불러오는 중에 첨부 파일이 변경되었습니다.",
+      "saveFile": "파일 저장"
     },
     "agentSession": {
       "launchFailed": "{{agent}} 채팅을 열 수 없습니다.",

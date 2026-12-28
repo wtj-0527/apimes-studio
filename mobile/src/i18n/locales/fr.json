@@ -1728,7 +1728,8 @@
       "hostUpdateFeature": "L’aperçu des pièces jointes nécessite une version plus récente.",
       "loading": "Chargement de la pièce jointe…",
       "markdownTruncated": "Affichage des {{loaded}} premiers sur {{total}}. Appuyez sur Source pour le reste.",
-      "changed": "La pièce jointe a changé pendant son chargement."
+      "changed": "La pièce jointe a changé pendant son chargement.",
+      "saveFile": "Enregistrer le fichier"
     },
     "agentSession": {
       "launchFailed": "Impossible d'ouvrir le chat {{agent}}.",
