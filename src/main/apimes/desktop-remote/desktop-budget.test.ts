@@ -9,12 +9,12 @@ afterEach(() => {
     delivery.close()
   }
 })
-function host(teammate?: string) {
+function host(teammate?: string, side: 'host' | 'device' = 'host') {
   const delivery = new DesktopDelivery(
     'host',
     () => {},
     () => {},
-    { pool: teammate ? sharedAgentPool(teammate) : undefined }
+    { pool: teammate ? sharedAgentPool(side, teammate) : undefined }
   )
   open.push(delivery)
   return delivery
@@ -38,7 +38,7 @@ it('bounds a peer that never acknowledges, however small its messages are', () =
 })
 
 it('keeps room for replies when other sessions have filled the process', () => {
-  const sessions = Array.from({ length: 6 }, host)
+  const sessions = Array.from({ length: 6 }, () => host())
   for (const delivery of sessions) {
     while (delivery.send('x'.repeat(4096))) {}
   }
@@ -88,6 +88,23 @@ it('bounds one teammate on however many links, and still answers the others', ()
   expect(() => start(links[1]!, 8 * MB)).toThrow('desktop_overflow')
   fill(host('bob'))
   expect(host('cat').send('x'.repeat(4 * MB))).toBe(true)
+})
+
+it.each([
+  ['host', 'device'],
+  ['device', 'host']
+] as const)('leaves the %s side full without taking room from the %s side', (full, other) => {
+  for (const name of ['ann', 'bob', 'cat', 'dan']) {
+    fill(host(name, full))
+    try {
+      start(host(name, full), 8 * MB)
+      start(host(name, full), 4 * MB)
+    } catch {}
+  }
+  expect(host('eve', full).send('x'.repeat(4 * MB))).toBe(false)
+  const free = host('ann', other)
+  expect(free.send('x'.repeat(4 * MB))).toBe(true)
+  expect(() => start(free, 8 * MB)).not.toThrow()
 })
 
 it('keeps a slow teammate connected when others have filled all that teammates share', () => {

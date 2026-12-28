@@ -11,10 +11,22 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** Both ends of one share, moved to a direct route; `keeps` never says over the relay that it moved. */
-async function moved(keeps: 'host' | 'device' | null) {
+/** As the device's client does: again and again, until a route holds. */
+function returnToRelay(path: SharePath) {
+  if (open.includes(path) && path.needsRoute) {
+    path.proposeRelay()
+    setTimeout(() => returnToRelay(path), 4_000)
+  }
+}
+
+/**
+ * Both ends of one share, moved to a direct route; `keeps` never says over the relay that it moved.
+ * `behind`: that word is stuck in the relay's queue, and so is all `keeps` puts there after it.
+ */
+async function moved(keeps: 'host' | 'device' | null, behind = false) {
   const failed: string[] = []
   const got: Payload[] = []
+  const back: Payload[] = []
   const late: (() => void)[] = []
   const end = (side: 'host' | 'device', other: () => SharePath): SharePath => {
     const path: SharePath = new SharePath(
@@ -22,7 +34,7 @@ async function moved(keeps: 'host' | 'device' | null) {
       `person of ${side}`,
       {
         send: (text) => {
-          if (side === keeps && text.includes('"moved"')) {
+          if (side === keeps && (text.includes('"moved"') || (behind && late.length))) {
             late.push(() => other().receive(text))
           } else {
             setTimeout(() => other().receive(text), 2)
@@ -33,12 +45,12 @@ async function moved(keeps: 'host' | 'device' | null) {
         queued: () => 0
       },
       {
-        deliver: (body) => void (side !== keeps && got.push(body)),
+        deliver: (body) => void (side === keeps ? back : got).push(body),
         control: () => {},
         route: () => {},
-        lost: () => side === 'device' && path.proposeRelay(),
+        lost: () => side === 'device' && returnToRelay(path),
         fail: (reason) => {
-          if (side !== keeps) {
+          if (side !== keeps || behind) {
             failed.push(reason)
             path.close()
           }
@@ -64,7 +76,7 @@ async function moved(keeps: 'host' | 'device' | null) {
   ends.device.propose(near)
   await vi.advanceTimersByTimeAsync(50)
   expect([host.route, device.route]).toEqual(['peer', 'peer'])
-  return { host, device, failed, got, sayMoved: () => late.forEach((say) => say()) }
+  return { host, device, failed, got, back, sayMoved: () => late.splice(0).forEach((say) => say()) }
 }
 
 it.each(['host', 'device'] as const)(
@@ -95,15 +107,15 @@ const idle = {
 }
 
 it.each(['host', 'device'] as const)(
-  'leaves the direct route, then ends, when the %s never says it moved',
+  'only leaves the direct route when the %s never says it moved',
   async (keeps) => {
     const t = await moved(keeps)
     const victim = keeps === 'host' ? t.device : t.host
     await vi.advanceTimersByTimeAsync(9_000)
     expect(victim.route).not.toBe('peer')
     expect(t.failed).toEqual([])
-    await vi.advanceTimersByTimeAsync(21_000)
-    expect(t.failed).toEqual(['unmoved'])
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(t.failed).toEqual([])
   }
 )
 
@@ -119,3 +131,24 @@ it('handles what came early once, in order, when the word that it moved was only
   expect(t.got).toEqual([...sent, '"last"'])
   expect([t.device.delivery!.bytes, t.failed]).toEqual([0, []])
 })
+
+it.each(['host', 'device'] as const)(
+  'loses and repeats nothing when the word that the %s moved waits 35 seconds in the relay’s queue',
+  async (keeps) => {
+    const t = await moved(keeps, true)
+    const other = keeps === 'host' ? 'device' : 'host'
+    const sent: string[] = []
+    for (let n = 0; n < 35; n++) {
+      sent.push(`"${n}"`)
+      expect([t[keeps].send(sent[n]!), t[other].send(sent[n]!)]).toEqual([true, true])
+      await vi.advanceTimersByTimeAsync(1_000)
+    }
+    expect(t[other].route).not.toBe('peer')
+    expect([t.got, t.failed]).toEqual([[], []])
+    t.sayMoved()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(t.got).toEqual(sent)
+    expect(t.back).toEqual(sent)
+    expect([t[keeps].delivery!.bytes, t[other].delivery!.bytes, t.failed]).toEqual([0, 0, []])
+  }
+)

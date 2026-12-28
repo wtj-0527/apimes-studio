@@ -45,15 +45,20 @@ export function ComputerNetwork({ devices, onClose }: { devices: Device[]; onClo
 export function NetworkContent({
   devices,
   sharedAgents,
+  sharesAgents = false,
   inPopover = false
 }: {
   devices: Device[]
   sharedAgents?: readonly SharedAgentRoute[]
+  sharesAgents?: boolean
   inPopover?: boolean
 }) {
   const t = useTranslate()
   const { preferences } = useDesktopAccess()
   const outgoing = devices.some((d) => d.environmentId)
+  // Between two accounts only the P2P switch does anything.
+  const routes = outgoing ? desktopRoutes : sharesAgents ? (['peer'] as const) : []
+  const hasPaths = devices.length > 0 || !!sharedAgents?.length
   const disabled = preferences && !desktopRoutes.some((route) => preferences[route])
   async function apply(command: DesktopCommand) {
     const result = await desktopRequest(command)
@@ -76,9 +81,11 @@ export function NetworkContent({
   }
   return (
     <div className="max-h-[min(70vh,var(--radix-popover-content-available-height,70vh)-2rem)] overflow-y-auto scrollbar-sleek">
-      <h3 className="px-2 pb-1 text-xs font-medium text-muted-foreground">
-        {t('computers.current', 'Current path')}
-      </h3>
+      {hasPaths ? (
+        <h3 className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+          {t('computers.current', 'Current path')}
+        </h3>
+      ) : null}
       {devices.map((device) => {
         return (
           <div key={device.id}>
@@ -131,17 +138,17 @@ export function NetworkContent({
         </div>
       ))}
 
-      {outgoing && preferences ? (
-        <div className="mt-2 border-t pt-3">
+      {routes.length > 0 && preferences ? (
+        <div className={hasPaths ? 'mt-2 border-t pt-3' : undefined}>
           <h3 className="px-2 pb-1 text-xs font-medium text-muted-foreground">
             {t('computers.allowed', 'Allowed routes')}
           </h3>
-          {desktopRoutes.map((route) => (
+          {routes.map((route) => (
             <div key={route}>
               <div className="flex items-center gap-3 px-2 py-2 text-sm">
                 <span
                   className="flex min-w-0 flex-1 select-none"
-                  onClick={inPopover && route === 'peer' ? tapPeer : undefined}
+                  onClick={inPopover && outgoing && route === 'peer' ? tapPeer : undefined}
                 >
                   <DesktopRouteLabel icon route={route} />
                 </span>

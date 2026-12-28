@@ -12,9 +12,8 @@ const TICK_MS = 4_000
 /** A Relay link silent this long no longer vouches for the direct one. */
 export const RELAY_SILENCE_MS = 20_000
 const RELAY_QUEUE = 65_536
-// The other end says it moved as soon as it has, on a relay link that had just answered.
+// The word that the other end moved may only be slow, behind much on the Relay link: never a reason to end.
 const UNMOVED_DIRECT_MS = 8_000
-const UNMOVED_MS = 28_000
 
 export type ShareControl =
   | { t: 'open' }
@@ -89,7 +88,7 @@ export class SharePath {
       (body) => this.hooks.deliver(body),
       () => this.hooks.fail('delivery_failed'),
       // Numbered messages can overtake what the other end had already put on the Relay link.
-      { pool: sharedAgentPool(this.person), hold: !this.peerMoved }
+      { pool: sharedAgentPool(this.side, this.person), hold: !this.peerMoved }
     )
     this.delivery = delivery
     this.path = new DesktopPath(this.side, 'share', key, delivery, {
@@ -206,10 +205,7 @@ export class SharePath {
     if (this.peerMoved) {
       return
     }
-    this.unmoved = setTimeout(() => {
-      this.dropDirect()
-      this.unmoved = setTimeout(() => this.hooks.fail('unmoved'), UNMOVED_MS - UNMOVED_DIRECT_MS)
-    }, UNMOVED_DIRECT_MS)
+    this.unmoved = setTimeout(() => this.dropDirect(), UNMOVED_DIRECT_MS)
   }
 
   // A closed Relay link ends everything at once; this finds one that only went quiet.

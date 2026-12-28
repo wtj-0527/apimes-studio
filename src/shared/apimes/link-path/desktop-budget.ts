@@ -32,11 +32,13 @@ const personSending = 8 * 1024 * 1024
 const personReceiving = 12 * 1024 * 1024
 const people = 3
 type Held = { sending: number; receiving: number }
-const everyone: Held = { sending: 0, receiving: 0 }
-const persons = new Map<string, Held>()
+const total = () => ({ everyone: { sending: 0, receiving: 0 }, persons: new Map<string, Held>() })
+// Agents this account shares, and agents shared with it, never take each other's room.
+const totals = { host: total(), device: total() }
 
 /** For links between two accounts: apart from the user's own computers, and bounded for each person. */
-export function sharedAgentPool(person: string): BudgetPool {
+export function sharedAgentPool(side: 'host' | 'device', person: string): BudgetPool {
+  const { everyone, persons } = totals[side]
   const held = () => persons.get(person) ?? { sending: 0, receiving: 0 }
   return {
     // Short replies need no room in what others may have filled.

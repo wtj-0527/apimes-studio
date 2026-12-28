@@ -3,8 +3,10 @@ import { defineFixture } from '@/component-fixtures/component-fixture'
 import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
 import { offerTeamSharing } from '@/runtime/hosts/shared-bot-hosts/team-sharing-offered.test-fixture'
 import type { DesktopRoute } from '#shared/apimes/desktop-remote'
+import type { Bot } from '#shared/bot-types'
 import type { SharedBotHostView } from '#shared/bots/shared-with-me/shared-bot-hosts'
 import { ComputerNetwork } from '../settings/runtime-environments/ComputerNetwork'
+import { publishBots } from '@/lib/bot-catalog-snapshot'
 import { NetworkStatusSegment } from './NetworkStatusSegment'
 import type { Device, NetworkStatus } from '../settings/runtime-environments/desktop-route-tag'
 
@@ -19,6 +21,35 @@ const sharedAgent = (id: string, botName: string, route: DesktopRoute): SharedBo
   holds: false,
   held: []
 })
+
+const sharedOut: Bot = {
+  id: 'release',
+  name: 'Release notes',
+  hostId: 'local',
+  folder: 'release',
+  folderWorkspaceId: 'release',
+  agent: 'claude',
+  avatar: 'mascot:M1',
+  paused: false,
+  notifications: { needsPermission: true, taskComplete: true, couldNotFinish: true },
+  members: [],
+  slack: null,
+  linear: null,
+  github: null,
+  chatSessionId: null,
+  createdAt: 1,
+  updatedAt: 1,
+  shares: [
+    {
+      kind: 'account',
+      shareId: 'a',
+      accountId: 'dara',
+      name: 'Dara',
+      email: 'dara@example.com',
+      addedAt: 1
+    }
+  ]
+}
 
 function example(status: NetworkStatus, mode = '', english = false, width = 480) {
   const first: Device = {
@@ -38,7 +69,7 @@ function example(status: NetworkStatus, mode = '', english = false, width = 480)
             { id: 'b', environmentId: 'b', name: 'Studio Air', route: 'direct' },
             { id: 'c', environmentId: 'c', name: 'ThinkPad', route: 'relay' }
           ]
-        : mode === 'sharedOnly'
+        : mode === 'sharedOnly' || mode === 'sharingOnly'
           ? []
           : [first]
   if (mode === 'mixed') {
@@ -81,6 +112,10 @@ function example(status: NetworkStatus, mode = '', english = false, width = 480)
           devices,
           preferences: { direct: enabled, peer: enabled, relay: enabled && mode !== 'failed' }
         }
+      }
+      if (mode === 'sharingOnly') {
+        publishBots([sharedOut])
+        void offerTeamSharing()
       }
       if (mode.startsWith('shared')) {
         const hosts = [
@@ -203,6 +238,7 @@ export const reconnect = example('relay', 'retry')
 export const narrow = example('relay', 'retry', true, 320)
 export const shared = example('direct', 'shared')
 export const sharedOnly = example('peer', 'sharedOnly')
+export const sharingOnly = example('peer', 'sharingOnly')
 export const english = example('peer', 'three', true)
 
 export const speedExpanded = example('peer', 'speedExpanded')

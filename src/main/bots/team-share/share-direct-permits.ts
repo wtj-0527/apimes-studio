@@ -7,8 +7,8 @@ import {
 import type { BotShareGrant } from '../../runtime/rpc/server/pairing/bot-share-device-store'
 
 const ASK_MS = 10_000
-// Where nobody could go direct, only an account that is gone is looked for: still inside 30 seconds.
-const ASK_IDLE_MS = 20_000
+// Nobody could go direct, so only a gone account is looked for: inside 30 seconds even if one ask is lost.
+const ASK_IDLE_MS = 15_000
 // A teammate's Orca that connects again and again can't use up the owner's calls.
 const ASK_GAP_MS = 1_000
 const ASK_TIMEOUT_MS = 8_000

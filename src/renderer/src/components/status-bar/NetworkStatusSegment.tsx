@@ -6,13 +6,19 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '../ui/tooltip'
 import { NetworkContent } from '../settings/runtime-environments/ComputerNetwork'
 import { RouteIcon, routeName, statusOf } from '../settings/runtime-environments/desktop-route-tag'
 import { useComputerDevices } from '../settings/runtime-environments/use-computer-devices'
-import { useSharedAgentRoutes } from '../settings/runtime-environments/use-shared-agent-routes'
+import { useDesktopAccess } from '../settings/runtime-environments/desktop-access'
+import {
+  useSharedAgentRoutes,
+  useSharesAgents
+} from '../settings/runtime-environments/use-shared-agent-routes'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from './composition/status-bar-context-menu-policy'
 const priority = ['peer', 'relay', 'direct', 'connecting', 'offline']
 export function NetworkStatusSegment() {
   const t = useTranslate()
   const devices = useComputerDevices()
   const sharedAgents = useSharedAgentRoutes()
+  const sharesAgents = useSharesAgents()
+  const { preferences } = useDesktopAccess()
   const projects = useAppStoreKey('visibleWorkspaceHostIds')
   const bots = useAppStoreKey('botsVisibleHostIds')
   const selected = devices.filter((d) => {
@@ -26,11 +32,13 @@ export function NetworkStatusSegment() {
   const [current] = (shown.length ? shown : sharedAgents).toSorted(
     (a, b) => priority.indexOf(a.route) - priority.indexOf(b.route)
   )
-  if (!current) {
+  if (!current && !(sharesAgents && preferences)) {
     return null
   }
-  const { route } = current
-  const label = `${current.name} · ${routeName(route, t)}`
+  const route = current?.route ?? (preferences?.peer ? 'peer' : 'relay')
+  const label = current
+    ? `${current.name} · ${routeName(route, t)}`
+    : t('computers.network', 'Network')
   return (
     <Popover>
       <Tooltip>
@@ -60,7 +68,7 @@ export function NetworkStatusSegment() {
         className="w-96 max-w-[calc(100vw-1rem)]"
       >
         <div className="p-3">
-          <NetworkContent inPopover devices={devices} sharedAgents={sharedAgents} />
+          <NetworkContent inPopover {...{ devices, sharedAgents, sharesAgents }} />
         </div>
       </PopoverContent>
     </Popover>
