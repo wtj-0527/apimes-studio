@@ -48,6 +48,37 @@ export const NON_SIGN_IN_PREFIXES = new Set([
   'reference'
 ])
 const MAX_PATH_SEGMENTS = 2
+// Pages these name only exist part-way through a sign-in, so another browser can't open them.
+const VERIFICATION_SEGMENTS = new Set([
+  'two-factor',
+  'two_factor',
+  'twofactor',
+  '2fa',
+  'mfa',
+  'otp',
+  'totp',
+  'second-factor',
+  'second_factor',
+  'step-up'
+])
+const SIGN_IN_STEP_SEGMENTS = new Set([
+  ...VERIFICATION_SEGMENTS,
+  'webauthn',
+  'passkey',
+  'passkeys',
+  'security-key',
+  'challenge',
+  'verify',
+  'verification',
+  'verified-device'
+])
+const SIGN_IN_OWNER_SEGMENTS = new Set([
+  ...SIGN_IN_PATH_SEGMENTS,
+  'session',
+  'sessions',
+  'auth',
+  'sso'
+])
 
 function stripExtension(segment: string): string {
   return segment.replace(/\.(php|html?|aspx?|jsp|do)$/, '')
@@ -70,6 +101,23 @@ function hasSignInPath(segments: readonly string[]): boolean {
   return (
     (head.length === 1 && last === 'session') ||
     (last === 'new' && (head.at(-2) === 'session' || head.at(-2) === 'sessions'))
+  )
+}
+
+/** Whether an http(s) URL names a later step of a sign-in, such as /sessions/two-factor/webauthn. */
+export function isSignInStepUrl(url: URL): boolean {
+  const segments = pathSegments(url)
+  const first = segments[0]
+  if (first === undefined || NON_SIGN_IN_PREFIXES.has(first)) {
+    return false
+  }
+  // Not just any page with these words: a signed-in person adds passkeys at /settings/two-factor.
+  if (VERIFICATION_SEGMENTS.has(first)) {
+    return true
+  }
+  const owner = segments.findIndex((segment) => SIGN_IN_OWNER_SEGMENTS.has(segment))
+  return (
+    owner !== -1 && segments.slice(owner + 1).some((segment) => SIGN_IN_STEP_SEGMENTS.has(segment))
   )
 }
 

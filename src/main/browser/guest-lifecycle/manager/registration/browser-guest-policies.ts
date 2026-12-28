@@ -1,3 +1,4 @@
+import { trackBrowserSignInTrail } from '../../navigation/browser-sign-in-trail'
 import { clearBrowserGuestUserAgentDemand } from '../../../identity/requests/browser-session-ua-demand'
 import { installBrowserGuestMetadata } from '../../navigation/browser-guest-metadata'
 import { BROWSING_GUEST_POLICY } from './browser-guest-policy-profile'
@@ -141,6 +142,7 @@ export class BrowserGuestPolicies {
     const disposeStallWatchdog = installBrowserNavigationStallWatchdog(guest, (stall) =>
       this.deps.guestEvents.reportLoadStall(guest.id, stall)
     )
+    const disposeSignInTrail = trackBrowserSignInTrail(guest)
     const invalidate = (): void => this.deps.memory.invalidate(guest)
     const inPageNavigation = (_event: Electron.Event, _url: string, mainFrame: boolean): void => {
       if (mainFrame) {
@@ -198,6 +200,7 @@ export class BrowserGuestPolicies {
         disposeFileProtocolGate,
         disposeDiscardProtection,
         disposeStallWatchdog,
+        disposeSignInTrail,
         disposeMetadata,
         () => guest.off('did-stop-loading', invalidate),
         () => guest.off('did-navigate', invalidate),

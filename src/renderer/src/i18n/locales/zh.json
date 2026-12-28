@@ -26890,6 +26890,21 @@
         "systemDetail": "Orca 的浏览器中无法使用系统通行密钥。",
         "cancel": "取消通行密钥",
         "openInBrowser": "在浏览器中打开"
+      },
+      "handoff": {
+        "defaultBrowser": "默认浏览器",
+        "unsupportedTitle": "无法从 {{browser}} 导入登录状态",
+        "unsupportedDetail": "在那里登录不会让这里也登录。请取消通行密钥，在此页面改用其他验证方式。",
+        "waitingTitle": "在 {{browser}} 登录 {{site}} 后，回到这里导入登录状态",
+        "waitingDetail": "两个浏览器的登录互不相通。只会导入 {{site}}。",
+        "noLoginTitle": "在 {{browser}} 中没有找到 {{site}} 的登录",
+        "noLoginDetail": "请先在那里完成登录，等约 30 秒让浏览器保存，然后重试。",
+        "noNewLoginTitle": "{{browser}} 中还没有新的 {{site}} 登录",
+        "noNewLoginDetail": "如果刚刚登录，请等约 30 秒后重试。如果之前就已在那里登录，可以直接导入现有登录。",
+        "refusedTitle": "{{site}} 仍要求登录",
+        "refusedDetail": "{{browser}} 中的登录可能还没完成，或者 {{site}} 不接受导入的登录状态。可以重新导入，或在此页面用其他方式登录。",
+        "importAnyway": "仍要导入",
+        "importAction": "导入登录状态"
       }
     },
     "annotateNav": {

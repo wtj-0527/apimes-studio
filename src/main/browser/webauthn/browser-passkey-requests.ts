@@ -284,6 +284,27 @@ export function cancelBrowserPasskeyRequests(webContentsId: number): boolean {
   return frames.length > 0
 }
 
+/** The guest, tab or popup, whose passkey request this page's banner is showing. */
+export function findBrowserPasskeyRequestForPage(
+  sender: WebContents,
+  browserPageId: string,
+  requestId: number
+): { guestId: number; origin: string } | null {
+  const published = publishedByPageId.get(browserPageId)
+  if (!published || published.renderer.id !== sender.id || published.requestId !== requestId) {
+    return null
+  }
+  for (const guestId of pendingGuests.candidateGuestIdsForPage(browserPageId)) {
+    if (
+      resolveRendererContext(guestId)?.browserPageId === browserPageId &&
+      pendingGuests.liveFrames(guestId).some((frame) => frame.origin === published.origin)
+    ) {
+      return { guestId, origin: published.origin }
+    }
+  }
+  return null
+}
+
 /** Cancels pending passkey requests across the tab and any popup guests owned by the page. */
 export function cancelBrowserPasskeyRequestsForPage(
   sender: WebContents,

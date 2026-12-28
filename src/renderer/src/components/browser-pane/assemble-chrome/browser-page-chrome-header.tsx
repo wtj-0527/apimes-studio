@@ -123,6 +123,7 @@ export function BrowserPageChromeHeader({
         browserPageId={browserTab.id}
         pageUrl={liveBrowserUrl}
         resolveOpenExternal={resolveOpenExternal}
+        navigateToUrl={nav.navigateToUrl}
         showGrabBanner={false}
         resourceNotice={resourceNotice}
         setResourceNotice={setResourceNotice}

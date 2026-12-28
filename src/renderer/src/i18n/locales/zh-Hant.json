@@ -1005,6 +1005,21 @@
         "systemDetail": "Orca 的瀏覽器無法使用系統通行金鑰。",
         "cancel": "取消通行金鑰",
         "openInBrowser": "在瀏覽器中開啟"
+      },
+      "handoff": {
+        "defaultBrowser": "預設瀏覽器",
+        "unsupportedTitle": "無法從 {{browser}} 匯入登入狀態",
+        "unsupportedDetail": "在那裡登入不會讓這裡也登入。請取消通行金鑰，在此頁面改用其他驗證方式。",
+        "waitingTitle": "在 {{browser}} 登入 {{site}} 後，回到這裡匯入登入狀態",
+        "waitingDetail": "兩個瀏覽器的登入互不相通。只會匯入 {{site}}。",
+        "noLoginTitle": "在 {{browser}} 中找不到 {{site}} 的登入",
+        "noLoginDetail": "請先在那裡完成登入，等約 30 秒讓瀏覽器儲存，然後重試。",
+        "noNewLoginTitle": "{{browser}} 中還沒有新的 {{site}} 登入",
+        "noNewLoginDetail": "如果剛剛登入，請等約 30 秒後重試。如果之前就已在那裡登入，可以直接匯入現有登入。",
+        "refusedTitle": "{{site}} 仍要求登入",
+        "refusedDetail": "{{browser}} 中的登入可能尚未完成，或 {{site}} 不接受匯入的登入狀態。可以重新匯入，或在此頁面用其他方式登入。",
+        "importAnyway": "仍要匯入",
+        "importAction": "匯入登入狀態"
       }
     },
     "annotateNav": {

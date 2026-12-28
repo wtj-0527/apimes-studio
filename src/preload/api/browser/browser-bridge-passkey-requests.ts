@@ -6,6 +6,11 @@ import {
   BROWSER_PASSKEY_REQUEST_LIST_CHANNEL,
   type BrowserPasskeyRequestChangedEvent
 } from '#shared/browser/prompts/browser-passkey-request'
+import {
+  BROWSER_PASSKEY_HANDOFF_OUTCOME_CHANNEL,
+  BROWSER_PASSKEY_HANDOFF_PLAN_CHANNEL,
+  BROWSER_PASSKEY_HANDOFF_SOURCE_CHANNEL
+} from '#shared/browser/prompts/browser-passkey-handoff'
 import type { PreloadApi } from '../../api-types'
 
 export const browserPasskeyRequestsApi = {
@@ -21,5 +26,10 @@ export const browserPasskeyRequestsApi = {
   listPasskeyRequests: (): Promise<BrowserPasskeyRequestChangedEvent[]> =>
     ipcRenderer.invoke(BROWSER_PASSKEY_REQUEST_LIST_CHANNEL),
   cancelPasskeyRequest: (args: { browserPageId: string; requestId?: number }): Promise<boolean> =>
-    ipcRenderer.invoke(BROWSER_PASSKEY_REQUEST_CANCEL_PAGE_CHANNEL, args)
+    ipcRenderer.invoke(BROWSER_PASSKEY_REQUEST_CANCEL_PAGE_CHANNEL, args),
+  planPasskeyHandoff: (args) => ipcRenderer.invoke(BROWSER_PASSKEY_HANDOFF_PLAN_CHANNEL, args),
+  findPasskeyHandoffSource: (args) =>
+    ipcRenderer.invoke(BROWSER_PASSKEY_HANDOFF_SOURCE_CHANNEL, args),
+  awaitPasskeyHandoffOutcome: (args) =>
+    ipcRenderer.invoke(BROWSER_PASSKEY_HANDOFF_OUTCOME_CHANNEL, args)
 } satisfies Partial<PreloadApi['browser']>

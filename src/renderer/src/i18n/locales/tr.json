@@ -998,6 +998,21 @@
         "systemDetail": "Sistem geçiş anahtarları Orca tarayıcısında kullanılamıyor.",
         "cancel": "Geçiş anahtarını iptal et",
         "openInBrowser": "Tarayıcıda aç"
+      },
+      "handoff": {
+        "defaultBrowser": "varsayılan tarayıcınız",
+        "unsupportedTitle": "{{browser}} tarayıcısından oturum içe aktarılamaz",
+        "unsupportedDetail": "Orada oturum açmanız burada oturum açmaz. Geçiş anahtarını iptal edip bu sayfada başka bir doğrulama yöntemi seçin.",
+        "waitingTitle": "{{browser}} içinde {{site}} oturumu açtıktan sonra buraya dönüp oturumu içe aktarın",
+        "waitingDetail": "İki tarayıcı oturumları paylaşmaz. Yalnızca {{site}} içe aktarılır.",
+        "noLoginTitle": "{{browser}} içinde {{site}} oturumu bulunamadı",
+        "noLoginDetail": "Orada oturum açmayı tamamlayın, tarayıcının kaydetmesi için yaklaşık 30 saniye bekleyin ve tekrar deneyin.",
+        "noNewLoginTitle": "{{browser}} içinde henüz yeni bir {{site}} oturumu yok",
+        "noNewLoginDetail": "Yeni oturum açtıysanız yaklaşık 30 saniye bekleyip tekrar deneyin. Orada zaten oturumunuz açıksa mevcut oturumu içe aktarın.",
+        "refusedTitle": "{{site}} hâlâ oturum açmanızı istiyor",
+        "refusedDetail": "{{browser}} içindeki oturum açma tamamlanmamış olabilir veya {{site}} içe aktarılan oturumları kabul etmiyor olabilir. Yeniden içe aktarın veya bu sayfada başka bir yolla oturum açın.",
+        "importAnyway": "Yine de içe aktar",
+        "importAction": "Oturumu içe aktar"
       }
     },
     "annotateNav": {

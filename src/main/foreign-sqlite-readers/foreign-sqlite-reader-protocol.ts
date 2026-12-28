@@ -171,6 +171,8 @@ type BrowserSiteCookieSourceRequest = {
   kind: 'browserSiteCookieSource'
   site: string
   nowMs: number
+  /** Only this browser; absent means every supported one. */
+  browserFamily?: string
 }
 
 // APIMes: whether an OpenCode-family CLI database holds a sign-in (readers/apimes-stored-login.ts).
