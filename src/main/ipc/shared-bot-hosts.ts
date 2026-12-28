@@ -31,13 +31,19 @@ import { onTeamSharingSwitched, teamSharingOn } from '../bots/team-share/team-sh
 import type { BotInviteCloudCall } from '../bots/team-share/bot-invite-email'
 import {
   confirmAccountEmailCode,
+  proveAccountEmailByInvite,
   sendAccountEmailCode
 } from '../bots/shared-with-me/account-email-verification'
 import {
   getActiveCloudCapabilities,
   onTeamCapabilitiesInvalidated
 } from '../orca-profiles/cloud-auth/active-team-capabilities'
-import { ACCOUNT_EMAIL_CODE, type AccountEmailConfirmResult } from '#shared/apimes/account-email'
+import {
+  ACCOUNT_EMAIL_CODE,
+  ACCOUNT_INVITE_TOKEN,
+  type AccountEmailConfirmResult,
+  type AccountInviteProofResult
+} from '#shared/apimes/account-email'
 
 const ShareArgs = lazyZodSchema(() => z.object({ shareId: BotShareIdSchema }))
 const SendAgainArgs = lazyZodSchema(() =>
@@ -47,6 +53,9 @@ const SendAgainArgs = lazyZodSchema(() =>
   })
 )
 const EmailCodeArgs = lazyZodSchema(() => z.object({ code: z.string().regex(ACCOUNT_EMAIL_CODE) }))
+const InviteTokenArgs = lazyZodSchema(() =>
+  z.object({ token: z.string().regex(ACCOUNT_INVITE_TOKEN) })
+)
 const HostArgs = lazyZodSchema(() => z.object({ environmentId: z.string().min(1) }))
 const SidebarOrderArgs = lazyZodSchema(() =>
   z.object({
@@ -134,7 +143,8 @@ export function registerSharedBotHostsHandlers(args: {
     'sharedBotHosts:dialHeldNow',
     'sharedBotHosts:setSidebarOrder',
     'sharedBotHosts:sendEmailCode',
-    'sharedBotHosts:confirmEmailCode'
+    'sharedBotHosts:confirmEmailCode',
+    'sharedBotHosts:proveByInvite'
   ]
   for (const channel of channels) {
     ipcMain.removeHandler(channel)
@@ -170,6 +180,26 @@ export function registerSharedBotHostsHandlers(args: {
         await args.refreshAccount().catch(() => {})
         void hosts.emailVerified()
       }
+      return result
+    }
+  )
+  ipcMain.handle(
+    'sharedBotHosts:proveByInvite',
+    async (_event, raw: unknown): Promise<AccountInviteProofResult> => {
+      const result = await proveAccountEmailByInvite({
+        call: args.accountCall(),
+        token: InviteTokenArgs.parse(raw).token,
+        refreshAccount: args.refreshAccount,
+        emailVerified: () => getActiveCloudCapabilities()?.emailVerified
+      })
+      if (result.status !== 'verified') {
+        return result
+      }
+      if (!teamSharingOn()) {
+        return { status: 'disabled' }
+      }
+      // Waited for, so the window has the invites by the time this answers.
+      await hosts.emailVerified()
       return result
     }
   )

@@ -999,7 +999,8 @@
     },
     "emptyState": {
       "connectComputer": "Connect your computer",
-      "openSettingsMobile": "Open APIMes on your computer, then Settings → Mobile."
+      "openSettingsMobile": "Open APIMes on your computer, then Settings → Mobile.",
+      "signInOrScan": "Sign in with the same account as on your computer. Or scan the code there, in Settings → Mobile."
     },
     "listFooter": {
       "openTasksOn": "Which computer should open Tasks?"
@@ -9228,10 +9229,7 @@
         "deviceLimit": "You have used all 10 places for {{owner}}’s bots. Each bot takes one place on each device, so 2 devices can use 5 bots. Ask {{owner}} to remove you first, then share it again.",
         "deviceLimitShort": "No places left"
       },
-      "sameLinkShort": "Copies already made stay as they are.",
-      "email": {
-        "onComputer": "Verify your email once in APIMes Studio on {{name}} to use bots shared with you."
-      }
+      "sameLinkShort": "Copies already made stay as they are."
     },
     "settingsView": {
       "sharing": "Sharing",
@@ -11015,25 +11013,28 @@
       "continue": "Continue in browser",
       "message": "Use the same account as on your computer to connect without a code.",
       "unreachable": "Can’t reach APIMes. Check your internet connection.",
-      "failed": "Couldn’t sign in. Please try again."
+      "failed": "Couldn’t sign in. Please try again.",
+      "instead": "Sign in without a code"
     },
     "computers": {
       "online": "Online",
       "offline": "Offline",
-      "title": "My computers"
+      "title": "My computers",
+      "connect": "Tap to connect",
+      "notConnected": "Not connected yet"
     },
     "open": {
       "allow": "Tap Allow on the computer. Check that it shows the same number and this phone’s name.",
       "connecting": "Connecting…",
       "scan": "Scan a code instead",
-      "accessOff": "On that computer, open Settings → Mobile and turn on “Let phones signed in to the same account connect”.",
       "declined": "This phone was declined on the computer.",
       "noAnswer": "Nobody tapped Allow on the computer in time. Try again when you’re next to it.",
       "phonesFull": "Your plan’s phone limit is reached. Remove a phone in Settings → Mobile on the computer, then try again.",
       "offline": "That computer is offline. Open APIMes Studio on it, then try again.",
       "companyRule": "Your team doesn’t allow phones on that computer.",
       "signedOut": "You were signed out. Sign in again on this phone.",
-      "failed": "Couldn’t connect to that computer. Please try again."
+      "failed": "Couldn’t connect to that computer. Please try again.",
+      "computerOutdated": "That computer runs an older APIMes Studio. Update it there, then try again."
     },
     "delete": {
       "confirmEmail": "Type your email to confirm",

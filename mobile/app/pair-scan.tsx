@@ -1,4 +1,4 @@
-import * as reticle from '../src/pairing/pairing-scan-reticle-dimensions'
+import { reticleLayout } from '../src/pairing/pairing-scan-reticle-dimensions'
 import { useState, useRef, useCallback, useEffect } from 'react'
 import {
   AppState,
@@ -12,7 +12,9 @@ import { PairScanFooter } from '../src/pairing/PairScanFooter'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { CameraOff, ChevronLeft, CircleAlert } from '../src/components/icons/app-icons'
+import { CameraOff, ChevronLeft, CircleAlert, UserRound } from '../src/components/icons/app-icons'
+import { usePhoneAccountOn } from '../src/account/phone-account'
+import { SheetPrimaryButton } from '../src/components/sheets/SheetPrimaryButton'
 import { decodePairingUrl } from '../src/pairing/pairing'
 import { getPairingScanErrorMessage } from '../src/pairing/pairing-scan-error-message'
 import { takePastedPairingCode } from '../src/pairing/pasted-pairing-code'
@@ -73,6 +75,7 @@ export default function PairScanScreen() {
   // Which way the last code came in, so a failure offers that way again first.
   const [lastCodePasted, setLastCodePasted] = useState(pastedCode !== null)
   const [cameraBounds, setCameraBounds] = useState({ width: 0, height: 0 })
+  const [footerHeight, setFooterHeight] = useState(0)
   const [logs, setLogs] = useState<ConnectionLogEntry[]>([])
   const logsRef = useRef<ConnectionLogEntry[]>([])
   const processingRef = useRef(false)
@@ -287,6 +290,9 @@ export default function PairScanScreen() {
     processingRef.current = false
   }
 
+  const account = usePhoneAccountOn()
+  // Goes back to a sign-in page this one was opened from, rather than stacking a second.
+  const signIn = account && !account.account ? () => router.dismissTo('/sign-in') : undefined
   // The sheet opens over whatever is showing; only submitting a code moves on.
   const pasteAction = {
     label: t('app.pairScan.pasteCode', 'Paste code'),
@@ -294,10 +300,7 @@ export default function PairScanScreen() {
   }
   const scanAction = { label: t('app.pairScan.scanCode', 'Scan code'), onPress: retry }
   // Keep QR guide square even on rectangular iPad previews.
-  const reticleSize = Math.min(
-    Math.round(Math.min(cameraBounds.width, cameraBounds.height) * reticle.SCALE),
-    reticle.MAX_SIZE
-  )
+  const reticle = reticleLayout(cameraBounds, footerHeight)
 
   let body
   if (status === 'connecting') {
@@ -362,7 +365,15 @@ export default function PairScanScreen() {
               }
         }
         bottomInset={insets.bottom}
-      />
+      >
+        {signIn ? (
+          <SheetPrimaryButton
+            icon={UserRound}
+            label={t('account.signIn.instead', 'Sign in without a code')}
+            onPress={signIn}
+          />
+        ) : null}
+      </MobileStateView>
     )
   } else {
     body = (
@@ -376,10 +387,15 @@ export default function PairScanScreen() {
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
               onBarcodeScanned={decoded ? undefined : handleBarCodeScanned}
             />
-            <ScanReticle size={reticleSize} decoded={decoded} />
+            <ScanReticle {...reticle} decoded={decoded} />
           </>
         ) : null}
-        <PairScanFooter label={pasteAction.label} onPaste={pasteAction.onPress} />
+        <PairScanFooter
+          label={pasteAction.label}
+          onPaste={pasteAction.onPress}
+          onSignIn={signIn}
+          onContentHeight={setFooterHeight}
+        />
       </View>
     )
   }

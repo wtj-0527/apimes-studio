@@ -6,25 +6,28 @@
       "continue": "Im Browser fortfahren",
       "message": "Verwende dasselbe Konto wie auf deinem Computer, um dich ohne Code zu verbinden.",
       "unreachable": "APIMes ist nicht erreichbar. Prüfe deine Internetverbindung.",
-      "failed": "Anmeldung nicht möglich. Versuche es erneut."
+      "failed": "Anmeldung nicht möglich. Versuche es erneut.",
+      "instead": "Ohne Code anmelden"
     },
     "computers": {
       "online": "Online",
       "offline": "Offline",
-      "title": "Meine Computer"
+      "title": "Meine Computer",
+      "connect": "Zum Verbinden tippen",
+      "notConnected": "Noch nicht verbunden"
     },
     "open": {
       "allow": "Tippe auf dem Computer auf „Zulassen“. Prüfe, ob dort dieselbe Zahl und der Name dieses Smartphones angezeigt werden.",
       "connecting": "Verbindung wird hergestellt…",
       "scan": "Code scannen",
-      "accessOff": "Öffne auf diesem Computer Einstellungen → Mobilgeräte und aktiviere „Let phones signed in to the same account connect“.",
       "declined": "Dieses Smartphone wurde auf dem Computer abgelehnt.",
       "noAnswer": "Auf dem Computer wurde nicht rechtzeitig auf „Zulassen“ getippt. Versuche es erneut, wenn du direkt am Computer bist.",
       "phonesFull": "Das Smartphone-Limit deines Tarifs ist erreicht. Entferne auf dem Computer unter Einstellungen → Mobilgeräte ein Smartphone und versuche es erneut.",
       "offline": "Dieser Computer ist offline. Öffne dort APIMes Studio und versuche es dann erneut.",
       "companyRule": "Dein Team erlaubt auf diesem Computer keine Smartphones.",
       "signedOut": "Du wurdest abgemeldet. Melde dich auf diesem Smartphone erneut an.",
-      "failed": "Verbindung zu diesem Computer fehlgeschlagen. Versuche es erneut."
+      "failed": "Verbindung zu diesem Computer fehlgeschlagen. Versuche es erneut.",
+      "computerOutdated": "Auf diesem Computer läuft eine ältere Version von APIMes Studio. Aktualisiere sie dort und versuche es erneut."
     },
     "delete": {
       "confirmEmail": "Gib zur Bestätigung deine E-Mail-Adresse ein",
@@ -3361,7 +3364,8 @@
     },
     "emptyState": {
       "connectComputer": "Computer verbinden",
-      "openSettingsMobile": "APIMes auf dem Computer öffnen, dann Einstellungen → Mobil."
+      "openSettingsMobile": "APIMes auf dem Computer öffnen, dann Einstellungen → Mobil.",
+      "signInOrScan": "Melde dich mit demselben Konto wie auf deinem Computer an. Oder scanne dort den Code unter Einstellungen → Mobil."
     },
     "automationsTab": {
       "connectDesktop": "Verbinde dich mit {{desktop}}, um Automatisierungen anzuzeigen und auszuführen.",
@@ -9742,9 +9746,6 @@
         "sharedBy": "Geteilt von {{who}}"
       },
       "sameLinkShort": "Bereits erstellte Kopien bleiben unverändert.",
-      "email": {
-        "onComputer": "Bestätige deine E-Mail-Adresse einmalig in APIMes Studio auf {{name}}, um mit dir geteilte Bots zu nutzen."
-      },
       "invite": {
         "invitedYou": "{{owner}} hat dich eingeladen",
         "view": "Einladung ansehen",

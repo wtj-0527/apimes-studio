@@ -34422,7 +34422,25 @@
       "ownersComputer": "Computador de {{name}}",
       "requestFailed": "Não foi possível responder à solicitação. Tente novamente.",
       "accept": "Aceitar",
-      "decline": "Recusar"
+      "decline": "Recusar",
+      "email": {
+        "reason": "Os bots compartilhados com você vão para o e-mail da sua conta. Verifique-o uma vez para confirmar que é você."
+      },
+      "inviteLink": {
+        "title": "Abrir seu convite",
+        "signIn": "Entre com a conta que recebeu o e-mail de convite.",
+        "confirm": "Você entrou como {{account}}. Continue com esta conta para ver os bots compartilhados com você.",
+        "continue": "Continuar",
+        "useCode": "Receber um código por e-mail",
+        "wrongAccount": "Este convite foi enviado para outra conta. Entre com ela e abra o link novamente.",
+        "ended": "Este link expirou ou já foi usado. Peça um novo convite.",
+        "unsupported": "Este link não pode confirmar sua conta no momento.",
+        "disabled": "Bots compartilhados não estão disponíveis para esta conta.",
+        "noneTitle": "Nada para aceitar",
+        "none": "O bot pode não estar mais compartilhado com você, ou você já o aceitou.",
+        "severalTitle": "Bots compartilhados com você",
+        "several": "Abra cada um para aceitar ou recusar."
+      }
     },
     "upNext": {
       "lookNow": "Dar uma olhada agora",

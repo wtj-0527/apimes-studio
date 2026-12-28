@@ -34549,7 +34549,25 @@
       "ownersComputer": "Ordinateur de {{name}}",
       "requestFailed": "Impossible de répondre à la demande. Réessayez.",
       "accept": "Accepter",
-      "decline": "Refuser"
+      "decline": "Refuser",
+      "email": {
+        "reason": "Les bots partagés avec vous sont envoyés à l’adresse e-mail de votre compte. Vérifiez-la une fois pour confirmer que c’est bien vous."
+      },
+      "inviteLink": {
+        "title": "Ouvrir votre invitation",
+        "signIn": "Connectez-vous avec le compte qui a reçu l’e-mail d’invitation.",
+        "confirm": "Vous êtes connecté avec {{account}}. Continuez avec ce compte pour voir les bots partagés avec vous.",
+        "continue": "Continuer",
+        "useCode": "Recevoir plutôt un code",
+        "wrongAccount": "Cette invitation a été envoyée à un autre compte. Connectez-vous avec celui-ci, puis rouvrez le lien.",
+        "ended": "Ce lien a expiré ou a déjà été utilisé. Demandez une nouvelle invitation.",
+        "unsupported": "Ce lien ne peut pas confirmer votre compte pour le moment.",
+        "disabled": "Les bots partagés ne sont pas disponibles pour ce compte.",
+        "noneTitle": "Rien à accepter",
+        "none": "Le bot n’est peut-être plus partagé avec vous, ou vous l’avez déjà accepté.",
+        "severalTitle": "Bots partagés avec vous",
+        "several": "Affichez chacun pour l’accepter ou le refuser."
+      }
     },
     "host": {
       "errors": {

@@ -6,25 +6,28 @@
       "continue": "브라우저에서 계속",
       "message": "컴퓨터와 같은 계정을 사용하면 코드 없이 연결할 수 있습니다.",
       "unreachable": "APIMes에 연결할 수 없습니다. 인터넷 연결을 확인하세요.",
-      "failed": "로그인할 수 없습니다. 다시 시도하세요."
+      "failed": "로그인할 수 없습니다. 다시 시도하세요.",
+      "instead": "코드 없이 로그인"
     },
     "computers": {
       "online": "온라인",
       "offline": "오프라인",
-      "title": "내 컴퓨터"
+      "title": "내 컴퓨터",
+      "connect": "탭하여 연결",
+      "notConnected": "아직 연결 안 됨"
     },
     "open": {
       "allow": "컴퓨터에서 허용을 누르세요. 컴퓨터에 같은 숫자와 이 휴대폰의 이름이 표시되는지 확인하세요.",
       "connecting": "연결 중…",
       "scan": "대신 QR 코드 스캔",
-      "accessOff": "해당 컴퓨터에서 설정 → 모바일을 열고 “Let phones signed in to the same account connect”를 켜세요.",
       "declined": "컴퓨터에서 이 휴대폰의 연결을 거부했습니다.",
       "noAnswer": "제한 시간 안에 컴퓨터에서 허용을 누르지 않았습니다. 컴퓨터 옆에 있을 때 다시 시도하세요.",
       "phonesFull": "요금제의 휴대폰 한도에 도달했습니다. 컴퓨터의 설정 → 모바일에서 휴대폰 하나를 제거한 다음 다시 시도하세요.",
       "offline": "해당 컴퓨터가 오프라인입니다. 컴퓨터에서 APIMes Studio를 연 다음 다시 시도하세요.",
       "companyRule": "팀에서 해당 컴퓨터에 휴대폰을 연결하는 것을 허용하지 않습니다.",
       "signedOut": "로그아웃되었습니다. 이 휴대폰에서 다시 로그인하세요.",
-      "failed": "해당 컴퓨터에 연결하지 못했습니다. 다시 시도하세요."
+      "failed": "해당 컴퓨터에 연결하지 못했습니다. 다시 시도하세요.",
+      "computerOutdated": "해당 컴퓨터의 APIMes Studio가 이전 버전입니다. 컴퓨터에서 업데이트한 다음 다시 시도하세요."
     },
     "delete": {
       "confirmEmail": "삭제를 확인하려면 이메일을 입력하세요",
@@ -3393,7 +3396,8 @@
     },
     "emptyState": {
       "connectComputer": "컴퓨터 연결",
-      "openSettingsMobile": "컴퓨터에서 Orca를 열고 설정 → 모바일로 이동하세요."
+      "openSettingsMobile": "컴퓨터에서 Orca를 열고 설정 → 모바일로 이동하세요.",
+      "signInOrScan": "컴퓨터와 같은 계정으로 로그인하세요. 또는 컴퓨터의 설정 → 모바일에 있는 코드를 스캔하세요."
     },
     "automationsTab": {
       "connectDesktop": "자동화를 보고 실행하려면 {{desktop}}에 연결하세요.",
@@ -10292,9 +10296,6 @@
       "overLimitNotShared": "스킬 한도 초과 · 공유되지 않음",
       "linkNoLongerAvailable": "이 공유 링크는 더 이상 사용할 수 없습니다.",
       "sameLinkShort": "이미 만들어진 사본은 그대로 유지됩니다.",
-      "email": {
-        "onComputer": "공유받은 봇을 사용하려면 {{name}}의 APIMes Studio에서 이메일을 한 번 인증하세요."
-      },
       "shareCopy": "사본 보내기…",
       "sharedBy": "{{name}}님이 공유함",
       "requestFailed": "요청에 응답하지 못했습니다. 다시 시도하세요.",

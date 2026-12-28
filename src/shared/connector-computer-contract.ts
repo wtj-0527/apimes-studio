@@ -36,6 +36,7 @@ export type ComputerRefusal =
   | 'confirm_declined'
   | 'confirm_timeout'
   | 'phones_full'
+  // Only from an older computer, whose own switch for phones is off.
   | 'phone_access_off'
 
 /** PUT `${computers}/this`: this computer, as the account's phones list it. */

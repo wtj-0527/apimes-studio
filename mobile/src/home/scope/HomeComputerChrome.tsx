@@ -12,7 +12,8 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { NetworkStatus } from '../../transport/connection/connection-route-status'
-import { homeFleetDotState } from '../home-host-connection-projection'
+import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
+import { homeFleetSummary } from '../home-host-connection-projection'
 import { networkSummary } from '../home-network'
 import { useOpenHomeNetwork } from '../MobileHomeNetwork'
 import type { HomeComputerScope } from './home-computer-scope'
@@ -26,6 +27,9 @@ export type HomeComputerChromeValue = {
   needsYouByHost: Readonly<Record<string, number>>
   scope: HomeComputerScope
   onHostActions: (host: HostCatalogEntry) => void
+  /** The account's computers this phone hasn't connected to; only a tap asks one. */
+  toConnect: readonly ListedComputer[]
+  onConnect: (computer: ListedComputer) => void
 }
 
 const HomeComputerChromeContext = createContext<HomeComputerChromeValue | null>(null)
@@ -56,21 +60,26 @@ export function HomeFleetSummary() {
   const chrome = useHomeComputerChrome()
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  if (!chrome || chrome.hosts.length === 0) {
+  if (!chrome) {
     return null
   }
-  const states = chrome.hosts.map((host) => chrome.dotStates[host.id] ?? 'disconnected')
-  const fleet = homeFleetDotState(states)
+  const { dot, online, count } = homeFleetSummary(
+    chrome.hosts.map((host) => chrome.dotStates[host.id] ?? 'disconnected'),
+    chrome.toConnect
+  )
+  if (count === 0) {
+    return null
+  }
   const text =
-    fleet === 'connecting'
+    dot === 'connecting'
       ? t('connection.connectionHealth.connecting', 'Connecting…')
       : t('home.fleet.summary', '{{online}} of {{count}} computers online', {
-          count: chrome.hosts.length,
-          online: states.filter((state) => state === 'connected').length
+          count,
+          online
         })
   return (
     <View style={styles.summary} accessible accessibilityLabel={text}>
-      <StatusDot state={fleet} />
+      <StatusDot state={dot} />
       <Text style={styles.summaryText} numberOfLines={1}>
         {text}
       </Text>
@@ -131,7 +140,7 @@ export const HomeComputerStrip = memo(function HomeComputerStrip() {
           {t('home.fleet.all', 'All')}
         </Text>
         <Text style={[styles.chipCount, all && styles.chipTextSelected]}>
-          {chrome.hosts.length}
+          {chrome.hosts.length + chrome.toConnect.length}
         </Text>
       </Chip>
       {chrome.hosts.map((host) => (

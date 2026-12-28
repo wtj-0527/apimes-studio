@@ -1,4 +1,6 @@
 import { memo, useCallback } from 'react'
+import type { ListedComputer } from '../../../src/shared/connector-computer-contract'
+import { ComputerToConnectRow } from '../account/screens/AccountComputers'
 import { ListGroup } from '../components/list/ListGroup'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import type { ConnectionState } from '../transport/connection/connection-state'
@@ -19,6 +21,9 @@ type MobileHomeHostListProps = {
   hostLastConnected: Record<string, number | null>
   hostConnections: HomeHostConnections
   hosts: HostCatalogEntry[]
+  /** The account's computers not connected yet, after the paired ones. */
+  toConnect: readonly ListedComputer[]
+  onConnect?: (computer: ListedComputer) => void
   hostStates: Record<string, ConnectionState>
   /** Agents waiting on the user, per desktop. */
   needsYouByHost: Readonly<Record<string, number>>
@@ -28,16 +33,17 @@ type MobileHomeHostListProps = {
   onPairDesktop: () => void
 }
 
-/** Home's Computers section: one row per paired computer, with pairing in the header. */
+/** Home's Computers section: one row per computer, paired or the account's, with pairing in the header. */
 export function MobileHomeHostList(props: MobileHomeHostListProps) {
   const t = useMobileTranslation()
+  const { onConnect } = props
   return (
     <>
       <MobileHomeSectionHeading
         flush
         title={t('home.listHeader.computersHeading', 'Computers')}
         first={props.first}
-        count={props.hosts.length}
+        count={props.hosts.length + props.toConnect.length}
         aside={t('home.replies.addComputer', 'Add computer')}
         onAsidePress={props.onPairDesktop}
       />
@@ -58,6 +64,15 @@ export function MobileHomeHostList(props: MobileHomeHostListProps) {
             onOpenActions={props.onOpenActions}
           />
         ))}
+        {onConnect
+          ? props.toConnect.map((computer) => (
+              <ComputerToConnectRow
+                key={computer.computerId}
+                computer={computer}
+                onConnect={onConnect}
+              />
+            ))
+          : null}
       </ListGroup>
     </>
   )

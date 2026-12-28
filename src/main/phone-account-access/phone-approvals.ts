@@ -13,6 +13,11 @@ const DECIDE_WITHIN_MS = 2 * 60_000
 const ANSWER_MARGIN_MS = 8_000
 // A declined phone that asks again at once does not bring the question straight back.
 const DECLINED_FOR_MS = 30_000
+// This many declined or unanswered questions in the window, from any phones, and new ones are declined
+// unasked for a while. Counted per computer: signing in again makes a phone a new one.
+const MISSED_LIMIT = 3
+const MISSED_WITHIN_MS = 10 * 60_000
+const QUIET_FOR_MS = 30 * 60_000
 
 type Asked = PhoneApproval & {
   phone: PhonePass
@@ -27,6 +32,11 @@ export class PhoneApprovals {
   private readonly asked = new Map<string, Asked>()
   // By sign-in, on the clock that doesn't step.
   private readonly declinedAt = new Map<string, number>()
+  // When questions went without an Allow, and since when this computer declines new ones for it.
+  private missedAt: number[] = []
+  private quietSince = -Infinity
+  // When the questions nobody has answered yet began: replacing one with another doesn't start over.
+  private askingSince: number | null = null
   private readonly listeners = new Set<() => void>()
 
   constructor(
@@ -58,14 +68,25 @@ export class PhoneApprovals {
         ? known.outcome
         : 'confirm_declined'
     }
+    const now = performance.now()
     const declinedAt = this.declinedAt.get(phone.sessionId) ?? -Infinity
-    if (performance.now() - declinedAt < DECLINED_FOR_MS) {
+    if (now - declinedAt < DECLINED_FOR_MS || now - this.quietSince < QUIET_FOR_MS) {
       return 'confirm_declined'
     }
     const waitMs = Math.min(DECIDE_WITHIN_MS, request.leftMs - ANSWER_MARGIN_MS)
     if (waitMs <= 0) {
       return 'confirm_timeout'
     }
+    const askingForMs = this.askingSince === null ? 0 : now - this.askingSince
+    if (askingForMs >= MISSED_WITHIN_MS) {
+      this.askingSince = null
+    } else if (askingForMs >= DECIDE_WITHIN_MS) {
+      this.missed()
+      if (now - this.quietSince < QUIET_FOR_MS) {
+        return 'confirm_declined'
+      }
+    }
+    this.askingSince ??= now
     const { phoneName, requestId } = request
     // One question per phone, with the number it shows now.
     for (const [older, asked] of this.asked) {
@@ -73,7 +94,10 @@ export class PhoneApprovals {
         this.settle(older, 'confirm_timeout')
       }
     }
-    const timer = setTimeout(() => this.settle(requestId, 'confirm_timeout'), waitMs)
+    const timer = setTimeout(() => {
+      this.missed()
+      this.settle(requestId, 'confirm_timeout')
+    }, waitMs)
     timer.unref?.()
     this.asked.set(requestId, {
       requestId,
@@ -101,7 +125,11 @@ export class PhoneApprovals {
     }
     if (allow) {
       void this.store.approve(asked.phone)
+      this.missedAt = []
+      this.quietSince = -Infinity
+      this.askingSince = null
     } else {
+      this.missed()
       this.declinedAt.set(asked.phone.sessionId, performance.now())
     }
     this.settle(requestId, allow ? 'approved' : 'confirm_declined')
@@ -126,6 +154,16 @@ export class PhoneApprovals {
   onChanged(listener: () => void): () => void {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
+  }
+
+  private missed(): void {
+    const now = performance.now()
+    this.askingSince = null
+    this.missedAt = [...this.missedAt.filter((at) => now - at < MISSED_WITHIN_MS), now]
+    if (this.missedAt.length >= MISSED_LIMIT) {
+      this.missedAt = []
+      this.quietSince = now
+    }
   }
 
   private settle(requestId: string, outcome: Asked['outcome']): void {

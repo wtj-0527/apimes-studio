@@ -28,7 +28,16 @@ export function waitForBeat(ms: number): Promise<void> {
 }
 
 /** The QR guide's four corners; they squeeze in once a code decodes, or dim under Reduce Motion. */
-export function ScanReticle({ size, decoded }: { size: number; decoded: boolean }) {
+export function ScanReticle({
+  size,
+  raisedBy,
+  decoded
+}: {
+  size: number
+  /** How far above the camera's middle it sits, to stay clear of the footer. */
+  raisedBy: number
+  decoded: boolean
+}) {
   const scanStyles = useThemedStyles(pairScanStylesSheet)
   const reducedMotion = useReduceMotion()
   const progress = useSharedValue(0)
@@ -46,7 +55,7 @@ export function ScanReticle({ size, decoded }: { size: number; decoded: boolean 
     [progress, reducedMotion]
   )
   return (
-    <View style={scanStyles.reticle} pointerEvents="none">
+    <View style={[scanStyles.reticle, { bottom: raisedBy * 2 }]} pointerEvents="none">
       <Animated.View style={[scanStyles.reticleFrame, { width: size, height: size }, frameStyle]}>
         <View style={[scanStyles.corner, scanStyles.cornerTL]} />
         <View style={[scanStyles.corner, scanStyles.cornerTR]} />

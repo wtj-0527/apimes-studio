@@ -24,7 +24,6 @@ import { botGroupMemberBots } from '../../../../../shared/bots/groups/bot-group-
 import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { BotSidebarDragFrame, BotSidebarDragContext } from './ordering/BotSidebarDragFrame'
 import { BotGroupRow } from './rows/BotGroupRow'
-import { SharedBotEmailPrompt } from '../sharing/SharedBotEmailPrompt'
 import { SharedBotRequestRows } from '../sharing/SharedBotRequestRows'
 import { useSharedBotRequests } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useBotGroupDelete } from '../groups/use-bot-group-delete'
@@ -275,12 +274,7 @@ export function SidebarBotsSectionContent({
               )}
             >
               {/* Shares offered to this account sit first, where each agent will join the list. */}
-              {collapsed || windowScoped ? null : (
-                <>
-                  <SharedBotEmailPrompt />
-                  <SharedBotRequestRows />
-                </>
-              )}
+              {collapsed || windowScoped ? null : <SharedBotRequestRows />}
               {/* A room kept after its last bot went still lists, so it can be opened or deleted. */}
               {collapsed ? null : (
                 <>

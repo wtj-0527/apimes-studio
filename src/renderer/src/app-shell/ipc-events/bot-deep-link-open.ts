@@ -13,7 +13,10 @@ import {
   openBotLinkItem
 } from '@/app-shell/ipc-events/bot-link-open'
 import { logBotDeepLinkOutcome, logBotDeepLinkReceived } from '@/lib/bot-link-open-feedback'
-import { openBotShareLink } from '@/components/bots/sharing/bot-share-receive-open'
+import {
+  openBotInviteLink,
+  openBotShareLink
+} from '@/components/bots/sharing/bot-share-receive-open'
 import {
   CONNECTOR_SETTINGS_PANE,
   connectorConnectedMessage,
@@ -64,6 +67,8 @@ export function openBotLink(outcome: BotDeepLinkOutcome): void {
   } else if (outcome.kind === 'bot-share') {
     // Straight to the review: no model turn, nothing created until the owner's Create.
     openBotShareLink(outcome.shareId)
+  } else if (outcome.kind === 'invite') {
+    openBotInviteLink(outcome.token)
   } else if (outcome.kind === 'access-request') {
     void openAccessRequestLink(outcome.token)
   } else if (outcome.kind === 'connector-link') {

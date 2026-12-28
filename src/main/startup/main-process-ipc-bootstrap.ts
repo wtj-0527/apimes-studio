@@ -118,6 +118,10 @@ export function registerMainProcessIpcHandlers(): void {
     if (accessRequest) {
       return { kind: 'access-request', ...accessRequest }
     }
+    const invite = state.deepLinks.consumeInvite()
+    if (invite) {
+      return { kind: 'invite', ...invite }
+    }
     const botShareId = state.deepLinks.consumeBotShare()
     if (botShareId) {
       return { kind: 'bot-share', shareId: botShareId }

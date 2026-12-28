@@ -77,8 +77,6 @@ let removed: string[]
 let removedTeammates: unknown
 let answers: ComputerOpenAnswer[]
 let linked: string | null
-let switchedOn: boolean
-let flipSwitch: () => void
 // Null: every phone counts as allowed here.
 let allowed: AccountPhonesStore | null
 let email: { works: boolean; asked: string[] }
@@ -134,8 +132,6 @@ beforeEach(async () => {
   })
   resetAuth()
   linked = 'ada'
-  switchedOn = true
-  flipSwitch = () => {}
   allowed = null
   email = { works: true, asked: [] }
   signOut = { works: true, asked: [] }
@@ -195,11 +191,6 @@ beforeEach(async () => {
       approved: {
         isApproved: (asking) => allowed?.isApproved(asking) ?? true,
         approve: async (asking) => allowed?.approve(asking)
-      },
-      switchedOn: () => switchedOn,
-      onSwitched: (listener) => {
-        flipSwitch = listener
-        return () => {}
       }
     })
   access = accessWith(phones)
@@ -322,17 +313,6 @@ describe('a phone opened by sign-in, once connected', () => {
   })
 
   it.each<[string, () => void, () => void]>([
-    [
-      'its switch is turned off and on',
-      () => {
-        switchedOn = false
-        flipSwitch()
-      },
-      () => {
-        switchedOn = true
-        flipSwitch()
-      }
-    ],
     ['the account’s switch is turned off and on', () => signIn({}), () => signIn()],
     [
       'this computer signs out and in again',

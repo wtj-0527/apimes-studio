@@ -1,4 +1,5 @@
 import { Animated as ScrollAnimated, View } from 'react-native'
+import { ComputerToConnectRow } from '../../account/screens/AccountComputers'
 import { Ellipsis, Plus, Wifi } from '../../components/icons/app-icons'
 import { TransientToast } from '../../components/feedback/TransientToast'
 import { ListRow } from '../../components/list/ListRow'
@@ -152,6 +153,7 @@ function ComputerCards(props: {
   const colors = useMobileColors()
   const list = useThemedStyles(homeListStylesSheet)
   const styles = useThemedStyles(stylesSheet)
+  const chrome = useHomeComputerChrome()
   return (
     <>
       {data.sortedHostCatalog.map((entry, index) => {
@@ -176,6 +178,11 @@ function ComputerCards(props: {
           </View>
         )
       })}
+      {chrome?.toConnect.map((computer) => (
+        <View key={computer.computerId} style={[list.group, styles.cardGap]}>
+          <ComputerToConnectRow computer={computer} onConnect={chrome.onConnect} />
+        </View>
+      ))}
       <View style={[list.group, styles.cardGap]}>
         <ListRow
           title={t('home.computers.pairComputer', 'Pair a computer')}

@@ -2,25 +2,28 @@
   "account": {
     "signIn": {
       "continue": "Tarayıcıda devam et",
-      "message": "Kodsuz bağlanmak için bilgisayarınızdaki hesabın aynısını kullanın."
+      "message": "Kodsuz bağlanmak için bilgisayarınızdaki hesabın aynısını kullanın.",
+      "instead": "Kod olmadan giriş yap"
     },
     "computers": {
       "online": "Çevrimiçi",
       "offline": "Çevrimdışı",
-      "title": "Bilgisayarlarım"
+      "title": "Bilgisayarlarım",
+      "connect": "Bağlanmak için dokunun",
+      "notConnected": "Henüz bağlanmadı"
     },
     "open": {
       "allow": "Bilgisayarda İzin ver düğmesine tıklayın. Aynı numarayı ve bu telefonun adını gösterdiğini kontrol edin.",
       "connecting": "Bağlanılıyor…",
       "scan": "Bunun yerine kod tara",
-      "accessOff": "O bilgisayarda Ayarlar → Mobil bölümünü açın ve “Let phones signed in to the same account connect” seçeneğini etkinleştirin.",
       "declined": "Bu telefon bilgisayarda reddedildi.",
       "noAnswer": "Bilgisayarda zamanında İzin ver düğmesine tıklanmadı. Bilgisayarın yanındayken yeniden deneyin.",
       "phonesFull": "Planınızın telefon sınırına ulaşıldı. Bilgisayarda Ayarlar → Mobil bölümünden bir telefonu kaldırıp yeniden deneyin.",
       "offline": "O bilgisayar çevrimdışı. Üzerinde APIMes Studio’yı açıp yeniden deneyin.",
       "companyRule": "Ekibiniz o bilgisayara telefonla bağlanılmasına izin vermiyor.",
       "signedOut": "Oturumunuz kapatıldı. Bu telefonda yeniden oturum açın.",
-      "failed": "O bilgisayara bağlanılamadı. Lütfen yeniden deneyin."
+      "failed": "O bilgisayara bağlanılamadı. Lütfen yeniden deneyin.",
+      "computerOutdated": "O bilgisayarda eski bir APIMes Studio sürümü var. Orada güncelleyip yeniden deneyin."
     }
   },
   "accounts": {
@@ -3199,7 +3202,8 @@
     },
     "emptyState": {
       "connectComputer": "Bilgisayarınızı bağlayın",
-      "openSettingsMobile": "Bilgisayarınızda APIMes'yı açın, ardından Ayarlar → Mobil bölümüne gidin."
+      "openSettingsMobile": "Bilgisayarınızda APIMes'yı açın, ardından Ayarlar → Mobil bölümüne gidin.",
+      "signInOrScan": "Bilgisayarınızdaki hesapla giriş yapın. Ya da oradaki Ayarlar → Mobil bölümünde görünen kodu tarayın."
     },
     "automationsTab": {
       "connectDesktop": "Otomasyonları görüntülemek ve çalıştırmak için {{desktop}} ile bağlantı kurun.",
@@ -9818,9 +9822,6 @@
         "sharedBy": "Paylaşan: {{who}}"
       },
       "sameLinkShort": "Daha önce oluşturulan kopyalar olduğu gibi kalır.",
-      "email": {
-        "onComputer": "Sizinle paylaşılan botları kullanmak için {{name}} üzerindeki APIMes Studio’da e-postanızı bir kez doğrulayın."
-      },
       "receive": {
         "fromLink": "Bağlantıdan",
         "pasteDescription": "Sizinle paylaşılan bağlantıyı yapıştırın.",
