@@ -3,6 +3,7 @@ import type { WebSocket } from 'ws'
 import type { PeerSocket } from '../../../../shared/apimes/p2p/peer-socket'
 import type { DeviceRegistry } from '../server/pairing/device-registry'
 import type { AuthenticatedMobileSocket, MobileSocketWiring } from './mobile-socket-wiring'
+import type { CarrySocket } from './mobile-socket-transport'
 import { loadP2pDiagnosticsPort } from '../../../apimes/p2p/p2p-diagnostics-port'
 
 export const signalingOwners = new Map<string, Pick<MobileSocketWiring, 'attachTransport'>>()
@@ -72,41 +73,62 @@ async function negotiate(device: string, connection: string, offer: string, atte
     }
     peers.get(device)?.close()
     peers.set(device, socket)
-    const ws = socket
-    const deadline = setTimeout(() => {
-      attempt.end('timeout')
-      socket.close()
-    }, 30000)
-    const detach = owner.attachTransport(
-      {
-        onMessage(handler) {
-          socket.onmessage = ({ data }) => handler(data, () => {}, ws)
-        },
-        onConnectionClose(handler) {
-          socket.onclose = () => {
-            clearTimeout(deadline)
-            if (peers.get(device) === socket) {
-              peers.delete(device)
-            }
-            detach()
-            handler(device, ws, false)
-          }
-        },
-        setClientId() {
-          clearTimeout(deadline)
-        },
-        terminateClientConnections(id) {
-          if (id !== device) {
-            return 0
-          }
-          socket.close()
-          return 1
+    attachPeer(owner, socket, device, {
+      late: () => attempt.end('timeout'),
+      closed: () => {
+        if (peers.get(device) === socket) {
+          peers.delete(device)
         }
-      },
-      () => ({ transport: 'direct', offComputer: true, peerDeviceId: device })
-    )
+      }
+    })
   }
   return port.session(offer, attach, attempt)
+}
+
+/** Signs `device`, and no other, in on a direct channel; one that takes 30 seconds is closed. */
+export function attachPeer(
+  owner: Pick<MobileSocketWiring, 'attachTransport'>,
+  socket: PeerSocket,
+  device: string,
+  on: { late?: () => void; closed: () => void },
+  carry?: CarrySocket
+) {
+  const ws = socket
+  const deadline = setTimeout(() => {
+    on.late?.()
+    socket.close()
+  }, 30000)
+  const detach = owner.attachTransport(
+    {
+      onMessage(handler) {
+        socket.onmessage = ({ data }) => handler(data, () => {}, ws)
+      },
+      onConnectionClose(handler) {
+        socket.onclose = () => {
+          clearTimeout(deadline)
+          on.closed()
+          detach()
+          handler(device, ws, false)
+        }
+      },
+      setClientId() {
+        clearTimeout(deadline)
+      },
+      terminateClientConnections(id) {
+        if (id !== device) {
+          return 0
+        }
+        socket.close()
+        return 1
+      }
+    },
+    () => ({
+      transport: 'direct',
+      offComputer: true,
+      peerDeviceId: device,
+      ...(carry && { carry })
+    })
+  )
 }
 
 export type { MobileSocketTransportMetadata } from './mobile-socket-transport'

@@ -13,6 +13,8 @@ import { spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { MobileBotAvatar } from '../avatars/MobileBotAvatar'
+import { RouteBadge } from '../../components/host-connection/RouteBadge'
+import type { DesktopRoute } from '../../../../src/shared/apimes/desktop-remote'
 import { StatusDot } from '../../components/feedback/StatusDot'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { MobileBotAvatarSource } from '../host-bot-row-facts'
@@ -24,7 +26,8 @@ export function MobileSharedAgentNavBar({
   onBack,
   labeledBack = false,
   trailing,
-  link
+  link,
+  route
 }: {
   name: string
   avatar: MobileBotAvatarSource
@@ -35,6 +38,8 @@ export function MobileSharedAgentNavBar({
   trailing?: React.ReactNode
   /** The dot beside the subtitle: whether the agent's host is reachable now. */
   link?: ConnectionState
+  /** How its host is reached now, as any computer's route shows; it takes the dot's place. */
+  route?: DesktopRoute
 }) {
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
@@ -72,7 +77,11 @@ export function MobileSharedAgentNavBar({
           </View>
           {subtitle ? (
             <View style={styles.titleRow}>
-              {link ? <StatusDot state={link} /> : null}
+              {route ? (
+                <RouteBadge iconOnly status={route === 'peer' ? 'p2p' : route} />
+              ) : link ? (
+                <StatusDot state={link} />
+              ) : null}
               <Text style={styles.subtitle} numberOfLines={1}>
                 {subtitle}
               </Text>

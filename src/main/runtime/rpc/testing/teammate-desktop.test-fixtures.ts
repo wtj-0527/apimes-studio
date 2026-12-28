@@ -1,5 +1,6 @@
 // One teammate's Orca, as it opens the agents shared with it from the host behind a stand-in cell.
 import nacl from 'tweetnacl'
+import type { ShareDirect } from '#shared/apimes/link-path/share-path-client'
 import { SharedHostLinks } from '../../../../shared/remote-runtime/control/shared-host-links'
 import type { AuthenticatedRuntimeChannel } from '../../../../shared/remote-runtime/control/remote-runtime-authenticated-channel'
 import { RemoteRuntimeSharedControlConnection } from '../../../../shared/remote-runtime/control/remote-runtime-shared-control-connection'
@@ -25,8 +26,12 @@ export type OpenedShare = {
 }
 
 /** Its shares of the host, each opened as its own control connection would. */
-export function teammateDesktop(host: ShareHost, cleanups: (() => Promise<void> | void)[]) {
-  const links = new SharedHostLinks({ on: () => true })
+export function teammateDesktop(
+  host: ShareHost,
+  cleanups: (() => Promise<void> | void)[],
+  direct?: ShareDirect
+) {
+  const links = new SharedHostLinks({ on: () => !direct })
   const platform = {
     ...NODE_RELAY_CLIENT_PLATFORM,
     createSocket: (
@@ -62,7 +67,8 @@ export function teammateDesktop(host: ShareHost, cleanups: (() => Promise<void> 
       memory,
       platform,
       store,
-      member
+      member,
+      direct
     )!
     const opener = openChannel([])
     const open = (): OpenedShare => {

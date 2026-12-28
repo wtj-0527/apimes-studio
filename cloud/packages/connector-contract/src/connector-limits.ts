@@ -108,6 +108,8 @@ export const CONNECTOR_LIMITS = {
   maxShareOfferChars: 8 * 1024,
   // Held-message states one share answers with: a day of messages at a brisk pace.
   maxShareHeldStates: 500,
+  // Shares one host asks about at once.
+  maxSharePermits: 100,
   // An account's computers a phone lists, and the phones' asks one computer is handed at once.
   maxComputers: 100,
   maxComputerOpenRequests: 20,

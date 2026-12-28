@@ -5,7 +5,7 @@ import {
   requestFailure,
   type DesktopAuthority
 } from './desktop-authorization-response'
-import { desktopFeature } from './desktop-link-features'
+import { desktopFeature } from '#shared/apimes/link-path/desktop-link-features'
 import { loginAfterRefusal } from './desktop-login'
 import { fetchTicket, type TicketTrace } from './desktop-ticket'
 import { mainSessionFetch } from '../../network/main-session-fetch'

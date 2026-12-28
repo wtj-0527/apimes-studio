@@ -1,6 +1,7 @@
 // One relay link to the host of one shared agent: pairs on the host's invite, installs a resume
 // credential, then resumes. Requests and streams share the link, as the phone's do. Desktop and phone
 // each keep the entry and sign with the device key their own way.
+import type { ShareDirect } from '../../../apimes/link-path/share-path-client'
 import type { RpcResponse } from '../../rpc/rpc-response-shape'
 import { RelayOuterError } from './relay-e2ee-link'
 import type { RelayClientPlatform } from './relay-client-platform'
@@ -51,6 +52,8 @@ export type SharedHostRelayLinkDeps<Entry extends SharedHostLinkEntry> = {
   sign: (entry: Entry, message: Uint8Array) => Promise<Uint8Array>
   randomBytes: (length: number) => Uint8Array
   newId: () => string
+  /** How to reach the host without the relay while it lets us; absent, the relay alone. */
+  direct?: ShareDirect
 }
 
 /**
@@ -212,7 +215,8 @@ export class SharedHostRelayLink<Entry extends SharedHostLinkEntry> {
             relayCredential: credential
           },
           sign: (message) => this.deps.sign(entry, message),
-          clientCapabilities: this.deps.clientCapabilities
+          clientCapabilities: this.deps.clientCapabilities,
+          direct: this.deps.direct
         },
         {
           onAuthenticated: () => {

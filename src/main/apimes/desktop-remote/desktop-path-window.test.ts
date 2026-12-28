@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { DesktopPathWindow } from './desktop-path-window'
+import { DesktopPathWindow } from '#shared/apimes/link-path/desktop-path-window'
 
 afterEach(() => {
   vi.restoreAllMocks()

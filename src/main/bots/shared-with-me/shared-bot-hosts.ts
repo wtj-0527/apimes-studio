@@ -400,7 +400,7 @@ export class SharedBotHosts {
       link = sharedBotHostLink({
         environmentId: entry.environmentId,
         hasCredential: () => hasRelayCredential(this.store.get(entry.shareId), this.now()),
-        onHostFullChanged: () => this.publish(),
+        onReachChanged: () => this.publish(),
         // The host refused this device, or dropped it while live (a revoke closes it): the cloud says.
         onLinkChanged: (next, previous) => {
           this.publish()

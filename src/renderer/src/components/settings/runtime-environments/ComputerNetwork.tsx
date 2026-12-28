@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { desktopRequest, useDesktopAccess, refreshDesktopAccess } from './desktop-access'
 import { DesktopRouteLabel, routeName, statusOf, type Device } from './desktop-route-tag'
+import type { SharedAgentRoute } from './use-shared-agent-routes'
 import { canMeasure, NetworkGesture } from './network-state'
 
 type Route = 'peer' | 'relay'
@@ -43,9 +44,11 @@ export function ComputerNetwork({ devices, onClose }: { devices: Device[]; onClo
 
 export function NetworkContent({
   devices,
+  sharedAgents,
   inPopover = false
 }: {
   devices: Device[]
+  sharedAgents?: readonly SharedAgentRoute[]
   inPopover?: boolean
 }) {
   const t = useTranslate()
@@ -116,6 +119,17 @@ export function NetworkContent({
           </div>
         )
       })}
+
+      {sharedAgents?.map((agent) => (
+        <div key={agent.id} className="flex items-center gap-2 px-2 py-2 text-sm">
+          <span className="min-w-0 flex-1 truncate" title={agent.name}>
+            {agent.name}
+          </span>
+          <span className="flex shrink-0 text-muted-foreground">
+            <DesktopRouteLabel icon route={agent.route} />
+          </span>
+        </div>
+      ))}
 
       {outgoing && preferences ? (
         <div className="mt-2 border-t pt-3">

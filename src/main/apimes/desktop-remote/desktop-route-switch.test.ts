@@ -5,8 +5,8 @@ import { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
 import type { DesktopRoute } from '../../../shared/apimes/desktop-remote'
 import { authenticate } from './desktop-client'
 import type * as Direct from './desktop-direct'
-import type * as Path from './desktop-path'
-import { resumeSecret } from './desktop-path-proof'
+import type * as Path from '#shared/apimes/link-path/desktop-path'
+import { resumeSecret } from '#shared/apimes/link-path/desktop-path-proof'
 import { deniedDesktopRequest } from './desktop-permissions'
 import { fixture } from './desktop-relay-session.test-support'
 import { openLegacy } from './desktop-replacement.test-support'
@@ -40,7 +40,7 @@ vi.mock('./desktop-direct', async (load) => {
   }
 })
 // Builds from before this negotiation neither send the key without a session id nor answer to it.
-vi.mock('./desktop-path', async (load) => {
+vi.mock('#shared/apimes/link-path/desktop-path', async (load) => {
   const real = await load<typeof Path>()
   return {
     ...real,

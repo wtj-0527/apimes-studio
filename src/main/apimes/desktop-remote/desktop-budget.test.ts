@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { DesktopDelivery } from './desktop-delivery'
-import { desktopReplies } from './desktop-reply'
+import { DesktopDelivery } from '#shared/apimes/link-path/desktop-delivery'
+import { desktopReplies } from '#shared/apimes/link-path/desktop-reply'
 
 const open: DesktopDelivery[] = []
 afterEach(() => {

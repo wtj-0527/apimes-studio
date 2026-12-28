@@ -7,6 +7,8 @@ import {
   sharedBotHostView,
   type SharedBotHostView
 } from '../../../../src/shared/bots/shared-with-me/shared-bot-hosts'
+import type { DesktopRoute } from '../../../../src/shared/apimes/desktop-remote'
+import { sharePeerDirect } from '../../transport/connection/share-peer-dial'
 import type { RpcResponse } from '../../../../src/shared/remote-runtime/rpc/rpc-response-shape'
 import {
   SharedHostRelayLink,
@@ -47,6 +49,7 @@ type Computer = { pairedHostId: string; client: UnvalidatedRpcRequestPort }
 export class PhoneSharedAgents {
   private readonly store = new PhoneSharedAgentStore()
   private readonly links = new Map<string, Link>()
+  private readonly routes = new Map<string, DesktopRoute>()
   private readonly listeners = new Set<() => void>()
   private readonly held: PhoneSharedAgentHeld
   private readonly heldPoll = new PhoneSharedAgentHeldPoll({
@@ -282,8 +285,10 @@ export class PhoneSharedAgents {
   /** A send that belongs on the held queue: held, or why not; null when it goes to the host live. */
   /** The agent as its pages show it: whether it holds (the off switch applied there) and what. */
   private view(entry: PhoneSharedAgent): SharedBotHostView {
+    const link = this.linkFor(entry).current()
     return sharedBotHostView(entry, {
-      link: this.linkFor(entry).current(),
+      link,
+      ...(link === 'live' ? { route: this.routes.get(entry.shareId) ?? 'relay' } : {}),
       holds: sharedBotHoldsSends(entry.hostKey),
       held: this.held.views(entry)
     })
@@ -330,7 +335,15 @@ export class PhoneSharedAgents {
         sign: async (current, message) =>
           nacl.sign.detached(message, PRIMITIVES.decodeBase64(current.deviceKey.secretKeyB64)),
         randomBytes: (length) => PRIMITIVES.randomBytes(length),
-        newId: randomV4Uuid
+        newId: randomV4Uuid,
+        direct: sharePeerDirect((route) => {
+          if (route) {
+            this.routes.set(entry.shareId, route)
+          } else {
+            this.routes.delete(entry.shareId)
+          }
+          this.changed()
+        })
       })
       this.links.set(entry.shareId, link)
     }

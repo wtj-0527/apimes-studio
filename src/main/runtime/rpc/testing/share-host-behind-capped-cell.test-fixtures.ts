@@ -53,6 +53,7 @@ export async function startShareHostBehindCappedCell(
     bots: readonly string[]
     accounts: readonly string[]
     capacity: number
+    methods?: ConstructorParameters<typeof OrcaRuntimeRpcServer>[0]['methods']
   }
 ) {
   const userDataPath = mkdtempSync(join(tmpdir(), 'orca-share-host-'))
@@ -79,7 +80,7 @@ export async function startShareHostBehindCappedCell(
     userDataPath,
     enableWebSocket: true,
     wsPort: 0,
-    methods: [...STATUS_METHODS, ...PAIRING_METHODS, burst, ticks, overflow]
+    methods: options.methods ?? [...STATUS_METHODS, ...PAIRING_METHODS, burst, ticks, overflow]
   })
   await server.start()
   cleanups.push(async () => {
@@ -247,6 +248,7 @@ export async function startShareHostBehindCappedCell(
 
   return {
     server,
+    runtime,
     cell,
     cellState,
     relay,

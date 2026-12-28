@@ -5,7 +5,7 @@ import {
 import { randomBytes } from 'node:crypto'
 import type WebSocket from 'ws'
 import type { Socket } from './desktop-authenticate'
-import { NetworkProbe } from './desktop-network-probe'
+import { NetworkProbe } from '#shared/apimes/link-path/desktop-network-probe'
 export const agentFor = createRoutedWebSocketAgentSelector(lookupWebSocketRoute)
 export function heartbeat(ws: WebSocket, live: () => boolean, lost: (reason: string) => void) {
   let challenge: Buffer | undefined

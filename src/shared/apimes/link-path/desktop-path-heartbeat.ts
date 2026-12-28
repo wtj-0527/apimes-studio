@@ -9,7 +9,7 @@ const allowance = { direct: 5000, peer: 6500, relay: 6500 }
 // Keeps one ping outstanding. Every carrier is ordered, so a second one could not overtake it.
 export class DesktopPathHeartbeat {
   private path?: Carrier
-  private timer?: NodeJS.Timeout
+  private timer?: ReturnType<typeof setTimeout>
   private challenge?: string
   private sent = 0
   private since = 0

@@ -1,6 +1,6 @@
-import { desktopReplies } from './desktop-reply'
+import { desktopReplies } from '#shared/apimes/link-path/desktop-reply'
 import { expect, it, afterEach, vi } from 'vitest'
-import { DesktopDelivery, type DeliveryFrame } from './desktop-delivery'
+import { DesktopDelivery, type DeliveryFrame } from '#shared/apimes/link-path/desktop-delivery'
 const live = new Set<DesktopDelivery>()
 afterEach(() => {
   for (const endpoint of live) {

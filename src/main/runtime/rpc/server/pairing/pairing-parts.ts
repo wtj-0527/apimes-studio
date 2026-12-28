@@ -1,4 +1,5 @@
 import { BotSharePhoneCredentialOutbox } from '../../../../bots/team-share/bot-share-phone-credentials'
+import { ShareDirectPermits } from '../../../../bots/team-share/share-direct-permits'
 import { teamSharingOn } from '../../../../bots/team-share/team-sharing-switch'
 import { forgetPairedDeviceBrowserTabs } from '../../../browser/client-pages/client-hosted-browser-tab-records'
 import { forgetDesktopBrowserBridgeDevice } from '../../../desktop-browser-bridge/desktop-browser-bridge-routing-state'
@@ -107,6 +108,11 @@ export function createPairingParts(host: PairingPartsHost) {
       .find((bot) => bot.id === grant.botId)
       ?.shares?.find((share) => share.kind === 'account' && share.accountId === grant.accountId)
       ?.shareId ?? null
+  const shareDirect = new ShareDirectPermits({
+    cloud: () => runtime.getConnectorCloud(),
+    shareIdOf,
+    end: (accountId) => sockets.close(({ device }) => device.botShare?.accountId === accountId)
+  })
   const teammateDevices = new TeammateDevices({
     store: () => identity.botShareDevices,
     registry: () => identity.deviceRegistry,
@@ -187,6 +193,7 @@ export function createPairingParts(host: PairingPartsHost) {
     removal,
     removeDevices,
     serverRelay,
+    shareDirect,
     sourceRecorder,
     teammateDeviceOffers,
     teammateDevices

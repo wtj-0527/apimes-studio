@@ -3,6 +3,7 @@ import {
   type RelayRpcClient,
   type RelayRpcClientEvents
 } from './relay-rpc-client'
+import type { ShareDirect } from '../../../apimes/link-path/share-path-client'
 import type { RelayClientPlatform } from './relay-client-platform'
 
 export type SharedHostRelayCredential =
@@ -30,6 +31,7 @@ export function connectSharedHost(
     // As a paired client declares them: without them the host refuses every chat call.
     clientCapabilities: readonly string[]
     requestTimeoutMs?: number
+    direct?: ShareDirect
   },
   events: RelayRpcClientEvents = {}
 ): RelayRpcClient {
@@ -49,7 +51,8 @@ export function connectSharedHost(
       authCredential: { kind: 'device-key', deviceId: connection.deviceId, sign: args.sign },
       clientCapabilities: args.clientCapabilities,
       desktopPublicKeyB64: connection.hostPublicKeyB64,
-      requestTimeoutMs: args.requestTimeoutMs
+      requestTimeoutMs: args.requestTimeoutMs,
+      direct: args.direct
     },
     events
   )

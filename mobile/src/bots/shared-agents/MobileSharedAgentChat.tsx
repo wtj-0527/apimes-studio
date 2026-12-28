@@ -144,6 +144,7 @@ export function MobileSharedAgentChat() {
         })}
         onBack={back}
         link={page.live ? 'connected' : 'disconnected'}
+        route={page.live ? view.route : undefined}
       />
       <View style={styles.chat}>
         {page.client ? (

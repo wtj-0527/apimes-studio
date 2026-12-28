@@ -1,7 +1,7 @@
 import { P2P_DIAGNOSTICS_STUN_URLS } from './p2p-diagnostics-contract'
 
-// Only the verdict leaves the mobile WebView. Masked addresses and unselected pairs are inconclusive.
-const mobileRoute = `
+// Only the verdict leaves the page. Masked addresses and unselected pairs are inconclusive.
+const inspectLan = `
  function prefix(candidate) {
    if (!candidate || !['host','srflx','prflx'].includes(candidate.candidateType)) return
    const ip = candidate.address || candidate.ip
@@ -44,18 +44,20 @@ const mobileRoute = `
 export function sessionPage(
   desktop = false,
   resilient = false,
-  stun: readonly string[] = P2P_DIAGNOSTICS_STUN_URLS
+  stun: readonly string[] = P2P_DIAGNOSTICS_STUN_URLS,
+  lan = !desktop
 ) {
   return `(() => {
  const pc = new RTCPeerConnection({iceServers:${JSON.stringify(stun.length ? [{ urls: stun }] : [])}})
  const dc = pc.createDataChannel('paired-v1',{negotiated:true,id:0,ordered:true})
- ${desktop ? "const stats = globalThis.observeChannel?.('session',pc); stats?.attach(dc)" : mobileRoute}
+ ${desktop ? "const stats = globalThis.observeChannel?.('session',pc); stats?.attach(dc)" : ''}
+ ${lan ? inspectLan : ''}
  const pending = []
  let size = 0, wake, stopped = false, partial = '', queued = 0
  function emit(value) {
    if (stopped) return
    if (window.ReactNativeWebView) return window.ReactNativeWebView.postMessage(JSON.stringify(value))
-   size += value.length
+   size += value.length || 0
    if (size > 16777216) return stop()
    pending.push(value)
    if (wake) wake()

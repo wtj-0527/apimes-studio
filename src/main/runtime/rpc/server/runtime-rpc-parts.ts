@@ -80,6 +80,7 @@ export function createRuntimeRpcParts({
   const sockets: ClientSockets = new ClientSockets({
     admission,
     events: () => socketEvents,
+    shareDirect: () => pairing.shareDirect,
     answerText: (socket, plaintext, reply, sendBinary) =>
       webSocketRequests.handle(
         plaintext,

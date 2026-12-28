@@ -207,6 +207,20 @@ export const ConnectorShareHoldSchema = z.object({ status: z.enum(['held', 'dupl
 // GET `${shares}/<share id>/messages` (phone, `Bearer <share credential>`): that share's held states.
 export const ConnectorShareHeldSchema = z.object({ v: z.literal(1), held: Held })
 
+// POST `${shares}/permits` (the host's connector token), about every 10 seconds while teammates are
+// connected: which of its shares may be reached without the relay now, and whose account is gone. A
+// share that isn't this host's is left out. An older cloud answers 404, and all stay on the relay.
+export const ConnectorSharePermitsRequestSchema = z.object({
+  v: z.literal(1),
+  shareIds: z.array(ShareIdSchema).min(1).max(CONNECTOR_LIMITS.maxSharePermits)
+})
+export const ConnectorSharePermitsSchema = z.object({
+  v: z.literal(1),
+  shares: z.array(
+    z.object({ shareId: ShareIdSchema, direct: z.boolean(), guestActive: z.boolean() })
+  )
+})
+
 // Refusals on the shares routes: the share isn't the caller's (or is gone), its host's hello
 // doesn't list bots.shares, or (a phone's accept) its host doesn't list CONNECTOR_SHARE_PHONES_FEATURE.
 export const CONNECTOR_SHARE_ERRORS = [
@@ -231,4 +245,5 @@ export type ConnectorShareDecline = z.infer<typeof ConnectorShareDeclineSchema>
 export type ConnectorShareHoldRequest = z.infer<typeof ConnectorShareHoldRequestSchema>
 export type ConnectorShareHold = z.infer<typeof ConnectorShareHoldSchema>
 export type ConnectorShareHeld = z.infer<typeof ConnectorShareHeldSchema>
+export type ConnectorSharePermits = z.infer<typeof ConnectorSharePermitsSchema>
 export type ConnectorShareError = (typeof CONNECTOR_SHARE_ERRORS)[number]

@@ -139,6 +139,18 @@ export class Introspection {
     return found
   }
 
+  /** Which of these teammates an owner's shares may reach without the relay now, and which accounts are
+   *  gone. Never kept: the host's permit is what a change here has to end. Throws Unavailable. */
+  async shareAccess(shareOwner: string, accountIds: readonly string[]) {
+    const read = z
+      .object({ direct: z.array(z.string()), inactive: z.array(z.string()) })
+      .safeParse(await this.post({ shareOwner, accountIds }))
+    if (!read.success) {
+      throw new Unavailable()
+    }
+    return read.data
+  }
+
   async checkSessions() {
     if (this.asking) {
       return

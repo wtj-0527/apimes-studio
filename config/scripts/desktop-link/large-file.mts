@@ -9,7 +9,7 @@ import {
   STAGED_FILE_SAVE_CHUNK_BYTES
 } from '../../../src/shared/file-write/staged-file-save.ts'
 import { FileSaveBegin } from '../../../src/shared/rpc-contract/filesystem/files-staged-save-params.ts'
-import { DesktopDelivery } from '../../../src/main/apimes/desktop-remote/desktop-delivery.ts'
+import { DesktopDelivery } from '../../../src/shared/apimes/link-path/desktop-delivery.ts'
 const gib = 1024 ** 3
 const size = process.argv.includes('--quick') ? 2 ** 22 : gib
 const limits = { ...STAGED_FILE_SAVE_LIMITS, maxBytesPerSave: gib, maxBytesPerConnection: gib }

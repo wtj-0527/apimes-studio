@@ -81,6 +81,8 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
   }
   desktopLinks.ungranted = (...args) => service?.ungranted(...args) ?? false
   desktopLinks.remove = (id) => service?.removed(id)
+  // Without the service there is no choice to read, and a guest's account never has one.
+  desktopLinks.allowsPeer = () => !opening && (service?.allowsPeer ?? true)
   const stop = onTeamCapabilitiesInvalidated(() => {
     service?.loginChanged()
     void refresh()
@@ -191,6 +193,7 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
     delete desktopLinks.open
     delete desktopLinks.ungranted
     delete desktopLinks.remove
+    delete desktopLinks.allowsPeer
     unsubscribe()
     delete desktopLinks.checkProxy
     delete desktopLinks.networkChanged

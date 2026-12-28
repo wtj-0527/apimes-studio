@@ -1,6 +1,6 @@
 import type { WebSocket } from 'ws'
-import { socketCarrier } from '../../../src/main/apimes/desktop-remote/desktop-carrier.ts'
-import type { Carrier } from '../../../src/main/apimes/desktop-remote/desktop-path.ts'
+import { socketCarrier } from '../../../src/shared/apimes/link-path/desktop-carrier.ts'
+import type { Carrier } from '../../../src/shared/apimes/link-path/desktop-path.ts'
 
 // The product's carriers over the links of one endpoint. A rebind shares its link with the carrier
 // it replaces, so each frame starts with the number of its own carrier.
