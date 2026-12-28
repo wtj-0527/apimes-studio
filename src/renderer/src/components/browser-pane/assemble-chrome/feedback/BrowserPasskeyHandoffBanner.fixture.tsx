@@ -1,5 +1,5 @@
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
-import type { BrowserPasskeyHandoffImport } from '../../../../../../shared/browser/prompts/browser-passkey-handoff'
+import type { BrowserPasskeyHandoffImport } from '#shared/browser/prompts/browser-passkey-handoff'
 import { BrowserPasskeyHandoffBanner } from './BrowserPasskeyHandoffBanner'
 import type { BrowserPasskeyHandoffPhase } from './browser-passkey-handoff-state'
 

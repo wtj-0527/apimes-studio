@@ -1,6 +1,6 @@
 import type { useTranslate } from '@/i18n/use-translate'
 import { emitBrowserCookieImportToast } from '@/lib/browser/cookies/browser-cookie-import-toast'
-import type { BrowserCookieImportSummary } from '../../../../../../shared/browser/workspaces/browser-workspace-types'
+import type { BrowserCookieImportSummary } from '#shared/browser/workspaces/browser-workspace-types'
 import { shortBrowserLabel } from './BrowserSignInImportBanner'
 
 export type BrowserSignInImportDone = {

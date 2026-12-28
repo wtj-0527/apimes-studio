@@ -1,5 +1,5 @@
 import type { WebContents } from 'electron'
-import { cookieImportSite } from '../../../../shared/browser/cookies/cookie-import-sites'
+import { cookieImportSite } from '#shared/browser/cookies/cookie-import-sites'
 import {
   isSignInStepUrl,
   matchSignInPageUrl

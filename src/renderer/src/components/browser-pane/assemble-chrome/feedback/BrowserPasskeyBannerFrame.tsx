@@ -45,7 +45,7 @@ export function BrowserPasskeyBannerFrame({
               {detail}
             </div>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5">{children}</div>
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1.5">{children}</div>
         </div>
         <Button
           type="button"

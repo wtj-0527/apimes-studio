@@ -1,14 +1,14 @@
 import { basename } from 'node:path'
 import { isIP } from 'node:net'
 import { app, webContents, type WebContents } from 'electron'
-import { cookieImportSite } from '../../../shared/browser/cookies/cookie-import-sites'
+import { cookieImportSite } from '#shared/browser/cookies/cookie-import-sites'
 import type {
   BrowserPasskeyHandoffImport,
   BrowserPasskeyHandoffOutcome,
   BrowserPasskeyHandoffPlan,
   BrowserPasskeyHandoffSource
-} from '../../../shared/browser/prompts/browser-passkey-handoff'
-import { resolveBrowserPasskeyExternalUrl } from '../../../shared/browser/prompts/browser-passkey-request'
+} from '#shared/browser/prompts/browser-passkey-handoff'
+import { resolveBrowserPasskeyExternalUrl } from '#shared/browser/prompts/browser-passkey-request'
 import { isTeamBrowserCookieImportBlocked } from '../browser-team-policy'
 import { signInImportJarForSession } from '../cookies/sign-in-import/browser-sign-in-import-memory'
 import { readSiteCookieSourceNow } from '../cookies/sign-in-import/browser-sign-in-import-sources'

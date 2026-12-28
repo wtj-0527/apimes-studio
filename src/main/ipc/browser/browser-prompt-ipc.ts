@@ -12,7 +12,7 @@ import {
   type BrowserPasskeyHandoffOutcome,
   type BrowserPasskeyHandoffPlan,
   type BrowserPasskeyHandoffSource
-} from '../../../shared/browser/prompts/browser-passkey-handoff'
+} from '#shared/browser/prompts/browser-passkey-handoff'
 import type {
   BrowserPagePromptResponse,
   BrowserPagePromptResult

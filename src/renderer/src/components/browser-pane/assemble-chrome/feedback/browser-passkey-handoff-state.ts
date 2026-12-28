@@ -1,5 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react'
-import type { BrowserPasskeyHandoffImport } from '../../../../../../shared/browser/prompts/browser-passkey-handoff'
+import type { BrowserPasskeyHandoffImport } from '#shared/browser/prompts/browser-passkey-handoff'
 
 export type BrowserPasskeyHandoffPhase =
   /** The link is open in the other browser; waiting for the person to come back. */

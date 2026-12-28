@@ -5,10 +5,9 @@ import { useBrowserAgentDrivesAnyPage } from '@/lib/browser/agent-activity/brows
 import { browserCookieImportFailureText } from '@/lib/browser/cookies/browser-cookie-import-error-copy'
 import { browserCookieImportSummaryNotes } from '@/lib/browser/cookies/browser-cookie-import-toast'
 import { appStoreActions } from '@/store/actions'
-import type { BrowserPasskeyHandoffPhase } from './browser-passkey-handoff-state'
-import { errorMessage } from '../../../../../../shared/errors/error-message'
-import type { BrowserPasskeyRequestNotice } from '../../../../../../shared/browser/prompts/browser-passkey-request'
-import { resolveBrowserPasskeyExternalUrl } from '../../../../../../shared/browser/prompts/browser-passkey-request'
+import { errorMessage } from '#shared/errors/error-message'
+import type { BrowserPasskeyRequestNotice } from '#shared/browser/prompts/browser-passkey-request'
+import { resolveBrowserPasskeyExternalUrl } from '#shared/browser/prompts/browser-passkey-request'
 import { useBrowserPageCookieImport } from '../profile-routing/use-browser-page-cookie-import'
 import { announceBrowserSignInImport } from './announce-browser-sign-in-import'
 import type { BrowserSignInImportDone } from './announce-browser-sign-in-import'
@@ -17,7 +16,8 @@ import { BrowserPasskeyRequestBanner } from './BrowserPasskeyRequestBanner'
 import {
   setBrowserPasskeyHandoff,
   useBrowserPasskeyHandoff,
-  type BrowserPasskeyHandoff
+  type BrowserPasskeyHandoff,
+  type BrowserPasskeyHandoffPhase
 } from './browser-passkey-handoff-state'
 import {
   clearBrowserPasskeyRequest,
@@ -181,8 +181,8 @@ function PasskeyHandoff({
 
   const runImport = async (evenIfOlder: boolean): Promise<void> => {
     const { site, browserFamily } = signInImport
-    const show = (next: BrowserPasskeyHandoffPhase, atUrl = handoff.pageUrl): void =>
-      setBrowserPasskeyHandoff(browserPageId, { ...handoff, pageUrl: atUrl, phase: next })
+    const show = (next: BrowserPasskeyHandoffPhase): void =>
+      setBrowserPasskeyHandoff(browserPageId, { ...handoff, phase: next })
     show({ kind: 'importing' })
     const found = await window.api.browser
       .findPasskeyHandoffSource({ site, browserFamily, openedAt: handoff.openedAt })
@@ -222,7 +222,11 @@ function PasskeyHandoff({
     navigateToUrl(handoff.returnUrl)
     const { asksSignInAt } = await outcome
     if (asksSignInAt) {
-      show({ kind: 'refused' }, asksSignInAt)
+      setBrowserPasskeyHandoff(browserPageId, {
+        ...handoff,
+        pageUrl: asksSignInAt,
+        phase: { kind: 'refused' }
+      })
       return
     }
     setBrowserPasskeyHandoff(browserPageId, null)
