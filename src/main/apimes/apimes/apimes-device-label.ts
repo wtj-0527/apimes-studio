@@ -15,13 +15,13 @@ async function read(): Promise<ApimesDeviceLabel> {
     apimesMachineId().catch(() => null)
   ])
   const label = { name: hostname().slice(0, 64), os, ...(machineId ? { machineId } : {}) }
-  // A busy computer may not answer in time; ask it again then.
-  known = machineId ? label : undefined
+  known = label
   return label
 }
 
 export async function apimesDeviceLabel(): Promise<ApimesDeviceLabel> {
-  if (known) {
+  // A busy computer may not tell its id in time; ask it again then.
+  if (known?.machineId) {
     return known
   }
   reading ??= read().finally(() => {
@@ -32,7 +32,7 @@ export async function apimesDeviceLabel(): Promise<ApimesDeviceLabel> {
 
 /** What was read so far, for a request that must not wait; the first call starts reading. */
 export function knownApimesDeviceLabel(): ApimesDeviceLabel | undefined {
-  if (!known) {
+  if (!known?.machineId) {
     void apimesDeviceLabel()
   }
   return known

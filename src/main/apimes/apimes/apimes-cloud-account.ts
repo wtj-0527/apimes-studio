@@ -16,11 +16,7 @@ export const ENDED_SESSION_RETRY_MS = 30_000
 /** What it needs of OrcaAccountService. */
 type Account = {
   getAuthStatus(): { state: OrcaProfileAuthState }
-  signInWithApimesKey(
-    config: OrcaCloudAuthConfig,
-    apimesKey: string,
-    chosen: boolean
-  ): Promise<unknown>
+  signInWithApimesKey(config: OrcaCloudAuthConfig, apimesKey: string): Promise<unknown>
 }
 
 let lastAttemptAt = 0
@@ -54,7 +50,7 @@ export function linkApimesCloudAccount(
   }
   lastAttemptAt = now
   inflight = account
-    .signInWithApimesKey(config.config, apimesKey, options.force === true)
+    .signInWithApimesKey(config.config, apimesKey)
     .then(
       () => undefined,
       () => undefined

@@ -168,15 +168,12 @@ export class OrcaAccountService {
   }
 
   /** APIMes fork layer: signs in with the session this device's APIMes key opens (one APIMes sign-in).
-   *  `chosen`: the person just gave that key; a key found here does not undo its own sign-out. */
+   *  A key that was signed out here stays so until the person gives it again (`signedInAgain`). */
   async signInWithApimesKey(
     config: OrcaCloudAuthConfig,
-    apimesKey: string,
-    chosen: boolean
+    apimesKey: string
   ): Promise<ConnectCurrentOrcaProfileResult> {
-    if (chosen) {
-      await signedInAgain(this.userDataPath(), apimesKey)
-    } else if (await isSignedOutKey(this.userDataPath(), apimesKey)) {
+    if (await isSignedOutKey(this.userDataPath(), apimesKey)) {
       await this.deviceSignedOut(apimesKey)
       return { status: 'failed', auth: this.getAuthStatus(), error: DEVICE_SIGNED_OUT }
     }

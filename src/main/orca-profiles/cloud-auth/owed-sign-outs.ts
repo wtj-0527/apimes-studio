@@ -188,8 +188,13 @@ async function save(userDataPath: string, id: string, item: Item): Promise<void>
   }
 }
 
-export async function oweSignOut(userDataPath: string, what: OwedSignOut): Promise<void> {
-  if (!what.session && !what.deviceKey) {
+/** `unopened`: a session was here too that could not be read, so only the person can end it. */
+export async function oweSignOut(
+  userDataPath: string,
+  what: OwedSignOut,
+  unopened = false
+): Promise<void> {
+  if (!what.session && !what.deviceKey && !unopened) {
     return
   }
   const state = stateOf(userDataPath)
@@ -197,7 +202,8 @@ export async function oweSignOut(userDataPath: string, what: OwedSignOut): Promi
     ...what,
     ...(what.deviceKey ? { keyHash: hashOf(what.deviceKey.key) } : {}),
     sealed: false,
-    unsure: false
+    unknown: unopened || undefined,
+    unsure: unopened
   }
   const id = `${Date.now()}-${randomUUID()}`
   state.items.set(id, item)

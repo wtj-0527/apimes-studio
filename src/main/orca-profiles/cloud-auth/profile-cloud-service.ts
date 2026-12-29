@@ -173,23 +173,27 @@ export async function signOutCurrentOrcaProfile(
   const active = ensureActiveOrcaProfile(userDataPath)
   const configState = getOrcaCloudAuthConfig()
   const session = readCloudSession(active.profile.id, userDataPath)
-  const ended =
-    !isOrcaCloudDevAuthEnabled() && configState.configured && session.status === 'found'
-      ? { config: configState.config, session: session.session }
-      : null
+  const config = !isOrcaCloudDevAuthEnabled() && configState.configured ? configState.config : null
+  const ended = config && session.status === 'found' ? { config, session: session.session } : null
+  const unopened =
+    config !== null && (session.status === 'decrypt-failed' || session.status === 'unreadable')
   // Saved before anything is cleared, so quitting now still ends it on the server.
-  await oweSignOut(userDataPath, {
-    ...(ended
-      ? {
-          session: {
-            logoutEndpoint: ended.config.logoutEndpoint,
-            accessToken: ended.session.accessToken,
-            refreshToken: ended.session.refreshToken
+  await oweSignOut(
+    userDataPath,
+    {
+      ...(ended
+        ? {
+            session: {
+              logoutEndpoint: ended.config.logoutEndpoint,
+              accessToken: ended.session.accessToken,
+              refreshToken: ended.session.refreshToken
+            }
           }
-        }
-      : {}),
-    ...(deviceKey ? { deviceKey } : {})
-  })
+        : {}),
+      ...(deviceKey ? { deviceKey } : {})
+    },
+    unopened
+  )
   // Asked first: its token counts no more once the session ended.
   void (
     ended

@@ -13,7 +13,8 @@ import {
   type ApimesStatus,
   type ApimesUsage
 } from '../../../shared/apimes/apimes/apimes-agent-routing'
-import type { OwedDeviceKey } from '../../orca-profiles/cloud-auth/owed-sign-outs'
+import { signedInAgain, type OwedDeviceKey } from '../../orca-profiles/cloud-auth/owed-sign-outs'
+import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { currentDeviceOs } from './apimes-device-os'
 import { apimesMachineId } from './apimes-machine-id'
 import { parseApimesModels, type ApimesModel } from './apimes-model-catalog'
@@ -158,10 +159,7 @@ export async function pollApimesDeviceLogin(
     if (!key) {
       throw new Error('APIMes approved the sign-in but returned no key.')
     }
-    await clearing
-    const connected = connectApimes(store, key, baseUrl)
-    await refreshAgentModels(store, key, baseUrl)
-    return { state: 'approved', status: connected }
+    return { state: 'approved', status: await connectChosenKey(store, key, baseUrl) }
   }
   switch (record.error) {
     case 'authorization_pending':
@@ -279,10 +277,21 @@ export async function connectApimesWithKey(
   apiKey: string,
   baseUrl = apimesBaseUrl()
 ): Promise<ApimesStatus> {
-  await fetchUsage(apiKey.trim(), baseUrl)
+  const key = apiKey.trim()
+  await fetchUsage(key, baseUrl)
+  return connectChosenKey(store, key, baseUrl)
+}
+
+async function connectChosenKey(
+  store: ApimesSettingsStore,
+  key: string,
+  baseUrl: string
+): Promise<ApimesStatus> {
   await clearing
-  const connected = connectApimes(store, apiKey, baseUrl)
-  await refreshAgentModels(store, apiKey.trim(), baseUrl)
+  // Before the key is in the settings, where an earlier sign-out of it would take it away again.
+  await signedInAgain(getProfileUserDataPath(), key)
+  const connected = connectApimes(store, key, baseUrl)
+  await refreshAgentModels(store, key, baseUrl)
   return connected
 }
 

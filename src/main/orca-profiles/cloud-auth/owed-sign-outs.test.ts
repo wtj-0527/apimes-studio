@@ -3,11 +3,24 @@ import { mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { getDefaultSettings } from '#shared/orca-profiles/constants'
 import { setSecretStore } from '#shared/secure-storage/secret-store'
+import type { GlobalSettings } from '#shared/settings/global-settings-types'
+import { installFakeAppEnvironment } from '../../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
+import type * as ClineConfig from '../../apimes/apimes/apimes-cline-config'
+import type * as GooseConfig from '../../apimes/apimes/apimes-goose-config'
+import { currentApimesKey } from '../../apimes/apimes/apimes-cloud-account'
+import {
+  connectApimes,
+  connectApimesWithKey,
+  forgetApimesDeviceKey,
+  takeApimesDeviceKey
+} from '../../apimes/apimes/apimes-service'
 import { ensureActiveOrcaProfile } from '../../apimes-profiles/profile-index-store'
 import { signInCloudSession } from '../cloud-session/profile-cloud-session-owner'
 import { OrcaAccountService } from '../orca-account-service'
-import { oweSignOut, settleOwedSignOuts } from './owed-sign-outs'
+import { initOrcaProfilePaths } from '../profile-storage-paths'
+import { oweSignOut, settleOwedSignOuts, signedInAgain } from './owed-sign-outs'
 import { getOrcaCloudAuthConfig } from './profile-cloud-auth-config'
 import { linkOrcaProfileToCloud } from './profile-cloud-index'
 
@@ -15,7 +28,32 @@ const net = vi.hoisted(() => ({
   requests: new Array<string>(),
   sealing: true,
   opening: true,
-  reply: (_url: string): Response => new Response(null, { status: 500 })
+  reply: (_url: string): Response => new Response(null, { status: 500 }),
+  models: async (): Promise<Response> => new Response(null, { status: 500 })
+}))
+// The agents' own config files are the real ones of whoever runs this.
+vi.mock('../../apimes/apimes/apimes-agent-providers', () => ({
+  refreshApimesAgentConfigs: async (_url: string, load: () => Promise<unknown>) => load(),
+  removeApimesAgentConfigs: async () => {}
+}))
+vi.mock('../../apimes/apimes/apimes-cline-config', async (actual) => ({
+  ...(await actual<typeof ClineConfig>()),
+  writeClineApimesSettings: async () => {},
+  removeClineApimesSettings: async () => {}
+}))
+vi.mock('../../apimes/apimes/apimes-goose-config', async (actual) => ({
+  ...(await actual<typeof GooseConfig>()),
+  writeGooseApimesProvider: async () => {},
+  removeGooseApimesProvider: async () => {}
+}))
+vi.mock('../../apimes/apimes/apimes-dsh-overlay', () => ({
+  routeDsh: async () => {},
+  unrouteDsh: async () => {}
+}))
+vi.mock('electron', () => ({
+  net: {
+    fetch: async (url: string) => (url.endsWith('/v1/models') ? net.models() : Response.json({}))
+  }
 }))
 vi.mock('../../network/main-session-fetch', () => ({
   mainSessionFetch: async (url: string, init: RequestInit) => {
@@ -33,7 +71,7 @@ let root = ''
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'owed-sign-outs-'))
   net.requests = []
-  Object.assign(net, { sealing: true, opening: true })
+  Object.assign(net, { sealing: true, opening: true, models: async () => unavailable() })
   vi.stubEnv('APIMES_STUDIO_CLOUD_API_URL', 'https://auth.example.test')
   vi.stubEnv('APIMES_STUDIO_CLOUD_CLIENT_ID', 'client-sample')
   setSecretStore({
@@ -179,11 +217,12 @@ it('stays signed out and says so when a sign-out can be neither sent nor sealed'
   }
   const asked = vi.fn(async () => unavailable())
   vi.stubGlobal('fetch', asked)
-  await back.account.signInWithApimesKey(auth.config, 'sk-device-1', false)
+  await back.account.signInWithApimesKey(auth.config, 'sk-device-1')
   expect(asked).not.toHaveBeenCalled()
   expect(back.held.key).toBeNull()
 
-  await back.account.signInWithApimesKey(auth.config, 'sk-device-1', true)
+  await signedInAgain(after, 'sk-device-1')
+  await back.account.signInWithApimesKey(auth.config, 'sk-device-1')
   expect(asked).toHaveBeenCalledOnce()
   expect(back.account.getAuthStatus().unsentSignOutId).toBeUndefined()
 })
@@ -241,3 +280,92 @@ it('says so, once and after a restart, when the service does not know the sign-i
   expect(net.requests).toEqual([REVOKE])
   expect(accountAt(after, null).account.getAuthStatus().unsentSignOutId).toBeDefined()
 })
+
+/** This computer with its real settings, in `userData`. */
+function computerAt(userData: string) {
+  installFakeAppEnvironment({ getPath: () => userData })
+  initOrcaProfilePaths()
+  let settings = getDefaultSettings(root)
+  const store = {
+    getSettings: () => settings,
+    updateSettings: (updates: Partial<GlobalSettings>) => (settings = { ...settings, ...updates })
+  }
+  const account = new OrcaAccountService({
+    openBrowser: async () => {},
+    userDataPath: () => userData,
+    deviceKey: {
+      take: async () => takeApimesDeviceKey(store),
+      forget: async (key) => forgetApimesDeviceKey(store, key)
+    }
+  })
+  return { store, account }
+}
+
+it('keeps a key that is given again while an automatic sign-in looks at it', async () => {
+  const before = join(root, 'before')
+  const { store, account } = computerAt(before)
+  connectApimes(store, 'sk-device-1')
+  net.sealing = false
+  net.reply = offline
+  await account.signOut()
+  await settleOwedSignOuts(before)
+
+  const back = computerAt(restart(before, 'after'))
+  const auth = getOrcaCloudAuthConfig()
+  if (!auth.configured) {
+    throw new Error('config')
+  }
+  const loading = Promise.withResolvers<Response>()
+  const asked = Promise.withResolvers<void>()
+  net.models = () => {
+    asked.resolve()
+    return loading.promise
+  }
+  const connecting = connectApimesWithKey(back.store, 'sk-device-1')
+  await asked.promise
+  const signIn = vi.fn(async () => unavailable())
+  vi.stubGlobal('fetch', signIn)
+  await back.account.signInWithApimesKey(auth.config, 'sk-device-1')
+  loading.resolve(unavailable())
+  await connecting
+  expect(currentApimesKey(back.store)).toBe('sk-device-1')
+  expect(signIn).toHaveBeenCalledOnce()
+})
+
+it('does not end a key that is given again after another sign-in', async () => {
+  const { store, account } = computerAt(root)
+  signedIn(root)
+  connectApimes(store, 'sk-device-1')
+  net.reply = offline
+  await account.signOut()
+  await settleOwedSignOuts(root)
+
+  signedIn(root)
+  await connectApimesWithKey(store, 'sk-device-1')
+  net.requests = []
+  net.reply = heard
+  await settleOwedSignOuts(root)
+  expect(net.requests).toEqual([LOGOUT])
+  expect(currentApimesKey(store)).toBe('sk-device-1')
+})
+
+it.each([null, 'sk-device-1'])(
+  'says so, once and after a restart, when the sign-in here cannot be opened (key %s)',
+  async (key) => {
+    const before = join(root, 'before')
+    signedIn(before)
+    const { account } = accountAt(restart(before, 'closed'), key)
+    net.opening = false
+    net.reply = heard
+    const { auth } = await account.signOut()
+    expect(auth).toMatchObject({ state: 'local', unsentSignOutId: expect.any(String) })
+    await settleOwedSignOuts(join(root, 'closed'))
+
+    const after = restart(join(root, 'closed'), 'after')
+    net.opening = true
+    await settleOwedSignOuts(after)
+    expect(net.requests).toEqual([])
+    expect(files(after).join()).not.toMatch(/access-1|refresh-1|sk-device-1|ciphertext/)
+    expect(accountAt(after, null).account.getAuthStatus().unsentSignOutId).toBeDefined()
+  }
+)
