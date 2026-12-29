@@ -31,7 +31,7 @@ import {
   sortHostsByLastConnected,
   sortHostsForDisplay
 } from '../host-catalog/host-catalog-selection'
-import { loadHostCatalog } from '../host-catalog/host-store'
+import { followHostCatalog } from '../host-catalog/follow-host-catalog'
 import type { HostCatalogEntry } from '../host-catalog/host-profile'
 import { hostObserverOptions, type HostQuery } from '../query/host-query'
 import { hostScopeKey } from '../query/host-query-key'
@@ -158,37 +158,34 @@ export function useMobileHomeData() {
     useCallback(() => {
       let stale = false
       setHomeFocused(true)
-      void loadHostCatalog()
+      const stopFollowing = followHostCatalog((catalog) => {
+        setHostCatalogLoaded(true)
         // A failed read proves nothing about the desktops; keep the ones already shown.
-        .catch((): HostCatalogEntry[] | null => null)
-        .then(async (catalog) => {
-          if (stale) {
-            return
-          }
-          setHostCatalogLoaded(true)
-          if (!catalog) {
-            return
-          }
-          // An unchanged list keeps its identity, so focusing Home again redraws nothing.
-          setLoadedHostCatalog((previous) =>
-            previous === null ? catalog : replaceEqualDeep(previous, catalog)
-          )
-          if (catalog.length === 0) {
-            clearFeedPreviewLayout()
-          } else {
-            recordFeedPreviewLayout({ computerCount: catalog.length })
-          }
-          if (catalog.length === 0 || onboardingCheckedRef.current) {
-            return
-          }
-          onboardingCheckedRef.current = true
-          const steps = await loadMobileOnboardingSteps()
+        if (!catalog) {
+          return
+        }
+        // An unchanged list keeps its identity, so focusing Home again redraws nothing.
+        setLoadedHostCatalog((previous) =>
+          previous === null ? catalog : replaceEqualDeep(previous, catalog)
+        )
+        if (catalog.length === 0) {
+          clearFeedPreviewLayout()
+          return
+        }
+        recordFeedPreviewLayout({ computerCount: catalog.length })
+        if (onboardingCheckedRef.current) {
+          return
+        }
+        onboardingCheckedRef.current = true
+        void loadMobileOnboardingSteps().then((steps) => {
           if (!stale && steps.length > 0) {
             router.replace(mobileOnboardingDestination(steps))
           }
         })
+      })
       return () => {
         stale = true
+        stopFollowing()
         setHomeFocused(false)
       }
     }, [router])

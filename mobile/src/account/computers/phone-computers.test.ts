@@ -11,12 +11,19 @@ import { pairingRelay } from '../../test-support/rpc-recording/fixtures/relay-pa
 const device = vi.hoisted(() => ({
   keychain: new Map<string, string>(),
   storage: new Map<string, string>(),
-  beforeKeychain: async (_key: string): Promise<void> => {}
+  beforeKeychain: async (_key: string): Promise<void> => {},
+  onAppState: new Array<(state: string) => void>()
 }))
 
 vi.mock('react-native', () => ({
   Platform: { OS: 'ios', constants: {} },
-  AppState: { currentState: 'active', addEventListener: () => ({ remove: () => {} }) }
+  AppState: {
+    currentState: 'active',
+    addEventListener: (_event: string, listener: (state: string) => void) => {
+      device.onAppState.push(listener)
+      return { remove: () => {} }
+    }
+  }
 }))
 vi.mock('expo-constants', () => ({ default: { deviceName: 'Alex’s phone' } }))
 const browser = vi.hoisted(() => ({ leaves: false }))
@@ -203,6 +210,7 @@ async function startApp(
   removal: (remove: () => Promise<void>, hostId: string) => Promise<void> = (run) => run()
 ) {
   vi.resetModules()
+  device.onAppState = []
   const { phoneAccount } = await import('../phone-account')
   const { phoneComputers } = await import('./phone-computers')
   const store = await import('../../host-catalog/host-store')
@@ -419,6 +427,23 @@ it('removes nothing because the stored sign-in came back empty', async () => {
   vi.resetModules()
   const { loadHosts } = await import('../../host-catalog/host-store')
   expect(await loadHosts()).toHaveLength(1)
+})
+
+it('has its computer back by itself after a start while the phone was locked', async () => {
+  await (await signedInApp()).open(STUDIO)
+  device.beforeKeychain = async () => {
+    throw new Error('keychain is locked')
+  }
+  await startApp()
+  const { followHostCatalog } = await import('../../host-catalog/follow-host-catalog')
+  const reads: (string[] | undefined)[] = []
+  const stop = followHostCatalog((catalog) => reads.push(catalog?.map((host) => host.publicKeyB64)))
+  await vi.waitFor(() => expect(reads).toEqual([[]]))
+  device.beforeKeychain = async () => {}
+  device.onAppState.forEach((tell) => tell('active'))
+  await vi.waitFor(() => expect(reads.at(-1)).toEqual([STUDIO.publicKey]))
+  expect(cloud.asks).toHaveLength(1)
+  stop()
 })
 
 it('does not take a sign-in that was started and left for a sign-out', async () => {
