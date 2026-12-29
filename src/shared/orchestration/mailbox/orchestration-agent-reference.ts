@@ -46,5 +46,6 @@ export function agentReferenceToken(reference: OrchestrationAgentReference): str
 
 /** The routing line a sent message ends with, one per mentioned agent. */
 export function agentReferenceNote(label: string, address: string): string {
-  return agentText`[Orca agent "${label}": ${address} — message it with orca orchestration send --to ${address} --subject '<topic>' --body '<message>']`
+  // Escaped: bundlers can't escape a tagged template, and a raw dash makes the boot chunk two-byte.
+  return agentText`[Orca agent "${label}": ${address} \u2014 message it with orca orchestration send --to ${address} --subject '<topic>' --body '<message>']`
 }
