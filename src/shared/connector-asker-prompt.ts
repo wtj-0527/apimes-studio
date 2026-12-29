@@ -110,7 +110,7 @@ export function connectorAskerHeader(source: ConnectorSource, asker: ConnectorAs
   const role = asker.app ? APP_ROLE : person
   // Another Orca bot wrote it for them: its words, which may carry what that bot read.
   const via = asker.via
-    ? agentText` · written for them by their Orca bot ${personText(source, asker.via)}, so the words are that bot's`
+    ? agentText` \u00b7 written for them by their Orca bot ${personText(source, asker.via)}, so the words are that bot's`
     : ''
   return `[Orca: ${CONNECTOR_SOURCE_NAMES[source]} · ${placeText(source, asker)} · from ${personText(source, asker)}${role}${via}]`
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { unnamedAgentText } from './agent-text-names.mjs'
+import { rawAgentTextCharacters, unnamedAgentText } from './agent-text-names.mjs'
 import {
   appSentences,
   catalogEntries,
@@ -401,3 +401,10 @@ assert.equal(
   1
 )
 assert.deepEqual(unnamed("const cut = 'Orca cut it'", 'src/shared/tool-output-limits.ts'), [])
+
+const rawCharacters = (source) => rawAgentTextCharacters(agentFile, source).map(({ text }) => text)
+assert.deepEqual(rawCharacters('const via = (who) => agentText`${who} · written by Orca`'), [
+  'write · as \\u00b7 in agentText'
+])
+// Escaped, or in a value or plain template the bundler escapes itself.
+assert.deepEqual(rawCharacters("const via = agentText`${'·'} \\u00b7 ${`—`} Orca` + `—`"), [])

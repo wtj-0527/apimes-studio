@@ -115,8 +115,40 @@ export function unnamedAgentText(file, source) {
   return found
 }
 
+/** agentText`…` literals with a raw non-ASCII character. Bundlers cannot escape a tagged template, and
+ *  one such character doubles the memory of the server bundle or a boot chunk, so both builds fail. */
+export function rawAgentTextCharacters(file, source) {
+  if (!source.includes('agentText`')) {
+    return []
+  }
+  const tree = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
+  const found = []
+  const visit = (node) => {
+    if (ts.isTaggedTemplateExpression(node) && node.tag.getText() === 'agentText') {
+      const { template } = node
+      const literals = ts.isTemplateExpression(template)
+        ? [template.head, ...template.templateSpans.map((span) => span.literal)]
+        : [template]
+      for (const literal of literals) {
+        const raw = /[^\0-\x7f]/.exec(literal.getText())
+        if (raw) {
+          const at = literal.getStart() + raw.index
+          const code = raw[0].charCodeAt(0).toString(16).padStart(4, '0')
+          found.push({
+            line: tree.getLineAndCharacterOfPosition(at).line + 1,
+            text: `write ${raw[0]} as \\u${code} in agentText`
+          })
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(tree)
+  return found
+}
+
 /** [file, line, text] of text no exit renames, and listed files that no longer need their exit. */
-function agentTextFindings(files = trackedFiles()) {
+function agentTextFindings(files) {
   const listed = new Set(Object.values(JSON.parse(readFileSync(EXITS, 'utf8'))).flat())
   const unused = new Set(listed)
   const findings = []
@@ -137,7 +169,16 @@ function agentTextFindings(files = trackedFiles()) {
 
 /** Prints each finding, and how to fix it; returns how many. */
 export function reportAgentText() {
-  const findings = agentTextFindings()
+  const files = trackedFiles()
+  const raw = files
+    .filter((file) => /^(?:src|mobile)\/.*\.tsx?$/.test(file) && existsSync(file))
+    .flatMap((file) =>
+      rawAgentTextCharacters(file, readFileSync(file, 'utf8')).map((at) => ({ file, ...at }))
+    )
+  for (const { file, line, text } of raw) {
+    console.error(file, line, `bundlers cannot escape a tagged template: ${text}`)
+  }
+  const findings = agentTextFindings(files)
   for (const [file, line, text] of findings) {
     console.error(file, line, `agent, chat or notification text: ${text.slice(0, 130)}`)
   }
@@ -146,5 +187,5 @@ export function reportAgentText() {
       `Write it with agentText\`…\` or applyApimesAgentBrand(). If a later step renames it, list the file in ${EXITS} under that step.`
     )
   }
-  return findings.length
+  return raw.length + findings.length
 }
