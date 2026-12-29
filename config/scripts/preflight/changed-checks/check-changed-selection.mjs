@@ -585,7 +585,7 @@ export function planChangedChecks(files, { scriptsDir, listDirectory, readVersio
     unitTests: jobs.test
       ? splitUnitTestInputs(files, listDirectory)
       : { related: [], colocated: [] },
-    checks: jobs.static_analysis
+    checks: jobs.ratchets
       ? checks.filter((check) => selectAll || isSelected(check, files, { readVersions }))
       : []
   }
