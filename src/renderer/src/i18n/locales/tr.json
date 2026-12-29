@@ -29727,7 +29727,8 @@
       "pageSearch": "Bu sayfada ara",
       "editorNavigateBack": "Geri git",
       "editorNavigateForward": "İleri git",
-      "editorGoToSymbolInWorkspace": "Çalışma alanında sembole git"
+      "editorGoToSymbolInWorkspace": "Çalışma alanında sembole git",
+      "chatScreenshot": "Ekran görüntüsü al (her uygulamada çalışır)"
     },
     "group": {
       "global": "Genel",
@@ -36471,5 +36472,18 @@
       "bug": "Hata bildirimi",
       "question": "Soru"
     }
+  },
+  "screenshot": {
+    "title": "Ekran görüntüsü",
+    "toolbar": "Ekran görüntüsü araçları",
+    "mosaic": "Mozaik",
+    "done": "Bitti",
+    "shortcutTaken": "Zaten kullanılıyor. Başka bir kısayol seçin.",
+    "shortcutInvalid": "Bu kısayol APIMes Studio dışında çalışamaz. Başka bir tane seçin.",
+    "shortcutUnavailable": "Bu masaüstü oturumunda ekran görüntüleri kullanılamaz.",
+    "copied": "Ekran görüntüsü panoya kopyalandı. Eklenecek açık bir sohbet yoktu.",
+    "permissionNeeded": "Sistem Ayarları > Gizlilik ve Güvenlik > Ekran Kaydı bölümünde APIMes Studio’ya izin verin, ardından ekran görüntüsü almak için uygulamayı yeniden açın.",
+    "unsupported": "Ekran görüntüleri Wayland’de kullanılamaz. Kullanmak için X11 oturumuyla giriş yapın.",
+    "failed": "Ekran görüntüsü alınamadı. Yeniden deneyin."
   }
 }

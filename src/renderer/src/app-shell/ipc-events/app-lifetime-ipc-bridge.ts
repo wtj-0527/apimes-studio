@@ -68,6 +68,7 @@ import { registerSettingsAndSidebarIpcBridge } from '@/app-shell/app-commands/se
 import { registerQuitAndStopAllSessionsIpcBridge } from '@/app-shell/ipc-events/native-app/quit-and-stop-all-sessions-ipc-bridge'
 import { registerBackgroundWorkerPausedIpcBridge } from '@/app-shell/ipc-events/native-app/background-worker-paused-ipc-bridge'
 import { registerAppRestartRequestIpcBridge } from '@/app-shell/ipc-events/native-app/app-restart-request-ipc-bridge'
+import { registerScreenshotIpcBridge } from '@/app-shell/ipc-events/native-app/screenshot-ipc-bridge'
 import { registerTabLifecycleIpcBridge } from '@/app-shell/ipc-events/session-tabs/tab-lifecycle-ipc-bridge'
 import { registerTerminalPresentationIpcBridge } from '@/app-shell/ipc-events/terminal/terminal-presentation-ipc-bridge'
 import { registerTerminalTabMountIpcBridge } from '@/app-shell/ipc-events/terminal/terminal-tab-mount-ipc-bridge'
@@ -237,6 +238,7 @@ export function installAppLifetimeIpcEvents(): () => void {
   registerBrowserRequestIpcBridge(unsubs)
   signalBrowserTabRequestsReadyAfterRestore(unsubs)
   registerTabLifecycleIpcBridge(unsubs)
+  registerScreenshotIpcBridge(unsubs)
   registerRateLimitIpcBridge(unsubs)
   registerPluginViewIpcBridge(unsubs)
   registerPluginLinkIpcBridge(unsubs)

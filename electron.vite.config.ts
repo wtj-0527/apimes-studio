@@ -313,6 +313,7 @@ export const electronViteConfig: UserConfig = {
           index: resolve('src/renderer/index.html'),
           'pet-chat': resolve('src/renderer/pet-chat.html'),
           popout: resolve('src/renderer/popout.html'),
+          'screenshot-overlay': resolve('src/renderer/screenshot-overlay.html'),
           space: resolve('src/renderer/space.html'),
           web: resolve('src/renderer/web-index.html')
         }

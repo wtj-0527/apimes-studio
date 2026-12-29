@@ -30361,7 +30361,8 @@
       "pageSearch": "Buscar en esta página",
       "editorNavigateBack": "Navegar hacia atrás",
       "editorNavigateForward": "Navegar hacia adelante",
-      "editorGoToSymbolInWorkspace": "Ir al símbolo en el espacio de trabajo"
+      "editorGoToSymbolInWorkspace": "Ir al símbolo en el espacio de trabajo",
+      "chatScreenshot": "Hacer una captura de pantalla (funciona en cualquier app)"
     },
     "group": {
       "global": "Global",
@@ -37395,5 +37396,18 @@
       "bug": "Informe de error",
       "question": "Pregunta"
     }
+  },
+  "screenshot": {
+    "title": "Captura de pantalla",
+    "toolbar": "Herramientas de captura",
+    "mosaic": "Mosaico",
+    "done": "Listo",
+    "shortcutTaken": "Ya está en uso. Elige otro atajo.",
+    "shortcutInvalid": "Este atajo no puede funcionar fuera de APIMes Studio. Elige otro.",
+    "shortcutUnavailable": "Las capturas de pantalla no están disponibles en esta sesión de escritorio.",
+    "copied": "Captura copiada al portapapeles. No había ningún chat abierto donde añadirla.",
+    "permissionNeeded": "Permite APIMes Studio en Ajustes del Sistema > Privacidad y seguridad > Grabación de pantalla y vuelve a abrir la app para hacer capturas.",
+    "unsupported": "Las capturas de pantalla no están disponibles en Wayland. Inicia una sesión X11 para usarlas.",
+    "failed": "No se pudo hacer la captura de pantalla. Inténtalo de nuevo."
   }
 }

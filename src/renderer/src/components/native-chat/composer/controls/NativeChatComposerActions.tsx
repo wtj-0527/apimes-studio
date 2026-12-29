@@ -25,6 +25,8 @@ import { NativeChatComposerPermissionPicker } from '../../session/options/contro
 import { NativeChatComposerGoalChip } from './NativeChatComposerGoalChip'
 import { NativeChatComposerPrimaryButton } from './NativeChatComposerPrimaryButton'
 import { NativeChatAttachButton } from './NativeChatAttachButton'
+import { screenshotsAvailable } from '@/lib/screenshot/screenshots-available'
+import { NativeChatScreenshotButton } from './NativeChatScreenshotButton'
 import { NativeChatDictationButton } from './NativeChatDictationButton'
 import { NativeChatContextUsageRing } from '../../usage/NativeChatContextUsageRing'
 import type { NativeChatContextUsageSummary } from '../../../../../../shared/native-chat/native-chat-context-usage-summary'
@@ -34,6 +36,8 @@ import type { NativeChatSteerChordPreview } from '../../../../../../shared/nativ
 export type NativeChatComposerActionsProps = {
   editSession?: { cancel: () => void; saveBlockedReason?: string }
   attachDisabled: boolean
+  /** The draft the screenshot button adds to. */
+  draftScopeKey?: string
   dictationDisabled: boolean
   sendDisabled: boolean
   /** The id of the line saying why Save is disabled, which the message box also points to. */
@@ -83,6 +87,7 @@ export type NativeChatComposerActionsProps = {
 export const NativeChatComposerActions = memo(function NativeChatComposerActions({
   editSession,
   attachDisabled,
+  draftScopeKey,
   dictationDisabled,
   sendDisabled,
   saveReasonId,
@@ -249,6 +254,25 @@ export const NativeChatComposerActions = memo(function NativeChatComposerActions
         />
       )
     },
+    ...(draftScopeKey && screenshotsAvailable()
+      ? [
+          {
+            id: 'screenshot',
+            // The newest control gives way before any that were here first.
+            priority: -1,
+            content: (
+              <NativeChatScreenshotButton disabled={attachDisabled} scopeKey={draftScopeKey} />
+            ),
+            overflow: (close: () => void) => (
+              <NativeChatScreenshotButton
+                disabled={attachDisabled}
+                scopeKey={draftScopeKey}
+                onPress={close}
+              />
+            )
+          }
+        ]
+      : []),
     ...(mode
       ? [
           {

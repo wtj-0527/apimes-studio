@@ -2,6 +2,7 @@ import { BrowserWindow } from 'electron'
 import type { KeybindingFileSnapshot } from '../../shared/keybindings/types'
 import { refreshGrabShortcutPolicies } from '../browser/guest-lifecycle/input/shortcuts/browser-guest-grab-shortcuts'
 import { rebuildAppMenu } from '../menu/register-app-menu'
+import { refreshScreenshotShortcut } from '../window/screenshot/install-screenshots'
 
 export function broadcastKeybindingsChanged(snapshot: KeybindingFileSnapshot): void {
   for (const window of BrowserWindow.getAllWindows()) {
@@ -25,4 +26,5 @@ export function broadcastKeybindingsChanged(snapshot: KeybindingFileSnapshot): v
   } catch (error) {
     console.error('[keybindings] Failed to rebuild the app menu:', error)
   }
+  refreshScreenshotShortcut()
 }

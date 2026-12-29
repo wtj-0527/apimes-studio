@@ -16,6 +16,8 @@ type UseNativeChatComposerHandleArgs = Parameters<typeof useNativeChatTypedInser
     resend?: NativeChatComposerHandle['resend']
     /** A structured chat's editor while it shows this scope, where a long paste saved as a file lands. */
     pastedTextEditor: (() => NativeChatComposerInput | null) | null
+    /** A chat's own box, whose toolbar and system-wide shortcut add screenshots. */
+    takesScreenshots?: boolean
     /** Text this long pastes as a "Pasted text" file; defaults to chat's. */
     longPasteThreshold?: number
   }
@@ -85,6 +87,23 @@ export function useNativeChatComposerHandle(
     args.resolveAttachmentOwner
   )
 
+  const { disabled, takesScreenshots } = args
+  const attachScreenshot = useCallback(
+    (png: Uint8Array): boolean => {
+      if (disabled) {
+        return false
+      }
+      const clipboardData = new DataTransfer()
+      clipboardData.items.add(
+        new File([new Uint8Array(png)], 'screenshot.png', { type: 'image/png' })
+      )
+      // The paste route owns chips, host uploads, limits and their notices.
+      handlePasteEvent({ clipboardData, preventDefault: () => {}, defaultPrevented: false })
+      return true
+    },
+    [disabled, handlePasteEvent]
+  )
+
   useImperativeHandle(
     ref,
     () => ({
@@ -105,6 +124,7 @@ export function useNativeChatComposerHandle(
       acceptsText,
       appendText,
       handlePasteEvent,
+      ...(takesScreenshots ? { attachScreenshot } : {}),
       pasteFromClipboard,
       attachGeneratedImage,
       contains
@@ -119,6 +139,8 @@ export function useNativeChatComposerHandle(
       acceptsText,
       appendText,
       handlePasteEvent,
+      takesScreenshots,
+      attachScreenshot,
       pasteFromClipboard,
       attachGeneratedImage,
       contains

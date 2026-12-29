@@ -30361,7 +30361,8 @@
       "pageSearch": "Rechercher dans cette page",
       "editorNavigateBack": "Naviguer en arrière",
       "editorNavigateForward": "Naviguer en avant",
-      "editorGoToSymbolInWorkspace": "Atteindre le symbole dans l’espace de travail"
+      "editorGoToSymbolInWorkspace": "Atteindre le symbole dans l’espace de travail",
+      "chatScreenshot": "Faire une capture d’écran (fonctionne dans toutes les apps)"
     },
     "group": {
       "global": "Global",
@@ -37395,5 +37396,18 @@
       "bug": "Signaler un bug",
       "question": "Question"
     }
+  },
+  "screenshot": {
+    "title": "Capture d’écran",
+    "toolbar": "Outils de capture",
+    "mosaic": "Mosaïque",
+    "done": "Terminé",
+    "shortcutTaken": "Déjà utilisé. Choisissez un autre raccourci.",
+    "shortcutInvalid": "Ce raccourci ne peut pas fonctionner en dehors d’APIMes Studio. Choisissez-en un autre.",
+    "shortcutUnavailable": "Les captures d’écran ne sont pas disponibles dans cette session de bureau.",
+    "copied": "Capture copiée dans le presse-papiers. Aucune discussion n’était ouverte pour l’y ajouter.",
+    "permissionNeeded": "Autorisez APIMes Studio dans Réglages Système > Confidentialité et sécurité > Enregistrement de l’écran, puis rouvrez l’app pour faire des captures.",
+    "unsupported": "Les captures d’écran ne sont pas disponibles sous Wayland. Ouvrez une session X11 pour les utiliser.",
+    "failed": "Impossible de faire la capture d’écran. Réessayez."
   }
 }

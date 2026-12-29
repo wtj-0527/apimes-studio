@@ -41,6 +41,8 @@ import {
 import { createBackendDesktopCoreCalls } from '../ipc/runtime-client/backend-core-calls'
 import { registerNativeUIHandlers } from '../ipc/ui'
 import { registerLazyNativeChatFrameCaptureHandler } from '../window/capture/lazy-native-chat-frame-capture'
+import { installScreenshots } from '../window/screenshot/install-screenshots'
+import { SCREENSHOT_IPC_CHANNELS } from '#shared/screenshot/screenshot-contract'
 import {
   NON_WINDOWS_ALL_CHANNELS,
   registerNonWindowsWslIpcStubs
@@ -265,6 +267,7 @@ export function registerBackendNativeIpc(options: RegisterBackendNativeIpcOption
   })
   registerLazyFilesystemSecondaryHandlers(downloadContext)
   registerLazyNativeChatFrameCaptureHandler()
+  installScreenshots(() => state.core.keybindings?.getOverrides())
   const disposeDesktopActions = registerBackendDesktopActions(state.backend, nativeSettings)
   ipcMain.handle('app:restart', async (event) => {
     if (!isFullTrustRendererSender(event.sender)) {
@@ -320,6 +323,7 @@ export function registerBackendNativeIpc(options: RegisterBackendNativeIpcOption
       ...UPDATER_IPC_CHANNELS,
       ...CLI_IPC_CHANNELS,
       'nativeChat:captureFrame',
+      ...SCREENSHOT_IPC_CHANNELS,
       ...DEVELOPER_PERMISSION_CHANNELS,
       ...(registeredWslStubs ? NON_WINDOWS_ALL_CHANNELS : [])
     ])

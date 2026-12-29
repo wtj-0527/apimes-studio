@@ -68,28 +68,35 @@ export const DEFAULT_MARKUP_FONT_SIZE = 18
 export const HIGHLIGHT_WIDTH_MULTIPLIER = 4
 export const HIGHLIGHT_ALPHA = 0.35
 
-export type MarkupDocument = {
-  shapes: MarkupShape[]
+// Generic so the screenshot editor can add its own shape kinds to the same history.
+export type MarkupDocument<Shape = MarkupShape> = {
+  shapes: Shape[]
   /** Prior whole-list states (oldest first) for undo. */
-  past: MarkupShape[][]
+  past: Shape[][]
   /** Undone whole-list states (newest first) for redo. */
-  future: MarkupShape[][]
+  future: Shape[][]
 }
 
-export function createMarkupDocument(): MarkupDocument {
+export function createMarkupDocument<Shape = MarkupShape>(): MarkupDocument<Shape> {
   return { shapes: [], past: [], future: [] }
 }
 
 // Snapshot whole lists so replacement edits are undoable along with additions.
-export function setShapes(doc: MarkupDocument, shapes: MarkupShape[]): MarkupDocument {
+export function setShapes<Shape>(
+  doc: MarkupDocument<Shape>,
+  shapes: Shape[]
+): MarkupDocument<Shape> {
   return { shapes, past: [...doc.past, doc.shapes], future: [] }
 }
 
-export function commitShape(doc: MarkupDocument, shape: MarkupShape): MarkupDocument {
+export function commitShape<Shape>(
+  doc: MarkupDocument<Shape>,
+  shape: Shape
+): MarkupDocument<Shape> {
   return setShapes(doc, [...doc.shapes, shape])
 }
 
-export function undoShape(doc: MarkupDocument): MarkupDocument {
+export function undoShape<Shape>(doc: MarkupDocument<Shape>): MarkupDocument<Shape> {
   const prev = doc.past.at(-1)
   if (!prev) {
     return doc
@@ -97,7 +104,7 @@ export function undoShape(doc: MarkupDocument): MarkupDocument {
   return { shapes: prev, past: doc.past.slice(0, -1), future: [doc.shapes, ...doc.future] }
 }
 
-export function redoShape(doc: MarkupDocument): MarkupDocument {
+export function redoShape<Shape>(doc: MarkupDocument<Shape>): MarkupDocument<Shape> {
   const next = doc.future.at(0)
   if (!next) {
     return doc
@@ -109,11 +116,11 @@ export function clearShapes(doc: MarkupDocument): MarkupDocument {
   return doc.shapes.length === 0 ? doc : setShapes(doc, [])
 }
 
-export function canUndo(doc: MarkupDocument): boolean {
+export function canUndo<Shape>(doc: MarkupDocument<Shape>): boolean {
   return doc.past.length > 0
 }
 
-export function canRedo(doc: MarkupDocument): boolean {
+export function canRedo<Shape>(doc: MarkupDocument<Shape>): boolean {
   return doc.future.length > 0
 }
 
