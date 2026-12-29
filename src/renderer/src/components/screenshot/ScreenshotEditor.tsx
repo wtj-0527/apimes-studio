@@ -1,11 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import {
-  TEXT_FONT_FAMILY,
-  TEXT_LINE_HEIGHT
-} from '@/components/browser-pane/annotate/drawing/markup-shape-render'
-import { useTranslate } from '@/i18n/use-translate'
-import { useLatestHandler } from '@/lib/use-latest-handler'
-import { ImeTextarea } from '@/lib/text-input/ime/ime-text-field'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { ScreenshotOverlayFrame } from '#shared/screenshot/screenshot-contract'
 import {
   placeScreenshotToolbar,
@@ -13,25 +6,17 @@ import {
   type ScreenshotSize,
   type SelectionZone
 } from './screenshot-geometry'
-import { drawFrozenFrame, encodeScreenshot, paintScreenshot, paintShapes } from './screenshot-paint'
-import { textBoxTop } from './screenshot-text-box'
+import { encodeScreenshot } from './screenshot-paint'
+import { ScreenshotSelectionFrame } from './ScreenshotSelectionFrame'
+import { ScreenshotTextField } from './ScreenshotTextField'
 import { ScreenshotToolbar } from './ScreenshotToolbar'
+import { useScreenshotCanvases } from './use-screenshot-canvases'
 import {
   useScreenshotEditor,
   type ScreenshotEditorSeed,
   type ScreenshotTool
 } from './use-screenshot-editor'
-
-const HANDLES = [
-  'top-0 left-0',
-  'top-0 left-1/2',
-  'top-0 left-full',
-  'top-1/2 left-full',
-  'top-full left-full',
-  'top-full left-1/2',
-  'top-full left-0',
-  'top-1/2 left-0'
-]
+import { useScreenshotKeys } from './use-screenshot-keys'
 
 function cursorFor(zone: SelectionZone, tool: ScreenshotTool | null): string {
   switch (zone) {
@@ -75,11 +60,9 @@ export function ScreenshotEditor({
   onFinish: (png: Uint8Array | null) => void
   onCancel: () => void
 }): React.JSX.Element {
-  const t = useTranslate()
   const rootRef = useRef<HTMLDivElement>(null)
   const pictureRef = useRef<HTMLCanvasElement>(null)
   const previewRef = useRef<HTMLCanvasElement>(null)
-  const committedRef = useRef<HTMLCanvasElement | null>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
   const finishingRef = useRef(false)
   const [toolbarSize, setToolbarSize] = useState<ScreenshotSize | null>(null)
@@ -104,45 +87,8 @@ export function ScreenshotEditor({
   const crop = selection ? selectionPixels(selection, screen, frame) : null
   const marked = shapes.length > 0 || draft !== null
 
-  const painted = useLatestHandler(() => onPainted?.())
-  useLayoutEffect(() => {
-    if (pictureRef.current) {
-      drawFrozenFrame(pictureRef.current, frame)
-      painted()
-    }
-  }, [frame, painted])
-
   const { x = 0, y = 0, width = 0, height = 0 } = crop ?? {}
-  // Finished marks are painted once; a drag then costs one copy plus the mark being drawn.
-  useLayoutEffect(() => {
-    const picture = pictureRef.current
-    if (!picture || shapes.length === 0 || width === 0) {
-      return
-    }
-    const committed = committedRef.current ?? document.createElement('canvas')
-    committedRef.current = committed
-    const view = { crop: { x, y, width, height }, screen, picture: frame }
-    paintScreenshot(committed, picture, shapes, view)
-  }, [frame, height, screen, shapes, width, x, y])
-  useLayoutEffect(() => {
-    const [picture, preview] = [pictureRef.current, previewRef.current]
-    if (!picture || !preview || !marked || width === 0) {
-      return
-    }
-    const view = { crop: { x, y, width, height }, screen, picture: frame }
-    if (shapes.length === 0 || !committedRef.current) {
-      paintScreenshot(preview, picture, draft ? [draft] : [], view)
-      return
-    }
-    paintScreenshot(preview, committedRef.current, [], {
-      ...view,
-      crop: { x: 0, y: 0, width, height }
-    })
-    const ctx = preview.getContext('2d')
-    if (ctx && draft) {
-      paintShapes(ctx, [draft], view)
-    }
-  }, [draft, frame, height, marked, screen, shapes, width, x, y])
+  useScreenshotCanvases({ pictureRef, previewRef, frame, screen, crop, shapes, draft, onPainted })
 
   useLayoutEffect(() => {
     const toolbar = toolbarRef.current
@@ -169,40 +115,7 @@ export function ScreenshotEditor({
     }
   }, [editingId, textRef])
 
-  const onKeyDown = useLatestHandler((event: KeyboardEvent) => {
-    // An input method's own Enter and Esc pick or drop a candidate.
-    if (event.isComposing || event.keyCode === 229) {
-      return
-    }
-    const command = frame.mac ? event.metaKey : event.ctrlKey
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      if (editing) {
-        editor.closeText()
-      } else {
-        onCancel()
-      }
-    } else if (editing) {
-      // Enter is a new line and undo is the text box's own.
-    } else if (event.key === 'Enter') {
-      // A button reached with Tab keeps its own Enter.
-      if (!(event.target instanceof HTMLButtonElement)) {
-        event.preventDefault()
-        editor.finish()
-      }
-    } else if (command && !event.altKey && event.key.toLowerCase() === 'z') {
-      event.preventDefault()
-      if (event.shiftKey) {
-        editor.redo()
-      } else {
-        editor.undo()
-      }
-    }
-  })
-  useEffect(() => {
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onKeyDown])
+  useScreenshotKeys(editor, frame.mac, onCancel)
 
   const pointOf = (event: React.PointerEvent): { x: number; y: number } => {
     const box = rootRef.current?.getBoundingClientRect()
@@ -258,56 +171,19 @@ export function ScreenshotEditor({
               }}
             />
           ) : null}
-          <div
-            className="pointer-events-none absolute outline outline-white"
-            style={{
-              left: selection.x,
-              top: selection.y,
-              width: selection.width,
-              height: selection.height,
-              boxShadow: '0 0 0 100vmax rgb(0 0 0 / 40%)'
-            }}
-          >
-            {settled
-              ? HANDLES.map((position) => (
-                  <span
-                    key={position}
-                    className={`absolute size-2 -translate-1/2 rounded-full border border-black/40 bg-white ${position}`}
-                  />
-                ))
-              : null}
-            <span
-              className={`absolute left-0 rounded-sm bg-black/70 px-1.5 py-0.5 text-xs whitespace-nowrap text-white tabular-nums ${
-                sizeInside ? 'top-1 ml-1' : 'bottom-full mb-1.5'
-              }`}
-            >
-              {width} × {height}
-            </span>
-          </div>
+          <ScreenshotSelectionFrame
+            selection={selection}
+            settled={settled}
+            pixels={{ width, height }}
+            sizeInside={sizeInside}
+          />
           {editing ? (
-            <ImeTextarea
-              ref={textRef}
+            <ScreenshotTextField
               key={editing.id}
-              defaultValue={editing.text}
-              rows={1}
-              spellCheck={false}
-              aria-label={t('auto.components.browser-pane.markup.textInput', 'Annotation text')}
-              onPointerDown={(event) => event.stopPropagation()}
-              onDoubleClick={(event) => event.stopPropagation()}
-              className="absolute min-w-4 cursor-text resize-none overflow-hidden border-0 bg-transparent p-0 whitespace-pre outline outline-offset-4 outline-ring outline-dashed [field-sizing:content]"
-              style={{
-                left: editing.at.x,
-                top: textBoxTop(editing.at.y, editor.fontSize),
-                color: editor.color,
-                fontSize: editor.fontSize,
-                fontWeight: 600,
-                fontFamily: TEXT_FONT_FAMILY,
-                lineHeight: TEXT_LINE_HEIGHT,
-                textShadow:
-                  editor.color === '#ffffff'
-                    ? '0 0 3px rgb(0 0 0 / 70%)'
-                    : '0 0 3px rgb(255 255 255 / 90%), 0 0 2px rgb(255 255 255 / 90%)'
-              }}
+              ref={textRef}
+              editing={editing}
+              color={editor.color}
+              fontSize={editor.fontSize}
             />
           ) : null}
           {settled ? (

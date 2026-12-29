@@ -34,7 +34,7 @@ import {
 } from '../../ai-vault/discovery/ai-vault-session-sources-registry'
 import { registerLazyNativeChatHandlers } from '../lazy-native-chat-handlers'
 import { registerLazyNativeChatFrameCaptureHandler } from '../../window/capture/lazy-native-chat-frame-capture'
-import { installScreenshots } from '../../window/screenshot/install-screenshots'
+import { installScreenshots } from '../screenshot/install-screenshots'
 import { registerNotificationHandlers } from '../notifications/notifications'
 import { registerLazyBrowserHubHandlers } from '../browser/lazy-browser-hub-ipc'
 import { registerSessionHandlers } from '../session'

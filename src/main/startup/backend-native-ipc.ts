@@ -41,7 +41,7 @@ import {
 import { createBackendDesktopCoreCalls } from '../ipc/runtime-client/backend-core-calls'
 import { registerNativeUIHandlers } from '../ipc/ui'
 import { registerLazyNativeChatFrameCaptureHandler } from '../window/capture/lazy-native-chat-frame-capture'
-import { installScreenshots } from '../window/screenshot/install-screenshots'
+import { installScreenshots } from '../ipc/screenshot/install-screenshots'
 import { SCREENSHOT_IPC_CHANNELS } from '#shared/screenshot/screenshot-contract'
 import {
   NON_WINDOWS_ALL_CHANNELS,

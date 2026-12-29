@@ -9,7 +9,6 @@ import {
   DEFAULT_MARKUP_COLOR,
   DEFAULT_MARKUP_WIDTH,
   redoShape,
-  setShapes,
   undoShape,
   type MarkupDocument,
   type MarkupPoint,
@@ -25,7 +24,7 @@ import {
   type SelectionZone
 } from './screenshot-geometry'
 import type { ScreenshotShape } from './screenshot-paint'
-import { screenshotTextBox } from './screenshot-text-box'
+import { extendShape, textAt, withText, type DrawnShapeKind } from './screenshot-shapes'
 
 export type ScreenshotTool = ScreenshotShape['kind']
 export type EditedText = { id: string; at: MarkupPoint; text: string }
@@ -47,7 +46,7 @@ type Drag = {
     | { kind: 'select' }
     | { kind: 'move'; rect: NormalizedRect }
     | { kind: 'resize'; rect: NormalizedRect; handle: ResizeHandle }
-    | { kind: 'draw'; tool: Exclude<ScreenshotTool, 'text'> }
+    | { kind: 'draw'; tool: DrawnShapeKind }
     | { kind: 'click' }
 }
 
@@ -56,19 +55,6 @@ export type ScreenshotEditorSeed = {
   shapes?: ScreenshotShape[]
   tool?: ScreenshotTool
   editing?: EditedText
-}
-
-function textAt(shapes: readonly ScreenshotShape[], point: MarkupPoint): TextShape | undefined {
-  return shapes.findLast((shape): shape is TextShape => {
-    const box = shape.kind === 'text' ? screenshotTextBox(shape) : null
-    return (
-      box !== null &&
-      point.x >= box.x &&
-      point.x <= box.x + box.width &&
-      point.y >= box.y &&
-      point.y <= box.y + box.height
-    )
-  })
 }
 
 export function useScreenshotEditor({
@@ -99,28 +85,17 @@ export function useScreenshotEditor({
   const dragRef = useRef<Drag | null>(null)
 
   /** The document with the open text box's words in it. */
-  const withEditedText = (): MarkupDocument<ScreenshotShape> => {
-    if (!editing) {
-      return doc
-    }
-    const text = (textRef.current?.value ?? editing.text).trimEnd()
-    const existing = doc.shapes.some((shape) => shape.id === editing.id)
-    if (!text.trim()) {
-      return existing
-        ? setShapes(
-            doc,
-            doc.shapes.filter((shape) => shape.id !== editing.id)
-          )
-        : doc
-    }
-    const next: TextShape = { id: editing.id, kind: 'text', at: editing.at, text, color, fontSize }
-    return existing
-      ? setShapes(
-          doc,
-          doc.shapes.map((shape) => (shape.id === next.id ? next : shape))
-        )
-      : commitShape<ScreenshotShape>(doc, next)
-  }
+  const withEditedText = (): MarkupDocument<ScreenshotShape> =>
+    editing
+      ? withText(doc, {
+          id: editing.id,
+          kind: 'text',
+          at: editing.at,
+          text: (textRef.current?.value ?? editing.text).trimEnd(),
+          color,
+          fontSize
+        })
+      : doc
 
   const closeText = useLatestHandler(() => {
     if (editing) {
@@ -188,25 +163,6 @@ export function useScreenshotEditor({
     return true
   }
 
-  const drawTo = (
-    current: ScreenshotShape | null,
-    kind: Exclude<ScreenshotTool, 'text'>,
-    from: MarkupPoint,
-    to: MarkupPoint
-  ): ScreenshotShape => {
-    if (current?.kind === 'pen') {
-      return { ...current, points: [...current.points, to] }
-    }
-    if (current && current.kind !== 'text') {
-      return { ...current, to }
-    }
-    const id = createNonSecureContextUuid()
-    if (kind === 'pen') {
-      return { id, kind, color, width, points: [from, to] }
-    }
-    return kind === 'mosaic' ? { id, kind, from, to } : { id, kind, color, width, from, to }
-  }
-
   const move = (pointerId: number, point: MarkupPoint): void => {
     const drag = dragRef.current
     if (!drag) {
@@ -222,7 +178,7 @@ export function useScreenshotEditor({
     }
     drag.moved = true
     if (action.kind === 'draw') {
-      drag.draft = drawTo(drag.draft, action.tool, start, point)
+      drag.draft = extendShape(drag.draft, action.tool, start, point, { color, width })
       setDraft(drag.draft)
       return
     }

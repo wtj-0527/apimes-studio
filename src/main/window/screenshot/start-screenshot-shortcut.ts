@@ -1,6 +1,4 @@
 import type { KeybindingOverrides } from '#shared/keybindings/types'
-import { SCREENSHOT_IPC_CHANNELS } from '#shared/screenshot/screenshot-contract'
-import { registerLazyIpcHandleGroup } from '../../ipc/lazy-ipc-handle-group'
 import { hasFullTrustWindow, onAppWindowsChanged } from '../app-window-registry'
 
 let shortcut: { refresh: () => void } | null = null
@@ -18,12 +16,10 @@ export function refreshScreenshotShortcut(): void {
   shortcut?.refresh()
 }
 
-/** Registers the channels now and loads the rest later; the system-wide chord waits for the first app window. */
-export function installScreenshots(getOverrides: () => KeybindingOverrides | undefined): void {
-  registerLazyIpcHandleGroup(SCREENSHOT_IPC_CHANNELS, async (ipc) => {
-    const { registerScreenshotChannels } = await import('./screenshot-ipc')
-    registerScreenshotChannels(ipc)
-  })
+/** Turns on the system-wide chord once the first app window is open. */
+export function startScreenshotShortcutWithFirstWindow(
+  getOverrides: () => KeybindingOverrides | undefined
+): void {
   let started = false
   const start = (): void => {
     if (started || !hasFullTrustWindow()) {

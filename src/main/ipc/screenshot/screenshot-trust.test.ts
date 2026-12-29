@@ -23,10 +23,10 @@ vi.mock('electron', () => ({
   systemPreferences: { getMediaAccessStatus: electron.screenAccess }
 }))
 
-import { registerAppWindow, resetAppWindowRegistryForTests } from '../app-window-registry'
-import { answerScreenshotOffer, offerScreenshot } from './screenshot-delivery'
+import { registerAppWindow, resetAppWindowRegistryForTests } from '../../window/app-window-registry'
+import { answerScreenshotOffer, offerScreenshot } from '../../window/screenshot/screenshot-delivery'
 import { registerScreenshotChannels } from './screenshot-ipc'
-import { takeScreenshot } from './screenshot-session'
+import { takeScreenshot } from '../../window/screenshot/screenshot-session'
 
 function registerMainWindow(id: number): void {
   const window = {

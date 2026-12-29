@@ -4,12 +4,15 @@ import type {
   SCREENSHOT_IPC_CHANNELS,
   ScreenshotResult
 } from '#shared/screenshot/screenshot-contract'
-import type { IpcHandleRegistrar } from '../../ipc/lazy-ipc-handle-group'
-import { isFullTrustRendererSender } from '../../ipc/renderer-requests/main-renderer-sender-trust'
-import { isBackgroundLaunch } from '../activation/foreground-activation-policy'
-import { answerScreenshotOffer } from './screenshot-delivery'
-import { SCREENSHOT_BUTTON_SETTLE_MS, takeScreenshot } from './screenshot-session'
-import { screenshotShortcutStatus } from './screenshot-shortcut'
+import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
+import { isFullTrustRendererSender } from '../renderer-requests/main-renderer-sender-trust'
+import { isBackgroundLaunch } from '../../window/activation/foreground-activation-policy'
+import { answerScreenshotOffer } from '../../window/screenshot/screenshot-delivery'
+import {
+  SCREENSHOT_BUTTON_SETTLE_MS,
+  takeScreenshot
+} from '../../window/screenshot/screenshot-session'
+import { screenshotShortcutStatus } from '../../window/screenshot/screenshot-shortcut'
 
 /** Only an app window's own page: never a frame, webview, plugin view or companion window. */
 export function assertScreenshotSender(event: IpcMainInvokeEvent): void {
