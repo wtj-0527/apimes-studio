@@ -172,5 +172,8 @@ public class ApimesMobileWebShellModule: Module {
     pdfPreview = preview
     activePreviewController = controller
     presenter.present(controller, animated: true)
+    if kind.isAlwaysDrawnOnWhite {
+      controller.useLightInterfaceForPresentation()
+    }
   }
 }
