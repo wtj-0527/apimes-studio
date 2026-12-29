@@ -22,6 +22,16 @@ enum MobileWebShellDocumentPreviewKind {
     }
   }
 
+  /// Quick Look draws Office files on white even in dark mode; its PDF backdrop follows the theme.
+  var isAlwaysDrawnOnWhite: Bool {
+    switch self {
+    case .pdf:
+      return false
+    case .office:
+      return true
+    }
+  }
+
   var noViewerCode: String {
     switch self {
     case .pdf:
