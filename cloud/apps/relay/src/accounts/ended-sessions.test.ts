@@ -136,7 +136,7 @@ it('asks the later batches when one fails', async () => {
   })
   const ids = [...Array(ENDED_SESSIONS_BATCH).keys()].map(String).concat('last')
   const closed: string[] = []
-  sessions.start({ url: 'http://apimes.test/relay/report', secret: 's' }, () => ids, (ended) => closed.push(...ended))
+  sessions.start({ url: 'http://apimes.test/relay/report', secret: 's' }, () => ({ computers: ids.length, named: ids.length, sessionIds: ids }), (ended) => closed.push(...ended))
   vi.advanceTimersByTime(ENDED_SESSIONS_CHECK_MS)
   await expect.poll(() => closed).toEqual(['last'])
   expect([sessions.has('last'), sessions.has('1')]).toEqual([true, false])
@@ -146,4 +146,45 @@ it('asks the later batches when one fails', async () => {
   vi.advanceTimersByTime(ENDED_SESSIONS_CHECK_MS)
   await expect.poll(() => closed).toEqual(['last', '1', 'last'])
   await expect.poll(() => checks().at(-1)).toContain('"ok":true')
+})
+
+it('says every minute how many computers it can check, also when it can check none', async () => {
+  const lines = vi.spyOn(console, 'log').mockImplementation(() => {})
+  onTestFinished(() => lines.mockRestore())
+  const summaries = () =>
+    lines.mock.calls.map(String).filter((line) => line.includes('apimes_relay_session_checks'))
+  const { host, sign, ended, asked, check, answer } = await fixture()
+  // A computer connected before the website named sessions: nobody asks about it.
+  const { control } = await host('', {})
+  for (let round = 0; round < 3; round++) {
+    vi.advanceTimersByTime(ENDED_SESSIONS_CHECK_MS)
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+  expect(asked).toEqual([])
+  expect(summaries().map((line) => JSON.parse(line))).toEqual([
+    { event: 'apimes_relay_session_checks', computers: 1, named: 0, rounds: 3, answered: 0, failed: 0, closed: 0, askMsMax: 0 }
+  ])
+
+  await host('', { sid: '40' }, nacl.box.keyPair())
+  answer(503)
+  await check()
+  answer(200)
+  // Its renewal names the session, so the same connection can now be ended.
+  control.send({ type: 'auth-refresh', relayJwt: await sign({ sid: '41' }) })
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  await check()
+  ended.add('41')
+  await check()
+  expect((await control.ended()).code).toBe(4401)
+  expect(JSON.parse(summaries()[1]!)).toEqual({
+    event: 'apimes_relay_session_checks',
+    computers: 2,
+    named: 2,
+    rounds: 3,
+    answered: 2,
+    failed: 1,
+    closed: 1,
+    askMsMax: expect.any(Number)
+  })
+  expect(summaries().join()).not.toMatch(/"4[01]"/)
 })

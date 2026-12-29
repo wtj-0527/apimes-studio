@@ -25,15 +25,24 @@ const DRAIN_RELEASE_BEFORE_CLOSE_MS = 3_000
 
 type Session = { state: string; identity: RelayTokenClaims }
 
-/** The account sessions behind the connected computers, without repeats. */
-export function connectedAccountSessions(sessions: Iterable<Session>): string[] {
+/** The connected computers, how many have a token naming its account session, and those sessions. */
+export type ConnectedAccounts = { computers: number; named: number; sessionIds: string[] }
+
+export function connectedAccounts(sessions: Iterable<Session>): ConnectedAccounts {
   const ids = new Set<string>()
+  let computers = 0
+  let named = 0
   for (const { state, identity } of sessions) {
-    if (state !== 'closed' && identity.sid) {
+    if (state === 'closed') {
+      continue
+    }
+    computers++
+    if (identity.sid) {
+      named++
       ids.add(identity.sid)
     }
   }
-  return [...ids]
+  return { computers, named, sessionIds: [...ids] }
 }
 
 /** Ends the computers whose current token names one of these. Returns how many. */
