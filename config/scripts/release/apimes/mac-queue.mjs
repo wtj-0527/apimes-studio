@@ -69,7 +69,8 @@ function latestJobs({ jobs, total_count }, attempt) {
 
 export function planRetry(run, history, notes, now) {
   const release = run.path === releasePath
-  const attempts = release ? 4 : 7
+  // GitHub gives up on a Mac after about 15 minutes, so 24 attempts fill the release window.
+  const attempts = release ? 24 : 7
   const hours = release ? releaseWindowHours : prWindowHours
   const age = now - Date.parse(run.created_at)
   if (!(age >= 0 && age < hours * 3600000) || !(run.run_attempt < attempts)) {
@@ -261,7 +262,7 @@ const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 
 
 export function createApi(exec = execFileSync, sleep = pause, now = Date.now) {
   // Shared by every read, to stay inside the workflow's timeout-minutes: 5.
-  const retryUntil = now() + 120_000
+  const retryUntil = now() + 180_000
   return (path, ...args) => {
     // Any other argument can make gh send a write, which must never be repeated.
     const read = args.every((arg) => ['--paginate', '--slurp'].includes(arg))

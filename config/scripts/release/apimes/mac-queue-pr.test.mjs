@@ -176,7 +176,7 @@ it('retries transient reads a bounded number of times and never repeats a write'
   expect(attempt([bad, bad, bad, bad])).toEqual({ result: bad, calls: 3 })
   const missing = failure('gh: Not Found (HTTP 404)')
   expect(attempt([missing])).toEqual({ result: missing, calls: 1 })
-  const times = [0, 120_000]
+  const times = [0, 180_000]
   expect(attempt([bad], [], () => times.shift())).toEqual({ result: bad, calls: 1 })
   for (const args of [
     ['--method', 'POST'],
