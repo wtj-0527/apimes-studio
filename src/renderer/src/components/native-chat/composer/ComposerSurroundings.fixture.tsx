@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { defineFixture } from '../../../component-fixtures/component-fixture'
+import { stubScreenshotBridge } from '../../../component-fixtures/screenshot-bridge-stub'
 import { setRendererUiLanguage } from '@/i18n/i18n'
 import type { StructuredPromptItem } from '../../../../../shared/agent-session/view/structured-agent-session-message-projection'
 import { NativeChatStructuredPromptCard } from '../prompts/NativeChatStructuredPromptCard'
@@ -167,6 +168,7 @@ function scene(
   const showMcp = trayRows ? Boolean(trayRows.mcp) : false
   const showQueue = trayRows ? Boolean(trayRows.queue) : !bare
   return defineFixture({
+    setup: () => stubScreenshotBridge(),
     // Size the pane itself so ComponentFixtureFrame's outer padding does not steal from 320/390/720.
     render: () => (
       <div style={{ width }}>

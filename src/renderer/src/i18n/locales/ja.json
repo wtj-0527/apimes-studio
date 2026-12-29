@@ -29789,7 +29789,8 @@
       "pageSearch": "このページを検索",
       "editorNavigateBack": "戻る",
       "editorNavigateForward": "進む",
-      "editorGoToSymbolInWorkspace": "ワークスペース内のシンボルへ移動"
+      "editorGoToSymbolInWorkspace": "ワークスペース内のシンボルへ移動",
+      "chatScreenshot": "スクリーンショットを撮る（どのアプリでも有効）"
     },
     "group": {
       "global": "グローバル",
@@ -36717,5 +36718,18 @@
       "bug": "不具合報告",
       "question": "質問"
     }
+  },
+  "screenshot": {
+    "title": "スクリーンショット",
+    "toolbar": "スクリーンショットツール",
+    "mosaic": "モザイク",
+    "done": "完了",
+    "shortcutTaken": "すでに使用されています。別のショートカットを選んでください。",
+    "shortcutInvalid": "このショートカットは APIMes Studio の外では使えません。別のものを選んでください。",
+    "shortcutUnavailable": "このデスクトップセッションではスクリーンショットを使用できません。",
+    "copied": "スクリーンショットをクリップボードにコピーしました。追加できるチャットが開いていませんでした。",
+    "permissionNeeded": "「システム設定 > プライバシーとセキュリティ > 画面収録」で APIMes Studio を許可し、アプリを開き直してからスクリーンショットを撮ってください。",
+    "unsupported": "Wayland ではスクリーンショットを使用できません。X11 セッションでサインインしてください。",
+    "failed": "スクリーンショットを撮れませんでした。もう一度お試しください。"
   }
 }

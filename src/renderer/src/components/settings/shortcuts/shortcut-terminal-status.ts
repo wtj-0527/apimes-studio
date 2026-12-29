@@ -30,7 +30,8 @@ export function getShortcutTerminalStatus(
   hasEffectiveBinding: boolean,
   t: Translate = translate
 ): ShortcutTerminalStatus | undefined {
-  if (!hasEffectiveBinding) {
+  // The OS delivers this chord wherever focus is, so no terminal policy applies.
+  if (!hasEffectiveBinding || definition.id === 'chat.screenshot') {
     return undefined
   }
   if (definition.scope === 'terminal' && isKeybindingAllowedInTerminal(definition)) {

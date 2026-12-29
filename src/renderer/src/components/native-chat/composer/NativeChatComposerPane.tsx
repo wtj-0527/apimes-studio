@@ -180,6 +180,7 @@ export const NativeChatComposerPane = forwardRef<ComposerHandle, C.NativeChatCom
       resend: (text, imagePaths) => !structuredTransport && sendPty({ text, imagePaths }),
       attachmentScopeKey: draftScopeKey,
       acceptsImages: structuredTransport?.acceptsImages !== false,
+      takesScreenshots: !launchPrompt && !attachDisabled,
       textareaRef,
       isComposing: imeEnterGesture.isComposing,
       caret,

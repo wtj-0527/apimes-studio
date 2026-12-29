@@ -385,6 +385,7 @@ export function NativeChatComposerField({
               <NativeChatComposerActions
                 editSession={editSession}
                 attachDisabled={attachDisabled}
+                draftScopeKey={draftScopeKey}
                 dictationDisabled={dictationDisabled}
                 sendDisabled={sendButtonDisabled}
                 saveReasonId={saveReasonId}

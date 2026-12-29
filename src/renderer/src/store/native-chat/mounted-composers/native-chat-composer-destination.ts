@@ -151,6 +151,16 @@ export function observeNativeChatPrimaryComposerIn(
   }
 }
 
+/** The most recently used chat box on screen that takes screenshots, in whichever chat it is. */
+export function nativeChatScreenshotDestination(): NativeChatComposerHandle | null {
+  const shown = [...(descendants.get(document.body) ?? [])].filter(
+    (entry) =>
+      entry.handle.current?.attachScreenshot &&
+      entry.root.checkVisibility({ visibilityProperty: true })
+  )
+  return selectDestination(shown, true)?.handle ?? null
+}
+
 function selectDestination(
   entries: Iterable<Destination> = [],
   shownOnly = false

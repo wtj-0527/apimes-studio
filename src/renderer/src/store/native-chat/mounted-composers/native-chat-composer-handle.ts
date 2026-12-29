@@ -20,6 +20,8 @@ export type NativeChatComposerHandle = {
     preventDefault: () => void
     defaultPrevented: boolean
   }) => void
+  /** Attaches a finished screenshot like a pasted image; false while the box can't take one. */
+  attachScreenshot?: (png: Uint8Array) => boolean
   /** Pastes clipboard content when no DOM paste event is available. */
   pasteFromClipboard: () => void
   /** Whether a node is inside the composer's own input, not merely the chat pane. */
