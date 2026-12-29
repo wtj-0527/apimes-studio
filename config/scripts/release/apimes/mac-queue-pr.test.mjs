@@ -167,7 +167,12 @@ it('retries transient reads a bounded number of times and never repeats a write'
   }
   expect(attempt([bad])).toEqual({ result: 'ok', calls: 2 })
   expect(attempt([bad], ['--paginate', '--slurp'])).toEqual({ result: 'ok', calls: 2 })
-  expect(attempt([failure('read: connection reset by peer')])).toEqual({ result: 'ok', calls: 2 })
+  for (const message of [
+    'read: connection reset by peer',
+    'stream error: stream ID 1; CANCEL; received from peer'
+  ]) {
+    expect(attempt([failure(message)])).toEqual({ result: 'ok', calls: 2 })
+  }
   expect(attempt([bad, bad, bad, bad])).toEqual({ result: bad, calls: 3 })
   const missing = failure('gh: Not Found (HTTP 404)')
   expect(attempt([missing])).toEqual({ result: missing, calls: 1 })

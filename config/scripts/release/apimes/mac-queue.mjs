@@ -246,9 +246,9 @@ export function latestHop(run, hop, api) {
   }
 }
 
-// Same network errors as transient_upload in release-upload.sh.
+// transient_upload in release-upload.sh, plus resets seen on slow job lists.
 const networkError =
-  /connection (reset|refused|timed out)|error connecting to|i\/o timeout|TLS handshake timeout|context deadline exceeded|temporary failure in name resolution|no such host|network is unreachable|broken pipe|\bEOF\b|http2: stream closed/i
+  /connection (reset|refused|timed out)|error connecting to|i\/o timeout|TLS handshake timeout|context deadline exceeded|temporary failure in name resolution|no such host|network is unreachable|broken pipe|\bEOF\b|http2: stream closed|stream error:/i
 
 function transient(error) {
   const status = /\bHTTP (\d{3})\b/.exec(error.stderr)?.[1]
