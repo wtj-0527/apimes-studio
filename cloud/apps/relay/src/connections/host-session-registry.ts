@@ -2037,7 +2037,7 @@ export class HostSessionRegistry {
       if (controlActivityId) existing.controlActivityId = controlActivityId
       existing.socket = socket
       // Use the newly verified expiry or predecessor’s expired token would close every successful resume at the next heartbeat.
-      if (identity.exp > existing.identity.exp) existing.identity = identity
+      if (identity.exp >= existing.identity.exp) existing.identity = identity
       existing.state = existing.regionalDrainAttemptId ? 'drain-only' : 'active'
       existing.appVersion = appVersion
       existing.leaseExpiresAt = this.controlLeaseExpiresAt()
@@ -2531,6 +2531,29 @@ export class HostSessionRegistry {
     void offerShareDevices(session, this.store, this.config, this.hostCapabilities.get(session.socket))
   }
 
+  /** The account sessions behind the connected computers, without repeats. */
+  accountSessionIds(): string[] {
+    const ids = new Set<string>()
+    for (const { state, identity } of this.sessions.values()) {
+      if (state !== 'closed' && identity.sid) ids.add(identity.sid)
+    }
+    return [...ids]
+  }
+
+  /** Ends the computers whose current token names one of these, with their phones. */
+  closeEndedSessions(ended: ReadonlySet<string>): number {
+    let closed = 0
+    for (const session of [...this.sessions.values()]) {
+      if (session.state === 'closed' || !session.identity.sid || !ended.has(session.identity.sid)) continue
+      this.endSession(session, {
+        phone: [RELAY_CLOSE_CODE.PEER_DROPPED, 'host signed out'],
+        control: [RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL, 'account session ended']
+      })
+      closed++
+    }
+    return closed
+  }
+
   private closeDrainedSession(session: HostSession, sendDrainFirst = false): void {
     if (session.state === 'closed') return
     const forcedConnections = session.activeConnIds.size + session.pendingConns.size
@@ -2548,6 +2571,17 @@ export class HostSessionRegistry {
         })
       )
     }
+    this.endSession(session, {
+      phone: [RELAY_CLOSE_CODE.DRAINING, 'relay draining'],
+      control: [RELAY_CLOSE_CODE.DRAINING, 'resolve configured director'],
+      sendDrainFirst
+    })
+  }
+
+  private endSession(
+    session: HostSession,
+    how: { phone: [number, string]; control: [number, string]; sendDrainFirst?: boolean }
+  ): void {
     if (session.heartbeatTimer) clearInterval(session.heartbeatTimer)
     if (session.orphanTimer) clearTimeout(session.orphanTimer)
     if (session.regionalDrainTimer) clearTimeout(session.regionalDrainTimer)
@@ -2560,7 +2594,7 @@ export class HostSessionRegistry {
       pending: session.pendingConns.size
     }
     for (const close of session.activeSplices.values()) {
-      close(RELAY_CLOSE_CODE.DRAINING, 'relay draining')
+      close(...how.phone)
     }
     const releases: Promise<void>[] = []
     for (const pending of session.pendingConns.values()) {
@@ -2579,7 +2613,7 @@ export class HostSessionRegistry {
           )
         )
       }
-      this.rejectClient(pending.client, RELAY_CLOSE_CODE.DRAINING)
+      this.rejectClient(pending.client, how.phone[0])
     }
     session.pendingConns.clear()
     session.state = 'closed'
@@ -2594,10 +2628,10 @@ export class HostSessionRegistry {
       return
     }
     const close = (): void => {
-      if (sendDrainFirst && socket.readyState === socket.OPEN) {
+      if (how.sendDrainFirst && socket.readyState === socket.OPEN) {
         send(socket, 'drain', { graceMs: 0, recovery: 'resolve-director' })
       }
-      closeRelayWebSocket(socket, RELAY_CLOSE_CODE.DRAINING, 'resolve configured director')
+      closeRelayWebSocket(socket, ...how.control)
     }
     if (releases.length === 0) {
       close()

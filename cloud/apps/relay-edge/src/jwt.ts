@@ -17,6 +17,7 @@ const ClaimsSchema = z.object({
   org: z.string().min(1).optional(),
   relayHostId: z.string().regex(HOST_ID),
   purpose: z.literal('host-control'),
+  sid: z.string().min(1).max(64).optional().catch(undefined),
   exp: z.number().int().positive()
 })
 
@@ -53,6 +54,7 @@ export async function verifyRelayJwt(env: Env, token: string): Promise<RelayJwtR
         profileId: claims.prof,
         organizationId: claims.org ?? '',
         relayHostId: claims.relayHostId,
+        ...(claims.sid ? { sessionId: claims.sid } : {}),
         exp: claims.exp * 1000
       }
     }

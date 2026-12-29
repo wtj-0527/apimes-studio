@@ -2,6 +2,7 @@
 // data sockets live in the host's pooled splice objects.
 import { HostRelay } from './host-relay'
 import { SpliceRelay } from './splice-relay'
+import { SessionWatch } from './session-watch'
 import { UserHosts } from './user-hosts'
 import { edgeConfig, type Env } from './env'
 import { HOST_ID, readBearer, verifyRelayJwt } from './jwt'
@@ -18,7 +19,7 @@ import { dialledHostname, directorConfig } from './director-config'
 import { handleDirector, type DirectorContext } from './director'
 import { frontDoorDirectorFeatures, frontDoorDirectorRoute, handleFrontDoorDirector } from './front-door-director'
 
-export { HostRelay, SpliceRelay, UserHosts }
+export { HostRelay, SessionWatch, SpliceRelay, UserHosts }
 
 const INTERNAL_HEADERS = ['x-edge-claims', 'x-edge-origin', 'x-edge-kind', 'x-edge-conn-id', 'x-edge-place', INGRESS_HEADER, 'x-apimes-studio-client-ip', 'x-apimes-studio-client-country']
 

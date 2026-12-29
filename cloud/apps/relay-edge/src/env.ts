@@ -1,4 +1,5 @@
 import type { HostRelay } from './host-relay'
+import type { SessionWatch } from './session-watch'
 import type { SpliceRelay } from './splice-relay'
 import type { UserHosts } from './user-hosts'
 import { INGRESS_SECRET_MIN_LENGTH } from '../../../packages/relay-contract/src/ingress-header'
@@ -11,6 +12,12 @@ export type Env = {
   // Erasure index, one object per user (user-hosts.ts). Optional until every deploy config binds
   // it: unbound, its admin ops answer 404 and a host's index write stays pending (retried).
   USER_HOSTS?: DurableObjectNamespace<UserHosts>
+  // Cuts computers whose account session ended (session-watch.ts). Needs all three; with any unset
+  // the edge waits for the token to expire, as before. The URL and secret are the ones the cells
+  // report to APIMes with (APIMES_STUDIO_RELAY_REPORT_URL, _SECRET).
+  SESSION_WATCH?: DurableObjectNamespace<SessionWatch>
+  RELAY_REPORT_URL?: string
+  RELAY_REPORT_SECRET?: string
   // Pooled connection to the relay's Postgres (credentials, invites, devices, assignments).
   HYPERDRIVE?: Hyperdrive
   // 'postgres' (MVP and production) or 'spike' (no database: stub credentials, no epoch check).
@@ -95,6 +102,8 @@ export type EdgeClaims = {
   profileId: string
   organizationId: string
   relayHostId: string
+  // The account session the token was made for; absent from an older APIMes.
+  sessionId?: string
   exp: number
 }
 

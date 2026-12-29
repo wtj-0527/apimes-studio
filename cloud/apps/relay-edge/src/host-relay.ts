@@ -19,6 +19,7 @@ import type { AssignResult, StoredAssignment } from './object-store'
 import type { EdgeClaims } from './env'
 import { KEEPALIVE_PROBE_MS, KEYS_UNAVAILABLE_AUTH_GRACE_MS, KEYS_UNAVAILABLE_AUTH_JITTER_MS, socketOpen } from './host-relay-base'
 import { DIRECTOR_URL_KEY, ERASED_KEY, HostRelayDirector } from './host-relay-director'
+import { ENDED_SESSIONS_KEY } from './session-watch'
 import { directorConfig } from './director-config'
 
 export type DirectorOwned = { outcome: 'director_owned' }
@@ -151,6 +152,30 @@ export class HostRelay extends HostRelayDirector {
     return inspectHost(this.store, this.config.cellId, body)
   }
 
+  // From the watch object (session-watch.ts). Only what runs on this session ends: a host that
+  // signed in again since, or whose latest token names another session, keeps its connections.
+  async sessionEnded(sessionId: string, until: number): Promise<void> {
+    const now = Date.now()
+    const ended = (await this.ctx.storage.get<Record<string, number>>(ENDED_SESSIONS_KEY)) ?? {}
+    await this.ctx.storage.put(ENDED_SESSIONS_KEY, {
+      ...Object.fromEntries(Object.entries(ended).filter(([, end]) => end > now)),
+      [sessionId]: until
+    })
+    let closed = 0
+    for (const ws of this.ctx.getWebSockets('control')) {
+      if (this.attachment(ws)?.claims.sessionId !== sessionId) { continue }
+      this.close(ws, RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL, 'account session ended')
+      await this.onSocketGone(ws, RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL, '')
+      closed++
+    }
+    const session = await this.readSession()
+    if (session?.sessionId === sessionId && !this.activeControl()) {
+      await this.closeSplices(() => true, RELAY_CLOSE_CODE.PEER_DROPPED, 'host signed out')
+    }
+    metric(this.env, 'session_ended', closed)
+    await this.reschedule()
+  }
+
   // Health probe (GET /__health/object, health.ts, on the canary object; region-probe.ts, on the
   // region probe objects): one read of the object's SQLite. No writes, no alarm, no storage created.
   healthCheck(): { ok: true } {
@@ -182,6 +207,9 @@ export class HostRelay extends HostRelayDirector {
       })
     }
     if (kind !== 'control') { return new Response(null, { status: 404 }) }
+    if (await this.hasEnded((JSON.parse(request.headers.get('x-edge-claims') ?? 'null') as EdgeClaims | null)?.sessionId)) {
+      return new Response(null, { status: 401 })
+    }
     // A new control's hello decides rebind against the controls still listed.
     await this.closeSilentControls()
     const origin = request.headers.get('x-edge-origin') ?? ''
@@ -299,6 +327,7 @@ export class HostRelay extends HostRelayDirector {
       if (sweepAt !== undefined && sweepAt <= now && (await this.sweep(now)) === 'wiped') { return }
     }
     await this.flushUserIndex(now)
+    await this.flushSessionWatch(now)
     await this.reschedule()
   }
 
