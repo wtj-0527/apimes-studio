@@ -29,6 +29,11 @@ export function readRuntimeStatusProbe(
   return entry?.epoch === hostConnectionEpoch(client) ? entry.status : undefined
 }
 
+/** For diagnostics: a route change ends the probe's epoch without a new read, though the computer is the same. */
+export function lastKnownHostAppVersion(client: HostStatusClient): string | null {
+  return observed.get(client)?.status?.appVersion ?? null
+}
+
 /** The status this connection already received, or undefined when it may not stand in for a new read. */
 export function readConnectionStatusProbe(client: HostStatusClient): HostStatusReply | undefined {
   return connectionHostStatus(client)?.status

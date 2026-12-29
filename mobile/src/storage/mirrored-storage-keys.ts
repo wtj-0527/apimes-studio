@@ -133,5 +133,5 @@ export function writeMirroredStorage(key: string, value: string | null): void {
     .catch(() => {
       // A failed pin persistence must not take the workspace off screen.
     })
-    .finally(release)
+    .finally(() => release())
 }

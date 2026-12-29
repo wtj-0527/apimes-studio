@@ -1,5 +1,5 @@
 import * as z from 'zod'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const fsState = vi.hoisted(() => {
   let runSeq = 0
@@ -114,11 +114,12 @@ const copySavedFile = vi.hoisted(
   () => async (_from: string, to: string) =>
     void fsState.files.set(to, [new Uint8Array(Buffer.from('%PDF-1.4 saved'))])
 )
+const presentDocument = vi.hoisted(() => vi.fn<(uri: string) => Promise<void>>(async () => {}))
 const presentPdf = vi.hoisted(() => vi.fn<(uri: string) => Promise<void>>(async () => {}))
 
 vi.mock('../../../modules/apimes-mobile-web-shell/src/index', () => ({
   canPresentDocument: async () => true,
-  presentDocument: async () => {},
+  presentDocument,
   presentPdf,
   savedFileStatus: async () => 'readable',
   copySavedFile
@@ -147,7 +148,7 @@ import {
 } from '../../mobile-web-shell/bridge/protocol/bridge-error-capture'
 import { createNativeVerbServer } from '../../mobile-web-shell/native-capabilities/bridge-host-native-verbs'
 import { downloadMobileFileMedia } from '../../files/media/mobile-file-media-download'
-import { createNativePdfViewer } from './native-document-view'
+import { createNativeDocumentViewer, createNativePdfViewer } from './native-document-view'
 import { closeShownPdf, markShownPdfSaved, readShownPdf } from './shown-pdf'
 import { createNativeHostFileHandoff } from '../host-file-handoff/native-host-file-handoff'
 import { BridgeNativeVerbRefusedError } from '../../mobile-web-shell/host-bridge/bridge-host-errors'
@@ -546,6 +547,45 @@ describe('opening a chat PDF', () => {
     return session
   }
   const shownBytes = () => Buffer.concat(fsState.files.get(presentPdf.mock.calls[0]![0]) ?? [])
+
+  describe('on Hermes, whose finally calls whatever it is given', () => {
+    const { finally: lenient } = Promise.prototype
+    beforeEach(() => {
+      presentDocument.mockClear()
+      vi.spyOn(Promise.prototype, 'finally').mockImplementation(function (
+        this: Promise<unknown>,
+        settle
+      ) {
+        return lenient.call(this, () => settle!())
+      })
+    })
+    afterEach(() => {
+      vi.mocked(Promise.prototype.finally).mockRestore()
+    })
+
+    it.each([
+      ['PDF', 'lan'],
+      ['PDF', 'relay'],
+      ['PDF', 'p2p'],
+      ['Word file', 'lan'],
+      ['Word file', 'relay'],
+      ['Word file', 'p2p']
+    ] as const)('opens a chat %s over %s', async (kind, path) => {
+      const client = createStableLogicalRpcClient(connectionTo(pdfBytes('a')), path)
+      const [create, shown, file] =
+        kind === 'PDF'
+          ? [createNativePdfViewer, presentPdf, attachmentPath]
+          : [createNativeDocumentViewer, presentDocument, attachmentPath.replace('.pdf', '.docx')]
+      const viewer = create(
+        () => client,
+        () => true,
+        'host-1'
+      )
+      await viewer.serve({ action: 'open', attachmentPath: file })
+      const stored = fsState.files.get(shown.mock.calls[0]![0]) ?? []
+      expect(Buffer.concat(stored).equals(pdfBytes('a'))).toBe(true)
+    })
+  })
 
   it.each([
     ['resumes', 'a'],

@@ -226,8 +226,8 @@ export class MobileEndpointSupervisor {
       this.directProbe.abort()
     } else {
       const hedge = trackForegroundHedge(this.logical, pending, this.logRelay)
-      void this.recoverRelay(true, false, hedge.superseded, pending.endsWithSession).finally(
-        hedge.finish
+      void this.recoverRelay(true, false, hedge.superseded, pending.endsWithSession).finally(() =>
+        hedge.finish()
       )
     }
   }

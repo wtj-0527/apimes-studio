@@ -173,7 +173,7 @@ async function readImageWithBlipRetry(
       release()
       return { read: UNAVAILABLE, spent, stop: 'abandoned' }
     }
-    const outcome = await readImage(call, src, cached, maxBytes, wanted).finally(release)
+    const outcome = await readImage(call, src, cached, maxBytes, wanted).finally(() => release())
     spent += outcome.spent
     if (outcome.stop !== 'lost' || retry >= 1 || !wanted()) {
       return { ...outcome, spent }

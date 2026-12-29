@@ -234,7 +234,7 @@ export function createNativeHostFileHandoff(options: {
             throw error
           }
         })
-          .finally(release)
+          .finally(() => release?.())
           .catch((error: unknown) => {
             throw error instanceof Error && error.message === TEXT_ATTACHMENT_HOST_UPDATE_ERROR
               ? new BridgeNativeVerbRefusedError(options.outdatedHostCode, error.message)

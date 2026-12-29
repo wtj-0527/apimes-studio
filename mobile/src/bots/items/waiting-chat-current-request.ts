@@ -92,7 +92,7 @@ export function readWaitingChatRequest(
     const request: WaitingChatRequest = { fence, prompt }
     return request
   })()
-  result.catch(() => {}).finally(cancel)
+  result.catch(() => {}).finally(() => cancel())
   return { result, cancel }
 }
 

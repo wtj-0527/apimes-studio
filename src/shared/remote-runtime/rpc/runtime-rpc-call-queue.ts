@@ -230,7 +230,7 @@ export class RuntimeRpcCallQueuePool {
         }
         this.pump(selector, queue)
       }
-      void runPromise.finally(release).then(call.resolve, call.reject)
+      void runPromise.finally(() => release()).then(call.resolve, call.reject)
     }
   }
 

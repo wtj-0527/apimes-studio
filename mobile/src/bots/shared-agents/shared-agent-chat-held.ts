@@ -44,7 +44,7 @@ export function sharedAgentChats(
       failedTotal: 0
     })
   }
-  return [...started.values(), ...chats].toSorted((a, b) => b.lastActiveAt - a.lastActiveAt)
+  return [...started.values(), ...chats].sort((a, b) => b.lastActiveAt - a.lastActiveAt)
 }
 
 /** A chat's latest held message that hasn't landed, and its text, for the chat's row. */

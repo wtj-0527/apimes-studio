@@ -1,0 +1,74 @@
+# Tests run on Node, which forgives both; the phone does not. Hermes 260318099.0.5 calls whatever `finally` is given,
+# so an undefined callback fails the promise with a TypeError, and it has no toSorted or Array.fromAsync.
+# The TSX documents below mirror the TypeScript ones; keep them in sync.
+id: mobile-hermes-finally-callback
+language: typescript
+severity: error
+message: 'Hermes calls an undefined `finally` callback and fails the promise. Pass an inline function: `.finally(() => release?.())`.'
+files:
+  - '**/mobile/src/**'
+  - '**/mobile/app/**'
+  - '**/src/shared/**'
+ignores:
+  - '**/*.test.*'
+  - '**/*.test-fixture.*'
+rule:
+  pattern: $PROMISE.finally($CALLBACK)
+constraints:
+  CALLBACK:
+    not:
+      any:
+        - kind: arrow_function
+        - kind: function_expression
+---
+id: mobile-hermes-finally-callback-tsx
+language: tsx
+severity: error
+message: 'Hermes calls an undefined `finally` callback and fails the promise. Pass an inline function: `.finally(() => release?.())`.'
+files:
+  - '**/mobile/src/**'
+  - '**/mobile/app/**'
+  - '**/src/shared/**'
+ignores:
+  - '**/*.test.*'
+  - '**/*.test-fixture.*'
+rule:
+  pattern: $PROMISE.finally($CALLBACK)
+constraints:
+  CALLBACK:
+    not:
+      any:
+        - kind: arrow_function
+        - kind: function_expression
+---
+id: mobile-hermes-missing-method
+language: typescript
+severity: error
+message: 'Hermes lacks this method, so it throws a TypeError on the phone. Use `[...rows].sort()`, or a `for await` loop.'
+files:
+  - '**/mobile/src/**'
+  - '**/mobile/app/**'
+ignores:
+  - '**/*.test.*'
+  - '**/*.test-fixture.*'
+  - '**/*.generated.ts'
+rule:
+  any:
+    - pattern: $ROWS.toSorted($$$ORDER)
+    - pattern: Array.fromAsync($$$ITEMS)
+---
+id: mobile-hermes-missing-method-tsx
+language: tsx
+severity: error
+message: 'Hermes lacks this method, so it throws a TypeError on the phone. Use `[...rows].sort()`, or a `for await` loop.'
+files:
+  - '**/mobile/src/**'
+  - '**/mobile/app/**'
+ignores:
+  - '**/*.test.*'
+  - '**/*.test-fixture.*'
+  - '**/*.generated.ts'
+rule:
+  any:
+    - pattern: $ROWS.toSorted($$$ORDER)
+    - pattern: Array.fromAsync($$$ITEMS)
