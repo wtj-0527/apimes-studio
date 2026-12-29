@@ -1,4 +1,5 @@
 // Compact multi-KB dispatch boilerplate so preamble identity, task id and task-body fallback all fit AGENT_STATUS_MAX_FIELD_LENGTH.
+import { eitherAppNameEnd } from '../../branding/apimes-brand'
 import {
   buildWindowsDispatchBriefPointer,
   getOrcaDispatchBriefPointerDispatchId
@@ -25,12 +26,9 @@ export function findOrcaDispatchPreambleStart(value: string): number {
   // Bound trusted-shape detection too: arbitrary leading whitespace must not bypass the status normalizer’s scan cap.
   const scanEnd = Math.min(value.length, APIMES_STUDIO_DISPATCH_STATUS_SOURCE_SCAN_LIMIT)
   let start = skipTrimWhitespace(value, 0, scanEnd)
-  if (value.startsWith(APIMES_STUDIO_DISPATCH_PROMPT_LEAD_LINE, start)) {
-    start = skipTrimWhitespace(
-      value,
-      start + APIMES_STUDIO_DISPATCH_PROMPT_LEAD_LINE.length,
-      scanEnd
-    )
+  const leadEnd = eitherAppNameEnd(value, APIMES_STUDIO_DISPATCH_PROMPT_LEAD_LINE, start)
+  if (leadEnd !== -1) {
+    start = skipTrimWhitespace(value, leadEnd, scanEnd)
   }
   if (value.startsWith(PASTED_CONTENT_OPEN_TAG, start)) {
     const tagLength = value.slice(start, start + PASTED_CONTENT_OPEN_TAG_MAX_LENGTH).indexOf('>')
@@ -39,10 +37,14 @@ export function findOrcaDispatchPreambleStart(value: string): number {
     }
     start = skipTrimWhitespace(value, start + tagLength + 1, scanEnd)
   }
-  return start + APIMES_STUDIO_DISPATCH_STATUS_PREAMBLE_PREFIX.length <= scanEnd &&
-    value.startsWith(APIMES_STUDIO_DISPATCH_STATUS_PREAMBLE_PREFIX, start)
-    ? start
-    : -1
+  const prefixEnd = eitherAppNameEnd(value, APIMES_STUDIO_DISPATCH_STATUS_PREAMBLE_PREFIX, start)
+  return prefixEnd !== -1 && prefixEnd <= scanEnd ? start : -1
+}
+
+/** A preamble as chats save it: older phones and computers know a task by the saved opening. */
+export function dispatchPreambleAsSaved(preamble: string): string {
+  const end = eitherAppNameEnd(preamble, APIMES_STUDIO_DISPATCH_STATUS_PREAMBLE_PREFIX)
+  return end === -1 ? preamble : APIMES_STUDIO_DISPATCH_STATUS_PREAMBLE_PREFIX + preamble.slice(end)
 }
 
 function skipTrimWhitespace(value: string, from: number, scanEnd: number): number {

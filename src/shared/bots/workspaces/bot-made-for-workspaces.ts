@@ -1,4 +1,5 @@
 // A new bot its owner made for workspaces they already have: which ones, and Orca's first turn to it.
+import { applyApimesAgentBrand } from '../../branding/apimes-brand'
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { BOT_CREATED_KICKOFF } from '../../bot-created-kickoff'
@@ -21,6 +22,8 @@ export function botMadeForWorkspacesKickoff(workspaces: readonly HandedWorkspace
   const list = workspaces.map((entry) => `${entry.name} (id:${entry.id})`).join(', ')
   return [
     `${BOT_CREATED_KICKOFF} Your owner made you for these workspaces: ${list}.`,
-    'After your owner answers, offer to take them over. For each one they agree to, follow "Take over a workspace" in `orca skills get apimes-studio-cli --reference takeover`.'
+    applyApimesAgentBrand(
+      'After your owner answers, offer to take them over. For each one they agree to, follow "Take over a workspace" in `orca skills get apimes-studio-cli --reference takeover`.'
+    )
   ].join('\n\n')
 }

@@ -1,3 +1,4 @@
+import { eitherAppName, eitherAppNameEnd } from '../../branding/apimes-brand'
 import { normalizeAgentSessionConversationName } from '../conversation-naming/agent-session-conversation-name'
 import { defaultAgentChatLabel } from '../conversation-naming/agent-session-chat-label'
 
@@ -16,12 +17,15 @@ const OPENING_NAME_SEED = 'Continue work from the prior Orca session using…'
 /** The source title recorded in a buildAgentSessionContinuationPrompt prompt; null otherwise. */
 export function readAgentSessionContinuationSourceTitle(prompt: string): string | null {
   // Session scans ask this of every prompt, so a long pasted one must not be split first.
-  if (!prompt.startsWith(CONTINUE_OPENING) && !prompt.startsWith(NEXT_MESSAGE_OPENING)) {
+  if (
+    eitherAppNameEnd(prompt, CONTINUE_OPENING) === -1 &&
+    !prompt.startsWith(NEXT_MESSAGE_OPENING)
+  ) {
     return null
   }
   const lines = prompt.split(/\r?\n/, 5)
   if (
-    (lines[0] !== CONTINUE_OPENING && lines[0] !== NEXT_MESSAGE_OPENING) ||
+    (!eitherAppName(CONTINUE_OPENING).includes(lines[0]) && lines[0] !== NEXT_MESSAGE_OPENING) ||
     lines[1] !== READ_ONLY_LINE ||
     lines[2] !== ''
   ) {
@@ -34,7 +38,9 @@ export function readAgentSessionContinuationSourceTitle(prompt: string): string 
     : null
   // A source chat handed off before it was named carries the opening line's seed as its title; that
   // is no name, so a later hand-off must seed from its own prompt rather than repeat the boilerplate.
-  return title && title !== defaultAgentChatLabel(agent) && title !== OPENING_NAME_SEED
+  return title &&
+    title !== defaultAgentChatLabel(agent) &&
+    !eitherAppName(OPENING_NAME_SEED).includes(title)
     ? title
     : null
 }

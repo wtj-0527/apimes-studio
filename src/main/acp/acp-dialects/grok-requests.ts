@@ -1,3 +1,4 @@
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../../shared/schema/lazy-zod-schema'
 import {
@@ -153,7 +154,7 @@ function settlePlanRequest(params: unknown): AcpRequestSettlement {
     throw new AcpRpcError(-32602, 'Invalid agent plan request')
   }
   return {
-    reply: { outcome: 'abandoned', feedback: PLAN_SHOWN_FEEDBACK },
+    reply: { outcome: 'abandoned', feedback: applyApimesAgentBrand(PLAN_SHOWN_FEEDBACK) },
     plan: parsed.data.planContent?.trim() || 'The agent exited plan mode without writing a plan.'
   }
 }

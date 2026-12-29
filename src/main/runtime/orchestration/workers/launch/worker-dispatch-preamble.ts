@@ -1,3 +1,4 @@
+import { cliCommandName } from '#shared/branding/apimes-machine-names'
 import type { WorkerSelection } from '../../../../../shared/orchestration/workers/worker-settings'
 import type { OrchestrationCliCommand } from './orchestration-cli-command'
 import {
@@ -8,7 +9,7 @@ import type { RuntimeAgentPromptWriteOptions } from '../../../terminal/input/age
 import { APIMES_STUDIO_DISPATCH_PROMPT_LEAD_LINE } from '../../../../../shared/orchestration/workers/orca-dispatch-status-prompt'
 import { isSessionAddress } from '../../../../../shared/agent-session/identity/orca-session-address-prefix'
 import { windowsSandboxCliEscalationRule } from '../../../../../shared/cli/windows-sandbox-cli-escalation'
-import { applyApimesAgentBrand } from '../../../../../shared/branding/apimes-brand'
+import { applyApimesAgentBrand, agentText } from '../../../../../shared/branding/apimes-brand'
 
 export type PreambleParams = {
   configured?: WorkerSelection
@@ -54,23 +55,20 @@ function dispatchIdentityLines(params: PreambleParams): string {
   const configured = Object.entries(params.configured ?? {})
     .map(([key, value]) => `${key}=${value}`)
     .join(' ')
-  // APIMes fork layer: APIMes Studio's name and session-address spelling (apimes-brand.ts).
-  return applyApimesAgentBrand(
-    [
-      params.coordinatedFrom
-        ? `You are coordinated from ${params.coordinatedFrom}. Your coordinator's address here is: ${params.coordinatorHandle}`
-        : isSessionHandle(params.coordinatorHandle)
-          ? `Your coordinator's Orca session ID is: ${params.coordinatorHandle}`
-          : 'Your coordinator receives mail you send with no recipient.',
-      ...(configured
-        ? [`Configured ${configured}. If asked, quote these settings without guessing.`]
-        : []),
-      `Your task ID is: ${params.taskId}`,
-      ...(isSessionHandle(params.workerHandle)
-        ? [`Your Orca session ID is: ${params.workerHandle}`]
-        : [])
-    ].join('\n')
-  )
+  return [
+    params.coordinatedFrom
+      ? agentText`You are coordinated from ${params.coordinatedFrom}. Your coordinator's address here is: ${params.coordinatorHandle}`
+      : isSessionHandle(params.coordinatorHandle)
+        ? agentText`Your coordinator's Orca session ID is: ${params.coordinatorHandle}`
+        : 'Your coordinator receives mail you send with no recipient.',
+    ...(configured
+      ? [`Configured ${configured}. If asked, quote these settings without guessing.`]
+      : []),
+    `Your task ID is: ${params.taskId}`,
+    ...(isSessionHandle(params.workerHandle)
+      ? [agentText`Your Orca session ID is: ${params.workerHandle}`]
+      : [])
+  ].join('\n')
 }
 
 function windowsSandboxLine(
@@ -90,7 +88,7 @@ function antigravitySandboxLine(cli: string, runsInAntigravity: boolean | undefi
   if (!runsInAntigravity) {
     return ''
   }
-  return `Run only these \`${cli} orchestration\` commands (\`check\`, \`ask\`, \`send\`, \`task-update\`, \`reply\`)
+  return agentText`Run only these \`${cli} orchestration\` commands (\`check\`, \`ask\`, \`send\`, \`task-update\`, \`reply\`)
 with the terminal sandbox bypassed (\`BypassSandbox: true\`); Antigravity's sandbox blocks Orca runtime access.
 \`--body-file\` and \`--note-file\` can stop to ask the user, so keep \`--body\` and \`--note\` to one plain line without
 apostrophes, backslashes, $, % or backticks. On Windows, put values and paths in double quotes, not single quotes.
@@ -121,7 +119,7 @@ function checkLines({
   }
   const comment = unreadMail
     ? 'Messages for this task are waiting; read them'
-    : 'When Orca says you have messages, read them'
+    : applyApimesAgentBrand('When Orca says you have messages, read them')
   return `  # ${comment}:
   ${cli} orchestration check --terminal ${workerHandle}
 
@@ -131,7 +129,7 @@ function checkLines({
 // Place behavior rules beside CLI examples, where agent readers use them.
 export function buildDispatchPreamble(params: PreambleParams): string {
   // Dev agents must reach the dev socket through orca-dev.
-  const cli = params.devMode ? 'orca-dev' : (params.cliCommand ?? 'orca')
+  const cli = params.devMode ? 'orca-dev' : cliCommandName(params.cliCommand ?? 'orca')
   const chat = isSessionHandle(params.workerHandle)
   const surface = chat ? 'chat' : 'terminal'
   const postDoneInstructions = buildPostWorkerDoneInstructions({
@@ -141,7 +139,7 @@ export function buildDispatchPreamble(params: PreambleParams): string {
   })
 
   // Use one-line recipes across POSIX/PowerShell/cmd; fence comments and use plain reasons to avoid misleading Chat rendering (STA-8200).
-  const header = `You are working inside Orca, a multi-agent IDE. You are a dispatched worker.
+  const header = agentText`You are working inside Orca, a multi-agent IDE. You are a dispatched worker.
 ${dispatchIdentityLines(params)}
 
 The coordinator cannot see this ${surface}. Reach it with the \`${cli} orchestration\` commands
@@ -209,7 +207,7 @@ export function dispatchPreambleSendOptions(requestId: string): DispatchPreamble
   // Why: a delayed provider hook must not revoke an accepted Dispatch.
   return {
     inputKind: 'orchestration',
-    leadLine: APIMES_STUDIO_DISPATCH_PROMPT_LEAD_LINE,
+    leadLine: applyApimesAgentBrand(APIMES_STUDIO_DISPATCH_PROMPT_LEAD_LINE),
     workerBrief: true,
     acceptQueued: true,
     observationTimeoutMs: 0,
@@ -234,7 +232,7 @@ function buildPostWorkerDoneInstructions({
 }): string {
   // Redispatch arrives as new input; post-completion inbox polling looks hung. Chats have no shell to exit.
   if (workerKind === 'bare-shell' && !chat) {
-    return `=== AFTER YOU SEND worker_done ===
+    return agentText`=== AFTER YOU SEND worker_done ===
 
 worker_done ends your turn for this task. Do NOT start other work,
 do NOT run a sleep/poll loop, and do NOT keep calling

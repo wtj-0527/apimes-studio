@@ -18,6 +18,7 @@ import {
   allowsMobilePushDelivery,
   mobilePushAlertContent
 } from '../../../src/shared/notifications/mobile-push-alert'
+import { mobilePushCopyInAppName } from '../../../src/shared/notifications/mobile-push-app-copy'
 import { reserveNotificationCooldown } from '../../../src/shared/notifications/notification-burst-cooldown'
 import type { MobileNotificationDispatchEvent } from '../../../src/shared/notifications/mobile-notification-events'
 
@@ -80,8 +81,7 @@ export function subscribeToDesktopNotifications(client: RpcClient, hostId: strin
     await presentForegroundPush(
       JSON.stringify([hostFingerprint, event.notificationEpoch, event.notificationSeq]),
       {
-        title: content.title,
-        body: content.body,
+        ...mobilePushCopyInAppName({ title: content.title, body: content.body }),
         sound: preferences.sound ? 'default' : null,
         data: {
           kind: 'alert',

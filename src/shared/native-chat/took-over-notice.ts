@@ -1,5 +1,6 @@
 // Orca's turn handing an agent a workspace: the chat draws it as a divider naming the workspace, and the
 // owner's goal (if any) as their own words, never as the turn's text, which is the agent's context.
+import { eitherAppNameEnd } from '../branding/apimes-brand'
 import type { AgentJournalItemBody } from '../agent-session/journal/agent-session-journal-types'
 import type { NativeChatBlock } from './native-chat-types'
 
@@ -55,7 +56,8 @@ export function tookOverGoalBlocks(body: AgentJournalItemBody): NativeChatBlock[
  *  divider's words; null for any other prompt. */
 export function tookOverStatusLabel(prompt: string): string | null {
   const text = prompt.trim()
-  if (!text.startsWith(TOOK_OVER_TURN_PREFIX)) {
+  const nameAt = eitherAppNameEnd(text, TOOK_OVER_TURN_PREFIX)
+  if (nameAt === -1) {
     return null
   }
   const goal = text.indexOf(TOOK_OVER_GOAL_HEADING)
@@ -63,5 +65,5 @@ export function tookOverStatusLabel(prompt: string): string | null {
     return text.slice(goal + TOOK_OVER_GOAL_HEADING.length)
   }
   const end = text.indexOf(' (id:')
-  return tookOverLabel(text.slice(TOOK_OVER_TURN_PREFIX.length, end === -1 ? undefined : end))
+  return tookOverLabel(text.slice(nameAt, end === -1 ? undefined : end))
 }

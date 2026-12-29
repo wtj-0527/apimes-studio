@@ -1,5 +1,6 @@
 // Orca's note after a delivered message: a bare mention's or a mention's and its thread's, and the
 // turn's automations.
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 import { isThreadPost, type ConnectorMessageTiming } from '../../shared/connector-asker-prompt'
 import type { RequestDelivery } from './connector-deliveries'
 import type { TurnAutomations } from './connector-turn-automations'
@@ -20,7 +21,7 @@ type NoteFacts = Pick<RequestDelivery, 'bareMention' | 'mentioned' | 'asker'>
 
 function bareMentionNote(delivery: NoteFacts, thread: string | null): string | null {
   if (delivery.asker?.earlierOwn) {
-    return EARLIER_OWN_NOTE
+    return applyApimesAgentBrand(EARLIER_OWN_NOTE)
   }
   if (!delivery.bareMention) {
     return null

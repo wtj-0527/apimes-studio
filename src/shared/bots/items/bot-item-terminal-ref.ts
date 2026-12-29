@@ -1,3 +1,4 @@
+import { agentText } from '../../branding/apimes-brand'
 import {
   SESSION_ADDRESS_PREFIX,
   sessionAddressBody
@@ -30,7 +31,7 @@ export function terminalWorkerTargetOfRef(ref: string): string | null {
 }
 
 export function terminalWorkerStartCommand(handle: string, item: number | string = '<n>'): string {
-  return `orca orchestration worker-start --terminal ${handle} --item ${item} --spec '...'`
+  return agentText`orca orchestration worker-start --terminal ${handle} --item ${item} --spec '...'`
 }
 
 export function terminalItemLinkRefusal(handle: string, item: number | string = '<n>'): string {

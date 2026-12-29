@@ -1,5 +1,7 @@
 // Byte-bounded streamed text: appends in place, or truncates at a UTF-8 boundary with a marker.
 
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
+
 export const AGENT_SESSION_STREAMED_TEXT_TRUNCATION_MARKER = '\n[Orca: streamed output truncated]'
 
 export function appendWithinUtf8ByteLimit(
@@ -29,7 +31,10 @@ function truncateStreamPrefix(
   delta: string,
   maxBytes: number
 ): { chunks: string[]; retainedBytes: number; truncated: boolean } {
-  const marker = Buffer.from(AGENT_SESSION_STREAMED_TEXT_TRUNCATION_MARKER, 'utf8')
+  const marker = Buffer.from(
+    applyApimesAgentBrand(AGENT_SESSION_STREAMED_TEXT_TRUNCATION_MARKER),
+    'utf8'
+  )
   const headBytes = Math.max(0, maxBytes - marker.byteLength)
   const boundedHead = Number.isSafeInteger(maxBytes) && maxBytes >= 0
   const combined = boundedHead

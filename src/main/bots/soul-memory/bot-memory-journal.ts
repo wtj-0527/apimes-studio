@@ -1,6 +1,7 @@
 // The journal Orca keeps for a bot: one line in memory/journal/YYYY-MM.md each time one of its items
 // closes, with its PRs by number (no cached state, which goes stale), taken from Items. No model writes it and
 // no bot needs to, so finished work stays findable after status leaves MEMORY.md.
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 import { join } from 'node:path'
 import { botMemoryDate } from '../../../shared/bot-memory-lines'
 import {
@@ -39,7 +40,7 @@ function journalCloserLabel(askers: readonly BotRequestAsker[] | null): string |
       if (asker.kind !== 'person' || asker.role === 'owner') {
         return []
       }
-      const source = ASKER_SOURCE_NAMES[asker.source]
+      const source = applyApimesAgentBrand(ASKER_SOURCE_NAMES[asker.source])
       const name = clean(asker.name ?? '') || `${source} user ${clean(asker.userId)}`
       return [`${name} via ${source}`]
     })

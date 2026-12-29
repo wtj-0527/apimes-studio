@@ -1,5 +1,6 @@
 // Best-effort visual setup must never prevent chat startup.
 
+import { agentText } from '#shared/branding/apimes-brand'
 import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { StructuredAgentSessionLogger } from '../agent-session-wire/host/structured-agent-session-logger'
@@ -102,7 +103,7 @@ export function nativeChatVisualsSection(
   return [
     '## Inline visuals',
     '',
-    `Orca can show a chart, diagram, table, report or mockup inline in this chat as an HTML page. When a visual would help, read ${file} first and follow it.`,
+    agentText`Orca can show a chart, diagram, table, report or mockup inline in this chat as an HTML page. When a visual would help, read ${file} first and follow it.`,
     ...(scratchFolder ? [nativeChatVisualsScratchNote(scratchFolder)] : [])
   ].join('\n')
 }

@@ -1,3 +1,4 @@
+import { applyApimesAgentBrand, agentText, eitherAppName } from '../../branding/apimes-brand'
 import { parseOrcaSessionAddress } from '../../agent-session/identity/orca-session-address'
 
 export type OrchestrationAgentReference = {
@@ -28,14 +29,22 @@ export function printableAgentLabel(label: string): string {
 const AGENT_REFERENCE_MARK = ' (Orca agent '
 
 export function mayHoldAgentReferences(text: string): boolean {
-  return text.includes(AGENT_REFERENCE_MARK)
+  return eitherAppName(AGENT_REFERENCE_MARK).some((mark) => text.includes(mark))
+}
+
+/** Whether a saved draft reads as `current`, whichever name its references were saved in. */
+export function sameAgentReferenceDraft(saved: string, current: string): boolean {
+  const mark = applyApimesAgentBrand(AGENT_REFERENCE_MARK)
+  return (
+    saved.replaceAll(AGENT_REFERENCE_MARK, mark) === current.replaceAll(AGENT_REFERENCE_MARK, mark)
+  )
 }
 
 export function agentReferenceToken(reference: OrchestrationAgentReference): string {
-  return `@${reference.label}${AGENT_REFERENCE_MARK}${reference.address})`
+  return agentText`@${reference.label}${applyApimesAgentBrand(AGENT_REFERENCE_MARK)}${reference.address})`
 }
 
 /** The routing line a sent message ends with, one per mentioned agent. */
 export function agentReferenceNote(label: string, address: string): string {
-  return `[Orca agent "${label}": ${address} — message it with orca orchestration send --to ${address} --subject '<topic>' --body '<message>']`
+  return agentText`[Orca agent "${label}": ${address} — message it with orca orchestration send --to ${address} --subject '<topic>' --body '<message>']`
 }

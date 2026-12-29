@@ -1,3 +1,4 @@
+import { applyApimesAgentBrand } from '../../branding/apimes-brand'
 import { isReplyTarget } from '../../native-chat/reply-target'
 import {
   structuredAgentSessionBotRequestOf,
@@ -63,13 +64,33 @@ import { nativeChatStatusTurnOutcome } from '../../native-chat/transcript/contin
 /** Anchor truncation markers at the end so body lookalikes remain content. */
 const BOUNDED_TEXT_MARKERS = [
   /\n\u2026 \(\d+ bytes\)$/,
-  /\n\[Orca: output truncated \u2014 \d+ bytes total, digest [0-9a-f]+\]$/
+  /\n\[(?:Orca|APIMes Studio): output truncated \u2014 \d+ bytes total, digest [0-9a-f]+\]$/
 ]
 
 /** Strip clipping markers and retain truncation state; otherwise file viewers render the marker as a real numbered line and claim completeness. */
 export function stripBoundedTextMarker(text: string): { text: string; truncated: boolean } {
   const stripped = BOUNDED_TEXT_MARKERS.reduce((value, marker) => value.replace(marker, ''), text)
   return { text: stripped, truncated: stripped.length !== text.length }
+}
+
+/** Chats keep the marker as saved, for older readers; people see it in this app's name. */
+function withNamedClipMarkers(projected: ReturnType<typeof itemBlocks>): typeof projected {
+  const named = (text: string): string =>
+    text.endsWith(']') ? text.replace(BOUNDED_TEXT_MARKERS[1], applyApimesAgentBrand) : text
+  const blocks = projected?.blocks.map((block) => {
+    if (block.type === 'text') {
+      const text = named(block.text)
+      return text === block.text ? block : { ...block, text }
+    }
+    if (block.type === 'tool-result') {
+      const output = named(block.output)
+      return output === block.output ? block : { ...block, output }
+    }
+    return block
+  })
+  return projected && blocks?.some((block, index) => block !== projected.blocks[index])
+    ? { ...projected, blocks }
+    : projected
 }
 
 function isAgentJournalMessageSendMode(value: string): value is AgentJournalMessageSendMode {
@@ -116,7 +137,7 @@ export function projectStructuredItemToNativeChat(
   const command = item.body.kind === 'message' ? item.body.command : undefined
   // Nobody typed an idle compaction; its compaction row says what happened.
   // Reducer updates replace journal items, so unchanged rows keep their render caches.
-  const projected = command?.idle ? null : itemBlocks(item)
+  const projected = command?.idle ? null : withNamedClipMarkers(itemBlocks(item))
   const sentAs = item.body.kind === 'message' ? item.body.sentAs : undefined
   const lifecycle = item.body.kind === 'message' ? messageLifecycle(item.body) : {}
   const message: NativeChatMessage | null = projected

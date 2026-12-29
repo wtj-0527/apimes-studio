@@ -1,4 +1,5 @@
 // Turns the tags in a bot's words (`<@ou_…>`, as on Slack) into Feishu/Lark tags for people and bots in that chat.
+import { agentText } from '#shared/branding/apimes-brand'
 import { shownConnectorName } from '../../shared/connectors/connector-file-line'
 import { blankMarkdown, MARKDOWN_CODE } from '../../shared/markdown/blank-markdown'
 import { unwrapLocalLinks } from '../../shared/markdown/unwrap-local-links'
@@ -118,6 +119,6 @@ export function larkMentionNote(
     }
   }
   return tagged.size > 0
-    ? `[Orca: tagged in their message: ${[...tagged.values()].slice(0, MAX_NOTED_MENTIONS).join(', ')}]`
+    ? agentText`[Orca: tagged in their message: ${[...tagged.values()].slice(0, MAX_NOTED_MENTIONS).join(', ')}]`
     : undefined
 }

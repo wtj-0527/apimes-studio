@@ -1,3 +1,4 @@
+import { applyApimesAgentBrand, agentText } from '#shared/branding/apimes-brand'
 import type { ReadOnlySessionMode } from '../../../bots/bot-look-around-policy'
 import type {
   CodexAppServerConnection,
@@ -55,7 +56,7 @@ export function disposeCodexServerRequest(
       connection.respondWithError(
         request.id,
         -32001,
-        `Orca could not model ${request.method} as a durable prompt`
+        agentText`Orca could not model ${request.method} as a durable prompt`
       )
       break
     case CODEX_MCP_ELICITATION_METHOD:
@@ -73,16 +74,24 @@ export function disposeCodexServerRequest(
       connection.respond(request.id, { decision: 'abort' })
       break
     case CODEX_AUTH_TOKEN_REFRESH_METHOD:
-      connection.respondWithError(request.id, -32001, 'Orca cannot refresh app-server auth tokens')
+      connection.respondWithError(
+        request.id,
+        -32001,
+        applyApimesAgentBrand('Orca cannot refresh app-server auth tokens')
+      )
       break
     case CODEX_ATTESTATION_METHOD:
-      connection.respondWithError(request.id, -32001, 'Orca did not negotiate attestation')
+      connection.respondWithError(
+        request.id,
+        -32001,
+        applyApimesAgentBrand('Orca did not negotiate attestation')
+      )
       break
     default:
       connection.respondWithError(
         request.id,
         -32000,
-        `Orca rejected unrecognized blocking request ${request.method}`
+        agentText`Orca rejected unrecognized blocking request ${request.method}`
       )
   }
   return { kind: 'responded', method: request.method }

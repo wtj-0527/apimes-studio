@@ -1,6 +1,7 @@
 import { auditWindowTitles } from './audit-window-titles.mjs'
 import { isWorkerMetadataProbe, runtimeNameFindings } from './audit-runtime-names.mjs'
 import { mobileNativeNameFindings } from './audit-mobile-native-names.mjs'
+import { reportAgentText } from './agent-text-names.mjs'
 import { appSentenceFindings } from './app-sentences.mjs'
 import { inAppMail, stale, unapprovedPluginCopy } from './brand-copy-policy.mjs'
 export { stale } from './brand-copy-policy.mjs'
@@ -598,6 +599,7 @@ function audit() {
       'Run `node config/scripts/branding/app-sentences.mjs --write` and commit the catalog; wrap what it still lists in applyApimesBrand().'
     )
   }
+  findings += reportAgentText()
   console.log({ files: files.length, candidates, messages, findings })
   if (findings || !messages) {
     process.exitCode = 1

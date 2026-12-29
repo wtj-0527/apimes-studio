@@ -1,3 +1,4 @@
+import { agentText } from '#shared/branding/apimes-brand'
 import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
 import {
@@ -22,7 +23,7 @@ import { orcaFileName, orcaMarkerText } from '../../../shared/branding/apimes-ma
 // APIMes fork layer (docs/apimes/FORK.md): the header and block markers name APIMes Studio.
 const header = (agentName: string) =>
   orcaMarkerText(
-    `<!-- Orca writes this file for ${agentName} chats in this folder; edits are replaced. -->`
+    agentText`<!-- Orca writes this file for ${agentName} chats in this folder; edits are replaced. -->`
   )
 const isOwnFile = (existing: string, agentName: string) => existing.startsWith(header(agentName))
 

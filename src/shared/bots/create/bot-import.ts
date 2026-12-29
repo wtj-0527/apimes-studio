@@ -1,3 +1,4 @@
+import { applyApimesAgentBrand } from '../../branding/apimes-brand'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 // Bringing a bot over from another app: the new bot reads the old one's files itself in its first turn
 // (no per-app parser), guided by the apimes-studio-cli `bot-import` reference.
@@ -76,7 +77,9 @@ function botImportKickoff(from: BotImportedFrom, botName: string): string {
       : `It is ${from.agent ? `"${from.agent}" ` : ''}in ${from.path}.`
   return [
     `${BOT_CREATED_KICKOFF} Your owner made you to take over "${from.name ?? botName}" from ${app}. ${where}`,
-    'Bring it over instead of the usual setup: run `orca skills get apimes-studio-cli --reference bot-import` first.'
+    applyApimesAgentBrand(
+      'Bring it over instead of the usual setup: run `orca skills get apimes-studio-cli --reference bot-import` first.'
+    )
   ].join('\n\n')
 }
 

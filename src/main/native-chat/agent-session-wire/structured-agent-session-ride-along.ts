@@ -1,6 +1,7 @@
 // What rides ahead of a person's words, once: the host's turn context, then unread automation results.
 // Ahead of all that, what this message alone needs said, on every send of a person's message.
 
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 import { isBotGroupMemberSession } from '../../../shared/bots/groups/bot-group'
 import {
   AGENT_JOURNAL_THREAD_SCOPE,
@@ -153,9 +154,11 @@ export function structuredAgentSessionRideAlong(
       const text = plan?.text ? applyApimesAgentBrandOutsideQuotes(plan.text) : null
       const source =
         body.origin === 'automation-run'
-          ? '[Orca sent this automation run. No person sent a new message.]'
+          ? applyApimesAgentBrand('[Orca sent this automation run. No person sent a new message.]')
           : body.memorySource && !body.origin && !body.from
-            ? '[Orca sent this background update. No person sent a new message.]'
+            ? applyApimesAgentBrand(
+                '[Orca sent this background update. No person sent a new message.]'
+              )
             : null
       const ahead = [
         handoff,

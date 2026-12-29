@@ -1,4 +1,5 @@
 // Expands inbound Feishu/Lark merge_forward messages into bounded forwarded context and child attachments.
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 import { botMemberSource } from '../../shared/bot-types'
 import type { ConnectorContextItem } from '../../shared/connectors/connector-cloud-contract'
 import {
@@ -209,7 +210,7 @@ export async function expandLarkMergeForward(
     return {
       text: routed.text || 'Merged and Forwarded Message',
       images: [],
-      extraNote: UNREADABLE_AGENT_NOTE
+      extraNote: applyApimesAgentBrand(UNREADABLE_AGENT_NOTE)
     }
   }
 

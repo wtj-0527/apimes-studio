@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import type { MobileNotificationEvent } from './notifications/runtime-mobile-notification-controller'
 import type { NotificationDispatchRequest } from '../../../shared/notifications/notification-settings-types'
 import { NOTIFICATION_PUSH_COVERAGE_MAX_ID_CHARS } from '../../../shared/rpc-contract/notifications/notifications-params'
+import { redactedMobilePushCopy } from '#shared/notifications/mobile-push-app-copy'
 import type { PushSendNotification } from './push-gateway-client'
 
 export type MobilePushDeliveryMode = 'full' | 'redacted' | 'disabled'
@@ -62,17 +63,6 @@ export function agentPushTurnId(request: NotificationDispatchRequest): string | 
     .digest('base64url')
 }
 
-function redactedMobilePushBody(
-  content: Pick<PushSendNotification, 'source' | 'agentState'>
-): string {
-  if (content.source === 'agent-task-complete') {
-    return content.agentState === 'needs-input'
-      ? 'An agent needs your attention. Open Orca to view.'
-      : 'An agent finished. Open Orca to view.'
-  }
-  return 'New notification. Open Orca to view.'
-}
-
 /** Shapes the outbound push payload according to the host's privacy mode (redacted omits paths/output). */
 export function buildMobilePushNotificationPayload(
   mode: MobilePushDeliveryMode,
@@ -93,8 +83,7 @@ export function buildMobilePushNotificationPayload(
       ...(event.notificationId
         ? { notificationId: redactedMobilePushNotificationId(event.notificationId) }
         : {}),
-      title: 'Orca',
-      body: redactedMobilePushBody(content)
+      ...redactedMobilePushCopy(content.source, content.agentState)
     }
   }
   return {

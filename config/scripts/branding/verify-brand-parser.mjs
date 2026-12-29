@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { unnamedAgentText } from './agent-text-names.mjs'
 import {
   appSentences,
   catalogEntries,
@@ -370,3 +371,33 @@ for (const [file, source] of [
 ]) {
   assert.deepEqual(mobileNativeNameFindings(file, source), [], `${file}: ${source}`)
 }
+
+// Text for an agent, a chat or a notification has no exit that renames it. The first two are the
+// automation line and the unanswered-question hint that reached people as "Orca".
+const agentFile = 'src/main/bots/requests/bot-request-view.ts'
+const unnamed = (source, file = agentFile) => unnamedAgentText(file, source).map(({ text }) => text)
+for (const source of [
+  "const source = auto ? '[Orca sent this automation run. No person sent a new message.]' : null",
+  'const say = (what) => `Its answer was not posted; tell someone Orca cannot name that ${what}`',
+  "export const LINE = 'Orca is waiting'",
+  "const ask = () => ['Reply with', '`orca bot reply`'].join(' ')",
+  'const line = (who) => agentText`${`Orca heard ${who}`}`',
+  "const title = () => ({ title: 'ORCA', body: '' })"
+]) {
+  assert.equal(unnamed(source).length, 1, source)
+}
+for (const source of [
+  'const say = (what) => agentText`tell someone Orca cannot name that ${what}`',
+  "const say = () => applyApimesAgentBrand('Orca is waiting')",
+  "const LINE = 'Orca is waiting'\nconst say = () => applyApimesAgentBrand(LINE)",
+  "throw new Error('Orca could not read it')",
+  "console.warn('Orca could not read it')"
+]) {
+  assert.deepEqual(unnamed(source), [], source)
+}
+// A bracket line is an agent's or its terminal's in any file; other text there has its own checks.
+assert.equal(
+  unnamed("const cut = '[Orca: output cut]'", 'src/shared/tool-output-limits.ts').length,
+  1
+)
+assert.deepEqual(unnamed("const cut = 'Orca cut it'", 'src/shared/tool-output-limits.ts'), [])

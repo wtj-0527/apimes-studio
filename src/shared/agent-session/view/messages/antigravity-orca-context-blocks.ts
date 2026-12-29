@@ -1,6 +1,8 @@
 // Linear-time block matchers (quoted fences, memory/topic diffs, continuation catch-up)
 // shared by the Antigravity Orca context prefix recognizer and stripper.
 
+import { eitherAppName } from '../../../branding/apimes-brand'
+
 const MEMORY_FULL_HEADER =
   '[Your MEMORY.md changed outside this chat since you last saw it. Its current text follows.]'
 const MEMORY_DIFF_HEADER =
@@ -184,7 +186,11 @@ export function consumeMemoryUpdateBlock(text: string, pos: number, end: number)
   if (fullEol !== -1) {
     const labelStart = skipLineBreaks(text, fullEol, end, 2)
     return labelStart > fullEol
-      ? consumeLabeledFence(text, labelStart, end, QUOTED_MEMORY_LABEL)
+      ? Math.max(
+          ...eitherAppName(QUOTED_MEMORY_LABEL).map((label) =>
+            consumeLabeledFence(text, labelStart, end, label)
+          )
+        )
       : -1
   }
   const diffEol = scanExactLineEnd(text, pos, end, MEMORY_DIFF_HEADER)

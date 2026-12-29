@@ -1,3 +1,4 @@
+import { resultAsWritten } from '../output/apimes-result-as-written'
 import type { HandlerContext } from '../dispatch/dispatch'
 import { printResult } from '../output/command-result-output'
 import { formatOrchestrationErrorLine } from '../output/cli-error'
@@ -31,10 +32,11 @@ export function printOrchestrationResult<TResult, TFields extends AgentViewField
   view: OrchestrationAgentView<TResult, TFields>
 ): void {
   const failure = view.failure?.(response.result)
+  const shown = resultAsWritten(response.result)
   printOrchestrationFields(
     json,
-    view.fields(response.result),
-    (fields) => (view.text ? view.text(fields, response.result) : formatAgentFieldsText(fields)),
+    view.fields(shown),
+    (fields) => (view.text ? view.text(fields, shown) : formatAgentFieldsText(fields)),
     !failure || failure.exitCode === 0
   )
   if (failure) {
@@ -66,7 +68,7 @@ export function printOrchestrationReceipt<TResult extends AgentViewFields>(
   if (ctx.flags.has('full')) {
     printResult(response, ctx.json, text)
   } else {
-    printOrchestrationFields(ctx.json, response.result, text)
+    printOrchestrationFields(ctx.json, resultAsWritten(response.result), text)
   }
 }
 

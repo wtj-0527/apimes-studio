@@ -1,4 +1,5 @@
 // How a bot reads the thread its message came from, named from the message's ref.
+import { cliCommandName } from '../branding/apimes-machine-names'
 import type { ConnectorAsker } from './connector-cloud-contract'
 import type { ConnectorSource } from './external-conversation-link'
 
@@ -13,7 +14,7 @@ export function slackThreadOf(asker: ConnectorAsker): { thread: string; reply: b
 const DISCORD_MESSAGE_REF =
   /^(discord:(?:\d{17,20}|discord\.com):\d{17,20})(?::(\d{17,20})(?::\d{17,20})?|::\d{17,20})?$/
 
-/** The channel, thread or DM a Discord message is in, as `orca discord read` takes it. */
+/** The channel, thread or DM a Discord message is in, as `${cliCommandName('orca')} discord read` takes it. */
 export function discordPlaceOf(asker: ConnectorAsker): string | null {
   const ref = DISCORD_MESSAGE_REF.exec(asker.messageRef ?? '')
   return ref ? (ref[2] ? `${ref[1]}:${ref[2]}` : ref[1]) : null
@@ -23,7 +24,7 @@ export function discordPlaceOf(asker: ConnectorAsker): string | null {
 export function threadReadCommand(source: ConnectorSource, asker: ConnectorAsker): string | null {
   if (source === 'slack') {
     const thread = slackThreadOf(asker)
-    return thread ? `orca slack read ${thread.thread}` : null
+    return thread ? `${cliCommandName('orca')} slack read ${thread.thread}` : null
   }
   if (source === 'discord') {
     const place = discordPlaceOf(asker)

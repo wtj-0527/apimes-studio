@@ -1,3 +1,4 @@
+import { dispatchPreambleAsSaved } from '#shared/orchestration/workers/orca-dispatch-status-prompt'
 import { conversationRecordReader } from '../../../orchestration/addressing/session-lineage/structured-session-lineage'
 /** Queue the chat assignee's task as a composer card while busy; derive operation id from Dispatch so repeat sends replay instead of duplicating cards. */
 
@@ -54,7 +55,7 @@ export async function sendChatTask(args: {
   const body: AgentJournalMessageItem = {
     kind: 'message',
     role: 'user',
-    blocks: [{ type: 'text', text: args.preamble }],
+    blocks: [{ type: 'text', text: dispatchPreambleAsSaved(args.preamble) }],
     from: args.from
   }
   const outcome = await sendAgentTurn({

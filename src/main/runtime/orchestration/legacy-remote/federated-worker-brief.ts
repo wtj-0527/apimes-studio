@@ -1,3 +1,4 @@
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { FederationAttachStartInput } from '../../../../shared/rpc-contract/orchestration/orchestration-federation-start-params'
 import type { RuntimeTerminalSend } from '../../../../shared/terminal/runtime/runtime-terminal-send-contract'
@@ -28,7 +29,7 @@ export async function deliverFederatedWorkerBrief(args: {
     taskId: params.taskId,
     dispatchId: params.dispatchId,
     taskSpec: params.taskSpec,
-    coordinatorHandle: 'Run home (relayed by Orca)',
+    coordinatorHandle: applyApimesAgentBrand('Run home (relayed by Orca)'),
     workerHandle: terminalHandle,
     devMode: params.devMode,
     // Enforce the execution host's nesting cap using its own setting.

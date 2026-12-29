@@ -5,6 +5,7 @@ import {
   formatOrcaSessionAddress,
   isOrcaSessionId
 } from '../../../shared/agent-session/identity/orca-session-address'
+import { brandAppSentences } from '#shared/branding/apimes-app-sentences'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { AutomationBotTarget } from '../../../shared/automations/automation-definition'
 import { hasAutomationSchedule } from '../../../shared/automation-event-triggers'
@@ -95,7 +96,12 @@ export async function leave(
     await deps.noteToChat(
       result.bot,
       deps.homeOf(result.bot, result.automation.bot),
-      botRunResultNote(result, outcome, text)
+      // A finished run's text is the bot's own words.
+      botRunResultNote(
+        result,
+        outcome,
+        outcome === 'couldNotFinish' ? brandAppSentences(text) : text
+      )
     )
     return {}
   } catch (error) {

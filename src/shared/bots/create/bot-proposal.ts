@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '../../branding/apimes-brand'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 // A new bot, proposed before it exists: by a template or by a bot's
 // `orca bot create --offer` card. The prefilled New bot dialog edits one, and bots.create makes it.
@@ -263,7 +264,7 @@ export function botCreateOfferText(offer: BotCreateOfferRecord, botName: string)
   const runs = setup ? ` It would run on ${setup}.` : ''
   const action = destination
     ? ` Proposed computer: ${destination.label}. Accepting this offer requires remote bot creation support.`
-    : ' Create it from New bot in Orca.'
+    : applyApimesBrand(' Create it from New bot in Orca.')
   return `${botName} suggests a new bot, ${name}: ${purpose}${sentenceStop(purpose)}${takes}${runs}${action}`
 }
 
