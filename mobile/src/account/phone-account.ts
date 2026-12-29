@@ -21,6 +21,8 @@ export type PhoneAccountOn = {
   lastProblem: SignInProblem | null
   /** The service ended the sign-in, as when the phone was removed; until a new sign-in or `dismissEnded`. */
   endedByService: boolean
+  /** The person signed out here, and the service could not confirm it; until the same. */
+  signOutUnconfirmed: boolean
 }
 
 /**

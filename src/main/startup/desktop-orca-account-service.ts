@@ -12,7 +12,11 @@ import {
   ENDED_SESSION_RETRY_MS,
   linkApimesCloudAccount
 } from '../apimes/apimes/apimes-cloud-account'
-import { settleOwedSignOuts } from '../orca-profiles/cloud-auth/owed-sign-outs'
+import {
+  onUnsentSignOutChanged,
+  settleOwedSignOuts
+} from '../orca-profiles/cloud-auth/owed-sign-outs'
+import { knownApimesDeviceLabel } from '../apimes/apimes/apimes-device-label'
 import { onOrcaCloudSessionInvalidated } from '../orca-profiles/cloud-session/profile-cloud-session-invalidation'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { setConnectorAccountRefresh } from '../connector-cloud/connector-account-refresh'
@@ -76,7 +80,10 @@ export function createDesktopOrcaAccountService(
   const peers = watchPeerPlan(account)
   powerMonitor.on('resume', peers.resume)
   const settle = (): void => void settleOwedSignOuts(getProfileUserDataPath())
+  const stopUnsent = onUnsentSignOutChanged(broadcastOrcaProfileAuthStatusChanged)
   settle()
+  // Read ahead, so that renewing the sign-in can name this computer.
+  knownApimesDeviceLabel()
   powerMonitor.on('resume', settle)
   // The device key either opens a new session or turns out to be signed out as well.
   const stopEnded = onOrcaCloudSessionInvalidated(() => {
@@ -89,6 +96,7 @@ export function createDesktopOrcaAccountService(
   state.core.stopTeamPolicyRefresh = () => {
     stopTeam()
     stopEnded()
+    stopUnsent()
     peers.stop()
     powerMonitor.off('resume', peers.resume)
     powerMonitor.off('resume', settle)

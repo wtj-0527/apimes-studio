@@ -37,7 +37,7 @@ import {
   DEVICE_SIGNED_OUT,
   signInCurrentOrcaProfileWithApimesKey
 } from '../apimes/apimes/apimes-cloud-sign-in'
-import type { OwedDeviceKey } from './cloud-auth/owed-sign-outs'
+import { isSignedOutKey, signedInAgain, type OwedDeviceKey } from './cloud-auth/owed-sign-outs'
 import type { OrcaCloudAuthorizationCode } from './cloud-auth/profile-cloud-pkce'
 import type {
   CloudAccountTransition,
@@ -137,6 +137,7 @@ export class OrcaAccountService {
       this.mayCommit
     )
     if (result.status === 'connected') {
+      await signedInAgain(this.userDataPath())
       this.hooks.onAuthMutation?.()
       this.hooks.onSignedIn?.()
     } else if (result.status === 'failed') {
@@ -159,17 +160,26 @@ export class OrcaAccountService {
       mayCommit: this.mayCommit
     })
     if (result.status === 'connected') {
+      await signedInAgain(this.userDataPath())
       this.hooks.onAuthMutation?.()
       this.hooks.onSignedIn?.()
     }
     return result
   }
 
-  /** APIMes fork layer: signs in with the session this device's APIMes key opens (one APIMes sign-in). */
+  /** APIMes fork layer: signs in with the session this device's APIMes key opens (one APIMes sign-in).
+   *  `chosen`: the person just gave that key; a key found here does not undo its own sign-out. */
   async signInWithApimesKey(
     config: OrcaCloudAuthConfig,
-    apimesKey: string
+    apimesKey: string,
+    chosen: boolean
   ): Promise<ConnectCurrentOrcaProfileResult> {
+    if (chosen) {
+      await signedInAgain(this.userDataPath(), apimesKey)
+    } else if (await isSignedOutKey(this.userDataPath(), apimesKey)) {
+      await this.deviceSignedOut(apimesKey)
+      return { status: 'failed', auth: this.getAuthStatus(), error: DEVICE_SIGNED_OUT }
+    }
     const result = await signInCurrentOrcaProfileWithApimesKey(
       this.userDataPath(),
       config,

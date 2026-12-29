@@ -26,3 +26,15 @@ export const signedOutLong = defineFixture({
     />
   )
 })
+
+/** Signed out here without APIMes hearing of it. */
+export const unsent = defineFixture({
+  width: 360,
+  render: () => <UnexpectedSignoutCardBody unsent email={null} canConnect onDismiss={() => {}} />
+})
+
+export const unsentLong = defineFixture({
+  ...unsent,
+  width: 300,
+  store: { settings: { ...getDefaultSettings('/tmp'), uiLanguage: 'de' } }
+})

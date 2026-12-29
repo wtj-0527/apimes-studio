@@ -312,6 +312,59 @@ it('signs out without a connection, and tells the service once there is one', as
   await vi.waitFor(() => expect(device.keychain.size).toBe(0))
 })
 
+it('stays signed out after a restart when the keychain could not take it', async () => {
+  const account = await signedInApp()
+  Object.assign(service, { online: false })
+  device.locked = true
+  await account.signOut()
+  expect(await settled(account)).toBe('signed out')
+  expect([...device.storage.values()].join()).not.toMatch(/access-1|refresh-1/)
+
+  // The system closes the app before the keychain takes anything again.
+  device.locked = false
+  const reopened = await startApp()
+  expect(await settled(reopened)).toBe('off')
+  expect(await reopened.freshToken()).toEqual({ status: 'signed-out' })
+  expect(reopened.heldSession()).toBeNull()
+  expect(requestsTo('refresh')).toBe(0)
+
+  service.online = true
+  const online = await startApp()
+  await vi.waitFor(() => expect(signedOut).toEqual(['refresh-1']))
+  await vi.waitFor(() => expect(device.keychain.size + device.storage.size).toBe(0))
+  expect(await online.signIn()).toBe('signed-in')
+  expect(await settled(await startApp())).toBe('alex@example.com')
+})
+
+it.each([
+  ['a gateway', () => new Response('404 page not found', { status: 404 })],
+  ['a proxy', () => refused('login_required')],
+  ['nobody', () => new Response(null, { status: 204 })],
+  ['another service', () => Response.json({})]
+])('keeps a sign-out that %s answered until the service does', async (_name, signOutAnswer) => {
+  const account = await signedInApp()
+  service.signOutAnswer = signOutAnswer
+  await account.signOut()
+  await vi.waitFor(() => expect(signedOut).toHaveLength(1))
+  service.signOutAnswer = () => Response.json({ ok: true })
+  await startApp()
+  await vi.waitFor(() => expect(signedOut).toHaveLength(2))
+  await vi.waitFor(() => expect(device.keychain.size).toBe(0))
+})
+
+it('says so when the service does not know the sign-in that ended, until dismissed', async () => {
+  const account = await signedInApp()
+  service.signOutAnswer = () => refused('unknown_refresh_token')
+  await account.signOut()
+  await vi.waitFor(() => expect(account.getState()).toMatchObject({ signOutUnconfirmed: true }))
+  const again = await startApp()
+  expect(await settled(again)).toBe('signed out')
+  expect(again.getState()).toMatchObject({ signOutUnconfirmed: true })
+  expect(signedOut).toHaveLength(1)
+  again.dismissEnded()
+  await vi.waitFor(() => expect(device.keychain.size).toBe(0))
+})
+
 it('stays signed in while the service cannot be reached, and ends only on its word', async () => {
   const account = await signedInApp()
   service.online = false

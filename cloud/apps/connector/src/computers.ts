@@ -195,12 +195,15 @@ export class Computers {
       }
     ]
   }
-  open(phone: Identity, computer: string, input: unknown): Reply {
+  async open(phone: Identity, computer: string, input: unknown): Promise<Reply> {
     const { sealKey, phonePass, deviceName } = ComputerOpenAskSchema.parse(input)
     const row = this.db
-      .prepare('SELECT * FROM computers WHERE id=? AND account=?')
+      .prepare(
+        'SELECT c.*,s.session FROM computers c LEFT JOIN computer_sessions s ON s.computer=c.id WHERE id=? AND account=?'
+      )
       .get(computer, phone.userId)
-    if (!row) {
+    // Its own sign-in ended, as `list` leaves it out; asked first, so nothing changes while it waits.
+    if (!row || (row.session !== null && (await this.sessions.ended([String(row.session)])).length)) {
       return refuse(404, 'unknown_computer')
     }
     // The code is sealed to this key, so it must be the one this sign-in was made with.

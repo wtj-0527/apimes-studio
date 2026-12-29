@@ -28,6 +28,8 @@ const Client = lazyZodSchema(() =>
   })
 )
 const Refused = lazyZodSchema(() => z.object({ error: z.literal('invalid_token') }))
+const SignedOut = lazyZodSchema(() => z.object({ ok: z.literal(true) }))
+const Unknown = lazyZodSchema(() => z.object({ error: z.literal('unknown_refresh_token') }))
 const Ended = lazyZodSchema(() => z.object({ error: z.literal('invalid_refresh_token') }))
 
 /** How the account's device list shows this phone. */
@@ -129,12 +131,15 @@ export function signInService(serviceUrl: string) {
     },
 
     /**
-     * True once there is nothing left to end. Works with a token that was refreshed meanwhile too: the
-     * service ends the whole sign-in.
+     * Works with a token that was refreshed meanwhile too: the service ends the whole sign-in. `unheard`
+     * unless the service itself answered; `unknown` when it knows no such sign-in, now or later.
      */
-    async signOut(refreshToken: string): Promise<boolean> {
+    async signOut(refreshToken: string): Promise<'ended' | 'unknown' | 'unheard'> {
       const { status, body } = await call('auth/logout', { refreshToken })
-      return (status === 200 && body !== undefined) || [204, 401, 404].includes(status ?? 0)
+      if (status === 200 && SignedOut.safeParse(body).success) {
+        return 'ended'
+      }
+      return status === 401 && Unknown.safeParse(body).success ? 'unknown' : 'unheard'
     },
 
     /** Asks what stops the deletion, or starts it. */

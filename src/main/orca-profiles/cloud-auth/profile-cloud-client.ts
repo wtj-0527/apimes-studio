@@ -18,7 +18,7 @@ import type { OrcaCloudSessionExchangeResponse } from '../cloud-session/profile-
 import { readWakeToken, wakeTokenRequest } from './profile-cloud-refresh-wake-token'
 import { OrcaCloudRequestError } from './profile-cloud-request-error'
 
-import { apimesDeviceLabel } from '../../apimes/apimes/apimes-device-label'
+import { apimesDeviceLabel, knownApimesDeviceLabel } from '../../apimes/apimes/apimes-device-label'
 import { readCloudErrorCode } from './cloud-error-code'
 import { isPlainRecord } from '#shared/validation/plain-record'
 
@@ -276,7 +276,8 @@ export async function refreshOrcaCloudSession(
       config.refreshEndpoint,
       {
         refreshToken: session.refreshToken,
-        device: await apimesDeviceLabel(),
+        // Never waits for it: a sign-in must not run out over a name.
+        device: knownApimesDeviceLabel(),
         ...wakeTokenRequest(machineId)
       },
       { timeoutMs: CLOUD_REFRESH_TIMEOUT_MS }
@@ -317,13 +318,15 @@ export async function selectOrcaCloudOrg(
   }
 }
 
+/** True only on the service's own word that the session is ended. */
 export async function revokeOrcaCloudSession(
   config: Pick<OrcaCloudAuthConfig, 'logoutEndpoint'>,
   session: Pick<OrcaCloudSession, 'accessToken' | 'refreshToken'>
-): Promise<void> {
-  await postJson(
+): Promise<boolean> {
+  const answer = await postJson<{ ok?: unknown } | null>(
     config.logoutEndpoint,
     { refreshToken: session.refreshToken },
     { accessToken: session.accessToken }
   )
+  return answer?.ok === true
 }

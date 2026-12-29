@@ -10,28 +10,36 @@ import { useMobileColors } from '../theme/use-mobile-color-scheme'
 const TARGET = 44
 const DISMISS_GLYPH = 16
 
-/** Why the phone is signed out when the person did not sign it out here. */
+/** What a signed-out phone's owner should know: the service ended it, or did not hear of it. */
 export function MobileHomeSignedOutNotice() {
   const router = useRouter()
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
   const on = usePhoneAccountOn()
-  if (!on?.endedByService || on.account) {
+  if (!on || on.account || !(on.endedByService || on.signOutUnconfirmed)) {
     return null
   }
+  const [title, message] = on.endedByService
+    ? [
+        t('account.endedByService.title', 'This phone was signed out'),
+        t(
+          'account.endedByService.message',
+          'APIMes ended its sign-in, for example because it was removed from My devices on the website or the password was changed.'
+        )
+      ]
+    : [
+        t('account.unsentSignOut.title', 'Signed out on this phone only'),
+        t(
+          'account.unsentSignOut.message',
+          'APIMes could not confirm the sign-out. If this phone is still in My devices on the website, delete it there.'
+        )
+      ]
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
       <View style={styles.text}>
-        <Text style={styles.title}>
-          {t('account.endedByService.title', 'This phone was signed out')}
-        </Text>
-        <Text style={styles.message}>
-          {t(
-            'account.endedByService.message',
-            'APIMes ended its sign-in, for example because it was removed from My devices on the website or the password was changed.'
-          )}
-        </Text>
+        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.message}>{message}</Text>
         <Pressable
           accessibilityRole="button"
           style={({ pressed }) => [styles.action, pressed && pressedStyle]}

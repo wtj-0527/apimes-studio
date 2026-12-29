@@ -237,7 +237,7 @@ export function accountRoutes(context: Context) {
     }
     const computer = /^\/([A-Za-z0-9_-]{1,128})\/open$/.exec(path)?.[1]
     if (method === 'POST' && computer) {
-      return send(...computers.open(who, computer, await body(req)))
+      return send(...(await computers.open(who, computer, await body(req))))
     }
     if (method !== 'GET' || !request) {
       return send(404)

@@ -54,7 +54,8 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
         deletesAccounts,
         account,
         lastProblem: lastProblem && signInProblemOf(lastProblem),
-        endedByService: store.current.endedByService === true
+        endedByService: store.current.endedByService === true,
+        signOutUnconfirmed: store.current.signOutUnconfirmed === true
       }
     } else {
       state = open === undefined ? 'unknown' : 'off'
@@ -125,9 +126,16 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
 
   async function reportEnded(): Promise<void> {
     for (const token of store.current.ended) {
-      if (await service.signOut(token)) {
-        const ended = store.current.ended.filter((other) => other !== token)
-        await store.change({ ended }).catch(() => {})
+      const answer = await service.signOut(token)
+      if (answer === 'unheard') {
+        continue
+      }
+      const ended = store.current.ended.filter((other) => other !== token)
+      const unconfirmed = answer === 'unknown' && !store.current.session
+      const change = { ended, ...(unconfirmed && { signOutUnconfirmed: true as const }) }
+      await store.change(change).catch(() => {})
+      if (unconfirmed) {
+        show()
       }
     }
   }
@@ -328,7 +336,9 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
       }
     },
     dismissEnded: () => {
-      void store.change({ endedByService: undefined }).catch(() => {})
+      void store
+        .change({ endedByService: undefined, signOutUnconfirmed: undefined })
+        .catch(() => {})
       show()
     },
     signInKey: () => store.signInKey(),

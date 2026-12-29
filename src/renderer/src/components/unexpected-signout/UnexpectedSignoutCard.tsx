@@ -132,6 +132,7 @@ export function UnexpectedSignoutCard(): React.JSX.Element | null {
   return (
     <Suspense fallback={null}>
       <LazyUnexpectedSignoutCardBody
+        unsent={Boolean(authStatus?.unsentSignOutId)}
         email={email}
         canConnect={canConnect}
         onDismiss={handleDismiss}

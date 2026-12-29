@@ -3,6 +3,7 @@ import { setConnectorAccountRefresh } from '../connector-cloud/connector-account
 import { botAccountSwitchBlocker } from '../bots/chats/bot-account-switch-blocker'
 import { OrcaAccountService } from '../orca-profiles/orca-account-service'
 import { settleOwedSignOuts } from '../orca-profiles/cloud-auth/owed-sign-outs'
+import { knownApimesDeviceLabel } from '../apimes/apimes/apimes-device-label'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { flushUnsavedCloudSessions } from '../orca-profiles/cloud-session/profile-cloud-session-owner'
 import { installOrcaServerSignIn, OrcaServerSignIn } from '../orca-profiles/orca-server-sign-in'
@@ -82,6 +83,8 @@ export function installOrcadOrcaAccount(
     }
   })
   void settleOwedSignOuts(getProfileUserDataPath())
+  // Read ahead, so that renewing the sign-in can name this computer.
+  knownApimesDeviceLabel()
   setConnectorAccountRefresh(() => account.refreshAuth())
   registerCleanup(() => setConnectorAccountRefresh(null))
   const server = new OrcaServerSignIn({ account })

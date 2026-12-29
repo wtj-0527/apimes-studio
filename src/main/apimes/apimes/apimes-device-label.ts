@@ -6,12 +6,34 @@ import { apimesMachineId } from './apimes-machine-id'
 
 export type ApimesDeviceLabel = { name: string; os: string; machineId?: string }
 
-let system: Promise<Omit<ApimesDeviceLabel, 'name'>> | null = null
+let known: ApimesDeviceLabel | undefined
+let reading: Promise<ApimesDeviceLabel> | null = null
 
-export async function apimesDeviceLabel(): Promise<ApimesDeviceLabel> {
-  system ??= Promise.all([
+async function read(): Promise<ApimesDeviceLabel> {
+  const [os, machineId] = await Promise.all([
     currentDeviceOs().catch(() => ''),
     apimesMachineId().catch(() => null)
-  ]).then(([os, machineId]) => ({ os, ...(machineId ? { machineId } : {}) }))
-  return { name: hostname().slice(0, 64), ...(await system) }
+  ])
+  const label = { name: hostname().slice(0, 64), os, ...(machineId ? { machineId } : {}) }
+  // A busy computer may not answer in time; ask it again then.
+  known = machineId ? label : undefined
+  return label
+}
+
+export async function apimesDeviceLabel(): Promise<ApimesDeviceLabel> {
+  if (known) {
+    return known
+  }
+  reading ??= read().finally(() => {
+    reading = null
+  })
+  return reading
+}
+
+/** What was read so far, for a request that must not wait; the first call starts reading. */
+export function knownApimesDeviceLabel(): ApimesDeviceLabel | undefined {
+  if (!known) {
+    void apimesDeviceLabel()
+  }
+  return known
 }

@@ -9,6 +9,9 @@ export type UnexpectedSignoutGate = {
 export function unexpectedSignoutEventIdOf(
   authStatus: OrcaProfileAuthStatus | null
 ): string | null {
+  if (authStatus?.unsentSignOutId) {
+    return authStatus.unsentSignOutId
+  }
   if (
     authStatus?.configured !== true ||
     authStatus.state !== 'reconnect-required' ||

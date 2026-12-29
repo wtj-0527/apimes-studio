@@ -15,7 +15,12 @@ import {
   signOutCloudSession
 } from '../cloud-session/profile-cloud-session-owner'
 import { createOrcaCloudProfile, exchangeOrcaCloudAuthCode } from './profile-cloud-client'
-import { oweSignOut, settleOwedSignOuts, type OwedDeviceKey } from './owed-sign-outs'
+import {
+  oweSignOut,
+  settleOwedSignOuts,
+  unsentSignOutId,
+  type OwedDeviceKey
+} from './owed-sign-outs'
 import { cloudSignInFailure } from './profile-cloud-request-error'
 import { beginOrcaCloudPkceFlow, type OrcaCloudBrowserReturn } from './profile-cloud-pkce'
 import { orcaCloudCallbackOutcomeOf } from './profile-cloud-callback-page'
@@ -52,7 +57,10 @@ function invalidateOutstandingCloudConnectAttempts(): void {
 }
 
 export function getCurrentOrcaProfileAuthStatus(userDataPath: string): OrcaProfileAuthStatus {
-  return getOrcaProfileAuthStatusFromProfile(ensureActiveOrcaProfile(userDataPath), userDataPath)
+  const active = ensureActiveOrcaProfile(userDataPath)
+  const status = getOrcaProfileAuthStatusFromProfile(active, userDataPath)
+  const unsent = status.state === 'local' ? unsentSignOutId(userDataPath) : undefined
+  return unsent ? { ...status, unsentSignOutId: unsent } : status
 }
 
 export async function connectCurrentOrcaProfile(

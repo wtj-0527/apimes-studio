@@ -27,7 +27,8 @@ describe('the cloud account follows the APIMes sign-in', () => {
     await linkApimesCloudAccount(a, 'sk-device', { force: true, now: 1 })
     expect(a.signInWithApimesKey).toHaveBeenCalledWith(
       expect.objectContaining({ apiBaseUrl: 'https://cloud.apimes.com' }),
-      'sk-device'
+      'sk-device',
+      true
     )
   })
 
