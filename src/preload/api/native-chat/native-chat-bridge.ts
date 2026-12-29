@@ -1,4 +1,5 @@
 import { ipcRenderer } from 'electron'
+import { screenshotBridge } from './screenshot-bridge'
 import type {
   NativeChatAppendedPayload,
   NativeChatReadSessionOptions,
@@ -82,6 +83,7 @@ export const nativeChatApi = {
     height: number
   }): Promise<{ png: Uint8Array; width: number; height: number }> =>
     ipcRenderer.invoke('nativeChat:captureFrame', rect),
+  screenshot: screenshotBridge,
   getConversationNameFailureOutput: (sessionId: string): Promise<string | null> =>
     ipcRenderer.invoke('nativeChat:conversationNameFailureOutput', sessionId)
 } satisfies PreloadApi['nativeChat']

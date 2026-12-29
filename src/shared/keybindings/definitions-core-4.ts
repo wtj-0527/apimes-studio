@@ -57,6 +57,21 @@ export const KEYBINDING_DEFINITION_CORE_4: readonly KeybindingDefinition[] = [
     defaultBindings: platformBindings(['Mod+F'])
   },
   {
+    id: 'chat.screenshot',
+    title: 'Take a screenshot (works in any app)',
+    group: 'Chat',
+    scope: 'chat',
+    // The OS takes this chord before any window sees it, so it must be free in every scope.
+    conflictGroups: ['global', 'tabs', 'terminal', 'browser', 'editor', 'fileExplorer', 'chat'],
+    implicitDefaultYields: true,
+    searchKeywords: ['shortcut', 'chat', 'screenshot', 'capture', 'screen', 'annotate', 'global'],
+    defaultBindings: {
+      darwin: ['Mod+Ctrl+Shift+S'],
+      linux: ['Alt+Shift+S'],
+      win32: ['Alt+Shift+S']
+    }
+  },
+  {
     id: 'terminal.toggleNativeChat',
     title: 'Switch between Chat UI and terminal',
     group: 'Chat',

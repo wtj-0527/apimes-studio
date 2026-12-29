@@ -20,6 +20,8 @@ import {
 export const TEXT_FONT_FAMILY =
   'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
 
+export const TEXT_LINE_HEIGHT = 1.25
+
 export function drawShape(ctx: CanvasRenderingContext2D, shape: MarkupShape): void {
   ctx.save()
   ctx.lineCap = 'round'
@@ -137,23 +139,30 @@ function applyTextStyle(ctx: CanvasRenderingContext2D, shape: TextShape): void {
 function drawText(ctx: CanvasRenderingContext2D, shape: TextShape): void {
   applyTextStyle(ctx, shape)
   ctx.strokeStyle = haloColor(shape.color)
-  // Text comes from a single-line input, so there are no newlines to lay out.
-  ctx.strokeText(shape.text, shape.at.x, shape.at.y)
-  ctx.fillText(shape.text, shape.at.x, shape.at.y)
+  const lines = shape.text.split('\n')
+  const lineHeight = shape.fontSize * TEXT_LINE_HEIGHT
+  // Every halo goes under every glyph, so one line's halo never covers the line above.
+  lines.forEach((line, index) => ctx.strokeText(line, shape.at.x, shape.at.y + index * lineHeight))
+  lines.forEach((line, index) => ctx.fillText(line, shape.at.x, shape.at.y + index * lineHeight))
 }
 
 // The box the drawn text (glyphs plus halo) actually covers.
 export function textInkBox(ctx: CanvasRenderingContext2D, shape: TextShape): NormalizedRect {
   ctx.save()
   applyTextStyle(ctx, shape)
-  const metrics = ctx.measureText(shape.text)
+  const lines = shape.text.split('\n').map((line) => ctx.measureText(line))
   ctx.restore()
   const halo = textHaloWidth(shape.fontSize)
+  const left = Math.max(...lines.map((line) => line.actualBoundingBoxLeft))
+  const right = Math.max(...lines.map((line) => line.actualBoundingBoxRight))
+  const ascent = lines[0].actualBoundingBoxAscent
+  const lastTop = (lines.length - 1) * shape.fontSize * TEXT_LINE_HEIGHT
+  const descent = lastTop + (lines.at(-1)?.actualBoundingBoxDescent ?? 0)
   return {
-    x: shape.at.x - metrics.actualBoundingBoxLeft - halo / 2,
-    y: shape.at.y - metrics.actualBoundingBoxAscent - halo / 2,
-    width: metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight + halo,
-    height: metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent + halo
+    x: shape.at.x - left - halo / 2,
+    y: shape.at.y - ascent - halo / 2,
+    width: left + right + halo,
+    height: ascent + descent + halo
   }
 }
 

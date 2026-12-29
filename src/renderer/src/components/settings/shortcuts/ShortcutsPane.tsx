@@ -18,6 +18,7 @@ import { buildShortcutRowVisibility } from './shortcut-row-visibility'
 import { KeybindingFileDiagnostics } from './KeybindingFileDiagnostics'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { useKeybindingActionEditor } from './use-keybinding-action-editor'
+import { useScreenshotShortcutProblem } from './use-screenshot-shortcut-problem'
 import { useShortcutRecorderFocus } from './use-shortcut-recorder-focus'
 import type {
   KeybindingActionId,
@@ -25,6 +26,7 @@ import type {
   KeybindingOverrides
 } from '../../../../../shared/keybindings/types'
 import { appStoreActions } from '@/store/actions'
+import { screenshotsAvailable } from '@/lib/screenshot/screenshots-available'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 
 const EMPTY_COMMON_OVERRIDES: KeybindingOverrides = {}
@@ -51,6 +53,10 @@ export function ShortcutsPane(): React.JSX.Element {
     saveBindings,
     captureBinding: captureBindingAt
   } = useKeybindingActionEditor()
+  const screenshotProblem = useScreenshotShortcutProblem()
+  const rowErrors = screenshotProblem
+    ? { ...errors, 'chat.screenshot': errors['chat.screenshot'] ?? screenshotProblem }
+    : errors
   const [managedBrowserCreationEnabled, mobileEmulatorCreationEnabled] =
     useAppStoreWithHostStatuses((state, statuses) => {
       const policy = getClientCreationActionPolicy(state, state.activeWorktreeId, statuses)
@@ -93,6 +99,7 @@ export function ShortcutsPane(): React.JSX.Element {
           managedBrowserCreationEnabled,
           mobileEmulatorCreationEnabled,
           agentDashboardEnabled,
+          screenshotsAvailable: screenshotsAvailable(),
           settingsSearchQuery: searchQuery,
           shortcutQuery,
           shortcutFilter
@@ -231,7 +238,7 @@ export function ShortcutsPane(): React.JSX.Element {
             className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain pr-1 scrollbar-sleek"
             groups={visibleShortcutGroups}
             platform={platform}
-            errors={errors}
+            errors={rowErrors}
             disableMemory={disableMemory}
             recordingActionId={recordingActionId}
             recordingBindingIndex={recordingBindingIndex}

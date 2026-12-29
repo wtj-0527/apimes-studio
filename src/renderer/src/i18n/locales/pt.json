@@ -30216,7 +30216,8 @@
       "botItemBack": "Voltar aos itens",
       "editorNavigateBack": "Navegar para trás",
       "editorNavigateForward": "Navegar para frente",
-      "editorGoToSymbolInWorkspace": "Ir para símbolo no espaço de trabalho"
+      "editorGoToSymbolInWorkspace": "Ir para símbolo no espaço de trabalho",
+      "chatScreenshot": "Fazer uma captura de tela (funciona em qualquer app)"
     },
     "group": {
       "global": "Global",
@@ -37224,5 +37225,18 @@
       "bug": "Relatar erro",
       "question": "Pergunta"
     }
+  },
+  "screenshot": {
+    "title": "Captura de tela",
+    "toolbar": "Ferramentas de captura",
+    "mosaic": "Mosaico",
+    "done": "Concluir",
+    "shortcutTaken": "Já está em uso. Escolha outro atalho.",
+    "shortcutInvalid": "Este atalho não funciona fora do APIMes Studio. Escolha outro.",
+    "shortcutUnavailable": "Capturas de tela não estão disponíveis nesta sessão da área de trabalho.",
+    "copied": "Captura copiada para a área de transferência. Não havia nenhum chat aberto para adicioná-la.",
+    "permissionNeeded": "Permita o APIMes Studio em Ajustes do Sistema > Privacidade e Segurança > Gravação de Tela e reabra o app para fazer capturas.",
+    "unsupported": "Capturas de tela não estão disponíveis no Wayland. Entre com uma sessão X11 para usá-las.",
+    "failed": "Não foi possível fazer a captura de tela. Tente novamente."
   }
 }

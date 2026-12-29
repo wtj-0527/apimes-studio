@@ -30005,7 +30005,8 @@
       "pageSearch": "在此页面中搜索",
       "editorNavigateBack": "后退导航",
       "editorNavigateForward": "前进导航",
-      "editorGoToSymbolInWorkspace": "转到工作区中的符号"
+      "editorGoToSymbolInWorkspace": "转到工作区中的符号",
+      "chatScreenshot": "截图（在任何应用中都有效）"
     },
     "group": {
       "global": "全局",
@@ -37183,5 +37184,18 @@
       "communityCatalog": "社区目录",
       "worksWithThisVersion": "当前版本可用"
     }
+  },
+  "screenshot": {
+    "title": "截图",
+    "toolbar": "截图工具",
+    "mosaic": "马赛克",
+    "done": "完成",
+    "shortcutTaken": "已被占用，请换一个",
+    "shortcutInvalid": "这个快捷键无法在 APIMes Studio 之外使用，请换一个。",
+    "shortcutUnavailable": "当前桌面会话无法截图。",
+    "copied": "截图已复制到剪贴板。当前没有打开的聊天可以放入。",
+    "permissionNeeded": "请在“系统设置 > 隐私与安全性 > 屏幕录制”中允许 APIMes Studio，然后重新打开应用再截图。",
+    "unsupported": "Wayland 下无法截图。请改用 X11 会话登录后再试。",
+    "failed": "截图失败，请重试。"
   }
 }
