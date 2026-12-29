@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslate } from '@/i18n/use-translate'
+import { getScreenshotBridge } from '@/lib/screenshot/screenshots-available'
 import type { ScreenshotShortcutStatus } from '#shared/screenshot/screenshot-contract'
 
 /** Why the system-wide screenshot chord isn't working now; undefined while it is, or is turned off. */
@@ -7,7 +8,7 @@ export function useScreenshotShortcutProblem(): string | undefined {
   const t = useTranslate()
   const [status, setStatus] = useState<ScreenshotShortcutStatus>('off')
   useEffect(() => {
-    const bridge = window.api.nativeChat.screenshot
+    const bridge = getScreenshotBridge()
     if (!bridge) {
       return undefined
     }

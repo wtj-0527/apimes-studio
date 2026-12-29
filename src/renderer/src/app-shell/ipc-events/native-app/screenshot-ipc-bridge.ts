@@ -1,9 +1,10 @@
 import { showScreenshotNotice } from '@/lib/screenshot/screenshot-notice'
+import { getScreenshotBridge } from '@/lib/screenshot/screenshots-available'
 import { nativeChatScreenshotDestination } from '@/store/native-chat/mounted-composers/native-chat-composer-destination'
 
 /** Takes in screenshots made with the system-wide shortcut, when this window has a chat box open. */
 export function registerScreenshotIpcBridge(unsubs: (() => void)[]): void {
-  const screenshot = window.api.nativeChat.screenshot
+  const screenshot = getScreenshotBridge()
   if (!screenshot) {
     return
   }
