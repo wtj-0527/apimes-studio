@@ -84,14 +84,14 @@ export async function relayFixture(env: Record<string, string>) {
   const firstComputer = nacl.box.keyPair()
   const hostIdOf = (key: nacl.BoxKeyPair) =>
     createHash('sha256').update(key.publicKey).digest('base64url').slice(0, 16)
-  const sign = (claims: object) =>
+  const sign = (claims: object, expiresAt: string | number = '5m') =>
     new SignJWT({ prof: 'p', relayHostId: hostIdOf(firstComputer), purpose: 'host-control', ...claims })
       .setProtectedHeader({ alg: 'ES256', kid: 'k' })
       .setIssuer(issuer)
       .setAudience('apimes-studio-relay')
       .setSubject('7')
       .setIssuedAt()
-      .setExpirationTime('5m')
+      .setExpirationTime(expiresAt)
       .sign(privateKey)
   const sockets: WebSocket[] = []
   onTestFinished(async () => {
@@ -101,9 +101,14 @@ export async function relayFixture(env: Record<string, string>) {
     jwks.close()
     await database.close()
   })
-  const host = async (capabilities: string, claims: object, key = firstComputer) => {
+  const host = async (
+    capabilities: string,
+    claims: object,
+    key = firstComputer,
+    { expiresAt, resume }: { expiresAt?: number; resume?: Frame } = {}
+  ) => {
     const relayHostId = hostIdOf(key)
-    const bearer = await sign({ relayHostId, ...claims })
+    const bearer = await sign({ relayHostId, ...claims }, expiresAt)
     const control = open(`${base}/v1/host/control`, {
       authorization: `Bearer ${bearer}`,
       'x-apimes-studio-host-capabilities': capabilities
@@ -116,7 +121,11 @@ export async function relayFixture(env: Record<string, string>) {
       relayHostId,
       assignmentEpoch: 1,
       hostPublicKeyB64: Buffer.from(key.publicKey).toString('base64'),
-      appVersion: '1.0.0'
+      appVersion: '1.0.0',
+      ...(resume && {
+        previousGeneration: resume.generation,
+        controlResumeSecret: resume.controlResumeSecret
+      })
     })
     const challenge = await control.next('host-challenge')
     const bytes = nacl.box.open(
@@ -164,7 +173,7 @@ export async function relayFixture(env: Record<string, string>) {
       const { client, hello } = await phone(relayDeviceId, headers)
       return hello.ok ? 'admitted' : (await client.ended()).reason
     }
-    return { control, ask, phone, connect }
+    return { control, ack, ask, phone, connect }
   }
   return { host, sign, meter, base }
 }

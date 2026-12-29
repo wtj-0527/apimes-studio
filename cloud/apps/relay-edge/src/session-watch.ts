@@ -57,15 +57,16 @@ export class SessionWatch extends DurableObject<Env> {
     // Before the work, so nothing that fails below stops the rounds.
     await this.ctx.storage.setAlarm(startedAt + ENDED_SESSIONS_CHECK_MS)
     const api = { url: this.env.RELAY_REPORT_URL ?? '', secret: this.env.RELAY_REPORT_SECRET ?? '' }
-    try {
-      for (let i = 0; i < ids.length; i += ENDED_SESSIONS_BATCH) {
+    let failed = false
+    for (let i = 0; i < ids.length; i += ENDED_SESSIONS_BATCH) {
+      try {
         for (const id of await askEndedSessions(api, ids.slice(i, i + ENDED_SESSIONS_BATCH))) { await this.end(id) }
+      } catch {
+        // No answer ends nothing; the next round asks again.
+        failed = true
       }
-      metric(this.env, 'session_check', ids.length, 'ok')
-    } catch {
-      // No answer ends nothing; the next round asks again.
-      metric(this.env, 'session_check', ids.length, 'failed')
     }
+    metric(this.env, 'session_check', ids.length, failed ? 'failed' : 'ok')
   }
 
   private async end(sessionId: string): Promise<void> {

@@ -7,7 +7,7 @@ import nacl from 'tweetnacl'
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { WebSocket } from 'ws'
 import { relayFixture } from '../connections/relay-host.test-support.js'
-import { ENDED_SESSIONS_CHECK_MS } from './ended-sessions.js'
+import { ENDED_SESSIONS_BATCH, ENDED_SESSIONS_CHECK_MS, EndedSessions } from './ended-sessions.js'
 
 beforeEach(() => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] }))
 afterEach(() => vi.useRealTimers())
@@ -105,4 +105,45 @@ it('judges a computer by its latest token only', async () => {
   await check()
   expect(asked.at(-1)).toEqual(['42'])
   expect(control.ws.readyState).toBe(WebSocket.OPEN)
+})
+
+it('takes the token of a reconnect that expires in the same second', async () => {
+  const { host, ended, asked, check } = await fixture()
+  const expiresAt = Math.floor(Date.now() / 1000) + 300
+  const { control: first, ack } = await host('', { sid: '41' }, undefined, { expiresAt })
+  const { control, ack: resumed } = await host('', { sid: '42' }, undefined, { expiresAt, resume: ack })
+  expect(resumed.generation).toBe(ack.generation)
+  await first.ended()
+  ended.add('41')
+  await check()
+  expect(asked).toEqual([['42']])
+  expect(control.ws.readyState).toBe(WebSocket.OPEN)
+})
+
+it('asks the later batches when one fails', async () => {
+  const log = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  let broken = true
+  const request = vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+    const { sessionIds } = JSON.parse(String(init?.body)) as { sessionIds: string[] }
+    const status = broken && sessionIds.includes('0') ? 400 : 200
+    return Response.json({ ended: sessionIds.filter((id) => id === '1' || id === 'last') }, { status })
+  })
+  const sessions = new EndedSessions()
+  onTestFinished(() => {
+    sessions.stop()
+    request.mockRestore()
+    log.mockRestore()
+  })
+  const ids = [...Array(ENDED_SESSIONS_BATCH).keys()].map(String).concat('last')
+  const closed: string[] = []
+  sessions.start({ url: 'http://apimes.test/relay/report', secret: 's' }, () => ids, (ended) => closed.push(...ended))
+  vi.advanceTimersByTime(ENDED_SESSIONS_CHECK_MS)
+  await expect.poll(() => closed).toEqual(['last'])
+  expect([sessions.has('last'), sessions.has('1')]).toEqual([true, false])
+  const checks = () => log.mock.calls.map(String).filter((line) => line.includes('session_check'))
+  await expect.poll(checks).toEqual([expect.stringContaining('"ok":false,"cause":"status 400"')])
+  broken = false
+  vi.advanceTimersByTime(ENDED_SESSIONS_CHECK_MS)
+  await expect.poll(() => closed).toEqual(['last', '1', 'last'])
+  await expect.poll(() => checks().at(-1)).toContain('"ok":true')
 })

@@ -68,23 +68,28 @@ export class EndedSessions {
       return
     }
     this.asking = true
+    let failure: unknown = null
     try {
       const sessionIds = connected()
       for (let i = 0; i < sessionIds.length; i += ENDED_SESSIONS_BATCH) {
-        const ended = await askEndedSessions(api, sessionIds.slice(i, i + ENDED_SESSIONS_BATCH))
-        this.remember(ended)
-        const closed = ended.length ? close(new Set(ended)) : 0
-        if (closed) {
-          console.warn(JSON.stringify({ event: 'apimes_relay_sessions_ended', closed }))
+        try {
+          const ended = await askEndedSessions(api, sessionIds.slice(i, i + ENDED_SESSIONS_BATCH))
+          this.remember(ended)
+          const closed = ended.length ? close(new Set(ended)) : 0
+          if (closed) {
+            console.warn(JSON.stringify({ event: 'apimes_relay_sessions_ended', closed }))
+          }
+        } catch (error) {
+          // No answer ends nothing: the next round asks again, and tokens still expire on their own.
+          failure ??= error
         }
       }
-      this.report(null)
     } catch (error) {
-      // No answer ends nothing: the next round asks again, and tokens still expire on their own.
-      this.report(error)
+      failure = error
     } finally {
       this.asking = false
     }
+    this.report(failure)
   }
 
   private remember(ended: readonly string[]): void {

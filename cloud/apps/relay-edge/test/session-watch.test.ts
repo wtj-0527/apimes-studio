@@ -19,6 +19,7 @@ vi.mock('../src/jwt', async (original) => ({
 }))
 const { USER, setup } = await import('./host-control-fixture')
 const { SessionWatch, SESSION_WATCH_RETRY_MS } = await import('../src/session-watch')
+const { ENDED_SESSIONS_BATCH } = await import('../../relay/src/accounts/ended-sessions')
 
 const CHECK_MS = 20_000
 
@@ -41,11 +42,11 @@ function edge() {
   const reach = { watch: true }
   const ended = new Set<string>()
   const asked: { url: string; secret: string | null; ids: string[] }[] = []
-  const answer = { status: 200 }
+  const answer = { status: 200, broken: '' }
   vi.stubGlobal('fetch', async (url: URL, init: RequestInit) => {
     const { sessionIds } = JSON.parse(String(init.body)) as { sessionIds: string[] }
     asked.push({ url: String(url), secret: new Headers(init.headers).get('authorization'), ids: sessionIds })
-    return Response.json({ ended: sessionIds.filter((id) => ended.has(id)) }, { status: answer.status })
+    return Response.json({ ended: sessionIds.filter((id) => ended.has(id)) }, { status: sessionIds.includes(answer.broken) ? 400 : answer.status })
   })
   const signIn = async (sessionId?: string) => {
     const h = setup()
@@ -82,7 +83,7 @@ function edge() {
     await state.ctx.storage.deleteAlarm()
     await watch.alarm()
   }
-  return { signIn, round, ended, asked, answer, reach, state }
+  return { watch, signIn, round, ended, asked, answer, reach, state }
 }
 
 it('ends a signed-out computer with its phones, asking once for every host', async () => {
@@ -150,5 +151,17 @@ it('registers a session again when the watch object could not be reached', async
   await h.relay.alarm()
   e.ended.add('41')
   await e.round()
+  expect(ws.closed?.code).toBe(4401)
+})
+
+it('asks the later batches when one fails', async () => {
+  const e = edge()
+  // Sorts before the computer's session, and fills the first batch.
+  for (let i = 0; i < ENDED_SESSIONS_BATCH; i += 1) { await e.watch.watch(`0${i}`, 'elsewhere', Date.now() + 3_600_000) }
+  const { ws } = await e.signIn('41')
+  e.answer.broken = '00'
+  e.ended.add('41')
+  await e.round()
+  expect(e.asked.map(({ ids }) => [ids.length, ids.includes('41')])).toEqual([[ENDED_SESSIONS_BATCH, false], [1, true]])
   expect(ws.closed?.code).toBe(4401)
 })
