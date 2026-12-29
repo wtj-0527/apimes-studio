@@ -42,7 +42,12 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
   }
 }))
 
+// The phone's own name is no account's, and outlives them.
+const keptInKeychain = () => [...device.keychain.keys()].filter((key) => !key.endsWith('phone-id'))
+const kept = () => [...keptInKeychain(), ...device.storage.keys()]
+
 const requests: string[] = []
+const shown: { path: string; device?: { machineId?: string } }[] = []
 const signedOut: string[] = []
 const service = {
   online: true,
@@ -84,6 +89,9 @@ async function answer(url: string, init?: RequestInit): Promise<Response> {
     throw new TypeError('Network request failed')
   }
   const body = JSON.parse(typeof init?.body === 'string' ? init.body : '{}')
+  if (['session', 'refresh', 'seen'].includes(path)) {
+    shown.push({ path, device: body.device })
+  }
   if (path === 'clients/apimes-studio-mobile') {
     return Response.json({ clientId: 'apimes-studio-mobile' })
   }
@@ -192,6 +200,7 @@ beforeEach(() => {
   service.beforeSessionAnswer = async () => {}
   service.signOutAnswer = () => Response.json({ ok: true })
   requests.length = 0
+  shown.length = 0
   signedOut.length = 0
   service.codes.clear()
   service.spent.clear()
@@ -293,7 +302,7 @@ it('stays signed out when the sign-out comes during a refresh', async () => {
   expect(await account.freshToken()).toEqual({ status: 'signed-out' })
   expect(await settled(account)).toBe('signed out')
   await vi.waitFor(() => expect(service.ended).toBe(true))
-  await vi.waitFor(() => expect(device.keychain.size).toBe(0))
+  await vi.waitFor(() => expect(keptInKeychain()).toEqual([]))
   expect(await settled(await startApp())).toBe('signed out')
 })
 
@@ -309,7 +318,7 @@ it('signs out without a connection, and tells the service once there is one', as
   service.online = true
   await startApp()
   await vi.waitFor(() => expect(service.ended).toBe(true))
-  await vi.waitFor(() => expect(device.keychain.size).toBe(0))
+  await vi.waitFor(() => expect(keptInKeychain()).toEqual([]))
 })
 
 it('stays signed out after a restart when the keychain could not take it', async () => {
@@ -331,7 +340,7 @@ it('stays signed out after a restart when the keychain could not take it', async
   service.online = true
   const online = await startApp()
   await vi.waitFor(() => expect(signedOut).toEqual(['refresh-1']))
-  await vi.waitFor(() => expect(device.keychain.size + device.storage.size).toBe(0))
+  await vi.waitFor(() => expect(kept()).toEqual([]))
   expect(await online.signIn()).toBe('signed-in')
   expect(await settled(await startApp())).toBe('alex@example.com')
 })
@@ -349,7 +358,7 @@ it.each([
   service.signOutAnswer = () => Response.json({ ok: true })
   await startApp()
   await vi.waitFor(() => expect(signedOut).toHaveLength(2))
-  await vi.waitFor(() => expect(device.keychain.size).toBe(0))
+  await vi.waitFor(() => expect(keptInKeychain()).toEqual([]))
 })
 
 it('says so when the service does not know the sign-in that ended, until dismissed', async () => {
@@ -362,7 +371,7 @@ it('says so when the service does not know the sign-in that ended, until dismiss
   expect(again.getState()).toMatchObject({ signOutUnconfirmed: true })
   expect(signedOut).toHaveLength(1)
   again.dismissEnded()
-  await vi.waitFor(() => expect(device.keychain.size).toBe(0))
+  await vi.waitFor(() => expect(keptInKeychain()).toEqual([]))
 })
 
 it('stays signed in while the service cannot be reached, and ends only on its word', async () => {
@@ -406,7 +415,42 @@ it('signs out at the next start once removed from elsewhere, and says so until d
   expect(again.getState()).toMatchObject({ endedByService: true })
   again.dismissEnded()
   expect(again.getState()).toMatchObject({ endedByService: false })
-  await vi.waitFor(() => expect(device.keychain.size).toBe(0))
+  await vi.waitFor(() => expect(keptInKeychain()).toEqual([]))
+})
+
+it('is the same phone to the service after signing out and in again, and says what it runs at each start', async () => {
+  const account = await signedInApp()
+  await account.signOut()
+  await vi.waitFor(() => expect(service.ended).toBe(true))
+  await signedInApp()
+  vi.setSystemTime(Date.now() + 2 * 60_000)
+  await startApp()
+  await vi.waitFor(() => expect(shown.at(-1)?.path).toBe('seen'))
+
+  const id = shown[0].device?.machineId
+  expect(id).toMatch(/^[0-9a-f]{64}$/)
+  expect(shown.map(({ path }) => path)).toEqual(expect.arrayContaining(['session', 'seen']))
+  for (const { device: phone } of shown) {
+    expect(phone).toEqual({ name: 'Alex’s phone', os: expect.any(String), machineId: id })
+  }
+
+  // Another phone of the same model and name.
+  device.keychain.clear()
+  device.storage.clear()
+  await signedInApp()
+  expect(shown.at(-1)?.device?.machineId).toMatch(/^[0-9a-f]{64}$/)
+  expect(shown.at(-1)?.device?.machineId).not.toBe(id)
+})
+
+it('signs in without the name of the phone when the keychain cannot give it', async () => {
+  const account = await startApp()
+  device.sheet = async (pageUrl) => {
+    device.locked = true
+    return { type: 'success', url: returnFor(pageUrl) }
+  }
+  await account.signIn()
+  expect(shown[0]).toMatchObject({ path: 'session' })
+  expect(shown[0].device).not.toHaveProperty('machineId')
 })
 
 it('does not take an unreadable keychain for signed out', async () => {
@@ -569,7 +613,7 @@ it('keeps nothing of a deleted account on the phone', async () => {
   const account = await signedInApp()
   service.deletionAnswer = async () => ((service.online = false), deleted())
   await account.startDeletion('alex@example.com')
-  expect(device.keychain.size + device.storage.size).toBe(0)
+  expect(kept()).toEqual([])
   expect(requestsTo('logout')).toBe(0)
 })
 

@@ -37225,10 +37225,10 @@
       "question": "Pergunta"
     },
     "account": {
-      "signOutDescription": "Até você entrar novamente, os agentes que usam o APIMes deixarão de funcionar neste computador, e o compartilhamento e as conexões com o celular serão encerrados. Este computador sairá de “Meus dispositivos”. Seus projetos, worktrees e conversas locais serão mantidos.",
+      "signOutDescription": "Até você entrar novamente, os agentes que usam o APIMes deixarão de funcionar neste computador, e o compartilhamento e as conexões com o celular serão encerrados. Este computador continuará em “Meus dispositivos” como offline. Seus projetos, worktrees e conversas locais serão mantidos.",
       "signedOutReason": "O APIMes encerrou a sessão neste computador, por exemplo porque ele foi removido de “Meus dispositivos” no site ou a senha foi alterada.",
       "unsentTitle": "Sessão encerrada somente neste computador",
-      "unsentMessage": "O APIMes não conseguiu confirmar a saída. Se este computador ainda estiver em “Meus dispositivos” no site, exclua-o por lá.",
+      "unsentMessage": "O APIMes não conseguiu confirmar a saída. Para garantir, exclua este computador de “Meus dispositivos” no site.",
       "signedInPhonesEmpty": "Nenhum ainda. Um celular conectado à sua conta APIMes aparece aqui quando abre este computador."
     }
   },

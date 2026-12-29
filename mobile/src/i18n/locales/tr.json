@@ -27,7 +27,7 @@
     },
     "unsentSignOut": {
       "title": "Yalnızca bu telefonda oturum kapatıldı",
-      "message": "APIMes oturumun kapatıldığını doğrulayamadı. Bu telefon web sitesindeki “Cihazlarım” listesinde hâlâ görünüyorsa oradan silin."
+      "message": "APIMes oturumun kapatıldığını doğrulayamadı. Emin olmak için bu telefonu web sitesindeki “Cihazlarım” listesinden silin."
     },
     "endedByService": {
       "title": "Bu telefonda oturum kapatıldı",

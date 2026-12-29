@@ -60,7 +60,7 @@ export function OrcaProfileSignOutConfirmDialog({
           <DialogDescription>
             {t(
               'apimes.account.signOutDescription',
-              'Agents that use APIMes stop working on this computer, and sharing and phone connections end, until you sign in again. This computer leaves My devices. Your local projects, worktrees and chats stay.'
+              'Agents that use APIMes stop working on this computer, and sharing and phone connections end, until you sign in again. This computer stays in My devices as offline. Your local projects, worktrees and chats stay.'
             )}
           </DialogDescription>
         </DialogHeader>

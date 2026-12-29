@@ -36472,10 +36472,10 @@
       "question": "Soru"
     },
     "account": {
-      "signOutDescription": "Yeniden oturum açana kadar APIMes kullanan ajanlar bu bilgisayarda çalışmaz; paylaşım ve telefon bağlantıları sona erer. Bu bilgisayar “Cihazlarım” listesinden çıkar. Yerel projeleriniz, worktree’leriniz ve sohbetleriniz kalır.",
+      "signOutDescription": "Yeniden oturum açana kadar APIMes kullanan ajanlar bu bilgisayarda çalışmaz; paylaşım ve telefon bağlantıları sona erer. Bu bilgisayar “Cihazlarım” listesinde çevrimdışı olarak kalır. Yerel projeleriniz, worktree’leriniz ve sohbetleriniz kalır.",
       "signedOutReason": "APIMes bu bilgisayardaki oturumu sonlandırdı; örneğin web sitesinde “Cihazlarım” listesinden kaldırılmış ya da parola değiştirilmiş olabilir.",
       "unsentTitle": "Yalnızca bu bilgisayarda oturum kapatıldı",
-      "unsentMessage": "APIMes oturumun kapatıldığını doğrulayamadı. Bu bilgisayar web sitesindeki “Cihazlarım” listesinde hâlâ görünüyorsa oradan silin.",
+      "unsentMessage": "APIMes oturumun kapatıldığını doğrulayamadı. Emin olmak için bu bilgisayarı web sitesindeki “Cihazlarım” listesinden silin.",
       "signedInPhonesEmpty": "Henüz yok. APIMes hesabınızda oturum açmış bir telefon bu bilgisayarı açtığında burada görünür."
     }
   },

@@ -10936,7 +10936,7 @@
     },
     "unsentSignOut": {
       "title": "僅在這支手機上登出",
-      "message": "APIMes 未能確認這次登出。如果網站「我的裝置」中仍有這支手機，請在那裡刪除它。"
+      "message": "APIMes 未能確認這次登出。為確保已登出，請在網站「我的裝置」中刪除這支手機。"
     },
     "endedByService": {
       "title": "這支手機已登出",

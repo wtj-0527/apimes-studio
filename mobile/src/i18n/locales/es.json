@@ -66,7 +66,7 @@
     },
     "unsentSignOut": {
       "title": "Sesión cerrada solo en este teléfono",
-      "message": "APIMes no pudo confirmar el cierre de sesión. Si este teléfono sigue en «Mis dispositivos» en el sitio web, elimínalo allí."
+      "message": "APIMes no pudo confirmar el cierre de sesión. Para asegurarte, elimina este teléfono de «Mis dispositivos» en el sitio web."
     },
     "endedByService": {
       "title": "Se cerró la sesión de este teléfono",

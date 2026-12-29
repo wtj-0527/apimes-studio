@@ -4,6 +4,7 @@ import { phoneOs, resolveMobileDeviceLabel } from '../host-credentials/mobile-de
 import { encodeBase64Bytes } from '../transport/encryption/base64-byte-codec'
 import { generateKeyPair } from '../transport/encryption/e2ee'
 import type { PhoneSession, SignInAttempt } from './phone-account-store'
+import { phoneId } from './phone-id'
 import { askService, type ServiceAnswer } from './service-request'
 import { PHONE_CLIENT_ID, PHONE_PROFILE_ID, SIGN_IN_RETURN_ADDRESS } from './sign-in-page'
 
@@ -33,8 +34,8 @@ const Unknown = lazyZodSchema(() => z.object({ error: z.literal('unknown_refresh
 const Ended = lazyZodSchema(() => z.object({ error: z.literal('invalid_refresh_token') }))
 
 /** How the account's device list shows this phone. */
-function thisPhone(): { name: string; os: string } {
-  return { name: resolveMobileDeviceLabel(), os: phoneOs() }
+async function thisPhone(): Promise<{ name: string; os: string; machineId?: string }> {
+  return { name: resolveMobileDeviceLabel(), os: phoneOs(), machineId: await phoneId() }
 }
 
 /** What the service offers phones besides signing in. */
@@ -103,7 +104,7 @@ export function signInService(serviceUrl: string) {
         localProfileId: PHONE_PROFILE_ID,
         phoneKey: phoneKey.publicKeyB64,
         deviceName: resolveMobileDeviceLabel(),
-        device: thisPhone()
+        device: await thisPhone()
       })
       return readSession(answer, phoneKey) ?? (answer.status === null ? 'unreachable' : 'failed')
     },
@@ -116,7 +117,7 @@ export function signInService(serviceUrl: string) {
       const answer = await call('auth/refresh', {
         refreshToken,
         phoneKey: phoneKey.publicKeyB64,
-        device: thisPhone()
+        device: await thisPhone()
       })
       if (answer.status === 401 && Ended.safeParse(answer.body).success) {
         return 'ended'
@@ -124,9 +125,13 @@ export function signInService(serviceUrl: string) {
       return readSession(answer, phoneKey) ?? 'unavailable'
     },
 
-    /** Says this phone is in use. False only when the token is refused; an older service has no such route. */
+    /** Says this phone is in use, and what it runs now: the app or its system may be newer than the sign-in. False only when the token is refused; an older service has no such route. */
     async seen(accessToken: string): Promise<boolean> {
-      const { status, body } = await call('auth/seen', {}, { accessToken })
+      const { status, body } = await call(
+        'auth/seen',
+        { device: await thisPhone() },
+        { accessToken }
+      )
       return !(status === 401 && Refused.safeParse(body).success)
     },
 
