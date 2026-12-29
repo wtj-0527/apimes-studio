@@ -15,6 +15,9 @@ export async function captureScreenshotForChat(scopeKey: string): Promise<void> 
     if (!composer?.attachScreenshot?.(result.png)) {
       showScreenshotNotice('failed')
     }
+    if (!result.copied) {
+      showScreenshotNotice('copy-failed')
+    }
   } else if (result.status !== 'cancelled') {
     showScreenshotNotice(result.status)
   }

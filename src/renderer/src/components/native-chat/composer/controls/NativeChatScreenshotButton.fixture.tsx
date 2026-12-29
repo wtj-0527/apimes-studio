@@ -41,20 +41,22 @@ const surface = {
 function scene({
   language = 'zh',
   width = 720,
+  noticeWidth = 1240,
   hover = false,
   notice
 }: {
   language?: UiLanguage
   width?: number
+  noticeWidth?: number
   hover?: boolean
   notice?: ScreenshotNotice
 }) {
   return defineFixture({
-    // Toasts centre on the page, so a notice needs the whole width in the picture.
-    width: notice ? 1240 : width,
+    // The transform centres toasts on this box instead of the page.
+    width: notice ? noticeWidth : width,
     setup: () => stubScreenshotBridge(),
     render: () => (
-      <div className={notice ? 'pt-32' : 'pt-10'}>
+      <div className={notice ? 'transform-gpu pt-32' : 'pt-10'}>
         <div
           data-composer-field
           className="native-chat-appearance rounded-xl border border-chat-composer-border bg-chat-composer-surface p-1.5"
@@ -108,4 +110,11 @@ export const zhNarrowest = scene({ width: 230 })
 export const zhPermission = scene({ notice: 'permission-needed' })
 export const enPermission = scene({ language: 'en', notice: 'permission-needed' })
 export const zhCopied = scene({ notice: 'copied' })
+export const zhCopyFailed = scene({ notice: 'copy-failed' })
+export const enCopyFailed = scene({ language: 'en', notice: 'copy-failed' })
+export const deCopyFailedNarrow = scene({
+  language: 'de',
+  notice: 'copy-failed',
+  noticeWidth: 460
+})
 export const zhWayland = scene({ notice: 'unsupported' })

@@ -37406,6 +37406,7 @@
     "shortcutInvalid": "Este atajo no puede funcionar fuera de APIMes Studio. Elige otro.",
     "shortcutUnavailable": "Las capturas de pantalla no están disponibles en esta sesión de escritorio.",
     "copied": "Captura copiada al portapapeles. No había ningún chat abierto donde añadirla.",
+    "copyFailed": "No se pudo copiar la captura. Inténtalo de nuevo.",
     "permissionNeeded": "Permite APIMes Studio en Ajustes del Sistema > Privacidad y seguridad > Grabación de pantalla y vuelve a abrir la app para hacer capturas.",
     "unsupported": "Las capturas de pantalla no están disponibles en Wayland. Inicia una sesión X11 para usarlas.",
     "failed": "No se pudo hacer la captura de pantalla. Inténtalo de nuevo."

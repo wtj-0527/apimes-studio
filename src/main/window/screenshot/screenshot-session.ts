@@ -62,9 +62,13 @@ export async function takeScreenshot({
     if (frozen.length === 0) {
       return { status: 'failed' }
     }
-    const png = await pickFromFrozenDisplays(frozen, signal)
-    return png
-      ? { status: 'captured', png: await fitAttachmentLimits(png) }
+    const finished = await pickFromFrozenDisplays(frozen, signal)
+    return finished
+      ? {
+          status: 'captured',
+          png: await fitAttachmentLimits(finished.png),
+          copied: finished.copied
+        }
       : { status: 'cancelled' }
   } catch (error) {
     console.error(

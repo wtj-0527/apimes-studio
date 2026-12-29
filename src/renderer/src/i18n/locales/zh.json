@@ -37194,6 +37194,7 @@
     "shortcutInvalid": "这个快捷键无法在 APIMes Studio 之外使用，请换一个。",
     "shortcutUnavailable": "当前桌面会话无法截图。",
     "copied": "截图已复制到剪贴板。当前没有打开的聊天可以放入。",
+    "copyFailed": "截图复制失败，请重试。",
     "permissionNeeded": "请在“系统设置 > 隐私与安全性 > 屏幕录制”中允许 APIMes Studio，然后重新打开应用再截图。",
     "unsupported": "Wayland 下无法截图。请改用 X11 会话登录后再试。",
     "failed": "截图失败，请重试。"

@@ -15,10 +15,13 @@ import { mainI18n } from '../../i18n/main-i18n'
 import { resolveMainBundleDir } from '../../worker-threads/worker-thread-entry-path'
 import { excludeFromWindowMenu } from '../auxiliary-window'
 import { desktopRendererHtmlPath } from '../desktop-bundle-paths'
+import { copyScreenshot } from './screenshot-clipboard'
 import type { FrozenDisplay } from './screenshot-frames'
 
 const PAGE = 'screenshot-overlay.html'
 const OPEN_TIMEOUT_MS = 10_000
+
+export type FinishedScreenshot = { png: Uint8Array; copied: boolean }
 
 function createOverlayWindow({ display }: FrozenDisplay): BrowserWindow {
   const mac = process.platform === 'darwin'
@@ -103,15 +106,17 @@ function closeOverlays(windows: readonly BrowserWindow[]): void {
   }
 }
 
-/** Shows each frozen display over the real one until the user finishes (its PNG) or cancels (null). */
+/** Shows each frozen display over the real one until the user finishes or cancels (null). */
 export function pickFromFrozenDisplays(
   frozen: readonly FrozenDisplay[],
   signal: AbortSignal
-): Promise<Uint8Array | null> {
+): Promise<FinishedScreenshot | null> {
   const windows: BrowserWindow[] = []
   const cursorDisplayId = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).id
-  let settle: (settled: { png: Uint8Array | null } | { error: Error }) => void = () => {}
-  const cancel = (): void => settle({ png: null })
+  let settle: (
+    settled: { finished: FinishedScreenshot | null } | { error: Error }
+  ) => void = () => {}
+  const cancel = (): void => settle({ finished: null })
   const onMetricsChanged = (_event: unknown, _display: unknown, changed: string[]): void => {
     if (changed.some((metric) => metric !== 'workArea')) {
       cancel()
@@ -149,11 +154,14 @@ export function pickFromFrozenDisplays(
       }
       window.focus()
     })
-    on(SCREENSHOT_OVERLAY_FINISH_CHANNEL, (png) =>
-      settle(
-        png instanceof Uint8Array ? { png } : { error: new Error('Screenshot page sent no image') }
-      )
-    )
+    on(SCREENSHOT_OVERLAY_FINISH_CHANNEL, (png) => {
+      if (!(png instanceof Uint8Array)) {
+        settle({ error: new Error('Screenshot page sent no image') })
+        return
+      }
+      // Copied before closing, so a paste right after it can't get the old clipboard.
+      void copyScreenshot(png).then((copied) => settle({ finished: { png, copied } }))
+    })
     on(SCREENSHOT_OVERLAY_CANCEL_CHANNEL, cancel)
     window.on('closed', cancel)
     contents.on('render-process-gone', () =>
@@ -161,7 +169,7 @@ export function pickFromFrozenDisplays(
     )
   }
 
-  return new Promise<Uint8Array | null>((resolve, reject) => {
+  return new Promise<FinishedScreenshot | null>((resolve, reject) => {
     let timer: ReturnType<typeof setTimeout> | undefined
     settle = (settled) => {
       settle = () => {}
@@ -174,7 +182,7 @@ export function pickFromFrozenDisplays(
       if ('error' in settled) {
         reject(settled.error)
       } else {
-        resolve(settled.png)
+        resolve(settled.finished)
       }
     }
     if (signal.aborted) {

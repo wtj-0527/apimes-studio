@@ -36482,6 +36482,7 @@
     "shortcutInvalid": "Bu kısayol APIMes Studio dışında çalışamaz. Başka bir tane seçin.",
     "shortcutUnavailable": "Bu masaüstü oturumunda ekran görüntüleri kullanılamaz.",
     "copied": "Ekran görüntüsü panoya kopyalandı. Eklenecek açık bir sohbet yoktu.",
+    "copyFailed": "Ekran görüntüsü kopyalanamadı. Yeniden deneyin.",
     "permissionNeeded": "Sistem Ayarları > Gizlilik ve Güvenlik > Ekran Kaydı bölümünde APIMes Studio’ya izin verin, ardından ekran görüntüsü almak için uygulamayı yeniden açın.",
     "unsupported": "Ekran görüntüleri Wayland’de kullanılamaz. Kullanmak için X11 oturumuyla giriş yapın.",
     "failed": "Ekran görüntüsü alınamadı. Yeniden deneyin."
