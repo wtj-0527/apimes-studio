@@ -58,8 +58,9 @@ export function registerApimesHandlers(store: Store): void {
       return status
     })
     lazy.handle('apimes:disconnect', async () => {
-      await cloud.unlinkApimesCloudAccount(mainProcessState.core.orcaAccount)
-      return service.signOutApimes(store)
+      const { orcaAccount } = mainProcessState.core
+      await (orcaAccount ? orcaAccount.signOut() : service.takeApimesDeviceKey(store))
+      return service.apimesStatus(store.getSettings())
     })
     lazy.handle('apimes:getUsage', () => service.readApimesUsage(store))
     lazy.handle('apimes:setUnifiedSeat', async (_event, orderNo: unknown, enabled: unknown) => {

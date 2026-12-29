@@ -31,7 +31,7 @@ describe('APIMes key session', () => {
     expect(url).toBe('https://cloud.apimes.com/v1/desktop/auth/key-session')
     expect(init?.headers).toMatchObject({ authorization: 'Bearer sk-device' })
     expect(init?.redirect).toBe('error')
-    expect(JSON.parse(String(init?.body))).toEqual({ localProfileId: 'p1' })
+    expect(JSON.parse(String(init?.body))).toMatchObject({ localProfileId: 'p1' })
   })
 
   it('reports the server refusal (a key that is not a device key)', async () => {

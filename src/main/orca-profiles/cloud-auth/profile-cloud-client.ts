@@ -18,6 +18,7 @@ import type { OrcaCloudSessionExchangeResponse } from '../cloud-session/profile-
 import { readWakeToken, wakeTokenRequest } from './profile-cloud-refresh-wake-token'
 import { OrcaCloudRequestError } from './profile-cloud-request-error'
 
+import { apimesDeviceLabel } from '../../apimes/apimes/apimes-device-label'
 import { readCloudErrorCode } from './cloud-error-code'
 import { isPlainRecord } from '#shared/validation/plain-record'
 
@@ -227,6 +228,7 @@ export async function exchangeOrcaCloudAuthCode(
       redirectUri: args.redirectUri,
       state: args.state,
       localProfileId: args.localProfileId,
+      device: await apimesDeviceLabel(),
       ...wakeTokenRequest(args.machineId)
     })
   )
@@ -272,7 +274,11 @@ export async function refreshOrcaCloudSession(
   return normalizeSessionResponse(
     await postJson(
       config.refreshEndpoint,
-      { refreshToken: session.refreshToken, ...wakeTokenRequest(machineId) },
+      {
+        refreshToken: session.refreshToken,
+        device: await apimesDeviceLabel(),
+        ...wakeTokenRequest(machineId)
+      },
       { timeoutMs: CLOUD_REFRESH_TIMEOUT_MS }
     ),
     session.capabilities
@@ -312,8 +318,8 @@ export async function selectOrcaCloudOrg(
 }
 
 export async function revokeOrcaCloudSession(
-  config: OrcaCloudAuthConfig,
-  session: OrcaCloudSession
+  config: Pick<OrcaCloudAuthConfig, 'logoutEndpoint'>,
+  session: Pick<OrcaCloudSession, 'accessToken' | 'refreshToken'>
 ): Promise<void> {
   await postJson(
     config.logoutEndpoint,

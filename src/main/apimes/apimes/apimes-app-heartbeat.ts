@@ -10,6 +10,7 @@
 
 import { desktopStats, type DesktopStats } from '../desktop-remote/desktop-stats'
 import { phoneStats, type PhoneStats } from '../p2p/phone-stats'
+import { isPlainRecord } from '#shared/validation/plain-record'
 import {
   parseUpdateRequired,
   type ApimesUpdateRequired
@@ -48,6 +49,8 @@ export type HeartbeatDeps = {
   schedule: (run: () => void, ms: number) => () => void
   /** Called after every successful beat: what APIMes requires now (null = nothing). */
   onUpdateRequired?: (required: ApimesUpdateRequired | null) => void
+  /** APIMes deleted the key this beat was sent with. */
+  onDeviceSignedOut?: (key: string) => void
 }
 
 const TRUTHY = new Set(['1', 'true', 'yes'])
@@ -151,6 +154,9 @@ export function startApimesAppHeartbeat(deps: HeartbeatDeps): () => void {
         interval = nextBeatMs(answer.body)
         backoff = 0
         deps.onUpdateRequired?.(parseUpdateRequired(answer.body))
+        if (key && isPlainRecord(answer.body) && answer.body.device_signed_out === true) {
+          deps.onDeviceSignedOut?.(key)
+        }
         next(interval)
         return
       }

@@ -2,6 +2,7 @@
 // Studio cloud account (artifact sharing, skill sharing, phone relay). APIMes opens the cloud session
 // for this device's own APIMes key (POST /v1/desktop/auth/key-session), so no second browser
 // trip is needed; the session is then committed exactly like a browser sign-in's.
+import { errorMessage } from '#shared/errors/error-message'
 import type { ConnectCurrentOrcaProfileResult } from '../../../shared/orca-profiles/orca-profiles'
 import type { OrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import {
@@ -15,7 +16,11 @@ import {
   type CloudSessionCommitGuards
 } from '../../orca-profiles/cloud-session/profile-cloud-session-commit'
 import type { OrcaCloudSessionExchangeResponse } from '../../orca-profiles/cloud-session/profile-cloud-session-exchange'
+import { apimesDeviceLabel } from './apimes-device-label'
 import { ensureActiveOrcaProfile } from '../../apimes-profiles/profile-index-store'
+
+/** APIMes deleted this key: removed from My devices, or ended by a new password. */
+export const DEVICE_SIGNED_OUT = 'device_signed_out'
 
 const KEY_SESSION_TIMEOUT_MS = 30_000
 
@@ -33,7 +38,7 @@ export async function exchangeApimesKeySession(
   const response = await fetchImpl(apimesKeySessionEndpoint(config), {
     method: 'POST',
     headers: { authorization: `Bearer ${apimesKey}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ localProfileId }),
+    body: JSON.stringify({ localProfileId, device: await apimesDeviceLabel() }),
     // Redirects could carry the key elsewhere.
     redirect: 'error',
     signal: AbortSignal.timeout(KEY_SESSION_TIMEOUT_MS)
@@ -63,10 +68,12 @@ export async function signInCurrentOrcaProfileWithApimesKey(
   try {
     exchange = await exchangeApimesKeySession(config, apimesKey, active.profile.id, fetchImpl)
   } catch (error) {
+    const signedOut =
+      error instanceof OrcaCloudRequestError && error.errorCode === DEVICE_SIGNED_OUT
     return {
       status: 'failed',
       auth: auth(),
-      error: error instanceof Error ? error.message : String(error)
+      error: signedOut ? DEVICE_SIGNED_OUT : errorMessage(error)
     }
   }
   const outcome = await commitExchangedCloudSession({

@@ -1,6 +1,7 @@
 // APIMes fork layer: wires the APIMes app heartbeat (apimes-app-heartbeat.ts) to Electron.
 import { app, net } from 'electron'
 import { apimesBaseUrl } from '../../../shared/apimes/apimes/apimes-agent-routing'
+import { mainProcessState } from '../../startup/main-process-state'
 import type { Store } from '../../persistence/loading-store/store'
 import { currentApimesKey } from './apimes-cloud-account'
 import { currentDeviceOs } from './apimes-device-os'
@@ -49,6 +50,13 @@ async function post(url: string, body: string, headers: Record<string, string>) 
   return { status: response.status, body: parsed }
 }
 
+async function deviceSignedOut(key: string): Promise<void> {
+  const account = mainProcessState.core.orcaAccount
+  await account?.deviceSignedOut(key)
+  // Asks whether the cloud sign-in ended with it.
+  await account?.refreshAuth({ notifyUnchanged: false })
+}
+
 /** Starts the heartbeat unless disabled; returns a stop function. */
 export function startApimesStoreHeartbeat(store: Store): () => void {
   if (heartbeatDisabled(process.env, app.isPackaged)) {
@@ -61,6 +69,7 @@ export function startApimesStoreHeartbeat(store: Store): () => void {
     info,
     post,
     onUpdateRequired: setUpdateRequired,
+    onDeviceSignedOut: (key) => void deviceSignedOut(key),
     schedule: (run, ms) => {
       const timer = setTimeout(run, ms)
       timer.unref?.()

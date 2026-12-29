@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { BookOpen, ChevronDown, CircleUserRound, Files, Smartphone } from 'lucide-react'
+import { signInToAccount } from '@/components/provider-accounts/sign-in-to-account'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Button } from '../ui/button'
@@ -62,6 +63,12 @@ export function UnexpectedSignoutCardBody({
           </div>
 
           <p className="text-sm text-muted-foreground">
+            {t(
+              'apimes.account.signedOutReason',
+              'APIMes ended the sign-in on this computer, for example because it was removed from My devices on the website or the password was changed.'
+            )}
+          </p>
+          <p className="text-sm break-words text-muted-foreground">
             {email
               ? t(
                   'auto.components.UnexpectedSignoutCard.7b4d9e1f2a',
@@ -117,7 +124,13 @@ export function UnexpectedSignoutCardBody({
           </Collapsible>
 
           <div className="mt-0.5 flex gap-2">
-            <OrcaSignInButton variant="default" size="sm" className="flex-1" disabled={!canConnect}>
+            <OrcaSignInButton
+              variant="default"
+              size="sm"
+              className="flex-1"
+              disabled={!canConnect}
+              connect={signInToAccount}
+            >
               {t('auto.components.UnexpectedSignoutCard.c5b3e8a17d', 'Sign in to Orca')}
             </OrcaSignInButton>
           </div>

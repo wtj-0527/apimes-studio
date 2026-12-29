@@ -7,6 +7,14 @@ import { mainProcessState as state } from './main-process-state'
 import { redeclarePairedDesktopAccounts } from '../runtime/environments/connections/runtime-environment-request-connections'
 import { broadcastOrcaProfileAuthStatusChanged } from '../ipc/profiles/orca-profile-auth-status-broadcast'
 import { scheduleTeamPolicyRefresh } from '../orca-profiles/cloud-auth/team-policy-refresh'
+import {
+  currentApimesKey,
+  ENDED_SESSION_RETRY_MS,
+  linkApimesCloudAccount
+} from '../apimes/apimes/apimes-cloud-account'
+import { settleOwedSignOuts } from '../orca-profiles/cloud-auth/owed-sign-outs'
+import { onOrcaCloudSessionInvalidated } from '../orca-profiles/cloud-session/profile-cloud-session-invalidation'
+import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { setConnectorAccountRefresh } from '../connector-cloud/connector-account-refresh'
 import { demandBotSubsystemsIfSignedIn } from '../core-desktop/bot-subsystems-demand'
 
@@ -19,7 +27,20 @@ export function createDesktopOrcaAccountService(
       bots: () => state.core.runtime?.bots ?? null,
       profileId: () => state.activeOrcaProfile?.profile.id ?? null
     }),
+    deviceKey: {
+      take: async () => {
+        const { takeApimesDeviceKey } = await import('../apimes/apimes/apimes-service')
+        return state.store && takeApimesDeviceKey(state.store)
+      },
+      forget: async (key) => {
+        const { forgetApimesDeviceKey } = await import('../apimes/apimes/apimes-service')
+        if (state.store) {
+          forgetApimesDeviceKey(state.store, key)
+        }
+      }
+    },
     hooks: {
+      onDeviceKeyForgotten: broadcastOrcaProfileAuthStatusChanged,
       onAuthMutation: () => {
         // An auth change retries relay installation after launch-time failure.
         state.core.relayHost?.accountChanged()
@@ -54,10 +75,23 @@ export function createDesktopOrcaAccountService(
   const stopTeam = scheduleTeamPolicyRefresh(account)
   const peers = watchPeerPlan(account)
   powerMonitor.on('resume', peers.resume)
+  const settle = (): void => void settleOwedSignOuts(getProfileUserDataPath())
+  settle()
+  powerMonitor.on('resume', settle)
+  // The device key either opens a new session or turns out to be signed out as well.
+  const stopEnded = onOrcaCloudSessionInvalidated(() => {
+    if (state.store) {
+      void linkApimesCloudAccount(account, currentApimesKey(state.store), {
+        retryMs: ENDED_SESSION_RETRY_MS
+      })
+    }
+  })
   state.core.stopTeamPolicyRefresh = () => {
     stopTeam()
+    stopEnded()
     peers.stop()
     powerMonitor.off('resume', peers.resume)
+    powerMonitor.off('resume', settle)
   }
   return account
 }

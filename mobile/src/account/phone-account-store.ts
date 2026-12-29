@@ -46,7 +46,9 @@ const PhoneAccountRecord = lazyZodSchema(() =>
     /** Refresh tokens of sign-ins that ended here and that the service has not heard of yet. */
     ended: z.array(z.string()),
     /** The phone lost what it had stored, so having no session says nothing about a sign-out. */
-    lost: z.literal(true).optional()
+    lost: z.literal(true).optional(),
+    /** The service ended the last sign-in, and the person has not been told so yet. */
+    endedByService: z.literal(true).optional()
   })
 )
 type PhoneAccountRecord = z.infer<typeof PhoneAccountRecord>
@@ -72,7 +74,13 @@ async function read(): Promise<PhoneAccountRecord> {
 }
 
 async function write(record: PhoneAccountRecord): Promise<void> {
-  if (record.session || record.attempt || record.ended.length > 0 || record.lost) {
+  if (
+    record.session ||
+    record.attempt ||
+    record.ended.length > 0 ||
+    record.lost ||
+    record.endedByService
+  ) {
     await writePairingKeychainItem(KEYCHAIN_KEY, JSON.stringify(record))
     // Last: set before a write that fails, it would bring back what an earlier install left there.
     await AsyncStorage.setItem(IN_USE_KEY, '1')
@@ -122,7 +130,8 @@ export class PhoneAccountStore {
   /** Counts at once, stored or not: a sign-out holds on a phone that can't write. Rejects if it can't. */
   change(change: Partial<PhoneAccountRecord>): Promise<void> {
     // Only a new sign-in or a sign-out settles what was lost.
-    const next = { ...this.current, ...change, ...('session' in change && { lost: undefined }) }
+    const settled = 'session' in change && { lost: undefined, endedByService: undefined }
+    const next = { ...this.current, ...settled, ...change }
     this.record = next
     const written = this.writes.then(async () => {
       await write(next)

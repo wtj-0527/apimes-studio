@@ -117,6 +117,11 @@ function useApimesUsageSnapshot() {
   const [isRefreshing, setRefreshing] = useState(false)
   const refreshRef = useRef<(trigger: Trigger) => void>(() => {})
   useEffect(() => installUsagePolling(refreshRef, setSnapshot, setRefreshing), [])
+  // Signing the account out takes the key too; every account change reloads this status.
+  const authStatus = useAppStoreKey('orcaProfileAuthStatus')
+  useEffect(() => {
+    refreshRef.current('poll')
+  }, [authStatus])
   const refresh = useCallback(() => refreshRef.current('refresh'), [])
   const changed = useCallback(() => refreshRef.current('changed'), [])
   return { ...snapshot, refresh, changed, isRefreshing }

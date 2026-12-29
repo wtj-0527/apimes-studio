@@ -7,6 +7,17 @@ import {
   isPlaceholderMobileDeviceLabel
 } from '../../../src/shared/remote-runtime/pairing/mobile-device-label'
 
+/** Like `iOS 26.1` or `Android 16`. */
+export function phoneOs(): string {
+  const { OS, constants, Version } = Platform
+  if (OS !== 'android') {
+    return OS === 'ios' ? `iOS ${Version ?? ''}`.trim() : ''
+  }
+  // Android's own Version is the API level.
+  const release = constants && 'Release' in constants ? constants.Release : ''
+  return `Android ${typeof release === 'string' ? release : ''}`.trim()
+}
+
 export function resolveMobileDeviceLabel(): string {
   const constantName = typeof Constants?.deviceName === 'string' ? Constants.deviceName.trim() : ''
   if (constantName && !isGenericMobileDeviceLabel(constantName)) {

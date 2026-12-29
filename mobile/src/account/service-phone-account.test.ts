@@ -54,6 +54,7 @@ const service = {
   beforeRefreshAnswer: async (): Promise<void> => {},
   beforeSessionAnswer: async (): Promise<void> => {},
   signOutAnswer: () => Response.json({ ok: true }),
+  seenRefusal: () => refused('invalid_token'),
   deletionAnswer: async (_init?: RequestInit): Promise<Response> => refused('invalid_token')
 }
 
@@ -74,7 +75,7 @@ const refused = (error: string, status = 401) => Response.json({ error }, { stat
 async function answer(url: string, init?: RequestInit): Promise<Response> {
   const route = new URL(url).pathname
   expect(route).toMatch(
-    /^\/v1\/desktop\/(auth\/(clients\/apimes-studio-mobile|session|refresh|logout)|account\/deletion)$/
+    /^\/v1\/desktop\/(auth\/(clients\/apimes-studio-mobile|session|refresh|logout|seen)|account\/deletion)$/
   )
   const path = route.replace(/^\/v1\/desktop\/(auth\/)?/, '')
   expect(init?.redirect).toBe('error')
@@ -105,6 +106,11 @@ async function answer(url: string, init?: RequestInit): Promise<Response> {
     const next = issue()
     await service.beforeRefreshAnswer()
     return next
+  }
+  if (path === 'seen') {
+    const { authorization } = Object.fromEntries(new Headers(init?.headers))
+    const live = !service.ended && authorization === `Bearer access-${service.issued}`
+    return live ? Response.json({ ok: true }) : service.seenRefusal()
   }
   if (path === 'account/deletion') {
     return service.deletionAnswer(init)
@@ -324,6 +330,30 @@ it('stays signed in while the service cannot be reached, and ends only on its wo
   expect(await account.freshToken()).toEqual({ status: 'signed-out' })
   expect(account.heldSession()).toBeNull()
   expect(await settled(account)).toBe('signed out')
+})
+
+it('signs out at the next start once removed from elsewhere, and says so until dismissed', async () => {
+  await signedInApp()
+  vi.setSystemTime(Date.now() + 2 * 60_000)
+  // A service from before the route existed says nothing about the sign-in.
+  Object.assign(service, { ended: true, seenRefusal: () => new Response('', { status: 404 }) })
+  const kept = await startApp()
+  await vi.waitFor(() => expect(requests).toContain('seen'))
+  expect(await settled(kept)).toBe('alex@example.com')
+  expect(requestsTo('refresh')).toBe(0)
+
+  service.seenRefusal = () => refused('invalid_token')
+  const removed = await startApp()
+  await vi.waitFor(() => expect(removed.getState()).toMatchObject({ account: null }))
+  expect(removed.getState()).toMatchObject({ endedByService: true })
+  expect([...device.keychain.values()].join()).not.toContain('alex@example.com')
+
+  const again = await startApp()
+  expect(await settled(again)).toBe('signed out')
+  expect(again.getState()).toMatchObject({ endedByService: true })
+  again.dismissEnded()
+  expect(again.getState()).toMatchObject({ endedByService: false })
+  await vi.waitFor(() => expect(device.keychain.size).toBe(0))
 })
 
 it('does not take an unreadable keychain for signed out', async () => {

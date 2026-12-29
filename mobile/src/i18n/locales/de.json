@@ -63,6 +63,11 @@
     "signedInAs": "Angemeldet als",
     "start": {
       "scan": "QR-Code scannen"
+    },
+    "endedByService": {
+      "title": "Dieses Smartphone wurde abgemeldet",
+      "message": "APIMes hat die Anmeldung beendet, zum Beispiel weil es auf der Website aus „Meine Geräte“ entfernt oder das Passwort geändert wurde.",
+      "signIn": "Erneut anmelden"
     }
   },
   "accounts": {

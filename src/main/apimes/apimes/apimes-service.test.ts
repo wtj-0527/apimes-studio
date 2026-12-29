@@ -55,7 +55,8 @@ import {
   disconnectApimes,
   pollApimesDeviceLogin,
   readApimesUsage,
-  signOutApimes,
+  forgetApimesDeviceKey,
+  takeApimesDeviceKey,
   startApimesDeviceLogin
 } from './apimes-service'
 import { apimesCodexExecRoute } from './apimes-codex-exec-route'
@@ -232,15 +233,14 @@ describe('APIMes service', () => {
     fetchMock.mockResolvedValueOnce(json(200, { api_key: 'sk-approved-0001' }))
     fetchMock.mockResolvedValueOnce(json(200, { data: [] }))
     await pollApimesDeviceLogin(store, 'dc', BASE)
-    fetchMock.mockResolvedValueOnce(json(200, { revoked: true }))
-    await signOutApimes(store, BASE)
+    takeApimesDeviceKey(store, BASE)
     const env = resolveTuiAgentLaunchEnv('cline', store.getSettings())
     for (const name of ['CLINE_PROVIDER', 'CLINE_API_KEY', 'CLINE_PROVIDER_SETTINGS_PATH']) {
       expect(env).not.toHaveProperty(name)
     }
+    await vi.waitFor(() => expect(dshOverlay.unroute).toHaveBeenCalledTimes(1))
     expect(clineFile.remove).toHaveBeenCalledTimes(1)
     expect(gooseFile.remove).toHaveBeenCalledTimes(1)
-    expect(dshOverlay.unroute).toHaveBeenCalledTimes(1)
   })
 
   it('surfaces APIMes error descriptions', async () => {
@@ -251,34 +251,30 @@ describe('APIMes service', () => {
     await expect(pollApimesDeviceLogin(store, 'dc', BASE)).rejects.toThrow('try later')
   })
 
-  it('signs out by revoking this device key at APIMes, then locally', async () => {
+  it('forgets the key at once, even when the models it asked for arrive after sign-out', async () => {
     const store = memoryStore(getDefaultSettings('/home/test'))
-    connectApimes(store, 'sk-device-00001234', BASE)
-    fetchMock.mockResolvedValueOnce(json(200, { revoked: true }))
-    expect(await signOutApimes(store, BASE)).toMatchObject({ connected: false, keyHint: null })
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    const [url, init] = fetchMock.mock.calls[0] ?? []
-    expect(url).toBe(`${BASE}/api/v1/public/tokenplan/device/revoke`)
-    expect(init).toMatchObject({
-      method: 'POST',
-      headers: { authorization: 'Bearer sk-device-00001234' }
+    const models = Promise.withResolvers<ReturnType<typeof json>>()
+    fetchMock.mockResolvedValueOnce(json(200, { api_key: 'sk-device-00001234' }))
+    fetchMock.mockReturnValueOnce(models.promise)
+    const signIn = pollApimesDeviceLogin(store, 'dc', BASE)
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+    expect(takeApimesDeviceKey(store, BASE)).toEqual({
+      revokeEndpoint: `${BASE}/api/v1/public/tokenplan/device/revoke`,
+      key: 'sk-device-00001234'
     })
-    expect(piModels.remove).toHaveBeenCalledTimes(1)
+    expect(takeApimesDeviceKey(store, BASE)).toBeNull()
+    models.resolve(json(200, { data: [{ id: 'claude-opus-5' }] }))
+    await signIn
+    expect(JSON.stringify(store.getSettings())).not.toContain('sk-device-00001234')
   })
 
-  it('still signs out locally when APIMes is unreachable or the key is not a device key', async () => {
+  it('keeps the key of a newer sign-in when an older one is reported signed out', () => {
     const store = memoryStore(getDefaultSettings('/home/test'))
-    connectApimes(store, 'sk-pasted-00001234', BASE)
-    fetchMock.mockResolvedValueOnce(json(404, { error: 'invalid_token' }))
-    expect((await signOutApimes(store, BASE)).connected).toBe(false)
-
-    connectApimes(store, 'sk-device-00001234', BASE)
-    fetchMock.mockRejectedValueOnce(new Error('offline'))
-    expect((await signOutApimes(store, BASE)).connected).toBe(false)
-
-    fetchMock.mockClear()
-    expect((await signOutApimes(store, BASE)).connected).toBe(false)
-    expect(fetchMock).not.toHaveBeenCalled()
+    connectApimes(store, 'sk-device-new')
+    forgetApimesDeviceKey(store, 'sk-device-old')
+    expect(apimesStatus(store.getSettings()).connected).toBe(true)
+    forgetApimesDeviceKey(store, 'sk-device-new')
+    expect(apimesStatus(store.getSettings()).connected).toBe(false)
   })
 
   it('tells the user to sign in again once the device was revoked', async () => {

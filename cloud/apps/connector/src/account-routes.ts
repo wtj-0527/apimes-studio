@@ -227,13 +227,13 @@ export function accountRoutes(context: Context) {
       if (method === 'DELETE') {
         return send(...computers.unregister(owner))
       }
-      return method === 'PUT' ? send(...(await computers.register(owner, await body(req)))) : send(404)
+      return method === 'PUT' ? send(...(await computers.register(owner, who.sessionId, await body(req)))) : send(404)
     }
     if (who.kind !== 'phone') {
       return send(403, { error: 'wrong_client' })
     }
     if (method === 'GET' && !path) {
-      return send(...computers.list(who.userId))
+      return send(...(await computers.list(who.userId)))
     }
     const computer = /^\/([A-Za-z0-9_-]{1,128})\/open$/.exec(path)?.[1]
     if (method === 'POST' && computer) {

@@ -2,6 +2,8 @@ import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
 import { setConnectorAccountRefresh } from '../connector-cloud/connector-account-refresh'
 import { botAccountSwitchBlocker } from '../bots/chats/bot-account-switch-blocker'
 import { OrcaAccountService } from '../orca-profiles/orca-account-service'
+import { settleOwedSignOuts } from '../orca-profiles/cloud-auth/owed-sign-outs'
+import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
 import { flushUnsavedCloudSessions } from '../orca-profiles/cloud-session/profile-cloud-session-owner'
 import { installOrcaServerSignIn, OrcaServerSignIn } from '../orca-profiles/orca-server-sign-in'
 import { GoogleConnect, installGoogleConnect } from '../google/google-connect'
@@ -79,6 +81,7 @@ export function installOrcadOrcaAccount(
       }
     }
   })
+  void settleOwedSignOuts(getProfileUserDataPath())
   setConnectorAccountRefresh(() => account.refreshAuth())
   registerCleanup(() => setConnectorAccountRefresh(null))
   const server = new OrcaServerSignIn({ account })

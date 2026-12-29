@@ -63,6 +63,11 @@
     "signedInAs": "Sesión iniciada como",
     "start": {
       "scan": "Escanear código QR"
+    },
+    "endedByService": {
+      "title": "Se cerró la sesión de este teléfono",
+      "message": "APIMes cerró la sesión, por ejemplo porque se quitó de «Mis dispositivos» en el sitio web o se cambió la contraseña.",
+      "signIn": "Volver a iniciar sesión"
     }
   },
   "accounts": {

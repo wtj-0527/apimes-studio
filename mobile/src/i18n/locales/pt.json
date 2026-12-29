@@ -63,6 +63,11 @@
     "signedInAs": "Conectado como",
     "start": {
       "scan": "Ler código QR"
+    },
+    "endedByService": {
+      "title": "Este telefone foi desconectado",
+      "message": "O APIMes encerrou a sessão, por exemplo porque ele foi removido de “Meus dispositivos” no site ou a senha foi alterada.",
+      "signIn": "Entrar novamente"
     }
   },
   "accounts": {

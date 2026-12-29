@@ -20,6 +20,7 @@ import type {
   HelpMenuController,
   SetupMilestones
 } from '@/components/sidebar/chrome/help-menu-controller'
+import { signInToAccount } from '@/components/provider-accounts/sign-in-to-account'
 import { refocusTriggerIfFocusLost } from './app-rail-menu-focus'
 import type { AppRailAccount } from './AppRailAccountMenu'
 
@@ -105,10 +106,7 @@ export function AppRailAccountMenuContent({
           </div>
         </div>
       ) : canSignIn ? (
-        <DropdownMenuItem
-          disabled={signingIn}
-          onSelect={() => void useAppStore.getState().connectCurrentOrcaProfile()}
-        >
+        <DropdownMenuItem disabled={signingIn} onSelect={() => void signInToAccount()}>
           {signingIn ? (
             <Loader2 className="size-3.5 animate-spin" />
           ) : (
