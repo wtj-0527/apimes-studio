@@ -196,38 +196,33 @@ function retryPr(event, repository, api) {
   report(`Requested ${plan.target} for PR #${prs[0].number}.`)
 }
 
-export function nextNotarizationHop(run, api) {
-  const hop = Number(/^Mac notarization hop (\d+)$/.exec(run.display_title)?.[1])
-  if (run.status !== 'completed' || run.conclusion !== 'failure' || !(hop < 72)) {
-    return
+// Runs beside staple: GitHub skips jobs that need an unassigned one, and sends no workflow_run event
+// for a check that another workflow dispatched.
+export function watchStaple(run, hop, connect = createApi, sleep = pause) {
+  // GitHub gives up on a Mac after about 15 minutes; 50 polls take about 25.
+  for (let poll = 0; poll < 50; poll++) {
+    const api = connect()
+    const history = jobHistory(run, api)
+    const jobs = latestJobs(history, run.run_attempt) ?? []
+    const staples = jobs.filter((job) => /^staple( |$)/.test(job.name))
+    if (staples.length && staples.every((job) => job.runner_name)) {
+      return
+    }
+    if (staples.length && staples.every((job) => job.status === 'completed')) {
+      const unpublished = !history.jobs.some(
+        (job) => /^promote-stapled( |$)/.test(job.name) && job.conclusion === 'success'
+      )
+      const capacity = staples.every(
+        (job) =>
+          job.conclusion === 'success' ||
+          (job.labels?.some((label) => /^macos-/i.test(label)) &&
+            unassigned(job, run.run_attempt, JSON.parse(api(`check-runs/${job.id}/annotations`))))
+      )
+      return unpublished && capacity ? latestHop(run, hop, api) : undefined
+    }
+    sleep(30_000)
   }
-  const history = jobHistory(run, api)
-  const jobs = latestJobs(history, run.run_attempt)
-  if (!jobs) {
-    return
-  }
-  const promotion = jobs.filter((job) => /^promote-stapled( |$)/.test(job.name))
-  const staples = jobs.filter((job) => /^staple( |$)/.test(job.name))
-  if (
-    !jobs.some((job) => job.name === 'notarize' && job.conclusion === 'success') ||
-    jobs.some((job) => job.name === 'continue-check' && job.conclusion !== 'skipped') ||
-    history.jobs.some(
-      (job) => /^promote-stapled( |$)/.test(job.name) && job.conclusion === 'success'
-    ) ||
-    !promotion.some((job) => job.run_attempt === run.run_attempt) ||
-    promotion.some((job) => job.conclusion !== 'skipped') ||
-    !staples.some((job) => job.conclusion === 'cancelled') ||
-    !staples.every(
-      (job) =>
-        job.conclusion === 'success' ||
-        (job.conclusion === 'cancelled' &&
-          job.labels?.some((label) => /^macos-/i.test(label)) &&
-          unassigned(job, run.run_attempt, JSON.parse(api(`check-runs/${job.id}/annotations`))))
-    )
-  ) {
-    return
-  }
-  return latestHop(run, hop, api)
+  throw new Error('No staple result. The scheduled check has to pick this build up.')
 }
 
 export function latestHop(run, hop, api) {
@@ -300,14 +295,17 @@ function dispatchNotarization(hop) {
   }
 }
 
-if (process.argv[2] === '--continue-notarization') {
+if (['--continue-notarization', '--watch-staple'].includes(process.argv[2])) {
   const run = {
     id: Number(process.env.GITHUB_RUN_ID),
     run_attempt: Number(process.env.GITHUB_RUN_ATTEMPT),
     status: 'in_progress',
     conclusion: null
   }
-  dispatchNotarization(latestHop(run, Number(process.env.HOP), api))
+  const hop = Number(process.env.HOP)
+  dispatchNotarization(
+    process.argv[2] === '--watch-staple' ? watchStaple(run, hop) : latestHop(run, hop, api)
+  )
 }
 
 if (process.argv[2] === '--retry') {
@@ -334,8 +332,6 @@ if (process.argv[2] === '--retry') {
         }
       }
     }
-  } else if (event.path === '.github/workflows/apimes-mac-notarize.yml') {
-    dispatchNotarization(nextNotarizationHop(event, api))
   } else if (event.event === 'pull_request') {
     if (candidate(event, repository)) {
       retryPr(event, repository, api)
