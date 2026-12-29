@@ -30,6 +30,7 @@ import { printableCloseReason } from './control-close-reason-text.js'
 import type { RelayAccountMeter, RelayAccountRefusal } from '../accounts/relay-account-meter.js'
 import { ControlRenewalBatch } from '../control-leases/control-renewal-batch.js'
 import { INVITE_BUSY, RelayStoreError, type RelayCredentialStore, type CredentialReservation } from '../credentials/credential-store.js'
+import { closeControlAfter, connectedAccountSessions, DRAINED, endSignedOutSessions, type HostSessionClose } from './host-session-close.js'
 import { HostCloseReasonMemory } from './host-close-reason-memory.js'
 import { MemoryResumeConfirmations } from '../credentials/memory-resume-confirmations.js'
 import { PhoneConnectionLog, type PhoneDatabaseCause } from '../observability/phone-connection-log.js'
@@ -191,22 +192,6 @@ function send(socket: WebSocket, type: string, message: object): void {
   socket.send(JSON.stringify({ type, ...message }))
 }
 
-// Whether `work` settled within `ms`; never rejects, and unref'd so it never holds exit.
-async function settledWithin(work: Promise<unknown>, ms: number): Promise<boolean> {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const elapsed = new Promise<false>((resolve) => {
-    timer = setTimeout(() => resolve(false), ms)
-    timer.unref?.()
-  })
-  const settled = await Promise.race([work.then(settledTrue, settledTrue), elapsed])
-  clearTimeout(timer)
-  return settled
-}
-
-function settledTrue(): true {
-  return true
-}
-
 function readControlFrame(
   socket: WebSocket,
   timeoutMs: number,
@@ -252,9 +237,6 @@ const preAuthEnded =
 // Hosts abandon connects after 15s; waiting much longer than that behind a
 // stalled predecessor only accumulates doomed sockets.
 const ACTIVATION_QUEUE_WAIT_MS = 30_000
-
-// Release before telling host to redial or it meets row_busy; 3s covers Asia control+phone serial releases (~1s each, c34/c35), then close anyway.
-export const DRAIN_RELEASE_BEFORE_CLOSE_MS = 3_000
 
 // Finite 6h grant bounds missed drains/passive rebalance while cutting activation traffic ~6×. JWT and silence checks stay independent; symmetric jitter disperses cohorts without changing mean rebind rate.
 export const CONTROL_LEASE_MS = 6 * 60 * 60 * 1000
@@ -2531,27 +2513,12 @@ export class HostSessionRegistry {
     void offerShareDevices(session, this.store, this.config, this.hostCapabilities.get(session.socket))
   }
 
-  /** The account sessions behind the connected computers, without repeats. */
   accountSessionIds(): string[] {
-    const ids = new Set<string>()
-    for (const { state, identity } of this.sessions.values()) {
-      if (state !== 'closed' && identity.sid) ids.add(identity.sid)
-    }
-    return [...ids]
+    return connectedAccountSessions(this.sessions.values())
   }
 
-  /** Ends the computers whose current token names one of these, with their phones. */
   closeEndedSessions(ended: ReadonlySet<string>): number {
-    let closed = 0
-    for (const session of [...this.sessions.values()]) {
-      if (session.state === 'closed' || !session.identity.sid || !ended.has(session.identity.sid)) continue
-      this.endSession(session, {
-        phone: [RELAY_CLOSE_CODE.PEER_DROPPED, 'host signed out'],
-        control: [RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL, 'account session ended']
-      })
-      closed++
-    }
-    return closed
+    return endSignedOutSessions(this.sessions.values(), ended, (session, how) => this.endSession(session, how))
   }
 
   private closeDrainedSession(session: HostSession, sendDrainFirst = false): void {
@@ -2571,17 +2538,11 @@ export class HostSessionRegistry {
         })
       )
     }
-    this.endSession(session, {
-      phone: [RELAY_CLOSE_CODE.DRAINING, 'relay draining'],
-      control: [RELAY_CLOSE_CODE.DRAINING, 'resolve configured director'],
-      sendDrainFirst
-    })
+    this.endSession(session, { ...DRAINED, sendDrainFirst })
   }
 
-  private endSession(
-    session: HostSession,
-    how: { phone: [number, string]; control: [number, string]; sendDrainFirst?: boolean }
-  ): void {
+  /** Ends the session with its phones, whoever asked. */
+  private endSession(session: HostSession, how: HostSessionClose): void {
     if (session.heartbeatTimer) clearInterval(session.heartbeatTimer)
     if (session.orphanTimer) clearTimeout(session.orphanTimer)
     if (session.regionalDrainTimer) clearTimeout(session.regionalDrainTimer)
@@ -2623,35 +2584,19 @@ export class HostSessionRegistry {
     if (controlRelease) {
       releases.push(controlRelease)
     }
-    const socket = session.socket
-    if (!socket) {
+    if (!session.socket) {
       return
     }
-    const close = (): void => {
-      if (how.sendDrainFirst && socket.readyState === socket.OPEN) {
-        send(socket, 'drain', { graceMs: 0, recovery: 'resolve-director' })
-      }
-      closeRelayWebSocket(socket, ...how.control)
-    }
-    if (releases.length === 0) {
-      close()
-      return
-    }
-    // Release before close triggers redial; queued splice releases land first too. Bound the wait so stuck releases still close.
-    const startedAt = this.now()
-    void settledWithin(Promise.all(releases), DRAIN_RELEASE_BEFORE_CLOSE_MS).then((settled) => {
-      if (!settled) {
-        console.warn(
-          JSON.stringify({
-            event: 'apimes_relay_host_drain_release_slow',
-            ...this.logIdentity(),
-            relayHostIdDigest: relayHostLogDigest(session.relayHostId),
-            waitedMs: this.now() - startedAt
-          })
-        )
-      }
-      close()
-    })
+    closeControlAfter(releases, session.socket, how, () => this.now(), (waitedMs) =>
+      console.warn(
+        JSON.stringify({
+          event: 'apimes_relay_host_drain_release_slow',
+          ...this.logIdentity(),
+          relayHostIdDigest: relayHostLogDigest(session.relayHostId),
+          waitedMs
+        })
+      )
+    )
   }
 
   private reassertRegionalDrain(session: HostSession): void {

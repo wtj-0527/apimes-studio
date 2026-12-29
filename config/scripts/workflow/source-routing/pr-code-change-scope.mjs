@@ -24,6 +24,7 @@ const DOCS_ONLY_PREFIXES = ['docs/', '.github/ISSUE_TEMPLATE/']
 
 export const PR_CHECK_JOBS = [
   'static_analysis',
+  'ratchets',
   'typecheck',
   'xterm_build',
   'test',
@@ -436,6 +437,8 @@ export function classifyPrJobs(
   // code quality hosts the main bundle build, so it must run whenever the build does.
   const mainBundle = forceAll || changedFiles.some(isMainBundleInput)
   jobs.static_analysis = jobs.static_analysis || mainBundle
+  // Some ratchets also read cloud/, which no other static check does.
+  jobs.ratchets = jobs.static_analysis || changedFiles.some((file) => file.startsWith('cloud/'))
   // Page-bundle gate must bypass desktop should_run or mobile-only diffs skip the very build they change.
   jobs.mobile_web_app = jobs.mobile_web_app || changesMobileWebApp(changedFiles)
   const mobileWebBuilder =
