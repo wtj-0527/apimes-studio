@@ -136,7 +136,7 @@ export function MobileNativeChatBotItemAskRow({
   const readMore = hasMore && open !== null
   const recommended = ready.findIndex((reply) => reply.recommended)
   const answers = offers
-    ? ready.toSorted((a, b) => Number(b.recommended) - Number(a.recommended))
+    ? [...ready].sort((a, b) => Number(b.recommended) - Number(a.recommended))
     : []
   // Only a question another of the bot's chats asked says where it is from.
   const fromChatLabel = chat

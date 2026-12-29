@@ -65,7 +65,7 @@ export function createCachedRangeReader(
   }
   const invokeWithSlot = (fn: () => Promise<Uint8Array>): Promise<Uint8Array> => {
     try {
-      return fn().finally(releaseSlot)
+      return fn().finally(() => releaseSlot())
     } catch (error: unknown) {
       releaseSlot()
       return Promise.reject(error)

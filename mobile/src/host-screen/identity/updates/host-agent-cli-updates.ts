@@ -238,7 +238,7 @@ export async function runHostAgentCliUpdate(
         { timeoutMs: 30_000, responseTimeoutMs: AGENT_CLI_UPDATE_RUN_TIMEOUT_MS }
       )
       .then((reply) => agentCliUpdateRun.interpret(reply))
-  ).finally(release)
+  ).finally(() => release())
   if (entries.get(hostId) !== entry) {
     dropActiveOwnRun(entry.events, agent, activeRun)
     return false

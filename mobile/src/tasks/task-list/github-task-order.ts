@@ -67,7 +67,7 @@ export function orderGitHubTasks(
     return ordered
   }
   // The first of those repos' last rows: the next page can add anything after it.
-  const [reached] = unfinished.map(([, rows]) => rows.toSorted(listOrder).at(-1)!).sort(listOrder)
+  const [reached] = unfinished.map(([, rows]) => [...rows].sort(listOrder).at(-1)!).sort(listOrder)
   return Number.isNaN(createdAt(reached!))
     ? ordered
     : ordered.filter((item) => listOrder(item, reached!) <= 0)

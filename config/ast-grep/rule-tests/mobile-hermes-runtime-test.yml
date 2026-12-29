@@ -1,0 +1,15 @@
+id: mobile-hermes-finally-callback
+valid:
+  - 'read().finally(() => release?.())'
+  - 'read().finally(async () => { await release() })'
+  - 'read().finally(function () { release() })'
+invalid:
+  - 'read().finally(release)'
+  - 'read().finally(slot.release)'
+---
+id: mobile-hermes-missing-method
+valid:
+  - '[...rows].sort(byDate)'
+invalid:
+  - 'rows.toSorted(byDate)'
+  - 'const all = await Array.fromAsync(rows)'

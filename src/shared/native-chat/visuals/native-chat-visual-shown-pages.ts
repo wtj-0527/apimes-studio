@@ -111,7 +111,7 @@ export function createNativeChatVisualShownPages<P extends { html: string; revis
         }
       }
       signal?.addEventListener('abort', leave, { once: true })
-      return read().finally(leave)
+      return read().finally(() => leave())
     },
     /** Read the page's images, reusing this or another page of the chat's earlier reads. */
     async inline(key: string, chat: string, page: P, call: NativeChatVisualImageCall) {

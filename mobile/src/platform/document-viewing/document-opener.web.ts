@@ -15,7 +15,7 @@ import {
   type DocumentOpenFault
 } from '../../diagnostics/document-open-fault'
 import type { BridgeRpcClient } from '../../mobile-web-shell/bridge/client-state/bridge-rpc-client-contract'
-import { readRuntimeStatusProbe } from '../../transport/connection/runtime-status-probe'
+import { lastKnownHostAppVersion } from '../../transport/connection/runtime-status-probe'
 import { documentOpenFailureCopy } from './document-open-failure-copy'
 import {
   DocumentHostOutdatedError,
@@ -127,7 +127,7 @@ function openFault(error: unknown, client: BridgeRpcClient): DocumentOpenFault |
     ...failedStep(error),
     at: Date.now(),
     app: session?.appVersion ?? null,
-    desktop: readRuntimeStatusProbe(client)?.appVersion ?? null,
+    desktop: lastKnownHostAppVersion(client),
     page: session?.buildId.slice(0, 8) ?? null
   })
 }
