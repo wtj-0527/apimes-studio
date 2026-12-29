@@ -19,10 +19,11 @@ export const SCREENSHOT_OVERLAY_CANCEL_CHANNEL = 'screenshot-overlay:cancel'
 export type ScreenshotFailure = 'permission-needed' | 'unsupported' | 'failed'
 
 export type ScreenshotResult =
-  | { status: 'captured'; png: Uint8Array }
+  /** `copied`: the clipboard has it too. */
+  | { status: 'captured'; png: Uint8Array; copied: boolean }
   | { status: 'cancelled' | 'busy' | ScreenshotFailure }
 
-export type ScreenshotNotice = 'copied' | ScreenshotFailure
+export type ScreenshotNotice = 'copied' | 'copy-failed' | ScreenshotFailure
 
 /** `taken`: another app or APIMes copy owns the chord. `invalid`: the OS can't watch for it. */
 export type ScreenshotShortcutStatus = 'active' | 'off' | 'taken' | 'invalid' | 'unavailable'

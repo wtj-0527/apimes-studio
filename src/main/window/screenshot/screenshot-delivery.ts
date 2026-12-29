@@ -13,7 +13,6 @@ import {
   fullAppWindows,
   isAppWindowRendererCrashed
 } from '../app-window-registry'
-import { writeClipboardPng } from '../clipboard/clipboard-formats'
 
 const SCREEN_RECORDING_SETTINGS_URL =
   'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'
@@ -66,6 +65,8 @@ function noticeText(notice: ScreenshotNotice): string {
         'screenshot.copied',
         'Screenshot copied to the clipboard. No chat was open to add it to.'
       )
+    case 'copy-failed':
+      return translateMain('screenshot.copyFailed', 'Couldn’t copy the screenshot. Try again.')
     case 'permission-needed':
       return translateMain(
         'screenshot.permissionNeeded',
@@ -82,8 +83,7 @@ function noticeText(notice: ScreenshotNotice): string {
 }
 
 /** In the app when it is in front, otherwise a system notification the user can see where they are. */
-export function showScreenshotNotice(notice: ScreenshotNotice): void {
-  const focused = focusedWindow()
+export function showScreenshotNotice(notice: ScreenshotNotice, focused = focusedWindow()): void {
   if (focused?.trust === 'full') {
     focused.window.webContents.send(SCREENSHOT_NOTICE_CHANNEL, notice)
     return
@@ -108,18 +108,26 @@ export function showScreenshotNotice(notice: ScreenshotNotice): void {
   notification.show()
 }
 
-/** Puts a shortcut capture in the most recently used open chat box, or on the clipboard when there is none. */
-export async function deliverScreenshot(png: Uint8Array): Promise<void> {
+/** Puts a shortcut capture in the most recently used open chat box, coming forward only if the user was in APIMes. */
+export async function deliverScreenshot(
+  { png, copied }: { png: Uint8Array; copied: boolean },
+  startedInApp: boolean
+): Promise<void> {
   const windows = fullAppWindows()
     .filter((entry) => !isAppWindowRendererCrashed(entry))
     .sort((a, b) => appWindowFocusRank(b) - appWindowFocusRank(a))
-  for (const { window } of windows) {
+  for (const entry of windows) {
+    const { window } = entry
     if (!window.isDestroyed() && (await offerScreenshot(window.webContents, png))) {
-      safelyFocusApp(app)
-      safelyRevealWindow(window)
+      if (startedInApp) {
+        safelyFocusApp(app)
+        safelyRevealWindow(window)
+      }
+      if (!copied) {
+        showScreenshotNotice('copy-failed', startedInApp ? entry : null)
+      }
       return
     }
   }
-  await writeClipboardPng(Buffer.from(png))
-  showScreenshotNotice('copied')
+  showScreenshotNotice(copied ? 'copied' : 'copy-failed')
 }

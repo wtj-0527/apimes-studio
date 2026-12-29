@@ -37127,6 +37127,7 @@
     "shortcutInvalid": "這個快速鍵無法在 APIMes Studio 之外使用，請換一個。",
     "shortcutUnavailable": "目前的桌面工作階段無法截圖。",
     "copied": "截圖已複製到剪貼簿。目前沒有開啟的聊天可以放入。",
+    "copyFailed": "截圖複製失敗，請再試一次。",
     "permissionNeeded": "請在「系統設定 > 隱私權與安全性 > 螢幕錄製」中允許 APIMes Studio，然後重新開啟 App 再截圖。",
     "unsupported": "Wayland 下無法截圖。請改用 X11 工作階段登入後再試。",
     "failed": "截圖失敗，請再試一次。"

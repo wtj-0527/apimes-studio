@@ -36747,6 +36747,7 @@
     "shortcutInvalid": "Dieses Tastenkürzel funktioniert außerhalb von APIMes Studio nicht. Wähle ein anderes.",
     "shortcutUnavailable": "Screenshots sind in dieser Desktop-Sitzung nicht verfügbar.",
     "copied": "Screenshot in die Zwischenablage kopiert. Es war kein Chat geöffnet, dem er hinzugefügt werden konnte.",
+    "copyFailed": "Der Screenshot konnte nicht kopiert werden. Versuche es erneut.",
     "permissionNeeded": "Erlaube APIMes Studio unter Systemeinstellungen > Datenschutz & Sicherheit > Bildschirmaufnahme und öffne die App dann erneut, um Screenshots aufzunehmen.",
     "unsupported": "Screenshots sind unter Wayland nicht verfügbar. Melde dich mit einer X11-Sitzung an, um sie zu verwenden.",
     "failed": "Der Screenshot konnte nicht aufgenommen werden. Versuche es erneut."

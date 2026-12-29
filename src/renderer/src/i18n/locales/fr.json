@@ -37406,6 +37406,7 @@
     "shortcutInvalid": "Ce raccourci ne peut pas fonctionner en dehors d’APIMes Studio. Choisissez-en un autre.",
     "shortcutUnavailable": "Les captures d’écran ne sont pas disponibles dans cette session de bureau.",
     "copied": "Capture copiée dans le presse-papiers. Aucune discussion n’était ouverte pour l’y ajouter.",
+    "copyFailed": "Impossible de copier la capture. Réessayez.",
     "permissionNeeded": "Autorisez APIMes Studio dans Réglages Système > Confidentialité et sécurité > Enregistrement de l’écran, puis rouvrez l’app pour faire des captures.",
     "unsupported": "Les captures d’écran ne sont pas disponibles sous Wayland. Ouvrez une session X11 pour les utiliser.",
     "failed": "Impossible de faire la capture d’écran. Réessayez."

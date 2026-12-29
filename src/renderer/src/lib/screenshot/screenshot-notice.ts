@@ -13,6 +13,9 @@ export function showScreenshotNotice(notice: ScreenshotNotice): void {
         )
       )
       return
+    case 'copy-failed':
+      toast.error(translate('screenshot.copyFailed', 'Couldn’t copy the screenshot. Try again.'))
+      return
     case 'permission-needed':
       toast.error(
         translate(
