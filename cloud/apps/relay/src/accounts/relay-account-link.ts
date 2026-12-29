@@ -13,7 +13,7 @@ export function startRelayAccountLink(
 ): () => void {
   endedSessions.start(
     api,
-    () => sessions.accountSessionIds(),
+    () => sessions.connectedAccounts(),
     (ended) => sessions.closeEndedSessions(ended)
   )
   const stopReport = startRelayAccountReport({

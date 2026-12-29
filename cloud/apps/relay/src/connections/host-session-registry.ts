@@ -30,7 +30,7 @@ import { printableCloseReason } from './control-close-reason-text.js'
 import type { RelayAccountMeter, RelayAccountRefusal } from '../accounts/relay-account-meter.js'
 import { ControlRenewalBatch } from '../control-leases/control-renewal-batch.js'
 import { INVITE_BUSY, RelayStoreError, type RelayCredentialStore, type CredentialReservation } from '../credentials/credential-store.js'
-import { closeControlAfter, connectedAccountSessions, DRAINED, endSignedOutSessions, type HostSessionClose } from './host-session-close.js'
+import { closeControlAfter, connectedAccounts, type ConnectedAccounts, DRAINED, endSignedOutSessions, type HostSessionClose } from './host-session-close.js'
 import { HostCloseReasonMemory } from './host-close-reason-memory.js'
 import { MemoryResumeConfirmations } from '../credentials/memory-resume-confirmations.js'
 import { PhoneConnectionLog, type PhoneDatabaseCause } from '../observability/phone-connection-log.js'
@@ -2513,8 +2513,8 @@ export class HostSessionRegistry {
     void offerShareDevices(session, this.store, this.config, this.hostCapabilities.get(session.socket))
   }
 
-  accountSessionIds(): string[] {
-    return connectedAccountSessions(this.sessions.values())
+  connectedAccounts(): ConnectedAccounts {
+    return connectedAccounts(this.sessions.values())
   }
 
   closeEndedSessions(ended: ReadonlySet<string>): number {
