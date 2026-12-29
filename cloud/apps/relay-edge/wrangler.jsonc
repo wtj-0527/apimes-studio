@@ -22,13 +22,17 @@
       { "name": "SPLICE_RELAY", "class_name": "SpliceRelay" },
       // Erasure index, one object per user (src/user-hosts.ts). A new class is a lifecycle change:
       // every deploy config needs this binding and the v3 migration, deployed on its own.
-      { "name": "USER_HOSTS", "class_name": "UserHosts" }
+      { "name": "USER_HOSTS", "class_name": "UserHosts" },
+      // Ends computers whose account session ended (src/session-watch.ts). Optional: a deploy
+      // config that wants it adds this binding, the v4 migration and RELAY_REPORT_URL/_SECRET.
+      { "name": "SESSION_WATCH", "class_name": "SessionWatch" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["HostRelay"] },
     { "tag": "v2", "new_sqlite_classes": ["SpliceRelay"] },
-    { "tag": "v3", "new_sqlite_classes": ["UserHosts"] }
+    { "tag": "v3", "new_sqlite_classes": ["UserHosts"] },
+    { "tag": "v4", "new_sqlite_classes": ["SessionWatch"] }
   ],
   // Local dev/tests only: Postgres on 127.0.0.1:55433 (see test/mvp.ts). Deployed environments
   // bind a real Hyperdrive config instead.

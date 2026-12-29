@@ -15,6 +15,7 @@ import { edgeConfig, type EdgeClaims, type EdgeConfig, type Env } from './env'
 import { edgeBackend, type CredentialReservation, type EdgeBackend } from './edge-backend'
 import { directorConfig } from './director-config'
 import { USER_INDEX_PENDING_KEY, type UserIndexPending } from './user-index'
+import { ENDED_SESSIONS_KEY, SESSION_WATCH_PENDING_KEY, SESSION_WATCH_RETRY_MS, longestUse, sessionWatch, type SessionWatchPending } from './session-watch'
 import { PERSISTED_JWKS_MAX_STALE_MS } from './jwks-persist'
 
 // Longer than one database operation can take (connect 2 s + query 5 s, edge-database.ts).
@@ -76,6 +77,8 @@ export type Session = {
   profileId: string
   organizationId: string
   orphanedAt: number | null
+  // The account session of the control last seated here (its latest token).
+  sessionId?: string
   // The host's own close reason ('signed-out'), echoed on later phone 4404s, like the cells.
   closeReason?: { reason: string; expiresAt: number }
 }
@@ -375,6 +378,10 @@ export abstract class HostRelayBase extends DurableObject<Env> {
       const indexRetryAt = (await this.ctx.storage.get<UserIndexPending>(USER_INDEX_PENDING_KEY))?.retryAt
       if (indexRetryAt !== undefined) { next = Math.min(next, indexRetryAt) }
     }
+    if (sessionWatch(this.env)) {
+      const watchRetryAt = (await this.ctx.storage.get<SessionWatchPending>(SESSION_WATCH_PENDING_KEY))?.retryAt
+      if (watchRetryAt !== undefined) { next = Math.min(next, watchRetryAt) }
+    }
     if (next === NO_DEADLINE) {
       await this.ctx.storage.deleteAlarm()
       return
@@ -383,6 +390,39 @@ export abstract class HostRelayBase extends DurableObject<Env> {
     if (current === null || current > next || current < Date.now()) {
       await this.ctx.storage.setAlarm(Math.max(next, Date.now() + 1))
     }
+  }
+
+  // ---------------- account sessions (session-watch.ts) ----------------
+
+  protected async watchSession(claims: EdgeClaims): Promise<void> {
+    if (!claims.sessionId) { return }
+    await this.registerSession({ sessionId: claims.sessionId, expiresAt: longestUse(claims), retryAt: 0 }, claims.relayHostId)
+  }
+
+  protected async flushSessionWatch(now: number): Promise<void> {
+    if (!sessionWatch(this.env)) { return }
+    const pending = await this.ctx.storage.get<SessionWatchPending>(SESSION_WATCH_PENDING_KEY)
+    if (!pending || pending.retryAt > now) { return }
+    const claims = this.activeControl()?.a.claims
+    if (claims?.sessionId !== pending.sessionId) { await this.ctx.storage.delete(SESSION_WATCH_PENDING_KEY) }
+    else { await this.registerSession(pending, claims.relayHostId) }
+  }
+
+  private async registerSession(wanted: SessionWatchPending, relayHostId: string): Promise<void> {
+    const watch = sessionWatch(this.env)
+    if (!watch) { return }
+    try {
+      await watch.watch(wanted.sessionId, relayHostId, wanted.expiresAt)
+      await this.ctx.storage.delete(SESSION_WATCH_PENDING_KEY)
+    } catch {
+      await this.ctx.storage.put<SessionWatchPending>(SESSION_WATCH_PENDING_KEY, { ...wanted, retryAt: Date.now() + SESSION_WATCH_RETRY_MS })
+    }
+  }
+
+  protected async hasEnded(sessionId: string | undefined): Promise<boolean> {
+    if (!sessionId || !sessionWatch(this.env)) { return false }
+    const ended = await this.ctx.storage.get<Record<string, number>>(ENDED_SESSIONS_KEY)
+    return (ended?.[sessionId] ?? 0) > Date.now()
   }
 
   // ---------------- helpers ----------------

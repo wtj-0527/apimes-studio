@@ -198,6 +198,7 @@ export abstract class HostRelayHandshake extends HostRelayBase {
       await this.ctx.storage.delete(LAST_CONTROL_CLOSE_KEY)
       metric(this.env, 'reconnect_gap', Math.round((now - last.goneAt) / 1000), String(last.code), [Math.round((last.closedAt - last.goneAt) / 1000)], a.clientKeepalive ? 'keepalive' : 'legacy', a.place)
     }
+    await this.watchSession(a.claims)
     await this.reschedule()
   }
 
@@ -219,6 +220,7 @@ export abstract class HostRelayHandshake extends HostRelayBase {
       userId: a.claims.userId,
       profileId: a.claims.profileId,
       organizationId: a.claims.organizationId,
+      ...(a.claims.sessionId ? { sessionId: a.claims.sessionId } : {}),
       orphanedAt: null
     })
     const reason = rebind ? 'control rebound' : 'replaced by a newer generation'

@@ -45,6 +45,7 @@ import { defaultIntakePerSec, type CellFlags } from './cell/control-flags/cell-f
 import { CellReserveBook } from './cell/reservations/cell-reserve-book.js'
 import type { DemoteRequest, ReserveRequest } from './cell/reservations/cell-reserve-contract.js'
 import { AssignmentLeaseShadow } from './assignment/assignment-lease-shadow.js'
+import { EndedSessions } from './accounts/ended-sessions.js'
 import { RelayAccountMeter } from './accounts/relay-account-meter.js'
 import { desktopRelay } from './desktop/desktop-relay.js'
 import { startRelayAccountReport } from './accounts/relay-account-report.js'
@@ -183,7 +184,12 @@ export function createRelayServer(
     maxPayload: 1024 * 1024
   })
   const relayJwks = createStaleIfErrorJWKSet(new URL(config.jwksUrl))
-  const verifyRelayToken = createRelayTokenVerifier(config, relayJwks)
+  const verifySignature = createRelayTokenVerifier(config, relayJwks)
+  const endedSessions = new EndedSessions(options.now)
+  const verifyRelayToken: typeof verifySignature = async (token) => {
+    const claims = await verifySignature(token)
+    return claims && !endedSessions.has(claims.sid) ? claims : null
+  }
   const readAppTokenSubject = createAppTokenSubjectReader(config, relayJwks)
   const store = new RelayCredentialStore(observedDatabase, options.now)
   // Bound once the poller below exists; without one, no poll ever reads as dead.
@@ -473,6 +479,11 @@ export function createRelayServer(
     sessions.setAccountMeter(accountMeter)
     store.setPairedPhoneLimit(() => accountMeter.deviceLimits(config.maxShareDevicesPerAccount))
     if (config.accountReport) {
+      endedSessions.start(
+        config.accountReport,
+        () => sessions.accountSessionIds(),
+        (ended) => sessions.closeEndedSessions(ended)
+      )
       stopAccountReport = startRelayAccountReport({
         cellId: config.cellId,
         url: config.accountReport.url,
@@ -1134,6 +1145,7 @@ export function createRelayServer(
     rehomeSwitch?.stop()
     edgeEvacuation?.stop()
     stopAccountReport?.()
+    endedSessions.stop()
     desktop?.stop()
   })
   const resumeAuditDropped = (): number => {

@@ -1,0 +1,117 @@
+import { z } from 'zod'
+
+type AccountApi = { url: string; secret: string }
+export const ENDED_SESSIONS_CHECK_MS = 20_000
+export const ENDED_SESSIONS_BATCH = 500
+const ASK_TIMEOUT_MS = 5_000
+// Outlives every relay token that names the session (15 min), so none of them connects again.
+export const ENDED_SESSION_KEEP_MS = 20 * 60_000
+const MAX_REMEMBERED = 50_000
+
+/** Which of these account sessions have ended. Rejects when APIMes could not say. */
+export async function askEndedSessions(
+  api: AccountApi,
+  sessionIds: readonly string[],
+  request: typeof fetch = fetch
+): Promise<string[]> {
+  const response = await request(new URL('./ended-sessions', api.url), {
+    method: 'POST',
+    redirect: 'manual',
+    headers: { authorization: `Bearer ${api.secret}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ sessionIds }),
+    signal: AbortSignal.timeout(ASK_TIMEOUT_MS)
+  })
+  if (response.status !== 200) {
+    await response.body?.cancel().catch(() => {})
+    throw new Error(`status ${response.status}`)
+  }
+  const { ended } = z.object({ ended: z.array(z.string()) }).parse(await response.json())
+  const asked = new Set(sessionIds)
+  return ended.filter((id) => asked.has(id))
+}
+
+/** Ends the connections of computers whose account session ended, and keeps their tokens out. */
+export class EndedSessions {
+  private readonly remembered = new Map<string, number>()
+  private timer: ReturnType<typeof setInterval> | null = null
+  private asking = false
+  private failing = false
+
+  constructor(private readonly now: () => number = Date.now) {}
+
+  has(sessionId: string | undefined): boolean {
+    return sessionId !== undefined && (this.remembered.get(sessionId) ?? 0) > this.now()
+  }
+
+  start(
+    api: AccountApi,
+    connected: () => string[],
+    close: (ended: ReadonlySet<string>) => number
+  ): void {
+    this.timer = setInterval(() => void this.check(api, connected, close), ENDED_SESSIONS_CHECK_MS)
+    this.timer.unref()
+  }
+
+  stop(): void {
+    if (this.timer) {
+      clearInterval(this.timer)
+    }
+    this.timer = null
+  }
+
+  private async check(
+    api: AccountApi,
+    connected: () => string[],
+    close: (ended: ReadonlySet<string>) => number
+  ): Promise<void> {
+    if (this.asking) {
+      return
+    }
+    this.asking = true
+    try {
+      const sessionIds = connected()
+      for (let i = 0; i < sessionIds.length; i += ENDED_SESSIONS_BATCH) {
+        const ended = await askEndedSessions(api, sessionIds.slice(i, i + ENDED_SESSIONS_BATCH))
+        this.remember(ended)
+        const closed = ended.length ? close(new Set(ended)) : 0
+        if (closed) {
+          console.warn(JSON.stringify({ event: 'apimes_relay_sessions_ended', closed }))
+        }
+      }
+      this.report(null)
+    } catch (error) {
+      // No answer ends nothing: the next round asks again, and tokens still expire on their own.
+      this.report(error)
+    } finally {
+      this.asking = false
+    }
+  }
+
+  private remember(ended: readonly string[]): void {
+    const now = this.now()
+    for (const [id, until] of this.remembered) {
+      if (until > now && this.remembered.size < MAX_REMEMBERED) {
+        break
+      }
+      this.remembered.delete(id)
+    }
+    for (const id of ended) {
+      this.remembered.delete(id)
+      this.remembered.set(id, now + ENDED_SESSION_KEEP_MS)
+    }
+  }
+
+  private report(error: unknown): void {
+    if (this.failing === (error !== null)) {
+      return
+    }
+    this.failing = error !== null
+    console.warn(
+      JSON.stringify({
+        event: 'apimes_relay_session_check',
+        ok: !this.failing,
+        ...(error instanceof Error ? { cause: /^status \d+$/.test(error.message) ? error.message : error.name } : {})
+      })
+    )
+  }
+}

@@ -125,6 +125,10 @@ export abstract class HostRelayControl extends HostRelayHandshake {
       return
     }
     const claims = verified.ok ? verified.claims : null
+    if (claims && (await this.hasEnded(claims.sessionId))) {
+      this.close(ws, RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL, 'account session ended')
+      return
+    }
     const same =
       claims &&
       claims.userId === current.claims.userId &&
@@ -148,7 +152,7 @@ export abstract class HostRelayControl extends HostRelayHandshake {
     if (extended) {
       current.claims = claims
       current.lastRefreshAt = Date.now()
-    }
+    } else if (claims.exp === current.claims.exp) { current.claims = claims }
     delete current.keysUnavailableAt
     // An unextended token keeps its spent hold (marked ended), so a later unjudged refresh cannot
     // hold the same exp again.
@@ -156,6 +160,11 @@ export abstract class HostRelayControl extends HostRelayHandshake {
     else if (current.authHeld) { current.authHeld.ended = true }
     metric(this.env, 'auth_refresh', 1, extended ? 'extended' : 'unchanged', [], '', current.place)
     this.attach(ws, current)
+    const session = await this.readSession()
+    if (session && session.generation === current.generation && session.sessionId !== current.claims.sessionId) {
+      await this.saveSession({ ...session, sessionId: current.claims.sessionId })
+    }
+    await this.watchSession(current.claims)
     await this.reschedule()
   }
 

@@ -11,6 +11,8 @@ const ClaimsSchema = z.object({
   purpose: z.literal('host-control'),
   // The account may share bots; absent when it may not, or from an older APIMes.
   shareDevices: z.literal(true).optional().catch(undefined),
+  // The account session this token was made for; absent from an older APIMes.
+  sid: z.string().min(1).max(64).optional().catch(undefined),
   exp: z.number().int().positive()
 })
 
