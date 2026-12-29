@@ -33,7 +33,11 @@ import type {
 } from '../../shared/orca-cloud-console'
 import type { OrcaCloudAuthConfig } from './cloud-auth/profile-cloud-auth-config'
 import { signInCurrentOrcaProfileWithCode } from './cloud-auth/profile-cloud-code-sign-in'
-import { signInCurrentOrcaProfileWithApimesKey } from '../apimes/apimes/apimes-cloud-sign-in'
+import {
+  DEVICE_SIGNED_OUT,
+  signInCurrentOrcaProfileWithApimesKey
+} from '../apimes/apimes/apimes-cloud-sign-in'
+import { isSignedOutKey, signedInAgain, type OwedDeviceKey } from './cloud-auth/owed-sign-outs'
 import type { OrcaCloudAuthorizationCode } from './cloud-auth/profile-cloud-pkce'
 import type {
   CloudAccountTransition,
@@ -49,6 +53,7 @@ export type OrcaAccountLifecycleHooks = {
   /** Before sign-out touches the network, so nothing keeps running as the old account. */
   onBeforeSignOut?: () => void
   onAfterSignOut?: () => void
+  onDeviceKeyForgotten?: () => void
 }
 
 export type OrcaAccountServicePorts = {
@@ -59,6 +64,15 @@ export type OrcaAccountServicePorts = {
   /** Links other features made under an account; while they exist, only that account may be
    * signed in. */
   accountBoundLinks?: AccountBoundLinks
+  /** The key this computer's agents use with the account; it goes with the sign-in. */
+  deviceKey?: AccountDeviceKey
+}
+
+export type AccountDeviceKey = {
+  /** Forgets the key here and answers how to end it on the server; null without one. */
+  take: () => Promise<OwedDeviceKey | null>
+  /** Forgets a key the service says was signed out, unless another took its place. */
+  forget: (key: string) => Promise<void>
 }
 
 export type AccountBoundLinks = {
@@ -77,6 +91,7 @@ export class OrcaAccountService {
   private readonly userDataPath: () => string
   private readonly hooks: OrcaAccountLifecycleHooks
   private readonly accountBoundLinks: AccountBoundLinks | undefined
+  private readonly deviceKey: AccountDeviceKey | undefined
   private readonly signOutListeners = new Set<() => void>()
 
   constructor(ports: OrcaAccountServicePorts) {
@@ -84,6 +99,7 @@ export class OrcaAccountService {
     this.userDataPath = ports.userDataPath ?? getProfileUserDataPath
     this.hooks = ports.hooks ?? {}
     this.accountBoundLinks = ports.accountBoundLinks
+    this.deviceKey = ports.deviceKey
   }
 
   /** Checked against the exchanged identity right before an account is committed. */
@@ -121,6 +137,7 @@ export class OrcaAccountService {
       this.mayCommit
     )
     if (result.status === 'connected') {
+      await signedInAgain(this.userDataPath())
       this.hooks.onAuthMutation?.()
       this.hooks.onSignedIn?.()
     } else if (result.status === 'failed') {
@@ -143,23 +160,32 @@ export class OrcaAccountService {
       mayCommit: this.mayCommit
     })
     if (result.status === 'connected') {
+      await signedInAgain(this.userDataPath())
       this.hooks.onAuthMutation?.()
       this.hooks.onSignedIn?.()
     }
     return result
   }
 
-  /** APIMes fork layer: signs in with the session this device's APIMes key opens (one APIMes sign-in). */
+  /** APIMes fork layer: signs in with the session this device's APIMes key opens (one APIMes sign-in).
+   *  A key that was signed out here stays so until the person gives it again (`signedInAgain`). */
   async signInWithApimesKey(
     config: OrcaCloudAuthConfig,
     apimesKey: string
   ): Promise<ConnectCurrentOrcaProfileResult> {
+    if (await isSignedOutKey(this.userDataPath(), apimesKey)) {
+      await this.deviceSignedOut(apimesKey)
+      return { status: 'failed', auth: this.getAuthStatus(), error: DEVICE_SIGNED_OUT }
+    }
     const result = await signInCurrentOrcaProfileWithApimesKey(
       this.userDataPath(),
       config,
       apimesKey,
       { mayCommit: this.mayCommit }
     )
+    if (result.status === 'failed' && result.error === DEVICE_SIGNED_OUT) {
+      await this.deviceSignedOut(apimesKey)
+    }
     if (result.status === 'connected') {
       this.hooks.onAuthMutation?.()
       this.hooks.onSignedIn?.()
@@ -227,6 +253,13 @@ export class OrcaAccountService {
     }
   }
 
+  /** The service said `key` was signed out, from the website for example. The cloud sign-in ends
+   *  only if the service says so of it too. */
+  async deviceSignedOut(key: string): Promise<void> {
+    await this.deviceKey?.forget(key)
+    this.hooks.onDeviceKeyForgotten?.()
+  }
+
   async signOut(args?: SignOutCurrentOrcaProfileArgs): Promise<SignOutCurrentOrcaProfileResult> {
     // Checked before anything stops or a pending sign-in is dropped: both may be the new account's.
     if (args) {
@@ -239,7 +272,13 @@ export class OrcaAccountService {
       listener()
     }
     this.hooks.onBeforeSignOut?.()
-    return signOutCurrentOrcaProfile(this.userDataPath()).finally(this.hooks.onAfterSignOut)
+    try {
+      // First, or the sign-in would come back with it.
+      const deviceKey = await this.deviceKey?.take()
+      return await signOutCurrentOrcaProfile(this.userDataPath(), deviceKey)
+    } finally {
+      this.hooks.onAfterSignOut?.()
+    }
   }
 }
 

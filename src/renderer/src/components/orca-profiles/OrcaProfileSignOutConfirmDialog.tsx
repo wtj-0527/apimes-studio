@@ -59,8 +59,8 @@ export function OrcaProfileSignOutConfirmDialog({
           </DialogTitle>
           <DialogDescription>
             {t(
-              'auto.components.orca.profiles.signout.confirm.description',
-              "Artifacts and Orca Relay will be unavailable until you sign in again. Your local projects and worktrees won't be affected."
+              'apimes.account.signOutDescription',
+              'Agents that use APIMes stop working on this computer, and sharing and phone connections end, until you sign in again. This computer leaves My devices. Your local projects, worktrees and chats stay.'
             )}
           </DialogDescription>
         </DialogHeader>

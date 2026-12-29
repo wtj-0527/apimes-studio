@@ -24,6 +24,15 @@
       "signedOut": "Oturumunuz kapatıldı. Bu telefonda yeniden oturum açın.",
       "failed": "O bilgisayara bağlanılamadı. Lütfen yeniden deneyin.",
       "computerOutdated": "O bilgisayarda eski bir APIMes Studio sürümü var. Orada güncelleyip yeniden deneyin."
+    },
+    "unsentSignOut": {
+      "title": "Yalnızca bu telefonda oturum kapatıldı",
+      "message": "APIMes oturumun kapatıldığını doğrulayamadı. Bu telefon web sitesindeki “Cihazlarım” listesinde hâlâ görünüyorsa oradan silin."
+    },
+    "endedByService": {
+      "title": "Bu telefonda oturum kapatıldı",
+      "message": "APIMes oturumu sonlandırdı; örneğin telefon web sitesinde “Cihazlarım” listesinden kaldırılmış ya da parola değiştirilmiş olabilir.",
+      "signIn": "Yeniden oturum aç"
     }
   },
   "accounts": {

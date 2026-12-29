@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { BookOpen, ChevronDown, CircleUserRound, Files, Smartphone } from 'lucide-react'
+import { signInToAccount } from '@/components/provider-accounts/sign-in-to-account'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Button } from '../ui/button'
@@ -29,10 +30,13 @@ function FeatureRow({
 }
 
 export function UnexpectedSignoutCardBody({
+  unsent = false,
   email,
   canConnect,
   onDismiss
 }: {
+  /** The person signed out here, and APIMes may not know. */
+  unsent?: boolean
   email: string | null
   canConnect: boolean
   onDismiss: () => void
@@ -57,71 +61,99 @@ export function UnexpectedSignoutCardBody({
           <div className="flex items-center gap-2">
             <CircleUserRound className="size-4 text-muted-foreground" />
             <h3 id="unexpected-signout-heading" className="text-sm font-semibold">
-              {t('auto.components.UnexpectedSignoutCard.9f2c1a4b7d', "You've been signed out")}
+              {unsent
+                ? t('apimes.account.unsentTitle', 'Signed out on this computer only')
+                : t('auto.components.UnexpectedSignoutCard.9f2c1a4b7d', "You've been signed out")}
             </h3>
           </div>
 
-          <p className="text-sm text-muted-foreground">
-            {email
-              ? t(
-                  'auto.components.UnexpectedSignoutCard.7b4d9e1f2a',
-                  'Sign in again as {{value0}} to restore Artifact sharing, Orca Relay, and skill sharing.',
-                  { value0: email }
-                )
-              : t(
-                  'auto.components.UnexpectedSignoutCard.5a1c8d3e6f',
-                  'Sign in again to restore Artifact sharing, Orca Relay, and skill sharing.'
+          {unsent ? (
+            <p className="text-sm text-muted-foreground">
+              {t(
+                'apimes.account.unsentMessage',
+                'APIMes could not confirm the sign-out. If this computer is still in My devices on the website, delete it there.'
+              )}
+            </p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  'apimes.account.signedOutReason',
+                  'APIMes ended the sign-in on this computer, for example because it was removed from My devices on the website or the password was changed.'
                 )}
-          </p>
+              </p>
+              <p className="text-sm break-words text-muted-foreground">
+                {email
+                  ? t(
+                      'auto.components.UnexpectedSignoutCard.7b4d9e1f2a',
+                      'Sign in again as {{value0}} to restore Artifact sharing, Orca Relay, and skill sharing.',
+                      { value0: email }
+                    )
+                  : t(
+                      'auto.components.UnexpectedSignoutCard.5a1c8d3e6f',
+                      'Sign in again to restore Artifact sharing, Orca Relay, and skill sharing.'
+                    )}
+              </p>
 
-          <Collapsible open={expanded} onOpenChange={setExpanded}>
-            <CollapsibleTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="w-fit gap-1 px-1 text-xs text-muted-foreground"
-                aria-expanded={expanded}
-              >
-                {t('auto.components.UnexpectedSignoutCard.1f6b2c9d4e', 'What you get back')}
-                <ChevronDown
-                  className={cn('size-3.5 transition-transform', expanded && 'rotate-180')}
-                />
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-3 pt-2.5">
-              <FeatureRow
-                icon={Files}
-                title={t('auto.components.UnexpectedSignoutCard.8d2e4f7a1b', 'Artifact sharing')}
-                description={t(
-                  'auto.components.UnexpectedSignoutCard.2c9a5b6e8d',
-                  'Publish HTML and Markdown files and manage every shared link from Orca.'
-                )}
-              />
-              <FeatureRow
-                icon={Smartphone}
-                title={t('auto.components.UnexpectedSignoutCard.6e3f1a9c5b', 'Orca Relay')}
-                description={t(
-                  'auto.components.UnexpectedSignoutCard.4b7d2e8f1a',
-                  'Connect your phone to this computer over cellular or any Wi-Fi network.'
-                )}
-              />
-              <FeatureRow
-                icon={BookOpen}
-                title={t('auto.components.UnexpectedSignoutCard.9a4c6b2d7e', 'Skill sharing')}
-                description={t(
-                  'auto.components.UnexpectedSignoutCard.3d8e5f1b9c',
-                  'Share skills behind an unlisted link and install them on any machine you use.'
-                )}
-              />
-            </CollapsibleContent>
-          </Collapsible>
+              <Collapsible open={expanded} onOpenChange={setExpanded}>
+                <CollapsibleTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-fit gap-1 px-1 text-xs text-muted-foreground"
+                    aria-expanded={expanded}
+                  >
+                    {t('auto.components.UnexpectedSignoutCard.1f6b2c9d4e', 'What you get back')}
+                    <ChevronDown
+                      className={cn('size-3.5 transition-transform', expanded && 'rotate-180')}
+                    />
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="space-y-3 pt-2.5">
+                  <FeatureRow
+                    icon={Files}
+                    title={t(
+                      'auto.components.UnexpectedSignoutCard.8d2e4f7a1b',
+                      'Artifact sharing'
+                    )}
+                    description={t(
+                      'auto.components.UnexpectedSignoutCard.2c9a5b6e8d',
+                      'Publish HTML and Markdown files and manage every shared link from Orca.'
+                    )}
+                  />
+                  <FeatureRow
+                    icon={Smartphone}
+                    title={t('auto.components.UnexpectedSignoutCard.6e3f1a9c5b', 'Orca Relay')}
+                    description={t(
+                      'auto.components.UnexpectedSignoutCard.4b7d2e8f1a',
+                      'Connect your phone to this computer over cellular or any Wi-Fi network.'
+                    )}
+                  />
+                  <FeatureRow
+                    icon={BookOpen}
+                    title={t('auto.components.UnexpectedSignoutCard.9a4c6b2d7e', 'Skill sharing')}
+                    description={t(
+                      'auto.components.UnexpectedSignoutCard.3d8e5f1b9c',
+                      'Share skills behind an unlisted link and install them on any machine you use.'
+                    )}
+                  />
+                </CollapsibleContent>
+              </Collapsible>
 
-          <div className="mt-0.5 flex gap-2">
-            <OrcaSignInButton variant="default" size="sm" className="flex-1" disabled={!canConnect}>
-              {t('auto.components.UnexpectedSignoutCard.c5b3e8a17d', 'Sign in to Orca')}
-            </OrcaSignInButton>
-          </div>
-          <OrcaSignInWaitNotice />
+              <div className="mt-0.5 flex gap-2">
+                <OrcaSignInButton
+                  variant="default"
+                  size="sm"
+                  className="flex-1"
+                  disabled={!canConnect}
+                  connect={signInToAccount}
+                >
+                  {t('auto.components.UnexpectedSignoutCard.c5b3e8a17d', 'Sign in to Orca')}
+                </OrcaSignInButton>
+              </div>
+              <OrcaSignInWaitNotice />
+            </>
+          )}
         </div>
       </Card>
     </div>

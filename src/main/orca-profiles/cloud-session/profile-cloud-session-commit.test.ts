@@ -13,7 +13,7 @@ import type * as ArtifactCloudCleanup from '../cloud-auth/profile-artifact-cloud
 const { client, cleanup } = vi.hoisted(() => ({
   client: {
     revokeOrcaCloudSession: vi.fn(
-      async (_config: unknown, _session: { refreshToken: string }) => {}
+      async (_config: unknown, _session: { refreshToken: string }) => true
     )
   },
   // Linking writes the profile index between these two cleanup steps.
@@ -154,7 +154,7 @@ describe('commitExchangedCloudSession', () => {
     installSealing({ kind: 'os-keychain' })
     client.revokeOrcaCloudSession.mockReset()
     left.mockReset()
-    client.revokeOrcaCloudSession.mockResolvedValue(undefined)
+    client.revokeOrcaCloudSession.mockResolvedValue(true)
     cleanup.failBeforeIndex = false
     cleanup.failAfterIndex = false
     profileId = ensureActiveOrcaProfile(userDataPath).profile.id
@@ -279,6 +279,8 @@ describe('commitExchangedCloudSession', () => {
     })
     expect(linkedUserId()).toBeUndefined()
     expect(storedRefreshToken()).toBeNull()
+    // Saved first, in case the app quits.
+    await vi.waitFor(() => expect(client.revokeOrcaCloudSession).toHaveBeenCalled())
     expect(await revokedTokens()).toEqual(['b-token'])
   })
 

@@ -10,16 +10,17 @@ import { errorMessage } from '../../../shared/errors/error-message'
 import { ensureActiveOrcaProfile } from '../../apimes-profiles/profile-index-store'
 import { getOrcaCloudAuthConfig, isOrcaCloudDevAuthEnabled } from './profile-cloud-auth-config'
 import {
-  invalidateCloudSessionChanges,
   readCloudSession,
   signInCloudSession,
   signOutCloudSession
 } from '../cloud-session/profile-cloud-session-owner'
+import { createOrcaCloudProfile, exchangeOrcaCloudAuthCode } from './profile-cloud-client'
 import {
-  createOrcaCloudProfile,
-  exchangeOrcaCloudAuthCode,
-  revokeOrcaCloudSession
-} from './profile-cloud-client'
+  oweSignOut,
+  settleOwedSignOuts,
+  unsentSignOutId,
+  type OwedDeviceKey
+} from './owed-sign-outs'
 import { cloudSignInFailure } from './profile-cloud-request-error'
 import { beginOrcaCloudPkceFlow, type OrcaCloudBrowserReturn } from './profile-cloud-pkce'
 import { orcaCloudCallbackOutcomeOf } from './profile-cloud-callback-page'
@@ -50,14 +51,16 @@ import {
 import * as connectAttempts from './profile-cloud-connect-attempts'
 import { loadOrCreateHostInstallationId } from '../../runtime/hosts/platform-probe/host-descriptor'
 
-function invalidateOutstandingCloudConnectAttempts(): number {
-  const epoch = connectAttempts.supersedeCloudConnectAttempts()
+function invalidateOutstandingCloudConnectAttempts(): void {
+  connectAttempts.supersedeCloudConnectAttempts()
   endOrcaCloudSignInProgress()
-  return epoch
 }
 
 export function getCurrentOrcaProfileAuthStatus(userDataPath: string): OrcaProfileAuthStatus {
-  return getOrcaProfileAuthStatusFromProfile(ensureActiveOrcaProfile(userDataPath), userDataPath)
+  const active = ensureActiveOrcaProfile(userDataPath)
+  const status = getOrcaProfileAuthStatusFromProfile(active, userDataPath)
+  const unsent = status.state === 'local' ? unsentSignOutId(userDataPath) : undefined
+  return unsent ? { ...status, unsentSignOutId: unsent } : status
 }
 
 export async function connectCurrentOrcaProfile(
@@ -160,29 +163,45 @@ export async function connectCurrentOrcaProfile(
   }
 }
 
+/** Signed out here before it returns; the service hears of it in the background. */
 export async function signOutCurrentOrcaProfile(
-  userDataPath: string
+  userDataPath: string,
+  deviceKey?: OwedDeviceKey | null
 ): Promise<SignOutCurrentOrcaProfileResult> {
   // Pending browser sign-ins must not relink after explicit sign-out.
-  const signOutEpoch = invalidateOutstandingCloudConnectAttempts()
+  invalidateOutstandingCloudConnectAttempts()
   const active = ensureActiveOrcaProfile(userDataPath)
   const configState = getOrcaCloudAuthConfig()
   const session = readCloudSession(active.profile.id, userDataPath)
-  // Fence before network I/O so in-flight refreshes cannot save after sign-out.
-  invalidateCloudSessionChanges(active.profile.id, userDataPath)
-  if (!isOrcaCloudDevAuthEnabled() && configState.configured && session.status === 'found') {
-    await leaveAccount(userDataPath, configState.config, active.profile.cloud, session.session)
-    await revokeOrcaCloudSession(configState.config, session.session).catch(() => undefined)
-  }
-  if (connectAttempts.cloudConnectLinkEpoch() > signOutEpoch) {
-    const current = ensureActiveOrcaProfile(userDataPath)
-    return {
-      status: 'signed-out',
-      auth: getCurrentOrcaProfileAuthStatus(userDataPath),
-      activeProfileId: current.index.activeProfileId,
-      profiles: current.index.profiles
-    }
-  }
+  const config = !isOrcaCloudDevAuthEnabled() && configState.configured ? configState.config : null
+  const ended = config && session.status === 'found' ? { config, session: session.session } : null
+  const unopened =
+    config !== null && (session.status === 'decrypt-failed' || session.status === 'unreadable')
+  // Saved before anything is cleared, so quitting now still ends it on the server.
+  await oweSignOut(
+    userDataPath,
+    {
+      ...(ended
+        ? {
+            session: {
+              logoutEndpoint: ended.config.logoutEndpoint,
+              accessToken: ended.session.accessToken,
+              refreshToken: ended.session.refreshToken
+            }
+          }
+        : {}),
+      ...(deviceKey ? { deviceKey } : {})
+    },
+    unopened
+  )
+  // Asked first: its token counts no more once the session ended.
+  void (
+    ended
+      ? leaveAccount(userDataPath, ended.config, active.profile.cloud, ended.session)
+      : Promise.resolve()
+  )
+    .catch(() => undefined)
+    .then(() => settleOwedSignOuts(userDataPath))
   signOutCloudSession(active.profile.id, userDataPath)
   const list = unlinkOrcaProfileFromCloud(active.profile.id, userDataPath)
   try {

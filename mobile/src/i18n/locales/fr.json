@@ -63,6 +63,15 @@
     "signedInAs": "Connecté en tant que",
     "start": {
       "scan": "Scanner le QR code"
+    },
+    "unsentSignOut": {
+      "title": "Déconnecté sur ce téléphone uniquement",
+      "message": "APIMes n’a pas pu confirmer la déconnexion. Si ce téléphone figure encore dans « Mes appareils » sur le site, supprimez-le."
+    },
+    "endedByService": {
+      "title": "Ce téléphone a été déconnecté",
+      "message": "APIMes a mis fin à la connexion, par exemple parce qu’il a été retiré de « Mes appareils » sur le site ou que le mot de passe a changé.",
+      "signIn": "Se reconnecter"
     }
   },
   "accounts": {

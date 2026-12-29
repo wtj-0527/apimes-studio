@@ -2,17 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { installFakeAppEnvironment } from '../../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
 import { setApimesUpstreamTestMode } from '../../../shared/branding/apimes-fork-mode'
 import type { OrcaProfileAuthState } from '../../../shared/orca-profiles/orca-profiles'
-import {
-  linkApimesCloudAccount,
-  resetApimesCloudAccountLinkForTests,
-  unlinkApimesCloudAccount
-} from './apimes-cloud-account'
+import { linkApimesCloudAccount, resetApimesCloudAccountLinkForTests } from './apimes-cloud-account'
 
 function account(state: OrcaProfileAuthState = 'local') {
   return {
     getAuthStatus: vi.fn(() => ({ state })),
-    signInWithApimesKey: vi.fn(async (): Promise<unknown> => ({ status: 'connected' })),
-    signOut: vi.fn(async () => ({ status: 'signed-out' }))
+    signInWithApimesKey: vi.fn(async (): Promise<unknown> => ({ status: 'connected' }))
   }
 }
 
@@ -55,14 +50,5 @@ describe('the cloud account follows the APIMes sign-in', () => {
     expect(a.signInWithApimesKey).toHaveBeenCalledTimes(2)
     await linkApimesCloudAccount(a, 'sk', { force: true, now: 1_000_000 + 11 * 60_000 })
     expect(a.signInWithApimesKey).toHaveBeenCalledTimes(3)
-  })
-
-  it('signs the cloud account out with APIMes', async () => {
-    const a = account('connected')
-    await unlinkApimesCloudAccount(a)
-    expect(a.signOut).toHaveBeenCalledTimes(1)
-    const local = account('local')
-    await unlinkApimesCloudAccount(local)
-    expect(local.signOut).not.toHaveBeenCalled()
   })
 })

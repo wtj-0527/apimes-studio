@@ -1,6 +1,6 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../../../src/shared/schema/lazy-zod-schema'
-import { resolveMobileDeviceLabel } from '../host-credentials/mobile-device-label'
+import { phoneOs, resolveMobileDeviceLabel } from '../host-credentials/mobile-device-label'
 import { encodeBase64Bytes } from '../transport/encryption/base64-byte-codec'
 import { generateKeyPair } from '../transport/encryption/e2ee'
 import type { PhoneSession, SignInAttempt } from './phone-account-store'
@@ -27,7 +27,15 @@ const Client = lazyZodSchema(() =>
     accountDeletion: z.boolean().optional().catch(undefined)
   })
 )
+const Refused = lazyZodSchema(() => z.object({ error: z.literal('invalid_token') }))
+const SignedOut = lazyZodSchema(() => z.object({ ok: z.literal(true) }))
+const Unknown = lazyZodSchema(() => z.object({ error: z.literal('unknown_refresh_token') }))
 const Ended = lazyZodSchema(() => z.object({ error: z.literal('invalid_refresh_token') }))
+
+/** How the account's device list shows this phone. */
+function thisPhone(): { name: string; os: string } {
+  return { name: resolveMobileDeviceLabel(), os: phoneOs() }
+}
 
 /** What the service offers phones besides signing in. */
 export type PhoneClient = { deletesAccounts: boolean }
@@ -94,7 +102,8 @@ export function signInService(serviceUrl: string) {
         redirectUri: SIGN_IN_RETURN_ADDRESS,
         localProfileId: PHONE_PROFILE_ID,
         phoneKey: phoneKey.publicKeyB64,
-        deviceName: resolveMobileDeviceLabel()
+        deviceName: resolveMobileDeviceLabel(),
+        device: thisPhone()
       })
       return readSession(answer, phoneKey) ?? (answer.status === null ? 'unreachable' : 'failed')
     },
@@ -104,20 +113,33 @@ export function signInService(serviceUrl: string) {
       refreshToken,
       phoneKey
     }: PhoneSession): Promise<PhoneSession | 'ended' | 'unavailable'> {
-      const answer = await call('auth/refresh', { refreshToken, phoneKey: phoneKey.publicKeyB64 })
+      const answer = await call('auth/refresh', {
+        refreshToken,
+        phoneKey: phoneKey.publicKeyB64,
+        device: thisPhone()
+      })
       if (answer.status === 401 && Ended.safeParse(answer.body).success) {
         return 'ended'
       }
       return readSession(answer, phoneKey) ?? 'unavailable'
     },
 
+    /** Says this phone is in use. False only when the token is refused; an older service has no such route. */
+    async seen(accessToken: string): Promise<boolean> {
+      const { status, body } = await call('auth/seen', {}, { accessToken })
+      return !(status === 401 && Refused.safeParse(body).success)
+    },
+
     /**
-     * True once there is nothing left to end. Works with a token that was refreshed meanwhile too: the
-     * service ends the whole sign-in.
+     * Works with a token that was refreshed meanwhile too: the service ends the whole sign-in. `unheard`
+     * unless the service itself answered; `unknown` when it knows no such sign-in, now or later.
      */
-    async signOut(refreshToken: string): Promise<boolean> {
+    async signOut(refreshToken: string): Promise<'ended' | 'unknown' | 'unheard'> {
       const { status, body } = await call('auth/logout', { refreshToken })
-      return (status === 200 && body !== undefined) || [204, 401, 404].includes(status ?? 0)
+      if (status === 200 && SignedOut.safeParse(body).success) {
+        return 'ended'
+      }
+      return status === 401 && Unknown.safeParse(body).success ? 'unknown' : 'unheard'
     },
 
     /** Asks what stops the deletion, or starts it. */

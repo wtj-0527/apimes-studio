@@ -11070,6 +11070,15 @@
     "signedInAs": "Signed in as",
     "start": {
       "scan": "Scan QR code"
+    },
+    "unsentSignOut": {
+      "title": "Signed out on this phone only",
+      "message": "APIMes could not confirm the sign-out. If this phone is still in My devices on the website, delete it there."
+    },
+    "endedByService": {
+      "title": "This phone was signed out",
+      "message": "APIMes ended its sign-in, for example because it was removed from My devices on the website or the password was changed.",
+      "signIn": "Sign in again"
     }
   }
 }

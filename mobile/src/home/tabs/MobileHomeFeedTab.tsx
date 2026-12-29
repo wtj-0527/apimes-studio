@@ -31,6 +31,7 @@ import { MobileHomeAnnouncementCard } from '../MobileHomeAnnouncementCard'
 import { MobileHomeEmptyState } from '../MobileHomeEmptyState'
 import { MobileHomeHostList } from '../MobileHomeHostList'
 import { MobileHomeAppMoveBanner } from '../MobileHomeAppMoveBanner'
+import { MobileHomeSignedOutNotice } from '../MobileHomeSignedOutNotice'
 import { MobileHomeBotStrip } from '../bots/MobileHomeBotStrip'
 import { feedBots, feedReplies } from '../feed-replies'
 import { homeListStylesSheet } from '../home-list-styles'
@@ -156,6 +157,7 @@ export function MobileHomeFeedTab(
           <FeedMotionContext value={animate}>
             <FeedSection>
               <MobileHomeAppMoveBanner />
+              <MobileHomeSignedOutNotice />
               <MobileHomeAnnouncementCard client={announcementClient} active={props.active} />
             </FeedSection>
             <MobileHomeBotStrip

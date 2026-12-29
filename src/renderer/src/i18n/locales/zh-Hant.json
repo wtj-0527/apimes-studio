@@ -22315,7 +22315,6 @@
           "signout": {
             "confirm": {
               "title": "登出 Orca？",
-              "description": "重新登入之前，成品和 Orca Relay 將無法使用。你的本機專案和工作樹不會受到影響。",
               "cancel": "取消",
               "action": "登出"
             }
@@ -37116,6 +37115,13 @@
       "upstreamCatalog": "上游官方目錄",
       "communityCatalog": "社群目錄",
       "worksWithThisVersion": "目前版本可用"
+    },
+    "account": {
+      "signOutDescription": "重新登入前，這台電腦上使用 APIMes 的智慧體會停止運作，分享和手機連線也會中斷。這台電腦會從「我的裝置」移除。本機專案、工作樹和對話都會保留。",
+      "signedOutReason": "APIMes 已結束這台電腦的登入，例如在網站「我的裝置」中刪除了它，或變更了密碼。",
+      "unsentTitle": "僅在這台電腦上登出",
+      "unsentMessage": "APIMes 未能確認這次登出。如果網站「我的裝置」中仍有這台電腦，請在那裡刪除它。",
+      "signedInPhonesEmpty": "還沒有。手機登入你的 APIMes 帳號並開啟這台電腦後，會顯示在這裡。"
     }
   },
   "screenshot": {

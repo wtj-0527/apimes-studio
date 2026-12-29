@@ -10933,6 +10933,15 @@
     },
     "open": {
       "computerOutdated": "那台電腦上的 APIMes Studio 版本較舊。請先在電腦上更新，再試一次。"
+    },
+    "unsentSignOut": {
+      "title": "僅在這支手機上登出",
+      "message": "APIMes 未能確認這次登出。如果網站「我的裝置」中仍有這支手機，請在那裡刪除它。"
+    },
+    "endedByService": {
+      "title": "這支手機已登出",
+      "message": "APIMes 已結束它的登入，例如在網站「我的裝置」中刪除了它，或變更了密碼。",
+      "signIn": "重新登入"
     }
   }
 }

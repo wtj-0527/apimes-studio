@@ -45,3 +45,9 @@ export const signedInPhone = defineFixture({
     window.api.mobile.listDevices = async () => ({ devices: [{ ...phone, signedIn: true }] })
   }
 })
+
+/** Signed in with no phone yet: the list still says where one will show up. */
+export const noPhoneEnglish = defineFixture({
+  ...ending,
+  store: { ...ending.store, settings: getDefaultSettings('/tmp') }
+})

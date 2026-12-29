@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ExternalLink, KeyRound, Loader2, LogOut, RefreshCw, ShieldCheck } from 'lucide-react'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import { installWindowVisibilityInterval } from '@/lib/window-activity/window-visibility-interval'
@@ -31,6 +32,8 @@ function messageOf(error: unknown): string {
 export function ApimesAccountsSection(): React.JSX.Element {
   const t = useTranslate()
   const locale = useIntlLocale()
+  // Signing the account out takes the key too.
+  const authStatus = useAppStoreKey('orcaProfileAuthStatus')
   const [status, setStatus] = useState<ApimesStatus | null>(null)
   const [usage, setUsage] = useState<ApimesUsage | null>(null)
   const [usageLoading, setUsageLoading] = useState(false)
@@ -58,6 +61,9 @@ export function ApimesAccountsSection(): React.JSX.Element {
       (next) => {
         if (!cancelled) {
           setStatus(next)
+          if (!next.connected) {
+            setUsage(null)
+          }
         }
       },
       (caught: unknown) => !cancelled && setError(messageOf(caught))
@@ -65,7 +71,7 @@ export function ApimesAccountsSection(): React.JSX.Element {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [authStatus])
 
   // Same cadence as the status bar: an open settings page must not keep showing hours-old usage.
   // Fetches at once on sign-in or a key change, then every APIMES_USAGE_POLL_MS while visible.

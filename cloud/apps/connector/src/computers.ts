@@ -42,7 +42,12 @@ export class Computers {
     private readonly outbox: Outbox,
     private readonly hub: WakeHub,
     private readonly sessions: Pick<Introspection, 'ended'>
-  ) {}
+  ) {
+    // Beside the versioned schema: a build from before it refuses a newer version, but ignores this table.
+    this.db.exec(
+      'CREATE TABLE IF NOT EXISTS computer_sessions(computer TEXT PRIMARY KEY,session TEXT NOT NULL)'
+    )
+  }
   private get db() {
     return this.outbox.db
   }
@@ -59,7 +64,7 @@ export class Computers {
     )
   }
 
-  async register(owner: Owner, input: unknown): Promise<Reply> {
+  async register(owner: Owner, session: string, input: unknown): Promise<Reply> {
     const { name, platform, publicKey, unavailable } = ComputerRegisterRequestSchema.parse(input)
     const now = Date.now()
     this.outbox.transaction(() => {
@@ -78,6 +83,11 @@ export class Computers {
         .run(owner[0], CONNECTOR_LIMITS.maxComputers)
     })
     const computer = String(this.computer(owner)?.id)
+    this.db
+      .prepare(
+        'INSERT INTO computer_sessions VALUES(?,?) ON CONFLICT DO UPDATE SET session=excluded.session'
+      )
+      .run(computer, session)
     // Asked now, so a phone signed out a moment ago is already on the list, and one let back in isn't.
     const phones = this.db
       .prepare('SELECT session FROM computer_phones WHERE computer=? ORDER BY at DESC LIMIT 1000')
@@ -157,10 +167,17 @@ export class Computers {
     )
   }
 
-  list(account: string): Reply {
-    const rows = this.db
-      .prepare('SELECT * FROM computers WHERE account=? ORDER BY last_active DESC')
+  /** The account's computers, without those signed out since they last registered. */
+  async list(account: string): Promise<Reply> {
+    const all = this.db
+      .prepare(
+        'SELECT c.*,s.session FROM computers c LEFT JOIN computer_sessions s ON s.computer=c.id WHERE account=? ORDER BY last_active DESC'
+      )
       .all(account)
+    const known = all.flatMap(({ session }) => (session === null ? [] : [String(session)]))
+    // While the sign-in service can't be asked, none is taken for signed out.
+    const ended = new Set(known.length ? await this.sessions.ended(known).catch(() => []) : [])
+    const rows = all.filter(({ session }) => !ended.has(String(session)))
     return [
       200,
       {
@@ -178,12 +195,15 @@ export class Computers {
       }
     ]
   }
-  open(phone: Identity, computer: string, input: unknown): Reply {
+  async open(phone: Identity, computer: string, input: unknown): Promise<Reply> {
     const { sealKey, phonePass, deviceName } = ComputerOpenAskSchema.parse(input)
     const row = this.db
-      .prepare('SELECT * FROM computers WHERE id=? AND account=?')
+      .prepare(
+        'SELECT c.*,s.session FROM computers c LEFT JOIN computer_sessions s ON s.computer=c.id WHERE id=? AND account=?'
+      )
       .get(computer, phone.userId)
-    if (!row) {
+    // Its own sign-in ended, as `list` leaves it out; asked first, so nothing changes while it waits.
+    if (!row || (row.session !== null && (await this.sessions.ended([String(row.session)])).length)) {
       return refuse(404, 'unknown_computer')
     }
     // The code is sealed to this key, so it must be the one this sign-in was made with.
@@ -284,6 +304,7 @@ export class Computers {
         this.asks.delete(key)
       }
     }
+    this.db.exec('DELETE FROM computer_sessions WHERE computer NOT IN (SELECT id FROM computers)')
     this.db.prepare('DELETE FROM computer_phones WHERE ended<=?').run(now - 180 * 86400000)
   }
 }

@@ -13,6 +13,8 @@ import {
   type ApimesStatus,
   type ApimesUsage
 } from '../../../shared/apimes/apimes/apimes-agent-routing'
+import { signedInAgain, type OwedDeviceKey } from '../../orca-profiles/cloud-auth/owed-sign-outs'
+import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { currentDeviceOs } from './apimes-device-os'
 import { apimesMachineId } from './apimes-machine-id'
 import { parseApimesModels, type ApimesModel } from './apimes-model-catalog'
@@ -157,9 +159,7 @@ export async function pollApimesDeviceLogin(
     if (!key) {
       throw new Error('APIMes approved the sign-in but returned no key.')
     }
-    const connected = connectApimes(store, key, baseUrl)
-    await refreshAgentModels(store, key, baseUrl)
-    return { state: 'approved', status: connected }
+    return { state: 'approved', status: await connectChosenKey(store, key, baseUrl) }
   }
   switch (record.error) {
     case 'authorization_pending':
@@ -174,6 +174,9 @@ export async function pollApimesDeviceLogin(
       throw new Error(errorMessage(body, text, status))
   }
 }
+
+const connectedKey = (store: ApimesSettingsStore, baseUrl: string): string | null =>
+  readApimesKey(resolveTuiAgentLaunchEnv('claude', store.getSettings()), baseUrl)
 
 async function fetchUsage(key: string, baseUrl: string): Promise<ApimesUsage> {
   const { status, body, text } = await request(`${baseUrl}${USAGE_PATH}`, {
@@ -196,7 +199,7 @@ export async function readApimesUsage(
   store: ApimesSettingsStore,
   baseUrl = apimesBaseUrl()
 ): Promise<ApimesUsage | null> {
-  const key = readApimesKey(resolveTuiAgentLaunchEnv('claude', store.getSettings()), baseUrl)
+  const key = connectedKey(store, baseUrl)
   const usage = key ? await fetchUsage(key, baseUrl) : null
   if (key) {
     void refreshAgentModels(store, key, baseUrl, true)
@@ -216,6 +219,9 @@ async function routeCline(store: ApimesSettingsStore, key: string, baseUrl: stri
     await writeClineApimesSettings(baseUrl)
   } catch (error) {
     console.warn('[apimes] Cline was not routed:', error)
+    return
+  }
+  if (connectedKey(store, baseUrl) !== key) {
     return
   }
   applyMutations(store, (settings) => clineApimesEnvSet(settings, key))
@@ -244,13 +250,20 @@ async function refreshAgentModels(
   throttled = false
 ): Promise<void> {
   const models = await refreshApimesAgentConfigs(baseUrl, modelsLoader(key, baseUrl), { throttled })
+  // Signed out while they loaded: writing them now would bring the key back.
+  if (connectedKey(store, baseUrl) !== key) {
+    return
+  }
   // Cline takes no model list, so it is routed even when the models did not load.
   if (!throttled || models) {
     await routeCline(store, key, baseUrl)
   }
-  if (models) {
+  if (models && connectedKey(store, baseUrl) === key) {
     await routeGoose(store, baseUrl, models)
     await routeDsh(baseUrl, models, store.getSettings())
+    if (connectedKey(store, baseUrl) !== key) {
+      return
+    }
     applyMutations(store, (settings) => [
       ...opencodeApimesEnvSet(settings, opencodeApimesConfig(baseUrl, models)),
       ...openclaudeModelEnvSet(settings, models)
@@ -264,34 +277,51 @@ export async function connectApimesWithKey(
   apiKey: string,
   baseUrl = apimesBaseUrl()
 ): Promise<ApimesStatus> {
-  await fetchUsage(apiKey.trim(), baseUrl)
-  const connected = connectApimes(store, apiKey, baseUrl)
-  await refreshAgentModels(store, apiKey.trim(), baseUrl)
+  const key = apiKey.trim()
+  await fetchUsage(key, baseUrl)
+  return connectChosenKey(store, key, baseUrl)
+}
+
+async function connectChosenKey(
+  store: ApimesSettingsStore,
+  key: string,
+  baseUrl: string
+): Promise<ApimesStatus> {
+  await clearing
+  // Before the key is in the settings, where an earlier sign-out of it would take it away again.
+  await signedInAgain(getProfileUserDataPath(), key)
+  const connected = connectApimes(store, key, baseUrl)
+  await refreshAgentModels(store, key, baseUrl)
   return connected
 }
 
-/**
- * Signs this device out: APIMes revokes the device's own key (every device
- * sign-in has one), then the routing is removed locally. A pasted unified key
- * is not a device key and stays valid; a network failure never blocks signing
- * out locally.
- */
-export async function signOutApimes(
-  store: ApimesSettingsStore,
-  baseUrl = apimesBaseUrl()
-): Promise<ApimesStatus> {
-  const key = readApimesKey(resolveTuiAgentLaunchEnv('claude', store.getSettings()), baseUrl)
-  if (key) {
-    await request(`${baseUrl}${DEVICE_REVOKE_PATH}`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${key}` }
-    }).catch(() => undefined)
-  }
-  await removeApimesAgentConfigs()
-  const status = disconnectApimes(store, baseUrl)
-  // Only once no launch environment points Cline at it any more.
+let clearing: Promise<void> = Promise.resolve()
+
+/** What agents read beside their launch settings, cleared once those no longer point at it. */
+async function clearAgentConfigs(store: ApimesSettingsStore): Promise<void> {
+  await removeApimesAgentConfigs().catch(() => undefined)
   await removeClineApimesSettings().catch(() => undefined)
   await removeGooseApimesProvider().catch(() => undefined)
-  await unrouteDsh(store.getSettings())
-  return status
+  await unrouteDsh(store.getSettings()).catch(() => undefined)
+}
+
+/** Forgets this device's key at once and answers how to end it on APIMes; null when signed out. */
+export function takeApimesDeviceKey(
+  store: ApimesSettingsStore,
+  baseUrl = apimesBaseUrl()
+): OwedDeviceKey | null {
+  const key = connectedKey(store, baseUrl)
+  if (!key) {
+    return null
+  }
+  disconnectApimes(store, baseUrl)
+  clearing = clearing.then(() => clearAgentConfigs(store))
+  return { revokeEndpoint: `${baseUrl}${DEVICE_REVOKE_PATH}`, key }
+}
+
+/** Forgets `key`, which APIMes says was signed out, unless the user signed in again since. */
+export function forgetApimesDeviceKey(store: ApimesSettingsStore, key: string): void {
+  if (connectedKey(store, apimesBaseUrl()) === key) {
+    takeApimesDeviceKey(store)
+  }
 }

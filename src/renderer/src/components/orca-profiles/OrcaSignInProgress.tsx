@@ -24,12 +24,13 @@ export function OrcaSignInButton({
   children,
   disabled,
   onConnected,
+  connect = appStoreActions.connectCurrentOrcaProfile,
   ...props
 }: Omit<React.ComponentProps<typeof Button>, 'onClick' | 'type'> & {
   onConnected?: () => void
+  connect?: () => Promise<{ status: string } | null>
 }): React.JSX.Element {
   const t = useTranslate()
-  const connect = appStoreActions.connectCurrentOrcaProfile
   const signingIn = useAppStoreKey('orcaProfileSignInProgress', (orcaProfileSignInProgress) =>
     Boolean(orcaProfileSignInProgress)
   )

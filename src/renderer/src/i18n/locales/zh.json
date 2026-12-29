@@ -21156,7 +21156,6 @@
           "signout": {
             "confirm": {
               "title": "退出 Orca？",
-              "description": "重新登录前，产物和 Orca Relay 将不可用，本地项目和工作树不会受到影响",
               "cancel": "取消",
               "action": "退出登录"
             }
@@ -37183,6 +37182,13 @@
       "upstreamCatalog": "上游官方目录",
       "communityCatalog": "社区目录",
       "worksWithThisVersion": "当前版本可用"
+    },
+    "account": {
+      "signOutDescription": "重新登录前，这台电脑上使用 APIMes 的智能体会停止工作，分享和手机连接也会断开。这台电脑会从“我的设备”移除。本地项目、工作树和对话都会保留。",
+      "signedOutReason": "APIMes 已结束这台电脑的登录，例如在网站“我的设备”里删除了它，或修改了密码。",
+      "unsentTitle": "仅在这台电脑上退出了登录",
+      "unsentMessage": "APIMes 没能确认这次退出。如果网站“我的设备”里还有这台电脑，请在那里删除它。",
+      "signedInPhonesEmpty": "还没有。手机登录你的 APIMes 账号并打开这台电脑后，会显示在这里。"
     }
   },
   "screenshot": {

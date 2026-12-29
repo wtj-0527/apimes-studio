@@ -73,6 +73,20 @@ it('opens a computer for its own account only, and tells it when that phone is s
     const closed = once(socket, 'close')
     await vi.advanceTimersByTimeAsync(21000)
     expect((await closed)[0]).toBe(4401)
+    // Signed out, it leaves the phones' list; signed in again, it is the same computer.
+    const listedNow = async () => (await t.call(second, 'GET', '/v1/computers')).body.computers
+    const second = t.signIn({ ...phone, id: '4', ended: false })
+    expect(await listedNow()).toEqual([])
+    const gone = await t.call(second, 'POST', path, ask)
+    expect([gone.status, gone.body]).toEqual([404, { error: 'unknown_computer' }])
+    t.state.up = false
+    expect((await t.call(second, 'POST', path, ask)).status).toBeGreaterThanOrEqual(500)
+    t.state.up = true
+    const back = t.signIn({ ...desktop, id: '5', ended: false })
+    const again = { v: 1, name: 'Mac', platform: 'darwin', publicKey: key32(1) }
+    await t.call(back, 'PUT', '/v1/computers/this', again, at)
+    expect(await listedNow()).toMatchObject([{ computerId: listed.computerId }])
+    expect((await t.call(second, 'POST', path, ask)).status).toBe(202)
   } finally {
     vi.useRealTimers()
     t.close()

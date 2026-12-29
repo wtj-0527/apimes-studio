@@ -11,6 +11,8 @@ import { appItem, appKey } from '../storage/app-storage-names'
 const KEYCHAIN_KEY = appItem('phone-account')
 // Without it the keychain is not read. iOS keeps the keychain after the app is deleted; a new install starts signed out.
 const IN_USE_KEY = appKey('phone-account-in-use')
+// Names the sign-in that ended while the keychain may still hold it. Not secret, and writable when the keychain is not.
+const LEFT_KEY = appKey('phone-account-left')
 
 /** A sign-in whose page is open. Stored, as the system may close the app under that page. */
 const SignInAttempt = lazyZodSchema(() =>
@@ -46,10 +48,18 @@ const PhoneAccountRecord = lazyZodSchema(() =>
     /** Refresh tokens of sign-ins that ended here and that the service has not heard of yet. */
     ended: z.array(z.string()),
     /** The phone lost what it had stored, so having no session says nothing about a sign-out. */
-    lost: z.literal(true).optional()
+    lost: z.literal(true).optional(),
+    /** The service ended the last sign-in, and the person has not been told so yet. */
+    endedByService: z.literal(true).optional(),
+    /** The service knew nothing of a sign-in that ended here, and the person has not been told so yet. */
+    signOutUnconfirmed: z.literal(true).optional()
   })
 )
 type PhoneAccountRecord = z.infer<typeof PhoneAccountRecord>
+
+const Left = lazyZodSchema(() =>
+  z.object({ phoneKey: z.string(), endedByService: z.literal(true).optional() })
+)
 
 const EMPTY: PhoneAccountRecord = { session: null, attempt: null, ended: [] }
 
@@ -71,8 +81,36 @@ async function read(): Promise<PhoneAccountRecord> {
   }
 }
 
+async function readLeft(): Promise<z.infer<typeof Left> | undefined> {
+  const raw = await AsyncStorage.getItem(LEFT_KEY)
+  try {
+    return raw === null ? undefined : Left.parse(JSON.parse(raw))
+  } catch {
+    return undefined
+  }
+}
+
+/** What the keychain holds, without a sign-in that ended before the keychain could take that. */
+async function withoutLeft(record: PhoneAccountRecord): Promise<PhoneAccountRecord> {
+  const { session } = record
+  const left = session && (await readLeft())
+  if (!left || left.phoneKey !== session.phoneKey.publicKeyB64) {
+    return record
+  }
+  return left.endedByService
+    ? { ...record, session: null, endedByService: true }
+    : { ...record, session: null, ended: [...record.ended, session.refreshToken] }
+}
+
 async function write(record: PhoneAccountRecord): Promise<void> {
-  if (record.session || record.attempt || record.ended.length > 0 || record.lost) {
+  if (
+    record.session ||
+    record.attempt ||
+    record.ended.length > 0 ||
+    record.lost ||
+    record.endedByService ||
+    record.signOutUnconfirmed
+  ) {
     await writePairingKeychainItem(KEYCHAIN_KEY, JSON.stringify(record))
     // Last: set before a write that fails, it would bring back what an earlier install left there.
     await AsyncStorage.setItem(IN_USE_KEY, '1')
@@ -105,10 +143,11 @@ export class PhoneAccountStore {
       return Promise.resolve(true)
     }
     this.reading ??= read()
+      .then(async (stored) => ({ stored, record: await withoutLeft(stored) }))
       .then(
-        (record) => {
+        ({ stored, record }) => {
           this.record = record
-          this.stored = record
+          this.stored = stored
           return true
         },
         () => false
@@ -122,11 +161,25 @@ export class PhoneAccountStore {
   /** Counts at once, stored or not: a sign-out holds on a phone that can't write. Rejects if it can't. */
   change(change: Partial<PhoneAccountRecord>): Promise<void> {
     // Only a new sign-in or a sign-out settles what was lost.
-    const next = { ...this.current, ...change, ...('session' in change && { lost: undefined }) }
+    const settled = 'session' in change && {
+      lost: undefined,
+      endedByService: undefined,
+      signOutUnconfirmed: undefined
+    }
+    const next = { ...this.current, ...settled, ...change }
     this.record = next
     const written = this.writes.then(async () => {
+      const phoneKey = this.stored?.session?.phoneKey.publicKeyB64
+      const leaves = phoneKey !== undefined && phoneKey !== next.session?.phoneKey.publicKeyB64
+      if (leaves) {
+        const left = JSON.stringify({ phoneKey, endedByService: next.endedByService })
+        await AsyncStorage.setItem(LEFT_KEY, left).catch(() => {})
+      }
       await write(next)
       this.stored = next
+      if (leaves) {
+        await AsyncStorage.removeItem(LEFT_KEY).catch(() => {})
+      }
     })
     this.writes = written.catch(() => {})
     return written

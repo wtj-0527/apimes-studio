@@ -63,6 +63,8 @@ export type OrcaProfileAuthStatus = {
   organizations?: OrcaCloudOrgSummary[]
   capabilities?: OrcaCloudCapabilities
   managedGate?: OrcaManagedAuthGateState
+  /** Names a sign-out here that APIMes may not have heard of, which only My devices can finish. */
+  unsentSignOutId?: string
   credentialError?: string
   setupMessage?: string
 }

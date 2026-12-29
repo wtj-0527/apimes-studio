@@ -21454,7 +21454,6 @@
           "signout": {
             "confirm": {
               "title": "¿Cerrar sesión en Orca?",
-              "description": "Los artefactos y Orca Relay no estarán disponibles hasta que vuelvas a iniciar sesión. Tus proyectos y worktrees locales no se verán afectados.",
               "cancel": "Cancelar",
               "action": "Cerrar sesión"
             }
@@ -37395,6 +37394,13 @@
       "feature": "Sugerencia",
       "bug": "Informe de error",
       "question": "Pregunta"
+    },
+    "account": {
+      "signOutDescription": "Hasta que vuelvas a iniciar sesión, los agentes que usan APIMes dejarán de funcionar en este ordenador y se cortarán el uso compartido y las conexiones con el teléfono. Este ordenador saldrá de «Mis dispositivos». Tus proyectos, worktrees y chats locales se conservan.",
+      "signedOutReason": "APIMes ha cerrado la sesión de este ordenador, por ejemplo porque se quitó de «Mis dispositivos» en el sitio web o se cambió la contraseña.",
+      "unsentTitle": "Sesión cerrada solo en este ordenador",
+      "unsentMessage": "APIMes no pudo confirmar el cierre de sesión. Si este ordenador sigue en «Mis dispositivos» en el sitio web, elimínalo allí.",
+      "signedInPhonesEmpty": "Todavía ninguno. Un teléfono con la sesión de tu cuenta de APIMes iniciada aparece aquí cuando abre este ordenador."
     }
   },
   "screenshot": {

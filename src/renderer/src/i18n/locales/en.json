@@ -22349,7 +22349,6 @@
           "signout": {
             "confirm": {
               "title": "Sign out of Orca?",
-              "description": "Artifacts and Orca Relay will be unavailable until you sign in again. Your local projects and worktrees won't be affected.",
               "cancel": "Cancel",
               "action": "Sign out"
             }
@@ -37285,6 +37284,13 @@
       "upstreamCatalog": "Upstream official catalog",
       "communityCatalog": "Community catalog",
       "worksWithThisVersion": "Works with this version"
+    },
+    "account": {
+      "signOutDescription": "Agents that use APIMes stop working on this computer, and sharing and phone connections end, until you sign in again. This computer leaves My devices. Your local projects, worktrees and chats stay.",
+      "signedOutReason": "APIMes ended the sign-in on this computer, for example because it was removed from My devices on the website or the password was changed.",
+      "unsentTitle": "Signed out on this computer only",
+      "unsentMessage": "APIMes could not confirm the sign-out. If this computer is still in My devices on the website, delete it there.",
+      "signedInPhonesEmpty": "None yet. A phone signed in to your APIMes account appears here once it opens this computer."
     }
   },
   "phoneApproval": {

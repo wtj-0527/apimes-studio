@@ -18,6 +18,9 @@ const REFRESH_EARLY_MS = 5 * 60_000
 // A caller that keeps being refused must not spend a refresh each time.
 const REFUSED_TOKEN_MIN_AGE_MS = 60_000
 const LATE_LINK_MS = 500
+// The service counts a phone as offline 7 minutes after it last heard from it.
+const SEEN_EVERY_MS = 3 * 60_000
+const SEEN_AGAIN_MS = 60_000
 
 const RETURNED_ERRORS: Record<string, SignInResult | undefined> = {
   access_denied: 'cancelled'
@@ -41,6 +44,7 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
   let refreshing: Promise<void> | null = null
   let asked = false
   let waking: Promise<void> | null = null
+  let seenAt = 0
 
   function show(lastProblem: SignInResult | null = null): void {
     const { session } = store.current
@@ -49,7 +53,9 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
       state = {
         deletesAccounts,
         account,
-        lastProblem: lastProblem && signInProblemOf(lastProblem)
+        lastProblem: lastProblem && signInProblemOf(lastProblem),
+        endedByService: store.current.endedByService === true,
+        signOutUnconfirmed: store.current.signOutUnconfirmed === true
       }
     } else {
       state = open === undefined ? 'unknown' : 'off'
@@ -102,11 +108,34 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
     }
   }
 
+  /** Tells the service the phone is in use, and learns whether it was signed out from elsewhere. */
+  async function reportSeen(): Promise<void> {
+    const now = Date.now()
+    if (AppState.currentState !== 'active' || Math.abs(now - seenAt) < SEEN_AGAIN_MS) {
+      return
+    }
+    const token = await freshToken()
+    if (token.status !== 'ok') {
+      return
+    }
+    seenAt = now
+    if (!(await service.seen(token.accessToken))) {
+      await freshToken(token.accessToken)
+    }
+  }
+
   async function reportEnded(): Promise<void> {
     for (const token of store.current.ended) {
-      if (await service.signOut(token)) {
-        const ended = store.current.ended.filter((other) => other !== token)
-        await store.change({ ended }).catch(() => {})
+      const answer = await service.signOut(token)
+      if (answer === 'unheard') {
+        continue
+      }
+      const ended = store.current.ended.filter((other) => other !== token)
+      const unconfirmed = answer === 'unknown' && !store.current.session
+      const change = { ended, ...(unconfirmed && { signOutUnconfirmed: true as const }) }
+      await store.change(change).catch(() => {})
+      if (unconfirmed) {
+        show()
       }
     }
   }
@@ -185,7 +214,9 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
     if (!after || after === 'unavailable' || store.current.session !== before) {
       return
     }
-    await store.change({ session: after === 'ended' ? null : after }).catch(() => {})
+    const change =
+      after === 'ended' ? { session: null, endedByService: true as const } : { session: after }
+    await store.change(change).catch(() => {})
     if (after === 'ended') {
       open = true
       show()
@@ -238,13 +269,24 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
     getState: () => state,
     subscribe: listeners.subscribe,
     start: () => {
+      const inUse = () => void reportSeen().catch(() => {})
       wake()
+      inUse()
       const subscription = AppState.addEventListener('change', (next) => {
         if (next === 'active') {
           wake()
+          inUse()
         }
       })
-      return () => subscription.remove()
+      const timer = setInterval(() => {
+        inUse()
+        // A sign-out without a connection, told once there is one again.
+        void reportEnded()
+      }, SEEN_EVERY_MS)
+      return () => {
+        subscription.remove()
+        clearInterval(timer)
+      }
     },
     signIn: async () => {
       if (signingIn) {
@@ -292,6 +334,12 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
         // Only the person's own sign-out also gives up a sign-in that is under way.
         await Promise.all([store.change({ attempt: null }).catch(() => {}), signOut()])
       }
+    },
+    dismissEnded: () => {
+      void store
+        .change({ endedByService: undefined, signOutUnconfirmed: undefined })
+        .catch(() => {})
+      show()
     },
     signInKey: () => store.signInKey(),
     load: () => store.load(),

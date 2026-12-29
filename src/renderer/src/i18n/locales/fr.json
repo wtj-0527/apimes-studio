@@ -22126,7 +22126,6 @@
           "signout": {
             "confirm": {
               "title": "Se déconnecter d'Orca ?",
-              "description": "Les artifacts et Orca Relay seront indisponibles jusqu'à votre reconnexion. Vos projets et worktrees locaux ne seront pas affectés.",
               "cancel": "Annuler",
               "action": "Se déconnecter"
             }
@@ -37395,6 +37394,13 @@
       "feature": "Suggestion",
       "bug": "Signaler un bug",
       "question": "Question"
+    },
+    "account": {
+      "signOutDescription": "Jusqu'à votre reconnexion, les agents qui utilisent APIMes ne fonctionneront plus sur cet ordinateur, et les partages et connexions au téléphone prendront fin. Cet ordinateur quittera « Mes appareils ». Vos projets, worktrees et discussions locaux sont conservés.",
+      "signedOutReason": "APIMes a mis fin à la connexion sur cet ordinateur, par exemple parce qu'il a été retiré de « Mes appareils » sur le site ou que le mot de passe a changé.",
+      "unsentTitle": "Déconnecté sur cet ordinateur uniquement",
+      "unsentMessage": "APIMes n'a pas pu confirmer la déconnexion. Si cet ordinateur figure encore dans « Mes appareils » sur le site, supprimez-le.",
+      "signedInPhonesEmpty": "Aucun pour l'instant. Un téléphone connecté à votre compte APIMes apparaît ici dès qu'il ouvre cet ordinateur."
     }
   },
   "screenshot": {

@@ -63,6 +63,15 @@
     "signedInAs": "Angemeldet als",
     "start": {
       "scan": "QR-Code scannen"
+    },
+    "unsentSignOut": {
+      "title": "Nur auf diesem Smartphone abgemeldet",
+      "message": "APIMes konnte die Abmeldung nicht bestätigen. Falls dieses Smartphone auf der Website noch unter „Meine Geräte“ steht, lösche es dort."
+    },
+    "endedByService": {
+      "title": "Dieses Smartphone wurde abgemeldet",
+      "message": "APIMes hat die Anmeldung beendet, zum Beispiel weil es auf der Website aus „Meine Geräte“ entfernt oder das Passwort geändert wurde.",
+      "signIn": "Erneut anmelden"
     }
   },
   "accounts": {

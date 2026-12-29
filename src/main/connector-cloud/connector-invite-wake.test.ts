@@ -198,7 +198,7 @@ describe('the invite wake on a desktop with no connector', () => {
 
     // The due refresh sent this install's id and its wake token opened the socket; the share list
     // was read with the sign-in token, never a connector token.
-    expect(cloud.refreshes).toEqual([{ refreshToken: 'refresh-0', machineId }])
+    expect(cloud.refreshes).toMatchObject([{ refreshToken: 'refresh-0', machineId }])
     expect(cloud.mineReads).toEqual([{ token: 'access-1', machineId }])
     expect(fake.mintAttempts).toBe(0)
     expect(inviteSockets()[0].headers.authorization).toBe('Bearer wake-1')

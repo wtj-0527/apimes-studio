@@ -19,6 +19,10 @@ export type PhoneAccountOn = {
   account: { email: string } | null
   /** Why the last sign-in failed, for one that ended after the system closed the app; the next `signIn` clears it. */
   lastProblem: SignInProblem | null
+  /** The service ended the sign-in, as when the phone was removed; until a new sign-in or `dismissEnded`. */
+  endedByService: boolean
+  /** The person signed out here, and the service could not confirm it; until the same. */
+  signOutUnconfirmed: boolean
 }
 
 /**
@@ -43,6 +47,7 @@ export type PhoneAccount = {
   /** Settles when the sign-in ends; `signed-in` only once the state holds the account. */
   signIn: () => Promise<SignInResult>
   signOut: () => Promise<void>
+  dismissEnded: () => void
   previewDeletion: () => Promise<AccountDeletionPreviewResult>
   /** Signs this phone out once deletion has started. */
   startDeletion: (email: string) => Promise<AccountDeletionStartResult>
@@ -71,6 +76,7 @@ const OFF: PhoneAccount = {
   subscribe: () => () => {},
   signIn: async () => 'failed',
   signOut: async () => {},
+  dismissEnded: () => {},
   ...noAccountDeletion,
   freshToken: async () => ({ status: 'unavailable' }),
   heldSession: () => null,

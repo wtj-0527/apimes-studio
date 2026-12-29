@@ -22190,7 +22190,6 @@
           "signout": {
             "confirm": {
               "title": "Orca'dan çıkış yapılsın mı?",
-              "description": "Yeniden oturum açana kadar Artifact'ler ve Orca Relay kullanılamayacak. Yerel projeleriniz ve worktree'leriniz etkilenmeyecek.",
               "cancel": "İptal",
               "action": "Çıkış yap"
             }
@@ -36471,6 +36470,13 @@
       "feature": "Özellik önerisi",
       "bug": "Hata bildirimi",
       "question": "Soru"
+    },
+    "account": {
+      "signOutDescription": "Yeniden oturum açana kadar APIMes kullanan ajanlar bu bilgisayarda çalışmaz; paylaşım ve telefon bağlantıları sona erer. Bu bilgisayar “Cihazlarım” listesinden çıkar. Yerel projeleriniz, worktree’leriniz ve sohbetleriniz kalır.",
+      "signedOutReason": "APIMes bu bilgisayardaki oturumu sonlandırdı; örneğin web sitesinde “Cihazlarım” listesinden kaldırılmış ya da parola değiştirilmiş olabilir.",
+      "unsentTitle": "Yalnızca bu bilgisayarda oturum kapatıldı",
+      "unsentMessage": "APIMes oturumun kapatıldığını doğrulayamadı. Bu bilgisayar web sitesindeki “Cihazlarım” listesinde hâlâ görünüyorsa oradan silin.",
+      "signedInPhonesEmpty": "Henüz yok. APIMes hesabınızda oturum açmış bir telefon bu bilgisayarı açtığında burada görünür."
     }
   },
   "screenshot": {
