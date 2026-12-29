@@ -1,5 +1,4 @@
 name: APIMes Studio macOS Notarization
-# workflow_run does not expose dispatch inputs.
 run-name: Mac notarization hop ${{ inputs.hop || '0' }}
 
 # APIMes fork layer (docs/apimes/FORK.md, "Desktop releases"): apimes-release.yml signs the macOS build,
@@ -295,7 +294,29 @@ jobs:
           pending="$("$site" mac-restage "$CHANNEL" stapled "$SNAPSHOT")"
           config/scripts/release/apimes/mac-finish.sh "$CHANNEL" "$pending"
 
-  # Capacity recovery runs separately in apimes-mac-queue.yml.
+  # Must not need staple: GitHub skips the jobs that need one it never assigned to a Mac.
+  watch-staple:
+    needs: notarize
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      needs.notarize.outputs.staple != '' && needs.notarize.outputs.staple != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      checks: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: config/scripts/release/apimes
+      - name: Start a new check if no Mac was assigned
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOP: ${{ inputs.hop || '0' }}
+        run: node config/scripts/release/apimes/mac-queue.mjs --watch-staple
+
   continue-check:
     needs: [notarize, staple, promote-stapled]
     if: >-
