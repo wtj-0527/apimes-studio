@@ -93,7 +93,18 @@ it('recovers release 51355310718 without replaying a successful publish', async 
     expect(target([job, { ...publish, conclusion }])).toBeUndefined()
   }
   expect(target([job, publish], run, now + 6 * 3600000)).toBeUndefined()
-  expect(target([{ ...job, run_attempt: 4 }, publish], { ...run, run_attempt: 4 })).toBeUndefined()
+  const late = { ...run, run_attempt: 23 }
+  const lateJob = { ...job, run_attempt: 23 }
+  const nearlySixHours = now + 6 * 3600000 - 1
+  expect(target([lateJob, publish], late, nearlySixHours)).toBe('actions/jobs/158661280118/rerun')
+  expect(target([lateJob, publish], late, now + 6 * 3600000)).toBeUndefined()
+  expect(target([lateJob, publish], late, now, 3)).toBeUndefined()
+  expect(
+    target([lateJob, publish, { name: 'linux', run_attempt: 1, conclusion: 'failure' }], late)
+  ).toBeUndefined()
+  expect(
+    target([{ ...job, run_attempt: 24 }, publish], { ...run, run_attempt: 24 })
+  ).toBeUndefined()
 })
 it('retries only macos after Windows recovered and release 51506279112 published', async () => {
   const { planRetry } = await import('./mac-queue.mjs')
@@ -320,14 +331,14 @@ it('defers nightly 299 to 301 even if 301 starts during the Mac retry check', as
     path: '.github/workflows/apimes-release.yml',
     status: 'completed',
     conclusion: 'cancelled',
-    run_attempt: 2,
+    run_attempt: 20,
     created_at: new Date().toISOString()
   }
   const next = { ...run, id: 51362037956, run_number: 301, head_sha: 'f3489c10' }
   const mac = {
     id: 158675464061,
     name: 'macos',
-    run_attempt: 2,
+    run_attempt: 20,
     conclusion: 'cancelled',
     labels: ['macos-15'],
     runner_name: '',
