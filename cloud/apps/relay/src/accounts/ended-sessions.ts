@@ -43,6 +43,16 @@ export class EndedSessions {
     return sessionId !== undefined && (this.remembered.get(sessionId) ?? 0) > this.now()
   }
 
+  /** The verifier, refusing the tokens of ended sessions too. */
+  guard<Claims extends { sid?: string }>(
+    verify: (token: string) => Promise<Claims | null>
+  ): (token: string) => Promise<Claims | null> {
+    return async (token) => {
+      const claims = await verify(token)
+      return claims && !this.has(claims.sid) ? claims : null
+    }
+  }
+
   start(
     api: AccountApi,
     connected: () => string[],
