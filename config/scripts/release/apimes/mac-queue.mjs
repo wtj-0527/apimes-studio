@@ -137,8 +137,23 @@ export function matchesPr(run, pr) {
   )
 }
 
-function jobHistory(run, api) {
-  return JSON.parse(api(`actions/runs/${run.id}/jobs?filter=all&per_page=100`))
+export function jobHistory(run, api) {
+  const jobs = []
+  for (let page = 1, expected; ; page++) {
+    // GitHub times out (502) on 100-job pages of runs with many attempts.
+    const { jobs: rows, total_count } = JSON.parse(
+      api(`actions/runs/${run.id}/jobs?filter=all&per_page=30&page=${page}`)
+    )
+    expected ??= total_count
+    if (total_count !== expected) {
+      // Pages shifted mid-read; report an incomplete history so callers leave the run alone.
+      return { jobs: [], total_count }
+    }
+    jobs.push(...rows)
+    if (!rows.length || jobs.length >= total_count) {
+      return { jobs, total_count }
+    }
+  }
 }
 
 function loadRetryPlan(run, api, history = jobHistory(run, api)) {
@@ -231,11 +246,45 @@ export function latestHop(run, hop, api) {
   }
 }
 
-const api = (path, ...args) =>
-  execFileSync('gh', ['api', `repos/${process.env.GITHUB_REPOSITORY}/${path}`, ...args], {
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024
-  })
+// Same network errors as transient_upload in release-upload.sh.
+const networkError =
+  /connection (reset|refused|timed out)|error connecting to|i\/o timeout|TLS handshake timeout|context deadline exceeded|temporary failure in name resolution|no such host|network is unreachable|broken pipe|\bEOF\b|http2: stream closed/i
+
+function transient(error) {
+  const status = /\bHTTP (\d{3})\b/.exec(error.stderr)?.[1]
+  return status
+    ? ['502', '503', '504'].includes(status)
+    : error.code === 'ETIMEDOUT' || networkError.test(error.stderr)
+}
+
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+
+export function createApi(exec = execFileSync, sleep = pause, now = Date.now) {
+  // Shared by every read, to stay inside the workflow's timeout-minutes: 5.
+  const retryUntil = now() + 120_000
+  return (path, ...args) => {
+    // Any other argument can make gh send a write, which must never be repeated.
+    const read = args.every((arg) => ['--paginate', '--slurp'].includes(arg))
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return exec('gh', ['api', `repos/${process.env.GITHUB_REPOSITORY}/${path}`, ...args], {
+          encoding: 'utf8',
+          maxBuffer: 32 * 1024 * 1024,
+          ...(read && { timeout: 60_000 })
+        })
+      } catch (error) {
+        if (!read || attempt === 3 || now() >= retryUntil || !transient(error)) {
+          throw error
+        }
+        console.error(`Retrying ${path} after attempt ${attempt} of 3 failed`)
+        sleep(attempt * 2000)
+      }
+    }
+  }
+}
+
+const api = createApi()
+
 function dispatchNotarization(hop) {
   if (hop) {
     api(

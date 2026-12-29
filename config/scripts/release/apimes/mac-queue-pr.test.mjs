@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { parse } from 'yaml'
 import { expect, it } from 'vitest'
-import { matchesPr, planRetry, prWorkflows } from './mac-queue.mjs'
+import { createApi, jobHistory, matchesPr, planRetry, prWorkflows } from './mac-queue.mjs'
 
 const run = {
   id: 51294794595,
@@ -117,4 +117,66 @@ it('only clears a PR failure when its own job recovers', () => {
   expect(target({ ...passed, labels: ['ubuntu-latest'] })).toBeUndefined()
   expect(target({ ...failed, conclusion: 'success' }, passed)).toBeUndefined()
   expect(target({ ...passed, conclusion: 'failure' })).toBeUndefined()
+})
+it('reads every attempt of a long run in small pages', () => {
+  const all = Array.from({ length: 161 }, (_, id) => ({ id, run_attempt: 1 + Math.floor(id / 23) }))
+  const serve = (total) => (path) => {
+    const query = new URLSearchParams(path.split('?')[1])
+    const size = Number(query.get('per_page'))
+    if (size > 50) {
+      throw new Error('HTTP 502')
+    }
+    expect(query.get('filter')).toBe('all')
+    const page = Number(query.get('page') ?? 1)
+    return JSON.stringify({
+      jobs: all.slice((page - 1) * size, page * size),
+      total_count: total(page)
+    })
+  }
+  expect(
+    jobHistory(
+      run,
+      serve(() => 161)
+    )
+  ).toEqual({ jobs: all, total_count: 161 })
+  // Jobs added or missing mid-read must look incomplete, never like a full history.
+  for (const total of [(page) => (page < 3 ? 161 : 184), () => 184]) {
+    const partial = jobHistory(run, serve(total))
+    expect(partial.jobs.length).not.toBe(partial.total_count)
+  }
+})
+it('retries transient reads a bounded number of times and never repeats a write', () => {
+  const failure = (stderr) => Object.assign(new Error(stderr), { stderr })
+  const bad = failure('gh: Server Error (HTTP 502)')
+  const attempt = (errors, args = [], clock = () => 0) => {
+    let calls = 0
+    const exec = () => {
+      const error = errors[calls++]
+      if (error) {
+        throw error
+      }
+      return 'ok'
+    }
+    let result
+    try {
+      result = createApi(exec, () => {}, clock)('actions/runs/1', ...args)
+    } catch (error) {
+      result = error
+    }
+    return { result, calls }
+  }
+  expect(attempt([bad])).toEqual({ result: 'ok', calls: 2 })
+  expect(attempt([bad], ['--paginate', '--slurp'])).toEqual({ result: 'ok', calls: 2 })
+  expect(attempt([failure('read: connection reset by peer')])).toEqual({ result: 'ok', calls: 2 })
+  expect(attempt([bad, bad, bad, bad])).toEqual({ result: bad, calls: 3 })
+  const missing = failure('gh: Not Found (HTTP 404)')
+  expect(attempt([missing])).toEqual({ result: missing, calls: 1 })
+  const times = [0, 120_000]
+  expect(attempt([bad], [], () => times.shift())).toEqual({ result: bad, calls: 1 })
+  for (const args of [
+    ['--method', 'POST'],
+    ['-f', 'ref=main']
+  ]) {
+    expect(attempt([bad], args)).toEqual({ result: bad, calls: 1 })
+  }
 })
