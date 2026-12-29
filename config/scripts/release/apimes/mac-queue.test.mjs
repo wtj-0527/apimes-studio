@@ -157,76 +157,95 @@ it('retries only macos after Windows recovered and release 51506279112 published
     target([...jobs, { ...failed, name: 'template / persistence (windows-11-arm)' }])
   ).toBeUndefined()
 })
-it('continues only the latest unpublished check after hosted Mac capacity cancellation', async () => {
-  const { nextNotarizationHop, latestHop } = await import('./mac-queue.mjs')
-  const run = { id: 51669573769, status: 'completed', conclusion: 'failure', run_attempt: 1 }
-  const notarize = { name: 'notarize', conclusion: 'success', run_attempt: 1 }
-  const poll = { name: 'continue-check', conclusion: 'skipped', run_attempt: 1 }
+it('starts a new check only when a staple in the latest one never got a Mac', async () => {
+  const { watchStaple, latestHop } = await import('./mac-queue.mjs')
+  // GitHub skips every job that needs an unassigned one, so the watcher has to run beside it.
+  expect(workflow('apimes-mac-notarize').jobs['watch-staple'].needs).toBe('notarize')
+  const run = { id: 52532003300, status: 'in_progress', conclusion: null, run_attempt: 1 }
   const staple = {
-    id: 159718592834,
-    name: 'staple (false, nightly, 0.0.5-nightly.323, ...)',
+    id: 162532003300,
+    name: 'staple (false, nightly, 0.0.7-nightly.406, ...)',
     labels: ['macos-15'],
     runner_name: '',
     steps: [],
     run_attempt: 1,
+    status: 'completed',
     conclusion: 'cancelled'
   }
-  const skipped = { name: 'promote-stapled', conclusion: 'skipped', run_attempt: 1 }
-  const decide = ({
-    jobs = [staple, skipped],
-    latest = run,
-    event = run,
-    message = 'The job was not acquired by Runner of type hosted even after multiple attempts',
-    title = 'Mac notarization hop 0',
-    apple = notarize
-  } = {}) =>
-    nextNotarizationHop({ ...event, display_title: title }, (path) => {
+  const queued = { ...staple, runner_name: null, status: 'queued', conclusion: null }
+  const taken = { ...queued, runner_name: 'GitHub Actions 1', status: 'in_progress' }
+  const stapled = { ...taken, status: 'completed', conclusion: 'success' }
+  const other = (job) => ({ ...job, id: 2, name: 'staple (stable)' })
+  const watch = (
+    polls,
+    {
+      hop = 0,
+      event = run,
+      latest = event,
+      message = 'The job was not acquired by Runner of type hosted even after multiple attempts'
+    } = {}
+  ) => {
+    let waits = 0
+    const own = [
+      { name: 'notarize', status: 'completed', conclusion: 'success', run_attempt: 1 },
+      { name: 'watch-staple', status: 'in_progress', conclusion: null, run_attempt: 1 }
+    ]
+    const api = (path) => {
       if (path.includes('/jobs?')) {
-        return JSON.stringify({ jobs: [apple, ...jobs, poll], total_count: jobs.length + 2 })
+        const jobs = [...own, ...polls[Math.min(waits, polls.length - 1)]]
+        return JSON.stringify({ jobs, total_count: jobs.length })
       }
       if (path.startsWith('check-runs/')) {
         return JSON.stringify([{ message }])
       }
       return JSON.stringify({ workflow_runs: [latest] })
-    })
-  expect(decide()).toBe(1)
-  const retry = { ...run, run_attempt: 2 }
-  const failed = { ...staple, conclusion: 'failure' }
-  const jobs = [
-    failed,
-    { ...staple, name: 'staple (other)', run_attempt: 2 },
-    { ...skipped, run_attempt: 2 }
-  ]
-  expect(decide({ event: retry, latest: retry, jobs })).toBeUndefined()
+    }
+    const next = watchStaple(
+      event,
+      hop,
+      () => api,
+      () => waits++
+    )
+    return { next, waits }
+  }
+  expect(watch([[], [queued], [queued], [staple]])).toEqual({ next: 1, waits: 3 })
+  expect(watch([[queued], [taken]])).toEqual({ next: undefined, waits: 1 })
+  // One channel can get a Mac while the other waits.
   expect(
-    decide({
-      event: retry,
-      latest: retry,
-      jobs: [...jobs, { ...staple, run_attempt: 2, conclusion: 'success' }]
-    })
-  ).toBe(1)
-  expect(decide({ title: 'Mac notarization hop 71' })).toBe(72)
-  expect(decide({ title: 'Mac notarization hop 72' })).toBeUndefined()
-  expect(decide({ title: 'unknown' })).toBeUndefined()
-  const cancelled = { ...run, conclusion: 'cancelled' }
-  expect(decide({ event: cancelled, latest: cancelled })).toBeUndefined()
-  expect(decide({ apple: { ...notarize, conclusion: 'failure' } })).toBeUndefined()
-  const active = { ...run, status: 'in_progress', conclusion: null }
-  const current = () => JSON.stringify({ workflow_runs: [active] })
-  expect(latestHop(active, 71, current)).toBe(72)
-  expect(latestHop(active, 72, current)).toBeUndefined()
-  expect(decide({ jobs: [staple, { ...staple, conclusion: 'failure' }, skipped] })).toBeUndefined()
-  expect(decide({ jobs: [{ ...staple, runner_name: 'hosted' }, skipped] })).toBeUndefined()
-  expect(decide({ message: 'Cancelled by user' })).toBeUndefined()
-  expect(decide({ jobs: [staple] })).toBeUndefined()
+    watch([
+      [taken, other(queued)],
+      [stapled, other(staple)]
+    ])
+  ).toEqual({ next: 1, waits: 1 })
+  for (const jobs of [
+    [staple, other({ ...stapled, conclusion: 'failure' })],
+    [{ ...staple, labels: ['ubuntu-24.04'] }],
+    [{ ...staple, steps: [{}] }],
+    [staple, { name: 'promote-stapled (nightly)', conclusion: 'success', run_attempt: 1 }]
+  ]) {
+    expect(watch([jobs]).next).toBeUndefined()
+  }
+  expect(watch([[staple]], { message: 'Cancelled by user' }).next).toBeUndefined()
+  // A newer check, or a rerun of this one, already covers the build.
+  expect(watch([[staple]], { latest: { ...run, id: 52532003301 } }).next).toBeUndefined()
+  expect(watch([[staple]], { latest: { ...run, run_attempt: 2 } }).next).toBeUndefined()
+  const rerun = { ...run, run_attempt: 2 }
+  const again = { ...staple, id: 3, run_attempt: 2 }
   expect(
-    decide({
-      jobs: [staple, { ...skipped, name: 'promote-stapled (nightly)', conclusion: 'success' }]
-    })
-  ).toBeUndefined()
-  expect(decide({ latest: { ...run, id: 51411864384, status: 'queued' } })).toBeUndefined()
-  expect(decide({ latest: { ...run, run_attempt: 2 } })).toBeUndefined()
-  expect(decide({ latest: active })).toBeUndefined()
+    watch(
+      [
+        [staple, { ...queued, run_attempt: 2 }],
+        [staple, again]
+      ],
+      { event: rerun }
+    )
+  ).toEqual({ next: 1, waits: 1 })
+  expect(watch([[staple]], { hop: 71 }).next).toBe(72)
+  expect(watch([[staple]], { hop: 72 }).next).toBeUndefined()
+  expect(() => watch([[queued]])).toThrow('No staple result')
+  const current = () => JSON.stringify({ workflow_runs: [run] })
+  expect(latestHop(run, 71, current)).toBe(72)
+  expect(latestHop(run, 72, current)).toBeUndefined()
 })
 it('serializes cancellation with writers and only retires older main pushes', async () => {
   const apple = workflow('apimes-mac-notarize').jobs
