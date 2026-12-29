@@ -105,7 +105,7 @@ export class DeviceRegistrySightings {
     return this.pendingFirstPairingNotifications.delete(deviceId) ? existing : null
   }
 
-  /** Upgrade a generic/date-based mobile label in memory and coalesce disk persistence with deferred sightings. */
+  /** Take a phone's new name, never a vaguer one, in memory and coalesce disk persistence with deferred sightings. */
   refreshMobileDeviceLabel(deviceId: string, label: unknown): boolean {
     const current = this.store.getDevice(deviceId)
     const nextName = current ? upgradedMobileDeviceLabel(current, label) : null
@@ -134,8 +134,9 @@ function upgradedMobileDeviceLabel(device: DeviceEntry, label: unknown): string 
     return null
   }
   const name = sanitizeDeviceLabel(label, device.name)
+  // Only the phone names itself here, so its latest name wins over one as descriptive.
   return name !== device.name &&
-    mobileDeviceLabelSpecificity(name) > mobileDeviceLabelSpecificity(device.name)
+    mobileDeviceLabelSpecificity(name) >= mobileDeviceLabelSpecificity(device.name)
     ? name
     : null
 }

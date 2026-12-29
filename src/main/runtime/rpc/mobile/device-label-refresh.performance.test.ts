@@ -278,6 +278,16 @@ describe('phone reconnect label refresh performance contract', () => {
         expect(uiPairedDevicesChanged).toHaveBeenCalledTimes(3)
         expect(server.pairedDeviceName(fork.deviceId)).toBe("Alice's iPhone")
         expect(new DeviceRegistry(userDataPath).getDevice(fork.deviceId)?.name).toBe('iPhone')
+
+        // A phone renamed since is shown by its new name, but never by a vaguer one.
+        for (const deviceLabel of ['Alice’s new iPhone', 'iPhone']) {
+          await phone.call(REGISTER_DEVICE_KEY_METHOD, {
+            devicePublicKeyB64: publicKeyB64,
+            deviceProofB64: signProof(key, 'register', phone.transcriptHashB64),
+            deviceLabel
+          })
+          expect(server.pairedDeviceName(fork.deviceId)).toBe('Alice’s new iPhone')
+        }
       } finally {
         vi.useRealTimers()
         await phone.close()
@@ -286,6 +296,8 @@ describe('phone reconnect label refresh performance contract', () => {
       vi.useRealTimers()
       await server.stop()
     }
-    expect(new DeviceRegistry(userDataPath).getDevice(fork.deviceId)?.name).toBe("Alice's iPhone")
+    expect(new DeviceRegistry(userDataPath).getDevice(fork.deviceId)?.name).toBe(
+      'Alice’s new iPhone'
+    )
   })
 })

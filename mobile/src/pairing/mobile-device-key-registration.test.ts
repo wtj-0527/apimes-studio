@@ -5,6 +5,7 @@ import {
   DEVICE_KEY_RUNTIME_CAPABILITY,
   PHONE_INSTALL_ID_RUNTIME_CAPABILITY,
   DEVICE_LABEL_REFRESH_RUNTIME_CAPABILITY,
+  DEVICE_LABEL_RENAME_RUNTIME_CAPABILITY,
   REGISTER_DEVICE_KEY_METHOD
 } from '../../../src/shared/remote-runtime/pairing/device-key-capability'
 import { setAppTokenSource } from '../app-attestation/app-token-source'
@@ -52,6 +53,14 @@ vi.mock('expo-constants', () => ({
 
 vi.mock('react-native', () => ({
   Platform: mockPlatform
+}))
+
+const mockAndroidNames = vi.hoisted((): { names: string[] } => ({ names: [] }))
+vi.mock('../../modules/apimes-device-name/src', () => ({
+  androidDeviceNames: () => mockAndroidNames.names
+}))
+vi.mock('expo-modules-core', () => ({
+  requireOptionalNativeModule: () => mockAndroidNames.names && { names: mockAndroidNames.names }
 }))
 
 import {
@@ -147,6 +156,38 @@ describe('mobile Ed25519 device key proofs and peer identity', () => {
     }
   })
 
+  it('names an Android phone as its settings do, else as it is sold, else by model', () => {
+    const named = (...names: string[]) => {
+      mockAndroidNames.names = names
+      return resolveMobileDeviceLabel()
+    }
+    try {
+      mockExpoConstants.deviceName = 'V2324HA'
+      mockPlatform.OS = 'android'
+      mockPlatform.constants = { Model: 'V2324HA' }
+      expect(named(' vivo X100s Pro\nof wtj ', 'vivo X100s Pro')).toBe('vivo X100s Pro of wtj')
+      for (const unhelpful of ['', '  ', 'Android', 'Unknown', 'V2324HA']) {
+        expect(named(unhelpful, 'vivo X100s Pro')).toBe('vivo X100s Pro')
+        expect(named(unhelpful, '')).toBe('V2324HA')
+      }
+      expect(named(`${'a'.repeat(63)}\u{1F600}`, '')).toBe('a'.repeat(63))
+
+      // A build from before the native module.
+      mockAndroidNames.names = []
+      expect(resolveMobileDeviceLabel()).toBe('V2324HA')
+
+      mockExpoConstants.deviceName = 'iPhone'
+      mockPlatform.OS = 'ios'
+      mockPlatform.constants = { interfaceIdiom: 'phone' }
+      expect(named('Not asked', '')).toBe('iPhone')
+    } finally {
+      mockAndroidNames.names = []
+      mockExpoConstants.deviceName = "Test User's iPhone"
+      mockPlatform.OS = 'ios'
+      mockPlatform.constants = { interfaceIdiom: 'phone' }
+    }
+  })
+
   it('refreshes active-key labels only on key-authenticated capable hosts and skips bearer fallback', async () => {
     const olderHostId = 'host-older-no-refresh'
     const newerHostId = 'host-capable-refresh'
@@ -199,7 +240,11 @@ describe('mobile Ed25519 device key proofs and peer identity', () => {
             id: 'status',
             ok: true,
             result: {
-              capabilities: [DEVICE_KEY_RUNTIME_CAPABILITY, DEVICE_LABEL_REFRESH_RUNTIME_CAPABILITY]
+              capabilities: [
+                DEVICE_KEY_RUNTIME_CAPABILITY,
+                DEVICE_LABEL_REFRESH_RUNTIME_CAPABILITY,
+                DEVICE_LABEL_RENAME_RUNTIME_CAPABILITY
+              ]
             }
           }
         }

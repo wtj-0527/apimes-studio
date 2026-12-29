@@ -17,7 +17,7 @@ function readCapabilitiesFromStatus(result: unknown): string[] | undefined {
     : undefined
 }
 
-/** Register a paired phone's key, or refresh its generic label on hosts that support it. */
+/** Register a paired phone's key, or refresh its name on hosts that support it. */
 export function watchHostDeviceKeyMigration(
   hostId: string,
   client: Pick<
