@@ -48,7 +48,7 @@ import { AssignmentLeaseShadow } from './assignment/assignment-lease-shadow.js'
 import { EndedSessions } from './accounts/ended-sessions.js'
 import { RelayAccountMeter } from './accounts/relay-account-meter.js'
 import { desktopRelay } from './desktop/desktop-relay.js'
-import { startRelayAccountReport } from './accounts/relay-account-report.js'
+import { startRelayAccountLink } from './accounts/relay-account-link.js'
 import { RelayAssignmentStore } from './assignment/assignment-store.js'
 import type { RelayConfig } from './config.js'
 import { RelayCredentialStore } from './credentials/credential-store.js'
@@ -184,12 +184,8 @@ export function createRelayServer(
     maxPayload: 1024 * 1024
   })
   const relayJwks = createStaleIfErrorJWKSet(new URL(config.jwksUrl))
-  const verifySignature = createRelayTokenVerifier(config, relayJwks)
   const endedSessions = new EndedSessions(options.now)
-  const verifyRelayToken: typeof verifySignature = async (token) => {
-    const claims = await verifySignature(token)
-    return claims && !endedSessions.has(claims.sid) ? claims : null
-  }
+  const verifyRelayToken = endedSessions.guard(createRelayTokenVerifier(config, relayJwks))
   const readAppTokenSubject = createAppTokenSubjectReader(config, relayJwks)
   const store = new RelayCredentialStore(observedDatabase, options.now)
   // Bound once the poller below exists; without one, no poll ever reads as dead.
@@ -469,7 +465,7 @@ export function createRelayServer(
   )
   // APIMes Studio subscription: the accounts to block, the paired-phone limit per account, and the
   // minute report to APIMes that names both. Directors carry no phones.
-  let stopAccountReport: (() => void) | null = null
+  let stopAccountLink: (() => void) | null = null
   const accountMeter = new RelayAccountMeter(config.maxPairedPhonesPerAccount)
   const desktop = desktopRelay(config, relayJwks, accountMeter)
   if (config.role !== 'director') {
@@ -479,20 +475,10 @@ export function createRelayServer(
     sessions.setAccountMeter(accountMeter)
     store.setPairedPhoneLimit(() => accountMeter.deviceLimits(config.maxShareDevicesPerAccount))
     if (config.accountReport) {
-      endedSessions.start(
-        config.accountReport,
-        () => sessions.accountSessionIds(),
-        (ended) => sessions.closeEndedSessions(ended)
-      )
-      stopAccountReport = startRelayAccountReport({
-        cellId: config.cellId,
-        url: config.accountReport.url,
-        secret: config.accountReport.secret,
+      stopAccountLink = startRelayAccountLink(config.cellId, config.accountReport, sessions, endedSessions, {
         meter: accountMeter,
         desktop,
-        activity: () => sessions.accountActivity(),
-        health: observability.reportHealth,
-        closePhones: (userId, refusal) => sessions.closeAccountPhones(userId, refusal)
+        health: observability.reportHealth
       })
     }
   }
@@ -1144,8 +1130,7 @@ export function createRelayServer(
     store.resumeAudit.stop()
     rehomeSwitch?.stop()
     edgeEvacuation?.stop()
-    stopAccountReport?.()
-    endedSessions.stop()
+    stopAccountLink?.()
     desktop?.stop()
   })
   const resumeAuditDropped = (): number => {

@@ -70,6 +70,7 @@ jobs:
       windows_titlebar: ${{ steps.filter.outputs.windows_titlebar }}
       mobile_web_app: ${{ steps.readiness.outputs.reused != 'true' && steps.filter.outputs.mobile_web_app }}
       static_analysis: ${{ steps.readiness.outputs.reused != 'true' && steps.filter.outputs.static_analysis }}
+      ratchets: ${{ steps.readiness.outputs.reused != 'true' && steps.filter.outputs.ratchets }}
       typecheck: ${{ steps.readiness.outputs.reused != 'true' && steps.filter.outputs.typecheck }}
       xterm_build: ${{ steps.readiness.outputs.reused != 'true' && steps.filter.outputs.xterm_build }}
       test: ${{ steps.readiness.outputs.reused != 'true' && steps.filter.outputs.test }}
@@ -618,7 +619,7 @@ jobs:
   preflight_ratchets:
     name: ratchets
     needs: [code_paths]
-    if: needs.code_paths.outputs.static_analysis == 'true'
+    if: needs.code_paths.outputs.ratchets == 'true'
     # Dedicated 4-vCPU runner so ratchets use all cores without contending with localization checks.
     runs-on: ${{ fromJSON(vars.APIMES_STUDIO_LINUX_RUNS_ON || '"ubuntu-24.04-arm"') }}
     timeout-minutes: 60
@@ -1470,6 +1471,7 @@ jobs:
           PREFLIGHT_RATCHETS: ${{ needs.preflight_ratchets.result }}
           APIMES_DAEMON_TERMINAL_SMOKE: ${{ needs.orcad_terminal_smoke.result }}
           STATIC_ANALYSIS_SHOULD_RUN: ${{ needs.code_paths.outputs.static_analysis }}
+          RATCHETS_SHOULD_RUN: ${{ needs.code_paths.outputs.ratchets }}
           TYPECHECK_SHOULD_RUN: ${{ needs.code_paths.outputs.typecheck }}
           PREFLIGHT_SHOULD_RUN: ${{ needs.code_paths.outputs.static_analysis == 'true' || needs.code_paths.outputs.managed_hook_node18 == 'true' }}
           XTERM_BUILD: ${{ needs.xterm_build.result }}
@@ -1525,7 +1527,7 @@ jobs:
           check_job preflight_quality "$PREFLIGHT_QUALITY" "$STATIC_ANALYSIS_SHOULD_RUN"
           check_job typecheck "$TYPECHECK" "$TYPECHECK_SHOULD_RUN"
           check_job preflight_generated "$PREFLIGHT_GENERATED" "$STATIC_ANALYSIS_SHOULD_RUN"
-          check_job preflight_ratchets "$PREFLIGHT_RATCHETS" "$STATIC_ANALYSIS_SHOULD_RUN"
+          check_job preflight_ratchets "$PREFLIGHT_RATCHETS" "$RATCHETS_SHOULD_RUN"
           check_job orcad_terminal_smoke "$APIMES_DAEMON_TERMINAL_SMOKE" "$STATIC_ANALYSIS_SHOULD_RUN"
           check_job xterm_build "$XTERM_BUILD" "$XTERM_BUILD_SHOULD_RUN"
           check_job fish_test "$FISH_TEST" "$TEST_SHOULD_RUN"
