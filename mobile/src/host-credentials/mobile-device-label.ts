@@ -1,6 +1,7 @@
 import { mobileAppName } from '../../../src/shared/branding/apimes-brand'
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'
+import { androidDeviceNames } from '../../modules/apimes-device-name/src'
 import { sliceAtCodeUnitLimit } from '../../../src/shared/text/surrogate-safe-text-slice'
 import {
   isGenericMobileDeviceLabel,
@@ -18,8 +19,20 @@ export function phoneOs(): string {
   return `Android ${typeof release === 'string' ? release : ''}`.trim()
 }
 
+/** The name its owner gave an Android phone in the system settings, else the one it is sold under. */
+function androidName(model: string): string | undefined {
+  return androidDeviceNames()
+    .map((name) => name.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim())
+    .find((name) => name !== model && !isGenericMobileDeviceLabel(name))
+}
+
 export function resolveMobileDeviceLabel(): string {
   const constantName = typeof Constants?.deviceName === 'string' ? Constants.deviceName.trim() : ''
+  // On Android that is the model.
+  const named = Platform?.OS === 'android' ? androidName(constantName) : undefined
+  if (named) {
+    return sliceAtCodeUnitLimit(named, 64).trim()
+  }
   if (constantName && !isGenericMobileDeviceLabel(constantName)) {
     return sliceAtCodeUnitLimit(constantName, 64)
   }

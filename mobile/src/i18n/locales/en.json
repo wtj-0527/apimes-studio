@@ -11073,7 +11073,7 @@
     },
     "unsentSignOut": {
       "title": "Signed out on this phone only",
-      "message": "APIMes could not confirm the sign-out. If this phone is still in My devices on the website, delete it there."
+      "message": "APIMes could not confirm the sign-out. To make sure, delete this phone from My devices on the website."
     },
     "endedByService": {
       "title": "This phone was signed out",

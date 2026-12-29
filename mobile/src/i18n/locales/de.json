@@ -66,7 +66,7 @@
     },
     "unsentSignOut": {
       "title": "Nur auf diesem Smartphone abgemeldet",
-      "message": "APIMes konnte die Abmeldung nicht bestätigen. Falls dieses Smartphone auf der Website noch unter „Meine Geräte“ steht, lösche es dort."
+      "message": "APIMes konnte die Abmeldung nicht bestätigen. Lösche dieses Smartphone zur Sicherheit auf der Website unter „Meine Geräte“."
     },
     "endedByService": {
       "title": "Dieses Smartphone wurde abgemeldet",

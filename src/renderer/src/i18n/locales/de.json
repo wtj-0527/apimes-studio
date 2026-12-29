@@ -36737,10 +36737,10 @@
       "question": "Frage"
     },
     "account": {
-      "signOutDescription": "Bis zur erneuten Anmeldung funktionieren Agenten, die APIMes nutzen, auf diesem Computer nicht mehr; Freigaben und Handyverbindungen enden. Dieser Computer verschwindet aus „Meine Geräte“. Lokale Projekte, Worktrees und Chats bleiben erhalten.",
+      "signOutDescription": "Bis zur erneuten Anmeldung funktionieren Agenten, die APIMes nutzen, auf diesem Computer nicht mehr; Freigaben und Handyverbindungen enden. Dieser Computer bleibt als offline unter „Meine Geräte“. Lokale Projekte, Worktrees und Chats bleiben erhalten.",
       "signedOutReason": "APIMes hat die Anmeldung auf diesem Computer beendet, zum Beispiel weil er auf der Website aus „Meine Geräte“ entfernt oder das Passwort geändert wurde.",
       "unsentTitle": "Nur auf diesem Computer abgemeldet",
-      "unsentMessage": "APIMes konnte die Abmeldung nicht bestätigen. Falls dieser Computer auf der Website noch unter „Meine Geräte“ steht, löschen Sie ihn dort.",
+      "unsentMessage": "APIMes konnte die Abmeldung nicht bestätigen. Löschen Sie diesen Computer zur Sicherheit auf der Website unter „Meine Geräte“.",
       "signedInPhonesEmpty": "Noch keine. Ein Handy, das bei deinem APIMes-Konto angemeldet ist, erscheint hier, sobald es diesen Computer öffnet."
     }
   },

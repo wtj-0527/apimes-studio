@@ -71,7 +71,7 @@ export function UnexpectedSignoutCardBody({
             <p className="text-sm text-muted-foreground">
               {t(
                 'apimes.account.unsentMessage',
-                'APIMes could not confirm the sign-out. If this computer is still in My devices on the website, delete it there.'
+                'APIMes could not confirm the sign-out. To make sure, delete this computer from My devices on the website.'
               )}
             </p>
           ) : (

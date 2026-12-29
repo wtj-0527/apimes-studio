@@ -66,7 +66,7 @@
     },
     "unsentSignOut": {
       "title": "Desconectado somente neste telefone",
-      "message": "O APIMes não conseguiu confirmar a saída. Se este telefone ainda estiver em “Meus dispositivos” no site, exclua-o por lá."
+      "message": "O APIMes não conseguiu confirmar a saída. Para garantir, exclua este telefone de “Meus dispositivos” no site."
     },
     "endedByService": {
       "title": "Este telefone foi desconectado",

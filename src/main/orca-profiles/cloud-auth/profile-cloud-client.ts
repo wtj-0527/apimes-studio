@@ -242,7 +242,12 @@ export async function refreshOrcaCloudCapabilities(
     cloud?: unknown
     organizations?: unknown
     capabilities: unknown
-  }>(config.capabilitiesEndpoint, {}, { accessToken: session.accessToken })
+  }>(
+    config.capabilitiesEndpoint,
+    // Asked soon after each start, so an updated computer is not shown as it was until the next refresh.
+    { device: knownApimesDeviceLabel() },
+    { accessToken: session.accessToken }
+  )
   return {
     cloud: response.cloud === undefined ? undefined : normalizeCloudSummary(response.cloud),
     organizations: normalizeOrganizations(response.organizations),

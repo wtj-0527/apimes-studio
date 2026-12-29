@@ -4,6 +4,7 @@ import {
   DEVICE_KEY_RUNTIME_CAPABILITY,
   PHONE_INSTALL_ID_RUNTIME_CAPABILITY,
   DEVICE_LABEL_REFRESH_RUNTIME_CAPABILITY,
+  DEVICE_LABEL_RENAME_RUNTIME_CAPABILITY,
   REGISTER_DEVICE_KEY_METHOD
 } from '../../../src/shared/remote-runtime/pairing/device-key-capability'
 import { currentPhoneInstallId } from '../app-attestation/app-token-source'
@@ -153,7 +154,8 @@ export async function migratePairedHostDeviceKey(args: {
         deviceLabel,
         keyPair: active
       })
-      if (refreshed) {
+      // A host that may have kept the old name is told again on the next connection.
+      if (refreshed && args.capabilities.includes(DEVICE_LABEL_RENAME_RUNTIME_CAPABILITY)) {
         await recordReportedDeviceLabel(args.hostId, refreshed.deviceId, deviceLabel)
       }
       return refreshed

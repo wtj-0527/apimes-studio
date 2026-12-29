@@ -12,11 +12,15 @@ export const PHONE_INSTALL_ID_RUNTIME_CAPABILITY = 'pairing.phone-install-id.v1'
 // Why: older hosts reject registerDeviceKey on already-keyed sockets with device_already_keyed.
 export const DEVICE_LABEL_REFRESH_RUNTIME_CAPABILITY = 'pairing.device-label-refresh.v1' as const
 
+// APIMes fork layer: older hosts keep a descriptive phone name, so a phone renamed since tells them again.
+export const DEVICE_LABEL_RENAME_RUNTIME_CAPABILITY = 'pairing.device-label-rename.v1' as const
+
 export const DEVICE_KEY_RUNTIME_CAPABILITIES = [
   DEVICE_KEY_RUNTIME_CAPABILITY,
   DEVICE_KEY_EPHEMERAL_RUNTIME_CAPABILITY,
   PHONE_INSTALL_ID_RUNTIME_CAPABILITY,
-  DEVICE_LABEL_REFRESH_RUNTIME_CAPABILITY
+  DEVICE_LABEL_REFRESH_RUNTIME_CAPABILITY,
+  DEVICE_LABEL_RENAME_RUNTIME_CAPABILITY
 ] as const
 
 // Hosts that take clientCapabilities on direct v2 token auth; older v2 hosts answer that auth with bad_auth.

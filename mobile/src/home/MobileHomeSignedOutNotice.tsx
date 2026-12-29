@@ -32,7 +32,7 @@ export function MobileHomeSignedOutNotice() {
         t('account.unsentSignOut.title', 'Signed out on this phone only'),
         t(
           'account.unsentSignOut.message',
-          'APIMes could not confirm the sign-out. If this phone is still in My devices on the website, delete it there.'
+          'APIMes could not confirm the sign-out. To make sure, delete this phone from My devices on the website.'
         )
       ]
   return (
