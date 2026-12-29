@@ -1,6 +1,7 @@
 // Display projection for imported Antigravity assistant steps that echoed an incoming
 // `<USER_REQUEST>` orchestration mail envelope (e.g. `NO_REPLYCP<USER_REQUEST>...worker_done...`).
 
+import { eitherAppName } from '../../../branding/apimes-brand'
 import { isQuietBotResult, stripQuietBotMarker } from '../../../bot-quiet-result'
 import { collapseRepeatedReplyPrefixes } from '../../../orchestration/mailbox/reply-subject'
 import { stripAntigravityOrcaContextPrefix } from './antigravity-orca-context-prefix'
@@ -24,7 +25,8 @@ const FOLLOW_UP =
   /^\[(?:Reply: |To give this worker more work: |Its follow-up .+ is running; to message it: |To start more work on .+: |To start a new worker: |To answer its sender: )/
 const ITEM_HINT = '[This worker was started for item '
 const PAYLOAD_PREFIX = '[Payload: '
-const TRUNCATION_MARKER = /\n\[Orca: output truncated \u2014 \d+ bytes total, digest [0-9a-f]+\]$/
+const TRUNCATION_MARKER =
+  /\n\[(?:Orca|APIMes Studio): output truncated \u2014 \d+ bytes total, digest [0-9a-f]+\]$/
 
 function trimBlankLines(lines: string[], start = 0, end = lines.length): string {
   while (start < end && !lines[start]!.trim()) {
@@ -40,7 +42,9 @@ const isNote = (line: string, prefix: string): boolean =>
   line.startsWith(prefix) && line.endsWith(']')
 
 const isMailPadding = (line: string): boolean =>
-  !line.trim() || isNote(line, '[Agent mail. ') || isNote(line, '[Orca: ')
+  !line.trim() ||
+  isNote(line, '[Agent mail. ') ||
+  eitherAppName('[Orca: ').some((open) => isNote(line, open))
 
 const isMailBannerAt = (lines: string[], index: number): boolean =>
   Boolean(lines[index + 1]?.startsWith(SUBJECT_PREFIX)) && BANNER_HEADER.test(lines[index]!)

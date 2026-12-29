@@ -17,7 +17,7 @@ const NOT_PRODUCT =
   /\/bot-connector-offer-thread-note\.ts$|\.(?:test|test-support|test-fixtures?|fixture|spec|generated)\.|-test-|test-harness|\/testing\/|__fixtures__|^src\/shared\/(?:plugins|branding|feature-education)\//
 // Copy with an exit of its own: i18n, an explicit rebrand, or a log no person reads in the app.
 const OWN_EXIT =
-  /(?:^|\.)(?:t|translate|translateMain|applyApimes\w+|pluginFieldDoc|appMailInOwnName|log|debug|info|warn)$|^console\./
+  /(?:^|\.)(?:t|translate|translateMain|applyApimes\w+|pluginFieldDoc|appMailInOwnName|eitherAppName|log|debug|info|warn)$|^console\./
 const HOLE = '{{}}'
 const DOC_FIELD = /^(?:notes|summary)$|_NOTES$/
 
@@ -32,6 +32,9 @@ const REASON_FIELD =
 function ownExit(node) {
   for (let at = node.parent; at; at = at.parent) {
     if (ts.isCallExpression(at) && OWN_EXIT.test(at.expression.getText())) {
+      return true
+    }
+    if (ts.isTaggedTemplateExpression(at) && at.tag.getText() === 'agentText') {
       return true
     }
     if (

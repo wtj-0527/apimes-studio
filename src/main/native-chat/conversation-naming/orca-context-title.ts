@@ -1,3 +1,4 @@
+import { eitherAppNameEnd } from '#shared/branding/apimes-brand'
 import {
   CONTINUE_OPENING,
   NEXT_MESSAGE_OPENING
@@ -21,5 +22,5 @@ const APIMES_STUDIO_CONTEXT_OPENINGS = [
 
 /** Some agents title a chat with the start of its first prompt, which is Orca's context when any rode ahead. */
 export function isOrcaContextTitle(title: string): boolean {
-  return APIMES_STUDIO_CONTEXT_OPENINGS.some((opening) => title.startsWith(opening))
+  return APIMES_STUDIO_CONTEXT_OPENINGS.some((opening) => eitherAppNameEnd(title, opening) !== -1)
 }

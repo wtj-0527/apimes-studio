@@ -1,4 +1,5 @@
 // `orca bot work list`: the work a bot started, one line each, from its work record and orchestration.
+import { agentText } from '../../branding/apimes-brand'
 import type { ConnectorSource } from '../../connectors/external-conversation-link'
 import { CONNECTOR_SOURCE_NAMES } from '../../connectors/external-conversation-link'
 import type { BotWorkPullRequest } from './bot-work-pull-request'
@@ -68,7 +69,7 @@ export function formatBotWorkerSummary(item: BotWorkerSummary, now: number): str
   const titled = item.source.title ? ` "${item.source.title}"` : ''
   const from =
     item.source.source === 'app'
-      ? `from Orca${titled}`
+      ? agentText`from Orca${titled}`
       : `from ${CONNECTOR_SOURCE_NAMES[item.source.source]}${titled}`
   return [
     `${item.id} ${who}`,

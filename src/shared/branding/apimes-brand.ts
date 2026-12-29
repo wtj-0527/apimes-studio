@@ -151,6 +151,27 @@ export function applyApimesAgentBrand(text: string): string {
   return rebrand(text, APIMES_AGENT_PRODUCT_NAME)
 }
 
+/** Text this app writes for an agent, in the app's name; the values filled in stay as written. */
+export function agentText(
+  literals: TemplateStringsArray,
+  ...values: readonly (string | number)[]
+): string {
+  return applyApimesAgentBrand(
+    literals.reduce((text, literal, index) => text + verbatim(String(values[index - 1])) + literal)
+  )
+}
+
+/** Fixed text as earlier builds saved it and as this app writes it: whatever reads it back takes both. */
+export function eitherAppName(text: string): readonly string[] {
+  return [...new Set([text, rebrandCopy(text, APIMES_AGENT_PRODUCT_NAME)])]
+}
+
+/** Where `text` ends when `value` has it at `at` in either name; -1 otherwise. */
+export function eitherAppNameEnd(value: string, text: string, at = 0): number {
+  const found = eitherAppName(text).find((name) => value.startsWith(name, at))
+  return found === undefined ? -1 : at + found.length
+}
+
 // These static translations mention the executable next to punctuation or non-Latin text.
 const CLI_TRANSLATIONS = new Set([
   'settings.uninstall.searchDescription',

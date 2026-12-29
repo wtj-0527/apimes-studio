@@ -1,3 +1,4 @@
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 import { isLocalHookConnectionId } from '../../../../shared/agent-hook-listener/transport/wsl-hook-relay-contract'
 import { isResumableTuiAgent } from '../../../../shared/agent-session/lifecycle/agent-session-resume'
 import { agentProviderSessionsEqual } from '../../../../shared/agent-session/lifecycle/resume/agent-provider-session-equality'
@@ -168,7 +169,7 @@ async function recoverTurn(
   await sendRestartContinuePrompt(
     runtime,
     handle,
-    AGENT_SESSION_RESTART_CONTINUATION_MESSAGE,
+    applyApimesAgentBrand(AGENT_SESSION_RESTART_CONTINUATION_MESSAGE),
     `reboot:${paneKey}:${row.receivedAt}`,
     expectedBinding
   )

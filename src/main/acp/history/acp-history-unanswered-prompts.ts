@@ -1,3 +1,4 @@
+import { hostTurnTextAsSaved } from '#shared/branding/apimes-host-turn-text'
 import {
   isAntigravityOrcaContextPrefix as isOrcaContext,
   stripAntigravityOrcaContextPrefix as stripOrcaContext
@@ -83,6 +84,13 @@ export class AcpUnansweredPrompts {
   /** Whole, or right after Orca's own context; one that doesn't say where it ends can't be told
    *  from words typed outside Orca, so it never matches. */
   private *sentAs(prompt: string, lengths: readonly number[]): Generator<string> {
+    // A host-written turn echoes in this app's name, but is saved under its older openings.
+    for (const form of new Set([prompt, hostTurnTextAsSaved(prompt)])) {
+      yield* this.sentAsWritten(form, lengths)
+    }
+  }
+
+  private *sentAsWritten(prompt: string, lengths: readonly number[]): Generator<string> {
     if (lengths.includes(prompt.length)) {
       yield acpWordsDigest(prompt)
     }

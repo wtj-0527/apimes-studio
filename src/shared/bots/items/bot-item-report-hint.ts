@@ -1,5 +1,7 @@
 // The line a finished worker's report carries when the worker was started for an open item: the item
 // as it is now, and the commands that update it.
+import { cliCommandName } from '../../branding/apimes-machine-names'
+import { agentText } from '../../branding/apimes-brand'
 import type { BotItem } from './bot-items'
 import { botItemStatusName } from './bot-item-status-name'
 import { slackThreadRefOfLink } from '../../connectors/slack-mirror-state'
@@ -22,11 +24,14 @@ export function slackThreadPostCommand(place: string, cli: string): string | nul
 function postedIn(place: string, cli: string): string {
   const command = slackThreadPostCommand(place, cli)
   return command
-    ? ` (${command}; when Orca's note says your final message goes to that thread, write it there instead)`
+    ? agentText` (${command}; when Orca's note says your final message goes to that thread, write it there instead)`
     : ''
 }
 
-export function formatBotItemReportHint(item: BotItemReportFact, cli = 'orca'): string {
+export function formatBotItemReportHint(
+  item: BotItemReportFact,
+  cli = cliCommandName('orca')
+): string {
   const doneMeans = item.doneMeans ? oneLine(item.doneMeans) : ''
   const status = botItemStatusName(item.status, (_key, fallback) => fallback)
   return [

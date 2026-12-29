@@ -1,3 +1,4 @@
+import { applyApimesAgentBrand } from '../../../branding/apimes-brand'
 import { NATIVE_CHAT_QUOTED_FILE_REFERENCE } from '../../input/composer/agent-image-paste'
 import {
   imageReferenceToken,
@@ -221,7 +222,9 @@ export function remapSentImagePromptMarkers(
     if (position === undefined) {
       return marker
     }
-    return position === null ? '[Orca: image expired]' : `[Image #${position}]`
+    return position === null
+      ? applyApimesAgentBrand('[Orca: image expired]')
+      : `[Image #${position}]`
   })
 }
 

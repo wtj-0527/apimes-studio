@@ -1,5 +1,6 @@
 // Commit pending/settlement around an external provider call so concurrent sends remain acceptable.
 
+import { hostTurnForAgent } from '#shared/branding/apimes-host-turn-text'
 import {
   abortedDispatch,
   dispatchSafely,
@@ -90,9 +91,10 @@ export async function beginSubmissionHandover(
   let providerHandoffText: string | null = null
   let providerHandoffPending = false
   const rideAlong = structuredAgentSessionRideAlong(ctx, submission, body)
+  const forAgent = hostTurnForAgent(body)
   const outgoing = (): AgentJournalMessageItem =>
     rideAlong.outgoing(
-      carried ? withStoppedHistory(body, carried.messages) : body,
+      carried ? withStoppedHistory(forAgent, carried.messages) : forAgent,
       providerHandoffText
     )
   const loadProviderHandoff = async (): Promise<void> => {
@@ -217,7 +219,7 @@ export async function beginSubmissionHandover(
                       ctx,
                       submission,
                       outgoing(),
-                      body,
+                      forAgent,
                       requestedAt,
                       executionOptions,
                       queued,

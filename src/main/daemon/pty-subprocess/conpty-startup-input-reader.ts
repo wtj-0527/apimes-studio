@@ -1,3 +1,4 @@
+import { applyApimesBrand } from '#shared/branding/apimes-brand'
 import type { DaemonPtyPhysicalOwner } from './subprocess-handle'
 import type * as pty from 'node-pty'
 import { CONPTY_DA1_RESPONSE } from '../../../shared/terminal/protocol/queries/conpty-device-attributes'
@@ -16,8 +17,9 @@ export type ConptyStartupOutcome = Exclude<ConptyStartupVerdict, 'pending'> | 'e
 // within ~4s. Past this the pane is handed out unverified rather than stalling the spawn reply.
 export const CONPTY_STARTUP_DECISION_LIMIT_MS = 5_000
 
-export const CONPTY_NO_INPUT_READER_NOTICE =
+export const CONPTY_NO_INPUT_READER_NOTICE = applyApimesBrand(
   '\r\n\x1b[31m[Orca] Windows could not start keyboard input for this terminal. Close it and open a new one.\x1b[0m\r\n'
+)
 
 function announcementOffset(output: string): number {
   let offset = 0

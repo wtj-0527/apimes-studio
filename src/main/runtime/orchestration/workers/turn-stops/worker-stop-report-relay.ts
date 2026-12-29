@@ -1,6 +1,7 @@
 import type { OrchestrationDb } from '../../db/orchestration-db'
 import type { RemoteDispatchAttachmentRow } from '../../db/orchestration-records'
 import { recordWorkerMailCutoff } from '../../db/messages/worker-mail-cutoff'
+import { appMailInOwnName } from '#shared/orchestration/mailbox/mail-text-as-written'
 import { stringifyRedactedPayload } from '../../terminal-authority/views/worker-terminal-redaction'
 import type {
   WorkerReportMail,
@@ -47,6 +48,8 @@ export function relayWorkerMail(
     onInserted?: (sequence: number) => void
   }
 ): true {
+  // Its home files the mail as it arrives.
+  const { subject, body } = appMailInOwnName({ subject: mail.subject, body: mail.body })
   db.relayQueue.enqueueFederationRelay({
     dispatchId: attachment.dispatch_id,
     direction: 'to_home',
@@ -55,8 +58,8 @@ export function relayWorkerMail(
     onInserted: mail.onInserted,
     payload: stringifyRedactedPayload({
       from: mail.from,
-      subject: mail.subject,
-      body: mail.body,
+      subject,
+      body,
       type: mail.notice ? 'status' : 'escalation',
       priority: mail.notice ? 'normal' : 'high',
       threadId: null,

@@ -1,3 +1,4 @@
+import { applyApimesAgentBrand } from '../../branding/apimes-brand'
 import type {
   NativeChatMessage,
   NativeChatToolCallBlock,
@@ -19,8 +20,11 @@ const MAX_MESSAGE_CHARS = 8_000
 const MAX_TOOL_INPUT_CHARS = 1_000
 const MAX_TOOL_OUTPUT_CHARS = 2_000
 const MIN_ENTRY_CHARS = 256
-const OMISSION_MARKER = '[Orca: some saved chat messages or tool details omitted from this excerpt]'
-const SHORTENING_MARKER = '\n[Orca: middle omitted]\n'
+const omissionMarker = (): string =>
+  applyApimesAgentBrand(
+    '[Orca: some saved chat messages or tool details omitted from this excerpt]'
+  )
+const shorteningMarker = (): string => applyApimesAgentBrand('\n[Orca: middle omitted]\n')
 
 type ToolEvidencePart = { block: NativeChatToolCallBlock | NativeChatToolResultBlock; text: string }
 type ContextEntry = { messageIndex: number; blockIndex: number; text: string }
@@ -41,7 +45,7 @@ export function buildAgentSessionHandoffContext(
     MAX_CONTEXT_CHARS -
     Math.max(0, reservedChars) -
     contextEntryChars(entries) -
-    OMISSION_MARKER.length -
+    omissionMarker().length -
     2
   let omitted = false
   for (const candidate of prioritizeConversation(messages)) {
@@ -63,7 +67,7 @@ export function buildAgentSessionHandoffContext(
     return ''
   }
   return [
-    ...(omitted || tools.omitted ? [OMISSION_MARKER] : []),
+    ...(omitted || tools.omitted ? [omissionMarker()] : []),
     ...entries.map((entry) => entry.text)
   ].join('\n\n')
 }
@@ -187,7 +191,7 @@ function excerptConversation(
   const tail = sliceConversation(entries, tailStart, text.length)
   const lastHead = head.at(-1)
   if (lastHead) {
-    lastHead.text += SHORTENING_MARKER
+    lastHead.text += shorteningMarker()
   }
   return { entries: [...head, ...tail], shortened: true }
 }
@@ -252,15 +256,15 @@ function excerpt(value: string, maxChars: number): string {
   if (value.length <= maxChars) {
     return value
   }
-  if (maxChars < SHORTENING_MARKER.length) {
+  if (maxChars < shorteningMarker().length) {
     return sliceAtCodeUnitLimit(value, maxChars)
   }
   const { headEnd, tailStart } = excerptBounds(value, maxChars)
-  return value.slice(0, headEnd) + SHORTENING_MARKER + value.slice(tailStart)
+  return value.slice(0, headEnd) + shorteningMarker() + value.slice(tailStart)
 }
 
 function excerptBounds(value: string, maxChars: number): { headEnd: number; tailStart: number } {
-  const available = Math.max(0, maxChars - SHORTENING_MARKER.length)
+  const available = Math.max(0, maxChars - shorteningMarker().length)
   const headEnd = sliceAtCodeUnitLimit(value, Math.ceil(available / 2)).length
   let tailStart = value.length - Math.floor(available / 2)
   const code = value.charCodeAt(tailStart)

@@ -5,6 +5,7 @@ import {
   agentReferenceToken,
   isPublicOrchestrationAddress,
   mayHoldAgentReferences,
+  sameAgentReferenceDraft,
   printableAgentLabel,
   type OrchestrationAgentReference
 } from '../../../../../../shared/orchestration/mailbox/orchestration-agent-reference'
@@ -95,7 +96,7 @@ export function serializeNativeChatAgentReferences(
     occurrences.push(plain)
     return plain
   }
-  if (!document || render(document) !== text || selected.size === 0) {
+  if (!document || !sameAgentReferenceDraft(text, render(document)) || selected.size === 0) {
     return projectNativeChatPastedText(text, files)
   }
   const owners = new Map<string, Set<SelectedReference>>()

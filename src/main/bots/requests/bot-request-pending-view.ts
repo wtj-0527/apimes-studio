@@ -1,6 +1,7 @@
 // What a bot request's sender reads while the request is still open: its receipt's note that delivery
 // is not reading, and the one notice Orca sends if the chat's agent never started for it or its chat
 // waits on its owner.
+import { agentText } from '#shared/branding/apimes-brand'
 import type { BotRequestRecord } from './bot-request-view'
 
 /** Said on a sent question or handoff (never status or a room's): delivery is not reading. */
@@ -44,7 +45,7 @@ export function botRequestNotStartedText(
   const retryWarning = reason ? "If that reason tells you to send it or try again, don't: " : ''
   return why.card
     ? `${couldnt} ${retryWarning}${reason ? 'it' : 'It'} waits as a Retry card in that chat, and a later turn won't send it on its own. Ask ${bot}'s owner to press Retry there, or decide without it and tell ${bot} so it doesn't also do it.`
-    : `${couldnt} ${retryWarning}Orca hands it over on that chat's next turn that starts. To prompt one, reply to this message: the reply goes to that chat.`
+    : agentText`${couldnt} ${retryWarning}Orca hands it over on that chat's next turn that starts. To prompt one, reply to this message: the reply goes to that chat.`
 }
 
 /** The notice for a request whose chat waits on its owner: it may still answer, so the sender
@@ -54,5 +55,5 @@ export function botRequestHeldText(
   request: { id: string; subject: string }
 ): string {
   const bot = record.toBotName
-  return `${bot}'s chat is waiting for its owner to approve or answer something, so ${bot} hasn't finished ${namedRequest(record, request)} yet. ${bot} continues once they respond there, and Orca tells you if it ends without answering, so don't redo it. If it can't wait, decide without it and tell ${bot} so it doesn't also do it.`
+  return agentText`${bot}'s chat is waiting for its owner to approve or answer something, so ${bot} hasn't finished ${namedRequest(record, request)} yet. ${bot} continues once they respond there, and Orca tells you if it ends without answering, so don't redo it. If it can't wait, decide without it and tell ${bot} so it doesn't also do it.`
 }

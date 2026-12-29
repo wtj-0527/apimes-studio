@@ -1,3 +1,4 @@
+import { applyApimesAgentBrand } from '../../branding/apimes-brand'
 import { trimAgentSessionContext } from '../requests/agent-session-context-budget'
 import { sliceTailAtCodeUnitLimit } from '../../text/surrogate-safe-text-slice'
 const MAX_FORK_CONTEXT_CHARS = 36_000
@@ -140,7 +141,7 @@ export function buildAgentSessionForkPrompt({
   const fence = getMarkdownFenceForTranscript(transcript)
 
   const header = [
-    'This is a fork of an existing Orca agent session.',
+    applyApimesAgentBrand('This is a fork of an existing Orca agent session.'),
     '',
     'Use the captured transcript as background context for this new, independent session. Keep file edits and decisions independent from the original terminal unless I explicitly ask you to coordinate with it.',
     '',

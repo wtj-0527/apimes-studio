@@ -1,3 +1,4 @@
+import { dispatchPreambleAsSaved } from '#shared/orchestration/workers/orca-dispatch-status-prompt'
 import { stampWorkerChatActsFor } from '../../../../../bots/team-share/bot-share-chats'
 import { closeStructuredAgentSessionChild } from '../../../../agent-session/lifecycle/structured-agent-session-close'
 /** Create structured workers directly; attach is not readiness, so hold the preamble until the agent takes it.
@@ -283,7 +284,7 @@ export async function sendStructuredWorkerPreamble(args: {
       body: {
         kind: 'message',
         role: 'user',
-        blocks: [{ type: 'text', text: args.preamble }],
+        blocks: [{ type: 'text', text: dispatchPreambleAsSaved(args.preamble) }],
         from: args.from
       },
       delivery: 'now',

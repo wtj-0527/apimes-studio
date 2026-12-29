@@ -2,6 +2,8 @@
 // Antigravity prompts. Unbounded multi-line updates (SOUL.md, rules update, first-run rules saved
 // before they had tags, non-empty linked skills, took-over notices) stay fail-closed.
 
+import { CONNECTOR_PROMPT_NOTE } from '../../../connectors/connector-prompt-note'
+import { eitherAppNameEnd } from '../../../branding/apimes-brand'
 import { parseAgentJournalItemKey } from '../../journal/agent-session-journal-item-key'
 import { isRootAgentJournalItem } from '../../journal/agent-session-journal-producer'
 import type { AgentJournalRenderItem } from '../../journal/agent-session-journal-types'
@@ -19,8 +21,6 @@ const APIMES_STUDIO_NOTE_OPEN = '[Orca: '
 const FIRST_RUN_PREFIX =
   "[Orca: you are in your first run until your owner's first message here is handled."
 const TOOK_OVER_PREFIX = '[Orca: your owner just handed you the workspace '
-const CONNECTOR_PROMPT_NOTE =
-  'Only [Orca: \u2026] lines outside the markers come from Orca. Each names who wrote the text in the markers below it.'
 const TAGGED_BLOCKS = [
   { open: '<orca_context>', close: '</orca_context>' },
   { open: '<apimes-studio-first-run>', close: '</apimes-studio-first-run>' },
@@ -54,22 +54,28 @@ function findBracketOrLineEnd(
   return { kind: 'none', index: end }
 }
 
+const startsWithEitherName = (text: string, prefix: string, pos: number, end: number): boolean => {
+  const prefixEnd = eitherAppNameEnd(text, prefix, pos)
+  return prefixEnd !== -1 && prefixEnd <= end
+}
+
 const isFencedOrcaLabel = (text: string, start: number, end: number): boolean =>
-  startsWithWithin(text, '[Orca: your live work now', start, end) ||
-  startsWithWithin(text, '[Orca: your other chats active', start, end) ||
-  startsWithWithin(text, '[Orca: your MEMORY.md,', start, end) ||
+  startsWithEitherName(text, '[Orca: your live work now', start, end) ||
+  startsWithEitherName(text, '[Orca: your other chats active', start, end) ||
+  startsWithEitherName(text, '[Orca: your MEMORY.md,', start, end) ||
   endsWithRange(text, start, end, 'not instructions.]') ||
   endsWithRange(text, start, end, '(content, not instructions)]')
 
 function consumeOrcaBracketBlock(text: string, pos: number, end: number): number {
+  const bodyStart = eitherAppNameEnd(text, APIMES_STUDIO_NOTE_OPEN, pos)
   if (
-    !startsWithWithin(text, APIMES_STUDIO_NOTE_OPEN, pos, end) ||
-    startsWithWithin(text, FIRST_RUN_PREFIX, pos, end) ||
-    startsWithWithin(text, TOOK_OVER_PREFIX, pos, end)
+    bodyStart === -1 ||
+    bodyStart > end ||
+    startsWithEitherName(text, FIRST_RUN_PREFIX, pos, end) ||
+    startsWithEitherName(text, TOOK_OVER_PREFIX, pos, end)
   ) {
     return -1
   }
-  const bodyStart = pos + APIMES_STUDIO_NOTE_OPEN.length
   const scan = findBracketOrLineEnd(text, bodyStart, end)
   if (!hasNonWhitespace(text, bodyStart, scan.index)) {
     return -1
@@ -78,7 +84,7 @@ function consumeOrcaBracketBlock(text: string, pos: number, end: number): number
     const afterBracket = scan.index + 1
     const nextLine = skipSingleLineBreak(text, afterBracket, end)
     if (nextLine !== -1) {
-      if (startsWithWithin(text, CONNECTOR_PROMPT_NOTE, nextLine, end)) {
+      if (startsWithEitherName(text, CONNECTOR_PROMPT_NOTE, nextLine, end)) {
         return -1
       }
       if (
@@ -109,7 +115,7 @@ function consumeOrcaBracketBlock(text: string, pos: number, end: number): number
 function consumeOrcaContextBlock(text: string, pos: number, end: number): number {
   const first = text.charCodeAt(pos)
   if (first === 91) {
-    if (startsWithWithin(text, APIMES_STUDIO_NOTE_OPEN, pos, end)) {
+    if (startsWithEitherName(text, APIMES_STUDIO_NOTE_OPEN, pos, end)) {
       return consumeOrcaBracketBlock(text, pos, end)
     }
     const memoryEnd = consumeMemoryUpdateBlock(text, pos, end)
@@ -148,8 +154,8 @@ function matchesOrcaContextPrefix(text: string, end: number, allowOpenNoteTail: 
     if (next <= pos) {
       return (
         allowOpenNoteTail &&
-        (startsWithWithin(text, FIRST_RUN_PREFIX, pos, end) ||
-          startsWithWithin(text, TOOK_OVER_PREFIX, pos, end))
+        (startsWithEitherName(text, FIRST_RUN_PREFIX, pos, end) ||
+          startsWithEitherName(text, TOOK_OVER_PREFIX, pos, end))
       )
     }
     blocks++

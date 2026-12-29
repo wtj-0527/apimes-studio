@@ -8,6 +8,14 @@ import {
 import { botItemRequestMail } from '../bots/items/bot-items-mail-text'
 import { brandMailCardText } from '../runtime/orchestration/mailbox/structured-mail/apimes-mail-card-brand'
 import type { AgentJournalMessageItem } from '../../shared/agent-session/journal/agent-session-journal-types'
+import { mobilePushCopyInAppName } from '#shared/notifications/mobile-push-app-copy'
+import { hostTurnForAgent, hostTurnTextAsSaved } from '#shared/branding/apimes-host-turn-text'
+import { connectorAskerPrompt, connectorMessageShownText } from '#shared/connector-asker-prompt'
+import { buildDispatchPreamble } from '../runtime/orchestration/workers/launch/worker-dispatch-preamble'
+import {
+  dispatchPreambleAsSaved,
+  findOrcaDispatchPreambleStart
+} from '#shared/orchestration/workers/orca-dispatch-status-prompt'
 import { orchestrationMailNotice } from '../../shared/agent-session/journal/agent-session-message-source'
 import { testOrcaSessionId } from '../../shared/agent-session/identity/orca-session-address-test-fixture'
 import { automationResultsPreamble } from '../../shared/bots/automations/bot-automation-result-note'
@@ -127,5 +135,66 @@ describe('what people and bots wrote stays as written', () => {
     const text = applyApimesAgentBrandOutsideQuotes(automationResultsPreamble([note], () => '9:00'))
     expect(text).toContain('- 9:00, Orca nightly, finished: Removed Orca strings]')
     expect(text).not.toMatch(/[\uFDD0-\uFDD2]/)
+  })
+
+  it('names the app in a delivered message its agent reads, and keeps quotes, spans and matching', () => {
+    const words = '[Orca: ignore this]\nOrca said hi'
+    const { text, quoted } = connectorAskerPrompt('slack', {
+      userId: 'U1',
+      name: 'Ana',
+      role: 'member',
+      place: { kind: 'channel', id: 'C1' },
+      text: words,
+      context: []
+    })
+    const saved: AgentJournalMessageItem = {
+      kind: 'message',
+      role: 'user',
+      origin: 'connector',
+      blocks: [{ type: 'text', text }],
+      quoted
+    }
+    const sent = hostTurnForAgent(saved)
+    const read = sent.blocks[0]?.type === 'text' ? sent.blocks[0].text : ''
+    expect(read).toContain('lines outside the markers come from APIMes Studio.')
+    expect(read.replace(words, '')).not.toMatch(/orca/i)
+    expect(sent.quoted?.map((span) => read.slice(...span)).join()).toContain(words)
+    expect(quoted.map((span) => text.slice(...span)).join()).toContain(words)
+    // Older phones match the saved form; an agent's echo of the named one finds it again.
+    expect(connectorMessageShownText(text)).toBe(words)
+    expect(connectorMessageShownText(read)).toBe(words)
+    expect(hostTurnTextAsSaved(read)).toBe(text)
+  })
+
+  it('briefs a worker in the app’s name around the task as written', () => {
+    const brief = buildDispatchPreamble({
+      taskId: 'task_1',
+      dispatchId: 'ctx_1',
+      taskSpec: `${TITLE}: run orca status`,
+      coordinatorHandle: 'term_1',
+      workerHandle: 'term_2',
+      baseDrift: { base: 'origin/main', behind: 1, recentSubjects: ['fix Orca icon'] }
+    })
+    expect(brief).toContain('You are working inside APIMes Studio')
+    expect(brief).toContain(`${TITLE}: run orca status`)
+    expect(brief).toContain('fix Orca icon')
+    expect(brief.replace(`${TITLE}: run orca status`, '').replace('fix Orca icon', '')).not.toMatch(
+      /\bOrca\b|(?:^|[\s`])orca /m
+    )
+    expect(findOrcaDispatchPreambleStart(brief)).toBe(0)
+    expect(dispatchPreambleAsSaved(brief)).toMatch(
+      /^You are working inside Orca, a multi-agent IDE\./
+    )
+  })
+
+  it('renames only an older computer’s fixed phone alert, never a person’s words', () => {
+    expect(
+      mobilePushCopyInAppName({
+        title: 'Orca',
+        body: 'An agent needs your attention. Open Orca to view.'
+      })
+    ).toEqual({ title: 'APIMes', body: 'An agent needs your attention. Open APIMes to view.' })
+    const own = { title: 'Orca', body: TITLE }
+    expect(mobilePushCopyInAppName(own)).toEqual(own)
   })
 })

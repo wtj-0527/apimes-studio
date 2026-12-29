@@ -2,6 +2,7 @@
 // content still too long is cut with a marker that says so, never silently. Orca's own paging lines
 // go after the capped content, so they always survive.
 
+import { agentText } from './branding/apimes-brand'
 import { sliceAtCodeUnitLimit, sliceFromCodeUnitStart } from './text/surrogate-safe-text-slice'
 
 export const TOOL_LIST_PAGE_SIZE = 20
@@ -39,7 +40,7 @@ export function pageOfText(
 
 /** Orca's line saying content was cut, and how to see less at once. */
 export function truncationNote(length: number, hint: string, kept: number): string {
-  return `[Orca: truncated at ${kept} of ${length} characters. ${hint}]`
+  return agentText`[Orca: truncated at ${kept} of ${length} characters. ${hint}]`
 }
 
 /** Content cut at the limit with a marker naming how to see less at once; add paging lines after. */

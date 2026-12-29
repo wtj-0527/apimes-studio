@@ -14,6 +14,7 @@ import { loadHostCatalog } from '../../host-catalog/host-store'
 import { deriveHostFingerprint } from '../payload-identity/push-host-fingerprint'
 import { readAppPushPayload } from '../payload-identity/push-payload'
 import { readNativeNotificationData } from '../payload-identity/native-notification-data'
+import { mobilePushCopyInAppName } from '../../../../src/shared/notifications/mobile-push-app-copy'
 import { canPresentForegroundPush } from './push-receive'
 import {
   ensureDesktopNotificationChannel,
@@ -103,8 +104,7 @@ export async function receiveAndroidDelivery(
   await Notifications.scheduleNotificationAsync({
     identifier,
     content: {
-      title,
-      body,
+      ...mobilePushCopyInAppName({ title, body }),
       sound: sound ? 'default' : false,
       data: { ...payload, kind: 'alert', channelId }
     },

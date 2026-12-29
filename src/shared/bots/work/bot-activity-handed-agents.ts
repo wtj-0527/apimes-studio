@@ -2,6 +2,7 @@
 // work for the bot, so Activity shows the live ones as workers and their approvals reach Needs you.
 // One another coordinator started keeps that Dispatch: its mail still goes to that coordinator, and
 // the bot takes it over by asking it (the take-over skill), never by rewriting the Dispatch.
+import { eitherAppNameEnd } from '../../branding/apimes-brand'
 import type { AgentStatusEntry } from '../../agent-status/contracts/agent-status-types'
 import { agentRowDotState } from '../../agent-row-dot-state'
 import {
@@ -59,8 +60,8 @@ export function handedAgentRows(agents: readonly BotHandedAgentObservation[]): B
 function isOrcaWrittenPrompt(prompt: string): boolean {
   return (
     prompt.startsWith('──── From: ') ||
-    prompt.startsWith(AGENT_SESSION_RESTART_CONTINUATION_MESSAGE) ||
-    prompt.startsWith(AGENT_SESSION_RESTART_WORK_CONTINUATION_MESSAGE)
+    eitherAppNameEnd(prompt, AGENT_SESSION_RESTART_CONTINUATION_MESSAGE) !== -1 ||
+    eitherAppNameEnd(prompt, AGENT_SESSION_RESTART_WORK_CONTINUATION_MESSAGE) !== -1
   )
 }
 

@@ -1,3 +1,4 @@
+import { agentText } from '#shared/branding/apimes-brand'
 import type { Automation } from '../../shared/automations/automation-definition'
 import {
   getAutomationRunOccurrenceAt,
@@ -61,6 +62,6 @@ export function withAutomationRerunContext(
   return [
     text,
     '',
-    `[Orca: this retries run ${run.rerun.originalRunId}, which was for ${due}. ${zone} Read dates such as "today" or "yesterday" in the instructions from that time, not from now.]`
+    agentText`[Orca: this retries run ${run.rerun.originalRunId}, which was for ${due}. ${zone} Read dates such as "today" or "yesterday" in the instructions from that time, not from now.]`
   ].join('\n')
 }

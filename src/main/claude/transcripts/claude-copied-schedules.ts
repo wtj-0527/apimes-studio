@@ -1,3 +1,4 @@
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 import type { SessionStoreEntry } from '@anthropic-ai/claude-agent-sdk'
 import {
   claudeRecord,
@@ -104,8 +105,8 @@ function withNote(message: unknown, callId: string): unknown {
       return {
         ...block,
         content: Array.isArray(block.content)
-          ? [...block.content, { type: 'text', text: NOT_COPIED_NOTE }]
-          : [block.content, NOT_COPIED_NOTE].filter(Boolean).join('\n\n')
+          ? [...block.content, { type: 'text', text: applyApimesAgentBrand(NOT_COPIED_NOTE) }]
+          : [block.content, applyApimesAgentBrand(NOT_COPIED_NOTE)].filter(Boolean).join('\n\n')
       }
     })
   }

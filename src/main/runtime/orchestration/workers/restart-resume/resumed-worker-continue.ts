@@ -1,5 +1,6 @@
 // A resumed worker its restart cut mid-turn is asked, once, to go on with what it was doing.
 
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 import { AGENT_SESSION_RESTART_CONTINUATION_MESSAGE } from '../../../../../shared/agent-session/lifecycle/stopping/agent-session-restart-continuation'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import { isWorkerRestartResumeOpen } from '../../db/worker-dispatch/worker-restart-resume'
@@ -72,7 +73,7 @@ async function continueWhenReady(
   // a duplicate turn or double the composer text.
   return deps.sendPrompt(
     handle,
-    AGENT_SESSION_RESTART_CONTINUATION_MESSAGE,
+    applyApimesAgentBrand(AGENT_SESSION_RESTART_CONTINUATION_MESSAGE),
     `${dispatchId}:restart-continue`
   )
 }

@@ -1,5 +1,7 @@
 // What each side of a bot request reads, worked out from Orca's record of it: who sent it and for whom,
 // how to answer and where the answer appears, and what the sender does when an answer comes back.
+import { cliCommandName } from '#shared/branding/apimes-machine-names'
+import { applyApimesAgentBrand, agentText } from '#shared/branding/apimes-brand'
 import { CONNECTOR_SOURCE_NAMES } from '../../../shared/connectors/external-conversation-link'
 import { slackPlaceOfConversation } from '../../../shared/connectors/slack-place'
 import { BOT_QUIET_MARKER } from '../../../shared/bot-quiet-result'
@@ -99,7 +101,7 @@ export function botRequestAskerLabel(asker: BotRequestAsker): string {
   }
   return asker.kind === 'person'
     ? `${asker.name ?? 'someone'} on ${SOURCE_NAMES[asker.source] ?? asker.source}`
-    : 'someone Orca cannot name'
+    : applyApimesAgentBrand('someone Orca cannot name')
 }
 
 const askersOf = (record: BotRequestRecord): string =>
@@ -125,7 +127,7 @@ export function botRequestSenderName(
 }
 
 function postCommandOf(link: string): string {
-  const command = slackThreadPostCommand(link, 'orca')
+  const command = slackThreadPostCommand(link, cliCommandName('orca'))
   return command ? ` (${command})` : ''
 }
 
@@ -210,7 +212,8 @@ export function botRequestView(
       next: `Use it in your own work if it bears on it. If it needs nothing from you, stay silent with ${BOT_QUIET_MARKER}.`
     }
   }
-  const reply = (body: string) => `orca orchestration reply --id ${messageId} --body '${body}'`
+  const reply = (body: string) =>
+    agentText`orca orchestration reply --id ${messageId} --body '${body}'`
   const kind =
     record.purpose === 'handoff'
       ? 'handoff: the job is yours now'
@@ -223,7 +226,7 @@ export function botRequestView(
   if (ref) {
     return {
       ...base,
-      answer: `orca slack post ${ref} '<your answer>', then ${reply('Posted in the thread.')}`,
+      answer: agentText`orca slack post ${ref} '<your answer>', then ${reply('Posted in the thread.')}`,
       answerAppears: `the Slack thread where ${origin.for} asked, as you`,
       ifThePostIsRefused: `${reply('<your answer>')}; ${sender} passes it on`
     }
@@ -294,7 +297,7 @@ export function botAnswerView(
         : owners
           ? `${ON_THE_CARD} ${onlyWhatsNew('the card')}`
           : record.answersRequest
-            ? "Check which request this result belongs to. If it answers an outstanding question from another chat, use orca orchestration reply --id <original-question-id> --body '<answer>'. A final chat message alone does not answer agent mail."
+            ? agentText`Check which request this result belongs to. If it answers an outstanding question from another chat, use orca orchestration reply --id <original-question-id> --body '<answer>'. A final chat message alone does not answer agent mail.`
             : `Pass this answer on to ${askersOf(record)} as your final message.`
   return { from: record.toBotName, answers: `your ${record.purpose}`, next }
 }

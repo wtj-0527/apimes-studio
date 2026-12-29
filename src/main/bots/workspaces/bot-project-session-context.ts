@@ -1,3 +1,4 @@
+import { agentText } from '#shared/branding/apimes-brand'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { Bot } from '../../../shared/bot-types'
@@ -247,7 +248,7 @@ export async function buildBotBoundProjectInstructions(
 
   const sections: string[] = [
     `## Bound Project`,
-    `You are bound to the Orca project **${project.displayName}**. Use this project as your default repository context when answering questions or starting workers.`
+    agentText`You are bound to the Orca project **${project.displayName}**. Use this project as your default repository context when answering questions or starting workers.`
   ]
   if (memberLines.length > 0) {
     sections.push(`Repositories & folders:\n${memberLines.join('\n')}`)

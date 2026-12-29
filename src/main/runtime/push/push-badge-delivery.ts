@@ -1,4 +1,5 @@
 // Sends Needs-You badge count batches to the push gateway and reconciles dead/accepted registrations.
+import { mobileAppName } from '#shared/branding/apimes-brand'
 import type { MobilePushRegistration } from '../../../shared/notifications/mobile-push-contract'
 import type { PushGatewayClient } from './push-gateway-client'
 import { MAX_REGISTRATIONS_PER_SEND } from './push-dispatcher'
@@ -28,7 +29,7 @@ export async function deliverBadgeBatches(args: {
         notificationSeq: args.nextSeq(),
         source: 'agent-task-complete',
         agentState: null,
-        title: 'Orca',
+        title: mobileAppName(),
         body: ''
       }
     })

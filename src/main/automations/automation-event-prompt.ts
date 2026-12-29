@@ -6,7 +6,7 @@ import { MAX_AUTOMATION_EVENT_TEXT_LENGTH } from '../../shared/automation-event-
 import { fenceQuotedText } from '../../shared/quoted-text-fence'
 import { sliceAtCodeUnitLimit } from '../../shared/text/surrogate-safe-text-slice'
 import { botMembersFrom, type BotMember } from '../../shared/bot-types'
-import { applyApimesAgentBrand } from '../../shared/branding/apimes-brand'
+import { applyApimesAgentBrand, agentText } from '../../shared/branding/apimes-brand'
 
 export const AUTOMATION_EVENT_SOURCE_NAMES: Record<AutomationRunEvent['source'], string> = {
   slack: 'Slack',
@@ -28,8 +28,8 @@ function googleLines(event: AutomationRunEvent): string[] {
     const messageId = event.key.startsWith(prefix) ? event.key.slice(prefix.length) : ''
     if (/^[A-Za-z0-9]+$/.test(messageId)) {
       return [
-        `\`orca gmail read gmail:msg:${messageId} --account ${google.account}\` reads just this email.`,
-        `\`orca gmail read ${google.ref} --account ${google.account}\` reads the full conversation.`
+        agentText`\`orca gmail read gmail:msg:${messageId} --account ${google.account}\` reads just this email.`,
+        agentText`\`orca gmail read ${google.ref} --account ${google.account}\` reads the full conversation.`
       ]
     }
   }
@@ -173,10 +173,10 @@ export function automationDeadlinePrompt(
   if (!waitedForEvent && !expired && isSlashCommandPrompt(prompt)) {
     return prompt
   }
-  const line = expired
+  const waitNotice = expired
     ? `[Orca: nothing you were waiting for came within 7 days (expired ${new Date(by).toISOString()}). This is the wait's only run — wait again, move the item, or close it.]`
     : waitedForEvent
       ? `[Orca: the deadline ${new Date(by).toISOString()} came before the event you were waiting for. This is the wait's only run.]`
       : `[Orca: this was due at ${new Date(by).toISOString()}, the time you were asked to act at. This is the only run.]`
-  return [prompt, '', applyApimesAgentBrand(line)].join('\n')
+  return [prompt, '', applyApimesAgentBrand(waitNotice)].join('\n')
 }

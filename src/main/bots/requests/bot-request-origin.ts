@@ -1,4 +1,5 @@
 // What started a bot request that no bot or chat vouches for: an event, or a command that named itself.
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 import type { AutomationTriggeredBy } from '../../../shared/bots/access/bot-acts-for'
 import { AUTOMATION_EVENT_SOURCE_NAMES } from '../../automations/automation-event-prompt'
 
@@ -22,8 +23,9 @@ export type BotRequestCommandOrigin = {
 export function commandOriginLine(record: BotRequestCommandOrigin): Record<string, string> {
   return record.fromLocalCommand
     ? {
-        sentBy:
+        sentBy: applyApimesAgentBrand(
           'A local command or process without an identified Orca session supplied its own sender name. Orca cannot verify who typed it; it may be automated.'
+        )
       }
     : {}
 }

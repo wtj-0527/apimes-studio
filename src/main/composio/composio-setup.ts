@@ -1,5 +1,6 @@
 // Composio setup in a bot's chat. The owner starts it from Add connector; the bot explains and asks
 // Orca for the card it needs; the owner's clicks reach the bot as hidden card answers, never bubbles.
+import { applyApimesAgentBrand, agentText } from '#shared/branding/apimes-brand'
 import {
   composioUserOfBot,
   type ComposioAppSignIn,
@@ -55,8 +56,10 @@ export function composioSetupStartLine(
 ): string {
   const what = app ? `for ${appLabel(app)}` : 'with no app picked'
   const next = app
-    ? `Run \`orca skills get apimes-studio-cli --reference composio\`, then set it up as it says, with \`orca bot composio setup --app ${app.slug}\`.`
-    : 'Run `orca skills get apimes-studio-cli --reference composio`, then set it up as it says; ask which app first.'
+    ? agentText`Run \`orca skills get apimes-studio-cli --reference composio\`, then set it up as it says, with \`orca bot composio setup --app ${app.slug}\`.`
+    : applyApimesAgentBrand(
+        'Run `orca skills get apimes-studio-cli --reference composio`, then set it up as it says; ask which app first.'
+      )
   return `Composio setup started by your owner from ${FROM_LABEL[from]}, ${what}. ${next}`
 }
 
@@ -164,7 +167,7 @@ export class ComposioSetup {
       botId,
       composioSetupAnswerLine(
         'key',
-        `added; Orca shows the ${next.card?.card ?? 'connect'} ${app.slug} card. ${next.message}`
+        agentText`added; Orca shows the ${next.card?.card ?? 'connect'} ${app.slug} card. ${next.message}`
       )
     )
   }
@@ -211,7 +214,7 @@ export class ComposioSetup {
     addedFilter?: string
   ): { message: string } {
     const added = addedFilter
-      ? ` Orca added ${addedFilter} to the automation's filter, so it takes only your events, not your owner's other bots'.`
+      ? agentText` Orca added ${addedFilter} to the automation's filter, so it takes only your events, not your owner's other bots'.`
       : ''
     const shown = this.writeCard(this.chat.chatOf(botId), {
       botId,

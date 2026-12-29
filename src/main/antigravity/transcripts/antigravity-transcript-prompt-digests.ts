@@ -1,5 +1,6 @@
 // Text normalization, SHA-256 prompt matching (with ride-along paragraph tolerance), and message text extraction.
 
+import { hostTurnTextAsSaved } from '#shared/branding/apimes-host-turn-text'
 import { createHash } from 'node:crypto'
 import { agentJournalItemKey } from '../../../shared/agent-session/journal/agent-session-journal-item-key'
 import {
@@ -56,7 +57,9 @@ export function transcriptPromptCandidates(
   const u = turn.user
   const list = [
     ...new Set(
-      [u.fullText, u.boundedText, u.rawBoundedText, u.altFullText].filter((s) => s !== undefined)
+      [u.fullText, u.boundedText, u.rawBoundedText, u.altFullText].flatMap((s) =>
+        s === undefined ? [] : [s, hostTurnTextAsSaved(s)]
+      )
     )
   ]
   cache?.candidatesByTurn.set(turn, list)
