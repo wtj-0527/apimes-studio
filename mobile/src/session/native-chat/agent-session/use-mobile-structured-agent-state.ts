@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useInsertionEffect,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react'
 import type {
   AgentSessionQueuedMessage,
   AgentSessionQueuePause
@@ -112,7 +119,8 @@ export function useMobileStructuredAgentState(
     supersede
   } = useMobileOlderPageLoader({ client, identity: sessionKey, connected })
   const stateRef = useRef(state)
-  useLayoutEffect(() => {
+  // The list asks for the next page from its own layout effect, which runs before this hook's would.
+  useInsertionEffect(() => {
     stateRef.current = state
   }, [state])
 

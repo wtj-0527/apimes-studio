@@ -1,5 +1,9 @@
 // @vitest-environment happy-dom
 import { expect, it } from 'vitest'
+import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
+import { mobileNativeChatRowId } from './mobile-native-chat-reading-place'
+import { createRowHeightsState } from './mobile-native-chat-row-heights'
+import { stepMobileNativeChatWindow, sumBottomSpacerHeight } from './mobile-native-chat-windowing'
 import { createMobileNativeChatSpacerSlack } from './use-mobile-native-chat-spacer-slack'
 
 /** Rows and the spacer below them; a drawn row takes its 100px estimate out of the spacer. */
@@ -85,4 +89,45 @@ it('keeps the height below a moving reader while drawn rows differ from their es
   expect(belowReader()).toBe(260 + 30 + 240 + 20)
   // 630px became 600px, not 550px: the reader is still 50px from the end.
   expect(scrollTop).toBe(-50)
+})
+
+it('cuts rows below a fast scroll without moving the reader when some of them draw nothing', () => {
+  const VIEW = 600
+  const heightOf = (at: number) => (at % 3 === 1 ? 0 : 90)
+  const rows = Array.from({ length: 120 }, (_, at): NativeChatMessage => ({
+    id: `row-${at}`,
+    role: 'assistant',
+    blocks: [],
+    timestamp: at,
+    source: 'hook'
+  }))
+  const keys = rows.map((row) => row.id)
+  const indexOf = new Map(keys.map((key, at) => [key, at]))
+  const rowHeights = createRowHeightsState('chat', 'layout')
+  const below = (from: number, to: number) =>
+    rows.slice(from, to).reduce((sum, _row, at) => sum + heightOf(from + at), 0)
+  // The reader is at row 20 of 120, scrolling up.
+  const topOf = (at: number) => (at < 20 ? -below(at, 20) : below(20, at))
+  const step = (last: number) => {
+    const scroller = document.createElement('div')
+    const box = document.createElement('div')
+    box.setAttribute('data-chat-rows', '')
+    box.getBoundingClientRect = () => new DOMRect(0, topOf(0), 320, below(0, last))
+    rows.slice(0, last).forEach((row, at) => {
+      const node = document.createElement('div')
+      node.setAttribute('data-testid', mobileNativeChatRowId(row.id))
+      node.getBoundingClientRect = () => new DOMRect(0, topOf(at), 320, heightOf(at))
+      box.append(node)
+    })
+    scroller.append(box)
+    scroller.getBoundingClientRect = () => new DOMRect(0, 0, 320, VIEW)
+    Object.defineProperty(scroller, 'clientHeight', { value: VIEW })
+    const cur = { first: 0, last, opening: 96, rows, keys, indexOf, rowHeights }
+    return stepMobileNativeChatWindow(scroller, cur, false, 'up', false).nextLast
+  }
+  const last = step(rows.length)
+  expect(last).toBeLessThan(rows.length)
+  expect(sumBottomSpacerHeight(keys, rows, last, rowHeights)).toBe(below(last, rows.length))
+  // Drawing them again is what pulled the reader back.
+  expect(step(last)).toBe(last)
 })

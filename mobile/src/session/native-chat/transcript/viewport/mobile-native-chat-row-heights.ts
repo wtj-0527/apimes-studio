@@ -57,15 +57,13 @@ export type ResolveRowDisclosure = (
 const isZeroHeight = (state: number): boolean => (state & 3) !== 0 && (state & 4) === 0
 const isFallbackSample = (entry: MeasuredRowHeight): boolean =>
   !isZeroHeight(entry.state) && entry.height > 1
+// A row can draw nothing (a folded note, a status with no copy), so 0 is a real height: guessing it would move the reader.
 const isValidMeasuredHeight = (
   measured: MeasuredRowHeight | undefined,
   row: NativeChatMessage | undefined,
   state: number
 ): measured is MeasuredRowHeight =>
-  measured !== undefined &&
-  measured.item === row &&
-  measured.state === state &&
-  (isZeroHeight(state) || measured.height > 1)
+  measured !== undefined && measured.item === row && measured.state === state
 
 // Assign integer ids to resolver functions so cached row measurements never retain closure graphs.
 const resolveRowIds = new WeakMap<ResolveRowDisclosure, number>()
@@ -238,7 +236,7 @@ export const estimatedRowHeight = (
       ? 0
       : fallback()
 
-// Reject entries whose message, disclosure state, or non-collapsed height changed so toggles never trust stale rows.
+// Reject entries whose message or disclosure state changed so toggles never trust stale rows.
 export function isTrustedMeasuredRow(
   heights: ReadonlyMap<string, MeasuredRowHeight>,
   key: string,
@@ -251,8 +249,7 @@ export function isTrustedMeasuredRow(
   if (!e || e.item !== row) {
     return false
   }
-  const state = resolvedRowState(e, resolveRow, resolverId, index, row)
-  return e.state === state && (isZeroHeight(state) || e.height > 1)
+  return e.state === resolvedRowState(e, resolveRow, resolverId, index, row)
 }
 
 export function sumBottomSpacerHeight(
