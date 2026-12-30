@@ -44,6 +44,18 @@ export type BotToolsLineWords = {
   hostMcpAndMore: (rest: string) => string
 }
 
+/** "None", "7", "Global MCP on" or "7 · Global MCP on": the tools as a settings row counts them. */
+export function botToolsCountLine(
+  tools: { own: readonly unknown[]; inherited: readonly unknown[]; hostMcpServers?: boolean },
+  words: { none: string; hostMcpOn: string }
+): string {
+  const count = tools.own.length + tools.inherited.length
+  if (!tools.hostMcpServers) {
+    return count > 0 ? String(count) : words.none
+  }
+  return count > 0 ? `${count} · ${words.hostMcpOn}` : words.hostMcpOn
+}
+
 /** "Your MCP servers, Sentry, Playwright · 6 more from Claude Code"; null until the tools are read. */
 export function botToolsLine(
   tools: {

@@ -34198,6 +34198,7 @@
       "skipHint": "Desativar os bots neste computador"
     },
     "settingsView": {
+      "globalMcpOn": "MCP global ativado",
       "project": "Projeto",
       "standaloneBot": "Nenhum (autônomo)",
       "secretGrantDetail": "Permitir que este bot use este segredo do projeto em execuções aprovadas pelo proprietário do bot.",

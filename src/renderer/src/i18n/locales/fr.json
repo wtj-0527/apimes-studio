@@ -34632,6 +34632,7 @@
       "discord": "La connexion à Discord passe par Orca Cloud. Connectez-vous à Orca pour continuer."
     },
     "settingsView": {
+      "globalMcpOn": "MCP global activé",
       "project": "Projet",
       "standaloneBot": "Aucun (autonome)",
       "secretGrantDetail": "Autoriser ce bot à utiliser ce secret du projet lors des exécutions approuvées par le propriétaire du bot.",

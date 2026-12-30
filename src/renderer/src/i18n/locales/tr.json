@@ -32899,6 +32899,7 @@
       "skipHint": "Bu bilgisayarda botları kapat"
     },
     "settingsView": {
+      "globalMcpOn": "Genel MCP açık",
       "project": "Proje",
       "standaloneBot": "Yok (bağımsız)",
       "secretGrantDetail": "Bot sahibinin onayladığı çalıştırmalarda bu botun bu proje gizli bilgisini kullanmasına izin verin.",

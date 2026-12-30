@@ -9194,7 +9194,7 @@
       "hostMcpServers": "你的 MCP 伺服器",
       "signInNeedsNewerOrca": "登入應用程式需要更新的版本。",
       "lostLogin": "缺少已儲存的登入資訊或金鑰",
-      "hostMcpAndMore": "你的 MCP 伺服器，{{rest}}"
+      "globalMcpOn": "全域 MCP 已開啟"
     },
     "handToBot": {
       "title": "把 {{name}} 移交給 bot",

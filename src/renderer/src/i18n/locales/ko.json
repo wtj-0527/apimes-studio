@@ -34603,6 +34603,7 @@
       "personHomeDetail": "{{name}}의 홈: 이 에이전트와의 기본 채팅입니다."
     },
     "settingsView": {
+      "globalMcpOn": "전역 MCP 켜짐",
       "computerOnHostFoot": "커넥터, 도구, 파일은 {{host}}에 있습니다. {{host}}의 모든 봇 설정은 설정 › Bots에 있습니다.",
       "computerFoot": "커넥터, 도구, 파일은 이 컴퓨터에 있습니다.",
       "pairedServer": "페어링된 서버 · 이 봇의 채팅, 도구, 자동화를 실행",
