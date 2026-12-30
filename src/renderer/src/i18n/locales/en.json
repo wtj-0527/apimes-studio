@@ -34153,7 +34153,7 @@
         "sharedWithYou": "{{owner}} shared it with you",
         "uses": "Uses",
         "ownWorkspace": "You get your own chats, terminals and browser tabs on {{owner}}’s computer, using {{owner}}’s accounts.",
-        "everyoneSeesChats": "Everyone with access sees all of {{name}}’s chats.",
+        "everyoneSeesChats": "The owner and everyone with access can see all of {{name}}’s chats.",
         "pausesThere": "It pauses while that computer is off.",
         "deviceLimit": "You have used all 10 places for {{owner}}’s bots. Each bot takes one place on each device, so 2 devices can use 5 bots. Ask {{owner}} to remove you first, then share it again."
       },
@@ -34644,7 +34644,8 @@
         "everyone": "Everyone"
       },
       "kindConnector": "{{source}} chat",
-      "emptyHint": "New chats, automation runs, and their workers will appear here."
+      "emptyHint": "New chats, automation runs, and their workers will appear here.",
+      "personChat": "{{name}}’s chat"
     },
     "cloudSignIn": {
       "automationScheduledOnly": "Runs on its schedule only: its events are paused while signed out of Orca",

@@ -85,7 +85,12 @@ export type ListedBot = Pick<
   PhoneBot,
   'id' | 'name' | 'folderWorkspaceId' | 'avatar' | 'paused' | 'chatSessionId'
 > &
-  Partial<Pick<PhoneBot, 'avatarColor' | 'sharedFrom' | 'createdAt' | 'chatStartedAt'>>
+  Partial<
+    Pick<
+      PhoneBot,
+      'avatarColor' | 'sharedFrom' | 'createdAt' | 'chatStartedAt' | 'shares' | 'shareViewer'
+    >
+  >
 
 /** The bot's saved state as a phone edit returns it. */
 export const phoneBotReply = z.looseObject({ bot: phoneBotSchema })

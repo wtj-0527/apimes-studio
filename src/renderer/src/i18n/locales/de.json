@@ -33041,7 +33041,8 @@
         "everyone": "Alle"
       },
       "kindConnector": "{{source}}-Chat",
-      "emptyHint": "Neue Chats, Automatisierungsläufe und ihre Worker erscheinen hier."
+      "emptyHint": "Neue Chats, Automatisierungsläufe und ihre Worker erscheinen hier.",
+      "personChat": "Chat von {{name}}"
     },
     "needs": {
       "access": "{{person}} hat um Zugriff gebeten",
@@ -34354,7 +34355,7 @@
         "sharedWithYou": "{{owner}} hat ihn mit dir geteilt",
         "uses": "Nutzt",
         "ownWorkspace": "Du bekommst eigene Chats, Terminals und Browser-Tabs auf dem Computer von {{owner}} und nutzt die Konten von {{owner}}.",
-        "everyoneSeesChats": "Alle mit Zugriff sehen alle Chats von {{name}}.",
+        "everyoneSeesChats": "Der Besitzer und alle mit Zugriff sehen alle Chats von {{name}}.",
         "pausesThere": "Er pausiert, solange dieser Computer aus ist."
       },
       "shareBot": "Bot teilen…",

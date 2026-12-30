@@ -90,6 +90,9 @@ export type BotChatTreeChat = {
   preview?: string
   /** The teammate it acts for, on the owner's list; absent for the owner's own and unrecorded chats. */
   person?: BotChatPerson
+  /** Whose chat it is, by display name, on its owner's left list alone, which fills it
+   *  (`splitBotTeammateChats`); no host sends it. */
+  sharedWith?: string
   /** Everyone else with a worker under it, by each Run's starter, finished ones the rows leave out
    *  included. Absent from older hosts and when there is no one else. */
   workPeople?: BotChatWhose[]

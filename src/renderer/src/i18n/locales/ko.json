@@ -33301,7 +33301,8 @@
       "kindConnector": "{{source}} 채팅",
       "moreMatches_one": "일치하는 항목 {{count}}개 더 있음. 범위를 좁히려면 이름을 더 입력하세요.",
       "showMoreWorkers_one": "워커 {{count}}개 더 보기",
-      "emptyHint": "새 채팅, 자동화 실행 및 각 워커가 여기에 표시됩니다."
+      "emptyHint": "새 채팅, 자동화 실행 및 각 워커가 여기에 표시됩니다.",
+      "personChat": "{{name}}의 채팅"
     },
     "needs": {
       "access": "{{person}}님이 접근 권한을 요청함",
@@ -34498,7 +34499,7 @@
         "sharedWithYou": "{{owner}}님이 공유했습니다",
         "uses": "사용",
         "ownWorkspace": "{{owner}}님의 컴퓨터에서 내 채팅, 터미널, 브라우저 탭을 따로 갖고 {{owner}}님의 계정을 사용합니다.",
-        "everyoneSeesChats": "접근 권한이 있는 모든 사람이 {{name}}의 모든 채팅을 볼 수 있습니다.",
+        "everyoneSeesChats": "소유자와 접근 권한이 있는 모든 사람이 {{name}}의 모든 채팅을 볼 수 있습니다.",
         "pausesThere": "그 컴퓨터가 꺼져 있는 동안에는 일시 중지됩니다."
       },
       "shareBot": "봇 공유…",

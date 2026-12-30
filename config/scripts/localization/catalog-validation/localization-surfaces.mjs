@@ -139,6 +139,7 @@ export const LOCALIZATION_SURFACES = {
       // Shared copy helpers the phone draws, so its catalog keeps their plural families.
       path.join('src', 'shared', 'bots', 'chat-tree', 'bot-chat-tree.ts'),
       path.join('src', 'shared', 'bots', 'sidebar', 'bot-sidebar-tree.ts'),
+      path.join('src', 'shared', 'bots', 'sidebar', 'bot-sidebar-teammate-chats.ts'),
       path.join('src', 'shared', 'bots', 'chat-tree', 'bot-chat-tree-view.ts'),
       path.join('src', 'shared', 'bots', 'sidebar', 'bot-row-line.ts'),
       path.join('src', 'shared', 'bots', 'items', 'bot-item-comment-wait.ts'),

@@ -220,6 +220,7 @@ Settings → General → Startup → Open at login (`apimesOpenAtLogin`, off unl
 - A `pr_opened` event from the owner's account doesn't start an automation when its head is a branch of a workspace that bot, or a worker it sent, created here or on a paired computer (`bot-own-pull-request.ts`). The connector doesn't guess, so its new GitHub events go on only after this ships. Anything missing or unreadable starts it.
 - The hello names an accepted share by account and invited email, so a connector that lost its record can show it again.
 - Telegram setup starts with the QR code and opens the bot token step by itself when the service can't start a pairing.
+- Upstream lists teammates' chats only behind the Chats tab's person filter. Here the owner's left list and phone also show them under the agent, after the owner's own, with the people mark (`splitBotTeammateChats`): newest three, then Show more. They never read as unread or waiting there; who may read what is unchanged, and a teammate's list never shows the owner's.
 
 ## Links to Orca's sites (`src/shared/branding/apimes-links.ts`)
 

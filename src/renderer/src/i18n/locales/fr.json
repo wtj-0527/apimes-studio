@@ -33693,7 +33693,8 @@
         "everyone": "Tout le monde"
       },
       "kindConnector": "Chat {{source}}",
-      "emptyHint": "Les nouveaux chats, les exécutions d’automatisations et leurs workers apparaîtront ici."
+      "emptyHint": "Les nouveaux chats, les exécutions d’automatisations et leurs workers apparaîtront ici.",
+      "personChat": "Discussion de {{name}}"
     },
     "needs": {
       "access": "{{person}} a demandé l’accès",
@@ -34535,7 +34536,7 @@
         "sharedWithYou": "{{owner}} l’a partagé avec vous",
         "uses": "Utilise",
         "ownWorkspace": "Vous avez vos propres discussions, terminaux et onglets de navigateur sur l’ordinateur de {{owner}}, avec les comptes de {{owner}}.",
-        "everyoneSeesChats": "Toutes les personnes ayant accès voient toutes les discussions de {{name}}.",
+        "everyoneSeesChats": "Le propriétaire et toutes les personnes ayant accès voient toutes les discussions de {{name}}.",
         "pausesThere": "Il se met en pause quand cet ordinateur est éteint."
       },
       "shareBot": "Partager le bot…",

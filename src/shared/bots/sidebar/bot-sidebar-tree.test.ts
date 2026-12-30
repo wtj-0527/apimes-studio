@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { BotChatFold, BotChatTreeChat, BotChatTreeWorker } from '../chat-tree/bot-chat-tree'
 import { botSidebarListedChats, type BotSidebarWorkspaceLike } from './bot-sidebar-chat-groups'
 import { buildBotSidebarTree } from './bot-sidebar-tree'
+import { pageBotTeammateChats, splitBotTeammateChats } from './bot-sidebar-teammate-chats'
+import type { Bot } from '../../bot-types'
 import { chatPaneKey } from '../../agent-session/view/chat-pane-address'
 
 const running = (worktreeId: string): BotChatTreeWorker => ({
@@ -99,5 +101,84 @@ describe('buildBotSidebarTree with the viewer’s live lines', () => {
       expect(drawn(tree)).toEqual(['worker'])
       expect(tree.stray.map((l) => l.id)).toEqual(['worker'])
     }
+  })
+})
+
+describe('teammates’ chats on a shared agent’s list', () => {
+  const t = (_key: string, fallback: string, values?: Record<string, unknown>) =>
+    fallback.replace('{{name}}', String(values?.name))
+  const share = (accountId: string, name?: string) => ({
+    kind: 'account' as const,
+    shareId: `share-${accountId}`,
+    accountId,
+    ...(name ? { name } : {}),
+    email: `${accountId}@example.com`,
+    addedAt: 1
+  })
+  const by = (accountId: string, chatId: string, fields: Partial<BotChatTreeChat> = {}) => ({
+    ...chat(chatId, false, []),
+    person: { accountId, name: `${accountId}@example.com` },
+    ...fields
+  })
+  const mine = chat('mine', true, [])
+  const chats = [
+    { ...chat('home', true, []), origin: 'home' as const },
+    by('alice', 'alice-old', { lastActiveAt: 5, unread: true, live: 'needs-you' }),
+    mine,
+    by('alice', 'alice-home', {
+      homeOf: 'alice@example.com',
+      title: 'alice@example.com’s Home',
+      preview: 'Hi',
+      lastActiveAt: 9
+    }),
+    by('bob', 'bob-empty-home', { homeOf: 'Bob', lastActiveAt: 20 }),
+    by('bob', 'no-home:bob', { homeOf: 'Bob', running: [running('w')], runningTotal: 1 }),
+    by('bob', 'bob-run', { origin: 'automation', lastActiveAt: 30 }),
+    by('bob', 'bob-side', { lastActiveAt: 7 })
+  ]
+  const listedOn = (bot: Pick<Bot, 'shares' | 'shareViewer'>) => {
+    const { own, teammates } = splitBotTeammateChats(bot, chats, t)
+    return [...botSidebarListedChats(own), ...teammates]
+  }
+
+  it('lists them after the owner’s own, by name and never as the owner’s to read', () => {
+    const listed = listedOn({ shares: [share('alice', 'Alice'), share('bob')] })
+    expect(listed.map((c) => [c.chatId, c.sharedWith, c.title, c.unread, c.live])).toEqual([
+      ['home', undefined, 'home', false, 'idle'],
+      ['mine', undefined, 'mine', false, 'idle'],
+      ['alice-home', 'Alice', 'Alice’s Home', false, 'idle'],
+      ['bob-side', 'Teammate', 'bob-side', false, 'idle'],
+      ['alice-old', 'Alice', 'alice-old', false, 'idle']
+    ])
+    expect(JSON.stringify(listed.map((c) => [c.title, c.homeOf, c.sharedWith]))).not.toContain('@')
+  })
+
+  it('leaves a teammate’s own copy as it was', () => {
+    const viewer = { accountId: 'alice', ownerName: 'Jin', teammates: [] }
+    expect(listedOn({ shareViewer: viewer })).toEqual(botSidebarListedChats(chats))
+  })
+
+  it('stops listing a removed person’s chats, but keeps one open in a tab', () => {
+    const removed = splitBotTeammateChats(
+      { shares: [share('bob', 'Bob')] },
+      [...chats, by('alice', 'alice-open', { tab: true })],
+      t
+    )
+    expect(removed.teammates.map((c) => c.chatId)).toEqual(['bob-side'])
+    expect(botSidebarListedChats(removed.own).map((c) => c.chatId)).toEqual([
+      'home',
+      'mine',
+      'alice-open'
+    ])
+    expect(listedOn({ shares: [] })).toEqual(botSidebarListedChats(chats))
+  })
+
+  it('shows the newest three, the open one past them, and the rest a step at a time', () => {
+    const many = Array.from({ length: 13 }, (_, index) => chat(`c${index}`, false, []))
+    const ids = (page: ReturnType<typeof pageBotTeammateChats>) => page.shown.map((c) => c.chatId)
+    const first = pageBotTeammateChats(many, 0, (c) => c.chatId === 'c5')
+    expect([ids(first), first.more]).toEqual([['c0', 'c1', 'c2', 'c5'], 7])
+    const second = pageBotTeammateChats(many, 1)
+    expect([ids(second).length, second.more]).toEqual([11, 2])
   })
 })

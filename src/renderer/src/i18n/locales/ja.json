@@ -33337,7 +33337,8 @@
       "kindConnector": "{{source}} チャット",
       "moreMatches_one": "他 {{count}} 件が一致しました。絞り込むには名前の続きを入力してください。",
       "showMoreWorkers_one": "さらに {{count}} 個のワーカーを表示",
-      "emptyHint": "新規チャットやオートメーションの実行と、それぞれのワーカーがここに表示されます。"
+      "emptyHint": "新規チャットやオートメーションの実行と、それぞれのワーカーがここに表示されます。",
+      "personChat": "{{name}} のチャット"
     },
     "needs": {
       "access": "{{person}} がアクセスをリクエストしました",
@@ -34534,7 +34535,7 @@
         "sharedWithYou": "{{owner}} さんがあなたと共有しました",
         "uses": "使用サービス",
         "ownWorkspace": "{{owner}} さんのアカウントを使って、{{owner}} さんのコンピュータ上に自分専用のチャット、ターミナル、ブラウザタブを持てます。",
-        "everyoneSeesChats": "アクセスできる全員が {{name}} のすべてのチャットを見られます。",
+        "everyoneSeesChats": "所有者とアクセスできる全員が {{name}} のすべてのチャットを見られます。",
         "pausesThere": "そのコンピュータがオフの間は一時停止します。"
       },
       "shareBot": "ボットを共有…",

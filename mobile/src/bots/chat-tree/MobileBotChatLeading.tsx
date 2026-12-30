@@ -2,7 +2,7 @@
 import { memo, useId } from 'react'
 import { View, type ViewStyle } from 'react-native'
 import { Circle, Defs, Mask, Rect } from 'react-native-svg'
-import { CalendarClock, House, MessageSquare } from '../../components/icons/app-icons'
+import { CalendarClock, House, MessageSquare, Users } from '../../components/icons/app-icons'
 import {
   AGENT_STATE_DOT_SIZE,
   AgentQuestionIcon,
@@ -20,12 +20,12 @@ import {
   SOURCE_ICON_VIEW_BOX
 } from '../connectors/MobileConnectorSourceIcon'
 
-type LeadingChat = Pick<BotChatTreeChat, 'origin' | 'live'>
+type LeadingChat = Pick<BotChatTreeChat, 'origin' | 'live' | 'sharedWith'>
 
 /** The chat's icon always, its state on the icon's corner (as the desktop sidebar's badge). */
 export const ChatBadgedIcon = memo(function ChatBadgedIcon(chat: LeadingChat) {
   const badgeSize = chat.live === 'needs-you' ? AGENT_STATE_DOT_SIZE : WORKING_BADGE_SIZE
-  const size = isConnectorChatOrigin(chat.origin) ? SOURCE_SIZE : LUCIDE_SIZE
+  const size = iconSource(chat) ? SOURCE_SIZE : LUCIDE_SIZE
   return (
     <View style={{ width: size, height: size }}>
       <ChatIcon chat={chat} badgeSize={chat.live === 'idle' ? undefined : badgeSize} />
@@ -39,6 +39,11 @@ export const ChatBadgedIcon = memo(function ChatBadgedIcon(chat: LeadingChat) {
     </View>
   )
 })
+
+/** The service whose mark it draws; a teammate's chat draws the people mark whatever it came from. */
+function iconSource(chat: LeadingChat) {
+  return !chat.sharedWith && isConnectorChatOrigin(chat.origin) ? chat.origin : null
+}
 
 const SOURCE_SIZE = 14
 const LUCIDE_SIZE = 15
@@ -78,16 +83,24 @@ function useCutout(badgeSize: number | undefined, size: number, viewBox: number)
 
 function ChatIcon({ chat, badgeSize }: { chat: LeadingChat; badgeSize?: number }) {
   const colors = useMobileColors()
+  const source = iconSource(chat)
   const { mask, defs } = useCutout(
     badgeSize,
-    isConnectorChatOrigin(chat.origin) ? SOURCE_SIZE : LUCIDE_SIZE,
-    isConnectorChatOrigin(chat.origin) ? SOURCE_ICON_VIEW_BOX[chat.origin] : 24
+    source ? SOURCE_SIZE : LUCIDE_SIZE,
+    source ? SOURCE_ICON_VIEW_BOX[source] : 24
   )
-  if (isConnectorChatOrigin(chat.origin)) {
+  if (source) {
     return (
-      <MobileConnectorSourceIcon source={chat.origin} mask={mask}>
+      <MobileConnectorSourceIcon source={source} mask={mask}>
         {defs}
       </MobileConnectorSourceIcon>
+    )
+  }
+  if (chat.sharedWith) {
+    return (
+      <Users size={LUCIDE_SIZE} color={colors.textSecondary} mask={mask}>
+        {defs}
+      </Users>
     )
   }
   switch (chat.origin) {
@@ -115,8 +128,9 @@ function ChatIcon({ chat, badgeSize }: { chat: LeadingChat; badgeSize?: number }
 /** A chat row's spoken name: title, kind, state; the kind skipped when the title already says it. */
 export function useMobileBotChatLabel(chat: LeadingChat, title: string): string {
   const t = useMobileTranslation()
-  const kind =
-    chat.origin === 'home'
+  const kind = chat.sharedWith
+    ? t('bots.chats.personChat', '{{name}}’s chat', { name: chat.sharedWith })
+    : chat.origin === 'home'
       ? t('bots.chats.home', 'Home Chat')
       : chat.origin === 'slack'
         ? t('bots.chats.kindSlack', 'Slack thread')
