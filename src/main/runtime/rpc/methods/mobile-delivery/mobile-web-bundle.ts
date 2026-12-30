@@ -9,14 +9,19 @@ import {
   MOBILE_WEB_BUNDLE_CHUNK_BYTES,
   MOBILE_WEB_BUNDLE_CHUNK_METHOD,
   MOBILE_WEB_BUNDLE_MANIFEST_METHOD,
+  MOBILE_WEB_BUNDLE_PACK_BYTES,
+  MOBILE_WEB_BUNDLE_PACK_METHOD,
   MOBILE_WEB_BUNDLE_RANGE_METHOD,
   MobileWebBundleChunkParamsSchema,
+  MobileWebBundlePackParamsSchema,
   MobileWebBundleRangeParamsSchema,
   type MobileWebBundleBrotliRangeResult,
   type MobileWebBundleChunkParams,
   type MobileWebBundleChunkResult,
   type MobileWebBundleErrorCode,
   type MobileWebBundleManifestResult,
+  type MobileWebBundlePackParams,
+  type MobileWebBundlePackResult,
   type MobileWebBundleRangeResult
 } from '../../../../../shared/mobile-web-bundle/bundle-rpc-contract'
 import {
@@ -149,61 +154,130 @@ type VerifiedWindow = {
   data: Buffer
 }
 
-/** Check build, member, alignment, read slot, asset hash, then window; keep encoding inside the slot to charge deflate work. */
-async function readVerifiedWindow<T>(
-  ctx: RpcContext,
-  params: MobileWebBundleChunkParams,
-  windowBytes: number,
-  encode: (window: VerifiedWindow) => Promise<T>,
-  sourceOf: (asset: MobileWebBundleAsset) => WindowSource = (asset) => asset
-): Promise<T> {
+type WindowRead = Pick<MobileWebBundleChunkParams, 'path' | 'offset'> & {
+  /** Read the asset's brotli copy. */
+  readonly brotli?: true
+}
+
+/** Check build before path: auto-update means restart from the manifest, not missing-asset. */
+async function requireBuild(buildId: string): Promise<BundledMobileWebBundle> {
   const bundle = await requireBundle()
-  // Check build before path: auto-update means restart from the manifest, not missing-asset.
-  if (params.buildId !== bundle.manifest.buildId) {
+  if (buildId !== bundle.manifest.buildId) {
     throw bundleError('mobile_web_bundle_build_changed')
   }
-  const asset = findAsset(bundle, params.path)
-  const source = sourceOf(asset)
-  assertOffsetAddressesAWindow(params.offset, windowBytes, source)
+  return bundle
+}
 
+/** Check member and alignment, for every window of a request before it takes its read slot. */
+function planWindow(bundle: BundledMobileWebBundle, read: WindowRead, windowBytes: number) {
+  const asset = findAsset(bundle, read.path)
+  const source = read.brotli === true ? brotliCopyOf(asset) : asset
+  assertOffsetAddressesAWindow(read.offset, windowBytes, source)
+  return {
+    asset,
+    source,
+    offset: read.offset,
+    byteLength: Math.min(windowBytes, source.byteLength - read.offset)
+  }
+}
+
+/** One read slot per request, held through encoding so deflate work is charged to it. */
+async function withReadSlot<T>(ctx: RpcContext, read: () => Promise<T>): Promise<T> {
   const release = acquireMobileWebBundleReadSlot(mobileWebBundleReadBucket(ctx))
   if (!release) {
     throw bundleError('mobile_web_bundle_read_limited')
   }
+  try {
+    return await read()
+  } finally {
+    release()
+  }
+}
+
+/** Check the asset's hash, then read its window. */
+async function readPlannedWindow<T>(
+  ctx: RpcContext,
+  bundle: BundledMobileWebBundle,
+  { asset, source, offset, byteLength }: ReturnType<typeof planWindow>,
+  encode: (window: VerifiedWindow) => Promise<T>
+): Promise<T> {
   try {
     abortIfDisconnected(ctx)
     if (!(await verifyMobileWebBundleAsset(bundle.root, bundle.manifest.buildId, asset))) {
       throw bundleError('mobile_web_bundle_asset_changed')
     }
     abortIfDisconnected(ctx)
-    const data = await readMobileWebBundleAssetWindow(
-      bundle.root,
-      source,
-      params.offset,
-      windowBytes
-    )
+    const data = await readMobileWebBundleAssetWindow(bundle.root, source, offset, byteLength)
     abortIfDisconnected(ctx)
     return await encode({
       header: {
         buildId: bundle.manifest.buildId,
         path: asset.path,
-        offset: params.offset,
+        offset,
         assetByteLength: asset.byteLength,
         sha256: asset.sha256,
-        eof: params.offset + data.byteLength >= source.byteLength
+        eof: offset + data.byteLength >= source.byteLength
       },
       data
     })
   } catch (error) {
     throw asContractError(error, asset.path)
-  } finally {
-    release()
   }
+}
+
+async function readVerifiedWindow<T>(
+  ctx: RpcContext,
+  params: MobileWebBundleChunkParams,
+  encode: (window: VerifiedWindow) => Promise<T>,
+  brotli?: true
+): Promise<T> {
+  const bundle = await requireBuild(params.buildId)
+  const { path, offset } = params
+  const window = planWindow(bundle, { path, offset, brotli }, MOBILE_WEB_BUNDLE_CHUNK_BYTES)
+  return withReadSlot(ctx, () => readPlannedWindow(ctx, bundle, window, encode))
+}
+
+/** Many small files for one round trip. Read in turn, so a pack costs the disk no more than one window at a time. */
+async function readPack(
+  params: MobileWebBundlePackParams,
+  ctx: RpcContext
+): Promise<MobileWebBundlePackResult> {
+  const bundle = await requireBuild(params.buildId)
+  const planned = params.windows.map((read) => ({
+    window: planWindow(bundle, read, MOBILE_WEB_BUNDLE_CHUNK_BYTES),
+    encode: read.brotli === true ? identityWindowReply : rangeWindowReply
+  }))
+  // Bounds the reply frame, which one client could otherwise fill with 64 full windows.
+  if (
+    planned.reduce((sum, { window }) => sum + window.byteLength, 0) > MOBILE_WEB_BUNDLE_PACK_BYTES
+  ) {
+    throw bundleError('mobile_web_bundle_offset_invalid')
+  }
+  return withReadSlot(ctx, async () => {
+    const windows: MobileWebBundleRangeResult[] = []
+    for (const { window, encode } of planned) {
+      windows.push(await readPlannedWindow(ctx, bundle, window, encode))
+    }
+    return { windows }
+  })
 }
 
 /** Chunks and brotli windows go out as read: chunks predate encodings, and brotli output does not shrink again. */
 async function rawWindowReply(window: VerifiedWindow): Promise<MobileWebBundleChunkResult> {
   return { ...window.header, dataBase64: window.data.toString('base64') }
+}
+
+async function identityWindowReply(window: VerifiedWindow): Promise<MobileWebBundleRangeResult> {
+  return { ...(await rawWindowReply(window)), encoding: 'identity' }
+}
+
+async function rangeWindowReply(window: VerifiedWindow): Promise<MobileWebBundleRangeResult> {
+  const encoded = await encodeMobileWebBundleRange(window.data)
+  return {
+    ...window.header,
+    encoding: encoded.encoding,
+    dataBase64: encoded.bytes.toString('base64')
+  }
 }
 
 export const MOBILE_WEB_BUNDLE_METHODS = [
@@ -217,7 +291,8 @@ export const MOBILE_WEB_BUNDLE_METHODS = [
       manifest: (await requireBundle()).manifest,
       chunkBytes: MOBILE_WEB_BUNDLE_CHUNK_BYTES,
       // Complete replies must arrive within the phone's stall budget even on slow relays.
-      rangeBytes: MOBILE_WEB_BUNDLE_CHUNK_BYTES
+      rangeBytes: MOBILE_WEB_BUNDLE_CHUNK_BYTES,
+      packBytes: MOBILE_WEB_BUNDLE_PACK_BYTES
     })
   }),
   defineMethod({
@@ -227,7 +302,7 @@ export const MOBILE_WEB_BUNDLE_METHODS = [
     callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: MobileWebBundleChunkParamsSchema,
     handler: (params, ctx): Promise<MobileWebBundleChunkResult> =>
-      readVerifiedWindow(ctx, params, MOBILE_WEB_BUNDLE_CHUNK_BYTES, rawWindowReply)
+      readVerifiedWindow(ctx, params, rawWindowReply)
   }),
   defineMethod({
     name: MOBILE_WEB_BUNDLE_RANGE_METHOD,
@@ -236,14 +311,7 @@ export const MOBILE_WEB_BUNDLE_METHODS = [
     callers: { phone: 'paired-desktop', teammate: 'refused' },
     params: MobileWebBundleRangeParamsSchema,
     handler: (params, ctx): Promise<MobileWebBundleRangeResult> =>
-      readVerifiedWindow(ctx, params, MOBILE_WEB_BUNDLE_CHUNK_BYTES, async (window) => {
-        const encoded = await encodeMobileWebBundleRange(window.data)
-        return {
-          ...window.header,
-          encoding: encoded.encoding,
-          dataBase64: encoded.bytes.toString('base64')
-        }
-      })
+      readVerifiedWindow(ctx, params, rangeWindowReply)
   }),
   defineMethod({
     name: MOBILE_WEB_BUNDLE_BROTLI_RANGE_METHOD,
@@ -253,7 +321,15 @@ export const MOBILE_WEB_BUNDLE_METHODS = [
     params: MobileWebBundleRangeParamsSchema,
     handler: (params, ctx): Promise<MobileWebBundleBrotliRangeResult> =>
       // The raw asset's hash still gates every window of its copy.
-      readVerifiedWindow(ctx, params, MOBILE_WEB_BUNDLE_CHUNK_BYTES, rawWindowReply, brotliCopyOf)
+      readVerifiedWindow(ctx, params, rawWindowReply, true)
+  }),
+  defineMethod({
+    name: MOBILE_WEB_BUNDLE_PACK_METHOD,
+    permission: 'workspace',
+    share: 'not-shared',
+    callers: { phone: 'paired-desktop', teammate: 'refused' },
+    params: MobileWebBundlePackParamsSchema,
+    handler: readPack
   }),
   defineMethod({
     name: MOBILE_WEB_BUNDLE_LOCALE_CATALOG_METHOD,

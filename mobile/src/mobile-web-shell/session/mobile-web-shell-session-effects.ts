@@ -1,8 +1,11 @@
 import { fetchMobileWebBundle } from '../../transport/web-bundle/mobile-web-bundle-fetch'
 import { mobileWebBundleStreamBytes } from '../../transport/web-bundle/mobile-web-bundle-window-reader'
-import { mobileWebBundleManifestRead } from '../../transport/web-bundle/mobile-web-bundle-operations'
 import {
-  shellDownloadedAssets,
+  isMobileWebBundleTransportFailure,
+  mobileWebBundleManifestRead
+} from '../../transport/web-bundle/mobile-web-bundle-operations'
+import {
+  pageOpeningAssets,
   type MobileWebBundleManifestRead,
   type MobileWebBundleManifestReply
 } from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
@@ -94,9 +97,9 @@ export async function readManifest(
     manifest: {
       ...compatOf(manifest),
       buildId: manifest.buildId,
-      // What this shell downloads: wire bytes, without the catalog chunks it skips.
+      // What this shell downloads before the page opens: wire bytes, without late files or the catalog chunks it skips.
       totalBytes: mobileWebBundleStreamBytes(opened),
-      totalAssets: shellDownloadedAssets(manifest).length,
+      totalAssets: pageOpeningAssets(manifest).length,
       routes: manifest.routes
     }
   })
@@ -132,8 +135,11 @@ async function fetchAndStage(
       client,
       signal: controller.signal,
       ...(foreground
-        ? { onProgress: (progress) => send({ type: 'fetch-progress', flow, ...progress }) }
-        : {}),
+        ? {
+            onProgress: (progress) => send({ type: 'fetch-progress', flow, ...progress }),
+            leaveLate: true
+          }
+        : { background: true }),
       reusable,
       opened: args.opened
     })
@@ -231,6 +237,53 @@ export async function stageUpdate(
   }
 }
 
+// Fetch the late files the shown build lacks. Each one lands by itself, so a cut link or a closed page keeps what arrived
+// and the next entry or resume, which confirms the build again, fetches the rest. A failure is not an update failure.
+async function fetchLateAssets(
+  args: Pick<FetchArgs, 'store' | 'hostKey' | 'flow' | 'downloads' | 'opened' | 'send'> & {
+    client: RpcClient | null
+  }
+): Promise<void> {
+  const { client, store, hostKey, opened } = args
+  if (client === null || opened === undefined) {
+    return
+  }
+  const { buildId } = opened.manifest
+  const controller = new AbortController()
+  args.downloads.add(controller)
+  // Another page on this host may be fetching the same files; wait it out, then look at what is still missing.
+  const release = await store.claimUpdate(hostKey, buildId)
+  try {
+    const missing =
+      release === null || controller.signal.aborted
+        ? []
+        : await store.missingLateAssets(hostKey, buildId)
+    if (missing.length > 0) {
+      await fetchMobileWebBundle({
+        client,
+        opened,
+        only: missing,
+        background: true,
+        signal: controller.signal,
+        reusable: {
+          has: () => false,
+          check: async () => false,
+          keep: (asset, bytes) =>
+            void store.addLateAsset(hostKey, buildId, asset, bytes).catch(() => undefined)
+        }
+      })
+    }
+  } catch (error) {
+    // The page keeps drawing without them.
+    if (!controller.signal.aborted && isMobileWebBundleTransportFailure(error)) {
+      args.send({ type: 'late-assets-cut', flow: args.flow })
+    }
+  } finally {
+    release?.()
+    args.downloads.delete(controller)
+  }
+}
+
 type ShellPageDeadline = ReturnType<typeof createShellPageDeadline>
 
 export type FlowManifest = { readonly flow: number; readonly opened: MobileWebBundleManifestReply }
@@ -295,6 +348,10 @@ export async function runShellEffect(
       // The reply has served its one download; a long-lived page should not keep its asset list.
       context.manifest.current = null
       await (effect.kind === 'download' ? download : stageUpdate)({ ...context, opened })
+      return
+    case 'fetch-late-assets':
+      context.manifest.current = null
+      await fetchLateAssets({ ...context, opened })
       return
     case 'open-generation': {
       // A remount mints its own id below; only a first open adopts a page Home booted.

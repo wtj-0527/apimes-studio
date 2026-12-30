@@ -39,6 +39,9 @@ type HostOptions = {
   intercept?: (call: HostCall) => unknown
   onInFlight?: (inFlight: number) => void
   catalogs?: readonly string[]
+  // A desktop that answers packs, whose windows are cut on the same grid.
+  packBytes?: number
+  late?: readonly string[]
 }
 
 /** Box first, so params that are not an object read as absent instead of throwing. */
@@ -56,7 +59,8 @@ function bundleHost(files: Record<string, string>, options: HostOptions = {}) {
       sha256: toHex(sha256(content)),
       byteLength: content.byteLength,
       contentType: 'text/plain',
-      ...(options.catalogs?.includes(path) ? { kind: 'catalog' } : {})
+      ...(options.catalogs?.includes(path) ? { kind: 'catalog' } : {}),
+      ...(options.late?.includes(path) ? { late: true } : {})
     }))
     .sort((left, right) => (left.path < right.path ? -1 : 1))
   // Derive fixture ids from final asset lists unless the test explicitly selects a mismatch.
@@ -76,8 +80,17 @@ function bundleHost(files: Record<string, string>, options: HostOptions = {}) {
 
   const answer = (method: string, params: unknown): unknown => {
     if (method === 'mobileWeb.bundle.manifest') {
-      return { manifest, chunkBytes }
+      return options.packBytes === undefined
+        ? { manifest, chunkBytes }
+        : { manifest, chunkBytes, rangeBytes: chunkBytes, packBytes: options.packBytes }
     }
+    if (method === 'mobileWeb.bundle.pack') {
+      const windows = paramField(params, 'windows')
+      return { windows: Array.isArray(windows) ? windows.map((each) => windowOf(each)) : [] }
+    }
+    return windowOf(params)
+  }
+  const windowOf = (params: unknown) => {
     const path = String(paramField(params, 'path'))
     const offset = Number(paramField(params, 'offset'))
     const content = bytes.get(path)!
@@ -89,6 +102,7 @@ function bundleHost(files: Record<string, string>, options: HostOptions = {}) {
       assetByteLength: content.byteLength,
       sha256: toHex(sha256(content)),
       dataBase64: encodeBase64(slice),
+      ...(options.packBytes === undefined ? {} : { encoding: 'identity' }),
       eof: offset + slice.byteLength >= content.byteLength
     }
   }
@@ -189,5 +203,87 @@ describe('fetchMobileWebBundle', () => {
       'mobileWeb.bundle.manifest',
       'b.txt'
     ])
+  })
+
+  const textsOf = (assets: ReadonlyMap<string, Uint8Array>) =>
+    Object.fromEntries([...assets].map(([path, bytes]) => [path, new TextDecoder().decode(bytes)]))
+  const readsOf = (calls: readonly HostCall[]) =>
+    calls.map(({ method, params }) => {
+      const windows = paramField(params, 'windows')
+      return [
+        method.replace('mobileWeb.bundle.', ''),
+        ...(Array.isArray(windows) ? windows : [params]).flatMap(
+          (each) => paramField(each, 'path') ?? []
+        )
+      ]
+    })
+
+  it('reads again, by itself, the one file of a pack that arrived damaged', async () => {
+    const files = { 'a.txt': 'aa', 'b.txt': 'bb', 'c.txt': 'cc' }
+    const host = bundleHost(files, {
+      packBytes: 8,
+      intercept: (call) =>
+        call.method === 'mobileWeb.bundle.pack'
+          ? {
+              windows: Object.entries(files).map(([path, text]) => ({
+                buildId: host.manifest.buildId,
+                path,
+                offset: 0,
+                assetByteLength: 2,
+                sha256: toHex(sha256(bytesOf(text))),
+                dataBase64: encodeBase64(bytesOf(path === 'b.txt' ? 'XX' : text)),
+                encoding: 'identity',
+                eof: true
+              }))
+            }
+          : undefined
+    })
+
+    const fetched = await fetchMobileWebBundle({ client: host.client })
+
+    expect(textsOf(fetched.assets)).toEqual(files)
+    expect(readsOf(host.calls)).toEqual([
+      ['manifest'],
+      ['pack', 'a.txt', 'b.txt', 'c.txt'],
+      ['range', 'b.txt']
+    ])
+  })
+
+  it('asks a desktop that offers no packs for one window at a time', async () => {
+    const files = { 'a.txt': 'aa', 'b.txt': 'bb' }
+    const host = bundleHost(files)
+
+    const fetched = await fetchMobileWebBundle({ client: host.client, leaveLate: true })
+
+    expect(textsOf(fetched.assets)).toEqual(files)
+    expect(fetched.late).toEqual([])
+    expect(readsOf(host.calls)).toEqual([['manifest'], ['chunk', 'a.txt'], ['chunk', 'b.txt']])
+  })
+
+  it('stores a build without its late files, then adds them to it after a relaunch', async () => {
+    const fileSystem = createFakeGenerationFileSystem()
+    const hostKey = deriveHostCacheKey('host-a')
+    const host = bundleHost(
+      { 'a.txt': 'aa', 'font.txt': 'ff', 'mark.txt': 'mm' },
+      { packBytes: 8, late: ['font.txt', 'mark.txt'] }
+    )
+    const { buildId } = host.manifest
+    const first = createGenerationStore({ fileSystem })
+    const opening = await fetchMobileWebBundle({ client: host.client, leaveLate: true })
+    expect(textsOf(opening.assets)).toEqual({ 'a.txt': 'aa' })
+    await first.activateStaged(await first.stageGeneration(hostKey, opening))
+
+    const relaunched = createGenerationStore({ fileSystem })
+    const active = await relaunched.readActiveGeneration(hostKey)
+    expect(active?.buildId).toBe(buildId)
+    const [font, mark] = await relaunched.missingLateAssets(hostKey, buildId)
+    expect([font?.path, mark?.path]).toEqual(['font.txt', 'mark.txt'])
+
+    await relaunched.addLateAsset(hostKey, buildId, font!, bytesOf('ff'))
+    // A build that is no longer the active one takes nothing.
+    await relaunched.addLateAsset(hostKey, 'f'.repeat(64), mark!, bytesOf('mm'))
+
+    expect(fileSystem.text(`${hostKey}/generations/${buildId}/font.txt`)).toBe('ff')
+    expect(await relaunched.missingLateAssets(hostKey, buildId)).toEqual([mark])
   })
 })

@@ -64,6 +64,7 @@ export function traceShellStep(
     case 'shell-failed':
     case 'retry-pressed':
     case 'route-unsupported':
+    case 'late-assets-cut':
     case 'page-painted':
     case 'page-back-claim':
     case 'page-ready-deadline':
@@ -189,6 +190,7 @@ function eventLines(
         )
       ]
     case 'route-unsupported':
+    case 'late-assets-cut':
       return [
         pageLine(
           'warn',

@@ -159,7 +159,7 @@ export async function writeMobileWebBundleTree({
 }) {
   const brotliCopies = brotli ? await compressWithBrotli(written) : new Map()
   const assets = written
-    .map(({ path, sha256, byteLength, contentType, kind }) => {
+    .map(({ path, sha256, byteLength, contentType, kind, late }) => {
       const copy = brotliCopies.get(path)
       return {
         path,
@@ -167,7 +167,8 @@ export async function writeMobileWebBundleTree({
         byteLength,
         contentType,
         ...(copy === undefined ? {} : { brotliByteLength: copy.byteLength }),
-        ...(kind === undefined ? {} : { kind })
+        ...(kind === undefined ? {} : { kind }),
+        ...(late === true ? { late } : {})
       }
     })
     .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0))

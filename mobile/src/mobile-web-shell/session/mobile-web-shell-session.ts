@@ -67,6 +67,7 @@ function startFlow(
     requestedCompat: null,
     confirmedHostBuildId: null,
     verdicted: false,
+    lateAssetsDue: false,
     ...patch,
     gates,
     flow: session.flow + 1
@@ -287,9 +288,13 @@ export function reduceMobileWebShellSession(
               ...pageDocumentStatePatch(session, event),
               remountedOnce: false,
               reclaimedOnce: false,
-              sameBuildReopened: false
+              sameBuildReopened: false,
+              lateAssetsDue: false
             }
-          : {}
+          : {},
+        session.state.kind === 'ready' && session.lateAssetsDue === true
+          ? [{ kind: 'fetch-late-assets' }]
+          : []
       )
     case 'page-back-claim':
       return step(session, pageDocumentStatePatch(session, event))
@@ -300,6 +305,9 @@ export function reduceMobileWebShellSession(
       return onResumeEvent(session, event.type, startFlow)
     case 'retry-pressed':
       return reduceRetryPressed(session, startFlow)
+    case 'late-assets-cut':
+      // The next connection confirms the build again, which fetches the rest.
+      return step(session, { resumeCheckDue: true })
     case 'route-unsupported':
       return reduceRouteUnsupported(session, startFlow)
   }

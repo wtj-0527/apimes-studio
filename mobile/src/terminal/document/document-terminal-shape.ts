@@ -8,7 +8,10 @@ export type TerminalOscLinkService = { getLinkData?: (id: number) => { uri?: str
 type TerminalRowChange = { index: number; amount: number }
 
 export type TerminalDocumentCore = XtermUnicodeServiceCore & {
-  _renderService?: { dimensions?: { css: { cell: { height: number; width: number } } } }
+  _renderService?: {
+    dimensions?: { css: { cell: { height: number; width: number } } }
+    handleCharSizeChanged?: () => void
+  }
   _writeBuffer?: { flushSyncAttempt?: () => void }
   buffers?: {
     active: {

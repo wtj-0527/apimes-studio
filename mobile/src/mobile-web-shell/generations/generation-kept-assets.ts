@@ -7,7 +7,7 @@ import type { ActiveGeneration } from './generation-store'
 import type { GenerationFileSystem } from './generation-store-file-system'
 
 // Verified assets of a build still downloading; outside tmp so the launch sweep keeps them for the next attempt.
-const KEPT_DIRECTORY_NAME = 'partial'
+export const KEPT_DIRECTORY_NAME = 'partial'
 
 async function keptBuildIsLive(
   fs: GenerationFileSystem,

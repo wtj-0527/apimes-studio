@@ -4,11 +4,12 @@ import { pairedE2EENativeCodec } from '../encryption/paired-e2ee-native-codec'
 import {
   mobileWebBundleBrotliRangeRead,
   mobileWebBundleChunkRead,
+  mobileWebBundlePackRead,
   mobileWebBundleRangeRead
 } from './mobile-web-bundle-operations'
 import { decodeMobileWebBundleRange } from './mobile-web-bundle-range-decode'
 import {
-  shellDownloadedAssets,
+  pageOpeningAssets,
   type MobileWebBundleAssetRead,
   type MobileWebBundleManifestReply
 } from './mobile-web-bundle-reply-schemas'
@@ -32,18 +33,20 @@ export type MobileWebBundleWindowReply = {
   readonly bytes: (expected: number) => Uint8Array
 }
 
+export type MobileWebBundleWindow = { readonly path: string; readonly offset: number }
+
 export type MobileWebBundleWindowReader = {
   readonly windowBytes: number
+  /** Most window bytes one read may ask for; null where the host answers one window per read. */
+  readonly packBytes: number | null
   /** What this reader moves for the asset: its brotli copy where it reads one, otherwise the asset itself. */
   readonly streamLength: (asset: MobileWebBundleAssetRead) => number
+  /** One request; replies come in the order asked. */
   read(
-    window: {
-      buildId: string
-      path: string
-      offset: number
-    },
+    buildId: string,
+    windows: readonly MobileWebBundleWindow[],
     options?: SendRequestOptions
-  ): Promise<MobileWebBundleWindowReply>
+  ): Promise<readonly MobileWebBundleWindowReply[]>
   /** The asset's bytes from its reassembled stream, before the caller checks their hash. */
   readonly inflate: (
     asset: MobileWebBundleAssetRead,
@@ -51,47 +54,82 @@ export type MobileWebBundleWindowReader = {
   ) => Promise<Uint8Array<ArrayBuffer>>
 }
 
+type OpenedBundle = Pick<
+  MobileWebBundleManifestReply,
+  'chunkBytes' | 'rangeBytes' | 'packBytes' | 'manifest'
+>
+
 // Choose ranges only from the manifest’s grid; older hosts still serve chunks.
 export function mobileWebBundleWindowReader(
   client: RpcClient,
-  opened: Pick<MobileWebBundleManifestReply, 'chunkBytes' | 'rangeBytes' | 'manifest'>
+  opened: OpenedBundle
 ): MobileWebBundleWindowReader {
-  const { rangeBytes } = opened
+  const { rangeBytes, packBytes } = opened
   if (rangeBytes === undefined) {
     return {
       windowBytes: opened.chunkBytes,
+      packBytes: null,
       streamLength: (asset) => asset.byteLength,
-      read: async (window, options) =>
-        rawWindowReply(await runRpcOperation(client, mobileWebBundleChunkRead, window, options)),
+      read: (buildId, windows, options) =>
+        Promise.all(
+          windows.map(async (window) =>
+            rawWindowReply(
+              await runRpcOperation(
+                client,
+                mobileWebBundleChunkRead,
+                { buildId, ...window },
+                options
+              )
+            )
+          )
+        ),
       inflate: async (_asset, stream) => stream
     }
   }
   const native = pairedE2EENativeCodec()
   const brotliLengths = brotliStreamLengths(opened)
+  const readOne = async (
+    buildId: string,
+    window: MobileWebBundleWindow,
+    options?: SendRequestOptions
+  ): Promise<MobileWebBundleWindowReply> => {
+    const params = { buildId, ...window }
+    return brotliLengths.has(window.path)
+      ? rawWindowReply(
+          await runRpcOperation(client, mobileWebBundleBrotliRangeRead, params, options)
+        )
+      : rangeWindowReply(await runRpcOperation(client, mobileWebBundleRangeRead, params, options))
+  }
   return {
     windowBytes: rangeBytes,
+    // A pack smaller than one window could not carry a large file.
+    packBytes: packBytes !== undefined && packBytes >= rangeBytes ? packBytes : null,
     streamLength: (asset) => brotliLengths.get(asset.path) ?? asset.byteLength,
-    read: async (window, options) => {
-      if (brotliLengths.has(window.path)) {
-        return rawWindowReply(
-          await runRpcOperation(client, mobileWebBundleBrotliRangeRead, window, options)
-        )
+    read: async (buildId, windows, options) => {
+      const [only] = windows
+      if (windows.length === 1 && only !== undefined) {
+        return [await readOne(buildId, only, options)]
       }
-      const { dataBase64, encoding, ...header } = await runRpcOperation(
+      const reply = await runRpcOperation(
         client,
-        mobileWebBundleRangeRead,
-        window,
+        mobileWebBundlePackRead,
+        {
+          buildId,
+          windows: windows.map(({ path, offset }) => ({
+            path,
+            offset,
+            ...(brotliLengths.has(path) ? { brotli: true as const } : {})
+          }))
+        },
         options
       )
-      return {
-        header,
-        bytes: (expected) =>
-          decodeMobileWebBundleRange(
-            { path: header.path, offset: header.offset, encoding },
-            decodeBase64(dataBase64),
-            expected
-          )
+      if (reply.windows.length !== windows.length) {
+        throw new MobileWebBundleFetchError(
+          'chunk-misrouted',
+          `bundle pack answered ${reply.windows.length} of ${windows.length} windows`
+        )
       }
+      return reply.windows.map(rangeWindowReply)
     },
     inflate: async (asset, stream) =>
       native === null || !brotliLengths.has(asset.path)
@@ -117,12 +155,12 @@ function brotliStreamLengths(
   )
 }
 
-// Bytes a whole download moves, in the unit of fetch progress: each brotli copy's length where one is read.
+// Bytes a download moves before the page can open, in the unit of fetch progress: each brotli copy's length where one is read.
 export function mobileWebBundleStreamBytes(
   opened: Pick<MobileWebBundleManifestReply, 'rangeBytes' | 'manifest'>
 ): number {
   const brotliLengths = brotliStreamLengths(opened)
-  return shellDownloadedAssets(opened.manifest).reduce(
+  return pageOpeningAssets(opened.manifest).reduce(
     (sum, asset) => sum + (brotliLengths.get(asset.path) ?? asset.byteLength),
     0
   )
@@ -134,6 +172,25 @@ function rawWindowReply({
   ...header
 }: MobileWebBundleWindowHeader & { readonly dataBase64: string }): MobileWebBundleWindowReply {
   return { header, bytes: () => decodeBase64(dataBase64) }
+}
+
+function rangeWindowReply({
+  dataBase64,
+  encoding,
+  ...header
+}: MobileWebBundleWindowHeader & {
+  readonly dataBase64: string
+  readonly encoding: string
+}): MobileWebBundleWindowReply {
+  return {
+    header,
+    bytes: (expected) =>
+      decodeMobileWebBundleRange(
+        { path: header.path, offset: header.offset, encoding },
+        decodeBase64(dataBase64),
+        expected
+      )
+  }
 }
 
 // One byte past the asset bounds a bomb; the caller rejects any length but the asset's.

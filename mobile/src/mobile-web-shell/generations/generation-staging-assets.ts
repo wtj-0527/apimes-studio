@@ -5,11 +5,14 @@ import { joinUri } from './generation-cache-uri'
 
 export function stagingAssetsOf(directory: string, result: MobileWebBundleFetchResult) {
   const reused = new Set(result.reused)
-  return shellDownloadedAssets(result.manifest).map((asset) => ({
-    asset,
-    uri: joinUri(directory, requireStorablePath(asset.path)),
-    bytes: reused.has(asset.path) ? null : requireExactBytes(result.assets.get(asset.path), asset)
-  }))
+  const late = new Set(result.late)
+  return shellDownloadedAssets(result.manifest)
+    .filter((asset) => !late.has(asset.path))
+    .map((asset) => ({
+      asset,
+      uri: joinUri(directory, requireStorablePath(asset.path)),
+      bytes: reused.has(asset.path) ? null : requireExactBytes(result.assets.get(asset.path), asset)
+    }))
 }
 
 function requireExactBytes(

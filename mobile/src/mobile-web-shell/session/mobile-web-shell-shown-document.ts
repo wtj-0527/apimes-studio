@@ -111,9 +111,18 @@ export function onUpdateManifest(
   }
   // The host confirms the shown build is current, so an earlier failed update needs neither a notice nor a Troubleshoot record.
   return manifest.buildId === shown
-    ? step(session, { updateNotice: null, confirmedHostBuildId: manifest.buildId }, [
-        { kind: 'forget-update-failures' }
-      ])
+    ? step(
+        session,
+        {
+          updateNotice: null,
+          confirmedHostBuildId: manifest.buildId,
+          lateAssetsDue: !session.pagePainted
+        },
+        [
+          { kind: 'forget-update-failures' },
+          ...(session.pagePainted ? [{ kind: 'fetch-late-assets' } as const] : [])
+        ]
+      )
     : step(
         session,
         { requestedBuildId: manifest.buildId, confirmedHostBuildId: manifest.buildId },

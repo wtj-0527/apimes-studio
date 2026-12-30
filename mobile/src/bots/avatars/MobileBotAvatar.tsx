@@ -1,4 +1,5 @@
 import { Image, StyleSheet, Text, View } from 'react-native'
+import { LateImage } from '../../late-assets/LateImage'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import type { MobileBotAvatarSource } from '../host-bot-row-facts'
 import { useBotAvatarUpload } from './bot-avatar-uploads'
@@ -61,14 +62,14 @@ export function MobileBotAvatar({
   return (
     <View style={[styles.tile, frame, { backgroundColor: color }]}>
       {isDarkBotAvatarColor(color) ? (
-        <Image
+        <LateImage
           source={mobileBotMascotRimAsset(avatar.id)}
           style={[StyleSheet.absoluteFill, layer]}
           accessibilityIgnoresInvertColors
         />
       ) : null}
       {avatar.outfit && mobileBotOutfitReplacesPicture(avatar.outfit) ? null : (
-        <Image
+        <LateImage
           source={mobileBotMascotAsset(avatar.id)}
           style={[StyleSheet.absoluteFill, layer]}
           accessibilityIgnoresInvertColors
@@ -93,7 +94,7 @@ function OutfitLayer({
   const { sheet, left, top } = mobileBotOutfitAsset(outfit, id)
   return (
     <View style={[StyleSheet.absoluteFill, styles.window]}>
-      <Image
+      <LateImage
         source={sheet}
         style={{
           position: 'absolute',

@@ -99,8 +99,13 @@ export function startMessageBridge(scope: TerminalDocumentScope) {
       symbolFontCompletions.delete(scope)
       try {
         scope.webglAddon?.clearTextureAtlas?.()
+        // The DOM renderer spaces each glyph by a cached width; the fallback's would shift the rest of the row.
+        scope.term?._core?._renderService?.handleCharSizeChanged?.()
       } catch {}
       refreshTerminalSurface(scope)
+    }
+    symbolCompletion.failed = () => {
+      void scope.whenSymbolFontArrives?.().then(() => symbolCompletion.loaded?.())
     }
     observeFontCompletion(document.fonts.load(...TERMINAL_FONT_PROBE), symbolCompletion)
   }
@@ -113,7 +118,7 @@ export function startMessageBridge(scope: TerminalDocumentScope) {
 
 const FONT_READY_TIMEOUT_MS = 2000
 // One glyph per bundled face, so check and load cover both.
-const TERMINAL_FONT_PROBE = [
+export const TERMINAL_FONT_PROBE = [
   '13px "Orca Nerd Font Symbols", "Orca Terminal Symbols"',
   '\ue0b0\u23f5'
 ] as const

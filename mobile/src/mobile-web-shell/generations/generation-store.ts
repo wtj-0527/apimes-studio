@@ -13,6 +13,7 @@ import {
   parseGenerationManifest,
   readWaitingStage
 } from './generation-manifest-read'
+import { addLateAsset, missingLateAssets } from './generation-late-assets'
 import { dropKeptAssets, keepingAssets } from './generation-kept-assets'
 import { reusableAssetsOf, reusableAssetsOfHosts } from './generation-reuse'
 import { stagingAssetsOf } from './generation-staging-assets'
@@ -146,7 +147,16 @@ export function createGenerationStore(options: {
     await fs.delete(directory)
     try {
       for (const { asset, uri, bytes } of assets) {
-        await (bytes === null ? reusable.copyTo(asset, uri) : fs.writeBytes(uri, bytes))
+        if (bytes !== null) {
+          await fs.writeBytes(uri, bytes)
+          continue
+        }
+        await reusable.copyTo(asset, uri).catch((error: unknown) => {
+          // The same build, just activated without it: the open page fetches a late file by itself.
+          if (asset.late !== true) {
+            throw error
+          }
+        })
       }
       // Write the manifest last so interrupted trees cannot appear activated.
       await fs.writeText(joinUri(directory, MANIFEST_FILE_NAME), JSON.stringify(manifest))
@@ -268,6 +278,14 @@ export function createGenerationStore(options: {
     swept = true
   }
 
+  async function readActiveBuild(
+    hostKey: string,
+    buildId: string
+  ): Promise<ActiveGeneration | null> {
+    const active = await readActive(hostKey, false)
+    return active?.buildId === buildId ? active : null
+  }
+
   async function deleteHost(hostKey: string): Promise<void> {
     await dropHostTree(hostKey)
     const order = await hostOrder.read()
@@ -322,6 +340,18 @@ export function createGenerationStore(options: {
     },
     holdGeneration: deferred.hold,
     claimUpdate: deferred.claim,
+    missingLateAssets: (hostKey, buildId) =>
+      serialize(async () => {
+        const active = await readActiveBuild(hostKey, buildId)
+        return active === null ? [] : missingLateAssets(fs, active)
+      }),
+    addLateAsset: (hostKey, buildId, asset, bytes) =>
+      serialize(async () => {
+        const active = await readActiveBuild(hostKey, buildId)
+        if (active !== null) {
+          await addLateAsset(fs, hostRoot(hostKey), active, asset, bytes)
+        }
+      }),
     abortStagedGeneration: (staged) =>
       serialize(() => fs.delete(requireIssuedHandle(staged).directory)),
     deleteHostCache: (hostKey) => serialize(() => deleteHost(hostKey)),
