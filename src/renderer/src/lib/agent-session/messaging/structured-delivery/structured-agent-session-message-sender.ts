@@ -52,6 +52,7 @@ import {
   type StructuredAgentSessionSendSettlement,
   type StructuredAgentSessionSent
 } from './structured-agent-session-send-runtime'
+import { forgetUnsentCopy } from './structured-agent-session-unsent-copies'
 // Bound live sends independently of ordinary in-memory input; only exact host facts reconcile it.
 
 export { pendingStructuredAgentSessionSendSettlement, stopStructuredAgentSessionPendingSend }
@@ -59,6 +60,48 @@ export const retryStructuredAgentSessionPendingSend = (clientMessageId: string):
   reservations.get(clientMessageId)?.retry?.()
 export const dismissStructuredAgentSessionPendingSend = (clientMessageId: string): void =>
   reservations.get(clientMessageId)?.stop('dismiss')
+
+/** Sends a message kept as not sent again, as a new one: its host refuses the old id for good. */
+export function resendUnsentStructuredAgentSessionMessage(
+  sessionId: string,
+  clientMessageId: string
+): boolean {
+  const unsent = findStructuredAgentSessionPendingSend(sessionId, clientMessageId)
+  if (!unsent?.unsent) {
+    return false
+  }
+  const { delivery, options, optionsAgent, selection, targetSelection, imageConnectionIds } = unsent
+  const reservation = createSendReservation({ sessionId, text: '', staysInChat: true })
+  if (!reservation) {
+    return false
+  }
+  updateStructuredAgentSessionPendingSend(sessionId, clientMessageId, null)
+  forgetUnsentCopy(sessionId, clientMessageId)
+  updateStructuredAgentSessionPendingSend(sessionId, reservation.clientMessageId, {
+    body: unsent.body,
+    previewUris: unsent.previewUris,
+    replyCustody: unsent.replyCustody,
+    delivery,
+    options,
+    optionsAgent,
+    selection,
+    targetSelection,
+    imageConnectionIds
+  })
+  enqueueChainedSend({ sessionId, text: '', target: unsent.unsent.target }, reservation, () => {})
+  return true
+}
+
+/** Takes a message kept as not sent out of the chat and back to the composer. */
+export function returnUnsentStructuredAgentSessionMessage(
+  sessionId: string,
+  clientMessageId: string
+): void {
+  const unsent = findStructuredAgentSessionPendingSend(sessionId, clientMessageId)
+  if (unsent?.unsent) {
+    handBack(unsent, null)
+  }
+}
 
 /** Reserve one chat send; chains behind any in-flight send in FIFO order, and returns null while a hold blocks sends. */
 export function sendStructuredAgentSessionMessage(
@@ -282,6 +325,7 @@ export function dropStructuredAgentSessionSends(sessionId: string): void {
   for (const entry of getStructuredAgentSessionPendingSends(sessionId)) {
     const runtime = runtimes.get(entry.clientMessageId)
     reservations.get(entry.clientMessageId)?.drop()
+    forgetUnsentCopy(sessionId, entry.clientMessageId)
     if (runtime) {
       runtime.abort.abort()
       runtime.activity.settle(false)

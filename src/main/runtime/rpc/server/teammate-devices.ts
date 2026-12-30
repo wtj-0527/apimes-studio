@@ -23,12 +23,16 @@ type TeammateDevicesHost = {
   /** The share a teammate's own device stands on; null once that share is gone, and its places with it. */
   shareIdOf: (grant: BotShareGrant) => string | null
   relayDemandChanged: () => void
+  /** One of that teammate's devices is in. */
+  teammateReached: (grant: BotShareGrant) => void
   forgetNavigationState: (deviceId: string) => void
   settleRemovedClient: (device: { deviceId: string; name: string | null }) => void
 }
 
 // A shared agent's teammate devices: their own store, ended with the phones provisioned under them.
 export class TeammateDevices {
+  private readonly signIns = new Map<string, number>()
+
   constructor(private readonly host: TeammateDevicesHost) {}
 
   /** Teammates' phones that accepted with their own sign-in. */
@@ -48,6 +52,17 @@ export class TeammateDevices {
       return true
     }
   })
+
+  signedIn({ deviceId, botShare }: { deviceId: string; botShare?: BotShareGrant }): void {
+    if (botShare) {
+      this.signIns.set(deviceId, this.signInsOf(deviceId) + 1)
+      this.host.teammateReached(botShare)
+    }
+  }
+
+  signInsOf(deviceId: string): number {
+    return this.signIns.get(deviceId) ?? 0
+  }
 
   /** Ends a shared bot's teammate devices (one teammate's with `accountId`), each with the phones
    *  provisioned under it: Relay credential queued for revoke, row removed, sockets closed now. */
@@ -119,6 +134,7 @@ export class TeammateDevices {
           return false
         }
         await store.remove(device.deviceId)
+        this.signIns.delete(device.deviceId)
         this.host.forgetNavigationState(device.deviceId)
         if (device.scope === 'runtime') {
           // As a removed paired computer, but its askers are told nothing new.

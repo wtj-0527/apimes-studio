@@ -56,6 +56,8 @@ export type BotShareDevices = {
   teammateOfDevice: (deviceId: string) => { botId: string; accountId: string } | null
   /** Each bot's teammates (accounts) with a share device on it. */
   reachedAccounts: () => ReadonlyMap<string, ReadonlySet<string>>
+  /** How often this device has signed in here since start. */
+  signInsOf: (deviceId: string) => number
   deliverBotShareHeldMessage: (
     delivery: Extract<ConnectorDelivery, { kind: 'share_send' }>
   ) => Promise<ConnectorDeliveryResult>

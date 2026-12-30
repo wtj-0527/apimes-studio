@@ -10,6 +10,8 @@ import {
 import { Pin, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
+import { useIsSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { toRuntimeExecutionHostId } from '#shared/execution-host/execution-host'
 import { createModelFavoritesHook } from '../../../../shared/apimes/apimes/use-model-favorites'
 import { ModelFavoritesReply } from '../../../../shared/rpc-contract/client-ui/model-favorites-params'
 import type {
@@ -29,20 +31,24 @@ export function useDesktopFavorites(
   open = true
 ) {
   const environmentId = host?.kind === 'environment' ? host.environmentId : undefined
+  // A shared agent's chat uses this person's own list, never its owner's, whose computer refuses it.
+  const elsewhere = useIsSharedBotHost(
+    environmentId ? toRuntimeExecutionHostId(environmentId) : undefined
+  )
   const request = useCallback(
     async (agent: string, edit?: FavoriteEdit) => {
-      const target: RuntimeClientTarget = environmentId
-        ? { kind: 'environment', environmentId }
-        : { kind: 'local' }
+      const target: RuntimeClientTarget =
+        environmentId && !elsewhere ? { kind: 'environment', environmentId } : { kind: 'local' }
       const result = await callRuntimeRpc(
         target,
         edit ? 'ui.mutateModelFavorites' : 'ui.getModelFavorites',
         { agent, ...edit },
         { timeoutMs: 5000 }
       )
-      return ModelFavoritesReply.parse(result)
+      const reply = ModelFavoritesReply.parse(result)
+      return elsewhere ? { ...reply, elsewhere } : reply
     },
-    [environmentId]
+    [environmentId, elsewhere]
   )
   return useModelFavorites(agent, request, open, useWindowStreamVisible())
 }

@@ -1,6 +1,8 @@
 import { useAppActive } from '../hooks/use-now'
 import { isTuiAgent } from '../../../src/shared/agent-launch/catalog/tui-agent-config'
 import {
+  createContext,
+  useContext,
   useState,
   useRef,
   useCallback,
@@ -47,21 +49,29 @@ const write = bindDeferredRpcOperation(
   })
 )
 
+/** A shared agent's chat runs on its owner's computer, which refuses this list: the viewer's own is on
+ *  their paired computer, given here (null while there is none). Absent: the chat's own host. */
+export const ViewerFavoritesClient = createContext<RpcClient | null | undefined>(undefined)
+
 export function useMobileFavorites(
-  client: RpcClient | null | undefined,
+  chatClient: RpcClient | null | undefined,
   agent: string | undefined,
   open: boolean
 ) {
+  const viewer = useContext(ViewerFavoritesClient)
+  const elsewhere = viewer !== undefined
+  const client = elsewhere ? viewer : chatClient
   const request = useCallback(
     async (agent: string, edit?: FavoriteEdit) => {
       if (!client || !isTuiAgent(agent)) {
         throw new Error('Disconnected')
       }
-      return edit
+      const reply = edit
         ? write.interpret(await write.request(client, { agent, ...edit }))
         : read.interpret(await read.request(client, { agent }))
+      return elsewhere ? { ...reply, elsewhere } : reply
     },
-    [client]
+    [client, elsewhere]
   )
   return useModelFavorites(agent, request, open && !!client, useAppActive())
 }

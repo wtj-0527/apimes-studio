@@ -1,4 +1,5 @@
 import { BotSharePhoneCredentialOutbox } from '../../../../bots/team-share/bot-share-phone-credentials'
+import { noteBotShareReached } from '../../../../bots/sharing/bot-team-share-deliveries'
 import { desktopLinks } from '../../../../apimes/desktop-remote/desktop-links'
 import { ShareDirectPermits } from '../../../../bots/team-share/share-direct-permits'
 import { teamSharingOn } from '../../../../bots/team-share/team-sharing-switch'
@@ -128,6 +129,10 @@ export function createPairingParts(host: PairingPartsHost) {
     removePhoneCredential: (phone) => phoneCredentials.remove(phone),
     shareIdOf,
     relayDemandChanged: () => relayPairing.demandChanged(),
+    teammateReached: (grant) =>
+      void noteBotShareReached(runtime.bots, grant, Date.now()).catch((error: unknown) =>
+        console.warn('[bots] could not clear a share notice', error)
+      ),
     forgetNavigationState: (deviceId) => runtime.forgetClientNavigationState(deviceId),
     settleRemovedClient
   })

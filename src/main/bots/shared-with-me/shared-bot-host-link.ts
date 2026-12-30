@@ -17,6 +17,7 @@ import {
 import { onRuntimeEnvironmentDiagnostics } from '../../runtime/environments/status/runtime-environment-diagnostics-broadcast'
 import {
   clearRelayDialHolds,
+  relayDialPausedMs,
   sharedHostFull,
   unlabelSharedHostFull
 } from '../../runtime/environments/connections/runtime-environment-relay-link'
@@ -32,6 +33,8 @@ export type SharedBotHostLink = {
   current: () => SharedHostLink
   /** The host is there but refused the last dial: it has as many connections as it takes. */
   hostFull: () => boolean
+  /** How much longer Relay asked not to be dialed for this host; 0: it can be. */
+  pausedMs: () => number
   /** How messages travel now; undefined unless live. */
   route: () => DesktopRoute | undefined
   /** Opens the host's connection unless it is live; resolves once that dial settles. */
@@ -223,6 +226,7 @@ export function sharedBotHostLink(deps: {
   return {
     current: () => link,
     hostFull: () => hostFull && deps.hasCredential(),
+    pausedMs: () => relayDialPausedMs(environmentId),
     route: () => (link === 'live' ? (sharedHostRoute(environmentId) ?? 'relay') : undefined),
     connect,
     dialHeldNow,

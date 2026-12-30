@@ -9,6 +9,9 @@ import {
   rememberSharedBotOpen,
   useSharedBotPendingOpen
 } from '@/lib/shared-bot-pending-open'
+import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
+import { isBotHostDown } from '@/lib/bot-host-views'
+import { retrySharedBotAtClick } from '../../sharing/shared-bot-retry'
 import { endTeammateView } from '@/runtime/teammate-view/teammate-view-owner'
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import {
@@ -39,10 +42,7 @@ import { BotUpNextCount } from '../../automations/BotUpNextCount'
 import { setBotPurpose } from '../../create/bot-purpose-cache'
 import { botSidebarEntryKey } from '../../hosts/bot-sidebar-entry-keys'
 import { BotShareMark, useBotShareLine } from '../../sharing/BotShareMark'
-import {
-  dialSharedBotHostNow,
-  useSharedBotHostOf
-} from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BotTeamShareDialogHost } from '../../team-share/BotTeamShareDialogHost'
 import { useBotPanelSharing } from '../../team-share/use-bot-panel-sharing'
 
@@ -265,10 +265,14 @@ export function openBotFromSidebar(bot: Bot, onOpened: () => void): boolean {
     })
     return true
   }
-  dialSharedBotHostNow(bot.hostId)
+  void retrySharedBotAtClick(bot.hostId, bot.name)
   // A shared agent its host hasn't listed has no home to open yet: it opens once listed.
   if (rememberSharedBotOpen(bot, (listed, current) => openBotWorkspace(listed, { current }))) {
     onOpened()
+    return true
+  }
+  if (isSharedBotPlaceholder(bot) && isBotHostDown(bot.hostId)) {
+    // Nothing of it has been read yet, so there is no page to open: the retry says how it went.
     return true
   }
   const click = rowOpenClick

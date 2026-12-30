@@ -16,8 +16,9 @@ export type BotHostConnectorStatus = ConnectorCloudStatus
 
 /** A listed host is read while connected; a disconnected one keeps its last read, shown dimmed. A
  *  shared agent accepted moments ago is connecting: not callable yet, but not away either. One
- *  whose computer has as many connections as it takes is full: on, but it let this computer in no more. */
-export type BotHostState = 'live' | 'connecting' | 'offline' | 'full'
+ *  whose computer has as many connections as it takes is full: on, but it let this computer in no more;
+ *  one that is on but has yet to let this computer in the first time is waiting. */
+export type BotHostState = 'live' | 'connecting' | 'offline' | 'full' | 'waiting'
 
 export type BotHostEntry = {
   state: BotHostState

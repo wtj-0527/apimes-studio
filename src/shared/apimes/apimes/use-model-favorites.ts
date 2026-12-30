@@ -36,6 +36,7 @@ function favoritesFor(agent: string, request: Request) {
       const normalize = (key: string) => canonicalFavoriteKey(agent, key)
       state = {
         revision: next.revision,
+        ...(next.elsewhere ? { elsewhere: true as const } : {}),
         ...(next.merged ?? { pins: next.pins.map(normalize), recent: next.recent.map(normalize) })
       }
       failed = false

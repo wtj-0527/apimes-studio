@@ -17,6 +17,8 @@ import type { NativeChatDeliveryNotice } from '../../../messages/rows/NativeChat
 import { nativeChatUploadDeliveryNoticeView } from '../../../attachments/uploads/native-chat-upload-refusal-copy'
 import {
   dismissStructuredAgentSessionPendingSend,
+  resendUnsentStructuredAgentSessionMessage,
+  returnUnsentStructuredAgentSessionMessage,
   retryStructuredAgentSessionPendingSend
 } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-message-sender'
 import type {
@@ -79,6 +81,27 @@ export function structuredAgentSessionDeliveryNotices(args: {
   // A row under the id is the host's to describe, before the sender settles from it.
   const recorded = new Set(submissions.map((submission) => submission.clientMessageId))
   for (const entry of args.pending) {
+    if (entry.checkingSent && !recorded.has(entry.clientMessageId)) {
+      notices.set(agentJournalSubmissionKey(entry.clientMessageId), {
+        waiting: true,
+        text: translate(
+          'components.native-chat.sharedHeld.checkingSent',
+          'Not confirmed yet. Checking once it’s reconnected…'
+        )
+      })
+      continue
+    }
+    if (entry.unsent) {
+      const { sessionId, clientMessageId } = entry
+      notices.set(agentJournalSubmissionKey(clientMessageId), {
+        text: translate('components.native-chat.sharedHeld.notSent', 'Not sent'),
+        onSendAgain: () => {
+          resendUnsentStructuredAgentSessionMessage(sessionId, clientMessageId)
+        },
+        onEdit: () => returnUnsentStructuredAgentSessionMessage(sessionId, clientMessageId)
+      })
+      continue
+    }
     if (entry.phase !== 'unconfirmed' && !recorded.has(entry.clientMessageId)) {
       const id = agentJournalSubmissionKey(entry.clientMessageId)
       const targetAgent = entry.targetSelection?.agent

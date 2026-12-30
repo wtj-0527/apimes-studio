@@ -1,5 +1,4 @@
 import { AGENT_SESSION_CLOSE_LOST_SEND_RUNTIME_CAPABILITY } from '../../../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
-import { agentSessionWriteNotDoneParts } from '../../../../../../shared/agent-session/failures/agent-session-refusal-notice'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
   isRecoverableRemoteRuntimeConnectionError,
@@ -8,6 +7,7 @@ import {
 import type { SendRecordedResult } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-send-recorded-params'
 import {
   findStructuredAgentSessionPendingSend,
+  updateStructuredAgentSessionPendingSend,
   type StructuredAgentSessionPendingSend
 } from '@/lib/agent-session/messaging/structured-agent-session-pending-sends'
 import {
@@ -18,7 +18,7 @@ import {
 } from '@/runtime/hosts/connections/runtime-host-contact-regained'
 import { structuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-support'
 import { callStructuredAgentSession } from '@/runtime/native-chat/requests/structured-agent-session-call'
-import { handBack } from './structured-agent-session-send-runtime'
+import { keepUnsent } from './structured-agent-session-send-runtime'
 
 type LostSendCheck = { messageIds: Set<string>; ask: () => Promise<void> }
 
@@ -29,7 +29,7 @@ function unconfirmedSend(
   clientMessageId: string
 ): StructuredAgentSessionPendingSend | undefined {
   const entry = findStructuredAgentSessionPendingSend(sessionId, clientMessageId)
-  return entry?.phase === 'unconfirmed' ? entry : undefined
+  return entry?.phase === 'unconfirmed' && !entry.unsent ? entry : undefined
 }
 
 /** Whether the host never took the message and now never will; null when it gave no answer. */
@@ -59,7 +59,7 @@ async function closedAsLost(
   }
 }
 
-/** Returns an unconfirmed message its paired host never took: asked now, then at each reconnect until answered. */
+/** Marks not sent an unconfirmed message its paired host never took: asked now, then at each reconnect until answered. */
 export function returnStructuredAgentSessionSendIfLost(
   sessionId: string,
   clientMessageId: string,
@@ -68,6 +68,7 @@ export function returnStructuredAgentSessionSendIfLost(
   if (target.kind !== 'environment') {
     return
   }
+  updateStructuredAgentSessionPendingSend(sessionId, clientMessageId, { checkingSent: true })
   const running = checks.get(sessionId)
   if (running) {
     running.messageIds.add(clientMessageId)
@@ -94,9 +95,10 @@ export function returnStructuredAgentSessionSendIfLost(
         if (lost === null) {
           return
         }
+        updateStructuredAgentSessionPendingSend(sessionId, id, { checkingSent: undefined })
         const entry = unconfirmedSend(sessionId, id)
         if (entry && lost) {
-          handBack(entry, ['unreachable', ...agentSessionWriteNotDoneParts('composer-send')])
+          keepUnsent(entry, target)
         }
         messageIds.delete(id)
       }

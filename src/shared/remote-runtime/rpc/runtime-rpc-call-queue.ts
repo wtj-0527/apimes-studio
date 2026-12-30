@@ -1,5 +1,6 @@
 import { abortSignalReason } from '../../concurrency/abort-signal-reason'
 import {
+  isChatActionRuntimeMethod,
   isLongWaitRuntimeMethod,
   isBackgroundRuntimeMethod,
   isTerminalAttachRuntimeMethod,
@@ -96,19 +97,21 @@ export class RuntimeRpcCallQueuePool {
     const bulkWrite = method === 'agentSessionAttachment.uploadAppend'
     const timedPR = isTimedPRRead(method, params)
     const timedKey = `${selector}\u0000timed-pr`
-    const queueKey = isLongWaitRuntimeMethod(method)
-      ? `${selector}\u0000long-wait`
-      : isStreamControlRuntimeMethod(method)
-        ? `${selector}\u0000stream-control`
-        : isTerminalAttachRuntimeMethod(method)
-          ? `${selector}\u0000terminal-attach`
-          : bulkRead
-            ? `${selector}\u0000bulk-read`
-            : bulkWrite
-              ? `${selector}\u0000bulk-write`
-              : timedPR
-                ? timedKey
-                : selector
+    const queueKey = isChatActionRuntimeMethod(method)
+      ? `${selector}\u0000chat-action`
+      : isLongWaitRuntimeMethod(method)
+        ? `${selector}\u0000long-wait`
+        : isStreamControlRuntimeMethod(method)
+          ? `${selector}\u0000stream-control`
+          : isTerminalAttachRuntimeMethod(method)
+            ? `${selector}\u0000terminal-attach`
+            : bulkRead
+              ? `${selector}\u0000bulk-read`
+              : bulkWrite
+                ? `${selector}\u0000bulk-write`
+                : timedPR
+                  ? timedKey
+                  : selector
     const read = limitedRead(method)
     const background = !timedPR && isBackgroundRuntimeMethod(method)
     const current = this.queues.get(queueKey)

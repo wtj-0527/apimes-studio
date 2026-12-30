@@ -3,7 +3,8 @@
 import type { SharedBotHostFailures } from './shared-bot-host-failures'
 import {
   SHARED_HOSTS_HOLD_WHILE_AWAY,
-  type SharedBotHostsState
+  type SharedBotHostsState,
+  type SharedBotRetryAnswer
 } from '../../../shared/bots/shared-with-me/shared-bot-hosts'
 import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import type { RpcResponse } from '../../../shared/remote-runtime/rpc/rpc-response-shape'
@@ -23,6 +24,7 @@ import { SharedBotHeldSends } from './shared-bot-held-sends'
 import { sharedBotUnshared } from './shared-bot-host-answers'
 import { callHoldingHost } from './shared-bot-held-call'
 import type { MineShare } from './shared-bot-pairing'
+import type { ConnectorResult } from '../../connector-cloud/connector-cloud-request'
 import { SerialRerun } from '../../../shared/concurrency/serial-rerun'
 import { CloudSharesSupport, type SharedBotsCloud } from './shared-bots-cloud'
 import { SharedBotOfferWaits } from './shared-bot-offer-waits'
@@ -32,8 +34,12 @@ import { hasRelayCredential } from './shared-bot-host-key'
 
 // How long a call on a dropped link waits for the share list to say whether it was a revoke.
 const SHARES_LIST_WAIT_MS = 5000
+// A rate limit that names no wait.
+const RATE_LIMIT_PAUSE_MS = 60_000
 const EMAIL_NOT_VERIFIED = 'email_not_verified'
 const SHARE_DEVICE_LIMIT = 'share_device_limit'
+// One read sends the accept, one waits for its offer; the spare is another share's wait ahead of it.
+const RETRY_READS = 3
 
 export type SharedBotHostsDeps = Partial<Pick<SharedBotReadPaceDeps, 'invites' | 'random'>> & {
   userDataPath: string
@@ -65,6 +71,10 @@ export class SharedBotHosts {
   private emailRefusedFor: string | null = null
   // Shares whose accept was one device too many: asked again only by another Accept.
   private readonly overDeviceLimit = new Set<string>()
+  // Each share's try the user asked for, while it is out: another ask joins it.
+  private readonly retries = new Map<string, Promise<SharedBotRetryAnswer | null>>()
+  // The account Orca Cloud asked to stop calling, and until when.
+  private limited: { account: string | null; until: number } | null = null
   private readonly sharing = new CloudSharesSupport(() => this.deps.account())
   /** This computer's phones' keys to the shared agents. */
   readonly phones: SharedBotPhoneGrants
@@ -96,7 +106,10 @@ export class SharedBotHosts {
       ...deps,
       now: this.now,
       read: () => void this.refresh(),
-      nextReadMs: (woken) => this.offerWaits.nextReadMs(this.listed(), this.readState, woken)
+      nextReadMs: (woken) => {
+        const usual = this.offerWaits.nextReadMs(this.listed(), this.readState, woken)
+        return usual === null ? null : Math.max(usual, this.limitedMs())
+      }
     })
   }
 
@@ -173,11 +186,116 @@ export class SharedBotHosts {
     )
   }
 
+  retrying(shareId: string): boolean {
+    return this.retries.has(shareId)
+  }
+
+  private limitedMs(): number {
+    return this.limited?.account === this.deps.account()
+      ? Math.max(0, this.limited.until - this.now())
+      : 0
+  }
+
+  /** `account` made the call, whoever is signed in once it answers. */
+  private noteLimit(
+    account: string | null,
+    answer: ConnectorResult<unknown> | null | undefined
+  ): void {
+    if (answer?.ok === false && answer.status === 429) {
+      const until = this.now() + (answer.retryAfterMs ?? RATE_LIMIT_PAUSE_MS)
+      const kept = this.limited?.account === account ? this.limited.until : 0
+      this.limited = { account, until: Math.max(kept, until) }
+    }
+  }
+
+  /** The user asked to connect now: no retry wait of this app's own holds it, one try at a time.
+   *  Null once another account is signed in: what became of the last one's share says nothing here. */
+  async retryNow(environmentId: string): Promise<SharedBotRetryAnswer | null> {
+    await this.ready()
+    const entry = this.entryFor(environmentId)
+    if (!entry) {
+      return { outcome: 'unshared' }
+    }
+    const { shareId } = entry
+    const out = this.retries.get(shareId)
+    if (out) {
+      return out
+    }
+    const account = this.deps.account()
+    const retry = this.retry(entry)
+      .then((answer) => (this.deps.account() === account ? answer : null))
+      .finally(() => {
+        this.retries.delete(shareId)
+        this.publish()
+      })
+    this.retries.set(shareId, retry)
+    this.publish()
+    return retry
+  }
+
+  private async retry(entry: SharedBotHostEntry): Promise<SharedBotRetryAnswer> {
+    const { environmentId, shareId } = entry
+    const pausedMs = this.linkFor(entry).pausedMs()
+    if (pausedMs > 0) {
+      return { outcome: 'limited', retryAfterMs: pausedMs }
+    }
+    this.linkFor(entry).dialHeldNow()
+    const reached = await this.reach(entry)
+    if (reached !== 'live' && this.limitedMs() === 0) {
+      if (reached === 'offline') {
+        // A revoke also reads as away: the share list says which.
+        void this.refresh()
+        await this.settled()
+      } else {
+        await this.askForOffer(shareId)
+      }
+    }
+    if (this.overDeviceLimit.has(shareId)) {
+      return { outcome: 'device-limit' }
+    }
+    const kept = this.entryFor(environmentId)
+    if (!kept) {
+      return { outcome: 'unshared' }
+    }
+    const link = this.linkFor(kept)
+    if (link.current() === 'live') {
+      return { outcome: 'connected' }
+    }
+    const retryAfterMs = Math.max(this.limitedMs(), link.pausedMs())
+    if (retryAfterMs > 0) {
+      return { outcome: 'limited', retryAfterMs }
+    }
+    if (link.hostFull()) {
+      return { outcome: 'full' }
+    }
+    const waits = link.current() === 'unpaired' && this.shares?.get(shareId)?.hostOnline === true
+    return { outcome: waits ? 'waiting' : 'offline' }
+  }
+
+  private async askForOffer(shareId: string): Promise<void> {
+    const done = this.offerWaits.askNow(shareId)
+    try {
+      for (let read = 0; read < RETRY_READS; read += 1) {
+        await this.refresh()
+        if (!this.offerWaits.awaitsOffer(shareId)) {
+          return
+        }
+      }
+    } finally {
+      done()
+    }
+  }
+
   /** The user opened the agent or is sending to it: a refused host is dialed now, not after its wait. */
   dialHeldNow(environmentId: string): void {
     const entry = this.entryFor(environmentId)
     if (entry) {
       this.linkFor(entry).dialHeldNow()
+      if (!entry.offer) {
+        // Not let in yet: asked again now rather than after the longest wait.
+        this.offerWaits.resetBackoff(entry.shareId)
+        void this.refresh()
+      }
     }
   }
 
@@ -210,9 +328,11 @@ export class SharedBotHosts {
     this.pace.began()
     const read = this.held.beginRead()
     const wait = this.offerWaits.take()
+    const account = this.deps.account()
     const answer = this.stopped
       ? null
       : await this.sharing.read(this.deps.cloud(), () => this.publish(), wait)
+    this.noteLimit(account, answer)
     if (this.stopped) {
       applied()
       return
@@ -352,12 +472,14 @@ export class SharedBotHosts {
     }
     this.linkFor(entry).noteHostOnline(share.hostOnline)
     const step = this.offerWaits.nextStep(entry, share, this.now())
-    if (step.kind === 'accept') {
+    if (step.kind === 'accept' && this.limitedMs() === 0) {
+      const account = this.deps.account()
       const answer = await this.deps.cloud()?.accept(entry.shareId, {
         v: 1,
         devicePublicKey: entry.deviceKey.publicKeyB64,
         sealKey: entry.sealKey.publicKeyB64
       })
+      this.noteLimit(account, answer)
       if (answer?.ok === false && answer.error === EMAIL_NOT_VERIFIED) {
         this.emailRefusedFor = this.deps.account()
       }
@@ -374,6 +496,9 @@ export class SharedBotHosts {
       const link = await this.linkFor(entry).connect()
       this.deps.failures?.linked(entry.shareId, link, share.hostOnline)
       await this.phones.endRemoved(entry.shareId)
+    } else if (step.kind === 'wait' && share.hostOnline && entry.acceptedAt !== undefined) {
+      const offered = (share.offers?.length ?? 0) > 0
+      this.deps.failures?.unanswered(entry.shareId, entry.acceptedAt, offered)
     }
   }
 

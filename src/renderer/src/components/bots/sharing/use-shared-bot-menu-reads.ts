@@ -8,20 +8,24 @@ import {
   type BuiltInWindowsTerminalShell
 } from '../../../../../shared/shell/launch/windows-terminal-shell'
 import { botRefKey, callBotRpc } from '@/lib/bot-hosts'
+import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
+import { readUntilAnswered } from '#shared/bots/sharing/read-until-answered'
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
 
-/** The owner's list, or null when its computer didn't answer with one. */
-export async function readSharedBotOwnerAgents(bot: Bot): Promise<BotNewChatAgent[] | null> {
-  try {
-    const { newChatAgents } = await callBotRpc<{ newChatAgents?: BotNewChatAgent[] }>(
-      bot,
-      'bots.agentChoices'
-    )
-    return newChatAgents && newChatAgents.length > 0 ? newChatAgents : null
-  } catch (error) {
-    console.warn('[shared-agents] could not read the owner’s agents', error)
-    return null
-  }
+async function readSharedBotOwnerAgents(bot: Bot): Promise<BotNewChatAgent[]> {
+  const { newChatAgents } = await callBotRpc<{ newChatAgents?: BotNewChatAgent[] }>(
+    bot,
+    'bots.agentChoices'
+  )
+  return newChatAgents ?? []
+}
+
+/** The owner's computer answered that it won't, or can't, say: asking again changes nothing. */
+function refusedByOwner(error: unknown): boolean {
+  return (
+    error instanceof RuntimeRpcCallError &&
+    ['method_not_found', 'forbidden', 'not_found'].includes(error.code)
+  )
 }
 
 /** The Windows shells the owner's computer would start in `worktreeId`, default first; empty off
@@ -45,48 +49,80 @@ async function readSharedBotHostShells(
   }
 }
 
-/** The last answer `read` gave while this menu was mounted, else null; each open reads it again,
- *  and a read that fails leaves the last answer. */
-function useSharedBotMenuRead<T>(
+export type SharedBotOwnerAgents = {
+  /** The last answer, shown meanwhile when the menu opens again; null before the first. */
+  agents: readonly BotNewChatAgent[] | null
+  failed: boolean
+  retry: () => void
+}
+
+/** The agents the owner's computer offers, read each time the menu opens until it answers, refuses,
+ *  or has failed too often; `retry` starts over. */
+export function useSharedBotOwnerAgents(
   bot: Bot | null,
   shared: boolean,
-  menuOpen: boolean,
-  readKey: string,
-  read: (bot: Bot) => Promise<T | null>
-): T | null {
-  const key = bot && shared ? `${botRefKey(bot)}\n${readKey}` : null
-  const [answer, setAnswer] = useState<{ key: string; value: T } | null>(null)
+  menuOpen: boolean
+): SharedBotOwnerAgents {
+  const key = bot && shared ? botRefKey(bot) : null
+  const [answer, setAnswer] = useState<{ key: string; agents: BotNewChatAgent[] } | null>(null)
+  const [failedKey, setFailedKey] = useState<string | null>(null)
+  const [tries, setTries] = useState(0)
   useEffect(() => {
     if (!bot || !key || !menuOpen) {
       return
     }
     let live = true
-    void read(bot).then((value) => {
-      if (live && value !== null) {
-        setAnswer({ key, value })
+    setFailedKey(null)
+    void readUntilAnswered(() => readSharedBotOwnerAgents(bot), {
+      stopped: () => !live,
+      isFinal: refusedByOwner
+    }).then((read) => {
+      if (!live) {
+        return
+      }
+      if (read) {
+        setAnswer({ key, agents: read.value })
+      } else {
+        setFailedKey(key)
       }
     })
     return () => {
       live = false
     }
-  }, [bot, key, menuOpen, read])
-  return answer?.key === key ? answer.value : null
+  }, [bot, key, menuOpen, tries])
+  const retry = useCallback(() => setTries((count) => count + 1), [])
+  return {
+    agents: answer?.key === key ? answer.agents : null,
+    failed: key !== null && failedKey === key,
+    retry
+  }
 }
 
-export function useSharedBotOwnerAgents(
-  bot: Bot | null,
-  shared: boolean,
-  menuOpen: boolean
-): readonly BotNewChatAgent[] | null {
-  return useSharedBotMenuRead(bot, shared, menuOpen, '', readSharedBotOwnerAgents)
-}
-
+/** The shells for the open menu's workspace: the last answer while it was mounted, else null. */
 export function useSharedBotHostShells(
   bot: Bot | null,
   shared: boolean,
   menuOpen: boolean,
   worktreeId: string
 ): readonly BuiltInWindowsTerminalShell[] | null {
-  const read = useCallback((host: Bot) => readSharedBotHostShells(host, worktreeId), [worktreeId])
-  return useSharedBotMenuRead(bot, shared, menuOpen, worktreeId, read)
+  const key = bot && shared ? `${botRefKey(bot)}\n${worktreeId}` : null
+  const [answer, setAnswer] = useState<{
+    key: string
+    shells: BuiltInWindowsTerminalShell[]
+  } | null>(null)
+  useEffect(() => {
+    if (!bot || !key || !menuOpen) {
+      return
+    }
+    let live = true
+    void readSharedBotHostShells(bot, worktreeId).then((shells) => {
+      if (live && shells) {
+        setAnswer({ key, shells })
+      }
+    })
+    return () => {
+      live = false
+    }
+  }, [bot, key, menuOpen, worktreeId])
+  return answer?.key === key ? answer.shells : null
 }

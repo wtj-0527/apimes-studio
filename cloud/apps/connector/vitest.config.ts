@@ -5,5 +5,5 @@ export default defineConfig({
   oxc: { tsconfig: false },
   // Sources imported from sibling packages resolve `zod` to this package's copy, so no root install is needed.
   resolve: { dedupe: ['zod'] },
-  test: { include: ['test/**/*.test.ts'] }
+  test: { include: ['test/**/*.test.ts'], setupFiles: ['test/public-routes-guard.ts'] }
 })

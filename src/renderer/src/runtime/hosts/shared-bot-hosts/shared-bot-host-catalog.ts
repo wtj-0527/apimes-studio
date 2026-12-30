@@ -4,7 +4,8 @@ import { useSyncExternalStore } from 'react'
 import type {
   SharedBotHostsState,
   SharedBotHostView,
-  SharedBotRequestView
+  SharedBotRequestView,
+  SharedBotRetryAnswer
 } from '../../../../../shared/bots/shared-with-me/shared-bot-hosts'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
@@ -158,12 +159,21 @@ export function sharedBotHostOf(hostId: ExecutionHostId): SharedBotHostView | nu
     : null
 }
 
-/** The user opened something on this host: main ends any wait after a refusal. */
-export function dialSharedBotHostNow(hostId: ExecutionHostId): void {
+/** The user asked for this host: main tries it now, past any retry wait. Null: nothing to try. */
+export async function retrySharedBotHostNow(
+  hostId: ExecutionHostId
+): Promise<SharedBotRetryAnswer | null> {
   const shared = sharedBotHostOf(hostId)
-  if (shared && shared.link !== 'live') {
-    void window.api.sharedBotHosts.dialHeldNow?.({ environmentId: shared.environmentId })
+  if (!shared || shared.link === 'live') {
+    return null
   }
+  const { environmentId } = shared
+  return (await window.api.sharedBotHosts.retryNow?.({ environmentId })) ?? null
+}
+
+/** The same with its answer left to the row. */
+export function dialSharedBotHostNow(hostId: ExecutionHostId): void {
+  void retrySharedBotHostNow(hostId).catch(() => {})
 }
 
 /** `sharedBotHostOf` as a yes/no, for filters that skip shared agents' hosts. */

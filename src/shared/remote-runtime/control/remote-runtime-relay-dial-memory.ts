@@ -44,6 +44,8 @@ export class RelayRuntimeDialMemory {
   private readonly ownHostFull: RelayHostFullBackoff
   private hostOfflineDials = 0
   private heldUntil = 0
+  // The part of the hold the server asked for, which no Connect lifts.
+  private pausedUntil = 0
   private readonly holdWaiters = new Set<() => void>()
 
   constructor(
@@ -91,8 +93,15 @@ export class RelayRuntimeDialMemory {
   /** The director asked for a pause (Retry-After): no dial before it, capped as the phone caps it. */
   noteRetryAfter(retryAfterMs: number): void {
     if (retryAfterMs > 0) {
-      this.extendHold(Math.min(retryAfterMs, RELAY_DIRECTOR_RETRY_AFTER_MAX_MS))
+      const pauseMs = Math.min(retryAfterMs, RELAY_DIRECTOR_RETRY_AFTER_MAX_MS)
+      this.extendHold(pauseMs)
+      this.pausedUntil = Math.max(this.pausedUntil, this.now() + Math.floor(pauseMs))
     }
+  }
+
+  /** How much longer the server asked to be left alone. */
+  pausedMs(): number {
+    return Math.max(0, this.pausedUntil - this.now())
   }
 
   /**
@@ -117,16 +126,21 @@ export class RelayRuntimeDialMemory {
     this.lastConnectedAt = this.now()
     this.hostOfflineDials = 0
     this.heldUntil = 0
+    this.pausedUntil = 0
     this.hostFull.clear()
   }
 
   /**
    * Explicit Connect, or the OS or network coming back: dial now, as the phone's foreground reset
    * (mobile-relay-reconnect-controller.ts:64-98), superset's reconnect() (relaySocket.ts:150-154)
-   * and paseo's ensureConnected (daemon-client.ts:1855-1874) do. A held dial goes out at once.
+   * and paseo's ensureConnected (daemon-client.ts:1855-1874) do. A held dial goes out at once,
+   * unless the server asked for a pause (`noteRetryAfter`), which is kept.
    */
   clearHold(): void {
     this.hostOfflineDials = 0
+    if (this.pausedMs() > 0) {
+      return
+    }
     this.heldUntil = 0
     for (const release of this.holdWaiters) {
       release()

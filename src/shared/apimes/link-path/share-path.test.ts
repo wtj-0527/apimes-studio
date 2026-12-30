@@ -152,3 +152,86 @@ it.each(['host', 'device'] as const)(
     expect([t[keeps].delivery!.bytes, t[other].delivery!.bytes, t.failed]).toEqual([0, 0, []])
   }
 )
+
+it('moves to a direct route only once the word that it moved can cross the relay in time', async () => {
+  let lagMs = 9_000
+  const got: Payload[] = []
+  const routes: string[] = []
+  const link = (side: 'host' | 'device', other: () => SharePath): SharePath => {
+    // As the relay does: in order, so nothing sent now overtakes what is still queued.
+    let clearAt = 0
+    const path: SharePath = new SharePath(
+      side,
+      `person of ${side}`,
+      {
+        send: (text) => {
+          clearAt = Math.max(clearAt, performance.now() + lagMs)
+          setTimeout(() => other().receive(text), clearAt - performance.now())
+          return true
+        },
+        transcript: () => 'relay',
+        queued: () => 0
+      },
+      {
+        deliver: (body) => void got.push(body),
+        control: () => {},
+        route: (route) => void routes.push(`${side} ${route}`),
+        lost: () => void routes.push(`${side} lost`),
+        fail: (reason) => void routes.push(`${side} ${reason}`)
+      }
+    )
+    open.push(path)
+    return path
+  }
+  const host = link('host', () => device)
+  const device: SharePath = link('device', () => host)
+  let caughtUp: boolean | undefined
+  const wait = () => {
+    caughtUp = undefined
+    device.relayCaughtUp().then(
+      () => (caughtUp = true),
+      () => (caughtUp = false)
+    )
+  }
+
+  // An 18 s round trip: a route opened now would be dropped before either end hears the other moved.
+  wait()
+  await vi.advanceTimersByTimeAsync(19_000)
+  expect(caughtUp).toBeUndefined()
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect(caughtUp).toBe(false)
+
+  // At 25 s the first check's echo lands while the next one waits; it answers only the first.
+  await vi.advanceTimersByTimeAsync(40_000)
+  lagMs = 12_500
+  wait()
+  await vi.advanceTimersByTimeAsync(23_000)
+  wait()
+  await vi.advanceTimersByTimeAsync(4_000)
+  expect(caughtUp).toBeUndefined()
+  await vi.advanceTimersByTimeAsync(17_000)
+  expect(caughtUp).toBe(false)
+
+  await vi.advanceTimersByTimeAsync(20_000)
+  lagMs = 1_000
+  wait()
+  await vi.advanceTimersByTimeAsync(2_500)
+  expect(caughtUp).toBe(true)
+  const key = resumeSecret()
+  const ends = { host: host.start(key), device: device.start(key) }
+  const carrier = (to: 'host' | 'device'): Carrier => ({
+    route: 'peer',
+    transcript: 'direct',
+    send: (value) => setTimeout(() => ends[to].receive(to === 'host' ? far : near, value), 1),
+    busy: () => false,
+    close: () => {}
+  })
+  const near = carrier('host')
+  const far = carrier('device')
+  ends.device.propose(near)
+  await vi.advanceTimersByTimeAsync(50)
+  device.send('"hello"')
+  await vi.advanceTimersByTimeAsync(12_000)
+  expect(got).toEqual(['"hello"'])
+  expect(routes.toSorted()).toEqual(['device peer', 'host peer'])
+})

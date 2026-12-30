@@ -264,6 +264,11 @@ export function sharedHostFull(environmentId: string): { full: boolean; heldMs: 
   return { full: hostFull?.isFull() ?? false, heldMs: hostFull?.remainingMs() ?? 0 }
 }
 
+/** How much longer Relay asked this host's dials to wait. */
+export function relayDialPausedMs(environmentId: string): number {
+  return dialMemories.get(environmentId)?.pausedMs() ?? 0
+}
+
 /** It no longer reads as full; its wait and the growth of the next stay. */
 export function unlabelSharedHostFull(environmentId: string): void {
   dialMemories.get(environmentId)?.hostFull.unlabel()

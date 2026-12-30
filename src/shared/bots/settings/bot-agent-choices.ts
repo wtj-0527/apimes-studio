@@ -165,12 +165,15 @@ export type BotHomeOffers = {
   /** What typing an agent's name finds: every agent, as in the workspace + menu's search. */
   searchAgents: BotNewChatAgent[]
   workspaceTabs: 'all' | 'teammate'
+  /** The owner's computer hasn't said which agents it offers, so `agents` may lack some: it is
+   *  still being asked, or it couldn't be read. */
+  ownerRead?: 'reading' | 'failed'
 }
 
 export function botHomeOffers(
   bot: Pick<Bot, 'agent'>,
   model: BotAgentMenuModel,
-  shared: { ownerAgents: readonly BotNewChatAgent[] | null } | null
+  shared: { ownerAgents: readonly BotNewChatAgent[] | null; ownerReadFailed: boolean } | null
 ): BotHomeOffers {
   if (!shared) {
     return {
@@ -180,7 +183,14 @@ export function botHomeOffers(
     }
   }
   const agents = hostBotSideChatAgents(bot, shared.ownerAgents)
-  return { agents, searchAgents: agents, workspaceTabs: 'teammate' }
+  return {
+    agents,
+    searchAgents: agents,
+    workspaceTabs: 'teammate',
+    ...(shared.ownerAgents === null
+      ? { ownerRead: shared.ownerReadFailed ? ('failed' as const) : ('reading' as const) }
+      : {})
+  }
 }
 
 /** A bot's side chats on a host whose + menu answered from another client (a teammate's Orca, a

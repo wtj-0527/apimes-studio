@@ -21,6 +21,50 @@ export function isTerminalAttachRuntimeMethod(method: string): boolean {
   )
 }
 
+// What the user just did in a chat or to start one: page loads must not hold its slot. One lane, so a model picked
+// before a message still goes out before it.
+export function isChatActionRuntimeMethod(method: string): boolean {
+  switch (method) {
+    case 'agentSession.create':
+    case 'agentSession.createSupport':
+    case 'bots.agentChoices':
+    case 'bots.chat.open':
+    case 'bots.chats.open':
+    case 'agentSession.send':
+    case 'agentSession.sendRecorded':
+    case 'agentSession.setOption':
+    case 'agentSession.cancel':
+    case 'agentSession.continueInterrupted':
+    case 'agentSession.respondToApproval':
+    case 'agentSession.respondToQuestion':
+    case 'agentSession.queuedMessageSend':
+    case 'agentSession.queuedMessageDelete':
+    case 'agentSession.queuedMessageMove':
+    case 'agentSession.queuedMessageUpdate':
+    case 'agentSession.queuedMessageEditHold':
+    case 'agentSession.queuedMessagesResume':
+    case 'agentSession.queuedMessagesSendAll':
+      return true
+    default:
+      return false
+  }
+}
+
+// A shared agent's host may be behind a slow relay: its long lists go one at a time, after the chat.
+export function isLargeListRuntimeMethod(method: string): boolean {
+  switch (method) {
+    case 'session.tabs.listAll':
+    case 'worktree.lineageList':
+    case 'worktree.detectedList':
+    case 'agentActivity.marks':
+    case 'agentActivity.orchestration':
+    case 'bots.activity':
+      return true
+    default:
+      return false
+  }
+}
+
 export type LimitedRead = 'preview' | 'cloud' | undefined
 
 export function limitedRead(method: string): LimitedRead {

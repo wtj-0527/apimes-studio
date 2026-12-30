@@ -25,8 +25,9 @@ export const BotShareEmailSchema = lazyZodSchema(() =>
 )
 
 /** `full`: the owner's account has as many teammates' devices as it takes; `busy`: too many asked at
- *  once, and it is tried again by itself; `off`: that account may not share now. */
-export const BOT_SHARE_DEVICE_REFUSALS = ['full', 'busy', 'off'] as const
+ *  once, and it is tried again by itself; `off`: that account may not share now; `unsent`: the way in never reached
+ *  their computer, which asks again by itself; `plan`: the owner's Studio subscription has ended. */
+export const BOT_SHARE_DEVICE_REFUSALS = ['full', 'busy', 'off', 'unsent', 'plan'] as const
 export type BotShareDeviceRefusal = (typeof BOT_SHARE_DEVICE_REFUSALS)[number]
 
 // shareId is minted on Add and kept when the invite resolves, so the cloud's row and a teammate's
@@ -267,6 +268,17 @@ export function withBotShareDeviceRefused(
   return shares.map((entry) =>
     entry === share ? { ...rest, ...(refusal ? { deviceRefused: refusal } : {}) } : entry
   )
+}
+
+/** The list without that account's `unsent`; the same list when it has none. */
+export function withBotShareUnsentCleared(
+  shares: readonly BotShare[],
+  accountId: string
+): readonly BotShare[] {
+  const share = shares.find((entry) => entry.kind === 'account' && entry.accountId === accountId)
+  return share?.kind === 'account' && share.deviceRefused === 'unsent'
+    ? withBotShareDeviceRefused(shares, share, undefined)
+    : shares
 }
 
 /** The list with that account's share marked accepted or declined at `at`; the same list once it is

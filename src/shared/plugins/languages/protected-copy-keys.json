@@ -1590,6 +1590,7 @@
     "bots.teamShare.namesAndOneOther",
     "bots.teamShare.namesAndOthers",
     "bots.teamShare.noMatch",
+    "bots.teamShare.offerUnsent",
     "bots.teamShare.owner",
     "bots.teamShare.peopleWithAccess",
     "bots.teamShare.personActions",

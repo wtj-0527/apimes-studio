@@ -16,6 +16,7 @@ import {
 import type * as Rpc from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 import { withRuntimeUnreachableHint } from './runtime-environment-unreachable-hint'
 import { enqueueRuntimeCall } from './runtime-environment-call-queue'
+import { enqueueSharedHostList, joinQueuedSharedHostRead } from './shared-host-read-queue'
 import {
   sendRemoteRuntimeConnectionRequestAbortable,
   sendRemoteRuntimeRequestAbortable
@@ -159,135 +160,148 @@ async function callPairedRuntimeEnvironmentInner(
   // Connect failures reject; retain the dispatched endpoint for hints because queued re-pairing can change it.
   let endpoint = getPreferredPairedRuntimeConnection(environment).endpoint
   try {
-    return await enqueueRuntimeCall(
-      environment.id,
-      method,
-      () =>
-        resumeAfterIdleStop(async () => {
-          if (options?.observeOnly) {
-            const current = await resolveEnvironment(userDataPath, environment.id)
-            const replacement = runtimeEnvironmentRevisionFailure(
-              current,
-              expectedEnvironmentPairingRevision,
-              method,
-              options.expectedEnvironmentRuntimeId
-            )
-            if (replacement) {
-              return replacement
-            }
-            if (isRuntimeEnvironmentManuallyDisconnected(current.id)) {
-              return {
-                id: method,
-                ok: false,
-                error: {
-                  code: 'runtime_manually_disconnected',
-                  message: runtimeEnvironmentManualDisconnectReason(current.id)
-                }
+    const run = (): Promise<Rpc.RuntimeRpcResponse<unknown>> =>
+      resumeAfterIdleStop(async () => {
+        if (options?.observeOnly) {
+          const current = await resolveEnvironment(userDataPath, environment.id)
+          const replacement = runtimeEnvironmentRevisionFailure(
+            current,
+            expectedEnvironmentPairingRevision,
+            method,
+            options.expectedEnvironmentRuntimeId
+          )
+          if (replacement) {
+            return replacement
+          }
+          if (isRuntimeEnvironmentManuallyDisconnected(current.id)) {
+            return {
+              id: method,
+              ok: false,
+              error: {
+                code: 'runtime_manually_disconnected',
+                message: runtimeEnvironmentManualDisconnectReason(current.id)
               }
             }
-            const connection = getPreferredPairedRuntimeConnection(current)
-            endpoint = connection.endpoint
-            return sendDesktopOneShotRequest(connection, {
-              method,
-              params: rawParams,
-              timeoutMs: timeoutMs ?? DEFAULT_REMOTE_RUNTIME_TIMEOUT_MS,
-              envelope,
-              signal: options.signal,
-              responseTimeoutMs: options.responseTimeoutMs
-            })
           }
-          const prepared = await prepareFencedRuntimeRequest(
-            userDataPath,
-            environment.id,
-            method,
-            options?.background || options?.wake || options?.personAsked
-              ? {
-                  ...options.preparation,
-                  background: options.background,
-                  wake: options.wake,
-                  personAsked: options.personAsked
-                }
-              : options?.preparation,
-            {
-              pairingRevision: expectedEnvironmentPairingRevision,
-              runtimeId: options?.expectedEnvironmentRuntimeId
-            },
-            options?.signal
-          )
-          if (prepared.failure) {
-            return prepared.failure
-          }
-          const { environment: currentEnvironment, expected } = prepared
-          const pairedConnection = getPreferredPairedRuntimeConnection(currentEnvironment)
-          openRelayHostLink(currentEnvironment.id, pairedConnection)
-          endpoint = pairedConnection.endpoint
-          const effectiveTimeoutMs = timeoutMs ?? DEFAULT_REMOTE_RUNTIME_TIMEOUT_MS
-          const sharedControlEnvelope = shouldUseSharedControlEnvelope(method, rawParams, envelope)
-          const call = {
+          const connection = getPreferredPairedRuntimeConnection(current)
+          endpoint = connection.endpoint
+          return sendDesktopOneShotRequest(connection, {
             method,
             params: rawParams,
-            timeoutMs: effectiveTimeoutMs,
-            responseTimeoutMs: options?.responseTimeoutMs,
-            signal: options?.signal,
-            prepareGuard: options?.prepareGuard,
-            prepareRequest: options?.prepareRequest,
-            onDispatched: options?.onDispatched,
-            idlePassive: options?.background
-          }
-          if (envelope && !sharedControlEnvelope) {
-            const response = await sendEnvelopedOneShotCall(
-              { environment: currentEnvironment, connection: pairedConnection },
-              { ...call, envelope },
-              expected.runtimeId
-            )
-            markEnvironmentUsedFromResponse(userDataPath, currentEnvironment.id, response)
-            return response
-          }
-          if (
-            shouldUseCachedRequestConnection(method) &&
-            !options?.prepareGuard &&
-            !options?.prepareRequest
-          ) {
-            const response = await sendRemoteRuntimeConnectionRequestAbortable(
-              currentEnvironment.id,
-              pairedConnection,
-              method,
-              rawParams,
-              effectiveTimeoutMs,
-              options?.signal
-            )
-            markEnvironmentUsedFromResponse(userDataPath, currentEnvironment.id, response)
-            return response
-          }
-          if (shouldRouteCallBySupport(method, currentEnvironment.id)) {
-            return executeSupportRoutedCall({
-              userDataPath,
-              environment: currentEnvironment,
-              ...call,
-              responseTimeoutMs: options?.responseTimeoutMs,
-              expectedPairingRevision: expected.pairingRevision,
-              expectedRuntimeId: expected.runtimeId,
-              envelope: sharedControlEnvelope
-            })
-          }
-          // One-shot startup/control RPCs keep repo hydration independent of stale terminal-control sockets.
-          const response = await sendRemoteRuntimeRequestAbortable(
+            timeoutMs: timeoutMs ?? DEFAULT_REMOTE_RUNTIME_TIMEOUT_MS,
+            envelope,
+            signal: options.signal,
+            responseTimeoutMs: options.responseTimeoutMs
+          })
+        }
+        const prepared = await prepareFencedRuntimeRequest(
+          userDataPath,
+          environment.id,
+          method,
+          options?.background || options?.wake || options?.personAsked
+            ? {
+                ...options.preparation,
+                background: options.background,
+                wake: options.wake,
+                personAsked: options.personAsked
+              }
+            : options?.preparation,
+          {
+            pairingRevision: expectedEnvironmentPairingRevision,
+            runtimeId: options?.expectedEnvironmentRuntimeId
+          },
+          options?.signal
+        )
+        if (prepared.failure) {
+          return prepared.failure
+        }
+        const { environment: currentEnvironment, expected } = prepared
+        const pairedConnection = getPreferredPairedRuntimeConnection(currentEnvironment)
+        openRelayHostLink(currentEnvironment.id, pairedConnection)
+        endpoint = pairedConnection.endpoint
+        const effectiveTimeoutMs = timeoutMs ?? DEFAULT_REMOTE_RUNTIME_TIMEOUT_MS
+        const sharedControlEnvelope = shouldUseSharedControlEnvelope(method, rawParams, envelope)
+        const call = {
+          method,
+          params: rawParams,
+          timeoutMs: effectiveTimeoutMs,
+          responseTimeoutMs: options?.responseTimeoutMs,
+          signal: options?.signal,
+          prepareGuard: options?.prepareGuard,
+          prepareRequest: options?.prepareRequest,
+          onDispatched: options?.onDispatched,
+          idlePassive: options?.background
+        }
+        if (envelope && !sharedControlEnvelope) {
+          const response = await sendEnvelopedOneShotCall(
+            { environment: currentEnvironment, connection: pairedConnection },
+            { ...call, envelope },
+            expected.runtimeId
+          )
+          markEnvironmentUsedFromResponse(userDataPath, currentEnvironment.id, response)
+          return response
+        }
+        if (
+          shouldUseCachedRequestConnection(method) &&
+          !options?.prepareGuard &&
+          !options?.prepareRequest
+        ) {
+          const response = await sendRemoteRuntimeConnectionRequestAbortable(
+            currentEnvironment.id,
             pairedConnection,
             method,
             rawParams,
             effectiveTimeoutMs,
-            sharedControlEnvelope,
-            options?.signal,
-            ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES,
-            options?.prepareRequest,
-            options?.prepareGuard,
-            options?.responseTimeoutMs
+            options?.signal
           )
           markEnvironmentUsedFromResponse(userDataPath, currentEnvironment.id, response)
           return response
-        }, options?.wake === true),
-      options?.signal,
-      rawParams
+        }
+        if (shouldRouteCallBySupport(method, currentEnvironment.id)) {
+          return executeSupportRoutedCall({
+            userDataPath,
+            environment: currentEnvironment,
+            ...call,
+            responseTimeoutMs: options?.responseTimeoutMs,
+            expectedPairingRevision: expected.pairingRevision,
+            expectedRuntimeId: expected.runtimeId,
+            envelope: sharedControlEnvelope
+          })
+        }
+        // One-shot startup/control RPCs keep repo hydration independent of stale terminal-control sockets.
+        const response = await sendRemoteRuntimeRequestAbortable(
+          pairedConnection,
+          method,
+          rawParams,
+          effectiveTimeoutMs,
+          sharedControlEnvelope,
+          options?.signal,
+          ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES,
+          options?.prepareRequest,
+          options?.prepareGuard,
+          options?.responseTimeoutMs
+        )
+        markEnvironmentUsedFromResponse(userDataPath, currentEnvironment.id, response)
+        return response
+      }, options?.wake === true)
+    const { background, expectedEnvironmentRuntimeId, ...own } = options ?? {}
+    const joinable = !envelope && Object.values(own).every((option) => option === undefined)
+    return await joinQueuedSharedHostRead(
+      environment.id,
+      method,
+      joinable
+        ? [
+            rawParams,
+            timeoutMs,
+            expectedEnvironmentPairingRevision,
+            expectedEnvironmentRuntimeId,
+            background
+          ]
+        : null,
+      run,
+      (queued) =>
+        enqueueSharedHostList(environment.id, method, queued, options?.signal) ??
+        enqueueRuntimeCall(environment.id, method, queued, options?.signal, rawParams)
     )
   } catch (error) {
     if (error instanceof Error && error.name !== 'AbortError') {

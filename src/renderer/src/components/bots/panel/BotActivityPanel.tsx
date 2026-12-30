@@ -246,7 +246,7 @@ function BotActivityTab({
   const coldOffline = Boolean(
     walk.coldPhase === 'cold_pending' &&
     !listedOpenItem &&
-    (hostDown === 'offline' || hostDown === 'full')
+    (hostDown === 'offline' || hostDown === 'full' || hostDown === 'waiting')
   )
   useColdRestoreReconnect(bot.hostId, walk, coldOffline)
   useMarkBotItemsOpened(

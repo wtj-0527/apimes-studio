@@ -133,8 +133,18 @@ export class ConnectorDeliveryAcks {
       }
       return
     }
-    const { seam, host, machine } = this.deps
-    const dispatched = dispatchDelivery(seam, host, machine, raw, msLeft, [], outbox)
+    const { seam, host, machine, signal } = this.deps
+    const dispatched = dispatchDelivery(
+      seam,
+      host,
+      machine,
+      raw,
+      msLeft,
+      [],
+      outbox,
+      undefined,
+      signal
+    )
     if (dispatched) {
       this.track(dispatched)
     }

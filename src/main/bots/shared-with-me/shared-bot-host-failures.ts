@@ -2,6 +2,7 @@
 // streak, never per poll, and a host that is simply away is not a failure.
 import type { SharedHostLink } from '../../../shared/remote-runtime/relay/client/shared-host-relay-link'
 import type { ConnectorResult } from '../../connector-cloud/connector-cloud-request'
+import { traceShareStep } from '../sharing/share-pairing-trace'
 import type { SharedBotsCloud } from './shared-bots-cloud'
 import {
   AgentShareFailureStreaks,
@@ -14,16 +15,37 @@ const UNANSWERED_READS_REPORTED = 4
 
 export class SharedBotHostFailures {
   private readonly streaks = new AgentShareFailureStreaks()
+  private readonly unansweredAccepts = new Map<string, number>()
+  private readonly tracedAccepts = new Map<string, string>()
   private unansweredReads = 0
 
   accepted(shareId: string, answer: ConnectorResult<unknown>): void {
     if (answer.ok) {
+      this.tracedAccepts.delete(shareId)
+      traceShareStep('accept', shareId, { outcome: 'done' })
       this.streaks.clear(`accept:${shareId}`)
     } else {
+      const code = answer.error ?? (answer.gateway ? 'gateway_error' : null)
+      const failure = `${code} ${answer.status}`
+      // Asked again every 30 seconds: traced only when it fails another way.
+      if (this.tracedAccepts.get(shareId) !== failure) {
+        this.tracedAccepts.set(shareId, failure)
+        const { status, cause } = answer
+        traceShareStep('accept', shareId, { outcome: 'failed', code, status, cause })
+      }
       this.streaks.report(`accept:${shareId}`, {
         stage: 'accept',
         reason: agentShareCloudReason(answer)
       })
+    }
+  }
+
+  /** Accepted, its host online, and still no offer this computer can open: traced once per accept. */
+  unanswered(shareId: string, acceptedAt: number, offered: boolean): void {
+    if (this.unansweredAccepts.get(shareId) !== acceptedAt) {
+      this.unansweredAccepts.set(shareId, acceptedAt)
+      const code = offered ? 'offer_unusable' : 'no_offer'
+      traceShareStep('offer_wait', shareId, { outcome: 'waiting', code })
     }
   }
 

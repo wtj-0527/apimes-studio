@@ -195,6 +195,7 @@ export class RemoteRuntimeSharedControlConnection {
         onBinary: read,
         onDesktopNotice: (n) => current() && this.diagnostics.desktop(n),
         onAnswer: () => current() && this.readiness.noteAnswer(),
+        onBytes: (count) => current() && this.readiness.noteBytes(count),
         onActivity: () => current() && this.options.onAnswered?.(),
         onRoundTrip: (rttMs) => current() && this.diagnostics.markRoundTrip(rttMs),
         onClosed: (error, cause, close) => {

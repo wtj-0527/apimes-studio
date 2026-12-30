@@ -11,7 +11,7 @@
 
 ## 发布运维
 
-1. 在 ovh-apimes 上为独立域名添加 A 记录到公网地址，仅在 IPv6 可达时配置 AAAA。检查 dig +short connector.apimes.com。Nginx 仅转发 /v1/connector/ 到 http://127.0.0.1:8787，覆盖 X-Real-IP 为 $remote_addr，禁用访问日志、拒绝 /internal/，client_max_body_size 1m，proxy_read_timeout 85s。执行 nginx -t 后申请证书并演练续期。
+1. 在 ovh-apimes 上为独立域名添加 A 记录到公网地址，仅在 IPv6 可达时配置 AAAA。检查 dig +short connector.apimes.com。Nginx 按 deploy/nginx-routes.conf 逐条转发到 http://127.0.0.1:8787，覆盖 X-Real-IP 为 $remote_addr，禁用访问日志、拒绝 /internal/，client_max_body_size 1m，proxy_read_timeout 85s。执行 nginx -t 后申请证书并演练续期。
 
     certbot --nginx -d connector.apimes.com
     certbot renew --dry-run
@@ -263,19 +263,11 @@
 
 ### 网关
 
-- 另转发 `/v1/shares/`、`/v1/computers`（含子路径）和 `/v1/telegram/` 到 127.0.0.1:8787，同样覆盖 X-Real-IP。长轮询最长 65 秒，`proxy_read_timeout` 沿用 85s。
-- `/v1/connector/wake` 是 WebSocket，单独写一个 location。
-
-    location = /v1/connector/wake {
-        proxy_pass http://127.0.0.1:8787;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_read_timeout 1h;
-        proxy_send_timeout 1h;
-        access_log off;
-    }
+- 全部对外地址在 `src/public-routes.ts`，对应的 Nginx 片段在 `deploy/nginx-routes.conf`，两者由测试保证一致。线上按路径逐条放行，缺一条，应用就会收到网关的 404。
+- 每次部署前，对比这两个文件自上次部署以来的变化。有新增或改动时，先更新网关并执行 `nginx -t`，再部署连接服务和发布应用。
+- `/metrics` 和 `/internal/` 不能加进网关。长轮询最长 65 秒，`proxy_read_timeout` 用 85s。
+- `/v1/connector/wake` 是 WebSocket，片段里单独有一个 `location =`。线上已有同名 location 时只保留一个，否则 `nginx -t` 报重复。
+- `/hooks/` 的路径带密钥，GitHub `callback` 的参数带授权码。片段已对这两条和唤醒连接写 `access_log off`，不要去掉。
 
 - cloud.apimes.com 等所有对外入口必须拒绝 `/internal/`。从外网请求 `/internal/v1/studio-cloud/introspect` 应得到 404 或 403。
 

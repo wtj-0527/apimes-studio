@@ -20,6 +20,21 @@ export function onSharedHostRoute(listener: (environmentId: string) => void): ()
   return () => listeners.delete(listener)
 }
 
+// Long enough to sign in on a direct route behind a slow relay; after it the lists go on the relay.
+const FIRST_ROUTE_MS = 8_000
+const firstRoutes = new Map<string, { settled: Promise<void>; settle: () => void }>()
+
+/** Settles once the host's current link is on a direct route, or its first try at one is over. */
+export async function sharedHostFirstRoute(environmentId: string): Promise<void> {
+  const first = firstRoutes.get(environmentId)
+  if (!first) {
+    return
+  }
+  const timer = setTimeout(first.settle, FIRST_ROUTE_MS)
+  await first.settled
+  clearTimeout(timer)
+}
+
 /** Reaches a shared agent's host without the relay where this computer has WebRTC. */
 export function sharedHostDirect(environmentId: string): ShareDirect | undefined {
   if (!hasP2pDiagnosticsPort()) {
@@ -39,7 +54,16 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
       desktopLinks.peerSwitched.add(listener)
       return () => void desktopLinks.peerSwitched.delete(listener)
     },
+    onDialed: () => {
+      firstRoutes.get(environmentId)?.settle()
+      const { promise, resolve } = Promise.withResolvers<void>()
+      firstRoutes.set(environmentId, { settled: promise, settle: resolve })
+    },
+    onTried: () => firstRoutes.get(environmentId)?.settle(),
     onRoute: (route) => {
+      if (route !== 'relay') {
+        firstRoutes.get(environmentId)?.settle()
+      }
       if (routes.get(environmentId) === route) {
         return
       }

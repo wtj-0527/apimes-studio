@@ -7,6 +7,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isSharedBotNewChatId } from '../../../../src/shared/bots/shared-with-me/shared-bot-hosts'
 import { TransientToast, useTransientToast } from '../../components/feedback/TransientToast'
+import { ViewerFavoritesClient } from '../../components/ModelFavorites'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { useRouteHandoff } from '../../navigation/route-handoff'
 import { MobileNativeChatOverlay } from '../../session/native-chat/MobileNativeChatOverlayVisibility'
@@ -150,33 +151,35 @@ export function MobileSharedAgentChat() {
         {page.client ? (
           <MobileNativeChatDeliveryContext.Provider value={delivery}>
             <MobileChatViewerAccountContext.Provider value={view.accountId ?? null}>
-              <MobileNativeChatOverlay
-                controller={chat.controller}
-                imageSource={{ client: page.client, worktreeId: chat.worktreeId }}
-                worktreePath={null}
-                connState={SHARED_AGENT_CHAT_CONNECTION}
-                images={chat.images}
-                structuredComposer={chat.structuredComposer}
-                {...dictation.mic}
-                inputLockReason={sharedAgentChatInputLock(page.live, view.holds)}
-                sendErrorMessage={chat.sendError.message}
-                onClearSendError={chat.sendError.clear}
-                sendSurfaceId={chat.scopeKey ?? ''}
-                sessionId={sessionId}
-                getSendCompletionGeneration={chat.getSendCompletionGeneration}
-                keyboardInset={keyboardLift}
-                hostName={null}
-                linkOpenMode={chat.linkOpenMode}
-                onRunInTerminal={noop}
-                hostOutage={
-                  page.live
-                    ? null
-                    : {
-                        ...(view.holds ? { holdsSends: true as const } : {}),
-                        text: sharedAgentOfflineText(t, view)
-                      }
-                }
-              />
+              <ViewerFavoritesClient.Provider value={paired ?? null}>
+                <MobileNativeChatOverlay
+                  controller={chat.controller}
+                  imageSource={{ client: page.client, worktreeId: chat.worktreeId }}
+                  worktreePath={null}
+                  connState={SHARED_AGENT_CHAT_CONNECTION}
+                  images={chat.images}
+                  structuredComposer={chat.structuredComposer}
+                  {...dictation.mic}
+                  inputLockReason={sharedAgentChatInputLock(page.live, view.holds)}
+                  sendErrorMessage={chat.sendError.message}
+                  onClearSendError={chat.sendError.clear}
+                  sendSurfaceId={chat.scopeKey ?? ''}
+                  sessionId={sessionId}
+                  getSendCompletionGeneration={chat.getSendCompletionGeneration}
+                  keyboardInset={keyboardLift}
+                  hostName={null}
+                  linkOpenMode={chat.linkOpenMode}
+                  onRunInTerminal={noop}
+                  hostOutage={
+                    page.live
+                      ? null
+                      : {
+                          ...(view.holds ? { holdsSends: true as const } : {}),
+                          text: sharedAgentOfflineText(t, view)
+                        }
+                  }
+                />
+              </ViewerFavoritesClient.Provider>
             </MobileChatViewerAccountContext.Provider>
           </MobileNativeChatDeliveryContext.Provider>
         ) : null}

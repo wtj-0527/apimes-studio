@@ -25679,7 +25679,8 @@
         "waiting": "正在等待 {{owner}} 的電腦",
         "notSent": "未傳送",
         "sendAgain": "再次傳送",
-        "notHeld": "無法再次傳送"
+        "notHeld": "無法再次傳送",
+        "checkingSent": "尚未確認送達，重新連線後會自動核對…"
       },
       "needsYou": {
         "tag": "需要你",
@@ -31690,6 +31691,9 @@
       "mentionOwnChats": "你的其他聊天",
       "mentionLabelChat": "已提及 bot：{{name}}，聊天"
     },
+    "readingOwnerAgents": "正在讀取擁有者電腦上的其他代理程式…",
+    "ownerAgentsUnread": "無法讀取擁有者電腦上的其他代理程式",
+    "ownerAgentsRetry": "重試",
     "newChatWithAgent": "與 {{name}} 的新聊天 · {{agent}}",
     "avatar": {
       "intake": {
@@ -32810,7 +32814,12 @@
       "waitingForUntil": "正在等待 {{label}} · 直到 {{time}}",
       "connecting": "正在連線…",
       "share": "分享…",
-      "permissionNeeded": "需要權限"
+      "permissionNeeded": "需要權限",
+      "hostWaiting": "正在等待擁有者的電腦",
+      "hostWaitingNotice": "擁有者的電腦還沒有讓這台電腦接入，會自動重試。如果一直這樣，請擁有者檢查那台電腦的網路，並更新應用程式。",
+      "unsharedNotice": "{{bot}} 已不再分享給你。",
+      "retryLimited": "嘗試次數過多，伺服器要求等待 {{seconds}} 秒後再試。",
+      "retryOffline": "無法連線到 {{bot}} 所在的電腦，它可能已關機或離線。會繼續自動重試。"
     },
     "items": {
       "view": {
@@ -35037,7 +35046,9 @@
         "titleMany": "要讓 {{count}} 位人員存取你電腦上的 {{name}} 嗎？",
         "confirm": "授予存取權限"
       },
-      "teammate": "隊友"
+      "teammate": "隊友",
+      "offerUnsent": "對方已接受，但這台電腦沒能連上對方的電腦，會自動重試。如果一直這樣，請檢查這台電腦的網路，並更新應用程式。",
+      "devicesOff": "無法連線：你的帳戶目前無法使用分享。"
     },
     "sharingPage": {
       "teammates": "隊友",

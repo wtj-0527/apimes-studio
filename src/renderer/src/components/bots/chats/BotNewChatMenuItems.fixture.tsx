@@ -108,3 +108,6 @@ const longNameBot: Bot = {
 export const narrow = menuCase(260)
 export const wide = menuCase(420)
 export const longNameNarrow = menuCase(236, { bot: longNameBot })
+export const ownerUnread = menuCase(260, {
+  offers: botHomeOffers(bot, model, { ownerAgents: null, ownerReadFailed: true })
+})

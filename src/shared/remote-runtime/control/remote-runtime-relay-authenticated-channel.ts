@@ -246,6 +246,7 @@ function openRelayRuntimeChannel(
             )
           })
         },
+        onBytes: (count) => events.onBytes?.(count),
         onText: (plaintext) => {
           events.onAnswer()
           events.onActivity?.()

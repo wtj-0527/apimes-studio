@@ -24419,7 +24419,8 @@
         "waiting": "正在等待 {{owner}} 的电脑",
         "notSent": "未发送",
         "sendAgain": "重新发送",
-        "notHeld": "无法重新发送"
+        "notHeld": "无法重新发送",
+        "checkingSent": "尚未确认送达，重新连接后会自动核对…"
       },
       "needsYou": {
         "tag": "需要你",
@@ -32574,7 +32575,12 @@
       "delete": "删除 bot",
       "settings": "Bot 设置…",
       "share": "分享…",
-      "permissionNeeded": "需要权限"
+      "permissionNeeded": "需要权限",
+      "hostWaiting": "正在等待主人的电脑",
+      "hostWaitingNotice": "主人的电脑还没有让这台电脑接入，会自动重试。如果一直这样，请让主人检查那台电脑的网络，并更新应用。",
+      "unsharedNotice": "{{bot}} 已不再分享给你。",
+      "retryLimited": "尝试次数过多，服务器要求等待 {{seconds}} 秒后再试。",
+      "retryOffline": "无法连接 {{bot}} 所在的电脑，它可能已关机或离线。会继续自动重试。"
     },
     "panel": {
       "needYou_other": "{{count}} 个需要你",
@@ -33938,6 +33944,9 @@
       "webhooksNotReaching": "Orca Cloud 无法连接到 {{name}}，因此暂时无法创建 Webhook",
       "discord": "Discord 通过 Orca Cloud 连接。请登录 Orca 以继续。"
     },
+    "readingOwnerAgents": "正在读取主人电脑上的其他智能体…",
+    "ownerAgentsUnread": "没能读取主人电脑上的其他智能体",
+    "ownerAgentsRetry": "重试",
     "newChatWithAgent": "与 {{name}} 的新聊天 · {{agent}}",
     "webhooks": {
       "hookCount": "{{count}} 个 Webhook",
@@ -35146,7 +35155,9 @@
         "titleMany": "要允许 {{count}} 人访问你电脑上的 {{name}} 吗？",
         "confirm": "授予访问权限"
       },
-      "teammate": "队友"
+      "teammate": "队友",
+      "offerUnsent": "对方已接受，但这台电脑没能连上对方的电脑，会自动重试。如果一直这样，请检查这台电脑的网络，并更新应用。",
+      "devicesOff": "无法连接：你的账户目前不能使用分享。"
     },
     "sharingPage": {
       "teammates": "队友",

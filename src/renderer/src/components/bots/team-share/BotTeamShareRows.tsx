@@ -51,6 +51,13 @@ function useSubline(person: TeamSharePerson): string {
           'bots.teamShare.devicesOff',
           'Can’t connect: sharing is off for your account right now.'
         )
+      case 'plan':
+        return t('desktopAccess.subscription', 'An active Studio subscription is required.')
+      case 'unsent':
+        return t(
+          'bots.teamShare.offerUnsent',
+          'Accepted, but this computer couldn’t reach theirs. It’ll try again. If this lasts, check this computer’s network and update the app.'
+        )
     }
   }
   switch (person.kind) {

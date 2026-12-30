@@ -2,7 +2,13 @@ import { apimesFavoriteModelId } from './apimes-agent-wiring'
 import { apimesModelSection } from './apimes-model-sections'
 import { providerModelId, routesModelPerChat } from './apimes-model-route'
 
-export type ModelFavoriteState = { pins: string[]; recent: string[]; revision: number }
+export type ModelFavoriteState = {
+  pins: string[]
+  recent: string[]
+  revision: number
+  /** The chat runs on someone else's computer: a pin it lacks isn't theirs to list as missing. */
+  elsewhere?: true
+}
 export type FavoriteAction = 'pin' | 'unpin' | 'remove' | 'record'
 export type FavoriteEdit = { action: FavoriteAction; key: string }
 export const MAX_PINS = 50
@@ -68,7 +74,9 @@ export function frequentModels<T extends Model>(
     .slice(0, 5)
     .map(([key]) => key)
   const rows = [...pins, ...ranked].flatMap((key) => available.get(key) ?? [])
-  const unavailable = [...pins].filter((key) => key.startsWith('own:') && !available.has(key))
+  const unavailable = state?.elsewhere
+    ? []
+    : [...pins].filter((key) => key.startsWith('own:') && !available.has(key))
   return { rows, pins, unavailable, keys: new Set(rows.map((row) => favoriteKey(agent, row))) }
 }
 

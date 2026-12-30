@@ -100,7 +100,7 @@ function readMissingColdHostResult(hostId: ExecutionHostId | null): BotItemResto
   if (state === null) {
     return isBotHostListingHydrated() ? 'offline' : null
   }
-  if (state === 'offline' || state === 'full') {
+  if (state === 'offline' || state === 'full' || state === 'waiting') {
     return 'offline'
   }
   return state === 'connecting'
