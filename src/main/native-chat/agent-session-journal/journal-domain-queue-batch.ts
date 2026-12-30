@@ -60,6 +60,7 @@ export function retainQueueBatchFallback(
 
 export type JournalBatchAuthority = JournalAutomaticSelection['authority'] & {
   live?: Pick<JournalAutomaticSelection, 'child' | 'steering'>
+  ownerPhones?: readonly string[]
 }
 
 /** The displayed batch and current-work check share the submission transaction. */
@@ -207,7 +208,10 @@ export function admitJournalQueueBatch(
   if (runs.length > 1) {
     const later = runs.slice(1).map((run) => ({
       run,
-      body: run.rows.length === 1 ? run.cards[0]!.body : combinedQueueBody(run.cards)
+      body:
+        run.rows.length === 1
+          ? run.cards[0]!.body
+          : combinedQueueBody(run.cards, authority.ownerPhones)
     }))
     const otherBytes = live.reduce(
       (t, { card }) =>
@@ -280,7 +284,9 @@ export function admitJournalQueueBatch(
     }
   }
   const firstSingle = firstRun.rows.length === 1
-  const body = firstSingle ? firstRun.cards[0]!.body : combinedQueueBody(firstRun.cards)
+  const body = firstSingle
+    ? firstRun.cards[0]!.body
+    : combinedQueueBody(firstRun.cards, authority.ownerPhones)
   const input: JournalSubmissionInput = {
     clientMessageId,
     fence,

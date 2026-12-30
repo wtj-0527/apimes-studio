@@ -80,7 +80,11 @@ function invalid(message: string) {
 export function sendAllQueuedStructuredAgentMessages(
   context: StructuredAgentSessionMutationContext,
   caller: StructuredAgentSessionCaller,
-  params: { envelope: AgentSessionMutationEnvelope; batch: AgentSessionQueueBatch },
+  params: {
+    envelope: AgentSessionMutationEnvelope
+    batch: AgentSessionQueueBatch
+    isOwnerPhone?: (deviceId: string) => boolean
+  },
   keptAgentPending: (sessionId: string) => Promise<boolean>
 ): Promise<AgentSessionMutationResult<AgentSessionQueuedMessagesSendAllResult>> {
   const { envelope, batch } = params
@@ -138,6 +142,11 @@ export function sendAllQueuedStructuredAgentMessages(
       if (limited) {
         return limited
       }
+      const ownerPhones = (await ctx.journal.queuedMessages.list()).flatMap(({ body }) =>
+        body.typedBy?.by === 'device' && params.isOwnerPhone?.(body.typedBy.deviceId)
+          ? [body.typedBy.deviceId]
+          : []
+      )
       bindLiveBatchTurn(ctx.journal, clientMessageId, batch.liveTurnId)
       try {
         await ctx.journal.appendQueueBatch(
@@ -147,11 +156,12 @@ export function sendAllQueuedStructuredAgentMessages(
           (): JournalBatchAuthority => {
             assertUpdateAllowsSend(context, ctx.sessionId, switchesAgent)
             if (batch.liveTurnId === undefined) {
-              return captureHostStructuredAgentSessionWork(
+              const authority = captureHostStructuredAgentSessionWork(
                 { store: context.deps.store, sessions: context.sessions },
                 ctx.sessionId,
                 ctx.journal
               )
+              return { ...authority, ownerPhones }
             }
             const { authority, ...live } = captureQueuedLiveSelection(
               context,
@@ -160,7 +170,7 @@ export function sendAllQueuedStructuredAgentMessages(
               stopping,
               context.deps.store.getRecord(ctx.sessionId)
             )
-            return { ...authority, live }
+            return { ...authority, live, ownerPhones }
           },
           ctx.operationReceipt,
           picksApply

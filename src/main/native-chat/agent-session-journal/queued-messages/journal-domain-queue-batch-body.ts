@@ -13,6 +13,7 @@ import {
   MAX_PROMPT_BYTES,
   SendBodyStructure
 } from '../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-message-params'
+import { BOT_OWNER_FALLBACK_NAME } from '#shared/bots/chats/bot-home-of'
 import type { QueuedMessageRow } from './queued-message-table'
 import {
   QUEUE_BATCH_BLOCK_COPY,
@@ -26,8 +27,13 @@ export function refuseBatch(block: AgentSessionQueueBatchBlock): never {
 }
 
 export function combinedQueueBody(
-  cards: readonly Pick<QueuedMessageRow, 'body'>[]
+  cards: readonly Pick<QueuedMessageRow, 'body'>[],
+  /** Phones paired at this computer itself: their stamp alone can't say they are the owner's. */
+  ownerPhones: readonly string[] = []
 ): AgentJournalMessageItem {
+  const typists = cards.map(({ body }) => cardTypist(body.typedBy, ownerPhones))
+  // The owner is named only beside someone else's words.
+  const mixed = cards.some(({ body }, i) => body.typedBy?.by === 'device' && typists[i] !== OWNER)
   const blocks: AgentJournalMessageItem['blocks'] = []
   const skills: NonNullable<AgentJournalMessageItem['skills']> = []
   let remaining = MAX_PROMPT_BYTES - 2 // Array brackets
@@ -56,10 +62,7 @@ export function combinedQueueBody(
     }
   }
   for (const [index, { body }] of cards.entries()) {
-    const typist = typistOtherThanViewer(personTypistOf(body.typedBy), undefined)?.name.replace(
-      /[\r\n]+/g,
-      ' '
-    )
+    const typist = typists[index] === OWNER && !mixed ? undefined : typists[index]
     appendText(
       `${index ? '\n\n---\n\n' : ''}Queued ${index + 1}${typist ? ` (from ${typist})` : ''}\n\n`
     )
@@ -98,6 +101,26 @@ export function combinedQueueBody(
   return { ...parsed.data, ...(typedBy ? { typedBy } : {}) }
 }
 
+const OWNER = BOT_OWNER_FALLBACK_NAME
+
+/** Whose words a card is, for its part of the batch; undefined when no one can say. */
+function cardTypist(
+  typedBy: AgentJournalMessageItem['typedBy'],
+  ownerPhones: readonly string[]
+): string | undefined {
+  if (
+    typedBy?.by === 'host' ||
+    (typedBy?.by === 'device' &&
+      (typedBy.own === true ||
+        (typedBy.own === undefined &&
+          typedBy.accountId === undefined &&
+          ownerPhones.includes(typedBy.deviceId))))
+  ) {
+    return OWNER
+  }
+  return typistOtherThanViewer(personTypistOf(typedBy), undefined)?.name.replace(/[\r\n]+/g, ' ')
+}
+
 function combinedTypedBy(
   cards: readonly Pick<QueuedMessageRow, 'body'>[]
 ): AgentJournalMessageItem['typedBy'] {
@@ -105,11 +128,15 @@ function combinedTypedBy(
   if (cards.every(({ body }) => isDeepStrictEqual(body.typedBy, first))) {
     return first
   }
-  // Cards of several senders name none of them, but still count as another device's.
+  // Cards of several senders name none of them, but still count as another device's: one known to be
+  // someone else's if there is any, so their order doesn't matter.
+  const others = cards.filter(typedOnAnotherDevice).map(({ body }) => body.typedBy)
   const typedBy =
-    cards.find(typedOnAnotherDevice)?.body.typedBy ??
+    others.find((other) => other?.by !== 'host' && other?.own === false) ??
+    others[0] ??
     cards.find(({ body }) => body.typedBy?.by === 'agent')?.body.typedBy
   return typedBy?.by === 'device'
-    ? { by: 'device', deviceId: typedBy.deviceId, own: typedBy.own }
+    ? // No one's account: the device alone would sign the whole batch as the person it is paired to.
+      { by: 'device', deviceId: typedBy.deviceId, accountId: '', own: typedBy.own }
     : typedBy
 }

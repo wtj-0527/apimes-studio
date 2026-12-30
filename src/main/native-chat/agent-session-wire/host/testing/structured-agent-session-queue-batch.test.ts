@@ -6,7 +6,7 @@ import { dispatchCodexTurn } from '../../../../codex/structured/turns/codex-stru
 import { createCodexDispatchEchoes } from '../../../../codex/structured/turns/codex-structured-dispatch-echo'
 import { createCodexTurnOpenWaits } from '../../../../codex/structured/turns/codex-structured-turn-open-wait'
 import { CodexAppServerRequestError } from '../../../../codex/app-server/codex-app-server-request-error'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest'
 import type { AgentJournalMessageItem } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { queueBatchAttempt } from '../../../../../shared/agent-session/view/structured-agent-session-queue-batch'
 import { batchRequest, openBatchTurn } from './structured-agent-session-queue-batch.test-fixture'
@@ -18,7 +18,12 @@ import {
   QUEUE_BATCH_BLOCK_COPY,
   type AgentSessionQueueBatch
 } from '../../../../../shared/agent-session/requests/agent-session-queued-message-wire'
-import type { AgentJournalTypedBy } from '#shared/agent-session/journal/agent-journal-typed-by'
+import {
+  personTypistOf,
+  type AgentJournalTypedBy
+} from '#shared/agent-session/journal/agent-journal-typed-by'
+import { installOrcaServerSignIn } from '../../../../orca-profiles/orca-server-sign-in-slot'
+import { ownerTypistNaming } from '../../../../runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-owner-typist'
 import {
   HOST_TEST_SESSION as SESSION,
   hostTestMessage,
@@ -212,7 +217,80 @@ it('keeps who typed a batch only when every card has the same sender', async () 
   expect(await typedBatch([laptop, { ...laptop }])).toEqual(laptop)
   expect(await typedBatch([host, phone])).toBeUndefined()
   expect(await typedBatch([host, undefined])).toBeUndefined()
-  expect(await typedBatch([host, laptop])).toEqual({ by: 'device', deviceId: 'laptop', own: false })
+  expect(await typedBatch([host, laptop])).toMatchObject({ deviceId: 'laptop', own: false })
+})
+
+it('never reads a teammate’s words in a mixed batch as the owner’s, whatever the order', async () => {
+  const alice = {
+    by: 'device' as const,
+    deviceId: 'alice-laptop',
+    account: 'Alice',
+    accountId: 'usr_alice',
+    own: false
+  }
+  const phone = { by: 'device' as const, deviceId: 'owner-phone' }
+  const stranger = { by: 'device' as const, deviceId: 'unknown-device' }
+  const host = { by: 'host' as const }
+  installOrcaServerSignIn(
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the owner's name reads only status().
+    {
+      status: () => ({ state: 'signed-in', userId: 'usr_owner', displayName: 'Jin' }),
+      dispose: () => {}
+    } as never
+  )
+  onTestFinished(() => installOrcaServerSignIn(null))
+  const isOwnerPhone = (deviceId: string) => deviceId === 'owner-phone'
+  const naming = ownerTypistNaming({
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: naming reads only these two of the runtime.
+    runtime: {
+      readMachineName: () => 'Studio Mac',
+      botShareDevices: { ownerPhoneName: (id: string) => (isOwnerPhone(id) ? 'Phone' : null) }
+    } as never,
+    callerScope: { kind: 'bot-share', botId: 'bot', accountId: 'usr_alice' }
+  })!
+  // What a teammate reads: each part's own sender, and the one the whole message is signed with.
+  const read = async (senders: AgentJournalTypedBy[]) => {
+    await rig?.dispose()
+    const finish = await seedQueue(
+      senders.map((typedBy, index) => ({ ...hostTestMessage(`words ${index + 1}`), typedBy }))
+    )
+    await finish()
+    const batch = await snapshot()
+    expect(await batchRequest(rig!, batch, hostTestOperationId(), isOwnerPhone)()).toMatchObject({
+      ok: true
+    })
+    await eventually(() => expect(rig!.dispatch).toHaveBeenCalledTimes(2))
+    const body = naming(rig!.dispatch.mock.calls[1]![0].body)
+    expect(typedOnAnotherDevice({ body })).toBe(true)
+    const [block] = body.blocks
+    return {
+      parts: block?.type === 'text' ? block.text.split('\n\n---\n\n') : [],
+      signed: personTypistOf(body.typedBy)
+    }
+  }
+  const signed = undefined
+  expect(await read([phone, alice])).toEqual({
+    parts: ['Queued 1 (from Owner)\n\nwords 1', 'Queued 2 (from Alice)\n\nwords 2'],
+    signed
+  })
+  expect(await read([alice, phone])).toEqual({
+    parts: ['Queued 1 (from Alice)\n\nwords 1', 'Queued 2 (from Owner)\n\nwords 2'],
+    signed
+  })
+  expect(await read([phone, alice, host, alice])).toEqual({
+    parts: [
+      'Queued 1 (from Owner)\n\nwords 1',
+      'Queued 2 (from Alice)\n\nwords 2',
+      'Queued 3 (from Owner)\n\nwords 3',
+      'Queued 4 (from Alice)\n\nwords 4'
+    ],
+    signed
+  })
+  // A device no one can place is named as no one, and is not the owner's.
+  expect(await read([phone, stranger])).toEqual({
+    parts: ['Queued 1 (from Owner)\n\nwords 1', 'Queued 2\n\nwords 2'],
+    signed
+  })
 })
 
 it.each(['idle', 'live'])('%s keeps uncertain batches consumed on replay', async (mode) => {
