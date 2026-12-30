@@ -10924,8 +10924,8 @@
     "errorSpace": "手機空間不足，未加入",
     "errorDisk": "電腦空間不足，請清理後再試",
     "errorRetry": "上傳中斷，請再試一次",
-    "resuming": "連線中斷，將從 {{sent}} / {{total}} MB 繼續",
-    "reconnecting": "連線中斷，正在自動重試",
+    "resuming": "上傳暫停，已確認 {{sent}} / {{total}} MB，自動重試中",
+    "reconnecting": "上傳暫停，正在自動重試",
     "errorRestart": "電腦已清除暫存檔，正在重新上傳",
     "errorLegacy": "這台電腦需要更新才能接收較大的檔案",
     "retry": "重試"

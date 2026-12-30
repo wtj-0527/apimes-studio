@@ -6,11 +6,11 @@ import { CHAT_UPLOAD_LIMITS } from '../../../src/shared/agent-session/agent-sess
 export const mb = (bytes: number) => Number((bytes / 1000000).toFixed(1))
 export function uploadPausedText(sent: number, size: number, t: Translate) {
   return sent > 0
-    ? t('incomingShare.resuming', 'Interrupted. Resuming from {{sent}} / {{total}} MB', {
+    ? t('incomingShare.resuming', 'Paused at {{sent}} / {{total}} MB. Retrying automatically', {
         sent: mb(sent),
         total: mb(size)
       })
-    : t('incomingShare.reconnecting', 'Interrupted. Retrying automatically')
+    : t('incomingShare.reconnecting', 'Upload paused. Retrying automatically')
 }
 export function issue(
   error: Item['error'] | 'legacy' | 'retry' | 'restart' | 'disk',

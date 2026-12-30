@@ -11293,8 +11293,8 @@
     "errorSpace": "Espaço insuficiente. Item não adicionado",
     "errorDisk": "Libere espaço no computador e tente novamente",
     "errorRetry": "Upload pausado. Tente novamente",
-    "resuming": "Interrompido. Retomando de {{sent}} / {{total}} MB",
-    "reconnecting": "Interrompido. Tentando novamente automaticamente",
+    "resuming": "Pausado em {{sent}} / {{total}} MB. Tentando novamente automaticamente",
+    "reconnecting": "Envio pausado. Tentando novamente automaticamente",
     "errorRestart": "Arquivo temporário expirado. Reiniciando o upload",
     "errorLegacy": "Atualize este computador para receber arquivos maiores",
     "retry": "Tentar novamente"

@@ -49,7 +49,7 @@ function computer(fail: (chunk: number) => Error | string | undefined) {
   return { sendRequest, resumedFrom, bytes: () => stored }
 }
 
-function upload(host: ReturnType<typeof computer>) {
+function upload(host: ReturnType<typeof computer>, pipelined = false) {
   let confirmed = 0
   return resumeInterruptedUpload(
     () =>
@@ -59,7 +59,7 @@ function upload(host: ReturnType<typeof computer>) {
         key: 'key',
         size: FILE.length,
         resume: true,
-        pipelined: false,
+        pipelined,
         previous: confirmed,
         read: async (offset, size) => FILE.subarray(offset, offset + size).toString('base64'),
         progress: (bytes) => {
@@ -82,6 +82,27 @@ it('continues from the byte the computer holds when the route changes and the re
   )
   await upload(host)
   expect(host.resumedFrom).toEqual([0, 393_216])
+  expect(host.bytes().equals(FILE)).toBe(true)
+})
+
+it('keeps every byte once when parallel chunks and then the last chunk lose their replies', async () => {
+  const lost = new LogicalClientCutoverError(new Error('Client closed'))
+  let host: ReturnType<typeof computer>
+  let lastReplyLost = false
+  host = computer((chunk) => {
+    if (chunk === 2 || chunk === 4) {
+      return lost
+    }
+    // The bytes are kept before the reply is lost, so this is judged on the chunk about to land.
+    if (!lastReplyLost && FILE.length - host.bytes().length <= 131_072) {
+      lastReplyLost = true
+      return lost
+    }
+    return undefined
+  })
+  await upload(host, true)
+  expect(host.resumedFrom[0]).toBe(0)
+  expect(host.resumedFrom.length).toBeGreaterThan(2)
   expect(host.bytes().equals(FILE)).toBe(true)
 })
 

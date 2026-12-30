@@ -22,11 +22,11 @@ import {
   readMobileNativeChatDraftText,
   setMobileNativeChatDraftText
 } from '../session/native-chat/composer/drafts/mobile-native-chat-draft-store'
-import { incomingImage, imageTotal } from './incoming-image'
-import { resumeInterruptedUpload } from '../files/attachments/resume-interrupted-upload'
-import { uploadStagedChatFile } from '../files/attachments/mobile-agent-session-attachment-upload'
+import { imageTotal } from './incoming-image'
+import { draftHoldsFile } from './draft-file-claim'
+import { incomingUpload } from './incoming-upload'
 import { incomingDraft, shareVerb, validateItems, type ShareRequest, type Batch } from './model'
-import { issue, mb, uploadIssue, uploadPausedText, shareIssueText } from './copy'
+import { issue, shareIssueText } from './copy'
 
 export function useChatInbox(args: {
   scope: string | null
@@ -44,6 +44,7 @@ export function useChatInbox(args: {
   const resume = useOptionalRouteCapability(CHAT_RESUME_CAPABILITY)
   const pipelined = useOptionalRouteCapability(PIPELINED_UPLOAD)
   const queue = useRef(Promise.resolve())
+  const placed = useRef(new Set<string>())
   const { paneIntent } = useLocalSearchParams<{ paneIntent?: string }>()
   const [attempt, retry] = useState(0)
   useFocusEffect(
@@ -63,8 +64,8 @@ export function useChatInbox(args: {
       const current = () => readMobileNativeChatDraftInputs(owner.scope)
       const change = (patch: Partial<ReturnType<typeof current>>) =>
         updateMobileNativeChatDraftInputs(owner, (input) => ({ ...input, ...patch }))
-      let active = true
-      const live = () => active && owner.active
+      const stop = new AbortController()
+      const live = () => !stop.signal.aborted && owner.active
       const watchers: (() => void)[] = []
       const ignore = () => undefined
       const report = (message: string) => {
@@ -107,135 +108,41 @@ export function useChatInbox(args: {
           if (!key || !name || size === undefined) {
             continue
           }
-          keys.add(key)
-          const present = () => [...current().files, ...current().images].find((f) => f.id === key)
-          if (present()?.path) {
+          if (placed.current.has(key) && !draftHoldsFile(owner, key)) {
+            // Removed while a reconnect was reloading this batch.
+            void fileCall({ action: 'remove', id: batch.id, key }).catch(ignore)
             continue
           }
-          const progress = (message: string, failed = false) => {
-            if (!live()) {
-              return
-            }
-            const files = current().files
-            const file = {
-              id: key,
-              name,
-              mime: mime ?? '',
-              byteLength: size,
-              path: null,
-              progress: message,
-              retryShare: failed ? () => retry((n) => n + 1) : undefined
-            }
-            change({
-              files: present() ? files.map((f) => (f.id === key ? file : f)) : [...files, file]
-            })
+          placed.current.add(key)
+          keys.add(key)
+          const upload = incomingUpload({
+            owner,
+            item: { key, name, size, mime, transferred: item.transferred },
+            created: batch.created,
+            sessionId: target.sessionId,
+            sender: connected ? client : null,
+            resume,
+            pipelined,
+            stopped: stop.signal,
+            retry: () => retry((n) => n + 1),
+            read: (offset, bytes) => readShareChunk(fileCall, batch.id, key, offset, bytes),
+            saveProgress: (bytes) => {
+              void call({ ...target, action: 'progress', id: batch.id, key, bytes }).catch(ignore)
+            },
+            report,
+            t
+          })
+          if (upload.stored()) {
+            continue
           }
           if (item.error) {
-            progress(issue(item.error, t), true)
+            upload.place(issue(item.error, t), true)
             continue
           }
-          let confirmed = item.transferred ?? 0
-          progress(
-            confirmed && !connected
-              ? uploadPausedText(confirmed, size, t)
-              : t('incomingShare.pending', 'Pending')
-          )
-          if (!connected || !client) {
-            continue
+          upload.begin()
+          if (connected && client) {
+            queue.current = queue.current.then(upload.run)
           }
-          const sender = client
-          const read = (offset: number, size: number) =>
-            readShareChunk(fileCall, batch.id, key, offset, size)
-          const cancelled = () => !owner.active || !present()
-          const upload = async () => {
-            if (!live() || cancelled()) {
-              return
-            }
-            let last = -1
-            try {
-              const image = await incomingImage({
-                size,
-                mime,
-                read,
-                current,
-                live: () => live() && !cancelled(),
-                sender,
-                sessionId: target.sessionId,
-                created: batch.created,
-                key,
-                resume,
-                onInterrupted: () => progress(uploadPausedText(0, size, t))
-              })
-              if (!live() || cancelled()) {
-                return
-              }
-              if (image) {
-                change({
-                  files: current().files.filter((f) => f.id !== key),
-                  images: [...current().images, image]
-                })
-              } else {
-                const transfer = () =>
-                  uploadStagedChatFile(sender, {
-                    sessionId: target.sessionId,
-                    name,
-                    key,
-                    size,
-                    resume,
-                    read,
-                    pipelined,
-                    previous: confirmed,
-                    cancelled,
-                    paused: () => !active,
-                    progress: (bytes, restarted) => {
-                      confirmed = bytes
-                      if (bytes < size && last > 0 && bytes - last < 512 * 1024) {
-                        return
-                      }
-                      last = bytes
-                      if (restarted && !bytes) {
-                        report(issue('restart', t))
-                      }
-                      progress(`${mb(bytes)} / ${mb(size)} MB`)
-                      if (bytes) {
-                        void call({
-                          ...target,
-                          action: 'progress',
-                          id: batch.id,
-                          key,
-                          bytes
-                        }).catch(ignore)
-                      }
-                    }
-                  })
-                const stored = await (resume
-                  ? resumeInterruptedUpload(transfer, {
-                      confirmed: () => confirmed,
-                      active: () => live() && !cancelled(),
-                      onInterrupted: () => {
-                        last = -1
-                        progress(uploadPausedText(confirmed, size, t))
-                      }
-                    })
-                  : transfer())
-                if (live() && !cancelled()) {
-                  change({
-                    files: current().files.map((f) =>
-                      f.id === key
-                        ? { ...f, progress: undefined, path: stored.path, name: stored.name }
-                        : f
-                    )
-                  })
-                }
-              }
-            } catch (error) {
-              if (!live() || cancelled()) {
-                return
-              }
-              progress(uploadIssue(error, t), true)
-            }
-          }
-          queue.current = queue.current.then(upload)
         }
         void flushMobileNativeChatDraftSave(owner.scope)
           .then(() => call({ ...target, action: 'opened', id: batch.id }))
@@ -296,8 +203,8 @@ export function useChatInbox(args: {
         report(issue('read', t))
       })
       return () => {
-        active = false
-        watchers.forEach((stop) => stop())
+        stop.abort()
+        watchers.forEach((unwatch) => unwatch())
       }
     }, [
       scope,

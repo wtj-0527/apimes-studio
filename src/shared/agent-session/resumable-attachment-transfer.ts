@@ -62,6 +62,8 @@ async function appendFileWindow(
     if ((await reply) !== end) {
       throw new Error('length')
     }
+    // The file may have been removed while this reply was on its way.
+    checkActive(source)
     pace.observe(end - offset, sent, performance.now())
     replies.set(offset, end)
     while (replies.has(confirmed)) {
@@ -123,6 +125,7 @@ export async function transferFile(source: Transfer) {
     if (!Number.isSafeInteger(offset) || offset < 0 || offset > source.size) {
       throw new Error('offset')
     }
+    checkActive(source)
     await appendFileWindow(source, uploadId, offset, startMs)
     const stored = await source.commit(uploadId)
     if (stored.byteLength !== source.size) {

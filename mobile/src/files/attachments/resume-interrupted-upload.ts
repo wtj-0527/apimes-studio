@@ -21,6 +21,21 @@ export function throwAsInterrupted(error: unknown): never {
   throw new UploadInterruptedError(error)
 }
 
+function waitUnlessStopped(
+  ms: number,
+  signals: readonly (AbortSignal | undefined)[]
+): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer)
+      signals.forEach((signal) => signal?.removeEventListener('abort', done))
+      resolve()
+    }
+    const timer = setTimeout(done, signals.some((signal) => signal?.aborted) ? 0 : ms)
+    signals.forEach((signal) => signal?.addEventListener('abort', done, { once: true }))
+  })
+}
+
 /** Repeats a resumable upload when the link fails under it, giving up once retries stop moving bytes. */
 export async function resumeInterruptedUpload<T>(
   upload: () => Promise<T>,
@@ -29,10 +44,12 @@ export async function resumeInterruptedUpload<T>(
     /** False once another owner (a reconnect, a removal) takes the file over. */
     active: () => boolean
     onInterrupted: () => void
+    /** Ends a wait early, so an upload queued behind this one can start. */
+    stopped?: readonly (AbortSignal | undefined)[]
     wait?: (ms: number) => Promise<void>
   }
 ): Promise<T> {
-  const wait = options.wait ?? ((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)))
+  const wait = options.wait ?? ((ms) => waitUnlessStopped(ms, options.stopped ?? []))
   let failures = 0
   for (;;) {
     const before = options.confirmed()

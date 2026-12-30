@@ -37,6 +37,7 @@ export async function incomingImage({
   created,
   key,
   resume,
+  stopped,
   onInterrupted
 }: {
   size: number
@@ -44,11 +45,12 @@ export async function incomingImage({
   read: (offset: number, n: number) => Promise<string>
   current: () => { images: readonly { previewUri: string }[] }
   live: () => boolean
-  sender: RpcClient
+  sender: Pick<RpcClient, 'sendRequest'>
   sessionId: string
   created: number
   key: string
   resume: boolean
+  stopped: readonly (AbortSignal | undefined)[]
   onInterrupted: () => void
 }) {
   const signature = size ? decodeBase64Bytes(await read(0, Math.min(64, size))) : new Uint8Array()
@@ -82,6 +84,7 @@ export async function incomingImage({
         sessionId,
         name: agentSessionPastedImageName(created, key, ext),
         base64: image.base64,
+        live,
         ...(resume ? { pasteId: key } : {})
       })
     const stored = await (resume
@@ -93,7 +96,7 @@ export async function incomingImage({
               }
               throw error
             }),
-          { confirmed: () => 0, active: live, onInterrupted }
+          { confirmed: () => 0, active: live, stopped, onInterrupted }
         )
       : upload())
     if (!live()) {

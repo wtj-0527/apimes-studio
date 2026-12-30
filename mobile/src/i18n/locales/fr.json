@@ -11293,8 +11293,8 @@
     "errorSpace": "Espace insuffisant, ajout impossible",
     "errorDisk": "Libérez de l’espace sur l’ordinateur et réessayez",
     "errorRetry": "Transfert suspendu. Réessayez",
-    "resuming": "Interrompu. Reprise à {{sent}} / {{total}} Mo",
-    "reconnecting": "Interrompu. Nouvelle tentative automatique",
+    "resuming": "En pause à {{sent}} / {{total}} Mo. Nouvelle tentative automatique",
+    "reconnecting": "Envoi en pause. Nouvelle tentative automatique",
     "errorRestart": "Fichier temporaire expiré. Reprise du transfert depuis le début",
     "errorLegacy": "Mettez à jour cet ordinateur pour recevoir des fichiers plus volumineux",
     "retry": "Réessayer"
