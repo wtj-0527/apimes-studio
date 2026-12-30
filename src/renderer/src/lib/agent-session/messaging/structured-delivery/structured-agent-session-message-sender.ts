@@ -60,6 +60,47 @@ export const retryStructuredAgentSessionPendingSend = (clientMessageId: string):
 export const dismissStructuredAgentSessionPendingSend = (clientMessageId: string): void =>
   reservations.get(clientMessageId)?.stop('dismiss')
 
+/** Sends a message kept as not sent again, as a new one: its host refuses the old id for good. */
+export function resendUnsentStructuredAgentSessionMessage(
+  sessionId: string,
+  clientMessageId: string
+): boolean {
+  const unsent = findStructuredAgentSessionPendingSend(sessionId, clientMessageId)
+  if (!unsent?.unsent) {
+    return false
+  }
+  const { delivery, options, optionsAgent, selection, targetSelection, imageConnectionIds } = unsent
+  const reservation = createSendReservation({ sessionId, text: '', staysInChat: true })
+  if (!reservation) {
+    return false
+  }
+  updateStructuredAgentSessionPendingSend(sessionId, clientMessageId, null)
+  updateStructuredAgentSessionPendingSend(sessionId, reservation.clientMessageId, {
+    body: unsent.body,
+    previewUris: unsent.previewUris,
+    replyCustody: unsent.replyCustody,
+    delivery,
+    options,
+    optionsAgent,
+    selection,
+    targetSelection,
+    imageConnectionIds
+  })
+  enqueueChainedSend({ sessionId, text: '', target: unsent.unsent.target }, reservation, () => {})
+  return true
+}
+
+/** Takes a message kept as not sent out of the chat and back to the composer. */
+export function returnUnsentStructuredAgentSessionMessage(
+  sessionId: string,
+  clientMessageId: string
+): void {
+  const unsent = findStructuredAgentSessionPendingSend(sessionId, clientMessageId)
+  if (unsent?.unsent) {
+    handBack(unsent, null)
+  }
+}
+
 /** Reserve one chat send; chains behind any in-flight send in FIFO order, and returns null while a hold blocks sends. */
 export function sendStructuredAgentSessionMessage(
   input: StructuredAgentSessionSendInput & { target: RuntimeClientTarget }

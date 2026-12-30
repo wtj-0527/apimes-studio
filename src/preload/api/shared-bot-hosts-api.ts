@@ -3,7 +3,10 @@ import type {
   AccountEmailConfirmResult,
   AccountInviteProofResult
 } from '#shared/apimes/account-email'
-import type { SharedBotHostsState } from '../../shared/bots/shared-with-me/shared-bot-hosts'
+import type {
+  SharedBotHostsState,
+  SharedBotRetryAnswer
+} from '../../shared/bots/shared-with-me/shared-bot-hosts'
 
 /** The agents shared with this Orca account, and held messages sent again. */
 export type SharedBotHostsApi = {
@@ -20,8 +23,8 @@ export type SharedBotHostsApi = {
   confirmEmailCode?: (args: { code: string }) => Promise<AccountEmailConfirmResult>
   /** Proves the account's email with an invite email's link, then reads its invites. */
   proveByInvite?: (args: { token: string }) => Promise<AccountInviteProofResult>
-  /** The user opened an agent whose computer isn't linked: a wait after a refusal ends now. */
-  dialHeldNow?: (args: { environmentId: string }) => Promise<void>
+  /** The user asked for an agent whose computer isn't linked: tried now, one try at a time. Null: sharing is off. */
+  retryNow?: (args: { environmentId: string }) => Promise<SharedBotRetryAnswer | null>
   /** Saves this viewer's sidebar order for a shared agent locally. */
   setSidebarOrder?: (args: { environmentId: string; sidebarOrder: number }) => Promise<boolean>
 }

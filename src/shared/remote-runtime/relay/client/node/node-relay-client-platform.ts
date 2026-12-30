@@ -18,6 +18,13 @@ export const NODE_RELAY_CLIENT_PLATFORM: RelayClientPlatform = {
         ...(headers ? { headers } : {})
       })
     )
+    const { onBytes } = events
+    if (onBytes) {
+      ws.on('upgrade', ({ socket }) =>
+        // Once open: a listener added sooner would start the stream before `ws` reads it. Bun has no socket here.
+        ws.once('open', () => socket?.on('data', (chunk: Buffer) => onBytes(chunk.length)))
+      )
+    }
     ws.on('open', events.onOpen)
     ws.on('message', (data, isBinary) => events.onMessage(readSealedFrame(data, isBinary)))
     ws.on('error', events.onError)

@@ -43,6 +43,7 @@ export function openShareLink(
       queued: () => link.backlogBytes()
     },
     direct,
+    onBytes: options.onBytes,
     deliver: (body) => (typeof body === 'string' ? options.onText(body) : options.onBinary(body)),
     fail: end
   })

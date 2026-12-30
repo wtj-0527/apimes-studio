@@ -2,6 +2,7 @@ import type {
   structuredAgentSessionSendBody,
   StructuredAgentSessionTargetSelection
 } from '../../../../../shared/agent-session/requests/structured-agent-session-send-mutation'
+import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import type { AgentJournalCursor } from '../../../../../shared/agent-session/journal/agent-session-journal-identity'
 // Keep unanswered sends in memory only for the sender and mounted views.
 
@@ -37,6 +38,13 @@ export type StructuredAgentSessionPendingSend = {
   afterSequence?: number
   /** Its request went out, so it may have reached the host. */
   issued: boolean
+  /** Its paired host is being asked whether it has the message, as soon as it is back in contact. */
+  checkingSent?: true
+  /** Proven not to have reached its paired host: `unconfirmed` no longer, but kept in the chat for the
+   *  user to send again. The host takes no late copy of it. */
+  unsent?: { target: RuntimeClientTarget }
+  /** Sent in an open chat, so one that never went out stays there instead of returning to the composer. */
+  staysInChat?: true
   /** A sender outside the chat keeps its own copy, so nothing goes to the chat's composer. */
   callerKeepsText?: true
   /** Made while the chat read Stopping: drawn after that turn until the host records it. */

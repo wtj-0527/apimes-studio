@@ -35,7 +35,7 @@ export function unconfirmedSendAwaitsHost(
   queuedMessages: readonly AgentSessionQueuedMessage[] | null,
   submissions: readonly AgentJournalSubmission[]
 ): boolean {
-  const unconfirmed = pending.filter((entry) => entry.phase === 'unconfirmed')
+  const unconfirmed = pending.filter((entry) => entry.phase === 'unconfirmed' && !entry.unsent)
   if (unconfirmed.length === 0) {
     return false
   }

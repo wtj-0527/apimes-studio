@@ -29,6 +29,10 @@ export type ShareDirect = {
   allowed?: () => boolean
   onAllowed?: (listener: () => void) => () => void
   onRoute?: (route: DesktopRoute | undefined) => void
+  /** A new link to the host is being dialed. */
+  onDialed?: () => void
+  /** One try at a direct route ended, whether or not it holds. */
+  onTried?: () => void
 }
 
 type Options = {
@@ -38,6 +42,8 @@ type Options = {
   relay: ConstructorParameters<typeof SharePath>[2]
   direct: ShareDirect
   deliver: (body: Payload) => void
+  /** Part of a message still arriving on the direct route. */
+  onBytes?: (count: number) => void
   fail: (error: Error) => void
 }
 
@@ -47,6 +53,8 @@ const FIRST_RETRY_MS = 2_000
 const LONGEST_RETRY_MS = 120_000
 const HELD_MS = 60_000
 const DRAIN_MS = 20_000
+// Under the 8 s either end gives the other's word that it moved, which has to cross the same queue.
+const DRAINED_MS = 4_000
 // A direct route takes a hidden window at each end, so only a share in use gets one.
 const USED_MS = 60_000
 const IDLE_MS = 10 * 60_000
@@ -105,6 +113,7 @@ export class SharePathClient {
       },
       fail: (reason) => options.fail(new Error(reason))
     })
+    options.direct.onDialed?.()
     this.stopFollowing = options.direct.onAllowed?.(() => {
       if (this.options.direct.allowed?.() === false) {
         this.share.dropDirect()
@@ -270,6 +279,7 @@ export class SharePathClient {
       release?.()
     } finally {
       this.dialing = false
+      this.options.direct.onTried?.()
       this.returnToRelay()
       this.plan()
     }
@@ -280,9 +290,14 @@ export class SharePathClient {
     if (this.share.numbered) {
       return
     }
-    const answered = new Promise<void>((resolve) => (this.drained = resolve))
-    this.share.control({ t: 'alive' })
-    await within(DRAIN_MS, answered, 'relay busy')
+    const until = performance.now() + DRAIN_MS
+    let asked: number
+    do {
+      asked = performance.now()
+      const answered = new Promise<void>((resolve) => (this.drained = resolve))
+      this.share.control({ t: 'alive' })
+      await within(until - asked, answered, 'relay busy')
+    } while (performance.now() - asked > DRAINED_MS)
   }
 
   /** Only a route that lasts clears the wait before the next try; one nobody uses is let go. */
@@ -355,6 +370,7 @@ export class SharePathClient {
           if (this.check && text.includes(this.check.id)) {
             this.check.settle()
           } else if (carrier) {
+            this.options.onBytes?.(text.length)
             this.share.path?.receive(carrier, text)
           }
         },

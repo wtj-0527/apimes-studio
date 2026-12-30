@@ -1,4 +1,5 @@
 import React from 'react'
+import { Loader2 } from 'lucide-react'
 import { DropdownMenuItem, DropdownMenuLabel } from '@/components/ui/dropdown-menu'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { useTranslate } from '@/i18n/use-translate'
@@ -101,6 +102,16 @@ export function BotNewChatMenuItems({
               </DropdownMenuItem>
             )
           })}
+          {offers.readingOwner ? (
+            <DropdownMenuItem variant="create" disabled>
+              <span className="flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
+                <Loader2 className="size-3.5 animate-spin" />
+              </span>
+              <span className="min-w-0 flex-1 truncate">
+                {t('bots.readingOwnerAgents', 'Reading the owner’s other agents…')}
+              </span>
+            </DropdownMenuItem>
+          ) : null}
         </div>
       </AgentPickerResultsScroller>
     </>

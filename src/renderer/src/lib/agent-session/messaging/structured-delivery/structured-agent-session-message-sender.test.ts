@@ -16,12 +16,14 @@ import {
 } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-message-sender.test-fixture'
 
 import {
+  returnUnissuedStructuredAgentSessionUploads,
   STRUCTURED_AGENT_SESSION_SEND_BUDGET_MS,
   runtimes
 } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-send-runtime'
 import { returnStructuredAgentSessionSendIfLost } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-lost-send-return'
 import { registerStructuredAgentSessionLostSendReturn } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-send-dispatch'
 import {
+  resendUnsentStructuredAgentSessionMessage,
   reserveStructuredAgentSessionSend,
   resetStructuredAgentSessionSendsForTests,
   sendStructuredAgentSessionMessage,
@@ -156,7 +158,7 @@ describe('structured agent session message sender', () => {
     expect(sendCalls()).toBe(1)
   })
 
-  it('gives back only what its paired host closed as never taken, asking again once back in contact', async () => {
+  it('keeps what its paired host closed as never taken in the chat as not sent, and sends it again once, on request', async () => {
     registerStructuredAgentSessionLostSendReturn(returnStructuredAgentSessionSendIfLost)
     const environmentId = 'paired-1'
     const setContact = (reachable: boolean, hostContactEpoch: number): void => {
@@ -199,18 +201,33 @@ describe('structured agent session message sender', () => {
     setContact(true, 1)
     await vi.advanceTimersByTimeAsync(0)
     expect(asked).toEqual([first.clientMessageId, unproven.clientMessageId, second.clientMessageId])
-    expect(mocks.handBack.mock.calls.map((call) => call[1])).toEqual([
-      first.clientMessageId,
-      second.clientMessageId
-    ])
-    expect(phases()).toEqual(['unproven:unconfirmed', 'kept:unconfirmed'])
-    expect(getStructuredAgentSessionSendNotice(SESSION)).toContain('Your message was not sent.')
+    // Still in the chat, in place, and only the lost ones say so.
+    expect(mocks.handBack).not.toHaveBeenCalled()
+    const unsent = () =>
+      getStructuredAgentSessionPendingSends(SESSION).flatMap((entry) =>
+        entry.unsent ? [entry.clientMessageId] : []
+      )
+    expect(unsent()).toEqual([first.clientMessageId, second.clientMessageId])
 
     setContact(false, 1)
     setContact(true, 2)
     await vi.advanceTimersByTimeAsync(0)
     expect(asked).toHaveLength(3)
+    // Being back in contact sends nothing by itself.
     expect(sendCalls()).toBe(4)
+
+    expect(resendUnsentStructuredAgentSessionMessage(SESSION, first.clientMessageId)).toBe(true)
+    expect(resendUnsentStructuredAgentSessionMessage(SESSION, first.clientMessageId)).toBe(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(sendCalls()).toBe(5)
+    const again = mocks.call.mock.calls.findLast((call) => call[1] === 'agentSession.send')?.[2]
+    expect(again.body.blocks).toEqual([{ type: 'text', text: 'first lost' }])
+    // Its host refuses the old id for good, so this one must be new.
+    expect(again.clientOperationId ?? again.envelope.clientOperationId).not.toBe(
+      first.clientMessageId
+    )
+    returnUnissuedStructuredAgentSessionUploads()
+    expect(mocks.handBack.mock.calls.map((call) => call[1])).toContain(second.clientMessageId)
   })
 
   it('gives back a message that never went out by the deadline, without sending it', async () => {

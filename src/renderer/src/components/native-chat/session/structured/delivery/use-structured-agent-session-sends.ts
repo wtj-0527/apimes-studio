@@ -144,7 +144,10 @@ export function useStructuredAgentSessionSends(args: {
         ...wire,
         ...captured,
         ...(takesSkills && request?.skills?.length ? { skills: request.skills } : {}),
-        ...(stopping ? { sentWhileStopping: true as const } : {})
+        ...(stopping ? { sentWhileStopping: true as const } : {}),
+        ...(target.kind === 'environment' && !request?.callerKeepsText
+          ? { staysInChat: true as const }
+          : {})
       })
       if (!sent) {
         return false

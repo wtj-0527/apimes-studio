@@ -41,6 +41,8 @@ export type SharedBotHostView = {
   /** Accepted here and not live yet, while its one share-list read that waits for the host's offer,
    *  and that offer's dial, are out: it reads as connecting rather than away. Absent from an older main. */
   accepting?: boolean
+  /** The user asked to connect now and that try is still out: it reads as connecting. */
+  retrying?: boolean
   /** Its host is on but refused this computer: it has as many connections as it takes. Absent: no. */
   hostFull?: boolean
   /** Its host is on but hasn't let this computer in; it is asked again by itself. Absent: no. */
@@ -78,7 +80,7 @@ export function sharedBotHostView(
   >,
   reach: Pick<
     SharedBotHostView,
-    'link' | 'route' | 'accepting' | 'hostFull' | 'unanswered' | 'holds' | 'held'
+    'link' | 'route' | 'accepting' | 'retrying' | 'hostFull' | 'unanswered' | 'holds' | 'held'
   >
 ): SharedBotHostView {
   const { environmentId, shareId, botId, botName, ownerName, accountId } = share
@@ -100,6 +102,12 @@ export function sharedBotHostView(
     held: holds ? reach.held : []
   }
 }
+
+/** How a try the user asked for ended. `waiting`: its host is on but hasn't let this computer in;
+ *  `limited`: the server asked for a pause; `device-limit`: its invite row says so. */
+export type SharedBotRetryAnswer =
+  | { outcome: 'connected' | 'offline' | 'waiting' | 'full' | 'unshared' | 'device-limit' }
+  | { outcome: 'limited'; retryAfterMs: number }
 
 /** What main publishes: the shared agents, and whether this account's Orca Cloud takes shares
  *  (its shares route answers); null until it first answers either way. */

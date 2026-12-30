@@ -127,6 +127,9 @@ function sharedBotHostState(shared: SharedBotHostView): BotHostState {
   if (shared.link === 'live') {
     return 'live'
   }
+  if (shared.retrying) {
+    return 'connecting'
+  }
   if (shared.hostFull) {
     return 'full'
   }

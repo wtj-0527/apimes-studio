@@ -7,6 +7,10 @@ export const SHARED_CONTROL_APP_HEARTBEAT_INTERVAL_MS = 30_000
 // Above the 25s ws liveness window, so a dropped link is reported as a transport loss, not a stuck runtime.
 export const SHARED_CONTROL_APP_HEARTBEAT_TIMEOUT_MS = 30_000
 
+// A large reply crossing a slow link has no whole frame to show for a minute. This much in one interval is
+// its host sending; a relay's own pings and a route's checks stay well below it.
+export const SHARED_CONTROL_APP_HEARTBEAT_PROGRESS_BYTES = 8 * 1024
+
 export type SharedControlAppHeartbeatOptions = {
   intervalMs?: number
   timeoutMs?: number
@@ -16,13 +20,15 @@ type Probe = (timeoutMs: number) => Promise<RuntimeRpcResponse<unknown>>
 
 /**
  * One ready socket's app-level heartbeat. Any sealed frame from the runtime counts as an answer, so a busy
- * connection never sends a probe; only a socket silent for a whole interval sends one.
+ * connection never sends a probe; only a socket silent for a whole interval sends one. So does enough of a
+ * frame still arriving: slow is not gone.
  */
 export class SharedControlAppHeartbeat {
   private timer: ReturnType<typeof setInterval> | null = null
   private generation: number | null = null
   private lastAnswerAt = 0
   private lastTickAt = 0
+  private arrivedBytes = 0
   private probeInFlight = false
   private incarnation = 0
   private unresponsiveSince: number | null = null
@@ -51,6 +57,7 @@ export class SharedControlAppHeartbeat {
     this.stop()
     this.generation = generation
     this.lastAnswerAt = this.lastTickAt = this.now()
+    this.arrivedBytes = 0
     const intervalMs = this.options.intervalMs ?? SHARED_CONTROL_APP_HEARTBEAT_INTERVAL_MS
     this.timer = setInterval(() => this.tick(), intervalMs)
     // Why: mobile typechecks shared code with DOM timer types where unref is absent.
@@ -75,6 +82,15 @@ export class SharedControlAppHeartbeat {
     this.probeInFlight = false
   }
 
+  /** Raw bytes in, whole frame or not; anything on the way may have sent a few of them. */
+  noteBytes(count: number): void {
+    this.arrivedBytes += count
+    if (this.arrivedBytes >= SHARED_CONTROL_APP_HEARTBEAT_PROGRESS_BYTES) {
+      this.arrivedBytes = 0
+      this.noteAnswer()
+    }
+  }
+
   noteAnswer(): void {
     this.lastAnswerAt = this.now()
     // Why: before start() the frame is the handshake; after it, any sealed frame is the runtime answering.
@@ -93,6 +109,7 @@ export class SharedControlAppHeartbeat {
     const now = this.now()
     const sinceTickMs = now - this.lastTickAt
     this.lastTickAt = now
+    this.arrivedBytes = 0
     // Why: a late tick means this process slept or stalled; socket liveness owns wake, so restart the window.
     if (sinceTickMs < 0 || sinceTickMs > intervalMs * 1.5) {
       this.lastAnswerAt = now

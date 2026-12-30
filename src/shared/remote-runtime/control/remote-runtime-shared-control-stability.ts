@@ -95,6 +95,11 @@ export class SharedControlReadinessTimer {
     this.heartbeat?.noteAnswer()
   }
 
+  /** Part of a frame still arriving. */
+  noteBytes(count: number): void {
+    this.heartbeat?.noteBytes(count)
+  }
+
   armReadyDeadline(generation: number): void {
     this.clear()
     const timer = setTimeout(() => {

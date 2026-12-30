@@ -17,6 +17,7 @@ export function sharedBotReachView(
   from: {
     offerWaits: Pick<SharedBotOfferWaits, 'connecting'>
     held: Pick<SharedBotHeldSends, 'views'>
+    retrying: (shareId: string) => boolean
   }
 ): SharedBotHostView {
   const hostFull = link.hostFull()
@@ -33,6 +34,7 @@ export function sharedBotReachView(
   return sharedBotHostView(sharedBotCard(entry, share), {
     link: link.current(),
     accepting,
+    ...(from.retrying(entry.shareId) ? { retrying: true } : {}),
     ...(unanswered ? { unanswered } : {}),
     ...(hostFull ? { hostFull } : {}),
     ...(route ? { route } : {}),

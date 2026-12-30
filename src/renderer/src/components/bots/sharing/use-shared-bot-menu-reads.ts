@@ -8,6 +8,7 @@ import {
   type BuiltInWindowsTerminalShell
 } from '../../../../../shared/shell/launch/windows-terminal-shell'
 import { botRefKey, callBotRpc } from '@/lib/bot-hosts'
+import { readUntilAnswered } from '#shared/bots/sharing/read-until-answered'
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
 
 /** The owner's list, or null when its computer didn't answer with one. */
@@ -17,7 +18,7 @@ export async function readSharedBotOwnerAgents(bot: Bot): Promise<BotNewChatAgen
       bot,
       'bots.agentChoices'
     )
-    return newChatAgents && newChatAgents.length > 0 ? newChatAgents : null
+    return newChatAgents ?? []
   } catch (error) {
     console.warn('[shared-agents] could not read the owner’s agents', error)
     return null
@@ -45,14 +46,15 @@ async function readSharedBotHostShells(
   }
 }
 
-/** The last answer `read` gave while this menu was mounted, else null; each open reads it again,
- *  and a read that fails leaves the last answer. */
+/** The last answer `read` gave while this menu was mounted, else null; each open reads it again until
+ *  it answers or the menu closes, showing the last answer meanwhile. */
 function useSharedBotMenuRead<T>(
   bot: Bot | null,
   shared: boolean,
   menuOpen: boolean,
   readKey: string,
-  read: (bot: Bot) => Promise<T | null>
+  read: (bot: Bot) => Promise<T | null>,
+  untilAnswered = true
 ): T | null {
   const key = bot && shared ? `${botRefKey(bot)}\n${readKey}` : null
   const [answer, setAnswer] = useState<{ key: string; value: T } | null>(null)
@@ -61,7 +63,13 @@ function useSharedBotMenuRead<T>(
       return
     }
     let live = true
-    void read(bot).then((value) => {
+    const answered = untilAnswered
+      ? readUntilAnswered(
+          () => read(bot),
+          () => !live
+        )
+      : read(bot)
+    void answered.then((value) => {
       if (live && value !== null) {
         setAnswer({ key, value })
       }
@@ -69,7 +77,7 @@ function useSharedBotMenuRead<T>(
     return () => {
       live = false
     }
-  }, [bot, key, menuOpen, read])
+  }, [bot, key, menuOpen, read, untilAnswered])
   return answer?.key === key ? answer.value : null
 }
 
@@ -88,5 +96,5 @@ export function useSharedBotHostShells(
   worktreeId: string
 ): readonly BuiltInWindowsTerminalShell[] | null {
   const read = useCallback((host: Bot) => readSharedBotHostShells(host, worktreeId), [worktreeId])
-  return useSharedBotMenuRead(bot, shared, menuOpen, worktreeId, read)
+  return useSharedBotMenuRead(bot, shared, menuOpen, worktreeId, read, false)
 }

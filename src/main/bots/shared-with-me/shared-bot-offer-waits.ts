@@ -17,8 +17,11 @@ export class SharedBotOfferWaits {
   private readonly owed: SharedBotOfferWait[] = []
   // Unanswered accepts per share in this session; resets on offline, share change, manual accept, or connect.
   private readonly attempts = new Map<string, number>()
+  // Shares the user asked to try again now: their next accept skips its wait.
+  private readonly askedNow = new Set<string>()
 
   accepted(entry: Pick<SharedBotHostEntry, 'shareId' | 'deviceKey'>): void {
+    this.askedNow.delete(entry.shareId)
     this.accepting.add(entry.shareId)
     this.owed.push({ shareId: entry.shareId, devicePublicKey: entry.deviceKey.publicKeyB64 })
     const next = Math.min(
@@ -38,7 +41,9 @@ export class SharedBotOfferWaits {
     if (step.kind === 'connect') {
       this.attempts.delete(entry.shareId)
     }
-    return step
+    return step.kind === 'wait' && share.hostOnline && this.askedNow.has(entry.shareId)
+      ? { kind: 'accept' }
+      : step
   }
 
   /** Indexes the cloud's list and resets backoff for removed, offline, or changed shares. */
@@ -59,6 +64,18 @@ export class SharedBotOfferWaits {
 
   resetBackoff(shareId: string): void {
     this.attempts.delete(shareId)
+  }
+
+  /** Until the next accept or `ends`, this share's accept waits for nothing but its host being on. */
+  askNow(shareId: string): () => void {
+    this.resetBackoff(shareId)
+    this.askedNow.add(shareId)
+    return () => void this.askedNow.delete(shareId)
+  }
+
+  /** Accepted here, its wait for the host's offer still owed or out. */
+  awaitsOffer(shareId: string): boolean {
+    return this.accepting.has(shareId)
   }
 
   clearBackoff(): void {

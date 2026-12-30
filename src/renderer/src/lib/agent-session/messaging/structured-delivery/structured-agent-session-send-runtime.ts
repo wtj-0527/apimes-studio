@@ -89,11 +89,14 @@ export function stopStructuredAgentSessionPendingSend(
 
 let uploadTeardownInstalled = false
 
-/** Return unissued upload-backed sends to the composer draft before renderer teardown. */
+/** Return unsent messages and unissued upload-backed sends to the composer draft before renderer teardown. */
 export function returnUnissuedStructuredAgentSessionUploads(): void {
   for (const sessionId of structuredAgentSessionsWithPendingSends()) {
     for (const entry of getStructuredAgentSessionPendingSends(sessionId)) {
-      if (entry.uploadState !== undefined && !entry.issued) {
+      if (entry.unsent) {
+        // Only memory holds it in the chat; the draft is what outlives the window.
+        handBack(entry, null)
+      } else if (entry.uploadState !== undefined && !entry.issued) {
         try {
           stopStructuredAgentSessionPendingSend(sessionId, entry.clientMessageId)
         } catch (error) {
@@ -104,7 +107,7 @@ export function returnUnissuedStructuredAgentSessionUploads(): void {
   }
 }
 
-/** Register once on the first upload-backed send so graceful close/reload keeps unsent drafts. */
+/** Register once on the first upload-backed or unsent message so graceful close/reload keeps it as a draft. */
 export function installStructuredAgentSessionUploadTeardown(): void {
   if (
     uploadTeardownInstalled ||
@@ -191,6 +194,15 @@ export function handBack(
   }
 }
 
+/** Keeps a message its host never got in the chat, marked not sent, for the user to send again. */
+export function keepUnsent(
+  entry: StructuredAgentSessionPendingSend,
+  target: RuntimeClientTarget
+): void {
+  installStructuredAgentSessionUploadTeardown()
+  finish(entry, 'returned', { phase: 'unconfirmed', unsent: { target } })
+}
+
 export function retainUnconfirmed(entry: StructuredAgentSessionPendingSend): void {
   finish(entry, 'unconfirmed', { phase: 'unconfirmed' })
 }
@@ -254,9 +266,12 @@ function onDeadline(sessionId: string, clientMessageId: string): void {
   if (!entry || entry.phase === 'recorded') {
     return
   }
-  runtimes.get(clientMessageId)?.abort.abort()
+  const { abort, target } = runtimes.get(clientMessageId) ?? {}
+  abort?.abort()
   if (entry.issued) {
     retainUnconfirmed(entry)
+  } else if (entry.staysInChat && target) {
+    keepUnsent(entry, target)
   } else {
     handBack(entry, ['unreachable', ...agentSessionWriteNotDoneParts('composer-send')])
   }

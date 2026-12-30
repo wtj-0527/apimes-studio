@@ -81,7 +81,7 @@ export type StructuredAgentSessionSendAttempt =
       thrownRefusal: AgentSessionWriteFailure | null
     }
   /** It failed before its request went out, so nothing was sent: why, in the composer's words. */
-  | { kind: 'not-sent'; parts: AgentSessionWriteNoticePart[] }
+  | { kind: 'not-sent'; parts: AgentSessionWriteNoticePart[]; unreachable?: true }
   /** Held in Orca Cloud for a shared agent's host that is away, until that host records it. */
   | { kind: 'held' }
 
@@ -114,7 +114,11 @@ function sharedBotHostAnswer(error: unknown): StructuredAgentSessionSendAttempt 
     case SHARED_BOT_HOST_ERRORS.failed:
       return { kind: 'not-sent', parts: [{ text: error.message }] }
     case SHARED_BOT_HOST_ERRORS.offline:
-      return { kind: 'not-sent', parts: [{ text: error.message }, 'notDoneSend'] }
+      return {
+        kind: 'not-sent',
+        parts: [{ text: error.message }, 'notDoneSend'],
+        unreachable: true
+      }
     default:
       return null
   }
@@ -159,7 +163,15 @@ export async function attemptStructuredAgentSessionSend(args: {
       body = compatibleBody
     }
   } catch (error) {
-    return args.abandoned() ? null : { kind: 'not-sent', parts: notSentParts(error) }
+    if (args.abandoned()) {
+      return null
+    }
+    const parts = notSentParts(error)
+    return {
+      kind: 'not-sent',
+      parts,
+      ...(parts[0] === 'unreachable' ? { unreachable: true as const } : {})
+    }
   }
   if (args.abandoned()) {
     return null

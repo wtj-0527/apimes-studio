@@ -13,6 +13,8 @@ export type RelayClientSocket = {
 export type RelayClientSocketEvents = {
   onOpen: () => void
   onMessage: (data: unknown) => void
+  /** Bytes in, before the frame they are part of is whole; not every platform can say. */
+  onBytes?: (count: number) => void
   onError: () => void
   onClose: (code: number, reason: string) => void
 }

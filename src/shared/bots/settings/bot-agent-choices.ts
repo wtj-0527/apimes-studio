@@ -165,6 +165,8 @@ export type BotHomeOffers = {
   /** What typing an agent's name finds: every agent, as in the workspace + menu's search. */
   searchAgents: BotNewChatAgent[]
   workspaceTabs: 'all' | 'teammate'
+  /** The owner's computer hasn't said which agents it offers yet, so `agents` may lack some. */
+  readingOwner?: true
 }
 
 export function botHomeOffers(
@@ -180,7 +182,12 @@ export function botHomeOffers(
     }
   }
   const agents = hostBotSideChatAgents(bot, shared.ownerAgents)
-  return { agents, searchAgents: agents, workspaceTabs: 'teammate' }
+  return {
+    agents,
+    searchAgents: agents,
+    workspaceTabs: 'teammate',
+    ...(shared.ownerAgents === null ? { readingOwner: true as const } : {})
+  }
 }
 
 /** A bot's side chats on a host whose + menu answered from another client (a teammate's Orca, a

@@ -10,8 +10,8 @@ import {
   useSharedBotPendingOpen
 } from '@/lib/shared-bot-pending-open'
 import { isSharedBotPlaceholder } from '@/lib/shared-bot-placeholder'
-import { readBotHostDown } from '@/lib/bot-host-views'
-import { translate } from '@/i18n/i18n'
+import { isBotHostDown } from '@/lib/bot-host-views'
+import { retrySharedBotAtClick } from '../../sharing/shared-bot-retry'
 import { endTeammateView } from '@/runtime/teammate-view/teammate-view-owner'
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import {
@@ -31,7 +31,7 @@ import {
 } from '../../../../../../shared/bots/sidebar/bot-sidebar-workspaces'
 import { BotAvatar } from '../../avatars/BotAvatar'
 import { BotNeedsYouBadge } from '../../needs-you/BotNeedsYouBadge'
-import { BotActivityAge, BotRowLineView, botHostDownNotice } from './BotRowActivityLine'
+import { BotActivityAge, BotRowLineView } from './BotRowActivityLine'
 import { BotRowMenuFooter, BotRowMenuItems } from './BotRowContextMenu'
 import { BotRowWindowMenuItems } from './BotRowWindowMenuItems'
 import { BotSidebarRow, type BotSidebarRowSelection } from './BotSidebarRow'
@@ -42,10 +42,7 @@ import { BotUpNextCount } from '../../automations/BotUpNextCount'
 import { setBotPurpose } from '../../create/bot-purpose-cache'
 import { botSidebarEntryKey } from '../../hosts/bot-sidebar-entry-keys'
 import { BotShareMark, useBotShareLine } from '../../sharing/BotShareMark'
-import {
-  dialSharedBotHostNow,
-  useSharedBotHostOf
-} from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BotTeamShareDialogHost } from '../../team-share/BotTeamShareDialogHost'
 import { useBotPanelSharing } from '../../team-share/use-bot-panel-sharing'
 
@@ -268,16 +265,14 @@ export function openBotFromSidebar(bot: Bot, onOpened: () => void): boolean {
     })
     return true
   }
-  dialSharedBotHostNow(bot.hostId)
+  void retrySharedBotAtClick(bot.hostId, bot.name)
   // A shared agent its host hasn't listed has no home to open yet: it opens once listed.
   if (rememberSharedBotOpen(bot, (listed, current) => openBotWorkspace(listed, { current }))) {
     onOpened()
     return true
   }
-  const down = isSharedBotPlaceholder(bot) ? readBotHostDown(bot.hostId) : null
-  if (down) {
-    // Nothing of it has been read yet, so there is no page to open: say why instead.
-    toast.info(botHostDownNotice(translate, down, bot.name), { id: `bot-host-down:${bot.hostId}` })
+  if (isSharedBotPlaceholder(bot) && isBotHostDown(bot.hostId)) {
+    // Nothing of it has been read yet, so there is no page to open: the retry says how it went.
     return true
   }
   const click = rowOpenClick

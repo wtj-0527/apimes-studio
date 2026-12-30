@@ -32,7 +32,12 @@ const offered: MineShare = {
 /** The account's shared hosts in `dir`, over a cloud that lists `offered` and records each call. */
 function hosts(
   dir = mkdtempSync(join(tmpdir(), 'shared-bot-accept-')),
-  options: { now?: () => number; waited?: () => Promise<void>; shares?: MineShare[] } = {}
+  options: {
+    now?: () => number
+    waited?: () => Promise<void>
+    shares?: MineShare[]
+    limitedMs?: () => number
+  } = {}
 ) {
   const shares = options.shares ?? [offered]
   dirs.push(dir)
@@ -50,7 +55,10 @@ function hosts(
     },
     accept: async (shareId) => {
       accepts.push(shareId)
-      return { ok: true, value: { status: 'queued' } }
+      const retryAfterMs = options.limitedMs?.() ?? 0
+      return retryAfterMs > 0
+        ? { ok: false, status: 429, error: 'rate_limited', retryAfterMs }
+        : { ok: true, value: { status: 'queued' } }
     },
     decline: async (shareId) => {
       declines.push(shareId)
@@ -126,6 +134,72 @@ describe('a share accepted while its offer could not arrive', () => {
     again.service.stop()
     expect(again.service.store.get('share-1')).toMatchObject({ deviceKey: keys.deviceKey, offer })
     expect(again.accepts).toEqual(['share-1'])
+  })
+})
+
+describe('a try the user asks for', () => {
+  it('asks past the retry wait, once however often it is clicked', async () => {
+    let now = 1_000_000
+    const { service, accepts } = hosts(undefined, { now: () => now, shares: [{ ...offered }] })
+    await service.refresh()
+    await service.accept('share-1')
+    await service.refresh()
+    const { environmentId } = service.store.get('share-1')!
+    now += 1_000
+    await service.refresh()
+    expect(accepts).toHaveLength(1)
+
+    const clicks = [1, 2, 3].map(() => service.retryNow(environmentId))
+    await Promise.resolve()
+    expect(service.views()[0]?.retrying).toBe(true)
+    expect(await Promise.all(clicks)).toEqual(clicks.map(() => ({ outcome: 'waiting' })))
+    expect(accepts).toHaveLength(2)
+    expect(service.views()[0]?.retrying).toBeUndefined()
+    service.stop()
+  })
+
+  it('waits as long as the server asked, then tries again', async () => {
+    let now = 1_000_000
+    let limitedMs = 0
+    const { service, accepts } = hosts(undefined, {
+      now: () => now,
+      shares: [{ ...offered }],
+      limitedMs: () => limitedMs
+    })
+    await service.refresh()
+    await service.accept('share-1')
+    await service.refresh()
+    const { environmentId } = service.store.get('share-1')!
+    limitedMs = 40_000
+    expect(await service.retryNow(environmentId)).toEqual({
+      outcome: 'limited',
+      retryAfterMs: 40_000
+    })
+    now += 10_000
+    expect(await service.retryNow(environmentId)).toEqual({
+      outcome: 'limited',
+      retryAfterMs: 30_000
+    })
+    expect(accepts).toHaveLength(2)
+    limitedMs = 0
+    now += 30_000
+    expect(await service.retryNow(environmentId)).toEqual({ outcome: 'waiting' })
+    expect(accepts).toHaveLength(3)
+    service.stop()
+  })
+
+  it('says a removed share is gone and never asks for it', async () => {
+    const shares = [{ ...offered }]
+    const { service, accepts } = hosts(undefined, { shares })
+    await service.refresh()
+    await service.accept('share-1')
+    await service.refresh()
+    const { environmentId } = service.store.get('share-1')!
+    shares.length = 0
+    expect(await service.retryNow(environmentId)).toEqual({ outcome: 'unshared' })
+    expect(await service.retryNow(environmentId)).toEqual({ outcome: 'unshared' })
+    expect(accepts).toHaveLength(1)
+    service.stop()
   })
 })
 

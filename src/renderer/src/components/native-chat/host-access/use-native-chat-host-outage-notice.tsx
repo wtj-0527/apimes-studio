@@ -1,3 +1,11 @@
+import { Loader2 } from 'lucide-react'
+import { retrySharedBotAtClick } from '@/components/bots/sharing/shared-bot-retry'
+import { useSharedBotHostOf } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
+import {
+  LOCAL_EXECUTION_HOST_ID,
+  toRuntimeExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
+import { NativeChatHostRetryText } from './NativeChatHostRetryText'
 import { connectRuntimeHostAndReloadProjects } from '@/runtime/hosts/connections/runtime-environment-explicit-connect'
 import { useNativeChatViewGuard } from '../pane/ownership/native-chat-view-memory'
 import { useTranslate } from '@/i18n/use-translate'
@@ -29,6 +37,9 @@ export function useNativeChatHostOutageNotice(
     ).finally(() => setConnecting(false))
   }
   const distroToSetAside = useWslHostToSetAside(outage?.environmentId)
+  const shared = useSharedBotHostOf(
+    outage ? toRuntimeExecutionHostId(outage.environmentId) : LOCAL_EXECUTION_HOST_ID
+  )
   if (!outage) {
     return null
   }
@@ -58,6 +69,41 @@ export function useNativeChatHostOutageNotice(
         label: t('components.native-chat.hostOutage.start', 'Start'),
         onClick: () => reconnect(outage.environmentId, true),
         disabled: connecting
+      }
+    }
+  }
+  if (shared) {
+    const retrying = connecting || shared.retrying === true
+    const text =
+      retrying || outage.kind !== 'offline'
+        ? t('components.native-chat.hostOutage.reconnecting', '{{hostName}} is reconnecting…', {
+            hostName: outage.hostLabel
+          })
+        : t('components.native-chat.hostOutage.offline', '{{hostName}} is offline', {
+            hostName: outage.hostLabel
+          })
+    // Asked again while one is out, it joins that one (`retryNow`).
+    const retry = (): void => {
+      setConnecting(true)
+      void retrySharedBotAtClick(toRuntimeExecutionHostId(shared.environmentId), shared.botName)
+        .then((connected) =>
+          connected ? connectRuntimeHostAndReloadProjects(shared.environmentId, null) : false
+        )
+        .finally(() => setConnecting(false))
+    }
+    return {
+      key: 'host-outage',
+      kind: 'host',
+      tone: outage.kind === 'offline' && !retrying ? 'warning' : 'muted',
+      text,
+      content: <NativeChatHostRetryText onRetry={retry}>{text}</NativeChatHostRetryText>,
+      action: {
+        label: retrying
+          ? t('bots.row.connecting', 'Connecting…')
+          : t('components.native-chat.hostOutage.reconnect', 'Reconnect'),
+        ...(retrying ? { icon: <Loader2 className="size-3 animate-spin" aria-hidden /> } : {}),
+        onClick: retry,
+        disabled: retrying
       }
     }
   }

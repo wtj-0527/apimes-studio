@@ -33,6 +33,8 @@ export type AuthenticatedRuntimeChannelEvents = {
   /** Any frame the runtime itself sent, before or after authentication. */
   onDesktopNotice?: (notice?: DesktopNotice) => void
   onAnswer: () => void
+  /** Bytes of a frame still arriving, where the transport can tell. */
+  onBytes?: (count: number) => void
   /** Any inbound traffic, transport pings and pongs included. */
   onActivity?: () => void
   onRoundTrip?: (rttMs: number) => void

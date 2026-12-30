@@ -10,6 +10,7 @@ import {
   finish,
   handBack,
   handBackRefused,
+  keepUnsent,
   retainUnconfirmed,
   runtimes,
   settleRecorded,
@@ -50,7 +51,9 @@ async function attempt(entry: StructuredAgentSessionPendingSend): Promise<void> 
   if (!outcome || !current) {
     return
   }
-  if (outcome.kind === 'not-sent') {
+  if (outcome.kind === 'not-sent' && outcome.unreachable && current.staysInChat) {
+    keepUnsent(current, runtime.target)
+  } else if (outcome.kind === 'not-sent') {
     handBack(current, outcome.parts)
   } else if (outcome.kind === 'held') {
     // Its chat draws it from the shared host's held messages until the host records it.

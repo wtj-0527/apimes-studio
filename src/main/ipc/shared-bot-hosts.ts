@@ -140,7 +140,7 @@ export function registerSharedBotHostsHandlers(args: {
     'sharedBotHosts:sendAgain',
     'sharedBotHosts:accept',
     'sharedBotHosts:decline',
-    'sharedBotHosts:dialHeldNow',
+    'sharedBotHosts:retryNow',
     'sharedBotHosts:setSidebarOrder',
     'sharedBotHosts:sendEmailCode',
     'sharedBotHosts:confirmEmailCode',
@@ -203,11 +203,9 @@ export function registerSharedBotHostsHandlers(args: {
       return result
     }
   )
-  ipcMain.handle('sharedBotHosts:dialHeldNow', (_event, raw: unknown) => {
+  ipcMain.handle('sharedBotHosts:retryNow', (_event, raw: unknown) => {
     const { environmentId } = HostArgs.parse(raw)
-    if (teamSharingOn()) {
-      hosts.dialHeldNow(environmentId)
-    }
+    return teamSharingOn() ? hosts.retryNow(environmentId) : null
   })
   ipcMain.handle('sharedBotHosts:setSidebarOrder', async (_event, raw: unknown) => {
     const { environmentId, sidebarOrder } = SidebarOrderArgs.parse(raw)
