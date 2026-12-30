@@ -6,6 +6,7 @@ import { createGenerationStore } from '../../mobile-web-shell/generations/genera
 import { deriveHostCacheKey } from '../../mobile-web-shell/generations/host-cache-key'
 import { fetchMobileWebBundle } from './mobile-web-bundle-fetch'
 import { MobileWebBundleFetchError } from './mobile-web-bundle-fetch-refusal'
+import type { MobileWebBundleAssetRead } from './mobile-web-bundle-reply-schemas'
 
 import type { RpcClient } from '../rpc/rpc-client-contract'
 import type { RpcResponse } from '../rpc/rpc-wire-types'
@@ -54,7 +55,7 @@ function bundleHost(files: Record<string, string>, options: HostOptions = {}) {
   const chunkBytes = options.chunkBytes ?? 4
   const bytes = new Map(Object.entries(files).map(([path, text]) => [path, bytesOf(text)]))
   const assets = [...bytes.entries()]
-    .map(([path, content]) => ({
+    .map(([path, content]): MobileWebBundleAssetRead => ({
       path,
       sha256: toHex(sha256(content)),
       byteLength: content.byteLength,
