@@ -3,6 +3,7 @@ import { applyApimesBrand } from '../../branding/apimes-brand'
 // the maker, or another agent.
 import type { Bot } from '../../bot-types'
 import type { BotItem, BotItemActor, BotItemEvent } from './bot-items'
+import { shownOwnerName, shownTeammateName } from '../sharing/shared-person-name'
 
 type Translate = (key: string, fallback: string, values?: Record<string, unknown>) => string
 
@@ -27,9 +28,11 @@ export function botItemActorName(
       const looking = viewer?.shareViewer
       if (person) {
         const selfAccountId = looking?.accountId ?? viewerAccountId
-        return selfAccountId && person.accountId === selfAccountId ? you : person.name
+        return selfAccountId && person.accountId === selfAccountId
+          ? you
+          : shownTeammateName(person.name, t)
       }
-      return looking ? (looking.ownerName ?? t('bots.items.filter.owner', 'Owner')) : you
+      return looking ? shownOwnerName(looking.ownerName, t) : you
     }
     case 'orca':
       return applyApimesBrand('Orca')

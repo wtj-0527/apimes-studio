@@ -14,6 +14,7 @@ import {
   TerminalSquare
 } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
+import { TeammateTabMark } from '../../bots/sharing/BotShareMark'
 import { PluginContributionIcon } from '../../plugins/PluginContributionIcon'
 import { cn } from '@/lib/class-names'
 import {
@@ -171,6 +172,16 @@ export function EntryActionRow({
           ) : (
             <span className="min-w-0 flex-1 truncate">{presentation.detail}</span>
           )}
+          {option.kind === 'tab' &&
+          option.option.source === 'workspace' &&
+          option.option.contentType === 'agent-session' ? (
+            <TeammateTabMark
+              worktreeId={option.option.worktreeId}
+              hostId={option.option.executionHostId}
+              sessionId={option.option.entityId}
+              className="max-w-[40%] shrink-0"
+            />
+          ) : null}
         </>
       ) : null}
     </button>

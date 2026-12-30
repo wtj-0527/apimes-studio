@@ -58,8 +58,9 @@ import type {
 
 // Bind key rotation to the authenticated socket so callers can re-key only themselves.
 export type DeviceSelfRpcContext = {
-  registerDeviceKey(params: RegisterDeviceKeyParams): RegisterDeviceKeyResult
-  exchangePairingTicket(params: ExchangePairingTicketParams): ExchangePairingTicketResult
+  /** Only a full pairing's; a teammate's share device has neither. */
+  registerDeviceKey?(params: RegisterDeviceKeyParams): RegisterDeviceKeyResult
+  exchangePairingTicket?(params: ExchangePairingTicketParams): ExchangePairingTicketResult
   /** A paired desktop's claimed Orca account; ignored for any other device. */
   declareOrcaAccount(
     account: DeclareOrcaAccountParams['account'],

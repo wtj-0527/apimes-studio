@@ -26,6 +26,7 @@ import { SlackIcon } from '../../icons/SlackIcon'
 import { BotAvatar } from '../avatars/BotAvatar'
 import { ownerShortName } from '../../../../../shared/bots/shared-with-me/shared-bot-owner-name'
 import { useSharedBotRequestAnswer } from './use-shared-bot-request-answer'
+import { shownOwnerName } from '#shared/bots/sharing/shared-person-name'
 
 const SERVICES: Record<AgentCardService, { name: string; Icon: typeof GitHubIcon }> = {
   github: { name: 'GitHub', Icon: GitHubIcon },
@@ -78,7 +79,8 @@ export function SharedBotInviteDialog({
 }): React.JSX.Element {
   const t = useTranslate()
   const { answering, answer } = useSharedBotRequestAnswer(request.shareId)
-  const owner = ownerShortName(request.ownerName)
+  const ownerName = shownOwnerName(request.ownerName, t)
+  const owner = ownerShortName(ownerName)
   const services = agentCardServices(request.agentCard)
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -99,7 +101,7 @@ export function SharedBotInviteDialog({
               </DialogTitle>
               <DialogDescription>
                 {t('bots.share.invite.sharedWithYou', '{{owner}} shared it with you', {
-                  owner: request.ownerName
+                  owner: ownerName
                 })}
               </DialogDescription>
             </div>

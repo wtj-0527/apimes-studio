@@ -8508,7 +8508,6 @@
         "label": "Einträge filtern",
         "clear": "Filter zurücksetzen",
         "clearAll": "Filter zurücksetzen",
-        "owner": "Inhaber",
         "clearOne": "Filter zurücksetzen"
       },
       "tab": "Einträge",
@@ -10427,7 +10426,8 @@
       "unreachable": "Konnektordienst nicht erreichbar; der Computer versucht es weiter."
     },
     "teamShare": {
-      "teammate": "Teammitglied"
+      "teammate": "Teammitglied",
+      "owner": "Eigentümer"
     }
   },
   "hostMutation": {

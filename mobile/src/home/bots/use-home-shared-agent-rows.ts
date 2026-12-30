@@ -22,6 +22,7 @@ import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import type { HomeBotRow, HomeRowBase } from './home-bot-row-views'
 import type { BotRowStatus } from '../../../../src/shared/bots/sidebar/bot-row-status'
 import type { MobileBotAvatarSource } from '../../bots/host-bot-row-facts'
+import { shownOwnerName } from '../../../../src/shared/bots/sharing/shared-person-name'
 
 export type HomeSharedAgentRow = HomeRowBase & {
   /** An agent shared with the computer's account, reached over this phone's own link. */
@@ -43,6 +44,7 @@ export function homeSharedAgentRow(
 ): HomeSharedAgentRow {
   const executionHost: ExecutionHostId = toRuntimeExecutionHostId(view.environmentId)
   const offline = view.link !== 'live'
+  const ownerName = shownOwnerName(view.ownerName, t)
   return {
     kind: 'shared',
     key: `shared:${pairedHostId}:${view.environmentId}`,
@@ -52,9 +54,9 @@ export function homeSharedAgentRow(
     pairedHostId,
     executionHost,
     environmentId: view.environmentId,
-    hostLabel: view.ownerName,
+    hostLabel: ownerName,
     title: bot?.name ?? view.botName,
-    preview: t('bots.share.sharedBy', 'Shared by {{name}}', { name: view.ownerName }),
+    preview: t('bots.share.sharedBy', 'Shared by {{name}}', { name: ownerName }),
     age: null,
     unread: false,
     needsYou: 0,

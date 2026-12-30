@@ -33,6 +33,7 @@ import { MobileChatViewerAccountContext } from '../../session/native-chat/transc
 import { MobileDictationSetupSheet } from '../../dictation/setup/MobileDictationSetupSheet'
 import { useSharedAgentPage } from './use-shared-agent-page'
 import { useSharedAgentSendAgain } from './use-shared-agent-views'
+import { shownOwnerName } from '../../../../src/shared/bots/sharing/shared-person-name'
 
 const noop = () => {}
 
@@ -77,7 +78,7 @@ export function MobileSharedAgentChat() {
   })
   const sendAgain = useSharedAgentSendAgain(hostId)
   const held = agent?.view.held
-  const ownerName = agent?.view.ownerName ?? ''
+  const ownerName = shownOwnerName(agent?.view.ownerName, t)
   const delivery = useMemo(() => {
     const shown = sharedAgentChatTranscriptHeld(held ?? [], sessionId)
     const notices = new Map<string, MobileNativeChatDeliveryNotice>()
@@ -139,9 +140,9 @@ export function MobileSharedAgentChat() {
       <MobileSharedAgentNavBar
         name={params.title || t('bots.chats.untitled', 'New chat')}
         avatar={mobileBotAvatarSource(bot ?? { id: view.botId, name, avatar: null })}
-        subtitle={t('bots.shared.chatOf', '{{name}} · Shared by {{owner}}', {
+        shared={t('bots.shared.chatOf', '{{name}} · Shared by {{owner}}', {
           name,
-          owner: view.ownerName
+          owner: ownerName
         })}
         onBack={back}
         link={page.live ? 'connected' : 'disconnected'}

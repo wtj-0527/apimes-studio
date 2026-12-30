@@ -35,6 +35,9 @@ import {
 import { useIsSharedBotHost } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useBotPinRule } from '@/lib/bot-host-status'
 import { sideChatPinRefusedByRule } from '@/store/slices/tabs/bot-side-chat-pin-rule'
+import { useTeammateChatName } from '@/lib/bot-own-work'
+import { SharedChatMark } from '../../bots/sharing/BotShareMark'
+import type { BotChatTranslate } from '#shared/bots/chat-tree/bot-chat-tree'
 import { BotAvatar } from '../../bots/avatars/BotAvatar'
 import { BotGroupTabIcon, useBotGroupTabInfo } from '../../bots/groups/BotGroupTabIcon'
 import { formatSimulatorTabLabel } from '@/lib/simulator/tabs/simulator-tab-label'
@@ -44,6 +47,7 @@ import { botGroupRenameErrorMessage } from '../../bots/core/bot-presentation'
 import { toast } from 'sonner'
 import { terminalTabHasUnreadActivity } from '../terminal-tabs/terminal-tab-activity-status'
 import { useTranslate } from '@/i18n/use-translate'
+import { shownTeammateName } from '#shared/bots/sharing/shared-person-name'
 
 // Why only values and `actions`: anything a tab draws must be a compared prop, or a skipped render shows it stale.
 type TabBarItemRowProps = {
@@ -72,6 +76,22 @@ type TabBarItemRowProps = {
   canCloseSplitPane: boolean
   /** This editor tab's own status, so a git status write re-renders only the tabs it changed. */
   gitStatus: GitFileStatus | null
+}
+
+/** The people mark of a teammate's tab; their Home is titled with their name already. */
+function teammateTabMark(homeOf: string | null, chatOf: string | null): React.ReactNode {
+  return homeOf === null && chatOf === null ? undefined : (
+    <SharedChatMark
+      label={homeOf === null ? (chatOf ?? undefined) : undefined}
+      className="mr-1 max-w-[45%] shrink-0"
+    />
+  )
+}
+
+function sideChatDetail(chatOf: string | null, t: BotChatTranslate): string {
+  return chatOf === null
+    ? t('bots.tabs.sideDetail', 'Side chat: a separate topic with this bot.')
+    : t('bots.chats.personChat', '{{name}}’s chat', { name: chatOf })
 }
 
 function TabBarItemRow({
@@ -118,9 +138,10 @@ function TabBarItemRow({
     chatTabItem && bot && !ownHome ? botHomeOfSession(bot, chatTabItem.entityId) : null
   const teammateName =
     bot && teammateOf && teammateOf !== 'owner'
-      ? botSharePersonName(bot, teammateOf.accountId)
+      ? shownTeammateName(botSharePersonName(bot, teammateOf.accountId), t)
       : null
   const sharedBot = useIsSharedBotHost(bot?.hostId)
+  const chatOf = useTeammateChatName(bot, ownHome ? null : (chatTabItem?.entityId ?? null))
   // Only the viewer's own Home is retitled here; a teammate's comes titled from the host's records.
   const { chatNaming, conversationName, namingFailure, preWork } = useStructuredChatTabPresentation(
     chatTabItem,
@@ -281,6 +302,7 @@ function TabBarItemRow({
         identityIcon={
           bot ? <BotAvatar bot={bot} className="size-3 rounded-[3px] text-3xs" /> : undefined
         }
+        sharedMark={teammateTabMark(teammateName, chatOf)}
         identityDetail={
           isBotChat
             ? sharedBot || bot?.shareViewer
@@ -301,7 +323,7 @@ function TabBarItemRow({
                   }
                 )
               : bot
-                ? t('bots.tabs.sideDetail', 'Side chat: a separate topic with this bot.')
+                ? sideChatDetail(chatOf, t)
                 : undefined
         }
       />

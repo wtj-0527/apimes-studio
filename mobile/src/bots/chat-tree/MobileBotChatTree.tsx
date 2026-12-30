@@ -40,6 +40,8 @@ import { MobileBotChatAge } from '../items/MobileBotItemRow'
 import { MobileBotChatRunRows } from './MobileBotChatRunRows'
 import { MobileBotChatMenu } from './MobileBotChatDelete'
 import { MobileBotWorkerRow, type TreeBot } from './MobileBotWorkerRow'
+import { shownTeammateName } from '../../../../src/shared/bots/sharing/shared-person-name'
+import type { Translate } from '../../i18n/mobile-i18n'
 
 const useBotChatSearch = createBotChatSearchHook({ useCallback, useEffect, useMemo, useState })
 
@@ -57,19 +59,27 @@ export type BotChatTreeActions = {
   deleteChat?: (chat: BotChatTreeChat) => void
 }
 
+/** The other person a chat is with; null for the reader's own. */
+const chatPersonName = (bot: TreeBot, chat: BotChatTreeChat, t: Translate): string | null =>
+  chat.person && chat.person.accountId !== bot.shareViewer?.accountId
+    ? shownTeammateName(chat.person.name, t)
+    : null
+
 function useChatLine(bot: TreeBot, chat: BotChatTreeChat, folded: boolean): string {
   const t = useMobileTranslation()
+  const who = chat.homeOf ? null : chatPersonName(bot, chat, t)
+  const named = (text: string) => (who ? `${who} · ${text}` : text)
   if (chat.live === 'replying') {
-    return t('bots.chats.replying', 'Replying…')
+    return named(t('bots.chats.replying', 'Replying…'))
   }
   const place = botChatPlace(chat)
   if (chat.live === 'needs-you') {
     const waiting = t('bots.chats.waiting', 'Waiting for you')
-    return place ? `${place} · ${waiting}` : waiting
+    return named(place ? `${place} · ${waiting}` : waiting)
   }
   const counts = folded ? chatFoldCounts(chat) : null
   if (counts) {
-    return chatFoldSummary(t, counts)
+    return named(chatFoldSummary(t, counts))
   }
   const preview =
     // Its computer already sends this as plain text.
@@ -77,12 +87,7 @@ function useChatLine(bot: TreeBot, chat: BotChatTreeChat, folded: boolean): stri
     (chat.origin === 'home'
       ? t('bots.chats.sayHi', 'Say hi to {{name}}', { name: bot.name })
       : t('bots.chats.noMessages', 'No messages yet'))
-  return [
-    place,
-    chat.homeOf ? null : chat.person?.name,
-    chat.closed ? t('bots.chats.closedShort', 'closed') : null,
-    preview
-  ]
+  return [who, place, chat.closed ? t('bots.chats.closedShort', 'closed') : null, preview]
     .filter(Boolean)
     .join(' · ')
 }
@@ -128,7 +133,8 @@ const ChatGroup = memo(function ChatGroup({
     chat.origin === 'home'
       ? t('bots.chats.home', 'Home Chat')
       : chat.title || t('bots.chats.untitled', 'New chat')
-  const label = useMobileBotChatLabel(chat, title)
+  const sharedWith = chatPersonName(bot, chat, t) ?? undefined
+  const label = useMobileBotChatLabel({ ...chat, sharedWith }, title)
   // A terminal run with no workspace has nothing the phone can open.
   const unopenable = chat.run !== undefined && !chat.run.worktreeId
   const chatLine = useChatLine(bot, chat, hasWorkers && !open)
@@ -165,7 +171,9 @@ const ChatGroup = memo(function ChatGroup({
             titleLines={2}
             subtitle={note?.line ?? (line || undefined)}
             leading={
-              underNewerRun ? null : <ChatBadgedIcon origin={chat.origin} live={chat.live} />
+              underNewerRun ? null : (
+                <ChatBadgedIcon origin={chat.origin} live={chat.live} sharedWith={sharedWith} />
+              )
             }
             emphasis="content"
             strong={chat.unread}

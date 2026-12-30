@@ -420,12 +420,12 @@ describe('workspace-scoped agent resolution', () => {
     expect(envCall.mock.calls.map(([request]) => request.method)).toContain('bots.chat.open')
   })
 
-  it('names a viewed teammate by email when unnamed, and falls back to Teammate when neither name nor email is set', () => {
+  it('names a viewed teammate without a name plainly, never by email', () => {
     useAppStore.setState(useAppStore.getInitialState(), true)
     const unnamed = makeAgent().shares!.map((share) => ({ ...share, name: undefined }))
-    // The owner's copy (their share row has no name, falls back to email), then a teammate's (host sent blank).
+    // The owner's copy (their share row has only an email), then a teammate's (host sent blank).
     publishBots([makeAgent({ shares: unnamed })])
-    expect(renderHook(() => useViewedTeammateName(VIEW)).result.current).toBe('maya@example.com')
+    expect(renderHook(() => useViewedTeammateName(VIEW)).result.current).toBe('Teammate')
     publishBots([
       makeAgent({
         shares: undefined,

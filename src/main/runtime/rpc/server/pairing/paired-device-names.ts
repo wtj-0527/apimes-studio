@@ -4,6 +4,7 @@ import type { OrcaRuntimeService } from '../../../orca-runtime'
 import type { DeclaredDesktopClients } from './declared-desktop-clients'
 import type { DeviceOrcaAccount, PairedDeviceTypist } from './device-entry'
 import type { HostPairingIdentity } from './host-pairing-identity'
+import { sanitizeDeviceLabel } from '#shared/remote-runtime/pairing/device-key-proof'
 import { pairedDeviceTypistOf } from './paired-device-typist'
 
 /** What this host calls a paired device, and whose words its messages are. */
@@ -39,7 +40,13 @@ export class PairedDeviceNames {
     )
     if (teammate) {
       const bot = this.host.listBots().find((entry) => entry.id === teammate.botId)
-      return { id: teammate.accountId, name: botShareGivenName(bot ?? {}, teammate.accountId) }
+      const computer = sanitizeDeviceLabel(connectionClaim?.computer, '')
+      return {
+        id: teammate.accountId,
+        name: botShareGivenName(bot ?? {}, teammate.accountId),
+        // The claim names only their computer; who they are stays the share's word.
+        ...(computer ? { computer } : {})
+      }
     }
     const registry = this.host.identity.deviceRegistry
     return registry

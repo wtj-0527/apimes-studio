@@ -21,6 +21,7 @@ import { sharedBotHostFor } from '@/runtime/hosts/shared-bot-hosts/shared-bot-ho
 import { runtimeHostStatusEntry } from '@/store/slices/runtime-status/views/runtime-host-status-entry'
 import { runtimeEnvironmentById } from '@/runtime/hosts/runtime-environment-catalog-index'
 import type { SharedBotHostView } from '../../../../../shared/bots/shared-with-me/shared-bot-hosts'
+import { shownOwnerName } from '#shared/bots/sharing/shared-person-name'
 
 /** Every store field the label reads, for a component that follows only these. */
 export const EXECUTION_HOST_LABEL_FIELDS = [
@@ -86,7 +87,7 @@ export function selectExecutionHostDisplayLabel(
         : options.sharedHost
     if (shared) {
       return (options.t ?? translate)('bots.share.ownersComputer', '{{name}}’s computer', {
-        name: shared.ownerName
+        name: shownOwnerName(shared.ownerName, options.t ?? translate)
       })
     }
     const machineName = runtimeHostStatusEntry(

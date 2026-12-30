@@ -232,6 +232,7 @@ const ids = () => salvagingArray(z.string()).catch([])
 const botOthersWorkSchema = z.looseObject({
   chatIds: ids(),
   paneKeys: ids(),
+  chatPeople: z.record(z.string(), z.string()).optional().catch(undefined),
   dispatchIds: ids(),
   automationIds: ids(),
   workspaces: salvagingArray(

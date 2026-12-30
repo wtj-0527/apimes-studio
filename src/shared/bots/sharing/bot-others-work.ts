@@ -22,6 +22,8 @@ export type BotOthersWork = {
   chatIds: string[]
   /** Those chats' panes and other people's worker chats' panes, as status rows key them. */
   paneKeys: string[]
+  /** The teammate each of those chats is with, account id by pane; absent from an older host. */
+  chatPeople?: Record<string, string>
   /** Live Dispatches, as Activity's worker rows name them. */
   dispatchIds: string[]
   workspaces: BotOthersWorkspace[]

@@ -10,6 +10,10 @@ import {
   type BotOthersWork,
   type BotOthersWorkScope
 } from '../../../shared/bots/sharing/bot-others-work'
+import { teammateChatName } from '#shared/bots/sharing/teammate-chat-name'
+import { chatPaneKey } from '#shared/agent-session/view/chat-pane-address'
+import type { Bot } from '#shared/bot-types'
+import { useTranslate } from '@/i18n/use-translate'
 import { BOT_CHATS_OWN_MAX_IDS } from '../../../shared/rpc-contract/bots-params'
 import type { ExecutionHostId } from '../../../shared/execution-host/execution-host'
 import { folderWorkspaceKey } from '../../../shared/workspace/identity/workspace-scope'
@@ -105,6 +109,20 @@ export function readBotOwnChats(bot: BotRef): readonly BotRowLineChat[] | undefi
 export function useConfirmedBotOthersWorkScope(bot: BotRef): BotOthersWorkScope | null {
   const work = ownWork.useCurrent(bot)
   return useMemo(() => (work === null ? null : botOthersWorkScope(work?.others)), [work])
+}
+
+/** The teammate a chat of the owner's agent belongs to, named for display; null for their own chats. */
+export function useTeammateChatName(
+  bot: (BotRef & Pick<Bot, 'shares' | 'shareViewer'>) | null,
+  sessionId: string | null
+): string | null {
+  const t = useTranslate()
+  const shared = sessionId !== null && !bot?.shareViewer && bot?.shares?.length ? bot : null
+  const others = ownWork.useValue(shared)?.others
+  return useMemo(
+    () => (sessionId === null ? null : teammateChatName(shared, others, chatPaneKey(sessionId), t)),
+    [shared, others, sessionId, t]
+  )
 }
 
 /** What of the agent's work is someone else's, for its status to leave out. */

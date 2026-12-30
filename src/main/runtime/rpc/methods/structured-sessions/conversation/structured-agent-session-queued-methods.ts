@@ -83,7 +83,10 @@ export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
     handler: async (params, ctx) =>
       requireSessionHost(ctx, params.envelope.sessionId).queued.queuedMessagesSendAll(
         sendCallerFor(ctx),
-        params
+        {
+          ...params,
+          isOwnerPhone: (id) => Boolean(ctx.runtime.botShareDevices?.ownerPhoneName(id))
+        }
       )
   }),
   defineMethod({

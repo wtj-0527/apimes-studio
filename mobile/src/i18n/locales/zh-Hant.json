@@ -8439,7 +8439,6 @@
         "label": "篩選項目",
         "clear": "查看全部事項",
         "clearAll": "清除篩選",
-        "owner": "擁有者",
         "clearOne": "清除篩選"
       },
       "tab": "項目",
@@ -10301,7 +10300,8 @@
       "unreachable": "暫時連不上連接服務，電腦會自動重試。"
     },
     "teamShare": {
-      "teammate": "隊友"
+      "teammate": "隊友",
+      "owner": "擁有者"
     }
   },
   "hostMutation": {

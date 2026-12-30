@@ -8,7 +8,7 @@ import {
   type BotChatTreeChat
 } from '../chat-tree/bot-chat-tree'
 import { botHomePlaceholderAccount } from '../chats/bot-home-of'
-import { botShareUsable } from '../sharing/bot-team-shares'
+import { teammateNameOf, teammateNames } from '../sharing/teammate-chat-name'
 import type { BotSidebarChatTrailing } from './bot-sidebar-tree'
 
 const TEAMMATE_CHATS_SHOWN = 3
@@ -29,34 +29,24 @@ function isEmptyHome(chat: BotChatTreeChat): boolean {
   )
 }
 
-/** The owner's own chats, and the listed ones of the people the bot is shared with now, newest first.
- *  A teammate's copy has no share list and a removed person is not on it, so neither splits anything. */
+/** The owner's own chats, and the listed ones of the people the bot is shared with, newest first.
+ *  A removed person's list only while open in a tab. A teammate's copy has no share list, so it
+ *  splits nothing. */
 export function splitBotTeammateChats(
   bot: Pick<Bot, 'shares' | 'shareViewer'>,
   chats: readonly BotChatTreeChat[],
   t: BotChatTranslate
 ): { own: readonly BotChatTreeChat[]; teammates: BotChatTreeChat[] } {
-  // By display name alone, never email.
-  const names = new Map(
-    (bot.shareViewer ? [] : (bot.shares ?? [])).flatMap((share) =>
-      share.kind === 'account' && botShareUsable(share)
-        ? [
-            [
-              share.accountId,
-              share.name?.trim() || t('bots.teamShare.teammate', 'Teammate')
-            ] as const
-          ]
-        : []
-    )
-  )
+  const names = teammateNames(bot, t)
   if (names.size === 0) {
     return { own: chats, teammates: NO_CHATS }
   }
   const own: BotChatTreeChat[] = []
   const teammates: BotChatTreeChat[] = []
   for (const chat of chats) {
-    const name = chat.person ? names.get(chat.person.accountId) : undefined
-    if (name === undefined) {
+    const person = chat.person?.accountId
+    const name = person === undefined ? null : teammateNameOf(bot, names, person, t)
+    if (name === null || (!names.has(person!) && (chat.tab !== true || chat.closed))) {
       own.push(chat)
     } else if (
       !chat.closed &&

@@ -3,6 +3,7 @@ import type { BotChatFold, BotChatTreeChat, BotChatTreeWorker } from '../chat-tr
 import { botSidebarListedChats, type BotSidebarWorkspaceLike } from './bot-sidebar-chat-groups'
 import { buildBotSidebarTree } from './bot-sidebar-tree'
 import { pageBotTeammateChats, splitBotTeammateChats } from './bot-sidebar-teammate-chats'
+import { teammateChatName } from '../sharing/teammate-chat-name'
 import type { Bot } from '../../bot-types'
 import { chatPaneKey } from '../../agent-session/view/chat-pane-address'
 
@@ -158,18 +159,43 @@ describe('teammates’ chats on a shared agent’s list', () => {
     expect(listedOn({ shareViewer: viewer })).toEqual(botSidebarListedChats(chats))
   })
 
+  it('names whose chat a pane is, never by email, and by “Teammate” from a host too old to say', () => {
+    const bot = { shares: [share('alice', 'Alice'), share('bob')] }
+    const older = {
+      chatIds: ['a', 'b'],
+      paneKeys: ['pane-a', 'pane-b', 'pane-worker'],
+      dispatchIds: [],
+      automationIds: [],
+      workspaces: []
+    }
+    const others = {
+      ...older,
+      chatPeople: { 'pane-a': 'alice', 'pane-b': 'bob', 'pane-gone': 'removed' }
+    }
+    const names = (of: typeof others | typeof older, on: Pick<Bot, 'shares' | 'shareViewer'>) =>
+      ['pane-a', 'pane-b', 'pane-gone', 'pane-worker', 'pane-mine'].map((pane) =>
+        teammateChatName(on, of, pane, t)
+      )
+    // A removed person's chat is still no chat of the owner's.
+    expect(names(others, bot)).toEqual(['Alice', 'Teammate', 'Teammate', null, null])
+    expect(names(others, { shares: [] })).toEqual([null, null, null, null, null])
+    expect(names(older, bot)).toEqual(['Teammate', 'Teammate', null, null, null])
+    const viewer = { accountId: 'alice', ownerName: 'Jin', teammates: [] }
+    expect(names(others, { shareViewer: viewer })).toEqual([null, null, null, null, null])
+  })
+
   it('stops listing a removed person’s chats, but keeps one open in a tab', () => {
     const removed = splitBotTeammateChats(
       { shares: [share('bob', 'Bob')] },
       [...chats, by('alice', 'alice-open', { tab: true })],
       t
     )
-    expect(removed.teammates.map((c) => c.chatId)).toEqual(['bob-side'])
-    expect(botSidebarListedChats(removed.own).map((c) => c.chatId)).toEqual([
-      'home',
-      'mine',
-      'alice-open'
+    // Still marked as someone else's, as its tab, title bar and search result are.
+    expect(removed.teammates.map((c) => [c.chatId, c.sharedWith, c.unread])).toEqual([
+      ['bob-side', 'Bob', false],
+      ['alice-open', 'Teammate', false]
     ])
+    expect(botSidebarListedChats(removed.own).map((c) => c.chatId)).toEqual(['home', 'mine'])
     expect(listedOn({ shares: [] })).toEqual(botSidebarListedChats(chats))
   })
 

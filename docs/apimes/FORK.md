@@ -221,6 +221,8 @@ Settings → General → Startup → Open at login (`apimesOpenAtLogin`, off unl
 - The hello names an accepted share by account and invited email, so a connector that lost its record can show it again.
 - Telegram setup starts with the QR code and opens the bot token step by itself when the service can't start a pairing.
 - Upstream lists teammates' chats only behind the Chats tab's person filter. Here the owner's left list and phone also show them under the agent, after the owner's own, with the people mark (`splitBotTeammateChats`): newest three, then Show more. They never read as unread or waiting there; who may read what is unchanged, and a teammate's list never shows the owner's.
+- Every place that lists or opens a teammate's chat (desktop list, tabs, Cmd+J, title bar; phone Chats tab, drawer, title bar, agent rows, search) shows the people mark and their name, from one judgement (`teammateChatName`, fed by `chatPeople` in `bots.chats.own`). A teammate reading a shared chat is sent the owner's messages with `typedBy.owner` (display name, never email, and computer; `ownerTypistNaming`), so they see who sent them; nothing of it is saved, since an older build refuses a chat holding a key it doesn't declare; a teammate's desktop may name its computer through `host.declareAccount` and gets nothing else from it. Upstream shows neither.
+- People of a shared agent go by display name, else "Owner" or "Teammate" in the viewer's language (`botGivenName`, `shared-person-name.ts`), to teammates and to the owner alike. The owner's own Share dialog and People page still list the address each invite was sent to.
 
 ## Links to Orca's sites (`src/shared/branding/apimes-links.ts`)
 

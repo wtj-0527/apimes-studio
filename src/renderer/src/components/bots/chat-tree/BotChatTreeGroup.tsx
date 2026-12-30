@@ -27,10 +27,12 @@ import {
 import { shownRowCount } from '../../../../../shared/list-overflow'
 import { CONNECTOR_SOURCE_NAMES } from '../../../../../shared/connectors/external-conversation-link'
 import { BotChatStatusSlot, useBotChatLabel } from '../chats/BotChatOriginIcon'
+import { SharedChatMark } from '../sharing/BotShareMark'
 import { BotChatPaging, BotChatRowEnd } from './BotChatRowControls'
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
 import { openWorkspaceChatRow } from '../chats/bot-session-open'
+import { shownTeammateName } from '#shared/bots/sharing/shared-person-name'
 
 /** A chat's second line in the picker, or just its preview when live state is shown elsewhere. */
 export function BotChatLine({
@@ -101,14 +103,19 @@ function BotChatPreview({
         : chat.live === 'idle'
           ? t('bots.chats.noMessages', 'No messages yet')
           : null)
-  // A teammate's Home is titled by their name already.
-  const person = hidePerson || chat.homeOf ? null : (chat.person?.name ?? null)
+  // A teammate's Home is titled by their name already, so it draws the mark alone.
+  const person = hidePerson ? undefined : (chat.homeOf ?? chat.person?.name)
   const parts: { key: string; node: React.ReactNode }[] = [
     { key: 'status', node: status },
     { key: 'place', node: botChatPlace(chat) },
     {
       key: 'person',
-      node: person ? <span className="text-foreground/80">{person}</span> : null
+      node: person ? (
+        <SharedChatMark
+          label={chat.homeOf ? undefined : shownTeammateName(person, t)}
+          className="max-w-full align-bottom"
+        />
+      ) : null
     },
     { key: 'closed', node: closed },
     { key: 'preview', node: preview }

@@ -10,6 +10,7 @@ import { useDocumentDarkTheme } from '@/hooks/theme/use-document-dark-theme'
 import { useStructuredChatPaneActions } from './use-structured-chat-pane-actions'
 import { NativeChatResumeInCliButton } from './NativeChatResumeInCliButton'
 import { NativeChatPaneSplitButton } from './NativeChatPaneSplitButton'
+import { useTeammateChatName } from '@/lib/bot-own-work'
 import { useBotForChatTab } from '@/lib/bots/workspaces/bot-workspace'
 import { BotHomeBanner } from '../../../bots/home-chat/BotHomeBanner'
 import {
@@ -24,6 +25,7 @@ import { useBotHomeRuleApplies } from '@/lib/bot-host-status'
 import { NativeChatSettingsButton } from '../../appearance/NativeChatSettingsButton'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 import type { NativeChatHandOff } from './use-native-chat-hand-off'
+import { shownOwnerName, shownTeammateName } from '#shared/bots/sharing/shared-person-name'
 
 const HEADER_STYLE: React.CSSProperties & Record<'--orca-pane-title-bg', string> = {
   '--orca-pane-title-bg': 'var(--chat-canvas)'
@@ -81,15 +83,18 @@ export function NativeChatPaneHeader({
   // Whose Home this chat is: on a shared agent the Home slot is the viewer's own.
   const homeOf = hostedChat && homeRule && bot ? botHomeOfSession(bot, nativeChat.sessionId) : null
   const sharedHost = useSharedBotHostOf(bot?.hostId ?? LOCAL_EXECUTION_HOST_ID)
-  const homeNote =
-    homeOf === null || !bot
-      ? undefined
-      : homeOf !== 'owner'
-        ? t('bots.chats.personHome', '{{name}}’s Home', {
-            name: botSharePersonName(bot, homeOf.accountId)
-          })
-        : sharedHost
-          ? t('bots.share.sharedBy', 'Shared by {{name}}', { name: sharedHost.ownerName })
+  const teammate = useTeammateChatName(hostedChat ? bot : null, nativeChat.sessionId)
+  const note =
+    bot && homeOf !== null && homeOf !== 'owner'
+      ? t('bots.chats.personHome', '{{name}}’s Home', {
+          name: shownTeammateName(botSharePersonName(bot, homeOf.accountId), t)
+        })
+      : teammate !== null
+        ? t('bots.chats.personChat', '{{name}}’s chat', { name: teammate })
+        : hostedChat && sharedHost
+          ? t('bots.share.sharedBy', 'Shared by {{name}}', {
+              name: shownOwnerName(sharedHost.ownerName, t)
+            })
           : undefined
   return (
     <div
@@ -99,8 +104,8 @@ export function NativeChatPaneHeader({
       data-pane-title-surface={light ? 'light' : 'dark'}
       style={HEADER_STYLE}
     >
-      {homeOf !== null && bot ? (
-        <BotHomeBanner bot={bot} note={homeNote} opensPage={sharedHost === null} />
+      {bot && (homeOf !== null || note) ? (
+        <BotHomeBanner bot={bot} note={note} opensPage={sharedHost === null} />
       ) : null}
       <div className="pane-title-actions ml-auto flex shrink-0 items-center gap-0">
         {handOff && focused ? (

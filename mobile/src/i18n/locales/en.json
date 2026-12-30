@@ -7981,7 +7981,6 @@
         "label": "Filter items",
         "clear": "View all items",
         "clearAll": "Clear filters",
-        "owner": "Owner",
         "clearOne": "Clear filter"
       },
       "tab": "Items",
@@ -9688,7 +9687,8 @@
       "unreachable": "Can’t reach the connector service; the computer keeps retrying."
     },
     "teamShare": {
-      "teammate": "Teammate"
+      "teammate": "Teammate",
+      "owner": "Owner"
     }
   },
   "mobileWebShell": {

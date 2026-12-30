@@ -9016,7 +9016,6 @@
         "label": "항목 필터",
         "clear": "필터 지우기",
         "clearAll": "필터 지우기",
-        "owner": "소유자",
         "clearOne": "필터 지우기"
       },
       "tab": "항목",
@@ -10423,7 +10422,8 @@
       "unreachable": "커넥터 서비스에 연결할 수 없습니다. 컴퓨터가 계속 다시 시도합니다."
     },
     "teamShare": {
-      "teammate": "팀원"
+      "teammate": "팀원",
+      "owner": "소유자"
     }
   },
   "sidebar": {

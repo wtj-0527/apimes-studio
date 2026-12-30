@@ -13,6 +13,7 @@ import { BotOwnerAvatar } from '../connectors/bot-connector-people'
 import { BOT_SIDEBAR_ROW_CLASS_NAME, BotSidebarRowPicture } from '../sidebar/rows/BotSidebarRow'
 import { BotShareMark } from './BotShareMark'
 import { SharedBotInviteDialog, SharedBotRequestAvatar } from './SharedBotInviteDialog'
+import { shownOwnerName } from '#shared/bots/sharing/shared-person-name'
 
 // The status badges' cutout (bot-avatar-status-badge.tsx), so the mark sits where they do.
 const INVITE_MARK_CUTOUT: React.CSSProperties = {
@@ -27,9 +28,10 @@ export function SharedBotRequestRow({
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(false)
+  const ownerName = shownOwnerName(request.ownerName, t)
   const invitedLine = (owner: string): string =>
     t('bots.share.invite.invitedYou', '{{owner}} invited you', { owner })
-  const invited = invitedLine(request.ownerName)
+  const invited = invitedLine(ownerName)
   // A name too long for the line shortens first, so "invited you" always reads whole.
   const { before, after } = aroundOwner(invitedLine)
   return (
@@ -75,7 +77,7 @@ export function SharedBotRequestRow({
                 {request.botName}
               </span>
               <BotShareMark
-                line={t('bots.share.sharedBy', 'Shared by {{name}}', { name: request.ownerName })}
+                line={t('bots.share.sharedBy', 'Shared by {{name}}', { name: ownerName })}
               />
             </span>
           </div>
@@ -85,7 +87,7 @@ export function SharedBotRequestRow({
             </span>
             <span className="flex min-w-0 whitespace-pre">
               <span className="shrink-0">{before}</span>
-              <span className="truncate">{request.ownerName}</span>
+              <span className="truncate">{ownerName}</span>
               <span className="shrink-0">{after}</span>
             </span>
           </div>

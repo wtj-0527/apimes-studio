@@ -99,10 +99,13 @@ export const MobileHomeBotRow = memo(function MobileHomeBotRow(props: {
       onLongPress={() => void toggleHomeBotPin(row.key)}
       onPress={() => props.onOpen(row, previewPaneKey)}
       titleMark={
-        pinned ? (
-          <Pin size={14} color={colors.textSecondary} />
-        ) : row.kind === 'shared' ? (
-          <Users size={14} color={colors.textSecondary} accessibilityLabel={row.preview} />
+        pinned || row.kind === 'shared' ? (
+          <>
+            {row.kind === 'shared' ? (
+              <Users size={14} color={colors.textSecondary} accessibilityLabel={row.preview} />
+            ) : null}
+            {pinned ? <Pin size={14} color={colors.textSecondary} /> : null}
+          </>
         ) : null
       }
       titleTrailing={row.needsYou > 0 ? <MobileBotNeedsYouCount count={row.needsYou} /> : null}

@@ -14,6 +14,7 @@ import type { BotShareDevice } from './pairing/bot-share-device-store'
 import { OrcaRuntimeRpcServer } from './runtime-rpc'
 import { BotShareProvisionedPhone } from '../../../../shared/bots/sharing/bot-share-phone'
 import { BotSharePhoneCredentialOutbox } from '../../../bots/team-share/bot-share-phone-credentials'
+import { BOTS_SHARE_WORKSPACES_CAPABILITY } from '#shared/bot-runtime-capabilities'
 import * as secureWrite from '../../../../shared/secure-storage/secure-file-async-write'
 import { withTeamSharingOn } from '../../../bots/team-share/team-sharing-switch.test-fixture'
 
@@ -25,6 +26,27 @@ const HASH = 'h'.repeat(43)
 class PhoneShareServer extends OrcaRuntimeRpcServer {
   callAs(device: BotShareDevice, method: string, params: unknown): Promise<unknown> {
     return this.parts.shareRequests.callAs(device, method, params)
+  }
+
+  /** A call on a share device's own signed-in socket, past the transport. */
+  async callOnSocket(device: BotShareDevice, method: string, params: unknown) {
+    const replies: unknown[] = []
+    await this.parts.shareRequests.dispatch(
+      { id: randomUUID(), authToken: '', method, params },
+      '',
+      (reply) => void replies.push(JSON.parse(reply)),
+      () => true,
+      undefined,
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a share request reads only these of its socket.
+      {
+        connectionId: `socket-${device.deviceId}`,
+        device: { deviceId: device.deviceId },
+        transport: { transport: 'direct' },
+        clientCapabilities: [BOTS_SHARE_WORKSPACES_CAPABILITY]
+      } as never,
+      { botId: device.botId, accountId: device.accountId }
+    )
+    return replies[0]
   }
 
   /** A call from a phone paired to this computer, directly or through another computer. */
@@ -172,6 +194,29 @@ describe('a teammate’s phone key', () => {
         .list()
         .map((row) => row.deviceId)
     ).toEqual([computer.deviceId, phone.deviceId])
+  })
+})
+
+describe('a teammate’s computer', () => {
+  it('names its computer on its messages, never who it is, and gets no other power of a pairing', async () => {
+    const computer = await teammateComputer()
+    const dispatched = vi.spyOn(server['parts'].dispatcher, 'dispatchStreamingObjects')
+    expect(
+      await server.callOnSocket(computer, 'host.declareAccount', {
+        account: { id: 'acct-owner', name: 'Owner', computer: 'Alice’s Mac' }
+      })
+    ).toMatchObject({ ok: true })
+    const self = dispatched.mock.calls[0]![2]?.deviceSelf
+    expect(server.pairedDeviceTypist(computer.deviceId, self?.orcaAccount())).toEqual({
+      id: 'acct-alice',
+      name: 'Alice',
+      computer: 'Alice’s Mac'
+    })
+    expect(self?.registerDeviceKey).toBeUndefined()
+    expect(self?.exchangePairingTicket).toBeUndefined()
+    for (const method of ['pairing.registerDeviceKey', 'pairing.exchangeTicket']) {
+      expect(await server.callOnSocket(computer, method, {})).toMatchObject({ ok: false })
+    }
   })
 })
 

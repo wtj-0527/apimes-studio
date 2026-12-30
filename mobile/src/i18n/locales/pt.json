@@ -8698,7 +8698,6 @@
         "label": "Filtrar itens",
         "clear": "Limpar filtro",
         "clearAll": "Limpar filtros",
-        "owner": "Proprietário",
         "clearOne": "Limpar filtros"
       },
       "tab": "Itens",
@@ -10632,7 +10631,8 @@
       "unreachable": "Não foi possível acessar o serviço de conectores; o computador continua tentando."
     },
     "teamShare": {
-      "teammate": "Colega de equipe"
+      "teammate": "Colega de equipe",
+      "owner": "Proprietário"
     }
   },
   "hostMutation": {

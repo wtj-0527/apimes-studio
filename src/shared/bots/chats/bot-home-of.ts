@@ -215,17 +215,20 @@ export function sameBotHome(left: BotHomeOf, right: BotHomeOf): boolean {
   return botHomeKey(left) === botHomeKey(right)
 }
 
-/** Display name when present, else email, else null when neither is set. In-app display only. */
-export function botAccountDisplayName(
-  account:
-    | { displayName?: string | null; name?: string | null; email?: string | null }
-    | null
-    | undefined
-): string | null {
-  return account?.displayName?.trim() || account?.name?.trim() || account?.email?.trim() || null
+/** A name as others may see it; null when there is none, or it is an email. */
+export function botGivenName(name: string | null | undefined): string | null {
+  const given = name?.trim()
+  return given && !given.includes('@') ? given : null
 }
 
-/** A teammate with no name or email, as anyone sees them. */
+/** An account's display name, never its email or a part of it; null without one. */
+export function botAccountDisplayName(
+  account: { displayName?: string | null; name?: string | null } | null | undefined
+): string | null {
+  return botGivenName(account?.displayName) ?? botGivenName(account?.name)
+}
+
+/** A teammate with no name, as anyone sees them. */
 export const BOT_TEAMMATE_FALLBACK_NAME = 'Teammate'
 
 /** A teammate by display name alone, never their email: for outbound text (Linear/Google
@@ -234,12 +237,12 @@ export function botShareGivenName(bot: Pick<Bot, 'shares'>, accountId: string): 
   const share = bot.shares?.find(
     (entry): entry is BotAccountShare => entry.kind === 'account' && entry.accountId === accountId
   )
-  return share?.name?.trim() || BOT_TEAMMATE_FALLBACK_NAME
+  return botAccountDisplayName(share) ?? BOT_TEAMMATE_FALLBACK_NAME
 }
 
-/** A teammate by display name, else email, as their share row names them (in-app display only);
+/** A teammate by display name, never their email, as their share row names them;
  *  on a teammate's copy, which has no share list, as its host named them (`shareViewer`), the owner
- *  too (`OWNER_VIEW_ACCOUNT`). Unnamed with no email falls back to a plain label. */
+ *  too (`OWNER_VIEW_ACCOUNT`). Unnamed falls back to a plain label. */
 export function botSharePersonName(
   bot: Pick<Bot, 'shares'> & Partial<Pick<Bot, 'shareViewer'>>,
   accountId: string
@@ -250,8 +253,10 @@ export function botSharePersonName(
   const viewer = bot.shareViewer
   return (
     botAccountDisplayName(share) ||
-    (accountId === OWNER_VIEW_ACCOUNT ? viewer?.ownerName || BOT_OWNER_FALLBACK_NAME : undefined) ||
-    viewer?.teammates.find((person) => person.accountId === accountId)?.name ||
+    (accountId === OWNER_VIEW_ACCOUNT
+      ? (botGivenName(viewer?.ownerName) ?? BOT_OWNER_FALLBACK_NAME)
+      : undefined) ||
+    botGivenName(viewer?.teammates.find((person) => person.accountId === accountId)?.name) ||
     BOT_TEAMMATE_FALLBACK_NAME
   )
 }
@@ -276,7 +281,7 @@ export const BOT_OWNER_FALLBACK_NAME = 'Owner'
 
 /** The owner's Home as a teammate reads it. */
 export function ownerHomeName(ownerName: string | null | undefined): string {
-  return personHomeName(ownerName?.trim() || BOT_OWNER_FALLBACK_NAME)
+  return personHomeName(botGivenName(ownerName) ?? BOT_OWNER_FALLBACK_NAME)
 }
 
 /** "Home" for the owner's; "<Name>’s Home" for a teammate's (display name only, never email,

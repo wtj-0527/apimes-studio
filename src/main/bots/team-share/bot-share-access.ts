@@ -4,6 +4,7 @@ import type { Bot, BotDiscordLink, BotLinearLink, BotSlackLink } from '../../../
 import { botShareUsable, type BotShare } from '../../../shared/bots/sharing/bot-team-shares'
 import {
   botAccountDisplayName,
+  botGivenName,
   botHome,
   botHomeStartedAt,
   type BotHomeOf
@@ -49,6 +50,8 @@ export type BotShareDevices = {
   discardPendingMobilePairingDevice: (deviceId: string) => void
   /** One of the owner's own paired computers, as known now: not a teammate's, not revoked or unknown. */
   isOwnerDevice: (deviceId: string) => boolean
+  /** The name of a phone paired at this computer itself, so the owner's; null for any other device. */
+  ownerPhoneName: (deviceId: string) => string | null
   /** No pairing or share here has this device any more; false while the saved ones can't be read whole. */
   isPairingGone: (deviceId: string) => boolean
   /** The share a teammate's device (their desktop or its phone) calls as, by the scope admission
@@ -124,7 +127,7 @@ export function botShareListedBots(
       chatStartedAt: botHomeStartedAt(bot, viewedHome),
       shareViewer: {
         accountId: scope.accountId,
-        ownerName: ownerName?.trim() || null,
+        ownerName: botGivenName(ownerName),
         ...(bot.chatSessionId
           ? { ownerHomeSessionId: bot.chatSessionId, ownerHomeStartedAt: bot.chatStartedAt }
           : {}),
@@ -194,8 +197,8 @@ function botShareConnectorFields(
 
 type BotShareViewerTeammate = NonNullable<Bot['shareViewer']>['teammates'][number]
 
-/** The teammates a teammate sees: those who joined, by display name (else email; empty when neither
- *  is set), with their Home once opened. A pending invite never reaches them. */
+/** The teammates a teammate sees: those who joined, by display name (never email; empty without
+ *  one), with their Home once opened. A pending invite never reaches them. */
 function joinedTeammates(bot: Pick<Bot, 'shares'>): BotShareViewerTeammate[] {
   return (bot.shares ?? []).flatMap((share) =>
     share.kind === 'account' && botShareUsable(share) && share.acceptedAt !== undefined

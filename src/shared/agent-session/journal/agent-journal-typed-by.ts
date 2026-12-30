@@ -19,8 +19,25 @@ export type AgentJournalTypedBy =
     }
   | { by: 'agent'; deviceId?: string; own?: boolean }
 
-/** A person's message typed on a paired computer, as its sender line draws it: `accountId` is whose,
- *  `own` the host's comparison of it with the host's account (see `AgentJournalTypedBy`). */
+/** The host's owner, as a teammate reads his message in a chat he shares: his account, display name
+ *  (never email; absent without one), the host's computer, and his phone when he typed on one paired
+ *  straight to it. Display only: added to what a teammate is sent, never saved. */
+export type AgentJournalTypedByOwner = {
+  accountId: string
+  name?: string
+  computer?: string
+  phone?: string
+}
+
+/** `AgentJournalTypedBy` as a teammate is sent it. */
+export type AgentJournalTypedByWithOwner = AgentJournalTypedBy & {
+  owner?: AgentJournalTypedByOwner
+}
+
+/** A person's message typed on a paired computer or by a shared chat's owner, as its sender line
+ *  draws it: `accountId` is whose,
+ *  `own` the host's comparison of it with the host's account (see `AgentJournalTypedBy`). An empty
+ *  `name` is someone without one. */
 export type PersonTypist = {
   name: string
   accountId: string
@@ -32,23 +49,50 @@ export type PersonTypist = {
 const nonEmpty = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined
 
-/** Who typed a device message, when it claimed a named account; whether that is the viewer is
+// An older build may have saved an email as the name.
+const givenName = (value: unknown): string => {
+  const name = nonEmpty(value)
+  return name && !name.includes('@') ? name : ''
+}
+
+/** Who typed a device message, when it claimed an account, or the owner in a chat he shares; whether that is the viewer is
  *  `typistOtherThanViewer`'s to say. */
-export function personTypistOf(typedBy: AgentJournalTypedBy | undefined): PersonTypist | undefined {
-  if (typedBy?.by !== 'device') {
-    return undefined
+export function personTypistOf(
+  typedBy: AgentJournalTypedByWithOwner | undefined
+): PersonTypist | undefined {
+  const owner = typedBy && typedBy.by !== 'agent' ? ownerTypistOf(typedBy) : undefined
+  if (owner || typedBy?.by !== 'device') {
+    return owner
   }
   const accountId = nonEmpty(typedBy.accountId)
-  const name = nonEmpty(typedBy.account)
-  if (!accountId || !name) {
+  if (!accountId) {
     return undefined
   }
   const computer = nonEmpty(typedBy.computer)
   const phone = nonEmpty(typedBy.phone)
   return {
-    name,
+    name: givenName(typedBy.account),
     accountId,
     ...(typedBy.own !== undefined ? { own: typedBy.own } : {}),
+    ...(computer ? { computer } : {}),
+    ...(phone ? { phone } : {})
+  }
+}
+
+function ownerTypistOf(
+  typedBy: Exclude<AgentJournalTypedByWithOwner, { by: 'agent' }>
+): PersonTypist | undefined {
+  const accountId = nonEmpty(typedBy.owner?.accountId)
+  if (!accountId) {
+    return undefined
+  }
+  const device = typedBy.by === 'device' ? typedBy : undefined
+  const computer = nonEmpty(device?.computer) ?? nonEmpty(typedBy.owner?.computer)
+  const phone = nonEmpty(device?.phone) ?? nonEmpty(typedBy.owner?.phone)
+  return {
+    name: givenName(typedBy.owner?.name),
+    accountId,
+    own: true,
     ...(computer ? { computer } : {}),
     ...(phone ? { phone } : {})
   }
@@ -75,6 +119,11 @@ export function otherPersonTypistWords(
   typist: PersonTypist,
   t: Translate
 ): { name: string; computer: string; label: string } {
+  const name =
+    typist.name ||
+    (typist.own === true
+      ? t('bots.teamShare.owner', 'Owner')
+      : t('bots.teamShare.teammate', 'Teammate'))
   const computer =
     typist.computer ?? t('components.native-chat.typedBy.anotherComputer', 'another computer')
   const label = typist.phone
@@ -82,14 +131,14 @@ export function otherPersonTypistWords(
         'components.native-chat.typedBy.fromViaPhone',
         'From {{name}}, typed on {{phone}} via {{computer}}',
         {
-          name: typist.name,
+          name,
           phone: typist.phone,
           computer
         }
       )
     : t('components.native-chat.typedBy.fromVia', 'From {{name}} via {{computer}}', {
-        name: typist.name,
+        name,
         computer
       })
-  return { name: typist.name, computer, label }
+  return { name, computer, label }
 }

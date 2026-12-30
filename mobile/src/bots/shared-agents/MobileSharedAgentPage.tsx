@@ -25,6 +25,7 @@ import { MobileNativeChatDeliveryNotice } from '../../session/native-chat/transc
 import { sharedAgentChatHeld, sharedAgentChats } from './shared-agent-chat-held'
 import { useSharedAgentPage } from './use-shared-agent-page'
 import type { BotChatSearchAsk } from '../../../../src/shared/bots/chats/use-bot-chat-search'
+import { shownOwnerName } from '../../../../src/shared/bots/sharing/shared-person-name'
 
 export function sharedAgentChatHref(
   hostId: string,
@@ -119,7 +120,9 @@ export function MobileSharedAgentPage() {
       <MobileSharedAgentNavBar
         name={name}
         avatar={mobileBotAvatarSource(bot ?? { id: view.botId, name, avatar: null })}
-        subtitle={t('bots.share.sharedBy', 'Shared by {{name}}', { name: view.ownerName })}
+        shared={t('bots.share.sharedBy', 'Shared by {{name}}', {
+          name: shownOwnerName(view.ownerName, t)
+        })}
         onBack={back}
         labeledBack
         route={view.route}
@@ -140,7 +143,7 @@ export function MobileSharedAgentPage() {
         {chats.length > 0 ? (
           <View style={styles.chats}>
             <MobileBotChatTree
-              bot={{ id: view.botId, name }}
+              bot={{ id: view.botId, name, shareViewer: bot?.shareViewer }}
               hostKey={hostBotsKey(params.hostId, `runtime:${view.environmentId}`)}
               chats={chats}
               loadMore={tree.kind === 'tree' ? tree.loadMore : () => {}}

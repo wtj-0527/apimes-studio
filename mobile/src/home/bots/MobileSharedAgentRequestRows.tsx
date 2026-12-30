@@ -37,6 +37,7 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { feedback, radii, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { shownOwnerName } from '../../../../src/shared/bots/sharing/shared-person-name'
 
 type HostRequest = { pairedHostId: string; request: SharedBotPhoneRequest }
 
@@ -125,14 +126,15 @@ function InviteSheetContent({
   const t = useMobileTranslation()
   const styles = useThemedStyles(stylesSheet)
   const colors = useMobileColors()
-  const owner = ownerShortName(request.ownerName)
+  const ownerName = shownOwnerName(request.ownerName, t)
+  const owner = ownerShortName(ownerName)
   const services = agentCardServices(request.agentCard)
   return (
     <ConfirmContent
       media={<MobileBotAvatar avatar={requestAvatar(request)} size={56} />}
       title={request.botName}
       message={t('bots.share.invite.sharedWithYou', '{{owner}} shared it with you', {
-        owner: request.ownerName
+        owner: ownerName
       })}
       details={
         <>
@@ -213,9 +215,10 @@ function RequestRow({ pairedHostId, request, divider }: HostRequest & { divider:
       Alert.alert(t('bots.share.requestFailed', 'Couldn’t answer the request. Try again.'))
     }
   }
+  const ownerName = shownOwnerName(request.ownerName, t)
   const invitedLine = (owner: string): string =>
     t('bots.share.invite.invitedYou', '{{owner}} invited you', { owner })
-  const invited = invitedLine(request.ownerName)
+  const invited = invitedLine(ownerName)
   // The name shortens first, so who invited and "invited you" both stay readable.
   const { before, after } = aroundOwner(invitedLine)
   return (
@@ -245,7 +248,7 @@ function RequestRow({ pairedHostId, request, divider }: HostRequest & { divider:
               size={12}
               color={colors.textMuted}
               accessibilityLabel={t('bots.share.sharedBy', 'Shared by {{name}}', {
-                name: request.ownerName
+                name: ownerName
               })}
             />
           </View>
@@ -261,7 +264,7 @@ function RequestRow({ pairedHostId, request, divider }: HostRequest & { divider:
               <View style={styles.invited}>
                 {before ? <Text style={[styles.line, styles.fixed]}>{before}</Text> : null}
                 <Text numberOfLines={1} style={styles.line}>
-                  {request.ownerName}
+                  {ownerName}
                 </Text>
                 {after ? <Text style={[styles.line, styles.fixed]}>{after}</Text> : null}
               </View>

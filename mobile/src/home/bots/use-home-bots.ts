@@ -22,6 +22,8 @@ import {
   type HomeComputerBots,
   type HomeRelayedBotGroups
 } from './home-bots-query'
+import { publishHostBotOthersWork } from '../../bots/core/host-bot-store'
+import { hostBotsKey } from '../../bots/core/host-bots-read'
 import { homeBotOwnWorkQuery, type HomeBotOwnWork } from './home-bot-own-work-query'
 import { mergeHomeRelayedBotGroups, selectHomeRelayedGroupTargets } from './home-relayed-bot-groups'
 import type { KeptComputerBots } from '../../bots/hosts/kept-computer-bots'
@@ -115,6 +117,13 @@ export function useHomeBots(args: {
       ),
     [homeHosts, ownWorkResults]
   )
+  // For the lists, drawer and title bar that name a teammate's chat; `results` too, since a host's
+  // first bot list may land after its own work.
+  useEffect(() => {
+    for (const [hostId, read] of subscribed ? Object.entries(ownWorkByHost) : []) {
+      publishHostBotOthersWork(hostBotsKey(hostId), read.othersWork)
+    }
+  }, [subscribed, ownWorkByHost, results])
   // A read is live only on the connection it came over; one from before a reconnect is kept, not live.
   const { rawReads, fresh } = useMemo(() => {
     const byHost: Record<string, HomeComputerBots | undefined> = {}

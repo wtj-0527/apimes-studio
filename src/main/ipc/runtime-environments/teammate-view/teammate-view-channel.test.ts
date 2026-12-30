@@ -24,6 +24,8 @@ import { subscribeRuntimeEnvironmentFromPreload } from '../../../../preload/runt
 import { RpcDispatcher } from '../../../runtime/rpc/dispatcher'
 import { DEFAULT_RPC_DISPATCH_CONFIG } from '../../../runtime/rpc/methods/eager-rpc-method-registry'
 import {
+  B,
+  C,
   OTHER,
   rig,
   settleTeammateRig,
@@ -45,7 +47,20 @@ import {
   LOCAL_EXECUTION_HOST_ID,
   type ExecutionHostId
 } from '../../../../shared/execution-host/execution-host'
+import { chatPaneKey } from '#shared/agent-session/view/chat-pane-address'
 import { typedByOf } from '../../../runtime/rpc/callers/rpc-caller-typed-by'
+import { projectReceiptDeviceHistory } from '../../../runtime/rpc/methods/structured-sessions/subscriptions/structured-agent-session-receipt-devices'
+import { installOrcaServerSignIn } from '../../../orca-profiles/orca-server-sign-in-slot'
+import {
+  personTypistOf,
+  typistOtherThanViewer,
+  type AgentJournalTypedBy
+} from '#shared/agent-session/journal/agent-journal-typed-by'
+import { storedMessageBody } from '../../../native-chat/agent-session-journal/durable-rows/journal-storage-schema'
+import {
+  storageVerdict,
+  strictStorage
+} from '../../../native-chat/agent-session-journal/durable-rows/journal-storage-strict'
 import { botMessageTypist } from '../../../bots/turns/bot-typed-in-orca'
 import { ownerDeviceViewCaller } from '../../../bots/team-share/teammate-view-caller'
 import { withTeamSharingOn } from '../../../bots/team-share/team-sharing-switch.test-fixture'
@@ -376,6 +391,103 @@ it('stamps what the owner types in a teammate’s workspace as his own', () => {
   expect(typedByOf({ ...view, callerScope: { kind: 'bot-share', ...TEAMMATE } })).toEqual({
     by: 'device',
     deviceId: 'owner-view:k'
+  })
+})
+
+it('names the owner to teammates as they read his messages, saving nothing older builds would refuse', async () => {
+  const r = await rig()
+  vi.spyOn(r.runtime, 'readMachineName').mockReturnValue('Studio Mac')
+  const signIn = (displayName: string | null) =>
+    installOrcaServerSignIn(
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the owner's name reads only status().
+      {
+        status: () => ({ state: 'signed-in', userId: 'usr_owner', displayName }),
+        dispose: () => {}
+      } as never
+    )
+  onTestFinished(() => installOrcaServerSignIn(null))
+  signIn('Jin')
+  const saved: AgentJournalTypedBy[] = [
+    { by: 'host' },
+    { by: 'device', deviceId: 'owner-phone' },
+    { by: 'device', deviceId: 'owner-laptop', account: 'Jin', accountId: 'usr_owner', own: true },
+    // The host was signed in to another account when this one was sent.
+    { by: 'device', deviceId: 'owner-laptop', account: 'Old', accountId: 'usr_old', own: true },
+    { by: 'device', deviceId: 'unknown-device' },
+    { by: 'agent' }
+  ]
+  const message = (typedBy: AgentJournalTypedBy) => ({
+    kind: 'message' as const,
+    role: 'user' as const,
+    blocks: [],
+    typedBy
+  })
+  const page = {
+    items: saved.map((typedBy) => ({ itemId: 'i', body: message(typedBy) })),
+    queuedMessages: [{ messageId: 'q', body: message({ by: 'host' }) }],
+    submissions: [],
+    removedItemIds: []
+  }
+  const readAs = (callerScope: object) => {
+    const read = projectReceiptDeviceHistory(
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the projection reads only these fields of a page.
+      { ok: true, page } as never,
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the projection reads only the caller, its scope and the runtime.
+      { runtime: r.runtime, caller: { kind: 'desktop' }, callerScope } as never
+    )
+    return [...read.page.items, ...(read.page.queuedMessages ?? [])].map(({ body }) =>
+      body.kind === 'message'
+        ? typistOtherThanViewer(personTypistOf(body.typedBy), TEAMMATE.accountId)
+        : null
+    )
+  }
+  const mate = { kind: 'bot-share', ...TEAMMATE }
+  const jin = { accountId: 'usr_owner', name: 'Jin', own: true }
+  expect(readAs(mate)).toEqual([
+    { ...jin, computer: 'Studio Mac' },
+    { ...jin, computer: 'Studio Mac', phone: 'owner-phone name' },
+    jin,
+    { accountId: 'usr_old', name: 'Old', own: true },
+    undefined,
+    undefined,
+    { ...jin, computer: 'Studio Mac' }
+  ])
+  signIn('jin@example.com')
+  expect(readAs(mate)[0]).toMatchObject({ name: '' })
+  // The owner, on his own list or on his view of a teammate's, reads what is saved.
+  signIn('Jin')
+  for (const scope of [
+    { kind: 'runtime-paired', grants: [] },
+    { ...mate, viewedBy: 'owner' }
+  ]) {
+    expect(readAs(scope)[0]).toBeUndefined()
+  }
+  installOrcaServerSignIn(null)
+  expect(readAs(mate)[0]).toBeUndefined()
+
+  // The key stays off the disk: 0.0.6 refuses to open a chat that holds one it doesn't declare.
+  const strict = strictStorage(storedMessageBody)
+  expect(storageVerdict(strict, message({ by: 'host' }))).toBe('stored')
+  const withOwner = { ...message({ by: 'host' }), typedBy: { by: 'host', owner: jin } }
+  expect(storageVerdict(strict, withOwner)).toBe('newer')
+})
+
+it('tells the owner whose each teammate’s chat is, and his own chats as no one’s', async () => {
+  const r = await rig()
+  const Own = z.looseObject({
+    othersWork: z.record(
+      z.string(),
+      z.looseObject({
+        paneKeys: z.array(z.string()),
+        chatPeople: z.record(z.string(), z.string())
+      })
+    )
+  })
+  const own = Own.parse(await r.call('owner-desk', 'bots.chats.own', { botIds: [TEAMMATE.botId] }))
+  const others = own.othersWork[TEAMMATE.botId]!
+  expect(others.chatPeople).toEqual({
+    [chatPaneKey(B)]: TEAMMATE.accountId,
+    [chatPaneKey(C)]: TEAMMATE.accountId
   })
 })
 

@@ -19,7 +19,8 @@ import {
   type BotChangeKind,
   type BotChangeScope
 } from '../../../../src/shared/bots/core/bot-change-scope'
-import { publishHostBot, useHostBotsEntry } from '../core/host-bot-store'
+import { publishHostBot, publishOneBotOthersWork, useHostBotsEntry } from '../core/host-bot-store'
+import { botOwnChatsRead, type PhoneBot } from '../core/host-bots-operations'
 import { readHostBots } from '../core/host-bots-read'
 
 export type RouteBot = {
@@ -144,6 +145,7 @@ export function useRouteBot({
           return
         }
         routeBotId = found.id
+        readTeammateChats(client, hostKey, found)
         const answer = await botActivityRead.request(client, { botId: found.id }).then(
           (reply) => readHostMethodReply(reply, botActivityRead.interpret),
           (error: unknown): HostMethodReply<never> => ({
@@ -223,6 +225,23 @@ export function useRouteBot({
     itemReads,
     hostKey
   }
+}
+
+/** Whose chat each of a shared bot's is, for this route's tabs and title bar: opened from a link,
+ *  no list has read it yet. A failed read keeps the last answer. */
+function readTeammateChats(client: RpcClient, hostKey: string, bot: PhoneBot): void {
+  if (bot.shareViewer || !bot.shares?.some((share) => share.kind === 'account')) {
+    return
+  }
+  void botOwnChatsRead.request(client, { botIds: [bot.id] }).then(
+    (reply) => {
+      const read = readHostMethodReply(reply, botOwnChatsRead.interpret)
+      if (read.kind === 'answered') {
+        publishOneBotOthersWork(hostKey, bot.id, read.value.othersWork?.[bot.id])
+      }
+    },
+    () => {}
+  )
 }
 
 function errorText(error: unknown): string {

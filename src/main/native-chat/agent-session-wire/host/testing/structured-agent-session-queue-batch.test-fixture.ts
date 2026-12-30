@@ -36,7 +36,8 @@ export async function openBatchTurn(
 export function batchRequest(
   current: QueuedMessageTestRig,
   batch: AgentSessionQueueBatch,
-  id = hostTestOperationId()
+  id = hostTestOperationId(),
+  isOwnerPhone?: (deviceId: string) => boolean
 ) {
   const expectedRuntimeFence = current.store.getConversation(SESSION)!.currentFence
   const envelope = {
@@ -44,5 +45,6 @@ export function batchRequest(
     expectedRuntimeFence
   }
   const params = QueuedMessagesSendAllParams.parse({ envelope, batch })
-  return () => current.host.queued.queuedMessagesSendAll(QUEUED_RIG_CALLER, params)
+  return () =>
+    current.host.queued.queuedMessagesSendAll(QUEUED_RIG_CALLER, { ...params, isOwnerPhone })
 }

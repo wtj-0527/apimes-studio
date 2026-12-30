@@ -8802,7 +8802,6 @@
         "needsYou": "Yalnızca sizi bekleyenler",
         "label": "Öğeleri filtrele",
         "clear": "Filtreyi temizle",
-        "owner": "Sahip",
         "clearOne": "Filtreleri temizle"
       },
       "tab": "Öğeler",
@@ -10148,7 +10147,8 @@
       "unreachable": "Bağlayıcı hizmetine ulaşılamıyor. Bilgisayar yeniden denemeyi sürdürüyor."
     },
     "teamShare": {
-      "teammate": "Ekip arkadaşı"
+      "teammate": "Ekip arkadaşı",
+      "owner": "Sahip"
     }
   },
   "sidebar": {

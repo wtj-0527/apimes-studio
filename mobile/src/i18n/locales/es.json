@@ -8698,7 +8698,6 @@
         "label": "Filtrar elementos",
         "clear": "Borrar filtro",
         "clearAll": "Borrar filtros",
-        "owner": "Propietario",
         "clearOne": "Borrar filtros"
       },
       "tab": "Elementos",
@@ -10632,7 +10631,8 @@
       "unreachable": "No se puede conectar con el servicio de conectores; el equipo sigue reintentando."
     },
     "teamShare": {
-      "teammate": "Compañero"
+      "teammate": "Compañero",
+      "owner": "Propietario"
     }
   },
   "hostMutation": {

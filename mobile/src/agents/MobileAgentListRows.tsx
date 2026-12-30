@@ -9,6 +9,8 @@ import { AgentSpinner } from './presentation/AgentSpinner'
 import { agentRowSwipeActions, type AgentListRowHandlers } from './agent-row-swipe-actions'
 import { agentRowGlyph } from './agent-row-glyph'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
+import { MobileSharedChatMark } from '../bots/sharing/MobileSharedChatMark'
+import { useTeammateChatLabel } from '../bots/sharing/use-teammate-chat-label'
 import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
 import { mobileBotAvatarSource } from '../bots/host-bot-row-facts'
 import { hostBotsKey } from '../bots/core/host-bots-read'
@@ -136,6 +138,8 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
   const { agent } = row.entry
   const desktop = useHostDisplay(props.host).title
   const { title } = row
+  const botHostKey = hostBotsKey(row.hostId, row.entry.executionHost?.id)
+  const shared = useTeammateChatLabel(botHostKey, row.entry.bot, agent.paneKey)
   const group = row.stale ? null : agentStatusGroup(row.dotState)
   const preview = agentListPreview(agent, group, title)
   const needsYou = group === 'needs-you'
@@ -192,7 +196,8 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
   const lines = props.simple
     ? simpleSessionLines(row, props.footer, computer, props.feedLead)
     : null
-  const lone = !!lines && props.workersOpen === undefined && !lines.detail && !lines.place
+  const lone =
+    !!lines && !shared && props.workersOpen === undefined && !lines.detail && !lines.place
   return (
     <SwipeRowActions {...agentRowSwipeActions(row, props.handlers, colors, t)}>
       {(guardPress) => {
@@ -226,6 +231,7 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
                 onToggleWorkers={guardPress(() => props.onToggleWorkers(workersKey(row)))}
                 computer={computer}
                 feedLead={props.feedLead}
+                shared={shared}
               />
             ) : (
               <View style={[styles.text, row.stale && homeListStyles.rowDisabled]}>
@@ -259,15 +265,13 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
                 <View style={styles.footer}>
                   {row.entry.bot && props.footer === 'workspace' ? (
                     <MobileBotAvatar
-                      avatar={mobileBotAvatarSource(
-                        row.entry.bot,
-                        hostBotsKey(row.hostId, row.entry.executionHost?.id)
-                      )}
+                      avatar={mobileBotAvatarSource(row.entry.bot, botHostKey)}
                       size={13}
                     />
                   ) : agent.agentType ? (
                     <MobileAgentIcon agentId={agent.agentType} size={13} />
                   ) : null}
+                  {shared ? <MobileSharedChatMark label={shared} style={styles.shared} /> : null}
                   <Text style={styles.place} numberOfLines={1}>
                     {place}
                   </Text>
@@ -309,6 +313,7 @@ export const MobileAgentListRow = memo(function MobileAgentListRow(props: {
             spokenLabel={(age) =>
               [
                 row.forked ? mobileForkAccessibleName(title, t) : title,
+                shared,
                 unread ? t('agents.list.unread', 'Unread') : null,
                 spokenState || null,
                 preview || null,
@@ -369,6 +374,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   stateFailed: { color: colors.statusRed, fontWeight: '600' },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
   place: { ...type.meta, flexShrink: 1, minWidth: 0, color: colors.textMuted },
+  shared: { flexShrink: 0, maxWidth: '55%' },
   trailing: {
     flexDirection: 'row',
     alignItems: 'center',

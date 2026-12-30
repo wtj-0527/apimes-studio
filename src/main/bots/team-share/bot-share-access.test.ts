@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import nacl from 'tweetnacl'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Bot } from '../../../shared/bot-types'
 import { botHomeActsFor, botShareAskerOf } from '../../../shared/bots/chats/bot-home-of'
 import type { BotShare } from '../../../shared/bots/sharing/bot-team-shares'
@@ -15,6 +15,14 @@ import { typedByOf } from '../../runtime/rpc/callers/rpc-caller-typed-by'
 import { ownerActor } from '../../runtime/rpc/methods/bots/items/owner-person'
 import { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { botShareAsker } from './bot-share-chats'
+import { botShareScopedView } from './bot-share-scoped-view'
+import { installOrcaServerSignIn } from '../../orca-profiles/orca-server-sign-in-slot'
+import { botChatPeople } from '#shared/bots/chats/bot-chat-people'
+import { shownOwnerName, shownTeammateName } from '#shared/bots/sharing/shared-person-name'
+import {
+  otherPersonTypistWords,
+  personTypistOf
+} from '#shared/agent-session/journal/agent-journal-typed-by'
 import { botShareListedBots, removeBotShare, type BotShareDevices } from './bot-share-access'
 
 const alice: BotShare = {
@@ -60,6 +68,51 @@ describe('teammate access from the share list', () => {
       shareViewer: { ownerHomeSessionId: 'owner-home' }
     })
     expect(JSON.stringify(listed)).not.toMatch(/secret|U-OWNER|permissionMode|owner@example\.com/)
+  })
+
+  it('never shows anyone’s email as their name, to a teammate or to the owner', () => {
+    const joined = { ...alice, name: undefined, acceptedAt: 2 }
+    const named = { ...alice, shareId: 's-2', accountId: 'acct-dana', name: 'Dana', acceptedAt: 2 }
+    const shared = makeTestBot({ id: 'bot-1', shares: [joined, named] })
+    const scope = { kind: 'bot-share' as const, botId: 'bot-1', accountId: 'acct-dana' }
+    const runtime = { bots: { list: () => [shared] } }
+    onTestFinished(() => installOrcaServerSignIn(null))
+    const listed = (account: { displayName: string | null; email: string }) => {
+      installOrcaServerSignIn(
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the owner's name reads only status().
+        {
+          status: () => ({ state: 'signed-in', userId: 'acct-owner', ...account }),
+          dispose: () => {}
+        } as never
+      )
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the view reads only the runtime's bot list.
+      const view = botShareScopedView({ callerScope: scope, runtime } as never)
+      return view!['bots.list']([shared])[0]!.shareViewer!
+    }
+    const unnamed = listed({ displayName: null, email: 'jin@example.com' })
+    expect(unnamed.ownerName).toBeNull()
+    expect(unnamed.teammates.map((person) => person.name)).toEqual(['', 'Dana'])
+    expect(
+      listed({ displayName: 'jin@example.com', email: 'jin@example.com' }).ownerName
+    ).toBeNull()
+    expect(listed({ displayName: 'Jin', email: 'jin@example.com' }).ownerName).toBe('Jin')
+    // The owner's own lists name the same people.
+    expect(botChatPeople(shared).map((person) => person.name)).toEqual(['Teammate', 'Dana'])
+
+    // What an older host or cloud still sends reads in the viewer's language.
+    const t = (key: string) => key
+    expect(shownOwnerName('jin@example.com', t)).toBe('bots.teamShare.owner')
+    expect(shownOwnerName('Owner', t)).toBe('bots.teamShare.owner')
+    expect(shownOwnerName('Jin', t)).toBe('Jin')
+    expect(shownTeammateName('alice@example.com', t)).toBe('bots.teamShare.teammate')
+    const typist = personTypistOf({
+      by: 'device',
+      deviceId: 'd',
+      account: 'alice@example.com',
+      accountId: 'acct-alice',
+      own: false
+    })
+    expect(otherPersonTypistWords(typist!, t).name).toBe('bots.teamShare.teammate')
   })
 
   it('ends a removed account’s devices on that bot, and no one’s for a removed invite', async () => {
@@ -230,6 +283,14 @@ describe('teammate access from the share list', () => {
           pairedDeviceAccount: (deviceId, claim) => server.pairedDeviceTypist(deviceId, claim)
         }
       })
+      // Their connection's claim names their computer alone, never who they are.
+      expect(
+        server.pairedDeviceTypist(device.deviceId, {
+          id: 'acct-owner',
+          name: 'Owner',
+          computer: ' Carol’s\n\u202eMac '
+        })
+      ).toEqual({ id: 'acct-carol', name: 'Teammate', computer: 'Carol’sMac' })
       const posted: unknown[] = []
       const res = await postSlackMirrorMessage(
         {

@@ -15,6 +15,7 @@ import {
   useSharedBotHosts
 } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import type { NativeChatDeliveryNotice } from '../../../messages/rows/NativeChatMessageRow'
+import { shownOwnerName } from '#shared/bots/sharing/shared-person-name'
 
 export type SharedBotHeldMessages = {
   /** Drawn after the chat's rows; the host's own row replaces each once it records it. */
@@ -96,7 +97,7 @@ export function useSharedBotHeldMessages(
       {
         waiting: (owner) =>
           t('components.native-chat.sharedHeld.waiting', 'Waiting for {{owner}}’s computer', {
-            owner
+            owner: shownOwnerName(owner, t)
           }),
         notSent: t('components.native-chat.sharedHeld.notSent', 'Not sent')
       },

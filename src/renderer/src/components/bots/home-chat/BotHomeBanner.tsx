@@ -3,6 +3,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotOnHost } from '@/lib/bot-hosts'
+import { SharedChatMark } from '../sharing/BotShareMark'
 import { BotAvatar } from '../avatars/BotAvatar'
 import './bot-home-banner.css'
 
@@ -13,7 +14,7 @@ function openBotActivityPanel(): void {
   setRightSidebarOpen(true)
 }
 
-/** `note`, muted after the name: whose agent it is (a teammate's) or whose Home (the owner on a
+/** `note`, muted after the name: whose agent it is (a teammate's) or whose chat (the owner on a
  *  teammate's). A shared agent has no Activity panel here, so its pill opens nothing. */
 export function BotHomeBanner({
   bot,
@@ -29,11 +30,7 @@ export function BotHomeBanner({
     <>
       <BotAvatar bot={bot} className="rounded-full text-3xs" />
       <span data-bot-home-banner-name="">{bot.name}</span>
-      {note ? (
-        <span data-bot-home-banner-note="" className="shrink-0 font-normal text-muted-foreground">
-          {note}
-        </span>
-      ) : null}
+      {note ? <SharedChatMark label={note} className="shrink" /> : null}
     </>
   )
   if (!opensPage) {

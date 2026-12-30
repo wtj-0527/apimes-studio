@@ -34,6 +34,8 @@ export type MobileSessionTabSummary = {
   agentId: string | null
   /** The bot's avatar when this tab is its Home chat, which has no close; replaces `agentId` in the tab mark. */
   botAvatar?: MobileBotAvatarSource
+  /** "<Name>’s chat" on a teammate's chat with the bot. */
+  shared?: string
   dotState: AgentDotState | undefined
   group: MobileSessionTabGroup
   /** The desktop Agents list holds this tab's agent unread; hosts with no verdict never set it. */

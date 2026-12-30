@@ -3,6 +3,7 @@
 import { memo } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight } from '../../components/icons/app-icons'
+import { MobileSharedChatMark } from '../sharing/MobileSharedChatMark'
 import { pressFoldableRow } from '../../../../src/shared/bots/sidebar/bot-row-press'
 import {
   BOT_WORKSPACE_LINE_LOGO,
@@ -100,6 +101,14 @@ function ChatRowComponent({
       >
         {title}
       </Text>
+      {/* A teammate's Home is titled with their name already. */}
+      {chat.sharedWith && !chat.homeOf ? (
+        <MobileSharedChatMark
+          icon={false}
+          label={t('bots.chats.personChat', '{{name}}’s chat', { name: chat.sharedWith })}
+          style={styles.shared}
+        />
+      ) : null}
     </>
   )
   return (
@@ -331,6 +340,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   slot: { width: 16, height: 16, alignItems: 'center', justifyContent: 'center' },
   // The bot row's title, read or not; unread is the weight alone.
   title: { ...type.rowTitle, flex: 1, minWidth: 0, fontWeight: '500', color: colors.textPrimary },
+  shared: { maxWidth: '45%' },
   unread: { fontWeight: '600' },
   // Under a paused bot: greyer at full opacity.
   titleDimmed: { color: colors.textSecondary },

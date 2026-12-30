@@ -27,6 +27,7 @@ import { addBotTeamShare, resendBotTeamShare } from './bot-team-share-rpc'
 import { stagedName } from './BotTeamShareStagedChip'
 import { GiveAccessFacts, GiveAccessTile, giveAccessWords } from './give-access-confirm'
 import { useRemoveTeammateAccess, type TeammateAccessRemoval } from './use-remove-teammate-access'
+import { shownOwnerName } from '#shared/bots/sharing/shared-person-name'
 
 export type BotTeamShareList = {
   /** The account the agent's host is signed in as; null while it isn't. */
@@ -78,7 +79,7 @@ export function useBotTeamShareList(
   const removal = useRemoveTeammateAccess(bot)
   const owner =
     account?.state === 'signed-in' && account.email
-      ? { name: botAccountDisplayName(account) ?? account.email, email: account.email }
+      ? { name: shownOwnerName(botAccountDisplayName(account), t), email: account.email }
       : null
   const failed = (error: unknown) => toast.error(botErrorMessage(error))
   const access = useConnectorAccess(bot.hostId)
@@ -159,7 +160,7 @@ export function useBotTeamShareList(
     }
     return saved
   }
-  const people = teamSharePeople(bot.shares)
+  const people = teamSharePeople(bot.shares, t)
   return {
     owner,
     people,

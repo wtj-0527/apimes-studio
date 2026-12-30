@@ -30,6 +30,7 @@ import type { ConnectorResult } from './connector-cloud-request'
 import { ITEM_LINKS_FEATURE } from '../../../cloud/packages/connector-contract/src/item-links'
 import type { ConnectorMachine, ConnectorTransport } from './connector-machine'
 import { jsonBytes } from './connector-snapshot'
+import { BOT_OWNER_FALLBACK_NAME } from '#shared/bots/chats/bot-home-of'
 
 // turnCancel: a cancel naming a turn is refused once that turn is no longer current. trigger: trigger
 // deliveries start bot automations. webhook: so do hooks' calls, which this machine fetches and runs.
@@ -174,9 +175,9 @@ export async function sayConnectorHello(
 }
 
 // The signed-in account's name, which teammates see the bots it shares by; an older cloud drops it.
+// One without a name says so plainly: left out, the cloud would pick another name for it.
 function ownerName(machine: ConnectorMachine): { ownerName?: string } {
-  const name = machine.ownerName?.()
-  return name ? { ownerName: name } : {}
+  return machine.ownerName ? { ownerName: machine.ownerName() || BOT_OWNER_FALLBACK_NAME } : {}
 }
 
 /**
