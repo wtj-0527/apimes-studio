@@ -210,7 +210,6 @@ describe('a try the user asks for', () => {
     await vi.waitFor(() => expect(reads.length).toBe(before + 2))
     now += 1_000
     const second = service.retryNow(environmentId)
-    await new Promise((resolve) => setTimeout(resolve, 5))
     answered.resolve()
     expect(await Promise.all([first, second])).toEqual([
       { outcome: 'waiting' },
