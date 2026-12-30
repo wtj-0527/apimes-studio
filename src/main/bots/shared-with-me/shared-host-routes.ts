@@ -7,7 +7,11 @@ import {
   hasP2pDiagnosticsPort,
   loadP2pDiagnosticsPort
 } from '../../apimes/p2p/p2p-diagnostics-port'
-import { traceShareDirectOffered, traceShareDirectTry } from '../sharing/share-pairing-trace'
+import {
+  traceShareDirectLeft,
+  traceShareDirectOffered,
+  traceShareDirectTry
+} from '../sharing/share-pairing-trace'
 
 const places = new DirectPlaces(4)
 const routes = new Map<string, DesktopRoute>()
@@ -26,15 +30,39 @@ export function onSharedHostRoute(listener: (environmentId: string) => void): ()
 const FIRST_ROUTE_MS = 8_000
 const firstRoutes = new Map<string, { settled: Promise<void>; settle: () => void }>()
 
-/** Settles once the host's current link is on a direct route, or its first try at one is over. */
-export async function sharedHostFirstRoute(environmentId: string): Promise<void> {
-  const first = firstRoutes.get(environmentId)
-  if (!first) {
-    return
+// Past the 20 seconds a try waits for the relay, and the moment it takes to move.
+const RELAY_WAIT_MS = 25_000
+const relayWaits = new Map<string, { over: Promise<void>; end: () => void }>()
+
+function waitForRelay(environmentId: string): void {
+  relayWaits.get(environmentId)?.end()
+  const { promise, resolve } = Promise.withResolvers<void>()
+  const wait = {
+    over: promise,
+    end: () => {
+      clearTimeout(timer)
+      if (relayWaits.get(environmentId) === wait) {
+        relayWaits.delete(environmentId)
+      }
+      resolve()
+    }
   }
-  const timer = setTimeout(first.settle, FIRST_ROUTE_MS)
-  await first.settled
-  clearTimeout(timer)
+  const timer = setTimeout(wait.end, RELAY_WAIT_MS)
+  relayWaits.set(environmentId, wait)
+}
+
+/**
+ * Settles when a long list may go to the host: its link is on a direct route or its first try at one is
+ * over, and no try waits for the relay to catch up, which the list would hold up.
+ */
+export async function sharedHostListTurn(environmentId: string): Promise<void> {
+  const first = firstRoutes.get(environmentId)
+  if (first) {
+    const timer = setTimeout(first.settle, FIRST_ROUTE_MS)
+    await first.settled
+    clearTimeout(timer)
+  }
+  await relayWaits.get(environmentId)?.over
 }
 
 /** Reaches a shared agent's host without the relay where this computer has WebRTC. */
@@ -57,13 +85,17 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
       desktopLinks.peerSwitched.add(listener)
       return () => void desktopLinks.peerSwitched.delete(listener)
     },
+    onRelayWait: () => waitForRelay(environmentId),
+    onLeft: (reason, heldMs) => traceShareDirectLeft(share, reason, heldMs),
     onDialed: () => {
+      relayWaits.get(environmentId)?.end()
       firstRoutes.get(environmentId)?.settle()
       const { promise, resolve } = Promise.withResolvers<void>()
       firstRoutes.set(environmentId, { settled: promise, settle: resolve })
     },
     onOffered: (offered) => traceShareDirectOffered(share, offered),
     onTried: (tried) => {
+      relayWaits.get(environmentId)?.end()
       firstRoutes.get(environmentId)?.settle()
       traceShareDirectTry(share, tried)
     },

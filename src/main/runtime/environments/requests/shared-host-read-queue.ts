@@ -2,12 +2,12 @@ import type { RuntimeRpcResponse } from '#shared/remote-runtime/rpc/runtime-rpc-
 import { sharedHostKey } from '#shared/remote-runtime/pairing/shared-host-keys'
 import { RuntimeRpcCallQueuePool } from '#shared/remote-runtime/rpc/runtime-rpc-call-queue'
 import { isLargeListRuntimeMethod } from '#shared/remote-runtime/rpc/runtime-rpc-read-lanes'
-import { sharedHostFirstRoute } from '../../../bots/shared-with-me/shared-host-routes'
+import { sharedHostListTurn } from '../../../bots/shared-with-me/shared-host-routes'
 
 // One long list at a time for each shared agent's host, so the rest of its link stays free.
 const lists = new RuntimeRpcCallQueuePool(1)
 
-/** A shared agent's long list, once its link's first route is known; null for every other call. */
+/** A shared agent's long list, once its turn on the link comes; null for every other call. */
 export function enqueueSharedHostList<T>(
   environmentId: string,
   method: string,
@@ -21,7 +21,7 @@ export function enqueueSharedHostList<T>(
     environmentId,
     method,
     async () => {
-      await sharedHostFirstRoute(environmentId)
+      await sharedHostListTurn(environmentId)
       return run()
     },
     0,

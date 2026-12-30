@@ -68,6 +68,12 @@ export function NetworkContent({
     ...devices.map(statusOf),
     ...(sharedAgents ?? []).map((agent) => agent.route)
   ])
+  // These two switches are for this account's computers alone; a share goes on using the route.
+  const sharesStillUse = (route: DesktopRoute, allowed: DesktopPreferences) =>
+    outgoing &&
+    sharesAgents &&
+    !allowed[route] &&
+    (route === 'relay' || (route === 'direct' && allowed.peer))
   // Between two accounts only the P2P switch does anything: it finds the LAN by itself, and Relay stays on.
   const fixedState = (route: DesktopRoute, peerAllowed: boolean) =>
     route === 'relay'
@@ -188,6 +194,11 @@ export function NetworkContent({
                   </span>
                 )}
               </div>
+              {sharesStillUse(route, preferences) ? (
+                <p className="px-2 pb-1 text-xs text-muted-foreground">
+                  {t('computers.sharesStillUse', 'Shared bots can still use this route.')}
+                </p>
+              ) : null}
               {route === 'peer' && expanded ? (
                 <SpeedPanel devices={devices.filter(canMeasure)} preferences={preferences} />
               ) : null}

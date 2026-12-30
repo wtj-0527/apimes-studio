@@ -36988,6 +36988,7 @@
     "current": "Current path",
     "alwaysOn": "Always on",
     "withPeer": "On with P2P",
+    "sharesStillUse": "Shared bots can still use this route.",
     "inUse": "In use",
     "allowed": "Allowed routes",
     "speedTitle": "Transfer speed between computers",

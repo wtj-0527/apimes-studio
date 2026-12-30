@@ -46,6 +46,13 @@ export function traceShareDirectTry(shareId: string, tried: ShareDirectTry): voi
   }).end()
 }
 
+/** Messages went back from a direct route to the relay, or the link ended: why, and how long it held. */
+export function traceShareDirectLeft(shareId: string, reason: string, heldMs: number): void {
+  startSpan('share.direct', {
+    attributes: { share: shareId.slice(0, 8), step: 'left', code: codeOnly(reason), heldMs }
+  }).end()
+}
+
 /** The owner's computer began or stopped letting this device go direct. */
 export function traceShareDirectOffered(shareId: string, offered: boolean): void {
   startSpan('share.direct', {

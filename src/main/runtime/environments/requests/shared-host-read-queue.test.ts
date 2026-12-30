@@ -79,6 +79,42 @@ it('sends a message first, then long lists one at a time once the first route is
   void enqueueSharedHostList(HOST, 'bots.activity', send('bots.activity'))
   await vi.advanceTimersByTimeAsync(8_000)
   expect(sent.at(-1)).toBe('bots.activity')
+  done.at(-1)!()
+})
+
+it('keeps long lists off the relay while a try waits for it, never what the user does, and not for long', async () => {
+  const direct = sharedHostDirect(HOST)!
+  const sent: string[] = []
+  const send = (method: string) => async () => {
+    sent.push(method)
+    return answer
+  }
+  const list = (method: string) => void enqueueSharedHostList(HOST, method, send(method))
+  direct.onRelayWait!()
+  list('bots.activity')
+  const acts = [
+    'agentSession.send',
+    'agentSession.cancel',
+    'agentSession.create',
+    'bots.chats.open'
+  ]
+  for (const method of acts) {
+    expect(enqueueSharedHostList(HOST, method, send(method))).toBeNull()
+    void enqueueRuntimeCall(HOST, method, send(method))
+  }
+  await vi.advanceTimersByTimeAsync(20_000)
+  expect(sent).toEqual(acts)
+  direct.onTried!({ stage: 'relay_wait', error: new Error('relay_busy'), durationMs: 1 })
+  await vi.advanceTimersByTimeAsync(0)
+  expect(sent.at(-1)).toBe('bots.activity')
+
+  // One that never says it ended.
+  direct.onRelayWait!()
+  list('worktree.lineageList')
+  await vi.advanceTimersByTimeAsync(24_000)
+  expect(sent.at(-1)).toBe('bots.activity')
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(sent.at(-1)).toBe('worktree.lineageList')
 })
 
 it('joins a read still waiting its turn, and never one already sent', async () => {
