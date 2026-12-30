@@ -13,7 +13,7 @@ import {
   MAX_PROMPT_BYTES,
   SendBodyStructure
 } from '../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-message-params'
-import { BOT_OWNER_FALLBACK_NAME } from '#shared/bots/chats/bot-home-of'
+import { sanitizeDeviceLabel } from '#shared/remote-runtime/pairing/device-key-proof'
 import type { QueuedMessageRow } from './queued-message-table'
 import {
   QUEUE_BATCH_BLOCK_COPY,
@@ -31,9 +31,7 @@ export function combinedQueueBody(
   /** Phones paired at this computer itself: their stamp alone can't say they are the owner's. */
   ownerPhones: readonly string[] = []
 ): AgentJournalMessageItem {
-  const typists = cards.map(({ body }) => cardTypist(body.typedBy, ownerPhones))
-  // The owner is named only beside someone else's words.
-  const mixed = cards.some(({ body }, i) => body.typedBy?.by === 'device' && typists[i] !== OWNER)
+  const senders = senderMarks(cards.map(({ body }) => cardSender(body.typedBy, ownerPhones)))
   const blocks: AgentJournalMessageItem['blocks'] = []
   const skills: NonNullable<AgentJournalMessageItem['skills']> = []
   let remaining = MAX_PROMPT_BYTES - 2 // Array brackets
@@ -62,9 +60,9 @@ export function combinedQueueBody(
     }
   }
   for (const [index, { body }] of cards.entries()) {
-    const typist = typists[index] === OWNER && !mixed ? undefined : typists[index]
+    const sender = senders[index]
     appendText(
-      `${index ? '\n\n---\n\n' : ''}Queued ${index + 1}${typist ? ` (from ${typist})` : ''}\n\n`
+      `${index ? '\n\n---\n\n' : ''}Queued ${index + 1}${sender ? ` (from ${sender})` : ''}\n\n`
     )
     let adjacentText = false
     for (const block of body.blocks) {
@@ -101,13 +99,13 @@ export function combinedQueueBody(
   return { ...parsed.data, ...(typedBy ? { typedBy } : {}) }
 }
 
-const OWNER = BOT_OWNER_FALLBACK_NAME
+type CardSender = 'owner' | { accountId: string; name: string }
 
-/** Whose words a card is, for its part of the batch; undefined when no one can say. */
-function cardTypist(
+/** Whose words a card is, by account and never by name; undefined when no one can say. */
+function cardSender(
   typedBy: AgentJournalMessageItem['typedBy'],
   ownerPhones: readonly string[]
-): string | undefined {
+): CardSender | undefined {
   if (
     typedBy?.by === 'host' ||
     (typedBy?.by === 'device' &&
@@ -116,9 +114,35 @@ function cardTypist(
           typedBy.accountId === undefined &&
           ownerPhones.includes(typedBy.deviceId))))
   ) {
-    return OWNER
+    return 'owner'
   }
-  return typistOtherThanViewer(personTypistOf(typedBy), undefined)?.name.replace(/[\r\n]+/g, ' ')
+  return typistOtherThanViewer(personTypistOf(typedBy), undefined)
+}
+
+/** Each part's sender as the agent reads it. A teammate's name is always quoted behind the word
+ *  "teammate", so none they pick reads as the owner. The owner is marked only beside a teammate. */
+function senderMarks(senders: readonly (CardSender | undefined)[]): (string | undefined)[] {
+  const beside = senders.some((sender) => typeof sender === 'object')
+  const accountsOfName = new Map<string, string[]>()
+  return senders.map((sender) => {
+    if (typeof sender !== 'object') {
+      return sender && beside ? 'the owner' : undefined
+    }
+    const name = quotableName(sender.name)
+    const accounts = accountsOfName.get(name) ?? []
+    accountsOfName.set(name, accounts)
+    if (!accounts.includes(sender.accountId)) {
+      accounts.push(sender.accountId)
+    }
+    const nth = accounts.indexOf(sender.accountId) + 1
+    return `teammate${name ? ` "${name}"` : ''}${nth > 1 ? ` #${nth}` : ''}`
+  })
+}
+
+/** A name on one line that can't close its quotes or the heading's parenthesis; apostrophes stay. */
+function quotableName(name: string): string {
+  const plain = name.replace(/(?![‘’])["＂\p{Ps}\p{Pe}\p{Pi}\p{Pf}]/gu, '').replace(/\s+/g, ' ')
+  return sanitizeDeviceLabel(plain, '')
 }
 
 function combinedTypedBy(
