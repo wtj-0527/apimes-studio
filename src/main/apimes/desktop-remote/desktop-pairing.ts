@@ -8,7 +8,8 @@ import { randomUUID } from 'node:crypto'
 import type {
   DesktopCommand,
   DesktopView,
-  DesktopPairing
+  DesktopPairing,
+  ProbeResult
 } from '../../../shared/apimes/desktop-remote'
 
 export const errors = new Set([
@@ -48,6 +49,23 @@ export class DesktopService extends DesktopInvitations {
   protected override invalidate() {
     this.grants.invalidate()
     super.invalidate()
+  }
+  private async measure({
+    id,
+    route,
+    token
+  }: Extract<DesktopCommand, { action: 'measure' }>): Promise<ProbeResult> {
+    const own = this.controls.get(id)
+    if (own) {
+      return own.grant.environmentId && this.preferences[route]
+        ? this.measurement.run(own, route, token)
+        : 'failed'
+    }
+    // A shared agent's host always keeps its relay link, whatever this account's computers may use.
+    const stoppedBy = route === 'peer' ? route : null
+    return stoppedBy && !this.preferences[stoppedBy]
+      ? 'failed'
+      : this.measurement.run(desktopLinks.sharedHost?.(id), route, token, stoppedBy)
   }
   async command(cmd: DesktopCommand): Promise<DesktopView> {
     const api = this.api,
@@ -150,18 +168,7 @@ export class DesktopService extends DesktopInvitations {
       return result
     }
     if (cmd.action === 'measure') {
-      const own = this.controls.get(cmd.id)
-      const link = own?.grant.environmentId
-        ? own
-        : own
-          ? undefined
-          : desktopLinks.sharedHost?.(cmd.id)
-      // A shared agent's host always keeps its relay link, whatever this account's computers may use.
-      const allowed = this.preferences[cmd.route] || (cmd.route === 'relay' && link !== own)
-      if (!link || !allowed) {
-        return { ...result, probe: 'failed' }
-      }
-      result.probe = await this.measurement.run(link, cmd.route, cmd.token)
+      result.probe = await this.measure(cmd)
       return result
     }
     if (cmd.action === 'finishFirst') {

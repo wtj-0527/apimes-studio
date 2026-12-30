@@ -17,9 +17,15 @@ export function serveProbe(
   signal: AbortSignal,
   congested: () => boolean,
   answer: ProbeAnswer,
-  { filler = 'x'.repeat(chunk), peerReads = Infinity } = {}
+  {
+    filler = 'x'.repeat(chunk),
+    reads = Infinity,
+    pings = Infinity,
+    /** An answered channel closed, so nothing of its test is left. */
+    ended = () => {}
+  } = {}
 ) {
-  let reads = 0
+  const left = { read: reads, ping: pings }
   let peer: PeerSocket | undefined
   let timer: NodeJS.Timeout | undefined
   const close = () => {
@@ -54,6 +60,7 @@ export function serveProbe(
       return
     }
     timer = setTimeout(close, 25000)
+    let answered = false
     void answer(msg.offer, (s) => {
       if (signal.aborted) {
         throw new Error('closed')
@@ -63,24 +70,34 @@ export function serveProbe(
         if (peer === s) {
           clearTimeout(timer)
           peer = undefined
+          if (answered) {
+            ended()
+          }
         }
       }
       s.onmessage = ({ data }) => {
         if (data === 'ping' || data === 'read') {
-          if (++reads > peerReads) {
+          if (--left[data] < 0) {
             return s.close()
           }
           s.send(data === 'ping' ? 'x' : 'x'.repeat(chunk))
         }
       }
     })
-      .then(send)
+      .then((value) => {
+        send(value)
+        answered = true
+        if (!peer) {
+          ended()
+        }
+      })
       .catch(() => send(''))
   }
 }
 
 export function probeClient(
-  send: Send,
+  /** `last`: the word that a test is over, which must not wait for a quieter link. */
+  send: (message: string, last?: boolean) => void,
   dial: ProbeDial,
   /** `counted`: the host limits this end's tests, so it is told when each one is over. */
   { relayLength = chunk, counted = false } = {}
@@ -107,8 +124,8 @@ export function probeClient(
           pending.push({ resolve, reject })
           write()
         })
-      const signalPeer = (params: object) =>
-        send(JSON.stringify({ method: 'probe', id, ...params }))
+      const signalPeer = (params: object, last?: boolean) =>
+        send(JSON.stringify({ method: 'probe', id, ...params }), last)
       let busy = false
       const cancelled = new Promise<never>((_, reject) =>
         signal.addEventListener('abort', () => reject(new Error('cancelled')), { once: true })
@@ -171,7 +188,7 @@ export function probeClient(
         peer?.close()
         if (route === 'peer' || counted) {
           try {
-            signalPeer({ stop: true })
+            signalPeer({ stop: true }, true)
           } catch {
             // The peer closes independently and the host also has a lifetime limit.
           }

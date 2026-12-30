@@ -91,7 +91,10 @@ class ShareLink {
         },
         route: () => {},
         lost: () => {},
-        fail: () => ws.close(1011, 'Route failed')
+        fail: () => {
+          this.tests.end()
+          ws.close(1011, 'Route failed')
+        }
       }
     )
     this.tests = new ShareSpeedTests({

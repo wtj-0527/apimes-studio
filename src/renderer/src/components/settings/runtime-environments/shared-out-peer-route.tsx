@@ -5,9 +5,10 @@ import { useSharesOwnAgents } from './use-shared-agent-routes'
 
 /** The way back for a computer that only shares agents out: it has no network card to turn P2P on in. */
 export function SharedOutPeerRoute() {
-  const { preferences } = useDesktopAccess()
+  const { preferences, devices } = useDesktopAccess()
   const sharesOwn = useSharesOwnAgents()
-  if (!sharesOwn || !preferences || preferences.peer) {
+  const hasCard = devices?.some((device) => device.environmentId)
+  if (!sharesOwn || hasCard || !preferences || preferences.peer) {
     return null
   }
   return (

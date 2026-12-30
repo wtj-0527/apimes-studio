@@ -19,7 +19,8 @@ import {
 const places = new DirectPlaces(4)
 const routes = new Map<string, DesktopRoute>()
 const listeners = new Set<(environmentId: string) => void>()
-// Every link to a shared agent's host, by share; one whose host takes no speed tests has no probe.
+// Every link to a shared agent's host, by share; one whose host takes no speed tests has no probe, and
+// one that hasn't told yet is busy.
 const measured = new Map<string, MeasuredLink>()
 desktopLinks.sharedHost = (shareId) => measured.get(shareId)
 
@@ -85,6 +86,7 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
     return undefined
   }
   const share = shareIdOfSharedHostEnvironment(environmentId) ?? ''
+  let untold: MeasuredLink | undefined
   return {
     places,
     dial: dialShare,
@@ -95,22 +97,31 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
     },
     onRelayWait: () => waitForRelay(environmentId),
     onLeft: (reason, heldMs) => traceShareDirectLeft(share, reason, heldMs),
-    onTests: ({ signal, send }) => {
+    onTests: ({ signal, send }, supported) => {
       const probe = probeClient(send, (negotiate, ends) => dialShare(negotiate, ends, () => {}), {
         relayLength: SHARE_FILLER_LENGTH,
         counted: true
       })
-      const link = { live: () => !signal.aborted, signal, probe: probe.run }
+      const link = {
+        live: () => !signal.aborted,
+        signal,
+        probe: supported ? probe.run : undefined
+      }
       measured.set(share, link)
       signal.addEventListener('abort', () => {
         if (measured.get(share) === link) {
           measured.delete(share)
         }
       })
-      return probe.receive
+      return supported ? probe.receive : undefined
     },
     onDialed: () => {
-      measured.set(share, { live: () => true, signal: new AbortController().signal })
+      untold = {
+        live: () => true,
+        signal: new AbortController().signal,
+        probe: async () => 'busy'
+      }
+      measured.set(share, untold)
       relayWaits.get(environmentId)?.end()
       firstRoutes.get(environmentId)?.settle()
       const { promise, resolve } = Promise.withResolvers<void>()
@@ -126,7 +137,7 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
       if (route !== 'relay') {
         firstRoutes.get(environmentId)?.settle()
       }
-      if (!route && !measured.get(share)?.probe) {
+      if (!route && untold && measured.get(share) === untold) {
         measured.delete(share)
       }
       if (routes.get(environmentId) === route) {

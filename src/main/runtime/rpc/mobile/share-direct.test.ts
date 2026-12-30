@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { DesktopRoute } from '#shared/apimes/desktop-remote'
 import { DirectPlaces } from '#shared/apimes/link-path/direct-places'
+import { SharePath } from '#shared/apimes/link-path/share-path'
 import type { ShareDirectDial, ShareTestLink } from '#shared/apimes/link-path/share-path-client'
 import { SHARE_SCOPED } from '#shared/bots/sharing/bot-share-rpc-methods'
 import { desktopLinks } from '../../../apimes/desktop-remote/desktop-links'
@@ -54,9 +55,13 @@ async function until(done: () => boolean, step = 0, most = 5_000): Promise<numbe
   return performance.now() - from
 }
 
+// What was used up outlasts a test here, and each one's clock starts over.
+let hours = 0
+const restSpeedTests = () => vi.advanceTimersByTimeAsync((hours += 4) * 3_600_000)
+
 const ENVIRONMENT = 'shared-bot-speed'
 
-async function setUp(bots = ['bot', 'other'], places?: DirectPlaces, account = 'ann') {
+async function setUp(bots = ['bot', 'other'], places?: DirectPlaces) {
   const ran: string[] = []
   // Named as a call a teammate may make.
   const count = defineMethod({
@@ -72,7 +77,7 @@ async function setUp(bots = ['bot', 'other'], places?: DirectPlaces, account = '
   })
   const host = await startShareHostBehindCappedCell(cleanups, {
     bots,
-    accounts: [account],
+    accounts: ['ann'],
     capacity: 4,
     methods: [
       ...[...new Set([...EAGER_RPC_METHODS, ...PAIRING_METHODS])].filter(
@@ -101,6 +106,7 @@ async function setUp(bots = ['bot', 'other'], places?: DirectPlaces, account = '
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a share's connection only makes calls.
   vi.spyOn(host.runtime, 'getConnectorCloud').mockReturnValue({ call } as unknown as ConnectorCloud)
   const direct = directChannels()
+  const app = sharedHostDirect(ENVIRONMENT)!
   const routes = new Map<number, DesktopRoute | undefined>()
   const answers: string[] = []
   let tests: ShareTestLink | undefined
@@ -112,13 +118,17 @@ async function setUp(bots = ['bot', 'other'], places?: DirectPlaces, account = '
         ? {
             dial,
             places,
-            onRoute: (next) => routes.set(share, next),
-            onTests: (link) => {
-              tests = link
-              const receive = sharedHostDirect(ENVIRONMENT)!.onTests!(link)
+            onRoute: (next) => {
+              routes.set(share, next)
+              app.onRoute!(next)
+            },
+            onDialed: () => app.onDialed!(),
+            onTests: (link, supported) => {
+              tests = supported ? link : undefined
+              const receive = app.onTests!(link, supported)
               return (answer) => {
                 answers.push(answer)
-                receive(answer)
+                receive?.(answer)
               }
             }
           }
@@ -428,8 +438,8 @@ it('asks the cloud less often about a teammate that could never go direct', asyn
 })
 
 it('measures both routes for a teammate, a few times, and serves nothing but filler', async () => {
-  // What an account has used up outlasts a test here.
-  const t = await setUp(undefined, undefined, 'measuring')
+  await restSpeedTests()
+  const t = await setUp()
   const opened = await t.openDirect()
   const ran = t.ran.length
   const measurement = new DesktopMeasurement()
@@ -442,18 +452,8 @@ it('measures both routes for a teammate, a few times, and serves nothing but fil
   await until(() => t.direct.open() === 1)
   expect([t.route(), t.ran.length]).toEqual(['peer', ran])
 
-  // One test may take no more than its share, however often it asks.
-  t.answers.length = 0
-  for (let asked = 8; asked <= 80; asked += 8) {
-    for (let n = 0; n < 8; n++) {
-      t.tests()!.send(JSON.stringify({ id: 'greedy', large: true }))
-    }
-    await until(() => t.answers.length === asked)
-  }
-  expect(t.answers.filter((answer) => answer !== 'greedy:busy')).toHaveLength(64)
-
   // Six tests, then none until one is given back, on a new connection too.
-  for (let n = 0; n < 3; n++) {
+  for (let n = 0; n < 4; n++) {
     expect(await test('relay')).toEqual(measured)
   }
   expect(await test('relay')).toBe('busy')
@@ -465,6 +465,7 @@ it('measures both routes for a teammate, a few times, and serves nothing but fil
 })
 
 it('gives a teammate no channel for a speed test while direct routes are not permitted', async () => {
+  await restSpeedTests()
   const t = await setUp()
   t.cloud.direct = false
   await t.open()
@@ -475,11 +476,163 @@ it('gives a teammate no channel for a speed test while direct routes are not per
   expect([t.answers, t.direct.state.offers]).toEqual([['a:'], offers])
 })
 
-it('says the other computer needs an update when its host never took speed tests', async () => {
-  const direct = sharedHostDirect('shared-bot-old')!
-  direct.onDialed!()
+/** One `ask` at a time, until each is answered or the host stays silent. */
+async function askTests(t: SetUp, asks: object[]): Promise<string[]> {
+  const from = t.answers.length
+  for (const ask of asks) {
+    const before = t.answers.length
+    t.tests()!.send(JSON.stringify(ask))
+    for (let turn = 0; turn < 40 && t.answers.length === before; turn++) {
+      await realPause(1)
+    }
+  }
+  return t.answers.slice(from)
+}
+
+it('bounds everything one test can make the owner send, and what it says when it refuses', async () => {
+  await restSpeedTests()
+  const t = await setUp()
+  await t.open()
+  await until(() => t.tests() !== undefined)
+  const large = Array.from({ length: 66 }, () => ({ id: 'large', large: true }))
+  const small = Array.from({ length: 18 }, () => ({ id: 'small' }))
+  const sizes = (answers: string[]) =>
+    answers.map((answer) => answer.slice(answer.indexOf(':') + 1).length)
+  expect(sizes(await askTests(t, large)).filter((size) => size > 4)).toHaveLength(64)
+  expect(sizes(await askTests(t, small)).filter((size) => size === 1)).toHaveLength(16)
+  // One route a test, so never both allowances.
+  const both = await askTests(t, [{ id: 'both' }, { id: 'both', offer: 'offer 0' }])
+  expect(both).toEqual(['both:x', 'both:busy'])
+  await askTests(
+    t,
+    ['d', 'e', 'f'].map((id) => ({ id }))
+  )
+  const refused = Array.from({ length: 24 }, (_, n) => ({ id: `more-${n}` }))
+  expect((await askTests(t, refused)).length).toBeLessThanOrEqual(20)
+  // Not a name that grows when it is written down.
+  expect(await askTests(t, [{ id: '\u0001'.repeat(64) }])).toEqual([])
+})
+
+it('bounds what a test reads on its own channel', async () => {
+  await restSpeedTests()
+  const t = await setUp()
+  await t.open()
+  await until(() => t.tests() !== undefined)
+  const read = async (id: string, word: string) => {
+    let got = 0
+    const socket = await t.direct.dial(
+      async (offer) => {
+        await askTests(t, [{ id, offer }])
+        return ''
+      },
+      new AbortController().signal,
+      () => {}
+    )
+    socket.onmessage = () => void got++
+    for (let n = 0; n < 1_100 && socket.readyState === 1; n++) {
+      socket.send(word)
+      if (n % 64 === 0) {
+        await realPause(1)
+      }
+    }
+    await until(() => socket.readyState === 3)
+    return got
+  }
+  expect([await read('reads', 'read'), await read('pings', 'ping')]).toEqual([1024, 16])
+})
+
+/** Two of this account's links to one owner: `first` holds the one place, `next` says whether it is free. */
+async function twoTesters() {
+  await restSpeedTests()
+  const t = await setUp()
+  const holding = await t.open()
+  await until(() => t.tests() !== undefined)
+  const first = t.tests()!
+  await t.open(true, undefined, 1)
+  await until(() => t.tests() !== first)
+  const second = t.tests()!
+  const ask = async (link: ShareTestLink, request: object) => {
+    const from = t.answers.length
+    link.send(JSON.stringify(request))
+    await until(() => t.answers.length > from)
+    return t.answers.at(-1)
+  }
+  let tries = 0
+  return {
+    t,
+    holding,
+    ask: (request: object) => ask(first, request),
+    holdPeer: (id: string) =>
+      t.direct.dial(
+        async (offer) => (await ask(first, { id, offer })) ?? '',
+        new AbortController().signal,
+        () => {}
+      ),
+    next: async () => {
+      const id = `next-${++tries}`
+      const answer = await ask(second, { id })
+      second.send(JSON.stringify({ id, stop: true }))
+      await realPause(20)
+      return answer === `${id}:x`
+    }
+  }
+}
+
+it('frees the one place at once after a test that failed, closed or lost its link without a word', async () => {
+  const { t, holding, ask, holdPeer, next } = await twoTesters()
+  t.direct.state.refused = true
+  await ask({ id: 'refused', offer: 'offer 0' })
+  expect(await next()).toBe(true)
+  t.direct.state.refused = false
+
+  const socket = await holdPeer('closed')
+  expect(await next()).toBe(false)
+  socket.close()
+  await realPause(20)
+  expect(await next()).toBe(true)
+
+  await ask({ id: 'lost' })
+  expect(await next()).toBe(false)
+  holding.channel!.close()
+  await until(() => t.host.openLinks() === 1)
+  expect(await next()).toBe(true)
+})
+
+it('frees the one place when a test runs too long, and when direct routes are withdrawn', async () => {
+  const { t, ask, holdPeer, next } = await twoTesters()
+  await ask({ id: 'idle' })
+  await vi.advanceTimersByTimeAsync(24_000)
+  expect(await next()).toBe(false)
+  await vi.advanceTimersByTimeAsync(1_500)
+  expect(await next()).toBe(true)
+
+  const socket = await holdPeer('held')
+  t.cloud.direct = false
+  // Before the test's own time is up.
+  expect(await until(() => socket.readyState === 3, 200, 24_000)).toBeLessThan(24_000)
+  expect(await next()).toBe(true)
+})
+
+it('says the other computer needs an update only once its host surely takes no speed tests', async () => {
+  const control = SharePath.prototype.control
+  vi.spyOn(SharePath.prototype, 'control').mockImplementation(function (this: SharePath, message) {
+    return message.t === 'tests' ? true : control.call(this, message)
+  })
+  cleanups.push(() => void vi.restoreAllMocks())
+  const t = await setUp()
+  const opened = await t.open()
   const measurement = new DesktopMeasurement()
-  expect(await measurement.run(desktopLinks.sharedHost!('old'), 'relay', 'token')).toBe('upgrade')
-  direct.onRoute!(undefined)
-  expect(await measurement.run(desktopLinks.sharedHost!('old'), 'relay', 'token')).toBe('failed')
+  const test = () => measurement.run(desktopLinks.sharedHost!('speed'), 'relay', 'token')
+  expect(await test()).toBe('busy')
+  await opened.ask('google.status', { tag: 'x' })
+  await vi.advanceTimersByTimeAsync(6_000)
+  expect(await test()).toBe('upgrade')
+  opened.channel!.close()
+  expect(await test()).toBe('failed')
+})
+
+it('never asks for an update where one link carries every share', async () => {
+  const t = await setUp()
+  await t.open(false)
+  expect(desktopLinks.sharedHost!('speed')).toBeUndefined()
 })
