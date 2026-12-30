@@ -60,7 +60,7 @@ export function startHostRoutes(
     }
     const attempt = new AbortController()
     peer = attempt
-    void upgradePeer(client, host, attempt.signal).then(
+    void upgradePeer(client, host, attempt.signal, log).then(
       () => {
         retry = 0
       },

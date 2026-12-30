@@ -57,6 +57,7 @@ export async function answerPeer(
       watchChannel(run, 'session', attempt)
     }
     const answer: string = await run(`startPeer(${JSON.stringify(offer)})`)
+    attempt?.answered(offer, answer)
     if (receiveOffer) {
       const remote = await receiveOffer(answer)
       await run(`answerPeer(${JSON.stringify(remote)})`)

@@ -5,6 +5,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as z from 'zod'
 import { installedAppLabelSchema } from './document-open-fault'
+import { peerAttemptDetail } from './p2p/peer-attempt-log'
 import { documentOpenFaultLines } from './document-open-fault-log'
 import { appKey } from '../storage/app-storage-names'
 
@@ -169,8 +170,10 @@ export function clipboardReport(args: {
           entry.ts,
           code.data,
           route.catch('unknown').parse(entry.path),
-          Number.isInteger(entry.relayCloseCode) ? entry.relayCloseCode : ''
+          Number.isInteger(entry.relayCloseCode) ? entry.relayCloseCode : '',
+          code.data.startsWith('p2p-') ? peerAttemptDetail(entry.detail) : ''
         ]
+          .filter((part) => part !== '')
           .join(' ')
           .trim()
       )
