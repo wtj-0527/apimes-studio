@@ -13,7 +13,7 @@ type NativeChatTurnRow = Pick<NativeChatMessage, 'id' | 'role' | 'unsent'>
 
 export type NativeChatTurnMember = Pick<
   NativeChatMessage,
-  'id' | 'role' | 'blocks' | 'unsent' | 'journalPosition'
+  'id' | 'role' | 'blocks' | 'unsent' | 'journalPosition' | 'botItemNote'
 >
 
 /** Which rows can open a turn by themselves: in a conversation, its user rows. */

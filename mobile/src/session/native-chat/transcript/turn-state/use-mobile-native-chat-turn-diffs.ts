@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
+import { nativeChatTurnLastRows } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-action-cards'
 import { nativeChatTurnMembership } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-membership'
 import {
   nativeChatTurnDiffs,
@@ -9,7 +10,7 @@ import {
 
 type TurnDiffAggregation = {
   diffsByTurn: ReadonlyMap<string, NativeChatTurnDiff>
-  /** Each turn's last row, which its diff draws under. */
+  /** Each turn's last row, which its diff draws under, above cards that wait on the reader. */
   lastRows: ReadonlyMap<string, string>
 }
 
@@ -18,6 +19,7 @@ const NO_TURN_DIFFS: TurnDiffAggregation = { diffsByTurn: new Map(), lastRows: n
 /** Turn diffs by the row they draw under; `drawnDiffs` leaves out the unsettled turn's. */
 export function useMobileNativeChatTurnDiffs(
   rows: readonly NativeChatMessage[],
+  ordered: readonly NativeChatMessage[],
   structured: boolean,
   shown: boolean,
   turnKeys: readonly (string | undefined)[],
@@ -38,14 +40,12 @@ export function useMobileNativeChatTurnDiffs(
     const keys = structured ? turnKeys : nativeChatTurnMembership(rows, null).turnKeys
     const diffsByTurn = nativeChatTurnDiffs(rows, keys, undefined, partialTurnKey)
     const lastRows = new Map<string, string>()
-    rows.forEach((row, index) => {
-      const key = keys[index]
-      if (key !== undefined) {
-        lastRows.set(key, row.id)
-      }
-    })
+    // Folded questions draw nothing but still sit below the changes, so read the rows unfolded.
+    for (const [key, index] of nativeChatTurnLastRows(ordered, keys)) {
+      lastRows.set(key, rows[index]!.id)
+    }
     return { diffsByTurn, lastRows }
-  }, [shown, structured, partialTurnKey, rows, turnKeys])
+  }, [shown, structured, ordered, partialTurnKey, rows, turnKeys])
   // `isWorking` also covers the queue starting its next send; the host's own answer does not.
   const queueSendsNext = hostWorking === false
   const unsettledTurnKey = nativeChatUnsettledTurnKey(liveTurnKey, isWorking, queueSendsNext)

@@ -9,7 +9,7 @@ import type { NativeChatMessage } from '#shared/native-chat/native-chat-types'
 import {
   nativeChatBotNoteAskedItems,
   type NativeChatBotAskedItem
-} from '#shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+} from '#shared/native-chat/transcript/bot-chat/native-chat-bot-note-asks'
 import {
   getLiveItem,
   hasResolvedAsk,

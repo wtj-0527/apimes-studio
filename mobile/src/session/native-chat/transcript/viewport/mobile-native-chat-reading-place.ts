@@ -45,6 +45,13 @@ export function mobileNativeChatRowId(key: string): string {
   return `${ROW}${key}`
 }
 
+/** The key of the row an event landed in. */
+export function mobileNativeChatRowKeyAt(target: EventTarget): string | undefined {
+  return target instanceof Element
+    ? target.closest(`[data-testid^="${ROW}"]`)?.getAttribute('data-testid')?.slice(ROW.length)
+    : undefined
+}
+
 export function mobileNativeChatMemberId(id: string): string {
   return `${MEMBER}${id}`
 }

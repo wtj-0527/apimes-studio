@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
   type ReactElement,
   type Ref
 } from 'react'
@@ -25,6 +26,7 @@ import {
   mobileNativeChatRowBoxProps,
   type MobileNativeChatScrollNode
 } from './mobile-native-chat-reading-place'
+import { mobileNativeChatPressedRowKey } from './mobile-native-chat-pressed-row'
 import * as chatWindow from './mobile-native-chat-windowing'
 import type { MobileNativeChatListHandle } from './use-mobile-native-chat-tail-follow'
 import type { MobileNativeChatScrollRoots } from './mobile-native-chat-scroll-roots'
@@ -81,6 +83,8 @@ type Props = {
   emptyStateView: ReactElement | null
   onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void
   onNearTop?: () => void
+  /** A tap landed in this row where new text would push it along. */
+  onPressMovableRow?: (messageId: string) => void
   /** The turn a send pinned is still running. */
   pinnedTurn?: () => boolean
   onSendPinned?: () => void
@@ -106,6 +110,7 @@ export function MobileNativeChatPageList({
   emptyStateView,
   onScroll,
   onNearTop,
+  onPressMovableRow,
   pinnedTurn,
   onSendPinned
 }: Props): ReactElement {
@@ -398,6 +403,14 @@ export function MobileNativeChatPageList({
     [rows, first, last, keys, heldRenderItem, heldFrom, heldAt, liveRenderInWindow]
   )
 
+  const pressed = (event: MouseEvent<HTMLDivElement>): void => {
+    const key = mobileNativeChatPressedRowKey(event.target, isFollowing(), scroller())
+    const at = key === undefined ? undefined : indexOf.get(key)
+    if (at !== undefined) {
+      onPressMovableRow?.(rows[at]!.id)
+    }
+  }
+
   return (
     <MobileNativeChatPageScroll
       ref={scroll}
@@ -414,7 +427,12 @@ export function MobileNativeChatPageList({
           emptyStateView
         ) : (
           // Key by chat to reset rows; persist disclosures above windowed rows. Block flow avoids relaying out every row for each streamed token.
-          <div ref={rowsBoxRef} key={rowKeys.scope} {...mobileNativeChatRowBoxProps}>
+          <div
+            ref={rowsBoxRef}
+            key={rowKeys.scope}
+            {...mobileNativeChatRowBoxProps}
+            onClickCapture={pressed}
+          >
             {renderedRows}
           </div>
         )}

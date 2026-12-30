@@ -43,4 +43,6 @@ export type MobileNativeChatTurnDisclosureResult = {
   /** The gap above the live line or an unshown ask, under the last drawn row. */
   footerGap: number
   onToggleReasoning: (key: string) => void
+  /** Keeps a pressed action card in place while its turn's reply goes on. */
+  holdActionCard: (messageId: string) => void
 }

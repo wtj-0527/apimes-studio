@@ -6,7 +6,7 @@ import { orchestrationMailNotice } from '../../agent-session/journal/agent-sessi
 import type { NativeChatMessage } from '../../native-chat/native-chat-types'
 import { isNativeChatOrcaCard } from '../../native-chat/native-chat-orca-card'
 import { nativeChatRowRendersContent } from '../../native-chat/transcript/row-content/native-chat-row-content'
-import { nativeChatBotNoteAskedItems } from '../../native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+import { nativeChatBotNoteAskedItems } from '../../native-chat/transcript/bot-chat/native-chat-bot-note-asks'
 import { isBotItemMailSource } from './bot-item-owner'
 import {
   isAgentOwnItemStatusNote,

@@ -4,7 +4,6 @@ import { useMobileNativeChatTurnDiffs } from './use-mobile-native-chat-turn-diff
 import type { MobileNativeChatTurnRow } from '../projection/use-mobile-native-chat-row-props'
 import { useCallback, useMemo } from 'react'
 import { useMobileNativeChatScopedOpenKeys } from './use-mobile-native-chat-scoped-open-keys'
-import { foldBotTurnNotes } from '../projection/mobile-bot-item-note-turns'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { nativeChatReasoningDisclosureKey } from '../../../../../../src/shared/native-chat/transcript/row-content/native-chat-reasoning-row'
 import {
@@ -13,19 +12,17 @@ import {
 } from './mobile-native-chat-live-line-gate'
 import { nativeChatLiveLine } from '../../../../../../src/shared/native-chat/transcript/row-content/native-chat-live-line'
 import { isNativeChatRowInLiveWorkingTurn } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-live-turn-membership'
-import { nativeChatTurnMembership } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-membership'
 import { mobileNativeChatListedRows } from './mobile-native-chat-listed-rows'
 import { NATIVE_CHAT_STREAMING_ID } from '../../../../../../src/shared/native-chat/transcript/streaming/native-chat-streaming'
 import { mobileNativeChatFooterGap } from '../projection/mobile-native-chat-row-gaps'
 import { mobileNativeChatTurnLineSideProps } from './mobile-native-chat-turn-line-sides'
+import { useMobileNativeChatOrderedRows } from './use-mobile-native-chat-ordered-rows'
 import { useMobileNativeChatTranscriptRows } from './use-mobile-native-chat-transcript-rows'
-import { nativeChatRowsInDrawOrder } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-turn-grouping'
 import { useMobileNativeChatTurnStatus } from './use-mobile-native-chat-turn-status'
 import { useMobileNativeChatQuietTurns } from './mobile-native-chat-quiet-turns'
 import { useMobileNativeChatQuietAnswers } from './use-mobile-native-chat-quiet-answers'
 import { mobileNativeChatLiveLinePlacement } from './mobile-native-chat-live-line-placement'
 import { useMobileNativeChatTurnEffects } from './use-mobile-native-chat-turn-effects'
-import { noteMobileNativeChatSetupRowsSubset } from '../bot-cards/mobile-native-chat-setup-run'
 import { structuredAgentTurnOpeningSendPending } from '../../../../../../src/shared/agent-session/view/structured-agent-session-turn-timing'
 import type {
   MobileNativeChatLiveLine,
@@ -34,8 +31,6 @@ import type {
 } from './mobile-native-chat-turn-disclosure-types'
 
 export type { MobileNativeChatLiveLine }
-
-const NO_TURN_KEYS: readonly undefined[] = []
 
 export function useMobileNativeChatTurnDisclosure({
   messages,
@@ -59,25 +54,9 @@ export function useMobileNativeChatTurnDisclosure({
     turnKeys,
     liveTurnKey,
     unresolvedRowIds,
-    partialTurnKey
-  } = useMemo(() => {
-    const membership = enabled ? nativeChatTurnMembership(messages, turnJournal) : null
-    const turnKeys = membership
-      ? nativeChatRowsInDrawOrder(membership.turnKeys, membership.drawOrder)
-      : NO_TURN_KEYS
-    const ordered = membership
-      ? nativeChatRowsInDrawOrder(messages, membership.drawOrder)
-      : messages
-    noteMobileNativeChatSetupRowsSubset(ordered, messages)
-    return {
-      ordered,
-      rows: foldBotTurnNotes(ordered, turnKeys),
-      turnKeys,
-      liveTurnKey: membership?.liveTurnKey,
-      partialTurnKey: membership?.partialTurnKey,
-      unresolvedRowIds: membership?.unresolvedRowIds
-    }
-  }, [enabled, messages, turnJournal])
+    partialTurnKey,
+    holdActionCard
+  } = useMobileNativeChatOrderedRows(messages, enabled, turnJournal)
   const turnStatuses = useMobileNativeChatTurnStatus({
     turnKeys,
     liveTurnKey,
@@ -99,6 +78,7 @@ export function useMobileNativeChatTurnDisclosure({
   )
   const { turnDiffs, drawnDiffs } = useMobileNativeChatTurnDiffs(
     rows,
+    ordered,
     enabled,
     showsTurnDiffs,
     turnKeys,
@@ -304,6 +284,7 @@ export function useMobileNativeChatTurnDisclosure({
     waitingRows: waiting.waitingRows,
     liveLine,
     footerGap,
-    onToggleReasoning: toggleReasoning
+    onToggleReasoning: toggleReasoning,
+    holdActionCard
   }
 }

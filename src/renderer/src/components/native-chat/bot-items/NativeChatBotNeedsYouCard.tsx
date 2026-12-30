@@ -5,7 +5,7 @@ import { cn } from '@/lib/class-names'
 import { useBotForChat, useBotGroupForWorkspace } from '@/lib/bots/workspaces/bot-workspace'
 import { openBotItem } from '@/components/bots/items/opening/bot-item-open'
 import { botItemQuestionLine } from '#shared/bots/items/bot-item-ask'
-import type { NativeChatBotAskedItem } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+import type { NativeChatBotAskedItem } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-note-asks'
 import { useNativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 import {
   NATIVE_CHAT_TIMELINE_ICON_SLOT_CLASS,

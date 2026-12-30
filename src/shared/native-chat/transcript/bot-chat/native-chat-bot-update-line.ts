@@ -21,7 +21,7 @@ import {
 } from '../../bot-cards/native-chat-bot-card-kind'
 import { nativeChatNoticeBlock } from '../notices/native-chat-notice'
 import { deriveNativeChatRowContent } from '../row-content/native-chat-row-content'
-import { nativeChatBotNoteAskedItems } from './native-chat-bot-chat-rows'
+import { nativeChatBotNoteAskedItems } from './native-chat-bot-note-asks'
 
 export type NativeChatBotUpdateMark =
   | 'agent'

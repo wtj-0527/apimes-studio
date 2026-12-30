@@ -25,6 +25,10 @@ import { inSendOrder } from '../pending-sends/native-chat-send-order'
 import { runningStructuredAgentSessionTurnScope } from '../../../agent-session/view/structured-agent-session-live-turn'
 import { nativeChatOpeningTurnKey } from './native-chat-messages-waiting-behind-live-turn'
 import type { AgentSessionLatestTurn } from '../../../agent-session/agent-session-wire'
+import {
+  nativeChatActionCardsLast,
+  type NativeChatActionCardHold
+} from './native-chat-action-cards'
 import { nativeChatTurnRowAttribution } from './native-chat-turn-row-attribution'
 
 /** Turn scopes identify hosts that also run /compact through the send path; older hosts omit them. */
@@ -227,6 +231,8 @@ export type NativeChatTurnMembership = {
   /** Running root turn’s anchor, otherwise newest user turn awaiting opening; provider-resumed turns need no user row. */
   liveTurnKey: string | undefined
   drawOrder: readonly number[] | null
+  /** `turnKeys`, with the turn each action card was raised during. */
+  cardKeys?: readonly (string | undefined)[]
   /** Live key whose record is unloaded; its loaded tail must not be totaled as a complete turn. */
   partialTurnKey?: string
   /** Rows whose source cannot identify a turn, including when live work has no anchor yet. */
@@ -238,7 +244,9 @@ export type NativeChatTurnMembership = {
 export function nativeChatTurnMembership(
   messages: readonly NativeChatTurnMember[],
   journal?: NativeChatTurnJournal | null,
-  opensTurn: NativeChatOpensTurn = nativeChatUserRowOpensTurn
+  opensTurn: NativeChatOpensTurn = nativeChatUserRowOpensTurn,
+  /** Applies only while its turn runs, so a settled turn draws the same everywhere. */
+  cardHold: NativeChatActionCardHold | null = null
 ): NativeChatTurnMembership {
   const opens: NativeChatOpensTurn = (message) => message.unsent !== true && opensTurn(message)
   if (!journal) {
@@ -251,6 +259,17 @@ export function nativeChatTurnMembership(
   }
   const anchors = structuredAgentTurnAnchors(journal.items, journal.submissions, journal.latestTurn)
   const running = runningStructuredAgentSessionTurnScope(journal)
+  const cardsLast = (
+    keys: readonly (string | undefined)[],
+    order: readonly number[] | null,
+    runningTurnKey: string | null | undefined
+  ) =>
+    nativeChatActionCardsLast(
+      messages,
+      keys,
+      order,
+      cardHold?.turnKey === runningTurnKey ? cardHold : null
+    )
   if (!hostStatesTurnScopes(journal.items)) {
     const recordKeys = namedRecordKeys(journal.items, anchors)
     const journalKeys = nativeChatJournalOrderTurnKeys(journal.items, recordKeys)
@@ -263,7 +282,11 @@ export function nativeChatTurnMembership(
         runningNamed ??
         nativeChatOpeningTurnKey(messages, turnKeys, journal) ??
         newestNativeChatUserTurnKey(messages, turnKeys),
-      drawOrder: nativeChatTurnDrawOrder(messages, turnKeys, anchoringUserItems(recordKeys))
+      drawOrder: cardsLast(
+        turnKeys,
+        nativeChatTurnDrawOrder(messages, turnKeys, anchoringUserItems(recordKeys)),
+        runningNamed
+      )
     }
   }
   const runningKey = running.kind === 'turn' ? anchors.get(running.turnItemId) : undefined
@@ -291,14 +314,34 @@ export function nativeChatTurnMembership(
     }
     return anchoring.has(message.id) ? message.id : (turnKey ?? message.id)
   })
+  const loadedTurns = new Set<string>()
+  for (const scope of scopes.values()) {
+    if (scope?.kind === 'turn' && scope.turnItemId) {
+      loadedTurns.add(scope.turnItemId)
+    }
+  }
+  const cardKeys = messages.map((message, index) => {
+    const scope = turnKeys[index] === undefined ? scopes.get(message.id) : undefined
+    const turnItemId = scope && 'turnItemId' in scope ? scope.turnItemId : undefined
+    if (turnItemId === undefined) {
+      return turnKeys[index]
+    }
+    // A turn cut by the loaded history has no anchor yet, but its rows still name it.
+    return anchors.get(turnItemId) ?? (loadedTurns.has(turnItemId) ? turnItemId : undefined)
+  })
   return {
     turnKeys,
+    cardKeys,
     unresolvedRowIds,
     liveTurnKey:
       runningKey ??
       nativeChatOpeningTurnKey(messages, turnKeys, journal) ??
       newestNativeChatUserTurnKey(messages, turnKeys),
-    drawOrder: nativeChatTurnDrawOrder(messages, turnKeys, anchoring),
+    drawOrder: cardsLast(
+      cardKeys,
+      nativeChatTurnDrawOrder(messages, turnKeys, anchoring),
+      runningKey
+    ),
     ...(runningKey !== undefined && !runningRecordLoaded ? { partialTurnKey: runningKey } : {})
   }
 }
