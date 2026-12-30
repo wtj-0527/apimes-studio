@@ -17,6 +17,7 @@ import { resolveNativeChatFileLink } from './native-chat-file-link'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
 import { showFileOrcaBrowserOpenFailureToast } from '@/lib/files/open/native-chat-file-link-toasts'
+import { showFileLinkOpenFailureToast } from '@/lib/files/open/file-link-open-failure-toast'
 import { reportUnresolvedChatFileLink } from './wsl-moved-chat-host-access'
 import {
   nativeChatFileLinkActions,
@@ -40,6 +41,8 @@ export type NativeChatFileOpener = {
   destinationFor: (href: string) => ExplicitFileOpenDestination
   /** Opens at exactly `destination`, ignoring link-click settings; a browser failure toasts, never the editor. */
   open: (href: string, options: { destination: ExplicitFileOpenDestination }) => void
+  /** Opens a file on this computer in an editor tab, whichever host the chat's workspace is on. */
+  openClientFile: (absolutePath: string) => void
 }
 
 export function nativeChatExplicitFileDestination(
@@ -76,7 +79,17 @@ function createNativeChatExplicitFileOpener(
         : 'editor'
     },
     open: (href, { destination }) =>
-      openNativeChatFileHref(href, context, { explicitDestination: destination })
+      openNativeChatFileHref(href, context, { explicitDestination: destination }),
+    openClientFile: (absolutePath) =>
+      openDetectedFilePath(absolutePath, null, null, {
+        worktreeId: context.worktreeId,
+        worktreePath: context.worktreePath,
+        runtimeEnvironmentId: context.runtimeEnvironmentId,
+        sourceTabId: context.sourceTabId,
+        explicitDestination: 'editor',
+        clientFile: true,
+        onOpenFailure: (failure) => showFileLinkOpenFailureToast(absolutePath, failure)
+      })
   }
 }
 

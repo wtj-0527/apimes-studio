@@ -119,7 +119,10 @@ export function openDetectedFilePath(
 
     // Every route below asks the link's host; a distro last seen stopped is not asked. Only a
     // click that reports failures says so: a bare dotted word (`console.log`) claims no file.
-    if (refuseStoppedWslHostFile(fileContext, mappedFilePath, Boolean(deps.onOpenFailure))) {
+    if (
+      !deps.clientFile &&
+      refuseStoppedWslHostFile(fileContext, mappedFilePath, Boolean(deps.onOpenFailure))
+    ) {
       return
     }
     if (deps.wakeHost) {
@@ -281,8 +284,9 @@ export function openDetectedFilePath(
       worktreePath,
       fileContext,
       sourceRuntimeOwnerId,
-      hostExecutionHostId: hostWorkspaceFile?.executionHostId,
-      granted: hostGrant !== null,
+      hostExecutionHostId:
+        hostWorkspaceFile?.executionHostId ?? (deps.clientFile ? sourceFileHostId : undefined),
+      granted: hostGrant !== null || deps.clientFile === true,
       escapesWorktree: statResult.escapesWorktree
     })
 

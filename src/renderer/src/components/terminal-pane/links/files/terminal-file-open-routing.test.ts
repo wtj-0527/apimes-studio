@@ -129,3 +129,44 @@ describe('openDetectedFilePath confineTo invariants', () => {
     expect(openLinkedFileInEditor).not.toHaveBeenCalled()
   })
 })
+
+describe('openDetectedFilePath clientFile', () => {
+  // The paired host can hold another file at the same path; reading it would show the wrong document.
+  it('opens this computer’s file from a paired chat, never the host’s at that path', async () => {
+    vi.mocked(statUserOpenedPath).mockResolvedValue({ isDirectory: false, escapesWorktree: false })
+    openDetectedFilePath('/srv/bots/cos/report.docx', null, null, {
+      worktreeId: 'folder:fw-remote',
+      worktreePath: '/srv/bots/cos',
+      runtimeEnvironmentId: 'paired-studio',
+      explicitDestination: 'editor',
+      clientFile: true
+    })
+    await flush()
+
+    expect(resolveHostWorkspaceFile).not.toHaveBeenCalled()
+    expect(vi.mocked(statUserOpenedPath).mock.calls[0]?.[0].target).toEqual({ kind: 'local' })
+    expect(vi.mocked(openLinkedFileInEditor).mock.calls[0]?.[0]).toMatchObject({
+      filePath: '/srv/bots/cos/report.docx',
+      relativePath: '/srv/bots/cos/report.docx',
+      worktreeId: 'folder:fw-remote',
+      runtimeEnvironmentId: null,
+      readOnly: true
+    })
+  })
+
+  it('keeps the file editable in a workspace on this computer', async () => {
+    vi.mocked(statUserOpenedPath).mockResolvedValue({ isDirectory: false, escapesWorktree: false })
+    openDetectedFilePath('/Users/me/Downloads/report.docx', null, null, {
+      worktreeId: 'folder:fw-cos',
+      worktreePath: '/bots/cos',
+      runtimeEnvironmentId: null,
+      explicitDestination: 'editor',
+      clientFile: true
+    })
+    await flush()
+
+    const file = vi.mocked(openLinkedFileInEditor).mock.calls[0]?.[0]
+    expect(file).toMatchObject({ relativePath: '/Users/me/Downloads/report.docx' })
+    expect(file).not.toHaveProperty('readOnly')
+  })
+})

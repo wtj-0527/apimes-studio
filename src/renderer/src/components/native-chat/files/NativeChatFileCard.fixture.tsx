@@ -47,6 +47,7 @@ const opener: NativeChatFileOpener = {
   worktreePath: '/repo',
   resolvePath: (href) => `/repo/${decodeURIComponent(href.split(':').pop() ?? '')}`,
   destinationFor: () => 'editor',
+  openClientFile: () => {},
   open: () => {}
 }
 

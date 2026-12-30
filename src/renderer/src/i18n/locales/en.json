@@ -25794,6 +25794,9 @@
         "open": "New chat there"
       },
       "botFile": {
+        "needsPlugin": "No enabled plugin can open this file here. Open it with its default app, or turn on a plugin for it.",
+        "openWithDefaultApp": "Open with default app",
+        "pluginSettings": "Plugin settings",
         "open": "Open",
         "download": "Download",
         "retry": "Retry download",

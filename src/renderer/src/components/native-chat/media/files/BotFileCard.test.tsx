@@ -5,7 +5,12 @@ import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { createNativeChatFileHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
-import { NativeChatLinkClickContext } from '../../links/actions/native-chat-link-click-context'
+import {
+  NativeChatFileOpenContext,
+  NativeChatLinkClickContext
+} from '../../links/actions/native-chat-link-click-context'
+import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
+import type { PluginHostListEntry } from '#shared/plugins/plugin-list-entry'
 import { chatFileSaveAsAt } from './chat-file-save-as'
 import { BotFileCard, BotFileCardView } from './BotFileCard'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
@@ -198,5 +203,119 @@ describe('a file from another computer', () => {
       )
     }
     expect(toast.error).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('a file an enabled plugin opens', () => {
+  const store = '/data/agent-session-attachments/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f'
+  const saved = '/Users/me/Downloads/saved.docx'
+  const openFilePath = vi.fn()
+  const pathExists = vi.fn()
+  const openClientFile = vi.fn()
+
+  function plugin(
+    id: string,
+    status: PluginHostListEntry['status'],
+    extensions: string[]
+  ): PluginHostListEntry {
+    return {
+      pluginKey: `acme.${id}`,
+      name: id,
+      publisher: 'acme',
+      version: '1.0.0',
+      consentFingerprint: null,
+      needsReconsent: false,
+      isDev: false,
+      official: false,
+      bundled: false,
+      capabilities: [],
+      hasWorker: false,
+      restarts: 0,
+      status,
+      panels: [],
+      commands: [],
+      customEditors: [
+        { id, title: id, extensions, filenames: [], priority: 'default', contentKind: 'bytes' }
+      ]
+    }
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.stubGlobal('api', {
+      fs: {
+        startDownloadedFile: async () => ({
+          canceled: false,
+          transferId: 't',
+          destinationPath: saved
+        }),
+        finishDownloadedFile: async () => ({ canceled: false, destinationPath: saved }),
+        appendDownloadedFileChunk: async () => ({ ok: true }),
+        cancelDownloadedFile: async () => ({ ok: true })
+      },
+      shell: { openFilePath, pathExists }
+    })
+    pathExists.mockResolvedValue(true)
+    openFilePath.mockResolvedValue(true)
+  })
+
+  function openCard(name: string, environmentId?: string) {
+    const target = environmentId
+      ? ({ kind: 'environment', environmentId } as const)
+      : ({ kind: 'local' } as const)
+    render(
+      <TooltipProvider>
+        <NativeChatFileOpenContext
+          value={{
+            worktreeId: 'w1',
+            worktreePath: '/bots/cos',
+            resolvePath: () => null,
+            destinationFor: () => 'editor',
+            open: vi.fn(),
+            openClientFile
+          }}
+        >
+          <BotFileCard
+            path={`${store}/${name}`}
+            runtimeContext={{ target, worktreeId: null, worktreePath: null }}
+          />
+        </NativeChatFileOpenContext>
+      </TooltipProvider>
+    )
+    fireEvent.click(screen.getByRole('button', { name: `Open: ${name}` }))
+  }
+
+  it('opens Office and drawing files in the app, not with the system or as raw text', async () => {
+    usePluginPanelsStore
+      .getState()
+      .setPlugins([
+        plugin('office', 'idle', ['.docx', '.docm', '.xlsx', '.pptx']),
+        plugin('word', 'idle', ['.docx']),
+        plugin('board', 'idle', ['.excalidraw'])
+      ])
+    for (const name of ['a.docx', 'b.docm', 'c.xlsx', 'd.pptx', 'e.excalidraw']) {
+      openCard(name)
+      await waitFor(() => expect(openClientFile).toHaveBeenLastCalledWith(`${store}/${name}`))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      cleanup()
+    }
+    expect(openFilePath).not.toHaveBeenCalled()
+  })
+
+  it('opens the copy saved here for a file on another computer', async () => {
+    usePluginPanelsStore.getState().setPlugins([plugin('word', 'idle', ['.docx'])])
+    openCard('remote.docx', 'office')
+    await waitFor(() => expect(openClientFile).toHaveBeenCalledExactlyOnceWith(saved))
+    expect(openFilePath).not.toHaveBeenCalled()
+  })
+
+  it('hands a file to the system only when asked while its plugin is off', async () => {
+    usePluginPanelsStore.getState().setPlugins([plugin('word', 'disabled', ['.docx'])])
+    openCard('off.docx')
+    const outside = await screen.findByRole('button', { name: 'Open with default app' })
+    expect(openClientFile).not.toHaveBeenCalled()
+    expect(openFilePath).not.toHaveBeenCalled()
+    fireEvent.click(outside)
+    await waitFor(() => expect(openFilePath).toHaveBeenCalledExactlyOnceWith(saved, 'local'))
   })
 })

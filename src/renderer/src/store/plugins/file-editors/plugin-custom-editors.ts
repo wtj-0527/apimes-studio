@@ -16,7 +16,7 @@ import {
   loadedPluginList,
   usePluginListDerived
 } from '../catalog/plugin-contribution-catalog'
-import { usePluginFramesIsolated } from '../frames/plugin-frame-isolation'
+import { pluginFramesIsolated, usePluginFramesIsolated } from '../frames/plugin-frame-isolation'
 
 /** A custom editor from an enabled plugin. `key` is unique across plugins; `iconUrl` is its own
  *  tab icon, else the plugin's. */
@@ -97,6 +97,13 @@ export function resolveCustomEditorChoice(
   }
   const picked = choice ? editors.find((editor) => editor.key === choice) : undefined
   return picked ?? editors.find((editor) => editor.priority === 'default') ?? null
+}
+
+/** Whether an editor tab would show this file in a plugin; rejects when the plugin list is unavailable. */
+export async function opensInCustomEditor(filePath: string): Promise<boolean> {
+  const editors = collectActivePluginCustomEditors(await loadedPluginList())
+  const matching = customEditorsForFile(filePath, editors, pluginFramesIsolated())
+  return resolveCustomEditorChoice(matching, undefined) !== null
 }
 
 type CustomEditorViewState = {

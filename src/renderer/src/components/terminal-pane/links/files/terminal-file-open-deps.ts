@@ -9,6 +9,7 @@ import {
 import { isSshWorkspaceGrantRefusal } from '@/runtime/files/grants/runtime-terminal-artifact-grant'
 import {
   getTerminalFileContext,
+  shouldOpenTerminalFileWithSystemDefault,
   type TerminalFileContext
 } from '../../host-files/terminal-file-path-mapping'
 import {
@@ -41,6 +42,8 @@ export type TerminalFileOpenDeps = {
   /** Pane cwd fallback sent to the host when live terminal cwd is unavailable. */
   relativeLinkCwd?: string | null
   hostFileOnly?: boolean
+  /** The path is on this computer whatever the workspace's host; from another host's workspace it opens read-only. */
+  clientFile?: boolean
   /** Reports a path that could not be verified before opening; skipped once a later open supersedes it. */
   onOpenFailure?: (failure: FileOpenFailure) => void
   /** The tab that owns the link; editor opens place themselves relative to its group. */
@@ -259,6 +262,15 @@ export async function resolveOrStatTerminalFile(
     throw new Error(`Unable to open terminal file target: ${mappedFilePath}`)
   }
 
+  if (deps.clientFile && !shouldOpenTerminalFileWithSystemDefault(fileContext)) {
+    const { isDirectory } = await statUserOpenedPath(
+      { target: CLIENT_LOCAL_FILE_TARGET, worktreeId: null, worktreePath: null },
+      mappedFilePath
+    )
+    const client = fromOwner({ kind: 'client', isDirectory })
+    // Why: the host's workspace can have the same path, and this file is not the one in it.
+    return { ...client, statResult: { isDirectory, escapesWorktree: true } }
+  }
   if (isLiveCwdLink(deps)) {
     try {
       const liveOwner = await resolveHostWorkspaceFile(fileContext, deps.relativeLinkPath, {

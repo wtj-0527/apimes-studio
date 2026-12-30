@@ -24484,6 +24484,9 @@
         "open": "在那里新建聊天"
       },
       "botFile": {
+        "needsPlugin": "没有已启用的插件可以在这里打开此文件。请用默认应用打开，或启用支持此格式的插件。",
+        "openWithDefaultApp": "用默认应用打开",
+        "pluginSettings": "插件设置",
         "videoUnsupported": "这里放不了这种格式的视频，请下载后用其他应用打开。",
         "videoUnreadable": "读不到这个视频，可能已被移动或删除。",
         "open": "打开",

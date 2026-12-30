@@ -2,8 +2,17 @@ import { useContext, useEffect, useState } from 'react'
 import { NativeChatAttachmentPreview } from './NativeChatAttachmentPreview'
 import { NativeChatMarkdownImageOwnerContext } from '../images/native-chat-markdown-image-owner'
 import { nativeChatAttachmentPreviewKind } from '../../../../../../shared/native-chat/attachments/native-chat-attachment-preview-kind'
-import { handleChatAttachmentClick } from '../text/native-chat-attachment-click'
-import { useNativeChatLinkClick } from '../../links/actions/native-chat-link-click-context'
+import {
+  handleChatAttachmentClick,
+  prefersAttachmentPreview
+} from '../text/native-chat-attachment-click'
+import {
+  useNativeChatFileOpen,
+  useNativeChatLinkClick
+} from '../../links/actions/native-chat-link-click-context'
+import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
+import { opensInCustomEditor } from '@/store/plugins/file-editors/plugin-custom-editors'
+import { openPluginsSettings } from '@/components/settings/navigation/open-plugins-settings'
 import { createNativeChatFileHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { Download, Eye, FolderOpen, RotateCw, X } from 'lucide-react'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
@@ -30,12 +39,15 @@ import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-clie
 import {
   botFileSize,
   cancelBotFileDownload,
+  forgetSavedBotFile,
   startBotFileDownload,
   useBotFileDownloadState,
   type BotFileDownloadState
 } from './bot-file-download-store'
 import { chatFileSaveAsRef } from './chat-file-save-as'
 import { openSavedBotFile, showSavedBotFileInFolder } from './saved-bot-file-open'
+
+const OFFICE_FILE = /\.(?:doc[xm]?|xls[xm]?|ppt[xm]?|ppsx|potx)$/i
 
 /** A file a bot sent to this chat: type icon, name, size, Open and one action; saving shows progress in place. */
 export function BotFileCard({
@@ -48,13 +60,16 @@ export function BotFileCard({
   const owner = useContext(NativeChatMarkdownImageOwnerContext)
   const target = owner?.attachmentTarget ?? runtimeContext?.target ?? null
   const onLinkClick = useNativeChatLinkClick()
+  const editor = useNativeChatFileOpen()
   const [preview, setPreview] = useState(false)
   if (preview && owner?.isVisible === false) {
     setPreview(false)
   }
   const t = useTranslate()
   const remote = target?.kind === 'environment'
-  const previewable = !/\.apk$/i.test(path) && nativeChatAttachmentPreviewKind(path) !== 'none'
+  const office = OFFICE_FILE.test(path)
+  const previewable =
+    !office && !/\.apk$/i.test(path) && nativeChatAttachmentPreviewKind(path) !== 'none'
   const state = useBotFileDownloadState(path, target)
   const [size, setSize] = useState<number | null>(null)
   useEffect(() => {
@@ -66,6 +81,7 @@ export function BotFileCard({
   }, [path, target])
   const savedPath = state.status === 'done' ? state.savedPath : null
   const [problem, setProblem] = useState<InlineVideoProblem | null>(null)
+  const [needsPlugin, setNeedsPlugin] = useState(false)
   const onStart = () => void startBotFileDownload(path, target)
   const onCancel = () => cancelBotFileDownload(path, target)
   const onShowFolder = savedPath
@@ -107,6 +123,30 @@ export function BotFileCard({
       await openSavedBotFile({ path, target, savedPath: copy })
     }
   }
+  /** Opens the file in the plugin editor its tab would use; false when no enabled plugin opens it. */
+  const openInPlugin = async (): Promise<boolean> => {
+    if (!editor || !(await opensInCustomEditor(path).catch(() => false))) {
+      return false
+    }
+    let copy = savedPath
+    if (copy && !(await window.api.shell.pathExists(copy).catch(() => true))) {
+      forgetSavedBotFile(path, target, copy)
+      copy = null
+    }
+    const file = copy ?? (remote ? await startBotFileDownload(path, target) : path)
+    if (file) {
+      editor.openClientFile(file)
+    }
+    return true
+  }
+  const openUnpreviewed = async () => {
+    const opened = await openInPlugin()
+    const explain = !opened && office && editor !== undefined
+    setNeedsPlugin(explain)
+    if (!opened && !explain) {
+      await openOutside()
+    }
+  }
   return (
     <div className="contents" {...saveAs}>
       {preview && (
@@ -121,13 +161,21 @@ export function BotFileCard({
       <BotFileCardView
         onPreview={
           previewable && !problem
-            ? (event) =>
+            ? (event) => {
+                if (
+                  isTerminalLinkActionActivation(event) &&
+                  (remote || prefersAttachmentPreview(path))
+                ) {
+                  void openInPlugin().then((opened) => opened || setPreview(true))
+                  return
+                }
                 handleChatAttachmentClick(event, {
                   path,
                   previewOnly: remote,
                   onLinkClick,
                   openPreview: () => setPreview(true)
                 })
+              }
             : undefined
         }
         path={path}
@@ -135,27 +183,47 @@ export function BotFileCard({
         size={size}
         onStart={onStart}
         onCancel={onCancel}
-        onOpen={isWebClientLocation() ? null : () => void openOutside()}
+        onOpen={isWebClientLocation() ? null : () => void openUnpreviewed()}
         onShowFolder={onShowFolder}
         note={
-          problem?.kind === 'unsupported'
+          needsPlugin
             ? {
                 text: t(
-                  'components.native-chat.botFile.videoUnsupported',
-                  'This video’s format can’t be played here. Download it to open it in another app.'
-                )
-              }
-            : problem
-              ? {
-                  text:
-                    problem.detail ??
-                    t(
-                      'components.native-chat.botFile.videoUnreadable',
-                      'Couldn’t read this video. It may have been moved or deleted.'
+                  'components.native-chat.botFile.needsPlugin',
+                  'No enabled plugin can open this file here. Open it with its default app, or turn on a plugin for it.'
+                ),
+                actions: [
+                  {
+                    label: t(
+                      'components.native-chat.botFile.openWithDefaultApp',
+                      'Open with default app'
                     ),
-                  onRetry: () => setProblem(null)
+                    run: () => void openOutside()
+                  },
+                  {
+                    label: t('components.native-chat.botFile.pluginSettings', 'Plugin settings'),
+                    run: openPluginsSettings
+                  }
+                ]
+              }
+            : problem?.kind === 'unsupported'
+              ? {
+                  text: t(
+                    'components.native-chat.botFile.videoUnsupported',
+                    'This video’s format can’t be played here. Download it to open it in another app.'
+                  )
                 }
-              : undefined
+              : problem
+                ? {
+                    text:
+                      problem.detail ??
+                      t(
+                        'components.native-chat.botFile.videoUnreadable',
+                        'Couldn’t read this video. It may have been moved or deleted.'
+                      ),
+                    actions: [{ label: t('common.retry', 'Retry'), run: () => setProblem(null) }]
+                  }
+                : undefined
         }
       />
     </div>
@@ -183,8 +251,8 @@ export function BotFileCardView({
   onOpen: (() => void) | null
   /** Shows the saved copy in the file manager; null until there is one on this computer. */
   onShowFolder: (() => void) | null
-  /** Why a video is shown as a card instead of playing here. */
-  note?: { text: string; onRetry?: () => void }
+  /** Why the file isn't shown here, and what to do instead. */
+  note?: { text: string; actions?: { label: string; run: () => void }[] }
 }): React.JSX.Element {
   const t = useTranslate()
   const name = chatFileBaseName(path)
@@ -300,11 +368,11 @@ export function BotFileCardView({
       {card}
       <p className="max-w-80 text-xs text-chat-foreground-faint" role="status">
         {note.text}
-        {note.onRetry ? (
-          <Button variant="link" size="inlineText" className="ml-1.5" onClick={note.onRetry}>
-            {t('common.retry', 'Retry')}
+        {note.actions?.map(({ label, run }) => (
+          <Button key={label} variant="link" size="inlineText" className="ml-1.5" onClick={run}>
+            {label}
           </Button>
-        ) : null}
+        ))}
       </p>
     </div>
   )

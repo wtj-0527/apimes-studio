@@ -25756,6 +25756,9 @@
         "sendInRoom": "請在群組聊天中傳送訊息。"
       },
       "botFile": {
+        "needsPlugin": "沒有已啟用的外掛程式可以在這裡開啟此檔案。請用預設應用程式開啟，或啟用支援此格式的外掛程式。",
+        "openWithDefaultApp": "用預設應用程式開啟",
+        "pluginSettings": "外掛程式設定",
         "videoUnsupported": "這裡無法播放這種格式的影片，請下載後用其他應用程式開啟。",
         "videoUnreadable": "讀不到這部影片，可能已被移動或刪除。",
         "open": "開啟",
