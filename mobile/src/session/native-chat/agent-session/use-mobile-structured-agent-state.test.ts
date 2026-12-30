@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, useLayoutEffect } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AgentJournalRenderItem } from '../../../../../src/shared/agent-session/journal/agent-session-journal-types'
@@ -132,7 +132,17 @@ afterEach(() => {
 })
 const settle = (ms = 200) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
 
-async function openChat(client: RpcClient) {
+/** The list: near its top, every layout asks for the next page. */
+function NearTop({ rows, ask }: { rows: number; ask: () => void }) {
+  useLayoutEffect(() => {
+    if (rows > 0) {
+      ask()
+    }
+  })
+  return null
+}
+
+async function openChat(client: RpcClient, nearTop: () => boolean = () => false) {
   let latest!: ReturnType<typeof useMobileStructuredAgentState>
   const sessionKey = `chat-${++chats}`
   function Harness({ connected }: { connected: boolean }) {
@@ -144,7 +154,10 @@ async function openChat(client: RpcClient) {
       enabled: true,
       connected
     })
-    return null
+    const { state, earlier } = latest
+    return nearTop()
+      ? createElement(NearTop, { rows: state.items.length, ask: earlier.loadEarlier })
+      : null
   }
   const draw = async (connected: boolean) => {
     await act(async () => {
@@ -273,5 +286,19 @@ describe('older pages on a line that keeps dropping', () => {
     }
     expect(host.pages.length).toBe(2)
     expect(chat.rows()).toEqual(upTo(916, 1000))
+  })
+  it('reads each page once, and no large one, while the reader stays near the top', async () => {
+    const host = phoneAndHost(1000)
+    let nearTop = false
+    const chat = await openChat(host.client, () => nearTop && host.pages.length < 4)
+    nearTop = true
+    await chat.scrollUp()
+    expect(host.pages.map(({ cursor, limit }) => [cursor.sequence, limit])).toEqual([
+      [926, 40],
+      [886, 40],
+      [846, 40],
+      [806, 40]
+    ])
+    expect(chat.rows()).toEqual(upTo(766, 1000))
   })
 })
