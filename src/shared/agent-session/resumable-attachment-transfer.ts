@@ -6,6 +6,7 @@ import {
   type AgentSessionAttachmentUploadStartResult as Slot
 } from './agent-session-attachments'
 
+import { createUploadPace } from './attachment-upload-pace'
 import {
   AGENT_SESSION_ATTACHMENT_UPLOAD_PIPELINE_WINDOW,
   createAttachmentChunkPipeline
@@ -50,29 +51,7 @@ async function appendFileWindow(
   let confirmed = initial
   const replies = new Map<number, number>()
   source.progress(confirmed, restarted)
-  // Pace dispatches over one RTT. Sample the least delayed reply so a single stall cannot shrink a window.
-  let chunkBytes = maximum / width
-  let minRtt = startMs
-  let fastest = Infinity
-  let samples = 0
-  function observe(bytes: number, elapsed: number) {
-    if (width === 1 || bytes !== chunkBytes) {
-      return
-    }
-    minRtt = Math.min(minRtt, elapsed)
-    fastest = Math.min(fastest, elapsed)
-    if (++samples < width) {
-      return
-    }
-    const excess = fastest - minRtt
-    if (excess > 60) {
-      chunkBytes = Math.max(maximum / 8, chunkBytes / (excess > 150 ? 4 : 2))
-    } else if (excess < 30) {
-      chunkBytes = Math.min(maximum, chunkBytes * 2)
-    }
-    samples = 0
-    fastest = Infinity
-  }
+  const pace = createUploadPace(width, maximum, startMs)
   let nextDispatch = 0
   const pipeline = createAttachmentChunkPipeline(async (content, offset, dispatched) => {
     checkActive(source)
@@ -83,7 +62,9 @@ async function appendFileWindow(
     if ((await reply) !== end) {
       throw new Error('length')
     }
-    observe(end - offset, performance.now() - sent)
+    // The file may have been removed while this reply was on its way.
+    checkActive(source)
+    pace.observe(end - offset, sent, performance.now())
     replies.set(offset, end)
     while (replies.has(confirmed)) {
       const next = replies.get(confirmed)!
@@ -95,7 +76,7 @@ async function appendFileWindow(
   try {
     for (let offset = initial; offset < source.size || source.size === 0;) {
       checkActive(source)
-      const size = Math.min(chunkBytes, source.size - offset)
+      const size = Math.min(pace.chunkBytes(), source.size - offset)
       const content = size ? await source.read(offset, size) : ''
       if (base64DecodedByteLength(content) !== size) {
         throw new Error('length')
@@ -110,7 +91,7 @@ async function appendFileWindow(
       if (offset === source.size) {
         break
       }
-      nextDispatch = performance.now() + (width > 1 ? Math.min(125, Math.floor(minRtt / width)) : 0)
+      nextDispatch = performance.now() + pace.gapMs()
     }
   } catch (error) {
     await pipeline.flush().catch(() => undefined)
@@ -144,6 +125,7 @@ export async function transferFile(source: Transfer) {
     if (!Number.isSafeInteger(offset) || offset < 0 || offset > source.size) {
       throw new Error('offset')
     }
+    checkActive(source)
     await appendFileWindow(source, uploadId, offset, startMs)
     const stored = await source.commit(uploadId)
     if (stored.byteLength !== source.size) {

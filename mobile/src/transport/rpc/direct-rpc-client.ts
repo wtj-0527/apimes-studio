@@ -94,6 +94,7 @@ export class DirectRpcClient implements RpcClient {
     this.liveness = new RpcSessionLivenessWatchdog({
       transport: 'direct',
       isLinkBusy: (framesArrived) => framesArrived,
+      isUploading: () => this.requests.isUploading(),
       voluntaryProbeMinIntervalMs: DIRECT_FOREGROUND_PROBE_MIN_INTERVAL_MS,
       sendProbe: (identity, id) => identity === this.livenessSession && this.sendLivenessProbe(id),
       terminate: (identity) => {

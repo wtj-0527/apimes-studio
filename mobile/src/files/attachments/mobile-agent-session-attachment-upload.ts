@@ -3,6 +3,7 @@ import {
   type Transfer
 } from '../../../../src/shared/agent-session/resumable-attachment-transfer'
 import * as z from 'zod'
+import { throwAsInterrupted } from './resume-interrupted-upload'
 import {
   agentSessionAttachmentAppends,
   agentSessionAttachmentUploadDestination,
@@ -69,7 +70,14 @@ type MobileAgentSessionAttachmentRpcSender = Parameters<typeof attachmentUploadS
 
 export async function uploadMobileAgentSessionAttachment(
   client: MobileAgentSessionAttachmentRpcSender,
-  args: { sessionId: string; name: string; base64: string; pasteId?: string },
+  args: {
+    sessionId: string
+    name: string
+    base64: string
+    pasteId?: string
+    /** False once the file was removed or handed over; nothing more is sent but the abort. */
+    live?: () => boolean
+  },
   onAbortFailure?: (abort: () => Promise<unknown>) => void
 ): Promise<AgentSessionAttachmentUploadCommitResult> {
   // Phone pastes share a reconnect budget outside the individual requests.
@@ -89,12 +97,19 @@ export async function uploadMobileAgentSessionAttachment(
   if (args.pasteId && committed) {
     return committed
   }
+  const checkLive = () => {
+    if (args.live?.() === false) {
+      throw new Error('cancel')
+    }
+  }
   try {
     for (const chunk of agentSessionAttachmentAppends(args.base64)) {
+      checkLive()
       attachmentUploadAppend.interpret(
         await attachmentUploadAppend.request(client, { uploadId, ...chunk }, options)
       )
     }
+    checkLive()
     return attachmentUploadCommit.interpret(
       await attachmentUploadCommit.request(client, { uploadId }, options)
     )
@@ -126,29 +141,31 @@ export function uploadStagedChatFile(
     ...args,
     start: async () =>
       attachmentUploadStart.interpret(
-        await attachmentUploadStart.request(
-          client,
-          {
-            ...agentSessionAttachmentUploadDestination(args.sessionId),
-            name: args.name,
-            byteLength: args.size,
-            ...(args.resume ? { pasteId: args.key, resume: true } : {})
-          },
-          options
-        )
+        await attachmentUploadStart
+          .request(
+            client,
+            {
+              ...agentSessionAttachmentUploadDestination(args.sessionId),
+              name: args.name,
+              byteLength: args.size,
+              ...(args.resume ? { pasteId: args.key, resume: true } : {})
+            },
+            options
+          )
+          .catch(throwAsInterrupted)
       ),
     append: async (uploadId, offset, contentBase64) => {
-      const reply = await attachmentUploadAppend.request(
-        client,
-        { uploadId, offset, contentBase64 },
-        options
-      )
+      const reply = await attachmentUploadAppend
+        .request(client, { uploadId, offset, contentBase64 }, options)
+        .catch(throwAsInterrupted)
       return z.object({ receivedBytes: z.number() }).parse(attachmentUploadAppend.interpret(reply))
         .receivedBytes
     },
     commit: async (uploadId) =>
       attachmentUploadCommit.interpret(
-        await attachmentUploadCommit.request(client, { uploadId }, options)
+        await attachmentUploadCommit
+          .request(client, { uploadId }, options)
+          .catch(throwAsInterrupted)
       ),
     abort: (uploadId) => attachmentUploadAbort.request(client, { uploadId }, options)
   })

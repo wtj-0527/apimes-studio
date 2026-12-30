@@ -11293,6 +11293,8 @@
     "errorSpace": "Espacio insuficiente. No se añadió",
     "errorDisk": "Libera espacio en el ordenador e inténtalo de nuevo",
     "errorRetry": "Subida en pausa. Vuelve a intentarlo",
+    "resuming": "En pausa en {{sent}} / {{total}} MB. Reintentando automáticamente",
+    "reconnecting": "Subida en pausa. Reintentando automáticamente",
     "errorRestart": "El archivo temporal ha caducado. Reiniciando la subida",
     "errorLegacy": "Actualiza este ordenador para recibir archivos más grandes",
     "retry": "Reintentar"
