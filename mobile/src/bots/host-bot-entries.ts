@@ -192,6 +192,8 @@ export function drawHostBotEntries(
         homeIdentity: identity(home.row),
         hostKey,
         botId: bot.id,
+        people: bot,
+        t: inputs.t,
         folds: inputs.chatFolds,
         steps: inputs.chatSteps,
         dimmed: bot.paused,

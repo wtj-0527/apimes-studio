@@ -3,8 +3,16 @@
 import {
   botChatFoldKey,
   botOwnChatTree,
-  type BotChatFold
+  type BotChatFold,
+  type BotChatTranslate
 } from '../../../src/shared/bots/chat-tree/bot-chat-tree'
+import {
+  ownerChatTrailing,
+  pageBotTeammateChats,
+  splitBotTeammateChats,
+  TEAMMATE_CHATS_STEPS_ID
+} from '../../../src/shared/bots/sidebar/bot-sidebar-teammate-chats'
+import type { Bot } from '../../../src/shared/bot-types'
 import { buildBotSidebarTree } from '../../../src/shared/bots/sidebar/bot-sidebar-tree'
 import type { BotRowLineChat } from '../../../src/shared/bots/sidebar/bot-row-line'
 import {
@@ -26,6 +34,9 @@ export function hostBotChatItems(args: {
   homeIdentity: string
   hostKey: string
   botId: string
+  /** Whom the bot is shared with; their chats list after the owner's own. */
+  people: Pick<Bot, 'shares' | 'shareViewer'>
+  t: BotChatTranslate
   folds: Readonly<Record<string, BotChatFold>>
   steps: Readonly<Record<string, number>>
   dimmed: boolean
@@ -36,9 +47,14 @@ export function hostBotChatItems(args: {
   const ownTree = botOwnChatTree(tree)
   const dim = args.dimmed ? { dimmed: true as const } : {}
   const keyOf = (chatId: string) => botChatFoldKey(hostKey, botId, chatId)
+  const split = splitBotTeammateChats(args.people, ownTree.chats, args.t)
+  const teammateStepsKey = keyOf(TEAMMATE_CHATS_STEPS_ID)
+  const teammateSteps = args.steps[teammateStepsKey] ?? 0
+  const teammates = pageBotTeammateChats(split.teammates, teammateSteps)
   const view = buildBotSidebarTree({
     chats: ownTree.chats,
-    listedChats: botSidebarListedChats(ownTree.chats, args.ownChats),
+    listedChats: [...botSidebarListedChats(split.own, args.ownChats), ...teammates.shown],
+    pagedOut: teammates.pagedOut,
     workspaces: args.branches,
     workspaceChats: ownTree.workspaceChats,
     foldOf: (chatId) => args.folds[keyOf(chatId)],
@@ -74,7 +90,7 @@ export function hostBotChatItems(args: {
           chat,
           foldable: chatView.foldable,
           open: chatView.open,
-          trailing: chatView.trailing
+          trailing: ownerChatTrailing(chat, chatView.trailing)
         },
         ...dim
       }
@@ -99,6 +115,21 @@ export function hostBotChatItems(args: {
         }
       })
     }
+  }
+  if (teammates.shown.length > 0 && (teammates.more > 0 || teammateSteps > 0)) {
+    items.push({
+      row: home.row,
+      view: {
+        sectionListKey: `bot-chat-paging:${args.homeIdentity}:${TEAMMATE_CHATS_STEPS_ID}`,
+        botChatPaging: {
+          stepsKey: teammateStepsKey,
+          steps: teammateSteps,
+          paging: teammates.more > 0 ? { count: teammates.more } : null,
+          chats: true
+        },
+        ...dim
+      }
+    })
   }
   for (const branch of view.stray) {
     items.push(...lineItems(branch, view.notes.get(branch.id)))

@@ -9469,7 +9469,10 @@
       "none": "還沒有聊天",
       "noneBody": "你與 {{bot}} 的對話會顯示在這裡。",
       "refreshFailed": "無法更新聊天",
-      "lastRead": "目前顯示上次載入的聊天。"
+      "lastRead": "目前顯示上次載入的聊天。",
+      "personChat": "{{name}} 的聊天",
+      "personHome": "{{name}} 的主聊天",
+      "showMoreCount": "再顯示 {{count}} 個"
     },
     "panel": {
       "needYou_other": "{{count}} 個需要你",
@@ -9909,7 +9912,7 @@
         "view": "查看邀請",
         "sharedWithYou": "{{owner}} 與你分享了它",
         "ownWorkspace": "你會在 {{owner}} 的電腦上擁有自己的聊天、終端機和瀏覽器分頁，並使用 {{owner}} 的帳戶。",
-        "everyoneSeesChats": "所有有權存取的人都能看到 {{name}} 的全部聊天。",
+        "everyoneSeesChats": "擁有者和所有有權存取的人都能看到 {{name}} 的全部聊天。",
         "pausesThere": "那台電腦關機時它會暫停。",
         "uses": "使用"
       },
@@ -10296,6 +10299,9 @@
       "held": "這台電腦暫時無法接收 GitHub 事件和 Webhook。請在電腦的「設定 → Bots → 連接器」中查看。",
       "device": "這台電腦還沒有開放 GitHub 事件喚醒。",
       "unreachable": "暫時連不上連接服務，電腦會自動重試。"
+    },
+    "teamShare": {
+      "teammate": "隊友"
     }
   },
   "hostMutation": {

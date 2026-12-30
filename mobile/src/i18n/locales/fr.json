@@ -9567,7 +9567,10 @@
       "none": "Aucun chat pour l’instant",
       "noneBody": "Vos conversations avec {{bot}} s’afficheront ici.",
       "refreshFailed": "Impossible d’actualiser les chats",
-      "lastRead": "Les derniers chats disponibles sont affichés."
+      "lastRead": "Les derniers chats disponibles sont affichés.",
+      "personChat": "Discussion de {{name}}",
+      "personHome": "Home de {{name}}",
+      "showMoreCount": "Afficher {{count}} de plus"
     },
     "panel": {
       "needYou_many": "{{count}} à traiter",
@@ -9952,7 +9955,7 @@
         "view": "Voir l’invitation",
         "sharedWithYou": "{{owner}} l’a partagé avec vous",
         "ownWorkspace": "Vous avez vos propres discussions, terminaux et onglets de navigateur sur l’ordinateur de {{owner}}, avec les comptes de {{owner}}.",
-        "everyoneSeesChats": "Toutes les personnes ayant accès voient toutes les discussions de {{name}}.",
+        "everyoneSeesChats": "Le propriétaire et toutes les personnes ayant accès voient toutes les discussions de {{name}}.",
         "pausesThere": "Il se met en pause quand cet ordinateur est éteint.",
         "uses": "Utilise",
         "deviceLimit": "Vous avez utilisé les 10 places dont vous disposez pour les bots de {{owner}}. Chaque bot occupe une place par appareil : avec 2 appareils, vous pouvez utiliser 5 bots. Demandez à {{owner}} de vous retirer d’abord, puis de partager à nouveau le bot.",
@@ -10627,6 +10630,9 @@
       "held": "Cet ordinateur ne peut pas recevoir d’événements GitHub ni de webhooks pour le moment. Consultez Paramètres → Bots → Connecteurs sur l’ordinateur.",
       "device": "Les réveils par GitHub ne sont pas encore disponibles sur cet ordinateur.",
       "unreachable": "Impossible de joindre le service de connecteurs ; l’ordinateur continue de réessayer."
+    },
+    "teamShare": {
+      "teammate": "Coéquipier"
     }
   },
   "hostMutation": {

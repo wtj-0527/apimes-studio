@@ -32703,7 +32703,8 @@
         "everyone": "所有人"
       },
       "kindConnector": "{{source}} 聊天",
-      "emptyHint": "新聊天、自动化运行及其工作者会显示在这里。"
+      "emptyHint": "新聊天、自动化运行及其工作者会显示在这里。",
+      "personChat": "{{name}} 的聊天"
     },
     "items": {
       "view": {
@@ -33595,7 +33596,7 @@
         "sharedWithYou": "{{owner}} 与你分享了它",
         "uses": "使用",
         "ownWorkspace": "你会在 {{owner}} 的电脑上拥有自己的聊天、终端和浏览器标签页，并使用 {{owner}} 的账号。",
-        "everyoneSeesChats": "所有有权访问的人都能看到 {{name}} 的全部聊天。",
+        "everyoneSeesChats": "主人和所有有权访问的人都能看到 {{name}} 的全部聊天。",
         "pausesThere": "那台电脑关机时它会暂停。"
       },
       "shareBot": "分享 bot…",

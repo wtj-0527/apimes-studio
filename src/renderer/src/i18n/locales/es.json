@@ -33907,7 +33907,8 @@
         "everyone": "Todos"
       },
       "kindConnector": "Chat de {{source}}",
-      "emptyHint": "Aquí verás los chats nuevos, las ejecuciones de automatizaciones y sus trabajadores."
+      "emptyHint": "Aquí verás los chats nuevos, las ejecuciones de automatizaciones y sus trabajadores.",
+      "personChat": "Chat de {{name}}"
     },
     "needs": {
       "access": "{{person}} pidió acceso",
@@ -35111,7 +35112,7 @@
         "sharedWithYou": "{{owner}} lo compartió contigo",
         "uses": "Usa",
         "ownWorkspace": "Tienes tus propios chats, terminales y pestañas del navegador en la computadora de {{owner}}, con las cuentas de {{owner}}.",
-        "everyoneSeesChats": "Todas las personas con acceso ven todos los chats de {{name}}.",
+        "everyoneSeesChats": "El propietario y todas las personas con acceso ven todos los chats de {{name}}.",
         "pausesThere": "Se pausa mientras esa computadora está apagada."
       },
       "shareBot": "Compartir bot…",

@@ -93,6 +93,8 @@ export type MobileBotChatPagingFacts = {
   stepsKey: string
   steps: number
   paging: BotSidebarWorkerPaging | null
+  /** It pages the teammates' chats under the bot, not one chat's workers. */
+  chats?: true
 }
 
 /** A worker's workspace under its chat: how deep it sits, and its note. */

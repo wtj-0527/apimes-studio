@@ -9583,7 +9583,10 @@
       "none": "Henüz sohbet yok",
       "noneBody": "{{bot}} ile yaptığınız sohbetler burada görünür.",
       "refreshFailed": "Sohbetler yenilenemedi",
-      "lastRead": "Son yüklenen sohbetler gösteriliyor."
+      "lastRead": "Son yüklenen sohbetler gösteriliyor.",
+      "personChat": "Sohbet ({{name}})",
+      "personHome": "Home ({{name}})",
+      "showMoreCount": "{{count}} tane daha göster"
     },
     "panel": {
       "backTo": "{{name}} ekranına dön",
@@ -9809,7 +9812,7 @@
         "view": "Daveti gör",
         "sharedWithYou": "{{owner}} sizinle paylaştı",
         "ownWorkspace": "{{owner}} adlı kişinin bilgisayarında kendi sohbetleriniz, terminalleriniz ve tarayıcı sekmeleriniz olur; {{owner}} adlı kişinin hesaplarını kullanırsınız.",
-        "everyoneSeesChats": "Erişimi olan herkes {{name}} ajanının tüm sohbetlerini görür.",
+        "everyoneSeesChats": "Sahibi ve erişimi olan herkes {{name}} ajanının tüm sohbetlerini görür.",
         "pausesThere": "O bilgisayar kapalıyken duraklar.",
         "uses": "Kullanır",
         "deviceLimit": "{{owner}} adlı kişinin botları için ayrılan 10 yerin tümünü kullandınız. Her bot, her cihazda bir yer kaplar; yani 2 cihazda 5 bot kullanılabilir. {{owner}} adlı kişiden önce sizi kaldırmasını, sonra botu yeniden paylaşmasını isteyin.",
@@ -10143,6 +10146,9 @@
       "held": "Bu bilgisayar şu anda GitHub olaylarını veya webhook’ları alamıyor. Bilgisayarda Ayarlar → Botlar → Bağlayıcılar bölümünü kontrol edin.",
       "device": "GitHub olayıyla uyandırma bu bilgisayarda henüz kullanıma açılmadı.",
       "unreachable": "Bağlayıcı hizmetine ulaşılamıyor. Bilgisayar yeniden denemeyi sürdürüyor."
+    },
+    "teamShare": {
+      "teammate": "Ekip arkadaşı"
     }
   },
   "sidebar": {

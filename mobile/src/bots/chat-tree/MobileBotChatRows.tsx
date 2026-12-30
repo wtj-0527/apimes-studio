@@ -92,7 +92,7 @@ function ChatRowComponent({
   const identity = (
     <>
       <View style={styles.chatSlot}>
-        <ChatBadgedIcon origin={chat.origin} live={chat.live} />
+        <ChatBadgedIcon origin={chat.origin} live={chat.live} sharedWith={chat.sharedWith} />
       </View>
       <Text
         style={[styles.title, chat.unread && styles.unread, dimmed && styles.titleDimmed]}
@@ -174,12 +174,16 @@ function PagingRowComponent({
 }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
-  const { paging, steps, stepsKey } = facts
+  const { paging, steps, stepsKey, chats } = facts
   return (
-    <View style={styles.paging}>
+    <View style={[styles.paging, chats && styles.chatPaging]}>
       {paging ? (
         <MobileBotTextButton
-          label={botSidebarWorkerPagingLabel(t, paging)}
+          label={
+            chats
+              ? t('bots.chats.showMoreCount', 'Show {{count}} more', { count: paging.count })
+              : botSidebarWorkerPagingLabel(t, paging)
+          }
           onPress={() => setBotChatSteps(stepsKey, steps + 1)}
         />
       ) : null}
@@ -357,5 +361,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     paddingLeft: LINE_INDENT + DEPTH_STEP,
     paddingRight: spacing.lg
   },
+  chatPaging: { paddingLeft: LINE_INDENT },
   active: { backgroundColor: colors.bgPanel }
 }))

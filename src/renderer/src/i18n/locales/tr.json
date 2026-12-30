@@ -32334,7 +32334,8 @@
         "everyone": "Herkes"
       },
       "kindConnector": "{{source}} sohbeti",
-      "emptyHint": "Yeni sohbetler, otomasyon çalıştırmaları ve bunların çalışanları burada görünür."
+      "emptyHint": "Yeni sohbetler, otomasyon çalıştırmaları ve bunların çalışanları burada görünür.",
+      "personChat": "Sohbet ({{name}})"
     },
     "needs": {
       "chat": "{{name}} ile sohbetiniz",
@@ -32987,7 +32988,7 @@
         "sharedWithYou": "{{owner}} sizinle paylaştı",
         "uses": "Kullanır",
         "ownWorkspace": "{{owner}} adlı kişinin bilgisayarında kendi sohbetleriniz, terminalleriniz ve tarayıcı sekmeleriniz olur; {{owner}} adlı kişinin hesaplarını kullanırsınız.",
-        "everyoneSeesChats": "Erişimi olan herkes {{name}} ajanının tüm sohbetlerini görür.",
+        "everyoneSeesChats": "Sahibi ve erişimi olan herkes {{name}} ajanının tüm sohbetlerini görür.",
         "pausesThere": "O bilgisayar kapalıyken duraklar."
       },
       "none": "Yok",

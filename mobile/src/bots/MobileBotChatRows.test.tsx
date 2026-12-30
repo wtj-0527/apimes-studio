@@ -307,6 +307,8 @@ describe('MobileBotChatRow', () => {
       homeIdentity: 'local:folder:bot-home',
       hostKey: 'host-1',
       botId: 'bot-1',
+      people: {},
+      t: (_key, fallback) => fallback,
       folds: {},
       steps: {},
       dimmed: false
@@ -334,6 +336,8 @@ describe('MobileBotChatRow', () => {
       homeIdentity: 'local:folder:bot-home',
       hostKey: 'host-1',
       botId: 'bot-1',
+      people: {},
+      t: (_key, fallback) => fallback,
       folds: { [botChatFoldKey('host-1', 'bot-1', 'chat-home')]: 'open' },
       steps: {},
       dimmed: false

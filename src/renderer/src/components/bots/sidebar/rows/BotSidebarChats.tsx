@@ -9,11 +9,8 @@ import { useAppStoreFields } from '@/store/use-app-store-keys'
 import type { Bot } from '#shared/bot-types'
 import { botChatFoldKey } from '#shared/bots/chat-tree/bot-chat-tree'
 import type { BotRowLineChat } from '#shared/bots/sidebar/bot-row-line'
-import {
-  botLiveWorkspaceIds,
-  botSidebarListedChats,
-  type BotLineLive
-} from '#shared/bots/sidebar/bot-sidebar-chat-groups'
+import { botLiveWorkspaceIds, type BotLineLive } from '#shared/bots/sidebar/bot-sidebar-chat-groups'
+import { TEAMMATE_CHATS_STEPS_ID } from '#shared/bots/sidebar/bot-sidebar-teammate-chats'
 import { buildBotSidebarTree, type BotSidebarChatView } from '#shared/bots/sidebar/bot-sidebar-tree'
 import type { Worktree } from '#shared/worktree/types'
 import { useBotWorkerLines, type BotWorkerLines } from '../../work/use-bot-worker-lines'
@@ -39,6 +36,8 @@ import {
   useBotsRevealRequest
 } from '../bots-sidebar-reveal-context'
 import { BotSidebarOlderToggle, olderRowView } from '../BotSidebarOlderChats'
+import { BotSidebarTeammatePaging } from '../BotSidebarTeammatePaging'
+import { splitTeammateViews, useBotSidebarTeammateChats } from '../use-bot-sidebar-teammate-chats'
 import {
   useBotHomeFrontTab,
   useBotSidebarOlderChats,
@@ -53,8 +52,12 @@ import { appStoreActions } from '@/store/actions'
 /** Not a chat id: chat ids are session ids. */
 const OLDER_TOGGLE_KEY = '\u0000older-toggle'
 
+const OWN_CHAT_ROWS = '[data-bot-sidebar-chat]:not([data-bot-sidebar-teammate-chat])'
+
+const openLines = ({ open, lines }: BotSidebarChatView<Worktree>): Worktree[] => (open ? lines : [])
+
 /** The bot's listed chats in the panel's order, each with the workspaces its workers have, nested by
- *  indent; settled ones a day old fold under one "Show N older" link. */
+ *  indent; settled ones a day old fold under one "Show N older" link. Teammates' chats come last. */
 export function BotSidebarChats({
   bot,
   tree,
@@ -93,9 +96,17 @@ export function BotSidebarChats({
   onShortcutWorkersChange?: BotWindowEntryWorkersHandler
 }): React.JSX.Element | null {
   const { chats, workspaceChats, workspaceChatsByHost: byHost } = tree
+  const front = useBotHomeFrontTab(bot.folderWorkspaceId)
+  const reveal = useBotsRevealRequest(botSidebarEntryKey(bot))
+  const teammateSteps = steps[TEAMMATE_CHATS_STEPS_ID] ?? 0
+  const heldChatIds = [front?.entityId, reveal?.target.chatId]
+  const {
+    listed,
+    pagedOut,
+    more: moreTeammates
+  } = useBotSidebarTeammateChats(bot, chats, ownChats, teammateSteps, heldChatIds)
   // Only this bot's chats' folds, so a fold anywhere else re-renders nothing here.
   // Only the chats it lists, keyed once per chat list, not on every store write the selector runs for.
-  const listed = useMemo(() => botSidebarListedChats(chats, ownChats), [chats, ownChats])
   const foldKeys = useMemo(
     () => listed.map((chat) => botChatFoldKey(bot.hostId, bot.id, chat.chatId)),
     [listed, bot.hostId, bot.id]
@@ -110,6 +121,7 @@ export function BotSidebarChats({
     return buildBotSidebarTree({
       chats,
       listedChats: listed,
+      pagedOut,
       workspaces,
       workspaceChats,
       workspaceChatsByHost: byHost,
@@ -122,6 +134,7 @@ export function BotSidebarChats({
   }, [
     chats,
     listed,
+    pagedOut,
     workspaceChats,
     byHost,
     hostId,
@@ -132,7 +145,6 @@ export function BotSidebarChats({
     lineLive
   ])
   // A reveal of a worker line under a folded chat opens that chat, once per request.
-  const reveal = useBotsRevealRequest(botSidebarEntryKey(bot))
   const revealWorker = reveal?.target.hostDown ? undefined : reveal?.target.worker
   const revealNonce = reveal?.nonce ?? null
   const setBotChatFold = appStoreActions.setBotChatFold
@@ -143,7 +155,6 @@ export function BotSidebarChats({
     }
   }, [revealNonce, foldedHolder, setBotChatFold, bot.hostId, bot.id])
   const { held, ref: holdRef, handlers: holdHandlers } = useListHold()
-  const front = useBotHomeFrontTab(bot.folderWorkspaceId)
   // The older chat whose row (or portaled menu, through React's tree) holds focus, so Hide can take
   // focus first; checked against the chats listed as older now, so a row that lifted out never counts.
   const focusedOlderChat = useRef<string | null>(null)
@@ -153,10 +164,12 @@ export function BotSidebarChats({
   }, [])
   const liveLineIds = useMemo(() => botLiveWorkspaceIds(chats, lineLive), [chats, lineLive])
   const revealHeld = useMemo(() => toRevealHeld(reveal), [reveal])
+  // Teammates' chats page on their own, so only the owner's fold by age.
+  const [ownViews, teammateViews] = useMemo(() => splitTeammateViews(view.chats), [view.chats])
   const { recent, older } = useBotSidebarOlderChats({
     bot,
     entryKey: botSidebarEntryKey(bot),
-    views: view.chats,
+    views: ownViews,
     readChats: chats,
     workspaces: allWorkspaces,
     workspaceChats,
@@ -172,7 +185,9 @@ export function BotSidebarChats({
   })
   const frontRowShown =
     front !== null &&
-    (showOlder ? [...recent, ...older] : recent).some(({ chat }) => chat.chatId === front.entityId)
+    [...recent, ...(showOlder ? older : []), ...teammateViews].some(
+      ({ chat }) => chat.chatId === front.entityId
+    )
   // Before paint, so the bot's card and the row never both draw as current.
   useLayoutEffect(() => {
     if (!frontRowShown || !onFrontRowShown) {
@@ -202,8 +217,8 @@ export function BotSidebarChats({
     const chatId = focusedOlderChat.current
     return owned || (chatId !== null && olderChatIds.current.has(chatId))
   }, [holdRef])
-  // The toggle unmounting while it had focus (fewer than two left to fold) hands focus to the last chat
-  // row; focus anywhere else is left alone.
+  // The toggle unmounting while it had focus (fewer than two left to fold) hands focus to the owner's
+  // last chat row; focus anywhere else is left alone.
   const toggleLeftWithFocus = useRef(false)
   const markToggleLeftWithFocus = useCallback(() => {
     toggleLeftWithFocus.current = true
@@ -214,9 +229,7 @@ export function BotSidebarChats({
     }
     toggleLeftWithFocus.current = false
     if (document.activeElement === null || document.activeElement === document.body) {
-      const rows = [
-        ...(holdRef.current?.querySelectorAll<HTMLElement>('[data-bot-sidebar-chat]') ?? [])
-      ]
+      const rows = [...(holdRef.current?.querySelectorAll<HTMLElement>(OWN_CHAT_ROWS) ?? [])]
       rows.at(-1)?.focus()
     }
   }, [older.length, holdRef])
@@ -224,9 +237,9 @@ export function BotSidebarChats({
   const visibleRootWorkers = useMemo(
     () =>
       onShortcutWorkersChange
-        ? [...recent.flatMap((chatView) => (chatView.open ? chatView.lines : [])), ...view.stray]
+        ? [...[...recent, ...teammateViews].flatMap(openLines), ...view.stray]
         : null,
-    [onShortcutWorkersChange, recent, view.stray]
+    [onShortcutWorkersChange, recent, teammateViews, view.stray]
   )
   useBotExpandedShortcutWorkersReport(
     onShortcutWorkersChange,
@@ -274,7 +287,18 @@ export function BotSidebarChats({
           />
         ]
       : []),
-    ...(older.length > 0 && showOlder ? older.map((chatView) => chatRow(chatView, true)) : [])
+    ...(older.length > 0 && showOlder ? older.map((chatView) => chatRow(chatView, true)) : []),
+    ...teammateViews.map((chatView) => chatRow(chatView, false)),
+    ...(teammateViews.length > 0
+      ? [
+          <BotSidebarTeammatePaging
+            key={TEAMMATE_CHATS_STEPS_ID}
+            more={moreTeammates}
+            steps={teammateSteps}
+            onStep={(next) => onStep(TEAMMATE_CHATS_STEPS_ID, next)}
+          />
+        ]
+      : [])
   ]
 
   if (rows.length === 0 && view.stray.length === 0) {
@@ -360,6 +384,7 @@ function BotSidebarChat({
         <div
           role="button"
           data-bot-sidebar-chat={chat.chatId}
+          data-bot-sidebar-teammate-chat={chat.sharedWith === undefined ? undefined : ''}
           aria-label={label}
           // The chat whose tab is in front reads as the current row, as the open workspace's does.
           aria-current={active ? 'true' : undefined}

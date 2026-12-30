@@ -9567,7 +9567,10 @@
       "none": "Nenhum chat ainda",
       "noneBody": "Suas conversas com {{bot}} aparecerão aqui.",
       "refreshFailed": "Não foi possível atualizar os chats",
-      "lastRead": "Exibindo os últimos chats disponíveis."
+      "lastRead": "Exibindo os últimos chats disponíveis.",
+      "personChat": "Conversa de {{name}}",
+      "personHome": "Home de {{name}}",
+      "showMoreCount": "Mostrar mais {{count}}"
     },
     "panel": {
       "needYou_many": "{{count}} precisam de você",
@@ -9952,7 +9955,7 @@
         "view": "Ver convite",
         "sharedWithYou": "{{owner}} compartilhou com você",
         "ownWorkspace": "Você tem suas próprias conversas, terminais e abas do navegador no computador de {{owner}}, usando as contas de {{owner}}.",
-        "everyoneSeesChats": "Todos com acesso veem todas as conversas de {{name}}.",
+        "everyoneSeesChats": "O proprietário e todos com acesso veem todas as conversas de {{name}}.",
         "pausesThere": "Ele pausa enquanto esse computador está desligado.",
         "uses": "Usa",
         "deviceLimit": "Você já usou todas as 10 vagas dos bots de {{owner}}. Cada bot ocupa uma vaga em cada dispositivo, então 2 dispositivos podem usar 5 bots. Peça a {{owner}} para remover você primeiro e depois compartilhar novamente.",
@@ -10627,6 +10630,9 @@
       "held": "Este computador não pode receber eventos do GitHub nem webhooks no momento. Verifique Configurações → Bots → Conectores no computador.",
       "device": "A ativação por eventos do GitHub ainda não está disponível neste computador.",
       "unreachable": "Não foi possível acessar o serviço de conectores; o computador continua tentando."
+    },
+    "teamShare": {
+      "teammate": "Colega de equipe"
     }
   },
   "hostMutation": {

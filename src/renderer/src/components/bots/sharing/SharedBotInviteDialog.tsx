@@ -119,7 +119,7 @@ export function SharedBotInviteDialog({
           <Fact icon={Eye}>
             {t(
               'bots.share.invite.everyoneSeesChats',
-              'Everyone with access sees all of {{name}}’s chats.',
+              'The owner and everyone with access can see all of {{name}}’s chats.',
               {
                 name: request.botName
               }
