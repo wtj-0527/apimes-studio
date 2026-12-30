@@ -6,6 +6,7 @@ import { nativeChatAttachmentPreviewKind } from '#shared/native-chat/attachments
 import { customEditorMayOpenByDefault } from '#shared/plugins/contributions/plugin-custom-editor-core-file-types'
 import { matchPluginFile } from '#shared/plugins/contributions/plugin-file-match'
 import {
+  chosenFileOpenFormat,
   fileOpenChoice,
   fileOpenFormat,
   OPEN_WITH_BUILT_IN,
@@ -156,12 +157,11 @@ export async function rememberFileOpenChoice(
       }
     }
   }
+  const choices = currentChoices()
+  // With its plugins off, a format is known only by the choice it already has.
+  const held = editors.length === 0 ? chosenFileOpenFormat(filePath, choices ?? {}) : undefined
+  const format = held ?? fileOpenFormat(filePath, editors)
   await appStoreActions.updateSettings({
-    pluginFileOpenChoices: withFileOpenChoice(
-      currentChoices(),
-      filePath,
-      fileOpenFormat(filePath, editors),
-      choice
-    )
+    pluginFileOpenChoices: withFileOpenChoice(choices, filePath, format, choice)
   })
 }

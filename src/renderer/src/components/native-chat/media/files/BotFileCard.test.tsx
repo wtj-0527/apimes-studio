@@ -322,7 +322,7 @@ describe('a file an enabled plugin opens', () => {
   it('opens Office and drawing files in their one plugin, never with the system or as raw text', async () => {
     setPlugins(
       plugin('office', ['.docx', '.docm', '.xlsx', '.pptx']),
-      plugin('board', ['.excalidraw'], { contentKind: 'text' })
+      plugin('board', ['.excalidraw', '.excalidraw.md'], { contentKind: 'text' })
     )
     const windowsStore = String.raw`C:\Users\me\agent-session-attachments\0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f`
     for (const path of [
@@ -331,6 +331,7 @@ describe('a file an enabled plugin opens', () => {
       `${store}/c.xlsx`,
       `${store}/d.pptx`,
       `${store}/e.excalidraw`,
+      `${store}/e.excalidraw.md`,
       String.raw`${windowsStore}\f.docx`
     ]) {
       openCard(path)
@@ -395,6 +396,24 @@ describe('a file an enabled plugin opens', () => {
     expect(
       chatFileCardMenuAt(screen.getByTestId('bot-file-card'))?.openWith()?.openWith.choice
     ).toBe('acme.word/word')
+  })
+
+  it('changes the whole format back once its plugins are off', async () => {
+    useAppStore.setState({
+      settings: {
+        ...getDefaultSettings('/Users/me'),
+        pluginFileOpenChoices: { '.excalidraw': 'system' }
+      }
+    })
+    setPlugins()
+    openCard(`${store}/off.excalidraw`)
+    await waitFor(() => expect(openFilePath).toHaveBeenCalledOnce())
+    chatFileCardMenuAt(screen.getByTestId('bot-file-card'))?.openWith()?.pick('source')
+    await waitFor(() =>
+      expect(useAppStore.getState().settings?.pluginFileOpenChoices).toEqual({
+        '.excalidraw': 'source'
+      })
+    )
   })
 
   it('previews a remote drawing in one click, since its plugin cannot show a read-only tab', async () => {

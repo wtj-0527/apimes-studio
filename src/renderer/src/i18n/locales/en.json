@@ -30779,6 +30779,7 @@
       }
     },
     "dialog": {
+      "chatAttachmentsFolder": "Choose a folder outside the chat attachments.",
       "spaceTitle": "Orca Space Beta",
       "dashboardTitle": "Orca Agent Dashboard",
       "importCookies": "Import Cookies",

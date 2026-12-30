@@ -62,22 +62,27 @@ export function fileOpenFormat(filePath: string, editors: readonly PluginFileMat
   )
 }
 
-/** The choice for this file's exact name, else for its longest extension that has one. */
-export function fileOpenChoice(
+/** The format whose choice this file uses: its exact name, else its longest extension that has one. */
+export function chosenFileOpenFormat(
   filePath: string,
-  choices: Readonly<Record<string, string>> | undefined
+  choices: Readonly<Record<string, string>>
 ): string | undefined {
-  if (!choices) {
-    return undefined
-  }
   const name = pluginFileBaseName(filePath)
   for (let from = 0; from !== -1; from = name.indexOf('.', from + 1)) {
     const format = name.slice(from)
     if (Object.hasOwn(choices, format)) {
-      return choices[format]
+      return format
     }
   }
   return undefined
+}
+
+export function fileOpenChoice(
+  filePath: string,
+  choices: Readonly<Record<string, string>> | undefined
+): string | undefined {
+  const format = choices && chosenFileOpenFormat(filePath, choices)
+  return format === undefined ? undefined : choices?.[format]
 }
 
 /** Longer formats this file also matches are dropped, or their older choice would still win. */

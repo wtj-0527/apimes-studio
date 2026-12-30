@@ -182,6 +182,10 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         buffered
       )
     }
+    // The copy skips the disk check that catches text the editor could not decode.
+    if (keepsOriginal && trigger === 'user' && contentToSave.includes('\uFFFD')) {
+      return 'not-utf8'
+    }
     // Stamp before writing so watcher echoes cannot reload the editor’s own save.
     recordSelfWrite(
       liveFile.filePath,

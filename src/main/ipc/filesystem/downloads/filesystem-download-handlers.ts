@@ -5,6 +5,7 @@ import { open, writeFile } from 'node:fs/promises'
 import { SshHostNotServedError } from '../../../providers/ssh-host-not-served-error'
 import { downloadDialogPath, rememberDownloadFolder } from './last-download-folder'
 import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
+import { translateMain } from '../../../i18n/main-i18n'
 import { sanitizeLocalDownloadFilename } from './local-download-filename'
 import { abortWhenRendererGone } from '../../renderer-requests/renderer-lifetime-abort'
 import type { DownloadSessionContext } from '../filesystem-handler-context'
@@ -46,7 +47,12 @@ export function registerFilesystemDownloadHandlers(
     }
     // Everyone in a chat reads its stored files, so nothing is saved over one.
     if (isCommittedAgentSessionAttachmentPath(result.filePath)) {
-      throw new Error('Choose a folder outside the chat attachments.')
+      throw new Error(
+        translateMain(
+          'native.dialog.chatAttachmentsFolder',
+          'Choose a folder outside the chat attachments.'
+        )
+      )
     }
     await rememberDownloadFolder(result.filePath)
     await context.approvePickedPath?.(result.filePath).catch(() => {})

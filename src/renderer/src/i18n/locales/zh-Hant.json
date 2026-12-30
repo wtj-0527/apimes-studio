@@ -30271,6 +30271,7 @@
       }
     },
     "dialog": {
+      "chatAttachmentsFolder": "請選擇聊天附件目錄以外的資料夾。",
       "allFiles": "所有檔案",
       "audio": "音訊",
       "importGhosttyConfig": "匯入 Ghostty 設定",

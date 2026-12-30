@@ -3,6 +3,7 @@ import type { RefCallback } from 'react'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { useWorktreeById } from '@/store/workspaces/selection/use-selected-worktree'
 import { basename } from '@/lib/path'
+import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import { renameFileOnDisk } from '@/lib/editor/file-operations/rename-file'
 import { renamedFileName } from '../../../../../../shared/file-names/renamed-file-name'
 import { getUntitledFileRoot } from '../untitled-rename/untitled-file-rename-path'
@@ -42,6 +43,8 @@ export function useEditorHeaderFileRename(activeFile: OpenFile): EditorHeaderFil
     !activeFile.readOnly &&
     // Why: a host grant reads and writes one path; the host has no route to rename it.
     !activeFile.terminalArtifactGrantId &&
+    // The chat finds its file by this path.
+    !isCommittedAgentSessionAttachmentPath(activeFile.filePath) &&
     !isRenaming
 
   const openRenameInput = (): void => {

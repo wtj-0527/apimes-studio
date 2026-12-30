@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
+import { useAppStore } from '@/store/index'
+import { requestEditorFileSave } from '@/lib/editor/autosave/editor-autosave'
+import { attachEditorAutosaveController } from '../../autosave/editor-autosave-controller'
 import { createEditorSaveQueue } from './editor-save-queue'
 import type { EditorSaveQueue } from './editor-save-queue-contract'
 import { __clearSelfWriteRegistryForTests } from '@/lib/editor/external-changes/editor-self-write-registry'
@@ -164,6 +167,7 @@ describe('editor save queue: a file kept with a chat message', () => {
       },
       finishDownloadedFile: async () => {
         disk.files.set(COPY, received)
+        received = ''
         return { canceled: false, destinationPath: COPY }
       }
     })
@@ -200,5 +204,55 @@ describe('editor save queue: a file kept with a chat message', () => {
     await expect(queue.queueSave(file(), 'edited')).rejects.toThrow('canceled')
     expect(Object.fromEntries(disk.files)).toEqual({ [ORIGINAL]: 'as sent' })
     expect(file().isDirty).toBe(true)
+  })
+
+  it('asks before a copy replaces characters it could not read', async () => {
+    store.getState().setEditorDraft('n', 'caf\uFFFD')
+    expect(await queue.queueSave(file(), 'caf\uFFFD')).toBe('not-utf8')
+    expect(startDownloadedFile).not.toHaveBeenCalled()
+    expect(file().isDirty).toBe(true)
+    expect(await queue.queueSave(file(), 'caf\uFFFD', 'convert')).toBe('written')
+  })
+
+  it('keeps text typed while the copy replaced a file that is already open', async () => {
+    queue.dispose()
+    disk.files.set(COPY, 'older copy')
+    const { worktreesByRepo, runtimeEnvironmentCatalogHydrated } = store.getState()
+    useAppStore.setState({
+      worktreesByRepo,
+      runtimeEnvironmentCatalogHydrated,
+      openFiles: [
+        tab('n', { filePath: ORIGINAL, relativePath: ORIGINAL }),
+        tab('copy', { filePath: COPY, relativePath: COPY })
+      ]
+    })
+    withLoadedBaselines(useAppStore, disk)
+    const type = (text: string): void => {
+      useAppStore.getState().setEditorDraft('n', text)
+      useAppStore.getState().markFileDirty('n', true)
+    }
+    type('mine')
+    startDownloadedFile.mockImplementation(async () => {
+      type('mine+later')
+      return { canceled: false, transferId: 't' }
+    })
+    const detach = attachEditorAutosaveController(useAppStore)
+    try {
+      await requestEditorFileSave({ fileId: 'n' })
+      expect(disk.files.get(COPY)).toBe('mine')
+      expect(useAppStore.getState().editorDrafts.n).toBe('mine+later')
+      expect(useAppStore.getState().openFiles.map(({ id, isDirty }) => [id, isDirty])).toEqual([
+        ['n', true],
+        ['copy', false]
+      ])
+
+      startDownloadedFile.mockResolvedValue({ canceled: false, transferId: 't' })
+      await requestEditorFileSave({ fileId: 'n' })
+      expect(disk.files.get(COPY)).toBe('mine+later')
+      expect(useAppStore.getState().openFiles.map(({ id }) => id)).toEqual(['copy'])
+    } finally {
+      detach()
+      useAppStore.setState(useAppStore.getInitialState(), true)
+    }
   })
 })

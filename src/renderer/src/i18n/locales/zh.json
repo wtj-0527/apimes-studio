@@ -30236,6 +30236,7 @@
       }
     },
     "dialog": {
+      "chatAttachmentsFolder": "请选择聊天附件目录以外的文件夹。",
       "importCookies": "导入 Cookie",
       "spaceTitle": "Orca 空间测试版",
       "dashboardTitle": "Orca 智能体仪表盘",

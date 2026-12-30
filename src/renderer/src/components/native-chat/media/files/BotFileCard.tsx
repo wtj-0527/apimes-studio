@@ -137,7 +137,10 @@ export function BotFileCard({
           showPreview
             ? (event) => {
                 const plain = isTerminalLinkActionActivation(event)
-                if (plain && (remote || prefersAttachmentPreview(path))) {
+                if (
+                  plain &&
+                  (remote || prefersAttachmentPreview(path) || opening.opensElsewhere())
+                ) {
                   void opening.open(event.currentTarget)
                   return
                 }

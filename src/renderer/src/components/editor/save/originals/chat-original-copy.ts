@@ -1,6 +1,7 @@
 import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
+import { flushPendingEditorBuffer } from '@/store/slices/editor/buffers/editor-pending-flush'
 import { editorMoveOwnerFromContext } from '@/lib/editor/file-operations/open-editor-move-owner'
 import { remapOpenEditorTabsForPathChange } from '@/lib/editor/file-operations/remap-open-editor-tabs-for-path-change'
 import { saveEditedBotFile } from '@/components/native-chat/media/files/bot-file-download-store'
@@ -53,6 +54,11 @@ export function showSavedChatCopy(getState: () => AppState, file: OpenFile): voi
     owner: editorMoveOwnerFromContext(copy.context, file.worktreeId)
   })
   if (!moved.ok) {
+    // Text typed while the copy was written is only in this tab, so it stays open to save again.
+    flushPendingEditorBuffer(getState(), file.id)
+    if (getState().openFiles.find((open) => open.id === file.id)?.isDirty) {
+      return
+    }
     // The copy replaced a file that already has a tab, which shows it.
     const existing = getState().openFiles.find((open) => open.filePath === copy.path)
     getState().closeFile(file.id)

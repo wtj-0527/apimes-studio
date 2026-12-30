@@ -129,6 +129,11 @@ export function useBotFileOpen({
   }
 
   return {
+    /** Whether a plugin or the default app takes a file the chat otherwise opens as text. */
+    opensElsewhere: () => {
+      const menu = openWithMenu()
+      return menu !== null && menu.openWith.choice !== OPEN_WITH_BUILT_IN
+    },
     /** Whether this chat can open the file in an editor tab at all. */
     hasEditor: editor !== undefined,
     ask,
