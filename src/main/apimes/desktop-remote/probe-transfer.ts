@@ -1,5 +1,8 @@
 export const PROBE_CHUNK_BYTES = 32768
-const limits = {
+// One chunk of random bytes as base64: a share's relay link compresses text, which plain filler would hide in.
+export const SHARE_FILLER_LENGTH = 4 * Math.ceil(PROBE_CHUNK_BYTES / 3)
+/** Also the most a host serves a teammate in one test. */
+export const PROBE_LIMITS = {
   relay: { window: 8, chunks: 64 },
   peer: { window: 128, chunks: 1024 }
 }
@@ -16,7 +19,7 @@ export async function measureTransfer(
     await read(false)
     samples.push(performance.now() - start)
   }
-  const limit = limits[route]
+  const limit = PROBE_LIMITS[route]
   const deadline = performance.now() + 5000
   let issued = 0
   let completed = 0

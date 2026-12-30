@@ -1,4 +1,5 @@
-import { probeClient } from './desktop-probe'
+import { dialProbe } from './desktop-probe'
+import { probeClient } from './speed-probe'
 import type { DesktopControl } from './desktop-control'
 import type { authenticate } from './desktop-authenticate'
 import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
@@ -24,7 +25,7 @@ export function pathSignaling(
       throw new Error('busy')
     }
     send(value)
-  })
+  }, dialProbe)
   control.probe = (route, signal) => probe.run(route, AbortSignal.any([signal, lifetime.signal]))
   const close = () => {
     lifetime.abort()

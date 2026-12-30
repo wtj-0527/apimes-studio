@@ -286,7 +286,7 @@ export class WebSocketTransport implements RpcTransport {
         rejectNodeWebSocketOverCapacity(ws)
         return
       }
-      this.handleConnection(ws)
+      this.handleConnection(ws, request.socket)
     })
 
     this.httpServer = httpServer
@@ -313,9 +313,10 @@ export class WebSocketTransport implements RpcTransport {
     }
   }
 
-  private handleConnection(ws: WebSocket): void {
+  private handleConnection(ws: WebSocket, bytes: Socket): void {
     attachNodeWebSocketLifecycle({
       ws,
+      bytes,
       heartbeat: this.heartbeat,
       preAuthTimeoutMs: this.preAuthTimeoutMs,
       preAuthTimers: this.preAuthTimers,

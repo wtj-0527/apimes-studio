@@ -24,16 +24,16 @@ import type {
   SocketCarriage
 } from './mobile-socket-transport'
 import { attachPeer, type SessionSocket } from './peer-session'
+import { refillingAllowance } from './refilling-allowance'
+import { ShareSpeedTests } from './share-speed-tests'
 
 /** Beside the owner's own phones, which have 8 of their own. */
 const MAX_SHARE_PEERS = 8
 const MAX_PEERS_EACH = 3
-const MAX_OFFERS = 4
-const OFFER_REFILL_MS = 30_000
 const CANDIDATE_MS = 30_000
 
 const peers = new Map<string, { peer: PeerSocket; accountId: string }>()
-const offers = new Map<string, { left: number; at: number }>()
+const takeOffer = refillingAllowance(4, 30_000)
 
 /** Whether another device of `accountId` would be one too many; one that has a place keeps it. */
 function full(deviceId: string, accountId: string): boolean {
@@ -42,20 +42,6 @@ function full(deviceId: string, accountId: string): boolean {
     others.length >= MAX_SHARE_PEERS ||
     others.filter(([, held]) => held.accountId === accountId).length >= MAX_PEERS_EACH
   )
-}
-
-// Kept past the connection: dialing the relay again must not refill it.
-function takeOffer(deviceId: string): boolean {
-  const now = performance.now()
-  for (const [id, { left, at }] of offers) {
-    if (left + (now - at) / OFFER_REFILL_MS >= MAX_OFFERS) {
-      offers.delete(id)
-    }
-  }
-  const held = offers.get(deviceId) ?? { left: MAX_OFFERS, at: now }
-  const left = Math.min(MAX_OFFERS, held.left + (now - held.at) / OFFER_REFILL_MS)
-  offers.set(deviceId, { left: left >= 1 ? left - 1 : left, at: now })
-  return left >= 1
 }
 
 type Host = Pick<MobileSocketWiringOptions, 'onText' | 'onBinary'> & {
@@ -69,6 +55,7 @@ class ShareLink {
   private readonly share: SharePath
   private readonly stopFollowing: () => void
   private readonly takesDirect: boolean
+  private readonly tests: ShareSpeedTests
   private offered = false
   private answering = false
   private closed = false
@@ -98,13 +85,29 @@ class ShareLink {
         control: (message) => {
           if (message.t === 'offer') {
             void this.answer(message)
+          } else if (message.t === 'test') {
+            this.tests.take(message.v)
           }
         },
         route: () => {},
         lost: () => {},
-        fail: () => ws.close(1011, 'Route failed')
+        fail: () => {
+          this.tests.end()
+          ws.close(1011, 'Route failed')
+        }
       }
     )
+    this.tests = new ShareSpeedTests({
+      accountId: socket.device.botShare!.accountId,
+      allowed: () => !this.closed && host.stillSignedIn(socket),
+      permitted: () => this.permitted,
+      queued: () => ws.bufferedAmount,
+      reply: (v) => void this.share.control({ t: 'test', v })
+    })
+    if (this.takesDirect) {
+      // After the sign-in that is under way.
+      setTimeout(() => this.share.control({ t: 'tests' }), 0)
+    }
     // After this sign-in's own reply, which must come first.
     this.stopFollowing = host.permits.follow(
       socket.device.botShare!,
@@ -124,6 +127,7 @@ class ShareLink {
     }
     if (!permitted) {
       this.peer?.close()
+      this.tests.endPeer()
       this.share.dropDirect('not_permitted')
       if (this.offered) {
         this.offered = false
@@ -156,7 +160,7 @@ class ShareLink {
       (this.key ?? key) !== key ||
       typeof sdp !== 'string' ||
       sdp.length > 65_536 ||
-      !takeOffer(deviceId)
+      !takeOffer.take(deviceId)
     ) {
       return null
     }
@@ -268,6 +272,7 @@ class ShareLink {
   close() {
     this.closed = true
     this.stopFollowing()
+    this.tests.end()
     this.share.close()
     this.peer?.close()
   }

@@ -13,7 +13,7 @@ import {
   type Ticket
 } from './desktop-lease'
 import { agentFor, heartbeat } from './desktop-heartbeat'
-import type { RunProbe } from './desktop-probe'
+import type { RunProbe } from './speed-probe'
 import type { FirstConnection } from './first-connection'
 import { ensureServerClock } from '../../network/server-clock'
 import WebSocket from 'ws'

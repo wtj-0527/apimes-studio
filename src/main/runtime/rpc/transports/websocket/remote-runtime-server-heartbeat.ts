@@ -1,5 +1,6 @@
 import type { WebSocket } from 'ws'
 import { startSpan } from '../../../../observability/tracer'
+import { SocketByteProgress, type ByteCounters } from './socket-byte-progress'
 
 // Cellular/Tailscale loss may swallow one pong (STA-3320); require consecutive misses. Three matches web-client tolerance after initial grace.
 const MISSED_PROBE_LIMIT = 3
@@ -11,6 +12,7 @@ export class RemoteRuntimeServerHeartbeat {
   // Absent miss count means zero without retaining state for live sockets.
   private readonly missedProbes = new WeakMap<WebSocket, number>()
   private readonly trackedAt = new WeakMap<WebSocket, number>()
+  private readonly progress = new WeakMap<WebSocket, SocketByteProgress>()
   private readonly unansweredPingAt = new WeakMap<WebSocket, number>()
   private readonly lastRttMs = new WeakMap<WebSocket, number>()
 
@@ -27,8 +29,11 @@ export class RemoteRuntimeServerHeartbeat {
   }
 
   /** Starts the socket's uptime clock, reported if it is ever reaped. */
-  track(socket: WebSocket): void {
+  track(socket: WebSocket, bytes?: ByteCounters): void {
     this.trackedAt.set(socket, this.now())
+    if (bytes) {
+      this.progress.set(socket, new SocketByteProgress(bytes))
+    }
   }
 
   notePong(socket: WebSocket): void {
@@ -72,7 +77,9 @@ export class RemoteRuntimeServerHeartbeat {
     let clientCount = 0
     for (const socket of clients) {
       clientCount += 1
-      if (this.alive.has(socket)) {
+      // Read every sweep, so the next one compares against this one.
+      const moved = this.progress.get(socket)?.advanced() === true
+      if (moved || this.alive.has(socket)) {
         this.alive.delete(socket)
         this.missedProbes.delete(socket)
       } else if (!stalledTick) {
@@ -114,6 +121,7 @@ export class RemoteRuntimeServerHeartbeat {
         missedProbes: this.missedProbeLimit,
         intervalMs: this.intervalMs,
         lastRttMs: this.lastRttMs.get(socket) ?? null,
+        unsentBytes: socket.bufferedAmount,
         socketUptimeMs: trackedAt === undefined ? null : reapedAt - trackedAt,
         trackedSockets
       }

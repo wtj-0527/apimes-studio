@@ -15,6 +15,7 @@ import type { PrepareMobileDeviceKeyAuth } from '../encryption/mobile-device-key
 import { markRpcDeliveryUnknown } from '../rpc/rpc-delivery-ambiguity'
 import { parseHostReply } from '../rpc/host-reply-brand'
 import * as fields from '../rpc/rpc-envelope-fields'
+import { isUploadChunk } from '../rpc/rpc-client-request-tracker'
 import { openRpcRequestBudget, resolvePostConnectRequestTimeout } from '../rpc/rpc-request-budget'
 import { isRpcResponse } from '../../../../src/shared/remote-runtime/rpc/rpc-response-shape'
 import { RelayDialStageTracker } from './relay-dial-stage'
@@ -208,6 +209,7 @@ export function connectMobileRelayRpcSession(args: {
     timeoutMessage: 'Relay health check failed',
     requestTimeoutMs,
     hasWrittenPending: () => pending.hasWritten(),
+    isUploading: () => pending.isUploading(),
     isConnected: () => state === 'connected',
     sendFrame,
     onLog: args.onLog,
@@ -256,7 +258,7 @@ export function connectMobileRelayRpcSession(args: {
         pending.drop(id)
         reject(markRpcDeliveryUnknown(new Error(`relay RPC timed out: ${method}`)))
       }, timeoutMs)
-      pending.track(id, { resolve, reject, timer, written: false })
+      pending.track(id, { resolve, reject, timer, written: false, upload: isUploadChunk(params) })
       if (!sendFrame({ id, method, params, envelope }, beforeConnected)) {
         clearTimeout(timer)
         pending.drop(id)

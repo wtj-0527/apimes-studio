@@ -10964,6 +10964,8 @@
     "errorSpace": "本机空间不足，未加入",
     "errorDisk": "电脑空间不足，请清理后重试",
     "errorRetry": "上传中断，请重试",
+    "resuming": "上传暂停，已确认 {{sent}} / {{total}} MB，自动重试中",
+    "reconnecting": "上传暂停，正在自动重试",
     "errorRestart": "电脑已清理临时文件，正在重新上传",
     "errorLegacy": "这台电脑需要更新后才能接收更大的文件"
   },

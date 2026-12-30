@@ -12,6 +12,8 @@ export const LIVENESS_REQUEST_ID_PREFIX = 'mobile-liveness-'
 export const DECISIVE_PROBE_TIMEOUT_MS = 4_000
 // LAN replies in <50ms; bound half-open post-background LAN sockets well inside the 5s calm window.
 export const LAN_RESUME_PROBE_TIMEOUT_MS = 1_500
+// A probe queues behind upload chunks already on the wire, so one late reply is not a dead link.
+const UPLOADING_DECISIVE_PROBE_LIMIT = 2
 
 // Older desktops ignore the probe flag and answer the full status; either reply proves liveness.
 export function livenessProbeFrame(id: string): { id: string; method: string; params: object } {
@@ -30,6 +32,7 @@ type WatchdogOptions = {
   onTimeout?: (evidence: LivenessTimeoutEvidence) => void
   // A probe reply can queue behind a large reply or stream backlog, so tolerant misses don't count while the link is busy.
   isLinkBusy?: (framesArrivedDuringProbe: boolean, silentMs: number) => boolean
+  isUploading?: () => boolean
   idleProbeMs?: number | null
   probeTimeoutMs?: number
   missedProbeLimit?: number
@@ -286,7 +289,7 @@ export class RpcSessionLivenessWatchdog {
     }
     this.missedProbes += 1
     const missedProbeLimit =
-      decisiveTimeoutMs === null ? this.missedProbeLimit : this.activeDecisiveMissedLimit
+      decisiveTimeoutMs === null ? this.missedProbeLimit : this.decisiveMissedLimit()
     if (this.missedProbes >= missedProbeLimit) {
       this.terminateCurrent(identity, 'probe-timeout', missedProbeLimit)
       return
@@ -297,6 +300,12 @@ export class RpcSessionLivenessWatchdog {
       missedProbeLimit
     })
     this.startProbe(identity, decisiveTimeoutMs, this.activeDecisiveMissedLimit)
+  }
+
+  private decisiveMissedLimit(): number {
+    return this.options.isUploading?.()
+      ? Math.max(this.activeDecisiveMissedLimit, UPLOADING_DECISIVE_PROBE_LIMIT)
+      : this.activeDecisiveMissedLimit
   }
 
   private terminateCurrent(

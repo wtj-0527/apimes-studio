@@ -9,6 +9,12 @@ import { detectImageFileExtension } from '../../../src/shared/file-content/image
 import { decodeBase64Bytes } from '../transport/encryption/base64-byte-codec'
 import type { RpcClient } from '../transport/rpc/rpc-client-contract'
 import { fitMobileAgentImage } from '../files/attachments/mobile-agent-image-fit'
+import { isLogicalClientCutoverError } from '../transport/connection/logical-client-cutover-error'
+import { isRpcDeliveryUnknown } from '../transport/rpc/rpc-delivery-ambiguity'
+import {
+  resumeInterruptedUpload,
+  throwAsInterrupted
+} from '../files/attachments/resume-interrupted-upload'
 import { uploadMobileAgentSessionAttachment } from '../files/attachments/mobile-agent-session-attachment-upload'
 export function imageTotal(images: readonly { previewUri: string }[]) {
   return images.reduce(
@@ -30,18 +36,22 @@ export async function incomingImage({
   sessionId,
   created,
   key,
-  resume
+  resume,
+  stopped,
+  onInterrupted
 }: {
   size: number
   mime?: string
   read: (offset: number, n: number) => Promise<string>
   current: () => { images: readonly { previewUri: string }[] }
   live: () => boolean
-  sender: RpcClient
+  sender: Pick<RpcClient, 'sendRequest'>
   sessionId: string
   created: number
   key: string
   resume: boolean
+  stopped: readonly (AbortSignal | undefined)[]
+  onInterrupted: () => void
 }) {
   const signature = size ? decodeBase64Bytes(await read(0, Math.min(64, size))) : new Uint8Array()
   if (mime?.startsWith('image/') || detectImageFileExtension(signature)) {
@@ -69,12 +79,26 @@ export async function incomingImage({
       throw new Error('images')
     }
     const ext = detectImageFileExtension(decodeBase64Bytes(image.base64.slice(0, 64)))
-    const stored = await uploadMobileAgentSessionAttachment(sender, {
-      sessionId,
-      name: agentSessionPastedImageName(created, key, ext),
-      base64: image.base64,
-      ...(resume ? { pasteId: key } : {})
-    })
+    const upload = () =>
+      uploadMobileAgentSessionAttachment(sender, {
+        sessionId,
+        name: agentSessionPastedImageName(created, key, ext),
+        base64: image.base64,
+        live,
+        ...(resume ? { pasteId: key } : {})
+      })
+    const stored = await (resume
+      ? resumeInterruptedUpload(
+          () =>
+            upload().catch((error: unknown) => {
+              if (isRpcDeliveryUnknown(error) || isLogicalClientCutoverError(error)) {
+                throwAsInterrupted(error)
+              }
+              throw error
+            }),
+          { confirmed: () => 0, active: live, stopped, onInterrupted }
+        )
+      : upload())
     if (!live()) {
       return
     }

@@ -4,6 +4,14 @@ import type { Item } from './model'
 import { CHAT_UPLOAD_LIMITS } from '../../../src/shared/agent-session/agent-session-attachments'
 
 export const mb = (bytes: number) => Number((bytes / 1000000).toFixed(1))
+export function uploadPausedText(sent: number, size: number, t: Translate) {
+  return sent > 0
+    ? t('incomingShare.resuming', 'Paused at {{sent}} / {{total}} MB. Retrying automatically', {
+        sent: mb(sent),
+        total: mb(size)
+      })
+    : t('incomingShare.reconnecting', 'Upload paused. Retrying automatically')
+}
 export function issue(
   error: Item['error'] | 'legacy' | 'retry' | 'restart' | 'disk',
   t: Translate

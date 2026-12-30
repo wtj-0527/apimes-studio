@@ -15,6 +15,12 @@ const REQUEST_TIMEOUT_MS = 30_000
 type PendingRequest = {
   resolve: (response: RpcResponse) => void
   reject: (error: Error) => void
+  upload: boolean
+}
+
+/** File bytes travel phone to computer only in `contentBase64` params. */
+export function isUploadChunk(params: unknown): boolean {
+  return typeof params === 'object' && params !== null && 'contentBase64' in params
 }
 
 type RequestTrackerOptions = {
@@ -96,6 +102,7 @@ export class RpcClientRequestTracker {
         reject(markRpcDeliveryUnknown(new Error(`Request timed out: ${method}`)))
       }, timeoutMs)
       this.pending.set(id, {
+        upload: isUploadChunk(params),
         resolve: (response) => {
           clearTimeout(timeout)
           resolve(response)
@@ -141,6 +148,10 @@ export class RpcClientRequestTracker {
       this.pending.delete(id)
       queueMicrotask(() => request.reject(error))
     }
+  }
+
+  isUploading(): boolean {
+    return [...this.pending.values()].some((request) => request.upload)
   }
 
   size(): number {

@@ -11007,6 +11007,8 @@
     "errorSpace": "Not enough storage, not added",
     "errorDisk": "Free up space on the computer and retry",
     "errorRetry": "Upload paused. Retry",
+    "resuming": "Paused at {{sent}} / {{total}} MB. Retrying automatically",
+    "reconnecting": "Upload paused. Retrying automatically",
     "errorRestart": "Temporary file expired. Restarting upload",
     "errorLegacy": "Update this computer to receive larger files",
     "retry": "Retry"

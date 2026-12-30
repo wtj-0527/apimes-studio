@@ -25,6 +25,9 @@ export type ShareControl =
   | { t: 'moved' }
   // The host sends back what it got, on older builds too; `n` says which check an echo answers.
   | { t: 'alive'; n?: number }
+  /** The host takes speed tests on this link; older ends pass over both of these. */
+  | { t: 'tests' }
+  | { t: 'test'; v: string }
 
 type RelayLink = {
   send: (text: string) => boolean
