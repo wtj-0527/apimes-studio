@@ -109,11 +109,12 @@ export function signInService(serviceUrl: string) {
       return readSession(answer, phoneKey) ?? (answer.status === null ? 'unreachable' : 'failed')
     },
 
-    /** `ended` only on the service's own word; an outage or a proxy never signs anyone out. */
+    /** `ended` only on the service's own word; an outage or a proxy never signs anyone out. `unanswered`:
+     *  the service may have replaced the token all the same. */
     async refresh({
       refreshToken,
       phoneKey
-    }: PhoneSession): Promise<PhoneSession | 'ended' | 'unavailable'> {
+    }: PhoneSession): Promise<PhoneSession | 'ended' | 'unanswered' | 'unavailable'> {
       const answer = await call('auth/refresh', {
         refreshToken,
         phoneKey: phoneKey.publicKeyB64,
@@ -122,7 +123,9 @@ export function signInService(serviceUrl: string) {
       if (answer.status === 401 && Ended.safeParse(answer.body).success) {
         return 'ended'
       }
-      return readSession(answer, phoneKey) ?? 'unavailable'
+      const { status } = answer
+      const lost = status === null || status === 200 || status >= 500
+      return readSession(answer, phoneKey) ?? (lost ? 'unanswered' : 'unavailable')
     },
 
     /** Says this phone is in use, and what it runs now: the app or its system may be newer than the sign-in. False only when the token is refused; an older service has no such route. */

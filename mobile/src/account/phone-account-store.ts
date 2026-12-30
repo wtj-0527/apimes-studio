@@ -132,6 +132,18 @@ export class PhoneAccountStore {
     return this.record ?? EMPTY
   }
 
+  /** The sign-in with the newest tokens the keychain has. Newer ones are not used before it does: closing
+   *  the app would leave only the token they replaced. */
+  get storedSession(): PhoneSession | null {
+    const stored = this.stored?.session
+    const isCurrent = stored?.phoneKey.publicKeyB64 === this.current.session?.phoneKey.publicKeyB64
+    return (isCurrent && stored) || null
+  }
+
+  get holdsUnstoredTokens(): boolean {
+    return this.current.session?.refreshToken !== this.storedSession?.refreshToken
+  }
+
   signInKey(): string | null | undefined {
     const none = this.record && !this.record.lost ? null : undefined
     return this.current.session?.phoneKey.publicKeyB64 ?? none

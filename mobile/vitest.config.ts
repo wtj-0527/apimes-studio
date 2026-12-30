@@ -29,6 +29,12 @@ export default defineConfig({
         )
       },
       {
+        find: /^.*\/apimes-mobile-web-shell\/src\/background-time$/,
+        replacement: fileURLToPath(
+          new URL('./src/test-support/background-time-node.ts', import.meta.url)
+        )
+      },
+      {
         find: /^.*\/apimes-mobile-web-shell\/src\/generation-store-directory$/,
         replacement: fileURLToPath(
           new URL('./src/test-support/generation-store-directory-node.ts', import.meta.url)

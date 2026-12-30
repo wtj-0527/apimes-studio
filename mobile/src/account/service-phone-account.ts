@@ -12,6 +12,7 @@ import {
   signInProblemOf,
   type SignInReturn
 } from './sign-in-page'
+import { phoneTokenRefresh } from './phone-token-refresh'
 import { signInService } from './sign-in-service'
 
 const REFRESH_EARLY_MS = 5 * 60_000
@@ -41,7 +42,10 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
   let returned: Returned | null = null
   /** The return whose outcome `takeReturn` has already given, as a root remount asks again. */
   let told: Returned | null = null
-  let refreshing: Promise<void> | null = null
+  const refresh = phoneTokenRefresh(service, store, () => {
+    open = true
+    show()
+  })
   let asked = false
   let waking: Promise<void> | null = null
   let seenAt = 0
@@ -205,24 +209,6 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
     return written
   }
 
-  async function spendRefreshToken(): Promise<void> {
-    // The service reissues a lost answer only while the token in it is unused, so never use one that isn't stored.
-    await store.settle()
-    const before = store.current.session
-    const after = before && (await service.refresh(before))
-    // Signed out meanwhile: that ended what this answer holds too.
-    if (!after || after === 'unavailable' || store.current.session !== before) {
-      return
-    }
-    const change =
-      after === 'ended' ? { session: null, endedByService: true as const } : { session: after }
-    await store.change(change).catch(() => {})
-    if (after === 'ended') {
-      open = true
-      show()
-    }
-  }
-
   async function freshToken(refusedToken?: string): Promise<PhoneToken> {
     if (!(await store.load())) {
       return { status: 'unavailable' }
@@ -232,13 +218,12 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
       const refused = session.accessToken === refusedToken && age > REFUSED_TOKEN_MIN_AGE_MS
       return !refused && age >= 0 && age < session.accessTokenLifeMs - earlyMs
     }
-    if (store.current.session && !usable(store.current.session, REFRESH_EARLY_MS)) {
-      refreshing ??= spendRefreshToken()
-        .catch(() => {})
-        .finally(() => {
-          refreshing = null
-        })
-      await refreshing
+    if (store.holdsUnstoredTokens) {
+      await store.settle().catch(() => {})
+    }
+    const held = store.current.session
+    if (held && (refresh.isUnanswered() || !usable(held, REFRESH_EARLY_MS))) {
+      await refresh.run()
     }
     const { session } = store.current
     if (!session) {
@@ -248,7 +233,7 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
       // The keychain could not be read at start.
       show()
     }
-    if (!usable(session, 0)) {
+    if (store.holdsUnstoredTokens || !usable(session, 0)) {
       return { status: 'unavailable' }
     }
     const { userId, accessToken, phoneKey, phonePass } = session
@@ -270,12 +255,16 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
     subscribe: listeners.subscribe,
     start: () => {
       const inUse = () => void reportSeen().catch(() => {})
+      const stopReplays = refresh.start()
       wake()
       inUse()
       const subscription = AppState.addEventListener('change', (next) => {
         if (next === 'active') {
-          wake()
-          inUse()
+          // First, as until then the service may take no other token of this sign-in.
+          void refresh.replayUnanswered().then(() => {
+            wake()
+            inUse()
+          })
         }
       })
       const timer = setInterval(() => {
@@ -286,6 +275,7 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
       return () => {
         subscription.remove()
         clearInterval(timer)
+        stopReplays()
       }
     },
     signIn: async () => {
@@ -328,7 +318,7 @@ export function createServicePhoneAccount(serviceUrl: string): PhoneAccount {
       return signInProblemOf(result)
     },
     freshToken,
-    heldSession: () => store.current.session,
+    heldSession: () => store.storedSession,
     signOut: async () => {
       if (await store.load()) {
         // Only the person's own sign-out also gives up a sign-in that is under way.
