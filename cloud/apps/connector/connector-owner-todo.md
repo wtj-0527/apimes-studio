@@ -266,18 +266,8 @@
 - 全部对外地址在 `src/public-routes.ts`，对应的 Nginx 片段在 `deploy/nginx-routes.conf`，两者由测试保证一致。线上按路径逐条放行，缺一条，应用就会收到网关的 404。
 - 每次部署前，对比这两个文件自上次部署以来的变化。有新增或改动时，先更新网关并执行 `nginx -t`，再部署连接服务和发布应用。
 - `/metrics` 和 `/internal/` 不能加进网关。长轮询最长 65 秒，`proxy_read_timeout` 用 85s。
-- `/v1/connector/wake` 是 WebSocket，单独写一个 location。
-
-    location = /v1/connector/wake {
-        proxy_pass http://127.0.0.1:8787;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_read_timeout 1h;
-        proxy_send_timeout 1h;
-        access_log off;
-    }
+- `/v1/connector/wake` 是 WebSocket，片段里单独有一个 `location =`。线上已有同名 location 时只保留一个，否则 `nginx -t` 报重复。
+- `/hooks/` 的路径带密钥，GitHub `callback` 的参数带授权码。片段已对这两条和唤醒连接写 `access_log off`，不要去掉。
 
 - cloud.apimes.com 等所有对外入口必须拒绝 `/internal/`。从外网请求 `/internal/v1/studio-cloud/introspect` 应得到 404 或 403。
 

@@ -22,7 +22,14 @@ export function sharedBotReachView(
   const hostFull = link.hostFull()
   const route = link.route()
   const accepting = from.offerWaits.connecting(entry.shareId, link.current())
-  const unanswered = !accepting && link.current() === 'unpaired' && share?.hostOnline === true
+  // Accepted and never let in: one that connected before is away, not waiting.
+  const unanswered =
+    entry.acceptedAt !== undefined &&
+    entry.resume === undefined &&
+    entry.status === undefined &&
+    !accepting &&
+    link.current() === 'unpaired' &&
+    share?.hostOnline === true
   return sharedBotHostView(sharedBotCard(entry, share), {
     link: link.current(),
     accepting,

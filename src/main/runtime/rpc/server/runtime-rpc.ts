@@ -277,6 +277,10 @@ export class OrcaRuntimeRpcServer implements BotShareDevices {
     return this.parts.teammateDevices.teammateOf(deviceId)
   }
 
+  signInsOf(deviceId: string): number {
+    return this.parts.teammateDevices.signInsOf(deviceId)
+  }
+
   /** Each bot's teammates with a share device on it: who already accepted its share. */
   reachedAccounts(): ReadonlyMap<string, ReadonlySet<string>> {
     const reached = new Map<string, Set<string>>()

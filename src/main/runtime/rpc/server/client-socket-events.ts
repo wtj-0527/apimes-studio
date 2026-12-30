@@ -17,7 +17,7 @@ import type { WebSocketDispatchAborts } from './web-socket-dispatch-aborts'
 
 type ClientSocketEventsHost = {
   accountPhones: Pick<AccountPhoneSessions, 'connected'>
-  teammateDevices: Pick<TeammateDevices, 'phones'>
+  teammateDevices: Pick<TeammateDevices, 'phones' | 'signedIn'>
   sourceRecorder: Pick<AuthenticatedSourceRecorder, 'note'>
   notices: Pick<PairingNotices, 'notifyDesktop'>
   relayPairing: Pick<RelayPairingLink, 'demandChanged'>
@@ -48,6 +48,7 @@ export class ClientSocketEvents {
     const { host } = this
     host.accountPhones.connected(socket)
     host.teammateDevices.phones.connected(socket)
+    host.teammateDevices.signedIn(socket.device)
     if (socket.transport.transport === 'direct') {
       host.sourceRecorder.note(socket.transport.sourceClass)
     }

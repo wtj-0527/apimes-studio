@@ -17,6 +17,8 @@ export type PublicRoute = {
   /** Seconds an answer may be held back; absent for one answered at once. */
   holds?: number
   webSocket?: true
+  /** Its URL carries a key or an authorization code: never in the access log. */
+  unlogged?: true
 }
 
 const ID = '[A-Za-z0-9_-]{1,128}'
@@ -47,12 +49,13 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
   { methods: ['GET', 'PUT'], path: `${computers}/opens/${ID}`, body: '64k', holds: 15 },
 
   { methods: ['POST'], path: `${github}/webhook`, body: '1m' },
-  { methods: ['GET'], path: `${github}/(?:callback|state|users)` },
+  { methods: ['GET'], path: `${github}/callback`, unlogged: true },
+  { methods: ['GET'], path: `${github}/(?:state|users)` },
   { methods: ['POST'], path: `${github}/connect(?:/redeem)?`, body: '64k' },
   { methods: ['PUT'], path: `${github}/(?:repository-rule|default-bot)`, body: '64k' },
   { methods: ['DELETE'], path: `${github}/link` },
 
-  { methods: ['POST'], path: `/hooks/${HOOK}(?:/[A-Za-z0-9_-]{1,128})?`, body: '1m' },
+  { methods: ['POST'], path: `/hooks/${HOOK}(?:/[A-Za-z0-9_-]{1,128})?`, body: '1m', unlogged: true },
   { methods: ['GET', 'POST'], path: hooks, body: '64k' },
   { methods: ['GET', 'DELETE'], path: `${hooks}/${HOOK}` },
   { methods: ['PUT'], path: `${hooks}/${HOOK}/(?:state|secret)`, body: '64k' },
@@ -89,7 +92,22 @@ export function isPublicRoute(method: string, url: string): boolean {
 }
 
 /** The route's nginx location. The path is quoted: nginx ends a bare one at its first brace. */
-export function nginxLocation({ methods, path, body, holds, webSocket }: PublicRoute): string {
+export function nginxLocation(route: PublicRoute): string {
+  const { methods, path, body, holds, webSocket, unlogged } = route
+  if (webSocket) {
+    return [
+      `location = ${path} {`,
+      '    proxy_pass http://127.0.0.1:8787;',
+      '    proxy_http_version 1.1;',
+      '    proxy_set_header Upgrade $http_upgrade;',
+      '    proxy_set_header Connection "upgrade";',
+      '    proxy_set_header X-Real-IP $remote_addr;',
+      '    proxy_read_timeout 1h;',
+      '    proxy_send_timeout 1h;',
+      '    access_log off;',
+      '}'
+    ].join('\n')
+  }
   return [
     `location ~ "^${path}$" {`,
     `    limit_except ${methods.join(' ')} { deny all; }`,
@@ -97,14 +115,8 @@ export function nginxLocation({ methods, path, body, holds, webSocket }: PublicR
     '    proxy_http_version 1.1;',
     '    proxy_set_header Host $host;',
     '    proxy_set_header X-Real-IP $remote_addr;',
-    ...(webSocket
-      ? [
-          '    proxy_set_header Upgrade $http_upgrade;',
-          '    proxy_set_header Connection "upgrade";',
-          '    proxy_read_timeout 1h;',
-          '    proxy_send_timeout 1h;'
-        ]
-      : [`    proxy_read_timeout ${holds ? 85 : 30}s;`]),
+    `    proxy_read_timeout ${holds ? 85 : 30}s;`,
+    ...(unlogged ? ['    access_log off;'] : []),
     '    proxy_pass http://127.0.0.1:8787;',
     '}'
   ].join('\n')

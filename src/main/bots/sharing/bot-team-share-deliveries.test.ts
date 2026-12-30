@@ -10,6 +10,7 @@ import {
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import {
   acceptBotShare,
+  noteBotShareReached,
   resolveBotShareInvite,
   type BotShareAcceptDeps
 } from './bot-team-share-deliveries'
@@ -27,15 +28,16 @@ const device = primitives.generateKeyPair()
 const sealKeys = primitives.generateKeyPair()
 const key = (bytes: Uint8Array) => primitives.publicKeyToBase64(bytes)
 
+const alice = {
+  kind: 'account' as const,
+  shareId: 'share-alice',
+  accountId: 'acct-alice',
+  name: 'Alice',
+  email: 'alice@example.com',
+  addedAt: 1
+}
 const shares: BotShare[] = [
-  {
-    kind: 'account',
-    shareId: 'share-alice',
-    accountId: 'acct-alice',
-    name: 'Alice',
-    email: 'alice@example.com',
-    addedAt: 1
-  },
+  alice,
   { kind: 'invite', shareId: 'share-bob', email: 'bob@example.com', addedAt: 1 }
 ]
 
@@ -219,6 +221,84 @@ describe('share accept on the host', () => {
     await expect(accepted).resolves.toBe(false)
     expect(putOffer).toHaveBeenCalledTimes(1)
     expect(revokeDevices).toHaveBeenCalledExactlyOnceWith('bot-1', 'acct-alice')
+  })
+
+  it('sends an offer no more once its connection stops or another account signs in, and tells the owner nothing', async () => {
+    const { value } = deps({ ok: true })
+    for (const end of ['stop', 'switch'] as const) {
+      const stopped = new AbortController()
+      let account = 'acct-owner'
+      const noteRefused = vi.fn(async () => {})
+      const putOffer = vi.fn<BotShareAcceptDeps['putOffer']>(async () => ({
+        ok: false,
+        error: 'offer_not_sent',
+        status: null
+      }))
+      const failed = await acceptBotShare(
+        {
+          ...value,
+          putOffer,
+          noteRefused,
+          account: () => account,
+          signal: stopped.signal,
+          wait: async () => {
+            if (end === 'stop') {
+              stopped.abort()
+              throw new Error('aborted')
+            }
+            account = 'acct-other'
+          }
+        },
+        accept('share-alice', 'acct-alice')
+      ).catch((error: unknown) => error)
+      // Not answered, so the owner's next connection is handed the accept again.
+      expect([end, resultOfError(failed)]).toEqual([
+        end,
+        { outcome: 'refused', reason: 'try_again' }
+      ])
+      expect(putOffer).toHaveBeenCalledTimes(1)
+      expect(noteRefused).not.toHaveBeenCalled()
+    }
+  })
+
+  it('counts an offer whose answer was lost as arrived once the device signs in, before or after giving up', async () => {
+    const { value } = deps({ ok: true })
+    let signIns = 0
+    const markAccepted = vi.fn(async () => {})
+    const noteRefused = vi.fn(async () => {})
+    const putOffer = vi.fn<BotShareAcceptDeps['putOffer']>(async () => ({
+      ok: false,
+      error: 'offer_not_sent',
+      status: null
+    }))
+    const wait = async () => void signIns++
+    await expect(
+      acceptBotShare(
+        { ...value, putOffer, markAccepted, noteRefused, signIns: () => signIns, wait },
+        accept('share-alice', 'acct-alice')
+      )
+    ).resolves.toBe(true)
+    expect(putOffer).toHaveBeenCalledTimes(1)
+    expect(markAccepted).toHaveBeenCalledTimes(1)
+    expect(noteRefused).not.toHaveBeenCalled()
+
+    const reached = async (deviceRefused: 'unsent' | 'full' | 'plan') => {
+      let saved: BotShare[] = [{ ...alice, deviceRefused }]
+      const bots = {
+        list: () => [{ id: 'bot-1', shares: saved }],
+        update: async (
+          _botId: string,
+          edit: (bot: { shares?: BotShare[] }) => { shares?: BotShare[] }
+        ) => {
+          saved = edit({ shares: saved }).shares ?? saved
+        }
+      }
+      await noteBotShareReached(bots, { botId: 'bot-1', accountId: 'acct-alice' }, 9)
+      return saved[0]
+    }
+    expect(await reached('unsent')).toEqual({ ...alice, acceptedAt: 9 })
+    expect(await reached('full')).toEqual({ ...alice, deviceRefused: 'full' })
+    expect(await reached('plan')).toEqual({ ...alice, deviceRefused: 'plan' })
   })
 })
 

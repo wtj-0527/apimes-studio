@@ -113,6 +113,7 @@ function shareDevices(): BotShareDevices {
     forgetAccountPhones: vi.fn(),
     discardPendingMobilePairingDevice: vi.fn(),
     reachedAccounts: () => new Map(),
+    signInsOf: () => 0,
     deliverBotShareHeldMessage: vi.fn()
   }
 }

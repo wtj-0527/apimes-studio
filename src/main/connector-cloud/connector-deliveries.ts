@@ -86,7 +86,8 @@ export function dispatchDelivery(
   msLeft: (expiresAt: number) => number,
   later: readonly SendDelivery[] = [],
   outboxAccount: string | null = null,
-  carriedBefore?: Promise<boolean>
+  carriedBefore?: Promise<boolean>,
+  signal?: AbortSignal
 ): DispatchedDelivery | null {
   const parsed = ConnectorDelivery.safeParse(raw)
   if (!parsed.success) {
@@ -117,7 +118,12 @@ export function dispatchDelivery(
     case 'share_resolved':
       return doneOnly(deliveryId, shares.shareResolved, delivery, UNKNOWN_SHARE_REFUSAL)
     case 'share_accept':
-      return doneOnly(deliveryId, shares.shareAccept, delivery, UNKNOWN_SHARE_REFUSAL)
+      return doneOnly(
+        deliveryId,
+        shares.shareAccept && ((accept: typeof delivery) => shares.shareAccept!(accept, signal)),
+        delivery,
+        UNKNOWN_SHARE_REFUSAL
+      )
     case 'share_declined':
       return doneOnly(deliveryId, shares.shareDeclined, delivery, UNKNOWN_SHARE_REFUSAL)
     case 'share_send':

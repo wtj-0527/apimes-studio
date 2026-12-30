@@ -5,6 +5,7 @@ import {
   botAccountShare,
   withBotShareAnswer,
   withBotShareDeviceRefused,
+  withBotShareUnsentCleared,
   withBotShareResolved,
   withBotSharesReached,
   type BotShareAnswer,
@@ -27,6 +28,11 @@ import {
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import type { BotHostUpdates } from '../../../shared/rpc-contract/bots-params'
 import { DeliverAgainError } from '../../connector-cloud/connector-deliver-again'
+import {
+  connectorStop,
+  connectorStopNeedsSignIn
+} from '../../connector-cloud/connector-cloud-request'
+import { CONNECTOR_PLAN_REQUIRED } from '#shared/bots/connector-access'
 import { RELAY_SHARE_DEVICE_CODES } from '#shared/apimes/relay-share-device-codes'
 import { traceShareStep } from './share-pairing-trace'
 import { botSharedWithAccount } from '../team-share/bot-share-access'
@@ -153,6 +159,25 @@ export async function noteBotShareDeviceRefused(
   })
 }
 
+/** A teammate's device signed in: they are in, so an offer that seemed lost arrived. */
+export async function noteBotShareReached(
+  bots: SharedBotsEditor,
+  { botId, accountId }: { botId: string; accountId: string },
+  at: number
+): Promise<void> {
+  const shares = bots.list().find((bot) => bot.id === botId)?.shares ?? []
+  if (withBotShareUnsentCleared(shares, accountId) === shares) {
+    return
+  }
+  await bots.update(botId, (saved) => {
+    const latest = saved.shares ?? []
+    const cleared = withBotShareUnsentCleared(latest, accountId)
+    return cleared === latest
+      ? {}
+      : { shares: [...withBotSharesReached(cleared, new Set([accountId]), at)] }
+  })
+}
+
 export type BotShareAcceptDeps = {
   bots: { list: () => readonly Pick<Bot, 'id' | 'shares'>[] }
   mintOffer: BotShareOfferMint
@@ -167,9 +192,16 @@ export type BotShareAcceptDeps = {
   putOffer: (
     botId: string,
     shareId: string,
-    request: ConnectorShareOfferRequest
+    request: ConnectorShareOfferRequest,
+    signal?: AbortSignal
   ) => Promise<BotShareOfferSent>
-  wait?: (ms: number) => Promise<void>
+  /** The signed-in account: an offer started as one is never sent as another. */
+  account?: () => string | null
+  /** Ends with the connection that handed out the accept; the next one hands it out again. */
+  signal?: AbortSignal
+  /** How often the device has signed in here since start. */
+  signIns?: (deviceId: string) => number
+  wait?: (ms: number, signal?: AbortSignal) => Promise<unknown>
 }
 
 export type BotShareOfferSent =
@@ -185,12 +217,28 @@ export type BotShareOfferSent =
 // Within the ten minutes the offer's relay invite lives; past these the teammate's computer asks again.
 const OFFER_RETRY_MS = [2_000, 10_000, 30_000] as const
 const MAX_OFFER_RETRY_MS = 60_000
+const GATEWAY_ERROR = 'gateway_error'
 
 /** No answer, a busy cloud or a 5xx: the same offer may go through in a moment. */
 function offerMayGoThrough(sent: Extract<BotShareOfferSent, { ok: false }>): boolean {
   return (
     sent.status === null || sent.status === 429 || (sent.status !== undefined && sent.status >= 500)
   )
+}
+
+/** What the owner is told of an offer that didn't go out; null when the sign-in is why, which has its own notice. */
+function offerRefusal({
+  error,
+  status
+}: Extract<BotShareOfferSent, { ok: false }>): BotShareDeviceRefusal | null {
+  const stop = connectorStop({ ok: false, status: status ?? null, error, retryAfterMs: null })
+  if (error === UNKNOWN_SHARE_REFUSAL || status === 401 || connectorStopNeedsSignIn(stop)) {
+    return null
+  }
+  if (error === 'plan_lapsed' || error === CONNECTOR_PLAN_REQUIRED) {
+    return 'plan'
+  }
+  return status === 403 && error !== GATEWAY_ERROR ? 'off' : 'unsent'
 }
 
 const offerFailure = (sent: Extract<BotShareOfferSent, { ok: false }>) => ({
@@ -204,17 +252,21 @@ export async function putBotShareOffer(
   cloud: Pick<ConnectorCloud, 'call'> | null,
   botId: string,
   shareId: string,
-  request: ConnectorShareOfferRequest
+  request: ConnectorShareOfferRequest,
+  signal?: AbortSignal
 ): Promise<BotShareOfferSent> {
   const sent = cloud
-    ? await cloud.call(shareOfferPath(botId, shareId), request, z.undefined(), { method: 'PUT' })
+    ? await cloud.call(shareOfferPath(botId, shareId), request, z.undefined(), {
+        method: 'PUT',
+        ...(signal ? { signal } : {})
+      })
     : null
   if (sent?.ok) {
     return { ok: true }
   }
   return {
     ok: false,
-    error: sent?.error ?? (sent?.gateway ? 'gateway_error' : 'offer_not_sent'),
+    error: sent?.error ?? (sent?.gateway ? GATEWAY_ERROR : 'offer_not_sent'),
     ...(sent ? { status: sent.status, retryAfterMs: sent.retryAfterMs } : {}),
     ...(sent?.cause ? { cause: sent.cause } : {})
   }
@@ -231,6 +283,7 @@ export async function acceptBotShare(
       delivery.shareId,
       delivery.accountId
     )
+  const account = deps.account?.()
   const share = currentShare()
   if (!share) {
     return false
@@ -275,26 +328,54 @@ export async function acceptBotShare(
       offer
     })
   }
-  const { wait = (ms: number) => delay(ms, undefined, { ref: false }) } = deps
-  let sent = await deps.putOffer(delivery.botId, delivery.shareId, request)
-  for (const retryMs of OFFER_RETRY_MS) {
-    if (sent.ok || !offerMayGoThrough(sent)) {
+  const { signal, wait = (ms: number) => delay(ms, undefined, { ref: false, signal }) } = deps
+  const leaveIfStopped = (): void => {
+    if (signal?.aborted || deps.account?.() !== account) {
+      throw new DeliverAgainError()
+    }
+  }
+  const signIns = () => deps.signIns?.(offer.deviceId) ?? 0
+  const signInsBefore = signIns()
+  let traced = ''
+  let sent: BotShareOfferSent
+  for (let tries = 0; ; tries++) {
+    leaveIfStopped()
+    sent = await deps.putOffer(delivery.botId, delivery.shareId, request, signal)
+    if (sent.ok) {
       break
     }
-    traceShareStep('offer', delivery.shareId, { outcome: 'retry', ...offerFailure(sent) })
-    await wait(Math.max(retryMs, Math.min(sent.retryAfterMs ?? 0, MAX_OFFER_RETRY_MS)))
+    leaveIfStopped()
+    const retryMs = OFFER_RETRY_MS[tries]
+    if (retryMs === undefined || !offerMayGoThrough(sent)) {
+      break
+    }
+    const failure = offerFailure(sent)
+    if (traced !== `${failure.code} ${failure.status}`) {
+      traced = `${failure.code} ${failure.status}`
+      traceShareStep('offer', delivery.shareId, { outcome: 'retry', ...failure })
+    }
+    // The stop ends the wait early; the next turn leaves.
+    await wait(
+      Math.max(retryMs, Math.min(sent.retryAfterMs ?? 0, MAX_OFFER_RETRY_MS)),
+      signal
+    ).catch(() => {})
     if (await endedMeanwhile()) {
       return false
     }
-    sent = await deps.putOffer(delivery.botId, delivery.shareId, request)
+    if (signIns() !== signInsBefore) {
+      break
+    }
   }
+  // Only the answer was lost: the device used the offer.
+  const arrived = sent.ok || signIns() !== signInsBefore
   traceShareStep('offer', delivery.shareId, {
-    outcome: sent.ok ? 'done' : 'failed',
+    outcome: arrived ? 'done' : 'failed',
     ...(sent.ok ? {} : offerFailure(sent))
   })
-  if (!sent.ok) {
-    if (sent.error !== UNKNOWN_SHARE_REFUSAL) {
-      await deps.noteRefused?.(delivery, 'unsent')
+  if (!sent.ok && !arrived) {
+    const refusal = offerRefusal(sent)
+    if (refusal) {
+      await deps.noteRefused?.(delivery, refusal)
     }
     // Refused with why: the teammate's Orca asks again, with the same key.
     throw new Error(sent.error)

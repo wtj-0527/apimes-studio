@@ -44,6 +44,41 @@ it('registers every contract path, or lists it as not served', () => {
   }
 })
 
+it('passes the routes no other test here reaches over HTTP', () => {
+  const missing = [
+    ['GET', '/v1/connector/wake'],
+    ['POST', '/v1/connector/github/webhook'],
+    ['GET', '/v1/connector/github/callback?code=a&state=b'],
+    ['GET', '/v1/connector/github/state'],
+    ['GET', '/v1/connector/github/users'],
+    ['POST', '/v1/connector/github/connect'],
+    ['POST', '/v1/connector/github/connect/redeem'],
+    ['PUT', '/v1/connector/github/repository-rule'],
+    ['PUT', '/v1/connector/github/default-bot'],
+    ['DELETE', '/v1/connector/github/link'],
+    ['POST', '/v1/telegram/webhook'],
+    ['POST', '/v1/telegram/pairings'],
+    ['GET', '/v1/telegram/pairings/0123456789']
+  ].filter(([method, path]) => !isPublicRoute(method!, path!))
+  expect(missing).toEqual([])
+})
+
+it('keeps a URL carrying a webhook key or a GitHub code out of the gateway’s access log', () => {
+  const file = readFileSync(new URL('../deploy/nginx-routes.conf', import.meta.url), 'utf8')
+  const blockOf = (start: string) => {
+    const at = file.indexOf(`\nlocation ${start}`)
+    expect([start, at]).not.toEqual([start, -1])
+    return file.slice(at, file.indexOf('\n}', at))
+  }
+  for (const start of [
+    '~ "^/hooks/',
+    '~ "^/v1/connector/github/callback$"',
+    '= /v1/connector/wake '
+  ]) {
+    expect(blockOf(start)).toContain('access_log off;')
+  }
+})
+
 it('passes a device named by its public key, and only the methods and paths it names', () => {
   const share = '/v1/connector/bots/bot-1/shares/share-1'
   const key = encodeURIComponent(`+/${'A'.repeat(41)}=`)

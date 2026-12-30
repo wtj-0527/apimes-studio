@@ -55,7 +55,11 @@ export type ConnectorMachine = {
     delivery: Extract<ConnectorDelivery, { kind: 'share_resolved' }>
   ) => Promise<boolean>
   /** A teammate's device asked to reach a bot shared with them; false once the share isn't theirs. */
-  shareAccept?: (delivery: Extract<ConnectorDelivery, { kind: 'share_accept' }>) => Promise<boolean>
+  shareAccept?: (
+    delivery: Extract<ConnectorDelivery, { kind: 'share_accept' }>,
+    /** Aborts once the connection that handed it out stops. */
+    signal?: AbortSignal
+  ) => Promise<boolean>
   /** Whether `shareAccept` takes one from a teammate's phone with no computer. */
   takesSharePhones?: () => boolean
   /** A teammate declined a bot shared with them; false once the share isn't theirs. */

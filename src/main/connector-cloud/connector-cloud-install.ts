@@ -226,7 +226,7 @@ export function createConnectorCloud({
       webhookNotice: async (delivery) => webhooks.notice(delivery),
       prEvent: (delivery) => prWaker.handle(delivery.deliveryId, delivery.event),
       shareResolved: (delivery) => shares.resolveBotShareInvite(runtime.bots, delivery),
-      shareAccept: (delivery) =>
+      shareAccept: (delivery, signal) =>
         shares.acceptBotShare(
           {
             bots: runtime.bots,
@@ -241,6 +241,9 @@ export function createConnectorCloud({
             putOffer: (...offer) => shares.putBotShareOffer(runtime.getConnectorCloud(), ...offer),
             noteRefused: (asked, refusal) =>
               shares.noteBotShareDeviceRefused(runtime.bots, asked, refusal),
+            account: () => runtime.getConnectorCloud()?.signedInAccount() ?? null,
+            ...(signal ? { signal } : {}),
+            signIns: (deviceId) => runtime.botShareDevices?.signInsOf(deviceId) ?? 0,
             markAccepted: (answer) => shares.answerBotShare(runtime.bots, answer, Date.now())
           },
           delivery

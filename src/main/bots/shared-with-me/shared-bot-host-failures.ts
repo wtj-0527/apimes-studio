@@ -16,24 +16,23 @@ const UNANSWERED_READS_REPORTED = 4
 export class SharedBotHostFailures {
   private readonly streaks = new AgentShareFailureStreaks()
   private readonly unansweredAccepts = new Map<string, number>()
+  private readonly tracedAccepts = new Map<string, string>()
   private unansweredReads = 0
 
   accepted(shareId: string, answer: ConnectorResult<unknown>): void {
-    traceShareStep(
-      'accept',
-      shareId,
-      answer.ok
-        ? { outcome: 'done' }
-        : {
-            outcome: 'failed',
-            code: answer.error ?? (answer.gateway ? 'gateway_error' : null),
-            status: answer.status,
-            cause: answer.cause
-          }
-    )
     if (answer.ok) {
+      this.tracedAccepts.delete(shareId)
+      traceShareStep('accept', shareId, { outcome: 'done' })
       this.streaks.clear(`accept:${shareId}`)
     } else {
+      const code = answer.error ?? (answer.gateway ? 'gateway_error' : null)
+      const failure = `${code} ${answer.status}`
+      // Asked again every 30 seconds: traced only when it fails another way.
+      if (this.tracedAccepts.get(shareId) !== failure) {
+        this.tracedAccepts.set(shareId, failure)
+        const { status, cause } = answer
+        traceShareStep('accept', shareId, { outcome: 'failed', code, status, cause })
+      }
       this.streaks.report(`accept:${shareId}`, {
         stage: 'accept',
         reason: agentShareCloudReason(answer)
