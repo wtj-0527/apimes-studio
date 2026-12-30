@@ -24,7 +24,12 @@ export class SharedBotHostFailures {
       shareId,
       answer.ok
         ? { outcome: 'done' }
-        : { outcome: 'failed', code: answer.error, status: answer.status, cause: answer.cause }
+        : {
+            outcome: 'failed',
+            code: answer.error ?? (answer.gateway ? 'gateway_error' : null),
+            status: answer.status,
+            cause: answer.cause
+          }
     )
     if (answer.ok) {
       this.streaks.clear(`accept:${shareId}`)

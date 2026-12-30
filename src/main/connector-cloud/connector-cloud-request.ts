@@ -39,6 +39,8 @@ export type ConnectorFailure = {
   sessionRefused?: true
   /** Why a fetch got no answer: its net::ERR, TLS, DNS or socket code, or the name of a timeout or abort. */
   cause?: string
+  /** An error page the connector didn't write: something in front of it, e.g. a gateway without the route. */
+  gateway?: true
 }
 /** An answer that is not the contract reads like no answer at all. */
 export const UNREADABLE_ANSWER: ConnectorFailure = {
@@ -187,14 +189,18 @@ export async function requestConnector<TSchema extends z.ZodType>(
     return unreachedAnswer(error)
   }
   if (!response.ok) {
+    // The connector labels every answer JSON, an empty one too.
+    const type = response.headers.get('content-type')
+    const gateway = type !== null && !type.startsWith('application/json')
     const error = ConnectorRefusal.safeParse(await readJson(response))
-    return failure(
+    const refused = failure(
       response.status,
       error.success ? error.data.error : null,
       readRetryAfterMs(response),
       error.success ? error.data.message : undefined,
       error.success ? error.data.reason : undefined
     )
+    return gateway ? { ...refused, gateway } : refused
   }
   // Only the contract's success counts: 204 with no body for a no-content reader, else its JSON (a
   // 202 Accepted carries one too).

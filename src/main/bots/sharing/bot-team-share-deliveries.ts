@@ -214,7 +214,7 @@ export async function putBotShareOffer(
   }
   return {
     ok: false,
-    error: sent?.error ?? 'offer_not_sent',
+    error: sent?.error ?? (sent?.gateway ? 'gateway_error' : 'offer_not_sent'),
     ...(sent ? { status: sent.status, retryAfterMs: sent.retryAfterMs } : {}),
     ...(sent?.cause ? { cause: sent.cause } : {})
   }

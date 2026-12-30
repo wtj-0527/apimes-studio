@@ -58,6 +58,7 @@ function botHostDownOfMark(mark: string | undefined): BotHostDown {
       return 'full'
     case 'w':
       return 'waiting'
+    case undefined:
     default:
       return null
   }

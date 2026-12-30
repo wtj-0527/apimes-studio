@@ -3,7 +3,10 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import nacl from 'tweetnacl'
 import { afterEach, describe, expect, it } from 'vitest'
+import { sealBotTeamShareOffer } from '#shared/bots/sharing/bot-team-share-seal'
+import { NODE_PAIRED_E2EE_PRIMITIVES } from '#shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import { SharedBotHosts } from './shared-bot-hosts'
 import type { MineShare } from './shared-bot-pairing'
 import type { SharedBotOfferWait, SharedBotsCloud } from './shared-bots-cloud'
@@ -64,6 +67,67 @@ function hosts(
   })
   return { service, accepts, declines, dir, reads }
 }
+
+describe('a share accepted while its offer could not arrive', () => {
+  it('asks again by itself with the same keys, across a restart, and takes the offer once it comes', async () => {
+    let now = 1_000_000
+    const shares: MineShare[] = [{ ...offered }]
+    const first = hosts(undefined, { now: () => now, shares })
+    await first.service.refresh()
+    await first.service.accept('share-1')
+    const keys = first.service.store.get('share-1')!
+    for (const minutes of [6, 16, 31, 61]) {
+      now += minutes * 60_000
+      await first.service.refresh()
+    }
+    expect(first.accepts).toHaveLength(5)
+    // The hour's wait is under way; opening the agent asks after five minutes.
+    now += 6 * 60_000
+    await first.service.refresh()
+    expect(first.accepts).toHaveLength(5)
+    first.service.dialHeldNow(keys.environmentId)
+    await first.service.refresh()
+    expect(first.accepts).toHaveLength(6)
+    first.service.stop()
+    await first.service.flushed()
+
+    now += 6 * 60_000
+    const again = hosts(first.dir, { now: () => now, shares })
+    await again.service.refresh()
+    expect(again.accepts).toEqual(['share-1'])
+    const hostKey = Buffer.from(nacl.box.keyPair().publicKey).toString('base64')
+    const offer = {
+      v: 1 as const,
+      botId: 'bot-1',
+      deviceId: 'device-1',
+      hostPublicKeyB64: hostKey,
+      relay: {
+        v: 1 as const,
+        directorUrl: 'https://127.0.0.1:1',
+        cellUrl: 'https://127.0.0.1:1',
+        assignmentEpoch: 1,
+        relayHostId: 'A'.repeat(16),
+        inviteToken: 'A'.repeat(43),
+        e2eeFraming: 2 as const,
+        inviteExpiresAt: now + 600_000
+      }
+    }
+    const sealKey = keys.sealKey.publicKeyB64
+    shares[0] = {
+      ...offered,
+      offers: [
+        {
+          devicePublicKey: keys.deviceKey.publicKeyB64,
+          sealedOffer: sealBotTeamShareOffer(NODE_PAIRED_E2EE_PRIMITIVES, { sealKey, offer })
+        }
+      ]
+    }
+    await again.service.refresh()
+    again.service.stop()
+    expect(again.service.store.get('share-1')).toMatchObject({ deviceKey: keys.deviceKey, offer })
+    expect(again.accepts).toEqual(['share-1'])
+  })
+})
 
 describe('a share offered to this account', () => {
   it('waits for Accept: no accept, no keys kept and not listed as an agent', async () => {

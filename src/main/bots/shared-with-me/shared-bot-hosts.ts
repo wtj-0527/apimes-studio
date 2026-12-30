@@ -178,6 +178,11 @@ export class SharedBotHosts {
     const entry = this.entryFor(environmentId)
     if (entry) {
       this.linkFor(entry).dialHeldNow()
+      if (!entry.offer) {
+        // Not let in yet: asked again now rather than after the longest wait.
+        this.offerWaits.resetBackoff(entry.shareId)
+        void this.refresh()
+      }
     }
   }
 
