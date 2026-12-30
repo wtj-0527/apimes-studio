@@ -29,7 +29,8 @@ afterEach(async () => {
 
 it('notes the running turn on an offer without giving the turn the row', async () => {
   directory = await mkdtemp(join(tmpdir(), 'chat-cards-'))
-  const record = agentSessionRecordFixture({ sessionId: SESSION })
+  const released = agentSessionRecordFixture({ sessionId: SESSION })
+  const record = { ...released, lease: { ...released.lease, claimStatus: 'live' as const } }
   const journal = await journals.open({
     identity: {
       sessionId: SESSION,
@@ -46,11 +47,11 @@ it('notes the running turn on an offer without giving the turn the row', async (
     journalDatabase: { sessionEpoch: async () => epoch },
     store: {
       getConversation: () => agentSessionConversationView(record),
-      replacedRuntime: () => null
+      replacedRuntime: () => undefined
     }
   } as unknown as StructuredAgentSessionHostDeps
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a chat at rest has only its journal.
-  const session = { journal } as unknown as StructuredAgentSessionHostSession
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: reading the running turn uses only the journal and the live agent's fence.
+  const session = { journal, child: { fence: 1 } } as unknown as StructuredAgentSessionHostSession
   const cards = structuredAgentStartJournal(
     () => deps,
     async () => session
