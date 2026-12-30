@@ -1,25 +1,30 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { usePathname } from 'expo-router'
 import { useEffect, useRef } from 'react'
-import { removeHostAndCloseClient } from '../../host-catalog/host-removal-lifecycle'
+import {
+  forgetPairingAndCloseClient,
+  removeHostAndCloseClient
+} from '../../host-catalog/host-removal-lifecycle'
 import { useRpcClientContext } from '../../transport/connection/client-context'
 import { useForgetHostClient } from '../../transport/connection/host-client-hooks'
 import { getLastBackgroundResumeAt } from '../../transport/connection/socket-deadline-clock'
 import { phoneComputers } from './phone-computers'
 import { followRefusedComputers } from './refused-computers'
 
-/** Takes off the phone what sign-ins that are over have left there, and computers that no longer take
- *  this phone. Draws nothing. */
+/** Takes off the phone what sign-ins that are over have left there, and pairings that computers no
+ *  longer take. Draws nothing. */
 export function PhoneComputersUpkeep() {
   const queryClient = useQueryClient()
   const forgetHostClient = useForgetHostClient()
   useEffect(
     () =>
-      phoneComputers.start((hostId) =>
-        // The computer is told over its connection, which then closes even if the removal fails.
-        removeHostAndCloseClient(hostId, forgetHostClient, queryClient).finally(() =>
-          forgetHostClient(hostId)
-        )
+      phoneComputers.start(
+        (hostId) =>
+          // The computer is told over its connection, which then closes even if the removal fails.
+          removeHostAndCloseClient(hostId, forgetHostClient, queryClient).finally(() =>
+            forgetHostClient(hostId)
+          ),
+        (hostId) => forgetPairingAndCloseClient(hostId, forgetHostClient, queryClient)
       ),
     [forgetHostClient, queryClient]
   )

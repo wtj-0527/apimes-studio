@@ -214,7 +214,7 @@ export function registerMobileHandlers(
     if (!registry) {
       return { revoked: false }
     }
-    const { revoked, ...rest } = await rpcServer.revokeMobileDevice(args.deviceId)
+    const { revoked } = await rpcServer.revokeMobileDevice(args.deviceId)
     if (
       !revoked &&
       registry.isReadable() &&
@@ -222,7 +222,7 @@ export function registerMobileHandlers(
     ) {
       return { revoked: false, alreadyRevoked: true }
     }
-    return { revoked, ...rest }
+    return { revoked }
   })
 
   ipc.handle('mobile:revokeRuntimeAccess', (_event, args: { deviceId: string }) => {

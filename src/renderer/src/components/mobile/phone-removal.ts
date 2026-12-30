@@ -6,7 +6,7 @@ import { useConfirmationDialog } from '@/lib/confirmation/confirmation-dialog-co
 import { persistConfirmationSkipPreference } from '@/lib/confirmation/confirmation-skip-preference'
 import type { PairedMobileDevice } from './paired-mobile-devices'
 
-/** Asks before a phone is removed. One signed in to Orca is signed out everywhere, so it always asks. */
+/** Asks before a phone is removed; always for one opened by sign-in, which stays signed in. */
 export function useConfirmPhoneRemoval(): (
   devices: readonly PairedMobileDevice[],
   deviceId: string
@@ -31,7 +31,7 @@ export function useConfirmPhoneRemoval(): (
         description: phone.signedIn
           ? translate(
               'auto.components.mobile.phoneRemoval.description',
-              'It will be signed out of APIMes Studio and can’t open your computers anymore.'
+              'This only disconnects this computer. The phone stays signed in to APIMes Studio and has to be allowed here again to reconnect. If the phone is lost, delete it from My devices on the website to sign it out everywhere.'
             )
           : translate(
               'auto.components.mobile.phoneRemoval.pairedDescription',
@@ -52,30 +52,8 @@ export function useConfirmPhoneRemoval(): (
   )
 }
 
-/** `stillSignedIn`: this computer cut it off, but APIMes Studio has yet to sign it out for the others.
- *  `signOutUnsaved`: that is forgotten once Orca quits. */
-export function toastPhoneRemoved({
-  stillSignedIn,
-  signOutUnsaved
-}: { stillSignedIn?: true; signOutUnsaved?: true } = {}): void {
-  if (!stillSignedIn) {
-    toast.success(translate('auto.components.mobile.phoneRemoval.removed', 'Phone removed'))
-    return
-  }
-  toast.success(
-    translate('auto.components.mobile.phoneRemoval.removedHere', 'Removed from this computer'),
-    {
-      description: signOutUnsaved
-        ? translate(
-            'auto.components.mobile.phoneRemoval.signOutUnsaved',
-            'Orca couldn’t sign the phone out yet, so it can still open your other computers. Orca will keep trying, but only until you quit it.'
-          )
-        : translate(
-            'auto.components.mobile.phoneRemoval.stillSignedIn',
-            'APIMes Studio couldn’t sign the phone out yet, so it can still open your other computers. APIMes Studio will keep trying.'
-          )
-    }
-  )
+export function toastPhoneRemoved(): void {
+  toast.success(translate('auto.components.mobile.phoneRemoval.removed', 'Phone removed'))
 }
 
 export function toastPhoneNotRemoved(): void {

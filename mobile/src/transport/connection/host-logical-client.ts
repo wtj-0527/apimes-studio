@@ -13,6 +13,7 @@ import { directPathForEndpoint } from '../relay/mobile-direct-endpoint-probe'
 import { startMobileEndpointLifecycle } from './mobile-endpoint-lifecycle'
 import { keepPassShown, showPassOf } from '../../account/computers/phone-pass'
 import { watchHostRevocation } from './host-revocation-watch'
+import { onPhoneRemoved } from './phone-removed-notice'
 import {
   setHostPairingRefused,
   setHostReachesOffLan,
@@ -114,9 +115,11 @@ export function openHostLogicalClient(
       void store.wipeHost(host.id, ['cache']).catch(() => undefined)
     }
   })
+  const stopRemovedNotice = onPhoneRemoved(host.id, () => logical.setPairingRejected(true))
   const closeLogical = logical.close
   logical.close = () => {
     parkers.delete(logical)
+    stopRemovedNotice()
     stopRevocationWipe()
     stopDeviceKeyMigration()
     stopPageCapabilities()

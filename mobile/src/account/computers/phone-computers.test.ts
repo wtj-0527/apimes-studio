@@ -215,7 +215,10 @@ async function startApp(
   const { phoneComputers } = await import('./phone-computers')
   const store = await import('../../host-catalog/host-store')
   phoneAccount.start()
-  phoneComputers.start((...host) => removal(() => store.removeHost(...host), host[0]))
+  phoneComputers.start(
+    (...host) => removal(() => store.removeHost(...host), host[0]),
+    store.forgetHostPairing
+  )
   await vi.waitFor(() => expect(phoneAccount.getState()).not.toBe('unknown'))
   const open = (computer: typeof STUDIO, signal = new AbortController().signal) => {
     vi.setSystemTime(Date.now() + 1)
@@ -327,12 +330,11 @@ it('replaces a code that did not work without another tap', async () => {
       throw new RelayOuterError(MOBILE_RELAY_CLOSE_CODE.HOST_OFFLINE)
     }
   }
-  const end = await app.phoneComputers.open(
-    STUDIO,
-    new AbortController().signal,
-    (digits, before) => void (digits && allowed.push(before))
-  )
-  expect(end).toMatchObject({ status: 'opened' })
+  const { signal } = new AbortController()
+  await app.phoneComputers.open(STUDIO, signal, (digits, before) => {
+    allowed.push(...(digits ? [before] : []))
+  })
+  expect(await app.hosts()).toEqual([STUDIO.publicKey])
   expect(allowed).toEqual([false, true])
   expect(cloud.asks).toHaveLength(2)
 })
@@ -341,23 +343,26 @@ it('forgets a computer of the sign-in that refuses the phone, and asks it only a
   const app = await signedInApp()
   const opened = await app.open(STUDIO)
   const hostId = opened.status === 'opened' ? opened.hostId : ''
+  const { forgetRefused } = app.phoneComputers
+  const secrets = () => [...device.keychain.keys()].filter((key) => key.includes(hostId))
   const list = cloud.list
   cloud.list = () => new Response(null, { status: 502 })
-  await app.phoneComputers.forgetRefused(hostId, () => true)
+  await forgetRefused(hostId, () => true)
+  expect(await app.hosts()).toEqual([STUDIO.publicKey])
+  // Said by the computer itself, it needs no list.
+  await forgetRefused(hostId, () => true, true)
+  expect([await app.hosts(), secrets(), cloud.asks.length]).toEqual([[], [], 1])
   cloud.list = list
-  await app.phoneComputers.forgetRefused(hostId, () => false)
-  expect(app.stored()).toEqual([STUDIO.publicKey])
-  await app.phoneComputers.forgetRefused(hostId, () => true)
-  expect(app.stored()).toEqual([])
-  expect(cloud.asks).toHaveLength(1)
-  expect(await app.open(STUDIO)).toMatchObject({ status: 'opened' })
+  // The same host again, so the drafts kept under it are still its own.
+  expect(await app.open(STUDIO)).toEqual({ status: 'opened', hostId })
   expect(cloud.asks).toHaveLength(2)
+  await forgetRefused(hostId, () => true)
+  expect(await app.hosts()).toEqual([])
 
   await scan(STUDIO.publicKey)
   await vi.waitFor(() => expect(app.stored()).toHaveLength(1))
   const { loadHostCatalog } = await import('../../host-catalog/host-store')
-  const [byCode] = await loadHostCatalog()
-  await app.phoneComputers.forgetRefused(byCode.id, () => true)
+  await forgetRefused((await loadHostCatalog())[0].id, () => true)
   expect(app.byCode()).toEqual([STUDIO.publicKey])
 })
 

@@ -1,3 +1,4 @@
+import { isPhoneRemovedNotice, notePhoneRemoved } from '../connection/phone-removed-notice'
 import { isTailscaleEndpoint } from '../../../../src/shared/remote-runtime/remote-runtime-tailscale-hint'
 import type { ConnectOptions } from './direct-rpc-connect'
 import type { RpcClient } from './rpc-client-contract'
@@ -275,6 +276,10 @@ export class DirectRpcClient implements RpcClient {
       this.reconnect.clearConnectedAppResume()
       this.liveness.noteProbeReply(session, response.id)
       return
+    }
+    if (isPhoneRemovedNotice(response)) {
+      this.socketClose.forceClose(session)
+      return notePhoneRemoved(this.options.hostId)
     }
     if (!response.ok && response.error.code === 'unauthorized') {
       // Settle this correlated refusal before marking other written requests unknown.

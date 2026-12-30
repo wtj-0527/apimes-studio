@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { RelayHostReachability } from '../../transport/relay/relay-host-reachability'
 import { followRefusedComputers } from './refused-computers'
 
-// Forgetting a computer wipes its drafts and pairing, so only a lasting refusal may lead to it.
+// Forgetting a computer ends its pairing, so only a lasting refusal may lead to it.
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())

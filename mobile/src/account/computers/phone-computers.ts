@@ -26,7 +26,7 @@ export type OpenResult = { status: 'opened'; hostId: string } | { status: OpenRe
 type Opened = Extract<OpenResult, { status: 'opened' }>
 export type KnownHost = Opened & { bySignIn: boolean }
 
-type RemoveHost = (hostId: string) => Promise<void>
+type OnHost = (hostId: string) => Promise<void>
 
 /** The digits a computer shows while its person decides; null once it has answered. `allowed`: that
  *  person said yes a moment ago, so the computer should not ask them again. */
@@ -49,11 +49,12 @@ export type PhoneComputers = {
     /** The computer no longer takes what this sign-in opened before, so it is asked again. */
     again?: boolean
   ) => Promise<OpenResult>
-  /** Takes off a computer the sign-in opened that no longer takes this phone, once the account still
-   *  lists it: a tap there asks it afresh. `isRefused` is asked again right before. */
-  forgetRefused: (hostId: string, isRefused: () => boolean) => Promise<void>
+  /** Forgets the pairing of a computer the sign-in opened that no longer takes this phone: listed by the
+   *  account, a tap there asks it afresh. `isRefused` is asked again right before. `byComputer`: it said
+   *  so itself, which counts even while the list can't be had. */
+  forgetRefused: (hostId: string, isRefused: () => boolean, byComputer?: boolean) => Promise<void>
   /** Runs while the app does. Returns its stop. */
-  start: (removeHost: RemoveHost) => () => void
+  start: (removeHost: OnHost, forgetPairing: OnHost) => () => void
 }
 
 const UNKNOWN: PhoneComputersState = { computers: [], list: 'unknown' }
@@ -77,7 +78,8 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
   let signIn: string | null | undefined
   let opening: AbortController | null = null
   let refreshing: Promise<void> | null = null
-  let removeHost: RemoveHost = async () => {}
+  let removeHost: OnHost = async () => {}
+  let forgetPairing: OnHost = async () => {}
   let forgetting: Promise<void> = Promise.resolve()
   // By computer: a request outlives the tap that made it, so the next tap shows the same digits.
   const asks = new Map<string, { ask: KeptAsk | null }>()
@@ -248,16 +250,24 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     return stop.signal.aborted ? { status: 'cancelled' } : end
   }
 
-  function forgetRefused(hostId: string, isRefused: () => boolean): Promise<void> {
+  function forgetRefused(
+    hostId: string,
+    isRefused: () => boolean,
+    byComputer = false
+  ): Promise<void> {
     forgetting = forgetting
       .then(async () => {
         const by = signIn
         const host = (await loadHostCatalog()).find(({ id }) => id === hostId)
-        if (!by || host?.openedBy !== by || !(await find(host.publicKeyB64))) {
+        if (!by || host?.openedBy !== by) {
+          return
+        }
+        const isListed = (await find(host.publicKeyB64)) !== null
+        if (!isListed && !(byComputer && state.list === 'unreachable')) {
           return
         }
         if (signIn === by && !opening && !isScanRunning() && isRefused()) {
-          await removeHost(hostId)
+          await forgetPairing(hostId)
         }
       })
       .catch(() => {})
@@ -279,8 +289,9 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     known,
     open,
     forgetRefused,
-    start: (remove) => {
+    start: (remove, forget) => {
       removeHost = remove
+      forgetPairing = forget
       follow()
       const stops = [account.subscribe(follow), subscribeRunningScans(followScan)]
       return () => stops.forEach((stop) => stop())

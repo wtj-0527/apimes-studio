@@ -94,6 +94,7 @@ export function attachPeer(
   carry?: CarrySocket
 ) {
   const ws = socket
+  let clientId = device
   const deadline = setTimeout(() => {
     on.late?.()
     socket.close()
@@ -111,11 +112,12 @@ export function attachPeer(
           handler(device, ws, false)
         }
       },
-      setClientId() {
+      setClientId(_ws, id) {
         clearTimeout(deadline)
+        clientId = id
       },
       terminateClientConnections(id) {
-        if (id !== device) {
+        if (id !== clientId) {
           return 0
         }
         socket.close()

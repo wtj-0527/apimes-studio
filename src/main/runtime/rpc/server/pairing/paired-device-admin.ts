@@ -2,7 +2,6 @@ import type {
   PairingListDevicesResult,
   PairingRevokeDeviceResult
 } from '../../../../../shared/remote-runtime/pairing/pairing-device-admin-contract'
-import type { RemovedPhoneSignOut } from '../../../../phone-account-access/signed-in-phones'
 import type { AccountPhoneSessions } from './account-phone-sessions'
 import { isPairedMobileDevice, isSupersededMobileTokenRow, type DeviceEntry } from './device-entry'
 import type { HostPairingIdentity } from './host-pairing-identity'
@@ -53,14 +52,14 @@ export class PairedDeviceAdmin {
     return registry.listDevices({ fresh: true })
   }
 
-  /** Resolves once the phone's sign-out was tried too. */
-  async revokePhone(deviceId: string): Promise<{ revoked: boolean } & RemovedPhoneSignOut> {
+  async revokePhone(deviceId: string): Promise<{ revoked: boolean }> {
     const device = this.host.identity.deviceRegistry?.getDevice(deviceId)
     if (device?.scope !== 'mobile') {
       return { revoked: false }
     }
-    const { revoked, signOut } = this.host.accountPhones.remove(device)
-    return { revoked, ...(await signOut) }
+    const { revoked, saved } = this.host.accountPhones.remove(device)
+    await saved
+    return { revoked }
   }
 
   revokeComputer(deviceId: string): boolean {

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PHONE_REMOVED_NOTICE } from '../../../../src/shared/phone-pass-contract'
+import { onPhoneRemoved } from '../connection/phone-removed-notice'
 import { connect } from './direct-rpc-connect'
 import { isRpcDeliveryUnknown } from './rpc-delivery-ambiguity'
 
@@ -88,7 +90,7 @@ function connectAuthenticated(endpoint = 'ws://desktop.invalid'): {
   client: ReturnType<typeof connect>
   socket: MockWebSocket
 } {
-  const client = connect(endpoint, 'token', 'server-key')
+  const client = connect(endpoint, 'token', 'server-key', { hostId: 'studio' })
   const socket = mockSockets[mockSockets.length - 1]!
   socket.open()
   socket.receive(JSON.stringify({ type: 'e2ee_ready' }))
@@ -108,6 +110,18 @@ describe('mobile rpc-client socket recovery', () => {
   afterEach(() => {
     vi.useRealTimers()
     globalThis.WebSocket = originalWebSocket
+  })
+
+  it('leaves at once a computer that says it removed this phone, and names it', () => {
+    const { client, socket } = connectAuthenticated()
+    const removed: string[] = []
+    const stops = ['studio', 'office'].map((hostId) =>
+      onPhoneRemoved(hostId, () => removed.push(`${hostId} ${client.getState()}`))
+    )
+    socket.receive(`encrypted:${JSON.stringify(PHONE_REMOVED_NOTICE)}`)
+    stops.forEach((stop) => stop())
+    expect(removed).toEqual(['studio reconnecting'])
+    client.close()
   })
 
   it('marks in-flight requests as delivery-unknown when the socket drops', async () => {

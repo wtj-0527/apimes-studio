@@ -6,13 +6,10 @@ import { mainSessionFetch } from '../network/main-session-fetch'
 import type { getOrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { AccountPhonesStore } from './account-phones-store'
-import { phoneSignOutUrl } from './leave-account'
 import { SignedInPhones } from './signed-in-phones'
 import { PhoneAccountAccess } from './phone-account-access'
 import { PhonePassVerifier } from './phone-pass-verifier'
 import { TeammatePhones } from './teammate-phones'
-
-const SIGN_OUT_TIMEOUT_MS = 5_000
 
 /** Tells the sign-in service that a phone opened this computer, which emails the person once; true
  *  once that needs no more. */
@@ -31,24 +28,6 @@ export async function reportPhoneOpened(
     fetchImpl
   })
   return result.ok && result.value.done
-}
-
-/** Asks the sign-in service to end a phone's sign-in, as this computer's own; true once it has ended. */
-export async function signOutPhone(
-  call: SignInCall,
-  origin: string,
-  sessionId: string,
-  fetchImpl: typeof globalThis.fetch = mainSessionFetch
-): Promise<boolean> {
-  const { result } = await requestWithSignIn({
-    method: 'POST',
-    call,
-    url: phoneSignOutUrl(origin, sessionId),
-    schema: z.unknown(),
-    fetchImpl,
-    timeoutMs: SIGN_OUT_TIMEOUT_MS
-  })
-  return result.ok || (result.status === 404 && result.error === 'session_not_found')
 }
 
 /** This host's access for phones signed in to its account; null without APIMes Studio Cloud. */
@@ -91,7 +70,6 @@ export function createPhoneAccountAccess(
           sessionId,
           computerName: displayText(runtime.readMachineName())
         }),
-      signOutPhone: (sessionId) => signOutPhone(asThisSignIn, origin, sessionId),
       endPhones: (removed) => runtime.botShareDevices?.endAccountPhones(removed),
       forgetPhones: (kept) => runtime.botShareDevices?.forgetAccountPhones(kept)
     }),

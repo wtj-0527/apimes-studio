@@ -8,7 +8,12 @@ import { mergeHostNameIdentity, withPersonalName } from './host-name-identity'
 import { noteHostEndpointReplaced } from '../host-descriptors/direct-pairing-installations'
 import * as hostListLoads from './host-list-load-sharing'
 import { loadHostListSnapshotData } from './host-list-snapshot-loader'
-import { writeHostDeviceToken } from '../host-credentials/host-device-token-store'
+import {
+  deleteHostDeviceToken,
+  writeHostDeviceToken
+} from '../host-credentials/host-device-token-store'
+import { deleteMobileRelayCredentialBundle } from '../host-credentials/mobile-relay-credential-bundle'
+import { deleteMobileRelayDirectUpgradeJournal } from '../transport/relay/mobile-relay-direct-upgrade-journal'
 import {
   deleteHostDeviceKey,
   evictHostDeviceKeyCache
@@ -293,6 +298,24 @@ export async function removeHost(hostId: string): Promise<void> {
   } catch {
     // Metadata is already committed; orphan-token recovery is best-effort.
   }
+}
+
+/** Drops what opens a computer that no longer takes this phone, and keeps its row: pairing again finds
+ *  the same host, with the drafts kept for it. */
+export function forgetHostPairing(hostId: string): Promise<void> {
+  return enqueueHostListMutation(async () => {
+    markHostCredentialWrite(hostId)
+    // First, as it decides whether the computer still counts as paired.
+    await deleteHostDeviceToken(hostId)
+    tokenCache.delete(hostId)
+    evictHostDeviceKeyCache(hostId)
+    await Promise.allSettled([
+      deleteHostDeviceKey(hostId),
+      deleteMobileRelayCredentialBundle(hostId),
+      deleteMobileRelayDirectUpgradeJournal(hostId),
+      removeMobileRelayHostRouting(hostId)
+    ])
+  }).finally(() => hostListLoads.dropSharedHostListLoad())
 }
 
 export async function retryPendingHostCredentialCleanup(): Promise<{

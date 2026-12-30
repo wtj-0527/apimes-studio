@@ -3,7 +3,7 @@ import { isPairingRefused, type RefusalEvidence } from './pairing-refused'
 
 // Relay can refuse a good credential for a moment, and that clears within about a minute.
 const RELAY_REFUSAL_MS = 90_000
-// The account's list has to be had before anything is taken off.
+// The account's list may have to be had first.
 const TRY_AGAIN_MS = 60_000
 
 type Connections = RefusalEvidence &
@@ -17,8 +17,8 @@ export function followRefusedComputers({
   resumedAt
 }: {
   connections: Connections
-  forget: (hostId: string, isRefused: () => boolean) => Promise<void>
-  /** Its page is open: removing it would take away what the person is reading or writing. */
+  forget: (hostId: string, isRefused: () => boolean, byComputer: boolean) => Promise<void>
+  /** Its page is open: forgetting it would take away what the person is reading or writing. */
   isInUse: (hostId: string) => boolean
   /** When the app last came back; what Relay said before that is old. */
   resumedAt: () => number | null
@@ -28,10 +28,10 @@ export function followRefusedComputers({
   let timer: ReturnType<typeof setTimeout> | undefined
 
   const isRefused = (hostId: string) => isPairingRefused(connections, hostId)
+  const isByComputer = (hostId: string) =>
+    connections.getState(hostId) === 'auth-failed' || connections.isPairingRejected(hostId)
   const dueAt = (hostId: string, since: number): number => {
-    const byComputer =
-      connections.getState(hostId) === 'auth-failed' || connections.isPairingRejected(hostId)
-    const due = byComputer ? since : Math.max(since, resumedAt() ?? 0) + RELAY_REFUSAL_MS
+    const due = isByComputer(hostId) ? since : Math.max(since, resumedAt() ?? 0) + RELAY_REFUSAL_MS
     return Math.max(due, (triedAt.get(hostId) ?? -Infinity) + TRY_AGAIN_MS)
   }
 
@@ -59,7 +59,7 @@ export function followRefusedComputers({
       }
       if (dueAt(hostId, since) <= now) {
         triedAt.set(hostId, now)
-        void forget(hostId, () => isRefused(hostId) && !isInUse(hostId))
+        void forget(hostId, () => isRefused(hostId) && !isInUse(hostId), isByComputer(hostId))
       }
       next = Math.min(next, dueAt(hostId, since))
     }
