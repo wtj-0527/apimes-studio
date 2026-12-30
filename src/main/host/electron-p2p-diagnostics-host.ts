@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto'
 import { session, type BrowserWindow } from 'electron'
 import { openHiddenHelperWindow } from '../browser/hidden-helper-window'
 import {
+  P2P_DIAGNOSTICS_GATHER_GRACE_MS,
   P2P_DIAGNOSTICS_GATHER_TIMEOUT_MS,
   P2P_DIAGNOSTICS_SESSION_TTL_MS,
   P2P_DIAGNOSTICS_STUN_URLS,
@@ -105,6 +106,7 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
         offerSdp,
         stunUrls: [...P2P_DIAGNOSTICS_STUN_URLS],
         gatherMs: P2P_DIAGNOSTICS_GATHER_TIMEOUT_MS,
+        graceMs: P2P_DIAGNOSTICS_GATHER_GRACE_MS,
         ttlMs: P2P_DIAGNOSTICS_SESSION_TTL_MS
       }
       const answers = Promise.all([

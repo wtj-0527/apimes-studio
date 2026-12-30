@@ -84,12 +84,9 @@ export const P2P_DIAGNOSTICS_PAGE_SCRIPT = String.raw`(() => {
     const lines = []
     pc.onicecandidate = (event) => { if (event.candidate) lines.push(event.candidate.candidate) }
     pc.createDataChannel('probe')
+    const gathering = gatherAddresses(pc, args.gatherMs, args.graceMs)
     await pc.setLocalDescription(await pc.createOffer())
-    await new Promise((resolve) => {
-      if (pc.iceGatheringState === 'complete') return resolve()
-      setTimeout(resolve, args.gatherMs)
-      pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') resolve() }
-    })
+    await gathering
     pc.close()
     return lines
   }

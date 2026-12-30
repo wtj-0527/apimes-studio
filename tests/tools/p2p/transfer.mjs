@@ -1,4 +1,4 @@
-// Run with Node 24 and Playwright Chromium. Only host candidates, no external STUN.
+// Run with `node --import tsx` (Node 24) and Playwright Chromium. Only host candidates, no external STUN.
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import { chromium } from 'playwright-core'
