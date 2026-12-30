@@ -15,7 +15,7 @@ import { nativeChatBotChatRowKind } from '../../../../../../shared/native-chat/t
 import {
   nativeChatBotNoteAskedItems,
   type NativeChatBotAskedItem
-} from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-note-asks'
+} from '#shared/native-chat/transcript/bot-chat/native-chat-bot-note-asks'
 import { NATIVE_CHAT_ONE_LINE_ROW_PX } from '../../viewport/virtualization/native-chat-row-height-estimate'
 import { nativeChatMessageSlotHeight } from './native-chat-message-slot-height'
 import { timedSlotMessages } from './native-chat-timed-slot-messages'

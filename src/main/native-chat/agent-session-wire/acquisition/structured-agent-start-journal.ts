@@ -5,8 +5,8 @@ import {
   type AgentJournalPlainStatusItem
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentJournalTurnScope } from '../../../../shared/agent-session/journal/agent-session-journal-turn-scope'
-import { structuredAgentSessionStatusBlock } from '../../../../shared/agent-session/view/structured-agent-session-status-block'
-import { isNativeChatTurnCard } from '../../../../shared/native-chat/transcript/turns/native-chat-action-cards'
+import { structuredAgentSessionStatusBlock } from '#shared/agent-session/view/structured-agent-session-status-block'
+import { isNativeChatTurnCard } from '#shared/native-chat/transcript/turns/native-chat-action-cards'
 import { readHostStructuredAgentSessionWork } from '../observations/structured-agent-session-read-work'
 import { restoreJournalSqlFailure } from '../../agent-session-journal/journal-sql-failure'
 import { estimateStructuredAgentSessionItemBytes } from '../journal-ingress/structured-agent-session-event-sink-estimate'

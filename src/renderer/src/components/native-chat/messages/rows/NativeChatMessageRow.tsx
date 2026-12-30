@@ -27,7 +27,7 @@ import { NativeChatBotItemNoteRow } from '../../bot-items/NativeChatBotItemNoteR
 import { NativeChatBotItemStatusRow } from '../../bot-items/NativeChatBotItemStatusRow'
 import { NativeChatBotNeedsYouCards } from '../../bot-items/NativeChatBotNeedsYouCard'
 import { isAgentOwnItemStatusNote } from '../../../../../../shared/bots/items/bot-item-note'
-import { nativeChatBotNoteAskedItems } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-note-asks'
+import { nativeChatBotNoteAskedItems } from '#shared/native-chat/transcript/bot-chat/native-chat-bot-note-asks'
 import { NativeChatAutomationRunRow } from '../../automation-run/NativeChatAutomationRunRow'
 import { mergedRunFailures } from '../../../../../../shared/native-chat/transcript/events/native-chat-event-plan'
 import { NativeChatNoticeRow } from '../notices/NativeChatNoticeRow'
