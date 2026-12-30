@@ -41,8 +41,9 @@ let account: Account | null = null
 let enabled = false
 let retries = 0
 let refreshes = 0
-// One stretch with a service. A tick of an earlier one is not this one's.
-let round = 0
+// One stretch with a service. A tick or an end of an earlier one is not this one's.
+// From the clock: a service from before a JS reload must not pass for one from after it.
+let round = Date.now()
 let tickAt: number | null = null
 let verdict: ReturnType<typeof setTimeout> | undefined
 let openWindow: { until: number; release: () => void } | null = null
@@ -151,7 +152,7 @@ export function startBackgroundKeepAlive(phoneAccount: Account): () => void {
   const subscriptions = [
     AppState.addEventListener('change', () => void refreshBackgroundKeepAlive()),
     relayForegroundService.addListener('onTick', onTick),
-    relayForegroundService.addListener('onStopped', giveUpAll)
+    relayForegroundService.addListener('onStopped', onStopped)
   ]
   const stopAccount = phoneAccount.subscribe(giveUpSignedOut)
   const stopRevival = subscribeConnectionRevival((reason) => {
@@ -173,6 +174,7 @@ export function startBackgroundKeepAlive(phoneAccount: Account): () => void {
 function startService(): boolean {
   return (
     relayForegroundService?.start(
+      round,
       translate('notifications.keepAliveNotice.channel', 'Background connection'),
       translate('notifications.keepAliveNotice.text', 'Staying connected to your computer')
     ) ?? false
@@ -233,6 +235,12 @@ function scheduleTick(): void {
   if (at !== tickAt) {
     tickAt = at
     relayForegroundService?.scheduleTick(round, Math.max(0, at - now))
+  }
+}
+
+function onStopped(ended: { round: number }): void {
+  if (ended.round === round) {
+    giveUpAll()
   }
 }
 

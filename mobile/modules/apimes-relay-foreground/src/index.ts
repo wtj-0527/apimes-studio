@@ -1,11 +1,13 @@
 import { requireOptionalNativeModule } from 'expo-modules-core'
 
 export type RelayForegroundService = {
-  /** onStopped: Android ended the service, not `stop`. */
-  addListener(event: 'onTick', listener: (tick: { round: number }) => void): { remove(): void }
-  addListener(event: 'onStopped', listener: () => void): { remove(): void }
+  /** onStopped: Android ended that round's service, not `stop`. Either may arrive during a later round. */
+  addListener(
+    event: 'onTick' | 'onStopped',
+    listener: (event: { round: number }) => void
+  ): { remove(): void }
   /** False when Android refuses the start (e.g. a background start on Android 12+). */
-  start(channelName: string, text: string): boolean
+  start(round: number, channelName: string, text: string): boolean
   /** Ends the service and its tick; time held with `setAwake` is its holder's to give back. */
   stop(): void
   /** Replaces the one tick there is; the event names its round. */

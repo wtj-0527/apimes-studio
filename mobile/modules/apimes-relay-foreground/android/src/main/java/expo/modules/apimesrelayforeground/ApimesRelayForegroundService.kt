@@ -14,12 +14,15 @@ import android.os.IBinder
 import android.os.Looper
 
 class ApimesRelayForegroundService : Service() {
+  private val state = rounds.Instance()
+
   override fun onCreate() {
     super.onCreate()
     instance = this
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    val startToEnd = state.started(intent?.getDoubleExtra(EXTRA_ROUND, Double.NaN), startId)
     try {
       // Even when no longer wanted: a service that stops before this call crashes the app.
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -29,22 +32,19 @@ class ApimesRelayForegroundService : Service() {
       }
     } catch (error: RuntimeException) {
       // Android refused it (background start, permission); JS hears onStopped and falls back to push.
-      stopSelf()
+      stopSelf(startId)
       return START_NOT_STICKY
     }
-    if (!wanted) {
-      stopSelf()
-    }
+    startToEnd?.let(::stopSelf)
     // Not sticky: a restarted service without the JS runtime would show a connection that no longer exists.
     return START_NOT_STICKY
   }
 
   override fun onDestroy() {
-    instance = null
-    if (wanted) {
-      wanted = false
-      onStopped?.invoke()
+    if (instance === this) {
+      instance = null
     }
+    state.destroyed()?.let { onStopped?.invoke(it) }
     super.onDestroy()
   }
 
@@ -84,22 +84,22 @@ class ApimesRelayForegroundService : Service() {
   companion object {
     private const val CHANNEL_ID = "apimes-relay-connection"
     private const val NOTIFICATION_ID = 7401
+    private const val EXTRA_ROUND = "round"
     private val main = Handler(Looper.getMainLooper())
 
-    @Volatile private var wanted = false
+    private val rounds = ServiceRounds()
     @Volatile private var channelName = ""
     @Volatile private var text = ""
     private var instance: ApimesRelayForegroundService? = null
-    @Volatile internal var onStopped: (() -> Unit)? = null
+    @Volatile internal var onStopped: ((Double) -> Unit)? = null
 
-    fun start(context: Context, channelName: String, text: String): Boolean {
-      if (wanted) {
+    fun start(context: Context, round: Double, channelName: String, text: String): Boolean {
+      if (!rounds.request(round)) {
         return true
       }
       this.channelName = channelName
       this.text = text
-      wanted = true
-      val intent = Intent(context, ApimesRelayForegroundService::class.java)
+      val intent = Intent(context, ApimesRelayForegroundService::class.java).putExtra(EXTRA_ROUND, round)
       try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
           context.startForegroundService(intent)
@@ -108,20 +108,20 @@ class ApimesRelayForegroundService : Service() {
         }
       } catch (error: IllegalStateException) {
         // Android 12+ refuses background starts outside the moment the app leaves the screen.
-        wanted = false
+        rounds.withdraw(round)
+        return false
       } catch (error: SecurityException) {
-        wanted = false
+        rounds.withdraw(round)
+        return false
       }
-      return wanted
+      return true
     }
 
     // A start still on its way has no instance yet; onStartCommand then sees it is not wanted.
     fun stop() {
-      wanted = false
+      rounds.cancel()
       main.post {
-        if (!wanted) {
-          instance?.stopSelf()
-        }
+        instance?.run { state.startToEnd()?.let(::stopSelf) }
       }
     }
   }

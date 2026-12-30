@@ -17,7 +17,6 @@ import expo.modules.kotlin.modules.ModuleDefinition
 class ApimesRelayForegroundModule : Module() {
   // Every call from JS goes through it in order, so a stop always comes after what was asked before it.
   private val main = Handler(Looper.getMainLooper())
-  private var round: Double? = null
   private val context: Context
     get() = requireNotNull(appContext.reactContext).applicationContext
   private val alarms: AlarmManager
@@ -57,14 +56,20 @@ class ApimesRelayForegroundModule : Module() {
       taskContext = null
     }
   })
-  private val tick = AlarmManager.OnAlarmListener {
-    // One already on its way when it was cancelled still arrives.
-    round?.let {
-      round = null
-      // The alarm's own wakelock ends with this call, before JS has run.
-      awake.atLeast(TICK_HANDOFF_MS)
-      sendEvent("onTick", mapOf("round" to it))
-    }
+  private val tick = RoundTick(object : TickAlarms {
+    // Inexact on purpose: exact alarms need a permission and wake the phone out of step with others.
+    override fun set(delayMs: Long, listener: AlarmManager.OnAlarmListener) = alarms.set(
+      AlarmManager.ELAPSED_REALTIME_WAKEUP,
+      SystemClock.elapsedRealtime() + delayMs,
+      "apimes-relay-tick",
+      listener,
+      main
+    )
+    override fun cancel(listener: AlarmManager.OnAlarmListener) = alarms.cancel(listener)
+  }) { round ->
+    // The alarm's own wakelock ends with this call, before JS has run.
+    awake.atLeast(TICK_HANDOFF_MS)
+    sendEvent("onTick", mapOf("round" to round))
   }
 
   override fun definition() = ModuleDefinition {
@@ -72,40 +77,30 @@ class ApimesRelayForegroundModule : Module() {
     Events("onTick", "onStopped")
 
     OnCreate {
-      ApimesRelayForegroundService.onStopped = { sendEvent("onStopped") }
+      ApimesRelayForegroundService.onStopped = { sendEvent("onStopped", mapOf("round" to it)) }
     }
 
     OnDestroy {
       ApimesRelayForegroundService.onStopped = null
       ApimesRelayForegroundService.stop()
       main.post {
-        runCatching { cancelTick() }
+        runCatching { tick.cancel() }
         runCatching { awake.end() }
       }
     }
 
-    Function("start") { channelName: String, text: String ->
-      ApimesRelayForegroundService.start(context, channelName, text)
+    Function("start") { round: Double, channelName: String, text: String ->
+      ApimesRelayForegroundService.start(context, round, channelName, text)
     }
 
     Function("stop") {
       ApimesRelayForegroundService.stop()
-      main.post { cancelTick() }
+      main.post { tick.cancel() }
       Unit
     }
 
-    // Inexact on purpose: exact alarms need a permission and wake the phone out of step with others.
-    Function("scheduleTick") { nextRound: Double, delayMs: Double ->
-      main.post {
-        round = nextRound
-        alarms.set(
-          AlarmManager.ELAPSED_REALTIME_WAKEUP,
-          SystemClock.elapsedRealtime() + delayMs.toLong(),
-          "apimes-relay-tick",
-          tick,
-          main
-        )
-      }
+    Function("scheduleTick") { round: Double, delayMs: Double ->
+      main.post { tick.schedule(round, delayMs.toLong()) }
       Unit
     }
 
@@ -113,11 +108,6 @@ class ApimesRelayForegroundModule : Module() {
       main.post { awake.set(durationMs.toLong()) }
       Unit
     }
-  }
-
-  private fun cancelTick() {
-    round = null
-    alarms.cancel(tick)
   }
 
   private companion object {

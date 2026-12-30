@@ -13,6 +13,7 @@ export function androidBackground() {
   const onStopped = new Set<(tick: { round: number }) => void>()
   let lastTimer = 0
   let awakeUntil = 0
+  let serviceRound = 0
   let alarm: { round: number; at: number } | null = null
   const state = { onScreen: true, running: false, refuses: false, awakeMs: 0 }
 
@@ -33,7 +34,10 @@ export function androidBackground() {
       listeners.add(listener)
       return { remove: () => void listeners.delete(listener) }
     },
-    start: () => (state.running = !state.refuses),
+    start: (round) => {
+      serviceRound = round
+      return (state.running = !state.refuses)
+    },
     stop: () => {
       state.running = false
       alarm = null
@@ -105,8 +109,11 @@ export function androidBackground() {
     deliverTick: (round: number) => onTick.forEach((listener) => listener({ round })),
     endService: () => {
       state.running = false
-      onStopped.forEach((listener) => listener({ round: 0 }))
-    }
+      onStopped.forEach((listener) => listener({ round: serviceRound }))
+    },
+    serviceRound: () => serviceRound,
+    /** An end that was already on its way to JS. */
+    deliverStopped: (round: number) => onStopped.forEach((listener) => listener({ round }))
   }
 }
 

@@ -167,6 +167,7 @@ it('lets go of everything on return, and nothing of that round reaches the next'
   Object.assign(sessions[0] ?? {}, { getLastInboundAt: () => 0 })
   await android.pass(150_000)
   expect(android.isAwake()).toBe(true)
+  const earlier = android.serviceRound()
   comeBackTo('a')
   expect(isAtRest()).toBe(true)
 
@@ -176,13 +177,26 @@ it('lets go of everything on return, and nothing of that round reaches the next'
   Object.assign(next.sessions[0] ?? {}, { getLastInboundAt: () => 0 })
   await android.pass(30_000)
   expect(android.isAwake()).toBe(false)
-  for (let earlier = 0; earlier < 20; earlier++) {
-    android.deliverTick(earlier - 20)
-  }
+  android.deliverTick(earlier)
   expect(android.isAwake()).toBe(false)
   comeBackTo('a')
   await android.pass(0)
   runKeptTimers(5_000)
+  expect(isAtRest()).toBe(true)
+})
+
+it('keeps the next round when the end of the last one’s service arrives late', async () => {
+  leaveWith({ id: 'a' })
+  const earlier = android.serviceRound()
+  comeBackTo('a')
+  const { givenUp } = leaveWith({ id: 'a' })
+  android.deliverStopped(earlier)
+  expect(givenUp).toEqual([])
+  expect(isKeptInBackground('a')).toBe(true)
+  expect(android.state.running).toBe(true)
+  expect(android.hasAlarm()).toBe(true)
+  android.endService()
+  expect(givenUp).toEqual(['a'])
   expect(isAtRest()).toBe(true)
 })
 
