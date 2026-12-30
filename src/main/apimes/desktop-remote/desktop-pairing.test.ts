@@ -1,4 +1,4 @@
-import { probeClient, serveProbe } from './desktop-probe'
+import { probeClient, serveProbe } from './speed-probe'
 // @orca-isolated-worker
 import { afterEach, expect, it, vi } from 'vitest'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -365,14 +365,14 @@ it('forbids nested hosts and pairing everywhere, bulk transfer and previews only
 
 it('measures the bounded relay payload without negotiating another transport', async () => {
   const signal = new AbortController()
-  const serve = serveProbe(signal.signal, () => false)
+  const serve = serveProbe(signal.signal, () => false, vi.fn())
   let bytes = 0
   const client = probeClient((message) => {
     serve(JSON.parse(message), (value) => {
       bytes += value.length - value.indexOf(':') - 1
       client.receive(value)
     })
-  })
+  }, vi.fn())
   try {
     const result = await client.run('relay', signal.signal)
     expect(bytes).toBe(2097157)
@@ -384,9 +384,10 @@ it('measures the bounded relay payload without negotiating another transport', a
 
 it('reports remote queue congestion separately from an unavailable peer', async () => {
   const controller = new AbortController()
-  const serve = serveProbe(controller.signal, () => true)
-  const client = probeClient((message) =>
-    serve(JSON.parse(message), (value) => client.receive(value))
+  const serve = serveProbe(controller.signal, () => true, vi.fn())
+  const client = probeClient(
+    (message) => serve(JSON.parse(message), (value) => client.receive(value)),
+    vi.fn()
   )
   try {
     expect(await client.run('relay', controller.signal)).toBe('busy')

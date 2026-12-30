@@ -1,5 +1,8 @@
-import type { DesktopControl } from './desktop-control'
+import type { RunProbe } from './speed-probe'
 import type { ProbeResult } from '../../../shared/apimes/desktop-remote'
+
+/** A link that can be measured; without `probe` its other end is too old. */
+export type MeasuredLink = { live: () => boolean; signal: AbortSignal; probe?: RunProbe }
 
 export class DesktopMeasurement {
   private current?: { route: string; token: string; controller: AbortController }
@@ -14,7 +17,7 @@ export class DesktopMeasurement {
     }
   }
   async run(
-    control: Pick<DesktopControl, 'live' | 'signal' | 'probe'> | undefined,
+    control: MeasuredLink | undefined,
     route: 'peer' | 'relay',
     token: string
   ): Promise<ProbeResult> {

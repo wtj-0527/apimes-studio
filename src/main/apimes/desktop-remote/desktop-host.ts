@@ -6,7 +6,7 @@ import { sessionOffer } from './desktop-authorization'
 import { describeRoutes, supportsResume } from './desktop-routes'
 import { sanitizeDeviceLabel } from '../../../shared/remote-runtime/pairing/device-key-proof'
 import type { DesktopApi } from './desktop-api'
-import { serveProbe } from './desktop-probe'
+import { serveProbe } from './speed-probe'
 import { addresses } from './desktop-addresses'
 import { desktopRelays, relaySockets, desktopVideoSenders } from './desktop-video'
 import { answerPeer } from '../../host/electron-peer-session'
@@ -99,7 +99,7 @@ export async function serveDesktop(
   let generation = 0
   let probes = new AbortController()
   signal.addEventListener('abort', () => probes.abort(), { once: true })
-  let probe = serveProbe(probes.signal, control.probeBusy)
+  let probe = serveProbe(probes.signal, control.probeBusy, answerPeer)
   const reset = () => {
     control.negotiate()
     generation++
@@ -111,7 +111,7 @@ export async function serveDesktop(
     wiring.closeSockets((s) => s.device.deviceId === deviceId)
     probes.abort()
     probes = new AbortController()
-    probe = serveProbe(probes.signal, control.probeBusy)
+    probe = serveProbe(probes.signal, control.probeBusy, answerPeer)
     desktopRelays.set(deviceId, control.congested)
   }
   const negotiate = (

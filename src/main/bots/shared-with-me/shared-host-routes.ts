@@ -1,8 +1,11 @@
 import type { DesktopRoute } from '#shared/apimes/desktop-remote'
 import { DirectPlaces } from '#shared/apimes/link-path/direct-places'
-import type { ShareDirect } from '#shared/apimes/link-path/share-path-client'
+import type { ShareDirect, ShareDirectDial } from '#shared/apimes/link-path/share-path-client'
 import { shareIdOfSharedHostEnvironment } from '#shared/workspace/identity/shared-folder-workspace-id'
 import { desktopLinks } from '../../apimes/desktop-remote/desktop-links'
+import type { MeasuredLink } from '../../apimes/desktop-remote/desktop-measurement'
+import { SHARE_FILLER_LENGTH } from '../../apimes/desktop-remote/probe-transfer'
+import { probeClient } from '../../apimes/desktop-remote/speed-probe'
 import {
   hasP2pDiagnosticsPort,
   loadP2pDiagnosticsPort
@@ -16,6 +19,12 @@ import {
 const places = new DirectPlaces(4)
 const routes = new Map<string, DesktopRoute>()
 const listeners = new Set<(environmentId: string) => void>()
+// Every link to a shared agent's host, by share; one whose host takes no speed tests has no probe.
+const measured = new Map<string, MeasuredLink>()
+
+/** The link a speed test of this shared agent's host runs on; undefined while there is none. */
+export const sharedHostSpeedTest = (shareId: string): MeasuredLink | undefined =>
+  measured.get(shareId)
 
 /** How messages reach a shared agent's host now; undefined while they don't. */
 export const sharedHostRoute = (environmentId: string): DesktopRoute | undefined =>
@@ -65,6 +74,14 @@ export async function sharedHostListTurn(environmentId: string): Promise<void> {
   await relayWaits.get(environmentId)?.over
 }
 
+const dialShare: ShareDirectDial = async (...args) => {
+  const port = await loadP2pDiagnosticsPort()
+  if (!port?.share) {
+    throw new Error('unsupported')
+  }
+  return port.share.dial(...args)
+}
+
 /** Reaches a shared agent's host without the relay where this computer has WebRTC. */
 export function sharedHostDirect(environmentId: string): ShareDirect | undefined {
   if (!hasP2pDiagnosticsPort()) {
@@ -73,13 +90,7 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
   const share = shareIdOfSharedHostEnvironment(environmentId) ?? ''
   return {
     places,
-    dial: async (...args) => {
-      const port = await loadP2pDiagnosticsPort()
-      if (!port?.share) {
-        throw new Error('unsupported')
-      }
-      return port.share.dial(...args)
-    },
+    dial: dialShare,
     allowed: () => desktopLinks.allowsPeer?.() ?? true,
     onAllowed: (listener) => {
       desktopLinks.peerSwitched.add(listener)
@@ -87,7 +98,22 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
     },
     onRelayWait: () => waitForRelay(environmentId),
     onLeft: (reason, heldMs) => traceShareDirectLeft(share, reason, heldMs),
+    onTests: ({ signal, send }) => {
+      const probe = probeClient(send, (negotiate, ends) => dialShare(negotiate, ends, () => {}), {
+        relayLength: SHARE_FILLER_LENGTH,
+        counted: true
+      })
+      const link = { live: () => !signal.aborted, signal, probe: probe.run }
+      measured.set(share, link)
+      signal.addEventListener('abort', () => {
+        if (measured.get(share) === link) {
+          measured.delete(share)
+        }
+      })
+      return probe.receive
+    },
     onDialed: () => {
+      measured.set(share, { live: () => true, signal: new AbortController().signal })
       relayWaits.get(environmentId)?.end()
       firstRoutes.get(environmentId)?.settle()
       const { promise, resolve } = Promise.withResolvers<void>()
@@ -102,6 +128,9 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
     onRoute: (route) => {
       if (route !== 'relay') {
         firstRoutes.get(environmentId)?.settle()
+      }
+      if (!route && !measured.get(share)?.probe) {
+        measured.delete(share)
       }
       if (routes.get(environmentId) === route) {
         return

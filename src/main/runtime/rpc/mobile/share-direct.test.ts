@@ -6,9 +6,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import type { DesktopRoute } from '#shared/apimes/desktop-remote'
 import { DirectPlaces } from '#shared/apimes/link-path/direct-places'
-import type { ShareDirectDial } from '#shared/apimes/link-path/share-path-client'
+import type { ShareDirectDial, ShareTestLink } from '#shared/apimes/link-path/share-path-client'
 import { SHARE_SCOPED } from '#shared/bots/sharing/bot-share-rpc-methods'
 import { desktopLinks } from '../../../apimes/desktop-remote/desktop-links'
+import { DesktopMeasurement } from '../../../apimes/desktop-remote/desktop-measurement'
+import {
+  sharedHostDirect,
+  sharedHostSpeedTest
+} from '../../../bots/shared-with-me/shared-host-routes'
 import type { ConnectorCloud } from '../../../connector-cloud/connector-cloud'
 import type { PeerSocket } from '#shared/apimes/p2p/peer-socket'
 import { withTeamSharingOn } from '../../../bots/team-share/team-sharing-switch.test-fixture'
@@ -52,7 +57,9 @@ async function until(done: () => boolean, step = 0, most = 5_000): Promise<numbe
   return performance.now() - from
 }
 
-async function setUp(bots = ['bot', 'other'], places?: DirectPlaces) {
+const ENVIRONMENT = 'shared-bot-speed'
+
+async function setUp(bots = ['bot', 'other'], places?: DirectPlaces, account = 'ann') {
   const ran: string[] = []
   // Named as a call a teammate may make.
   const count = defineMethod({
@@ -68,7 +75,7 @@ async function setUp(bots = ['bot', 'other'], places?: DirectPlaces) {
   })
   const host = await startShareHostBehindCappedCell(cleanups, {
     bots,
-    accounts: ['ann'],
+    accounts: [account],
     capacity: 4,
     methods: [
       ...[...new Set([...EAGER_RPC_METHODS, ...PAIRING_METHODS])].filter(
@@ -98,11 +105,27 @@ async function setUp(bots = ['bot', 'other'], places?: DirectPlaces) {
   vi.spyOn(host.runtime, 'getConnectorCloud').mockReturnValue({ call } as unknown as ConnectorCloud)
   const direct = directChannels()
   const routes = new Map<number, DesktopRoute | undefined>()
+  const answers: string[] = []
+  let tests: ShareTestLink | undefined
   const teammate = (allowed: boolean, dial = direct.dial, share = allowed ? 0 : 1) =>
     teammateDesktop(
       host,
       cleanups,
-      allowed ? { dial, places, onRoute: (next) => routes.set(share, next) } : undefined
+      allowed
+        ? {
+            dial,
+            places,
+            onRoute: (next) => routes.set(share, next),
+            onTests: (link) => {
+              tests = link
+              const receive = sharedHostDirect(ENVIRONMENT)!.onTests!(link)
+              return (answer) => {
+                answers.push(answer)
+                receive(answer)
+              }
+            }
+          }
+        : undefined
     ).shareLink(host.shares[share]!)
   let link: ReturnType<typeof teammate>
   const open = async (allowed = true, dial?: ShareDirectDial, share?: number) => {
@@ -138,6 +161,8 @@ async function setUp(bots = ['bot', 'other'], places?: DirectPlaces) {
     open,
     openDirect,
     again: () => link.open(),
+    answers,
+    tests: () => tests,
     route: (share = 0) => routes.get(share)
   }
 }
@@ -403,4 +428,61 @@ it('asks the cloud less often about a teammate that could never go direct', asyn
   const { asked } = t.cloud
   await vi.advanceTimersByTimeAsync(100_000)
   expect(t.cloud.asked - asked).toBeLessThanOrEqual(7)
+})
+
+it('measures both routes for a teammate, a few times, and serves nothing but filler', async () => {
+  // What an account has used up outlasts a test here.
+  const t = await setUp(undefined, undefined, 'measuring')
+  const opened = await t.openDirect()
+  const ran = t.ran.length
+  const measurement = new DesktopMeasurement()
+  const test = (route: 'peer' | 'relay') =>
+    measurement.run(sharedHostSpeedTest('speed'), route, 'token')
+  const measured = { ms: expect.any(Number), mbps: expect.any(Number) }
+  expect(await test('relay')).toEqual(measured)
+  expect(await test('peer')).toEqual(measured)
+  // The test's channel is gone and the link's own one stays.
+  await until(() => t.direct.open() === 1)
+  expect([t.route(), t.ran.length]).toEqual(['peer', ran])
+
+  // One test may take no more than its share, however often it asks.
+  t.answers.length = 0
+  for (let asked = 8; asked <= 80; asked += 8) {
+    for (let n = 0; n < 8; n++) {
+      t.tests()!.send(JSON.stringify({ id: 'greedy', large: true }))
+    }
+    await until(() => t.answers.length === asked)
+  }
+  expect(t.answers.filter((answer) => answer !== 'greedy:busy')).toHaveLength(64)
+
+  // Six tests, then none until one is given back, on a new connection too.
+  for (let n = 0; n < 3; n++) {
+    expect(await test('relay')).toEqual(measured)
+  }
+  expect(await test('relay')).toBe('busy')
+  opened.channel!.close()
+  const again = t.again()
+  expect(await again.live).toBe(true)
+  await until(() => sharedHostSpeedTest('speed')?.probe !== undefined)
+  expect(await test('relay')).toBe('busy')
+})
+
+it('gives a teammate no channel for a speed test while direct routes are not permitted', async () => {
+  const t = await setUp()
+  t.cloud.direct = false
+  await t.open()
+  await until(() => t.tests() !== undefined)
+  const { offers } = t.direct.state
+  t.tests()!.send(JSON.stringify({ id: 'a', offer: 'offer 0' }))
+  await until(() => t.answers.length > 0)
+  expect([t.answers, t.direct.state.offers]).toEqual([['a:'], offers])
+})
+
+it('says the other computer needs an update when its host never took speed tests', async () => {
+  const direct = sharedHostDirect('shared-bot-old')!
+  direct.onDialed!()
+  const measurement = new DesktopMeasurement()
+  expect(await measurement.run(sharedHostSpeedTest('old'), 'relay', 'token')).toBe('upgrade')
+  direct.onRoute!(undefined)
+  expect(await measurement.run(sharedHostSpeedTest('old'), 'relay', 'token')).toBe('failed')
 })
