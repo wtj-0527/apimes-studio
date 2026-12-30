@@ -3972,7 +3972,8 @@
       "keepRelayAlive": "Manter o Relay conectado em segundo plano",
       "keepRelayAliveHint": "Mostra uma notificação permanente e pode gastar mais bateria",
       "allowBackground": "Permitir atividade em segundo plano",
-      "allowBackgroundHint": "Ainda desconecta? Permita bateria e início automático nas configurações"
+      "allowBackgroundHint": "Ainda desconecta? Permita bateria e início automático nas configurações",
+      "keepRelayAliveNeedsAlerts": "Só funciona com as notificações ativadas"
     },
     "keepAliveNotice": {
       "channel": "Conexão em segundo plano",

@@ -1,15 +1,19 @@
 import { requireOptionalNativeModule } from 'expo-modules-core'
 
-type ApimesRelayForegroundModule = {
+export type RelayForegroundService = {
   /** onStopped: Android ended the service, not `stop`. */
-  addListener(event: 'onTick' | 'onStopped', listener: () => void): { remove(): void }
+  addListener(event: 'onTick', listener: (tick: { round: number }) => void): { remove(): void }
+  addListener(event: 'onStopped', listener: () => void): { remove(): void }
   /** False when Android refuses the start (e.g. a background start on Android 12+). */
   start(channelName: string, text: string): boolean
+  /** Ends the service and its tick; time held with `setAwake` is its holder's to give back. */
   stop(): void
-  scheduleTick(delayMs: number): void
-  runTimers(durationMs: number): void
+  /** Replaces the one tick there is; the event names its round. */
+  scheduleTick(round: number, delayMs: number): void
+  /** JS timers run, and the processor stays awake, for this long from now; 0 ends it. */
+  setAwake(durationMs: number): void
 }
 
 /** Null off Android and in a binary built before the module existed. */
 export const relayForegroundService =
-  requireOptionalNativeModule<ApimesRelayForegroundModule>('ApimesRelayForeground')
+  requireOptionalNativeModule<RelayForegroundService>('ApimesRelayForeground')

@@ -55,7 +55,7 @@
 
 用途说明草稿（按英文提交）：
 
-> APIMes Studio lets people continue text conversations with the AI agents running on their own computer. When the user turns on "Keep Relay connected in background" (off by default), a remoteMessaging foreground service keeps the connection to that computer open after the user leaves the app, so replies and approval requests from the computer reach the phone right away. An ongoing notification is shown while it runs. It stops when the user returns to the app, turns the setting off, removes the computer, or when no computer has been connected for about 15 minutes.
+> APIMes Studio lets people continue text conversations with the AI agents running on their own computer. When the user turns on "Keep Relay connected in background" (off by default), a remoteMessaging foreground service keeps the connection to that computer open after the user leaves the app, so replies and approval requests from the computer reach the phone promptly. An ongoing notification is shown while it runs. It stops when the user returns to the app, turns the setting off, removes the computer, or when no computer has been connected for about 15 minutes.
 >
 > If the task is deferred: messages and approval requests sent while the phone is locked arrive late, and an agent waiting for approval stays blocked.
 >

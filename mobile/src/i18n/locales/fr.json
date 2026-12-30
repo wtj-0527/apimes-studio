@@ -3972,7 +3972,8 @@
       "keepRelayAlive": "Garder Relay connecté en arrière-plan",
       "keepRelayAliveHint": "Affiche une notification permanente et peut consommer plus de batterie",
       "allowBackground": "Autoriser l’activité en arrière-plan",
-      "allowBackgroundHint": "Encore des coupures ? Autorisez batterie et démarrage auto dans les réglages"
+      "allowBackgroundHint": "Encore des coupures ? Autorisez batterie et démarrage auto dans les réglages",
+      "keepRelayAliveNeedsAlerts": "Fonctionne seulement si les notifications sont activées"
     },
     "keepAliveNotice": {
       "channel": "Connexion en arrière-plan",

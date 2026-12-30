@@ -1,4 +1,3 @@
-import { Platform } from 'react-native'
 import { ListRow } from '../../components/list/ListGroup'
 import { MobileSwitch } from '../../components/controls/MobileSwitch'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -9,15 +8,9 @@ type Props = {
   value: NotificationDeliveryPreferences
   disabled?: boolean
   onChange: (value: NotificationDeliveryPreferences) => void
-  onOpenSystemSettings: () => void
 }
 
-export function NotificationDeliverySection({
-  value,
-  disabled,
-  onChange,
-  onOpenSystemSettings
-}: Props) {
+export function NotificationDeliverySection({ value, disabled, onChange }: Props) {
   const t = useMobileTranslation()
   const row = (key: keyof NotificationDeliveryPreferences, label: string, hint?: string) => (
     <ListRow
@@ -66,35 +59,6 @@ export function NotificationDeliverySection({
           'Not for the workspace I’m viewing'
         )
       )}
-      {Platform.OS === 'android'
-        ? row(
-            'keepRelayAliveInBackground',
-            t(
-              'notifications.notificationDeliverySection.keepRelayAlive',
-              'Keep Relay connected in background'
-            ),
-            t(
-              'notifications.notificationDeliverySection.keepRelayAliveHint',
-              'Shows an ongoing notification and may use more battery'
-            )
-          )
-        : null}
-      {Platform.OS === 'android' && value.keepRelayAliveInBackground ? (
-        <ListRow
-          key="allowBackground"
-          title={t(
-            'notifications.notificationDeliverySection.allowBackground',
-            'Allow background activity'
-          )}
-          subtitle={t(
-            'notifications.notificationDeliverySection.allowBackgroundHint',
-            'Still disconnecting? Allow battery use and autostart in system settings'
-          )}
-          testID="notification-allow-background"
-          navigates
-          onPress={onOpenSystemSettings}
-        />
-      ) : null}
     </SettingsSection>
   )
 }

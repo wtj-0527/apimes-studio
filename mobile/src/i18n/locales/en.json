@@ -1420,7 +1420,8 @@
       "keepRelayAlive": "Keep Relay connected in background",
       "keepRelayAliveHint": "Shows an ongoing notification and may use more battery",
       "allowBackground": "Allow background activity",
-      "allowBackgroundHint": "Still disconnecting? Allow battery use and autostart in system settings"
+      "allowBackgroundHint": "Still disconnecting? Allow battery use and autostart in system settings",
+      "keepRelayAliveNeedsAlerts": "Works only while notifications are on"
     },
     "desktopChannel": {
       "silentName": "APIMes silent notifications",

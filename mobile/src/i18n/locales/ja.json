@@ -3876,7 +3876,8 @@
       "keepRelayAlive": "バックグラウンドで Relay 接続を維持",
       "keepRelayAliveHint": "常駐通知を表示します。電池の消費が増えることがあります",
       "allowBackground": "バックグラウンド動作を許可",
-      "allowBackgroundHint": "切断が続く場合は、システム設定で電池使用と自動起動を許可"
+      "allowBackgroundHint": "切断が続く場合は、システム設定で電池使用と自動起動を許可",
+      "keepRelayAliveNeedsAlerts": "通知がオンのときだけ有効です"
     },
     "keepAliveNotice": {
       "channel": "バックグラウンド接続",

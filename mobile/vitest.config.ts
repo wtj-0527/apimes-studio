@@ -35,6 +35,12 @@ export default defineConfig({
         )
       },
       {
+        find: /^.*\/apimes-relay-foreground\/src$/,
+        replacement: fileURLToPath(
+          new URL('./src/test-support/relay-foreground-service-node.ts', import.meta.url)
+        )
+      },
+      {
         find: /^.*\/apimes-mobile-web-shell\/src\/generation-store-directory$/,
         replacement: fileURLToPath(
           new URL('./src/test-support/generation-store-directory-node.ts', import.meta.url)

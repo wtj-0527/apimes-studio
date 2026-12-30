@@ -3883,7 +3883,8 @@
       "keepRelayAlive": "Relay im Hintergrund verbunden halten",
       "keepRelayAliveHint": "Zeigt eine dauerhafte Benachrichtigung und kann mehr Akku verbrauchen",
       "allowBackground": "Hintergrundaktivität erlauben",
-      "allowBackgroundHint": "Weiterhin Abbrüche? Akkunutzung und Autostart in den Einstellungen erlauben"
+      "allowBackgroundHint": "Weiterhin Abbrüche? Akkunutzung und Autostart in den Einstellungen erlauben",
+      "keepRelayAliveNeedsAlerts": "Funktioniert nur bei aktivierten Benachrichtigungen"
     },
     "keepAliveNotice": {
       "channel": "Hintergrundverbindung",

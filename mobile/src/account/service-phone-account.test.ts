@@ -1,9 +1,11 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
+import { androidBackground, type AndroidBackground } from '../test-support/android-background'
 
 // The phone's real sign-in code against a small sign-in service that keeps the real one's rules: a code
 // works once, a refresh token is replaced on use, and using a replaced one again ends the sign-in, unless its answer was lost less than a minute ago.
 
 const device = vi.hoisted(() => ({
+  android: null as AndroidBackground | null,
   keychain: new Map<string, string>(),
   storage: new Map<string, string>(),
   locked: false,
@@ -26,6 +28,11 @@ vi.mock('../../modules/apimes-mobile-web-shell/src/background-time', () => ({
   holdBackgroundTime: () => {
     device.backgroundHolds += 1
     return () => void (device.backgroundHolds -= 1)
+  }
+}))
+vi.mock('../../modules/apimes-relay-foreground/src', () => ({
+  get relayForegroundService() {
+    return device.android?.service ?? null
   }
 }))
 vi.mock('expo-constants', () => ({ default: { deviceName: 'Alex’s phone' } }))
@@ -226,6 +233,7 @@ beforeEach(() => {
   device.storage.clear()
   device.locked = false
   device.backgroundHolds = 0
+  device.android = null
   Object.assign(service, { online: true, refreshToken: '', ended: false, issued: 0, lost: '' })
   service.beforeRefreshAnswer = async () => {}
   service.beforeSessionAnswer = async () => {}
@@ -389,6 +397,38 @@ it('asks for a lost refresh at once when the network is back', async () => {
   publishConnectionRevival('network-change')
   await vi.advanceTimersByTimeAsync(60_000)
   expect(requestsTo('refresh')).toBe(asked)
+})
+
+it('gets a lost refresh answered in time from the background, for two computers that renew at once', async () => {
+  const account = await signedInApp()
+  const android = androidBackground()
+  device.android = android
+  const { holdBackgroundTimers } = await import('../platform/background-timers')
+  vi.setSystemTime(Date.now() + 56 * 60_000)
+  service.beforeRefreshAnswer = async () => {
+    service.beforeRefreshAnswer = async () => {}
+    await new Promise((resolve) => setTimeout(resolve, 4_000))
+    await loseAnswer()
+  }
+
+  // The check of a kept connection: its window ends before the refresh may be sent again.
+  android.state.onScreen = false
+  holdBackgroundTimers(12_000)
+  const asked = [account.freshToken(), account.freshToken()]
+  await android.pass(13_000)
+  expect(requestsTo('refresh')).toBe(1)
+  expect(android.isAwake()).toBe(true)
+  await android.pass(2_000)
+  expect(requestsTo('refresh')).toBe(2)
+  expect(android.isAwake()).toBe(false)
+  await Promise.all(asked)
+  await android.pass(150_000)
+  holdBackgroundTimers(12_000)
+  const next = account.freshToken()
+  await android.pass(12_000)
+  expect(await next).toMatchObject({ status: 'ok', accessToken: 'access-3' })
+  expect(service.ended).toBe(false)
+  expect(requestsTo('refresh')).toBe(2)
 })
 
 it('stops asking within a minute, and gives the background time back', async () => {

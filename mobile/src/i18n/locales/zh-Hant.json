@@ -3786,7 +3786,8 @@
       "keepRelayAlive": "在背景保持 Relay 連線",
       "keepRelayAliveHint": "會顯示常駐通知，可能增加耗電",
       "allowBackground": "允許背景執行",
-      "allowBackgroundHint": "仍會斷線？在系統設定中允許背景耗電和自動啟動"
+      "allowBackgroundHint": "仍會斷線？在系統設定中允許背景耗電和自動啟動",
+      "keepRelayAliveNeedsAlerts": "開啟通知後才會生效"
     },
     "keepAliveNotice": {
       "channel": "背景連線",

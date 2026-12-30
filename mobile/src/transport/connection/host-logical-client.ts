@@ -101,7 +101,7 @@ export function openHostLogicalClient(
     }
     if (
       state === 'background' &&
-      keepInBackground(host.id, logical, () => endpointLifecycle.setForeground(false))
+      keepInBackground(host, logical, () => endpointLifecycle.setForeground(false))
     ) {
       return
     }

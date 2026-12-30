@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import { useFocusEffect } from 'expo-router'
+import { BackgroundKeepAliveSection } from '../notifications/delivery-policy/BackgroundKeepAliveSection'
 import { NotificationDeliverySection } from '../notifications/delivery-policy/NotificationDeliverySection'
 import {
   DEFAULT_NOTIFICATION_DELIVERY,
@@ -106,6 +107,16 @@ export function NativeNotificationDeliverySettings({ enabled }: { enabled: boole
           value={delivery}
           disabled={!loaded || saving}
           onChange={(value) => void change(value)}
+        />
+      ) : null}
+      {Platform.OS === 'android' ? (
+        <BackgroundKeepAliveSection
+          value={delivery.keepRelayAliveInBackground}
+          waitsForAlerts={!enabled}
+          disabled={!loaded || saving}
+          onChange={(keepRelayAliveInBackground) =>
+            void change({ ...delivery, keepRelayAliveInBackground })
+          }
           onOpenSystemSettings={openSystemSettings}
         />
       ) : null}

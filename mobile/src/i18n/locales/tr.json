@@ -3717,7 +3717,8 @@
       "keepRelayAlive": "Relay bağlantısını arka planda açık tut",
       "keepRelayAliveHint": "Kalıcı bir bildirim gösterir ve daha fazla pil kullanabilir",
       "allowBackground": "Arka planda çalışmaya izin ver",
-      "allowBackgroundHint": "Hâlâ kesiliyor mu? Ayarlarda pil kullanımına ve otomatik başlatmaya izin verin"
+      "allowBackgroundHint": "Hâlâ kesiliyor mu? Ayarlarda pil kullanımına ve otomatik başlatmaya izin verin",
+      "keepRelayAliveNeedsAlerts": "Yalnızca bildirimler açıkken çalışır"
     },
     "keepAliveNotice": {
       "channel": "Arka plan bağlantısı",

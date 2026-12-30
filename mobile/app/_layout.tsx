@@ -180,7 +180,7 @@ export default function RootLayout() {
 
   // Re-register rolled APNs/FCM tokens with every paired host or delivery silently stops.
   useEffect(() => startPushTokenSync(), [])
-  useEffect(() => startBackgroundKeepAlive(), [])
+  useEffect(() => startBackgroundKeepAlive(phoneAccount), [])
   // Cold start, then foreground and timer checks on the desktop updater's cadence.
   useEffect(() => appUpdateChecker.start(), [])
   // APIMes fork layer: the app token the relay asks for when APIMes admits only official apps.
