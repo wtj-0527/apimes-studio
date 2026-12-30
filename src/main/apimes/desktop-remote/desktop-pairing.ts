@@ -1,7 +1,6 @@
 import { desktopLinks } from './desktop-links'
 import { desktopRoutes } from '../../../shared/apimes/desktop-remote'
 import { DesktopMeasurement } from './desktop-measurement'
-import { sharedHostSpeedTest } from '../../bots/shared-with-me/shared-host-routes'
 import { DesktopGrants } from './desktop-grants'
 import { DesktopInvitations, matchesGrant, sameClaim } from './desktop-invitations'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
@@ -152,7 +151,11 @@ export class DesktopService extends DesktopInvitations {
     }
     if (cmd.action === 'measure') {
       const own = this.controls.get(cmd.id)
-      const link = own?.grant.environmentId ? own : own ? undefined : sharedHostSpeedTest(cmd.id)
+      const link = own?.grant.environmentId
+        ? own
+        : own
+          ? undefined
+          : desktopLinks.sharedHost?.(cmd.id)
       // A shared agent's host always keeps its relay link, whatever this account's computers may use.
       const allowed = this.preferences[cmd.route] || (cmd.route === 'relay' && link !== own)
       if (!link || !allowed) {

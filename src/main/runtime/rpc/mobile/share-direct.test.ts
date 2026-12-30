@@ -10,10 +10,7 @@ import type { ShareDirectDial, ShareTestLink } from '#shared/apimes/link-path/sh
 import { SHARE_SCOPED } from '#shared/bots/sharing/bot-share-rpc-methods'
 import { desktopLinks } from '../../../apimes/desktop-remote/desktop-links'
 import { DesktopMeasurement } from '../../../apimes/desktop-remote/desktop-measurement'
-import {
-  sharedHostDirect,
-  sharedHostSpeedTest
-} from '../../../bots/shared-with-me/shared-host-routes'
+import { sharedHostDirect } from '../../../bots/shared-with-me/shared-host-routes'
 import type { ConnectorCloud } from '../../../connector-cloud/connector-cloud'
 import type { PeerSocket } from '#shared/apimes/p2p/peer-socket'
 import { withTeamSharingOn } from '../../../bots/team-share/team-sharing-switch.test-fixture'
@@ -437,7 +434,7 @@ it('measures both routes for a teammate, a few times, and serves nothing but fil
   const ran = t.ran.length
   const measurement = new DesktopMeasurement()
   const test = (route: 'peer' | 'relay') =>
-    measurement.run(sharedHostSpeedTest('speed'), route, 'token')
+    measurement.run(desktopLinks.sharedHost!('speed'), route, 'token')
   const measured = { ms: expect.any(Number), mbps: expect.any(Number) }
   expect(await test('relay')).toEqual(measured)
   expect(await test('peer')).toEqual(measured)
@@ -463,7 +460,7 @@ it('measures both routes for a teammate, a few times, and serves nothing but fil
   opened.channel!.close()
   const again = t.again()
   expect(await again.live).toBe(true)
-  await until(() => sharedHostSpeedTest('speed')?.probe !== undefined)
+  await until(() => desktopLinks.sharedHost!('speed')?.probe !== undefined)
   expect(await test('relay')).toBe('busy')
 })
 
@@ -482,7 +479,7 @@ it('says the other computer needs an update when its host never took speed tests
   const direct = sharedHostDirect('shared-bot-old')!
   direct.onDialed!()
   const measurement = new DesktopMeasurement()
-  expect(await measurement.run(sharedHostSpeedTest('old'), 'relay', 'token')).toBe('upgrade')
+  expect(await measurement.run(desktopLinks.sharedHost!('old'), 'relay', 'token')).toBe('upgrade')
   direct.onRoute!(undefined)
-  expect(await measurement.run(sharedHostSpeedTest('old'), 'relay', 'token')).toBe('failed')
+  expect(await measurement.run(desktopLinks.sharedHost!('old'), 'relay', 'token')).toBe('failed')
 })

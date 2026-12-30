@@ -160,7 +160,7 @@ export function NetworkContent({
               ) : null}
               {route === 'peer' && expanded ? (
                 <SpeedPanel
-                  targets={[
+                  devices={[
                     ...devices.filter(canMeasure),
                     ...(sharedAgents ?? []).map(({ id, name }) => ({ id, name, shared: true }))
                   ]}

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import type { PeerSocket } from '../../../shared/apimes/p2p/peer-socket'
-import type { ProbeResult } from '../../../shared/apimes/desktop-remote'
-import type { ShareDirectDial } from '../../../shared/apimes/link-path/share-path-client'
+import type { PeerSocket } from '#shared/apimes/p2p/peer-socket'
+import type { ProbeResult } from '#shared/apimes/desktop-remote'
+import type { ShareDirectDial } from '#shared/apimes/link-path/share-path-client'
 import { measureTransfer, PROBE_CHUNK_BYTES as chunk } from './probe-transfer'
 type Send = (message: string) => void
 export type ProbeRequest = { id: string; offer?: string; large?: boolean; stop?: boolean }

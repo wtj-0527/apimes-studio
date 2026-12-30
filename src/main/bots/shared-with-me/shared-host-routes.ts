@@ -21,10 +21,7 @@ const routes = new Map<string, DesktopRoute>()
 const listeners = new Set<(environmentId: string) => void>()
 // Every link to a shared agent's host, by share; one whose host takes no speed tests has no probe.
 const measured = new Map<string, MeasuredLink>()
-
-/** The link a speed test of this shared agent's host runs on; undefined while there is none. */
-export const sharedHostSpeedTest = (shareId: string): MeasuredLink | undefined =>
-  measured.get(shareId)
+desktopLinks.sharedHost = (shareId) => measured.get(shareId)
 
 /** How messages reach a shared agent's host now; undefined while they don't. */
 export const sharedHostRoute = (environmentId: string): DesktopRoute | undefined =>

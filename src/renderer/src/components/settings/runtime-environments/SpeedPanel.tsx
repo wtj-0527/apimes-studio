@@ -1,6 +1,6 @@
-import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
+import { createNonSecureContextUuid } from '#shared/identifiers/non-secure-context-uuid'
 import { useEffect, useRef, useState } from 'react'
-import type { DesktopPreferences, ProbeResult } from '../../../../../shared/apimes/desktop-remote'
+import type { DesktopPreferences, ProbeResult } from '#shared/apimes/desktop-remote'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
@@ -9,13 +9,13 @@ import { DesktopRouteLabel } from './desktop-route-tag'
 
 type Route = 'peer' | 'relay'
 /** `shared`: a teammate's computer, which the relay always reaches whatever this account's switch says. */
-type SpeedTarget = { id: string; name: string; shared?: boolean }
+type MeasuredDevice = { id: string; name: string; shared?: boolean }
 
 export function SpeedPanel({
-  targets,
+  devices,
   preferences
 }: {
-  targets: readonly SpeedTarget[]
+  devices: readonly MeasuredDevice[]
   preferences: DesktopPreferences
 }) {
   const t = useTranslate()
@@ -48,7 +48,7 @@ export function SpeedPanel({
     }))
   }
 
-  if (!targets.length) {
+  if (!devices.length) {
     return (
       <p role="status" className="px-2 py-2 text-xs text-muted-foreground">
         {t('computers.speedOffline', 'Connect to a computer to test speed.')}
@@ -66,16 +66,16 @@ export function SpeedPanel({
           'Download speed from the other computer to this one, not your broadband speed. Testing won’t change your current route.'
         )}
       </p>
-      {targets.map((target) => (
-        <div key={target.id} className="space-y-2">
-          {targets.length > 1 ? (
-            <h5 className="truncate text-xs font-medium" title={target.name}>
-              {target.name}
+      {devices.map((device) => (
+        <div key={device.id} className="space-y-2">
+          {devices.length > 1 ? (
+            <h5 className="truncate text-xs font-medium" title={device.name}>
+              {device.name}
             </h5>
           ) : null}
           {(['relay', 'peer'] as const).map((route) => {
-            const result = results[target.id]?.[route]
-            const allowed = preferences[route] || (route === 'relay' && target.shared)
+            const result = results[device.id]?.[route]
+            const allowed = preferences[route] || (route === 'relay' && device.shared)
             return (
               <div key={route} className="flex items-center gap-3 text-xs">
                 <span className="shrink-0">
@@ -84,7 +84,7 @@ export function SpeedPanel({
                 <span role="status" className="flex-1 text-muted-foreground">
                   {!allowed ? (
                     t('computers.disabled', 'Disabled')
-                  ) : running?.id === target.id && running.route === route ? (
+                  ) : running?.id === device.id && running.route === route ? (
                     <span className="flex items-center gap-1">
                       <LoadingSpinner className="size-3" />
                       {t('computers.running', 'Testing…')}
@@ -112,7 +112,7 @@ export function SpeedPanel({
                   size="xs"
                   variant="outline"
                   disabled={!allowed || !!running}
-                  onClick={() => void measure(target.id, route)}
+                  onClick={() => void measure(device.id, route)}
                 >
                   {result ? t('computers.again', 'Retest') : t('computers.test', 'Test speed')}
                 </Button>

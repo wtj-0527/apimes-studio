@@ -3,7 +3,7 @@ import type {
   DesktopCommand,
   DesktopPreferences,
   DesktopRoute
-} from '../../../../../shared/apimes/desktop-remote'
+} from '#shared/apimes/desktop-remote'
 import { connectRuntimeEnvironmentAndRecordStatus } from '../../../runtime/hosts/connections/runtime-environment-explicit-connect'
 import { Switch } from '@/components/ui/switch'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
