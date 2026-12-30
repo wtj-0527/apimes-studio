@@ -7,6 +7,7 @@ import { TabRenameInput } from '../strip/TabRenameInput'
 import { TabHoverCard } from '../strip/TabHoverCard'
 import { basename } from '@/lib/path'
 import { getEditorDisplayLabel } from '@/store/slices/editor/presentation/editor-labels'
+import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import { renameFileOnDisk } from '@/lib/editor/file-operations/rename-file'
 import { isImeCompositionKeyDown } from '@/lib/text-input/ime/ime-composition-keyboard-event'
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
@@ -106,7 +107,13 @@ export default function EditorFileTab({
   // Escape unmounts the input and triggers focusout; suppress that trailing blur so cancel cannot commit.
   const renameCancelledRef = useRef(false)
   // Rename only concrete editable files; virtual/diff/conflict views and agent-owned read-only artifacts cannot safely move.
-  const canRename = file.mode === 'edit' && !file.diffSource && !file.conflict && !file.readOnly
+  const canRename =
+    file.mode === 'edit' &&
+    !file.diffSource &&
+    !file.conflict &&
+    !file.readOnly &&
+    // The chat finds its file by this path.
+    !isCommittedAgentSessionAttachmentPath(file.filePath)
 
   const openRenameInput = (): void => {
     if (!canRename) {

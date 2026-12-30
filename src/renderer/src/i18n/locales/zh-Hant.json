@@ -25756,6 +25756,9 @@
         "sendInRoom": "請在群組聊天中傳送訊息。"
       },
       "botFile": {
+        "needsPlugin": "沒有已啟用的外掛程式可以在這裡開啟此檔案。請用預設應用程式開啟，或啟用支援此格式的外掛程式。",
+        "openWithDefaultApp": "用預設應用程式開啟",
+        "pluginSettings": "外掛程式設定",
         "videoUnsupported": "這裡無法播放這種格式的影片，請下載後用其他應用程式開啟。",
         "videoUnreadable": "讀不到這部影片，可能已被移動或刪除。",
         "open": "開啟",
@@ -25771,7 +25774,9 @@
         "openFolder": "開啟所在資料夾",
         "saved": "已儲存 · {{size}}",
         "overLimit": "超過 {{size}} MiB 檔案上限",
-        "failed": "下載失敗，連線正常後重試"
+        "failed": "下載失敗，連線正常後重試",
+        "pluginsUnread": "外掛清單讀取失敗，暫時無法在這裡開啟此檔案。",
+        "pluginNeedsIsolation": "「{{plugin}}」可以開啟此檔案，但它需要隔離框架，而外掛隔離框架已關閉。"
       }
     },
     "tab": {
@@ -27362,6 +27367,10 @@
         "addedCount_other": "已加入 {{count}} 個檔案",
         "moreFailures": "…還有 {{count}} 個"
       }
+    },
+    "fileOpenWith": {
+      "title": "開啟方式",
+      "builtIn": "內建預覽"
     }
   },
   "dashboardPopout": {
@@ -30262,6 +30271,7 @@
       }
     },
     "dialog": {
+      "chatAttachmentsFolder": "請選擇聊天附件目錄以外的資料夾。",
       "allFiles": "所有檔案",
       "audio": "音訊",
       "importGhosttyConfig": "匯入 Ghostty 設定",

@@ -32,6 +32,11 @@ const jobs = new Map<string, DownloadJob>()
 const listeners = new Set<() => void>()
 const sizes = new Map<string, Promise<number | null>>()
 
+// A chat on this computer names it as `local` or not at all.
+function fileKey(path: string, target: RuntimeClientTarget | null): string {
+  return JSON.stringify([path, target?.kind === 'environment' ? target : null])
+}
+
 function publish(path: string, state: BotFileDownloadState): void {
   states.set(path, state)
   listeners.forEach((listener) => listener())
@@ -46,7 +51,7 @@ export function useBotFileDownloadState(
   path: string,
   target: RuntimeClientTarget | null
 ): BotFileDownloadState {
-  const key = JSON.stringify([path, target])
+  const key = fileKey(path, target)
   return useSyncExternalStore(subscribe, () => states.get(key) ?? IDLE)
 }
 
@@ -55,7 +60,7 @@ export function botFileSize(
   path: string,
   target: RuntimeClientTarget | null
 ): Promise<number | null> {
-  const key = JSON.stringify([path, target])
+  const key = fileKey(path, target)
   let size = sizes.get(key)
   if (!size) {
     size = probeAttachmentSize(createChatAttachmentReader(target), path).catch(() => {
@@ -92,7 +97,7 @@ function failure(error: unknown, remote: boolean): { reason: string; detail: str
 }
 
 export function cancelBotFileDownload(path: string, target: RuntimeClientTarget | null): void {
-  const key = JSON.stringify([path, target])
+  const key = fileKey(path, target)
   const job = jobs.get(key)
   if (job) {
     job.controller.abort()
@@ -107,7 +112,7 @@ export function forgetSavedBotFile(
   target: RuntimeClientTarget | null,
   savedPath: string
 ): void {
-  const key = JSON.stringify([path, target])
+  const key = fileKey(path, target)
   const state = states.get(key)
   if (state?.status === 'done' && state.savedPath === savedPath) {
     publish(key, IDLE)
@@ -119,7 +124,7 @@ export async function startBotFileDownload(
   path: string,
   target: RuntimeClientTarget | null
 ): Promise<string | null> {
-  const key = JSON.stringify([path, target])
+  const key = fileKey(path, target)
   if (jobs.has(key)) {
     return null
   }
@@ -176,4 +181,22 @@ export async function startBotFileDownload(
     }
     return null
   }
+}
+
+const COPY_CHUNK_BYTES = 384 * 1024
+
+function* copyChunks(bytes: Uint8Array): Generator<Uint8Array> {
+  for (let offset = 0; offset < bytes.length; offset += COPY_CHUNK_BYTES) {
+    yield bytes.subarray(offset, offset + COPY_CHUNK_BYTES)
+  }
+}
+
+/** Saves an edited version of this computer's chat file where the user picks; its card then opens that copy. */
+export async function saveEditedBotFile(path: string, bytes: Uint8Array): Promise<string | null> {
+  const save = await saveNativeChatAttachment(chatFileBaseName(path), copyChunks(bytes))
+  if (save.canceled || save.savedPath === null) {
+    return null
+  }
+  publish(fileKey(path, null), { status: 'done', savedPath: save.savedPath })
+  return save.savedPath
 }

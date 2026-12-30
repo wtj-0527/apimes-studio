@@ -31,6 +31,13 @@ export function notePluginFrameIsolation(isolated: boolean): void {
   }
 }
 
+/** `usePluginFramesIsolated` for a click, which reads it once. */
+export function pluginFramesIsolated(): boolean {
+  const { isolated, learnedUnder } = usePluginFrameIsolationStore.getState()
+  const known = learnedUnder === isolatedFramesSetting(useAppStore.getState().settings)
+  return !isWebClientLocation() && !(known && isolated === false)
+}
+
 export function usePluginFramesIsolated(): boolean {
   const setting = useAppStoreKey('settings', (settings) => isolatedFramesSetting(settings))
   // Why: main's env override can still force a value, so a changed setting re-asks, not decides.

@@ -2,8 +2,13 @@ import { useContext, useEffect, useState } from 'react'
 import { NativeChatAttachmentPreview } from './NativeChatAttachmentPreview'
 import { NativeChatMarkdownImageOwnerContext } from '../images/native-chat-markdown-image-owner'
 import { nativeChatAttachmentPreviewKind } from '../../../../../../shared/native-chat/attachments/native-chat-attachment-preview-kind'
-import { handleChatAttachmentClick } from '../text/native-chat-attachment-click'
+import {
+  handleChatAttachmentClick,
+  prefersAttachmentPreview
+} from '../text/native-chat-attachment-click'
 import { useNativeChatLinkClick } from '../../links/actions/native-chat-link-click-context'
+import { isTerminalLinkActionActivation } from '@/components/terminal-pane/links/gestures/terminal-link-activation'
+import { hasBuiltInFileView } from '@/store/plugins/file-editors/file-open-with'
 import { createNativeChatFileHref } from '../../../../../../shared/native-chat/file-access/native-chat-href-routing'
 import { Download, Eye, FolderOpen, RotateCw, X } from 'lucide-react'
 import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
@@ -34,8 +39,11 @@ import {
   useBotFileDownloadState,
   type BotFileDownloadState
 } from './bot-file-download-store'
-import { chatFileSaveAsRef } from './chat-file-save-as'
-import { openSavedBotFile, showSavedBotFileInFolder } from './saved-bot-file-open'
+import { chatFileCardMenuRef } from './chat-file-card-menu'
+import { showSavedBotFileInFolder } from './saved-bot-file-open'
+import { useBotFileOpen } from './use-bot-file-open'
+import { BotFileOpenWithMenu } from './BotFileOpenWithMenu'
+import { BotFileNoPluginNote, BotFileNote } from './BotFileNote'
 
 /** A file a bot sent to this chat: type icon, name, size, Open and one action; saving shows progress in place. */
 export function BotFileCard({
@@ -54,7 +62,7 @@ export function BotFileCard({
   }
   const t = useTranslate()
   const remote = target?.kind === 'environment'
-  const previewable = !/\.apk$/i.test(path) && nativeChatAttachmentPreviewKind(path) !== 'none'
+  const previewable = hasBuiltInFileView(path)
   const state = useBotFileDownloadState(path, target)
   const [size, setSize] = useState<number | null>(null)
   useEffect(() => {
@@ -71,14 +79,20 @@ export function BotFileCard({
   const onShowFolder = savedPath
     ? () => void showSavedBotFileInFolder({ path, target, savedPath })
     : null
-  const saveAs = savedPath
-    ? { ref: chatFileSaveAsRef(onStart), 'data-chat-file-save-as': '' }
-    : undefined
+  const showPreview = previewable && !problem ? () => setPreview(true) : null
+  const opening = useBotFileOpen({ path, target, savedPath, showPreview })
+  const cardMenu = {
+    ref: chatFileCardMenuRef({
+      saveAs: savedPath ? onStart : null,
+      openWith: opening.openWithMenu
+    }),
+    'data-chat-file-card': ''
+  }
   const video = nativeChatAttachmentPreviewKind(path) === 'video'
   if (video && target && !problem) {
     const name = chatFileBaseName(path)
     return (
-      <div className="contents" {...saveAs}>
+      <div className="contents" {...cardMenu}>
         <NativeChatInlineVideo
           key={JSON.stringify([path, target])}
           path={path}
@@ -100,15 +114,8 @@ export function BotFileCard({
       </div>
     )
   }
-  // Only this computer's apps can show it, so it is saved here first.
-  const openOutside = async () => {
-    const copy = savedPath ?? (await startBotFileDownload(path, target))
-    if (copy) {
-      await openSavedBotFile({ path, target, savedPath: copy })
-    }
-  }
   return (
-    <div className="contents" {...saveAs}>
+    <div className="contents" {...cardMenu}>
       {preview && (
         <NativeChatAttachmentPreview
           runtimeContext={runtimeContext}
@@ -118,16 +125,37 @@ export function BotFileCard({
           onClose={() => setPreview(false)}
         />
       )}
+      {opening.ask && (
+        <BotFileOpenWithMenu
+          ask={opening.ask}
+          onPick={(choice) => opening.ask && void opening.pick(opening.ask.openWith, choice)}
+          onClose={opening.closeAsk}
+        />
+      )}
       <BotFileCardView
         onPreview={
-          previewable && !problem
-            ? (event) =>
+          showPreview
+            ? (event) => {
+                const plain = isTerminalLinkActionActivation(event)
+                if (
+                  plain &&
+                  (remote || prefersAttachmentPreview(path) || opening.opensElsewhere())
+                ) {
+                  void opening.open(event.currentTarget)
+                  return
+                }
+                // The copy holds the user's edits; the original is never written.
+                if (plain && savedPath && !remote && opening.hasEditor) {
+                  void opening.openInEditor()
+                  return
+                }
                 handleChatAttachmentClick(event, {
                   path,
                   previewOnly: remote,
                   onLinkClick,
-                  openPreview: () => setPreview(true)
+                  openPreview: showPreview
                 })
+              }
             : undefined
         }
         path={path}
@@ -135,27 +163,34 @@ export function BotFileCard({
         size={size}
         onStart={onStart}
         onCancel={onCancel}
-        onOpen={isWebClientLocation() ? null : () => void openOutside()}
+        onOpen={isWebClientLocation() ? null : (event) => void opening.open(event.currentTarget)}
         onShowFolder={onShowFolder}
         note={
-          problem?.kind === 'unsupported'
-            ? {
-                text: t(
-                  'components.native-chat.botFile.videoUnsupported',
-                  'This video’s format can’t be played here. Download it to open it in another app.'
+          opening.needsPlugin ? (
+            <BotFileNoPluginNote
+              path={path}
+              readOnly={opening.readOnly()}
+              onOpenOutside={() => void opening.openOutside()}
+            />
+          ) : problem?.kind === 'unsupported' ? (
+            <BotFileNote
+              text={t(
+                'components.native-chat.botFile.videoUnsupported',
+                'This video’s format can’t be played here. Download it to open it in another app.'
+              )}
+            />
+          ) : problem ? (
+            <BotFileNote
+              text={
+                problem.detail ??
+                t(
+                  'components.native-chat.botFile.videoUnreadable',
+                  'Couldn’t read this video. It may have been moved or deleted.'
                 )
               }
-            : problem
-              ? {
-                  text:
-                    problem.detail ??
-                    t(
-                      'components.native-chat.botFile.videoUnreadable',
-                      'Couldn’t read this video. It may have been moved or deleted.'
-                    ),
-                  onRetry: () => setProblem(null)
-                }
-              : undefined
+              actions={[{ label: t('common.retry', 'Retry'), run: () => setProblem(null) }]}
+            />
+          ) : undefined
         }
       />
     </div>
@@ -180,11 +215,11 @@ export function BotFileCardView({
   onStart: () => void
   onCancel: () => void
   /** Opens a file with no preview in its default app; null in the web client, which has none. */
-  onOpen: (() => void) | null
+  onOpen: React.MouseEventHandler<HTMLButtonElement> | null
   /** Shows the saved copy in the file manager; null until there is one on this computer. */
   onShowFolder: (() => void) | null
-  /** Why a video is shown as a card instead of playing here. */
-  note?: { text: string; onRetry?: () => void }
+  /** Why the file isn't shown here, and what to do instead. */
+  note?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
   const name = chatFileBaseName(path)
@@ -298,14 +333,7 @@ export function BotFileCardView({
   return (
     <div className="flex min-w-0 flex-col items-start gap-1">
       {card}
-      <p className="max-w-80 text-xs text-chat-foreground-faint" role="status">
-        {note.text}
-        {note.onRetry ? (
-          <Button variant="link" size="inlineText" className="ml-1.5" onClick={note.onRetry}>
-            {t('common.retry', 'Retry')}
-          </Button>
-        ) : null}
-      </p>
+      {note}
     </div>
   )
 }

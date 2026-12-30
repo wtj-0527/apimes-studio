@@ -23,6 +23,11 @@ import {
 } from '../save/queue/editor-save-disk-precondition'
 import { createEditorRestartSaveHandlers } from './editor-restart-save-handlers'
 import { createEditorExternalChangeTabReset } from '../external-changes/editor-external-change-tab-reset'
+import {
+  EditorSaveCanceledError,
+  forgetSavedChatCopy,
+  showSavedChatCopy
+} from '../save/originals/chat-original-copy'
 import { hasEditorBytesDraft } from '../save/bytes/editor-bytes-documents'
 import {
   APIMES_STUDIO_EDITOR_PREPARE_HOT_EXIT_EVENT,
@@ -76,8 +81,8 @@ export function attachEditorAutosaveController(store: AppStoreApi): () => void {
           onNotClosed?.(result === 'failed' ? 'not-saved' : result)
           return
         }
-      } catch {
-        onNotClosed?.('not-saved')
+      } catch (error) {
+        onNotClosed?.(error instanceof EditorSaveCanceledError ? 'canceled' : 'not-saved')
         return
       }
     } else if (onSavedOpen) {
@@ -85,9 +90,11 @@ export function attachEditorAutosaveController(store: AppStoreApi): () => void {
       dropEditsOnClose(fileId)
     }
     if (onSavedOpen) {
+      showSavedChatCopy(store.getState, file)
       onSavedOpen()
       return
     }
+    forgetSavedChatCopy(fileId)
     if (tabId) {
       store.getState().closeUnifiedTab(tabId)
     } else {
@@ -133,6 +140,7 @@ export function attachEditorAutosaveController(store: AppStoreApi): () => void {
         )
         return
       }
+      showSavedChatCopy(store.getState, file)
       detail.resolve()
     } catch (error) {
       // Why pass Errors whole: a plugin's denial must reach the toast with its reason.

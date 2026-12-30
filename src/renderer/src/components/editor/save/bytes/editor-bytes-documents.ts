@@ -235,7 +235,9 @@ export async function saveEditorBytesDraft(
   trigger: EditorSaveTrigger,
   /** A Don't Save since the request; checked at the last moment before the write. */
   discarded: () => boolean,
-  assertWriterCurrent?: () => void
+  assertWriterCurrent?: () => void,
+  /** Writes somewhere other than the tab's file, for one that must not change. */
+  writeElsewhere?: (bytes: Uint8Array) => Promise<void>
 ): Promise<EditorSaveResult> {
   const box = recordBytesBox(file.id)
   const document = box?.current
@@ -254,21 +256,26 @@ export async function saveEditorBytesDraft(
   )
   let result
   try {
-    result = await writeRuntimeFileBytes(
-      context,
-      file.filePath,
-      draft.bytes,
-      editorTabFileAccess(getState(), file),
-      trigger === 'overwrite'
-        ? {}
-        : { expectedSha256: document.savedSha256, allowMissing: trigger !== 'autosave' },
-      () => {
-        assertWriterCurrent?.()
-        if (discarded()) {
-          throw new EditorSaveDiscardedError()
+    if (writeElsewhere) {
+      await writeElsewhere(draft.bytes)
+      result = { ok: true as const }
+    } else {
+      result = await writeRuntimeFileBytes(
+        context,
+        file.filePath,
+        draft.bytes,
+        editorTabFileAccess(getState(), file),
+        trigger === 'overwrite'
+          ? {}
+          : { expectedSha256: document.savedSha256, allowMissing: trigger !== 'autosave' },
+        () => {
+          assertWriterCurrent?.()
+          if (discarded()) {
+            throw new EditorSaveDiscardedError()
+          }
         }
-      }
-    )
+      )
+    }
   } catch (error) {
     clearSelfWrite(file.filePath, file.runtimeEnvironmentId)
     if (error instanceof EditorSaveDiscardedError) {

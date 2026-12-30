@@ -2,7 +2,9 @@ import { useCallback, useMemo, type RefObject } from 'react'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
 import { openDetectedFilePath } from '@/components/terminal-pane/links/files/terminal-file-open-routing'
+import { clientFileOpensReadOnly } from '@/components/terminal-pane/links/files/terminal-file-open-deps'
 import {
+  getTerminalFileContext,
   mapTerminalFilePath,
   terminalLinkWslDistro
 } from '@/components/terminal-pane/host-files/terminal-file-path-mapping'
@@ -17,6 +19,7 @@ import { resolveNativeChatFileLink } from './native-chat-file-link'
 import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
 import { showFileOrcaBrowserOpenFailureToast } from '@/lib/files/open/native-chat-file-link-toasts'
+import { showFileLinkOpenFailureToast } from '@/lib/files/open/file-link-open-failure-toast'
 import { reportUnresolvedChatFileLink } from './wsl-moved-chat-host-access'
 import {
   nativeChatFileLinkActions,
@@ -40,6 +43,10 @@ export type NativeChatFileOpener = {
   destinationFor: (href: string) => ExplicitFileOpenDestination
   /** Opens at exactly `destination`, ignoring link-click settings; a browser failure toasts, never the editor. */
   open: (href: string, options: { destination: ExplicitFileOpenDestination }) => void
+  /** Opens a file on this computer in an editor tab, whichever host the chat's workspace is on. */
+  openClientFile: (absolutePath: string) => void
+  /** Whether that tab is read-only, where only editors that read bytes can show the file. */
+  clientFileReadOnly: () => boolean
 }
 
 export function nativeChatExplicitFileDestination(
@@ -76,7 +83,25 @@ function createNativeChatExplicitFileOpener(
         : 'editor'
     },
     open: (href, { destination }) =>
-      openNativeChatFileHref(href, context, { explicitDestination: destination })
+      openNativeChatFileHref(href, context, { explicitDestination: destination }),
+    openClientFile: (absolutePath) =>
+      openDetectedFilePath(absolutePath, null, null, {
+        worktreeId: context.worktreeId,
+        worktreePath: context.worktreePath,
+        runtimeEnvironmentId: context.runtimeEnvironmentId,
+        sourceTabId: context.sourceTabId,
+        explicitDestination: 'editor',
+        clientFile: true,
+        onOpenFailure: (failure) => showFileLinkOpenFailureToast(absolutePath, failure)
+      }),
+    clientFileReadOnly: () =>
+      clientFileOpensReadOnly(
+        getTerminalFileContext(
+          context.worktreeId,
+          context.worktreePath,
+          context.runtimeEnvironmentId
+        )
+      )
   }
 }
 

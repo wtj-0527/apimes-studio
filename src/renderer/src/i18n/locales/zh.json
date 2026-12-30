@@ -24484,6 +24484,9 @@
         "open": "在那里新建聊天"
       },
       "botFile": {
+        "needsPlugin": "没有已启用的插件可以在这里打开此文件。请用默认应用打开，或启用支持此格式的插件。",
+        "openWithDefaultApp": "用默认应用打开",
+        "pluginSettings": "插件设置",
         "videoUnsupported": "这里放不了这种格式的视频，请下载后用其他应用打开。",
         "videoUnreadable": "读不到这个视频，可能已被移动或删除。",
         "open": "打开",
@@ -24499,7 +24502,9 @@
         "openFolder": "打开所在文件夹",
         "saved": "已保存 · {{size}}",
         "overLimit": "超过 {{size}} MiB 文件上限",
-        "failed": "下载失败，连接正常后重试"
+        "failed": "下载失败，连接正常后重试",
+        "pluginsUnread": "插件列表读取失败，暂时无法在这里打开此文件。",
+        "pluginNeedsIsolation": "“{{plugin}}”可以打开此文件，但它需要隔离框架，而插件隔离框架已关闭。"
       }
     },
     "tab": {
@@ -26229,6 +26234,10 @@
         "addedCount_other": "已添加 {{count}} 个文件",
         "moreFailures": "…还有 {{count}} 个"
       }
+    },
+    "fileOpenWith": {
+      "title": "打开方式",
+      "builtIn": "内置预览"
     }
   },
   "dashboardPopout": {
@@ -30227,6 +30236,7 @@
       }
     },
     "dialog": {
+      "chatAttachmentsFolder": "请选择聊天附件目录以外的文件夹。",
       "importCookies": "导入 Cookie",
       "spaceTitle": "Orca 空间测试版",
       "dashboardTitle": "Orca 智能体仪表盘",

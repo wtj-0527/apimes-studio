@@ -27,6 +27,7 @@ import {
   toCodeClipboardText,
   withoutRenderedCodeNewline
 } from '@/lib/clipboard/clipboard-line-endings'
+import { FileOpenWithDropdownSubmenu } from '@/components/file-actions/open-with/FileOpenWithSubmenus'
 import type { NativeChatContextMenuTarget } from './native-chat-context-menu-target'
 import type { NativeChatRewindSurface } from '../../messages/actions/use-native-chat-rewind-host'
 
@@ -64,6 +65,7 @@ export function NativeChatContextMenuTargetItems({
     quoteText,
     link,
     saveFileAs,
+    openFileWith,
     codeText,
     messageText,
     rewindItemId,
@@ -95,6 +97,9 @@ export function NativeChatContextMenuTargetItems({
             ? t('auto.components.terminal.pane.TerminalLinkActionPopover.copyLink', 'Copy link')
             : t('auto.components.activity.ActivityThreadContextMenu.copyPath', 'Copy Path')}
         </DropdownMenuItem>
+      ) : null}
+      {openFileWith ? (
+        <FileOpenWithDropdownSubmenu openWith={openFileWith.openWith} onPick={openFileWith.pick} />
       ) : null}
       {saveFileAs ? (
         <DropdownMenuItem onSelect={saveFileAs}>

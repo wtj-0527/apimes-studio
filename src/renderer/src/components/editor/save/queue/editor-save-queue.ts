@@ -6,7 +6,6 @@ import {
 
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import {
-  isAutosaveSuspendedForFile,
   APIMES_STUDIO_EDITOR_FILE_SAVED_EVENT,
   type EditorFileSavedDetail
 } from '@/lib/editor/autosave/editor-autosave'
@@ -27,7 +26,6 @@ import {
 } from '@/lib/editor/external-changes/editor-self-write-registry'
 import { getDiskBaselineSignature } from '../../../../../../shared/file-write/disk-baseline-signature'
 import {
-  markEditorSaveRefusal,
   settleEditorRecordAfterWrite,
   setModelExternalMutation,
   waitForModelBaselineRestamps
@@ -40,17 +38,15 @@ import {
   type EditorSaveResult,
   type EditorSaveTrigger
 } from './editor-save-disk-precondition'
+import { refusesEditorSave, settleRefusedEditorWrite } from './editor-save-refusals'
 import { editorSaveTransform } from '../transforms/editor-save-transform-pipeline'
 import { withEditorFileWriteLock } from './editor-file-write-lock'
-import {
-  liveEditorSaveWriter,
-  sameEditorSaveResource,
-  captureEditorSaveRequest
-} from './editor-save-writer-view'
+import { liveEditorSaveWriter, captureEditorSaveRequest } from './editor-save-writer-view'
 import { createEditorSaveSlots, type EditorSaveRequest } from './editor-save-slots'
 import { EditorSaveDiscardedError } from '../flush/editor-discard-epoch'
 import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-dropped-on-close'
 import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes-documents'
+import { isChatOriginal, saveChatOriginalCopy } from '../originals/chat-original-copy'
 import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
 
 // Keep debounce and settle coordination with the queue to prevent competing saves.
@@ -85,26 +81,11 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     const fileId = liveFile.id
     // Track views across mid-write closure and record rekeys, which retain views but change IDs.
     const recordViewIds = [fileId, ...editorBufferSiblingViewIds(state, fileId)]
-    // Read-only artifact tabs must never write agent-owned files.
-    if (liveFile.readOnly === true) {
+    if (refusesEditorSave(state, liveFile, trigger, holds)) {
       return 'failed'
     }
 
-    if (liveFile.pendingOwnerMigration === true) {
-      if (trigger === 'autosave') {
-        return 'failed'
-      }
-      throw new Error('This file is still restoring its workspace owner. Try saving again.')
-    }
-
-    // Explicit saves bypass autosave suspension but remain guarded; only Overwrite grants conflict consent.
-    if (
-      trigger === 'autosave' &&
-      (isAutosaveSuspendedForFile(liveFile, state) || holds.isHeld(state, liveFile))
-    ) {
-      return 'failed'
-    }
-
+    const keepsOriginal = isChatOriginal(liveFile)
     const nothingToWrite = trigger === 'autosave' ? 'failed' : 'written'
     // Check the queued record’s generation before flushing discarded text; rejoined views may now have a different generation.
     const discarded = (): boolean =>
@@ -155,7 +136,8 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         fileContext,
         trigger,
         discarded,
-        assertWriterCurrent
+        assertWriterCurrent,
+        keepsOriginal ? (bytes) => saveChatOriginalCopy(liveFile, fileContext, bytes) : undefined
       )
     }
     const precondition = editorSavePrecondition(liveFile, trigger)
@@ -175,6 +157,10 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         buffered
       )
     }
+    // The copy skips the disk check that catches text the editor could not decode.
+    if (keepsOriginal && trigger === 'user' && contentToSave.includes('\uFFFD')) {
+      return 'not-utf8'
+    }
     // Stamp before writing so watcher echoes cannot reload the editor’s own save.
     recordSelfWrite(
       liveFile.filePath,
@@ -184,21 +170,26 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     )
     let writeResult: FileWriteResult
     try {
-      writeResult = await writeEditorSave(
-        fileContext,
-        liveFile.filePath,
-        contentToSave,
-        access,
-        precondition,
-        // Remote host checks await; a discard during them must still prevent the write.
-        () => {
-          assertWriterCurrent()
-          if (discarded()) {
-            throw new EditorSaveDiscardedError()
-          }
-        },
-        editorSaveGrant(liveFile, fileContext, () => store.getState())
-      )
+      if (keepsOriginal) {
+        await saveChatOriginalCopy(liveFile, fileContext, new TextEncoder().encode(contentToSave))
+        writeResult = { ok: true }
+      } else {
+        writeResult = await writeEditorSave(
+          fileContext,
+          liveFile.filePath,
+          contentToSave,
+          access,
+          precondition,
+          // Remote host checks await; a discard during them must still prevent the write.
+          () => {
+            assertWriterCurrent()
+            if (discarded()) {
+              throw new EditorSaveDiscardedError()
+            }
+          },
+          editorSaveGrant(liveFile, fileContext, () => store.getState())
+        )
+      }
     } catch (error) {
       // Clear failed-write stamps so they cannot suppress real external changes.
       clearSelfWrite(liveFile.filePath, liveFile.runtimeEnvironmentId)
@@ -209,19 +200,13 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     }
     if (!writeResult.ok) {
       clearSelfWrite(liveFile.filePath, liveFile.runtimeEnvironmentId)
-      // Explicit saves request conversion rather than suspending autosave.
-      if (writeResult.diskConflict === 'not-utf8' && trigger === 'user') {
-        return 'not-utf8'
-      }
-      const current = store.getState()
-      const entitled = current.openFiles.find(
-        (file) =>
-          recordViewIds.includes(file.id) && sameEditorSaveResource(current, operation.file, file)
+      return settleRefusedEditorWrite(
+        store.getState(),
+        operation.file,
+        recordViewIds,
+        trigger,
+        writeResult.diskConflict
       )
-      if (entitled) {
-        markEditorSaveRefusal(current, entitled, writeResult.diskConflict)
-      }
-      return writeResult.diskConflict === 'not-utf8' ? 'failed' : 'blocked-stale'
     }
 
     if (writeResult.unchanged) {
