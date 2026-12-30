@@ -87,8 +87,10 @@ it('shows the same digits for a tap after the wait was left, and asks the comput
 
 it('waits on after the network dropped or the service failed for a moment', async () => {
   const { tap } = phone()
-  const drops = [
-    () => Promise.reject(new TypeError('Network request failed')) as never,
+  const drops: (() => Response)[] = [
+    () => {
+      throw new TypeError('Network request failed')
+    },
     () => new Response(null, { status: 502 })
   ]
   service.wait = (requestId) => drops.shift()?.() ?? allowed(requestId)

@@ -7,7 +7,9 @@ const RELAY_REFUSAL_MS = 90_000
 const TRY_AGAIN_MS = 60_000
 
 type Connections = RefusalEvidence &
-  Pick<RpcClientContextValue, 'getAllClients' | 'subscribeAllHosts'>
+  Pick<RpcClientContextValue, 'subscribeAllHosts'> & {
+    getAllClients: () => readonly { hostId: string }[]
+  }
 
 /** Forgets computers that keep refusing this phone. Being off or out of reach is no refusal. */
 export function followRefusedComputers({

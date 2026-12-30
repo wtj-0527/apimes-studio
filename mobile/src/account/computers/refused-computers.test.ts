@@ -8,17 +8,17 @@ beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
 
 function follow() {
-  const host = {
-    relay: 'connecting' as RelayHostReachability,
-    rejected: false,
-    shown: false,
-    resumedAt: null as number | null
-  }
+  const host: {
+    relay: RelayHostReachability
+    rejected: boolean
+    shown: boolean
+    resumedAt: number | null
+  } = { relay: 'connecting', rejected: false, shown: false, resumedAt: null }
   let changed = () => {}
   const forgotten: string[] = []
   const following = followRefusedComputers({
     connections: {
-      getAllClients: () => [{ hostId: 'studio', client: null as never }],
+      getAllClients: () => [{ hostId: 'studio' }],
       subscribeAllHosts: (listener) => {
         changed = listener
         return () => {}
