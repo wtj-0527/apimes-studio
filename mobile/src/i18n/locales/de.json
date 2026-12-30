@@ -10908,6 +10908,10 @@
       "unsupported": "Gerät nicht unterstützt",
       "owner": "Nur das gekoppelte Telefon des Besitzers kann testen",
       "failed": "Test fehlgeschlagen",
+      "limitedPhone": "Das Netz des Telefons schränkt P2P ein, daher geht nur das Relay",
+      "limitedComputer": "Das Netz des Computers schränkt P2P ein, daher geht nur das Relay",
+      "limitedBoth": "Beide Netze schränken P2P ein, daher geht nur das Relay",
+      "notConnected": "Die beiden Seiten haben sich nicht verbunden",
       "note": "Direktverbindungen umgehen das APIMes-Relay. Der Test nutzt öffentliche STUN-Server und etwa 12 MiB Daten. Die Verbindung bleibt unverändert."
     },
     "aboutScreen": {

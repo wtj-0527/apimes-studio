@@ -1,5 +1,7 @@
 import { addBytes, connected, increment, LinkBatches, peerCounters } from './link-stats'
 import type { AuthenticatedMobileSocket } from '../../runtime/rpc/mobile/mobile-socket-wiring'
+import { offeredReach } from '#shared/apimes/p2p/attempt-evidence'
+import { startSpan } from '../../observability/tracer'
 import type { DeviceEntry } from '../../runtime/rpc/server/pairing/device-entry'
 
 type Route = 'lan' | 'relay' | 'p2p'
@@ -20,10 +22,15 @@ function failure(reason: EndReason, gatherTimeout: boolean, deadline: number): F
   if (gatherTimeout) {
     return 'gather_timeout'
   }
-  if (reason === 'timeout' || performance.now() >= deadline) {
+  // Before the channel opens, `lost` is the page giving up on reaching the phone.
+  if (reason === 'timeout' || reason === 'lost' || performance.now() >= deadline) {
     return 'connect_timeout'
   }
-  return reason === 'lost' || reason === 'closed' ? 'other' : reason
+  return reason === 'closed' ? 'other' : reason
+}
+// Local trace only: categories, never an address or a device.
+function tracePhone(attributes: Record<string, string | number>) {
+  startSpan('p2p.phone', { kind: 'server', attributes }).end()
 }
 export class PhoneStats {
   private links = new Map<string, { phone: string; route: Route; platform: Platform }>()
@@ -78,7 +85,12 @@ export class PhoneStats {
       const p = c.by_phone[platform]
       p.attempts = increment(p.attempts)
     })
+    const trace = (step: string, more: Record<string, string> = {}) =>
+      tracePhone({ kind, platform, step, ms: Math.round(performance.now() - started), ...more })
     return {
+      answered(offer: string, answer: string) {
+        trace('answered', { phone: offeredReach(offer), computer: offeredReach(answer) })
+      },
       downloadAnswered(complete: boolean) {
         // PeerDownloads closes unanswered channels six seconds after receiving the answer.
         gatherTimeout = !complete
@@ -96,6 +108,7 @@ export class PhoneStats {
           return
         }
         state = 'open'
+        trace('connected')
         update((c) => {
           connected(c, started)
           const p = c.by_phone[platform]
@@ -113,6 +126,10 @@ export class PhoneStats {
         if (state === 'ended') {
           return
         }
+        trace(state === 'opening' ? 'failed' : 'closed', {
+          reason,
+          gathered: gatherTimeout ? 'no' : 'yes'
+        })
         // The download lifetime also bounds healthy transfers. Session timeouts enforce authentication.
         const expired = kind === 'download' && reason === 'timeout'
         if (state === 'opening' || reason === 'lost' || (reason === 'timeout' && !expired)) {

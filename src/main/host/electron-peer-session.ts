@@ -11,7 +11,9 @@ export async function answerPeer(
   attempt?: Attempt,
   receiveOffer?: (sdp: string) => Promise<string>,
   resilient = false,
-  onLan?: (lan: boolean) => void
+  onLan?: (lan: boolean) => void,
+  /** Where the caller sends only addresses on real hardware: which those are. */
+  own?: () => Promise<ReadonlySet<string>>
 ) {
   const win = openHiddenHelperWindow(session.fromPartition('apimes-peer'))
   const run = (script: string) => win.webContents.executeJavaScript(script)
@@ -56,7 +58,10 @@ export async function answerPeer(
     if (attempt) {
       watchChannel(run, 'session', attempt)
     }
-    const answer: string = await run(`startPeer(${JSON.stringify(offer)})`)
+    const answer: string = await run(
+      `startPeer(${JSON.stringify(offer)},${own ? JSON.stringify([...(await own())]) : 'undefined'})`
+    )
+    attempt?.answered(offer, answer)
     if (receiveOffer) {
       const remote = await receiveOffer(answer)
       await run(`answerPeer(${JSON.stringify(remote)})`)

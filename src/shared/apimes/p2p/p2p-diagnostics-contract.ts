@@ -8,8 +8,11 @@ export const P2P_DIAGNOSTICS_OPEN_METHOD = 'p2pDiagnostics.open'
 export const P2P_DIAGNOSTICS_CLOSE_METHOD = 'p2pDiagnostics.close'
 export const P2P_DIAGNOSTICS_RELAY_CHUNK_METHOD = 'p2pDiagnostics.relayChunk'
 
-/** Domestic first; Google is unreliable from mainland China, so it is the last resort. */
+/** Every P2P path asks all of these at once and goes on without the silent ones. Each sees the
+ *  device's public address, so adding one is a privacy decision. */
 export const P2P_DIAGNOSTICS_STUN_URLS = [
+  'stun:stun.chat.bilibili.com:3478',
+  'stun:stun.hitv.com:3478',
   'stun:stun.miwifi.com:3478',
   'stun:stun.qq.com:3478',
   'stun:stun.cloudflare.com:3478',

@@ -2,6 +2,8 @@ import { useSettingsHostOrder } from '../src/settings/use-settings-host-order'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { installedAppLabel, installedVersion } from '../src/installed-version'
+import { loadP2pDiagnosticsRecords } from '../src/diagnostics/p2p/p2p-diagnostics-records'
+import { pairingKey } from '../src/home/home-network'
 import { clipboardReport } from '../src/diagnostics/transfer-failures'
 import { Platform } from 'react-native'
 import { folderOpenLog } from '../modules/apimes-mobile-web-shell/src/index'
@@ -107,8 +109,9 @@ export default function NativeConnectionLogRoute() {
       activePath={activePath}
       pendingPath={pendingPath}
       entries={entries}
-      writeClipboard={async () =>
-        Clipboard.setStringAsync(
+      writeClipboard={async () => {
+        const pairing = selected && pairingKey(selected)
+        return Clipboard.setStringAsync(
           await clipboardReport({
             entries,
             state,
@@ -117,10 +120,13 @@ export default function NativeConnectionLogRoute() {
             pendingPath,
             appVersion: installedAppLabel() ?? installedVersion() ?? undefined,
             folderOpens:
-              Platform.OS === 'android' ? await folderOpenLog().catch(() => []) : undefined
+              Platform.OS === 'android' ? await folderOpenLog().catch(() => []) : undefined,
+            p2pTests: (await loadP2pDiagnosticsRecords()).filter(
+              (record) => pairing && record.pairingKey === pairing
+            )
           })
         )
-      }
+      }}
       onBack={() => router.back()}
       hosts={displayHosts}
       onSelectHost={(hostId) =>

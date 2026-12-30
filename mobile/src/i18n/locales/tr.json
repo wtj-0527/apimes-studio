@@ -10699,6 +10699,10 @@
       "unsupported": "Cihaz desteklenmiyor",
       "owner": "Yalnızca sahibinin eşleştirdiği telefon test yapabilir",
       "failed": "Test başarısız",
+      "limitedPhone": "Telefonun ağı P2P’yi kısıtlıyor, bu yüzden yalnızca aktarma çalışıyor",
+      "limitedComputer": "Bilgisayarın ağı P2P’yi kısıtlıyor, bu yüzden yalnızca aktarma çalışıyor",
+      "limitedBoth": "İki ağ da P2P’yi kısıtlıyor, bu yüzden yalnızca aktarma çalışıyor",
+      "notConnected": "İki taraf bağlanamadı",
       "note": "Doğrudan bağlantı APIMes aktarıcısını kullanmaz. Test herkese açık STUN sunucularını ve yaklaşık 12 MiB veri kullanır. Bağlantı değişmez."
     },
     "aboutScreen": {
