@@ -1,6 +1,9 @@
+import { GATHER_SCRIPT } from '#shared/apimes/p2p/gather-script'
+
 // Plain JS run inside the hidden diagnostics page (Chromium's own WebRTC); main drives it with
 // executeJavaScript. A string, not a function's source, so bundler helpers never leak into it.
 export const P2P_DIAGNOSTICS_PAGE_SCRIPT = String.raw`(() => {
+  ${GATHER_SCRIPT}
   const sessions = new Map()
   const CHUNK = 64 * 1024
   const payload = new Uint8Array(CHUNK).map((_, i) => (i * 131) & 0xff)
@@ -69,17 +72,9 @@ export const P2P_DIAGNOSTICS_PAGE_SCRIPT = String.raw`(() => {
       if (pc.connectionState === 'failed' || pc.connectionState === 'closed') closeSession(args.sessionId)
     }
     await pc.setRemoteDescription({ type: 'offer', sdp: args.offerSdp })
+    const gathering = gatherAddresses(pc, args.gatherMs)
     await pc.setLocalDescription(await pc.createAnswer())
-    const complete = await new Promise((resolve) => {
-      if (pc.iceGatheringState === 'complete') return resolve(true)
-      const deadline = setTimeout(() => resolve(false), args.gatherMs)
-      pc.onicegatheringstatechange = () => {
-        if (pc.iceGatheringState === 'complete') {
-          clearTimeout(deadline)
-          resolve(true)
-        }
-      }
-    })
+    const complete = await gathering
     return { answerSdp: pc.localDescription ? pc.localDescription.sdp : '', complete }
   }
   // NAT mapping comes from a throwaway offer: an answerer that connects at once (same LAN) stops
@@ -89,12 +84,9 @@ export const P2P_DIAGNOSTICS_PAGE_SCRIPT = String.raw`(() => {
     const lines = []
     pc.onicecandidate = (event) => { if (event.candidate) lines.push(event.candidate.candidate) }
     pc.createDataChannel('probe')
+    const gathering = gatherAddresses(pc, args.gatherMs)
     await pc.setLocalDescription(await pc.createOffer())
-    await new Promise((resolve) => {
-      if (pc.iceGatheringState === 'complete') return resolve()
-      setTimeout(resolve, args.gatherMs)
-      pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') resolve() }
-    })
+    await gathering
     pc.close()
     return lines
   }

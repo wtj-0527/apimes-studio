@@ -11119,6 +11119,10 @@
       "unsupported": "Dispositivo incompatível",
       "owner": "Só o celular pareado do proprietário pode testar",
       "failed": "Falha no teste",
+      "limitedPhone": "A rede do celular limita o P2P, então só o relay funciona",
+      "limitedComputer": "A rede do computador limita o P2P, então só o relay funciona",
+      "limitedBoth": "As duas redes limitam o P2P, então só o relay funciona",
+      "notConnected": "Os dois lados não se conectaram",
       "note": "A conexão direta dispensa o retransmissor APIMes. O teste usa servidores STUN públicos e cerca de 12 MiB de dados sem mudar a conexão."
     },
     "aboutScreen": {

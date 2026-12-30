@@ -18,6 +18,9 @@ function harness(answers: (HeartbeatAnswer | Error)[], over: Partial<HeartbeatDe
   const timers: { run: () => void; ms: number; cancelled: boolean }[] = []
   let key: string | null = null
   const deps: HeartbeatDeps = {
+    // The shared ones carry what other test files in this worker counted.
+    stats: new PhoneStats(),
+    desktop: new DesktopStats(),
     installId: () => '0b6f3c1e-8d7a-4c55-9b0e-2f1a7d9c4e61',
     apimesKey: () => key,
     baseUrl: () => 'https://apimes.test',

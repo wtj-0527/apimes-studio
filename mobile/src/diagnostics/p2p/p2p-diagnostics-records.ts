@@ -83,6 +83,17 @@ export async function clearP2pDiagnosticsRecords(): Promise<void> {
   await AsyncStorage.removeItem(STORAGE_KEY)
 }
 
+/** Whose network stopped a test, only where the test shows it: a NAT that takes a new port for each
+ *  destination leaves the other end sending to the wrong one. */
+export function p2pLimitedBy(record: P2pDiagnosticsRecord): 'phone' | 'computer' | 'both' | null {
+  if (record.failedAt !== 'connect') {
+    return null
+  }
+  const phone = record.phoneNat?.mapping === 'endpoint-dependent'
+  const computer = record.desktopNat?.mapping === 'endpoint-dependent'
+  return phone && computer ? 'both' : phone ? 'phone' : computer ? 'computer' : null
+}
+
 /** Success rate and the median of P2P speed over relay speed, over the runs that measured both. */
 export function summarizeP2pDiagnostics(
   records: readonly P2pDiagnosticsRecord[]
