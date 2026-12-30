@@ -34,8 +34,7 @@ function isComingBack(client: Connection, lostMidway: boolean): boolean {
       lastConnectedAt: client.getLastConnectedAt(),
       pendingPath: client.getPendingPath?.(),
       pairingRejected: client.isPairingRejected?.(),
-      relayHostReachability: client.getRelayHostReachability?.(),
-      omitAdvice: true
+      relayHostReachability: client.getRelayHostReachability?.()
     },
     translate
   )

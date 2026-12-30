@@ -18,13 +18,14 @@ export function isEarlyConnectRetry(
   return state === 'reconnecting' && readReconnectAttempts() < WARNING_ATTEMPTS
 }
 
-// Relay verdicts describe the desktop directly; Tailscale advice would misdiagnose offline/signed-out hosts.
-// A link-local endpoint (169.254/16, fe80::/10, or 169.254/16 mapped into IPv6) is never dialed, so only re-pairing refreshes its
-// Relay access. A literal-prefix check: the full shared parser costs the web bundle's size budget.
-export function isUndialableLinkLocal(endpoint: string | null | undefined): boolean {
-  return /\/\/(169\.254\.|\[(fe[89ab]|::ffff:(169\.254\.|a9fe:)))/i.test(endpoint ?? '')
+function pairingInvalidLabel(t: Translate): string {
+  return t(
+    'connection.connectionHealth.pairingInvalid',
+    'Pairing invalid — re-pair with your desktop'
+  )
 }
 
+// Relay verdicts describe the desktop directly; Tailscale advice would misdiagnose offline/signed-out hosts.
 export function relayHostCopy(
   t: Translate
 ): Record<
@@ -52,14 +53,10 @@ export function relayHostCopy(
         "Check it's awake, APIMes is running, and you're signed in"
       )
     },
-    // Relay refuses missing, expired and revoked credentials alike; one direct connection refreshes the first two.
+    // A computer that removed this phone: no network brings it back, only pairing again.
     'credential-refused': {
       kind: 'unreachable',
-      label: (host) =>
-        t('connection.connectionHealth.relayAccessRefused', 'Relay refused access for {{host}}', {
-          host
-        }),
-      // Placeholder: refusedCredentialDetail fills in the host-specific advice for this verdict only.
+      label: () => pairingInvalidLabel(t),
       detail: ''
     },
     // APIMes fork layer: APIMes subscription refusals. No build (iOS, Google Play or the sideloaded
@@ -135,21 +132,6 @@ export function relayHostCopy(
   }
 }
 
-// Only a refused verdict pays for the endpoint check and the interpolated advice.
-function refusedCredentialDetail(
-  host: string,
-  endpoint: string | null | undefined,
-  t: Translate
-): string {
-  return isUndialableLinkLocal(endpoint)
-    ? t('connection.connectionHealth.rePairDetail', 'Re-pair with your desktop')
-    : t(
-        'connection.connectionHealth.relayAccessRefreshDetail',
-        'Connect once on {{host}}’s network to refresh Relay access, or re-pair',
-        { host }
-      )
-}
-
 /** The Relay evidence a verdict came from, so callers can tell a desktop that is off from one Relay cannot vouch for. */
 export type RelayHostVerdict = Exclude<RelayHostReachability, 'connecting'>
 
@@ -164,8 +146,10 @@ export type ConnectionVerdict =
       // A second line the row renders under the label; the label alone must still stand.
       detail?: string
       relay?: RelayHostVerdict
+      askAgain?: true
     }
-  | { kind: 'auth-failed'; label: string }
+  // `askAgain`: the account's sign-in opened it, so a tap asks the computer and no code is needed.
+  | { kind: 'auth-failed'; label: string; detail?: string; askAgain?: true }
 
 export function connectedLabel(t: Translate) {
   return t('connection.connectionHealth.connected', 'Connected')
@@ -187,9 +171,9 @@ export function classifyConnection(
     relayHostReachability?: RelayHostReachability
     // Include host identity because header labels can appear without a row title.
     hostName?: string
+    /** The account's sign-in opened this computer, rather than a scanned code. */
+    openedBySignIn?: boolean
     nowMs?: number
-    // Callers that read only the verdict's kind (Home's unreachable projection) skip formatting refusal advice.
-    omitAdvice?: boolean
   },
   t: Translate
 ): ConnectionVerdict {
@@ -201,14 +185,21 @@ export function classifyConnection(
   const host = args.hostName?.trim() || t('connection.connectionHealth.hostFallback', 'Host')
   const staleReason = lastConnectedAt == null ? 'never-connected' : 'stale'
 
+  const reachability = args.relayHostReachability ?? 'connecting'
+  const askAgain = args.openedBySignIn
+    ? {
+        label: t('account.computers.notConnected', 'Not connected yet'),
+        detail: t('account.computers.connect', 'Tap to connect'),
+        askAgain: true as const
+      }
+    : null
+
   // An unrecognized pairing needs re-pairing, not more retries.
   if (state === 'auth-failed' || (args.pairingRejected && state !== 'connected')) {
     return {
       kind: 'auth-failed',
-      label: t(
-        'connection.connectionHealth.pairingInvalid',
-        'Pairing invalid — re-pair with your desktop'
-      )
+      label: pairingInvalidLabel(t),
+      ...askAgain
     }
   }
 
@@ -220,7 +211,6 @@ export function classifyConnection(
   }
 
   // Revoked pairing outranks sign-in advice; explicit relay verdicts must survive a cleared pending path.
-  const reachability = args.relayHostReachability ?? 'connecting'
   if (reachability !== 'connecting') {
     const trialEnded = args.relayTrialEndsAt && reachability === 'plan-required'
     const copy = relayHostCopy(t)[reachability]
@@ -230,16 +220,14 @@ export function classifyConnection(
           kind: 'unreachable',
           label: copy.label(host),
           reason: staleReason,
-          detail:
-            reachability === 'credential-refused' && !args.omitAdvice
-              ? refusedCredentialDetail(host, args.endpoint, t)
-              : trialEnded
-                ? t(
-                    'apimes.relayPlan.trialEnded',
-                    'Your Relay free trial has ended. You can still connect directly on the same network. See your computer for details.'
-                  )
-                : copy.detail,
-          relay: reachability
+          detail: trialEnded
+            ? t(
+                'apimes.relayPlan.trialEnded',
+                'Your Relay free trial has ended. You can still connect directly on the same network. See your computer for details.'
+              )
+            : copy.detail || undefined,
+          relay: reachability,
+          ...(reachability === 'credential-refused' ? askAgain : null)
         }
   }
 
@@ -318,6 +306,19 @@ export function isConnectionOutage(
   verdict: ConnectionVerdict
 ): verdict is Extract<ConnectionVerdict, { kind: 'warning' | 'unreachable' }> {
   return verdict.kind === 'warning' || verdict.kind === 'unreachable'
+}
+
+/** Refused by a computer the account can ask again, which is no error to the person. */
+export function isAskedAgain(verdict: ConnectionVerdict): boolean {
+  return 'askAgain' in verdict && verdict.askAgain === true
+}
+
+/** The computer no longer takes this phone, whichever route said so. */
+export function isPairingGone(verdict: ConnectionVerdict): boolean {
+  return (
+    verdict.kind === 'auth-failed' ||
+    (verdict.kind === 'unreachable' && verdict.relay === 'credential-refused')
+  )
 }
 
 export function isConnectionDialing(verdict: ConnectionVerdict): boolean {

@@ -1,3 +1,5 @@
+import { useRpcClientContext } from '../transport/connection/client-context'
+import { repairComputer } from '../account/computers/repair-computer'
 import { useEffect, useState, useCallback } from 'react'
 import { View, ScrollView, ActivityIndicator } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -67,6 +69,7 @@ export function MobileAccountsScreen() {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const router = useRouteHandoff()
+  const connections = useRpcClientContext()
   const insets = useSafeAreaInsets()
   const { hostId } = useLocalSearchParams<{ hostId: string }>()
 
@@ -349,7 +352,7 @@ export function MobileAccountsScreen() {
             error={error}
             onRetry={() => void refresh()}
             onReconnect={hostId && forceReconnect ? () => void forceReconnect(hostId) : null}
-            onRepair={() => router.push('/pair-scan')}
+            onRepair={() => repairComputer(router, connections, hostId)}
           />
         ) : (
           <>

@@ -1,3 +1,5 @@
+import { useRpcClientContext } from '../transport/connection/client-context'
+import { repairComputer } from '../account/computers/repair-computer'
 import { type ReactElement, useEffect, useLayoutEffect } from 'react'
 import { Alert, Linking, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -101,6 +103,7 @@ export function MobileWebShellScreen({
   const insets = useSafeAreaInsets()
   const overlay = onOverlayLoad !== undefined
   const router = useRouter()
+  const connections = useRpcClientContext()
   const navigation = useNavigation()
   const navigationContainer = useNavigationContainerRef()
   const popShellStack = useShellStackPop()
@@ -175,6 +178,10 @@ export function MobileWebShellScreen({
 
   // Push so Back reveals the mounted page without downloading or handshaking again, unless the page replaced itself.
   const openPageRoute = (href: string, replace = false) => {
+    // A page doesn't know who opened this computer, so its Re-pair is decided here.
+    if (href === '/pair-scan') {
+      return repairComputer(router, connections, hostId)
+    }
     if (overlay) {
       return void router.replace(href)
     }

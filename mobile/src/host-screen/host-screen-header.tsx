@@ -30,6 +30,7 @@ import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useCalmConnectionState } from '../transport/connection/calm-connection-state'
 import {
   isConnectionOutage,
+  isPairingGone,
   verdictDisplayLabel,
   type ConnectionVerdict
 } from '../transport/connection/connection-health'
@@ -76,7 +77,7 @@ export function HostConnectionStatus({
     })?.asOf ?? null
   // A relay's own reason (sign in, computer off) says more than a time.
   const offlineSince =
-    outage && !connectionVerdict.detail && offlineAsOf !== null
+    outage && !isPairingGone(connectionVerdict) && !connectionVerdict.detail && offlineAsOf !== null
       ? t('hostScreen.hostScreenHeader.offlineSince', 'Offline since {{time}}', {
           time: formatOfflineAsOfTime(offlineAsOf, t, uiLocale)
         })

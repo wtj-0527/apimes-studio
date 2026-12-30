@@ -317,6 +317,50 @@ it('asks a computer again once it no longer takes the phone, and keeps the one e
   expect(app.stored()).toEqual([STUDIO.publicKey])
 })
 
+it('replaces a code that did not work without another tap', async () => {
+  const app = await signedInApp()
+  const allowed: (boolean | undefined)[] = []
+  const { RelayOuterError } =
+    await import('../../../../src/shared/remote-runtime/relay/client/relay-e2ee-link')
+  computer.beforeAnswer = async () => {
+    if (cloud.asks.length === 1) {
+      throw new RelayOuterError(MOBILE_RELAY_CLOSE_CODE.HOST_OFFLINE)
+    }
+  }
+  const end = await app.phoneComputers.open(
+    STUDIO,
+    new AbortController().signal,
+    (digits, before) => void (digits && allowed.push(before))
+  )
+  expect(end).toMatchObject({ status: 'opened' })
+  expect(allowed).toEqual([false, true])
+  expect(cloud.asks).toHaveLength(2)
+})
+
+it('forgets a computer of the sign-in that refuses the phone, and asks it only at a tap', async () => {
+  const app = await signedInApp()
+  const opened = await app.open(STUDIO)
+  const hostId = opened.status === 'opened' ? opened.hostId : ''
+  const list = cloud.list
+  cloud.list = () => new Response(null, { status: 502 })
+  await app.phoneComputers.forgetRefused(hostId, () => true)
+  cloud.list = list
+  await app.phoneComputers.forgetRefused(hostId, () => false)
+  expect(app.stored()).toEqual([STUDIO.publicKey])
+  await app.phoneComputers.forgetRefused(hostId, () => true)
+  expect(app.stored()).toEqual([])
+  expect(cloud.asks).toHaveLength(1)
+  expect(await app.open(STUDIO)).toMatchObject({ status: 'opened' })
+  expect(cloud.asks).toHaveLength(2)
+
+  await scan(STUDIO.publicKey)
+  await vi.waitFor(() => expect(app.stored()).toHaveLength(1))
+  const { loadHostCatalog } = await import('../../host-catalog/host-store')
+  const [byCode] = await loadHostCatalog()
+  await app.phoneComputers.forgetRefused(byCode.id, () => true)
+  expect(app.byCode()).toEqual([STUDIO.publicKey])
+})
+
 it('lists each of the account’s computers once on Home, and asks none that was not tapped', async () => {
   const app = await signedInApp()
   const { computersToConnect } = await import('./computers-to-connect')

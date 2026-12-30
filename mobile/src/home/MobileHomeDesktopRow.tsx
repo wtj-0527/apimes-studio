@@ -9,7 +9,7 @@ import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-tran
 import { CountBadge } from '../components/feedback/CountBadge'
 import { statusDotColor } from '../components/feedback/StatusDot'
 import type { ConnectionVerdict } from '../transport/connection/connection-health'
-import { verdictDisplayLabel } from '../transport/connection/connection-health'
+import { isPairingGone, verdictDisplayLabel } from '../transport/connection/connection-health'
 import { mobileConnectionPathAccessibilityLabel } from '../transport/connection/mobile-connection-path-label'
 import { useHostDisplay } from '../host-descriptors/use-host-display'
 import type { MobileConnectionPath } from '../transport/connection/stable-logical-rpc-client'
@@ -121,6 +121,7 @@ export function MobileHomeDesktopRow(props: {
   // A Tailscale address keeps its "check Tailscale" hint: it may reach from anywhere.
   const sameNetworkOnly =
     props.verdict.kind === 'unreachable' &&
+    !isPairingGone(props.verdict) &&
     !props.verdict.hint &&
     !props.host.relay &&
     !credentialMissing &&

@@ -34,29 +34,33 @@ export function useRelayRecoveryStatus(hostId: string | undefined): {
   pairingRejected: boolean
   relayTrialEndsAt?: number | null
   relayHostReachability: RelayHostReachability
+  openedBySignIn: boolean
 } {
   const descriptor = useHostDescriptor(hostId)
   return useHostMetric(
     hostId,
     (context, id) => {
       const fromShell = context.getRelayTrialEndsAt?.(id)
+      const host = peekHosts()?.find((candidate) => candidate.id === id)
       return {
         relayTrialEndsAt:
           fromShell !== undefined
             ? fromShell
             : descriptor
               ? descriptor.relayTrialEndsAt
-              : peekHosts()?.find((host) => host.id === id)?.relayTrialEndsAt,
+              : host?.relayTrialEndsAt,
         pendingPath: context.getPendingPath(id),
         pairingRejected: context.isPairingRejected(id),
-        relayHostReachability: context.getRelayHostReachability(id)
+        relayHostReachability: context.getRelayHostReachability(id),
+        openedBySignIn: host?.openedBy !== undefined
       }
     },
     {
       pendingPath: null,
       pairingRejected: false,
       relayHostReachability: 'connecting' as const,
-      relayTrialEndsAt: undefined
+      relayTrialEndsAt: undefined,
+      openedBySignIn: false
     }
   )
 }

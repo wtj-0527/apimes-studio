@@ -73,7 +73,7 @@ function diagnoseFailure(
   if (/relay director resolve failed \(401\)/i.test(evidence)) {
     return makeDiagnosis(
       t('diagnostics.analysis.relayResumeRejected', 'Relay rejected the saved resume credential.'),
-      refusedCredentialNextStep(args.endpoint, t)
+      refusedCredentialNextStep(t)
     )
   }
 
@@ -95,7 +95,7 @@ function diagnoseFailure(
   }
 
   // After the director branches: a director error also arrives as a relay dial failure.
-  const relayDial = relayDialFailure(failure, args.endpoint, t)
+  const relayDial = relayDialFailure(failure, t)
   if (relayDial) {
     return relayDial
   }

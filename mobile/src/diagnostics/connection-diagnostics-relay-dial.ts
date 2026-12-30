@@ -1,4 +1,4 @@
-import { relayHostCopy, isUndialableLinkLocal } from '../transport/connection/connection-health'
+import { relayHostCopy } from '../transport/connection/connection-health'
 import {
   relayHostReachabilityForCloseCode,
   type RelayHostReachabilityFromCloseCode
@@ -31,11 +31,7 @@ const RELAY_DIAL_ADVICE: Record<
         'Relay refused this device’s relay credential (close code {{code}}).',
         { code }
       ),
-    nextStep: (t) =>
-      t(
-        'diagnostics.analysis.relayCredentialRefusedNextStep',
-        "Connect once on the desktop's network to refresh Relay access, or re-pair."
-      )
+    nextStep: refusedCredentialNextStep
   },
   'plan-required': {
     // Every build names no subscription or purchase (王总 12-10).
@@ -91,17 +87,13 @@ const RELAY_DIAL_ADVICE: Record<
   }
 }
 
-// A link-local host is never dialed directly, so only re-pairing can refresh its Relay access.
-export function refusedCredentialNextStep(endpoint: string, t: Translate): string {
-  return isUndialableLinkLocal(endpoint)
-    ? t('diagnostics.analysis.repairPhone', 'Re-pair this phone.')
-    : RELAY_DIAL_ADVICE['credential-refused'].nextStep(t)
+export function refusedCredentialNextStep(t: Translate): string {
+  return t('diagnostics.analysis.repairPhone', 'Re-pair this phone.')
 }
 
 // The relay code names desktop state; a direct timeout may only mean the phone is off LAN. Neither cause is reportable as a relay fault.
 export function relayDialFailure(
   failure: ConnectionLogEntry | undefined,
-  endpoint: string,
   t: Translate
 ): { likelyCause: string; nextStep: string; reportability: 'none' } | null {
   if (failure?.code !== 'relay-dial-failed') {
@@ -124,9 +116,9 @@ export function relayDialFailure(
     failure.relayPlanReason
   )
   const advice = RELAY_DIAL_ADVICE[reachability]
-  const nextStep =
-    reachability === 'credential-refused'
-      ? refusedCredentialNextStep(endpoint, t)
-      : advice.nextStep(t)
-  return { likelyCause: advice.likelyCause(code, t), nextStep, reportability: 'none' }
+  return {
+    likelyCause: advice.likelyCause(code, t),
+    nextStep: advice.nextStep(t),
+    reportability: 'none'
+  }
 }

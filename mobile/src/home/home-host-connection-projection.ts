@@ -4,6 +4,7 @@ import type { RelayHostReachability } from '../transport/relay/relay-host-reacha
 import type { MobileConnectionPath } from '../transport/connection/stable-logical-rpc-client'
 import {
   classifyConnection,
+  isAskedAgain,
   isConnectionDialing,
   type ConnectionVerdict
 } from '../transport/connection/connection-health'
@@ -42,11 +43,16 @@ export type HomeHostConnectionInputs = {
 
 /** A paired desktop's connection as its Home row shows it. */
 export function classifyHomeHostConnection(
-  host: { relayTrialEndsAt?: number | null; id: string; name: string; endpoint: string },
+  host: {
+    relayTrialEndsAt?: number | null
+    id: string
+    name: string
+    endpoint: string
+    openedBy?: string
+  },
   inputs: HomeHostConnectionInputs,
   t: Translate,
-  nowMs?: number,
-  omitAdvice = false
+  nowMs?: number
 ): { state: ConnectionState; verdict: ConnectionVerdict } {
   const state = resolveHomeHostConnectionState(
     host.id,
@@ -65,8 +71,8 @@ export function classifyHomeHostConnection(
       relayHostReachability: connection?.relayHostReachability ?? 'connecting',
       relayTrialEndsAt: host.relayTrialEndsAt,
       hostName: host.name,
-      nowMs,
-      omitAdvice
+      openedBySignIn: host.openedBy !== undefined,
+      nowMs
     },
     t
   )
@@ -103,6 +109,9 @@ export function homeHostDotState(
   state: ConnectionState,
   verdict: ConnectionVerdict
 ): ConnectionState {
+  if (isAskedAgain(verdict)) {
+    return 'disconnected'
+  }
   switch (verdict.kind) {
     case 'unreachable':
     case 'auth-failed':
@@ -145,7 +154,7 @@ export function homeUnreachableHostIds(
   t: Translate
 ): string[] {
   return hosts.flatMap((host) => {
-    const { state, verdict } = classifyHomeHostConnection(host, inputs, t, nowMs, true)
+    const { state, verdict } = classifyHomeHostConnection(host, inputs, t, nowMs)
     return state !== 'connected' && !isConnectionDialing(verdict) ? [host.id] : []
   })
 }

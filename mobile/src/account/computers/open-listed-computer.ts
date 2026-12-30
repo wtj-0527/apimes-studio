@@ -1,7 +1,8 @@
 import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
 import type { RpcClientContextValue } from '../../transport/connection/rpc-client-context-contract'
 import { refusalOf } from './computers-service'
-import type { OpenResult, PhoneComputers } from './phone-computers'
+import { isPairingRefused } from './pairing-refused'
+import type { OnAsked, OpenResult, PhoneComputers } from './phone-computers'
 
 // Past this, the computer's own page says what is wrong.
 const ANSWER_WAIT_MS = 8_000
@@ -16,20 +17,6 @@ export type HostConnections = Pick<
   | 'subscribeHostState'
   | 'refreshHostClient'
 >
-
-/** Whether the computer said it no longer takes this phone's pairing. */
-export function isPairingRefused(
-  connections: Pick<HostConnections, 'getState' | 'isPairingRejected' | 'getRelayHostReachability'>,
-  hostId: string
-): boolean {
-  const state = connections.getState(hostId)
-  return (
-    state === 'auth-failed' ||
-    (state !== 'connected' &&
-      (connections.isPairingRejected(hostId) ||
-        connections.getRelayHostReachability(hostId) === 'credential-refused'))
-  )
-}
 
 /** Connects to a computer opened before, and waits until it takes or refuses this phone. */
 async function hasRefused(
@@ -75,7 +62,7 @@ export async function openListedComputer(
     computers: Pick<PhoneComputers, 'known' | 'open'>
     connections: HostConnections
     signal: AbortSignal
-    onAsked: (digits: string) => void
+    onAsked: OnAsked
   }
 ): Promise<OpenResult> {
   const known = await computers.known(computer)

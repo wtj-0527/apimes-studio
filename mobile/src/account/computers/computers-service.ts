@@ -23,6 +23,9 @@ import { RENEWABLE } from './phone-pass'
 const WAIT_TIMEOUT_MS = 25_000
 const POLL_PAUSE_MS = 1_000
 const BUSY_PAUSE_MS = 10_000
+// How long the service keeps a request, and then its answer.
+const ASK_MS = 2 * 60_000
+const ANSWER_KEPT_MS = 60_000
 
 /**
  * `company-rule`: the computer's company allows no phone. `declined`, `no-answer`: what the person there
@@ -62,13 +65,18 @@ export async function listComputers(
   return null
 }
 
-/** The computer's own pairing code. `onAsked` gets the two digits the computer shows for this request. */
+/** A request a computer may still be asking its person about; a repeated tap waits on it, not a new one. */
+export type KeptAsk = { requestId: string; until: number }
+
+/** The computer's own pairing code. `onAsked` gets the two digits the computer shows for this request.
+ *  `kept` holds the request until the computer has answered it, also when the wait is left. */
 export async function askForCode(
   serviceUrl: string,
   account: Tokens,
   computerId: string,
   signal: AbortSignal,
-  onAsked: (digits: string) => void = () => {}
+  onAsked: (digits: string) => void = () => {},
+  kept: { ask: KeptAsk | null } = { ask: null }
 ): Promise<PairingOffer | OpenRefusal> {
   let refusedToken: string | undefined
   while (!signal.aborted) {
@@ -76,7 +84,7 @@ export async function askForCode(
     if (token.status !== 'ok') {
       return token.status === 'signed-out' ? 'signed-out' : 'unreachable'
     }
-    const answer = await askOnce(serviceUrl, token, computerId, signal, onAsked)
+    const answer = await askOnce(serviceUrl, account, token, computerId, signal, onAsked, kept)
     if (signal.aborted) {
       break
     }
@@ -94,47 +102,99 @@ export async function askForCode(
 
 async function askOnce(
   serviceUrl: string,
-  { accessToken, phoneKey, phonePass }: Token,
+  account: Tokens,
+  token: Token,
   computerId: string,
   signal: AbortSignal,
-  onAsked: (digits: string) => void
+  onAsked: (digits: string) => void,
+  kept: { ask: KeptAsk | null }
 ): Promise<PairingOffer | OpenRefusal | 'busy' | 'renew'> {
-  const ask: ComputerOpenAsk = {
-    v: 1,
-    sealKey: phoneKey.publicKeyB64,
-    phonePass: phonePass?.token,
-    deviceName: resolveMobileDeviceLabel()
+  const { accessToken, phoneKey, phonePass } = token
+  const isEarlier = kept.ask !== null && kept.ask.until > Date.now()
+  if (!kept.ask || !isEarlier) {
+    kept.ask = null
+    const ask: ComputerOpenAsk = {
+      v: 1,
+      sealKey: phoneKey.publicKeyB64,
+      phonePass: phonePass?.token,
+      deviceName: resolveMobileDeviceLabel()
+    }
+    const path = `${CONNECTOR_PATHS.computers}/${encodeURIComponent(computerId)}/open`
+    const asked = await askService(serviceUrl + path, { body: ask, accessToken, signal })
+    const request = read(asked, ComputerOpenAskedSchema)
+    if (!request) {
+      return withoutAnswer(asked)
+    }
+    const { requestId, serverNow, expiresAt = serverNow + ASK_MS } = request
+    kept.ask = { requestId, until: Date.now() + (expiresAt - serverNow) + ANSWER_KEPT_MS }
   }
-  const path = `${CONNECTOR_PATHS.computers}/${encodeURIComponent(computerId)}/open`
-  const asked = await askService(serviceUrl + path, { body: ask, accessToken, signal })
-  const request = read(asked, ComputerOpenAskedSchema)
-  if (!request) {
-    return withoutAnswer(asked)
-  }
-  const { requestId } = request
+  const { requestId, until } = kept.ask
   onAsked(phoneConfirmDigits(phoneKey.publicKeyB64, requestId))
+  const end = <T>(answer: T): T => {
+    kept.ask = null
+    return answer
+  }
+  let waitToken = accessToken
   while (!signal.aborted) {
     const url = `${serviceUrl}${computerOpenPath(requestId)}?wait=1`
-    const waited = await askService(url, { accessToken, signal, timeoutMs: WAIT_TIMEOUT_MS })
-    const state = read(waited, ComputerOpenStateSchema)
-    if (!state) {
-      return withoutAnswer(waited)
+    const waited = await askService(url, {
+      accessToken: waitToken,
+      signal,
+      timeoutMs: WAIT_TIMEOUT_MS
+    })
+    if (signal.aborted) {
+      break
     }
-    if (state.state === 'opened') {
+    const state = read(waited, ComputerOpenStateSchema)
+    if (state?.state === 'opened') {
       const code = openComputerCode(MOBILE_PAIRED_E2EE_PRIMITIVES, {
         sealSecretKey: decodeBase64Bytes(phoneKey.secretKeyB64),
         sealed: state.sealedCode,
         requestId
       })
-      return (code && decodePairingUrl(code)) || 'failed'
+      return end((code && decodePairingUrl(code)) || 'failed')
     }
-    if (state.state === 'refused') {
-      return refusal(state.reason)
+    if (state?.state === 'refused') {
+      return end(refusal(state.reason))
+    }
+    // Switching apps or networks breaks a wait, not the request: its computer may still say yes.
+    if (waited.status === 404 && isEarlier) {
+      kept.ask = null
+      return askOnce(
+        serviceUrl,
+        account,
+        { ...token, accessToken: waitToken },
+        computerId,
+        signal,
+        onAsked,
+        kept
+      )
+    }
+    if (!state && !isPassing(waited)) {
+      return end(withoutAnswer(waited))
+    }
+    if (!state && Date.now() >= until) {
+      return end('unreachable')
+    }
+    if (waited.status === 401) {
+      const next = await account.freshToken(waitToken)
+      if (next.status === 'signed-out') {
+        return end('signed-out')
+      }
+      if (next.status === 'ok' && next.accessToken === waitToken) {
+        return end('failed')
+      }
+      waitToken = next.status === 'ok' ? next.accessToken : waitToken
     }
     // The service answers at once when it holds another wait of this phone.
-    await pause(POLL_PAUSE_MS, signal)
+    await pause(waited.status === 429 ? BUSY_PAUSE_MS : POLL_PAUSE_MS, signal)
   }
   return 'cancelled'
+}
+
+/** An answer that says nothing about the request itself. */
+function isPassing({ status }: ServiceAnswer): boolean {
+  return status === null || status === 401 || status === 429 || status >= 500
 }
 
 const REFUSALS: Partial<Record<string, OpenRefusal>> = {
