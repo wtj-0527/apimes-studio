@@ -1,5 +1,4 @@
 import { deleteEnvKeys } from '../../../shared/runtime/install-sibling-require'
-import { ownCodexLogDir } from './codex-app-server-log-dir'
 import { codexAppServerVersion } from '../../codex-cli/codex-app-server-version'
 import {
   resolveProviderChildEnv,
@@ -36,11 +35,7 @@ export async function prepareCodexConnection(input: CodexAppServerLaunch, initia
         env: resolveProviderChildEnv(launch, process.env)
       })
     : null
-  const own = await ownCodexLogDir(launch, codexVersion ?? version)
-  if (own) {
-    launch.args = own.args
-  }
-  return { launch, version, logDir: own?.logDir }
+  return { launch, version, codexVersion: codexVersion ?? version }
 }
 
 export type CodexAppServerInvocation = {

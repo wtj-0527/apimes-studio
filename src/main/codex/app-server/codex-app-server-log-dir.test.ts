@@ -1,10 +1,17 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, utimesSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { removeTreeSync } from '#shared/file-write/windows-transient-lock-removal'
+import { installFakeAppEnvironment } from '../../../../config/scripts/test-runtime/environment/vitest-host-ports-setup'
 import { openCodexAppServerConnection } from './codex-app-server-connection'
-import { recordCodexLogDirOwner } from './codex-app-server-log-dir'
 
 // Stands in for Codex: one log database, where its settings put it, that `stall` leaves mid-write.
 const SERVER_SOURCE = `
@@ -13,6 +20,14 @@ const { mkdirSync } = require('node:fs')
 const { join } = require('node:path')
 if (process.argv.includes('--version')) {
   console.log('codex-cli ' + process.env.STUB_VERSION)
+  process.exit(0)
+}
+if (process.env.STUB_FIXED_ARGS && process.argv.length > 3) {
+  console.error("error: unexpected argument '" + process.argv[3] + "' found")
+  process.exit(2)
+}
+if (process.argv.includes('--help')) {
+  console.log('Usage: codex app-server [OPTIONS] [COMMAND]')
   process.exit(0)
 }
 const flag = process.argv.indexOf('--log-dir')
@@ -44,33 +59,35 @@ require('node:readline').createInterface({ input: process.stdin }).on('line', (l
 }).on('close', () => process.exit(0))
 `
 
-function codexHome(config = '') {
+function codexHome() {
   const root = mkdtempSync(join(tmpdir(), 'codex-log-dir-'))
   const home = join(root, 'codex')
+  const project = join(root, 'project')
   const script = join(root, 'codex.cjs')
   mkdirSync(home)
+  mkdirSync(join(project, 'nested'), { recursive: true })
+  mkdirSync(join(root, 'data'))
   writeFileSync(script, SERVER_SOURCE)
-  writeFileSync(join(home, 'config.toml'), config)
-  vi.stubEnv('APIMES_STUDIO_USER_DATA_PATH', join(root, 'data'))
+  installFakeAppEnvironment({ getPath: () => join(root, 'data') })
   vi.stubEnv('CODEX_SQLITE_HOME', '')
   onTestFinished(() => {
     vi.unstubAllEnvs()
     removeTreeSync(root)
   })
-  const open = async (version: string) => {
+  const open = async (version: string, env: Record<string, string> = {}) => {
     const connection = await openCodexAppServerConnection({
       command: process.execPath,
       prefixArgs: [script],
       args: [script, 'app-server'],
-      cwd: root,
-      env: { CODEX_HOME: home, STUB_VERSION: version }
+      cwd: join(project, 'nested'),
+      env: { CODEX_HOME: home, STUB_VERSION: version, ...env }
     })
     onTestFinished(async () => {
       await connection.close()
     })
     return connection
   }
-  return { home, logs: join(root, 'data', 'codex-logs'), open }
+  return { root, home, project, logs: join(root, 'data', 'codex-logs'), open }
 }
 
 it.each(['0.180.0', '0.170.0'])(
@@ -85,58 +102,61 @@ it.each(['0.180.0', '0.170.0'])(
   }
 )
 
-it('leaves the log location to the user’s own setting, and to a Codex too old to move it', async () => {
-  const chosen = codexHome('log_dir = "/somewhere/else"\n')
-  expect(await (await chosen.open('0.180.0')).request('save')).toMatchObject({ dir: chosen.home })
+it.each(['home', 'project'] as const)(
+  'leaves the log location to the %s config that sets one',
+  async (owner) => {
+    const codex = codexHome()
+    const folder = owner === 'home' ? codex.home : join(codex.project, '.codex')
+    mkdirSync(folder, { recursive: true })
+    writeFileSync(join(folder, 'config.toml'), 'log_dir = "/somewhere/else"\n')
 
-  const old = codexHome()
-  expect(await (await old.open('0.163.0')).request('save')).toMatchObject({ dir: old.home })
+    expect(await (await codex.open('0.180.0')).request('save')).toMatchObject({ dir: codex.home })
+  }
+)
+
+it('still starts a Codex too old to move its log, and a wrapper that refuses the option', async () => {
+  const { home, open } = codexHome()
+
+  const old = await open('0.163.0')
+  expect(await old.request('save')).toMatchObject({ dir: home })
+
+  const wrapper = await open('0.180.0', { STUB_FIXED_ARGS: '1' })
+  expect(await wrapper.request('save')).toMatchObject({ dir: home })
 })
 
-it('trims finished log folders without touching a running server’s', async () => {
-  const now = new Date('2026-06-01T00:00:00Z')
+it('never touches what a linked log folder points at', async () => {
+  const { root, home, logs, open } = codexHome()
+  const elsewhere = join(root, 'elsewhere')
+  const names = Array.from({ length: 9 }, (_, index) => `personal-${index}`)
+  const longAgo = new Date('2020-01-01T00:00:00Z')
+  for (const name of names) {
+    mkdirSync(join(elsewhere, name), { recursive: true })
+    writeFileSync(join(elsewhere, name, 'notes'), 'keep')
+    utimesSync(join(elsewhere, name), longAgo, longAgo)
+  }
+  symlinkSync(elsewhere, logs, 'junction')
+
+  expect(await (await open('0.180.0')).request('save')).toMatchObject({ dir: home })
+
+  expect(readdirSync(elsewhere).sort()).toEqual(names)
+  expect(names.flatMap((name) => readdirSync(join(elsewhere, name)))).toEqual(
+    names.map(() => 'notes')
+  )
+})
+
+it('reuses only a finished server’s folder, and never grows past 16', async () => {
   const { logs, open } = codexHome()
   const exitedPid = 2 ** 30
-  const age = (dir: string, hours: number) => {
-    const at = new Date(now.getTime() - hours * 60 * 60 * 1000)
-    for (const path of [...readdirSync(dir).map((name) => join(dir, name)), dir]) {
-      utimesSync(path, at, at)
-    }
-  }
-  const folder = (name: string, pid: number | null, hours: number) => {
-    const dir = join(logs, name)
-    mkdirSync(dir, { recursive: true })
-    writeFileSync(join(dir, 'logs_2.sqlite'), '')
-    if (pid) {
-      writeFileSync(join(dir, 'owner.pid'), String(pid))
-    }
-    age(dir, hours)
-  }
-  const { dir: running } = Object(await (await open('0.180.0')).request('save'))
-  await vi.waitFor(() => expect(existsSync(join(running, 'owner.pid'))).toBe(true))
-  vi.useFakeTimers({ toFake: ['Date'], now })
-  onTestFinished(() => void vi.useRealTimers())
-  age(running, 1000)
-  folder('starting', null, 1)
-  folder('abandoned', null, 1000)
-  for (let hours = 1; hours <= 10; hours += 1) {
-    folder(`finished-${hours}`, exitedPid, hours)
+  for (let index = 1; index <= 16; index += 1) {
+    mkdirSync(join(logs, String(index)), { recursive: true, mode: 0o700 })
+    writeFileSync(
+      join(logs, String(index), 'owner.pid'),
+      String(index === 11 ? exitedPid : process.pid)
+    )
   }
 
-  await recordCodexLogDirOwner(join(logs, 'new'), process.pid)
+  expect(await (await open('0.180.0')).request('save')).toMatchObject({ dir: join(logs, '11') })
+  expect(await (await open('0.180.0')).request('save')).toMatchObject({ saved: true })
 
-  const left = readdirSync(logs).map((name) => (name === basename(running) ? 'running' : name))
-  expect(left.sort()).toEqual([
-    'finished-1',
-    'finished-2',
-    'finished-3',
-    'finished-4',
-    'finished-5',
-    'finished-6',
-    'finished-7',
-    'finished-8',
-    'new',
-    'running',
-    'starting'
-  ])
+  expect(readdirSync(logs)).toHaveLength(16)
 })

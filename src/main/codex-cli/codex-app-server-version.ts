@@ -11,19 +11,28 @@ import { buildWslCodexBinaryStamp } from './wsl-codex-binary-stamp'
 
 export const CODEX_VERSION_SCRATCH_PREFIX = orcaFileName('orca-codex-version-')
 
+type CodexCliCommand = {
+  program: string
+  prefixArgs?: readonly string[]
+  cwd?: string
+  env?: NodeJS.ProcessEnv
+  timeoutMs?: number
+}
+
 export async function codexAppServerVersion(
-  input: {
-    program: string
-    prefixArgs?: readonly string[]
-    cwd?: string
-    env?: NodeJS.ProcessEnv
-    timeoutMs?: number
-  },
+  input: CodexCliCommand,
   wslDistro?: string
 ): Promise<string | null> {
-  if (wslDistro) {
-    return (await buildWslCodexBinaryStamp(wslDistro))?.version ?? null
-  }
+  return wslDistro
+    ? ((await buildWslCodexBinaryStamp(wslDistro))?.version ?? null)
+    : codexCliOutput(input, ['--version'])
+}
+
+/** What a command that only prints wrote, or null when it failed. */
+export async function codexCliOutput(
+  input: CodexCliCommand,
+  args: readonly string[]
+): Promise<string | null> {
   // Even --version creates tmp/arg0 in CODEX_HOME.
   let scratchHome
   try {
@@ -33,13 +42,13 @@ export async function codexAppServerVersion(
     env.CODEX_HOME = scratchHome
     const result = await runProcess({
       program: input.program,
-      args: [...(input.prefixArgs ?? []), '--version'],
+      args: [...(input.prefixArgs ?? []), ...args],
       cwd: input.cwd,
       env: await withCliRuntimeOnPathAsync(input.program, env, {
         skipWindowsAppExecutionAliases: true
       }),
       timeoutMs: input.timeoutMs ?? 5000,
-      maxOutputBytes: 4096,
+      maxOutputBytes: 16_384,
       killOnOutputLimit: true,
       terminationBarrier: true
     })

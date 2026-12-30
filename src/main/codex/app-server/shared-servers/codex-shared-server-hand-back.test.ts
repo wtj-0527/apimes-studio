@@ -1,8 +1,4 @@
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { removeTreeSync } from '#shared/file-write/windows-transient-lock-removal'
+import { afterEach, expect, it, vi } from 'vitest'
 import { agentSessionRecordFixture } from '../../../native-chat/testing/agent-session-record-test-fixture'
 import {
   installProviderRelayRoute,
@@ -33,16 +29,8 @@ vi.mock('../codex-app-server-relay', async (original) =>
 
 const HANDED_BACK = 'codex app-server handed back to its daemon'
 const chats: LeavingChat[] = []
-const userData = mkdtempSync(join(tmpdir(), 'codex-hand-back-'))
-
-beforeEach(() => {
-  vi.stubEnv('APIMES_STUDIO_USER_DATA_PATH', userData)
-})
-
-afterAll(() => removeTreeSync(userData))
 
 afterEach(async () => {
-  vi.unstubAllEnvs()
   vi.useRealTimers()
   vi.restoreAllMocks()
   installProviderRelayRoute(null)
