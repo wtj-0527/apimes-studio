@@ -4,8 +4,8 @@ import { androidBackground, type AndroidBackground } from '../test-support/andro
 // The phone's real sign-in code against a small sign-in service that keeps the real one's rules: a code
 // works once, a refresh token is replaced on use, and using a replaced one again ends the sign-in, unless its answer was lost less than a minute ago.
 
+const background = vi.hoisted((): { android: AndroidBackground | null } => ({ android: null }))
 const device = vi.hoisted(() => ({
-  android: null as AndroidBackground | null,
   keychain: new Map<string, string>(),
   storage: new Map<string, string>(),
   locked: false,
@@ -32,7 +32,7 @@ vi.mock('../../modules/apimes-mobile-web-shell/src/background-time', () => ({
 }))
 vi.mock('../../modules/apimes-relay-foreground/src', () => ({
   get relayForegroundService() {
-    return device.android?.service ?? null
+    return background.android?.service ?? null
   }
 }))
 vi.mock('expo-constants', () => ({ default: { deviceName: 'Alex’s phone' } }))
@@ -233,7 +233,7 @@ beforeEach(() => {
   device.storage.clear()
   device.locked = false
   device.backgroundHolds = 0
-  device.android = null
+  background.android = null
   Object.assign(service, { online: true, refreshToken: '', ended: false, issued: 0, lost: '' })
   service.beforeRefreshAnswer = async () => {}
   service.beforeSessionAnswer = async () => {}
@@ -402,7 +402,7 @@ it('asks for a lost refresh at once when the network is back', async () => {
 it('gets a lost refresh answered in time from the background, for two computers that renew at once', async () => {
   const account = await signedInApp()
   const android = androidBackground()
-  device.android = android
+  background.android = android
   const { holdBackgroundTimers } = await import('../platform/background-timers')
   vi.setSystemTime(Date.now() + 56 * 60_000)
   service.beforeRefreshAnswer = async () => {
