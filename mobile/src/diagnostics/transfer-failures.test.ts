@@ -6,8 +6,10 @@ import {
   traceTransfer,
   appendTransferFailures
 } from './transfer-failures'
+import type { P2pDiagnosticsRecord } from './p2p/p2p-diagnostics-records'
 import { PeerAttemptLog } from './p2p/peer-attempt-log'
 import type { ConnectionLogEntry } from './connection/connection-log-types'
+import { markRpcDeliveryUnknown } from '../transport/rpc/rpc-delivery-ambiguity'
 const store = vi.hoisted(() => ({ raw: '', opens: '' }))
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
@@ -76,23 +78,61 @@ it('copies structured evidence without connection names, messages or details', a
   expect(report).not.toContain('private')
 })
 
-it('copies why a P2P attempt stopped, without the addresses it tried', async () => {
+const PUBLIC_SDP =
+  'a=candidate:1 1 udp 2122 a1b2.local 5000 typ host\r\na=candidate:2 1 udp 1686 203.0.113.7 6000 typ srflx raddr 0.0.0.0 rport 0\r\n'
+const LOCAL_SDP = 'a=candidate:1 1 udp 2122 c3d4.local 5000 typ host\r\n'
+
+async function reportOf(run: (attempt: PeerAttemptLog) => void) {
   const entries: ConnectionLogEntry[] = []
   const attempt = new PeerAttemptLog((entry) => entries.push(entry))
-  attempt.offered(
-    'a=candidate:1 1 udp 2122 a1b2.local 5000 typ host\r\na=candidate:2 1 udp 1686 203.0.113.7 6000 typ srflx raddr 0.0.0.0 rport 0\r\n'
-  )
-  attempt.answeredWith('a=candidate:1 1 udp 2122 c3d4.local 5000 typ host\r\n')
-  attempt.checked({ heard: true, answered: false })
-  attempt.checked({ heard: false, answered: false })
+  run(attempt)
   attempt.failed(false)
   entries.push({ ...entries[1]!, detail: 'stage=checks phone=203.0.113.7 computer=local' })
-  const report = await clipboardReport({ entries, state: 'connected', reconnectAttempts: 0 })
+  return clipboardReport({ entries, state: 'connected', reconnectAttempts: 0 })
+}
+
+it('copies why a P2P attempt stopped, without the addresses it tried', async () => {
+  const report = await reportOf((attempt) => {
+    attempt.offered(PUBLIC_SDP)
+    attempt.answeredWith(LOCAL_SDP)
+    attempt.applied()
+    attempt.checked({ heard: true, answered: false })
+    attempt.checked({ heard: false, answered: false })
+  })
   expect(report).toMatch(/^\d+ p2p-started p2p$/m)
   expect(report).toContain(
-    'p2p-failed p2p stage=checks phone=public computer=local heard=yes answered=no cancelled=no'
+    'p2p-failed p2p stage=checks phone=public computer=local reply=quick heard=yes answered=no cancelled=no'
   )
   expect(report).not.toMatch(/203\.0|\.local/)
+})
+
+it('tells apart P2P failures that need different fixes', async () => {
+  const answered = (attempt: PeerAttemptLog) => {
+    attempt.offered(PUBLIC_SDP)
+    attempt.answeredWith(LOCAL_SDP)
+  }
+  // A page the system paused never says it took the answer: that is no evidence about the network.
+  expect(await reportOf(answered)).toContain(
+    'stage=apply phone=public computer=local reply=quick heard=unknown answered=unknown'
+  )
+  for (const [error, stage] of [
+    [markRpcDeliveryUnknown(new Error('relay RPC timed out: x')), 'answer-timeout'],
+    [markRpcDeliveryUnknown(new Error('Client closed')), 'answer-lost'],
+    [new Error('Unknown method'), 'answer-error']
+  ] as const) {
+    const report = await reportOf((attempt) => {
+      attempt.offered(PUBLIC_SDP)
+      attempt.unanswered(error)
+    })
+    expect(report).toContain(`stage=${stage} phone=public computer=unknown reply=none`)
+  }
+  const busy = await reportOf((attempt) => {
+    answered(attempt)
+    attempt.applied()
+    attempt.opened()
+    attempt.signedIn()
+  })
+  expect(busy).toContain('stage=takeover')
 })
 
 it('copies what the failed preview showed, and drops a record that holds a file name', async () => {
@@ -130,4 +170,33 @@ it('copies the type of a refused app launch without its message', async () => {
   expect(report).toMatch(/view refused launch\/lan\/\d+ SecurityException$/)
   expect(report).not.toContain('private')
   expect(launchFailureType(new Error('content://private'))).toBeUndefined()
+})
+
+it('copies NAT kinds and public address counts of the latest tests, never an address', async () => {
+  const counts = { hostUdp: 1, srflxV4: 3, srflxV6: 1, hostV6: 0 }
+  const test: P2pDiagnosticsRecord = {
+    at: 7,
+    trigger: 'manual',
+    pairingKey: 'private-key',
+    network: 'CELLULAR',
+    phoneNat: { mapping: 'endpoint-dependent', counts },
+    desktopNat: { mapping: 'endpoint-independent', counts: { ...counts, srflxV4: 1, srflxV6: 0 } },
+    ok: false,
+    failedAt: 'connect'
+  }
+  // Records come back from storage unchecked.
+  const tampered = JSON.parse(
+    JSON.stringify({ ...test, at: 8, network: '203.0.113.7', phoneNat: { mapping: '203.0.113.7' } })
+  )
+  const report = await clipboardReport({
+    entries: [],
+    state: 'connected',
+    reconnectAttempts: 0,
+    p2pTests: [test, tampered]
+  })
+  expect(report).toContain(
+    '7 CELLULAR failed=connect phone=endpoint-dependent phone-ipv4=3 phone-ipv6=1 computer=endpoint-independent computer-ipv4=1 computer-ipv6=0'
+  )
+  expect(report).toContain('8 unknown failed=connect phone=unknown computer=')
+  expect(report).not.toMatch(/203\.0|private/)
 })

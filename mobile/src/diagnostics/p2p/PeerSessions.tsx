@@ -41,9 +41,14 @@ export function upgradePeer(
   const socket = openPeerChannel(
     async (offer, id) => {
       trace.offered(offer)
-      const answer = await openPeerSession(client, id, offer)
-      trace.answeredWith(answer)
-      return answer
+      try {
+        const answer = await openPeerSession(client, id, offer)
+        trace.answeredWith(answer)
+        return answer
+      } catch (error) {
+        trace.unanswered(error)
+        throw error
+      }
     },
     (lan) => {
       onLan = lan
@@ -52,7 +57,7 @@ export function upgradePeer(
       }
     },
     () => signal.removeEventListener('abort', cancel),
-    (checks) => trace.checked(checks)
+    (progress) => (progress === 'applied' ? trace.applied() : trace.checked(progress))
   )
   const next = connect(host.endpoint, host.deviceToken, host.publicKeyB64, {
     hostId: host.id,
@@ -69,6 +74,8 @@ export function upgradePeer(
   const stopWatching = next.onStateChange((state) => {
     if (state === 'handshaking') {
       trace.opened()
+    } else if (state === 'connected') {
+      trace.signedIn()
     }
   })
   return client
@@ -101,9 +108,12 @@ function Channel({ entry }: { entry: PeerChannel }) {
       if (event && typeof event === 'object' && 'lan' in event && typeof event.lan === 'boolean') {
         return entry.onLan(event.lan)
       }
+      if (event && typeof event === 'object' && 'applied' in event) {
+        return entry.onProgress?.('applied')
+      }
       if (event && typeof event === 'object' && 'checks' in event) {
         const checks = peerChecks.safeParse(event.checks)
-        return checks.success ? entry.onChecks?.(checks.data) : undefined
+        return checks.success ? entry.onProgress?.(checks.data) : undefined
       }
       if (typeof event === 'string') {
         return socket.receive(event)

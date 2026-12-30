@@ -11119,6 +11119,10 @@
       "unsupported": "Appareil non compatible",
       "owner": "Seul le téléphone jumelé du propriétaire peut lancer le test",
       "failed": "Échec du test",
+      "limitedPhone": "Le réseau du téléphone limite le P2P, seul le relais fonctionne",
+      "limitedComputer": "Le réseau de l’ordinateur limite le P2P, seul le relais fonctionne",
+      "limitedBoth": "Les deux réseaux limitent le P2P, seul le relais fonctionne",
+      "notConnected": "Les deux côtés ne se sont pas connectés",
       "note": "La connexion directe évite le relais APIMes. Le test utilise des serveurs STUN publics et environ 12 Mio de données sans changer la connexion."
     },
     "aboutScreen": {

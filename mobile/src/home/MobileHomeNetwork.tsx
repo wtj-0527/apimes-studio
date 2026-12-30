@@ -15,6 +15,7 @@ import { RouteBadge, routeStatusLabel } from '../components/host-connection/Rout
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import {
   loadP2pDiagnosticsRecords,
+  p2pLimitedBy,
   type P2pDiagnosticsRecord
 } from '../diagnostics/p2p/p2p-diagnostics-records'
 import { useP2pDiagnosticsRunner } from '../diagnostics/p2p/use-p2p-diagnostics-runner'
@@ -221,6 +222,31 @@ function RouteRow(props: {
   )
 }
 
+function failureLabel(record: P2pDiagnosticsRecord, t: ReturnType<typeof useMobileTranslation>) {
+  if (record.failedAt !== 'connect') {
+    return [
+      t('apimes.network.failed', 'Test failed'),
+      record.failedAt ?? routeStatusLabel('unknown', t)
+    ].join(' · ')
+  }
+  switch (p2pLimitedBy(record)) {
+    case 'phone':
+      return t(
+        'apimes.network.limitedPhone',
+        'The phone’s network limits P2P, so only the relay works'
+      )
+    case 'computer':
+      return t(
+        'apimes.network.limitedComputer',
+        'The computer’s network limits P2P, so only the relay works'
+      )
+    case 'both':
+      return t('apimes.network.limitedBoth', 'Both networks limit P2P, so only the relay works')
+    case null:
+      return t('apimes.network.notConnected', 'The two sides did not connect')
+  }
+}
+
 function TestResult({ record }: { record?: P2pDiagnosticsRecord }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
@@ -236,10 +262,7 @@ function TestResult({ record }: { record?: P2pDiagnosticsRecord }) {
         ? t('apimes.network.unsupported', 'Unavailable on this device')
         : record.failedAt === 'not-owner-device'
           ? t('apimes.network.owner', 'Only the owner’s paired phone can test')
-          : [
-              t('apimes.network.failed', 'Test failed'),
-              record.failedAt ?? routeStatusLabel('unknown', t)
-            ].join(' · ')
+          : failureLabel(record, t)
   return (
     <Text accessibilityLiveRegion="polite" style={[type.footnote, { color: colors.textSecondary }]}>
       {t('diagnostics.p2p.last', 'Last')} {p2p} · {outcome}

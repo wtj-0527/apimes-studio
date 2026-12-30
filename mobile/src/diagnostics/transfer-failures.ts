@@ -5,6 +5,8 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as z from 'zod'
 import { installedAppLabelSchema } from './document-open-fault'
+import type { P2pDiagnosticsRecord } from './p2p/p2p-diagnostics-records'
+import { p2pTestLines } from './p2p/p2p-test-report'
 import { peerAttemptDetail } from './p2p/peer-attempt-log'
 import { documentOpenFaultLines } from './document-open-fault-log'
 import { appKey } from '../storage/app-storage-names'
@@ -140,6 +142,7 @@ export function clipboardReport(args: {
   pendingPath?: string | null
   appVersion?: string
   folderOpens?: readonly string[]
+  p2pTests?: readonly P2pDiagnosticsRecord[]
 }) {
   const lines = ['APIMes Mobile connection diagnostics']
   if (
@@ -178,6 +181,10 @@ export function clipboardReport(args: {
           .trim()
       )
     }
+  }
+  const p2pTests = p2pTestLines(args.p2pTests ?? [])
+  if (p2pTests.length) {
+    lines.push('', 'P2P tests (public address counts)', ...p2pTests)
   }
   const folderOpens = args.folderOpens?.filter((line) => folderOpen.test(line)).slice(0, 12)
   if (folderOpens?.length) {

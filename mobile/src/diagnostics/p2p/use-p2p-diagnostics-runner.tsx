@@ -9,7 +9,6 @@ import { getNetworkStateAsync } from 'expo-network'
 import {
   P2P_DIAGNOSTICS_BULK_BYTES,
   P2P_DIAGNOSTICS_CONNECT_TIMEOUT_MS,
-  P2P_DIAGNOSTICS_GATHER_GRACE_MS,
   P2P_DIAGNOSTICS_GATHER_TIMEOUT_MS,
   P2P_DIAGNOSTICS_STUN_URLS,
   classifyNatMapping,
@@ -150,8 +149,7 @@ export function useP2pDiagnosticsRunner(): {
         send({
           t: 'start',
           stunUrls: P2P_DIAGNOSTICS_STUN_URLS,
-          gatherMs: P2P_DIAGNOSTICS_GATHER_TIMEOUT_MS,
-          graceMs: P2P_DIAGNOSTICS_GATHER_GRACE_MS
+          gatherMs: P2P_DIAGNOSTICS_GATHER_TIMEOUT_MS
         })
         const offer = await nextMessage(P2P_DIAGNOSTICS_GATHER_TIMEOUT_MS + 5_000, 'gather')
         if (offer.t !== 'offer') {

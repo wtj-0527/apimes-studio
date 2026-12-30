@@ -20,8 +20,6 @@ export const P2P_DIAGNOSTICS_STUN_URLS = [
 ] as const
 
 export const P2P_DIAGNOSTICS_GATHER_TIMEOUT_MS = 5_000
-/** Telling NAT types apart takes answers from several servers, so a test listens longer. */
-export const P2P_DIAGNOSTICS_GATHER_GRACE_MS = 2_000
 export const P2P_DIAGNOSTICS_CONNECT_TIMEOUT_MS = 8_000
 /** A desktop session closes itself after this even if the phone never says so. */
 export const P2P_DIAGNOSTICS_SESSION_TTL_MS = 90_000

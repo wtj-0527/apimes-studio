@@ -22,10 +22,11 @@ function failure(reason: EndReason, gatherTimeout: boolean, deadline: number): F
   if (gatherTimeout) {
     return 'gather_timeout'
   }
-  if (reason === 'timeout' || performance.now() >= deadline) {
+  // Before the channel opens, `lost` is the page giving up on reaching the phone.
+  if (reason === 'timeout' || reason === 'lost' || performance.now() >= deadline) {
     return 'connect_timeout'
   }
-  return reason === 'lost' || reason === 'closed' ? 'other' : reason
+  return reason === 'closed' ? 'other' : reason
 }
 // Local trace only: categories, never an address or a device.
 function tracePhone(attributes: Record<string, string | number>) {

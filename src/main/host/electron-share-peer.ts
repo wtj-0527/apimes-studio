@@ -12,7 +12,9 @@ export async function answerSharePeer(offer: string, attach: (socket: PeerSocket
     attach,
     undefined,
     undefined,
-    true
+    true,
+    undefined,
+    hardwareAddresses
   )
   return withoutVirtualCandidates(answer, await hardwareAddresses())
 }
@@ -40,7 +42,8 @@ export const dialSharePeer: ShareDirectDial = async (negotiate, signal, onLan) =
       undefined,
       async (offer) => negotiate(withoutVirtualCandidates(offer, await hardwareAddresses())),
       true,
-      onLan
+      onLan,
+      hardwareAddresses
     ).catch(reject)
   })
   if (signal.aborted) {

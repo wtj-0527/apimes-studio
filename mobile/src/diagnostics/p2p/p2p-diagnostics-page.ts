@@ -44,7 +44,7 @@ export const P2P_DIAGNOSTICS_PAGE_HTML = String.raw`<!doctype html><html><head><
     pc = new RTCPeerConnection({ iceServers: m.stunUrls.length ? [{ urls: m.stunUrls }] : [] })
     channel = pc.createDataChannel(m.download?'ranges':'diag', { ordered: true })
     channel.binaryType = 'arraybuffer'
-    const gathering = gatherAddresses(pc, m.gatherMs, m.graceMs)
+    const gathering = gatherAddresses(pc, m.gatherMs)
     await pc.setLocalDescription(await pc.createOffer())
     await gathering
     post({ t: 'offer', sdp: pc.localDescription.sdp })

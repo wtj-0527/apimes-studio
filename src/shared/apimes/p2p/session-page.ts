@@ -130,11 +130,11 @@ export function sessionPage(
  }
  window.answerPeer=sdp=>{
    ${desktop ? '' : "setTimeout(()=>{if(!stopped && dc.readyState==='connecting') reportChecks()},6000)"}
-   return pc.setRemoteDescription({type:'answer',sdp}).catch(stop)
+   return pc.setRemoteDescription({type:'answer',sdp})${desktop ? '' : '.then(()=>emit({applied:true}))'}.catch(stop)
  }
- window.startPeer=async offer=>{
+ window.startPeer=async (offer,own)=>{
    if(offer) await pc.setRemoteDescription({type:'offer',sdp:offer})
-   const gathering = gatherAddresses(pc,5000)
+   const gathering = gatherAddresses(pc,5000,own)
    await pc.setLocalDescription(offer?await pc.createAnswer():await pc.createOffer())
    const enough = await gathering
    ${desktop ? 'stats?.gathered(enough)' : ''}

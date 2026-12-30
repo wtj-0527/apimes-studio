@@ -4,7 +4,10 @@ import { sessionPage } from './session-page'
 
 afterEach(() => vi.useRealTimers())
 
-function startPage() {
+const LOCAL = 'candidate:1 1 udp 2122 a1b2.local 5000 typ host'
+const PUBLIC = 'candidate:3 1 udp 1686 203.0.113.7 6000 typ srflx raddr 192.168.1.5 rport 5000'
+
+function startPage(own?: string[]) {
   vi.useFakeTimers()
   const pc = Object.assign(new EventTarget(), {
     iceGatheringState: 'gathering',
@@ -13,7 +16,7 @@ function startPage() {
     createOffer: async () => ({}),
     setLocalDescription: async () => {}
   })
-  const window: { startPeer?: () => Promise<string> } = {}
+  const window: { startPeer?: (offer?: string, own?: string[]) => Promise<string> } = {}
   runInNewContext(sessionPage(true), {
     window,
     setTimeout,
@@ -23,25 +26,42 @@ function startPage() {
     }
   })
   let offer: string | undefined
-  void window.startPeer?.().then((sdp) => (offer = sdp))
+  void window.startPeer?.(undefined, own).then((sdp) => (offer = sdp))
   const found = (candidate: string) =>
     pc.dispatchEvent(Object.assign(new Event('icecandidate'), { candidate: { candidate } }))
   return { found, offer: () => offer }
 }
 
-it('offers once a public IPv4 address is known, though a STUN server never answers', async () => {
+it('offers soon after a public IPv4 address, though a STUN server never answers', async () => {
   const page = startPage()
-  page.found('candidate:1 1 udp 2122 a1b2.local 5000 typ host')
+  page.found(LOCAL)
   page.found('candidate:2 1 udp 1686 2001:db8::1 5000 typ srflx raddr :: rport 0')
-  await vi.advanceTimersByTimeAsync(3000)
+  await vi.advanceTimersByTimeAsync(2500)
   expect(page.offer()).toBeUndefined()
-  page.found('candidate:3 1 udp 1686 203.0.113.7 6000 typ srflx raddr 0.0.0.0 rport 0')
-  await vi.advanceTimersByTimeAsync(1000)
+  page.found(PUBLIC)
+  // An IPv6 address, or one of a second network, may still be on its way.
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(page.offer()).toBeUndefined()
+  await vi.advanceTimersByTimeAsync(500)
+  expect(page.offer()).toBe('offer')
+})
+
+it('waits on for an address a teammate may be told, not one of a proxy or VPN', async () => {
+  const page = startPage(['192.168.1.5'])
+  page.found('candidate:2 1 udp 1686 198.51.100.9 6001 typ srflx raddr 198.18.0.1 rport 5001')
+  page.found('candidate:4 1 udp 1686 198.51.100.9 6002 typ srflx raddr 100.101.2.3 rport 5002')
+  await vi.advanceTimersByTimeAsync(2400)
+  expect(page.offer()).toBeUndefined()
+  page.found(PUBLIC)
+  await vi.advanceTimersByTimeAsync(2000)
   expect(page.offer()).toBe('offer')
 })
 
 it('still offers what it has when no public address arrives', async () => {
   const page = startPage()
-  await vi.advanceTimersByTimeAsync(5000)
+  page.found(LOCAL)
+  await vi.advanceTimersByTimeAsync(4900)
+  expect(page.offer()).toBeUndefined()
+  await vi.advanceTimersByTimeAsync(100)
   expect(page.offer()).toBe('offer')
 })
