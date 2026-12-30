@@ -91,4 +91,7 @@ export function agentSessionRecordStoreHostServing(runtime: ServingRuntime): voi
   void import('../../../agent-acp/acp-text-task-homes-at-launch')
     .then(({ sweepAcpTextTaskHomesAtLaunch }) => sweepAcpTextTaskHomesAtLaunch())
     .catch((error: unknown) => console.warn('[acp-text-task] Launch sweep failed:', error))
+  void import('../../../codex/app-server/codex-app-server-log-dir')
+    .then(({ sweepCodexLogDirs }) => sweepCodexLogDirs())
+    .catch((error: unknown) => console.warn('[codex-app-server] Log folder sweep failed:', error))
 }

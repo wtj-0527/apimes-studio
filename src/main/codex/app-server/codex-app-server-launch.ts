@@ -12,7 +12,7 @@ import { withCliRuntimeOnPathAsync } from '../../../shared/shell/command-resolut
 
 export type CodexAppServerLaunch = ProviderProcessLaunch & {
   prefixArgs?: readonly string[]
-  /** What the launch's `codex --version` reported, when its caller already read it. */
+  /** What `codex --version` reported; left out for a custom Command, which may be any program. */
   codexVersion?: string | null
 }
 
@@ -25,8 +25,6 @@ export async function prepareCodexConnection(input: CodexAppServerLaunch, initia
     launch.env = { ...input.env }
     deleteEnvKeys(launch.env, [CODEX_ORIGINATOR_OVERRIDE_ENV])
   }
-  const { codexVersion } = launch
-  delete launch.codexVersion
   const version = initialize
     ? await codexAppServerVersion({
         program: launch.command,
@@ -35,7 +33,7 @@ export async function prepareCodexConnection(input: CodexAppServerLaunch, initia
         env: resolveProviderChildEnv(launch, process.env)
       })
     : null
-  return { launch, version, codexVersion: codexVersion ?? version }
+  return { launch, version }
 }
 
 export type CodexAppServerInvocation = {

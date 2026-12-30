@@ -4,7 +4,7 @@ import { spawnManagedProviderProcess } from '../../provider-process/managed-prov
 import { awaitProviderChildSpawn } from '../../provider-process/provider-child'
 import { createClaudeChildTreeReaper } from '../../claude/child-process/claude-agent-sdk-exit-proof'
 import { prepareCodexConnection, type CodexAppServerLaunch } from './codex-app-server-launch'
-import { ownCodexLogDir, recordCodexLogDirOwner } from './codex-app-server-log-dir'
+import { ownCodexLogDir, removeCodexLogDir } from './codex-app-server-log-dir'
 import * as exits from './codex-app-server-exit-error'
 import { afterProviderOutputDrains } from '../../provider-process/provider-exit-output-drain'
 import * as handshake from './codex-app-server-handshake'
@@ -37,13 +37,13 @@ export const DEFAULT_CODEX_REQUEST_TIMEOUT_MS = 30_000
 
 /** Builds the transport so an owner can record its process before initialization. */
 async function connectCodexAppServer(
-  input: CodexAppServerLaunch,
+  { codexVersion, ...input }: CodexAppServerLaunch,
   handlers: CodexAppServerConnectionHandlers = {},
   spawnImpl: ProviderProcessSpawner,
   initialize: boolean,
   relayAs?: CodexAppServerRelayAs
 ): Promise<CodexAppServerConnection> {
-  const { launch, version, codexVersion } = await prepareCodexConnection(input, initialize)
+  const { launch, version } = await prepareCodexConnection(input, initialize)
   const ownLogs = await ownCodexLogDir(launch, codexVersion)
   if (ownLogs) {
     launch.args = ownLogs.args
@@ -63,6 +63,16 @@ async function connectCodexAppServer(
       : direct())
   if (launch.beforeSpawn) {
     delete launch.beforeSpawn
+  }
+  if (ownLogs && relayed?.reattached) {
+    // The kept server still logs where its first launch said.
+    void removeCodexLogDir(ownLogs.logDir)
+  } else if (ownLogs) {
+    managed.onExit(() => {
+      if (managed.rootExitObserved || managed.processless) {
+        void removeCodexLogDir(ownLogs.logDir)
+      }
+    })
   }
   const { child } = managed
   // The daemon reaps a relayed agent's group itself.
@@ -290,11 +300,6 @@ async function connectCodexAppServer(
   try {
     await awaitProviderChildSpawn(child)
     if (child.pid !== undefined) {
-      if (ownLogs && relayed?.reattached !== true) {
-        void recordCodexLogDirOwner(ownLogs.logDir, child.pid).catch((error: unknown) => {
-          console.warn('[codex-app-server] could not record its log folder', error)
-        })
-      }
       await handlers.onSpawned?.(child.pid)
     } else if (process.platform === 'win32' && !child.ready) {
       // Windows skips the POSIX supervisor. Node reports a raw spawn failure on nextTick.
