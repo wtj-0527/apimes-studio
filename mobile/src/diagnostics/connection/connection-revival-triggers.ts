@@ -1,6 +1,7 @@
 import { AppState, Platform } from 'react-native'
 import { addNetworkStateListener, getIpAddressAsync, getNetworkStateAsync } from 'expo-network'
 import { recordSocketDeadlineAppState } from '../../transport/connection/socket-deadline-clock'
+import { isAnyHostKeptInBackground } from '../../transport/connection/background-kept-hosts'
 import {
   connectivityHandoffs,
   type NetworkStateReport
@@ -28,6 +29,10 @@ const UNKNOWN_IPV4 = '0.0.0.0'
 // Rate-limit same-tuple nudges when active link has no IPv4 (e.g. cellular or IPv6-only).
 const UNKNOWN_IP_NUDGE_INTERVAL_MS = 60_000
 
+// A kept connection must notice a new network without the app being opened.
+const ignoresNewIp = (): boolean =>
+  AppState.currentState === 'background' && !isAnyHostKeptInBackground()
+
 const readCurrentIp = (): Promise<string | null> =>
   Promise.resolve()
     .then(() => getIpAddressAsync())
@@ -51,7 +56,7 @@ export function subscribeConnectionRevivalTriggers(
         if (disposed || readGeneration !== generation || !ip) {
           return
         }
-        const canNudge = nudgeOnChange && AppState.currentState !== 'background'
+        const canNudge = nudgeOnChange && !ignoresNewIp()
         if (ip === UNKNOWN_IPV4) {
           lastIp = UNKNOWN_IPV4
           const now = Date.now()
@@ -126,7 +131,7 @@ export function subscribeConnectionRevivalTriggers(
       nudge('network-change')
       return
     }
-    if (AppState.currentState === 'background') {
+    if (ignoresNewIp()) {
       return
     }
     // iOS NWPathMonitor and Android onCapabilitiesChanged repeat identical connected tuples; compare active IPv4 to nudge path changes.

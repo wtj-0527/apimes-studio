@@ -1,4 +1,5 @@
 import { isAppInBackground, isAppOutsideForeground } from '../connection/socket-deadline-clock'
+import { isKeptInBackground } from '../connection/background-kept-hosts'
 import type { ForegroundNudgeReason } from '../connection/connection-state'
 import { NETWORK_FOLLOW_UP_STALE_DIAL_AGE_MS } from './rpc-stale-dial'
 
@@ -14,6 +15,7 @@ const DIRECT_RESUME_IMMEDIATE_REDIAL_WINDOW_MS = 5_000
 
 type ReconnectScheduleOptions = {
   downloadSignal?: AbortSignal
+  hostId?: string
   tailnetEndpoint: boolean
   previouslyConnected?: boolean
   openConnection: () => void
@@ -73,7 +75,10 @@ export class RpcClientReconnectSchedule {
   }
 
   private backgroundPaused() {
-    return isAppInBackground() && this.options.downloadSignal?.aborted !== false
+    return this.inBackground() && this.options.downloadSignal?.aborted !== false
+  }
+  private inBackground() {
+    return isAppInBackground() && !isKeptInBackground(this.options.hostId)
   }
   schedule(): void {
     // Pause background reconnects without burning retry attempts or spinning timers; app-resume redials immediately.
@@ -135,7 +140,7 @@ export class RpcClientReconnectSchedule {
   }
 
   retryAfterNetworkHint(retry: (followUp: boolean) => void, waitingInBackoff = false): void {
-    if (isAppInBackground()) {
+    if (this.inBackground()) {
       return
     }
     const now = Date.now()
@@ -156,7 +161,7 @@ export class RpcClientReconnectSchedule {
       this.networkTrailingTimer = setTimeout(
         () => {
           this.networkTrailingTimer = null
-          if (!isAppInBackground() && !this.isDormant()) {
+          if (!this.inBackground() && !this.isDormant()) {
             this.startNetworkBurst(Date.now(), retry)
           }
         },
@@ -199,7 +204,7 @@ export class RpcClientReconnectSchedule {
     this.networkFollowUpUsed = false
     retry(false)
     // A single deduplicated network-change hint still gets one 4s follow-up if the new path is not ready yet.
-    if (this.networkBurstStartedAt === now && !isAppInBackground() && !this.isDormant()) {
+    if (this.networkBurstStartedAt === now && !this.inBackground() && !this.isDormant()) {
       this.armNetworkFollowUp(retry)
     }
   }
@@ -210,7 +215,7 @@ export class RpcClientReconnectSchedule {
     }
     this.networkFollowUpTimer = setTimeout(() => {
       this.networkFollowUpTimer = null
-      if (!isAppInBackground() && !this.isDormant()) {
+      if (!this.inBackground() && !this.isDormant()) {
         retry(true)
       }
     }, NETWORK_FOLLOW_UP_STALE_DIAL_AGE_MS)

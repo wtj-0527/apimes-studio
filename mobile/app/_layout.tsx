@@ -1,5 +1,6 @@
 import { UnopenedFolderSheet } from '../src/files/attachments/UnopenedFolderSheet'
 import { PdfViewerHost } from '../src/files/media/presentation/MobilePdfViewer'
+import { startBackgroundKeepAlive } from '../src/transport/connection/background-keep-alive'
 import { mountDownloads } from '../src/platform/downloads/downloads'
 import { startAndroidForegroundPushPresentation } from '../src/notifications/foreground-delivery/android-foreground-push'
 import { registerPushDismissalTask } from '../src/notifications/dismissal/push-background-dismissal'
@@ -179,6 +180,7 @@ export default function RootLayout() {
 
   // Re-register rolled APNs/FCM tokens with every paired host or delivery silently stops.
   useEffect(() => startPushTokenSync(), [])
+  useEffect(() => startBackgroundKeepAlive(phoneAccount), [])
   // Cold start, then foreground and timer checks on the desktop updater's cadence.
   useEffect(() => appUpdateChecker.start(), [])
   // APIMes fork layer: the app token the relay asks for when APIMes admits only official apps.

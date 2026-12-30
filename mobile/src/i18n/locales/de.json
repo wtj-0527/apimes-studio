@@ -3879,7 +3879,16 @@
       "awayHint": "3 Minuten inaktiv oder gesperrt",
       "needsMeHint": "Nur Genehmigungsanfragen und Fragen",
       "notWhileViewing": "Nicht für den Arbeitsbereich, den ich gerade ansehe",
-      "sound": "Benachrichtigungston"
+      "sound": "Benachrichtigungston",
+      "keepRelayAlive": "Relay im Hintergrund verbunden halten",
+      "keepRelayAliveHint": "Zeigt eine dauerhafte Benachrichtigung und kann mehr Akku verbrauchen",
+      "allowBackground": "Hintergrundaktivität erlauben",
+      "allowBackgroundHint": "Weiterhin Abbrüche? Akkunutzung und Autostart in den Einstellungen erlauben",
+      "keepRelayAliveNeedsAlerts": "Funktioniert nur bei aktivierten Benachrichtigungen"
+    },
+    "keepAliveNotice": {
+      "channel": "Hintergrundverbindung",
+      "text": "Verbindung zu deinem Computer wird gehalten"
     }
   },
   "onboarding": {

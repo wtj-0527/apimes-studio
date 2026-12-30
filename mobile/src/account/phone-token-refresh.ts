@@ -1,12 +1,15 @@
 import { AMBIGUOUS_REFRESH_REPLAY_DELAY_MS } from '../../../src/shared/orca-profiles/refresh-replay-delay'
 import { holdBackgroundTime } from '../../modules/apimes-mobile-web-shell/src/background-time'
 import { subscribeConnectionRevival } from '../diagnostics/connection/connection-revival-signal'
+import { holdBackgroundTimers } from '../platform/background-timers'
 import type { PhoneAccountStore } from './phone-account-store'
 import type { SignInService } from './sign-in-service'
 
 // The service may take a replaced token for no more than a minute. The last replay leaves time to get there.
 const REPLAY_LIMIT_MS = 60_000
 const LAST_REPLAY_MS = 50_000
+// The last replay may take the 15 s a request has.
+const ANDROID_HOLD_MS = 70_000
 
 /** Replaces the sign-in's tokens, one request at a time, and asks again when an answer is lost. */
 export function phoneTokenRefresh(
@@ -65,6 +68,8 @@ export function phoneTokenRefresh(
     replaying = true
     const startedAt = Date.now()
     const release = holdBackgroundTime()
+    // Not left to the window a kept connection happens to have open: that one is far shorter.
+    const releaseTimers = holdBackgroundTimers(ANDROID_HOLD_MS)
     try {
       await first
       while (isUnanswered() && !stopped) {
@@ -80,6 +85,7 @@ export function phoneTokenRefresh(
     } finally {
       replaying = false
       release()
+      releaseTimers()
     }
   }
 

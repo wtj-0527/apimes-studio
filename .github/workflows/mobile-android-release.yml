@@ -244,8 +244,13 @@ jobs:
           grep -F 'android.intent.action.SEND"' <<< "$receiver"
           grep -F 'android.intent.action.SEND_MULTIPLE"' <<< "$receiver"
           permissions="$("$aapt" dump permissions "$apk")"
-          if grep -E 'android.permission.(REQUEST_INSTALL_PACKAGES|FOREGROUND_SERVICE|MANAGE_EXTERNAL_STORAGE)' <<< "$permissions"; then
-            echo "::error::Unexpected Android install, foreground service or storage permission"
+          if grep -E 'android.permission.(REQUEST_INSTALL_PACKAGES|MANAGE_EXTERNAL_STORAGE)' <<< "$permissions"; then
+            echo "::error::Unexpected Android install or storage permission"
+            exit 1
+          fi
+          foreground="$(grep -oE 'android\.permission\.FOREGROUND_SERVICE\w*' <<< "$permissions" | sort -u | xargs)"
+          if [ "$foreground" != 'android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING' ]; then
+            echo "::error::Unexpected Android foreground service permissions: $foreground"
             exit 1
           fi
           unzip -p "$apk" 'classes*.dex' | LC_ALL=C grep -aF 'IncomingShareModule' >/dev/null

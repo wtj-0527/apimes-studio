@@ -1,5 +1,6 @@
 import { translate } from '../../i18n/mobile-i18n'
 import { showPassOf } from '../../account/computers/phone-pass'
+import { isKeptInBackground } from './background-kept-hosts'
 import type { RoutePreferences } from './peer-route-policy'
 import { randomSecureBytes } from '../../platform/random-secure-bytes'
 import type { ConnectionLogSink } from '../../diagnostics/connection/connection-log-types'
@@ -70,7 +71,7 @@ export function startMobileEndpointLifecycle(
     saved: initialHost,
     openDirect: (endpoint) => openHostDirect(initialHost, endpoint, onLog, downloadSignal),
     allowDirect,
-    isForeground: () => foreground,
+    isForeground: () => foreground && !isKeptInBackground(initialHost.id),
     onRelay: () => logical.getActivePath() === 'relay',
     preferLan:
       typeof routes === 'boolean'

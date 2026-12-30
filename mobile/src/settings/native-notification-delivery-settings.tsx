@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AppState } from 'react-native'
+import { AppState, Platform } from 'react-native'
 import { useFocusEffect } from 'expo-router'
+import { BackgroundKeepAliveSection } from '../notifications/delivery-policy/BackgroundKeepAliveSection'
 import { NotificationDeliverySection } from '../notifications/delivery-policy/NotificationDeliverySection'
 import {
   DEFAULT_NOTIFICATION_DELIVERY,
@@ -9,6 +10,8 @@ import {
 } from '../notifications/delivery-policy/notification-delivery-preferences'
 import { setNotificationDeliveryPreferences } from '../notifications/push-registration'
 import { useRemotePushCapableHosts } from '../notifications/push-registration/use-remote-push-capable-hosts'
+import { refreshBackgroundKeepAlive } from '../transport/connection/background-keep-alive'
+import { nativeNotificationSettingsOperations } from './native-notification-settings-operations'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { SettingsNote } from './settings-screen-frame'
 import { ListGroup } from '../components/list/ListGroup'
@@ -61,6 +64,19 @@ export function NativeNotificationDeliverySettings({ enabled }: { enabled: boole
     })
     return () => subscription.remove()
   }, [refresh])
+  // Leaving the app decides at once, so it can't wait to read a setting changed here.
+  useEffect(() => void refreshBackgroundKeepAlive(), [enabled, delivery.keepRelayAliveInBackground])
+  const openSystemSettings = () =>
+    void nativeNotificationSettingsOperations
+      .openSettings()
+      .catch(() =>
+        setError(
+          t(
+            'settings.notificationSettingsScreen.openSettingsFailed',
+            'Could not open system settings. Try again.'
+          )
+        )
+      )
   const change = async (value: NotificationDeliveryPreferences) => {
     if (saveInProgress.current) {
       return
@@ -91,6 +107,17 @@ export function NativeNotificationDeliverySettings({ enabled }: { enabled: boole
           value={delivery}
           disabled={!loaded || saving}
           onChange={(value) => void change(value)}
+        />
+      ) : null}
+      {Platform.OS === 'android' ? (
+        <BackgroundKeepAliveSection
+          value={delivery.keepRelayAliveInBackground}
+          waitsForAlerts={!enabled}
+          disabled={!loaded || saving}
+          onChange={(keepRelayAliveInBackground) =>
+            void change({ ...delivery, keepRelayAliveInBackground })
+          }
+          onOpenSystemSettings={openSystemSettings}
         />
       ) : null}
       {error ? <SettingsNote error>{error}</SettingsNote> : null}

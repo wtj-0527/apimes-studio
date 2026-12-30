@@ -3713,7 +3713,16 @@
       "onlyWhenAwayFromComputer": "Yalnızca bilgisayardan uzaktayken",
       "awayHint": "3 dakikadır boşta veya kilitli",
       "needsMeHint": "Yalnızca izinler ve sorular",
-      "notWhileViewing": "Görüntülediğim çalışma alanı için gönderme"
+      "notWhileViewing": "Görüntülediğim çalışma alanı için gönderme",
+      "keepRelayAlive": "Relay bağlantısını arka planda açık tut",
+      "keepRelayAliveHint": "Kalıcı bir bildirim gösterir ve daha fazla pil kullanabilir",
+      "allowBackground": "Arka planda çalışmaya izin ver",
+      "allowBackgroundHint": "Hâlâ kesiliyor mu? Ayarlarda pil kullanımına ve otomatik başlatmaya izin verin",
+      "keepRelayAliveNeedsAlerts": "Yalnızca bildirimler açıkken çalışır"
+    },
+    "keepAliveNotice": {
+      "channel": "Arka plan bağlantısı",
+      "text": "Bilgisayarınızla bağlantı korunuyor"
     }
   },
   "onboarding": {

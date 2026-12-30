@@ -40,6 +40,42 @@
 - **官网发布**。选验收过的同一份代码和版本号，勾选 `publish_github_release`。APK 发布到官网和 GitHub。官网版用户收到更新提示后，通过外部链接下载并手动安装。从构建号 302 起，应用内不能安装 APK。
 - **Google Play**。把同次发布生成的 AAB 从附件下载，手动上传到 Play Console。目前只能做封闭测试，至少 12 名测试者连续参加满 14 天后，才能申请正式发布。通过 Google Play 安装的用户由商店更新。
 
+### 提交 Google Play 前：申报前台服务
+
+「在后台保持 Relay 连接」（默认关闭）会用到一个前台服务。目标版本为 Android 14 及以上的应用，前台服务类型必须先在 Play Console 申报。没申报就不要上传带这项功能的 AAB。
+
+入口：Play Console → 监控和改进 → 应用内容 → 前台服务权限。
+
+| 项目     | 填写内容                                                                       |
+| -------- | ------------------------------------------------------------------------------ |
+| 权限     | `FOREGROUND_SERVICE`、`FOREGROUND_SERVICE_REMOTE_MESSAGING`                    |
+| 服务类型 | `remoteMessaging`（远程消息）                                                  |
+| 使用场景 | Relay text communication to another device（在设备之间传递文字消息，不限短信） |
+| 演示视频 | 可公开打开的链接                                                               |
+
+用途说明草稿（按英文提交）：
+
+> APIMes Studio lets people continue text conversations with the AI agents running on their own computer. When the user turns on "Keep Relay connected in background" (off by default), a remoteMessaging foreground service keeps the connection to that computer open after the user leaves the app, so replies and approval requests from the computer reach the phone promptly. An ongoing notification is shown while it runs. It stops when the user returns to the app, turns the setting off, removes the computer, or when no computer has been connected for about 15 minutes.
+>
+> If the task is deferred: messages and approval requests sent while the phone is locked arrive late, and an agent waiting for approval stays blocked.
+>
+> If the task is interrupted: the connection closes, and the app reconnects the next time it is opened. Push notifications are still delivered.
+
+演示视频要拍清楚这几步，用测试账号和测试数据，不要露出真实对话：
+
+1. 打开 设置 → 通知，打开「在后台保持 Relay 连接」。
+2. 在手机上给电脑里的智能体发一条文字消息，画面里同时能看到电脑收到。
+3. 回到桌面，下拉通知栏，显示常驻通知。
+4. 锁屏后，电脑端回复，手机收到提醒。
+5. 点常驻通知回到应用，常驻通知消失。
+6. 关掉开关，再回到桌面，不再出现常驻通知。
+
+审核可能认为推送已经够用而拒绝。被拒就先从 AAB 里去掉这项功能，不要换别的类型重报：`dataSync` 每 24 小时最多运行 6 小时，用途也不符。
+
+不要申请 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` 和 `REQUEST_INSTALL_PACKAGES`。构建时会检查最终清单，出现 `remoteMessaging` 以外的前台服务权限就会失败。
+
+依据（2026-12-30 核对）：[前台服务类型](https://developer.android.com/develop/background-work/services/fgs/service-types)、[时长限制](https://developer.android.com/develop/background-work/services/fgs/timeout)、[后台启动限制](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start)、[Play 申报要求](https://support.google.com/googleplay/android-developer/answer/13392821)。
+
 ## 5. iOS
 
 ### 5.1 准备测试包

@@ -114,6 +114,7 @@ export class MobileEndpointSupervisor {
     })
     this.directProbe = createSupervisorDirectReturnProbe({
       ...shared,
+      hostId,
       isOperationInFlight: () => this.operationOwner !== 'none',
       onBeginOperation: () => (this.operationOwner = 'direct-probe'),
       onEndOperation: () => this.finishDirectProbeOperation()

@@ -13,6 +13,8 @@ if (Platform.OS === 'android') {
     const { runAndroidJob } = await import('./src/platform/downloads/downloads')
     await runAndroidJob(downloadId)
   })
+  // Does nothing itself: while it is open JS timers run in the background, and Android closes it on time.
+  AppRegistry.registerHeadlessTask('ApimesRelayTimers', () => () => new Promise(() => {}))
 }
 
 // Why here: only the app entry may load native modules; tests and desktop code reach the transport.

@@ -16,6 +16,8 @@ export class ConnectivityHandoffs {
   private connected: boolean | undefined
   private online: boolean | undefined
   private type: string | null | undefined
+  /** When the phone lost its last network; null while it has one. */
+  offlineSince: number | null = null
 
   note(state: NetworkStateReport): void {
     const connected = state.isConnected === true
@@ -27,6 +29,7 @@ export class ConnectivityHandoffs {
     }
     if (typeof state.isConnected === 'boolean') {
       this.connected = state.isConnected
+      this.offlineSince = state.isConnected ? null : (this.offlineSince ?? Date.now())
     }
     this.online = online
     this.type = online ? type : this.type

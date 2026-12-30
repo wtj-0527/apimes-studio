@@ -3968,7 +3968,16 @@
       "awayHint": "Equipo inactivo 3 minutos o bloqueado",
       "needsMeHint": "Solo permisos y preguntas",
       "notWhileViewing": "No para el espacio de trabajo que estoy viendo",
-      "sound": "Sonido de notificación"
+      "sound": "Sonido de notificación",
+      "keepRelayAlive": "Mantener Relay conectado en segundo plano",
+      "keepRelayAliveHint": "Muestra una notificación permanente y puede gastar más batería",
+      "allowBackground": "Permitir actividad en segundo plano",
+      "allowBackgroundHint": "¿Se sigue desconectando? Permite batería e inicio automático en los ajustes",
+      "keepRelayAliveNeedsAlerts": "Solo funciona con las notificaciones activadas"
+    },
+    "keepAliveNotice": {
+      "channel": "Conexión en segundo plano",
+      "text": "Manteniendo la conexión con tu ordenador"
     }
   },
   "onboarding": {

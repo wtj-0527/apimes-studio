@@ -1416,11 +1416,20 @@
       "onlyWhenAwayFromComputer": "Only when I’m away",
       "awayHint": "Idle for 3 minutes or locked",
       "needsMeHint": "Permissions and questions only",
-      "notWhileViewing": "Not for the workspace I’m viewing"
+      "notWhileViewing": "Not for the workspace I’m viewing",
+      "keepRelayAlive": "Keep Relay connected in background",
+      "keepRelayAliveHint": "Shows an ongoing notification and may use more battery",
+      "allowBackground": "Allow background activity",
+      "allowBackgroundHint": "Still disconnecting? Allow battery use and autostart in system settings",
+      "keepRelayAliveNeedsAlerts": "Works only while notifications are on"
     },
     "desktopChannel": {
       "silentName": "APIMes silent notifications",
       "name": "Desktop Notifications"
+    },
+    "keepAliveNotice": {
+      "channel": "Background connection",
+      "text": "Staying connected to your computer"
     }
   },
   "onboarding": {
