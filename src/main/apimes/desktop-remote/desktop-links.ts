@@ -1,4 +1,5 @@
 import type { AuthenticatedRuntimeChannelOpener } from '../../../shared/remote-runtime/control/remote-runtime-authenticated-channel'
+import type { MeasuredLink } from './desktop-measurement'
 import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
 export { desktopEndpoint } from '../../../shared/apimes/desktop-remote'
 export const desktopLinks: {
@@ -10,6 +11,8 @@ export const desktopLinks: {
   /** False while P2P is off among the routes the user allows here. */
   allowsPeer?: () => boolean
   peerSwitched: Set<() => void>
+  /** The link to the host of an agent shared with this account, for a speed test. */
+  sharedHost?: (shareId: string) => MeasuredLink | undefined
   networkChanged?: () => void
   retryScheduled?: (id: string) => void
   shutdown?: () => void

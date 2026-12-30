@@ -3,7 +3,6 @@ import { readHostBots, subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import {
   readSharedBotHosts,
   subscribeSharedBotHosts,
-  useSharedBotHosts,
   useTeamSharingOffered
 } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import type { DesktopRoute } from '#shared/apimes/desktop-remote'
@@ -29,10 +28,9 @@ const readSharesOwn = () =>
     bot.shares?.some((share) => share.kind === 'account' && botShareUsable(share))
   )
 
-/** Whether this computer shares an agent with a teammate, or uses one that a teammate shares. */
-export function useSharesAgents(): boolean {
+/** Whether this computer shares an agent of its own with a teammate. */
+export function useSharesOwnAgents(): boolean {
   const offered = useTeamSharingOffered()
   const sharesOwn = useSyncExternalStore(subscribeToBotChanges, readSharesOwn)
-  const usesShared = useSharedBotHosts().length > 0
-  return usesShared || (offered && sharesOwn)
+  return offered && sharesOwn
 }
