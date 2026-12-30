@@ -1,6 +1,14 @@
 // A phone that a computer opened by sign-in, over real encrypted connections and real signatures: how
 // long it stays connected, beside one paired by QR code. Orca Cloud is a stand-in.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as realDelay } from 'node:timers/promises'
@@ -80,7 +88,6 @@ let linked: string | null
 // Null: every phone counts as allowed here.
 let allowed: AccountPhonesStore | null
 let email: { works: boolean; asked: string[] }
-let signOut: { works: boolean; asked: string[] }
 let wake: (event: InviteWakeEvent) => void
 
 function signIn(
@@ -99,10 +106,6 @@ const signedInPhones = (store = new AccountPhonesStore(root)): SignedInPhones =>
   new SignedInPhones({
     store,
     signedInAccount: () => linked,
-    signOutPhone: async (sessionId) => {
-      signOut.asked.push(sessionId)
-      return signOut.works
-    },
     reportOpened: async (sessionId) => {
       email.asked.push(sessionId)
       return email.works
@@ -134,7 +137,6 @@ beforeEach(async () => {
   linked = 'ada'
   allowed = null
   email = { works: true, asked: [] }
-  signOut = { works: true, asked: [] }
   asks = []
   removed = []
   removedTeammates = undefined
@@ -428,52 +430,87 @@ describe('a phone opened by sign-in, once connected', () => {
   const rows = () => server.getDeviceRegistry()!.listDevices()
   const rowOfPhone = () => rows().find(({ accountPhone }) => accountPhone)?.deviceId
 
-  it('is cut off for good by Remove while offline, and signed out once that works again', async () => {
-    const mine = await openPhone()
-    const qr = await qrPhone()
-    const terminal = await mine.watch()
-    signOut.works = false
-    expect(await server.revokeMobileDevice(rowOfPhone()!)).toEqual({
-      revoked: true,
-      stillSignedIn: true
+  it('is cut off by Remove, told so, and let in again only once a person allows it afresh', async () => {
+    const store = new AccountPhonesStore(root)
+    await vi.waitFor(() => store.load())
+    allowed = store
+    await store.approve({
+      accountId: 'ada',
+      sessionId: 'rtf_phone',
+      phoneKey: b64(phone.publicKey)
     })
+    access = accessWith(signedInPhones(store))
+    runtime.parts.bots.phoneAccess = access
+    const older = await openPhone()
+    const qr = await qrPhone()
+    const terminal = await older.watch()
+    const qrTerminal = await qr.watch()
+    const registry = server.getDeviceRegistry()!
+    const row = rows().find(({ accountPhone }) => accountPhone)!
+    const key = nacl.sign.keyPair()
+    const { deviceId } = registry.forkDeviceKey(row.deviceId, b64(key.publicKey), 'Phone')
+    const mine = await dialAsDevice({
+      endpoint: code!.endpoint,
+      hostKey: code!.publicKeyB64,
+      deviceId,
+      key,
+      io
+    })
+    expect(await mine.renew(pass())).toEqual({ v: 1, state: 'ok' })
+    expect(await mine.status()).toBe('ok')
+
+    expect(await server.revokeMobileDevice(deviceId)).toEqual({ revoked: true })
+    // Out at once, though its socket stays a moment for the notice: a call then does nothing.
+    expect(server['parts'].sockets.current!.hasAuthenticatedSocket(deviceId)).toBe(false)
+    expect(await mine.call('status.get')).toBe('phone_removed')
+    expect(rows()).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(await mine.call('status.get')).toBe('closed')
     await io(() => terminal.ended)
     expect(terminal.ended).toBe(true)
-    expect(rows()).toHaveLength(1)
-    // Its pass still counts and Orca Cloud lists nothing, yet it gets no new code.
-    asks = [{ ...openAsk(), requestId: 'open-2' }]
-    answers = []
-    await register()
-    expect(answers).toEqual([{ v: 1, state: 'refused', reason: 'phone_removed' }])
-
-    const afterRestart = signedInPhones()
-    await afterRestart.load()
-    expect(afterRestart.sessionIds()).toEqual(['rtf_phone'])
-    signOut = { works: true, asked: [] }
-    await register()
-    await register()
-    expect(signOut.asked).toEqual(['rtf_phone'])
+    expect(qrTerminal.ended).toBe(false)
     expect(await qr.status()).toBe('ok')
-  })
+    expect(await access.renew(row.accountPhone!, pass())).toBe('confirm_declined')
 
-  it('stays out after a restart, whether it shows its pass or asks for a code first', async () => {
-    await openPhone()
-    const [row] = rows()
-    await server.revokeMobileDevice(row.deviceId)
+    // Its sign-in still counts, so after a restart too it may ask, and a person decides.
     access.stop()
-    // Not read yet, as after a real start.
-    access = accessWith(signedInPhones())
-    access.start()
-    expect(await access.renew(row.accountPhone!, pass())).toBe('phone_removed')
-
-    access.stop()
-    access = accessWith(signedInPhones())
+    const reread = new AccountPhonesStore(root)
+    allowed = reread
+    access = accessWith(signedInPhones(reread))
+    runtime.parts.bots.phoneAccess = access
     answers = []
     asks = [{ ...openAsk(), requestId: 'open-2' }]
     access.start()
     await vi.advanceTimersByTimeAsync(1)
+    await io(() => access.approvals.pending().length > 0)
+    expect(access.approvals.pending()).toMatchObject([{ requestId: 'open-2' }])
+    expect(answers).toEqual([])
+    access.approvals.answer('open-2', true)
+    await vi.advanceTimersByTimeAsync(1)
     await io(() => answers.length > 0)
-    expect(answers).toEqual([{ v: 1, state: 'refused', reason: 'phone_removed' }])
+    expect(await (await connect(codeOf('open-2'))).renew(pass())).toEqual({ v: 1, state: 'ok' })
+  })
+
+  it('says when a removal is not saved, and saves it before the app quits', async () => {
+    const path = join(root, 'apimes-studio-account-phones.json')
+    const asked = { accountId: 'ada', sessionId: 'rtf_phone', phoneKey: b64(phone.publicKey) }
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const store = new AccountPhonesStore(root)
+    await store.approve(asked)
+    allowed = store
+    access = accessWith(signedInPhones(store))
+    runtime.parts.bots.phoneAccess = access
+    await openPhone()
+    await io(() => existsSync(path))
+    renameSync(path, `${path}.kept`)
+    mkdirSync(path)
+    expect(await server.revokeMobileDevice(rowOfPhone()!)).toEqual({ revoked: true, unsaved: true })
+    rmSync(path, { recursive: true })
+    renameSync(`${path}.kept`, path)
+    await access.phones.finalSave()
+    const reread = new AccountPhonesStore(root)
+    await reread.load()
+    expect(reread.isApproved(asked)).toBe(false)
   })
 
   it('stays marked as opened by sign-in when it moves to its own key, and when its record is damaged', async () => {

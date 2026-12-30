@@ -1,3 +1,8 @@
+import {
+  isPhoneRemovedNotice,
+  notePhoneRefused,
+  notePhoneRemoved
+} from '../connection/phone-removed-notice'
 import { isTailscaleEndpoint } from '../../../../src/shared/remote-runtime/remote-runtime-tailscale-hint'
 import type { ConnectOptions } from './direct-rpc-connect'
 import type { RpcClient } from './rpc-client-contract'
@@ -112,7 +117,7 @@ export class DirectRpcClient implements RpcClient {
       emitLog: this.connectionLog.emit,
       onHandshakeStarted: () => this.connectionState.publish('handshaking'),
       onAuthenticated: (session) => this.handleAuthenticated(session),
-      onAuthRejected: (reason) => this.authenticationRetry.reject(reason),
+      onAuthRejected: (reason, sealed) => this.authenticationRetry.reject(reason, { sealed }),
       onRpcResponse: (session, response) => this.handleRpcResponse(session, response),
       onBinary: (bytes) => acceptFileChunkBinaryReply(bytes) || this.streams.handleBinary(bytes),
       onAuthenticatedInbound: (session) => this.liveness.noteAuthenticatedInbound(session),
@@ -125,7 +130,7 @@ export class DirectRpcClient implements RpcClient {
       emitWarning: (message, detail) =>
         this.connectionLog.emit('warn', message, detail, { code: 'authentication-rejected' }),
       retry: (reason) => this.retryAuthentication(reason),
-      latchFailure: (reason) => this.latchAuthenticationFailure(reason)
+      latchFailure: (reason, sealed) => this.latchAuthenticationFailure(reason, sealed)
     })
     this.socketClose = new RpcClientSocketCloseController({
       connectionState: this.connectionState,
@@ -276,10 +281,14 @@ export class DirectRpcClient implements RpcClient {
       this.liveness.noteProbeReply(session, response.id)
       return
     }
+    if (isPhoneRemovedNotice(response)) {
+      this.socketClose.forceClose(session)
+      return notePhoneRemoved(this.options.hostId)
+    }
     if (!response.ok && response.error.code === 'unauthorized') {
       // Settle this correlated refusal before marking other written requests unknown.
       this.requests.resolve(response)
-      return this.authenticationRetry.reject(AUTH_REJECTED)
+      return this.authenticationRetry.reject(AUTH_REJECTED, { sealed: true })
     }
     if (!this.streams.handleResponse(response)) {
       this.requests.resolve(response)
@@ -304,13 +313,16 @@ export class DirectRpcClient implements RpcClient {
     this.reconnect.schedule()
   }
 
-  private latchAuthenticationFailure(reason: string): void {
+  private latchAuthenticationFailure(reason: string, sealed: boolean): void {
     this.intentionallyClosed = true
     this.reconnect.cancel()
     this.socketSession?.close()
     this.socketSession = null
     this.connectionState.publish('auth-failed')
     this.requests.rejectAll(reason, { deliveryUnknown: true })
+    if (sealed) {
+      notePhoneRefused(this.options.hostId)
+    }
   }
 
   // The one place a direct request gains its credential and its caller's envelope.

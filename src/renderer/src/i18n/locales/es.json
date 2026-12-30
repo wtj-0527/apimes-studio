@@ -18344,13 +18344,12 @@
         },
         "phoneRemoval": {
           "title": "¿Quitar {{deviceName}}?",
-          "description": "Se cerrará su sesión de APIMes Studio y ya no podrá abrir tus equipos.",
+          "description": "Solo se desconecta este equipo. El teléfono mantiene su sesión en APIMes Studio y habrá que permitirlo aquí de nuevo para que se vuelva a conectar. Si perdiste el teléfono, elimínalo en «Mis dispositivos» en el sitio web para cerrar su sesión en todas partes.",
           "remove": "Quitar",
-          "removedHere": "Quitado de este equipo",
-          "signOutUnsaved": "Orca aún no pudo cerrar la sesión del teléfono, así que todavía puede abrir tus otros equipos. Orca lo seguirá intentando, pero solo hasta que cierres Orca.",
-          "stillSignedIn": "APIMes Studio aún no pudo cerrar la sesión del teléfono, así que todavía puede abrir tus otros equipos. APIMes Studio lo seguirá intentando.",
           "pairedDescription": "No podrá conectarse hasta que lo emparejes de nuevo.",
           "removed": "Teléfono quitado",
+          "unsaved": "La eliminación del teléfono aún no se ha guardado",
+          "unsavedDescription": "El teléfono está desconectado, pero no se pudo guardar el cambio. APIMes Studio seguirá intentándolo. Si cierras la aplicación antes de que se guarde, el teléfono podría volver a conectarse sin que lo permitas de nuevo.",
           "notRemoved": "No se pudo quitar el teléfono"
         }
       },

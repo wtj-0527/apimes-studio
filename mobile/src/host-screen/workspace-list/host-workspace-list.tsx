@@ -6,6 +6,8 @@ import { useOptionalHostProtocolGates } from '../../components/host-connection/h
 import { isConnectionOutage } from '../../transport/connection/connection-health'
 import { WorktreeListRow } from '../../worktree/row-presentation/WorktreeListRow'
 import { worktreeListRowStylesSheet as rowStylesSheet } from '../../worktree/row-presentation/worktree-list-row-styles'
+import { useRpcClientContext } from '../../transport/connection/client-context'
+import { repairComputer } from '../../account/computers/repair-computer'
 import { spacing } from '../../theme/mobile-theme'
 import { useMobileColorScheme, useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { getWorktreeRowIdentity } from '../../worktree/row-presentation/worktree-host-row-identity'
@@ -89,6 +91,8 @@ export function HostWorkspaceList({
       [pending]
     )
   )
+  const connections = useRpcClientContext()
+  const repair = () => repairComputer(router, connections, hostId)
   const refused = controller.connectionVerdict.kind === 'auth-failed'
   const hasRows = sections.length > 0 && !refused
   // Offline, the rows stay readable from the last read, quieter than live ones.
@@ -328,7 +332,7 @@ export function HostWorkspaceList({
         canCreate={canCreate}
         onClearFilters={settings.clearFilters}
         onRetryLoad={() => void catalog.onRefresh()}
-        onRepair={() => router.push('/pair-scan')}
+        onRepair={repair}
       />
     )
 
@@ -336,7 +340,7 @@ export function HostWorkspaceList({
     <HostListHeader
       connState={connState}
       linkBanner={chatsHidden}
-      onRepair={() => router.push('/pair-scan')}
+      onRepair={repair}
       serverHosts={state.serverWorkspaces.hosts}
       serverRows={state.serverWorkspaces.worktrees}
       hostName={state.hostName}

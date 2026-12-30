@@ -1,13 +1,16 @@
-import { RelayHostReachabilityLatch } from './relay-host-reachability-latch'
+import {
+  relayHostReachabilityForFailure,
+  RelayHostReachabilityLatch
+} from './relay-host-reachability-latch'
 import { RelayPairingRejectionLatch } from './relay-pairing-rejection-latch'
-import { RelayDirectorRefusalStreak } from './relay-director-refusal-streak'
+import { isDirectorRefusal, RelayDirectorRefusalStreak } from './relay-director-refusal-streak'
 import type { RelayRetryDelays } from './mobile-relay-retry-delays'
 import type { RelayHostReachability } from './relay-host-reachability'
 import type { StableLogicalRpcClient } from '../connection/stable-logical-rpc-client'
 
 export type RelayRecoveryReporter = Pick<
   StableLogicalRpcClient,
-  'setRecoveryAttempt' | 'setPairingRejected' | 'setRelayHostReachability'
+  'setRecoveryAttempt' | 'setPairingRejected' | 'setRelayHostReachability' | 'noteRelayRefusal'
 >
 
 // Clear pairing rejection and host reachability together only after authenticated success on either path.
@@ -15,6 +18,7 @@ export class RelayRecoveryEvidence {
   private readonly pairingRejection = new RelayPairingRejectionLatch()
   private readonly hostReachability = new RelayHostReachabilityLatch()
   private readonly directorRefusals: RelayDirectorRefusalStreak
+  private noteRefusal: () => void = () => {}
 
   constructor(
     private readonly delays: RelayRetryDelays,
@@ -23,11 +27,10 @@ export class RelayRecoveryEvidence {
     this.directorRefusals = new RelayDirectorRefusalStreak(now)
   }
 
-  reportTo(
-    logical: Pick<RelayRecoveryReporter, 'setPairingRejected' | 'setRelayHostReachability'>
-  ): void {
+  reportTo(logical: Omit<RelayRecoveryReporter, 'setRecoveryAttempt'>): void {
     this.pairingRejection.reportTo(logical.setPairingRejected)
     this.hostReachability.reportTo(logical.setRelayHostReachability)
+    this.noteRefusal = logical.noteRelayRefusal
   }
 
   // Paces a failed dial's retry by the same evidence that shows "Relay refused access".
@@ -50,6 +53,12 @@ export class RelayRecoveryEvidence {
 
   // directorRefusal: the attempt's director 401, which paces retries but is not the screen's verdict.
   record(error: Error | null, directorRefusal: Error | null = error): void {
+    if (
+      relayHostReachabilityForFailure(error) === 'credential-refused' ||
+      isDirectorRefusal(directorRefusal)
+    ) {
+      this.noteRefusal()
+    }
     this.pairingRejection.record(error)
     this.hostReachability.record(error)
     this.directorRefusals.note(directorRefusal)

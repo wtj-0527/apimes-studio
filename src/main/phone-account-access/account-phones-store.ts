@@ -1,4 +1,4 @@
-// What this computer keeps, across restarts, of phones opened by sign-in: the ones removed here,
+// What this computer keeps, across restarts, of phones opened by sign-in: the ones allowed here,
 // and the ones already told of, in a notice and by email.
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -10,12 +10,11 @@ import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 const FILENAME = 'apimes-studio-account-phones.json'
 // Of each, the newest.
 const MAX_KEPT = 500
+const RETRY_FIRST_MS = 2_000
+const RETRY_LAST_MS = 60_000
 
 const Saved = lazyZodSchema(() =>
   z.object({
-    removed: z.array(
-      z.object({ accountId: z.string(), sessionId: z.string(), signedOut: z.boolean() })
-    ),
     announced: z.array(z.string()),
     emailed: z.array(z.string()),
     // APIMes: the phones a person allowed here. A file from before has none.
@@ -29,14 +28,18 @@ type ApprovedPhone = { accountId: string; sessionId: string; phoneKey: string }
 
 export class AccountPhonesStore {
   private readonly path: string
-  private removed: z.infer<typeof Saved>['removed'] = []
   private approved: z.infer<typeof Saved>['approved'] = []
   private readonly told: Record<'announced' | 'emailed', string[]> = { announced: [], emailed: [] }
   private loaded: Promise<void> | null = null
   private writes: Promise<void> = Promise.resolve()
-  // Removed phones in the file itself; a failed write leaves the last one in place.
-  private removedOnDisk: readonly string[] = []
+  // Taken back here, so a file that is read later doesn't allow them again.
+  private readonly takenBack = new Set<string>()
   private unsaved = false
+  // Whom the file still allows, as last read or written; null while it can't be read.
+  private approvedOnDisk: readonly string[] | null = null
+  private retryTimer: ReturnType<typeof setTimeout> | undefined
+  private retryMs = RETRY_FIRST_MS
+  private isLoaded = false
   // A file that could not be read is read again, and never written over.
   private unreadable = false
 
@@ -48,40 +51,30 @@ export class AccountPhonesStore {
     this.loaded ??= readFile(this.path, 'utf8')
       .then((text) => Saved.parse(JSON.parse(text)))
       .then(
-        ({ removed, announced, emailed, approved }) => {
+        ({ announced, emailed, approved }) => {
           this.unreadable = false
-          this.removedOnDisk = removed.map(({ sessionId }) => sessionId)
-          const again = this.removedSessionIds()
-          this.removed.unshift(...removed.filter((phone) => !again.includes(phone.sessionId)))
-          const gone = this.removedSessionIds()
-          this.approved.unshift(...approved.filter((phone) => !gone.includes(phone.sessionId)))
+          this.isLoaded = true
+          this.approvedOnDisk = approved.map(({ sessionId }) => sessionId)
+          this.approved.unshift(
+            ...approved.filter(({ sessionId }) => !this.takenBack.has(sessionId))
+          )
           this.told.announced.unshift(...announced)
           this.told.emailed.unshift(...emailed)
         },
         (error: NodeJS.ErrnoException) => {
           if (error.code !== 'ENOENT') {
-            console.warn('[phone-access] could not read the removed phones', error)
+            console.warn('[phone-access] could not read the saved phones', error)
           }
           this.unreadable = isUnreadableError(error)
           if (this.unreadable) {
             this.loaded = null
+          } else {
+            this.isLoaded = true
+            this.approvedOnDisk = []
           }
         }
       )
     return this.loaded
-  }
-
-  removedSessionIds(): string[] {
-    return this.removed.map(({ sessionId }) => sessionId)
-  }
-
-  /** Removed at once in memory; resolves once a save was tried. */
-  remove({ accountId, sessionId }: { accountId: string; sessionId: string }): Promise<void> {
-    if (!this.removedSessionIds().includes(sessionId)) {
-      this.removed = [...this.removed, { accountId, sessionId, signedOut: false }].slice(-MAX_KEPT)
-    }
-    this.approved = this.approved.filter((phone) => phone.sessionId !== sessionId)
-    return this.save()
   }
 
   /** Whether a person allowed this very phone here: its account, its sign-in and its key. */
@@ -95,6 +88,7 @@ export class AccountPhonesStore {
   }
 
   approve({ accountId, sessionId, phoneKey }: ApprovedPhone): Promise<void> {
+    this.takenBack.delete(sessionId)
     if (!this.isApproved({ accountId, sessionId, phoneKey })) {
       this.approved = [...this.approved, { accountId, sessionId, phoneKey }].slice(-MAX_KEPT)
     }
@@ -110,28 +104,17 @@ export class AccountPhonesStore {
     }
   }
 
-  /** These sign-ins ended: one that comes back is confirmed here afresh. */
-  forgetApprovedSessions(sessionIds: readonly string[]): void {
+  /** Removed here, or their sign-ins ended: one that comes back is confirmed here afresh. At once in
+   *  memory; resolves once a save was tried. */
+  forgetApprovedSessions(sessionIds: readonly string[]): Promise<void> {
+    const news = sessionIds.filter((sessionId) => !this.takenBack.has(sessionId))
+    news.forEach((sessionId) => this.takenBack.add(sessionId))
     const kept = this.approved.filter((phone) => !sessionIds.includes(phone.sessionId))
     if (kept.length < this.approved.length) {
       this.approved = kept
-      void this.save()
+      return this.save()
     }
-  }
-
-  /** This account's removed phones that the sign-in service has not signed out yet. */
-  toSignOut(accountId: string): string[] {
-    return this.removed.flatMap((phone) =>
-      phone.accountId === accountId && !phone.signedOut ? [phone.sessionId] : []
-    )
-  }
-
-  async signedOut(sessionId: string): Promise<void> {
-    const phone = this.removed.find((each) => each.sessionId === sessionId)
-    if (phone && !phone.signedOut) {
-      phone.signedOut = true
-      await this.save()
-    }
+    return news.length > 0 && !this.isLoaded ? this.save() : this.writes
   }
 
   wasTold(how: 'announced' | 'emailed', sessionId: string): boolean {
@@ -143,14 +126,33 @@ export class AccountPhonesStore {
     void this.save()
   }
 
-  /** Whether this removal outlives a restart. */
-  isRemovalSaved(sessionId: string): boolean {
-    return this.removedOnDisk.includes(sessionId)
-  }
-
   /** Writes again what an earlier write could not. */
   retrySave(): Promise<void> {
     return this.unsaved ? this.save() : this.writes
+  }
+
+  /** Whether a restart still knows this phone was removed; tries the disk once more before it says no. */
+  async keptRemoval(sessionId: string): Promise<boolean> {
+    const isKept = () => this.approvedOnDisk?.includes(sessionId) === false
+    await this.writes
+    if (!isKept()) {
+      await this.retrySave()
+    }
+    return isKept()
+  }
+
+  /** Before the app quits: what is still unsaved goes once more, and nothing tries after it. */
+  async finalSave(): Promise<void> {
+    await this.writes
+    await this.retrySave()
+    clearTimeout(this.retryTimer)
+  }
+
+  private retryLater(): void {
+    clearTimeout(this.retryTimer)
+    this.retryTimer = setTimeout(() => void this.retrySave(), this.retryMs)
+    this.retryTimer.unref()
+    this.retryMs = Math.min(this.retryMs * 2, RETRY_LAST_MS)
   }
 
   private save(): Promise<void> {
@@ -162,16 +164,23 @@ export class AccountPhonesStore {
           throw new Error('the saved phones could not be read')
         }
         this.unsaved = false
-        const written = this.removedSessionIds()
+        const { approved } = this
+        // `removed` stays in the file for versions that can't read one without it.
         await writeSecureFileAsync(
           this.path,
-          JSON.stringify({ removed: this.removed, approved: this.approved, ...this.told }),
-          { durable: 'compatible', onPublished: () => (this.removedOnDisk = written) }
+          JSON.stringify({ removed: [], approved, ...this.told }),
+          {
+            durable: 'compatible',
+            onPublished: () => (this.approvedOnDisk = approved.map(({ sessionId }) => sessionId))
+          }
         )
+        clearTimeout(this.retryTimer)
+        this.retryMs = RETRY_FIRST_MS
       })
       .catch((error: unknown) => {
         this.unsaved = true
-        console.warn('[phone-access] could not save the removed phones', error)
+        console.warn('[phone-access] could not save the phones', error)
+        this.retryLater()
       })
     return this.writes
   }

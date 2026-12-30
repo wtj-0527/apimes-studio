@@ -19209,13 +19209,12 @@
         },
         "phoneRemoval": {
           "title": "{{deviceName}} entfernen?",
-          "description": "Es wird von APIMes Studio abgemeldet und kann deine Computer nicht mehr öffnen.",
+          "description": "Dadurch wird nur dieser Computer getrennt. Das Smartphone bleibt bei APIMes Studio angemeldet und muss hier erneut zugelassen werden, um sich wieder zu verbinden. Wenn das Smartphone verloren ging, lösche es auf der Website unter „Meine Geräte“, um es überall abzumelden.",
           "remove": "Entfernen",
-          "removedHere": "Von diesem Computer entfernt",
-          "signOutUnsaved": "Orca konnte das Smartphone noch nicht abmelden, daher kann es deine anderen Computer weiterhin öffnen. Orca versucht es weiter, aber nur, bis du Orca beendest.",
-          "stillSignedIn": "APIMes Studio konnte das Smartphone noch nicht abmelden, daher kann es deine anderen Computer weiterhin öffnen. APIMes Studio versucht es weiter.",
           "pairedDescription": "Es kann sich erst wieder verbinden, wenn du es erneut koppelst.",
           "removed": "Smartphone entfernt",
+          "unsaved": "Entfernen des Smartphones noch nicht gespeichert",
+          "unsavedDescription": "Das Smartphone ist getrennt, aber das Speichern ist fehlgeschlagen. APIMes Studio versucht es weiter. Wenn du die App vorher beendest, könnte sich das Smartphone ohne erneute Erlaubnis wieder verbinden.",
           "notRemoved": "Smartphone konnte nicht entfernt werden"
         }
       },

@@ -49,7 +49,8 @@ import { HomeComputerChromeProvider } from './scope/HomeComputerChrome'
 import { useHomeComputerChromeValue } from './scope/use-home-computer-chrome-value'
 import { useHomeNewAutomation } from './use-home-new-automation'
 import { useAccountComputers, useComputerOpening } from '../account/screens/AccountComputers'
-import { isPairingRefused } from '../account/computers/open-listed-computer'
+import { isPairingRefused } from '../account/computers/pairing-refused'
+import { takeComputerToAsk } from '../account/computers/repair-computer'
 import { phoneComputers } from '../account/computers/phone-computers'
 import { useRpcClientContext } from '../transport/connection/client-context'
 import { MobileHomeTabBar, HomeTabBarUnderKeyboard, HomeTabPane } from './tabs/MobileHomeTabBar'
@@ -120,6 +121,22 @@ export function MobileHomeScreen() {
   const sessionsTab = useHomeSessionsSegment(useCallback(() => selectTab('agents'), [selectTab]))
   const connections = useRpcClientContext()
   const { open: openComputer, sheet: openingSheet } = useComputerOpening()
+  const askAgain = useCallback(
+    (publicKey: string, unlisted: () => void) =>
+      void phoneComputers
+        .find(publicKey)
+        .catch(() => null)
+        .then((computer) => (computer ? openComputer(computer) : unlisted())),
+    [openComputer]
+  )
+  useFocusEffect(
+    useCallback(() => {
+      const publicKey = takeComputerToAsk()
+      if (publicKey) {
+        askAgain(publicKey, () => router.push('/pair-scan'))
+      }
+    }, [askAgain, router])
+  )
   const openHost = useCallback(
     (host: HostCatalogEntry) => {
       if (host.credentialStatus === 'missing') {
@@ -135,15 +152,12 @@ export function MobileHomeScreen() {
           )
       } else if (host.openedBy && isPairingRefused(connections, host.id)) {
         // Its person turned phones off, or signed out, since: ask that computer again.
-        void phoneComputers
-          .find(host.publicKeyB64)
-          .catch(() => null)
-          .then((computer) => (computer ? openComputer(computer) : router.push(`/h/${host.id}`)))
+        askAgain(host.publicKeyB64, () => router.push(`/h/${host.id}`))
       } else {
         router.push(`/h/${host.id}`)
       }
     },
-    [openComputer, connections, router, setHostCatalog, t]
+    [askAgain, connections, router, setHostCatalog, t]
   )
 
   const openHostActions = useCallback((host: HostCatalogEntry) => {

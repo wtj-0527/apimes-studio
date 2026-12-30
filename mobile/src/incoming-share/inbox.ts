@@ -13,7 +13,7 @@ import {
   type Target,
   type ShareReply
 } from './model'
-import { loadHostCatalog } from '../host-catalog/host-store'
+import { loadHostCatalog, loadKeptHosts } from '../host-catalog/host-store'
 
 export function dismissShare(id: string) {
   return serialize(async (store) => {
@@ -56,7 +56,7 @@ export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cl
       store,
       hosts.map(({ id, name }) => ({ id, name, updated: 0, rows: [] }))
     ).catch(() => console.warn('[share] snapshot cleanup failed'))
-    const names = new Map(hosts.map((h) => [h.id, h.name]))
+    const names = new Map((await loadKeptHosts()).map((h) => [h.id, h.name]))
     const targets = (await index(store)).flatMap((t) =>
       names.has(t.hostId) ? [{ ...t, computer: names.get(t.hostId)! }] : []
     )
@@ -92,7 +92,7 @@ export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cl
       await store.write(first.id, JSON.stringify(first))
     }
     return {
-      targets,
+      targets: targets.filter((t) => hosts.some((h) => h.id === t.hostId)),
       batches: first ? [first] : [],
       hosts: hosts.map(({ id, name, lastConnected, credentialStatus }) => ({
         id,

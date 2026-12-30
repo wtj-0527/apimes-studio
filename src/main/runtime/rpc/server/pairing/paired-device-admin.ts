@@ -2,7 +2,6 @@ import type {
   PairingListDevicesResult,
   PairingRevokeDeviceResult
 } from '../../../../../shared/remote-runtime/pairing/pairing-device-admin-contract'
-import type { RemovedPhoneSignOut } from '../../../../phone-account-access/signed-in-phones'
 import type { AccountPhoneSessions } from './account-phone-sessions'
 import { isPairedMobileDevice, isSupersededMobileTokenRow, type DeviceEntry } from './device-entry'
 import type { HostPairingIdentity } from './host-pairing-identity'
@@ -39,10 +38,13 @@ export class PairedDeviceAdmin {
     }
   }
 
-  revoke(deviceId: string): PairingRevokeDeviceResult {
+  async revoke(deviceId: string): Promise<PairingRevokeDeviceResult> {
     const device = this.readSaved().find((d) => d.deviceId === deviceId)
-    const revoked = device && this.host.accountPhones.remove(device).revoked
-    return { status: revoked ? 'revoked' : device ? 'cleanup_failed' : 'not_found' }
+    if (!device) {
+      return { status: 'not_found' }
+    }
+    const { revoked, ...unsaved } = await this.remove(device)
+    return { status: revoked ? 'revoked' : 'cleanup_failed', ...unsaved }
   }
 
   readSaved(): readonly DeviceEntry[] {
@@ -53,14 +55,17 @@ export class PairedDeviceAdmin {
     return registry.listDevices({ fresh: true })
   }
 
-  /** Resolves once the phone's sign-out was tried too. */
-  async revokePhone(deviceId: string): Promise<{ revoked: boolean } & RemovedPhoneSignOut> {
+  async revokePhone(deviceId: string): Promise<{ revoked: boolean; unsaved?: true }> {
     const device = this.host.identity.deviceRegistry?.getDevice(deviceId)
     if (device?.scope !== 'mobile') {
       return { revoked: false }
     }
-    const { revoked, signOut } = this.host.accountPhones.remove(device)
-    return { revoked, ...(await signOut) }
+    return this.remove(device)
+  }
+
+  private async remove(device: DeviceEntry): Promise<{ revoked: boolean; unsaved?: true }> {
+    const { revoked, saved } = this.host.accountPhones.remove(device)
+    return { revoked, ...((await saved) === false ? { unsaved: true } : {}) }
   }
 
   revokeComputer(deviceId: string): boolean {

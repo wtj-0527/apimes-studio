@@ -219,7 +219,7 @@ export class PhoneAccountAccess {
     if (!computer || !signedInAccount()) {
       return REGISTER_INTERVAL_MS
     }
-    void this.phones.signOutRemoved()
+    this.phones.retrySave()
     const unavailable: PhoneOpenRefusal | null = relayBlocked() ? 'company_rule' : null
     const body = { v: 1, ...computer, ...(unavailable ? { unavailable } : {}) }
     const result = await invites.callComputers(THIS_COMPUTER_PATH, body, ComputerRegisterSchema)

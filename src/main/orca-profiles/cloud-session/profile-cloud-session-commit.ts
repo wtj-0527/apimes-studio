@@ -155,7 +155,7 @@ function installExchangedSession(args: CommitArgs): CloudSessionCommitOutcome {
       config,
       replaced.session,
       previousCloud?.userId !== exchange.cloud.userId
-        ? leaveAccount(userDataPath, config, previousCloud, replaced.session)
+        ? leaveAccount(userDataPath, replaced.session)
         : undefined
     )
   }

@@ -50,8 +50,8 @@ export class ClientSockets {
     return this.wiring?.getConnectionId(ws)
   }
 
-  close(ended: (socket: AuthenticatedMobileSocket) => boolean): void {
-    this.wiring?.closeSockets(ended)
+  close(ended: (socket: AuthenticatedMobileSocket) => boolean, notice?: string): void {
+    this.wiring?.closeSockets(ended, notice)
   }
 
   closeLanes(): void {

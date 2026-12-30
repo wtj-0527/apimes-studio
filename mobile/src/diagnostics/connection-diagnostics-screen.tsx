@@ -32,7 +32,7 @@ export function ConnectionDiagnosticsScreen({
 }: {
   device: DiagnosticsDeviceOperations | null
   /** Null only when no host is paired; an empty name or endpoint is still a host. */
-  host: { id: string; name: string; endpoint: string } | null
+  host: { id: string; name: string; endpoint: string; openedBy?: string } | null
   state: ConnectionState
   reconnectAttempts: number
   activePath?: MobileConnectionDiagnosticPath
@@ -48,7 +48,7 @@ export function ConnectionDiagnosticsScreen({
   const [submissionStates, setSubmissionStates] = useState<DiagnosticsSubmissionStates>({})
 
   const diagnosisArgs = host
-    ? { endpoint: host.endpoint, state, activePath, pendingPath, entries }
+    ? { endpoint: host.endpoint, openedBy: host.openedBy, state, activePath, pendingPath, entries }
     : null
   const diagnosis = diagnosisArgs ? diagnoseConnection(diagnosisArgs, t) : null
   const incidentId = diagnosisArgs ? getReportableConnectionIncidentId(diagnosisArgs) : null

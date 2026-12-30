@@ -71,6 +71,7 @@ export function createNativeDiagnosticsOperations(
         report: buildConnectionDiagnosticsReport({
           hostName: host.name,
           endpoint: host.endpoint,
+          openedBy: host.openedBy,
           state: snapshot.state,
           reconnectAttempts: snapshot.reconnectAttempts,
           lastConnectedAt: snapshot.lastConnectedAt,

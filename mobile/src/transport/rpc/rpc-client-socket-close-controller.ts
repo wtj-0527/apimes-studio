@@ -56,7 +56,7 @@ export class RpcClientSocketCloseController {
           UNAUTHORIZED_CLOSE_CODE
         )
       ) {
-        this.options.authenticationRetry.reject(AUTH_REJECTED, true)
+        this.options.authenticationRetry.reject(AUTH_REJECTED, { preserveRecovery: true })
         return
       }
       console.log('[net] handleSocketClosed STALE — ignoring (ws already swapped)', {

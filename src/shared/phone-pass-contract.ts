@@ -22,3 +22,11 @@ export const RenewPhonePassResultSchema = lazyZodSchema(() =>
   ])
 )
 export type RenewPhonePassResult = z.infer<typeof RenewPhonePassResultSchema>
+
+/** Told to a phone right before this computer cuts it off for good. A reply to no request, which phones
+ *  from before this ignore. */
+export const PHONE_REMOVED_NOTICE = {
+  id: 'phone-removed',
+  ok: false,
+  error: { code: 'phone_removed', message: 'This computer no longer takes this phone.' }
+} as const

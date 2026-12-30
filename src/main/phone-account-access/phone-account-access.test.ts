@@ -308,7 +308,6 @@ beforeEach(async () => {
   phones = new SignedInPhones({
     store: approvedPhones,
     signedInAccount: () => account,
-    signOutPhone: async () => true,
     reportOpened: async () => true,
     endPhones: (removed) => server.endAccountPhones(removed),
     forgetPhones: (kept) => server.forgetAccountPhones(kept)

@@ -89,13 +89,20 @@ export function createHostClientSelectors(
     isPairingRejected: (hostId: string): boolean =>
       clientPairingRejected(entries.get(hostId)?.client),
     getRelayHostReachability: (hostId: string): RelayHostReachability =>
-      clientRelayHostReachability(entries.get(hostId)?.client)
+      clientRelayHostReachability(entries.get(hostId)?.client),
+    getRelayRefusedAt: (hostId: string): number | null =>
+      clientRelayRefusedAt(entries.get(hostId)?.client)
   }
 }
 
 function clientRelayHostReachability(client: RpcClient | undefined): RelayHostReachability {
   const logical = client as Partial<StableLogicalRpcClient> | undefined
   return logical?.getRelayHostReachability?.() ?? 'connecting'
+}
+
+function clientRelayRefusedAt(client: RpcClient | undefined): number | null {
+  const logical = client as Partial<StableLogicalRpcClient> | undefined
+  return logical?.getRelayRefusedAt?.() ?? null
 }
 
 function clientPairingRejected(client: RpcClient | undefined): boolean {

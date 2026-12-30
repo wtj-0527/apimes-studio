@@ -23,8 +23,14 @@ vi.mock('expo-modules-core', () => ({
 vi.mock('expo-document-picker', () => ({}))
 vi.mock('expo-file-system', () => ({}))
 vi.mock('../platform/random-v4-uuid', () => ({}))
+const pc = { id: 'pc', name: 'PC' }
+const hosts = vi.hoisted((): Record<'shown' | 'kept', { id: string; name: string }[]> => ({
+  shown: [],
+  kept: []
+}))
 vi.mock('../host-catalog/host-store', () => ({
-  loadHostCatalog: async () => [{ id: 'pc', name: 'PC' }]
+  loadHostCatalog: async () => hosts.shown,
+  loadKeptHosts: async () => hosts.kept
 }))
 const id = 'd54046af-db2d-46dd-805f-e162c662f88a'
 const key = 'f54046af-db2d-46dd-805f-e162c662f88a'
@@ -35,6 +41,7 @@ afterEach(() => {
 beforeEach(() => {
   vi.useFakeTimers({ now: 1000 })
   data.clear()
+  hosts.shown = hosts.kept = [pc]
   data.set(
     id,
     JSON.stringify({
@@ -95,6 +102,23 @@ it('retains a dismissed offline draft across restart and imports it once in its 
   await restored.serveShare('pc', { ...visit, action: 'opened', id })
   const [again] = (await restored.serveShare('pc', visit)).batches!
   expect(appendBatch(draft.text, draft.applied, again)).toEqual(draft)
+})
+
+it('keeps an unsent share for a computer that took this phone off, until it is back', async () => {
+  const inbox = await import('./inbox')
+  const [batch] = (await inbox.refreshInbox('foreground')).batches
+  await inbox.serveShare('pc', visit)
+  await inbox.choose(batch, { ...visit, hostId: 'pc', computer: 'PC', used: 0 })
+  hosts.shown = []
+  for (let day = 0; day < 10; day++) {
+    vi.advanceTimersByTime(86400000)
+    expect((await inbox.refreshInbox('foreground')).targets).toEqual([])
+  }
+  hosts.shown = [pc]
+  expect((await inbox.refreshInbox('foreground')).targets).toHaveLength(1)
+  expect((await inbox.serveShare('pc', visit)).batches).toMatchObject([
+    { id, items: [{ key }, {}] }
+  ])
 })
 
 it('clears legacy unassigned arrivals', async () => {

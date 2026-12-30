@@ -196,6 +196,7 @@ export function beginDesktopCoreShutdown(
   // Which Slack drawing each bot shows, unsaved after a failed write: one bounded last try.
   const botSlackIconRecordsFlush =
     runtime?.bots.slackIcons.shownRecords.finalSave() ?? Promise.resolve()
+  const accountPhonesFlush = runtime?.phoneAccess?.phones.finalSave() ?? Promise.resolve()
   const browserJoins = native.retireBrowsers()
   const emulatorShutdown = runtime?.getEmulatorBridge()?.destroyAllSessions() ?? Promise.resolve()
   const finalStore = profile.store
@@ -295,6 +296,7 @@ export function beginDesktopCoreShutdown(
     { name: 'connector-turn-ends', promise: connectorTurnEndsFlush },
     { name: 'google-setup-runs', promise: googleSetupRunsFlush },
     { name: 'bot-memory-history', promise: botMemoryHistoryFlush },
+    { name: 'account-phones', promise: accountPhonesFlush },
     { name: 'bot-slack-icon-records', promise: botSlackIconRecordsFlush },
     { name: 'state', promise: storeFlush }
   ]

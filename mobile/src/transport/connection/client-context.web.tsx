@@ -72,6 +72,7 @@ export function RpcClientProvider({
       // A pairing verdict, and pairing happened natively before this document existed.
       isPairingRejected: () => false,
       getRelayTrialEndsAt: () => client.getRelayTrialEndsAt?.(),
+      isOpenedBySignIn: () => client.getShellSession()?.host?.openedBySignIn ?? false,
       getRelayHostReachability: () => client.getRelayHostReachability(),
       subscribeHostState: (_hostId: string, listener: (next: ConnectionState) => void) =>
         subscribeHostState(listener),

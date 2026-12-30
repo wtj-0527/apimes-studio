@@ -30,6 +30,9 @@ export type { PreparedEarlyRelayE2EE }
 
 export type { AuthenticatedMobileSocket, MobileSocketTransport, MobileSocketTransportMetadata }
 
+// Long enough for a last word to leave; the socket takes and sends nothing else meanwhile.
+const NOTICE_FLUSH_MS = 500
+
 export class MobileSocketWiring {
   private closedWith: { code: number; reason: string } | null = null
   private readonly deviceStores: SocketDeviceStores
@@ -39,6 +42,8 @@ export class MobileSocketWiring {
   private readonly connectionIds = new Map<SessionSocket, string>()
   private readonly authenticatedSockets = new Map<SessionSocket, AuthenticatedMobileSocket>()
   private readonly transports = new Set<MobileSocketTransport>()
+  private readonly transportOf = new WeakMap<SessionSocket, MobileSocketTransport>()
+  private readonly leaving = new WeakSet<SessionSocket>()
   private readonly outboundMemoryBudget = createMobileE2EEOutboundMemoryBudget()
   private readonly laneMemoryBudget = laneOutboundMemoryBudget(this.outboundMemoryBudget)
   private readonly lanes: RelayLinkLanes
@@ -91,13 +96,33 @@ export class MobileSocketWiring {
     this.lanes.closeAll()
   }
 
-  /** Closes each signed-in socket `ended` names, at once, as a revoke closes its device's. */
-  closeSockets(ended: (socket: AuthenticatedMobileSocket) => boolean): void {
+  /** Closes each signed-in socket `ended` names, at once, as a revoke closes its device's. `notice` is
+   *  the last thing it hears. */
+  closeSockets(ended: (socket: AuthenticatedMobileSocket) => boolean, notice?: string): void {
     for (const socket of Array.from(this.authenticatedSockets.values())) {
-      if (ended(socket)) {
+      if (ended(socket) && !(notice && this.leaveWith(socket, notice))) {
         socket.ws.terminate()
       }
     }
+  }
+
+  /** Signs a socket out at once, and closes it when `notice` has had time to go out. */
+  private leaveWith({ ws, connectionId }: AuthenticatedMobileSocket, notice: string): boolean {
+    let sent = false
+    try {
+      sent = this.channels.get(ws)?.sendText(notice, 'control') === true
+    } catch {
+      // A socket that can't be written to is only closed.
+    }
+    if (!sent) {
+      return false
+    }
+    this.leaving.add(ws)
+    // No longer the device's, so a revoke that follows doesn't cut the notice short.
+    this.transportOf.get(ws)?.setClientId(ws, `leaving:${connectionId}`)
+    this.handleClose(ws)
+    setTimeout(() => ws.terminate(), NOTICE_FLUSH_MS)
+    return true
   }
 
   /** Removes idle session-only browser rows and cuts any socket still bound to them. */
@@ -206,6 +231,7 @@ export class MobileSocketWiring {
   ): E2EEChannel {
     const connectionId = randomBytes(8).toString('hex')
     this.connectionIds.set(ws, connectionId)
+    this.transportOf.set(ws, transport)
     const channel = new E2EEChannel(ws, {
       serverSecretKey: this.options.e2eeKeypair.secretKey,
       transportContext:
@@ -278,6 +304,9 @@ export class MobileSocketWiring {
   ): void {
     if (this.closedWith) {
       ws.close(this.closedWith.code, this.closedWith.reason)
+      return
+    }
+    if (this.leaving.has(ws)) {
       return
     }
     const socket = this.authenticatedSockets.get(ws)
