@@ -11082,6 +11082,8 @@
     "errorSpace": "Nicht genug Speicherplatz, nicht hinzugefügt",
     "errorDisk": "Gib Speicherplatz auf dem Computer frei und versuche es erneut",
     "errorRetry": "Upload pausiert. Erneut versuchen",
+    "resuming": "Unterbrochen. Wird ab {{sent}} / {{total}} MB fortgesetzt",
+    "reconnecting": "Unterbrochen. Neuer Versuch läuft automatisch",
     "errorRestart": "Temporäre Datei abgelaufen. Upload wird neu gestartet",
     "errorLegacy": "Aktualisiere diesen Computer, um größere Dateien zu empfangen",
     "retry": "Erneut versuchen"

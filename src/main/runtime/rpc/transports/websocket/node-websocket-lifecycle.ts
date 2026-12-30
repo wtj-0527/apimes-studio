@@ -1,6 +1,7 @@
 import type { Server as HttpServer } from 'node:http'
 import type { Server as HttpsServer } from 'node:https'
 import type { WebSocket, WebSocketServer } from 'ws'
+import type { ByteCounters } from './socket-byte-progress'
 import type { RemoteRuntimeServerHeartbeat } from './remote-runtime-server-heartbeat'
 
 type WebSocketMessagePayload = string | Uint8Array<ArrayBufferLike>
@@ -21,6 +22,7 @@ export type WebSocketConnectionCloseHandler = (
 // Long-lived sockets multiplex RPC ids; message handlers own auth and dispatch.
 export function attachNodeWebSocketLifecycle(args: {
   ws: WebSocket
+  bytes: ByteCounters
   heartbeat: RemoteRuntimeServerHeartbeat
   preAuthTimeoutMs: number
   preAuthTimers: WeakMap<WebSocket, ReturnType<typeof setTimeout>>
@@ -89,7 +91,7 @@ export function attachNodeWebSocketLifecycle(args: {
   ws.on('error', onError)
   // Install ownership before heartbeat ticks can see this socket.
   args.heartbeatConnections.add(ws)
-  args.heartbeat.track(ws)
+  args.heartbeat.track(ws, args.bytes)
   args.heartbeat.noteAlive(ws)
   if (args.heartbeatConnections.size === 1) {
     // Pre-auth timeout owns unauthenticated sockets; start probes after E2EE binds identity to avoid handshake control frames.

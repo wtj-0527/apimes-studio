@@ -23,9 +23,10 @@ import {
   setMobileNativeChatDraftText
 } from '../session/native-chat/composer/drafts/mobile-native-chat-draft-store'
 import { incomingImage, imageTotal } from './incoming-image'
+import { resumeInterruptedUpload } from '../files/attachments/resume-interrupted-upload'
 import { uploadStagedChatFile } from '../files/attachments/mobile-agent-session-attachment-upload'
 import { incomingDraft, shareVerb, validateItems, type ShareRequest, type Batch } from './model'
-import { issue, mb, uploadIssue, shareIssueText } from './copy'
+import { issue, mb, uploadIssue, uploadPausedText, shareIssueText } from './copy'
 
 export function useChatInbox(args: {
   scope: string | null
@@ -133,7 +134,12 @@ export function useChatInbox(args: {
             progress(issue(item.error, t), true)
             continue
           }
-          progress(t('incomingShare.pending', 'Pending'))
+          let confirmed = item.transferred ?? 0
+          progress(
+            confirmed && !connected
+              ? uploadPausedText(confirmed, size, t)
+              : t('incomingShare.pending', 'Pending')
+          )
           if (!connected || !client) {
             continue
           }
@@ -157,7 +163,8 @@ export function useChatInbox(args: {
                 sessionId: target.sessionId,
                 created: batch.created,
                 key,
-                resume
+                resume,
+                onInterrupted: () => progress(uploadPausedText(0, size, t))
               })
               if (!live() || cancelled()) {
                 return
@@ -168,33 +175,49 @@ export function useChatInbox(args: {
                   images: [...current().images, image]
                 })
               } else {
-                const stored = await uploadStagedChatFile(sender, {
-                  sessionId: target.sessionId,
-                  name,
-                  key,
-                  size,
-                  resume,
-                  read,
-                  pipelined,
-                  previous: item.transferred,
-                  cancelled,
-                  paused: () => !active,
-                  progress: (bytes, restarted) => {
-                    if (bytes < size && last > 0 && bytes - last < 512 * 1024) {
-                      return
+                const transfer = () =>
+                  uploadStagedChatFile(sender, {
+                    sessionId: target.sessionId,
+                    name,
+                    key,
+                    size,
+                    resume,
+                    read,
+                    pipelined,
+                    previous: confirmed,
+                    cancelled,
+                    paused: () => !active,
+                    progress: (bytes, restarted) => {
+                      confirmed = bytes
+                      if (bytes < size && last > 0 && bytes - last < 512 * 1024) {
+                        return
+                      }
+                      last = bytes
+                      if (restarted && !bytes) {
+                        report(issue('restart', t))
+                      }
+                      progress(`${mb(bytes)} / ${mb(size)} MB`)
+                      if (bytes) {
+                        void call({
+                          ...target,
+                          action: 'progress',
+                          id: batch.id,
+                          key,
+                          bytes
+                        }).catch(ignore)
+                      }
                     }
-                    last = bytes
-                    if (restarted && !bytes) {
-                      report(issue('restart', t))
-                    }
-                    progress(`${mb(bytes)} / ${mb(size)} MB`)
-                    if (bytes) {
-                      void call({ ...target, action: 'progress', id: batch.id, key, bytes }).catch(
-                        ignore
-                      )
-                    }
-                  }
-                })
+                  })
+                const stored = await (resume
+                  ? resumeInterruptedUpload(transfer, {
+                      confirmed: () => confirmed,
+                      active: () => live() && !cancelled(),
+                      onInterrupted: () => {
+                        last = -1
+                        progress(uploadPausedText(confirmed, size, t))
+                      }
+                    })
+                  : transfer())
                 if (live() && !cancelled()) {
                   change({
                     files: current().files.map((f) =>

@@ -6,6 +6,7 @@ type PendingRequest = {
   reject: (error: Error) => void
   timer: ReturnType<typeof setTimeout>
   written: boolean
+  upload: boolean
 }
 
 export class RelayPendingRequests {
@@ -33,6 +34,10 @@ export class RelayPendingRequests {
 
   hasWritten(): boolean {
     return [...this.pending.values()].some((request) => request.written)
+  }
+
+  isUploading(): boolean {
+    return [...this.pending.values()].some((request) => request.written && request.upload)
   }
 
   settle(response: RpcResponse): boolean {

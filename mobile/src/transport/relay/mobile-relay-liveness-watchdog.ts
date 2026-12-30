@@ -13,6 +13,7 @@ export function createMobileRelayLivenessWatchdog(args: {
   timeoutMessage: string
   requestTimeoutMs: number
   hasWrittenPending: () => boolean
+  isUploading: () => boolean
   isConnected: () => boolean
   sendFrame: (frame: RpcRequestFrame) => boolean
   onLog?: ConnectionLogSink
@@ -24,6 +25,7 @@ export function createMobileRelayLivenessWatchdog(args: {
     // A link silent past the request timeout carries no reply the phone still awaits.
     isLinkBusy: (framesArrived, silentMs) =>
       framesArrived || (silentMs < args.requestTimeoutMs && args.hasWrittenPending()),
+    isUploading: args.isUploading,
     idleProbeMs: 15_000,
     probeTimeoutMs: 4_000,
     missedProbeLimit: 2,

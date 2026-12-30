@@ -10873,6 +10873,8 @@
     "errorSpace": "Yeterli alan olmadığı için eklenmedi",
     "errorDisk": "Bilgisayarda yer açıp tekrar deneyin",
     "errorRetry": "Yükleme duraklatıldı. Tekrar deneyin",
+    "resuming": "Kesildi. {{sent}} / {{total}} MB konumundan sürdürülecek",
+    "reconnecting": "Kesildi. Otomatik olarak yeniden deneniyor",
     "errorRestart": "Geçici dosyanın süresi doldu. Yükleme yeniden başlatılıyor",
     "errorLegacy": "Daha büyük dosyalar almak için bu bilgisayarı güncelleyin",
     "retry": "Tekrar dene"

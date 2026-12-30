@@ -3,6 +3,7 @@ import {
   type Transfer
 } from '../../../../src/shared/agent-session/resumable-attachment-transfer'
 import * as z from 'zod'
+import { throwAsInterrupted } from './resume-interrupted-upload'
 import {
   agentSessionAttachmentAppends,
   agentSessionAttachmentUploadDestination,
@@ -126,29 +127,31 @@ export function uploadStagedChatFile(
     ...args,
     start: async () =>
       attachmentUploadStart.interpret(
-        await attachmentUploadStart.request(
-          client,
-          {
-            ...agentSessionAttachmentUploadDestination(args.sessionId),
-            name: args.name,
-            byteLength: args.size,
-            ...(args.resume ? { pasteId: args.key, resume: true } : {})
-          },
-          options
-        )
+        await attachmentUploadStart
+          .request(
+            client,
+            {
+              ...agentSessionAttachmentUploadDestination(args.sessionId),
+              name: args.name,
+              byteLength: args.size,
+              ...(args.resume ? { pasteId: args.key, resume: true } : {})
+            },
+            options
+          )
+          .catch(throwAsInterrupted)
       ),
     append: async (uploadId, offset, contentBase64) => {
-      const reply = await attachmentUploadAppend.request(
-        client,
-        { uploadId, offset, contentBase64 },
-        options
-      )
+      const reply = await attachmentUploadAppend
+        .request(client, { uploadId, offset, contentBase64 }, options)
+        .catch(throwAsInterrupted)
       return z.object({ receivedBytes: z.number() }).parse(attachmentUploadAppend.interpret(reply))
         .receivedBytes
     },
     commit: async (uploadId) =>
       attachmentUploadCommit.interpret(
-        await attachmentUploadCommit.request(client, { uploadId }, options)
+        await attachmentUploadCommit
+          .request(client, { uploadId }, options)
+          .catch(throwAsInterrupted)
       ),
     abort: (uploadId) => attachmentUploadAbort.request(client, { uploadId }, options)
   })
