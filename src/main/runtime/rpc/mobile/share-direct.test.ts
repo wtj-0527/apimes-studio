@@ -353,16 +353,15 @@ it('gives one teammate 3 of the direct places, and the next one when it is given
 it('tries again when a try failed while the relay was silent, though the share stays in use', async () => {
   const t = await setUp()
   let dials = 0
-  const opened = await t.open(true, async (...args) => {
-    if (++dials > 1) {
-      return t.direct.dial(...args)
-    }
-    await new Promise((resolve) => setTimeout(resolve, 22_000))
-    throw new Error('closed')
-  })
+  const first = Promise.withResolvers<never>()
+  const opened = await t.open(true, (...args) =>
+    ++dials > 1 ? t.direct.dial(...args) : first.promise
+  )
   await opened.ask('google.status', { tag: 'first' })
   await until(() => dials === 1, 20)
-  await vi.advanceTimersByTimeAsync(24_000)
+  await vi.advanceTimersByTimeAsync(22_000)
+  first.reject(new Error('closed'))
+  await vi.advanceTimersByTimeAsync(2_000)
   await opened.ask('google.status', { tag: 'again' })
   await until(() => t.route() === 'peer', 20, 20_000)
 })
