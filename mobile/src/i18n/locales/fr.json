@@ -2297,9 +2297,9 @@
       "pairingInvalid": "Appairage invalide",
       "pairingTemporarilyUnavailable": "Appairage temporairement indisponible",
       "worktreeAccessibilitySummary": "{{summary}}, {{activeCount}} en activité",
-      "tapToPairAgain": "Touchez pour appairer à nouveau",
       "serverTooLarge": "{{name}} : trop d’espaces de travail à lister",
-      "retryHint": "Touchez pour réessayer. Si cela se reproduit, redémarrez votre téléphone."
+      "tapToPair": "Touchez pour appairer",
+      "tapToRetry": "Touchez pour réessayer"
     },
     "hostProtocolGate": {
       "checkingCompatibility": "Vérification de la compatibilité de l'hôte"
@@ -2872,20 +2872,15 @@
       "connectingViaRelay": "Connexion via Relay…",
       "desktopUnreachable": "Impossible de joindre l'ordinateur",
       "disconnected": "Déconnecté",
-      "hostFallback": "Hôte",
       "hostOffline": "{{host}} est hors ligne",
-      "hostOfflineDetail": "Vérifiez que l'ordinateur n'est pas en veille, qu'APIMes est en cours d'exécution et que vous êtes connecté",
       "labelWithHint": "{{label}} — {{hint}}",
-      "pairingInvalid": "Appairage invalide — refaites l'appairage avec votre ordinateur",
-      "relayAccessRefreshDetail": "Connectez-vous une fois sur le même réseau que {{host}} pour renouveler l'accès Relay. Si Relay refuse encore, refaites l'appairage",
-      "rePairDetail": "Refaites l'appairage avec votre ordinateur",
       "reconnecting": "Reconnexion…",
-      "relayAccessRefused": "Relay a refusé l'accès pour {{host}}",
       "relayConnectFailed": "Connexion impossible via Relay",
       "relayUnreachable": "Impossible de joindre Relay",
-      "signInDetail": "Connectez-vous à APIMes sur votre ordinateur pour rétablir la connexion",
-      "signInRequired": "Connexion requise sur {{host}}",
-      "tailscaleHint": "vérifiez Tailscale"
+      "tailscaleHint": "vérifiez Tailscale",
+      "desktopSignedOut": "Ordinateur déconnecté du compte",
+      "signInOnDesktop": "Connectez-vous à APIMes sur cet ordinateur",
+      "openOnDesktop": "Ouvrez APIMes sur cet ordinateur"
     },
     "connectionPathLabel": {
       "directLan": "Directe · LAN",
@@ -3751,7 +3746,6 @@
       "hideSidebar": "Masquer la barre latérale",
       "reconnect": "Reconnecter",
       "offlineSince": "Hors ligne depuis {{time}}",
-      "notConnected": "Non connecté",
       "tasks": "Tâches",
       "moreActions": "Plus d'actions",
       "automations": "Automatisations",
@@ -7172,12 +7166,9 @@
       "working": "En activité"
     },
     "hostWorkspaceListStates": {
-      "checkHost": "Vérifiez que votre ordinateur n'est pas en veille et qu'APIMes est en cours d'exécution",
       "empty": "Aucun espace de travail",
       "tapPlusToStart": "Appuyez sur + pour en créer un",
       "loadFailed": "Impossible de charger les espaces de travail de cet hôte",
-      "pairingRefused": "Appairage refusé",
-      "pairAgain": "Refaites l’appairage depuis APIMes sur votre ordinateur.",
       "clearFilters": "Réinitialiser les filtres",
       "noFilterMatches": "Aucun espace de travail ne correspond aux filtres",
       "reopen": "Rouvrir pour mettre à jour",
@@ -11103,7 +11094,8 @@
       "requiredDetail": "La connexion directe reste possible sur le même réseau.",
       "dailyLimitLabel": "Trafic Relay du jour épuisé",
       "dailyLimitDetail": "Relay sera de nouveau disponible demain. La connexion directe reste possible sur le même réseau.",
-      "pairedLimit": "Cet ordinateur a atteint sa limite de téléphones. Supprimez un téléphone inutilisé et réessayez."
+      "pairedLimit": "Cet ordinateur a atteint sa limite de téléphones. Supprimez un téléphone inutilisé et réessayez.",
+      "requiredShort": "Relay indisponible"
     },
     "download": {
       "openDownloadPage": "Ouvrir la page de téléchargement"
@@ -11157,7 +11149,10 @@
       "rejected": "Ce téléphone n’a pas passé la vérification de l’app officielle. Veuillez signaler le problème.",
       "rejectedDetail": "Joignez le journal de connexion à votre signalement.",
       "requiredLabel": "Mettez à jour APIMes pour utiliser Relay",
-      "requiredDetail": "Relay n’accepte que la dernière version officielle de l’app. Mettez l’app à jour ; la connexion directe reste possible sur le même réseau."
+      "updateDetail": "Sur le même réseau, la connexion directe reste possible.",
+      "temporaryShort": "Vérification de l’app inachevée",
+      "offlineShort": "Vérification de l’app injoignable",
+      "rejectedShort": "Échec de la vérification de l’app"
     },
     "webShell": {
       "loadingLatest": "Chargement de la dernière version d’APIMes"

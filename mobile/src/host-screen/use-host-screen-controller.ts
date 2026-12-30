@@ -85,8 +85,6 @@ export function useHostScreenController({
       state: connState,
       reconnectAttempts,
       lastConnectedAt,
-      hostName: state.hostName,
-      // Link-local hosts are never dialed directly, so a refusal there must advise re-pairing.
       endpoint: storedHost?.endpoint,
       ...relayRecovery
     },

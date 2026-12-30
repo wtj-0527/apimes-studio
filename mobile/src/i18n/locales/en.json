@@ -1186,7 +1186,6 @@
     "hostScreenHeader": {
       "reconnect": "Reconnect",
       "offlineSince": "Offline since {{time}}",
-      "notConnected": "Not connected",
       "floatingWorkspace": "Floating workspace",
       "hideSidebar": "Hide sidebar",
       "accounts": "Accounts",
@@ -1457,18 +1456,10 @@
   },
   "connection": {
     "connectionHealth": {
-      "signInRequired": "Sign-in required on {{host}}",
-      "signInDetail": "Sign in to APIMes on your desktop to reconnect",
       "hostOffline": "{{host}} is offline",
-      "hostOfflineDetail": "Check it's awake, APIMes is running, and you're signed in",
-      "relayAccessRefused": "Relay refused access for {{host}}",
-      "relayAccessRefreshDetail": "Connect once on {{host}}’s network to refresh Relay access, or re-pair",
-      "rePairDetail": "Re-pair with your desktop",
       "relayUnreachable": "Can't reach Relay",
       "checkConnection": "Check your connection",
       "tailscaleHint": "check Tailscale",
-      "hostFallback": "Host",
-      "pairingInvalid": "Pairing invalid — re-pair with your desktop",
       "connected": "Connected",
       "relayConnectFailed": "Can't connect via Relay",
       "connectingViaRelay": "Connecting via Relay…",
@@ -1477,7 +1468,10 @@
       "connectFailed": "Can't connect",
       "reconnecting": "Reconnecting…",
       "connecting": "Connecting…",
-      "labelWithHint": "{{label}} — {{hint}}"
+      "labelWithHint": "{{label}} — {{hint}}",
+      "desktopSignedOut": "Computer signed out",
+      "signInOnDesktop": "Sign in to APIMes on that computer",
+      "openOnDesktop": "Open APIMes on that computer"
     },
     "hostEndpoint": {
       "addressRequired": "Enter a host address.",
@@ -1529,10 +1523,7 @@
       "permission": "Needs attention"
     },
     "hostWorkspaceListStates": {
-      "checkHost": "Check that your computer is awake and APIMes is running",
       "loadFailed": "Couldn’t load workspaces",
-      "pairingRefused": "Pairing was refused",
-      "pairAgain": "Pair again from APIMes on your computer.",
       "clearFilters": "Clear filters",
       "noFilterMatches": "No workspaces match filters",
       "empty": "No workspaces",
@@ -1755,9 +1746,9 @@
       "needsYou_one": "{{count}} needs you",
       "needsYou_other": "{{count}} need you",
       "offlineSameWifiOnly": "Offline · same Wi-Fi only",
-      "tapToPairAgain": "Tap to pair again",
       "serverTooLarge": "{{name}}: too many workspaces to list",
-      "retryHint": "Tap to retry. If this keeps happening, restart your phone."
+      "tapToPair": "Tap to pair",
+      "tapToRetry": "Tap to retry"
     },
     "htmlPreview": {
       "previewRenderedHtml": "Preview rendered HTML",
@@ -10828,7 +10819,8 @@
       "requiredDetail": "On the same network you can still connect directly.",
       "dailyLimitLabel": "Today’s Relay traffic is used up",
       "dailyLimitDetail": "Relay is back tomorrow. On the same network you can still connect directly.",
-      "pairedLimit": "This computer has reached its phone limit. Remove an unused phone and try again."
+      "pairedLimit": "This computer has reached its phone limit. Remove an unused phone and try again.",
+      "requiredShort": "Relay unavailable"
     },
     "download": {
       "openDownloadPage": "Open the download page"
@@ -10867,7 +10859,10 @@
       "rejected": "This phone failed the official app check. Please report the issue.",
       "rejectedDetail": "Include the connection log in your report.",
       "requiredLabel": "Update APIMes to use Relay",
-      "requiredDetail": "Relay accepts only the latest official app. Update the app; on the same network you can still connect directly."
+      "updateDetail": "On the same network you can still connect directly.",
+      "temporaryShort": "App check didn’t finish",
+      "offlineShort": "Can’t reach the app check",
+      "rejectedShort": "App check failed"
     },
     "webShell": {
       "loadingLatest": "Loading the latest APIMes"

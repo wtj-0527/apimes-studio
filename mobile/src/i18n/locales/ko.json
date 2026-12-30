@@ -2223,9 +2223,9 @@
       "pairingInvalid": "페어링이 유효하지 않음",
       "pairingTemporarilyUnavailable": "페어링 일시 사용 불가",
       "worktreeAccessibilitySummary": "{{summary}}, 활성 {{activeCount}}개",
-      "tapToPairAgain": "탭하여 다시 페어링",
       "serverTooLarge": "{{name}}: 워크스페이스가 너무 많아 표시할 수 없음",
-      "retryHint": "탭하여 다시 시도하세요. 계속되면 휴대폰을 다시 시작하세요."
+      "tapToPair": "탭하여 페어링",
+      "tapToRetry": "탭하여 다시 시도"
     },
     "hostProtocolGate": {
       "checkingCompatibility": "호스트 호환성 확인 중"
@@ -2791,20 +2791,15 @@
       "connectingViaRelay": "Relay를 통해 연결 중…",
       "desktopUnreachable": "데스크톱에 연결할 수 없음",
       "disconnected": "연결 끊김",
-      "hostFallback": "호스트",
       "hostOffline": "{{host}} 오프라인",
-      "hostOfflineDetail": "컴퓨터가 절전 모드가 아닌지, Orca가 실행 중인지, 로그인되어 있는지 확인하세요.",
       "labelWithHint": "{{label}} — {{hint}}",
-      "pairingInvalid": "페어링이 유효하지 않습니다. 데스크톱과 다시 페어링하세요.",
-      "relayAccessRefreshDetail": "{{host}}와(과) 같은 네트워크에서 한 번 연결해 Relay 액세스를 갱신하세요. 계속 거부되면 다시 페어링하세요",
-      "rePairDetail": "데스크톱과 다시 페어링하세요.",
       "reconnecting": "다시 연결 중…",
-      "relayAccessRefused": "Relay가 {{host}}에 대한 액세스를 거부했습니다",
       "relayConnectFailed": "Relay를 통해 연결할 수 없음",
       "relayUnreachable": "Relay에 연결할 수 없음",
-      "signInDetail": "다시 연결하려면 데스크톱에서 Orca에 로그인하세요.",
-      "signInRequired": "{{host}}에서 로그인 필요",
-      "tailscaleHint": "Tailscale 확인"
+      "tailscaleHint": "Tailscale 확인",
+      "desktopSignedOut": "컴퓨터에서 로그아웃됨",
+      "signInOnDesktop": "컴퓨터에서 APIMes에 로그인하세요",
+      "openOnDesktop": "컴퓨터에서 APIMes를 여세요"
     },
     "connectionPathLabel": {
       "directLan": "직접 연결 · LAN",
@@ -3665,7 +3660,6 @@
       "hideSidebar": "사이드바 숨기기",
       "reconnect": "다시 연결",
       "offlineSince": "{{time}}부터 오프라인",
-      "notConnected": "연결되지 않음",
       "tasks": "작업",
       "moreActions": "추가 작업",
       "automations": "자동화",
@@ -7006,12 +7000,9 @@
       "permission": "확인 필요"
     },
     "hostWorkspaceListStates": {
-      "checkHost": "컴퓨터가 절전 모드가 아니며 Orca가 실행 중인지 확인하세요.",
       "empty": "워크스페이스가 없습니다.",
       "tapPlusToStart": "+를 눌러 시작하세요",
       "loadFailed": "이 호스트에서 워크스페이스를 불러오지 못했습니다.",
-      "pairingRefused": "페어링이 거부되었습니다",
-      "pairAgain": "컴퓨터의 Orca에서 다시 페어링하세요.",
       "clearFilters": "필터 지우기",
       "noFilterMatches": "필터에 맞는 워크스페이스가 없습니다.",
       "reopen": "업데이트하려면 다시 여세요",
@@ -10882,7 +10873,8 @@
       "requiredDetail": "같은 네트워크에서는 계속 직접 연결할 수 있습니다.",
       "dailyLimitLabel": "오늘의 Relay 트래픽을 모두 사용함",
       "dailyLimitDetail": "Relay는 내일 다시 사용할 수 있습니다. 같은 네트워크에서는 계속 직접 연결할 수 있습니다.",
-      "pairedLimit": "이 컴퓨터에 페어링할 수 있는 휴대폰 수가 한도에 도달했습니다. 사용하지 않는 휴대폰을 제거하고 다시 시도하세요."
+      "pairedLimit": "이 컴퓨터에 페어링할 수 있는 휴대폰 수가 한도에 도달했습니다. 사용하지 않는 휴대폰을 제거하고 다시 시도하세요.",
+      "requiredShort": "Relay 사용 불가"
     },
     "download": {
       "openDownloadPage": "다운로드 페이지 열기"
@@ -10936,7 +10928,10 @@
       "rejected": "이 휴대폰은 공식 앱 인증을 통과하지 못했습니다. 문제를 신고해 주세요.",
       "rejectedDetail": "신고할 때 연결 로그를 첨부하세요.",
       "requiredLabel": "Relay를 사용하려면 APIMes를 업데이트하세요",
-      "requiredDetail": "Relay는 최신 공식 앱에서만 사용할 수 있습니다. 앱을 업데이트하세요. 같은 네트워크에서는 계속 직접 연결할 수 있습니다."
+      "updateDetail": "같은 네트워크에서는 직접 연결할 수 있습니다.",
+      "temporaryShort": "앱 확인이 끝나지 않음",
+      "offlineShort": "앱 확인에 연결할 수 없음",
+      "rejectedShort": "앱 확인 실패"
     },
     "webShell": {
       "loadingLatest": "최신 APIMes 불러오는 중"

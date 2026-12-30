@@ -2073,9 +2073,9 @@
       "pairingTemporarilyUnavailable": "Eşleştirme geçici olarak kullanılamıyor",
       "worktreeAccessibilitySummary": "{{summary}}, {{activeCount}} etkin",
       "offlineSameWifiOnly": "Çevrimdışı · yalnızca aynı Wi-Fi",
-      "tapToPairAgain": "Yeniden eşleştirmek için dokunun",
       "serverTooLarge": "{{name}}: listelenemeyecek kadar çok çalışma alanı",
-      "retryHint": "Yeniden denemek için dokunun. Bu durum sürerse telefonunuzu yeniden başlatın."
+      "tapToPair": "Eşleştirmek için dokunun",
+      "tapToRetry": "Yeniden denemek için dokunun"
     },
     "hostProtocolGate": {
       "checkingCompatibility": "Sunucu uyumluluğu kontrol ediliyor"
@@ -2636,20 +2636,15 @@
       "connectingViaRelay": "Relay üzerinden bağlanılıyor…",
       "desktopUnreachable": "Bilgisayara ulaşılamadı",
       "disconnected": "Bağlantı kesildi",
-      "hostFallback": "Sunucu",
       "hostOffline": "{{host}} çevrimdışı",
-      "hostOfflineDetail": "Bilgisayarınızın uyanık, APIMes'nın çalışır durumda ve oturumunuzun açık olduğunu kontrol edin",
       "labelWithHint": "{{label}} — {{hint}}",
-      "pairingInvalid": "Eşleştirme geçersiz — bilgisayarınızla yeniden eşleştirin",
-      "relayAccessRefreshDetail": "Relay erişimini yenilemek için {{host}} ile aynı ağda bir kez bağlanın. Relay hâlâ reddederse yeniden eşleştirin",
-      "rePairDetail": "Bilgisayarınızla yeniden eşleştirin",
       "reconnecting": "Yeniden bağlanılıyor…",
-      "relayAccessRefused": "Relay, {{host}} için erişimi reddetti",
       "relayConnectFailed": "Relay üzerinden bağlanılamadı",
       "relayUnreachable": "Relay'e ulaşılamadı",
-      "signInDetail": "Yeniden bağlanmak için bilgisayarınızda APIMes'da oturum açın",
-      "signInRequired": "{{host}} üzerinde oturum açılması gerekiyor",
-      "tailscaleHint": "Tailscale'i kontrol edin"
+      "tailscaleHint": "Tailscale'i kontrol edin",
+      "desktopSignedOut": "Bilgisayarda oturum kapalı",
+      "signInOnDesktop": "O bilgisayarda APIMes'da oturum açın",
+      "openOnDesktop": "O bilgisayarda APIMes'ı açın"
     },
     "connectionPathLabel": {
       "directLan": "Doğrudan · LAN",
@@ -3503,7 +3498,6 @@
       "hideSidebar": "Kenar çubuğunu gizle",
       "reconnect": "Yeniden bağlan",
       "offlineSince": "{{time}} tarihinden beri çevrimdışı",
-      "notConnected": "Bağlı değil",
       "tasks": "Görevler",
       "automations": "Otomasyonlar",
       "moreActions": "Diğer işlemler",
@@ -6839,12 +6833,9 @@
       "permission": "Dikkat gerekiyor"
     },
     "hostWorkspaceListStates": {
-      "checkHost": "Bilgisayarınızın uyanık ve APIMes'nın çalışır durumda olduğunu kontrol edin",
       "empty": "Çalışma alanı yok",
       "tapPlusToStart": "Başlatmak için + simgesine dokunun",
       "loadFailed": "Bu sunucudan çalışma alanları yüklenemedi",
-      "pairingRefused": "Eşleştirme reddedildi",
-      "pairAgain": "Bilgisayarınızdaki APIMes'dan yeniden eşleştirin.",
       "clearFilters": "Filtreleri temizle",
       "noFilterMatches": "Filtrelerle eşleşen çalışma alanı yok",
       "reopen": "Güncellemek için yeniden açın",
@@ -10683,7 +10674,8 @@
       "requiredDetail": "Aynı ağda doğrudan bağlanmaya devam edebilirsiniz.",
       "dailyLimitLabel": "Bugünkü Relay trafiği doldu",
       "dailyLimitDetail": "Relay yarın yeniden kullanılabilir. Aynı ağda doğrudan bağlanmaya devam edebilirsiniz.",
-      "pairedLimit": "Bu bilgisayar telefon sınırına ulaştı. Kullanılmayan bir telefonu kaldırıp yeniden deneyin."
+      "pairedLimit": "Bu bilgisayar telefon sınırına ulaştı. Kullanılmayan bir telefonu kaldırıp yeniden deneyin.",
+      "requiredShort": "Relay kullanılamıyor"
     },
     "download": {
       "openDownloadPage": "İndirme sayfasını aç"
@@ -10737,7 +10729,10 @@
       "rejected": "Bu telefon resmî uygulama kontrolünü geçemedi. Lütfen sorunu bildirin.",
       "rejectedDetail": "Bildiriminize bağlantı günlüğünü ekleyin.",
       "requiredLabel": "Relay için APIMes’yı güncelleyin",
-      "requiredDetail": "Relay yalnızca en son resmî uygulamayı kabul eder. Uygulamayı güncelleyin. Aynı ağda doğrudan bağlanmaya devam edebilirsiniz."
+      "updateDetail": "Aynı ağda yine doğrudan bağlanabilirsiniz.",
+      "temporaryShort": "Uygulama denetimi tamamlanmadı",
+      "offlineShort": "Uygulama denetimine ulaşılamıyor",
+      "rejectedShort": "Uygulama denetimi başarısız"
     },
     "webShell": {
       "loadingLatest": "En son APIMes yükleniyor"

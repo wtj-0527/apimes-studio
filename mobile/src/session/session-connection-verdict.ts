@@ -16,7 +16,6 @@ export type SessionConnectionVerdictInputs = {
   reconnectAttempts: number
   lastConnectedAt: number | null
   endpoint: string | null
-  hostName: string | null
   // The host screen's relay inputs, so the session header gives the same verdict for the same host.
   pendingPath: MobileConnectionPath | null
   pairingRejected: boolean
@@ -30,8 +29,7 @@ export function sessionConnectionVerdict(
   inputs: SessionConnectionVerdictInputs,
   t: Translate
 ): ConnectionVerdict {
-  const { hostName, ...rest } = inputs
-  return classifyConnection({ ...rest, hostName: hostName ?? undefined }, t)
+  return classifyConnection(inputs, t)
 }
 
 /** Verdicts the header shows at once, as the host header does: an outage or a refused pairing. */

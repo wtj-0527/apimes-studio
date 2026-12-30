@@ -310,6 +310,22 @@ export async function removeHost(hostId: string): Promise<void> {
   }
 }
 
+/** The computer let this phone's sign-in in, in place of a code pairing it refuses: the same entry goes
+ *  on under the sign-in, with the drafts kept for it. `isCurrent` is asked right before the write. */
+export function adoptHostBySignIn(
+  publicKeyB64: string,
+  openedBy: string,
+  isCurrent: () => boolean
+): Promise<void> {
+  const isPairedByCode = (host: StoredHostProfile) =>
+    host.publicKeyB64 === publicKeyB64 && !host.openedBy
+  return mutateStoredHosts((hosts) =>
+    isCurrent() && hosts.some(isPairedByCode)
+      ? hosts.map((host) => (isPairedByCode(host) ? { ...host, openedBy } : host))
+      : hosts
+  )
+}
+
 /** Drops what opens a computer that no longer takes this phone, and keeps its row: pairing again finds
  *  the same host, with the drafts kept for it. */
 export function forgetHostPairing(hostId: string): Promise<void> {

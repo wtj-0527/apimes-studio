@@ -2156,9 +2156,9 @@
       "pairingInvalid": "配对无效",
       "pairingTemporarilyUnavailable": "配对暂时不可用",
       "worktreeAccessibilitySummary": "{{summary}}，{{activeCount}} 个活跃",
-      "tapToPairAgain": "轻点重新配对",
       "serverTooLarge": "{{name}}：工作区过多，无法列出",
-      "retryHint": "轻点重试。如果一直这样，请重启手机。"
+      "tapToPair": "点一下配对",
+      "tapToRetry": "点一下重试"
     },
     "hostProtocolGate": {
       "checkingCompatibility": "正在检查主机兼容性"
@@ -2720,20 +2720,15 @@
       "connectingViaRelay": "正在通过 Relay 连接…",
       "desktopUnreachable": "无法连接到桌面",
       "disconnected": "已断开连接",
-      "hostFallback": "主机",
       "hostOffline": "{{host}} 已离线",
-      "hostOfflineDetail": "请确认电脑已唤醒、APIMes 正在运行且已登录",
       "labelWithHint": "{{label}} — {{hint}}",
-      "pairingInvalid": "配对无效，请重新与桌面配对",
-      "relayAccessRefreshDetail": "请在与 {{host}} 相同的网络上连接一次以刷新 Relay 访问权限。如果 Relay 仍然拒绝，请重新配对",
-      "rePairDetail": "请重新与桌面配对",
       "reconnecting": "正在重新连接…",
-      "relayAccessRefused": "Relay 拒绝了对 {{host}} 的访问",
       "relayConnectFailed": "无法通过 Relay 连接",
       "relayUnreachable": "无法访问 Relay",
-      "signInDetail": "请在桌面上登录 APIMes 以重新连接",
-      "signInRequired": "需要在 {{host}} 上登录",
-      "tailscaleHint": "检查 Tailscale"
+      "tailscaleHint": "检查 Tailscale",
+      "desktopSignedOut": "电脑未登录",
+      "signInOnDesktop": "请在电脑上登录 APIMes",
+      "openOnDesktop": "请在电脑上打开 APIMes"
     },
     "connectionPathLabel": {
       "directLan": "直连 · LAN",
@@ -3587,7 +3582,6 @@
       "hideSidebar": "隐藏侧边栏",
       "reconnect": "重新连接",
       "offlineSince": "自 {{time}} 起离线",
-      "notConnected": "未连接",
       "tasks": "任务",
       "moreActions": "更多操作",
       "automations": "自动化",
@@ -6919,12 +6913,9 @@
       "working": "工作中"
     },
     "hostWorkspaceListStates": {
-      "checkHost": "请确认电脑已唤醒且 APIMes 正在运行",
       "empty": "暂无工作区",
       "tapPlusToStart": "点按 + 新建一个",
       "loadFailed": "无法从此主机加载工作区",
-      "pairingRefused": "配对被拒绝",
-      "pairAgain": "请在电脑上的 APIMes 中重新配对",
       "clearFilters": "清除筛选",
       "noFilterMatches": "没有符合筛选条件的工作区",
       "reopen": "重新打开以更新",
@@ -10796,7 +10787,8 @@
       "requiredDetail": "在同一网络下仍可直连。",
       "dailyLimitLabel": "今日 Relay 流量已用完",
       "dailyLimitDetail": "明天自动恢复。在同一网络下仍可直连。",
-      "pairedLimit": "这台电脑配对的手机已达上限，请移除不用的手机后重试。"
+      "pairedLimit": "这台电脑配对的手机已达上限，请移除不用的手机后重试。",
+      "requiredShort": "Relay 不可用"
     },
     "download": {
       "openDownloadPage": "打开下载页"
@@ -10835,7 +10827,10 @@
       "rejected": "这台手机没通过官方应用校验，请反馈问题。",
       "rejectedDetail": "反馈时请附上连接日志。",
       "requiredLabel": "更新 APIMes 后才能使用 Relay",
-      "requiredDetail": "Relay 只接受最新的官方 App，请更新 App；在同一网络下仍可直接连接。"
+      "updateDetail": "同一网络下仍可直连。",
+      "temporaryShort": "应用校验未完成",
+      "offlineShort": "连不上应用校验",
+      "rejectedShort": "应用校验未通过"
     },
     "webShell": {
       "loadingLatest": "正在载入最新版 APIMes"

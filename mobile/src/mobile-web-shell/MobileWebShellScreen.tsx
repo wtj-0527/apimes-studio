@@ -1,4 +1,5 @@
 import { useRpcClientContext } from '../transport/connection/client-context'
+import { isPairingRefused } from '../account/computers/pairing-refused'
 import { repairComputer } from '../account/computers/repair-computer'
 import { type ReactElement, useEffect, useLayoutEffect } from 'react'
 import { Alert, Linking, View } from 'react-native'
@@ -308,6 +309,14 @@ export function MobileWebShellScreen({
     onHaptic: playPageHaptic,
     // The page has one history entry; only the native stack can handle Back.
     onNavigateBack: popShellStack,
+    // The page may come from an older computer, whose Reconnect can't pair again.
+    onReconnect: () => {
+      const repairs = navigation.isFocused() && isPairingRefused(connections, hostId)
+      if (repairs) {
+        repairComputer(router, connections, hostId)
+      }
+      return repairs
+    },
     // The stream survives dropped frames; keep a count because diagnostics print only once per host.
     onBinaryFramesDropped: reportDroppedBinaryFrames
   })

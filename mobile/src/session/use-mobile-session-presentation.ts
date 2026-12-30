@@ -41,7 +41,7 @@ export function useMobileSessionPresentation(
 ) {
   const t = useMobileTranslation()
   const { created, hostId, worktreeId, router } = scope.route
-  const { hostName, hostEndpoint } = scope.hostDetails
+  const { hostEndpoint } = scope.hostDetails
   const { insets } = scope.screenLayout
   const { connState, client, reconnectAttempts, lastConnectedAt, forceReconnectHost } =
     scope.connection
@@ -79,7 +79,6 @@ export function useMobileSessionPresentation(
       reconnectAttempts,
       lastConnectedAt,
       endpoint: hostEndpoint,
-      hostName,
       ...relayRecovery
     },
     t

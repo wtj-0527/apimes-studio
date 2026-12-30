@@ -3,7 +3,7 @@ import { createListenerSet } from '../../../../src/shared/collections/listener-s
 import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
 import { dropSharedHostListLoad } from '../../host-catalog/host-list-load-sharing'
 import { isLeftover, loadStoredHostProfiles } from '../../host-catalog/host-metadata-store'
-import { loadHostCatalog } from '../../host-catalog/host-store'
+import { adoptHostBySignIn, loadHostCatalog } from '../../host-catalog/host-store'
 import type { PairingOffer } from '../../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { RelayPairedPhoneLimitError } from '../../pairing/pairing-relay-rpc-unavailable'
 import { startPreProfilePairing } from '../../pairing/pre-profile-pairing-coordinator'
@@ -46,7 +46,7 @@ export type PhoneComputers = {
     computer: ListedComputer,
     signal: AbortSignal,
     onAsked?: OnAsked,
-    /** The computer no longer takes what this sign-in opened before, so it is asked again. */
+    /** The computer no longer takes the pairing this phone has, so it is asked again. */
     again?: boolean
   ) => Promise<OpenResult>
   /** Forgets the pairing of a computer the sign-in opened that no longer takes this phone: listed by the
@@ -161,7 +161,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
   ): Promise<OpenResult> {
     const { computerId, publicKey } = computer
     const before = await known(computer)
-    if (before && !(again && before.bySignIn)) {
+    if (before && !again) {
       return opened(before)
     }
     const kept = asks.get(computerId) ?? { ask: null }
@@ -200,6 +200,9 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
       }
       if (signal.aborted || isScanRunning()) {
         return { status: signal.aborted ? 'cancelled' : 'failed' }
+      }
+      if (before && !before.bySignIn) {
+        await adoptHostBySignIn(publicKey, openedBy, () => !signal.aborted && !isScanRunning())
       }
       const attempt = startPreProfilePairing({ offer, timeoutMs: PAIRING_TIMEOUT_MS, openedBy })
       signal.addEventListener('abort', attempt.dispose)

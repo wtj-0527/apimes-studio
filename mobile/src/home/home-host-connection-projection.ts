@@ -4,8 +4,9 @@ import type { RelayHostReachability } from '../transport/relay/relay-host-reacha
 import type { MobileConnectionPath } from '../transport/connection/stable-logical-rpc-client'
 import {
   classifyConnection,
-  isAskedAgain,
   isConnectionDialing,
+  isPairingGone,
+  needsPairingLabel,
   type ConnectionVerdict
 } from '../transport/connection/connection-health'
 import type { ConnectionState } from '../transport/connection/connection-state'
@@ -46,14 +47,11 @@ export function classifyHomeHostConnection(
   host: {
     relayTrialEndsAt?: number | null
     id: string
-    name: string
     endpoint: string
-    openedBy?: string
   },
   inputs: HomeHostConnectionInputs,
   t: Translate,
-  nowMs?: number,
-  omitAdvice = false
+  nowMs?: number
 ): { state: ConnectionState; verdict: ConnectionVerdict } {
   const state = resolveHomeHostConnectionState(
     host.id,
@@ -71,10 +69,7 @@ export function classifyHomeHostConnection(
       pairingRejected: connection?.pairingRejected ?? false,
       relayHostReachability: connection?.relayHostReachability ?? 'connecting',
       relayTrialEndsAt: host.relayTrialEndsAt,
-      hostName: host.name,
-      openedBySignIn: host.openedBy !== undefined,
-      nowMs,
-      omitAdvice
+      nowMs
     },
     t
   )
@@ -90,7 +85,7 @@ export function pairingCredentialVerdict(
     case 'missing':
       return {
         kind: 'auth-failed',
-        label: t('components.hostCard.pairingInvalid', 'Pairing invalid')
+        label: needsPairingLabel(t)
       }
     case 'temporarily-unavailable':
       return {
@@ -111,7 +106,7 @@ export function homeHostDotState(
   state: ConnectionState,
   verdict: ConnectionVerdict
 ): ConnectionState {
-  if (isAskedAgain(verdict)) {
+  if (isPairingGone(verdict)) {
     return 'disconnected'
   }
   switch (verdict.kind) {
@@ -150,13 +145,13 @@ export function homeFleetSummary(
 /** Paired desktops that answer nothing until something changes: not connected and not dialing, as
  *  their Home rows say (Disconnected, Can't connect, Can't reach, re-pair). */
 export function homeUnreachableHostIds(
-  hosts: readonly { id: string; name: string; endpoint: string }[],
+  hosts: readonly { id: string; endpoint: string }[],
   inputs: HomeHostConnectionInputs,
   nowMs: number,
   t: Translate
 ): string[] {
   return hosts.flatMap((host) => {
-    const { state, verdict } = classifyHomeHostConnection(host, inputs, t, nowMs, true)
+    const { state, verdict } = classifyHomeHostConnection(host, inputs, t, nowMs)
     return state !== 'connected' && !isConnectionDialing(verdict) ? [host.id] : []
   })
 }

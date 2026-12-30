@@ -118,6 +118,7 @@ export type MobileWebShellBridgeArgs = {
   onHaptic: (kind: BridgeHapticsKind) => void
   serveNativeVerb: (verb: BridgeNativeVerb, params: unknown) => Promise<unknown>
   onNavigateBack: () => BridgeNavigateBackOutcome
+  onReconnect: () => boolean
   // Wait for host profile and storage before building the host, or its first init would mount a page against missing identity/preferences.
   snapshot: PageHostSnapshot | null
   readStorage: () => PageStorageForInit

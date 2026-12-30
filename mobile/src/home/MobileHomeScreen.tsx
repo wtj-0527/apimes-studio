@@ -51,7 +51,6 @@ import { useHomeNewAutomation } from './use-home-new-automation'
 import { useAccountComputers, useComputerOpening } from '../account/screens/AccountComputers'
 import { isPairingRefused } from '../account/computers/pairing-refused'
 import { takeComputerToAsk } from '../account/computers/repair-computer'
-import { phoneComputers } from '../account/computers/phone-computers'
 import { useRpcClientContext } from '../transport/connection/client-context'
 import { MobileHomeTabBar, HomeTabBarUnderKeyboard, HomeTabPane } from './tabs/MobileHomeTabBar'
 
@@ -120,22 +119,28 @@ export function MobileHomeScreen() {
   const { router, setHostCatalog, bots, allClients } = data
   const sessionsTab = useHomeSessionsSegment(useCallback(() => selectTab('agents'), [selectTab]))
   const connections = useRpcClientContext()
-  const { open: openComputer, sheet: openingSheet } = useComputerOpening()
-  const askAgain = useCallback(
-    (publicKey: string, unlisted: () => void) =>
-      void phoneComputers
-        .find(publicKey)
-        .catch(() => null)
-        .then((computer) => (computer ? openComputer(computer) : unlisted())),
-    [openComputer]
-  )
+  const { open: openComputer, repair, sheet: openingSheet } = useComputerOpening()
   useFocusEffect(
     useCallback(() => {
-      const publicKey = takeComputerToAsk()
-      if (publicKey) {
-        askAgain(publicKey, () => router.push('/pair-scan'))
+      const computer = takeComputerToAsk()
+      if (computer) {
+        repair(computer)
       }
-    }, [askAgain, router])
+    }, [repair])
+  )
+  const reconnectHost = useCallback(
+    async (hostId: string) => {
+      // A bare auth failure can be a passing one, which a redial clears.
+      const refused =
+        connections.getState(hostId) !== 'auth-failed' && isPairingRefused(connections, hostId)
+      const host = refused && sortedHosts.find(({ id }) => id === hostId)
+      if (host) {
+        repair(host)
+      } else {
+        await forceReconnectHost?.(hostId)
+      }
+    },
+    [connections, forceReconnectHost, repair, sortedHosts]
   )
   const openHost = useCallback(
     (host: HostCatalogEntry) => {
@@ -150,14 +155,14 @@ export function MobileHomeScreen() {
               t('home.screen.tryAgain', 'Please try again.')
             )
           )
-      } else if (host.openedBy && isPairingRefused(connections, host.id)) {
-        // Its person turned phones off, or signed out, since: ask that computer again.
-        askAgain(host.publicKeyB64, () => router.push(`/h/${host.id}`))
+      } else if (isPairingRefused(connections, host.id)) {
+        // Its person removed this phone, or signed out, since: ask that computer again.
+        repair(host)
       } else {
         router.push(`/h/${host.id}`)
       }
     },
-    [askAgain, connections, router, setHostCatalog, t]
+    [connections, repair, router, setHostCatalog, t]
   )
 
   const openHostActions = useCallback((host: HostCatalogEntry) => {
@@ -288,7 +293,7 @@ export function MobileHomeScreen() {
                     ) : id === 'bots' ? (
                       <MobileHomeBotsTab
                         onPairDesktop={pairDesktop}
-                        onReconnect={forceReconnectHost}
+                        onReconnect={reconnectHost}
                         onOpenFeed={() => selectTab('feed')}
                         data={data}
                         bottomInset={spacing.xl}
@@ -386,7 +391,7 @@ export function MobileHomeScreen() {
                 ? (data.hostLastConnected[actionTarget.id] ?? null) != null
                 : false,
               onDismiss: () => setActionTarget(null),
-              onReconnect: (hostId) => void forceReconnectHost?.(hostId),
+              onReconnect: (hostId) => void reconnectHost(hostId),
               onDisconnect: disconnectHostClient,
               onDiagnostics: (hostId) =>
                 data.router.push({ pathname: '/connection-log', params: { hostId } }),

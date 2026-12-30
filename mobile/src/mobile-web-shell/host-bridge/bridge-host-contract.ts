@@ -130,6 +130,8 @@ export type BridgeHostOptions = {
   onHaptic: (kind: BridgeHapticsKind) => void
   // Honor navigate’s Back on the native stack; return the refusal reason for diagnostics because the page gets no reply.
   onNavigateBack: () => BridgeNavigateBackOutcome
+  /** The page's Reconnect was tapped; true when the shell pairs again instead of redialing. */
+  onReconnect?: () => boolean
   // Required recovery: hash-checked disk bytes will fail again until the shell stops showing the broken generation.
   onPageFault: (error: BridgeErrorCapture, stacks: PageFaultStacks) => void
   // Ready is proof the bundle evaluated; the shell uses it to bound startup instead of waiting forever.

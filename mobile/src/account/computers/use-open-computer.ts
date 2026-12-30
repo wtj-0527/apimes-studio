@@ -2,8 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
 import { useRpcClientContext } from '../../transport/connection/client-context'
 import type { OpenRefusal } from './computers-service'
-import { openListedComputer } from './open-listed-computer'
-import { phoneComputers } from './phone-computers'
+import {
+  openListedComputer,
+  openRefusedComputer,
+  type HostConnections,
+  type RefusedComputer
+} from './open-listed-computer'
+import { phoneComputers, type OnAsked, type OpenResult } from './phone-computers'
 
 // A phone allowed before is let in at once; the digits only matter when a person must look.
 const DIGITS_AFTER_MS = 1_500
@@ -18,10 +23,22 @@ export type OpeningComputer = {
   refusal: Exclude<OpenRefusal, 'cancelled'> | null
 }
 
+type Context = {
+  computers: typeof phoneComputers
+  connections: HostConnections
+  signal: AbortSignal
+  onAsked: OnAsked
+}
+
 /** Opens one of the account's computers, and what to show meanwhile. */
-export function useOpenComputer(onOpened: (hostId: string) => void): {
+export function useOpenComputer(
+  onOpened: (hostId: string) => void,
+  onUnlisted: () => void
+): {
   opening: OpeningComputer | null
   open: (computer: ListedComputer) => void
+  /** Asks one that refuses this phone to pair again. */
+  repair: (computer: RefusedComputer) => void
   close: () => void
 } {
   const connections = useRpcClientContext()
@@ -37,14 +54,16 @@ export function useOpenComputer(onOpened: (hostId: string) => void): {
   }, [])
   useEffect(() => () => running.current?.abort(), [])
 
-  const open = useCallback(
-    (computer: ListedComputer) => {
-      const { name, computerId } = computer
-      if (runningFor.current === computerId) {
+  const run = useCallback(
+    (
+      { name, publicKey }: Pick<ListedComputer, 'name' | 'publicKey'>,
+      start: (context: Context) => Promise<OpenResult | { status: 'unlisted' }>
+    ) => {
+      if (runningFor.current === publicKey) {
         return
       }
       running.current?.abort()
-      runningFor.current = computerId
+      runningFor.current = publicKey
       const asking = new AbortController()
       running.current = asking
       const show = (next: Omit<OpeningComputer, 'name'>) => {
@@ -54,7 +73,7 @@ export function useOpenComputer(onOpened: (hostId: string) => void): {
       }
       show({ digits: null, refusal: null })
       let timer: ReturnType<typeof setTimeout> | undefined
-      void openListedComputer(computer, {
+      void start({
         computers: phoneComputers,
         connections,
         signal: asking.signal,
@@ -80,13 +99,27 @@ export function useOpenComputer(onOpened: (hostId: string) => void): {
             onOpened(result.hostId)
           } else if (result.status === 'cancelled') {
             close()
+          } else if (result.status === 'unlisted') {
+            close()
+            onUnlisted()
           } else {
             runningFor.current = null
             show({ digits: null, refusal: result.status })
           }
         })
     },
-    [close, connections, onOpened]
+    [close, connections, onOpened, onUnlisted]
   )
-  return { opening, open, close }
+  const open = useCallback(
+    (computer: ListedComputer) => run(computer, (context) => openListedComputer(computer, context)),
+    [run]
+  )
+  const repair = useCallback(
+    (computer: RefusedComputer) =>
+      run({ name: computer.name, publicKey: computer.publicKeyB64 }, (context) =>
+        openRefusedComputer(computer, context)
+      ),
+    [run]
+  )
+  return { opening, open, repair, close }
 }

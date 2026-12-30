@@ -3,6 +3,8 @@ import { sealComputerCode } from '../../../../src/shared/bots/sharing/bot-team-s
 import { MOBILE_RELAY_CLOSE_CODE } from '../../../../src/shared/remote-runtime/relay/mobile-relay-close-codes'
 import type { connectMobileRelayForPairing } from '../../pairing/mobile-relay-physical-client'
 import { MOBILE_PAIRED_E2EE_PRIMITIVES as primitives } from '../../transport/encryption/mobile-paired-e2ee-primitives'
+import type { ConnectionState } from '../../transport/connection/connection-state'
+import type { RelayHostReachability } from '../../transport/relay/relay-host-reachability'
 import { pairingRelay } from '../../test-support/rpc-recording/fixtures/relay-pairing-fixtures'
 
 // The phone's real sign-in, computer list, pairing and host store against a small Orca Cloud with two
@@ -283,41 +285,44 @@ it('opens a computer with this sign-in’s key and pass, and asks only once', as
     { sealKey: token.status === 'ok' && token.phoneKey.publicKeyB64, phonePass: 'pass-1' }
   ])
   expect(await app.open(STUDIO)).toEqual(opened)
+  // Not opened when the person has left, though it is there already.
+  expect(await app.open(STUDIO, AbortSignal.abort())).toEqual({ status: 'cancelled' })
   expect(cloud.asks).toHaveLength(1)
 })
 
-it('asks a computer again once it no longer takes the phone, and keeps the one entry', async () => {
+it.each(['scan', 'sign-in'])('asks again at a tap, only once refused: %s', async (by) => {
   const app = await signedInApp()
-  const first = await app.open(STUDIO)
-  const { openListedComputer } = await import('./open-listed-computer')
-  const refreshed: string[] = []
-  const tap = (state: 'connected' | 'auth-failed') =>
-    openListedComputer(STUDIO, {
-      computers: app.phoneComputers,
-      connections: {
-        acquire: () => null,
-        release: () => {},
-        getState: () => state,
-        isPairingRejected: () => false,
-        getRelayHostReachability: () => 'connecting',
-        subscribeHostState: () => () => {},
-        refreshHostClient: (hostId) => void refreshed.push(hostId)
-      },
-      signal: new AbortController().signal,
-      onAsked: () => {}
-    })
-  expect(await tap('connected')).toEqual(first)
-  expect(cloud.asks).toHaveLength(1)
-
+  await (by === 'scan' ? scan(STUDIO.publicKey) : app.open(STUDIO))
+  const [{ id: hostId }] = await (await import('../../host-catalog/host-store')).loadHostCatalog()
+  const opener = await import('./open-listed-computer')
+  const [refreshed, digits]: [string[], (string | null)[]] = [[], []]
+  // Out of reach is no refusal; the sign-in's own is connected to first.
+  let relay: RelayHostReachability = by === 'scan' ? 'unreachable' : 'connecting'
+  const getState = (): ConnectionState => (relay === 'connecting' ? 'connected' : 'reconnecting')
+  const [getRelayHostReachability, isPairingRejected] = [() => relay, () => false]
+  const refusal = { getState, getRelayHostReachability, isPairingRejected }
+  const refreshHostClient = (id: string) => void refreshed.push(id)
+  const unused = { acquire: () => null, release: () => {}, subscribeHostState: () => () => {} }
+  const context = {
+    computers: app.phoneComputers,
+    connections: { ...refusal, ...unused, refreshHostClient },
+    signal: AbortSignal.any([]),
+    onAsked: (shown: string | null) => void digits.push(shown)
+  }
+  const mac = { name: 'Mac', publicKeyB64: STUDIO.publicKey }
+  const tap = () => opener.openRefusedComputer(mac, context)
+  const [before, codes] = [cloud.asks.length, app.byCode()]
+  expect(await opener.openListedComputer(STUDIO, context)).toEqual({ status: 'opened', hostId })
+  relay = 'credential-refused'
   cloud.answer = () => ({ v: 1, state: 'refused', reason: 'confirm_declined' })
-  expect(await tap('auth-failed')).toEqual({ status: 'declined' })
-  expect(refreshed).toEqual([])
-
+  expect(await tap()).toEqual({ status: 'declined' })
+  expect([digits, app.byCode()]).toEqual([[expect.stringMatching(/^\d\d$/)], codes])
   cloud.answer = codeFor(STUDIO.publicKey)
-  expect(await tap('auth-failed')).toEqual(first)
-  expect(cloud.asks).toHaveLength(3)
-  expect(refreshed).toHaveLength(1)
-  expect(app.stored()).toEqual([STUDIO.publicKey])
+  expect(await tap()).toEqual({ status: 'opened', hostId })
+  expect([app.stored(), app.byCode(), refreshed]).toEqual([[STUDIO.publicKey], [], [hostId]])
+  await app.phoneAccount.signOut()
+  expect(await tap()).toEqual({ status: 'unlisted' })
+  expect(cloud.asks).toHaveLength(before + 2)
 })
 
 it('replaces a code that did not work without another tap', async () => {
@@ -688,12 +693,6 @@ it('removes what the sign-in had opened once that computer is scanned', async ()
   await vi.waitFor(() => expect(app.stored()).toEqual([STUDIO.publicKey]))
   expect(removed).toEqual([opened.status === 'opened' && opened.hostId])
   expect(app.byCode()).toEqual([STUDIO.publicKey])
-})
-
-it('says a computer that is there already was not opened when the person has left', async () => {
-  const app = await signedInApp()
-  await app.open(STUDIO)
-  expect(await app.open(STUDIO, AbortSignal.abort())).toEqual({ status: 'cancelled' })
 })
 
 it('keeps a computer whose scan broke off and was finished by the opening', async () => {

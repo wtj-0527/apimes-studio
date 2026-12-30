@@ -2297,9 +2297,9 @@
       "pairingInvalid": "Emparejamiento no válido",
       "pairingTemporarilyUnavailable": "Emparejamiento no disponible temporalmente",
       "worktreeAccessibilitySummary": "{{summary}}, activos: {{activeCount}}",
-      "tapToPairAgain": "Toca para volver a emparejar",
       "serverTooLarge": "{{name}}: demasiados espacios de trabajo para listar",
-      "retryHint": "Toca para reintentar. Si sigue ocurriendo, reinicia tu teléfono."
+      "tapToPair": "Toca para emparejar",
+      "tapToRetry": "Toca para reintentar"
     },
     "hostProtocolGate": {
       "checkingCompatibility": "Comprobando la compatibilidad del host"
@@ -2872,20 +2872,15 @@
       "connectingViaRelay": "Conectando a través de Relay…",
       "desktopUnreachable": "No se puede acceder al escritorio",
       "disconnected": "Desconectado",
-      "hostFallback": "Host",
       "hostOffline": "{{host}} está sin conexión",
-      "hostOfflineDetail": "Comprueba que no esté en reposo, que APIMes esté en ejecución y que hayas iniciado sesión.",
       "labelWithHint": "{{label}} — {{hint}}",
-      "pairingInvalid": "Emparejamiento no válido — vuelve a emparejar tu escritorio",
-      "relayAccessRefreshDetail": "Conéctate una vez en la misma red que {{host}} para renovar el acceso a Relay. Si Relay sigue rechazándolo, vuelve a emparejar",
-      "rePairDetail": "Vuelve a emparejar tu escritorio.",
       "reconnecting": "Reconectando…",
-      "relayAccessRefused": "Relay rechazó el acceso a {{host}}",
       "relayConnectFailed": "No se puede conectar a través de Relay",
       "relayUnreachable": "No se puede acceder a Relay",
-      "signInDetail": "Inicia sesión en APIMes en tu escritorio para volver a conectarte.",
-      "signInRequired": "Debes iniciar sesión en {{host}}",
-      "tailscaleHint": "comprueba Tailscale"
+      "tailscaleHint": "comprueba Tailscale",
+      "desktopSignedOut": "Sesión cerrada en el equipo",
+      "signInOnDesktop": "Inicia sesión en APIMes en ese equipo",
+      "openOnDesktop": "Abre APIMes en ese equipo"
     },
     "connectionPathLabel": {
       "directLan": "Directa · LAN",
@@ -3751,7 +3746,6 @@
       "hideSidebar": "Ocultar barra lateral",
       "reconnect": "Reconectar",
       "offlineSince": "Sin conexión desde {{time}}",
-      "notConnected": "No conectado",
       "tasks": "Tareas",
       "moreActions": "Más acciones",
       "automations": "Automatizaciones",
@@ -7172,12 +7166,9 @@
       "working": "Trabajando"
     },
     "hostWorkspaceListStates": {
-      "checkHost": "Comprueba que tu equipo no esté en reposo y que APIMes esté en ejecución.",
       "empty": "No hay espacios de trabajo",
       "tapPlusToStart": "Toca + para crear uno",
       "loadFailed": "No se pudieron cargar los espacios de trabajo de este host",
-      "pairingRefused": "Se rechazó el emparejamiento",
-      "pairAgain": "Vuelve a emparejar desde APIMes en tu equipo.",
       "clearFilters": "Borrar filtros",
       "noFilterMatches": "Ningún espacio de trabajo coincide con los filtros",
       "reopen": "Vuelve a abrir para actualizar",
@@ -11103,7 +11094,8 @@
       "requiredDetail": "En la misma red puedes seguir conectándote directamente.",
       "dailyLimitLabel": "Se agotó el tráfico de Relay de hoy",
       "dailyLimitDetail": "Relay vuelve mañana. En la misma red puedes seguir conectándote directamente.",
-      "pairedLimit": "Este equipo alcanzó su límite de teléfonos. Quita uno que no uses e inténtalo de nuevo."
+      "pairedLimit": "Este equipo alcanzó su límite de teléfonos. Quita uno que no uses e inténtalo de nuevo.",
+      "requiredShort": "Relay no disponible"
     },
     "download": {
       "openDownloadPage": "Abrir la página de descarga"
@@ -11157,7 +11149,10 @@
       "rejected": "Este teléfono no superó la comprobación de app oficial. Informa del problema.",
       "rejectedDetail": "Incluye el registro de conexión en tu informe.",
       "requiredLabel": "Actualiza APIMes para usar Relay",
-      "requiredDetail": "Relay solo acepta la última app oficial. Actualiza la app; en la misma red puedes seguir conectándote directamente."
+      "updateDetail": "En la misma red aún puedes conectarte directamente.",
+      "temporaryShort": "Verificación de la app sin terminar",
+      "offlineShort": "Sin acceso a la verificación de la app",
+      "rejectedShort": "Verificación de la app fallida"
     },
     "webShell": {
       "loadingLatest": "Cargando la última versión de APIMes"

@@ -84,6 +84,10 @@ export function createBridgeNotifyForwarder(args: {
       return
     }
     if (message.name === 'foreground') {
+      // A page sends this reason only when the person taps Reconnect or pulls to refresh.
+      if (message.reason === 'app-resume' && options.onReconnect?.()) {
+        return
+      }
       if (message.reason === undefined) {
         client.notifyForeground()
       } else {

@@ -4,7 +4,7 @@ import {
   MOBILE_RELAY_CLOSE_CODE,
   MOBILE_RELAY_PHONE_CLOSE_REASON
 } from '../../../../src/shared/remote-runtime/relay/mobile-relay-close-codes'
-import { classifyConnection, isPairingGone } from '../connection/connection-health'
+import { classifyConnection } from '../connection/connection-health'
 import { LogicalClientConnectionPath } from '../connection/logical-client-connection-path'
 import { BridgeConnectionSnapshotSchema } from '../../mobile-web-shell/bridge/protocol/bridge-connection-snapshot'
 import { logRelayDialFailure } from '../../diagnostics/connection/mobile-relay-diagnostic-log'
@@ -68,25 +68,6 @@ describe('APIMes Studio subscription verdicts on the phone', () => {
     const path = new LogicalClientConnectionPath(() => false)
     path.setRelayHostReachability('daily-limit')
     expect(path.holdsSteadyVerdict()).toBe(true)
-  })
-
-  it('offers a computer paired by code a way to renew its Relay access, and one opened by sign-in a new request', () => {
-    const refused = {
-      state: 'reconnecting' as const,
-      reconnectAttempts: 1,
-      lastConnectedAt: 1,
-      hostName: 'Studio',
-      relayHostReachability: 'credential-refused' as const
-    }
-    const byCode = classifyConnection(refused, t)
-    expect(byCode).toMatchObject({
-      label: expect.stringMatching(/relayAccessRefused/),
-      detail: expect.stringMatching(/relayAccessRefreshDetail/)
-    })
-    expect(isPairingGone(byCode)).toBe(false)
-    const bySignIn = classifyConnection({ ...refused, openedBySignIn: true }, t)
-    expect(JSON.stringify(bySignIn)).not.toMatch(/relayAccess|rePair/)
-    expect(isPairingGone(bySignIn)).toBe(true)
   })
 
   it('requires a plan refusal before interpreting a cached trial as ended', () => {
