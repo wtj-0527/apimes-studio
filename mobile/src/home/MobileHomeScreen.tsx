@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Alert, BackHandler, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -49,9 +49,8 @@ import { HomeComputerChromeProvider } from './scope/HomeComputerChrome'
 import { useHomeComputerChromeValue } from './scope/use-home-computer-chrome-value'
 import { useHomeNewAutomation } from './use-home-new-automation'
 import { useAccountComputers, useComputerOpening } from '../account/screens/AccountComputers'
-import { isPairingRefused, isPairingRefusedForGood } from '../account/computers/pairing-refused'
-import { hasRefused } from '../account/computers/open-listed-computer'
-import { repairComputer, takeComputerToAsk } from '../account/computers/repair-computer'
+import { isPairingRefused } from '../account/computers/pairing-refused'
+import { takeComputerToAsk } from '../account/computers/repair-computer'
 import { useRpcClientContext } from '../transport/connection/client-context'
 import { MobileHomeTabBar, HomeTabBarUnderKeyboard, HomeTabPane } from './tabs/MobileHomeTabBar'
 
@@ -120,10 +119,8 @@ export function MobileHomeScreen() {
   const sessionsTab = useHomeSessionsSegment(useCallback(() => selectTab('agents'), [selectTab]))
   const connections = useRpcClientContext()
   const { open: openComputer, repair, sheet: openingSheet } = useComputerOpening()
-  const awaitingAnswer = useRef<AbortController | null>(null)
   useFocusEffect(
     useCallback(() => {
-      awaitingAnswer.current?.abort()
       const computer = takeComputerToAsk()
       if (computer) {
         repair(computer)
@@ -160,14 +157,6 @@ export function MobileHomeScreen() {
         repair(host)
       } else {
         router.push(`/h/${host.id}`)
-        // Tapped before the computer answered: its refusal, if it comes, asks it without another tap.
-        const waiting = new AbortController()
-        awaitingAnswer.current = waiting
-        void hasRefused(connections, host.id, waiting.signal).then(() => {
-          if (!waiting.signal.aborted && isPairingRefusedForGood(connections, host.id)) {
-            repairComputer(router, connections, host.id)
-          }
-        })
       }
     },
     [connections, repair, router, setHostCatalog, t]

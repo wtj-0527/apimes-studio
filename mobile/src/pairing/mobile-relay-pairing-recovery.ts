@@ -4,7 +4,7 @@ import type {
   PairingGetEndpointsResult
 } from '../../../src/shared/remote-runtime/relay/mobile-relay-credential-contract'
 import type { PairingRelay } from '../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
-import { loadHosts, savePairedHost } from '../host-catalog/host-store'
+import { isHostPairedByCode, loadHosts, savePairedHost } from '../host-catalog/host-store'
 import {
   promotePairingJournalCredential,
   readMobileRelayCredentialBundle,
@@ -95,6 +95,17 @@ async function runRecovery(
   }
   if (!journal) {
     return 'none'
+  }
+  if (journal.metadata.host.openedBy) {
+    try {
+      // Its person may have signed out or scanned again since, so the entry stays theirs; a tap asks anew.
+      if (await isHostPairedByCode(journal.metadata.host.id)) {
+        await dependencies.clearJournal(journal.metadata.journalId)
+        return 'abandoned'
+      }
+    } catch {
+      return 'deferred'
+    }
   }
   const bundle = await dependencies.readCredentialBundle(journal.metadata.host.id).catch(() => null)
   const hosts = await dependencies.loadHosts().catch(() => [])
@@ -281,10 +292,17 @@ async function writeCommitted(
   if (journal.metadata.authorizationMode !== installed.authorizationMode) {
     await dependencies.updateJournal(journal.metadata.journalId, () => reconciledJournal.metadata)
   }
-  await dependencies.writeCredentialBundle(
-    promotePairingJournalCredential({ journal: reconciledJournal, installed })
-  )
-  await dependencies.savePairedHost(relayHost(reconciledJournal, relay))
+  const { openedBy, id } = journal.metadata.host
+  // Asked again, as a scan may have saved the entry while this one connected.
+  if (!openedBy || !(await isHostPairedByCode(id))) {
+    await dependencies.writeCredentialBundle(
+      promotePairingJournalCredential({ journal: reconciledJournal, installed })
+    )
+    await dependencies.savePairedHost(
+      relayHost(reconciledJournal, relay),
+      openedBy ? { keepPairedByCode: true } : undefined
+    )
+  }
   await dependencies.clearJournal(journal.metadata.journalId)
 }
 

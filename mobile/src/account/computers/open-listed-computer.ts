@@ -19,8 +19,8 @@ export type HostConnections = Pick<
 >
 
 /** Connects to a computer opened before, and waits until it takes or refuses this phone. */
-export async function hasRefused(
-  connections: Omit<HostConnections, 'refreshHostClient'>,
+async function hasRefused(
+  connections: HostConnections,
   hostId: string,
   signal: AbortSignal
 ): Promise<boolean> {
