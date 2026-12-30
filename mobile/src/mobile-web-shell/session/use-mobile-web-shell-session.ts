@@ -107,6 +107,7 @@ export function useMobileWebShellSession(args: {
   // Abort abandoned downloads to release their four host read slots.
   const downloadsRef = useRef<Set<AbortController>>(new Set())
   const [deadline] = useState(() => createShellPageDeadline(runtime.setForegroundTimer))
+  const [lateRetry] = useState(() => createShellPageDeadline(runtime.setForegroundTimer))
   const hostIdRef = useRef(hostId)
   // The flow's manifest reply, so its download reads windows without asking for the manifest again.
   const manifestRef = useRef<FlowManifest | null>(null)
@@ -121,7 +122,8 @@ export function useMobileWebShellSession(args: {
     downloadsRef.current.forEach((controller) => controller.abort())
     downloadsRef.current.clear()
     deadline.cancel()
-  }, [deadline])
+    lateRetry.cancel()
+  }, [deadline, lateRetry])
 
   const releaseHold = useCallback((): void => {
     holdRef.current?.release()
@@ -199,12 +201,13 @@ export function useMobileWebShellSession(args: {
           startedAt: startedAtRef.current,
           downloads: downloadsRef.current,
           deadline,
+          lateRetry,
           manifest: manifestRef,
           send: (event) => dispatch(epoch, event)
         })
       }
     },
-    [client, deadline, dispatch, hostId, hostKey, runtime, updateCheck]
+    [client, deadline, dispatch, hostId, hostKey, lateRetry, runtime, updateCheck]
   )
   // Install the runner after commit, before dispatching effects, so discarded renders cannot execute work.
   useEffect(() => {

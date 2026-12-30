@@ -26,7 +26,9 @@ import firaCodeLatinExtUrl from '../../../assets/fonts/FiraCode-LatinExt.woff2'
 import geistMonoLatinUrl from '../../../assets/fonts/GeistMono-Latin.woff2'
 import geistMonoLatinExtUrl from '../../../assets/fonts/GeistMono-LatinExt.woff2'
 import { terminalBundledFontCss, terminalNerdFontCss } from '../fonts/terminal-font-face-css.mjs'
+import { onLateAssetArrival } from '../../late-assets/late-asset-arrival'
 import { createTerminalDocument } from './create-terminal-document'
+import { TERMINAL_FONT_PROBE } from './host-bridge/message-bridge'
 import { pageTextZoom, unzoomTerminalText, unzoomedTerminalTextStyle } from './terminal-text-unzoom'
 import type { TerminalWebViewCommand } from '../webview/terminal-webview-messages'
 import { errorMessage } from '../../../../src/shared/errors/error-message'
@@ -54,8 +56,35 @@ function ensureDocumentStyle() {
   const prefix = `.${HOST_CLASS}`
   const engine = scopeStyleToHost(XTERM_ENGINE_CSS, prefix)
   const elements = scopeStyleToHost(TERMINAL_DOCUMENT_ELEMENT_STYLE, prefix)
-  style.textContent = `${terminalNerdFontCss(terminalNerdFontUrl)}\n${TERMINAL_SYMBOLS_FONT_CSS}\n${bundledFontCss()}\n${engine}\n${elements}\n${hostFrameStyle(prefix)}\n${unzoomedTerminalTextStyle(prefix)}`
+  style.textContent = `${TERMINAL_SYMBOLS_FONT_CSS}\n${bundledFontCss()}\n${engine}\n${elements}\n${hostFrameStyle(prefix)}\n${unzoomedTerminalTextStyle(prefix)}`
   document.head.appendChild(style)
+  installNerdFont()
+}
+
+const NERD_FONT_STYLE_ID = 'orca-terminal-nerd-font-style'
+let nerdFontInstalls = 0
+
+// A face that failed stays failed, so a retry needs a fresh rule; its own element leaves every other face alone.
+function installNerdFont() {
+  document.getElementById(NERD_FONT_STYLE_ID)?.remove()
+  const style = document.createElement('style')
+  style.id = NERD_FONT_STYLE_ID
+  nerdFontInstalls += 1
+  // Chromium shares one parsed sheet, failed face included, between style elements with the same text.
+  style.textContent = `${terminalNerdFontCss(terminalNerdFontUrl)}\n/* ${nerdFontInstalls} */`
+  document.head.appendChild(style)
+}
+
+// The icon font is a late file: terminals start on fallback glyphs and repaint once it lands.
+function onNerdFontArrival(arrived: () => void): () => void {
+  return onLateAssetArrival(
+    terminalNerdFontUrl,
+    () => {
+      installNerdFont()
+      return document.fonts.load(...TERMINAL_FONT_PROBE)
+    },
+    arrived
+  )
 }
 
 // Browsers fetch a face only once text uses it, so the unpicked fonts cost nothing.
@@ -217,6 +246,8 @@ function startPageDocument(
     installHostTransport: () => () => {},
 
     hasEngine: () => true,
+
+    onSymbolFontArrival: onNerdFontArrival,
 
     handsSwipesToPage: true,
 

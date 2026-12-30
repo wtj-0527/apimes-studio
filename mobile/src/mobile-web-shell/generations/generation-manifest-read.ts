@@ -1,6 +1,6 @@
 import {
   MobileWebBundleManifestReadSchema,
-  shellDownloadedAssets,
+  pageOpeningAssets,
   type MobileWebBundleAssetRead,
   type MobileWebBundleManifestRead
 } from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
@@ -38,8 +38,8 @@ export async function readWaitingStage(
   if (manifest?.buildId !== buildId) {
     return null
   }
-  // Deletes are not atomic, so a kill mid-delete can leave the manifest without its assets; only every byte counts as whole.
-  const assets = shellDownloadedAssets(manifest)
+  // Deletes are not atomic, so a kill mid-delete can leave the manifest without its assets; only every file the page opens with counts as whole.
+  const assets = pageOpeningAssets(manifest)
   const whole = (await assetsOnDisk(fs, directory, assets)).length === assets.length
   return whole ? { hostKey, buildId, directory, manifest } : null
 }

@@ -107,6 +107,10 @@ export type MobileWebShellSessionEffect =
   | { readonly kind: 'download' }
   // Download behind a running page; it commits at a later open-cache once no page reads the old build.
   | { readonly kind: 'stage-update' }
+  // Fetch the shown build's late files, behind its painted page.
+  | { readonly kind: 'fetch-late-assets'; readonly buildId: string }
+  // Ask about the shown build again after this much foreground time.
+  | { readonly kind: 'await-late-retry'; readonly delayMs: number }
   | {
       readonly kind: 'open-generation'
       readonly directory: string
@@ -177,6 +181,10 @@ export type MobileWebShellSessionEvent =
   | { readonly type: 'retry-pressed' }
   // The loaded document's build does not support this route's parameters (e.g. a relayed group room on an older desktop bundle).
   | { readonly type: 'route-unsupported' }
+  // A late fetch ended with files still missing.
+  | { readonly type: 'late-assets-cut'; readonly flow: number }
+  // Late files are missing and nothing is fetching them: ask the host about the shown build.
+  | { readonly type: 'late-assets-due'; readonly flow: number }
   | { readonly type: 'document-started' }
   | { readonly type: 'document-loaded' }
   // Ready proves page code ran, not that a tree painted.
@@ -230,6 +238,10 @@ export type MobileWebShellSession = {
   readonly verdicted: boolean
   // A resume asked for a newer build while the host was not answering; the next open verdict asks.
   readonly resumeCheckDue?: boolean
+  // A check or late fetch failed; the next reconnection asks once more.
+  readonly reconnectCheckDue?: boolean
+  // Timed retries already spent on them; an app resume grants them again.
+  readonly lateRetries?: number
   // Try again after an open failure asks the host before reopening cache, so a fixed build replaces the failing one.
   readonly manifestFirst: boolean
   // The build whose painted page already faulted; a repeat may be a damaged lazy chunk, allowing one fresh redownload if unverified.

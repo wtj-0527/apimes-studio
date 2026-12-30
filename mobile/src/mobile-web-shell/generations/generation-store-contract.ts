@@ -1,4 +1,7 @@
-import type { MobileWebBundleManifestRead } from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
+import type {
+  MobileWebBundleAssetRead,
+  MobileWebBundleManifestRead
+} from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
 import type {
   MobileWebBundleFetchResult,
   MobileWebBundleReusableAssets
@@ -44,6 +47,17 @@ export type GenerationStore = {
   holdGeneration: ReturnType<typeof createDeferredCommits>['hold']
   // A release once this page may fetch the build for a deferred commit, after any page already fetching it; null when it already waits.
   claimUpdate(hostKey: string, buildId: string): Promise<(() => void) | null>
+  // A release once this page may fetch the active build's late files, after any page already fetching them.
+  claimLateAssets(hostKey: string, buildId: string): Promise<() => void>
+  // Late files the host's active build still lacks; none once another build is active.
+  missingLateAssets(hostKey: string, buildId: string): Promise<readonly MobileWebBundleAssetRead[]>
+  // Puts one verified late file in the active build under a page that may be reading it; dropped once another build is active.
+  addLateAsset(
+    hostKey: string,
+    buildId: string,
+    asset: MobileWebBundleAssetRead,
+    bytes: Uint8Array
+  ): Promise<void>
   abortStagedGeneration(staged: StagedGeneration): Promise<void>
   deleteHostCache(hostKey: string): Promise<void>
   // Best-effort Troubleshoot evidence; must never reject.

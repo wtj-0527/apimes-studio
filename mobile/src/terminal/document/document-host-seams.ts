@@ -49,6 +49,8 @@ export type TerminalDocumentHostSeams = {
   paintDocumentBackground: (background: string) => void
   installHostTransport: (receive: (frame: TerminalDocumentHostFrame) => void) => () => void
   hasEngine: () => boolean
+  // Calls back once a symbol font that failed to load is usable, until the returned function is called; null where it ships inside the document.
+  onSymbolFontArrival: ((arrived: () => void) => () => void) | null
   // Seed scale before ready; only shown documents build engines, respecting the browser’s limited WebGL contexts.
   start: () => TerminalDocumentStart
   viewportRect: () => TerminalDocumentViewportRect

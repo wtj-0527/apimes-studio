@@ -144,7 +144,7 @@ async function pluginFromEsbuild(options, modules, aboveRoutes, lazyRouteModule)
           const source = await readFile(path)
           const hash = createHash('sha256').update(source).digest('hex').slice(0, 16)
           const fileName = `${hash}${extname(path)}`
-          this.emitFile({ type: 'asset', fileName, source })
+          this.emitFile({ type: 'asset', fileName, originalFileName: path, source })
           // esbuild's file loader is CommonJS: `require('./a.png')` is the URL itself.
           return {
             code: `module.exports = ${JSON.stringify(`${options.publicPath}/${fileName}`)}`,
@@ -233,7 +233,9 @@ function esbuildResult(options, output, modules) {
       bytes: contents.length,
       imports: [],
       exports: [],
-      inputs: {}
+      inputs: Object.fromEntries(
+        asset.originalFileNames.map((id) => [inputKey(id), { bytesInOutput: contents.length }])
+      )
     }
   }
   for (const chunk of output.filter(({ type }) => type === 'chunk')) {
