@@ -1,7 +1,7 @@
-import type { RuntimeRpcResponse } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import { sharedHostKey } from '../../../../shared/remote-runtime/pairing/shared-host-keys'
-import { RuntimeRpcCallQueuePool } from '../../../../shared/remote-runtime/rpc/runtime-rpc-call-queue'
-import { isLargeListRuntimeMethod } from '../../../../shared/remote-runtime/rpc/runtime-rpc-read-lanes'
+import type { RuntimeRpcResponse } from '#shared/remote-runtime/rpc/runtime-rpc-envelope'
+import { sharedHostKey } from '#shared/remote-runtime/pairing/shared-host-keys'
+import { RuntimeRpcCallQueuePool } from '#shared/remote-runtime/rpc/runtime-rpc-call-queue'
+import { isLargeListRuntimeMethod } from '#shared/remote-runtime/rpc/runtime-rpc-read-lanes'
 import { sharedHostFirstRoute } from '../../../bots/shared-with-me/shared-host-routes'
 
 // One long list at a time for each shared agent's host, so the rest of its link stays free.

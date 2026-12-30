@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import type { RuntimeRpcResponse } from '../../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
-import {
-  NO_SHARED_HOSTS,
-  setSharedHosts
-} from '../../../../shared/remote-runtime/pairing/shared-host-keys'
+import type { RuntimeRpcResponse } from '#shared/remote-runtime/rpc/runtime-rpc-envelope'
+import { NO_SHARED_HOSTS, setSharedHosts } from '#shared/remote-runtime/pairing/shared-host-keys'
 import { setP2pDiagnosticsPortLoader } from '../../../apimes/p2p/p2p-diagnostics-port'
 import { sharedHostDirect } from '../../../bots/shared-with-me/shared-host-routes'
 import { enqueueRuntimeCall } from './runtime-environment-call-queue'

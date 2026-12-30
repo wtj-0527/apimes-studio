@@ -4,8 +4,8 @@ import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import { retrySharedBotHostNow } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
-import type { SharedBotRetryAnswer } from '../../../../../shared/bots/shared-with-me/shared-bot-hosts'
-import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import type { SharedBotRetryAnswer } from '#shared/bots/shared-with-me/shared-bot-hosts'
+import type { ExecutionHostId } from '#shared/execution-host/execution-host'
 import { botHostDownNotice } from '../sidebar/rows/BotRowActivityLine'
 
 /** Null: nothing to say here (it connected, or its invite row explains). */
