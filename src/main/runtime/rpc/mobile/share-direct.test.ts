@@ -21,6 +21,7 @@ import { PAIRING_METHODS } from '../methods/pairing/pairing'
 import { directChannels } from '../testing/direct-channels.test-fixtures'
 import { startShareHostBehindCappedCell } from '../testing/share-host-behind-capped-cell.test-fixtures'
 import { teammateDesktop } from '../testing/teammate-desktop.test-fixtures'
+import { refillingAllowance, takeBoth } from './refilling-allowance'
 
 withTeamSharingOn()
 
@@ -123,12 +124,12 @@ async function setUp(bots = ['bot', 'other'], places?: DirectPlaces) {
               app.onRoute!(next)
             },
             onDialed: () => app.onDialed!(),
-            onTests: (link, supported) => {
-              tests = supported ? link : undefined
-              const receive = app.onTests!(link, supported)
+            onTests: (link) => {
+              tests = link
+              const receive = app.onTests!(link)
               return (answer) => {
                 answers.push(answer)
-                receive?.(answer)
+                receive(answer)
               }
             }
           }
@@ -513,6 +514,29 @@ it('bounds everything one test can make the owner send, and what it says when it
   expect(await askTests(t, [{ id: '\u0001'.repeat(64) }])).toEqual([])
 })
 
+it('refuses a test whose size is not a plain yes or no, so none is counted as smaller than it is', async () => {
+  await restSpeedTests()
+  const t = await setUp()
+  await t.open()
+  await until(() => t.tests() !== undefined)
+  const odd = [1, 'true', {}, [], 0, null].map((large) => ({ id: 'odd', large }))
+  expect(await askTests(t, odd)).toEqual([])
+  expect(await askTests(t, [{ id: 'odd', large: false }])).toEqual(['odd:x'])
+})
+
+it('takes none of a teammate’s own tests while everyone’s are used up', async () => {
+  await restSpeedTests()
+  const both = refillingAllowance(2, 60_000)
+  const own = refillingAllowance(1, 600_000)
+  expect([takeBoth(own, 'bob', both), takeBoth(own, 'cid', both)]).toEqual([true, true])
+  expect(takeBoth(own, 'ann', both)).toBe(false)
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(takeBoth(own, 'ann', both)).toBe(true)
+  // Nor any of everyone's once their own are used up.
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect([takeBoth(own, 'ann', both), takeBoth(own, 'dan', both)]).toEqual([false, true])
+})
+
 it('bounds what a test reads on its own channel', async () => {
   await restSpeedTests()
   const t = await setUp()
@@ -613,7 +637,7 @@ it('frees the one place when a test runs too long, and when direct routes are wi
   expect(await next()).toBe(true)
 })
 
-it('says the other computer needs an update only once its host surely takes no speed tests', async () => {
+it('never says the other computer needs an update only because it has not said it takes speed tests', async () => {
   const control = SharePath.prototype.control
   vi.spyOn(SharePath.prototype, 'control').mockImplementation(function (this: SharePath, message) {
     return message.t === 'tests' ? true : control.call(this, message)
@@ -626,7 +650,7 @@ it('says the other computer needs an update only once its host surely takes no s
   expect(await test()).toBe('busy')
   await opened.ask('google.status', { tag: 'x' })
   await vi.advanceTimersByTimeAsync(6_000)
-  expect(await test()).toBe('upgrade')
+  expect(await test()).toBe('busy')
   opened.channel!.close()
   expect(await test()).toBe('failed')
 })

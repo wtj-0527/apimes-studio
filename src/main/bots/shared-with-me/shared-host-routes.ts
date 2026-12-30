@@ -19,8 +19,8 @@ import {
 const places = new DirectPlaces(4)
 const routes = new Map<string, DesktopRoute>()
 const listeners = new Set<(environmentId: string) => void>()
-// Every link to a shared agent's host, by share; one whose host takes no speed tests has no probe, and
-// one that hasn't told yet is busy.
+// Every link to a shared agent's host, by share; busy until its host says it takes speed tests. A slow
+// host and one too old to say so look the same.
 const measured = new Map<string, MeasuredLink>()
 desktopLinks.sharedHost = (shareId) => measured.get(shareId)
 
@@ -97,23 +97,19 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
     },
     onRelayWait: () => waitForRelay(environmentId),
     onLeft: (reason, heldMs) => traceShareDirectLeft(share, reason, heldMs),
-    onTests: ({ signal, send }, supported) => {
+    onTests: ({ signal, send }) => {
       const probe = probeClient(send, (negotiate, ends) => dialShare(negotiate, ends, () => {}), {
         relayLength: SHARE_FILLER_LENGTH,
         counted: true
       })
-      const link = {
-        live: () => !signal.aborted,
-        signal,
-        probe: supported ? probe.run : undefined
-      }
+      const link = { live: () => !signal.aborted, signal, probe: probe.run }
       measured.set(share, link)
       signal.addEventListener('abort', () => {
         if (measured.get(share) === link) {
           measured.delete(share)
         }
       })
-      return supported ? probe.receive : undefined
+      return probe.receive
     },
     onDialed: () => {
       untold = {

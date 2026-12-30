@@ -50,9 +50,8 @@ export type ShareDirect = {
   onLeft?: (reason: string, heldMs: number) => void
   /** Whether the host lets this device go direct now; told on every change. */
   onOffered?: (offered: boolean) => void
-  /** Whether the host takes speed tests while `link` lasts, once that is known; what this returns is
-   *  given its answers. */
-  onTests?: (link: ShareTestLink, supported: boolean) => ((answer: string) => void) | undefined
+  /** The host takes speed tests while `link` lasts; what this returns is given its answers. */
+  onTests?: (link: ShareTestLink) => (answer: string) => void
 }
 
 export type ShareTestLink = {
@@ -83,8 +82,6 @@ const USED_MS = 60_000
 const IDLE_MS = 10 * 60_000
 // A speed test never adds to a relay link that is already behind.
 const TEST_BACKLOG = 65_536
-// A host that takes tests says so right after sign-in, ahead of nearly all else.
-const TESTS_KNOWN_MS = 5_000
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -108,7 +105,6 @@ export class SharePathClient {
   private offers = 0
   private usedAt = -Infinity
   private tested?: (answer: string) => void
-  private untested?: ReturnType<typeof setTimeout>
   private answer?: { n: number; settle: (sdp: string | null) => void }
   private check?: { id: string; settle: () => void }
   private retry?: ReturnType<typeof setTimeout>
@@ -161,9 +157,6 @@ export class SharePathClient {
   }
 
   receive(text: string): boolean {
-    if (this.options.direct.onTests) {
-      this.untested ??= setTimeout(() => this.tests(false), TESTS_KNOWN_MS)
-    }
     const wasQuiet = !this.share.relayHeard
     const taken = this.share.receive(text)
     if (wasQuiet) {
@@ -197,7 +190,6 @@ export class SharePathClient {
     clearTimeout(this.retry)
     clearTimeout(this.fallback)
     clearTimeout(this.idle)
-    clearTimeout(this.untested)
     this.stopFollowing?.()
     this.leftDirect('link_closed')
     this.options.direct.places?.leave(this.placeFreed)
@@ -238,21 +230,16 @@ export class SharePathClient {
     } else if (message.t === 'answer' && message.n === this.answer?.n) {
       this.answer.settle(message.sdp)
     } else if (message.t === 'tests') {
-      clearTimeout(this.untested)
-      this.tests(true)
+      this.tested ??= this.options.direct.onTests?.({
+        signal: this.lifetime.signal,
+        send: (request, last) => this.sendTest(request, last)
+      })
     } else if (message.t === 'test') {
       this.tested?.(message.v)
     } else if (message.t === 'moved') {
       // The host may have moved on a route that died before this end saw it.
       this.returnToRelay()
     }
-  }
-
-  private tests(supported: boolean) {
-    this.tested ??= this.options.direct.onTests?.(
-      { signal: this.lifetime.signal, send: (request, last) => this.sendTest(request, last) },
-      supported
-    )
   }
 
   private sendTest(v: string, last = false) {

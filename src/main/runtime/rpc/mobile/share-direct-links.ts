@@ -160,7 +160,7 @@ class ShareLink {
       (this.key ?? key) !== key ||
       typeof sdp !== 'string' ||
       sdp.length > 65_536 ||
-      !takeOffer(deviceId)
+      !takeOffer.take(deviceId)
     ) {
       return null
     }

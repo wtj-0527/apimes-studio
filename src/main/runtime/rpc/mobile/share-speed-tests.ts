@@ -1,20 +1,31 @@
 // A teammate's speed tests of this computer: filler only, a few at a time, on the link they signed in on
 // or a channel of its own. Nothing here reads or starts anything of the owner's.
 import { randomBytes } from 'node:crypto'
+import { z } from 'zod'
+import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { PROBE_CHUNK_BYTES, PROBE_LIMITS } from '../../../apimes/desktop-remote/probe-transfer'
-import { serveProbe, type ProbeRequest } from '../../../apimes/desktop-remote/speed-probe'
+import { serveProbe } from '../../../apimes/desktop-remote/speed-probe'
 import { loadP2pDiagnosticsPort } from '../../../apimes/p2p/p2p-diagnostics-port'
-import { refillingAllowance } from './refilling-allowance'
+import { refillingAllowance, takeBoth } from './refilling-allowance'
 
 const RUN_MS = 25_000
 const PINGS = 16
 const ANSWER_CHARS = 65_536
 const BACKLOG_BYTES = 512 * 1024
 const REFILL_MS = 10 * 60_000
-const takeRun = refillingAllowance(6, REFILL_MS)
+const runs = refillingAllowance(6, REFILL_MS)
+const refusals = refillingAllowance(20, 5_000)
 // For every teammate together, so more of them can't add up to more.
-const takeAnyRun = refillingAllowance(24, REFILL_MS)
-const takeRefusal = refillingAllowance(20, 5_000)
+const allRuns = refillingAllowance(24, REFILL_MS)
+const allRefusals = refillingAllowance(80, 1_250)
+const requestSchema = lazyZodSchema(() =>
+  z.object({
+    id: z.string().regex(/^[\w-]{1,64}$/),
+    offer: z.string().optional(),
+    large: z.boolean().default(false),
+    stop: z.boolean().optional()
+  })
+)
 let filler: string | undefined
 
 type Run = {
@@ -45,11 +56,11 @@ export class ShareSpeedTests {
   ) {}
 
   take(value: string): void {
-    const request: ProbeRequest = JSON.parse(value)
-    const { id, offer, large, stop } = request
-    if (typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id)) {
+    const request = requestSchema.safeParse(JSON.parse(value))
+    if (!request.success) {
       return
     }
+    const { id, offer, large, stop } = request.data
     if (!this.link.allowed()) {
       return this.end()
     }
@@ -61,7 +72,7 @@ export class ShareSpeedTests {
       return
     }
     const run = this.run?.id === id ? this.run : this.start(id)
-    if (!run || !this.within(run, offer !== undefined, large === true)) {
+    if (!run || !this.within(run, offer !== undefined, large)) {
       return this.refuse(id)
     }
     run.serve({ id, offer, large }, (answer) => {
@@ -86,14 +97,14 @@ export class ShareSpeedTests {
   private refuse(id: string): void {
     this.end()
     this.over = id
-    if (takeRefusal(this.link.accountId)) {
+    if (takeBoth(refusals, this.link.accountId, allRefusals)) {
       this.link.reply(`${id}:busy`)
     }
   }
 
   private start(id: string): Run | undefined {
     this.end()
-    if (running || !takeRun(this.link.accountId) || !takeAnyRun('')) {
+    if (running || !takeBoth(runs, this.link.accountId, allRuns)) {
       return undefined
     }
     filler ??= randomBytes(PROBE_CHUNK_BYTES).toString('base64')
