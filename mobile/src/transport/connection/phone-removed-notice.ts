@@ -1,9 +1,10 @@
 import { PHONE_REMOVED_NOTICE } from '../../../../src/shared/phone-pass-contract'
-import { createListenerSet } from '../../../../src/shared/collections/listener-set'
 import type { RpcResponse } from '../rpc/rpc-wire-types'
 
-type Listeners = ReturnType<typeof createListenerSet>
-const byHost = new Map<string, Listeners>()
+/** What a computer itself said, through the encrypted channel. */
+type PhoneVerdict = 'removed' | 'refused'
+type Listener = (verdict: PhoneVerdict) => void
+const byHost = new Map<string, Set<Listener>>()
 
 /** Whether a computer says, right before it cuts this phone off, that it was removed there. */
 export const isPhoneRemovedNotice = (response: RpcResponse): boolean =>
@@ -11,13 +12,20 @@ export const isPhoneRemovedNotice = (response: RpcResponse): boolean =>
   response.id === PHONE_REMOVED_NOTICE.id &&
   response.error.code === PHONE_REMOVED_NOTICE.error.code
 
-/** Heard on any of a computer's connections, once that one is closed. */
-export function notePhoneRemoved(hostId: string | undefined): void {
-  byHost.get(hostId ?? '')?.notify()
+function note(hostId: string | undefined, verdict: PhoneVerdict): void {
+  for (const listener of byHost.get(hostId ?? '') ?? []) {
+    listener(verdict)
+  }
 }
 
-export function onPhoneRemoved(hostId: string, listener: () => void): () => void {
-  const listeners = byHost.get(hostId) ?? createListenerSet()
-  byHost.set(hostId, listeners)
-  return listeners.subscribe(listener)
+/** Heard on any of a computer's connections, once that one is closed. */
+export const notePhoneRemoved = (hostId: string | undefined): void => note(hostId, 'removed')
+
+/** A computer kept refusing this phone's credentials. */
+export const notePhoneRefused = (hostId: string | undefined): void => note(hostId, 'refused')
+
+export function onPhoneVerdict(hostId: string, listener: Listener): () => void {
+  const listeners = byHost.get(hostId) ?? new Set<Listener>()
+  byHost.set(hostId, listeners.add(listener))
+  return () => void listeners.delete(listener)
 }

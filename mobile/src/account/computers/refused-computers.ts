@@ -1,13 +1,14 @@
 import type { RpcClientContextValue } from '../../transport/connection/rpc-client-context-contract'
 import { isPairingRefused, type RefusalEvidence } from './pairing-refused'
 
-// Relay can refuse a good credential for a moment, and that clears within about a minute.
+// Relay can refuse a good credential for a moment, and that clears within about a minute; only a
+// refusal it gives after that counts.
 const RELAY_REFUSAL_MS = 90_000
 // The account's list may have to be had first.
 const TRY_AGAIN_MS = 60_000
 
 type Connections = RefusalEvidence &
-  Pick<RpcClientContextValue, 'subscribeAllHosts'> & {
+  Pick<RpcClientContextValue, 'subscribeAllHosts' | 'getRelayRefusedAt'> & {
     getAllClients: () => readonly { hostId: string }[]
   }
 
@@ -29,11 +30,17 @@ export function followRefusedComputers({
   const triedAt = new Map<string, number>()
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  const isRefused = (hostId: string) => isPairingRefused(connections, hostId)
-  const isByComputer = (hostId: string) =>
-    connections.getState(hostId) === 'auth-failed' || connections.isPairingRejected(hostId)
+  // `auth-failed` alone is only shown.
+  const isRefused = (hostId: string) =>
+    isPairingRefused(connections, hostId) && (isByComputer(hostId) || isByRelay(hostId))
+  const isByComputer = (hostId: string) => connections.isPairingRejected(hostId)
+  const isByRelay = (hostId: string) =>
+    connections.getRelayHostReachability(hostId) === 'credential-refused'
   const dueAt = (hostId: string, since: number): number => {
-    const due = isByComputer(hostId) ? since : Math.max(since, resumedAt() ?? 0) + RELAY_REFUSAL_MS
+    const settledAt = Math.max(since, resumedAt() ?? 0) + RELAY_REFUSAL_MS
+    const refusedAt = connections.getRelayRefusedAt?.(hostId) ?? -Infinity
+    // Not due until Relay refuses it afresh, which is a change that checks again.
+    const due = isByComputer(hostId) ? since : refusedAt >= settledAt ? refusedAt : Infinity
     return Math.max(due, (triedAt.get(hostId) ?? -Infinity) + TRY_AGAIN_MS)
   }
 

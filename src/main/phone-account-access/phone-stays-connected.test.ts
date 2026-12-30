@@ -1,6 +1,14 @@
 // A phone that a computer opened by sign-in, over real encrypted connections and real signatures: how
 // long it stays connected, beside one paired by QR code. Orca Cloud is a stand-in.
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as realDelay } from 'node:timers/promises'
@@ -481,6 +489,28 @@ describe('a phone opened by sign-in, once connected', () => {
     await vi.advanceTimersByTimeAsync(1)
     await io(() => answers.length > 0)
     expect(await (await connect(codeOf('open-2'))).renew(pass())).toEqual({ v: 1, state: 'ok' })
+  })
+
+  it('says when a removal is not saved, and saves it before the app quits', async () => {
+    const path = join(root, 'apimes-studio-account-phones.json')
+    const asked = { accountId: 'ada', sessionId: 'rtf_phone', phoneKey: b64(phone.publicKey) }
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const store = new AccountPhonesStore(root)
+    await store.approve(asked)
+    allowed = store
+    access = accessWith(signedInPhones(store))
+    runtime.parts.bots.phoneAccess = access
+    await openPhone()
+    await io(() => existsSync(path))
+    renameSync(path, `${path}.kept`)
+    mkdirSync(path)
+    expect(await server.revokeMobileDevice(rowOfPhone()!)).toEqual({ revoked: true, unsaved: true })
+    rmSync(path, { recursive: true })
+    renameSync(`${path}.kept`, path)
+    await access.phones.finalSave()
+    const reread = new AccountPhonesStore(root)
+    await reread.load()
+    expect(reread.isApproved(asked)).toBe(false)
   })
 
   it('stays marked as opened by sign-in when it moves to its own key, and when its record is damaged', async () => {

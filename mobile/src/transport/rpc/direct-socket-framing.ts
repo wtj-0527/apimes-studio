@@ -22,7 +22,8 @@ export type DirectSocketFramingEvents = {
   onAuthenticated: () => void
   onText: (plaintext: string) => void
   onBinary: (plaintext: Uint8Array) => void
-  onAuthRejected: (error?: PairedE2EEAuthenticationError) => void
+  /** `sealed`: the refusal came through the encrypted channel, so the computer itself said it. */
+  onAuthRejected: (sealed: boolean, error?: PairedE2EEAuthenticationError) => void
   onProtocolError: (error: Error) => void
 }
 
@@ -83,9 +84,9 @@ function createV2Framing(args: Parameters<typeof createDirectSocketFraming>[0]) 
     // Pre-ready errors (re-keyed host, legacy ready) count against auth retries; post-ready decrypt/framing errors reconnect.
     onError: (error) => {
       if (error instanceof PairedE2EEAuthenticationError) {
-        events.onAuthRejected(error)
+        events.onAuthRejected(true, error)
       } else if (!readyAccepted) {
-        events.onAuthRejected()
+        events.onAuthRejected(false)
       } else {
         events.onProtocolError(error)
       }
@@ -172,7 +173,7 @@ function createLegacyFraming(args: Parameters<typeof createDirectSocketFraming>[
       (reply.type === 'e2ee_error' || reply.errorCode === 'unauthorized')
     ) {
       console.log('[net] e2ee auth FAILED', { msgType: reply.type, code: reply.errorCode })
-      events.onAuthRejected()
+      events.onAuthRejected(true)
     }
   }
 

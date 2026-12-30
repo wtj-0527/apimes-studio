@@ -52,7 +52,8 @@ export function classifyHomeHostConnection(
   },
   inputs: HomeHostConnectionInputs,
   t: Translate,
-  nowMs?: number
+  nowMs?: number,
+  omitAdvice = false
 ): { state: ConnectionState; verdict: ConnectionVerdict } {
   const state = resolveHomeHostConnectionState(
     host.id,
@@ -72,7 +73,8 @@ export function classifyHomeHostConnection(
       relayTrialEndsAt: host.relayTrialEndsAt,
       hostName: host.name,
       openedBySignIn: host.openedBy !== undefined,
-      nowMs
+      nowMs,
+      omitAdvice
     },
     t
   )
@@ -154,7 +156,7 @@ export function homeUnreachableHostIds(
   t: Translate
 ): string[] {
   return hosts.flatMap((host) => {
-    const { state, verdict } = classifyHomeHostConnection(host, inputs, t, nowMs)
+    const { state, verdict } = classifyHomeHostConnection(host, inputs, t, nowMs, true)
     return state !== 'connected' && !isConnectionDialing(verdict) ? [host.id] : []
   })
 }

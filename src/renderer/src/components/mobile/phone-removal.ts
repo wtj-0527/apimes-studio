@@ -52,7 +52,20 @@ export function useConfirmPhoneRemoval(): (
   )
 }
 
-export function toastPhoneRemoved(): void {
+/** `unsaved`: a restart would not know of it yet. */
+export function toastPhoneRemoved(unsaved?: true): void {
+  if (unsaved) {
+    toast.warning(
+      translate('auto.components.mobile.phoneRemoval.unsaved', 'Phone removal isn’t saved yet'),
+      {
+        description: translate(
+          'auto.components.mobile.phoneRemoval.unsavedDescription',
+          'The phone is disconnected, but saving this failed. APIMes Studio keeps trying. If you quit before it is saved, the phone could reconnect without being allowed again.'
+        )
+      }
+    )
+    return
+  }
   toast.success(translate('auto.components.mobile.phoneRemoval.removed', 'Phone removed'))
 }
 

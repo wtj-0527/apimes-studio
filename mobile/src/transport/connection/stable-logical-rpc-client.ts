@@ -260,6 +260,8 @@ export function createStableLogicalRpcClient(
     setRelayHostReachability: (reachability) =>
       connectionPath.setRelayHostReachability(reachability),
     getRelayHostReachability: () => connectionPath.getRelayHostReachability(),
+    noteRelayRefusal: () => connectionPath.noteRelayRefusal(),
+    getRelayRefusedAt: () => connectionPath.getRelayRefusedAt(),
     onConnectionPathChange(listener) {
       const off = connectionPath.subscribe(listener)
       const offPeer = onPeerNetwork(logical, listener)

@@ -10,6 +10,8 @@ import { lazyZodSchema } from '../../shared/schema/lazy-zod-schema'
 const FILENAME = 'apimes-studio-account-phones.json'
 // Of each, the newest.
 const MAX_KEPT = 500
+const RETRY_FIRST_MS = 2_000
+const RETRY_LAST_MS = 60_000
 
 const Saved = lazyZodSchema(() =>
   z.object({
@@ -33,6 +35,10 @@ export class AccountPhonesStore {
   // Taken back here, so a file that is read later doesn't allow them again.
   private readonly takenBack = new Set<string>()
   private unsaved = false
+  // Whom the file still allows, as last read or written; null while it can't be read.
+  private approvedOnDisk: readonly string[] | null = null
+  private retryTimer: ReturnType<typeof setTimeout> | undefined
+  private retryMs = RETRY_FIRST_MS
   private isLoaded = false
   // A file that could not be read is read again, and never written over.
   private unreadable = false
@@ -48,6 +54,7 @@ export class AccountPhonesStore {
         ({ announced, emailed, approved }) => {
           this.unreadable = false
           this.isLoaded = true
+          this.approvedOnDisk = approved.map(({ sessionId }) => sessionId)
           this.approved.unshift(
             ...approved.filter(({ sessionId }) => !this.takenBack.has(sessionId))
           )
@@ -63,6 +70,7 @@ export class AccountPhonesStore {
             this.loaded = null
           } else {
             this.isLoaded = true
+            this.approvedOnDisk = []
           }
         }
       )
@@ -123,6 +131,30 @@ export class AccountPhonesStore {
     return this.unsaved ? this.save() : this.writes
   }
 
+  /** Whether a restart still knows this phone was removed; tries the disk once more before it says no. */
+  async keptRemoval(sessionId: string): Promise<boolean> {
+    const isKept = () => this.approvedOnDisk?.includes(sessionId) === false
+    await this.writes
+    if (!isKept()) {
+      await this.retrySave()
+    }
+    return isKept()
+  }
+
+  /** Before the app quits: what is still unsaved goes once more, and nothing tries after it. */
+  async finalSave(): Promise<void> {
+    await this.writes
+    await this.retrySave()
+    clearTimeout(this.retryTimer)
+  }
+
+  private retryLater(): void {
+    clearTimeout(this.retryTimer)
+    this.retryTimer = setTimeout(() => void this.retrySave(), this.retryMs)
+    this.retryTimer.unref()
+    this.retryMs = Math.min(this.retryMs * 2, RETRY_LAST_MS)
+  }
+
   private save(): Promise<void> {
     this.unsaved = true
     this.writes = this.writes
@@ -132,16 +164,23 @@ export class AccountPhonesStore {
           throw new Error('the saved phones could not be read')
         }
         this.unsaved = false
+        const { approved } = this
         // `removed` stays in the file for versions that can't read one without it.
         await writeSecureFileAsync(
           this.path,
-          JSON.stringify({ removed: [], approved: this.approved, ...this.told }),
-          { durable: 'compatible' }
+          JSON.stringify({ removed: [], approved, ...this.told }),
+          {
+            durable: 'compatible',
+            onPublished: () => (this.approvedOnDisk = approved.map(({ sessionId }) => sessionId))
+          }
         )
+        clearTimeout(this.retryTimer)
+        this.retryMs = RETRY_FIRST_MS
       })
       .catch((error: unknown) => {
         this.unsaved = true
         console.warn('[phone-access] could not save the phones', error)
+        this.retryLater()
       })
     return this.writes
   }

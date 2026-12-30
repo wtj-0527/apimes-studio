@@ -18095,6 +18095,8 @@
           "remove": "移除",
           "pairedDescription": "重新配对之前，它无法连接。",
           "removed": "手机已移除",
+          "unsaved": "移除手机还没有保存成功",
+          "unsavedDescription": "手机已断开，但这次移除没能保存。APIMes Studio 会继续重试；如果在保存成功前退出，手机可能不用重新确认就能连回来。",
           "notRemoved": "无法移除手机"
         }
       },

@@ -19254,6 +19254,8 @@
           "remove": "移除",
           "pairedDescription": "重新配對之前，它無法連線。",
           "removed": "手機已移除",
+          "unsaved": "移除手機還沒有儲存成功",
+          "unsavedDescription": "手機已中斷連線，但這次移除未能儲存。APIMes Studio 會繼續重試；如果在儲存成功前結束程式，手機可能不用重新確認就能連回來。",
           "notRemoved": "無法移除手機"
         }
       },

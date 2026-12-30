@@ -68,16 +68,22 @@ export class SignedInPhones {
     }
   }
 
-  /** Takes a phone off this computer only: cut off at once, and confirmed here afresh if it asks again. */
-  remove({ sessionId }: AccountPhone): Promise<void> {
-    const saved = this.deps.store.forgetApprovedSessions([sessionId])
+  /** Takes a phone off this computer only: cut off at once, and confirmed here afresh if it asks again.
+   *  Resolves to whether that outlives a restart yet; if not, saving it is tried until it does. */
+  remove({ sessionId }: AccountPhone): Promise<boolean> {
+    const { store } = this.deps
+    void store.forgetApprovedSessions([sessionId])
     this.deps.endPhones([sessionId])
-    return saved
+    return store.keptRemoval(sessionId)
   }
 
   /** Writes again what an earlier write could not. */
   retrySave(): void {
     void this.deps.store.retrySave()
+  }
+
+  finalSave(): Promise<void> {
+    return this.deps.store.finalSave()
   }
 
   /** Whether to show a notice of this phone: once per sign-in, though it may open this computer again. */

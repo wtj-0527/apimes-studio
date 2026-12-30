@@ -19213,6 +19213,8 @@
           "remove": "Entfernen",
           "pairedDescription": "Es kann sich erst wieder verbinden, wenn du es erneut koppelst.",
           "removed": "Smartphone entfernt",
+          "unsaved": "Entfernen des Smartphones noch nicht gespeichert",
+          "unsavedDescription": "Das Smartphone ist getrennt, aber das Speichern ist fehlgeschlagen. APIMes Studio versucht es weiter. Wenn du die App vorher beendest, könnte sich das Smartphone ohne erneute Erlaubnis wieder verbinden.",
           "notRemoved": "Smartphone konnte nicht entfernt werden"
         }
       },

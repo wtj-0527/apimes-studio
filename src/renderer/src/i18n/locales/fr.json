@@ -19020,6 +19020,8 @@
           "remove": "Retirer",
           "pairedDescription": "Il ne pourra pas se connecter tant que vous ne l’aurez pas appairé à nouveau.",
           "removed": "Téléphone retiré",
+          "unsaved": "Le retrait du téléphone n’est pas encore enregistré",
+          "unsavedDescription": "Le téléphone est déconnecté, mais l’enregistrement a échoué. APIMes Studio continue d’essayer. Si vous quittez avant l’enregistrement, le téléphone pourrait se reconnecter sans nouvelle autorisation.",
           "notRemoved": "Impossible de retirer le téléphone"
         }
       },

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { RelayHostReachability } from '../../transport/relay/relay-host-reachability'
 import { followRefusedComputers } from './refused-computers'
 
@@ -9,11 +10,20 @@ afterEach(() => void vi.useRealTimers())
 
 function follow() {
   const host: {
+    state: ConnectionState
     relay: RelayHostReachability
+    refusedAt: number | null
     rejected: boolean
     shown: boolean
     resumedAt: number | null
-  } = { relay: 'connecting', rejected: false, shown: false, resumedAt: null }
+  } = {
+    state: 'reconnecting',
+    relay: 'connecting',
+    refusedAt: null,
+    rejected: false,
+    shown: false,
+    resumedAt: null
+  }
   let changed = () => {}
   const forgotten: string[] = []
   const following = followRefusedComputers({
@@ -23,9 +33,10 @@ function follow() {
         changed = listener
         return () => {}
       },
-      getState: () => 'reconnecting',
+      getState: () => host.state,
       isPairingRejected: () => host.rejected,
-      getRelayHostReachability: () => host.relay
+      getRelayHostReachability: () => host.relay,
+      getRelayRefusedAt: () => host.refusedAt
     },
     forget: async (hostId, isRefused) => void (isRefused() && forgotten.push(hostId)),
     isInUse: () => host.shown,
@@ -35,7 +46,8 @@ function follow() {
     Object.assign(host, next)
     changed()
   }
-  return { set, forgotten, ...following }
+  const refuse = () => set({ relay: 'credential-refused', refusedAt: Date.now() })
+  return { set, refuse, forgotten, ...following }
 }
 
 it.each([
@@ -51,18 +63,31 @@ it.each([
   expect(forgotten).toEqual([])
 })
 
-it('forgets a computer Relay keeps refusing, not one it refused for a moment', () => {
-  const { set, forgotten } = follow()
-  set({ relay: 'credential-refused' })
+it('forgets a computer only once Relay refuses it again after 90 s', () => {
+  const { set, refuse, forgotten } = follow()
+  refuse()
   vi.advanceTimersByTime(60_000)
   set({ relay: 'connecting' })
-  set({ relay: 'credential-refused' })
+  refuse()
   vi.advanceTimersByTime(60_000)
+  refuse()
+  // From here on only network errors: the old refusals prove nothing more.
+  vi.advanceTimersByTime(60 * 60_000)
+  expect(forgotten).toEqual([])
   set({ resumedAt: Date.now() })
   vi.advanceTimersByTime(60_000)
+  refuse()
   expect(forgotten).toEqual([])
   vi.advanceTimersByTime(60_000)
+  refuse()
   expect(forgotten).toEqual(['studio'])
+})
+
+it('keeps the pairing on a refusal that the computer did not confirm', () => {
+  const { set, forgotten } = follow()
+  set({ state: 'auth-failed' })
+  vi.advanceTimersByTime(24 * 60 * 60_000)
+  expect(forgotten).toEqual([])
 })
 
 it('forgets one that refused the phone itself at once, but not while its page is open', () => {

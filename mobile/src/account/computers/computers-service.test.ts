@@ -98,6 +98,28 @@ it('waits on after the network dropped or the service failed for a moment', asyn
   expect(service.asked).toBe(1)
 })
 
+it.each(['confirm_timeout', 'expired'])(
+  'asks the computer anew at the next tap when an earlier request ended undecided: %s',
+  async (reason) => {
+    const { tap, tapAndLeave } = phone()
+    await tapAndLeave()
+    service.wait = (requestId) =>
+      requestId === 'request-1'
+        ? Response.json({ v: 1, state: 'refused', reason })
+        : allowed(requestId)
+    expect(await tap()).toMatchObject({ publicKeyB64: PUBLIC_KEY })
+    expect(service.asked).toBe(2)
+  }
+)
+
+it('says that an earlier request was declined, and asks nobody again', async () => {
+  const { tap, tapAndLeave } = phone()
+  await tapAndLeave()
+  service.wait = () => Response.json({ v: 1, state: 'refused', reason: 'confirm_declined' })
+  expect(await tap()).toBe('declined')
+  expect(service.asked).toBe(1)
+})
+
 it('asks afresh once the request was declined or is gone', async () => {
   const { tap, tapAndLeave } = phone()
   service.wait = () => Response.json({ v: 1, state: 'refused', reason: 'confirm_declined' })

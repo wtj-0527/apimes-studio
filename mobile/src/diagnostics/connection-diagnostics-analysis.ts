@@ -5,7 +5,11 @@ import type {
   MobileConnectionDiagnosticPath
 } from './connection/connection-log-types'
 import type { ConnectionState } from '../transport/connection/connection-state'
-import { refusedCredentialNextStep, relayDialFailure } from './connection-diagnostics-relay-dial'
+import {
+  refusedCredentialNextStep,
+  relayDialFailure,
+  type RefusedHost
+} from './connection-diagnostics-relay-dial'
 
 export type ConnectionDiagnosis = {
   likelyCause: string
@@ -21,8 +25,7 @@ function makeDiagnosis(
   return { likelyCause, nextStep, reportability }
 }
 
-type DiagnoseConnectionArgs = {
-  endpoint: string
+type DiagnoseConnectionArgs = RefusedHost & {
   state: ConnectionState
   activePath?: MobileConnectionDiagnosticPath
   pendingPath?: MobileConnectionDiagnosticPath | null
@@ -73,7 +76,7 @@ function diagnoseFailure(
   if (/relay director resolve failed \(401\)/i.test(evidence)) {
     return makeDiagnosis(
       t('diagnostics.analysis.relayResumeRejected', 'Relay rejected the saved resume credential.'),
-      refusedCredentialNextStep(t)
+      refusedCredentialNextStep(args, t)
     )
   }
 
@@ -95,7 +98,7 @@ function diagnoseFailure(
   }
 
   // After the director branches: a director error also arrives as a relay dial failure.
-  const relayDial = relayDialFailure(failure, t)
+  const relayDial = relayDialFailure(failure, args, t)
   if (relayDial) {
     return relayDial
   }

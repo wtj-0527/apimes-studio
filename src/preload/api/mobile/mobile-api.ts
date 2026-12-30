@@ -95,6 +95,8 @@ export type MobileApi = {
   revokeDevice: (args: { deviceId: string }) => Promise<{
     revoked: boolean
     alreadyRevoked?: boolean
+    /** Cut off, but not saved yet. */
+    unsaved?: true
   }>
   listRuntimeAccessGrants: () => Promise<{ grants: RuntimeAccessGrant[] }>
   revokeRuntimeAccess: (args: {

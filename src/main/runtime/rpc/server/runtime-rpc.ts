@@ -206,7 +206,7 @@ export class OrcaRuntimeRpcServer implements BotShareDevices {
     this.parts.mobileOffers.discardPending(deviceId)
   }
 
-  revokeMobileDevice(deviceId: string): Promise<{ revoked: boolean }> {
+  revokeMobileDevice(deviceId: string): Promise<{ revoked: boolean; unsaved?: true }> {
     return this.parts.pairedDevices.revokePhone(deviceId)
   }
 

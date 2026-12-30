@@ -20998,6 +20998,8 @@
           "remove": "Remover",
           "pairedDescription": "Ele não poderá se conectar até que você o pareie novamente.",
           "removed": "Celular removido",
+          "unsaved": "A remoção do celular ainda não foi salva",
+          "unsavedDescription": "O celular foi desconectado, mas não foi possível salvar a remoção. O APIMes Studio continuará tentando. Se você sair antes de salvar, o celular poderá se reconectar sem uma nova permissão.",
           "notRemoved": "Não foi possível remover o celular"
         }
       },

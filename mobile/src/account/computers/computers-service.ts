@@ -154,11 +154,10 @@ async function askOnce(
       })
       return end((code && decodePairingUrl(code)) || 'failed')
     }
-    if (state?.state === 'refused') {
-      return end(refusal(state.reason))
-    }
-    // Switching apps or networks breaks a wait, not the request: its computer may still say yes.
-    if (waited.status === 404 && isEarlier) {
+    // Switching apps or networks breaks a wait, not the request: its computer may still say yes. One that
+    // ended with nobody deciding is asked anew by this tap.
+    const isUndecided = state?.state === 'refused' && UNDECIDED.includes(state.reason)
+    if (isEarlier && (waited.status === 404 || isUndecided)) {
       kept.ask = null
       return askOnce(
         serviceUrl,
@@ -169,6 +168,9 @@ async function askOnce(
         onAsked,
         kept
       )
+    }
+    if (state?.state === 'refused') {
+      return end(refusal(state.reason))
     }
     if (!state && !isPassing(waited)) {
       return end(withoutAnswer(waited))
@@ -196,6 +198,8 @@ async function askOnce(
 function isPassing({ status }: ServiceAnswer): boolean {
   return status === null || status === 401 || status === 429 || status >= 500
 }
+
+const UNDECIDED = ['confirm_timeout', 'expired']
 
 const REFUSALS: Partial<Record<string, OpenRefusal>> = {
   company_rule: 'company-rule',

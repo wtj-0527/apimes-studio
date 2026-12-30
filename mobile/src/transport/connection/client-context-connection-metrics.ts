@@ -52,7 +52,7 @@ export function useRelayRecoveryStatus(hostId: string | undefined): {
         pendingPath: context.getPendingPath(id),
         pairingRejected: context.isPairingRejected(id),
         relayHostReachability: context.getRelayHostReachability(id),
-        openedBySignIn: host?.openedBy !== undefined
+        openedBySignIn: context.isOpenedBySignIn?.(id) ?? host?.openedBy !== undefined
       }
     },
     {

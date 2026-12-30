@@ -102,8 +102,12 @@ export function evaluateRelayRecoveryDeferral(args: {
 
 type RelayCredentialLease = { expiresAt: number; version: number }
 
+// The relay can refuse a good credential for about a minute, so one refused earlier may be tried again.
+const REJECTED_RECHECK_MS = 90_000
+
 export class RelayCredentialEligibility {
-  private readonly rejectedVersions = new Set<number>()
+  // When each was last refused.
+  private readonly rejectedVersions = new Map<number, number>()
 
   constructor(private readonly now: () => number) {}
 
@@ -120,7 +124,12 @@ export class RelayCredentialEligibility {
   }
 
   recordRejected(version: number): void {
-    this.rejectedVersions.add(version)
+    this.rejectedVersions.set(version, this.now())
+  }
+
+  /** It connected after all. */
+  recordAccepted(version: number): void {
+    this.rejectedVersions.delete(version)
   }
 
   hasDialable(...credentials: (RelayCredentialLease | null | undefined)[]): boolean {
@@ -137,7 +146,8 @@ export class RelayCredentialEligibility {
     return Boolean(
       credential &&
       credential.expiresAt > this.now() &&
-      !this.rejectedVersions.has(credential.version)
+      this.now() - (this.rejectedVersions.get(credential.version) ?? -Infinity) >=
+        REJECTED_RECHECK_MS
     )
   }
 }

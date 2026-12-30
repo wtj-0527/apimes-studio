@@ -113,6 +113,37 @@ describe('Relay credential recovery', () => {
     }
   )
 
+  // Whoever waits for a second refusal after 90 s, before giving the pairing up, must get to hear one.
+  it('dials a refused credential again once 90 s have passed, and not sooner', async () => {
+    vi.useFakeTimers()
+    const dialedAt: number[] = []
+    const logical = new FakeLogicalClient('disconnected', 'relay')
+    const refusedAt: number[] = []
+    logical.noteRelayRefusal.mockImplementation(() => refusedAt.push(Date.now()))
+    const supervisor = new MobileEndpointSupervisor(
+      logical,
+      host.id,
+      relay,
+      dependencies({
+        openRelay: vi.fn(() => {
+          dialedAt.push(Date.now())
+          return new FakeRelaySession('disconnected', new RelayOuterError(4401, true))
+        }),
+        readBundle: vi.fn(async () => ({ ...bundle, grace: undefined, pending: undefined })),
+        directUnavailable: true
+      })
+    )
+    try {
+      await supervisor.start()
+      await vi.advanceTimersByTimeAsync(10 * 60_000)
+      expect(refusedAt.length).toBeGreaterThan(1)
+      expect(refusedAt).toEqual(dialedAt)
+      expect(dialedAt[1]! - dialedAt[0]!).toBeGreaterThanOrEqual(90_000)
+    } finally {
+      supervisor.stop()
+    }
+  })
+
   // The old cell knows neither token, and the director refuses the old one: only pending's own lookup finds the host.
   it('recovers a lost rotation on a later attempt after the host moved cells', async () => {
     let stored: MobileRelayCredentialBundle = bundle

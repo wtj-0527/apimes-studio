@@ -34,7 +34,11 @@ import {
   markHostCredentialWrite
 } from '../host-credentials/host-credential-write-revision'
 import { createUnpairedHostCredentialDeletion } from '../pairing/unpaired-host-credential-deletion'
-import { readStoredHostProfilesForMutation, toStoredHostProfile } from './host-metadata-store'
+import {
+  readStoredHostProfilesForMutation,
+  toStoredHostProfile,
+  withoutOtherSignIns
+} from './host-metadata-store'
 import {
   enqueueHostListMutation,
   hostListMutationsSettled,
@@ -57,6 +61,12 @@ export const peekHosts = (): HostProfile[] | null =>
   hostListLoads.peekSettledHostList()?.profiles ?? null
 export const loadHostCatalog = async (): Promise<HostCatalogEntry[]> =>
   (await loadHostListSnapshot()).catalog
+
+/** Every computer whose drafts and shares stay: also one the catalog leaves out until it takes this phone again. */
+export async function loadKeptHosts(): Promise<StoredHostProfile[]> {
+  await hostListMutationsSettled()
+  return withoutOtherSignIns(await readStoredHostProfilesForMutation())
+}
 
 async function loadHostListSnapshot(): Promise<hostListLoads.HostListSnapshot> {
   // Wait for full serialized mutations so loads cannot read half-written state.

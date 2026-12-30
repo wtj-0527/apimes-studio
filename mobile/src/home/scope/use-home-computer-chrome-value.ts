@@ -44,7 +44,7 @@ export function useHomeComputerChromeValue(
             hostLastConnected,
             hostStates
           }
-          const { state, verdict } = classifyHomeHostConnection(host, inputs, t)
+          const { state, verdict } = classifyHomeHostConnection(host, inputs, t, undefined, true)
           const shown = pairingCredentialVerdict(host.credentialStatus, t) ?? verdict
           return [host.id, homeHostDotState(state, shown)]
         })

@@ -96,8 +96,8 @@ export class AccountPhoneSessions<Device extends SignedInDevice = DeviceEntry> {
     }
   }
 
-  /** Remove, as a person asks for it. `saved` resolves once that was tried to be kept. */
-  remove(device: Device): { revoked: boolean; saved?: Promise<void> } {
+  /** Remove, as a person asks for it. `saved`: whether a restart still knows of it. */
+  remove(device: Device): { revoked: boolean; saved?: Promise<boolean> } {
     const { access, devices, revoke } = this.deps
     const { accountPhone, deviceId } = device
     // A damaged record names no sign-in to end.

@@ -18348,6 +18348,8 @@
           "remove": "Quitar",
           "pairedDescription": "No podrá conectarse hasta que lo emparejes de nuevo.",
           "removed": "Teléfono quitado",
+          "unsaved": "La eliminación del teléfono aún no se ha guardado",
+          "unsavedDescription": "El teléfono está desconectado, pero no se pudo guardar el cambio. APIMes Studio seguirá intentándolo. Si cierras la aplicación antes de que se guarde, el teléfono podría volver a conectarse sin que lo permitas de nuevo.",
           "notRemoved": "No se pudo quitar el teléfono"
         }
       },

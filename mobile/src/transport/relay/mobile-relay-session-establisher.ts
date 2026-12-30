@@ -122,7 +122,7 @@ export class MobileRelaySessionEstablisher {
       lastError = result.error
       this.args.onDialFailure(result.error)
       if (isExplicitCredentialRejection(result.error)) {
-        // Why: a rejected version stays invalid; retry only the later credentials. Pending is the exception: its
+        // Why: a rejected version is left alone for a while; retry only the later credentials. Pending is the exception: its
         // install may commit after this refusal, so it stays dialable on the slow credential reprobe, and only a
         // confirmed version is retired.
         if (credential.token !== pendingToken) {
@@ -279,6 +279,7 @@ export class MobileRelaySessionEstablisher {
       }
       return { ok: false, error: session.getFailure() ?? toError(error) }
     }
+    args.controller.recordAcceptedCredential(credential.version)
     args.controller.setActiveSession(session)
     if (!args.isForeground()) {
       args.controller.suspendActiveRelay(args.logical)
