@@ -90,6 +90,7 @@ export class DesktopStats extends LinkBatches<ReturnType<typeof counters>> {
           gatheringExpired = true
         },
         connected() {},
+        answered() {},
         downloadAnswered() {},
         end() {},
         bytes: (n: number) => {

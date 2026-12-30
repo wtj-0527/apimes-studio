@@ -11119,6 +11119,10 @@
       "unsupported": "Dispositivo no compatible",
       "owner": "Solo el teléfono vinculado del propietario puede hacer la prueba",
       "failed": "Error en la prueba",
+      "limitedPhone": "La red del teléfono limita el P2P, así que solo funciona el relay",
+      "limitedComputer": "La red del ordenador limita el P2P, así que solo funciona el relay",
+      "limitedBoth": "Ambas redes limitan el P2P, así que solo funciona el relay",
+      "notConnected": "Los dos lados no se conectaron",
       "note": "La conexión directa evita el relé de APIMes. La prueba usa servidores STUN públicos y unos 12 MiB de datos. No cambia la conexión."
     },
     "aboutScreen": {

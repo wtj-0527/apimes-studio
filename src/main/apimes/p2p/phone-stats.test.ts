@@ -11,6 +11,8 @@ it('records one outcome per negotiation, including a successful partial ICE gath
     attempt.connected()
     attempt.end('lost')
   }
+  // Neither end reached the other: the page reports the link lost before it ever opened.
+  stats.start('session', 'link').end('lost')
   const slow = stats.start('session', 'link')
   slow.gatherExpired()
   slow.end('timeout')
@@ -24,13 +26,13 @@ it('records one outcome per negotiation, including a successful partial ICE gath
     attempt.end('lost')
   }
   expect(stats.snapshot().p2p?.session).toMatchObject({
-    attempts: 7,
+    attempts: 8,
     connected: 2,
     dropped: 1,
     bytes: 24,
-    failed: { unsupported: 1, busy: 1, other: 1, gather_timeout: 1, connect_timeout: 1 },
+    failed: { unsupported: 1, busy: 1, other: 1, gather_timeout: 1, connect_timeout: 2 },
     connect_ms: { count: 2 },
-    by_phone: { unknown: { attempts: 7, connected: 2 } }
+    by_phone: { unknown: { attempts: 8, connected: 2 } }
   })
 })
 

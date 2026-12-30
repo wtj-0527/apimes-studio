@@ -26,6 +26,9 @@ export const connectionDiagnosticCodes = [
   'relay-hedge-aborted',
   'host-open-failed',
   'pairing-read-failed',
+  'p2p-started',
+  'p2p-connected',
+  'p2p-failed',
   // OTA web shell lifecycle; diagnostics only, never read as connection failures.
   'web-shell-flow',
   'web-shell-page',

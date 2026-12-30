@@ -1,3 +1,4 @@
+import { GATHER_SCRIPT } from './gather-script'
 import { P2P_DIAGNOSTICS_STUN_URLS } from './p2p-diagnostics-contract'
 
 // Only the verdict leaves the page. Masked addresses and unselected pairs are inconclusive.
@@ -40,6 +41,16 @@ const inspectLan = `
  pc.addEventListener('iceconnectionstatechange',()=>{if(dc.readyState==='open') inspectRoute()})
 `
 
+// What the phone's log needs to tell a silent network from one that only carries traffic one way.
+const reportChecks = `
+ async function reportChecks() {
+   try {
+     const pairs = Array.from((await pc.getStats()).values()).filter(row=>row.type==='candidate-pair')
+     emit({checks:{heard:pairs.some(p=>p.requestsReceived>0),answered:pairs.some(p=>p.responsesReceived>0)}})
+   } catch {}
+ }
+`
+
 // The WebViews handle ciphertext only. Both peers use ordered, reliable SCTP.
 export function sessionPage(
   desktop = false,
@@ -52,6 +63,8 @@ export function sessionPage(
  const dc = pc.createDataChannel('paired-v1',{negotiated:true,id:0,ordered:true})
  ${desktop ? "const stats = globalThis.observeChannel?.('session',pc); stats?.attach(dc)" : ''}
  ${lan ? inspectLan : ''}
+ ${desktop ? '' : reportChecks}
+ ${GATHER_SCRIPT}
  const pending = []
  let size = 0, wake, stopped = false, partial = '', queued = 0
  function emit(value) {
@@ -77,7 +90,7 @@ export function sessionPage(
  }
  dc.onclose = dc.onerror = stop
  pc.onconnectionstatechange = () => {
-   if(['failed','closed'${resilient ? '' : ",'disconnected'"}].includes(pc.connectionState)) stop()
+   if(['failed','closed'${resilient ? '' : ",'disconnected'"}].includes(pc.connectionState)) ${desktop ? 'stop()' : "dc.readyState==='connecting' ? reportChecks().then(stop) : stop()"}
  }
  dc.onopen = () => emit('ready')
  dc.onmessage = ({data}) => {
@@ -115,15 +128,16 @@ export function sessionPage(
    frames.push({data,offset:0})
    flush()
  }
- window.answerPeer=sdp=>pc.setRemoteDescription({type:'answer',sdp}).catch(stop)
- window.startPeer=async offer=>{
+ window.answerPeer=sdp=>{
+   ${desktop ? '' : "setTimeout(()=>{if(!stopped && dc.readyState==='connecting') reportChecks()},6000)"}
+   return pc.setRemoteDescription({type:'answer',sdp})${desktop ? '' : '.then(()=>emit({applied:true}))'}.catch(stop)
+ }
+ window.startPeer=async (offer,own)=>{
    if(offer) await pc.setRemoteDescription({type:'offer',sdp:offer})
+   const gathering = gatherAddresses(pc,5000,own)
    await pc.setLocalDescription(offer?await pc.createAnswer():await pc.createOffer())
-   if(pc.iceGatheringState!=='complete') await new Promise(resolve=>{
-     pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve()}
-     setTimeout(resolve,5000)
-   })
-   ${desktop ? "stats?.gathered(pc.iceGatheringState==='complete')" : ''}
+   const enough = await gathering
+   ${desktop ? 'stats?.gathered(enough)' : ''}
    return pc.localDescription.sdp
  }
 })()`

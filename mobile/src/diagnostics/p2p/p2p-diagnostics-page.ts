@@ -1,8 +1,11 @@
 // APIMes fork layer: the page a hidden WebView runs for the P2P diagnostic. The WebView brings the
 // platform's own WebRTC (WKWebView on iOS, Chromium on Android), so the app adds no native module.
 // RN drives it with `__p2p.handle(message)`; it answers through ReactNativeWebView.postMessage.
+import { GATHER_SCRIPT } from '../../../../src/shared/apimes/p2p/gather-script'
+
 export const P2P_DIAGNOSTICS_PAGE_HTML = String.raw`<!doctype html><html><head><meta charset="utf-8"></head><body><script>
 (() => {
+  ${GATHER_SCRIPT}
   let pc = null
   let channel = null
   const post = (message) => window.ReactNativeWebView.postMessage(JSON.stringify(message))
@@ -41,12 +44,9 @@ export const P2P_DIAGNOSTICS_PAGE_HTML = String.raw`<!doctype html><html><head><
     pc = new RTCPeerConnection({ iceServers: m.stunUrls.length ? [{ urls: m.stunUrls }] : [] })
     channel = pc.createDataChannel(m.download?'ranges':'diag', { ordered: true })
     channel.binaryType = 'arraybuffer'
+    const gathering = gatherAddresses(pc, m.gatherMs)
     await pc.setLocalDescription(await pc.createOffer())
-    await new Promise((resolve) => {
-      if (pc.iceGatheringState === 'complete') return resolve()
-      setTimeout(resolve, m.gatherMs)
-      pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') resolve() }
-    })
+    await gathering
     post({ t: 'offer', sdp: pc.localDescription.sdp })
   }
   const answer = async (m) => {

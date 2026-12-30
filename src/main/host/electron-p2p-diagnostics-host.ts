@@ -132,6 +132,7 @@ export class P2pDiagnosticsHost implements P2pDiagnosticsPort {
         this.close(deviceId, sessionId)
         return { ok: false, reason: 'failed' }
       }
+      attempt?.answered(offerSdp, answerSdp)
       if (typeof answer === 'object' && answer && 'complete' in answer) {
         attempt?.downloadAnswered(answer.complete === true)
       }
