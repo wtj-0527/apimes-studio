@@ -16,8 +16,12 @@ const {
 
 const unexpected = new Set()
 
+/** Vite names everything in these two folders `[name]-[hash].ext`; 8 random characters can spell a name. */
+const HASHED_OUTPUT =
+  /((?:^|\/)out\/(?:renderer\/assets|main\/chunks)\/[^/]+)-[\w-]{8}(\.\w+(?:\.map)?)$/
+
 function checkPath(name) {
-  const parts = name.replaceAll('\\', '/').split('/')
+  const parts = name.replaceAll('\\', '/').replace(HASHED_OUTPUT, '$1$2').split('/')
   for (const [i, part] of parts.entries()) {
     if (!/(?:^|[^a-z])orca(?:d)?(?:$|[^a-z])/i.test(part)) {
       continue
