@@ -27,9 +27,12 @@ import { useRefreshHint } from '../query/refresh-hint'
 import { pressedStyle, spacing, type } from '../theme/mobile-theme'
 import { triggerSelection } from '../platform/haptics/haptics'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import { repairComputer } from '../account/computers/repair-computer'
+import { useRpcClientContext } from '../transport/connection/client-context'
 import { useCalmConnectionState } from '../transport/connection/calm-connection-state'
 import {
   isConnectionOutage,
+  isPairingGone,
   verdictDisplayLabel,
   type ConnectionVerdict
 } from '../transport/connection/connection-health'
@@ -76,7 +79,7 @@ export function HostConnectionStatus({
     })?.asOf ?? null
   // A relay's own reason (sign in, computer off) says more than a time.
   const offlineSince =
-    outage && !connectionVerdict.detail && offlineAsOf !== null
+    outage && !connectionVerdict.relay && offlineAsOf !== null
       ? t('hostScreen.hostScreenHeader.offlineSince', 'Offline since {{time}}', {
           time: formatOfflineAsOfTime(offlineAsOf, t, uiLocale)
         })
@@ -86,15 +89,13 @@ export function HostConnectionStatus({
       ? outage && connectionVerdict.hint
         ? verdictDisplayLabel({ ...connectionVerdict, label: offlineSince }, t)
         : offlineSince
-      : connectionVerdict.kind === 'auth-failed'
-        ? t('hostScreen.hostScreenHeader.notConnected', 'Not connected')
-        : isErrorVerdict(connectionVerdict)
-          ? verdictDisplayLabel(connectionVerdict, t)
-          : presentedConnState === 'connected'
-            ? (hostDisplay.machineLine ??
-              hostDisplay.descriptorLine ??
-              t('connection.connectionHealth.connected', 'Connected'))
-            : connectionVerdict.label
+      : isErrorVerdict(connectionVerdict)
+        ? verdictDisplayLabel(connectionVerdict, t)
+        : presentedConnState === 'connected'
+          ? (hostDisplay.machineLine ??
+            hostDisplay.descriptorLine ??
+            t('connection.connectionHealth.connected', 'Connected'))
+          : connectionVerdict.label
   // Connected, the line leads with the route the phone takes to this computer.
   const route = useHostRouteStatus(client)
   const machine = hostDisplay.machineLine ?? hostDisplay.descriptorLine
@@ -106,7 +107,15 @@ export function HostConnectionStatus({
   const shownRows = controller.feed
     ? controller.sectionsResult.sections.length
     : controller.displayWorktrees.length
-  const reconnect = withReconnect && outage && shownRows > 0 ? controller.reconnect : null
+  const pairingGone = isPairingGone(connectionVerdict)
+  const connections = useRpcClientContext()
+  const router = controller.router
+  const reconnect =
+    !withReconnect || !outage || shownRows === 0
+      ? null
+      : pairingGone
+        ? () => repairComputer(router, connections, controller.hostId)
+        : controller.reconnect
   return (
     <>
       {calmed ? (
@@ -134,7 +143,9 @@ export function HostConnectionStatus({
           accessibilityRole="button"
         >
           <Text style={styles.reconnectText}>
-            {t('hostScreen.hostScreenHeader.reconnect', 'Reconnect')}
+            {pairingGone
+              ? t('components.authFailedBannerActions.repair', 'Re-pair')
+              : t('hostScreen.hostScreenHeader.reconnect', 'Reconnect')}
           </Text>
         </Pressable>
       ) : null}

@@ -46,7 +46,7 @@ export type PhoneComputers = {
     computer: ListedComputer,
     signal: AbortSignal,
     onAsked?: OnAsked,
-    /** The computer no longer takes what this sign-in opened before, so it is asked again. */
+    /** The computer no longer takes the pairing this phone has, so it is asked again. */
     again?: boolean
   ) => Promise<OpenResult>
   /** Forgets the pairing of a computer the sign-in opened that no longer takes this phone: listed by the
@@ -161,7 +161,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
   ): Promise<OpenResult> {
     const { computerId, publicKey } = computer
     const before = await known(computer)
-    if (before && !(again && before.bySignIn)) {
+    if (before && !again) {
       return opened(before)
     }
     const kept = asks.get(computerId) ?? { ask: null }
@@ -211,9 +211,9 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
             : ('failed' as const)
       )
       // Asked of the list, as one paired by code meanwhile stays that. What the computer refused before
-      // is still in it, and proves nothing.
+      // is still in it unchanged, and proves nothing.
       const now = await known(computer)
-      if (now && !(problem && before && now.bySignIn)) {
+      if (now && !(problem && before?.bySignIn === now.bySignIn)) {
         return opened(now)
       }
       return { status: signal.aborted ? 'cancelled' : (problem ?? 'failed') }

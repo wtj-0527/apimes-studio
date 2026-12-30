@@ -35,6 +35,12 @@ export async function withoutOtherSignIns<T extends Origin>(hosts: T[]): Promise
   return hosts.filter((host) => !isLeftover(host, hosts, current))
 }
 
+export async function isCurrentSignIn(openedBy: string): Promise<boolean> {
+  const { phoneAccount } = await import('../account/phone-account')
+  await phoneAccount.load()
+  return phoneAccount.signInKey() === openedBy
+}
+
 export async function readStoredHostProfilesForMutation(): Promise<StoredHostProfile[]> {
   try {
     const parsed = await loadStoredHostProfiles()

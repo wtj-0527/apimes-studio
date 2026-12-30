@@ -57,20 +57,27 @@ export async function openListedComputer(
     computers,
     connections,
     signal,
-    onAsked
+    onAsked,
+    refused = false
   }: {
     computers: Pick<PhoneComputers, 'known' | 'open'>
     connections: HostConnections
     signal: AbortSignal
     onAsked: OnAsked
+    /** It was seen to refuse this phone, so it is asked without another look. */
+    refused?: boolean
   }
 ): Promise<OpenResult> {
   const known = await computers.known(computer)
   // A computer paired by code opens even while the list says it can't be opened by sign-in.
-  if (
-    known &&
-    !(known.bySignIn && computer.online && (await hasRefused(connections, known.hostId, signal)))
-  ) {
+  const asksAgain =
+    known !== null &&
+    (refused ||
+      (computer.online &&
+        (known.bySignIn
+          ? await hasRefused(connections, known.hostId, signal)
+          : isPairingRefused(connections, known.hostId))))
+  if (known && !asksAgain) {
     return signal.aborted ? { status: 'cancelled' } : { status: 'opened', hostId: known.hostId }
   }
   if (computer.unavailable) {
@@ -85,4 +92,27 @@ export async function openListedComputer(
     connections.refreshHostClient(result.hostId)
   }
   return result
+}
+
+export type RefusedComputer = { name: string; publicKeyB64: string }
+
+/** Asks a computer that refuses this phone to pair again. `unlisted`: no sign-in here can ask it, so it
+ *  takes a scan or signing in. */
+export async function openRefusedComputer(
+  { publicKeyB64 }: RefusedComputer,
+  {
+    computers,
+    ...rest
+  }: {
+    computers: Pick<PhoneComputers, 'known' | 'open' | 'find' | 'getState'>
+    connections: HostConnections
+    signal: AbortSignal
+    onAsked: OnAsked
+  }
+): Promise<OpenResult | { status: 'unlisted' }> {
+  const computer = await computers.find(publicKeyB64)
+  if (!computer) {
+    return { status: computers.getState().list === 'unreachable' ? 'unreachable' : 'unlisted' }
+  }
+  return openListedComputer(computer, { ...rest, computers, refused: true })
 }

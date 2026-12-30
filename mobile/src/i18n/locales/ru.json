@@ -2364,9 +2364,9 @@
       "pairingInvalid": "Сопряжение недействительно",
       "pairingTemporarilyUnavailable": "Сопряжение временно недоступно",
       "worktreeAccessibilitySummary": "{{summary}}, активных: {{activeCount}}",
-      "tapToPairAgain": "Нажмите для повторного сопряжения",
       "serverTooLarge": "{{name}}: слишком много рабочих пространств для списка",
-      "retryHint": "Нажмите, чтобы повторить попытку. Если это повторяется, перезагрузите телефон."
+      "tapToPair": "Нажмите для сопряжения",
+      "tapToRetry": "Нажмите, чтобы повторить"
     },
     "hostProtocolGate": {
       "checkingCompatibility": "Проверка совместимости сервера"
@@ -2950,20 +2950,15 @@
       "connectingViaRelay": "Подключение через Relay…",
       "desktopUnreachable": "Не удаётся связаться с компьютером",
       "disconnected": "Нет подключения",
-      "hostFallback": "Сервер",
       "hostOffline": "{{host}} не в сети",
-      "hostOfflineDetail": "Убедитесь, что компьютер не спит, APIMes запущена и вы вошли в учётную запись",
       "labelWithHint": "{{label}} — {{hint}}",
-      "pairingInvalid": "Сопряжение недействительно — повторите сопряжение с компьютером",
-      "relayAccessRefreshDetail": "Подключитесь один раз в той же сети, что и {{host}}, чтобы обновить доступ к Relay. Если Relay по-прежнему отказывает, повторите сопряжение",
-      "rePairDetail": "Повторно выполните сопряжение с компьютером",
       "reconnecting": "Повторное подключение…",
-      "relayAccessRefused": "Relay отказал в доступе для {{host}}",
       "relayConnectFailed": "Не удаётся подключиться через Relay",
       "relayUnreachable": "Не удаётся связаться с Relay",
-      "signInDetail": "Войдите в APIMes на компьютере, чтобы подключиться снова",
-      "signInRequired": "Требуется вход на {{host}}",
-      "tailscaleHint": "проверьте Tailscale"
+      "tailscaleHint": "проверьте Tailscale",
+      "desktopSignedOut": "На компьютере не выполнен вход",
+      "signInOnDesktop": "Войдите в APIMes на этом компьютере",
+      "openOnDesktop": "Откройте APIMes на этом компьютере"
     },
     "connectionPathLabel": {
       "directLan": "Напрямую · LAN",
@@ -3841,7 +3836,6 @@
       "hideSidebar": "Скрыть боковую панель",
       "reconnect": "Подключиться снова",
       "offlineSince": "Последний раз в сети: {{time}}",
-      "notConnected": "Нет подключения",
       "tasks": "Задачи",
       "automations": "Автоматизации",
       "moreActions": "Дополнительные действия",
@@ -7341,12 +7335,9 @@
       "permission": "Требует внимания"
     },
     "hostWorkspaceListStates": {
-      "checkHost": "Убедитесь, что компьютер не спит и APIMes запущена",
       "empty": "Нет рабочих пространств",
       "tapPlusToStart": "Нажмите +, чтобы создать",
       "loadFailed": "Не удалось загрузить рабочие пространства с этого сервера",
-      "pairingRefused": "Сопряжение отклонено",
-      "pairAgain": "Повторите сопряжение из APIMes на компьютере.",
       "clearFilters": "Сбросить фильтры",
       "noFilterMatches": "Нет рабочих пространств, соответствующих фильтрам",
       "reopen": "Откройте заново для обновления",
@@ -11318,7 +11309,8 @@
       "requiredDetail": "В одной сети по-прежнему можно подключиться напрямую.",
       "dailyLimitLabel": "Трафик Relay на сегодня исчерпан",
       "dailyLimitDetail": "Relay снова заработает завтра. В одной сети по-прежнему можно подключиться напрямую.",
-      "pairedLimit": "Достигнут лимит телефонов для этого компьютера. Удалите неиспользуемый телефон и повторите попытку."
+      "pairedLimit": "Достигнут лимит телефонов для этого компьютера. Удалите неиспользуемый телефон и повторите попытку.",
+      "requiredShort": "Relay недоступен"
     },
     "download": {
       "openDownloadPage": "Открыть страницу скачивания"
@@ -11372,7 +11364,10 @@
       "rejected": "Проверка приложения не пройдена. Сообщите о проблеме.",
       "rejectedDetail": "Приложите к сообщению журнал соединения.",
       "requiredLabel": "Обновите APIMes, чтобы использовать Relay",
-      "requiredDetail": "Relay принимает только последнюю версию официального приложения. Обновите его. В одной сети по-прежнему можно подключиться напрямую."
+      "updateDetail": "В той же сети можно подключиться напрямую.",
+      "temporaryShort": "Проверка приложения не завершена",
+      "offlineShort": "Проверка приложения недоступна",
+      "rejectedShort": "Проверка приложения не пройдена"
     },
     "webShell": {
       "loadingLatest": "Загрузка последней версии APIMes"

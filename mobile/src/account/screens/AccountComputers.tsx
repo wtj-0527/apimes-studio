@@ -13,6 +13,7 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { usePhoneAccountOn } from '../phone-account'
 import { phoneComputers } from '../computers/phone-computers'
+import type { RefusedComputer } from '../computers/open-listed-computer'
 import { useOpenComputer, type OpeningComputer } from '../computers/use-open-computer'
 import { computerRefusalMessage } from './computer-refusal-message'
 
@@ -37,20 +38,21 @@ export function useAccountComputers(refreshMs = 10_000): readonly ListedComputer
 /** Opens one of the account's computers, with the sheet that shows how it goes. */
 export function useComputerOpening(): {
   open: (computer: ListedComputer) => void
+  repair: (computer: RefusedComputer) => void
   sheet: ReactNode
 } {
   const router = useRouter()
-  const { opening, open, close } = useOpenComputer(
-    useCallback((hostId: string) => router.push(`/h/${hostId}`), [router])
+  const scan = useCallback(() => router.push('/pair-scan'), [router])
+  const { opening, open, repair, close } = useOpenComputer(
+    useCallback((hostId: string) => router.push(`/h/${hostId}`), [router]),
+    scan
   )
   const sheet = (
     <KeyedBottomDrawer sheet={opening} sheetKey={() => 'opening'} onClose={close}>
-      {(shown) => (
-        <OpeningSheet opening={shown} onScan={() => router.push('/pair-scan')} onClose={close} />
-      )}
+      {(shown) => <OpeningSheet opening={shown} onScan={scan} onClose={close} />}
     </KeyedBottomDrawer>
   )
-  return { open, sheet }
+  return { open, repair, sheet }
 }
 
 /** A computer of the account this phone hasn't connected to: its state, then what a tap does. */

@@ -9,6 +9,7 @@ export function getHostListActionSheetActions(args: {
   host: HostProfile | null
   state: ConnectionState
   hasEverConnected: boolean
+  needsPairing: boolean
   onDismiss: () => void
   onReconnect: (hostId: string) => void
   onDisconnect: (hostId: string) => void
@@ -30,8 +31,9 @@ export function getHostListActionSheetActions(args: {
   return [
     {
       id: 'connect',
-      label:
-        args.hasEverConnected && isLive
+      label: args.needsPairing
+        ? t('components.authFailedBannerActions.repair', 'Re-pair')
+        : args.hasEverConnected && isLive
           ? t('hostScreen.hostListActionSheetActions.reconnect', 'Reconnect')
           : t('hostScreen.hostListActionSheetActions.connect', 'Connect'),
       icon: RefreshCw,

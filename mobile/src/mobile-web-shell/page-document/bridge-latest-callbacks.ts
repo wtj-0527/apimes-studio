@@ -6,6 +6,7 @@ export function latestBridgeCallbacks(args: { readonly current: MobileWebShellBr
   return {
     onNavigate: (href, replace) => args.current.onNavigate(href, replace),
     onNavigateBack: () => args.current.onNavigateBack(),
+    onReconnect: () => args.current.onReconnect(),
     onExternalLink: (url) => args.current.onExternalLink(url),
     onHaptic: (kind) => args.current.onHaptic(kind),
     serveNativeVerb: (verb, params) => args.current.serveNativeVerb(verb, params),

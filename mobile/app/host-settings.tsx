@@ -38,8 +38,8 @@ import { useMobileColors } from '../src/theme/use-mobile-color-scheme'
 import { useRpcClientContext } from '../src/transport/connection/client-context'
 import {
   classifyConnection,
-  isAskedAgain,
   isPairingGone,
+  needsPairingLabel,
   verdictDisplayLabel,
   type ConnectionVerdict
 } from '../src/transport/connection/connection-health'
@@ -76,7 +76,7 @@ function useHostStatus(host: HostCatalogEntry) {
   )
   const verdict: ConnectionVerdict =
     host.credentialStatus === 'missing'
-      ? { kind: 'auth-failed', label: t('components.hostCard.pairingInvalid', 'Pairing invalid') }
+      ? { kind: 'auth-failed', label: needsPairingLabel(t) }
       : host.credentialStatus === 'temporarily-unavailable'
         ? {
             kind: 'warning',
@@ -85,15 +85,7 @@ function useHostStatus(host: HostCatalogEntry) {
               'Pairing temporarily unavailable'
             )
           }
-        : classifyConnection(
-            {
-              ...connection,
-              endpoint: host.endpoint,
-              hostName: display.title,
-              openedBySignIn: host.openedBy !== undefined
-            },
-            t
-          )
+        : classifyConnection({ ...connection, endpoint: host.endpoint }, t)
   const label = verdictDisplayLabel(verdict, t)
   return {
     display,
@@ -180,10 +172,7 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
         />
       }
     >
-      <SettingsSection
-        first
-        footer={'detail' in verdict && !isAskedAgain(verdict) ? verdict.detail : undefined}
-      >
+      <SettingsSection first footer={'detail' in verdict ? verdict.detail : undefined}>
         <ListRow
           title={display.machineLine ?? display.descriptorLine ?? display.title}
           wrapTitle
@@ -205,11 +194,7 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
           <ListRow title={t('common.retry', 'Retry')} accent disabled={removing} onPress={retry} />
         ) : isPairingGone(verdict) ? (
           <ListRow
-            title={
-              isAskedAgain(verdict)
-                ? t('hostScreen.hostListActionSheetActions.connect', 'Connect')
-                : t('components.desktopLinkPairing.repair', 'Pair again')
-            }
+            title={t('components.desktopLinkPairing.repair', 'Pair again')}
             accent
             disabled={removing}
             onPress={() => repairComputer(router, clients, id)}

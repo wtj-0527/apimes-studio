@@ -38,7 +38,11 @@ export function MobileNativeChatInputLockStatus({
           onPress={outage.onReconnect}
           style={({ pressed }) => [styles.retryPill, pressed && styles.retryPillPressed]}
         >
-          <Text style={styles.retryPillLabel}>{t('common.offline.reconnect', 'Reconnect')}</Text>
+          <Text style={styles.retryPillLabel}>
+            {outage.needsPairing
+              ? t('components.authFailedBannerActions.repair', 'Re-pair')
+              : t('common.offline.reconnect', 'Reconnect')}
+          </Text>
         </Pressable>
       ) : null}
     </View>

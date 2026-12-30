@@ -38,7 +38,9 @@ export const MobileSessionConnectionBanner = memo(function MobileSessionConnecti
     escalatedOutage &&
     c.presentation.showConnectionRetry
       ? {
-          label: t('common.retry', 'Retry'),
+          label: c.presentation.needsPairing
+            ? t('components.authFailedBannerActions.repair', 'Re-pair')
+            : t('common.retry', 'Retry'),
           onPress: () => void c.connection.forceReconnectHost?.(c.route.hostId!)
         }
       : undefined

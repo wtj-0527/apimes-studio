@@ -2145,9 +2145,9 @@
       "pairingInvalid": "配對已失效",
       "pairingTemporarilyUnavailable": "配對暫時無法使用",
       "worktreeAccessibilitySummary": "{{summary}}，{{activeCount}} 個使用中",
-      "tapToPairAgain": "點一下重新配對",
       "serverTooLarge": "{{name}}：工作區過多，無法列出",
-      "retryHint": "點一下以重試。如果一直這樣，請重新啟動手機。"
+      "tapToPair": "點一下配對",
+      "tapToRetry": "點一下重試"
     },
     "hostProtocolGate": {
       "checkingCompatibility": "正在檢查主機相容性"
@@ -2709,20 +2709,15 @@
       "connectingViaRelay": "正在透過 Relay 連線…",
       "desktopUnreachable": "無法連上電腦",
       "disconnected": "已中斷連線",
-      "hostFallback": "主機",
       "hostOffline": "{{host}} 已離線",
-      "hostOfflineDetail": "確認電腦已喚醒、APIMes 正在執行，且你已登入",
       "labelWithHint": "{{label}} — {{hint}}",
-      "pairingInvalid": "配對已失效，請重新與電腦配對",
-      "relayAccessRefreshDetail": "請在與 {{host}} 相同的網路上連線一次以更新 Relay 存取權，或重新配對",
-      "rePairDetail": "重新與電腦配對",
       "reconnecting": "正在重新連線…",
-      "relayAccessRefused": "Relay 拒絕了對 {{host}} 的存取",
       "relayConnectFailed": "無法透過 Relay 連線",
       "relayUnreachable": "無法連上 Relay",
-      "signInDetail": "在電腦上登入 APIMes 即可重新連線",
-      "signInRequired": "請在 {{host}} 上登入",
-      "tailscaleHint": "檢查 Tailscale"
+      "tailscaleHint": "檢查 Tailscale",
+      "desktopSignedOut": "電腦未登入",
+      "signInOnDesktop": "請在電腦上登入 APIMes",
+      "openOnDesktop": "請在電腦上開啟 APIMes"
     },
     "connectionPathLabel": {
       "directLan": "直接連線 · LAN",
@@ -3568,7 +3563,6 @@
       "hideSidebar": "隱藏側邊欄",
       "reconnect": "重新連線",
       "offlineSince": "自 {{time}} 起離線",
-      "notConnected": "未連線",
       "tasks": "任務",
       "moreActions": "更多操作",
       "automations": "自動化",
@@ -6896,12 +6890,9 @@
       "working": "執行中"
     },
     "hostWorkspaceListStates": {
-      "checkHost": "確認電腦已喚醒，且 APIMes 正在執行",
       "empty": "沒有工作區",
       "tapPlusToStart": "點按 + 新增一個",
       "loadFailed": "無法載入工作區",
-      "pairingRefused": "配對遭拒絕",
-      "pairAgain": "請從電腦上的 APIMes 重新配對。",
       "clearFilters": "清除篩選",
       "noFilterMatches": "沒有符合篩選條件的工作區",
       "reopen": "重新開啟以更新",
@@ -10753,7 +10744,8 @@
   "apimes": {
     "relayPlan": {
       "trialEnding": "Relay 免費試用將於 {{date}} 結束。",
-      "trialEnded": "Relay 免費試用已結束，在同一網路下仍可直連。詳情請在電腦上查看。"
+      "trialEnded": "Relay 免費試用已結束，在同一網路下仍可直連。詳情請在電腦上查看。",
+      "requiredShort": "Relay 無法使用"
     },
     "network": {
       "saveFailed": "儲存失敗，請重試。",
@@ -10804,7 +10796,10 @@
       "rejected": "這台手機未通過官方應用程式驗證，請回報問題。",
       "rejectedDetail": "回報時請附上連線記錄。",
       "requiredLabel": "更新 APIMes 後才能使用 Relay",
-      "requiredDetail": "Relay 只接受最新的官方 App，請更新 App；在同一網路下仍可直接連線。"
+      "updateDetail": "同一網路下仍可直連。",
+      "temporaryShort": "應用程式驗證未完成",
+      "offlineShort": "連不上應用程式驗證",
+      "rejectedShort": "應用程式驗證未通過"
     },
     "webShell": {
       "loadingLatest": "正在載入最新版 APIMes"

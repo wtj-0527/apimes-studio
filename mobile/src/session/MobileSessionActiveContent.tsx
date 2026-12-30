@@ -161,6 +161,7 @@ export function MobileSessionActiveContent(props: {
     showLoadingState || showEmptyState || showOfflineState ? (
       <MobileSessionContentState
         connState={presentedConnState}
+        needsPairing={controller.presentation.needsPairing}
         hostName={hostTitle}
         lastTabs={controller.bulkClose.visibleTabs.length > 0 ? { hostId, worktreeId } : null}
         loading={showLoadingState}

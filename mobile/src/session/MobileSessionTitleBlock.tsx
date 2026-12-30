@@ -29,6 +29,7 @@ export function MobileSessionTitleBlock({
   accessibilityLabel,
   onPress,
   showConnectionRetry,
+  needsPairing,
   onRetry,
   swipe
 }: {
@@ -47,6 +48,7 @@ export function MobileSessionTitleBlock({
   /** Opens the open tab's actions; absent with no tab open. */
   onPress?: () => void
   showConnectionRetry: boolean
+  needsPairing: boolean
   onRetry: () => void
   swipe?: MobileSessionTabSwipe
 }): React.JSX.Element {
@@ -118,7 +120,11 @@ export function MobileSessionTitleBlock({
           style={({ pressed }) => [styles.subtitleRow, pressed && pressedStyle]}
           onPress={onRetry}
           accessibilityRole="button"
-          accessibilityLabel={t('session.header.reconnectToDesktop', 'Reconnect to desktop')}
+          accessibilityLabel={
+            needsPairing
+              ? t('components.authFailedBannerActions.repair', 'Re-pair')
+              : t('session.header.reconnectToDesktop', 'Reconnect to desktop')
+          }
         >
           {subtitleRow}
         </Pressable>

@@ -139,17 +139,12 @@ export function MobileHomeDesktopRow(props: {
   const statusColor = PROBLEM_VERDICTS.has(statusVerdict.kind) ? dotColor : colors.textMuted
   const worktreeSummary = worktreeSummaries(props.worktreeInfo, t)
   const display = useHostDisplay(props.host)
-  const credentialHint = credentialMissing
-    ? t('components.hostCard.tapToPairAgain', 'Tap to pair again')
-    : credentialUnavailable
-      ? t(
-          'components.hostCard.retryHint',
-          'Tap to retry. If this keeps happening, restart your phone.'
-        )
+  // On the status line itself, so a problem stays one line.
+  const tapHint = credentialUnavailable
+    ? t('components.hostCard.tapToRetry', 'Tap to retry')
+    : isPairingGone(statusVerdict)
+      ? t('components.hostCard.tapToPair', 'Tap to pair')
       : null
-  // The verdict's own second line (what to check on the desktop); credential copy wins.
-  const verdictDetail =
-    credentialHint === null && 'detail' in props.verdict ? (props.verdict.detail ?? null) : null
   // A relayed server whose rows can't be sent in one reply: its agents aren't listed, so say why.
   const tooLarge = (connected ? (props.worktreeInfo?.tooLargeHosts ?? []) : []).map((server) => ({
     key: server.hostId,
@@ -158,12 +153,7 @@ export function MobileHomeDesktopRow(props: {
     })
   }))
   // Keyed by what each line is about, so two servers sharing a label never collide.
-  const details = [
-    ...[credentialHint, verdictDetail, trial].flatMap((text) =>
-      text ? [{ key: text, text }] : []
-    ),
-    ...tooLarge
-  ]
+  const details = [...(trial ? [{ key: trial, text: trial }] : []), ...tooLarge]
   const statusLine = connected && worktreeSummary.visual ? worktreeSummary.visual : statusLabel
   const needsYou = connected ? props.needsYou : 0
   const needsYouLabel =
@@ -176,6 +166,7 @@ export function MobileHomeDesktopRow(props: {
     t('components.hostCard.openHost', 'Open {{title}}', { title: display.title }),
     display.machineLine ?? display.descriptorLine,
     statusLabel,
+    tapHint,
     connected ? mobileConnectionPathAccessibilityLabel(props.path, t) : null,
     connected ? worktreeSummary.accessibility : null,
     needsYouLabel,
@@ -233,9 +224,13 @@ export function MobileHomeDesktopRow(props: {
             </Text>
           </View>
         ) : (
-          <Text style={styles.subtitle} numberOfLines={2}>
+          <Text style={styles.subtitle} numberOfLines={1}>
             <Text style={{ color: statusColor }}>{statusLine}</Text>
-            {display.machineLine ? ` · ${display.machineLine}` : ''}
+            {tapHint
+              ? ` · ${tapHint}`
+              : !props.feed && display.machineLine
+                ? ` · ${display.machineLine}`
+                : ''}
           </Text>
         )}
         {details.map((line) => (

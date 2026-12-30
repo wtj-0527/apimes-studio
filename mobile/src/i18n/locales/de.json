@@ -2234,9 +2234,9 @@
       "pairingInvalid": "Kopplung ungültig",
       "pairingTemporarilyUnavailable": "Kopplung vorübergehend nicht verfügbar",
       "worktreeAccessibilitySummary": "{{summary}}, {{activeCount}} aktiv",
-      "tapToPairAgain": "Zum erneuten Koppeln tippen",
       "serverTooLarge": "{{name}}: zu viele Arbeitsbereiche zum Auflisten",
-      "retryHint": "Zum erneuten Versuch tippen. Wenn das weiterhin passiert, starte dein Telefon neu."
+      "tapToPair": "Zum Koppeln tippen",
+      "tapToRetry": "Zum Wiederholen tippen"
     },
     "hostProtocolGate": {
       "checkingCompatibility": "Host-Kompatibilität wird geprüft"
@@ -2798,20 +2798,15 @@
       "connectingViaRelay": "Verbindung über Relay wird hergestellt…",
       "desktopUnreachable": "Computer nicht erreichbar",
       "disconnected": "Getrennt",
-      "hostFallback": "Host",
       "hostOffline": "{{host}} ist offline",
-      "hostOfflineDetail": "Prüfen, ob der Computer wach ist, APIMes läuft und du angemeldet bist",
       "labelWithHint": "{{label}} – {{hint}}",
-      "pairingInvalid": "Kopplung ungültig – erneut mit dem Computer koppeln",
-      "relayAccessRefreshDetail": "Verbinde dich einmal im selben Netzwerk wie {{host}}, um den Relay-Zugriff zu erneuern, oder kopple erneut",
-      "rePairDetail": "Erneut mit dem Computer koppeln",
       "reconnecting": "Verbindung wird wiederhergestellt…",
-      "relayAccessRefused": "Relay hat den Zugriff für {{host}} verweigert",
       "relayConnectFailed": "Verbindung über Relay fehlgeschlagen",
       "relayUnreachable": "Relay nicht erreichbar",
-      "signInDetail": "Auf dem Computer bei APIMes anmelden, um die Verbindung wiederherzustellen",
-      "signInRequired": "Anmeldung auf {{host}} erforderlich",
-      "tailscaleHint": "Tailscale prüfen"
+      "tailscaleHint": "Tailscale prüfen",
+      "desktopSignedOut": "Computer abgemeldet",
+      "signInOnDesktop": "Auf dem Computer bei APIMes anmelden",
+      "openOnDesktop": "APIMes auf dem Computer öffnen"
     },
     "connectionPathLabel": {
       "directLan": "Direkt · LAN",
@@ -3665,7 +3660,6 @@
       "hideSidebar": "Seitenleiste ausblenden",
       "reconnect": "Erneut verbinden",
       "offlineSince": "Offline seit {{time}}",
-      "notConnected": "Nicht verbunden",
       "tasks": "Aufgaben",
       "moreActions": "Weitere Aktionen",
       "automations": "Automatisierungen",
@@ -7007,12 +7001,9 @@
       "working": "In Arbeit"
     },
     "hostWorkspaceListStates": {
-      "checkHost": "Prüfen, ob der Computer wach ist und APIMes läuft",
       "empty": "Keine Arbeitsbereiche",
       "tapPlusToStart": "Auf + tippen, um einen zu starten",
       "loadFailed": "Arbeitsbereiche konnten nicht geladen werden",
-      "pairingRefused": "Kopplung abgelehnt",
-      "pairAgain": "Über APIMes auf dem Computer erneut koppeln.",
       "clearFilters": "Filter zurücksetzen",
       "noFilterMatches": "Keine Arbeitsbereiche entsprechen den Filtern",
       "reopen": "Zum Aktualisieren erneut öffnen",
@@ -10892,7 +10883,8 @@
       "requiredDetail": "Im selben Netzwerk kannst du dich weiterhin direkt verbinden.",
       "dailyLimitLabel": "Relay-Datenvolumen für heute aufgebraucht",
       "dailyLimitDetail": "Relay ist morgen wieder verfügbar. Im selben Netzwerk kannst du dich weiterhin direkt verbinden.",
-      "pairedLimit": "Dieser Computer hat sein Smartphone-Limit erreicht. Entferne ein ungenutztes Smartphone und versuche es erneut."
+      "pairedLimit": "Dieser Computer hat sein Smartphone-Limit erreicht. Entferne ein ungenutztes Smartphone und versuche es erneut.",
+      "requiredShort": "Relay nicht verfügbar"
     },
     "download": {
       "openDownloadPage": "Download-Seite öffnen"
@@ -10946,7 +10938,10 @@
       "rejected": "App-Prüfung auf diesem Smartphone fehlgeschlagen. Bitte melden.",
       "rejectedDetail": "Füge deiner Meldung das Verbindungsprotokoll bei.",
       "requiredLabel": "APIMes aktualisieren, um Relay zu nutzen",
-      "requiredDetail": "Relay akzeptiert nur die neueste offizielle App. Aktualisiere die App. Im selben Netzwerk kannst du dich weiterhin direkt verbinden."
+      "updateDetail": "Im selben Netzwerk ist weiterhin eine direkte Verbindung möglich.",
+      "temporaryShort": "App-Prüfung nicht abgeschlossen",
+      "offlineShort": "App-Prüfung nicht erreichbar",
+      "rejectedShort": "App-Prüfung fehlgeschlagen"
     },
     "webShell": {
       "loadingLatest": "Neueste APIMes-Version wird geladen"

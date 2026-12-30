@@ -15,3 +15,17 @@ export function isPairingRefused(connections: RefusalEvidence, hostId: string): 
         connections.getRelayHostReachability(hostId) === 'credential-refused'))
   )
 }
+
+/** Leaves out a single failure over Relay, which can be a passing one that a redial clears. */
+export function isPairingRefusedForGood(
+  connections: RefusalEvidence & Pick<RpcClientContextValue, 'getActivePath'>,
+  hostId: string
+): boolean {
+  return (
+    isPairingRefused(connections, hostId) &&
+    (connections.getState(hostId) !== 'auth-failed' ||
+      connections.isPairingRejected(hostId) ||
+      connections.getRelayHostReachability(hostId) === 'credential-refused' ||
+      connections.getActivePath(hostId) !== 'relay')
+  )
+}

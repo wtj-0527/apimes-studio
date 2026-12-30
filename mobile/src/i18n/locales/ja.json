@@ -2228,9 +2228,9 @@
       "pairingInvalid": "ペアリングが無効",
       "pairingTemporarilyUnavailable": "ペアリングが一時的に利用できません",
       "worktreeAccessibilitySummary": "{{summary}}、{{activeCount}} 件がアクティブ",
-      "tapToPairAgain": "タップして再ペアリング",
       "serverTooLarge": "{{name}}: ワークスペースが多すぎて一覧表示できません",
-      "retryHint": "タップして再試行してください。繰り返す場合は、スマートフォンを再起動してください。"
+      "tapToPair": "タップしてペアリング",
+      "tapToRetry": "タップして再試行"
     },
     "hostProtocolGate": {
       "checkingCompatibility": "ホストの互換性を確認中"
@@ -2791,20 +2791,15 @@
       "connectingViaRelay": "Relay 経由で接続中…",
       "desktopUnreachable": "デスクトップに接続できません",
       "disconnected": "切断済み",
-      "hostFallback": "ホスト",
       "hostOffline": "{{host}} はオフラインです",
-      "hostOfflineDetail": "コンピュータがスリープしていないこと、APIMes が起動していること、サインイン済みであることを確認してください。",
       "labelWithHint": "{{label}}（{{hint}}）",
-      "pairingInvalid": "ペアリングが無効です。デスクトップと再度ペアリングしてください。",
-      "relayAccessRefreshDetail": "{{host}} と同じネットワークで一度接続して Relay アクセスを更新するか、再度ペアリングしてください。",
-      "rePairDetail": "デスクトップと再度ペアリングしてください。",
       "reconnecting": "再接続中…",
-      "relayAccessRefused": "{{host}} への Relay アクセスが拒否されました",
       "relayConnectFailed": "Relay 経由で接続できません",
       "relayUnreachable": "Relay に接続できません",
-      "signInDetail": "再接続するには、デスクトップで APIMes にサインインしてください。",
-      "signInRequired": "{{host}} でサインインが必要です",
-      "tailscaleHint": "Tailscale を確認"
+      "tailscaleHint": "Tailscale を確認",
+      "desktopSignedOut": "パソコンが未サインイン",
+      "signInOnDesktop": "パソコンで APIMes にサインインしてください",
+      "openOnDesktop": "パソコンで APIMes を開いてください"
     },
     "connectionPathLabel": {
       "directLan": "直接接続 · LAN",
@@ -3658,7 +3653,6 @@
       "hideSidebar": "サイドバーを非表示",
       "reconnect": "再接続",
       "offlineSince": "{{time}} からオフライン",
-      "notConnected": "未接続",
       "tasks": "タスク",
       "moreActions": "その他の操作",
       "automations": "自動化",
@@ -7000,12 +6994,9 @@
       "working": "作業中"
     },
     "hostWorkspaceListStates": {
-      "checkHost": "コンピュータがスリープしておらず、APIMes が起動していることを確認してください。",
       "empty": "ワークスペースがありません",
       "tapPlusToStart": "+ をタップして作成",
       "loadFailed": "ワークスペースを読み込めませんでした",
-      "pairingRefused": "ペアリングが拒否されました",
-      "pairAgain": "コンピュータの APIMes からもう一度ペアリングしてください。",
       "clearFilters": "フィルターをクリア",
       "noFilterMatches": "フィルターに一致するワークスペースがありません",
       "reopen": "開き直して更新",
@@ -10882,7 +10873,8 @@
       "requiredDetail": "同じネットワークでは引き続き直接接続できます。",
       "dailyLimitLabel": "今日の Relay 通信量を使い切りました",
       "dailyLimitDetail": "Relay は明日また使えます。同じネットワークでは引き続き直接接続できます。",
-      "pairedLimit": "このコンピュータに接続できるスマートフォンの上限に達しました。使っていないスマートフォンを削除して、もう一度お試しください。"
+      "pairedLimit": "このコンピュータに接続できるスマートフォンの上限に達しました。使っていないスマートフォンを削除して、もう一度お試しください。",
+      "requiredShort": "Relay を利用できません"
     },
     "download": {
       "openDownloadPage": "ダウンロードページを開く"
@@ -10936,7 +10928,10 @@
       "rejected": "このスマートフォンは公式アプリの検証に失敗しました。問題を報告してください。",
       "rejectedDetail": "報告には接続ログを添えてください。",
       "requiredLabel": "Relay を使うには APIMes を更新",
-      "requiredDetail": "Relay を使えるのは最新の公式アプリのみです。アプリを更新してください。同じネットワークでは引き続き直接接続できます。"
+      "updateDetail": "同じネットワークなら直接接続できます。",
+      "temporaryShort": "アプリの確認が未完了",
+      "offlineShort": "アプリの確認に接続できません",
+      "rejectedShort": "アプリの確認に失敗"
     },
     "webShell": {
       "loadingLatest": "最新の APIMes を読み込み中"

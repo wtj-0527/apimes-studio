@@ -34,7 +34,6 @@ export function useRelayRecoveryStatus(hostId: string | undefined): {
   pairingRejected: boolean
   relayTrialEndsAt?: number | null
   relayHostReachability: RelayHostReachability
-  openedBySignIn: boolean
 } {
   const descriptor = useHostDescriptor(hostId)
   return useHostMetric(
@@ -51,16 +50,14 @@ export function useRelayRecoveryStatus(hostId: string | undefined): {
               : host?.relayTrialEndsAt,
         pendingPath: context.getPendingPath(id),
         pairingRejected: context.isPairingRejected(id),
-        relayHostReachability: context.getRelayHostReachability(id),
-        openedBySignIn: context.isOpenedBySignIn?.(id) ?? host?.openedBy !== undefined
+        relayHostReachability: context.getRelayHostReachability(id)
       }
     },
     {
       pendingPath: null,
       pairingRejected: false,
       relayHostReachability: 'connecting' as const,
-      relayTrialEndsAt: undefined,
-      openedBySignIn: false
+      relayTrialEndsAt: undefined
     }
   )
 }

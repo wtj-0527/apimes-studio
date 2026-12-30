@@ -154,14 +154,14 @@ it('reports a check that keeps failing for a minute, and starts over on foregrou
   expect(home.seen).not.toContain('auth-failed')
   await vi.advanceTimersByTimeAsync(5_000)
   expect(home.read()).toBe('auth-failed')
-  expect(home.labels).toContain('App verification couldn’t finish. Try again shortly.')
+  expect(home.labels).toContain('App check didn’t finish')
   check.foreground()
   expect(home.read()).toBe('connecting')
 })
 
 it.each([
   [426, 'Update APIMes to use Relay'],
-  [403, 'This phone failed the official app check. Please report the issue.']
+  [403, 'App check failed']
 ])('reports a %i refusal at once', async (status, label) => {
   appCheck(() => Response.json({ error: 'refused' }, { status }))
   const home = await startHome()

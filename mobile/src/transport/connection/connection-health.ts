@@ -25,42 +25,28 @@ export function isUndialableLinkLocal(endpoint: string | null | undefined): bool
   return /\/\/(169\.254\.|\[(fe[89ab]|::ffff:(169\.254\.|a9fe:)))/i.test(endpoint ?? '')
 }
 
-export function relayHostCopy(
-  t: Translate
-): Record<
-  Exclude<RelayHostReachability, 'connecting'>,
-  { kind: 'warning' | 'unreachable'; label: (host: string) => string; detail: string }
+export function relayHostCopy(t: Translate): Record<
+  Exclude<RelayHostReachability, 'connecting' | 'credential-refused'>,
+  {
+    kind: 'warning' | 'unreachable'
+    label: (host: string) => string
+    /** What a status line says instead: a few words, without the computer's name. */
+    short?: string
+    detail: string
+  }
 > {
   return {
     'signed-out': {
       kind: 'unreachable',
-      label: (host) =>
-        t('connection.connectionHealth.signInRequired', 'Sign-in required on {{host}}', {
-          host
-        }),
-      detail: t(
-        'connection.connectionHealth.signInDetail',
-        'Sign in to APIMes on your desktop to reconnect'
-      )
+      label: () => t('connection.connectionHealth.desktopSignedOut', 'Computer signed out'),
+      detail: t('connection.connectionHealth.signInOnDesktop', 'Sign in to APIMes on that computer')
     },
     'host-offline': {
       kind: 'unreachable',
       label: (host) =>
         t('connection.connectionHealth.hostOffline', '{{host}} is offline', { host }),
-      detail: t(
-        'connection.connectionHealth.hostOfflineDetail',
-        "Check it's awake, APIMes is running, and you're signed in"
-      )
-    },
-    // Relay refuses missing, expired and revoked credentials alike; one direct connection refreshes the first two.
-    'credential-refused': {
-      kind: 'unreachable',
-      label: (host) =>
-        t('connection.connectionHealth.relayAccessRefused', 'Relay refused access for {{host}}', {
-          host
-        }),
-      // Placeholder: refusedCredentialDetail fills in the host-specific advice for this verdict only.
-      detail: ''
+      short: t('bots.list.offline', 'Offline'),
+      detail: t('connection.connectionHealth.openOnDesktop', 'Open APIMes on that computer')
     },
     // APIMes fork layer: APIMes subscription refusals. No build (iOS, Google Play or the sideloaded
     // APK) says anything about the account, a subscription or where to buy it (王总 12-10).
@@ -68,6 +54,7 @@ export function relayHostCopy(
       kind: 'unreachable',
       label: (host) =>
         t('apimes.relayPlan.requiredLabel', 'Relay isn’t available for {{host}}', { host }),
+      short: t('apimes.relayPlan.requiredShort', 'Relay unavailable'),
       detail: t(
         'apimes.relayPlan.requiredDetail',
         'On the same network you can still connect directly.'
@@ -86,8 +73,8 @@ export function relayHostCopy(
       kind: 'unreachable',
       label: () => t('apimes.appAttestation.requiredLabel', 'Update APIMes to use Relay'),
       detail: t(
-        'apimes.appAttestation.requiredDetail',
-        'Relay accepts only the latest official app. Update the app; on the same network you can still connect directly.'
+        'apimes.appAttestation.updateDetail',
+        'On the same network you can still connect directly.'
       )
     },
     'app-check-temporary': {
@@ -97,6 +84,7 @@ export function relayHostCopy(
           'apimes.appAttestation.temporary',
           'App verification couldn’t finish. Try again shortly.'
         ),
+      short: t('apimes.appAttestation.temporaryShort', 'App check didn’t finish'),
       detail: t(
         'apimes.appAttestation.temporaryDetail',
         'If this keeps happening, report the issue with the connection log.'
@@ -109,6 +97,7 @@ export function relayHostCopy(
           'apimes.appAttestation.offline',
           'Couldn’t reach the app verification server. Try again.'
         ),
+      short: t('apimes.appAttestation.offlineShort', 'Can’t reach the app check'),
       detail: t(
         'apimes.appAttestation.offlineDetail',
         'Check your internet connection and try again.'
@@ -121,6 +110,7 @@ export function relayHostCopy(
           'apimes.appAttestation.rejected',
           'This phone failed the official app check. Please report the issue.'
         ),
+      short: t('apimes.appAttestation.rejectedShort', 'App check failed'),
       detail: t(
         'apimes.appAttestation.rejectedDetail',
         'Include the connection log in your report.'
@@ -135,19 +125,8 @@ export function relayHostCopy(
   }
 }
 
-// Only a refused verdict pays for the endpoint check and the interpolated advice.
-function refusedCredentialDetail(
-  host: string,
-  endpoint: string | null | undefined,
-  t: Translate
-): string {
-  return isUndialableLinkLocal(endpoint)
-    ? t('connection.connectionHealth.rePairDetail', 'Re-pair with your desktop')
-    : t(
-        'connection.connectionHealth.relayAccessRefreshDetail',
-        'Connect once on {{host}}’s network to refresh Relay access, or re-pair',
-        { host }
-      )
+export function needsPairingLabel(t: Translate): string {
+  return t('diagnostics.connectionDiagnosticsView.status.authFailed', 'Needs pairing again')
 }
 
 /** The Relay evidence a verdict came from, so callers can tell a desktop that is off from one Relay cannot vouch for. */
@@ -164,10 +143,8 @@ export type ConnectionVerdict =
       // A second line the row renders under the label; the label alone must still stand.
       detail?: string
       relay?: RelayHostVerdict
-      askAgain?: true
     }
-  // `askAgain`: the account's sign-in opened it, so a tap asks the computer and no code is needed.
-  | { kind: 'auth-failed'; label: string; detail?: string; askAgain?: true }
+  | { kind: 'auth-failed'; label: string }
 
 export function connectedLabel(t: Translate) {
   return t('connection.connectionHealth.connected', 'Connected')
@@ -187,13 +164,7 @@ export function classifyConnection(
     // Explicit relay evidence outranks retry-count inference; connecting means no verdict yet.
     relayTrialEndsAt?: number | null
     relayHostReachability?: RelayHostReachability
-    // Include host identity because header labels can appear without a row title.
-    hostName?: string
-    /** The account's sign-in opened this computer, rather than a scanned code. */
-    openedBySignIn?: boolean
     nowMs?: number
-    // Callers that read only the verdict's kind (Home's unreachable projection) skip formatting refusal advice.
-    omitAdvice?: boolean
   },
   t: Translate
 ): ConnectionVerdict {
@@ -202,27 +173,15 @@ export function classifyConnection(
   const hint = isTailscaleEndpoint(args.endpoint)
     ? t('connection.connectionHealth.tailscaleHint', 'check Tailscale')
     : undefined
-  const host = args.hostName?.trim() || t('connection.connectionHealth.hostFallback', 'Host')
   const staleReason = lastConnectedAt == null ? 'never-connected' : 'stale'
 
   const reachability = args.relayHostReachability ?? 'connecting'
-  const askAgain = args.openedBySignIn
-    ? {
-        label: t('account.computers.notConnected', 'Not connected yet'),
-        detail: t('account.computers.connect', 'Tap to connect'),
-        askAgain: true as const
-      }
-    : null
 
   // An unrecognized pairing needs re-pairing, not more retries.
   if (state === 'auth-failed' || (args.pairingRejected && state !== 'connected')) {
     return {
       kind: 'auth-failed',
-      label: t(
-        'connection.connectionHealth.pairingInvalid',
-        'Pairing invalid — re-pair with your desktop'
-      ),
-      ...askAgain
+      label: needsPairingLabel(t)
     }
   }
 
@@ -234,26 +193,31 @@ export function classifyConnection(
   }
 
   // Revoked pairing outranks sign-in advice; explicit relay verdicts must survive a cleared pending path.
+  if (reachability === 'credential-refused') {
+    return {
+      kind: 'unreachable',
+      label: needsPairingLabel(t),
+      reason: staleReason,
+      relay: reachability
+    }
+  }
   if (reachability !== 'connecting') {
     const trialEnded = args.relayTrialEndsAt && reachability === 'plan-required'
     const copy = relayHostCopy(t)[reachability]
+    const label = copy.short ?? copy.label('')
     return copy.kind === 'warning'
-      ? { kind: 'warning', label: copy.label(host), detail: copy.detail, relay: reachability }
+      ? { kind: 'warning', label, detail: copy.detail, relay: reachability }
       : {
           kind: 'unreachable',
-          label: copy.label(host),
+          label,
           reason: staleReason,
-          detail:
-            reachability === 'credential-refused' && !args.omitAdvice
-              ? refusedCredentialDetail(host, args.endpoint, t)
-              : trialEnded
-                ? t(
-                    'apimes.relayPlan.trialEnded',
-                    'Your Relay free trial has ended. You can still connect directly on the same network. See your computer for details.'
-                  )
-                : copy.detail,
-          relay: reachability,
-          ...(reachability === 'credential-refused' ? askAgain : null)
+          detail: trialEnded
+            ? t(
+                'apimes.relayPlan.trialEnded',
+                'Your Relay free trial has ended. You can still connect directly on the same network. See your computer for details.'
+              )
+            : copy.detail,
+          relay: reachability
         }
   }
 
@@ -334,15 +298,11 @@ export function isConnectionOutage(
   return verdict.kind === 'warning' || verdict.kind === 'unreachable'
 }
 
-/** Refused by a computer the account can ask again, which is no error to the person. */
-export function isAskedAgain(verdict: ConnectionVerdict): boolean {
-  return 'askAgain' in verdict && verdict.askAgain === true
-}
-
-/** Pairing again is the way back. One paired by code may only need a direct connection to renew its Relay
- *  access, so for it Relay's refusal is an outage. */
+/** Pairing again is the way back: the computer, or Relay by its own word, refuses this phone. */
 export function isPairingGone(verdict: ConnectionVerdict): boolean {
-  return verdict.kind === 'auth-failed' || isAskedAgain(verdict)
+  return (
+    verdict.kind === 'auth-failed' || ('relay' in verdict && verdict.relay === 'credential-refused')
+  )
 }
 
 export function isConnectionDialing(verdict: ConnectionVerdict): boolean {

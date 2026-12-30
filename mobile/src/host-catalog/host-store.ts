@@ -35,6 +35,7 @@ import {
 } from '../host-credentials/host-credential-write-revision'
 import { createUnpairedHostCredentialDeletion } from '../pairing/unpaired-host-credential-deletion'
 import {
+  isCurrentSignIn,
   readStoredHostProfilesForMutation,
   toStoredHostProfile,
   withoutOtherSignIns
@@ -88,10 +89,11 @@ export async function resolvePairingHostIdentity(
 ): Promise<{ id: string; name: string }> {
   await hostListMutationsSettled()
   const hosts = await readStoredHostProfilesForMutation()
-  // An entry keeps its origin: the same computer from another one gets its own.
-  const match = hosts.find(
-    (host) => host.publicKeyB64 === publicKeyB64 && host.openedBy === openedBy
-  )
+  const sameComputer = hosts.filter((host) => host.publicKeyB64 === publicKeyB64)
+  // A sign-in goes on with an entry paired by code, once it is saved; another sign-in's gets its own.
+  const match =
+    sameComputer.find((host) => !host.openedBy) ??
+    sameComputer.find((host) => host.openedBy === openedBy)
   return match
     ? { id: match.id, name: match.name }
     : { id: newHostId, name: getNextHostNameFromHosts(hosts) }
@@ -163,10 +165,22 @@ export async function setRelayRouting(hostId: string, relay: MobileRelayEndpoint
   }
 }
 
+/** Whether this entry is one the person paired by code; throws while the list can't be read. */
+export async function isHostPairedByCode(hostId: string): Promise<boolean> {
+  await hostListMutationsSettled()
+  return (await readStoredHostProfilesForMutation()).some(
+    ({ id, openedBy }) => id === hostId && !openedBy
+  )
+}
+
 /** Pairing only (a census fences the importers): it creates or re-pairs the whole host. */
 export async function savePairedHost(
   host: HostProfile,
-  options?: { preserveDeviceKey?: boolean }
+  options?: {
+    preserveDeviceKey?: boolean
+    /** Finishing a sign-in's earlier pairing, which must not take over an entry paired by code. */
+    keepPairedByCode?: boolean
+  }
 ): Promise<void> {
   const validated = HostProfileSchema.parse(host)
   const stored = toStoredHostProfile(validated)
@@ -179,9 +193,14 @@ export async function savePairedHost(
   try {
     await mutateStoredHosts(async (hosts) => {
       const index = hosts.findIndex((h) => h.id === stored.id)
+      const byCode = stored.openedBy
+        ? hosts.filter((h) => h.publicKeyB64 === stored.publicKeyB64 && !h.openedBy)
+        : []
+      // Only the pairing under way takes over the entry it was started for, and only for who started it.
       isPairedByCode =
-        Boolean(stored.openedBy) &&
-        hosts.some((h) => h.publicKeyB64 === stored.publicKeyB64 && !h.openedBy)
+        byCode.some(({ id }) => id !== stored.id) ||
+        (byCode.length > 0 &&
+          (options?.keepPairedByCode === true || !(await isCurrentSignIn(stored.openedBy!))))
       if (isPairedByCode) {
         return hosts
       }

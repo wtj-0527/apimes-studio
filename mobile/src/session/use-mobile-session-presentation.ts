@@ -6,6 +6,7 @@ import { useInitialSessionTerminalAutoCreate } from '../terminal/session/creatio
 import { mobileSessionStatusLabel } from '../transport/connection/mobile-session-connection-copy'
 import { sessionCommandDockShown } from './mobile-session-command-dock-shown'
 import { useDirectionPadAvailable, useShellSideRail } from '../layout/use-shell-side-rail'
+import { isPairingGone } from '../transport/connection/connection-health'
 import { useCalmConnectionState } from '../transport/connection/calm-connection-state'
 import {
   isSessionErrorVerdict,
@@ -41,7 +42,7 @@ export function useMobileSessionPresentation(
 ) {
   const t = useMobileTranslation()
   const { created, hostId, worktreeId, router } = scope.route
-  const { hostName, hostEndpoint } = scope.hostDetails
+  const { hostEndpoint } = scope.hostDetails
   const { insets } = scope.screenLayout
   const { connState, client, reconnectAttempts, lastConnectedAt, forceReconnectHost } =
     scope.connection
@@ -79,7 +80,6 @@ export function useMobileSessionPresentation(
       reconnectAttempts,
       lastConnectedAt,
       endpoint: hostEndpoint,
-      hostName,
       ...relayRecovery
     },
     t
@@ -87,6 +87,7 @@ export function useMobileSessionPresentation(
   // Errors, refused pairings included, keep the title block visible beside side-rail tabs.
   const connectionEscalated = isSessionErrorVerdict(connectionVerdict)
   const showConnectionRetry = sessionRetryAvailable(connectionVerdict, forceReconnectHost !== null)
+  const needsPairing = isPairingGone(connectionVerdict)
 
   // Delay reconnect header changes so brief self-healing drops cannot flicker the label.
   const presentedConnState = useCalmConnectionState(connState, lastConnectedAt)
@@ -112,9 +113,11 @@ export function useMobileSessionPresentation(
             scope.workspace.worktreeRepo
           ) ?? mobileSessionStatusLabel('connected', t))
       : statusLine.withRetrySuffix
-        ? t('session.presentation.tapToRetry', '{{status}} — tap to retry', {
-            status: statusLine.label
-          })
+        ? needsPairing
+          ? `${statusLine.label} · ${t('components.hostCard.tapToPair', 'Tap to pair')}`
+          : t('session.presentation.tapToRetry', '{{status}} — tap to retry', {
+              status: statusLine.label
+            })
         : statusLine.label
 
   const [sideRail, padAvailable] = [useShellSideRail(), useDirectionPadAvailable()]
@@ -129,6 +132,7 @@ export function useMobileSessionPresentation(
     connectionVerdict,
     connectionStatusLabel: statusLine?.label ?? null,
     showConnectionRetry,
+    needsPairing,
     connectionEscalated,
     statusDot,
     terminalSummary,

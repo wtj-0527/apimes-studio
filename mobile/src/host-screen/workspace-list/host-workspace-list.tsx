@@ -7,6 +7,7 @@ import { isConnectionOutage } from '../../transport/connection/connection-health
 import { WorktreeListRow } from '../../worktree/row-presentation/WorktreeListRow'
 import { worktreeListRowStylesSheet as rowStylesSheet } from '../../worktree/row-presentation/worktree-list-row-styles'
 import { useRpcClientContext } from '../../transport/connection/client-context'
+import { isPairingRefusedForGood } from '../../account/computers/pairing-refused'
 import { repairComputer } from '../../account/computers/repair-computer'
 import { spacing } from '../../theme/mobile-theme'
 import { useMobileColorScheme, useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -70,7 +71,6 @@ export function HostWorkspaceList({
     contentMaxWidth,
     displayWorktrees,
     embedded,
-    forceReconnectHost,
     hostId,
     insets,
     isReadOnly,
@@ -327,8 +327,11 @@ export function HostWorkspaceList({
         bottomInset={hasRows ? 0 : Math.max(bottomBarHeight, insets.bottom)}
         onClearSearch={() => state.setSearch('')}
         onReconnect={controller.reconnect}
-        // A refusal's Retry rebuilds the client; a page's nudge can't clear one.
-        onRetryPairing={hostId && forceReconnectHost ? () => void forceReconnectHost(hostId) : null}
+        onRetryPairing={
+          hostId && connections.forceReconnect && !isPairingRefusedForGood(connections, hostId)
+            ? () => void connections.forceReconnect?.(hostId)
+            : null
+        }
         canCreate={canCreate}
         onClearFilters={settings.clearFilters}
         onRetryLoad={() => void catalog.onRefresh()}
