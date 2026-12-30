@@ -2,7 +2,7 @@
 import type { Bot } from '../../bot-types'
 import type { BotItem } from '../items/bot-items'
 import type { BotChatPerson, BotChatTreeChat, BotChatWhose } from '../chat-tree/bot-chat-tree'
-import { botSharePersonName } from './bot-home-of'
+import { botGivenName, botSharePersonName } from './bot-home-of'
 import { botShareUsable } from '../sharing/bot-team-shares'
 
 /** A teammate as the owner's lists name them: the one name lookup for whose chat or item it is. */
@@ -203,7 +203,7 @@ export function botItemPersonMark(
   ownerFallback: string
 ): string | null {
   if (!item.people) {
-    return viewer ? (viewer.ownerName ?? ownerFallback) : null
+    return viewer ? (botGivenName(viewer.ownerName) ?? ownerFallback) : null
   }
   const others = viewer
     ? item.people.filter((person) => person.accountId !== viewer.accountId)

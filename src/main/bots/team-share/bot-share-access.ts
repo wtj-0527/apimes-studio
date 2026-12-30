@@ -4,6 +4,7 @@ import type { Bot, BotDiscordLink, BotLinearLink, BotSlackLink } from '../../../
 import { botShareUsable, type BotShare } from '../../../shared/bots/sharing/bot-team-shares'
 import {
   botAccountDisplayName,
+  botGivenName,
   botHome,
   botHomeStartedAt,
   type BotHomeOf
@@ -124,7 +125,7 @@ export function botShareListedBots(
       chatStartedAt: botHomeStartedAt(bot, viewedHome),
       shareViewer: {
         accountId: scope.accountId,
-        ownerName: ownerName?.trim() || null,
+        ownerName: botGivenName(ownerName),
         ...(bot.chatSessionId
           ? { ownerHomeSessionId: bot.chatSessionId, ownerHomeStartedAt: bot.chatStartedAt }
           : {}),
@@ -194,8 +195,8 @@ function botShareConnectorFields(
 
 type BotShareViewerTeammate = NonNullable<Bot['shareViewer']>['teammates'][number]
 
-/** The teammates a teammate sees: those who joined, by display name (else email; empty when neither
- *  is set), with their Home once opened. A pending invite never reaches them. */
+/** The teammates a teammate sees: those who joined, by display name (never email; empty without
+ *  one), with their Home once opened. A pending invite never reaches them. */
 function joinedTeammates(bot: Pick<Bot, 'shares'>): BotShareViewerTeammate[] {
   return (bot.shares ?? []).flatMap((share) =>
     share.kind === 'account' && botShareUsable(share) && share.acceptedAt !== undefined

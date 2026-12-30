@@ -2,6 +2,8 @@
 import type { BotShare } from '../../../../../shared/bots/sharing/bot-team-shares'
 import { botAccountDisplayName } from '../../../../../shared/bots/chats/bot-home-of'
 import type { BotShareLink } from '../sharing/use-bot-share-link'
+import { shownTeammateName } from '#shared/bots/sharing/shared-person-name'
+import type { BotChatTranslate } from '#shared/bots/chat-tree/bot-chat-tree'
 
 export type BotSharingState = {
   /** Teammates with access or invited, by name; a declined one no longer counts. */
@@ -12,13 +14,14 @@ export type BotSharingState = {
 
 export function botSharingState(
   shares: readonly BotShare[] | undefined,
-  link: BotShareLink | null | undefined
+  link: BotShareLink | null | undefined,
+  t: BotChatTranslate
 ): BotSharingState {
   return {
     teammates: (shares ?? []).flatMap((share) =>
       share.kind === 'account' && share.declinedAt !== undefined
         ? []
-        : [botAccountDisplayName(share) ?? share.email]
+        : [shownTeammateName(share.kind === 'account' ? botAccountDisplayName(share) : null, t)]
     ),
     link: link === undefined ? undefined : link !== null
   }

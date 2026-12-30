@@ -4,6 +4,7 @@ import type { Bot } from '../../bot-types'
 import type { BotChatTranslate } from '../chat-tree/bot-chat-tree'
 import type { BotOthersWork } from './bot-others-work'
 import { botShareUsable } from './bot-team-shares'
+import { shownTeammateName } from './shared-person-name'
 
 type SharedBot = Pick<Bot, 'shares' | 'shareViewer'>
 
@@ -13,12 +14,7 @@ export function teammateNames(bot: SharedBot, t: BotChatTranslate): ReadonlyMap<
   return new Map(
     (bot.shareViewer ? [] : (bot.shares ?? [])).flatMap((share) =>
       share.kind === 'account' && botShareUsable(share)
-        ? [
-            [
-              share.accountId,
-              share.name?.trim() || t('bots.teamShare.teammate', 'Teammate')
-            ] as const
-          ]
+        ? [[share.accountId, shownTeammateName(share.name, t)] as const]
         : []
     )
   )

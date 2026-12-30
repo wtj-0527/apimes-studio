@@ -19,6 +19,7 @@ import type { DesktopRoute } from '../../../../src/shared/apimes/desktop-remote'
 import { StatusDot } from '../../components/feedback/StatusDot'
 import type { ConnectionState } from '../../transport/connection/connection-state'
 import type { MobileBotAvatarSource } from '../host-bot-row-facts'
+import { shownOwnerName } from '../../../../src/shared/bots/sharing/shared-person-name'
 
 export function MobileSharedAgentNavBar({
   name,
@@ -103,10 +104,10 @@ export function sharedAgentOfflineText(
     ? t(
         'bots.shared.offline',
         '{{owner}}’s computer is offline. Messages wait and send when it’s back.',
-        { owner: view.ownerName }
+        { owner: shownOwnerName(view.ownerName, t) }
       )
     : t('bots.shared.reconnecting', 'Reconnecting to {{owner}}’s computer…', {
-        owner: view.ownerName
+        owner: shownOwnerName(view.ownerName, t)
       })
 }
 
@@ -168,7 +169,7 @@ export function MobileSharedAgentUnavailable({
           message={
             last
               ? t('bots.shared.removedBody', '{{owner}} stopped sharing it with you.', {
-                  owner: last.ownerName
+                  owner: shownOwnerName(last.ownerName, t)
                 })
               : undefined
           }

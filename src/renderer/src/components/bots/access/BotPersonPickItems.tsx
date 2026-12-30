@@ -12,6 +12,7 @@ import {
   type BotChatPersonPick
 } from '../../../../../shared/bots/chats/bot-chat-people'
 import { BotOwnerAvatar } from '../connectors/bot-connector-people'
+import { shownTeammateName } from '#shared/bots/sharing/shared-person-name'
 
 /** One person the pick offers, labelled; the viewer leads. */
 export type BotPersonPickLabelled = {
@@ -52,7 +53,14 @@ export function useBotPeoplePick(bot: Bot): BotPersonPickLabelled[] | null {
             (share) => share.kind === 'account' && share.accountId === pick.person.accountId
           )?.email
         : owner?.email
-    return { pick, name: name ?? botAccountDisplayName(owner), email: email?.trim() }
+    return {
+      pick,
+      name:
+        pick.kind === 'person' && name !== null
+          ? shownTeammateName(name, t)
+          : (name ?? botAccountDisplayName(owner)),
+      email: email?.trim()
+    }
   })
   const sameName = (name: string) => people.filter((person) => person.name === name).length > 1
   return people.map(({ pick, name, email }, index) => ({

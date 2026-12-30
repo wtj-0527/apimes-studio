@@ -7,6 +7,8 @@ import {
   type BotShare,
   type BotShareDeviceRefusal
 } from '../../../../../shared/bots/sharing/bot-team-shares'
+import { shownTeammateName } from '#shared/bots/sharing/shared-person-name'
+import type { BotChatTranslate } from '#shared/bots/chat-tree/bot-chat-tree'
 
 /** An Orca account's answer to the share: not yet, Accept, or Decline. */
 export type TeamShareAnswer = 'pending' | 'accepted' | 'declined'
@@ -46,13 +48,16 @@ export function teamSharePersonName(person: TeamSharePerson): string {
 }
 
 /** The bot's share list as rows, keyed by shareId: an account with its answer, an invite for an email. */
-export function teamSharePeople(shares: readonly BotShare[] | undefined): TeamSharePerson[] {
+export function teamSharePeople(
+  shares: readonly BotShare[] | undefined,
+  t: BotChatTranslate
+): TeamSharePerson[] {
   return (shares ?? []).map((share) =>
     share.kind === 'account'
       ? {
           kind: 'account',
           key: share.shareId,
-          name: botAccountDisplayName(share) ?? share.email,
+          name: shownTeammateName(botAccountDisplayName(share), t),
           email: share.email,
           answer:
             share.declinedAt !== undefined

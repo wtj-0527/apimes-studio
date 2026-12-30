@@ -40,6 +40,8 @@ import { MobileBotChatAge } from '../items/MobileBotItemRow'
 import { MobileBotChatRunRows } from './MobileBotChatRunRows'
 import { MobileBotChatMenu } from './MobileBotChatDelete'
 import { MobileBotWorkerRow, type TreeBot } from './MobileBotWorkerRow'
+import { shownTeammateName } from '../../../../src/shared/bots/sharing/shared-person-name'
+import type { Translate } from '../../i18n/mobile-i18n'
 
 const useBotChatSearch = createBotChatSearchHook({ useCallback, useEffect, useMemo, useState })
 
@@ -58,12 +60,14 @@ export type BotChatTreeActions = {
 }
 
 /** The other person a chat is with; null for the reader's own. */
-const chatPersonName = (bot: TreeBot, chat: BotChatTreeChat): string | null =>
-  chat.person && chat.person.accountId !== bot.shareViewer?.accountId ? chat.person.name : null
+const chatPersonName = (bot: TreeBot, chat: BotChatTreeChat, t: Translate): string | null =>
+  chat.person && chat.person.accountId !== bot.shareViewer?.accountId
+    ? shownTeammateName(chat.person.name, t)
+    : null
 
 function useChatLine(bot: TreeBot, chat: BotChatTreeChat, folded: boolean): string {
   const t = useMobileTranslation()
-  const who = chat.homeOf ? null : chatPersonName(bot, chat)
+  const who = chat.homeOf ? null : chatPersonName(bot, chat, t)
   const named = (text: string) => (who ? `${who} · ${text}` : text)
   if (chat.live === 'replying') {
     return named(t('bots.chats.replying', 'Replying…'))
@@ -129,7 +133,7 @@ const ChatGroup = memo(function ChatGroup({
     chat.origin === 'home'
       ? t('bots.chats.home', 'Home Chat')
       : chat.title || t('bots.chats.untitled', 'New chat')
-  const sharedWith = chatPersonName(bot, chat) ?? undefined
+  const sharedWith = chatPersonName(bot, chat, t) ?? undefined
   const label = useMobileBotChatLabel({ ...chat, sharedWith }, title)
   // A terminal run with no workspace has nothing the phone can open.
   const unopenable = chat.run !== undefined && !chat.run.worktreeId

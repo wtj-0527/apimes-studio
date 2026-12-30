@@ -25,6 +25,7 @@ import { useBotHomeRuleApplies } from '@/lib/bot-host-status'
 import { NativeChatSettingsButton } from '../../appearance/NativeChatSettingsButton'
 import type { NativeChatStructuredViewProps } from '../../native-chat-view-types'
 import type { NativeChatHandOff } from './use-native-chat-hand-off'
+import { shownOwnerName, shownTeammateName } from '#shared/bots/sharing/shared-person-name'
 
 const HEADER_STYLE: React.CSSProperties & Record<'--orca-pane-title-bg', string> = {
   '--orca-pane-title-bg': 'var(--chat-canvas)'
@@ -86,12 +87,14 @@ export function NativeChatPaneHeader({
   const note =
     bot && homeOf !== null && homeOf !== 'owner'
       ? t('bots.chats.personHome', '{{name}}’s Home', {
-          name: botSharePersonName(bot, homeOf.accountId)
+          name: shownTeammateName(botSharePersonName(bot, homeOf.accountId), t)
         })
       : teammate !== null
         ? t('bots.chats.personChat', '{{name}}’s chat', { name: teammate })
         : hostedChat && sharedHost
-          ? t('bots.share.sharedBy', 'Shared by {{name}}', { name: sharedHost.ownerName })
+          ? t('bots.share.sharedBy', 'Shared by {{name}}', {
+              name: shownOwnerName(sharedHost.ownerName, t)
+            })
           : undefined
   return (
     <div

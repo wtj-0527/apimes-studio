@@ -32,6 +32,7 @@ import { BotChatPaging, BotChatRowEnd } from './BotChatRowControls'
 import { BotChatTreeWorkerRow } from './BotChatTreeWorkerRow'
 import { BotChatContextMenu, BotChatMoreButton, botChatHasMenu } from './BotChatRowMenu'
 import { openWorkspaceChatRow } from '../chats/bot-session-open'
+import { shownTeammateName } from '#shared/bots/sharing/shared-person-name'
 
 /** A chat's second line in the picker, or just its preview when live state is shown elsewhere. */
 export function BotChatLine({
@@ -111,7 +112,7 @@ function BotChatPreview({
       key: 'person',
       node: person ? (
         <SharedChatMark
-          label={chat.homeOf ? undefined : person}
+          label={chat.homeOf ? undefined : shownTeammateName(person, t)}
           className="max-w-full align-bottom"
         />
       ) : null

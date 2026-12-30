@@ -60,7 +60,7 @@ export function BotSharingGroup({
   const { read } = useBotShareLink(bot, undefined, useOrcaCloudSignedOut(bot.hostId))
   // Sharing off: the row tells only of the link, whatever share list is stored.
   const shares = useTeamSharingOffered() ? bot.shares : undefined
-  const state = botSharingState(shares, read.kind === 'read' ? read.link : undefined)
+  const state = botSharingState(shares, read.kind === 'read' ? read.link : undefined, t)
   return (
     <SettingsInsetGroup>
       <SettingsInsetRow

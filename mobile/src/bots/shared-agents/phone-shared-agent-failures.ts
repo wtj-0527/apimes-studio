@@ -5,6 +5,7 @@ import { sharedBotHeldRefusal } from '../../../../src/shared/bots/shared-with-me
 import { translate } from '../../i18n/mobile-i18n'
 import type { HoldResult } from './phone-shared-agent-held'
 import type { PhoneSharedAgent } from './phone-shared-agent-store'
+import { shownOwnerName } from '../../../../src/shared/bots/sharing/shared-person-name'
 
 const failure = (method: string, code: string, message: string): RpcFailure => ({
   id: method,
@@ -17,7 +18,7 @@ export function sharedAgentOffline(entry: PhoneSharedAgent, method: string): Rpc
     method,
     SHARED_BOT_HOST_ERRORS.offline,
     translate('bots.sharedAgents.ownerOffline', '{{ownerName}}’s computer is offline', {
-      ownerName: entry.ownerName
+      ownerName: shownOwnerName(entry.ownerName, translate)
     })
   )
 }
@@ -42,7 +43,7 @@ export function sharedAgentCallFailed(method: string): RpcFailure {
 
 /** A send the phone tried to hold: why it isn't sent now, including when it waits. */
 export function heldSendFailure(entry: PhoneSharedAgent, result: HoldResult): RpcFailure {
-  const refusal = sharedBotHeldRefusal(result, entry.ownerName)
+  const refusal = sharedBotHeldRefusal(result, shownOwnerName(entry.ownerName, translate))
   return refusal
     ? failure('agentSession.send', ...refusal)
     : sharedAgentOffline(entry, 'agentSession.send')

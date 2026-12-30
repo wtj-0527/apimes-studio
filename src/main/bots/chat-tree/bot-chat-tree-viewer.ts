@@ -12,6 +12,7 @@ import {
 import type { Bot } from '../../../shared/bot-types'
 import {
   BOT_OWNER_FALLBACK_NAME,
+  botGivenName,
   botHomePlaceholderAccount,
   botHomePlaceholderId,
   botSharePersonName,
@@ -81,7 +82,7 @@ function isUnmadeHome(chatId: string): boolean {
 
 function personName(viewer: BotChatTreeViewer, of: BotHomeOf): string {
   return of === 'owner'
-    ? (viewer.ownerName ?? BOT_OWNER_FALLBACK_NAME)
+    ? (botGivenName(viewer.ownerName) ?? BOT_OWNER_FALLBACK_NAME)
     : botSharePersonName(viewer.bot, of.accountId)
 }
 

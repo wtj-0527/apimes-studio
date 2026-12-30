@@ -73,8 +73,8 @@ export type BotShareScopedView = EveryScopedMethod<{
   'bots.composio.connections': (connections: ComposioConnections) => ComposioConnections
 }>
 
-/** The owner as this host's Orca sign-in names them to a teammate: display name, else email;
- *  null when signed out or neither is set. */
+/** The owner as this host's Orca sign-in names them to a teammate: display name, never
+ *  email; null when signed out or without one. */
 export function hostOwnerName(): string | null {
   const account = getOrcaServerSignIn()?.status()
   return account?.state === 'signed-in' ? botAccountDisplayName(account) : null

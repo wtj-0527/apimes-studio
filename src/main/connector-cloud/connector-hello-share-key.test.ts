@@ -14,6 +14,7 @@ import { OrcaRuntimeRpcServer } from '../runtime/rpc/server/runtime-rpc'
 import { withTeamSharingOn } from '../bots/team-share/team-sharing-switch.test-fixture'
 import { takesSharePhones } from './connector-share-phones'
 import { connectorHello, connectorHelloSaid } from './connector-hello'
+import { accountDisplayName } from './connector-token-mint'
 import { fakeMachine } from './fake-connector-seam.test-fixture'
 import { isRecord } from '../../shared/validation/record'
 
@@ -48,6 +49,17 @@ describe('the hello and held messages', () => {
     expect(lists({ botShareDevices: { getE2EEPublicKey: () => null } })).toBe(false)
     vi.stubEnv('APIMES_STUDIO_TEST_TEAM_SHARING', '0')
     expect(lists({})).toBe(false)
+  })
+
+  it('names an owner without a display name plainly, never by their email or a part of it', () => {
+    const ownerNameOf = (cloud: { displayName?: string; email: string }) => {
+      const machine = fakeMachine(() => null)
+      machine.ownerName = () => accountDisplayName(cloud)
+      return connectorHello(machine, connectorHelloSaid(machine, null)).body.ownerName
+    }
+    expect(ownerNameOf({ displayName: 'Ada Byron', email: 'ada@example.com' })).toBe('Ada Byron')
+    expect(ownerNameOf({ email: 'ada@example.com' })).toBe('Owner')
+    expect(ownerNameOf({ displayName: 'ada@example.com', email: 'ada@example.com' })).toBe('Owner')
   })
 
   it('lists bots.shares, and a hostKey only once the RPC server has started', async () => {

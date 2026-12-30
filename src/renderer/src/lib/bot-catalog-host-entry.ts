@@ -10,6 +10,7 @@ import { readKeptBotHostList } from './bot-host-kept-lists'
 import { reuseEqualJson } from '../../../shared/reuse-equal-json'
 import type { BotNeedsYouCounts } from '../../../shared/bots/core/bot-change-scope'
 import type { ConnectorCloudStatus } from '../../../shared/bots/connectors/connector-cloud-status'
+import { botGivenName } from '#shared/bots/chats/bot-home-of'
 
 /** What a host's bots.list says of its link to Orca Cloud. */
 export type BotHostConnectorStatus = ConnectorCloudStatus
@@ -73,8 +74,10 @@ function normalizeShareViewer(viewer: Bot['shareViewer']): Bot['shareViewer'] {
   if (!viewer) {
     return viewer
   }
-  const ownerName = viewer.ownerName?.trim() || null
-  const teammatesChanged = viewer.teammates.some((person) => person.name !== person.name.trim())
+  const ownerName = botGivenName(viewer.ownerName)
+  const teammatesChanged = viewer.teammates.some(
+    (person) => person.name !== (botGivenName(person.name) ?? '')
+  )
   if (ownerName === viewer.ownerName && !teammatesChanged) {
     return viewer
   }
@@ -82,7 +85,7 @@ function normalizeShareViewer(viewer: Bot['shareViewer']): Bot['shareViewer'] {
     ...viewer,
     ownerName,
     teammates: teammatesChanged
-      ? viewer.teammates.map((person) => ({ ...person, name: person.name.trim() }))
+      ? viewer.teammates.map((person) => ({ ...person, name: botGivenName(person.name) ?? '' }))
       : viewer.teammates
   }
 }

@@ -47,6 +47,7 @@ import { botGroupRenameErrorMessage } from '../../bots/core/bot-presentation'
 import { toast } from 'sonner'
 import { terminalTabHasUnreadActivity } from '../terminal-tabs/terminal-tab-activity-status'
 import { useTranslate } from '@/i18n/use-translate'
+import { shownTeammateName } from '#shared/bots/sharing/shared-person-name'
 
 // Why only values and `actions`: anything a tab draws must be a compared prop, or a skipped render shows it stale.
 type TabBarItemRowProps = {
@@ -137,7 +138,7 @@ function TabBarItemRow({
     chatTabItem && bot && !ownHome ? botHomeOfSession(bot, chatTabItem.entityId) : null
   const teammateName =
     bot && teammateOf && teammateOf !== 'owner'
-      ? botSharePersonName(bot, teammateOf.accountId)
+      ? shownTeammateName(botSharePersonName(bot, teammateOf.accountId), t)
       : null
   const sharedBot = useIsSharedBotHost(bot?.hostId)
   const chatOf = useTeammateChatName(bot, ownHome ? null : (chatTabItem?.entityId ?? null))

@@ -38,6 +38,7 @@ import {
   viewTeammateWorkspace
 } from '@/runtime/teammate-view/teammate-view-owner'
 import { useTeammateTabChanges } from '@/runtime/teammate-view/teammate-tab-changes'
+import { shownTeammateName } from '#shared/bots/sharing/shared-person-name'
 
 /** Search shows once the list outgrows the panel's first screen. */
 const SEARCH_FROM = 9
@@ -109,10 +110,20 @@ function OwnersPeople({ bot }: { bot: Bot }): React.JSX.Element {
         )
         // Only someone who accepted has tabs to open; the rest list as asked.
         return share?.kind === 'account' && share.acceptedAt !== undefined
-          ? [{ ...teammateOf(bot, person, share.email, lastActive), shareId: share.shareId }]
+          ? [
+              {
+                ...teammateOf(
+                  bot,
+                  { ...person, name: shownTeammateName(person.name, t) },
+                  share.email,
+                  lastActive
+                ),
+                shareId: share.shareId
+              }
+            ]
           : []
       }),
-    [bot, lastActive]
+    [bot, lastActive, t]
   )
   const list = useBotTeamShareList(bot)
   const account = useBotHostOrcaAccount(bot.hostId)

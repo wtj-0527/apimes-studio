@@ -30,6 +30,7 @@ import {
 } from './connector-host-key'
 import type { ConnectorToken, ConnectorTokenMint } from './connector-transport'
 import type { ConnectorCloudOptions } from './connector-cloud'
+import { botAccountDisplayName } from '#shared/bots/chats/bot-home-of'
 
 // The auth service's flag for accepting a host-key proof; servers without it refuse the field.
 export const CONNECTOR_HOST_KEY_CAPABILITY = 'connector.hostKey'
@@ -159,15 +160,14 @@ export function connectorAccount(userDataPath: string): string | null {
   return ensureActiveOrcaProfile(userDataPath).profile.cloud?.userId ?? null
 }
 
-/** That account's name as people see it, as a mirrored Slack post names its author. */
+/** That account's display name as others see it, as a mirrored Slack post names its author; empty
+ *  without one, never its email or a part of it. */
 export function connectorAccountName(userDataPath: string): string {
   return accountDisplayName(ensureActiveOrcaProfile(userDataPath).profile.cloud)
 }
 
-export function accountDisplayName(
-  cloud: { displayName?: string | null; email: string } | undefined
-): string {
-  return cloud?.displayName?.trim() || cloud?.email.split('@')[0] || ''
+export function accountDisplayName(cloud: { displayName?: string | null } | undefined): string {
+  return botAccountDisplayName(cloud) ?? ''
 }
 
 /**

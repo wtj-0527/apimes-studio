@@ -14,6 +14,7 @@ import { CONNECTOR_SOURCE_NAMES } from '../../../../../shared/connectors/externa
 import { CONNECTOR_SOURCE_ICONS } from '../../native-chat/NativeChatConnectorAskerTag'
 import { usageLimitStopTip } from '../core/BotUsageLimitMark'
 import type { BotUsageLimitStop } from '../core/use-bot-usage-limit-stops'
+import { shownTeammateName } from '#shared/bots/sharing/shared-person-name'
 
 const ORIGIN_ICONS: Record<BotChatOrigin, ComponentType<{ className?: string }>> = {
   home: House,
@@ -34,7 +35,9 @@ function useChatKindLabel({ origin, homeOf, sharedWith }: ChatKind): string {
     return t('bots.chats.personChat', '{{name}}’s chat', { name: sharedWith })
   }
   if (homeOf) {
-    return t('bots.chats.personHome', '{{name}}’s Home', { name: homeOf })
+    return t('bots.chats.personHome', '{{name}}’s Home', {
+      name: shownTeammateName(homeOf, t)
+    })
   }
   const kind = knownOrigin(origin)
   switch (kind) {

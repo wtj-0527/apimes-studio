@@ -7981,7 +7981,6 @@
         "label": "Filter items",
         "clear": "View all items",
         "clearAll": "Clear filters",
-        "owner": "Owner",
         "clearOne": "Clear filter"
       },
       "tab": "Items",

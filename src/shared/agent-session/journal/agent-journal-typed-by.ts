@@ -33,7 +33,7 @@ export type AgentJournalTypedByOwner = {
 
 /** A person's message typed on a paired computer or by a shared chat's owner, as its sender line draws it: `accountId` is whose,
  *  `own` the host's comparison of it with the host's account (see `AgentJournalTypedBy`). An empty
- *  `name` is an owner without one. */
+ *  `name` is someone without one. */
 export type PersonTypist = {
   name: string
   accountId: string
@@ -45,7 +45,13 @@ export type PersonTypist = {
 const nonEmpty = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined
 
-/** Who typed a device message, when it claimed a named account, or the owner in a chat he shares; whether that is the viewer is
+// An older build may have saved an email as the name.
+const givenName = (value: unknown): string => {
+  const name = nonEmpty(value)
+  return name && !name.includes('@') ? name : ''
+}
+
+/** Who typed a device message, when it claimed an account, or the owner in a chat he shares; whether that is the viewer is
  *  `typistOtherThanViewer`'s to say. */
 export function personTypistOf(typedBy: AgentJournalTypedBy | undefined): PersonTypist | undefined {
   const owner = typedBy && typedBy.by !== 'agent' ? ownerTypistOf(typedBy) : undefined
@@ -53,14 +59,13 @@ export function personTypistOf(typedBy: AgentJournalTypedBy | undefined): Person
     return owner
   }
   const accountId = nonEmpty(typedBy.accountId)
-  const name = nonEmpty(typedBy.account)
-  if (!accountId || !name) {
+  if (!accountId) {
     return undefined
   }
   const computer = nonEmpty(typedBy.computer)
   const phone = nonEmpty(typedBy.phone)
   return {
-    name,
+    name: givenName(typedBy.account),
     accountId,
     ...(typedBy.own !== undefined ? { own: typedBy.own } : {}),
     ...(computer ? { computer } : {}),
@@ -79,7 +84,7 @@ function ownerTypistOf(
   const computer = nonEmpty(device?.computer) ?? nonEmpty(typedBy.owner?.computer)
   const phone = nonEmpty(device?.phone) ?? nonEmpty(typedBy.owner?.phone)
   return {
-    name: nonEmpty(typedBy.owner?.name) ?? '',
+    name: givenName(typedBy.owner?.name),
     accountId,
     own: true,
     ...(computer ? { computer } : {}),
@@ -108,7 +113,11 @@ export function otherPersonTypistWords(
   typist: PersonTypist,
   t: Translate
 ): { name: string; computer: string; label: string } {
-  const name = typist.name || t('bots.teamShare.owner', 'Owner')
+  const name =
+    typist.name ||
+    (typist.own === true
+      ? t('bots.teamShare.owner', 'Owner')
+      : t('bots.teamShare.teammate', 'Teammate'))
   const computer =
     typist.computer ?? t('components.native-chat.typedBy.anotherComputer', 'another computer')
   const label = typist.phone
