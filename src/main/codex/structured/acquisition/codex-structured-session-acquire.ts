@@ -131,7 +131,8 @@ export async function acquireCodexStructuredSession(input: {
         args: launch.args,
         cwd: launch.cwd,
         ...(launch.env ? { env: launch.env } : {}),
-        ...(launch.envToDelete ? { envToDelete: launch.envToDelete } : {})
+        ...(launch.envToDelete ? { envToDelete: launch.envToDelete } : {}),
+        ...(launch.customCommand ? {} : { codexVersion: launch.codexVersion })
       },
       {
         onNotification: codexAcquisitionNotificationHandler({

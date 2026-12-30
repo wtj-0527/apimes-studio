@@ -10,7 +10,11 @@ import {
 } from '../../../shared/agent-launch/startup/parent-agent-session-env'
 import { withCliRuntimeOnPathAsync } from '../../../shared/shell/command-resolution/node-cli-command-async-resolution'
 
-export type CodexAppServerLaunch = ProviderProcessLaunch & { prefixArgs?: readonly string[] }
+export type CodexAppServerLaunch = ProviderProcessLaunch & {
+  prefixArgs?: readonly string[]
+  /** What `codex --version` reported; left out for a custom Command, which may be any program. */
+  codexVersion?: string | null
+}
 
 export async function prepareCodexConnection(input: CodexAppServerLaunch, initialize: boolean) {
   const launch = {
