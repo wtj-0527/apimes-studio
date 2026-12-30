@@ -407,7 +407,7 @@ it('gets a lost refresh answered in time from the background, for two computers 
   vi.setSystemTime(Date.now() + 56 * 60_000)
   service.beforeRefreshAnswer = async () => {
     service.beforeRefreshAnswer = async () => {}
-    await new Promise((resolve) => setTimeout(resolve, 4_000))
+    await android.wait(4_000)
     await loseAnswer()
   }
 

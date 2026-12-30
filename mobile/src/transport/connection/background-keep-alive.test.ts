@@ -97,14 +97,14 @@ it('hands every connection back when Android refuses or ends the service', async
 
 it('lets the liveness check of a kept connection run before the relay’s 5 minutes of silence', async () => {
   leaveWith({ id: 'a' })
-  let checkedAt = Date.now()
+  let checkedAt = android.now()
   let longestMs = 0
   setInterval(() => {
-    longestMs = Math.max(longestMs, Date.now() - checkedAt)
-    checkedAt = Date.now()
+    longestMs = Math.max(longestMs, android.now() - checkedAt)
+    checkedAt = android.now()
   }, 20_000)
   await android.pass(60 * MINUTE)
-  expect(Date.now() - checkedAt).toBeLessThan(5 * MINUTE)
+  expect(android.now() - checkedAt).toBeLessThan(5 * MINUTE)
   expect(longestMs).toBeLessThan(5 * MINUTE)
   expect(android.state.awakeMs).toBeLessThan(6 * MINUTE)
   expect(android.state.running).toBe(true)
@@ -140,8 +140,8 @@ it('checks connections again as the network returns, and goes on keeping them', 
   network(false)
   await android.pass(10 * MINUTE)
   let probedAt = 0
-  setTimeout(() => (probedAt = Date.now()), 4_000)
-  const returnedAt = Date.now()
+  setTimeout(() => (probedAt = android.now()), 4_000)
+  const returnedAt = android.now()
   network(true)
   await android.pass(20 * MINUTE)
   expect(probedAt - returnedAt).toBe(4_000)

@@ -96,6 +96,9 @@ export function androidBackground() {
     service,
     state,
     pass,
+    /** This clock's time; none of it is real. */
+    now: () => Date.now(),
+    wait: (ms: number) => new Promise<void>((resolve) => void add(resolve, ms)),
     isAwake,
     hasAlarm: () => alarm !== null,
     /** A tick that was already on its way to JS. */
