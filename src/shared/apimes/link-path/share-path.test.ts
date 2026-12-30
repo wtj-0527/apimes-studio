@@ -201,6 +201,17 @@ it('moves to a direct route only once the word that it moved can cross the relay
   await vi.advanceTimersByTimeAsync(2_000)
   expect(caughtUp).toBe(false)
 
+  // At 25 s the first check's echo lands while the next one waits; it answers only the first.
+  await vi.advanceTimersByTimeAsync(40_000)
+  lagMs = 12_500
+  wait()
+  await vi.advanceTimersByTimeAsync(23_000)
+  wait()
+  await vi.advanceTimersByTimeAsync(4_000)
+  expect(caughtUp).toBeUndefined()
+  await vi.advanceTimersByTimeAsync(17_000)
+  expect(caughtUp).toBe(false)
+
   await vi.advanceTimersByTimeAsync(20_000)
   lagMs = 1_000
   wait()

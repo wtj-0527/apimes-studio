@@ -32215,6 +32215,8 @@
       "mentionLabelChat": "Mentioned bot: {{name}}, chat"
     },
     "readingOwnerAgents": "Reading the owner’s other agents…",
+    "ownerAgentsUnread": "Couldn’t read the owner’s other agents",
+    "ownerAgentsRetry": "Retry",
     "newChatWithAgent": "New chat with {{name}} · {{agent}}",
     "avatar": {
       "intake": {

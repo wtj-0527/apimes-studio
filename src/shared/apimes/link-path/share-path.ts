@@ -23,7 +23,8 @@ export type ShareControl =
   | { t: 'offer'; n: number; key: string; sdp: string }
   | { t: 'answer'; n: number; sdp: string | null }
   | { t: 'moved' }
-  | { t: 'alive' }
+  // The host sends back what it got, on older builds too; `n` says which check an echo answers.
+  | { t: 'alive'; n?: number }
 
 type RelayLink = {
   send: (text: string) => boolean
@@ -56,6 +57,7 @@ export class SharePath {
   private aliveAt = 0
   private timer?: ReturnType<typeof setInterval>
   private unmoved?: ReturnType<typeof setTimeout>
+  private checks = 0
   private echoed?: () => void
   private closed = false
 
@@ -124,7 +126,8 @@ export class SharePath {
       await new Promise<void>((resolve, reject) => {
         this.echoed = resolve
         timer = setTimeout(() => reject(new Error('relay busy')), until - asked)
-        this.control({ t: 'alive' })
+        this.checks += 1
+        this.control({ t: 'alive', n: this.checks })
       }).finally(() => clearTimeout(timer))
     } while (performance.now() - asked > CAUGHT_UP_MS)
   }
@@ -165,7 +168,7 @@ export class SharePath {
       this.delivery?.release()
     } else if (message.t === 'alive' && this.side === 'host') {
       this.control(message)
-    } else if (message.t === 'alive') {
+    } else if (message.t === 'alive' && message.n === this.checks) {
       this.echoed?.()
     }
     this.hooks.control(message)

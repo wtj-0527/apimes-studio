@@ -18,6 +18,11 @@ it('keeps the official pin separate across sign-in, even when APIMes lists the s
   ])
   expect(frequentModels('claude', [plan], state).unavailable).toEqual(['own:opus'])
   expect(frequentModels('claude', [{ value: 'opus' }], state).rows).toEqual([{ value: 'opus' }])
+  const elsewhere = { ...state, elsewhere: true as const }
+  expect(frequentModels('claude', [plan], elsewhere)).toMatchObject({
+    rows: [plan],
+    unavailable: []
+  })
 })
 
 it('ranks five available unpinned ids in the last twenty selections with newest ties first', () => {

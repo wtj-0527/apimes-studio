@@ -12,11 +12,9 @@ import {
   type TabBarStaticCreateMenuActions
 } from './tab-bar-static-create-menu'
 import { NewTabMenuContent } from '../menu-fit/NewTabMenuContent'
-import {
-  botHomeOffers,
-  type BotNewChatAgent
-} from '../../../../../shared/bots/settings/bot-agent-choices'
+import { botHomeOffers } from '../../../../../shared/bots/settings/bot-agent-choices'
 import type { BuiltInWindowsTerminalShell } from '../../../../../shared/shell/launch/windows-terminal-shell'
+import type { SharedBotOwnerAgents } from '../../bots/sharing/use-shared-bot-menu-reads'
 import { BotNewChatMenuItems } from '../../bots/chats/BotNewChatMenuItems'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { BotGroup } from '../../../../../shared/bots/groups/bot-group'
@@ -35,7 +33,7 @@ export type TabBarNewTabMenuContentProps = {
   bot: Bot | null
   /** A teammate's: what the owner's computer offers, read while the menu is open. */
   sharedBot: {
-    ownerAgents: readonly BotNewChatAgent[] | null
+    owner: SharedBotOwnerAgents
     hostShells: readonly BuiltInWindowsTerminalShell[] | null
   } | null
   botGroup: BotGroup | null
@@ -162,7 +160,16 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
     onOpenFileTab
   }
 
-  const botOffers = bot ? botHomeOffers(bot, agentMenu, sharedBot) : null
+  const botOffers = bot
+    ? botHomeOffers(
+        bot,
+        agentMenu,
+        sharedBot && {
+          ownerAgents: sharedBot.owner.agents,
+          ownerReadFailed: sharedBot.owner.failed
+        }
+      )
+    : null
   const workspaceTabs = botOffers?.workspaceTabs ?? 'all'
 
   return (
@@ -203,6 +210,7 @@ const TabBarNewTabMenuBody = React.memo(function TabBarNewTabMenuBody({
           <BotNewChatMenuItems
             bot={bot}
             offers={botOffers}
+            onRetryOwner={sharedBot?.owner.retry}
             workspaceId={worktreeId}
             model={agentMenu}
             runLaunch={launchAgentRow}

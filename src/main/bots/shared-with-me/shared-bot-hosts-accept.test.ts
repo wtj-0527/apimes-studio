@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import nacl from 'tweetnacl'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { sealBotTeamShareOffer } from '#shared/bots/sharing/bot-team-share-seal'
 import { NODE_PAIRED_E2EE_PRIMITIVES } from '#shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import { SharedBotHosts } from './shared-bot-hosts'
@@ -37,6 +37,7 @@ function hosts(
     waited?: () => Promise<void>
     shares?: MineShare[]
     limitedMs?: () => number
+    account?: () => string
   } = {}
 ) {
   const shares = options.shares ?? [offered]
@@ -68,7 +69,7 @@ function hosts(
   }
   const service = new SharedBotHosts({
     userDataPath: dir,
-    account: () => 'ada',
+    account: options.account ?? (() => 'ada'),
     cloud: () => cloud,
     publish: () => {},
     now: options.now ?? (() => 1_000)
@@ -185,6 +186,66 @@ describe('a try the user asks for', () => {
     now += 30_000
     expect(await service.retryNow(environmentId)).toEqual({ outcome: 'waiting' })
     expect(accepts).toHaveLength(3)
+    service.stop()
+  })
+
+  it('asks once for a second click made after the first one’s request went out', async () => {
+    let now = 1_000_000
+    let gate = Promise.resolve()
+    const { service, accepts, reads } = hosts(undefined, {
+      now: () => now,
+      shares: [{ ...offered }],
+      waited: () => gate
+    })
+    await service.refresh()
+    await service.accept('share-1')
+    await service.refresh()
+    const { environmentId } = service.store.get('share-1')!
+    now += 1_000
+    const answered = Promise.withResolvers<void>()
+    gate = answered.promise
+    const before = reads.length
+    const first = service.retryNow(environmentId)
+    await vi.waitFor(() => expect(accepts).toHaveLength(2))
+    await vi.waitFor(() => expect(reads.length).toBe(before + 2))
+    now += 1_000
+    const second = service.retryNow(environmentId)
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    answered.resolve()
+    expect(await Promise.all([first, second])).toEqual([
+      { outcome: 'waiting' },
+      { outcome: 'waiting' }
+    ])
+    expect({ accepts: accepts.length, reads: reads.length - before }).toEqual({
+      accepts: 2,
+      reads: 2
+    })
+    service.stop()
+  })
+
+  it('neither pauses the next account nor answers it for the last one', async () => {
+    let account = 'ada'
+    let limitedMs = 40_000
+    const { service, accepts } = hosts(undefined, {
+      shares: [{ ...offered }],
+      limitedMs: () => limitedMs,
+      account: () => account
+    })
+    await service.refresh()
+    await service.accept('share-1')
+    await service.refresh()
+    const { environmentId } = service.store.get('share-1')!
+    expect(await service.retryNow(environmentId)).toMatchObject({ outcome: 'limited' })
+    const asked = accepts.length
+    account = 'ben'
+    limitedMs = 0
+    const retry = service.retryNow(environmentId)
+    expect(await retry).toEqual({ outcome: 'waiting' })
+    expect(accepts.length).toBeGreaterThan(asked)
+    const late = service.retryNow(environmentId)
+    await Promise.resolve()
+    account = 'cy'
+    expect(await late).toBeNull()
     service.stop()
   })
 

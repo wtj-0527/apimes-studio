@@ -76,7 +76,7 @@ function TabBarInner(props: TabBarProps): React.JSX.Element {
   // One catalog subscription: the page's agent (as useBotForWorkspace finds it) and each chat's Home lookup.
   const bot = findBotByWorkspace(bots, worktreeId)
   const sharedBot = useIsSharedBotHost(bot?.hostId)
-  const ownerAgents = useSharedBotOwnerAgents(bot, sharedBot, createMenu.newTabMenuOpen)
+  const owner = useSharedBotOwnerAgents(bot, sharedBot, createMenu.newTabMenuOpen)
   const hostShells = useSharedBotHostShells(bot, sharedBot, createMenu.newTabMenuOpen, worktreeId)
   // Pinned Home detection and tab rows share the same host-specific lookup.
   // Null on a strip no bot calls home (any Git worktree, bots off), which then skips the walk over its tabs.
@@ -198,7 +198,7 @@ function TabBarInner(props: TabBarProps): React.JSX.Element {
       legacyOwner,
       surfaceRef,
       bot,
-      sharedBot: sharedBot ? { ownerAgents, hostShells } : null,
+      sharedBot: sharedBot ? { owner, hostShells } : null,
       botGroup
     },
     t

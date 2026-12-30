@@ -33945,6 +33945,8 @@
       "discord": "Discord 通过 Orca Cloud 连接。请登录 Orca 以继续。"
     },
     "readingOwnerAgents": "正在读取主人电脑上的其他智能体…",
+    "ownerAgentsUnread": "没能读取主人电脑上的其他智能体",
+    "ownerAgentsRetry": "重试",
     "newChatWithAgent": "与 {{name}} 的新聊天 · {{agent}}",
     "webhooks": {
       "hookCount": "{{count}} 个 Webhook",

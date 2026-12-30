@@ -31692,6 +31692,8 @@
       "mentionLabelChat": "已提及 bot：{{name}}，聊天"
     },
     "readingOwnerAgents": "正在讀取擁有者電腦上的其他代理程式…",
+    "ownerAgentsUnread": "無法讀取擁有者電腦上的其他代理程式",
+    "ownerAgentsRetry": "重試",
     "newChatWithAgent": "與 {{name}} 的新聊天 · {{agent}}",
     "avatar": {
       "intake": {

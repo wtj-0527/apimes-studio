@@ -12,6 +12,7 @@ import { agentSessionWriteNoticeText } from '@/lib/agent-session/failure-text/ag
 import { getStructuredAgentSessionReadOwner } from '@/runtime/native-chat/session-read/structured-agent-session-read-owner'
 import { nativeChatRewindOutcomeUnknownCopy } from '@/lib/agent-session/failure-text/native-chat-rewind-outcome-unknown-copy'
 import { handBackStructuredAgentSessionMessage } from './structured-agent-session-message-hand-back'
+import { forgetUnsentCopy, saveUnsentCopy } from './structured-agent-session-unsent-copies'
 import {
   findStructuredAgentSessionPendingSend,
   getStructuredAgentSessionPendingSends,
@@ -146,6 +147,9 @@ export function finish(
     runtime.resolve({ outcome, ...(disposition ? { disposition } : {}) })
   }
   updateStructuredAgentSessionPendingSend(entry.sessionId, entry.clientMessageId, keep ?? null)
+  if (entry.unsent) {
+    forgetUnsentCopy(entry.sessionId, entry.clientMessageId)
+  }
 }
 
 function returnToComposer(
@@ -200,6 +204,7 @@ export function keepUnsent(
   target: RuntimeClientTarget
 ): void {
   installStructuredAgentSessionUploadTeardown()
+  saveUnsentCopy(entry)
   finish(entry, 'returned', { phase: 'unconfirmed', unsent: { target } })
 }
 

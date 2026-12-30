@@ -15,7 +15,9 @@ import {
   phases
 } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-message-sender.test-fixture'
 
+import { recoverUnsentCopies } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-unsent-copies'
 import {
+  keepUnsent,
   returnUnissuedStructuredAgentSessionUploads,
   STRUCTURED_AGENT_SESSION_SEND_BUDGET_MS,
   runtimes
@@ -34,6 +36,7 @@ import {
   getStructuredAgentSessionPendingSends,
   getStructuredAgentSessionSendNotice,
   holdStructuredAgentSessionSends,
+  publishStructuredAgentSessionSends,
   structuredAgentSessionSendOut
 } from '@/lib/agent-session/messaging/structured-agent-session-pending-sends'
 import { noteStructuredAgentSessionFence } from '@/lib/agent-session/messaging/structured-agent-session-send-attempt'
@@ -46,6 +49,12 @@ import { agentJournalSubmissionKey } from '../../../../../../shared/agent-sessio
 describe('structured agent session message sender', () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    const saved = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => void saved.set(key, value),
+      removeItem: (key: string) => void saved.delete(key)
+    })
     mocks.call.mockReset()
     mocks.handBack.mockClear()
     mocks.compatible.mockReset()
@@ -54,6 +63,7 @@ describe('structured agent session message sender', () => {
   })
   afterEach(() => {
     resetStructuredAgentSessionSendsForTests()
+    vi.unstubAllGlobals()
     vi.useRealTimers()
   })
 
@@ -226,8 +236,28 @@ describe('structured agent session message sender', () => {
     expect(again.clientOperationId ?? again.envelope.clientOperationId).not.toBe(
       first.clientMessageId
     )
+
+    // A crash skips unload: only the saved copy is left, and the next open returns it once.
+    await recoverUnsentCopies(SESSION)
+    expect(mocks.handBack).not.toHaveBeenCalled()
+    publishStructuredAgentSessionSends(SESSION, { entries: [] })
+    await Promise.all([recoverUnsentCopies(SESSION), recoverUnsentCopies(SESSION)])
+    expect(mocks.handBack.mock.calls.map((call) => call.slice(1, 3))).toEqual([
+      [
+        second.clientMessageId,
+        expect.objectContaining({ blocks: [{ type: 'text', text: 'second lost' }] })
+      ]
+    ])
+  })
+
+  it('returns an unsent message at unload, leaving no copy to return again', async () => {
+    const sent = send('never taken')
+    const [entry] = getStructuredAgentSessionPendingSends(SESSION)
+    keepUnsent(entry!, target)
     returnUnissuedStructuredAgentSessionUploads()
-    expect(mocks.handBack.mock.calls.map((call) => call[1])).toContain(second.clientMessageId)
+    expect(mocks.handBack.mock.calls.map((call) => call[1])).toEqual([sent.clientMessageId])
+    await recoverUnsentCopies(SESSION)
+    expect(mocks.handBack).toHaveBeenCalledTimes(1)
   })
 
   it('gives back a message that never went out by the deadline, without sending it', async () => {

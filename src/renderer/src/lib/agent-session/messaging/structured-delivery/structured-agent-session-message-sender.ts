@@ -52,6 +52,7 @@ import {
   type StructuredAgentSessionSendSettlement,
   type StructuredAgentSessionSent
 } from './structured-agent-session-send-runtime'
+import { forgetUnsentCopy } from './structured-agent-session-unsent-copies'
 // Bound live sends independently of ordinary in-memory input; only exact host facts reconcile it.
 
 export { pendingStructuredAgentSessionSendSettlement, stopStructuredAgentSessionPendingSend }
@@ -75,6 +76,7 @@ export function resendUnsentStructuredAgentSessionMessage(
     return false
   }
   updateStructuredAgentSessionPendingSend(sessionId, clientMessageId, null)
+  forgetUnsentCopy(sessionId, clientMessageId)
   updateStructuredAgentSessionPendingSend(sessionId, reservation.clientMessageId, {
     body: unsent.body,
     previewUris: unsent.previewUris,
@@ -323,6 +325,7 @@ export function dropStructuredAgentSessionSends(sessionId: string): void {
   for (const entry of getStructuredAgentSessionPendingSends(sessionId)) {
     const runtime = runtimes.get(entry.clientMessageId)
     reservations.get(entry.clientMessageId)?.drop()
+    forgetUnsentCopy(sessionId, entry.clientMessageId)
     if (runtime) {
       runtime.abort.abort()
       runtime.activity.settle(false)

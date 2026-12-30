@@ -72,9 +72,9 @@ export class SharedBotHosts {
   // Shares whose accept was one device too many: asked again only by another Accept.
   private readonly overDeviceLimit = new Set<string>()
   // Each share's try the user asked for, while it is out: another ask joins it.
-  private readonly retries = new Map<string, Promise<SharedBotRetryAnswer>>()
-  // Until when Orca Cloud asked this account to stop calling.
-  private limitedUntil = 0
+  private readonly retries = new Map<string, Promise<SharedBotRetryAnswer | null>>()
+  // The account Orca Cloud asked to stop calling, and until when.
+  private limited: { account: string | null; until: number } | null = null
   private readonly sharing = new CloudSharesSupport(() => this.deps.account())
   /** This computer's phones' keys to the shared agents. */
   readonly phones: SharedBotPhoneGrants
@@ -191,20 +191,26 @@ export class SharedBotHosts {
   }
 
   private limitedMs(): number {
-    return Math.max(0, this.limitedUntil - this.now())
+    return this.limited?.account === this.deps.account()
+      ? Math.max(0, this.limited.until - this.now())
+      : 0
   }
 
-  private noteLimit(answer: ConnectorResult<unknown> | null | undefined): void {
+  /** `account` made the call, whoever is signed in once it answers. */
+  private noteLimit(
+    account: string | null,
+    answer: ConnectorResult<unknown> | null | undefined
+  ): void {
     if (answer?.ok === false && answer.status === 429) {
-      this.limitedUntil = Math.max(
-        this.limitedUntil,
-        this.now() + (answer.retryAfterMs ?? RATE_LIMIT_PAUSE_MS)
-      )
+      const until = this.now() + (answer.retryAfterMs ?? RATE_LIMIT_PAUSE_MS)
+      const kept = this.limited?.account === account ? this.limited.until : 0
+      this.limited = { account, until: Math.max(kept, until) }
     }
   }
 
-  /** The user asked to connect now: no retry wait of this app's own holds it, one try at a time. */
-  async retryNow(environmentId: string): Promise<SharedBotRetryAnswer> {
+  /** The user asked to connect now: no retry wait of this app's own holds it, one try at a time.
+   *  Null once another account is signed in: what became of the last one's share says nothing here. */
+  async retryNow(environmentId: string): Promise<SharedBotRetryAnswer | null> {
     await this.ready()
     const entry = this.entryFor(environmentId)
     if (!entry) {
@@ -215,10 +221,13 @@ export class SharedBotHosts {
     if (out) {
       return out
     }
-    const retry = this.retry(entry).finally(() => {
-      this.retries.delete(shareId)
-      this.publish()
-    })
+    const account = this.deps.account()
+    const retry = this.retry(entry)
+      .then((answer) => (this.deps.account() === account ? answer : null))
+      .finally(() => {
+        this.retries.delete(shareId)
+        this.publish()
+      })
     this.retries.set(shareId, retry)
     this.publish()
     return retry
@@ -319,10 +328,11 @@ export class SharedBotHosts {
     this.pace.began()
     const read = this.held.beginRead()
     const wait = this.offerWaits.take()
+    const account = this.deps.account()
     const answer = this.stopped
       ? null
       : await this.sharing.read(this.deps.cloud(), () => this.publish(), wait)
-    this.noteLimit(answer)
+    this.noteLimit(account, answer)
     if (this.stopped) {
       applied()
       return
@@ -463,12 +473,13 @@ export class SharedBotHosts {
     this.linkFor(entry).noteHostOnline(share.hostOnline)
     const step = this.offerWaits.nextStep(entry, share, this.now())
     if (step.kind === 'accept' && this.limitedMs() === 0) {
+      const account = this.deps.account()
       const answer = await this.deps.cloud()?.accept(entry.shareId, {
         v: 1,
         devicePublicKey: entry.deviceKey.publicKeyB64,
         sealKey: entry.sealKey.publicKeyB64
       })
-      this.noteLimit(answer)
+      this.noteLimit(account, answer)
       if (answer?.ok === false && answer.error === EMAIL_NOT_VERIFIED) {
         this.emailRefusedFor = this.deps.account()
       }

@@ -26,6 +26,7 @@ import {
   subscribeToStructuredAgentSessionPendingSends
 } from '@/lib/agent-session/messaging/structured-agent-session-pending-sends'
 import { noteStructuredAgentSessionFence } from '@/lib/agent-session/messaging/structured-agent-session-send-attempt'
+import { recoverUnsentCopies } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-unsent-copies'
 import { recoverLegacyStructuredAgentSessionOutbox } from './structured-agent-session-legacy-outbox'
 import { pendingSendsOutsideQueuedCards } from '../../../queue/structured-agent-session-sending-queued-cards'
 import { useNativeChatPaneLifetimeEffect } from '../../../pane/ownership/native-chat-pane-lifetime'
@@ -95,6 +96,8 @@ export function useStructuredAgentSessionSends(args: {
   useEffect(() => {
     settleStructuredAgentSessionSendsFromJournal(sessionId, submissions, queuedMessageIds, cursor)
   }, [cursor, pending, queuedMessageIds, sessionId, submissions])
+
+  useEffect(() => void recoverUnsentCopies(sessionId), [sessionId])
 
   const recoverLegacy = historyLoaded && fence !== null
   // Why an event: once per open, from the first loaded history; later batches add nothing it needs.
