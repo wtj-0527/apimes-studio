@@ -1,10 +1,12 @@
 import { AMBIGUOUS_REFRESH_REPLAY_DELAY_MS } from '../../../src/shared/orca-profiles/refresh-replay-delay'
 import { holdBackgroundTime } from '../../modules/apimes-mobile-web-shell/src/background-time'
+import { subscribeConnectionRevival } from '../diagnostics/connection/connection-revival-signal'
 import type { PhoneAccountStore } from './phone-account-store'
 import type { SignInService } from './sign-in-service'
 
-// With the pauses and the time a request may take, the last one starts within a minute of the first.
-const REPLAYS = 2
+// The service may take a replaced token for no more than a minute. The last replay leaves time to get there.
+const REPLAY_LIMIT_MS = 60_000
+const LAST_REPLAY_MS = 50_000
 
 /** Replaces the sign-in's tokens, one request at a time, and asks again when an answer is lost. */
 export function phoneTokenRefresh(
@@ -14,6 +16,7 @@ export function phoneTokenRefresh(
 ) {
   let refreshing: Promise<void> | null = null
   let unanswered: string | null = null
+  let triedAt = 0
   let replaying = false
   let stopped = false
 
@@ -48,6 +51,7 @@ export function phoneTokenRefresh(
         .catch(() => {})
         .finally(() => {
           refreshing = null
+          triedAt = Date.now()
         })
       if (!replaying) {
         void seeThrough(refreshing)
@@ -59,32 +63,48 @@ export function phoneTokenRefresh(
   /** Callers have only the first try to wait for. */
   async function seeThrough(first: Promise<void>): Promise<void> {
     replaying = true
+    const startedAt = Date.now()
     const release = holdBackgroundTime()
-    await first
-    for (let replay = 0; replay < REPLAYS && isUnanswered() && !stopped; replay++) {
-      await new Promise((resolve) => setTimeout(resolve, AMBIGUOUS_REFRESH_REPLAY_DELAY_MS))
-      if (isUnanswered() && !stopped) {
-        await run()
+    try {
+      await first
+      while (isUnanswered() && !stopped) {
+        const lastAt = startedAt + LAST_REPLAY_MS
+        const dueAt = Math.min(triedAt + AMBIGUOUS_REFRESH_REPLAY_DELAY_MS, lastAt)
+        // Timers stand still while the app is suspended; its return asks again.
+        if (triedAt >= lastAt || Date.now() >= startedAt + REPLAY_LIMIT_MS) {
+          break
+        }
+        const waitMs = dueAt - Date.now()
+        await (waitMs > 0 ? new Promise((resolve) => setTimeout(resolve, waitMs)) : run())
       }
+    } finally {
+      replaying = false
+      release()
     }
-    replaying = false
-    release()
+  }
+
+  /** Back in the app or on a network, a request from before may only now turn out lost. */
+  async function replayUnanswered(): Promise<void> {
+    await refreshing
+    if (isUnanswered()) {
+      await run()
+    }
   }
 
   return {
     run,
     isUnanswered,
-    /** Back in the app, a request from before may only now turn out lost. */
-    replayUnanswered: async (): Promise<void> => {
-      await refreshing
-      if (isUnanswered()) {
-        await run()
-      }
-    },
+    replayUnanswered,
     start: (): (() => void) => {
       stopped = false
+      const unsubscribe = subscribeConnectionRevival((reason) => {
+        if (reason === 'network-change') {
+          void replayUnanswered()
+        }
+      })
       return () => {
         stopped = true
+        unsubscribe()
       }
     }
   }
