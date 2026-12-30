@@ -50,6 +50,8 @@ export type BotShareDevices = {
   discardPendingMobilePairingDevice: (deviceId: string) => void
   /** One of the owner's own paired computers, as known now: not a teammate's, not revoked or unknown. */
   isOwnerDevice: (deviceId: string) => boolean
+  /** The name of a phone paired at this computer itself, so the owner's; null for any other device. */
+  ownerPhoneName: (deviceId: string) => string | null
   /** No pairing or share here has this device any more; false while the saved ones can't be read whole. */
   isPairingGone: (deviceId: string) => boolean
   /** The share a teammate's device (their desktop or its phone) calls as, by the scope admission

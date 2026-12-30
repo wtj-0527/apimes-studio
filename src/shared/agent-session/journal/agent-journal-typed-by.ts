@@ -5,11 +5,9 @@
  *  id; `own` compares it with the host's account at send (absent when either side had none, but true
  *  for a paired device on the owner's view of a teammate's workspace);
  *  `computer` names the computer the claim came from, and `phone` the relayed phone it was typed on.
- *  An agent's orca CLI on a paired device keeps that device and its `own` the same way.
- *  `owner` says how teammates read a message of the host's owner in a chat he shares; display only,
- *  never who may do what. */
+ *  An agent's orca CLI on a paired device keeps that device and its `own` the same way. */
 export type AgentJournalTypedBy =
-  | { by: 'host'; owner?: AgentJournalTypedByOwner }
+  | { by: 'host' }
   | {
       by: 'device'
       deviceId: string
@@ -18,12 +16,12 @@ export type AgentJournalTypedBy =
       own?: boolean
       computer?: string
       phone?: string
-      owner?: AgentJournalTypedByOwner
     }
   | { by: 'agent'; deviceId?: string; own?: boolean }
 
-/** The host's owner at send: his account, display name (never email; absent without one), the host's
- *  computer, and his phone when he typed on one paired straight to it. */
+/** The host's owner, as a teammate reads his message in a chat he shares: his account, display name
+ *  (never email; absent without one), the host's computer, and his phone when he typed on one paired
+ *  straight to it. Display only: added to what a teammate is sent, never saved. */
 export type AgentJournalTypedByOwner = {
   accountId: string
   name?: string
@@ -31,7 +29,13 @@ export type AgentJournalTypedByOwner = {
   phone?: string
 }
 
-/** A person's message typed on a paired computer or by a shared chat's owner, as its sender line draws it: `accountId` is whose,
+/** `AgentJournalTypedBy` as a teammate is sent it. */
+export type AgentJournalTypedByWithOwner = AgentJournalTypedBy & {
+  owner?: AgentJournalTypedByOwner
+}
+
+/** A person's message typed on a paired computer or by a shared chat's owner, as its sender line
+ *  draws it: `accountId` is whose,
  *  `own` the host's comparison of it with the host's account (see `AgentJournalTypedBy`). An empty
  *  `name` is someone without one. */
 export type PersonTypist = {
@@ -53,7 +57,9 @@ const givenName = (value: unknown): string => {
 
 /** Who typed a device message, when it claimed an account, or the owner in a chat he shares; whether that is the viewer is
  *  `typistOtherThanViewer`'s to say. */
-export function personTypistOf(typedBy: AgentJournalTypedBy | undefined): PersonTypist | undefined {
+export function personTypistOf(
+  typedBy: AgentJournalTypedByWithOwner | undefined
+): PersonTypist | undefined {
   const owner = typedBy && typedBy.by !== 'agent' ? ownerTypistOf(typedBy) : undefined
   if (owner || typedBy?.by !== 'device') {
     return owner
@@ -74,7 +80,7 @@ export function personTypistOf(typedBy: AgentJournalTypedBy | undefined): Person
 }
 
 function ownerTypistOf(
-  typedBy: Exclude<AgentJournalTypedBy, { by: 'agent' }>
+  typedBy: Exclude<AgentJournalTypedByWithOwner, { by: 'agent' }>
 ): PersonTypist | undefined {
   const accountId = nonEmpty(typedBy.owner?.accountId)
   if (!accountId) {

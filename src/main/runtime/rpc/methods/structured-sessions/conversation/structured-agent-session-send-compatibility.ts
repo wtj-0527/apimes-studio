@@ -15,7 +15,7 @@ import {
 import { isAgentSessionProviderSwitchReleased } from '../../../../../../shared/agent-session/lifecycle/provider-switch/agent-session-provider-switch-release'
 import { readsQueuedImageCards } from '../attachments/structured-agent-session-queued-image-capability'
 import { recordMobileChatSend } from '../../../../../telemetry/mobile-client-telemetry'
-import { chatTypedByOf } from '../../../callers/rpc-chat-typed-by'
+import { typedByOf } from '../../../callers/rpc-caller-typed-by'
 import {
   desktopBrowserBridgeRequesterPeerKey,
   noteDesktopBrowserBridgeInputRequester
@@ -38,7 +38,7 @@ export async function sendStructuredAgentSessionForClient(
     requireStructuredAgentAudience(context, params.targetSelection.agent)
   }
   // Person provenance lets undelivered text recover as an ordinary queued card.
-  const typedBy = chatTypedByOf(context, params.envelope.sessionId)
+  const typedBy = typedByOf(context)
   const result = await host.send(structuredSendCallerFor(context), {
     ...params,
     body: { ...params.body, ...(typedBy ? { typedBy } : {}) },

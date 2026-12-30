@@ -288,9 +288,9 @@ describe('teammate access from the share list', () => {
         server.pairedDeviceTypist(device.deviceId, {
           id: 'acct-owner',
           name: 'Owner',
-          computer: 'Carol’s Mac'
+          computer: ' Carol’s\n\u202eMac '
         })
-      ).toEqual({ id: 'acct-carol', name: 'Teammate', computer: 'Carol’s Mac' })
+      ).toEqual({ id: 'acct-carol', name: 'Teammate', computer: 'Carol’sMac' })
       const posted: unknown[] = []
       const res = await postSlackMirrorMessage(
         {

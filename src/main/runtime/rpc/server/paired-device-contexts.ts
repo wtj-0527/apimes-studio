@@ -32,7 +32,6 @@ export type PairedDeviceContext = Pick<
   | 'updateClientCapabilities'
   | 'reportDesktopName'
   | 'deviceSelf'
-  | 'hostOwnerPhone'
   | 'renewPhonePass'
   | 'mobileRelayHosts'
   | 'peerDesktops'
@@ -109,11 +108,6 @@ export class PairedDeviceContexts {
                 ),
               ...this.desktopAccountSelf(device, authenticatedSocket.connectionId)
             }
-          : undefined,
-      // One a paired desktop relays or paired may be that desktop's person's.
-      hostOwnerPhone:
-        device.scope === 'mobile' && !device.parentDeviceId && !device.createdByDeviceId
-          ? { name: device.name }
           : undefined,
       renewPhonePass: authenticatedSocket
         ? (token) => this.host.accountPhones.renew(device.accountPhone, token)

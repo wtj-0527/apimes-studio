@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { typedOnAnotherDevice } from '../../../bots/turns/bot-typed-in-orca'
 import {
   personTypistOf,
@@ -93,12 +94,22 @@ export function combinedQueueBody(
   if (!parsed.success) {
     refuseBatch('limits')
   }
+  const typedBy = combinedTypedBy(cards)
+  return { ...parsed.data, ...(typedBy ? { typedBy } : {}) }
+}
+
+function combinedTypedBy(
+  cards: readonly Pick<QueuedMessageRow, 'body'>[]
+): AgentJournalMessageItem['typedBy'] {
+  const first = cards[0]?.body.typedBy
+  if (cards.every(({ body }) => isDeepStrictEqual(body.typedBy, first))) {
+    return first
+  }
+  // Cards of several senders name none of them, but still count as another device's.
   const typedBy =
     cards.find(typedOnAnotherDevice)?.body.typedBy ??
     cards.find(({ body }) => body.typedBy?.by === 'agent')?.body.typedBy
-  const normalizedTypedBy =
-    typedBy?.by === 'device'
-      ? { by: 'device' as const, deviceId: typedBy.deviceId, own: typedBy.own }
-      : typedBy
-  return { ...parsed.data, ...(normalizedTypedBy ? { typedBy: normalizedTypedBy } : {}) }
+  return typedBy?.by === 'device'
+    ? { by: 'device', deviceId: typedBy.deviceId, own: typedBy.own }
+    : typedBy
 }

@@ -176,7 +176,9 @@ describe('teammates’ chats on a shared agent’s list', () => {
       ['pane-a', 'pane-b', 'pane-gone', 'pane-worker', 'pane-mine'].map((pane) =>
         teammateChatName(on, of, pane, t)
       )
-    expect(names(others, bot)).toEqual(['Alice', 'Teammate', null, null, null])
+    // A removed person's chat is still no chat of the owner's.
+    expect(names(others, bot)).toEqual(['Alice', 'Teammate', 'Teammate', null, null])
+    expect(names(others, { shares: [] })).toEqual([null, null, null, null, null])
     expect(names(older, bot)).toEqual(['Teammate', 'Teammate', null, null, null])
     const viewer = { accountId: 'alice', ownerName: 'Jin', teammates: [] }
     expect(names(others, { shareViewer: viewer })).toEqual([null, null, null, null, null])
@@ -188,12 +190,12 @@ describe('teammates’ chats on a shared agent’s list', () => {
       [...chats, by('alice', 'alice-open', { tab: true })],
       t
     )
-    expect(removed.teammates.map((c) => c.chatId)).toEqual(['bob-side'])
-    expect(botSidebarListedChats(removed.own).map((c) => c.chatId)).toEqual([
-      'home',
-      'mine',
-      'alice-open'
+    // Still marked as someone else's, as its tab, title bar and search result are.
+    expect(removed.teammates.map((c) => [c.chatId, c.sharedWith, c.unread])).toEqual([
+      ['bob-side', 'Bob', false],
+      ['alice-open', 'Teammate', false]
     ])
+    expect(botSidebarListedChats(removed.own).map((c) => c.chatId)).toEqual(['home', 'mine'])
     expect(listedOn({ shares: [] })).toEqual(botSidebarListedChats(chats))
   })
 

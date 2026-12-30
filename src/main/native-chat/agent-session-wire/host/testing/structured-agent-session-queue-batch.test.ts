@@ -18,6 +18,7 @@ import {
   QUEUE_BATCH_BLOCK_COPY,
   type AgentSessionQueueBatch
 } from '../../../../../shared/agent-session/requests/agent-session-queued-message-wire'
+import type { AgentJournalTypedBy } from '#shared/agent-session/journal/agent-journal-typed-by'
 import {
   HOST_TEST_SESSION as SESSION,
   hostTestMessage,
@@ -184,6 +185,34 @@ it.each(['idle', 'live'])('%s restores rejected cards in order for retry', async
   expect(await rig!.sendNow(batch.messageIds[0]!)).toMatchObject({ ok: true })
   await eventually(() => expect(rig!.dispatch).toHaveBeenCalledTimes(3))
   expect(rig!.dispatch.mock.calls[2]![0].body.blocks).toEqual([image])
+})
+
+it('keeps who typed a batch only when every card has the same sender', async () => {
+  const laptop = {
+    by: 'device' as const,
+    deviceId: 'laptop',
+    account: 'Jamie',
+    accountId: 'fixture-account',
+    own: false,
+    computer: 'Jamie’s Mac'
+  }
+  const host = { by: 'host' as const }
+  const phone = { by: 'device' as const, deviceId: 'phone', own: true }
+  const typedBatch = async (senders: (AgentJournalTypedBy | undefined)[]) => {
+    await rig?.dispose()
+    const finish = await seedQueue(
+      senders.map((typedBy) => ({ ...hostTestMessage('hi'), ...(typedBy ? { typedBy } : {}) }))
+    )
+    await finish()
+    expect(await sendAll(await snapshot())).toMatchObject({ ok: true })
+    await eventually(() => expect(rig!.dispatch).toHaveBeenCalledTimes(2))
+    return rig!.dispatch.mock.calls[1]![0].body.typedBy
+  }
+  expect(await typedBatch([host, { ...host }])).toEqual(host)
+  expect(await typedBatch([laptop, { ...laptop }])).toEqual(laptop)
+  expect(await typedBatch([host, phone])).toBeUndefined()
+  expect(await typedBatch([host, undefined])).toBeUndefined()
+  expect(await typedBatch([host, laptop])).toEqual({ by: 'device', deviceId: 'laptop', own: false })
 })
 
 it.each(['idle', 'live'])('%s keeps uncertain batches consumed on replay', async (mode) => {

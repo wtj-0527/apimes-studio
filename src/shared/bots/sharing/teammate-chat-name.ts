@@ -3,6 +3,7 @@
 import type { Bot } from '../../bot-types'
 import type { BotChatTranslate } from '../chat-tree/bot-chat-tree'
 import type { BotOthersWork } from './bot-others-work'
+import { botSharePersonName } from '../chats/bot-home-of'
 import { botShareUsable } from './bot-team-shares'
 import { shownTeammateName } from './shared-person-name'
 
@@ -18,6 +19,19 @@ export function teammateNames(bot: SharedBot, t: BotChatTranslate): ReadonlyMap<
         : []
     )
   )
+}
+
+/** Someone's name on the owner's surfaces: a person no longer on the share list is still not the owner,
+ *  so their chats keep the mark under the plain word. Null once the bot is shared with nobody. */
+export function teammateNameOf(
+  bot: SharedBot,
+  names: ReadonlyMap<string, string>,
+  accountId: string,
+  t: BotChatTranslate
+): string | null {
+  return names.size > 0
+    ? (names.get(accountId) ?? shownTeammateName(botSharePersonName(bot, accountId), t))
+    : null
 }
 
 /** The teammate a chat belongs to, named for the owner; null for the owner's own chat. */
@@ -38,5 +52,5 @@ export function teammateChatName(
       : null
   }
   const accountId = others.chatPeople[paneKey]
-  return accountId === undefined ? null : (teammateNames(bot, t).get(accountId) ?? null)
+  return accountId === undefined ? null : teammateNameOf(bot, teammateNames(bot, t), accountId, t)
 }

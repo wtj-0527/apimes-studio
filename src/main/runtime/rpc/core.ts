@@ -215,8 +215,6 @@ export type RpcContext = {
   pairingAdmin?: PairingAdminRpcContext
   reportDesktopName?: (name: string) => void
   deviceSelf?: DeviceSelfRpcContext
-  /** The caller is a phone paired at this computer itself, so its messages are the owner's. */
-  hostOwnerPhone?: { name: string }
   /** Only for a phone opened by sign-in, or paired to this computer. */
   renewPhonePass?: (phonePass: string) => Promise<RenewPhonePassResult>
   // Available only on a desktop relay for its configured servers.

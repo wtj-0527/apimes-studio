@@ -102,6 +102,7 @@ function shareDevices(): BotShareDevices {
       deviceId.startsWith('mate-') ? TEAMMATE : deviceId.startsWith('other-') ? OTHER : null,
     isPairingGone: () => false,
     isOwnerDevice: (deviceId) => deviceId.startsWith('owner-'),
+    ownerPhoneName: (deviceId) => (deviceId === 'owner-phone' ? 'owner-phone name' : null),
     mintBotShareOffer: vi.fn(),
     revokeBotShareDevices: vi.fn(),
     provisionBotSharePhone: vi.fn(),

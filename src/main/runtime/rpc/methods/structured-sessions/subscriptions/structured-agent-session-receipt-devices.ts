@@ -18,9 +18,13 @@ import {
   submissionBytesByItemId
 } from '../../../../../native-chat/agent-session-wire/publication/history/agent-session-history-page-bounds'
 import type { RpcContext } from '../../../core'
+import { ownerTypistNaming } from './structured-agent-session-owner-typist'
 import { structuredCallerFor } from '../creation/structured-agent-session-gate'
 
-type ReceiptReader = Pick<RpcContext, 'runtime' | 'caller' | 'clientId' | 'clientKind'>
+type ReceiptReader = Pick<
+  RpcContext,
+  'runtime' | 'caller' | 'callerScope' | 'clientId' | 'clientKind'
+>
 
 function resolverDevice(
   resolvedBy: string,
@@ -40,6 +44,14 @@ export function projectReceiptDeviceItem(
   item: AgentJournalRenderItem,
   ctx: ReceiptReader
 ): AgentJournalRenderItem {
+  const named = ownerTypistNaming(ctx)?.(item.body) ?? item.body
+  return withResolverDevice(named === item.body ? item : { ...item, body: named }, ctx)
+}
+
+function withResolverDevice(
+  item: AgentJournalRenderItem,
+  ctx: ReceiptReader
+): AgentJournalRenderItem {
   const { body } = item
   if ((body.kind !== 'question' && body.kind !== 'approval') || !body.resolution.resolvedBy) {
     return item
@@ -53,17 +65,54 @@ function projectItems(
   ctx: ReceiptReader,
   budgetBytes: number
 ): AgentJournalRenderItem[] {
-  const items = content.items.map((item) => projectReceiptDeviceItem(item, ctx))
-  if (items.every((item, index) => item === content.items[index])) {
-    return content.items
-  }
-  const bytes = historyContentBytes(
-    items.map(measureHistoryItem),
-    content.removedItemIds,
-    submissionBytesByItemId(content.submissions)
-  )
+  const bytesOf = (items: AgentJournalRenderItem[]) =>
+    historyContentBytes(
+      items.map(measureHistoryItem),
+      content.removedItemIds,
+      submissionBytesByItemId(content.submissions)
+    )
+  const receipts = content.items.map((item) => withResolverDevice(item, ctx))
+  const changed = receipts.some((item, index) => item !== content.items[index])
   // Display metadata must not consume the envelope reserve or displace existing history.
-  return bytes <= budgetBytes ? items : content.items
+  const items = changed && bytesOf(receipts) <= budgetBytes ? receipts : content.items
+  const naming = ownerTypistNaming(ctx)
+  return naming ? withOwnerNamed(items, naming, budgetBytes - bytesOf(items)) : items
+}
+
+/** Names the owner on the newest messages first, as many as fit. */
+function withOwnerNamed(
+  items: AgentJournalRenderItem[],
+  naming: NonNullable<ReturnType<typeof ownerTypistNaming>>,
+  room: number
+): AgentJournalRenderItem[] {
+  let left = room
+  const named = [...items]
+  for (let index = items.length - 1; index >= 0 && left > 0; index -= 1) {
+    const item = items[index]!
+    const body = naming(item.body)
+    if (body !== item.body && body.kind === 'message') {
+      left -= Buffer.byteLength(JSON.stringify(body.typedBy))
+      if (left >= 0) {
+        named[index] = { ...item, body }
+      }
+    }
+  }
+  return named
+}
+
+function withOwnerNamedCards<
+  T extends { queuedMessages?: AgentSessionHistoryPage['queuedMessages'] }
+>(content: T, ctx: ReceiptReader): T {
+  const naming = content.queuedMessages?.length ? ownerTypistNaming(ctx) : null
+  return naming
+    ? {
+        ...content,
+        queuedMessages: content.queuedMessages!.map((card) => ({
+          ...card,
+          body: naming(card.body)
+        }))
+      }
+    : content
 }
 
 function projectPage(
@@ -71,7 +120,7 @@ function projectPage(
   ctx: ReceiptReader,
   budgetBytes = HISTORY_PAGE_CONTENT_BUDGET_BYTES
 ): AgentSessionHistoryPage {
-  return { ...page, items: projectItems(page, ctx, budgetBytes) }
+  return withOwnerNamedCards({ ...page, items: projectItems(page, ctx, budgetBytes) }, ctx)
 }
 
 export function projectReceiptDeviceHistory(
@@ -91,6 +140,16 @@ export function projectReceiptDeviceAttach(
 }
 
 export function projectReceiptDeviceEvent(
+  event: AgentSessionSubscribeEvent,
+  ctx: ReceiptReader
+): AgentSessionSubscribeEvent {
+  return 'queuedMessages' in event
+    ? withOwnerNamedCards(projectEventItems(event, ctx), ctx)
+    : projectEventItems(event, ctx)
+}
+
+function projectEventItems<T extends AgentSessionSubscribeEvent>(event: T, ctx: ReceiptReader): T
+function projectEventItems(
   event: AgentSessionSubscribeEvent,
   ctx: ReceiptReader
 ): AgentSessionSubscribeEvent {

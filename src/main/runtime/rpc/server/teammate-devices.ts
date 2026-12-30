@@ -11,6 +11,7 @@ import { viewerDeviceOfView } from '../../../bots/team-share/teammate-view-calle
 import type { RelayDeviceBinding } from '../../mobile-cloud-relay/pairing/relay-revoke-outbox'
 import type { BotSharePhoneCredential } from '../../../bots/team-share/bot-share-phone-credentials'
 import { AccountPhoneSessions } from './pairing/account-phone-sessions'
+import { sanitizeDeviceLabel } from '#shared/remote-runtime/pairing/device-key-proof'
 
 type TeammateDevicesHost = {
   store: () => BotShareDeviceStore | null
@@ -157,6 +158,15 @@ export class TeammateDevices {
   isOwnerDevice(deviceId: string): boolean {
     const device = this.host.registry()?.getDevice(deviceId)
     return device ? callerScopeOf(device).kind !== 'bot-share' : false
+  }
+
+  /** See `BotShareDevices.ownerPhoneName`. One a paired desktop relays or paired may be that desktop's
+   *  person's. */
+  ownerPhoneName(deviceId: string): string | null {
+    const device = this.host.registry()?.getDevice(deviceId)
+    return device?.scope === 'mobile' && !device.parentDeviceId && !device.createdByDeviceId
+      ? sanitizeDeviceLabel(device.name, '') || null
+      : null
   }
 
   /** See `BotShareDevices.isPairingGone`. */
