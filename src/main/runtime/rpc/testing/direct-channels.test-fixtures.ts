@@ -45,9 +45,7 @@ export function directChannels() {
       attach(far)
       return `answer to ${offer}`
     },
-    dial: async () => {
-      throw new Error('this end only answers')
-    }
+    dial: (...args) => dial(...args)
   }
   const dial: ShareDirectDial = async (negotiate, signal) => {
     const offer = `offer ${channels.length}`

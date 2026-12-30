@@ -50,6 +50,14 @@ export type ShareDirect = {
   onLeft?: (reason: string, heldMs: number) => void
   /** Whether the host lets this device go direct now; told on every change. */
   onOffered?: (offered: boolean) => void
+  /** The host takes speed tests while `link` lasts; what this returns is given its answers. */
+  onTests?: (link: ShareTestLink) => (answer: string) => void
+}
+
+export type ShareTestLink = {
+  signal: AbortSignal
+  /** `last`: the word that a test is over, which goes out behind whatever waits. */
+  send: (request: string, last?: boolean) => void
 }
 
 type Options = {
@@ -72,6 +80,8 @@ const HELD_MS = 60_000
 // A direct route takes a hidden window at each end, so only a share in use gets one.
 const USED_MS = 60_000
 const IDLE_MS = 10 * 60_000
+// A speed test never adds to a relay link that is already behind.
+const TEST_BACKLOG = 65_536
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -94,6 +104,7 @@ export class SharePathClient {
   private failures = 0
   private offers = 0
   private usedAt = -Infinity
+  private tested?: (answer: string) => void
   private answer?: { n: number; settle: (sdp: string | null) => void }
   private check?: { id: string; settle: () => void }
   private retry?: ReturnType<typeof setTimeout>
@@ -218,9 +229,25 @@ export class SharePathClient {
       this.share.dropDirect('not_offered')
     } else if (message.t === 'answer' && message.n === this.answer?.n) {
       this.answer.settle(message.sdp)
+    } else if (message.t === 'tests') {
+      this.tested ??= this.options.direct.onTests?.({
+        signal: this.lifetime.signal,
+        send: (request, last) => this.sendTest(request, last)
+      })
+    } else if (message.t === 'test') {
+      this.tested?.(message.v)
     } else if (message.t === 'moved') {
       // The host may have moved on a route that died before this end saw it.
       this.returnToRelay()
+    }
+  }
+
+  private sendTest(v: string, last = false) {
+    if (!last && this.options.relay.queued() > TEST_BACKLOG) {
+      throw new Error('busy')
+    }
+    if (!this.share.control({ t: 'test', v })) {
+      throw new Error('closed')
     }
   }
 

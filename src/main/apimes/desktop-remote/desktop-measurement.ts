@@ -1,10 +1,13 @@
-import type { DesktopControl } from './desktop-control'
+import type { RunProbe } from './speed-probe'
 import type { ProbeResult } from '../../../shared/apimes/desktop-remote'
 
+/** A link that can be measured; without `probe` its other end is too old. */
+export type MeasuredLink = { live: () => boolean; signal: AbortSignal; probe?: RunProbe }
+
 export class DesktopMeasurement {
-  private current?: { route: string; token: string; controller: AbortController }
+  private current?: { stoppedBy: string | null; token: string; controller: AbortController }
   disable(route: string) {
-    if (this.current?.route === route) {
+    if (this.current?.stoppedBy === route) {
       this.current.controller.abort()
     }
   }
@@ -14,9 +17,11 @@ export class DesktopMeasurement {
     }
   }
   async run(
-    control: Pick<DesktopControl, 'live' | 'signal' | 'probe'> | undefined,
+    control: MeasuredLink | undefined,
     route: 'peer' | 'relay',
-    token: string
+    token: string,
+    /** The route whose switch here stops it; a shared agent's relay link has none. */
+    stoppedBy: string | null = route
   ): Promise<ProbeResult> {
     if (this.current) {
       return 'busy'
@@ -28,7 +33,7 @@ export class DesktopMeasurement {
       return 'upgrade'
     }
     const controller = new AbortController()
-    this.current = { token, controller, route }
+    this.current = { token, controller, stoppedBy }
     const timeout = setTimeout(() => controller.abort(), 20000)
     try {
       return await control.probe(route, AbortSignal.any([controller.signal, control.signal]))

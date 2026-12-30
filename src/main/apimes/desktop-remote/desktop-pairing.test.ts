@@ -1,4 +1,4 @@
-import { probeClient, serveProbe } from './desktop-probe'
+import { probeClient, serveProbe } from './speed-probe'
 // @orca-isolated-worker
 import { afterEach, expect, it, vi } from 'vitest'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -365,14 +365,14 @@ it('forbids nested hosts and pairing everywhere, bulk transfer and previews only
 
 it('measures the bounded relay payload without negotiating another transport', async () => {
   const signal = new AbortController()
-  const serve = serveProbe(signal.signal, () => false)
+  const serve = serveProbe(signal.signal, () => false, vi.fn())
   let bytes = 0
   const client = probeClient((message) => {
     serve(JSON.parse(message), (value) => {
       bytes += value.length - value.indexOf(':') - 1
       client.receive(value)
     })
-  })
+  }, vi.fn())
   try {
     const result = await client.run('relay', signal.signal)
     expect(bytes).toBe(2097157)
@@ -384,9 +384,10 @@ it('measures the bounded relay payload without negotiating another transport', a
 
 it('reports remote queue congestion separately from an unavailable peer', async () => {
   const controller = new AbortController()
-  const serve = serveProbe(controller.signal, () => true)
-  const client = probeClient((message) =>
-    serve(JSON.parse(message), (value) => client.receive(value))
+  const serve = serveProbe(controller.signal, () => true, vi.fn())
+  const client = probeClient(
+    (message) => serve(JSON.parse(message), (value) => client.receive(value)),
+    vi.fn()
   )
   try {
     expect(await client.run('relay', controller.signal)).toBe('busy')
@@ -547,4 +548,57 @@ it('does not infer an outgoing dial or a current route from an incoming control 
   ])
   await service.command({ action: 'revoke', id: 'claim' })
   expect((await service.command({ action: 'list' })).devices).toEqual([])
+})
+
+it('stops a shared agent’s relay test for no switch of this account, and its P2P test for P2P', async () => {
+  const { api } = setup()
+  const session = new DesktopService(api, server)
+  service = session
+  const before = desktopLinks.sharedHost
+  let finish = () => {}
+  desktopLinks.sharedHost = (id) =>
+    id === 'share'
+      ? {
+          live: () => true,
+          signal: new AbortController().signal,
+          probe: (_route, signal) =>
+            new Promise((resolve, reject) => {
+              finish = () => resolve({ ms: 1, mbps: 1 })
+              signal.addEventListener('abort', () => reject(new Error('cancelled')))
+            })
+        }
+      : undefined
+  const test = async (id: string, route: 'peer' | 'relay') => {
+    const probe = session.command({ action: 'measure', id, route, token: route })
+    await session.command({ action: 'setRoute', route, allowed: false })
+    finish()
+    return (await probe).probe
+  }
+  try {
+    expect(await test('share', 'relay')).toEqual({ ms: 1, mbps: 1 })
+    expect(await test('share', 'peer')).toBe('failed')
+    // One link for every share takes no tests: that is no reason to update anything.
+    expect(await test('unknown', 'relay')).toBe('failed')
+  } finally {
+    desktopLinks.sharedHost = before
+  }
+})
+
+it('tells the host a test is over even when the link has too much waiting for anything else', async () => {
+  const sent: [string, boolean | undefined][] = []
+  const client = probeClient(
+    (message, last) => {
+      sent.push([message, last])
+      if (!last) {
+        throw new Error('busy')
+      }
+    },
+    vi.fn(),
+    { counted: true }
+  )
+  expect(await client.run('relay', new AbortController().signal)).toBe('busy')
+  expect(sent.map(([message, last]) => [JSON.parse(message).stop, last])).toEqual([
+    [undefined, undefined],
+    [true, true]
+  ])
 })
