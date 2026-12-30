@@ -36,7 +36,7 @@
 
 ## 4. 安卓
 
-- **内部测试**。在 Actions → Mobile Android Release 核对版本号，务必取消默认勾选的 `publish_github_release`。从运行结果的附件下载 APK，手动安装。
+- **内部测试**。在 Actions → Mobile Android Release 核对版本号，务必取消默认勾选的 `publish_github_release`。从运行结果的附件下载 APK，手动安装。同一版本每发一个安卓测试包，先提交 `mobile/app.json` 的 `versionCode` 加 1，可用范围是该版本起始数到加 99（0.0.7 为 700 到 799）。版本升高时从新版本起始数开始。
 - **官网发布**。选验收过的同一份代码和版本号，勾选 `publish_github_release`。APK 发布到官网和 GitHub。官网版用户收到更新提示后，通过外部链接下载并手动安装。从构建号 302 起，应用内不能安装 APK。
 - **Google Play**。把同次发布生成的 AAB 从附件下载，手动上传到 Play Console。目前只能做封闭测试，至少 12 名测试者连续参加满 14 天后，才能申请正式发布。通过 Google Play 安装的用户由商店更新。
 

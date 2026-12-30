@@ -36,7 +36,7 @@ type Hooks = {
   control: (message: ShareControl) => void
   route: (route: DesktopRoute) => void
   suspect?: () => void
-  lost: () => void
+  lost: (reason: string) => void
   fail: (reason: string) => void
 }
 
@@ -60,6 +60,8 @@ export class SharePath {
   private checks = 0
   private echoed?: () => void
   private closed = false
+  /** Why this end is leaving the direct route, while it does. */
+  private dropped?: string
 
   constructor(
     private readonly side: 'host' | 'device',
@@ -109,7 +111,7 @@ export class SharePath {
         this.hooks.route(carrier.route)
       },
       suspect: () => this.hooks.suspect?.(),
-      lost: () => this.hooks.lost(),
+      lost: (reason) => this.hooks.lost(this.dropped ?? reason),
       expire: (reason) => this.hooks.fail(reason)
     })
     return this.path
@@ -125,7 +127,7 @@ export class SharePath {
       let timer: ReturnType<typeof setTimeout> | undefined
       await new Promise<void>((resolve, reject) => {
         this.echoed = resolve
-        timer = setTimeout(() => reject(new Error('relay busy')), until - asked)
+        timer = setTimeout(() => reject(new Error('relay_busy')), until - asked)
         this.checks += 1
         this.control({ t: 'alive', n: this.checks })
       }).finally(() => clearTimeout(timer))
@@ -221,15 +223,17 @@ export class SharePath {
     this.path.propose(this.relayCarrier)
   }
 
-  dropDirect() {
+  dropDirect(reason: string) {
+    this.dropped = reason
     this.path?.restrict(['relay'])
+    this.dropped = undefined
   }
 
   private awaitMoved() {
     if (this.peerMoved) {
       return
     }
-    this.unmoved = setTimeout(() => this.dropDirect(), UNMOVED_DIRECT_MS)
+    this.unmoved = setTimeout(() => this.dropDirect('unconfirmed'), UNMOVED_DIRECT_MS)
   }
 
   // A closed Relay link ends everything at once; this finds one that only went quiet.
@@ -241,7 +245,7 @@ export class SharePath {
         return
       }
       if (!this.relayHeard) {
-        this.dropDirect()
+        this.dropDirect('relay_silent')
       } else if (this.side === 'device' && performance.now() - this.aliveAt >= ALIVE_MS) {
         this.aliveAt = performance.now()
         this.control({ t: 'alive' })

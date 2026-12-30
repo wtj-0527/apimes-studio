@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { resumeSecret, type Carrier } from './desktop-path'
 import type { Payload } from './desktop-delivery'
+import { NODE_RELAY_CLIENT_PLATFORM } from '../../remote-runtime/relay/client/node/node-relay-client-platform'
 import { SharePath } from './share-path'
+import { SharePathClient } from './share-path-client'
 
 const MB = 1024 * 1024
 const open: SharePath[] = []
@@ -234,4 +236,38 @@ it('moves to a direct route only once the word that it moved can cross the relay
   await vi.advanceTimersByTimeAsync(12_000)
   expect(got).toEqual(['"hello"'])
   expect(routes.toSorted()).toEqual(['device peer', 'host peer'])
+})
+
+it('goes on trying a direct route that keeps failing while the share is used every 30 to 45 seconds', async () => {
+  let tries = 0
+  const client = new SharePathClient({
+    platform: NODE_RELAY_CLIENT_PLATFORM,
+    hostPublicKeyB64: 'host',
+    credential: { kind: 'device-key', deviceId: 'd', sign: async () => new Uint8Array() },
+    relay: { send: () => true, transcript: () => 'relay', queued: () => 0 },
+    direct: {
+      dial: async () => {
+        tries++
+        throw new Error('closed')
+      }
+    },
+    deliver: () => {},
+    fail: () => {}
+  })
+  client.receive('~{"t":"open"}')
+  const triesIn = async (uses: number) => {
+    const before = tries
+    for (let n = 0; n < uses; n++) {
+      client.send('"ask"')
+      await vi.advanceTimersByTimeAsync(300)
+      client.receive('"answer"')
+      await vi.advanceTimersByTimeAsync([30_000, 45_000, 37_000][n % 3]!)
+    }
+    return tries - before
+  }
+  await triesIn(12)
+  // Each at most 2 minutes and one use after the last.
+  expect(await triesIn(48)).toBeGreaterThanOrEqual(10)
+  client.close()
+  expect(await triesIn(6)).toBe(0)
 })

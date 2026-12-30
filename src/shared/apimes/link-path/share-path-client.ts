@@ -21,6 +21,17 @@ export type ShareDirectDial = (
   onLan: (lan: boolean) => void
 ) => Promise<PeerSocket>
 
+/** How far a try at a direct route got: the channel, this device's sign-in on it, its check, the wait for
+ *  the relay to catch up, and the move itself. */
+export type ShareDirectStage = 'dial' | 'sign_in' | 'check' | 'relay_wait' | 'move'
+
+export type ShareDirectTry = {
+  stage: ShareDirectStage
+  /** Null when the route took over. */
+  error: Error | null
+  durationMs: number
+}
+
 export type ShareDirect = {
   dial: ShareDirectDial
   /** Shared by every link of this device; one that finds none free stays on the relay until one is. */
@@ -32,7 +43,13 @@ export type ShareDirect = {
   /** A new link to the host is being dialed. */
   onDialed?: () => void
   /** One try at a direct route ended, whether or not it holds. */
-  onTried?: () => void
+  onTried?: (tried: ShareDirectTry) => void
+  /** A try now waits for the relay to catch up; over at `onTried`. Little else should cross it meanwhile. */
+  onRelayWait?: () => void
+  /** Messages stopped going direct after `heldMs`. */
+  onLeft?: (reason: string, heldMs: number) => void
+  /** Whether the host lets this device go direct now; told on every change. */
+  onOffered?: (offered: boolean) => void
 }
 
 type Options = {
@@ -80,6 +97,9 @@ export class SharePathClient {
   private answer?: { n: number; settle: (sdp: string | null) => void }
   private check?: { id: string; settle: () => void }
   private retry?: ReturnType<typeof setTimeout>
+  /** When the next try is due; kept while the relay is silent, so its coming back never postpones it. */
+  private retryAt?: number
+  private directSince?: number
   private fallback?: ReturnType<typeof setTimeout>
   private idle?: ReturnType<typeof setTimeout>
   private lan = false
@@ -93,8 +113,13 @@ export class SharePathClient {
         options.deliver(body)
       },
       control: (message) => this.control(message),
-      route: () => {
+      route: (route) => {
         clearTimeout(this.fallback)
+        if (route === 'peer') {
+          this.directSince = performance.now()
+        } else {
+          this.leftDirect('direct_silent')
+        }
         this.tell()
       },
       suspect: () => {
@@ -102,7 +127,8 @@ export class SharePathClient {
           this.share.proposeRelay()
         }
       },
-      lost: () => {
+      lost: (reason) => {
+        this.leftDirect(reason)
         this.tell()
         this.returnToRelay()
         this.plan()
@@ -112,16 +138,21 @@ export class SharePathClient {
     options.direct.onDialed?.()
     this.stopFollowing = options.direct.onAllowed?.(() => {
       if (this.options.direct.allowed?.() === false) {
-        this.share.dropDirect()
+        this.share.dropDirect('switched_off')
       } else {
-        this.failures = 0
-        this.plan()
+        this.planAfresh()
       }
     })
   }
 
   receive(text: string): boolean {
-    return this.share.receive(text)
+    const wasQuiet = !this.share.relayHeard
+    const taken = this.share.receive(text)
+    if (wasQuiet) {
+      // No try is planned while the relay is silent, and a share in steady use plans none by itself.
+      this.plan()
+    }
+    return taken
   }
 
   /** Null when the message goes on the Relay link as it is. */
@@ -149,6 +180,7 @@ export class SharePathClient {
     clearTimeout(this.fallback)
     clearTimeout(this.idle)
     this.stopFollowing?.()
+    this.leftDirect('link_closed')
     this.options.direct.places?.leave(this.placeFreed)
     this.answer?.settle(null)
     this.share.close()
@@ -158,6 +190,13 @@ export class SharePathClient {
   private tell() {
     const { route } = this.share
     this.options.direct.onRoute?.(route === 'peer' && this.lan ? 'direct' : (route ?? 'relay'))
+  }
+
+  private leftDirect(reason: string) {
+    if (this.directSince !== undefined) {
+      this.options.direct.onLeft?.(reason, Math.round(performance.now() - this.directSince))
+      this.directSince = undefined
+    }
   }
 
   private used() {
@@ -171,11 +210,12 @@ export class SharePathClient {
   private control(message: ShareControl) {
     if (message.t === 'open') {
       this.offered = true
-      this.failures = 0
-      this.plan()
+      this.options.direct.onOffered?.(true)
+      this.planAfresh()
     } else if (message.t === 'off') {
       this.offered = false
-      this.share.dropDirect()
+      this.options.direct.onOffered?.(false)
+      this.share.dropDirect('not_offered')
     } else if (message.t === 'answer' && message.n === this.answer?.n) {
       this.answer.settle(message.sdp)
     } else if (message.t === 'moved') {
@@ -205,14 +245,21 @@ export class SharePathClient {
     )
   }
 
+  private planAfresh() {
+    this.failures = 0
+    this.retryAt = undefined
+    this.plan()
+  }
+
   private plan() {
     clearTimeout(this.retry)
     if (!this.wanted || this.dialing || this.share.route === 'peer') {
       return
     }
-    const wait = this.failures
-      ? Math.min(LONGEST_RETRY_MS, FIRST_RETRY_MS * 2 ** this.failures)
-      : 250
+    const now = performance.now()
+    this.retryAt ??=
+      now + (this.failures ? Math.min(LONGEST_RETRY_MS, FIRST_RETRY_MS * 2 ** this.failures) : 0)
+    const wait = Math.max(250, this.retryAt - now)
     this.retry = setTimeout(() => void this.upgrade(), wait + Math.random() * 250)
   }
 
@@ -228,6 +275,10 @@ export class SharePathClient {
       return
     }
     this.dialing = true
+    this.retryAt = undefined
+    const since = performance.now()
+    let stage: ShareDirectStage = 'dial'
+    let failed: Error | null = null
     let socket: PeerSocket | undefined
     try {
       socket = await this.options.direct.dial(
@@ -243,9 +294,13 @@ export class SharePathClient {
       if (release) {
         socket.on('close', release)
       }
+      stage = 'sign_in'
       const carrier = await this.signIn(socket)
+      stage = 'check'
       await this.verify(carrier)
+      stage = 'relay_wait'
       if (!this.share.numbered) {
+        this.options.direct.onRelayWait?.()
         await this.share.relayCaughtUp()
       }
       for (
@@ -258,6 +313,7 @@ export class SharePathClient {
       if (!this.wanted || socket.readyState !== 1 || this.share.path?.busy) {
         throw new Error('stale')
       }
+      stage = 'move'
       this.share.start(this.key).propose(carrier)
       for (let i = 0; i < 100 && this.share.path?.active !== carrier; i++) {
         if (socket.readyState !== 1) {
@@ -269,13 +325,18 @@ export class SharePathClient {
         throw new Error('unbound')
       }
       this.hold(carrier)
-    } catch {
+    } catch (error) {
+      failed = error instanceof Error ? error : new Error('unknown')
       this.failures++
       socket?.close()
       release?.()
     } finally {
       this.dialing = false
-      this.options.direct.onTried?.()
+      this.options.direct.onTried?.({
+        stage,
+        error: failed,
+        durationMs: Math.round(performance.now() - since)
+      })
       this.returnToRelay()
       this.plan()
     }
@@ -295,7 +356,7 @@ export class SharePathClient {
       }
       if (performance.now() - this.usedAt > IDLE_MS) {
         this.usedAt = -Infinity
-        return this.share.dropDirect()
+        return this.share.dropDirect('idle')
       }
       this.idle = setTimeout(look, HELD_MS)
     }

@@ -244,7 +244,7 @@ A manual run with `publish_github_release` off only builds the APK and keeps it 
 
 ### Versions and channels
 
-- Android uses `expo.version` and `expo.android.versionCode` (major × 1000000 + minor × 10000 + patch × 100).
+- Android uses `expo.version` and `expo.android.versionCode` (starts at major × 1000000 + minor × 10000 + patch × 100, plus 1 for each test build of that version, up to 99).
   iOS uses `expo.ios.version`. To change either independently, select the platform in **Mobile Version Bump**.
 - Run **Mobile Android Release** with `publish_github_release` off to test. Leave `release_version`
   empty for the committed version or enter the next patch (e.g. `0.0.2` from `0.0.1`). Only the build

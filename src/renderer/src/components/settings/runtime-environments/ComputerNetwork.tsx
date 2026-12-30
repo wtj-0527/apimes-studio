@@ -6,6 +6,7 @@ import {
   desktopRoutes,
   type DesktopCommand,
   type DesktopPreferences,
+  type DesktopRoute,
   type ProbeResult
 } from '../../../../../shared/apimes/desktop-remote'
 import { connectRuntimeEnvironmentAndRecordStatus } from '../../../runtime/hosts/connections/runtime-environment-explicit-connect'
@@ -14,7 +15,13 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { desktopRequest, useDesktopAccess, refreshDesktopAccess } from './desktop-access'
-import { DesktopRouteLabel, routeName, statusOf, type Device } from './desktop-route-tag'
+import {
+  DesktopRouteLabel,
+  routeName,
+  statusOf,
+  type Device,
+  type NetworkStatus
+} from './desktop-route-tag'
 import type { SharedAgentRoute } from './use-shared-agent-routes'
 import { canMeasure, NetworkGesture } from './network-state'
 
@@ -56,8 +63,24 @@ export function NetworkContent({
   const t = useTranslate()
   const { preferences } = useDesktopAccess()
   const outgoing = devices.some((d) => d.environmentId)
-  // Between two accounts only the P2P switch does anything.
-  const routes = outgoing ? desktopRoutes : sharesAgents ? (['peer'] as const) : []
+  const routes = outgoing || sharesAgents ? desktopRoutes : []
+  const inUse = new Set<NetworkStatus>([
+    ...devices.map(statusOf),
+    ...(sharedAgents ?? []).map((agent) => agent.route)
+  ])
+  // These two switches are for this account's computers alone; a share goes on using the route.
+  const sharesStillUse = (route: DesktopRoute, allowed: DesktopPreferences) =>
+    outgoing &&
+    sharesAgents &&
+    !allowed[route] &&
+    (route === 'relay' || (route === 'direct' && allowed.peer))
+  // Between two accounts only the P2P switch does anything: it finds the LAN by itself, and Relay stays on.
+  const fixedState = (route: DesktopRoute, peerAllowed: boolean) =>
+    route === 'relay'
+      ? t('computers.alwaysOn', 'Always on')
+      : peerAllowed
+        ? t('computers.withPeer', 'On with P2P')
+        : t('computers.disabled', 'Disabled')
   const hasPaths = devices.length > 0 || !!sharedAgents?.length
   const disabled = preferences && !desktopRoutes.some((route) => preferences[route])
   async function apply(command: DesktopCommand) {
@@ -151,13 +174,31 @@ export function NetworkContent({
                   onClick={inPopover && outgoing && route === 'peer' ? tapPeer : undefined}
                 >
                   <DesktopRouteLabel icon route={route} />
+                  {inUse.has(route) ? (
+                    <span className="ml-2 self-center text-xs text-muted-foreground">
+                      {t('computers.inUse', 'In use')}
+                    </span>
+                  ) : null}
                 </span>
-                <Switch
-                  checked={preferences[route]}
-                  aria-label={routeName(route, t)}
-                  onCheckedChange={(allowed) => void apply({ action: 'setRoute', route, allowed })}
-                />
+                {outgoing || route === 'peer' ? (
+                  <Switch
+                    checked={preferences[route]}
+                    aria-label={routeName(route, t)}
+                    onCheckedChange={(allowed) =>
+                      void apply({ action: 'setRoute', route, allowed })
+                    }
+                  />
+                ) : (
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {fixedState(route, preferences.peer)}
+                  </span>
+                )}
               </div>
+              {sharesStillUse(route, preferences) ? (
+                <p className="px-2 pb-1 text-xs text-muted-foreground">
+                  {t('computers.sharesStillUse', 'Shared bots can still use this route.')}
+                </p>
+              ) : null}
               {route === 'peer' && expanded ? (
                 <SpeedPanel devices={devices.filter(canMeasure)} preferences={preferences} />
               ) : null}

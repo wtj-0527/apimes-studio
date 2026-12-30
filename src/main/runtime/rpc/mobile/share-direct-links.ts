@@ -124,7 +124,7 @@ class ShareLink {
     }
     if (!permitted) {
       this.peer?.close()
-      this.share.dropDirect()
+      this.share.dropDirect('not_permitted')
       if (this.offered) {
         this.offered = false
         this.share.control({ t: 'off' })
