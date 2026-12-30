@@ -1,18 +1,32 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 
 // The phone's real sign-in code against a small sign-in service that keeps the real one's rules: a code
-// works once, a refresh token is replaced on use, and using a replaced one again ends the sign-in.
+// works once, a refresh token is replaced on use, and using a replaced one again ends the sign-in, unless its answer was lost less than a minute ago.
 
 const device = vi.hoisted(() => ({
   keychain: new Map<string, string>(),
   storage: new Map<string, string>(),
   locked: false,
+  backgroundHolds: 0,
+  onAppState: new Set<(state: string) => void>(),
   sheet: async (_pageUrl: string): Promise<{ type: string; url?: string }> => ({ type: 'cancel' })
 }))
 
 vi.mock('react-native', () => ({
   Platform: { OS: 'ios', constants: {} },
-  AppState: { currentState: 'active', addEventListener: () => ({ remove: () => {} }) }
+  AppState: {
+    currentState: 'active',
+    addEventListener: (_event: string, listener: (state: string) => void) => {
+      device.onAppState.add(listener)
+      return { remove: () => device.onAppState.delete(listener) }
+    }
+  }
+}))
+vi.mock('../../modules/apimes-mobile-web-shell/src/background-time', () => ({
+  holdBackgroundTime: () => {
+    device.backgroundHolds += 1
+    return () => void (device.backgroundHolds -= 1)
+  }
 }))
 vi.mock('expo-constants', () => ({ default: { deviceName: 'Alex’s phone' } }))
 vi.mock('expo-web-browser', () => ({
@@ -54,7 +68,9 @@ const service = {
   codes: new Map<string, { state: string }>(),
   refreshToken: '',
   ended: false,
-  spent: new Set<string>(),
+  spent: new Map<string, number>(),
+  /** The token of the last refresh whose answer never came. */
+  lost: '',
   issued: 0,
   beforeRefreshAnswer: async (): Promise<void> => {},
   beforeSessionAnswer: async (): Promise<void> => {},
@@ -104,13 +120,19 @@ async function answer(url: string, init?: RequestInit): Promise<Response> {
     return session
   }
   if (path === 'refresh') {
-    if (service.spent.has(body.refreshToken)) {
+    const age = Date.now() - (service.spent.get(body.refreshToken) ?? 0)
+    if (service.lost === body.refreshToken && age <= 60_000) {
+      service.refreshToken = body.refreshToken
+    } else if (service.spent.has(body.refreshToken)) {
       service.ended = true
     }
     if (service.ended || body.refreshToken !== service.refreshToken) {
       return refused('invalid_refresh_token')
     }
-    service.spent.add(body.refreshToken)
+    if (!service.spent.has(body.refreshToken)) {
+      service.spent.set(body.refreshToken, Date.now())
+    }
+    service.lost = ''
     const next = issue()
     await service.beforeRefreshAnswer()
     return next
@@ -128,6 +150,14 @@ async function answer(url: string, init?: RequestInit): Promise<Response> {
   return service.signOutAnswer()
 }
 
+/** The service replaces the token, and the answer never reaches the phone. */
+const loseAnswer = async () => {
+  service.lost = [...service.spent.keys()].at(-1) ?? ''
+  throw new TypeError('Network request failed')
+}
+
+const stops: (() => void)[] = []
+
 const stateOf = (pageUrl: string) => new URL(pageUrl).searchParams.get('state') ?? ''
 
 /** The service sends the browser back to the app with a code. */
@@ -142,7 +172,7 @@ async function startApp() {
   vi.resetModules()
   const { createServicePhoneAccount } = await import('./service-phone-account')
   const account = createServicePhoneAccount('https://login.example.com')
-  account.start()
+  stops.push(account.start())
   return account
 }
 
@@ -195,7 +225,8 @@ beforeEach(() => {
   device.keychain.clear()
   device.storage.clear()
   device.locked = false
-  Object.assign(service, { online: true, refreshToken: '', ended: false, issued: 0 })
+  device.backgroundHolds = 0
+  Object.assign(service, { online: true, refreshToken: '', ended: false, issued: 0, lost: '' })
   service.beforeRefreshAnswer = async () => {}
   service.beforeSessionAnswer = async () => {}
   service.signOutAnswer = () => Response.json({ ok: true })
@@ -212,6 +243,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  stops.splice(0).forEach((stop) => stop())
   expect(logged).toEqual([])
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -281,18 +313,113 @@ it('refreshes once for callers that ask together, and keeps the token that works
   expect(await restarted.freshToken()).toMatchObject({ status: 'ok', accessToken: 'access-3' })
 })
 
-it('never spends a refresh token it could not store', async () => {
+it('uses no token it could not store, and stores it once it can', async () => {
   const account = await signedInApp()
   vi.setSystemTime(Date.now() + 56 * 60_000)
   service.beforeRefreshAnswer = async () => void (device.locked = true)
-  expect(await account.freshToken()).toMatchObject({ status: 'ok', accessToken: 'access-2' })
-  vi.setSystemTime(Date.now() + 61 * 60_000)
   expect(await account.freshToken()).toEqual({ status: 'unavailable' })
-  expect(requestsTo('refresh')).toBe(1)
+  expect(account.heldSession()).toMatchObject({ phonePass: { token: 'pass-1' } })
+  expect(await settled(account)).toBe('alex@example.com')
 
   device.locked = false
+  device.onAppState.forEach((tell) => tell('active'))
+  await vi.waitFor(() => expect([...device.keychain.values()].join()).toContain('refresh-2'))
+  expect(await account.freshToken()).toMatchObject({ status: 'ok', accessToken: 'access-2' })
+  expect(requestsTo('refresh')).toBe(1)
+})
+
+it('asks again by itself for a refresh whose answer was lost, one request at a time', async () => {
+  const account = await signedInApp()
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  vi.setSystemTime(Date.now() + 56 * 60_000)
+  service.beforeRefreshAnswer = loseAnswer
+  await account.freshToken()
+  expect(requestsTo('refresh')).toBe(1)
+
+  const answered = Promise.withResolvers<void>()
+  service.beforeRefreshAnswer = () => answered.promise
+  await vi.advanceTimersByTimeAsync(10_000)
+  expect(requestsTo('refresh')).toBe(2)
+  expect(device.backgroundHolds).toBe(1)
+  const asked = [account.freshToken(), account.freshToken()]
+  await vi.advanceTimersByTimeAsync(5_000)
+  answered.resolve()
+  expect(await Promise.all(asked)).toMatchObject([
+    { status: 'ok', accessToken: 'access-3' },
+    { status: 'ok', accessToken: 'access-3' }
+  ])
+  expect(device.backgroundHolds).toBe(0)
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(requestsTo('refresh')).toBe(2)
+})
+
+/** A refresh whose answer is lost as the connection goes; timers are fake from here. */
+async function lostWithConnection(): Promise<Account> {
+  const account = await signedInApp()
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  vi.setSystemTime(Date.now() + 56 * 60_000)
+  service.beforeRefreshAnswer = loseAnswer
+  await account.freshToken()
   service.beforeRefreshAnswer = async () => {}
+  service.online = false
+  return account
+}
+
+it('stays signed in when a lost refresh is followed by 45 s without a connection', async () => {
+  const account = await lostWithConnection()
+  await vi.advanceTimersByTimeAsync(45_000)
+  service.online = true
+  await vi.advanceTimersByTimeAsync(6_000)
+  expect(account.heldSession()).toMatchObject({ accessToken: 'access-3' })
   expect(await account.freshToken()).toMatchObject({ status: 'ok', accessToken: 'access-3' })
+  expect(service.ended).toBe(false)
+  expect(device.backgroundHolds).toBe(0)
+})
+
+it('asks for a lost refresh at once when the network is back', async () => {
+  const account = await lostWithConnection()
+  const { publishConnectionRevival } =
+    await import('../diagnostics/connection/connection-revival-signal')
+  await vi.advanceTimersByTimeAsync(12_000)
+  service.online = true
+  publishConnectionRevival('network-change')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(account.heldSession()).toMatchObject({ accessToken: 'access-3' })
+  const asked = requestsTo('refresh')
+  publishConnectionRevival('network-change')
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(requestsTo('refresh')).toBe(asked)
+})
+
+it('stops asking within a minute, and gives the background time back', async () => {
+  await lostWithConnection()
+  await vi.advanceTimersByTimeAsync(9_000)
+  expect(requestsTo('refresh')).toBe(1)
+  await vi.advanceTimersByTimeAsync(42_000)
+  expect(requestsTo('refresh')).toBe(6)
+  expect(device.backgroundHolds).toBe(0)
+  await vi.advanceTimersByTimeAsync(10 * 60_000)
+  expect(requestsTo('refresh')).toBe(6)
+})
+
+it('asks again for a lost refresh first when the app comes back', async () => {
+  const account = await signedInApp()
+  const comeBack = () => device.onAppState.forEach((tell) => tell('active'))
+  vi.setSystemTime(Date.now() + 56 * 60_000)
+  service.beforeRefreshAnswer = loseAnswer
+  comeBack()
+  await vi.waitFor(() => expect(requestsTo('refresh')).toBe(2))
+  expect(requests).toContain('seen')
+  service.beforeRefreshAnswer = async () => {}
+
+  // Seen a moment ago, so nothing else would ask for a token now.
+  requests.length = 0
+  comeBack()
+  await vi.waitFor(() => expect(requests).toContain('refresh'))
+  expect(requests[0]).toBe('refresh')
+  expect(await account.freshToken()).toMatchObject({ status: 'ok', accessToken: 'access-4' })
+  expect(requestsTo('refresh')).toBe(1)
+  expect(await settled(account)).toBe('alex@example.com')
 })
 
 it('stays signed out when the sign-out comes during a refresh', async () => {

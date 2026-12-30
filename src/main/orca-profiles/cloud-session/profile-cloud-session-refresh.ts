@@ -1,3 +1,4 @@
+import { AMBIGUOUS_REFRESH_REPLAY_DELAY_MS } from '#shared/orca-profiles/refresh-replay-delay'
 import { serverNow, ensureServerClock } from '../../network/server-clock'
 import type { OrcaCloudAuthConfig } from '../cloud-auth/profile-cloud-auth-config'
 import type { ActiveOrcaProfileState } from '../../apimes-profiles/profile-index-store'
@@ -10,7 +11,6 @@ import {
 } from '../cloud-auth/profile-cloud-client'
 import type { OrcaCloudSessionExchangeResponse } from './profile-cloud-session-exchange'
 import {
-  AMBIGUOUS_REFRESH_REPLAY_DELAY_MS,
   AmbiguousRefreshReplayBlockedError,
   blocksAmbiguousRefreshReplay,
   forgetAmbiguousRefreshAttempt,
