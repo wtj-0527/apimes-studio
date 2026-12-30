@@ -93,14 +93,20 @@ export function startMessageBridge(scope: TerminalDocumentScope) {
   // Load the 1.1 MB Nerd Font symbols asynchronously so web-ready (and terminal.subscribe) starts immediately;
   // when symbols finish decoding, evict fallback glyphs from the WebGL atlas and repaint.
   if (document.fonts && !document.fonts.check(...TERMINAL_FONT_PROBE)) {
-    const symbolCompletion: TerminalFontCompletion = { loaded: null, failed: null }
+    const symbolCompletion: SymbolFontCompletion = { loaded: null, failed: null, stopWaiting: null }
     symbolFontCompletions.set(scope, symbolCompletion)
     symbolCompletion.loaded = () => {
       symbolFontCompletions.delete(scope)
       try {
         scope.webglAddon?.clearTextureAtlas?.()
+        // The DOM renderer spaces each glyph by a cached width; the fallback's would shift the rest of the row.
+        scope.term?._core?._renderService?.handleCharSizeChanged?.()
       } catch {}
       refreshTerminalSurface(scope)
+    }
+    symbolCompletion.failed = () => {
+      symbolCompletion.stopWaiting =
+        scope.onSymbolFontArrival?.(() => symbolCompletion.loaded?.()) ?? null
     }
     observeFontCompletion(document.fonts.load(...TERMINAL_FONT_PROBE), symbolCompletion)
   }
@@ -113,7 +119,7 @@ export function startMessageBridge(scope: TerminalDocumentScope) {
 
 const FONT_READY_TIMEOUT_MS = 2000
 // One glyph per bundled face, so check and load cover both.
-const TERMINAL_FONT_PROBE = [
+export const TERMINAL_FONT_PROBE = [
   '13px "Orca Nerd Font Symbols", "Orca Terminal Symbols"',
   '\ue0b0\u23f5'
 ] as const
@@ -160,8 +166,9 @@ function waitForTerminalFont(scope: TerminalDocumentScope, reportReady: () => vo
 }
 
 type TerminalFontCompletion = { loaded: (() => void) | null; failed: (() => void) | null }
+type SymbolFontCompletion = TerminalFontCompletion & { stopWaiting: (() => void) | null }
 
-const symbolFontCompletions = new WeakMap<TerminalDocumentScope, TerminalFontCompletion>()
+const symbolFontCompletions = new WeakMap<TerminalDocumentScope, SymbolFontCompletion>()
 
 type ReadyCellBoxWait = {
   frameId: number | null
@@ -198,6 +205,7 @@ export function stopMessageBridge(scope: TerminalDocumentScope) {
   if (symbolCompletion) {
     symbolCompletion.loaded = null
     symbolCompletion.failed = null
+    symbolCompletion.stopWaiting?.()
     symbolFontCompletions.delete(scope)
   }
   scope.cancelFontReadiness?.()

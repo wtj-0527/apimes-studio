@@ -7,8 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   MOBILE_WEB_BUNDLE_BROTLI_RANGE_METHOD,
   MOBILE_WEB_BUNDLE_CHUNK_BYTES as RANGE_BYTES,
+  MOBILE_WEB_BUNDLE_PACK_METHOD,
   MOBILE_WEB_BUNDLE_RANGE_METHOD,
   MobileWebBundleBrotliRangeResultSchema,
+  MobileWebBundlePackResultSchema,
   MobileWebBundleRangeResultSchema,
   type MobileWebBundleRangeResult
 } from '../../../../../shared/mobile-web-bundle/bundle-rpc-contract'
@@ -163,5 +165,54 @@ describe('mobileWeb.bundle.brotliRange', () => {
     expect(pieces.length).toBeGreaterThan(1)
     expect(Buffer.concat(pieces).byteLength).toBe(copyLength)
     expect(brotliDecompressSync(Buffer.concat(pieces)).equals(SCRIPT.bytes)).toBe(true)
+  })
+
+  it('packs whole small files with a window of a large one, in the order asked', async () => {
+    const small = bundle.assets.filter((asset) => asset.byteLength <= 640)
+    const response = await call(MOBILE_WEB_BUNDLE_PACK_METHOD, {
+      buildId: bundle.buildId,
+      windows: [
+        { path: SCRIPT.path, offset: 0, brotli: true },
+        ...small.map((asset) => ({ path: asset.path, offset: 0 })),
+        { path: INCOMPRESSIBLE.path, offset: RANGE_BYTES }
+      ]
+    })
+    if (!response.ok) {
+      throw new Error(response.error.message)
+    }
+    const { windows } = MobileWebBundlePackResultSchema.parse(response.result)
+    const copy = await call(MOBILE_WEB_BUNDLE_BROTLI_RANGE_METHOD, {
+      buildId: bundle.buildId,
+      path: SCRIPT.path,
+      offset: 0
+    })
+
+    expect(small.map((asset) => asset.byteLength).sort((a, b) => a - b)).toEqual([0, 640])
+    expect(windows.map((window) => window.path)).toEqual([
+      SCRIPT.path,
+      ...small.map((asset) => asset.path),
+      INCOMPRESSIBLE.path
+    ])
+    expect(copy).toMatchObject({ ok: true, result: { dataBase64: windows[0]?.dataBase64 } })
+    expect(windows.slice(1, -1).map((window) => sha256Hex(decoded(window)))).toEqual(
+      small.map((asset) => asset.sha256)
+    )
+    const tail = windows.at(-1)!
+    expect(tail).toMatchObject({ offset: RANGE_BYTES, eof: true })
+    expect(decoded(tail).equals(INCOMPRESSIBLE.bytes.subarray(RANGE_BYTES))).toBe(true)
+  })
+
+  it('refuses a pack larger than one reply may be', async () => {
+    const response = await call(MOBILE_WEB_BUNDLE_PACK_METHOD, {
+      buildId: bundle.buildId,
+      windows: [
+        { path: SCRIPT.path, offset: 0, brotli: true },
+        { path: INCOMPRESSIBLE.path, offset: 0 }
+      ]
+    })
+    expect(response).toMatchObject({
+      ok: false,
+      error: { message: 'mobile_web_bundle_offset_invalid' }
+    })
   })
 })

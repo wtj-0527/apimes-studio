@@ -37,6 +37,8 @@ export type DeferredCommits = {
   ): Promise<void>
   // A release once this page may fetch the build, or null when it already waits; a page fetching it first is waited out, so it downloads once.
   claim(hostKey: string, buildId: string): Promise<(() => void) | null>
+  // A release once this page may fetch the active build's late files, after any page already fetching them. Apart from claim, which forgets another build's refusal.
+  claimLate(hostKey: string, buildId: string): Promise<() => void>
   // Forgets the stage waiting for this host, and returns it; pass clearRefused only when resetting or replacing the host build.
   drop(hostKey: string, clearRefused?: boolean): StagedGeneration | null
 }
@@ -47,6 +49,14 @@ export function createDeferredCommits(): DeferredCommits {
   const refused = new Map<string, string>()
   const waiting = new Map<string, StagedGeneration>()
   const fetching = new Map<string, Promise<void>>()
+  const startTurn = (key: string): (() => void) => {
+    let settle = (): void => {}
+    fetching.set(key, new Promise<void>((resolve) => (settle = resolve)))
+    return () => {
+      fetching.delete(key)
+      settle()
+    }
+  }
   const drop = (hostKey: string, clearRefused = false): StagedGeneration | null => {
     if (clearRefused) {
       refused.delete(hostKey)
@@ -143,19 +153,21 @@ export function createDeferredCommits(): DeferredCommits {
       }
       refused.delete(hostKey)
       const key = `${hostKey}/${buildId}`
-      // The page fetching it may leave or fail before it stages, so check again once it settles.
+      // The page fetching it may leave or fail first. No await may follow the last look, or two waiting pages would both start.
       for (let first = fetching.get(key); first !== undefined; first = fetching.get(key)) {
         await first
       }
       if (waiting.get(hostKey)?.buildId === buildId) {
         return null
       }
-      let settle = (): void => {}
-      fetching.set(key, new Promise<void>((resolve) => (settle = resolve)))
-      return () => {
-        fetching.delete(key)
-        settle()
+      return startTurn(key)
+    },
+    claimLate: async (hostKey, buildId) => {
+      const key = `late/${hostKey}/${buildId}`
+      for (let first = fetching.get(key); first !== undefined; first = fetching.get(key)) {
+        await first
       }
+      return startTurn(key)
     },
     commitUnread: async (hostKey, commit, discard) => {
       const staged = (readers.get(hostKey)?.size ?? 0) > 0 ? null : drop(hostKey)

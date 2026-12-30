@@ -79,7 +79,10 @@ export const MobileWebBundleAssetSchema = lazyZodSchema(() =>
         .max(MOBILE_WEB_BUNDLE_MAX_ASSET_BYTES)
         .optional(),
       /** A language-catalog chunk: shells that read catalogs from the host skip it; outside buildId. */
-      kind: z.literal('catalog').optional()
+      kind: z.literal('catalog').optional(),
+      /** The page opens without this file and swaps it in when it lands, so a phone may fetch it after opening.
+       *  Outside buildId; not a `kind`, because released hosts refuse a manifest with a kind they don't know. */
+      late: z.literal(true).optional()
     })
     .strict()
 )

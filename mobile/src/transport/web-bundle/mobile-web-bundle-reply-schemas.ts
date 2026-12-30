@@ -1,6 +1,7 @@
 import * as z from 'zod'
 import {
   MOBILE_WEB_BUNDLE_CHUNK_BYTES,
+  MOBILE_WEB_BUNDLE_PACK_MAX_WINDOWS,
   MOBILE_WEB_BUNDLE_RANGE_BYTES,
   MOBILE_WEB_BUNDLE_RANGE_MAX_DATA_BASE64_LENGTH
 } from '../../../../src/shared/mobile-web-bundle/bundle-rpc-contract'
@@ -48,7 +49,9 @@ const assetSchema = z.looseObject({
     .optional()
     .catch(undefined),
   // A kind this build cannot read is a plain asset, downloaded like any other.
-  kind: z.string().optional().catch(undefined)
+  kind: z.string().optional().catch(undefined),
+  // The page swaps this file in when it lands; anything but true is a file the page needs to open.
+  late: z.literal(true).optional().catch(undefined)
 })
 
 // Read unknown schema versions as numbers so compatibility can name the required update.
@@ -102,6 +105,14 @@ export const MobileWebBundleManifestReplySchema = z.looseObject({
     .positive()
     .max(MOBILE_WEB_BUNDLE_RANGE_BYTES)
     .optional()
+    .catch(undefined),
+  // Absent on hosts without packs, which are read a window at a time.
+  packBytes: z
+    .number()
+    .int()
+    .positive()
+    .max(MOBILE_WEB_BUNDLE_RANGE_BYTES)
+    .optional()
     .catch(undefined)
 })
 
@@ -127,6 +138,10 @@ export const MobileWebBundleRangeReplySchema = z.looseObject({
   dataBase64: z.string().max(MOBILE_WEB_BUNDLE_RANGE_MAX_DATA_BASE64_LENGTH)
 })
 
+export const MobileWebBundlePackReplySchema = z.looseObject({
+  windows: z.array(MobileWebBundleRangeReplySchema).max(MOBILE_WEB_BUNDLE_PACK_MAX_WINDOWS)
+})
+
 // Windows of the brotli copy are its raw bytes; the header still names the inflated asset.
 export const MobileWebBundleBrotliRangeReplySchema = z.looseObject({
   ...windowHeaderFields,
@@ -143,4 +158,11 @@ export function shellDownloadedAssets<Asset extends { readonly kind?: string }>(
   readonly assets: readonly Asset[]
 }): Asset[] {
   return manifest.assets.filter((asset) => asset.kind !== 'catalog')
+}
+
+// What the page needs on disk to open; its late files may follow.
+export function pageOpeningAssets<
+  Asset extends { readonly kind?: string; readonly late?: true }
+>(manifest: { readonly assets: readonly Asset[] }): Asset[] {
+  return shellDownloadedAssets(manifest).filter((asset) => asset.late !== true)
 }

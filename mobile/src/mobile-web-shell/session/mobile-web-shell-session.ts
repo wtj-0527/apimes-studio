@@ -13,8 +13,10 @@ import {
   onActivated,
   onResumeEvent,
   onDocumentGates,
+  onLateAssetsDue,
   onUpdateFailed,
   onUpdateManifest,
+  retryLateAssets,
   showsDocument
 } from './mobile-web-shell-shown-document'
 import {
@@ -67,6 +69,8 @@ function startFlow(
     requestedCompat: null,
     confirmedHostBuildId: null,
     verdicted: false,
+    reconnectCheckDue: false,
+    lateRetries: 0,
     ...patch,
     gates,
     flow: session.flow + 1
@@ -289,7 +293,11 @@ export function reduceMobileWebShellSession(
               reclaimedOnce: false,
               sameBuildReopened: false
             }
-          : {}
+          : {},
+        // Whether a download, a cache check or an update check confirmed this build, its late files may still be missing.
+        session.state.kind === 'ready' && session.confirmedHostBuildId === session.state.buildId
+          ? [{ kind: 'fetch-late-assets', buildId: session.state.buildId }]
+          : []
       )
     case 'page-back-claim':
       return step(session, pageDocumentStatePatch(session, event))
@@ -300,6 +308,10 @@ export function reduceMobileWebShellSession(
       return onResumeEvent(session, event.type, startFlow)
     case 'retry-pressed':
       return reduceRetryPressed(session, startFlow)
+    case 'late-assets-cut':
+      return retryLateAssets(session)
+    case 'late-assets-due':
+      return onLateAssetsDue(session)
     case 'route-unsupported':
       return reduceRouteUnsupported(session, startFlow)
   }

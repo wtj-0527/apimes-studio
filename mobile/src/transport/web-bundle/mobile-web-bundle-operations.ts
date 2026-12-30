@@ -3,6 +3,7 @@ import {
   MOBILE_WEB_BUNDLE_BROTLI_RANGE_METHOD,
   MOBILE_WEB_BUNDLE_CHUNK_METHOD,
   MOBILE_WEB_BUNDLE_MANIFEST_METHOD,
+  MOBILE_WEB_BUNDLE_PACK_METHOD,
   MOBILE_WEB_BUNDLE_RANGE_METHOD,
   type MobileWebBundleErrorCode
 } from '../../../../src/shared/mobile-web-bundle/bundle-rpc-contract'
@@ -10,6 +11,7 @@ import {
   MobileWebBundleBrotliRangeReplySchema,
   MobileWebBundleChunkReplySchema,
   MobileWebBundleManifestReplySchema,
+  MobileWebBundlePackReplySchema,
   MobileWebBundleRangeReplySchema
 } from './mobile-web-bundle-reply-schemas'
 import { isRpcDeliveryUnknown } from '../rpc/rpc-delivery-ambiguity'
@@ -51,6 +53,15 @@ export const mobileWebBundleBrotliRangeRead = defineRpcOperation({
   acceptance: 'require-result-or-throw',
   barrier: 'on-settle',
   read: rpcResultVariant('mobile-web-bundle-brotli-range', MobileWebBundleBrotliRangeReplySchema)
+})
+
+// Only on hosts whose manifest reply names a pack size.
+export const mobileWebBundlePackRead = defineRpcOperation({
+  name: 'mobileWeb.bundle-pack',
+  method: MOBILE_WEB_BUNDLE_PACK_METHOD,
+  acceptance: 'require-result-or-throw',
+  barrier: 'on-settle',
+  read: rpcResultVariant('mobile-web-bundle-pack', MobileWebBundlePackReplySchema)
 })
 
 /** A code is a bare snake_case token, so only the two positions one can occupy are read. */

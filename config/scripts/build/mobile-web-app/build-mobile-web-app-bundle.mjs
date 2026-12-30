@@ -443,6 +443,22 @@ function localeCatalogOutputs(metafile) {
   )
 }
 
+// Files the page swaps in when they land (mobile/src/late-assets), so a phone can open it without them:
+// the terminal's icon font, and the bot pictures LateImage draws. A file another component draws must not match.
+const LATE_ASSET_INPUT =
+  /(^|\/)(mobile\/)?(assets\/fonts\/SymbolsNerdFontMono-Regular\.woff2|(assets|src\/shared)\/bot-mascots\/[^?]+\.webp)$/
+
+function lateAssetOutputs(metafile) {
+  return new Set(
+    Object.entries(metafile.outputs)
+      .filter(([, output]) => {
+        const inputs = Object.keys(output.inputs ?? {})
+        return inputs.length > 0 && inputs.every((input) => LATE_ASSET_INPUT.test(input))
+      })
+      .map(([output]) => basename(output))
+  )
+}
+
 // The entry and its chunks, without locale catalogs: what the chunk fence and its sweep table count.
 export function pageScriptCount(metafile) {
   const catalogs = localeCatalogOutputs(metafile)
@@ -498,6 +514,7 @@ export async function bundleMobileWebApp({ appDir = defaultAppDir } = {}) {
   const images = others.filter(({ emittedName }) => !isScriptOutput(emittedName)).sort(byName)
   const closure = entryStaticClosure(result.metafile, entryOutputPath)
   const catalogOutputs = localeCatalogOutputs(result.metafile)
+  const lateOutputs = lateAssetOutputs(result.metafile)
   return {
     scriptDigests: computeScriptDigests(result.metafile, outputFiles, renamed),
     script: entry.bytes,
@@ -505,6 +522,7 @@ export async function bundleMobileWebApp({ appDir = defaultAppDir } = {}) {
     chunks,
     images,
     catalogChunks: chunks.filter(({ emittedName }) => catalogOutputs.has(emittedName)),
+    lateImages: images.filter(({ emittedName }) => lateOutputs.has(emittedName)),
     // Count final renamed bytes; metafile sizes predate longer hashes but still identify static imports.
     entryStaticBytes: [...closure].reduce(
       (total, path) => total + (renamed.get(basename(path))?.bytes.byteLength ?? 0),
@@ -554,7 +572,17 @@ export async function buildMobileWebAppBundle({
     desktopVersion,
     protocolWindow,
     // scriptFacts: entryStaticBytes, entryStaticAssets, chunkCount and routeChunks, returned as they are.
-    { script, sourceMaps, chunks, images, catalogChunks, routeKeys, catalogKeep, ...scriptFacts },
+    {
+      script,
+      sourceMaps,
+      chunks,
+      images,
+      lateImages,
+      catalogChunks,
+      routeKeys,
+      catalogKeep,
+      ...scriptFacts
+    },
     scrollbarStyle
   ] = await Promise.all([
     readDesktopVersion(),
@@ -566,12 +594,14 @@ export async function buildMobileWebAppBundle({
   // Names already hash final bytes, so hashedAsset must reproduce them.
   const scriptAsset = hashedAsset(script, 'js')
   const catalogChunkSet = new Set(catalogChunks)
+  const lateImageSet = new Set(lateImages)
   const written = [
     scriptAsset,
     ...[...chunks, ...images].map((output) => ({
       ...hashedAsset(output.bytes, extname(output.name).slice(1)),
       // Shells that read catalogs from the host skip these; older shells download them as before.
-      ...(catalogChunkSet.has(output) ? { kind: 'catalog' } : {})
+      ...(catalogChunkSet.has(output) ? { kind: 'catalog' } : {}),
+      ...(lateImageSet.has(output) ? { late: true } : {})
     }))
   ]
 

@@ -64,6 +64,8 @@ export function traceShellStep(
     case 'shell-failed':
     case 'retry-pressed':
     case 'route-unsupported':
+    case 'late-assets-cut':
+    case 'late-assets-due':
     case 'page-painted':
     case 'page-back-claim':
     case 'page-ready-deadline':
@@ -188,6 +190,14 @@ function eventLines(
           `reason=${event.reason}${event.reclaimed === true ? ' reclaimed=yes' : ''}`
         )
       ]
+    case 'late-assets-cut':
+      return [
+        pageLine(
+          'warn',
+          'Web shell: icon font or pictures still missing',
+          `build=${buildPrefix(before.state.buildId)} retries=${before.lateRetries ?? 0}`
+        )
+      ]
     case 'route-unsupported':
       return [
         pageLine(
@@ -238,6 +248,7 @@ function eventLines(
     case 'page-back-claim':
     case 'layout-changed':
     case 'retry-pressed':
+    case 'late-assets-due':
       // Paint/stall details cover healthy signals without filling the bounded log.
       return []
   }

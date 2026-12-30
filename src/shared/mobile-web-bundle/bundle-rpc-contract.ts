@@ -23,6 +23,13 @@ export const MOBILE_WEB_BUNDLE_RANGE_METHOD = 'mobileWeb.bundle.range'
 /** Windows of an asset's whole-file brotli copy; phones call it only for assets whose manifest entry has `brotliByteLength`. */
 export const MOBILE_WEB_BUNDLE_BROTLI_RANGE_METHOD = 'mobileWeb.bundle.brotliRange'
 
+/** Several range windows, usually whole small files, in one reply; phones call it only when the manifest reply has `packBytes`. */
+export const MOBILE_WEB_BUNDLE_PACK_METHOD = 'mobileWeb.bundle.pack'
+
+/** Window bytes in one pack. Four in flight are about what a 1 s, 0.22 MB/s relay holds; more would only queue ahead of chat. */
+export const MOBILE_WEB_BUNDLE_PACK_BYTES = 64 * 1024
+export const MOBILE_WEB_BUNDLE_PACK_MAX_WINDOWS = 64
+
 export const MOBILE_WEB_BUNDLE_RANGE_ENCODINGS = ['gzip', 'identity'] as const
 export type MobileWebBundleRangeEncoding = (typeof MOBILE_WEB_BUNDLE_RANGE_ENCODINGS)[number]
 
@@ -60,7 +67,9 @@ export const MobileWebBundleManifestResultSchema = lazyZodSchema(() =>
       /** Read the advertised grid; hosts may shrink it without client releases. The constant caps reply dataBase64. */
       chunkBytes: z.number().int().positive().max(MOBILE_WEB_BUNDLE_CHUNK_BYTES),
       /** Absent on hosts without range support; loose phone readers must fall back to chunks. */
-      rangeBytes: z.number().int().positive().max(MOBILE_WEB_BUNDLE_RANGE_BYTES).optional()
+      rangeBytes: z.number().int().positive().max(MOBILE_WEB_BUNDLE_RANGE_BYTES).optional(),
+      /** Most window bytes one pack may ask for; absent on hosts without packs. */
+      packBytes: z.number().int().positive().max(MOBILE_WEB_BUNDLE_RANGE_BYTES).optional()
     })
     .strict()
 )
@@ -78,6 +87,27 @@ export const MobileWebBundleChunkParamsSchema = lazyZodSchema(() =>
 
 /** The chunk params exactly, on the `rangeBytes` grid the manifest reply advertised (over the brotli copy for brotliRange). */
 export const MobileWebBundleRangeParamsSchema = MobileWebBundleChunkParamsSchema
+
+/** Windows on the `rangeBytes` grid, together at most `packBytes`; `brotli` reads the asset's brotli copy, as brotliRange does. */
+export const MobileWebBundlePackParamsSchema = lazyZodSchema(() =>
+  z
+    .object({
+      buildId: z.string().regex(SHA256_PATTERN),
+      windows: z
+        .array(
+          z
+            .object({
+              path: MobileWebBundleAssetPathSchema,
+              offset: z.number().int().nonnegative().max(MOBILE_WEB_BUNDLE_MAX_ASSET_BYTES),
+              brotli: z.literal(true).optional()
+            })
+            .strict()
+        )
+        .min(1)
+        .max(MOBILE_WEB_BUNDLE_PACK_MAX_WINDOWS)
+    })
+    .strict()
+)
 
 /** What every chunk or range reply restates about the window it answers. */
 const createWindowHeaderFields = () => ({
@@ -119,10 +149,21 @@ export const MobileWebBundleBrotliRangeResultSchema = lazyZodSchema(() =>
     .strict()
 )
 
+/** One range result per asked window, in the asked order. Brotli windows are always `identity`. */
+export const MobileWebBundlePackResultSchema = lazyZodSchema(() =>
+  z
+    .object({
+      windows: z.array(MobileWebBundleRangeResultSchema).max(MOBILE_WEB_BUNDLE_PACK_MAX_WINDOWS)
+    })
+    .strict()
+)
+
 export type MobileWebBundleManifestResult = z.infer<typeof MobileWebBundleManifestResultSchema>
 export type MobileWebBundleChunkParams = z.infer<typeof MobileWebBundleChunkParamsSchema>
 export type MobileWebBundleChunkResult = z.infer<typeof MobileWebBundleChunkResultSchema>
 export type MobileWebBundleRangeResult = z.infer<typeof MobileWebBundleRangeResultSchema>
+export type MobileWebBundlePackParams = z.infer<typeof MobileWebBundlePackParamsSchema>
+export type MobileWebBundlePackResult = z.infer<typeof MobileWebBundlePackResultSchema>
 export type MobileWebBundleBrotliRangeResult = z.infer<
   typeof MobileWebBundleBrotliRangeResultSchema
 >
