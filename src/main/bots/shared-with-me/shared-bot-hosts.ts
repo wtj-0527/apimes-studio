@@ -374,6 +374,9 @@ export class SharedBotHosts {
       const link = await this.linkFor(entry).connect()
       this.deps.failures?.linked(entry.shareId, link, share.hostOnline)
       await this.phones.endRemoved(entry.shareId)
+    } else if (step.kind === 'wait' && share.hostOnline && entry.acceptedAt !== undefined) {
+      const offered = (share.offers?.length ?? 0) > 0
+      this.deps.failures?.unanswered(entry.shareId, entry.acceptedAt, offered)
     }
   }
 

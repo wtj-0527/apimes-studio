@@ -10,7 +10,7 @@ import {
 } from './bot-catalog-snapshot'
 import { subscribeToNothing } from '#shared/collections/subscribe-to-nothing'
 
-/** Why a listed host's bots can't be reached now: away, at its connection limit, or a shared agent's
+/** Why a listed host's bots can't be reached now: away, at its connection limit, yet to let this computer in, or a shared agent's
  *  first link still being made; null while live, or for a host that lists no bots here. Every unreachable check reads this. */
 export type BotHostDown = Exclude<BotHostState, 'live'> | null
 
@@ -28,10 +28,10 @@ export function canTakeTask(bot: Bot): boolean {
   return !bot.paused && !isBotHostDown(bot.hostId)
 }
 
-/** Away or full: down, and no first link is being made. */
+/** Away, full or not letting this computer in: down, and no first link is being made. */
 export function isBotHostAway(hostId: ExecutionHostId): boolean {
   const down = readBotHostDown(hostId)
-  return down === 'offline' || down === 'full'
+  return down === 'offline' || down === 'full' || down === 'waiting'
 }
 
 export function useBotHostDown(hostId: ExecutionHostId): BotHostDown {

@@ -43,6 +43,8 @@ export type SharedBotHostView = {
   accepting?: boolean
   /** Its host is on but refused this computer: it has as many connections as it takes. Absent: no. */
   hostFull?: boolean
+  /** Its host is on but hasn't let this computer in; it is asked again by itself. Absent: no. */
+  unanswered?: boolean
   /** When Accept on this computer placed its row: it sorts as a bot made then. Absent: accepted
    *  before, or elsewhere, and it keeps its old place. */
   placedAt?: number
@@ -74,7 +76,10 @@ export function sharedBotHostView(
     | 'agentCard'
     | 'botPurpose'
   >,
-  reach: Pick<SharedBotHostView, 'link' | 'route' | 'accepting' | 'hostFull' | 'holds' | 'held'>
+  reach: Pick<
+    SharedBotHostView,
+    'link' | 'route' | 'accepting' | 'hostFull' | 'unanswered' | 'holds' | 'held'
+  >
 ): SharedBotHostView {
   const { environmentId, shareId, botId, botName, ownerName, accountId } = share
   const { placedAt, sidebarOrder, agentCard, botPurpose } = share

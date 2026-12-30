@@ -46,10 +46,21 @@ import {
 
 const EMPTY_WORKER_STATUSES: readonly WorktreeStatus[] = []
 
-const HOST_DOWN_MARKS = { offline: 'o', connecting: 'c', full: 'f' } as const
+const HOST_DOWN_MARKS = { offline: 'o', connecting: 'c', full: 'f', waiting: 'w' } as const
 
 function botHostDownOfMark(mark: string | undefined): BotHostDown {
-  return mark === 'o' ? 'offline' : mark === 'c' ? 'connecting' : mark === 'f' ? 'full' : null
+  switch (mark) {
+    case 'o':
+      return 'offline'
+    case 'c':
+      return 'connecting'
+    case 'f':
+      return 'full'
+    case 'w':
+      return 'waiting'
+    default:
+      return null
+  }
 }
 
 export function useBotPreviewFacts(
@@ -57,7 +68,7 @@ export function useBotPreviewFacts(
   homeWorkersByHostIdentity: ReadonlyMap<string, BotHomeWorkersEntry>
 ) {
   // Per row: 'a' for a live, unpaused bot with Needs you items, 'p' for one whose paired server asks,
-  // 'o'/'c'/'f' for an offline/connecting/full host. Only 'a' marks the folded faces; the others rank the list.
+  // 'o'/'c'/'f'/'w' for an offline/connecting/full/waiting host. Only 'a' marks the folded faces; the others rank the list.
   const readHostMarks = (): string =>
     rows
       .map(({ bot }) => {

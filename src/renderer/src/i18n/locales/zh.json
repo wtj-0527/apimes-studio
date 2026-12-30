@@ -32575,7 +32575,9 @@
       "delete": "删除 bot",
       "settings": "Bot 设置…",
       "share": "分享…",
-      "permissionNeeded": "需要权限"
+      "permissionNeeded": "需要权限",
+      "hostWaiting": "正在等待主人的电脑",
+      "hostWaitingNotice": "主人的电脑还没有让这台电脑接入，会自动重试。如果一直这样，请让主人检查那台电脑的网络，并更新应用。"
     },
     "panel": {
       "needYou_other": "{{count}} 个需要你",
@@ -35147,7 +35149,8 @@
         "titleMany": "要允许 {{count}} 人访问你电脑上的 {{name}} 吗？",
         "confirm": "授予访问权限"
       },
-      "teammate": "队友"
+      "teammate": "队友",
+      "offerUnsent": "对方已接受，但这台电脑没能连上对方的电脑，会自动重试。如果一直这样，请检查这台电脑的网络，并更新应用。"
     },
     "sharingPage": {
       "teammates": "队友",

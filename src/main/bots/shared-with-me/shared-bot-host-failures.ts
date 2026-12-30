@@ -2,6 +2,7 @@
 // streak, never per poll, and a host that is simply away is not a failure.
 import type { SharedHostLink } from '../../../shared/remote-runtime/relay/client/shared-host-relay-link'
 import type { ConnectorResult } from '../../connector-cloud/connector-cloud-request'
+import { traceShareStep } from '../sharing/share-pairing-trace'
 import type { SharedBotsCloud } from './shared-bots-cloud'
 import {
   AgentShareFailureStreaks,
@@ -14,9 +15,17 @@ const UNANSWERED_READS_REPORTED = 4
 
 export class SharedBotHostFailures {
   private readonly streaks = new AgentShareFailureStreaks()
+  private readonly unansweredAccepts = new Map<string, number>()
   private unansweredReads = 0
 
   accepted(shareId: string, answer: ConnectorResult<unknown>): void {
+    traceShareStep(
+      'accept',
+      shareId,
+      answer.ok
+        ? { outcome: 'done' }
+        : { outcome: 'failed', code: answer.error, status: answer.status, cause: answer.cause }
+    )
     if (answer.ok) {
       this.streaks.clear(`accept:${shareId}`)
     } else {
@@ -24,6 +33,15 @@ export class SharedBotHostFailures {
         stage: 'accept',
         reason: agentShareCloudReason(answer)
       })
+    }
+  }
+
+  /** Accepted, its host online, and still no offer this computer can open: traced once per accept. */
+  unanswered(shareId: string, acceptedAt: number, offered: boolean): void {
+    if (this.unansweredAccepts.get(shareId) !== acceptedAt) {
+      this.unansweredAccepts.set(shareId, acceptedAt)
+      const code = offered ? 'offer_unusable' : 'no_offer'
+      traceShareStep('offer_wait', shareId, { outcome: 'waiting', code })
     }
   }
 

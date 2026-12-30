@@ -21,9 +21,12 @@ export function sharedBotReachView(
 ): SharedBotHostView {
   const hostFull = link.hostFull()
   const route = link.route()
+  const accepting = from.offerWaits.connecting(entry.shareId, link.current())
+  const unanswered = !accepting && link.current() === 'unpaired' && share?.hostOnline === true
   return sharedBotHostView(sharedBotCard(entry, share), {
     link: link.current(),
-    accepting: from.offerWaits.connecting(entry.shareId, link.current()),
+    accepting,
+    ...(unanswered ? { unanswered } : {}),
     ...(hostFull ? { hostFull } : {}),
     ...(route ? { route } : {}),
     holds: entry.hostKey !== undefined,

@@ -165,6 +165,61 @@ describe('share accept on the host', () => {
     expect(store.get(deviceId)).not.toBeNull()
     expect(store.lookupDeviceKey(deviceId)).toEqual({ kind: 'refused' })
   })
+
+  it('sends the same offer again while the cloud doesn’t answer, then says so to the owner', async () => {
+    const { value, mintOffer } = deps({ ok: true })
+    const lost = { ok: false as const, error: 'offer_not_sent', status: null }
+    const waits: number[] = []
+    const wait = async (ms: number) => void waits.push(ms)
+    const markAccepted = vi.fn(async () => {})
+    const noteRefused = vi.fn(async () => {})
+    const putOffer = vi
+      .fn<BotShareAcceptDeps['putOffer']>(async () => lost)
+      .mockResolvedValueOnce({ ...lost, status: 503, retryAfterMs: 5_000 })
+      .mockResolvedValueOnce(lost)
+      .mockResolvedValueOnce({ ok: true })
+    const run = { ...value, putOffer, wait, markAccepted, noteRefused }
+    await expect(acceptBotShare(run, accept('share-alice', 'acct-alice'))).resolves.toBe(true)
+    expect(waits).toEqual([5_000, 10_000])
+    expect(mintOffer).toHaveBeenCalledTimes(1)
+    expect(new Set(putOffer.mock.calls.map(([, , body]) => body.sealedOffer)).size).toBe(1)
+    expect(markAccepted).toHaveBeenCalledTimes(1)
+    expect(noteRefused).not.toHaveBeenCalled()
+
+    putOffer.mockClear()
+    await expect(acceptBotShare(run, accept('share-alice', 'acct-alice'))).rejects.toThrow(
+      'offer_not_sent'
+    )
+    expect(putOffer).toHaveBeenCalledTimes(4)
+    expect(noteRefused).toHaveBeenCalledExactlyOnceWith(expect.anything(), 'unsent')
+    expect(markAccepted).toHaveBeenCalledTimes(1)
+  })
+
+  it('sends no offer again once the share was removed between tries, and ends the device', async () => {
+    let listed = shares
+    const { value } = deps({ ok: true })
+    const putOffer = vi.fn<BotShareAcceptDeps['putOffer']>(async () => ({
+      ok: false,
+      error: 'offer_not_sent',
+      status: 502
+    }))
+    const revokeDevices = vi.fn<BotShareAcceptDeps['revokeDevices']>(async () => true)
+    const accepted = acceptBotShare(
+      {
+        ...value,
+        bots: { list: () => [{ id: 'bot-1', shares: listed }] },
+        putOffer,
+        revokeDevices,
+        wait: async () => {
+          listed = []
+        }
+      },
+      accept('share-alice', 'acct-alice')
+    )
+    await expect(accepted).resolves.toBe(false)
+    expect(putOffer).toHaveBeenCalledTimes(1)
+    expect(revokeDevices).toHaveBeenCalledExactlyOnceWith('bot-1', 'acct-alice')
+  })
 })
 
 describe('a share its teammate declined', () => {

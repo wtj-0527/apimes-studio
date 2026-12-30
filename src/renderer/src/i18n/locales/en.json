@@ -31698,7 +31698,9 @@
       "hostFull": "Connection limit reached",
       "connecting": "Connecting…",
       "runsOn": "Runs on {{host}}",
-      "permissionNeeded": "Permission needed"
+      "permissionNeeded": "Permission needed",
+      "hostWaiting": "Waiting for the owner’s computer",
+      "hostWaitingNotice": "The owner’s computer hasn’t let this one in yet. It’ll keep trying. If this lasts, ask the owner to check that computer’s network and update the app."
     },
     "new": {
       "agentClaude": "Claude Code",
@@ -35299,7 +35301,8 @@
       "devicesFull": "Can’t connect: your account has reached its limit of shared devices. Remove someone you no longer share with.",
       "devicesBusy": "Too many devices are connecting. Trying again soon.",
       "full": "An agent can be shared with up to {{count}} people. Remove someone first.",
-      "devicesOff": "Can’t connect: sharing is off for your account right now."
+      "devicesOff": "Can’t connect: sharing is off for your account right now.",
+      "offerUnsent": "Accepted, but this computer couldn’t reach theirs. It’ll try again. If this lasts, check this computer’s network and update the app."
     },
     "sharingPage": {
       "teammates": "Teammates",

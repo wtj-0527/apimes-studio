@@ -11,7 +11,7 @@ import { cn } from '@/lib/class-names'
 import type { Bot } from '../../../../../../shared/bot-types'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import type { BotWindowClaim } from '../../../../../../shared/window-ownership/window-claims'
-import { botHostDownText } from './BotRowActivityLine'
+import { botHostDownText, botHostDownNotice } from './BotRowActivityLine'
 import { BOT_SIDEBAR_ROW_CLASS_NAME } from './BotSidebarRow'
 
 export function BotWindowOfflineStrip({
@@ -34,20 +34,7 @@ export function BotWindowOfflineStrip({
       ) : (
         <Unplug className="size-3.5 shrink-0" aria-hidden />
       )}
-      <span className="min-w-0 flex-1 leading-4">
-        {down === 'connecting' || (down === 'full' && !botName)
-          ? botHostDownText(t, down)
-          : down === 'full'
-            ? t(
-                'sidebar.botWindow.hostFullNotice',
-                '{{bot}}’s computer has reached its connection limit. Orca will keep trying.',
-                { bot: botName }
-              )
-            : t(
-                'sidebar.botWindow.offlineNotice',
-                'Host is offline. Actions are unavailable until it reconnects.'
-              )}
-      </span>
+      <span className="min-w-0 flex-1 leading-4">{botHostDownNotice(t, down, botName)}</span>
     </div>
   )
 }

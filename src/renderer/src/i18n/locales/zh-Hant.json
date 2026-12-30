@@ -32811,7 +32811,9 @@
       "waitingForUntil": "正在等待 {{label}} · 直到 {{time}}",
       "connecting": "正在連線…",
       "share": "分享…",
-      "permissionNeeded": "需要權限"
+      "permissionNeeded": "需要權限",
+      "hostWaiting": "正在等待擁有者的電腦",
+      "hostWaitingNotice": "擁有者的電腦還沒有讓這台電腦接入，會自動重試。如果一直這樣，請擁有者檢查那台電腦的網路，並更新應用程式。"
     },
     "items": {
       "view": {
@@ -35038,7 +35040,8 @@
         "titleMany": "要讓 {{count}} 位人員存取你電腦上的 {{name}} 嗎？",
         "confirm": "授予存取權限"
       },
-      "teammate": "隊友"
+      "teammate": "隊友",
+      "offerUnsent": "對方已接受，但這台電腦沒能連上對方的電腦，會自動重試。如果一直這樣，請檢查這台電腦的網路，並更新應用程式。"
     },
     "sharingPage": {
       "teammates": "隊友",

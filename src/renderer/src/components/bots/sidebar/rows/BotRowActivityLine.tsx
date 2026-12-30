@@ -415,7 +415,37 @@ export function botHostDownText(t: Translate, down: Exclude<BotHostDown, null>):
   if (down === 'full') {
     return t('bots.row.hostFull', 'Connection limit reached')
   }
+  if (down === 'waiting') {
+    return t('bots.row.hostWaiting', 'Waiting for the owner’s computer')
+  }
   return down === 'connecting'
     ? t('bots.row.connecting', 'Connecting…')
     : t('bots.row.disconnected', 'Disconnected')
+}
+
+/** The same as a sentence: why, and what happens or helps next. */
+export function botHostDownNotice(
+  t: Translate,
+  down: Exclude<BotHostDown, null>,
+  botName: string | undefined
+): string {
+  if (down === 'waiting') {
+    return t(
+      'bots.row.hostWaitingNotice',
+      'The owner’s computer hasn’t let this one in yet. It’ll keep trying. If this lasts, ask the owner to check that computer’s network and update the app.'
+    )
+  }
+  if (down === 'connecting' || (down === 'full' && !botName)) {
+    return botHostDownText(t, down)
+  }
+  return down === 'full'
+    ? t(
+        'sidebar.botWindow.hostFullNotice',
+        '{{bot}}’s computer has reached its connection limit. Orca will keep trying.',
+        { bot: botName }
+      )
+    : t(
+        'sidebar.botWindow.offlineNotice',
+        'Host is offline. Actions are unavailable until it reconnects.'
+      )
 }

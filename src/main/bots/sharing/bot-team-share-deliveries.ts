@@ -12,9 +12,11 @@ import {
 } from '../../../shared/bots/sharing/bot-team-shares'
 import type { ConnectorDelivery } from '../../../shared/connectors/connector-cloud-contract'
 import type { Bot } from '../../../shared/bot-types'
+import { setTimeout as delay } from 'node:timers/promises'
 import * as z from 'zod'
 import {
   shareOfferPath,
+  UNKNOWN_SHARE_REFUSAL,
   type ConnectorShareOfferRequest
 } from '../../../shared/connector-share-contract'
 import type { ConnectorCloud } from '../../connector-cloud/connector-cloud'
@@ -26,6 +28,7 @@ import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee
 import type { BotHostUpdates } from '../../../shared/rpc-contract/bots-params'
 import { DeliverAgainError } from '../../connector-cloud/connector-deliver-again'
 import { RELAY_SHARE_DEVICE_CODES } from '#shared/apimes/relay-share-device-codes'
+import { traceShareStep } from './share-pairing-trace'
 import { botSharedWithAccount } from '../team-share/bot-share-access'
 
 type ShareResolved = Extract<ConnectorDelivery, { kind: 'share_resolved' }>
@@ -157,15 +160,44 @@ export type BotShareAcceptDeps = {
   revokeDevices: (botId: string, accountId: string) => Promise<boolean>
   /** Marks the share accepted on the owner's list once its offer is out. */
   markAccepted?: (answer: BotShareAnswer & { botId: string }) => Promise<unknown>
-  /** The relay took no more of the owner's teammates' devices: noteBotShareDeviceRefused. */
+  /** The relay took no more of the owner's teammates' devices, or the offer never went out:
+   *  noteBotShareDeviceRefused. */
   noteRefused?: (delivery: ShareAccept, refusal: BotShareDeviceRefusal) => Promise<void>
   /** putBotShareOffer, as the signed-in account. */
   putOffer: (
     botId: string,
     shareId: string,
     request: ConnectorShareOfferRequest
-  ) => Promise<{ ok: true } | { ok: false; error: string }>
+  ) => Promise<BotShareOfferSent>
+  wait?: (ms: number) => Promise<void>
 }
+
+export type BotShareOfferSent =
+  | { ok: true }
+  | {
+      ok: false
+      error: string
+      status?: number | null
+      cause?: string
+      retryAfterMs?: number | null
+    }
+
+// Within the ten minutes the offer's relay invite lives; past these the teammate's computer asks again.
+const OFFER_RETRY_MS = [2_000, 10_000, 30_000] as const
+const MAX_OFFER_RETRY_MS = 60_000
+
+/** No answer, a busy cloud or a 5xx: the same offer may go through in a moment. */
+function offerMayGoThrough(sent: Extract<BotShareOfferSent, { ok: false }>): boolean {
+  return (
+    sent.status === null || sent.status === 429 || (sent.status !== undefined && sent.status >= 500)
+  )
+}
+
+const offerFailure = (sent: Extract<BotShareOfferSent, { ok: false }>) => ({
+  code: sent.error,
+  status: sent.status,
+  cause: sent.cause
+})
 
 /** PUTs the sealed offer for the teammate's next shares read. */
 export async function putBotShareOffer(
@@ -173,11 +205,19 @@ export async function putBotShareOffer(
   botId: string,
   shareId: string,
   request: ConnectorShareOfferRequest
-): Promise<{ ok: true } | { ok: false; error: string }> {
+): Promise<BotShareOfferSent> {
   const sent = cloud
     ? await cloud.call(shareOfferPath(botId, shareId), request, z.undefined(), { method: 'PUT' })
     : null
-  return sent?.ok ? { ok: true } : { ok: false, error: sent?.error ?? 'offer_not_sent' }
+  if (sent?.ok) {
+    return { ok: true }
+  }
+  return {
+    ok: false,
+    error: sent?.error ?? 'offer_not_sent',
+    ...(sent ? { status: sent.status, retryAfterMs: sent.retryAfterMs } : {}),
+    ...(sent?.cause ? { cause: sent.cause } : {})
+  }
 }
 
 /** Answers the accept with an offer sealed to the device; false once the share isn't that account's. */
@@ -205,16 +245,26 @@ export async function acceptBotShare(
   })
   const offer = await mint.catch(async (error: unknown) => {
     const refusal = deviceRefusalOf(error)
+    traceShareStep('mint', delivery.shareId, {
+      outcome: refusal === 'busy' ? 'retry' : 'failed',
+      code: error instanceof Error ? error.message : undefined
+    })
     if (refusal) {
       await deps.noteRefused?.(delivery, refusal)
     }
     throw refusal === 'busy' ? new DeliverAgainError() : error
   })
   // A remove that landed during the mint found no row to end; end the one just minted.
-  if (!currentShare()) {
+  const endedMeanwhile = async (): Promise<boolean> => {
+    if (currentShare()) {
+      return false
+    }
     if (!botSharedWithAccount(deps.bots.list(), delivery)) {
       await deps.revokeDevices(delivery.botId, delivery.accountId)
     }
+    return true
+  }
+  if (await endedMeanwhile()) {
     return false
   }
   const request: ConnectorShareOfferRequest = {
@@ -225,8 +275,27 @@ export async function acceptBotShare(
       offer
     })
   }
-  const sent = await deps.putOffer(delivery.botId, delivery.shareId, request)
+  const { wait = (ms: number) => delay(ms, undefined, { ref: false }) } = deps
+  let sent = await deps.putOffer(delivery.botId, delivery.shareId, request)
+  for (const retryMs of OFFER_RETRY_MS) {
+    if (sent.ok || !offerMayGoThrough(sent)) {
+      break
+    }
+    traceShareStep('offer', delivery.shareId, { outcome: 'retry', ...offerFailure(sent) })
+    await wait(Math.max(retryMs, Math.min(sent.retryAfterMs ?? 0, MAX_OFFER_RETRY_MS)))
+    if (await endedMeanwhile()) {
+      return false
+    }
+    sent = await deps.putOffer(delivery.botId, delivery.shareId, request)
+  }
+  traceShareStep('offer', delivery.shareId, {
+    outcome: sent.ok ? 'done' : 'failed',
+    ...(sent.ok ? {} : offerFailure(sent))
+  })
   if (!sent.ok) {
+    if (sent.error !== UNKNOWN_SHARE_REFUSAL) {
+      await deps.noteRefused?.(delivery, 'unsent')
+    }
     // Refused with why: the teammate's Orca asks again, with the same key.
     throw new Error(sent.error)
   }
