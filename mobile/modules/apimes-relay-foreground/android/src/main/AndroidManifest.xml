@@ -1,0 +1,13 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <application>
+    <!-- remoteMessaging: Android 14's type for relaying messages between a person's devices; no runtime prerequisite or time limit. -->
+    <service
+      android:name=".ApimesRelayForegroundService"
+      android:exported="false"
+      android:foregroundServiceType="remoteMessaging"
+      android:stopWithTask="true" />
+  </application>
+</manifest>

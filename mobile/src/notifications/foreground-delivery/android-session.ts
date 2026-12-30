@@ -15,11 +15,14 @@ import { deriveHostFingerprint } from '../payload-identity/push-host-fingerprint
 import { readAppPushPayload } from '../payload-identity/push-payload'
 import { readNativeNotificationData } from '../payload-identity/native-notification-data'
 import { mobilePushCopyInAppName } from '../../../../src/shared/notifications/mobile-push-app-copy'
+import { runKeptTimers } from '../../transport/connection/background-keep-alive'
 import { canPresentForegroundPush } from './push-receive'
 import {
   ensureDesktopNotificationChannel,
   DESKTOP_NOTIFICATION_CHANNEL_ID
 } from './desktop-notification-channel'
+
+const ALERT_WINDOW_MS = 5_000
 
 const delivery = z.object({
   receipt: z.string().uuid(),
@@ -51,6 +54,8 @@ export async function receiveAndroidDelivery(
   if (!parsed.success) {
     return
   }
+  // Showing the alert and confirming it to the computer both wait on timers.
+  runKeptTimers(ALERT_WINDOW_MS)
   const { receipt, notification } = parsed.data
   const host = (await loadHostCatalog()).find((item) => item.id === hostId)
   const hostFingerprint = host && deriveHostFingerprint(host.publicKeyB64)

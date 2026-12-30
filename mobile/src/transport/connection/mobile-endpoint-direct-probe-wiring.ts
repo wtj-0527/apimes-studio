@@ -1,5 +1,6 @@
 import { subscribeAppCheck } from '../../app-attestation/app-token-source'
 import { MobileEndpointNudgeRouter } from './mobile-endpoint-nudge-router'
+import { isKeptInBackground } from './background-kept-hosts'
 import { DirectReturnProbe } from '../relay/mobile-direct-return-probe'
 import { sampleRoundTripMs } from '../relay/mobile-direct-path-latency'
 import type { MobileEndpointSupervisorDependencies } from './mobile-endpoint-supervisor-contract'
@@ -19,6 +20,7 @@ import { createListenerSet } from '../../../../src/shared/collections/listener-s
 export type SupervisorOperationOwner = 'none' | 'relay' | 'direct-probe'
 
 export function createSupervisorDirectReturnProbe(args: {
+  hostId: string
   dependencies: MobileEndpointSupervisorDependencies
   hysteresis: MobileEndpointHysteresis
   logical: StableLogicalRpcClient
@@ -28,14 +30,21 @@ export function createSupervisorDirectReturnProbe(args: {
   onBeginOperation: () => void
   onEndOperation: () => void
 }): DirectReturnProbe {
+  // Behind a kept, live Relay a faster path can wait until the app is open.
+  const waitsForScreen = () =>
+    isKeptInBackground(args.hostId) && args.logical.getState() === 'connected'
   return new DirectReturnProbe(args.dependencies, {
     hysteresis: args.hysteresis,
     canSchedule: () =>
       !args.dependencies.directUnavailable &&
       args.isActive() &&
+      !waitsForScreen() &&
       args.logical.getActivePath() === 'relay',
     canAttempt: () =>
-      args.isActive() && !args.isOperationInFlight() && args.logical.getActivePath() === 'relay',
+      args.isActive() &&
+      !waitsForScreen() &&
+      !args.isOperationInFlight() &&
+      args.logical.getActivePath() === 'relay',
     adoptsAtOnce: () => args.logical.getState() !== 'connected',
     sampleRelayRoundTripMs: (signal) =>
       sampleRoundTripMs(args.logical, args.dependencies.now, signal),

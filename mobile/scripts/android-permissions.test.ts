@@ -2,7 +2,7 @@ import { AndroidConfig } from 'expo/config-plugins'
 import { expect, it } from 'vitest'
 import { expo } from '../app.json'
 
-it('removes installer and foreground service permissions contributed by Android libraries', () => {
+it('removes the installer permission but keeps those of the Relay foreground service', () => {
   const { manifest } = AndroidConfig.Permissions.addBlockedPermissions(
     {
       manifest: {
@@ -12,13 +12,8 @@ it('removes installer and foreground service permissions contributed by Android 
     },
     expo.android.blockedPermissions
   )
-  for (const name of [
-    'android.permission.REQUEST_INSTALL_PACKAGES',
-    'android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING',
-    'android.permission.FOREGROUND_SERVICE'
-  ]) {
-    expect(manifest['uses-permission']).toContainEqual({
-      $: { 'android:name': name, 'tools:node': 'remove' }
-    })
-  }
+  const removed = manifest['uses-permission']?.map(({ $ }) => $['android:name'])
+  expect(removed).toContain('android.permission.REQUEST_INSTALL_PACKAGES')
+  expect(removed).not.toContain('android.permission.FOREGROUND_SERVICE')
+  expect(removed).not.toContain('android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING')
 })

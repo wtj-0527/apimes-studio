@@ -3968,7 +3968,15 @@
       "onlyWhenAwayFromComputer": "Somente quando eu estiver ausente",
       "awayHint": "Inativo por 3 minutos ou bloqueado",
       "needsMeHint": "Somente permissões e perguntas",
-      "notWhileViewing": "Exceto no espaço de trabalho que estou vendo"
+      "notWhileViewing": "Exceto no espaço de trabalho que estou vendo",
+      "keepRelayAlive": "Manter o Relay conectado em segundo plano",
+      "keepRelayAliveHint": "Mostra uma notificação permanente e pode gastar mais bateria",
+      "allowBackground": "Permitir atividade em segundo plano",
+      "allowBackgroundHint": "Ainda desconecta? Permita bateria e início automático nas configurações"
+    },
+    "keepAliveNotice": {
+      "channel": "Conexão em segundo plano",
+      "text": "Mantendo a conexão com seu computador"
     }
   },
   "onboarding": {

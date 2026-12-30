@@ -62,6 +62,7 @@ export class DirectRpcClient implements RpcClient {
     this.tailnetEndpoint = isTailscaleEndpoint(endpoint)
     this.connectionLog = new DirectConnectionLog(endpoint, options.onLog)
     this.reconnect = new RpcClientReconnectSchedule({
+      hostId: options.hostId,
       tailnetEndpoint: this.tailnetEndpoint,
       previouslyConnected: options.previouslyConnected,
       downloadSignal: options.downloadSignal,

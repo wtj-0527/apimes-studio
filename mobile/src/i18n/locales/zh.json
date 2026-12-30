@@ -3801,7 +3801,15 @@
       "awayHint": "闲置 3 分钟或已锁屏",
       "needsMeHint": "仅限权限请求和提问",
       "notWhileViewing": "不提醒我正在查看的工作区",
-      "sound": "通知声音"
+      "sound": "通知声音",
+      "keepRelayAlive": "在后台保持 Relay 连接",
+      "keepRelayAliveHint": "会显示常驻通知，可能增加耗电",
+      "allowBackground": "允许后台运行",
+      "allowBackgroundHint": "仍会断开？在系统设置中允许后台耗电和自启动"
+    },
+    "keepAliveNotice": {
+      "channel": "后台连接",
+      "text": "正在保持与电脑的连接"
     }
   },
   "onboarding": {

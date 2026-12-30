@@ -259,8 +259,10 @@ then leave `release_version` empty. For example, 0.0.3 with code 301 gets its ow
 `android-v0.0.3-301` and `android/0.0.3/apimes-studio-android-0.0.3-301.apk` plus checksum.
 The original tag and APK stay intact. The next rebuild after 301 uses 0.0.3 (302)
 for both the website APK and Play AAB. Both channels use the same permission policy.
-Neither can request package installation or run a Relay foreground service. Connected
-Relay sessions retain the usual 30-second background grace period. After publication,
+Neither can request package installation. Both can run one foreground service, type
+`remoteMessaging`, for **Keep Relay connected in background** (off by default); without it
+connected Relay sessions keep the usual 30-second background grace period. Google Play needs
+the declaration in `docs/apimes/RELEASING.md` before the next AAB upload. After publication,
 main advances to 0.0.4 (400).
 Installed clients that compare only version names need a manual download for same-version updates.
 

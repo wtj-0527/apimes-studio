@@ -3878,7 +3878,15 @@
       "awayHint": "3분 동안 사용하지 않았거나 잠긴 경우",
       "needsMeHint": "권한 요청과 질문만",
       "notWhileViewing": "보고 있는 워크스페이스는 제외",
-      "sound": "알림음"
+      "sound": "알림음",
+      "keepRelayAlive": "백그라운드에서 Relay 연결 유지",
+      "keepRelayAliveHint": "상시 알림이 표시되며 배터리 사용량이 늘어날 수 있습니다",
+      "allowBackground": "백그라운드 활동 허용",
+      "allowBackgroundHint": "계속 끊기면 시스템 설정에서 배터리 사용과 자동 실행을 허용하세요"
+    },
+    "keepAliveNotice": {
+      "channel": "백그라운드 연결",
+      "text": "컴퓨터와의 연결을 유지하는 중"
     }
   },
   "onboarding": {

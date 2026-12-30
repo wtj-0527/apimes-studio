@@ -3,6 +3,7 @@ import type { ConnectionLogSink } from '../../diagnostics/connection/connection-
 import type { HostProfile } from '../../host-catalog/host-profile'
 import { upgradePeer } from '../../diagnostics/p2p/PeerSessions'
 import { directPathForEndpoint } from '../relay/mobile-direct-endpoint-probe'
+import { isKeptInBackground } from './background-kept-hosts'
 import type { StableLogicalRpcClient } from './stable-logical-rpc-client'
 import {
   openHostDirect,
@@ -41,10 +42,12 @@ export function startHostRoutes(
       peer = undefined
     }
   }
+  // A second connection just to change routes isn't worth the battery while no one is looking.
+  const mayUpgrade = () => foreground && !isKeptInBackground(initialHost.id)
   function schedule() {
     clearTimeout(timer)
     const prefs = routeSettings()
-    if (stopped || !prefs || !foreground || changing) {
+    if (stopped || !prefs || !mayUpgrade() || changing) {
       return
     }
     const active = connected()
@@ -55,7 +58,13 @@ export function startHostRoutes(
   }
   function negotiate() {
     const prefs = routeSettings()
-    if (!prefs || stopped || !foreground || peer || !routePlan(prefs, connected()).negotiatePeer) {
+    if (
+      !prefs ||
+      stopped ||
+      !mayUpgrade() ||
+      peer ||
+      !routePlan(prefs, connected()).negotiatePeer
+    ) {
       return
     }
     const attempt = new AbortController()

@@ -1,5 +1,6 @@
 import { removeHostDownloads } from '../../platform/downloads/host-removal'
 import { isApimesForkActive } from '../../../../src/shared/branding/apimes-fork-mode'
+import { keepInBackground, stopKeeping } from './background-keep-alive'
 import { startHostRoutes } from './host-route-controller'
 import { AppState, Platform } from 'react-native'
 import { setKeptBotsRevoked } from '../../bots/hosts/kept-server-bot-listings'
@@ -76,6 +77,7 @@ export function openHostLogicalClient(
       return
     }
     parked = true
+    stopKeeping(host.id)
     endpointLifecycle.stop()
     logical.suspendActiveSession()
   })
@@ -96,6 +98,16 @@ export function openHostLogicalClient(
     }
     if (active) {
       wasBackgrounded = false
+    }
+    if (
+      state === 'background' &&
+      keepInBackground(host.id, logical, () => endpointLifecycle.setForeground(false))
+    ) {
+      return
+    }
+    if (active && stopKeeping(host.id)) {
+      // It never left the foreground, and the return check only runs for one that did.
+      endpointLifecycle.setForeground(false)
     }
     endpointLifecycle.setForeground(active, fromBackground)
   })
@@ -124,6 +136,7 @@ export function openHostLogicalClient(
   const closeLogical = logical.close
   logical.close = () => {
     parkers.delete(logical)
+    stopKeeping(host.id)
     stopRemovedNotice()
     stopRevocationWipe()
     stopDeviceKeyMigration()

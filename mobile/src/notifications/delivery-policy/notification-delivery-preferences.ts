@@ -9,13 +9,16 @@ export type NotificationDeliveryPreferences = {
   onlyWhenAgentNeedsInput: boolean
   sound: boolean
   suppressWhileViewing: boolean
+  /** Android only. */
+  keepRelayAliveInBackground: boolean
 }
 
 export const DEFAULT_NOTIFICATION_DELIVERY: NotificationDeliveryPreferences = {
   onlyWhenDesktopAway: true,
   onlyWhenAgentNeedsInput: false,
   sound: true,
-  suppressWhileViewing: true
+  suppressWhileViewing: true,
+  keepRelayAliveInBackground: false
 }
 
 function decodeNotificationDelivery(raw: string | null): NotificationDeliveryPreferences {
