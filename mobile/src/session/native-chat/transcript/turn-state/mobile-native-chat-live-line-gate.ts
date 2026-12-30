@@ -1,3 +1,4 @@
+import { isNativeChatActionCard } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-action-cards'
 import {
   nativeChatLiveTurnAnswered,
   nativeChatUnansweredPrompt
@@ -67,7 +68,7 @@ export function mobileNativeChatWaitingOnTasks(
   ) {
     return null
   }
-  const last = listMessages.at(-1)
+  const last = listMessages.findLast((row) => !isNativeChatActionCard(row))
   if (last?.role !== 'assistant' || !deriveNativeChatRowContent(last.blocks).hasText) {
     return null
   }

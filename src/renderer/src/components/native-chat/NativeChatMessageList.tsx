@@ -49,6 +49,7 @@ import {
   useNativeChatNavigationRequest
 } from './viewport/navigation/use-native-chat-transcript-navigation'
 import { useNativeChatReaderScrollInput } from './viewport/scroll/native-chat-reader-scroll-input'
+import { nativeChatActionCardPress } from './viewport/scroll/native-chat-action-card-press'
 import { useNativeChatMessageListHandle } from './messages/actions/use-native-chat-reveal-latest'
 import { NativeChatBotFindUnfoldedContext } from './viewport/find/native-chat-find-query'
 
@@ -323,6 +324,10 @@ export function NativeChatMessageList({
     onLeaveEnd: readerLeavesEnd,
     onScrollGesture: transcriptScroll.forwardedGesture
   })
+  const holdPressedCard = nativeChatActionCardPress(
+    transcriptScroll.isFollowingEnd,
+    turnRows.holdActionCard
+  )
   useNativeChatMessageListHandle(ref, {
     readerAtEnd,
     navigation,
@@ -357,7 +362,7 @@ export function NativeChatMessageList({
           {scope.header}
           <NativeChatTranscriptViewport
             scrollRef={scrollRef}
-            scrollerProps={{ onScroll, ...readerInput.scrollerProps }}
+            scrollerProps={{ onScroll, ...readerInput.scrollerProps, ...holdPressedCard }}
             toolRunScroll={toolRunScroll}
             forwardedGesture={readerInput.forwardedGesture}
             // An older window's end isn't the latest, so the jump stays offered there.

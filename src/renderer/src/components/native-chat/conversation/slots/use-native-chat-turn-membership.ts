@@ -1,10 +1,14 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import type {
   AgentJournalRenderItem,
   AgentJournalSubmission
 } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { NativeChatMessage } from '../../../../../../shared/native-chat/native-chat-types'
 import type { AgentSessionLatestTurn } from '../../../../../../shared/agent-session/agent-session-wire'
+import {
+  nativeChatActionCardHoldAt,
+  type NativeChatActionCardHold
+} from '#shared/native-chat/transcript/turns/native-chat-action-cards'
 import { nativeChatTurnMembership } from '../../../../../../shared/native-chat/transcript/turns/native-chat-turn-membership'
 import {
   nativeChatRowsInDrawOrder,
@@ -26,6 +30,8 @@ export type NativeChatTurnRows = {
   /** `messages` as of their last change other than a streaming reply's text; scans that read
    *  no reply text (turn diffs, opened pull requests) hold across live windows. */
   structureMessages?: readonly NativeChatMessage[]
+  /** Keeps a pressed action card of the live turn in place while the reply goes on. */
+  holdActionCard?: (messageId: string) => void
 }
 
 /** Resolve row order/live turn/membership once from host scopes or journal order. */
@@ -38,21 +44,32 @@ export function useNativeChatTurnMembership(
   // Membership reads message order and turns, never reply text, so it holds while one streams.
   const structure = projectionBesideStreamedText(messages)
   const items = journalItems && rowsBesideStreamedText(journalItems)
+  const [hold, setHold] = useState<NativeChatActionCardHold | null>(null)
   const membership = useMemo(() => {
     const { turnKeys, liveTurnKey, drawOrder, partialTurnKey, unresolvedRowIds } =
       nativeChatTurnMembership(
         structure,
-        items ? { items, submissions: journalSubmissions ?? [], latestTurn } : null
+        items ? { items, submissions: journalSubmissions ?? [], latestTurn } : null,
+        undefined,
+        hold
       )
+    const orderedMessages = nativeChatRowsInDrawOrder(structure, drawOrder)
+    const orderedKeys = nativeChatRowsInDrawOrder(turnKeys, drawOrder)
     return {
       drawOrder,
-      structureMessages: nativeChatRowsInDrawOrder(structure, drawOrder),
-      turnKeys: nativeChatRowsInDrawOrder(turnKeys, drawOrder),
+      structureMessages: orderedMessages,
+      turnKeys: orderedKeys,
       liveTurnKey,
       unresolvedRowIds,
+      holdActionCard: (messageId: string) => {
+        const next = nativeChatActionCardHoldAt(orderedMessages, orderedKeys, messageId)
+        if (next && next.turnKey === liveTurnKey) {
+          setHold(next)
+        }
+      },
       ...(partialTurnKey !== undefined ? { partialTurnKey } : {})
     }
-  }, [items, journalSubmissions, latestTurn, structure])
+  }, [hold, items, journalSubmissions, latestTurn, structure])
   return useMemo(() => {
     const { drawOrder, ...turns } = membership
     return { ...turns, messages: nativeChatRevisedRowsInDrawOrder(messages, drawOrder) }

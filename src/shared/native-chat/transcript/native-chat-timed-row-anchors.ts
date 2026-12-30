@@ -1,6 +1,26 @@
+import type { NativeChatMessage } from '../native-chat-types'
+import { isNativeChatActionCard } from './turns/native-chat-action-cards'
+
 export type TimedRowMessages = {
   readonly length: number
-  at(index: number): { id: string; timestamp: number | null } | undefined
+  at(
+    index: number
+  ): Pick<NativeChatMessage, 'id' | 'timestamp' | 'role' | 'blocks' | 'botItemNote'> | undefined
+}
+
+/** Whether a card draws below rows newer than it, so its time says nothing about its place. */
+function drawsLate(messages: TimedRowMessages, index: number): boolean {
+  const card = messages.at(index)
+  if (!card || card.timestamp === null || !isNativeChatActionCard(card)) {
+    return false
+  }
+  for (let at = index - 1; at >= 0; at -= 1) {
+    const row = messages.at(at)
+    if (row && row.timestamp !== null && !isNativeChatActionCard(row)) {
+      return row.timestamp > card.timestamp
+    }
+  }
+  return false
 }
 
 /** Rows that are not part of the conversation but happened during it, such as a worker's approval:
@@ -29,7 +49,7 @@ export function anchorNativeChatTimedRows(
         if (Number.isNaN(row.at)) {
           break
         }
-        if (message.timestamp <= row.at) {
+        if (message.timestamp <= row.at && !drawsLate(messages, cursor)) {
           anchors[index] = [row.key, message.id]
           break
         }

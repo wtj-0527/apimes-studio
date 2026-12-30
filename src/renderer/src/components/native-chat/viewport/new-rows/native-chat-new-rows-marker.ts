@@ -8,6 +8,7 @@ import {
 } from '../../pane/ownership/native-chat-view-memory'
 import { useWindowActive } from '@/lib/window-activity/use-window-active'
 import { compareAgentJournalPositions } from '../../../../../../shared/agent-session/journal/agent-session-journal-position'
+import { isNativeChatActionCard } from '#shared/native-chat/transcript/turns/native-chat-action-cards'
 import type { AgentJournalPosition } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { nativeChatMarksNewMessages } from '../../../../../../shared/native-chat/settings/native-chat-appearance-settings'
@@ -84,6 +85,8 @@ function nativeChatLeftAt(
       slot.kind === 'message' &&
       slot.activeTurnIsWorking &&
       slot.message.role !== 'user' &&
+      // Draws under the reply still being written.
+      !isNativeChatActionCard(slot.message) &&
       nativeChatSlotJournalPosition(slot) !== undefined
   )
   const at = writer && nativeChatSlotJournalPosition(writer)

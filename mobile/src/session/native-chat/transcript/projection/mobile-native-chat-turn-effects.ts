@@ -5,6 +5,7 @@ import { automationHookId } from '../../../../../../src/shared/automation-event-
 import { rowDrawsNothing } from '../../../../../../src/shared/bots/items/bot-item-note-runs'
 import { isImageOperation } from '../../../../../../src/shared/native-chat/transcript/images/native-chat-generated-image'
 import { nativeChatBotNoteAskedItems } from '../../../../../../src/shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+import { isNativeChatActionCard } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-action-cards'
 import { nativeChatBotCardOf } from '../../../../../../src/shared/native-chat/bot-cards/native-chat-bot-card-kind'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { nativeChatNoticeBlock } from '../../../../../../src/shared/native-chat/transcript/notices/native-chat-notice'
@@ -90,6 +91,9 @@ export function mobileNativeChatTurnEffects(
     const place = places.get(index)
     const key = turnKeys[index]
     if (!place) {
+      if (after !== null && isNativeChatActionCard(row)) {
+        return
+      }
       after = key !== undefined && replyOf.get(key) === index ? index : null
       return
     }

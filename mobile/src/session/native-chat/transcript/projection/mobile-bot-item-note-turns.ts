@@ -1,6 +1,8 @@
-// A bot turn's item notes draw as one Items card where its first note sat, each item once as it ended:
-// In progress then Done reads Done. The later notes draw nothing.
+// A bot turn's item notes draw as one Items card where its first question sits, else its first note, each
+// item once as it ended: In progress then Done reads Done. The other notes draw nothing.
 import { foldBotItemNotes } from '../../../../../../src/shared/bots/items/bot-item-note-runs'
+import { compareNativeChatTranscriptMessages } from '../../../../../../src/shared/native-chat/transcript/native-chat-transcript-projection'
+import { isNativeChatActionCard } from '../../../../../../src/shared/native-chat/transcript/turns/native-chat-action-cards'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
 
 const hiddenRows = new WeakMap<NativeChatMessage, NativeChatMessage>()
@@ -18,9 +20,12 @@ function hidden(message: NativeChatMessage): NativeChatMessage {
   return row
 }
 
-/** The first note carrying every member's entries, the same object while its members are. */
-function merged(rows: readonly NativeChatMessage[], indices: readonly number[]): NativeChatMessage {
-  const first = rows[indices[0]!]!
+/** `first` carrying every member's entries, the same object while its members are. */
+function merged(
+  rows: readonly NativeChatMessage[],
+  indices: readonly number[],
+  first: NativeChatMessage
+): NativeChatMessage {
   const last = mergedRows.get(first)
   if (
     last &&
@@ -86,10 +91,13 @@ export function foldBotTurnNotes<T extends readonly NativeChatMessage[]>(
     if (indices.length < 2) {
       continue
     }
-    out[indices[0]!] = merged(rows, indices)
-    for (let i = 1; i < indices.length; i += 1) {
-      const index = indices[i]!
-      out[index] = hidden(rows[index]!)
+    const shown = indices.find((index) => isNativeChatActionCard(rows[index]!)) ?? indices[0]!
+    // Questions draw last in their turn, but an item reads as its latest note left it.
+    const written = [...indices].sort((a, b) =>
+      compareNativeChatTranscriptMessages(rows[a]!, rows[b]!)
+    )
+    for (const index of indices) {
+      out[index] = index === shown ? merged(rows, written, rows[shown]!) : hidden(rows[index]!)
     }
   }
   return out

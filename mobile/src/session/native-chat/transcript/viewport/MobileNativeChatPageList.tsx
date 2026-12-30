@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
   type ReactElement,
   type Ref
 } from 'react'
@@ -23,6 +24,7 @@ import type { MobileNativeChatRowKeys } from '../projection/mobile-native-chat-r
 import { MobileNativeChatPageScroll } from './MobileNativeChatPageScroll'
 import {
   mobileNativeChatRowBoxProps,
+  mobileNativeChatRowKeyAt,
   type MobileNativeChatScrollNode
 } from './mobile-native-chat-reading-place'
 import * as chatWindow from './mobile-native-chat-windowing'
@@ -81,6 +83,8 @@ type Props = {
   emptyStateView: ReactElement | null
   onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void
   onNearTop?: () => void
+  /** A tap landed in this row while the reader wasn't following the tail. */
+  onPressRowAwayFromTail?: (messageId: string) => void
   /** The turn a send pinned is still running. */
   pinnedTurn?: () => boolean
   onSendPinned?: () => void
@@ -106,6 +110,7 @@ export function MobileNativeChatPageList({
   emptyStateView,
   onScroll,
   onNearTop,
+  onPressRowAwayFromTail,
   pinnedTurn,
   onSendPinned
 }: Props): ReactElement {
@@ -398,6 +403,13 @@ export function MobileNativeChatPageList({
     [rows, first, last, keys, heldRenderItem, heldFrom, heldAt, liveRenderInWindow]
   )
 
+  const pressed = (event: MouseEvent<HTMLDivElement>): void => {
+    const at = isFollowing() ? undefined : indexOf.get(mobileNativeChatRowKeyAt(event.target) ?? '')
+    if (at !== undefined) {
+      onPressRowAwayFromTail?.(rows[at]!.id)
+    }
+  }
+
   return (
     <MobileNativeChatPageScroll
       ref={scroll}
@@ -414,7 +426,12 @@ export function MobileNativeChatPageList({
           emptyStateView
         ) : (
           // Key by chat to reset rows; persist disclosures above windowed rows. Block flow avoids relaying out every row for each streamed token.
-          <div ref={rowsBoxRef} key={rowKeys.scope} {...mobileNativeChatRowBoxProps}>
+          <div
+            ref={rowsBoxRef}
+            key={rowKeys.scope}
+            {...mobileNativeChatRowBoxProps}
+            onClickCapture={pressed}
+          >
             {renderedRows}
           </div>
         )}
