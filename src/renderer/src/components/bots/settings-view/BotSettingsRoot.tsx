@@ -51,6 +51,7 @@ import {
   lookAroundValue,
   memoryValue,
   tidyUpValue,
+  toolsValue,
   whoCanAskValue
 } from './bot-settings-row-states'
 import { useBotTools } from '../tools/bot-tool-checks'
@@ -204,11 +205,7 @@ function AccessGroup({
       <SettingsInsetRow
         icon={<Wrench />}
         title={t('settings.bots.tools.title', 'Tools')}
-        value={
-          view.status === 'ready'
-            ? countValue(view.tools.own.length + view.tools.inherited.length)
-            : null
-        }
+        value={view.status === 'ready' ? toolsValue(view.tools) : null}
         page="tools"
         onOpen={() => open('tools')}
       />

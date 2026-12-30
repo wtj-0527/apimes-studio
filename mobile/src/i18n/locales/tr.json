@@ -9476,7 +9476,7 @@
       "hostMcpServers": "MCP sunucularınız",
       "signInNeedsNewerOrca": "Uygulamalarda oturum açmak daha yeni bir sürüm gerektirir.",
       "lostLogin": "Kayıtlı oturum açma bilgisi veya anahtar eksik",
-      "hostMcpAndMore": "MCP sunucularınız, {{rest}}"
+      "globalMcpOn": "Genel MCP açık"
     },
     "handToBot": {
       "title": "{{name}} öğesini bir bota devret",

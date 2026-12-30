@@ -8732,7 +8732,7 @@
       "hostMcpServers": "Your MCP servers",
       "signInNeedsNewerOrca": "Signing in to apps needs a newer version.",
       "lostLogin": "Saved sign-in or key is missing",
-      "hostMcpAndMore": "Your MCP servers, {{rest}}"
+      "globalMcpOn": "Global MCP on"
     },
     "handToBot": {
       "title": "Hand {{name}} to a bot",

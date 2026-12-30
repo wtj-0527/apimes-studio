@@ -79,7 +79,14 @@ export function useBotSoulMemorySkills(
       {
         key: 'tools',
         group: 'access',
-        node: <MobileBotToolsRow {...settings} bot={bot} onOpen={() => setPage('tools')} />
+        node: (
+          <MobileBotToolsRow
+            {...settings}
+            bot={bot}
+            reads={reads}
+            onOpen={() => setPage('tools')}
+          />
+        )
       },
       {
         key: 'skills',

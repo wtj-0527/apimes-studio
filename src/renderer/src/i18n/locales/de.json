@@ -34459,6 +34459,7 @@
       "personHomeDetail": "Home von {{name}}: der Hauptchat dieser Person mit diesem Agenten."
     },
     "settingsView": {
+      "globalMcpOn": "Globales MCP an",
       "project": "Projekt",
       "standaloneBot": "Keines (eigenständig)",
       "secretGrantDetail": "Diesem Bot erlauben, dieses Projekt-Secret bei vom Bot-Eigentümer genehmigten Ausführungen zu verwenden.",

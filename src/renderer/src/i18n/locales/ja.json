@@ -34639,6 +34639,7 @@
       "personHomeDetail": "{{name}} さんのホーム：この Agent とのメインチャットです。"
     },
     "settingsView": {
+      "globalMcpOn": "グローバル MCP はオン",
       "project": "プロジェクト",
       "standaloneBot": "なし（スタンドアロン）",
       "secretGrantDetail": "ボットのオーナーが承認した実行で、このボットがこのプロジェクトシークレットを使用できるようにします。",

@@ -35216,6 +35216,7 @@
       "personHomeDetail": "Inicio de {{name}}: su chat principal con este agente."
     },
     "settingsView": {
+      "globalMcpOn": "MCP global activado",
       "project": "Proyecto",
       "standaloneBot": "Ninguno (independiente)",
       "secretGrantDetail": "Permitir que este bot use este secreto del proyecto en ejecuciones aprobadas por el propietario del bot.",

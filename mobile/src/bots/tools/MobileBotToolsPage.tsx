@@ -49,13 +49,14 @@ function toolsLine(
   t: Translate,
   intlLocale: string
 ): string | null {
+  const hostMcpOn = t('bots.tools.globalMcpOn', 'Global MCP on')
   return botToolsLine(tools, {
     none: t('bots.tools.none', 'None'),
     from: (count) => t('bots.tools.from', '{{count}} from {{agent}}', { count, agent }),
     more: (count) => t('bots.tools.more', '{{count}} more from {{agent}}', { count, agent }),
     list: (names) => formatList(t, names, intlLocale, { type: 'conjunction', style: 'narrow' }),
-    hostMcp: t('bots.tools.hostMcpServers', 'Your MCP servers'),
-    hostMcpAndMore: (rest) => t('bots.tools.hostMcpAndMore', 'Your MCP servers, {{rest}}', { rest })
+    hostMcp: hostMcpOn,
+    hostMcpAndMore: (rest) => `${rest} · ${hostMcpOn}`
   })
 }
 
@@ -63,6 +64,8 @@ function toolsLine(
 export function MobileBotToolsRow(props: {
   client: RpcClient | null
   bot: ToolsBot
+  /** The route's reads: the host's notices read the tools again. */
+  reads: number
   onOpen: () => void
 }) {
   const t = useMobileTranslation()
@@ -95,7 +98,7 @@ export function MobileBotToolsRow(props: {
     return () => {
       live = false
     }
-  }, [client, botId])
+  }, [client, botId, props.reads])
   return (
     <DrillRow
       label={t('bots.tools.title', 'Tools')}

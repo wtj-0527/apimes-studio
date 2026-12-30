@@ -9411,7 +9411,7 @@
       "hostMcpServers": "Vos serveurs MCP",
       "signInNeedsNewerOrca": "La connexion aux apps nécessite une version plus récente.",
       "lostLogin": "Connexion ou clé enregistrée manquante",
-      "hostMcpAndMore": "Vos serveurs MCP, {{rest}}"
+      "globalMcpOn": "MCP global activé"
     },
     "handToBot": {
       "title": "Transmettre {{name}} à un bot",

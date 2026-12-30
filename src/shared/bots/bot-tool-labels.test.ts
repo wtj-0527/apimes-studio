@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { botToolsLine, type BotToolsLineWords } from './tools/bot-tool-labels'
+import { botToolsCountLine, botToolsLine, type BotToolsLineWords } from './tools/bot-tool-labels'
 
 const WORDS: BotToolsLineWords = {
   none: 'None',
@@ -12,6 +12,18 @@ const WORDS: BotToolsLineWords = {
 
 const SENTRY = { name: 'sentry' }
 const INHERITED = [{ name: 'playwright' }, { name: 'context7' }]
+
+describe('botToolsCountLine', () => {
+  it('says the host MCP servers are on, alone or after the count', () => {
+    const words = { none: 'None', hostMcpOn: 'Global MCP on' }
+    const none = { own: [], inherited: [] }
+    const some = { own: [SENTRY], inherited: INHERITED }
+    expect(botToolsCountLine({ ...none, hostMcpServers: true }, words)).toBe('Global MCP on')
+    expect(botToolsCountLine({ ...some, hostMcpServers: true }, words)).toBe('3 · Global MCP on')
+    expect(botToolsCountLine({ ...none, hostMcpServers: false }, words)).toBe('None')
+    expect(botToolsCountLine(some, words)).toBe('3')
+  })
+})
 
 describe('botToolsLine', () => {
   it('names the host MCP servers instead of None, and before any other tools', () => {

@@ -11,7 +11,7 @@ import {
   type BotSettingsLineWords
 } from '../../../../../shared/bots/settings/bot-settings-row-lines'
 import type { BotTidyUp } from '../../../../../shared/bots/soul-memory/bot-tidy-up'
-import { botToolsLine } from '../../../../../shared/bots/tools/bot-tool-labels'
+import { botToolsCountLine, botToolsLine } from '../../../../../shared/bots/tools/bot-tool-labels'
 
 const none = (): string => translate('bots.settingsPage.none', 'None')
 
@@ -66,6 +66,14 @@ export function tidyUpValue(setting: BotTidyUp): string | null {
 /** A count, or "None". */
 export function countValue(count: number): string {
   return count > 0 ? String(count) : none()
+}
+
+/** "7 · Global MCP on", or "None". */
+export function toolsValue(tools: BotTools): string {
+  return botToolsCountLine(tools, {
+    none: none(),
+    hostMcpOn: translate('bots.settingsView.globalMcpOn', 'Global MCP on')
+  })
 }
 
 /** "Your MCP servers, Sentry · 6 more from Claude Code"; null until the tools are read. */

@@ -9169,7 +9169,7 @@
       "hostMcpServers": "你的 MCP 服务器",
       "signInNeedsNewerOrca": "登录应用需要更新的版本。",
       "lostLogin": "已保存的登录信息或密钥缺失",
-      "hostMcpAndMore": "你的 MCP 服务器，{{rest}}"
+      "globalMcpOn": "全局 MCP 已开启"
     },
     "handToBot": {
       "title": "将 {{name}} 交给 bot",

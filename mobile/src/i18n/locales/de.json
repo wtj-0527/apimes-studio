@@ -9216,7 +9216,7 @@
       "hostMcpServers": "Deine MCP-Server",
       "signInNeedsNewerOrca": "Die Anmeldung bei Apps erfordert eine neuere Version.",
       "lostLogin": "Gespeicherte Anmeldung oder Schlüssel fehlt",
-      "hostMcpAndMore": "Deine MCP-Server, {{rest}}"
+      "globalMcpOn": "Globales MCP an"
     },
     "handToBot": {
       "title": "{{name}} an einen Bot übergeben",

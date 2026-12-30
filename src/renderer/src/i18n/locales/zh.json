@@ -33868,6 +33868,7 @@
       "needsTwoBots": "群组至少需要两个 bot。"
     },
     "settingsView": {
+      "globalMcpOn": "全局 MCP 已开启",
       "project": "项目",
       "standaloneBot": "无（独立）",
       "secretGrantDetail": "允许此 bot 在所有者批准的运行中使用此项目密钥。",

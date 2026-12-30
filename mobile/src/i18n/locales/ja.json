@@ -9206,7 +9206,7 @@
       "hostMcpServers": "自分の MCP サーバー",
       "signInNeedsNewerOrca": "アプリにサインインするには新しいバージョンが必要です。",
       "lostLogin": "保存されたサインイン情報またはキーがありません",
-      "hostMcpAndMore": "自分の MCP サーバー、{{rest}}"
+      "globalMcpOn": "グローバル MCP はオン"
     },
     "handToBot": {
       "title": "{{name}} をボットに引き渡す",

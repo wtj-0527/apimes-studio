@@ -34588,6 +34588,7 @@
       "personHomeDetail": "{{name}} 的主聊天：對方與此代理程式的主要聊天。"
     },
     "settingsView": {
+      "globalMcpOn": "全域 MCP 已開啟",
       "computerOnHostFoot": "它的連接器、工具和檔案都在 {{host}} 上。{{host}} 所有 bots 的設定位於「設定 › Bots」。",
       "computerFoot": "它的連接器、工具和檔案都在這台電腦上。",
       "pairedServer": "已配對的伺服器 · 執行此 bot 的聊天、工具和自動化",
