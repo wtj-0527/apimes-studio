@@ -1,4 +1,9 @@
 import { useMemo } from 'react'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import {
+  fileOpenChoice,
+  OPEN_WITH_BUILT_IN
+} from '#shared/plugins/contributions/plugin-file-open-choice'
 import { create } from 'zustand'
 import type {
   PluginHostCustomEditor,
@@ -16,7 +21,7 @@ import {
   loadedPluginList,
   usePluginListDerived
 } from '../catalog/plugin-contribution-catalog'
-import { pluginFramesIsolated, usePluginFramesIsolated } from '../frames/plugin-frame-isolation'
+import { usePluginFramesIsolated } from '../frames/plugin-frame-isolation'
 
 /** A custom editor from an enabled plugin. `key` is unique across plugins; `iconUrl` is its own
  *  tab icon, else the plugin's. */
@@ -33,7 +38,7 @@ export type ActivePluginCustomEditor = PluginHostCustomEditor & {
 /** The per-file view a user picked in the toggle: an editor key, or `source`. */
 export type CustomEditorViewChoice = string
 
-const SOURCE_CHOICE = 'source'
+const SOURCE_CHOICE = OPEN_WITH_BUILT_IN
 
 export function collectActivePluginCustomEditors(
   plugins: readonly PluginHostListEntry[]
@@ -99,13 +104,6 @@ export function resolveCustomEditorChoice(
   return picked ?? editors.find((editor) => editor.priority === 'default') ?? null
 }
 
-/** Whether an editor tab would show this file in a plugin; rejects when the plugin list is unavailable. */
-export async function opensInCustomEditor(filePath: string): Promise<boolean> {
-  const editors = collectActivePluginCustomEditors(await loadedPluginList())
-  const matching = customEditorsForFile(filePath, editors, pluginFramesIsolated())
-  return resolveCustomEditorChoice(matching, undefined) !== null
-}
-
 type CustomEditorViewState = {
   choices: Record<string, CustomEditorViewChoice>
   setChoice: (fileId: string, choice: CustomEditorViewChoice) => void
@@ -123,7 +121,7 @@ export function usePluginCustomEditors(): ActivePluginCustomEditor[] {
   return usePluginListDerived(collectActivePluginCustomEditors)
 }
 
-/** The enabled editors for one file and the user's pick among them. */
+/** The enabled editors for one file and the user's pick: this tab's, else the format's remembered one. */
 export function useFileCustomEditors(
   fileId: string | null,
   filePath: string | undefined
@@ -137,10 +135,19 @@ export function useFileCustomEditors(
     () => (filePath ? customEditorsForFile(filePath, all, isolatedFrames) : []),
     [filePath, all, isolatedFrames]
   )
-  const customEditorChoice = useCustomEditorViewStore((state) =>
-    fileId ? state.choices[fileId] : undefined
+  const picked = useCustomEditorViewStore((state) => (fileId ? state.choices[fileId] : undefined))
+  const remembered = useAppStoreKey('settings', (settings) =>
+    filePath ? fileOpenChoice(filePath, settings?.pluginFileOpenChoices) : undefined
   )
-  return { customEditors, customEditorChoice }
+  // Why checked: a remembered editor that is gone or cannot run here leaves the file its default.
+  const rememberedApplies =
+    customEditors.length > 0 &&
+    (remembered === SOURCE_CHOICE ||
+      customEditors.some((editor) => editor.key === remembered && !editor.frameUnavailable))
+  return {
+    customEditors,
+    customEditorChoice: picked ?? (rememberedApplies ? remembered : undefined)
+  }
 }
 
 /** The plugin editor an editor tab shows its file in, or null for Source and non-edit views. */

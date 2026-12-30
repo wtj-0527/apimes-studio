@@ -2,7 +2,9 @@ import { useCallback, useMemo, type RefObject } from 'react'
 import type { CommentMarkdownLinkClickHandler } from '@/components/comment-markdown/comment-markdown-element-renderers'
 import type { LinkActionRequest } from '@/components/link-actions/link-action-request'
 import { openDetectedFilePath } from '@/components/terminal-pane/links/files/terminal-file-open-routing'
+import { clientFileOpensReadOnly } from '@/components/terminal-pane/links/files/terminal-file-open-deps'
 import {
+  getTerminalFileContext,
   mapTerminalFilePath,
   terminalLinkWslDistro
 } from '@/components/terminal-pane/host-files/terminal-file-path-mapping'
@@ -43,6 +45,8 @@ export type NativeChatFileOpener = {
   open: (href: string, options: { destination: ExplicitFileOpenDestination }) => void
   /** Opens a file on this computer in an editor tab, whichever host the chat's workspace is on. */
   openClientFile: (absolutePath: string) => void
+  /** Whether that tab is read-only, where only editors that read bytes can show the file. */
+  clientFileReadOnly: () => boolean
 }
 
 export function nativeChatExplicitFileDestination(
@@ -89,7 +93,15 @@ function createNativeChatExplicitFileOpener(
         explicitDestination: 'editor',
         clientFile: true,
         onOpenFailure: (failure) => showFileLinkOpenFailureToast(absolutePath, failure)
-      })
+      }),
+    clientFileReadOnly: () =>
+      clientFileOpensReadOnly(
+        getTerminalFileContext(
+          context.worktreeId,
+          context.worktreePath,
+          context.runtimeEnvironmentId
+        )
+      )
   }
 }
 

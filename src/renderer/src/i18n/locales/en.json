@@ -25812,7 +25812,9 @@
         "overLimit": "Over the {{size}} MiB file limit",
         "failed": "Couldn't download. Retry when connected.",
         "videoUnsupported": "This video’s format can’t be played here. Download it to open it in another app.",
-        "videoUnreadable": "Couldn’t read this video. It may have been moved or deleted."
+        "videoUnreadable": "Couldn’t read this video. It may have been moved or deleted.",
+        "pluginsUnread": "Couldn’t load your plugins, so this file can’t be opened here yet.",
+        "pluginNeedsIsolation": "{{plugin}} can open this file, but only in an isolated frame, and isolated plugin frames are turned off."
       }
     },
     "tab": {
@@ -27411,6 +27413,10 @@
         "moreFailures": "…and {{count}} more",
         "addedCount_other": "Added {{count}} files"
       }
+    },
+    "fileOpenWith": {
+      "title": "Open with",
+      "builtIn": "Built-in preview"
     }
   },
   "dashboardPopout": {

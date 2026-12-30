@@ -42,6 +42,7 @@ import {
 } from '@/lib/files/os-open/reveal-in-file-manager'
 import { isRevealOrEditorOpenBlocked } from '@/lib/files/os-open/local-path-open-guard'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
+import { FileOpenWithContextSubmenu } from '../../../file-actions/open-with/FileOpenWithSubmenus'
 import { OpenInContextSubmenu } from '../../../file-actions/OpenInContextSubmenu'
 import type { FileExplorerRowProps } from './FileExplorerRow'
 import {
@@ -236,6 +237,13 @@ function FileExplorerRowActions({
           <File />
           {t('auto.components.right.sidebar.FileExplorerRow.1d8e182c32', 'View File')}
         </ContextMenuItem>
+      )}
+      {!node.isDirectory && (
+        <FileOpenWithContextSubmenu
+          filePath={node.path}
+          readOnly={fileExplorerOwnerReadOnly(node.operationOwner)}
+          onOpen={onViewFile}
+        />
       )}
       {canOpenInOrcaBrowser && (
         <ContextMenuItem onSelect={handleOpenInOrcaBrowser}>

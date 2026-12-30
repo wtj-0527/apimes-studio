@@ -27,6 +27,7 @@ import type { NativeChatUsageLimitAutoContinueSettings } from '../native-chat/se
 import type { EditorTypographySettings } from '../editor/appearance/editor-typography-settings-types'
 import type { PluginAppearanceSettings } from '../plugins/appearance/plugin-appearance-settings-types'
 import type { PluginFileTypeSuggestionSettings } from '../plugins/contributions/plugin-file-type'
+import type { PluginFileOpenChoiceSettings } from '../plugins/contributions/plugin-file-open-choice'
 import type { PluginUpdatePolicySettings } from '../plugins/catalog/plugin-update-policy'
 import type { PluginSystemSettings } from '../plugins/plugin-system-settings'
 import type { TerminalBoldBrightSettings } from '../terminal/appearance/terminal-bold-bright-settings'
@@ -114,6 +115,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
     /** Defaults on for older profiles. Markdown always skips ambiguous character highlighting. */
     editorHighlightAmbiguousCharacters?: boolean
   } & PluginFileTypeSuggestionSettings &
+  PluginFileOpenChoiceSettings &
   PluginUpdatePolicySettings &
   PluginSystemSettings &
   TerminalScrollSettings &

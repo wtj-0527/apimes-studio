@@ -24502,7 +24502,9 @@
         "openFolder": "打开所在文件夹",
         "saved": "已保存 · {{size}}",
         "overLimit": "超过 {{size}} MiB 文件上限",
-        "failed": "下载失败，连接正常后重试"
+        "failed": "下载失败，连接正常后重试",
+        "pluginsUnread": "插件列表读取失败，暂时无法在这里打开此文件。",
+        "pluginNeedsIsolation": "“{{plugin}}”可以打开此文件，但它需要隔离框架，而插件隔离框架已关闭。"
       }
     },
     "tab": {
@@ -26232,6 +26234,10 @@
         "addedCount_other": "已添加 {{count}} 个文件",
         "moreFailures": "…还有 {{count}} 个"
       }
+    },
+    "fileOpenWith": {
+      "title": "打开方式",
+      "builtIn": "内置预览"
     }
   },
   "dashboardPopout": {

@@ -9,6 +9,10 @@ import {
   requireMatchingFileExplorerOperationRoute
 } from '@/lib/files/explorer/file-explorer-operation-owner'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
+import { currentFileOpenWith } from '@/store/plugins/file-editors/file-open-with'
+import { OPEN_WITH_DEFAULT_APP } from '#shared/plugins/contributions/plugin-file-open-choice'
+import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { openExplorerFileWithDefaultApp } from './open-explorer-file-default-app'
 import { fileExplorerNodeTabRelativePath } from '../tree/file-explorer-directory-listing'
 
 type UseFileExplorerHandlersParams = {
@@ -122,6 +126,14 @@ export async function activateFileExplorerNode(args: {
   let fileRuntimeEnvironmentId: string | null
   try {
     const route = requireMatchingFileExplorerOperationRoute(activeWorktreeId, node.operationOwner)
+    const readOnly = fileExplorerOwnerReadOnly(node.operationOwner)
+    if (
+      !isWebClientLocation() &&
+      currentFileOpenWith(node.path, readOnly).choice === OPEN_WITH_DEFAULT_APP
+    ) {
+      void openExplorerFileWithDefaultApp(node, activeWorktreeId, route)
+      return
+    }
     fileRuntimeEnvironmentId = runtimeTargetEnvironmentId(route.target)
   } catch {
     toast.error(getFileExplorerOwnerUnresolvedMessage())

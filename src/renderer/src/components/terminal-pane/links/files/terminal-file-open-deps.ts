@@ -206,6 +206,11 @@ export function isLiveCwdLink<T extends LiveCwdLinkFields>(deps: T): deps is T &
   return Boolean(deps.relativeLinkPath && deps.runtimeEnvironmentId && deps.terminalHandle)
 }
 
+/** Whether a `clientFile` open is read-only: the workspace is on another host, so its tab cannot own this computer's file. */
+export function clientFileOpensReadOnly(fileContext: TerminalFileContext): boolean {
+  return !shouldOpenTerminalFileWithSystemDefault(fileContext)
+}
+
 /** Resolve or stat a terminal file path; paired relative links check the terminal's live cwd first. */
 export async function resolveOrStatTerminalFile(
   fileContext: TerminalFileContext,
@@ -262,7 +267,7 @@ export async function resolveOrStatTerminalFile(
     throw new Error(`Unable to open terminal file target: ${mappedFilePath}`)
   }
 
-  if (deps.clientFile && !shouldOpenTerminalFileWithSystemDefault(fileContext)) {
+  if (deps.clientFile && clientFileOpensReadOnly(fileContext)) {
     const { isDirectory } = await statUserOpenedPath(
       { target: CLIENT_LOCAL_FILE_TARGET, worktreeId: null, worktreePath: null },
       mappedFilePath

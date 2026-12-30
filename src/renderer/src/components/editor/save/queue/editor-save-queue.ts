@@ -51,6 +51,7 @@ import { createEditorSaveSlots, type EditorSaveRequest } from './editor-save-slo
 import { EditorSaveDiscardedError } from '../flush/editor-discard-epoch'
 import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-dropped-on-close'
 import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes-documents'
+import { isChatOriginal, saveChatOriginalCopy } from '../originals/chat-original-copy'
 import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
 
 // Keep debounce and settle coordination with the queue to prevent competing saves.
@@ -87,6 +88,11 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     const recordViewIds = [fileId, ...editorBufferSiblingViewIds(state, fileId)]
     // Read-only artifact tabs must never write agent-owned files.
     if (liveFile.readOnly === true) {
+      return 'failed'
+    }
+
+    const keepsOriginal = isChatOriginal(liveFile)
+    if (keepsOriginal && (trigger === 'autosave' || trigger === 'restart')) {
       return 'failed'
     }
 
@@ -155,7 +161,8 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         fileContext,
         trigger,
         discarded,
-        assertWriterCurrent
+        assertWriterCurrent,
+        keepsOriginal ? (bytes) => saveChatOriginalCopy(liveFile, fileContext, bytes) : undefined
       )
     }
     const precondition = editorSavePrecondition(liveFile, trigger)
@@ -184,21 +191,26 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     )
     let writeResult: FileWriteResult
     try {
-      writeResult = await writeEditorSave(
-        fileContext,
-        liveFile.filePath,
-        contentToSave,
-        access,
-        precondition,
-        // Remote host checks await; a discard during them must still prevent the write.
-        () => {
-          assertWriterCurrent()
-          if (discarded()) {
-            throw new EditorSaveDiscardedError()
-          }
-        },
-        editorSaveGrant(liveFile, fileContext, () => store.getState())
-      )
+      if (keepsOriginal) {
+        await saveChatOriginalCopy(liveFile, fileContext, new TextEncoder().encode(contentToSave))
+        writeResult = { ok: true }
+      } else {
+        writeResult = await writeEditorSave(
+          fileContext,
+          liveFile.filePath,
+          contentToSave,
+          access,
+          precondition,
+          // Remote host checks await; a discard during them must still prevent the write.
+          () => {
+            assertWriterCurrent()
+            if (discarded()) {
+              throw new EditorSaveDiscardedError()
+            }
+          },
+          editorSaveGrant(liveFile, fileContext, () => store.getState())
+        )
+      }
     } catch (error) {
       // Clear failed-write stamps so they cannot suppress real external changes.
       clearSelfWrite(liveFile.filePath, liveFile.runtimeEnvironmentId)

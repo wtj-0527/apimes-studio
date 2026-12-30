@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { ChevronRightIcon, CircleIcon } from 'lucide-react'
+import { CheckIcon, ChevronRightIcon, CircleIcon } from 'lucide-react'
 import * as ContextMenuPrimitive from 'radix-ui/context-menu'
 
 import { usePortalContainer } from './portal-container-context'
@@ -90,12 +90,15 @@ function ContextMenuSubContent({
   animation,
   style,
   alignOffset = -5,
+  scrollable = false,
   density,
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.SubContent> &
   VariantProps<typeof contentAnimationVariants> & {
     /** Defaults to the parent menu's density. */
     density?: MenuDensity
+    /** For lists that can outgrow the window. */
+    scrollable?: boolean
   }) {
   const pointerHighlight = useMenuPointerHighlight(props)
   const { ref: focusScopeRef, scope } = useOverlayFocusScope(pointerHighlight.ref)
@@ -110,6 +113,8 @@ function ContextMenuSubContent({
             alignOffset={alignOffset}
             className={cn(
               'z-[70] min-w-[11rem] origin-(--radix-context-menu-content-transform-origin) overflow-hidden',
+              scrollable &&
+                'max-h-(--radix-context-menu-content-available-height) overflow-x-hidden overflow-y-auto scrollbar-sleek',
               MENU_SURFACE_CLASS,
               contentAnimationVariants({ animation }),
               className
@@ -202,9 +207,11 @@ function ContextMenuRadioItem({
   className,
   children,
   density,
+  indicator = 'dot',
   ...props
 }: React.ComponentProps<typeof ContextMenuPrimitive.RadioItem> & {
   density?: MenuDensity
+  indicator?: 'dot' | 'check'
 }) {
   const rowDensity = useMenuDensity(density)
   return (
@@ -215,7 +222,11 @@ function ContextMenuRadioItem({
     >
       <span className={MENU_ITEM_INDICATOR_CLASS}>
         <ContextMenuPrimitive.ItemIndicator>
-          <CircleIcon className="size-2 fill-current" />
+          {indicator === 'check' ? (
+            <CheckIcon className="size-3.5" />
+          ) : (
+            <CircleIcon className="size-2 fill-current" />
+          )}
         </ContextMenuPrimitive.ItemIndicator>
       </span>
       {children}

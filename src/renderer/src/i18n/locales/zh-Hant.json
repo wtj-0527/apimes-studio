@@ -25774,7 +25774,9 @@
         "openFolder": "開啟所在資料夾",
         "saved": "已儲存 · {{size}}",
         "overLimit": "超過 {{size}} MiB 檔案上限",
-        "failed": "下載失敗，連線正常後重試"
+        "failed": "下載失敗，連線正常後重試",
+        "pluginsUnread": "外掛清單讀取失敗，暫時無法在這裡開啟此檔案。",
+        "pluginNeedsIsolation": "「{{plugin}}」可以開啟此檔案，但它需要隔離框架，而外掛隔離框架已關閉。"
       }
     },
     "tab": {
@@ -27365,6 +27367,10 @@
         "addedCount_other": "已加入 {{count}} 個檔案",
         "moreFailures": "…還有 {{count}} 個"
       }
+    },
+    "fileOpenWith": {
+      "title": "開啟方式",
+      "builtIn": "內建預覽"
     }
   },
   "dashboardPopout": {

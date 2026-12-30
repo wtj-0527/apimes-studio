@@ -143,3 +143,62 @@ describe('editor save queue: one running and one queued save per record', () => 
     expect(file('a').isDirty).toBe(false)
   })
 })
+
+describe('editor save queue: a file kept with a chat message', () => {
+  const ORIGINAL = '/data/agent-session-attachments/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f/notes.md'
+  const COPY = '/Users/me/Downloads/notes.md'
+  let disk: FakeEditorDisk
+  let store: ReturnType<typeof createEditorStore>
+  let queue: EditorSaveQueue
+  const startDownloadedFile = vi.fn()
+
+  const file = (): OpenFile => store.getState().openFiles[0]
+
+  beforeEach(() => {
+    disk = createFakeEditorDisk({ [ORIGINAL]: 'as sent' })
+    let received = ''
+    Object.assign(disk.fs, {
+      startDownloadedFile,
+      appendDownloadedFileChunk: async ({ contentBase64 }: { contentBase64: string }) => {
+        received += atob(contentBase64)
+      },
+      finishDownloadedFile: async () => {
+        disk.files.set(COPY, received)
+        return { canceled: false, destinationPath: COPY }
+      }
+    })
+    startDownloadedFile.mockReset()
+    startDownloadedFile.mockResolvedValue({ canceled: false, transferId: 't' })
+    stubEditorWindowWithDisk(disk)
+    store = createEditorStore()
+    store.setState({ openFiles: [tab('n', { filePath: ORIGINAL, relativePath: ORIGINAL })] })
+    withLoadedBaselines(store, disk)
+    store.getState().setEditorDraft('n', 'edited')
+    store.getState().markFileDirty('n', true)
+    queue = createEditorSaveQueue(store)
+  })
+
+  afterEach(() => {
+    queue.dispose()
+    __clearSelfWriteRegistryForTests()
+    vi.unstubAllGlobals()
+  })
+
+  it('saves edits to a copy and leaves the original as it was sent', async () => {
+    expect(await queue.queueSave(file(), 'edited')).toBe('written')
+    expect(disk.files.get(COPY)).toBe('edited')
+    expect(disk.files.get(ORIGINAL)).toBe('as sent')
+    expect(disk.fs.writeFile).not.toHaveBeenCalled()
+    expect(file().isDirty).toBe(false)
+  })
+
+  it('keeps edits unsaved, and the original untouched, on autosave, restart or a cancelled copy', async () => {
+    expect(await queue.queueSave(file(), 'edited', 'autosave')).toBe('failed')
+    expect(await queue.queueSave(file(), 'edited', 'restart')).toBe('failed')
+    expect(startDownloadedFile).not.toHaveBeenCalled()
+    startDownloadedFile.mockResolvedValue({ canceled: true })
+    await expect(queue.queueSave(file(), 'edited')).rejects.toThrow('canceled')
+    expect(Object.fromEntries(disk.files)).toEqual({ [ORIGINAL]: 'as sent' })
+    expect(file().isDirty).toBe(true)
+  })
+})

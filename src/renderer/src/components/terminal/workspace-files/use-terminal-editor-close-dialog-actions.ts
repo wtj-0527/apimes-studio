@@ -1,3 +1,4 @@
+import { isChatOriginal } from '@/components/editor/save/originals/chat-original-copy'
 import {
   editorCloseTarget,
   editorTabNeedsSavePrompt
@@ -96,7 +97,7 @@ export function useTerminalEditorCloseDialogActions(
 
     const keepsTab = isWindowClosePrompt(fileId)
     setSaveDialogFileId(null)
-    let notClosedReason: 'blocked-stale' | 'not-utf8' | 'not-saved' | null = null
+    let notClosedReason: 'blocked-stale' | 'not-utf8' | 'not-saved' | 'canceled' | null = null
     const answered = new Promise<boolean>((resolve) => {
       const detail: EditorSaveAndCloseDetail = {
         fileId,
@@ -111,7 +112,8 @@ export function useTerminalEditorCloseDialogActions(
     })
     const saved = await awaitEditorSave(
       fileId,
-      waitForFileClosed(fileId, 10_000, tabId),
+      // A chat file's save first asks where its copy goes.
+      waitForFileClosed(fileId, isChatOriginal(file) ? 600_000 : 10_000, tabId),
       answered,
       inFlightSaveFileIdRef
     )
@@ -122,19 +124,24 @@ export function useTerminalEditorCloseDialogActions(
         releaseCloseDialogGuardAfterDebounce()
         return
       }
-      toast.error(
-        notClosedReason === 'blocked-stale'
-          ? translate('auto.components.editor.editor.save.stale.notice', EDITOR_STALE_SAVE_MESSAGE)
-          : notClosedReason === 'not-utf8'
+      if (notClosedReason !== 'canceled') {
+        toast.error(
+          notClosedReason === 'blocked-stale'
             ? translate(
-                'auto.components.editor.editor.save.notUtf8.refused',
-                EDITOR_NOT_UTF8_SAVE_MESSAGE
+                'auto.components.editor.editor.save.stale.notice',
+                EDITOR_STALE_SAVE_MESSAGE
               )
-            : translate(
-                'auto.components.Terminal.a2a279b32a',
-                'Save timed out or failed. Fix errors before closing.'
-              )
-      )
+            : notClosedReason === 'not-utf8'
+              ? translate(
+                  'auto.components.editor.editor.save.notUtf8.refused',
+                  EDITOR_NOT_UTF8_SAVE_MESSAGE
+                )
+              : translate(
+                  'auto.components.Terminal.a2a279b32a',
+                  'Save timed out or failed. Fix errors before closing.'
+                )
+        )
+      }
       // The window close may have ended while the save ran.
       if (!keepsTab || windowCloseAfterDirtyRef.current) {
         setSaveDialogFileId(fileId)
