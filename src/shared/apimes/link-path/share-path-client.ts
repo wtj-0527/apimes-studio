@@ -52,9 +52,6 @@ const SIGN_IN_MS = 12_000
 const FIRST_RETRY_MS = 2_000
 const LONGEST_RETRY_MS = 120_000
 const HELD_MS = 60_000
-const DRAIN_MS = 20_000
-// Under the 8 s either end gives the other's word that it moved, which has to cross the same queue.
-const DRAINED_MS = 4_000
 // A direct route takes a hidden window at each end, so only a share in use gets one.
 const USED_MS = 60_000
 const IDLE_MS = 10 * 60_000
@@ -82,7 +79,6 @@ export class SharePathClient {
   private usedAt = -Infinity
   private answer?: { n: number; settle: (sdp: string | null) => void }
   private check?: { id: string; settle: () => void }
-  private drained?: () => void
   private retry?: ReturnType<typeof setTimeout>
   private fallback?: ReturnType<typeof setTimeout>
   private idle?: ReturnType<typeof setTimeout>
@@ -182,8 +178,6 @@ export class SharePathClient {
       this.share.dropDirect()
     } else if (message.t === 'answer' && message.n === this.answer?.n) {
       this.answer.settle(message.sdp)
-    } else if (message.t === 'alive') {
-      this.drained?.()
     } else if (message.t === 'moved') {
       // The host may have moved on a route that died before this end saw it.
       this.returnToRelay()
@@ -251,7 +245,9 @@ export class SharePathClient {
       }
       const carrier = await this.signIn(socket)
       await this.verify(carrier)
-      await this.relayDrained()
+      if (!this.share.numbered) {
+        await this.share.relayCaughtUp()
+      }
       for (
         let i = 0;
         i < 600 && this.share.path?.active && this.share.delivery?.transferring;
@@ -283,21 +279,6 @@ export class SharePathClient {
       this.returnToRelay()
       this.plan()
     }
-  }
-
-  /** Each end's word that it moved goes behind what the relay link still holds, so not while it lags. */
-  private async relayDrained() {
-    if (this.share.numbered) {
-      return
-    }
-    const until = performance.now() + DRAIN_MS
-    let asked: number
-    do {
-      asked = performance.now()
-      const answered = new Promise<void>((resolve) => (this.drained = resolve))
-      this.share.control({ t: 'alive' })
-      await within(until - asked, answered, 'relay busy')
-    } while (performance.now() - asked > DRAINED_MS)
   }
 
   /** Only a route that lasts clears the wait before the next try; one nobody uses is let go. */

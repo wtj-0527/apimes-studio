@@ -14,6 +14,8 @@ export const RELAY_SILENCE_MS = 20_000
 const RELAY_QUEUE = 65_536
 // The word that the other end moved may only be slow, behind much on the Relay link: never a reason to end.
 const UNMOVED_DIRECT_MS = 8_000
+const CATCH_UP_MS = 20_000
+const CAUGHT_UP_MS = UNMOVED_DIRECT_MS / 2
 
 export type ShareControl =
   | { t: 'open' }
@@ -54,6 +56,7 @@ export class SharePath {
   private aliveAt = 0
   private timer?: ReturnType<typeof setInterval>
   private unmoved?: ReturnType<typeof setTimeout>
+  private echoed?: () => void
   private closed = false
 
   constructor(
@@ -110,6 +113,22 @@ export class SharePath {
     return this.path
   }
 
+  /** The device's, before it moves: until a round trip on the Relay link is quick enough for each end's
+   *  word that it moved to arrive in time, as that word goes behind all the link still holds. */
+  async relayCaughtUp(): Promise<void> {
+    const until = performance.now() + CATCH_UP_MS
+    let asked: number
+    do {
+      asked = performance.now()
+      let timer: ReturnType<typeof setTimeout> | undefined
+      await new Promise<void>((resolve, reject) => {
+        this.echoed = resolve
+        timer = setTimeout(() => reject(new Error('relay busy')), until - asked)
+        this.control({ t: 'alive' })
+      }).finally(() => clearTimeout(timer))
+    } while (performance.now() - asked > CAUGHT_UP_MS)
+  }
+
   control(message: ShareControl): boolean {
     return !this.closed && this.relay.send(`~${JSON.stringify(message)}`)
   }
@@ -146,6 +165,8 @@ export class SharePath {
       this.delivery?.release()
     } else if (message.t === 'alive' && this.side === 'host') {
       this.control(message)
+    } else if (message.t === 'alive') {
+      this.echoed?.()
     }
     this.hooks.control(message)
   }

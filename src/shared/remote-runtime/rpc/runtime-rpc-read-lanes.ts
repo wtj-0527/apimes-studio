@@ -21,10 +21,15 @@ export function isTerminalAttachRuntimeMethod(method: string): boolean {
   )
 }
 
-// What the user just did in a chat: page loads must not hold its slot. One lane, so a model picked
+// What the user just did in a chat or to start one: page loads must not hold its slot. One lane, so a model picked
 // before a message still goes out before it.
 export function isChatActionRuntimeMethod(method: string): boolean {
   switch (method) {
+    case 'agentSession.create':
+    case 'agentSession.createSupport':
+    case 'bots.agentChoices':
+    case 'bots.chat.open':
+    case 'bots.chats.open':
     case 'agentSession.send':
     case 'agentSession.sendRecorded':
     case 'agentSession.setOption':
