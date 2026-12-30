@@ -3,7 +3,6 @@ import type { RpcClient } from '../rpc/rpc-client-contract'
 import type { ConnectionState } from './connection-state'
 import type { HostProfile } from '../../host-catalog/host-profile'
 import type { HostClientAcquisition } from './host-client-acquisition-registry'
-import type { ForceReconnect } from './rpc-client-context-contract'
 import { useRpcClientContext } from './client-context'
 
 export function useHostClient(
@@ -88,9 +87,7 @@ export function useDisconnectHostClient(): (hostId: string) => void {
   return useRpcClientContext().disconnectHostClient
 }
 
-export function useForceReconnect(): ForceReconnect {
-  return useRpcClientContext().forceReconnect
-}
+export { useForceReconnect } from './use-force-reconnect'
 
 export function usePrimeHosts(): (hosts: HostProfile[]) => void {
   return useRpcClientContext().primeHosts

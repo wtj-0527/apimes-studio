@@ -3,7 +3,7 @@ import { createListenerSet } from '../../../../src/shared/collections/listener-s
 import type { ListedComputer } from '../../../../src/shared/connector-computer-contract'
 import { dropSharedHostListLoad } from '../../host-catalog/host-list-load-sharing'
 import { isLeftover, loadStoredHostProfiles } from '../../host-catalog/host-metadata-store'
-import { adoptHostBySignIn, loadHostCatalog } from '../../host-catalog/host-store'
+import { loadHostCatalog } from '../../host-catalog/host-store'
 import type { PairingOffer } from '../../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { RelayPairedPhoneLimitError } from '../../pairing/pairing-relay-rpc-unavailable'
 import { startPreProfilePairing } from '../../pairing/pre-profile-pairing-coordinator'
@@ -201,9 +201,6 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
       if (signal.aborted || isScanRunning()) {
         return { status: signal.aborted ? 'cancelled' : 'failed' }
       }
-      if (before && !before.bySignIn) {
-        await adoptHostBySignIn(publicKey, openedBy, () => !signal.aborted && !isScanRunning())
-      }
       const attempt = startPreProfilePairing({ offer, timeoutMs: PAIRING_TIMEOUT_MS, openedBy })
       signal.addEventListener('abort', attempt.dispose)
       const problem = await attempt.result.then(
@@ -214,9 +211,9 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
             : ('failed' as const)
       )
       // Asked of the list, as one paired by code meanwhile stays that. What the computer refused before
-      // is still in it, and proves nothing.
+      // is still in it unchanged, and proves nothing.
       const now = await known(computer)
-      if (now && !(problem && before && now.bySignIn)) {
+      if (now && !(problem && before?.bySignIn === now.bySignIn)) {
         return opened(now)
       }
       return { status: signal.aborted ? 'cancelled' : (problem ?? 'failed') }

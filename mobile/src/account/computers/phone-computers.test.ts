@@ -300,15 +300,12 @@ it.each(['scan', 'sign-in'])('asks again at a tap, only once refused: %s', async
   let relay: RelayHostReachability = by === 'scan' ? 'unreachable' : 'connecting'
   const getState = (): ConnectionState => (relay === 'connecting' ? 'connected' : 'reconnecting')
   const [getRelayHostReachability, isPairingRejected] = [() => relay, () => false]
-  const refusal = { getState, getRelayHostReachability, isPairingRejected }
   const refreshHostClient = (id: string) => void refreshed.push(id)
+  const told = { getState, getRelayHostReachability, isPairingRejected, refreshHostClient }
   const unused = { acquire: () => null, release: () => {}, subscribeHostState: () => () => {} }
-  const context = {
-    computers: app.phoneComputers,
-    connections: { ...refusal, ...unused, refreshHostClient },
-    signal: AbortSignal.any([]),
-    onAsked: (shown: string | null) => void digits.push(shown)
-  }
+  const onAsked = (shown: string | null) => void digits.push(shown)
+  const [computers, { signal }] = [app.phoneComputers, new AbortController()]
+  const context = { computers, connections: { ...told, ...unused }, signal, onAsked }
   const mac = { name: 'Mac', publicKeyB64: STUDIO.publicKey }
   const tap = () => opener.openRefusedComputer(mac, context)
   const [before, codes] = [cloud.asks.length, app.byCode()]
@@ -318,11 +315,16 @@ it.each(['scan', 'sign-in'])('asks again at a tap, only once refused: %s', async
   expect(await tap()).toEqual({ status: 'declined' })
   expect([digits, app.byCode()]).toEqual([[expect.stringMatching(/^\d\d$/)], codes])
   cloud.answer = codeFor(STUDIO.publicKey)
-  expect(await tap()).toEqual({ status: 'opened', hostId })
-  expect([app.stored(), app.byCode(), refreshed]).toEqual([[STUDIO.publicKey], [], [hostId]])
+  // Allowed, but the pairing breaks off: what was here stays as it was.
+  computer.beforeAnswer = () => Promise.reject(new Error('away'))
+  expect([await tap(), app.byCode()]).toEqual([{ status: 'failed' }, codes])
+  computer.beforeAnswer = async () => {}
+  expect([await tap(), refreshed]).toEqual([{ status: 'opened', hostId }, [hostId]])
+  expect([app.stored(), app.byCode()]).toEqual([[STUDIO.publicKey], []])
   await app.phoneAccount.signOut()
   expect(await tap()).toEqual({ status: 'unlisted' })
-  expect(cloud.asks).toHaveLength(before + 2)
+  // The code that didn't work was replaced once.
+  expect(cloud.asks).toHaveLength(before + 4)
 })
 
 it('replaces a code that did not work without another tap', async () => {

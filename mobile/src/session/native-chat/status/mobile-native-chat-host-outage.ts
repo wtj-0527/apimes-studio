@@ -1,6 +1,7 @@
 import type { MobileSessionGroups } from '../../mobile-session-groups'
 import {
   isConnectionOutage,
+  isPairingGone,
   verdictDisplayLabel,
   type ConnectionVerdict
 } from '../../../transport/connection/connection-health'
@@ -15,6 +16,8 @@ import type { SupportedUiLocale } from '../../../../../src/shared/i18n/ui-locale
 export type MobileNativeChatHostOutage = {
   text: string
   onReconnect?: () => void
+  /** The host no longer takes this phone, so its button pairs again. */
+  needsPairing?: true
   /** Sends still go (held for the host), so the line shows over an open composer too. */
   holdsSends?: true
 }
@@ -46,8 +49,10 @@ export function mobileNativeChatHostOutage(
       : t('chat.hostOutage.reconnecting', '{{hostName}} is reconnecting…', { hostName: host })
   const { pairedVerdict: verdict, savedAt } = args
   if (args.pairedHostState !== 'connected') {
-    if (verdict.kind === 'auth-failed') {
-      return { text: verdict.label }
+    if (isPairingGone(verdict)) {
+      return args.reconnect
+        ? { text: verdict.label, onReconnect: args.reconnect, needsPairing: true }
+        : { text: verdict.label }
     }
     const offline = isConnectionOutage(verdict)
     // Relay named a cause other than the desktop being off (signed out, refused, unreachable): say that.

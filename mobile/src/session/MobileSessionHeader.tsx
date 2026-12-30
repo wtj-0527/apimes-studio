@@ -83,7 +83,7 @@ export function MobileSessionHeader({
   const { worktreeName } = controller.workspace
   const { setHeaderMoreActionsTarget } = controller.sheets
   const { canReturnToChat, itemReturn, handleBack } = controller.fileActions
-  const { showConnectionRetry, terminalSummary, statusDot } = controller.presentation
+  const { showConnectionRetry, needsPairing, terminalSummary, statusDot } = controller.presentation
   const { routeBot, botStatus, itemsOnPhone, openBotPanel } = controller.bot
   const { activePanel } = controller.screenLayout
   const { handlePanelTap } = controller.panelRoutes
@@ -187,6 +187,7 @@ export function MobileSessionHeader({
       ].join(', ')}
       onPress={press(openMenu)}
       showConnectionRetry={showConnectionRetry}
+      needsPairing={needsPairing}
       onRetry={press(retry)}
       swipe={swipe}
     />
@@ -198,6 +199,7 @@ export function MobileSessionHeader({
       status={connectionIssue ? statusDot : null}
       accessibilityLabel={workspace}
       showConnectionRetry={showConnectionRetry}
+      needsPairing={needsPairing}
       onRetry={press(retry)}
     />
   )

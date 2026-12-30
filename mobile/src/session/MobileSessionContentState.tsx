@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { CircleAlert, SquareTerminal } from '../components/icons/app-icons'
+import { CircleAlert, KeyRound, SquareTerminal } from '../components/icons/app-icons'
 import { MobileOfflineState, MobileStateView } from '../components/feedback/MobileStateView'
 import { describeLoadError } from '../components/feedback/load-error-description'
 import { formatOfflineAsOfTime } from '../components/host-connection/offline-as-of-time'
 import { useMobileTranslation, useMobileUiLocale } from '../i18n/use-mobile-translation'
+import { needsPairingLabel } from '../transport/connection/connection-health'
 import type { ConnectionState } from '../transport/connection/connection-state'
 import { useLastSessionTabsAt } from './tabs/mobile-session-last-tabs'
 import { useRouteHandoff } from '../navigation/route-handoff'
@@ -16,6 +17,7 @@ const TABS_STALL_MS = 12_000
 /** The session body before it has a tab to show: connecting, offline, loading, stalled or empty. */
 export function MobileSessionContentState({
   connState,
+  needsPairing,
   hostName,
   lastTabs,
   loading,
@@ -26,6 +28,8 @@ export function MobileSessionContentState({
   onNewTab
 }: {
   connState: ConnectionState
+  /** The host no longer takes this phone. */
+  needsPairing: boolean
   hostName: string | null
   /** The workspace whose remembered strip is drawn above this body, if any. */
   lastTabs: { hostId: string; worktreeId: string } | null
@@ -53,6 +57,22 @@ export function MobileSessionContentState({
     return () => clearTimeout(timer)
   }, [loading, attempt])
 
+  if (needsPairing && connState !== 'connected') {
+    return (
+      <MobileStateView
+        icon={KeyRound}
+        title={needsPairingLabel(t)}
+        action={
+          onReconnect
+            ? {
+                label: t('components.authFailedBannerActions.repair', 'Re-pair'),
+                onPress: onReconnect
+              }
+            : null
+        }
+      />
+    )
+  }
   if (connState === 'disconnected' || connState === 'reconnecting') {
     return lastTabs ? (
       <OfflineUnderLastTabs hostName={hostName} lastTabs={lastTabs} onReconnect={onReconnect} />

@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Alert, BackHandler, View } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
@@ -18,10 +18,10 @@ import { spacing } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import {
   useDisconnectHostClient,
-  useForceReconnect,
   useForgetHostClient
 } from '../transport/connection/host-client-hooks'
 import { hostActionStatus, sameNetworkOnlyNote } from './apimes-host-action-detail'
+import { isPairingGone } from '../transport/connection/connection-health'
 import { classifyHomeHostConnection } from './home-host-connection-projection'
 import { removeHostAndCloseClient } from '../host-catalog/host-removal-lifecycle'
 import { loadHostCatalog } from '../host-catalog/host-store'
@@ -49,8 +49,9 @@ import { HomeComputerChromeProvider } from './scope/HomeComputerChrome'
 import { useHomeComputerChromeValue } from './scope/use-home-computer-chrome-value'
 import { useHomeNewAutomation } from './use-home-new-automation'
 import { useAccountComputers, useComputerOpening } from '../account/screens/AccountComputers'
-import { isPairingRefused } from '../account/computers/pairing-refused'
-import { takeComputerToAsk } from '../account/computers/repair-computer'
+import { isPairingRefused, isPairingRefusedForGood } from '../account/computers/pairing-refused'
+import { hasRefused } from '../account/computers/open-listed-computer'
+import { repairComputer, takeComputerToAsk } from '../account/computers/repair-computer'
 import { useRpcClientContext } from '../transport/connection/client-context'
 import { MobileHomeTabBar, HomeTabBarUnderKeyboard, HomeTabPane } from './tabs/MobileHomeTabBar'
 
@@ -73,7 +74,6 @@ export function MobileHomeScreen() {
   const disconnectHostClient = useDisconnectHostClient()
   const forgetHostClient = useForgetHostClient()
   const queryClient = useQueryClient()
-  const forceReconnectHost = useForceReconnect()
   const [actionTarget, setActionTarget] = useState<HostProfile | null>(null)
   const [confirmRemove, setConfirmRemove] = useState<{ id: string; name: string } | null>(null)
   const { tab, visitedTabs, selectTab } = useHomeTabs()
@@ -120,8 +120,10 @@ export function MobileHomeScreen() {
   const sessionsTab = useHomeSessionsSegment(useCallback(() => selectTab('agents'), [selectTab]))
   const connections = useRpcClientContext()
   const { open: openComputer, repair, sheet: openingSheet } = useComputerOpening()
+  const awaitingAnswer = useRef<AbortController | null>(null)
   useFocusEffect(
     useCallback(() => {
+      awaitingAnswer.current?.abort()
       const computer = takeComputerToAsk()
       if (computer) {
         repair(computer)
@@ -130,17 +132,15 @@ export function MobileHomeScreen() {
   )
   const reconnectHost = useCallback(
     async (hostId: string) => {
-      // A bare auth failure can be a passing one, which a redial clears.
-      const refused =
-        connections.getState(hostId) !== 'auth-failed' && isPairingRefused(connections, hostId)
-      const host = refused && sortedHosts.find(({ id }) => id === hostId)
+      const host =
+        isPairingRefused(connections, hostId) && sortedHosts.find(({ id }) => id === hostId)
       if (host) {
         repair(host)
       } else {
-        await forceReconnectHost?.(hostId)
+        await connections.forceReconnect?.(hostId)
       }
     },
-    [connections, forceReconnectHost, repair, sortedHosts]
+    [connections, repair, sortedHosts]
   )
   const openHost = useCallback(
     (host: HostCatalogEntry) => {
@@ -160,6 +160,14 @@ export function MobileHomeScreen() {
         repair(host)
       } else {
         router.push(`/h/${host.id}`)
+        // Tapped before the computer answered: its refusal, if it comes, asks it without another tap.
+        const waiting = new AbortController()
+        awaitingAnswer.current = waiting
+        void hasRefused(connections, host.id, waiting.signal).then(() => {
+          if (!waiting.signal.aborted && isPairingRefusedForGood(connections, host.id)) {
+            repairComputer(router, connections, host.id)
+          }
+        })
       }
     },
     [connections, repair, router, setHostCatalog, t]
@@ -391,6 +399,7 @@ export function MobileHomeScreen() {
                 ? (data.hostLastConnected[actionTarget.id] ?? null) != null
                 : false,
               onDismiss: () => setActionTarget(null),
+              needsPairing: actionConnection !== null && isPairingGone(actionConnection.verdict),
               onReconnect: (hostId) => void reconnectHost(hostId),
               onDisconnect: disconnectHostClient,
               onDiagnostics: (hostId) =>

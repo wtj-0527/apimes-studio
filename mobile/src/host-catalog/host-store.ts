@@ -88,10 +88,11 @@ export async function resolvePairingHostIdentity(
 ): Promise<{ id: string; name: string }> {
   await hostListMutationsSettled()
   const hosts = await readStoredHostProfilesForMutation()
-  // An entry keeps its origin: the same computer from another one gets its own.
-  const match = hosts.find(
-    (host) => host.publicKeyB64 === publicKeyB64 && host.openedBy === openedBy
-  )
+  const sameComputer = hosts.filter((host) => host.publicKeyB64 === publicKeyB64)
+  // A sign-in goes on with an entry paired by code, once it is saved; another sign-in's gets its own.
+  const match =
+    sameComputer.find((host) => !host.openedBy) ??
+    sameComputer.find((host) => host.openedBy === openedBy)
   return match
     ? { id: match.id, name: match.name }
     : { id: newHostId, name: getNextHostNameFromHosts(hosts) }
@@ -181,7 +182,9 @@ export async function savePairedHost(
       const index = hosts.findIndex((h) => h.id === stored.id)
       isPairedByCode =
         Boolean(stored.openedBy) &&
-        hosts.some((h) => h.publicKeyB64 === stored.publicKeyB64 && !h.openedBy)
+        hosts.some(
+          (h) => h.id !== stored.id && h.publicKeyB64 === stored.publicKeyB64 && !h.openedBy
+        )
       if (isPairedByCode) {
         return hosts
       }
@@ -308,22 +311,6 @@ export async function removeHost(hostId: string): Promise<void> {
   } catch {
     // Metadata is already committed; orphan-token recovery is best-effort.
   }
-}
-
-/** The computer let this phone's sign-in in, in place of a code pairing it refuses: the same entry goes
- *  on under the sign-in, with the drafts kept for it. `isCurrent` is asked right before the write. */
-export function adoptHostBySignIn(
-  publicKeyB64: string,
-  openedBy: string,
-  isCurrent: () => boolean
-): Promise<void> {
-  const isPairedByCode = (host: StoredHostProfile) =>
-    host.publicKeyB64 === publicKeyB64 && !host.openedBy
-  return mutateStoredHosts((hosts) =>
-    isCurrent() && hosts.some(isPairedByCode)
-      ? hosts.map((host) => (isPairedByCode(host) ? { ...host, openedBy } : host))
-      : hosts
-  )
 }
 
 /** Drops what opens a computer that no longer takes this phone, and keeps its row: pairing again finds
