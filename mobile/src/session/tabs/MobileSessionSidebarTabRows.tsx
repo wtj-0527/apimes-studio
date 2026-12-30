@@ -5,6 +5,7 @@ import type { Translate } from '../../i18n/mobile-i18n'
 import { agentStateLabel } from '../../worktree/agent-lineage/agent-row-display'
 import { areStructurallyEqual } from '../../worktree/catalog/structural-equality'
 import { MobileForkMarkedName } from '../fork/MobileForkMarkedName'
+import { MobileSharedChatMark } from '../../bots/sharing/MobileSharedChatMark'
 import { mobileForkAccessibleName } from '../fork/mobile-fork-marked-name'
 import {
   isForkedChatTab,
@@ -38,14 +39,16 @@ function TabRow(props: TabProps) {
   if (props.pane) {
     return (
       <SidebarRow
-        accessibilityLabel={[row.title, row.stateWord].filter(Boolean).join(', ')}
+        accessibilityLabel={[row.title, row.shared, row.stateWord].filter(Boolean).join(', ')}
         current={current}
         pane
         onPress={() => onPick(row.tab)}
         onCurrentLayout={onCurrentLayout}
       >
         <CornerDownRight size={14} color={props.iconColor} strokeWidth={2} />
-        <SidebarRowText title={row.title} unread={false} />
+        <SidebarRowText title={row.title} unread={false}>
+          {row.shared ? <MobileSharedChatMark label={row.shared} /> : null}
+        </SidebarRowText>
       </SidebarRow>
     )
   }
@@ -54,6 +57,7 @@ function TabRow(props: TabProps) {
     <SidebarRow
       accessibilityLabel={[
         isForkedChatTab(row.tab) ? mobileForkAccessibleName(row.title, t) : row.title,
+        row.shared,
         row.stateWord,
         row.group === 'needs-you' ? row.content : null,
         row.unread ? t('agents.list.unread', 'Unread') : null
@@ -74,7 +78,8 @@ function TabRow(props: TabProps) {
         title={isForkedChatTab(row.tab) ? <MobileForkMarkedName name={row.title} /> : row.title}
         unread={row.unread}
       >
-        {/* Only a waiting agent gets a second line: what it asks. */}
+        {row.shared ? <MobileSharedChatMark label={row.shared} /> : null}
+        {/* Only a waiting agent gets a line for what it asks. */}
         {row.group === 'needs-you' ? <SidebarRowAsk row={row} /> : null}
       </SidebarRowText>
     </SidebarRow>

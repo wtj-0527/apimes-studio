@@ -39,7 +39,13 @@ export class PairedDeviceNames {
     )
     if (teammate) {
       const bot = this.host.listBots().find((entry) => entry.id === teammate.botId)
-      return { id: teammate.accountId, name: botShareGivenName(bot ?? {}, teammate.accountId) }
+      const computer = connectionClaim?.computer
+      return {
+        id: teammate.accountId,
+        name: botShareGivenName(bot ?? {}, teammate.accountId),
+        // The claim names only their computer; who they are stays the share's word.
+        ...(computer ? { computer } : {})
+      }
     }
     const registry = this.host.identity.deviceRegistry
     return registry

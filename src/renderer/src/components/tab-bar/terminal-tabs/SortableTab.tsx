@@ -78,6 +78,7 @@ export default function SortableTab({
   canContinueInTerminal = true,
   identityIcon,
   identityDetail,
+  sharedMark,
   unread = false,
   fork
 }: SortableTabProps): React.JSX.Element {
@@ -271,9 +272,12 @@ export default function SortableTab({
           onAuxClick={(event) => event.stopPropagation()}
         />
       ) : (
-        <span className={`${TAB_LABEL_WIDTH_CLASSES} mr-1 ${isBotHome ? 'font-semibold' : ''}`}>
-          {titleNode}
-        </span>
+        <>
+          {sharedMark}
+          <span className={`${TAB_LABEL_WIDTH_CLASSES} mr-1 ${isBotHome ? 'font-semibold' : ''}`}>
+            {titleNode}
+          </span>
+        </>
       )}
       {tab.color && !isEditing && (
         <span

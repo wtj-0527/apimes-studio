@@ -10632,7 +10632,8 @@
       "unreachable": "Impossible de joindre le service de connecteurs ; l’ordinateur continue de réessayer."
     },
     "teamShare": {
-      "teammate": "Coéquipier"
+      "teammate": "Coéquipier",
+      "owner": "Propriétaire"
     }
   },
   "hostMutation": {

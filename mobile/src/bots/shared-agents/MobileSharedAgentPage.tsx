@@ -119,7 +119,7 @@ export function MobileSharedAgentPage() {
       <MobileSharedAgentNavBar
         name={name}
         avatar={mobileBotAvatarSource(bot ?? { id: view.botId, name, avatar: null })}
-        subtitle={t('bots.share.sharedBy', 'Shared by {{name}}', { name: view.ownerName })}
+        shared={t('bots.share.sharedBy', 'Shared by {{name}}', { name: view.ownerName })}
         onBack={back}
         labeledBack
         route={view.route}
@@ -140,7 +140,7 @@ export function MobileSharedAgentPage() {
         {chats.length > 0 ? (
           <View style={styles.chats}>
             <MobileBotChatTree
-              bot={{ id: view.botId, name }}
+              bot={{ id: view.botId, name, shareViewer: bot?.shareViewer }}
               hostKey={hostBotsKey(params.hostId, `runtime:${view.environmentId}`)}
               chats={chats}
               loadMore={tree.kind === 'tree' ? tree.loadMore : () => {}}

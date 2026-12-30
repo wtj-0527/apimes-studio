@@ -8,11 +8,12 @@ import type { Translate } from '../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { spacing } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import type { Bot } from '../../../../src/shared/bot-types'
 import type { BotChatTreeWorker } from '../../../../src/shared/bots/chat-tree/bot-chat-tree'
 import { workerActivityBadgeLabel } from '../../../../src/shared/orchestration/workers/worker-activity-badge'
 import { formatNativeChatDuration } from '../../../../src/shared/native-chat/transcript/turns/native-chat-turn-status'
 
-export type TreeBot = { id: string; name: string }
+export type TreeBot = Pick<Bot, 'id' | 'name' | 'shareViewer'>
 
 /** Spoken and searchable state for a worker row. */
 export function botWorkerStateWord(state: BotChatTreeWorker['state'], t: Translate): string | null {

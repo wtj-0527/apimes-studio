@@ -10238,7 +10238,8 @@
       "unreachable": "暂时连不上连接服务，电脑会自动重试。"
     },
     "teamShare": {
-      "teammate": "队友"
+      "teammate": "队友",
+      "owner": "所有者"
     }
   },
   "hostMutation": {

@@ -18,6 +18,7 @@ import { resolvePaletteRepoForWorktree } from '@/lib/workspace/search/palette-re
 import { isEditorTabContentType } from '@/store/slices/editor/tabs/editor-tab-content-type'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
+import { TeammateTabMark } from '@/components/bots/sharing/BotShareMark'
 import { currentWindowKey } from '@/lib/workspace/ownership/window-ownership-client'
 import {
   getWorkspaceMarkerWindowKey,
@@ -96,6 +97,14 @@ export function WorktreeJumpPaletteWorkspaceTabRow({
               sessionAge={sessionAge}
               leadingBadges={
                 <>
+                  {result.contentType === 'agent-session' ? (
+                    <TeammateTabMark
+                      worktreeId={result.worktreeId}
+                      hostId={tabExecutionHostId}
+                      sessionId={result.entityId}
+                      className="max-w-40 shrink-0 text-[12px]"
+                    />
+                  ) : null}
                   {result.isCurrentTab && (
                     <span className="shrink-0 self-center rounded-[6px] border border-border/60 bg-background/45 px-1.5 py-px text-[9px] font-medium leading-normal text-muted-foreground/88">
                       {t('auto.components.WorktreeJumpPalette.52404f8096', 'Current Tab')}

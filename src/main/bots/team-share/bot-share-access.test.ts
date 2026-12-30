@@ -230,6 +230,14 @@ describe('teammate access from the share list', () => {
           pairedDeviceAccount: (deviceId, claim) => server.pairedDeviceTypist(deviceId, claim)
         }
       })
+      // Their connection's claim names their computer alone, never who they are.
+      expect(
+        server.pairedDeviceTypist(device.deviceId, {
+          id: 'acct-owner',
+          name: 'Owner',
+          computer: 'Carol’s Mac'
+        })
+      ).toEqual({ id: 'acct-carol', name: 'Teammate', computer: 'Carol’s Mac' })
       const posted: unknown[] = []
       const res = await postSlackMirrorMessage(
         {

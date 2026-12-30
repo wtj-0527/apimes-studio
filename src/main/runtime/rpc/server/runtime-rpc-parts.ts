@@ -173,6 +173,7 @@ export function createRuntimeRpcParts({
     deviceRequests,
     dispatcher,
     runtime,
+    desktopClients,
     buildError
   })
   const pairedDeviceContexts = new PairedDeviceContexts({

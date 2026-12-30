@@ -240,6 +240,31 @@ export function publishHostBotOthersWork(
   listeners.notify()
 }
 
+/** One bot's others' work from a read of that bot alone; the host's other bots keep theirs. */
+export function publishOneBotOthersWork(
+  key: string,
+  botId: string,
+  others: BotOthersWork | undefined
+): void {
+  const { [botId]: previous, ...rest } = entries.get(key)?.othersWork ?? {}
+  if (JSON.stringify(previous) !== JSON.stringify(others)) {
+    publishHostBotOthersWork(key, others ? { ...rest, [botId]: others } : rest)
+  }
+}
+
+/** What `read` makes of one bot's others' work; a row redraws only when that changes. */
+export function useHostBotOthersWork<R extends string | null>(
+  key: string | null,
+  botId: string,
+  read: (others: BotOthersWork | undefined) => R
+): R | null {
+  return useSyncExternalStore(
+    key === null ? subscribeToNothing : listeners.subscribe,
+    () => (key === null ? null : read(entries.get(key)?.othersWork?.[botId])),
+    () => null
+  )
+}
+
 /** A host's bots as last read, for a handler that needs them once rather than on each change. */
 export function readListedHostBots(key: string): readonly PhoneBot[] {
   return entries.get(key)?.bots ?? []

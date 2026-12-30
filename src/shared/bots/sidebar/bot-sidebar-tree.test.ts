@@ -3,6 +3,7 @@ import type { BotChatFold, BotChatTreeChat, BotChatTreeWorker } from '../chat-tr
 import { botSidebarListedChats, type BotSidebarWorkspaceLike } from './bot-sidebar-chat-groups'
 import { buildBotSidebarTree } from './bot-sidebar-tree'
 import { pageBotTeammateChats, splitBotTeammateChats } from './bot-sidebar-teammate-chats'
+import { teammateChatName } from '../sharing/teammate-chat-name'
 import type { Bot } from '../../bot-types'
 import { chatPaneKey } from '../../agent-session/view/chat-pane-address'
 
@@ -156,6 +157,29 @@ describe('teammates’ chats on a shared agent’s list', () => {
   it('leaves a teammate’s own copy as it was', () => {
     const viewer = { accountId: 'alice', ownerName: 'Jin', teammates: [] }
     expect(listedOn({ shareViewer: viewer })).toEqual(botSidebarListedChats(chats))
+  })
+
+  it('names whose chat a pane is, never by email, and by “Teammate” from a host too old to say', () => {
+    const bot = { shares: [share('alice', 'Alice'), share('bob')] }
+    const older = {
+      chatIds: ['a', 'b'],
+      paneKeys: ['pane-a', 'pane-b', 'pane-worker'],
+      dispatchIds: [],
+      automationIds: [],
+      workspaces: []
+    }
+    const others = {
+      ...older,
+      chatPeople: { 'pane-a': 'alice', 'pane-b': 'bob', 'pane-gone': 'removed' }
+    }
+    const names = (of: typeof others | typeof older, on: Pick<Bot, 'shares' | 'shareViewer'>) =>
+      ['pane-a', 'pane-b', 'pane-gone', 'pane-worker', 'pane-mine'].map((pane) =>
+        teammateChatName(on, of, pane, t)
+      )
+    expect(names(others, bot)).toEqual(['Alice', 'Teammate', null, null, null])
+    expect(names(older, bot)).toEqual(['Teammate', 'Teammate', null, null, null])
+    const viewer = { accountId: 'alice', ownerName: 'Jin', teammates: [] }
+    expect(names(others, { shareViewer: viewer })).toEqual([null, null, null, null, null])
   })
 
   it('stops listing a removed person’s chats, but keeps one open in a tab', () => {

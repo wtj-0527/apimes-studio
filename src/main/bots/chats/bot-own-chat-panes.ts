@@ -208,17 +208,23 @@ function readOthersWork(
   const byBot: Record<string, BotOthersWork> = {}
   for (const bot of bots) {
     const entry = built.find((candidate) => candidate.bot === bot)
-    const others: BotOthersWork = {
+    const others: Omit<BotOthersWork, 'chatPeople'> = {
       chatIds: [],
       paneKeys: [],
       dispatchIds: [],
       workspaces: [],
       automationIds: []
     }
+    const chatPeople: Record<string, string> = {}
     for (const chat of entry?.build.chats.values() ?? []) {
-      if (!chat.closed && theirs(people.chats.get(chat.chatId))) {
-        others.chatIds.push(chat.chatId)
-        others.paneKeys.push(chat.paneKey)
+      const person = people.chats.get(chat.chatId) ?? 'owner'
+      if (chat.closed || !theirs(person)) {
+        continue
+      }
+      others.chatIds.push(chat.chatId)
+      others.paneKeys.push(chat.paneKey)
+      if (person !== 'owner') {
+        chatPeople[chat.paneKey] = person.accountId
       }
     }
     // A workspace a live Dispatch of the reader's works in is theirs, whoever else works there too.
@@ -277,7 +283,7 @@ function readOthersWork(
       }
     }
     if (Object.values(others).some((list) => list.length > 0)) {
-      byBot[bot.id] = others
+      byBot[bot.id] = { ...others, chatPeople }
     }
   }
   return byBot

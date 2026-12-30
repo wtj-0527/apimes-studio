@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 import { Pressable, Text, View, type HostInstance } from 'react-native'
 import Animated from 'react-native-reanimated'
+import { MobileSharedChatMark } from '../bots/sharing/MobileSharedChatMark'
 import { TailClippedText } from '../components/list/TailClippedText'
 import { StatusDot } from '../components/feedback/StatusDot'
 import type { ConnectionState } from '../transport/connection/connection-state'
@@ -24,6 +25,7 @@ export function MobileSessionTitleBlock({
   forked = false,
   leading,
   subtitle,
+  shared,
   subtitleLeading,
   status,
   accessibilityLabel,
@@ -40,6 +42,8 @@ export function MobileSessionTitleBlock({
   /** Before the title: the tab's mark, or a bot's avatar. */
   leading?: ReactNode
   subtitle: string
+  /** Whose chat it is, when a teammate's; leads the subtitle. */
+  shared?: string
   /** Before the subtitle while the connection is fine: the route this computer is reached by. */
   subtitleLeading?: ReactNode
   /** The connection's dot, shown only while something is wrong with it. */
@@ -57,8 +61,9 @@ export function MobileSessionTitleBlock({
   const subtitleRow = (
     <>
       {status ? <StatusDot state={status.state} verdict={status.verdict} /> : subtitleLeading}
+      {shared ? <MobileSharedChatMark label={shared} style={styles.shared} /> : null}
       <Text style={styles.subtitle} numberOfLines={1}>
-        {subtitle}
+        {shared ? `· ${subtitle}` : subtitle}
       </Text>
     </>
   )
@@ -167,5 +172,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
     minWidth: 0,
     maxWidth: '100%'
   },
+  shared: { flexShrink: 0, maxWidth: '60%' },
   subtitle: { ...type.navSubtitle, flexShrink: 1, color: colors.textSecondary }
 }))

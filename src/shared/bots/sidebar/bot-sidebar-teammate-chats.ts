@@ -8,7 +8,7 @@ import {
   type BotChatTreeChat
 } from '../chat-tree/bot-chat-tree'
 import { botHomePlaceholderAccount } from '../chats/bot-home-of'
-import { botShareUsable } from '../sharing/bot-team-shares'
+import { teammateNames } from '../sharing/teammate-chat-name'
 import type { BotSidebarChatTrailing } from './bot-sidebar-tree'
 
 const TEAMMATE_CHATS_SHOWN = 3
@@ -36,19 +36,7 @@ export function splitBotTeammateChats(
   chats: readonly BotChatTreeChat[],
   t: BotChatTranslate
 ): { own: readonly BotChatTreeChat[]; teammates: BotChatTreeChat[] } {
-  // By display name alone, never email.
-  const names = new Map(
-    (bot.shareViewer ? [] : (bot.shares ?? [])).flatMap((share) =>
-      share.kind === 'account' && botShareUsable(share)
-        ? [
-            [
-              share.accountId,
-              share.name?.trim() || t('bots.teamShare.teammate', 'Teammate')
-            ] as const
-          ]
-        : []
-    )
-  )
+  const names = teammateNames(bot, t)
   if (names.size === 0) {
     return { own: chats, teammates: NO_CHATS }
   }

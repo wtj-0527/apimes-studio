@@ -9688,7 +9688,8 @@
       "unreachable": "Can’t reach the connector service; the computer keeps retrying."
     },
     "teamShare": {
-      "teammate": "Teammate"
+      "teammate": "Teammate",
+      "owner": "Owner"
     }
   },
   "mobileWebShell": {

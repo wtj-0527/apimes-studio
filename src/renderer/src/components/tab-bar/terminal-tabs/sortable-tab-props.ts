@@ -59,6 +59,8 @@ export type SortableTabProps = {
   identityIcon?: React.ReactNode
   /** Who the identity icon stands for when it cannot show all of them, as a group's members. */
   identityDetail?: string
+  /** The people mark of a teammate's chat, before the title. */
+  sharedMark?: React.ReactNode
   /** Unread raised outside the tab's own panes, as a group room's members' replies. */
   unread?: boolean
   /** A forked chat: the title carries the fork mark; the hover card names the source. */

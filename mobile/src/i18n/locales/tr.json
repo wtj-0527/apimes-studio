@@ -10148,7 +10148,8 @@
       "unreachable": "Bağlayıcı hizmetine ulaşılamıyor. Bilgisayar yeniden denemeyi sürdürüyor."
     },
     "teamShare": {
-      "teammate": "Ekip arkadaşı"
+      "teammate": "Ekip arkadaşı",
+      "owner": "Sahip"
     }
   },
   "sidebar": {

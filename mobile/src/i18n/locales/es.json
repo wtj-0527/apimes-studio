@@ -10632,7 +10632,8 @@
       "unreachable": "No se puede conectar con el servicio de conectores; el equipo sigue reintentando."
     },
     "teamShare": {
-      "teammate": "Compañero"
+      "teammate": "Compañero",
+      "owner": "Propietario"
     }
   },
   "hostMutation": {

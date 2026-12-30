@@ -7,6 +7,7 @@ import { BOT_HOME_NAME } from '../../../src/shared/bots/chats/bot-home-of'
 import { MobileBotAvatar } from '../bots/avatars/MobileBotAvatar'
 import { mobileBotAvatarSource } from '../bots/host-bot-row-facts'
 import { hostBotsKey } from '../bots/core/host-bots-read'
+import { MobileSharedChatMark } from '../bots/sharing/MobileSharedChatMark'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { MobileForkMarkedName } from '../session/fork/MobileForkMarkedName'
@@ -28,11 +29,13 @@ export function MobileAgentSimpleRowContent(props: {
   /** The row's computer when the list names computers; a bot with no request shows it. */
   computer: string | null
   feedLead?: FeedRowLead
+  /** Whose chat it is, when a teammate's. */
+  shared: string | null
 }) {
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
-  const { row } = props
+  const { row, shared } = props
   const count = row.workers.length
   const workers =
     props.workersOpen === undefined
@@ -49,7 +52,7 @@ export function MobileAgentSimpleRowContent(props: {
   const age = useAgentAge(row.timeAt)
   // The age sits under the mark, so the right edge scans for recency.
   const lines = simpleSessionLines(row, props.footer, props.computer, props.feedLead)
-  const where = lines.detail || lines.place
+  const where = shared || lines.detail || lines.place
   const mark = row.entry.bot ? (
     <MobileBotAvatar
       avatar={mobileBotAvatarSource(
@@ -99,14 +102,15 @@ export function MobileAgentSimpleRowContent(props: {
       </View>
       {where || age ? (
         <View style={styles.whereLine}>
+          {shared ? <MobileSharedChatMark label={shared} style={styles.shared} /> : null}
           {lines.detail ? (
             <Text style={[styles.where, styles.whereCapped]} numberOfLines={1}>
-              {lines.detail}
+              {shared ? ` · ${lines.detail}` : lines.detail}
             </Text>
           ) : null}
           {lines.place ? (
             <Text style={styles.where} numberOfLines={1}>
-              {lines.detail ? ` · ${lines.place}` : lines.place}
+              {shared || lines.detail ? ` · ${lines.place}` : lines.place}
             </Text>
           ) : null}
           {age ? <Text style={styles.age}>{age}</Text> : null}
@@ -171,6 +175,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
   where: { ...type.rowSubtitle, flexShrink: 1, minWidth: 0, color: colors.textMuted },
   // A chat or request stops well short of the age, so long ones don't run the width of the row.
   whereCapped: { maxWidth: '80%' },
+  // The name gives way last: the request beside it shortens first.
+  shared: { flexShrink: 0, maxWidth: '60%' },
   age: {
     ...type.meta,
     marginLeft: 'auto',

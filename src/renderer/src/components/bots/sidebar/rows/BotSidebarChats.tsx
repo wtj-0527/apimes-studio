@@ -20,6 +20,7 @@ import { useBotChatPress } from '../../chat-tree/BotChatRowControls'
 import { useConfirmedBotOthersWorkScope } from '@/lib/bot-own-work'
 import type { BotOthersWorkScope } from '#shared/bots/sharing/bot-others-work'
 import { useBotChatAsks } from '../../chats/use-bot-chat-asks'
+import { SharedChatMark } from '../../sharing/BotShareMark'
 import { BotNeedsYouBadge } from '../../needs-you/BotNeedsYouBadge'
 import { BOT_ROW_END_CLASS_NAME, BotRowText } from './BotRowText'
 import type { BotChatTree } from '../../chat-tree/use-bot-chat-tree'
@@ -428,6 +429,14 @@ function BotSidebarChat({
             >
               {title}
             </span>
+            {/* A teammate's Home is titled with their name already. */}
+            {chat.sharedWith && !chat.homeOf ? (
+              <SharedChatMark
+                icon={false}
+                label={chat.sharedWith}
+                className="max-w-[45%] shrink-0"
+              />
+            ) : null}
           </BotRowText>
         </div>
       </BotChatContextMenu>

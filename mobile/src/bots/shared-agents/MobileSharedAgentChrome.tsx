@@ -12,6 +12,7 @@ import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { MobileSharedChatMark } from '../sharing/MobileSharedChatMark'
 import { MobileBotAvatar } from '../avatars/MobileBotAvatar'
 import { RouteBadge } from '../../components/host-connection/RouteBadge'
 import type { DesktopRoute } from '../../../../src/shared/apimes/desktop-remote'
@@ -22,7 +23,7 @@ import type { MobileBotAvatarSource } from '../host-bot-row-facts'
 export function MobileSharedAgentNavBar({
   name,
   avatar,
-  subtitle,
+  shared,
   onBack,
   labeledBack = false,
   trailing,
@@ -31,7 +32,8 @@ export function MobileSharedAgentNavBar({
 }: {
   name: string
   avatar: MobileBotAvatarSource
-  subtitle?: string
+  /** Who shares it, beside the people mark. */
+  shared?: string
   onBack: () => void
   /** "‹ Bots", where Back returns to the list; a chat's Back is the bare chevron. */
   labeledBack?: boolean
@@ -75,16 +77,14 @@ export function MobileSharedAgentNavBar({
               {name}
             </Text>
           </View>
-          {subtitle ? (
+          {shared ? (
             <View style={styles.titleRow}>
               {route ? (
                 <RouteBadge iconOnly status={route === 'peer' ? 'p2p' : route} />
               ) : link ? (
                 <StatusDot state={link} />
               ) : null}
-              <Text style={styles.subtitle} numberOfLines={1}>
-                {subtitle}
-              </Text>
+              <MobileSharedChatMark label={shared} />
             </View>
           ) : null}
         </View>
@@ -181,12 +181,11 @@ export function MobileSharedAgentUnavailable({
 
 const stylesSheet = themedStyleSheet((colors) => ({
   screen: { flex: 1, backgroundColor: colors.bgBase },
-  center: { alignItems: 'center' },
+  center: { alignItems: 'center', maxWidth: '100%' },
   back: { flexDirection: 'row', alignItems: 'center', marginLeft: -spacing.xs },
   backText: { fontSize: 17, color: colors.accentBlue },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '100%' },
   title: { fontSize: 16, fontWeight: '600', color: colors.textPrimary },
-  subtitle: { fontSize: typography.metaSize, color: colors.textSecondary },
   offline: {
     flexDirection: 'row',
     alignItems: 'flex-start',

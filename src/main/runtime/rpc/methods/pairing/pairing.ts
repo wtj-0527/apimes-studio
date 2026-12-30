@@ -147,7 +147,7 @@ export const PAIRING_METHODS = [
     callers: { phone: 'paired-desktop', teammate: { class: 'own', hostWindow: 'none' } },
     params: RegisterDeviceKeyParamsSchema,
     handler: (params, ctx) => {
-      if (!ctx.deviceSelf) {
+      if (!ctx.deviceSelf?.registerDeviceKey) {
         throw new Error('device_key_registration_unavailable')
       }
       return ctx.deviceSelf.registerDeviceKey(params)
@@ -174,7 +174,7 @@ export const PAIRING_METHODS = [
     callers: { phone: 'paired-desktop', teammate: { class: 'own', hostWindow: 'none' } },
     params: ExchangePairingTicketParamsSchema,
     handler: (params, ctx) => {
-      if (!ctx.deviceSelf) {
+      if (!ctx.deviceSelf?.exchangePairingTicket) {
         throw new Error('pairing_ticket_exchange_unavailable')
       }
       return ctx.deviceSelf.exchangePairingTicket(params)

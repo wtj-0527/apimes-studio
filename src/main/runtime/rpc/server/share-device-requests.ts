@@ -11,13 +11,14 @@ import { deliverBotShareHeldMessage } from '../../../bots/team-share/bot-share-h
 import { routePeerViewRequest } from '../../../bots/team-share/teammate-peer-view-request'
 import { getStructuredAgentSessionHost } from '../../../native-chat/agent-session-wire/host/structured-agent-session-registry'
 import type { OrcaRuntimeService } from '../../orca-runtime'
-import type { RpcRequest } from '../core'
+import type { DeviceSelfRpcContext, RpcRequest } from '../core'
 import type { RpcDispatcher } from '../dispatcher'
 import type { AuthenticatedMobileSocket } from '../mobile/mobile-socket-wiring'
 import type { BuildRpcError } from '../responses/rpc-response'
 import type { RpcBinarySender } from '../transports/rpc-binary-sender'
 import type { DeviceRequests } from './device-requests'
 import type { BotShareDevice, BotShareGrant } from './pairing/bot-share-device-store'
+import type { DeclaredDesktopClients } from './pairing/declared-desktop-clients'
 import { botShareCallerScopeOf, botSharePrincipalOf } from './pairing/device-principal'
 import type { HostPairingIdentity } from './pairing/host-pairing-identity'
 import type { RuntimeRpcStagedReplies } from './runtime-rpc-staged-replies'
@@ -32,6 +33,7 @@ export class ShareDeviceRequests {
       deviceRequests: Pick<DeviceRequests, 'dispatch'>
       dispatcher: Pick<RpcDispatcher, 'dispatch'>
       runtime: Pick<OrcaRuntimeService, 'bots'>
+      desktopClients: Pick<DeclaredDesktopClients, 'accountOf' | 'declareAccount'>
       buildError: BuildRpcError
     }
   ) {}
@@ -106,10 +108,25 @@ export class ShareDeviceRequests {
       socket,
       target,
       {
+        deviceSelf:
+          shareDevice.scope === 'runtime'
+            ? this.desktopSelf(shareDevice.deviceId, socket.connectionId)
+            : undefined,
         renewPhonePass:
           accountPhone && ((token) => this.host.teammateDevices.phones.renew(accountPhone, token))
       }
     )
+  }
+
+  /** A teammate's desktop names its computer for its messages; it gets no other power of a pairing. */
+  private desktopSelf(deviceId: string, connectionId: string): DeviceSelfRpcContext {
+    const { desktopClients } = this.host
+    return {
+      declareOrcaAccount: (account) =>
+        desktopClients.declareAccount(connectionId, { deviceId, account }),
+      orcaAccount: () => desktopClients.accountOf(connectionId),
+      clientInstanceId: () => undefined
+    }
   }
 
   /** A teammate's message held while this host was away: see `deliverBotShareHeldMessage`. */

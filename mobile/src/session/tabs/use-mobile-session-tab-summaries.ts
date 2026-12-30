@@ -8,6 +8,9 @@ import {
 } from './mobile-session-tab-rows'
 import { mobileBotAvatarSource } from '../../bots/host-bot-row-facts'
 import type { Bot } from '../../../../src/shared/bot-types'
+import type { BotOthersWork } from '../../../../src/shared/bots/sharing/bot-others-work'
+import { chatPaneKey } from '../../../../src/shared/agent-session/view/chat-pane-address'
+import { teammateChatLabel } from '../../bots/sharing/use-teammate-chat-label'
 import { isOwnBotHome } from '../../../../src/shared/bots/chats/bot-home-of'
 import { resolvePreWorkChatTabPresentation } from '../../../../src/shared/agent-session/conversation-naming/agent-session-chat-label'
 import { mobileStructuredSessionStatusFeed } from '../native-chat/agent-session/mobile-structured-session-status-feed'
@@ -18,7 +21,7 @@ const fork = Symbol('fork')
 const userName = Symbol('userName')
 type HomeTabBot = Pick<
   Bot,
-  'name' | 'avatar' | 'avatarColor' | 'avatarOutfit' | 'chatSessionId'
+  'name' | 'avatar' | 'avatarColor' | 'avatarOutfit' | 'chatSessionId' | 'shares' | 'shareViewer'
 > & {
   id?: string
 }
@@ -44,7 +47,9 @@ export function useMobileSessionTabSummaries(
   homeBot: HomeTabBot | null,
   /** The caller's one minute clock, so each owner wakes once a minute. */
   now: number,
-  preWorkAgent: string | null
+  preWorkAgent: string | null,
+  /** The route bot's work that is someone else's, which names a teammate's chats. */
+  othersWork?: BotOthersWork
 ): MobileSessionTabSummary[] {
   const t = useMobileTranslation()
   const { visibleTabs } = bulkClose
@@ -76,16 +81,21 @@ export function useMobileSessionTabSummaries(
     () =>
       visibleTabs.map((tab) => {
         const built = buildMobileSessionTabSummary(tab, identitiesByHandle, statusTime, t)
+        if (!homeBot || tab.type !== 'agent-session') {
+          return built
+        }
         // A teammate's Home comes titled from the host's records; only the viewer's own is "Home".
-        return homeBot && tab.type === 'agent-session' && isOwnBotHome(homeBot, tab.sessionId)
-          ? {
-              ...built,
-              title: t('bots.tabs.homeTitle', 'Home'),
-              botAvatar: mobileBotAvatarSource(homeBot)
-            }
-          : built
+        if (isOwnBotHome(homeBot, tab.sessionId)) {
+          return {
+            ...built,
+            title: t('bots.tabs.homeTitle', 'Home'),
+            botAvatar: mobileBotAvatarSource(homeBot)
+          }
+        }
+        const shared = teammateChatLabel(homeBot, othersWork, chatPaneKey(tab.sessionId), t)
+        return shared ? { ...built, shared } : built
       }),
-    [visibleTabs, identitiesByHandle, statusTime, homeBot, t]
+    [visibleTabs, identitiesByHandle, statusTime, homeBot, othersWork, t]
   )
   const { baseSummaries, activeIndex } = useMemo(() => {
     let activeIndex = -1

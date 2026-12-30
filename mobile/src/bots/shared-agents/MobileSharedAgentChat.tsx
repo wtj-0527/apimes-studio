@@ -139,7 +139,7 @@ export function MobileSharedAgentChat() {
       <MobileSharedAgentNavBar
         name={params.title || t('bots.chats.untitled', 'New chat')}
         avatar={mobileBotAvatarSource(bot ?? { id: view.botId, name, avatar: null })}
-        subtitle={t('bots.shared.chatOf', '{{name}} · Shared by {{owner}}', {
+        shared={t('bots.shared.chatOf', '{{name}} · Shared by {{owner}}', {
           name,
           owner: view.ownerName
         })}

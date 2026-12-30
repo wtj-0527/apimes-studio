@@ -10417,7 +10417,8 @@
       "unreachable": "コネクターサービスに接続できません。コンピュータが自動的に再試行を続けます。"
     },
     "teamShare": {
-      "teammate": "チームメイト"
+      "teammate": "チームメイト",
+      "owner": "オーナー"
     }
   },
   "hostMutation": {

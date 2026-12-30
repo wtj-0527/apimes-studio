@@ -119,7 +119,8 @@ export function MobileSessionHeader({
     controller,
     routeBot?.bot ?? null,
     now,
-    controller.nativeChat.nativeChatController.nativeChatPreWorkAgent
+    controller.nativeChat.nativeChatController.nativeChatPreWorkAgent,
+    routeBot?.othersWork
   )
   usePublishTabSummaries(summaries, tabs)
   const active = tabs.find((row) => row.tab.id === activeSessionTabId)
@@ -179,10 +180,12 @@ export function MobileSessionHeader({
       forked={isForkedChatTab(active.tab)}
       leading={<MobileSessionTabMark row={active} size={16} />}
       subtitle={tabSubtitle}
+      shared={active.shared}
       subtitleLeading={<RouteBadge status={route} iconOnly />}
       status={connectionIssue ? statusDot : null}
       accessibilityLabel={[
         isForkedChatTab(active.tab) ? mobileForkAccessibleName(active.title, t) : active.title,
+        ...(active.shared ? [active.shared] : []),
         ...(workerLabel ? [t('session.workerAutoClose.badgeTooltip', 'Orchestration worker')] : [])
       ].join(', ')}
       onPress={press(openMenu)}

@@ -24,7 +24,7 @@ import {
   QueuedMessageUpdateParams,
   QueuedMessageEditHoldParams
 } from '../../../../../../shared/rpc-contract/structured-agent-session/structured-agent-session-queued-edit-params'
-import { typedByOf } from '../../../callers/rpc-caller-typed-by'
+import { chatTypedByOf } from '../../../callers/rpc-chat-typed-by'
 import { readsQueuedImageCards } from '../attachments/structured-agent-session-queued-image-capability'
 
 export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
@@ -36,7 +36,7 @@ export const STRUCTURED_AGENT_SESSION_QUEUED_METHODS = [
     params: QueuedMessageUpdateParams,
     handler: async (params, ctx) => {
       // A changed card is the editor's words now: it posts as whoever typed the edit.
-      const typedBy = typedByOf(ctx)
+      const typedBy = chatTypedByOf(ctx, params.envelope.sessionId)
       return requireSessionHost(ctx, params.envelope.sessionId).queued.queuedMessageUpdate(
         callerFor(ctx),
         {

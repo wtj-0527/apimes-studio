@@ -134,13 +134,23 @@ const block = lazyZodSchema(() =>
   ])
 )
 
+const storedTypedByOwner = () =>
+  z
+    .object({
+      accountId: z.string(),
+      name: z.string().optional(),
+      computer: z.string().optional(),
+      phone: z.string().optional()
+    })
+    .optional()
+
 export const storedMessageBody = lazyZodSchema(() =>
   messageBody.extend({
     blocks: z.array(block),
     from: storedMessageSource.nullable().optional(),
     typedBy: z
       .discriminatedUnion('by', [
-        z.object({ by: z.literal('host') }),
+        z.object({ by: z.literal('host'), owner: storedTypedByOwner() }),
         z.object({
           by: z.literal('device'),
           deviceId: z.string(),
@@ -148,7 +158,8 @@ export const storedMessageBody = lazyZodSchema(() =>
           accountId: z.string().optional(),
           own: z.boolean().optional(),
           computer: z.string().optional(),
-          phone: z.string().optional()
+          phone: z.string().optional(),
+          owner: storedTypedByOwner()
         }),
         z.object({
           by: z.literal('agent'),
