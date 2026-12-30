@@ -33,13 +33,22 @@ const MAX_CONCURRENT_WINDOW_READS = 4
 // Behind an open page, leave most of a slow link to chat. Hosts without packs keep four: their small reads leave it idle anyway.
 const MAX_BACKGROUND_PACK_READS = 2
 // Shells on one host share its client, so their fetches share its read slots; per-fetch limits got the second fetch refused.
-type ConnectionReads = { readonly slots: PrioritySemaphore; lastWindowAt: number }
+type ConnectionReads = {
+  readonly slots: PrioritySemaphore
+  // Shared too, so an update and late files fetched together still leave the link to chat.
+  readonly backgroundPacks: PrioritySemaphore
+  lastWindowAt: number
+}
 const connectionReads = new WeakMap<RpcClient, ConnectionReads>()
 
 function connectionReadsOf(client: RpcClient): ConnectionReads {
   let reads = connectionReads.get(client)
   if (reads === undefined) {
-    reads = { slots: new PrioritySemaphore(MAX_CONCURRENT_WINDOW_READS), lastWindowAt: 0 }
+    reads = {
+      slots: new PrioritySemaphore(MAX_CONCURRENT_WINDOW_READS),
+      backgroundPacks: new PrioritySemaphore(MAX_BACKGROUND_PACK_READS),
+      lastWindowAt: 0
+    }
     connectionReads.set(client, reads)
   }
   return reads
@@ -124,40 +133,7 @@ export async function fetchMobileWebBundle(args: {
   let downloadBytes = 0
   let downloadAssets = 0
   let downloadedAssets = 0
-  let stallTimer: ReturnType<typeof setTimeout> | null = null
-  let failStalled: (error: Error) => void = () => {}
-  const stalled = new Promise<never>((_, reject) => {
-    failStalled = reject
-  })
-  const disarmStallClock = (): void => {
-    if (stallTimer !== null) {
-      clearTimeout(stallTimer)
-      stallTimer = null
-    }
-  }
-  const armStallClock = (delayMs = MOBILE_WEB_BUNDLE_WINDOW_STALL_MS): void => {
-    disarmStallClock()
-    // A read that lands after the fetch settled must not leave a timer behind.
-    if (stopped.signal.aborted) {
-      return
-    }
-    stallTimer = setTimeout(() => {
-      // Windows still arriving for another fetch on this connection mean this one waits for slots, not on a dead link.
-      const idleMs = Date.now() - connection.lastWindowAt
-      if (idleMs >= 0 && idleMs < MOBILE_WEB_BUNDLE_WINDOW_STALL_MS) {
-        armStallClock(MOBILE_WEB_BUNDLE_WINDOW_STALL_MS - idleMs)
-        return
-      }
-      stopped.abort()
-      failStalled(
-        markRpcDeliveryUnknown(
-          new Error(
-            `mobile web bundle fetch stalled: no window arrived in ${MOBILE_WEB_BUNDLE_WINDOW_STALL_MS}ms`
-          )
-        )
-      )
-    }, delayMs)
-  }
+  const stall = createStallClock(connection, stopped)
   const reportProgress = (): void => {
     args.onProgress?.({
       completedAssets: downloadedAssets,
@@ -232,7 +208,7 @@ export async function fetchMobileWebBundle(args: {
     // Any reply is connection activity, even one this fetch no longer wants; fetches waiting for its slot count on it.
     connection.lastWindowAt = Date.now()
     throwIfCallerAborted(args.signal)
-    armStallClock()
+    stall.arm()
     for (const [index, window] of windows.entries()) {
       // A sibling already failed the fetch; this reply is not worth checking, decoding or reporting.
       if (stopped.signal.aborted) {
@@ -260,9 +236,12 @@ export async function fetchMobileWebBundle(args: {
             return
           }
           // Rejects only when this fetch stopped while waiting; the failure that stopped it is already reported.
-          const release = await connection.slots
-            .acquire(args.background === true ? 1 : 0, stopped.signal)
-            .catch(() => null)
+          const release = await acquireRead(
+            connection,
+            args.background === true,
+            reader,
+            stopped.signal
+          )
           if (release === null) {
             return
           }
@@ -283,16 +262,15 @@ export async function fetchMobileWebBundle(args: {
         throw error
       }
     }
-    const allowed =
-      args.background === true && reader.packBytes !== null
-        ? MAX_BACKGROUND_PACK_READS
-        : MAX_CONCURRENT_WINDOW_READS
-    const workers = Math.min(allowed, queue.length)
-    armStallClock()
+    const workers = Math.min(mostReads(args.background === true, reader), queue.length)
+    stall.arm()
     try {
-      await Promise.race([Promise.all(Array.from({ length: workers }, () => worker())), stalled])
+      await Promise.race([
+        Promise.all(Array.from({ length: workers }, () => worker())),
+        stall.stalled
+      ])
     } finally {
-      disarmStallClock()
+      stall.disarm()
     }
   }
 
@@ -333,7 +311,7 @@ export async function fetchMobileWebBundle(args: {
     }
   } finally {
     stopped.abort()
-    disarmStallClock()
+    stall.disarm()
   }
   // The final window sends nothing after its last reply, so no worker would see this abort.
   throwIfCallerAborted(args.signal)
@@ -345,6 +323,76 @@ export async function fetchMobileWebBundle(args: {
     totalBytes: receivedBytes,
     elapsedMs: Date.now() - startedAt
   }
+}
+
+function mostReads(background: boolean, reader: MobileWebBundleWindowReader): number {
+  return background && reader.packBytes !== null
+    ? MAX_BACKGROUND_PACK_READS
+    : MAX_CONCURRENT_WINDOW_READS
+}
+
+// Null when the fetch stopped while waiting.
+async function acquireRead(
+  connection: ConnectionReads,
+  background: boolean,
+  reader: MobileWebBundleWindowReader,
+  stopped: AbortSignal
+): Promise<(() => void) | null> {
+  const releasePack =
+    background && reader.packBytes !== null
+      ? await connection.backgroundPacks.acquire(0, stopped).catch(() => null)
+      : () => {}
+  if (releasePack === null) {
+    return null
+  }
+  const releaseSlot = await connection.slots.acquire(background ? 1 : 0, stopped).catch(() => null)
+  if (releaseSlot === null) {
+    releasePack()
+    return null
+  }
+  return () => {
+    releaseSlot()
+    releasePack()
+  }
+}
+
+// Aborts and rejects once no window has arrived on the connection for the stall budget.
+function createStallClock(connection: ConnectionReads, stopped: AbortController) {
+  let timer: ReturnType<typeof setTimeout> | null = null
+  let failStalled: (error: Error) => void = () => {}
+  const stalled = new Promise<never>((_, reject) => {
+    failStalled = reject
+  })
+  const disarm = (): void => {
+    if (timer !== null) {
+      clearTimeout(timer)
+      timer = null
+    }
+  }
+  const arm = (delayMs = MOBILE_WEB_BUNDLE_WINDOW_STALL_MS): void => {
+    disarm()
+    // A read that lands after the fetch settled must not leave a timer behind.
+    if (stopped.signal.aborted) {
+      return
+    }
+    timer = setTimeout(() => {
+      // Windows still arriving for another fetch on this connection mean this one waits for slots, not on a dead link.
+      const idleMs = Date.now() - connection.lastWindowAt
+      if (idleMs >= 0 && idleMs < MOBILE_WEB_BUNDLE_WINDOW_STALL_MS) {
+        arm(MOBILE_WEB_BUNDLE_WINDOW_STALL_MS - idleMs)
+        return
+      }
+      stopped.abort()
+      failStalled(
+        markRpcDeliveryUnknown(
+          new Error(
+            `mobile web bundle fetch stalled: no window arrived in ${MOBILE_WEB_BUNDLE_WINDOW_STALL_MS}ms`
+          )
+        )
+      )
+    }, delayMs)
+  }
+  return { arm, disarm, stalled }
 }
 
 // Reserve on the first landed window so planning a download needn't allocate every file.

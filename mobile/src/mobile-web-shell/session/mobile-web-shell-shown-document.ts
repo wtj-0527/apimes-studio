@@ -53,10 +53,13 @@ export function onDocumentGates(
   }
   const wall = cachedGenerationWall(verdict, gates, compat)
   if (wall === null) {
-    // The first open verdict, and the first after a resume, check for a newer build behind the running page.
-    return session.verdicted && !session.resumeCheckDue
+    const reconnected = session.gates !== null && gateVerdict(session.gates).kind !== 'open'
+    // The first open verdict, the first after a resume, and a reconnection after a failed check ask about the running page's build.
+    return session.verdicted &&
+      !session.resumeCheckDue &&
+      !(session.reconnectCheckDue && reconnected)
       ? step(session, { gates })
-      : step(session, { gates, verdicted: true, resumeCheckDue: false }, [
+      : step(session, { gates, verdicted: true, resumeCheckDue: false, reconnectCheckDue: false }, [
           { kind: 'read-manifest' }
         ])
   }
@@ -90,7 +93,12 @@ export function onResumeEvent(
   }
   // A page still awaiting its first verdict asks once that verdict opens.
   return session.verdicted
-    ? onDocumentGates({ ...session, resumeCheckDue: true }, gates, session.state.compat, reenter)
+    ? onDocumentGates(
+        { ...session, resumeCheckDue: true, lateRetries: 0 },
+        gates,
+        session.state.compat,
+        reenter
+      )
     : step(session, {})
 }
 
@@ -111,18 +119,13 @@ export function onUpdateManifest(
   }
   // The host confirms the shown build is current, so an earlier failed update needs neither a notice nor a Troubleshoot record.
   return manifest.buildId === shown
-    ? step(
-        session,
-        {
-          updateNotice: null,
-          confirmedHostBuildId: manifest.buildId,
-          lateAssetsDue: !session.pagePainted
-        },
-        [
-          { kind: 'forget-update-failures' },
-          ...(session.pagePainted ? [{ kind: 'fetch-late-assets' } as const] : [])
-        ]
-      )
+    ? step(session, { updateNotice: null, confirmedHostBuildId: manifest.buildId }, [
+        { kind: 'forget-update-failures' },
+        // Before paint they would compete with the page opening; painting asks for them.
+        ...(session.pagePainted
+          ? [{ kind: 'fetch-late-assets', buildId: manifest.buildId } as const]
+          : [])
+      ])
     : step(
         session,
         { requestedBuildId: manifest.buildId, confirmedHostBuildId: manifest.buildId },
@@ -130,16 +133,40 @@ export function onUpdateManifest(
       )
 }
 
+const LATE_RETRY_DELAYS_MS = [10_000, 30_000, 120_000, 300_000]
+
+// Retry on a timer a few times, then only when the link returns, the app resumes or the page reopens.
+export function retryLateAssets(session: MobileWebShellSession): MobileWebShellStep {
+  const spent = session.lateRetries ?? 0
+  const delayMs = LATE_RETRY_DELAYS_MS[spent]
+  return step(
+    session,
+    { reconnectCheckDue: true, lateRetries: spent + 1 },
+    delayMs === undefined ? [] : [{ kind: 'await-late-retry', delayMs }]
+  )
+}
+
+export function onLateAssetsDue(session: MobileWebShellSession): MobileWebShellStep {
+  // Without a connection, the reconnection asks instead.
+  return session.state.kind === 'ready' &&
+    session.gates !== null &&
+    gateVerdict(session.gates).kind === 'open'
+    ? step(session, { reconnectCheckDue: false }, [{ kind: 'read-manifest' }])
+    : step(session, { reconnectCheckDue: true })
+}
+
 // A failed update behind a shown page keeps the page and leaves Troubleshoot evidence; the next entry asks again.
 export function onUpdateFailed(
   session: MobileWebShellSession,
   cause: MobileWebShellUpdateFailureCause
 ): MobileWebShellStep {
-  return step(
-    session,
-    readFailureSide(cause.reason) === 'bundle' ? { updateNotice: 'update-failed' } : {},
-    [updateFailureRecordEffect(session, cause, session.state)]
-  )
+  const record = updateFailureRecordEffect(session, cause, session.state)
+  if (readFailureSide(cause.reason) === 'bundle') {
+    return step(session, { updateNotice: 'update-failed' }, [record])
+  }
+  // The link failed, not the build: neither the update nor the shown build's late files are settled.
+  const retry = retryLateAssets(session)
+  return { ...retry, effects: [record, ...retry.effects] }
 }
 
 export function onActivated(

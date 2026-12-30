@@ -1,11 +1,9 @@
 import { fetchMobileWebBundle } from '../../transport/web-bundle/mobile-web-bundle-fetch'
 import { mobileWebBundleStreamBytes } from '../../transport/web-bundle/mobile-web-bundle-window-reader'
-import {
-  isMobileWebBundleTransportFailure,
-  mobileWebBundleManifestRead
-} from '../../transport/web-bundle/mobile-web-bundle-operations'
+import { mobileWebBundleManifestRead } from '../../transport/web-bundle/mobile-web-bundle-operations'
 import {
   pageOpeningAssets,
+  type MobileWebBundleAssetRead,
   type MobileWebBundleManifestRead,
   type MobileWebBundleManifestReply
 } from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
@@ -237,51 +235,86 @@ export async function stageUpdate(
   }
 }
 
-// Fetch the late files the shown build lacks. Each one lands by itself, so a cut link or a closed page keeps what arrived
-// and the next entry or resume, which confirms the build again, fetches the rest. A failure is not an update failure.
+// Fetch the late files the shown build lacks. Each one lands by itself, so a cut link or a closed page keeps what arrived.
+// Never silent: with files still missing it reports either that nothing is fetching them or that this attempt failed.
 async function fetchLateAssets(
   args: Pick<FetchArgs, 'store' | 'hostKey' | 'flow' | 'downloads' | 'opened' | 'send'> & {
     client: RpcClient | null
+    buildId: string
   }
 ): Promise<void> {
-  const { client, store, hostKey, opened } = args
-  if (client === null || opened === undefined) {
-    return
-  }
-  const { buildId } = opened.manifest
-  const controller = new AbortController()
-  args.downloads.add(controller)
+  const { client, store, hostKey, opened, buildId, flow, send } = args
+  const leaving = new AbortController()
+  args.downloads.add(leaving)
   // Another page on this host may be fetching the same files; wait it out, then look at what is still missing.
-  const release = await store.claimUpdate(hostKey, buildId)
+  const release = await store.claimLateAssets(hostKey, buildId)
   try {
-    const missing =
-      release === null || controller.signal.aborted
-        ? []
-        : await store.missingLateAssets(hostKey, buildId)
-    if (missing.length > 0) {
-      await fetchMobileWebBundle({
-        client,
-        opened,
-        only: missing,
-        background: true,
-        signal: controller.signal,
-        reusable: {
-          has: () => false,
-          check: async () => false,
-          keep: (asset, bytes) =>
-            void store.addLateAsset(hostKey, buildId, asset, bytes).catch(() => undefined)
-        }
-      })
+    const missing = leaving.signal.aborted ? [] : await store.missingLateAssets(hostKey, buildId)
+    if (leaving.signal.aborted || missing.length === 0) {
+      return
     }
-  } catch (error) {
+    // A replaced page asks again, since the reply went with the one before it.
+    if (client === null || opened?.manifest.buildId !== buildId) {
+      send({ type: 'late-assets-due', flow })
+      return
+    }
+    const arrived = await fetchAndAddLateAssets(
+      { client, store, hostKey, opened },
+      missing,
+      leaving.signal
+    )
+    if (!arrived && !leaving.signal.aborted) {
+      send({ type: 'late-assets-cut', flow })
+    }
+  } catch {
     // The page keeps drawing without them.
-    if (!controller.signal.aborted && isMobileWebBundleTransportFailure(error)) {
-      args.send({ type: 'late-assets-cut', flow: args.flow })
+    if (!leaving.signal.aborted) {
+      send({ type: 'late-assets-cut', flow })
     }
   } finally {
-    release?.()
-    args.downloads.delete(controller)
+    release()
+    args.downloads.delete(leaving)
   }
+}
+
+// Resolves false once the phone cannot store one, without downloading the rest for nothing.
+async function fetchAndAddLateAssets(
+  args: Pick<FetchArgs, 'client' | 'store' | 'hostKey'> & { opened: MobileWebBundleManifestReply },
+  missing: readonly MobileWebBundleAssetRead[],
+  leaving: AbortSignal
+): Promise<boolean> {
+  const { client, store, hostKey, opened } = args
+  const stop = new AbortController()
+  const leave = (): void => stop.abort()
+  leaving.addEventListener('abort', leave, { once: true })
+  const writes: Promise<void>[] = []
+  let stored = true
+  try {
+    await fetchMobileWebBundle({
+      client,
+      opened,
+      only: missing,
+      background: true,
+      signal: stop.signal,
+      reusable: {
+        has: () => false,
+        check: async () => false,
+        keep: (asset, bytes) => {
+          writes.push(
+            store.addLateAsset(hostKey, opened.manifest.buildId, asset, bytes).catch(() => {
+              stored = false
+              stop.abort()
+            })
+          )
+        }
+      }
+    })
+  } finally {
+    leaving.removeEventListener('abort', leave)
+    // The next page may look for what is missing as soon as this one releases its turn.
+    await Promise.all(writes)
+  }
+  return stored
 }
 
 type ShellPageDeadline = ReturnType<typeof createShellPageDeadline>
@@ -300,7 +333,9 @@ export type ShellEffectContext = {
   downloads: Set<AbortController>
   // The one live page deadline; it counts only foreground time.
   deadline: ShellPageDeadline
-  // The flow's manifest reply, so its download reads windows without asking for the manifest again.
+  // The one pending late-file retry; any newer check replaces it.
+  lateRetry: ShellPageDeadline
+  // The flow's manifest reply, so its download and late files read windows without asking for the manifest again.
   manifest: { current: FlowManifest | null }
   send: (event: MobileWebShellSessionEvent) => void
 }
@@ -334,6 +369,7 @@ export async function runShellEffect(
       })
       return
     case 'read-manifest':
+      context.lateRetry.cancel()
       await readManifest(client, flow, send, (reply) => {
         const kept = { flow, opened: reply }
         context.manifest.current = kept
@@ -344,14 +380,20 @@ export async function runShellEffect(
       })
       return
     case 'download':
+      // Keeps the reply: once the page paints, its late files are read from it.
+      await download({ ...context, opened })
+      return
     case 'stage-update':
-      // The reply has served its one download; a long-lived page should not keep its asset list.
       context.manifest.current = null
-      await (effect.kind === 'download' ? download : stageUpdate)({ ...context, opened })
+      await stageUpdate({ ...context, opened })
+      return
+    case 'await-late-retry':
+      context.lateRetry.arm(effect.delayMs, () => send({ type: 'late-assets-due', flow }))
       return
     case 'fetch-late-assets':
+      // The reply has served its last read; a long-lived page should not keep its asset list.
       context.manifest.current = null
-      await fetchLateAssets({ ...context, opened })
+      await fetchLateAssets({ ...context, opened, buildId: effect.buildId })
       return
     case 'open-generation': {
       // A remount mints its own id below; only a first open adopts a page Home booted.

@@ -238,6 +238,20 @@ describe('page download over a slow relay', () => {
     expect(late).toMatchObject({ reads: 35, mostInFlight: 2 })
   })
 
+  it('keeps two background downloads on one connection to two reads between them', async () => {
+    const { client, traffic } = linkedHost(RELAY, 'new')
+    const opened = await onFakeClock(runRpcOperation(client, mobileWebBundleManifestRead, null))
+    const half = (late: boolean) =>
+      fetchMobileWebBundle({
+        client,
+        opened,
+        only: opened.manifest.assets.filter((asset) => (asset.late === true) === late),
+        background: true
+      })
+    await onFakeClock(Promise.all([half(true), half(false)]))
+    expect(traffic.mostInFlight).toBe(2)
+  })
+
   it('downloads an update in 52 reads instead of 146', async () => {
     const before = await simulate(RELAY, 'old', { reusable: CACHED_BEFORE_UPDATE })
     const after = await simulate(RELAY, 'new', { reusable: CACHED_BEFORE_UPDATE })

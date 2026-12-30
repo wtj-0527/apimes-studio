@@ -75,6 +75,31 @@ function createTestBridgeHost(args: {
 }
 
 describe('deferred generation swap invariants', () => {
+  it('keeps refusing a build that failed to commit while late files are fetched, one page at a time', async () => {
+    const deferred = createDeferredCommits()
+    deferred.defer(staged('build-bad'))
+    await deferred.commitUnread(
+      HOST_KEY,
+      () => Promise.reject(new Error('disk full')),
+      async () => {}
+    )
+
+    const release = await deferred.claimLate(HOST_KEY, 'build-shown')
+    const turns: string[] = []
+    const others = ['b', 'c'].map(async (page) => {
+      const done = await deferred.claimLate(HOST_KEY, 'build-shown')
+      turns.push(`${page} in`)
+      await Promise.resolve()
+      turns.push(`${page} out`)
+      done()
+    })
+    release()
+    await Promise.all(others)
+
+    expect(turns).toEqual(['b in', 'b out', 'c in', 'c out'])
+    expect(await deferred.claim(HOST_KEY, 'build-bad')).toBeNull()
+  })
+
   it('never synthesizes swap consent or sends appResumed for legacy pages lacking appResumedFrames', () => {
     const deferred = createDeferredCommits()
     deferred.defer(staged('build-new'))

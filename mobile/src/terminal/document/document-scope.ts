@@ -307,7 +307,7 @@ function createTerminalDocumentHostSeams(): TerminalDocumentHostSeams {
     paintDocumentBackground: paintWindowDocumentBackground,
     installHostTransport: installWindowHostTransport,
     hasEngine: windowHasEngine,
-    whenSymbolFontArrives: null,
+    onSymbolFontArrival: null,
     start: windowStart,
     viewportRect: windowViewportRect,
     observeViewport: observeWindowViewport,

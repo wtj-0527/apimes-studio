@@ -13,7 +13,7 @@ import {
   parseGenerationManifest,
   readWaitingStage
 } from './generation-manifest-read'
-import { addLateAsset, missingLateAssets } from './generation-late-assets'
+import { lateAssetMethods } from './generation-late-assets'
 import { dropKeptAssets, keepingAssets } from './generation-kept-assets'
 import { reusableAssetsOf, reusableAssetsOfHosts } from './generation-reuse'
 import { stagingAssetsOf } from './generation-staging-assets'
@@ -278,14 +278,6 @@ export function createGenerationStore(options: {
     swept = true
   }
 
-  async function readActiveBuild(
-    hostKey: string,
-    buildId: string
-  ): Promise<ActiveGeneration | null> {
-    const active = await readActive(hostKey, false)
-    return active?.buildId === buildId ? active : null
-  }
-
   async function deleteHost(hostKey: string): Promise<void> {
     await dropHostTree(hostKey)
     const order = await hostOrder.read()
@@ -340,18 +332,13 @@ export function createGenerationStore(options: {
     },
     holdGeneration: deferred.hold,
     claimUpdate: deferred.claim,
-    missingLateAssets: (hostKey, buildId) =>
-      serialize(async () => {
-        const active = await readActiveBuild(hostKey, buildId)
-        return active === null ? [] : missingLateAssets(fs, active)
-      }),
-    addLateAsset: (hostKey, buildId, asset, bytes) =>
-      serialize(async () => {
-        const active = await readActiveBuild(hostKey, buildId)
-        if (active !== null) {
-          await addLateAsset(fs, hostRoot(hostKey), active, asset, bytes)
-        }
-      }),
+    claimLateAssets: deferred.claimLate,
+    ...lateAssetMethods({
+      fs,
+      serialize,
+      hostRoot,
+      readActive: (hostKey) => readActive(hostKey, false)
+    }),
     abortStagedGeneration: (staged) =>
       serialize(() => fs.delete(requireIssuedHandle(staged).directory)),
     deleteHostCache: (hostKey) => serialize(() => deleteHost(hostKey)),

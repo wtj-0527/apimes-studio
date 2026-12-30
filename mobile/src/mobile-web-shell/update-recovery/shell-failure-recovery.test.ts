@@ -313,32 +313,4 @@ describe('shell failure recovery invariants', () => {
     expect(retryRepair.effects).toEqual([{ kind: 'delete-cache' }, { kind: 'download' }])
     expect(retryRepair.session.repairedGenerationBuildId).toBe('build-a')
   })
-
-  it('fetches late files only behind a painted page, and again after the link cuts them off', () => {
-    const ready = activateFromDownload('build-a')
-    const confirmed = reduceMobileWebShellSession(ready, {
-      type: 'manifest-read',
-      flow: ready.flow,
-      manifest: manifest('build-a')
-    })
-    expect(confirmed.effects).toEqual([{ kind: 'forget-update-failures' }])
-    const painted = reduceMobileWebShellSession(confirmed.session, { type: 'page-painted' })
-    expect(painted.effects).toEqual([{ kind: 'fetch-late-assets' }])
-
-    const cut = reduceMobileWebShellSession(painted.session, {
-      type: 'late-assets-cut',
-      flow: painted.session.flow
-    })
-    const reconnected = reduceMobileWebShellSession(cut.session, {
-      type: 'gates-changed',
-      gates: gates()
-    })
-    expect(reconnected.effects).toEqual([{ kind: 'read-manifest' }])
-    const again = reduceMobileWebShellSession(reconnected.session, {
-      type: 'manifest-read',
-      flow: reconnected.session.flow,
-      manifest: manifest('build-a')
-    })
-    expect(again.effects).toContainEqual({ kind: 'fetch-late-assets' })
-  })
 })

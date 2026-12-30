@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Image, type ImageProps, type ImageSourcePropType } from 'react-native'
-import { whenLateAssetArrives } from './late-asset-arrival'
+import { onLateAssetArrival } from './late-asset-arrival'
 
 // The page build hands a bundled picture over as its URL.
 function bundledImageUrl(source: ImageSourcePropType | undefined): string | null {
@@ -15,8 +15,21 @@ async function loadImage(url: string): Promise<void> {
 
 /** A bundled picture that may land after the page opens: its box stays empty until then, so nothing moves. */
 export function LateImage(props: ImageProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const [arrivedUrl, setArrivedUrl] = useState<string | null>(null)
   const url = bundledImageUrl(props.source)
+  const awaitedUrl = failedUrl === url && arrivedUrl !== url ? url : null
+  useEffect(
+    () =>
+      awaitedUrl === null
+        ? undefined
+        : onLateAssetArrival(
+            awaitedUrl,
+            () => loadImage(awaitedUrl),
+            () => setArrivedUrl(awaitedUrl)
+          ),
+    [awaitedUrl]
+  )
   return (
     <Image
       {...props}
@@ -24,9 +37,7 @@ export function LateImage(props: ImageProps) {
       key={arrivedUrl !== null && arrivedUrl === url ? 'arrived' : 'first'}
       onError={(event) => {
         props.onError?.(event)
-        if (url !== null && arrivedUrl !== url) {
-          void whenLateAssetArrives(url, () => loadImage(url)).then(() => setArrivedUrl(url))
-        }
+        setFailedUrl(url)
       }}
     />
   )

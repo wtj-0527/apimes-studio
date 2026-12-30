@@ -26,7 +26,7 @@ import firaCodeLatinExtUrl from '../../../assets/fonts/FiraCode-LatinExt.woff2'
 import geistMonoLatinUrl from '../../../assets/fonts/GeistMono-Latin.woff2'
 import geistMonoLatinExtUrl from '../../../assets/fonts/GeistMono-LatinExt.woff2'
 import { terminalBundledFontCss, terminalNerdFontCss } from '../fonts/terminal-font-face-css.mjs'
-import { whenLateAssetArrives } from '../../late-assets/late-asset-arrival'
+import { onLateAssetArrival } from '../../late-assets/late-asset-arrival'
 import { createTerminalDocument } from './create-terminal-document'
 import { TERMINAL_FONT_PROBE } from './host-bridge/message-bridge'
 import { pageTextZoom, unzoomTerminalText, unzoomedTerminalTextStyle } from './terminal-text-unzoom'
@@ -76,11 +76,15 @@ function installNerdFont() {
 }
 
 // The icon font is a late file: terminals start on fallback glyphs and repaint once it lands.
-function whenNerdFontArrives(): Promise<void> {
-  return whenLateAssetArrives(terminalNerdFontUrl, () => {
-    installNerdFont()
-    return document.fonts.load(...TERMINAL_FONT_PROBE)
-  })
+function onNerdFontArrival(arrived: () => void): () => void {
+  return onLateAssetArrival(
+    terminalNerdFontUrl,
+    () => {
+      installNerdFont()
+      return document.fonts.load(...TERMINAL_FONT_PROBE)
+    },
+    arrived
+  )
 }
 
 // Browsers fetch a face only once text uses it, so the unpicked fonts cost nothing.
@@ -243,7 +247,7 @@ function startPageDocument(
 
     hasEngine: () => true,
 
-    whenSymbolFontArrives: whenNerdFontArrives,
+    onSymbolFontArrival: onNerdFontArrival,
 
     handsSwipesToPage: true,
 
