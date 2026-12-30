@@ -14,6 +14,7 @@ import { hostBotTreeKey } from './chat-tree/bot-chat-tree-reads'
 import { buildHostBotSections, isProjectListRow, type HostBotListing } from './host-bot-sections'
 import { hostBotsKey } from './core/host-bots-read'
 import { drawnHostBotSections } from './host-bots-cap'
+import { hostBotChatItems } from './host-bot-chat-items'
 
 const t: Translate = (_key, fallback) => fallback
 
@@ -131,6 +132,67 @@ function drawn(): string[] {
     ({ row: drawnRow, view }) => view.botChat?.chat.chatId ?? drawnRow.displayName
   )
 }
+
+describe('a teammate’s folded chat on the owner’s phone', () => {
+  it('counts only the owner’s own waiting workers', () => {
+    const waiting = (key: string, whose?: 'owner') => ({
+      key,
+      title: key,
+      state: 'needs-you' as const,
+      startedAt: 1,
+      worktreeId: key,
+      ...(whose ? { whose } : {})
+    })
+    const trailingWith = (running: BotChatTreeChat['running']) => {
+      const home = row('folder:home')
+      const items = hostBotChatItems({
+        tree: {
+          chats: [
+            chat('home', 'home', true),
+            {
+              ...chat('hers', 'side', false),
+              person: { accountId: 'alice', name: 'Alice' },
+              running,
+              runningTotal: running.length
+            }
+          ],
+          workspaceChats: Object.fromEntries(running.map(({ key }) => [key, 'hers']))
+        },
+        branches: running.map(({ key }) => ({
+          id: key,
+          botOwner: undefined,
+          lines: [{ row: row(key), view: {} }]
+        })),
+        home: { row: home, view: {} },
+        homeIdentity: 'home',
+        hostKey: 'host',
+        botId: 'bot',
+        people: {
+          shares: [
+            {
+              kind: 'account',
+              shareId: 'share',
+              accountId: 'alice',
+              name: 'Alice',
+              email: 'alice@example.com',
+              addedAt: 1
+            }
+          ]
+        },
+        t,
+        folds: {},
+        steps: {},
+        dimmed: false
+      })
+      return items.find((item) => item.view.botChat?.chat.chatId === 'hers')?.view.botChat?.trailing
+    }
+    expect(trailingWith([waiting('hers-a')])).toEqual({ kind: 'time', at: 1 })
+    expect(trailingWith([waiting('hers-a'), waiting('mine', 'owner')])).toEqual({
+      kind: 'summary',
+      counts: { waiting: 1, running: 0 }
+    })
+  })
+})
 
 describe('drawHostBotEntries', () => {
   it('lists the reader’s own live worker from a chat with no tab under Home Chat, and no one else’s', () => {

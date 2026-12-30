@@ -75,6 +75,8 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
     /** In `orderBotChats` order. */
     chats: readonly BotChatTreeChat[]
     listedChats?: readonly BotChatTreeChat[]
+    /** Open chats left behind "Show more": their workspaces are not from a closed chat. */
+    pagedOut?: ReadonlySet<string>
     /** The bot's workspaces in the list's order, hidden ones already left out. */
     workspaces: readonly T[]
     workspaceChats: Readonly<Record<string, string>>
@@ -147,7 +149,9 @@ export function buildBotSidebarTree<T extends BotSidebarWorkspaceLike>(
   )
   const notes = botSidebarLineNotes(input.chats)
   for (const line of input.workspaces) {
-    if (listed.has(line.id) && moved(line) && !notes.has(line.id)) {
+    const chatId = resolveOriginChat(line)
+    const pagedOut = chatId !== undefined && input.pagedOut?.has(chatId)
+    if (listed.has(line.id) && moved(line) && !pagedOut && !notes.has(line.id)) {
       notes.set(line.id, 'from-closed-chat')
     }
   }

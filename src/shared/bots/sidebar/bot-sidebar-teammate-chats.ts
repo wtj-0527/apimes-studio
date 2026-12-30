@@ -9,6 +9,7 @@ import {
 } from '../chat-tree/bot-chat-tree'
 import { botHomePlaceholderAccount } from '../chats/bot-home-of'
 import { botShareUsable } from '../sharing/bot-team-shares'
+import type { BotSidebarChatTrailing } from './bot-sidebar-tree'
 
 const TEAMMATE_CHATS_SHOWN = 3
 
@@ -86,15 +87,36 @@ function teammateChatRow(
   }
 }
 
-/** The teammates' chats shown after `steps` of "Show more" (one `keep` picks stays past the cap), and
- *  how many the next step adds. */
+/** A chat row's trailing text as its owner reads it: a teammate's workers wait on them, so only the
+ *  owner's own under a teammate's chat still count as waiting. */
+export function ownerChatTrailing(
+  chat: BotChatTreeChat,
+  trailing: BotSidebarChatTrailing | null
+): BotSidebarChatTrailing | null {
+  if (chat.sharedWith === undefined || trailing?.kind !== 'summary') {
+    return trailing
+  }
+  const theirs = chat.running.filter(
+    (worker) => worker.state === 'needs-you' && worker.whose !== 'owner'
+  ).length
+  const counts = { ...trailing.counts, waiting: Math.max(0, trailing.counts.waiting - theirs) }
+  if (counts.waiting + counts.running > 0) {
+    return { kind: 'summary', counts }
+  }
+  return chat.lastActiveAt > 0 ? { kind: 'time', at: chat.lastActiveAt } : null
+}
+
+/** The teammates' chats shown after `steps` of "Show more" (one `keep` picks stays past the cap), the
+ *  ids of those left behind it, and how many the next step adds. */
 export function pageBotTeammateChats(
   teammates: readonly BotChatTreeChat[],
   steps: number,
   keep: (chat: BotChatTreeChat) => boolean = () => false
-): { shown: BotChatTreeChat[]; more: number } {
+): { shown: BotChatTreeChat[]; pagedOut: ReadonlySet<string>; more: number } {
   const page = (taken: number): BotChatTreeChat[] =>
     visibleWithOverflow(teammates, TEAMMATE_CHATS_SHOWN + taken * CHAT_TREE_CAPS.step, keep).visible
   const shown = page(steps)
-  return { shown, more: page(steps + 1).length - shown.length }
+  const pagedOut = new Set(teammates.map((chat) => chat.chatId))
+  shown.forEach((chat) => pagedOut.delete(chat.chatId))
+  return { shown, pagedOut, more: page(steps + 1).length - shown.length }
 }

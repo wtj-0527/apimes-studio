@@ -32,7 +32,7 @@ export function useBotSidebarTeammateChats(
   steps: number,
   /** The chat in front and one being revealed, which stay listed past the cap. */
   heldChatIds: readonly (string | undefined)[]
-): { listed: BotChatTreeChat[]; more: number } {
+): { listed: BotChatTreeChat[]; pagedOut: ReadonlySet<string>; more: number } {
   const t = useTranslate()
   const offered = useTeamSharingOffered()
   const sharedHost = useSharedBotHostOf(bot.hostId)
@@ -47,7 +47,7 @@ export function useBotSidebarTeammateChats(
     .filter((chat) => heldChatIds.includes(chat.chatId))
     .map((chat) => chat.chatId)
     .join('\n')
-  const { shown, more } = useMemo(() => {
+  const { shown, pagedOut, more } = useMemo(() => {
     const ids = new Set(held.split('\n'))
     return pageBotTeammateChats(teammates, steps, (chat) => ids.has(chat.chatId))
   }, [teammates, steps, held])
@@ -55,5 +55,5 @@ export function useBotSidebarTeammateChats(
     () => [...botSidebarListedChats(own, ownChats), ...shown],
     [own, ownChats, shown]
   )
-  return { listed, more }
+  return { listed, pagedOut, more }
 }

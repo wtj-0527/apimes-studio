@@ -7,6 +7,7 @@ import {
   type BotChatTranslate
 } from '../../../src/shared/bots/chat-tree/bot-chat-tree'
 import {
+  ownerChatTrailing,
   pageBotTeammateChats,
   splitBotTeammateChats,
   TEAMMATE_CHATS_STEPS_ID
@@ -53,6 +54,7 @@ export function hostBotChatItems(args: {
   const view = buildBotSidebarTree({
     chats: ownTree.chats,
     listedChats: [...botSidebarListedChats(split.own, args.ownChats), ...teammates.shown],
+    pagedOut: teammates.pagedOut,
     workspaces: args.branches,
     workspaceChats: ownTree.workspaceChats,
     foldOf: (chatId) => args.folds[keyOf(chatId)],
@@ -88,7 +90,7 @@ export function hostBotChatItems(args: {
           chat,
           foldable: chatView.foldable,
           open: chatView.open,
-          trailing: chatView.trailing
+          trailing: ownerChatTrailing(chat, chatView.trailing)
         },
         ...dim
       }

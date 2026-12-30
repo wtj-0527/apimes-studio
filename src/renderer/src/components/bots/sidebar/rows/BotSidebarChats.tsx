@@ -52,6 +52,8 @@ import { appStoreActions } from '@/store/actions'
 /** Not a chat id: chat ids are session ids. */
 const OLDER_TOGGLE_KEY = '\u0000older-toggle'
 
+const OWN_CHAT_ROWS = '[data-bot-sidebar-chat]:not([data-bot-sidebar-teammate-chat])'
+
 const openLines = ({ open, lines }: BotSidebarChatView<Worktree>): Worktree[] => (open ? lines : [])
 
 /** The bot's listed chats in the panel's order, each with the workspaces its workers have, nested by
@@ -98,13 +100,11 @@ export function BotSidebarChats({
   const reveal = useBotsRevealRequest(botSidebarEntryKey(bot))
   const teammateSteps = steps[TEAMMATE_CHATS_STEPS_ID] ?? 0
   const heldChatIds = [front?.entityId, reveal?.target.chatId]
-  const { listed, more: moreTeammates } = useBotSidebarTeammateChats(
-    bot,
-    chats,
-    ownChats,
-    teammateSteps,
-    heldChatIds
-  )
+  const {
+    listed,
+    pagedOut,
+    more: moreTeammates
+  } = useBotSidebarTeammateChats(bot, chats, ownChats, teammateSteps, heldChatIds)
   // Only this bot's chats' folds, so a fold anywhere else re-renders nothing here.
   // Only the chats it lists, keyed once per chat list, not on every store write the selector runs for.
   const foldKeys = useMemo(
@@ -121,6 +121,7 @@ export function BotSidebarChats({
     return buildBotSidebarTree({
       chats,
       listedChats: listed,
+      pagedOut,
       workspaces,
       workspaceChats,
       workspaceChatsByHost: byHost,
@@ -133,6 +134,7 @@ export function BotSidebarChats({
   }, [
     chats,
     listed,
+    pagedOut,
     workspaceChats,
     byHost,
     hostId,
@@ -215,8 +217,8 @@ export function BotSidebarChats({
     const chatId = focusedOlderChat.current
     return owned || (chatId !== null && olderChatIds.current.has(chatId))
   }, [holdRef])
-  // The toggle unmounting while it had focus (fewer than two left to fold) hands focus to the last chat
-  // row; focus anywhere else is left alone.
+  // The toggle unmounting while it had focus (fewer than two left to fold) hands focus to the owner's
+  // last chat row; focus anywhere else is left alone.
   const toggleLeftWithFocus = useRef(false)
   const markToggleLeftWithFocus = useCallback(() => {
     toggleLeftWithFocus.current = true
@@ -227,9 +229,7 @@ export function BotSidebarChats({
     }
     toggleLeftWithFocus.current = false
     if (document.activeElement === null || document.activeElement === document.body) {
-      const rows = [
-        ...(holdRef.current?.querySelectorAll<HTMLElement>('[data-bot-sidebar-chat]') ?? [])
-      ]
+      const rows = [...(holdRef.current?.querySelectorAll<HTMLElement>(OWN_CHAT_ROWS) ?? [])]
       rows.at(-1)?.focus()
     }
   }, [older.length, holdRef])
@@ -384,6 +384,7 @@ function BotSidebarChat({
         <div
           role="button"
           data-bot-sidebar-chat={chat.chatId}
+          data-bot-sidebar-teammate-chat={chat.sharedWith === undefined ? undefined : ''}
           aria-label={label}
           // The chat whose tab is in front reads as the current row, as the open workspace's does.
           aria-current={active ? 'true' : undefined}

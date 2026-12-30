@@ -181,4 +181,22 @@ describe('teammates’ chats on a shared agent’s list', () => {
     const second = pageBotTeammateChats(many, 1)
     expect([ids(second).length, second.more]).toEqual([11, 2])
   })
+
+  it('never says a workspace is from a closed chat while its chat is only behind Show more', () => {
+    const many = Array.from({ length: 6 }, (_, index) => chat(`c${index}`, false, []))
+    const { shown, pagedOut } = pageBotTeammateChats(many, 0)
+    const home = { ...chat('home', true, []), origin: 'home' as const }
+    const tree = buildBotSidebarTree({
+      chats: [home, ...many, { ...chat('closed', false, []), closed: true }],
+      listedChats: [home, ...shown],
+      pagedOut,
+      workspaces: [{ id: 'behind' }, { id: 'left' }],
+      workspaceChats: { behind: 'c5', left: 'closed' },
+      foldOf: () => 'open',
+      stepsOf: () => 0,
+      activeLineId: null
+    })
+    expect(tree.chats[0]?.lines.map((line) => line.id)).toEqual(['behind', 'left'])
+    expect([...tree.notes]).toEqual([['left', 'from-closed-chat']])
+  })
 })
