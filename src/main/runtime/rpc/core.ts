@@ -82,7 +82,7 @@ export type PairingAdminRpcContext = {
     createdByClientInstanceId?: string
   ): Promise<PairingCreateOfferResult>
   listDevices(): PairingListDevicesResult
-  revokeDevice(deviceId: string): PairingRevokeDeviceResult
+  revokeDevice(deviceId: string): Promise<PairingRevokeDeviceResult>
 }
 
 export type RpcEnvelopeMeta = {

@@ -91,9 +91,15 @@ const RELAY_DIAL_ADVICE: Record<
   }
 }
 
+/** `openedBy`: the account's sign-in opened it, and the computer is asked again instead. */
+export type RefusedHost = { endpoint: string; openedBy?: string }
+
 // A link-local host is never dialed directly, so only re-pairing can refresh its Relay access.
-export function refusedCredentialNextStep(endpoint: string, t: Translate): string {
-  return isUndialableLinkLocal(endpoint)
+export function refusedCredentialNextStep(host: RefusedHost, t: Translate): string {
+  if (host.openedBy) {
+    return t('account.computers.connect', 'Tap to connect')
+  }
+  return isUndialableLinkLocal(host.endpoint)
     ? t('diagnostics.analysis.repairPhone', 'Re-pair this phone.')
     : RELAY_DIAL_ADVICE['credential-refused'].nextStep(t)
 }
@@ -101,7 +107,7 @@ export function refusedCredentialNextStep(endpoint: string, t: Translate): strin
 // The relay code names desktop state; a direct timeout may only mean the phone is off LAN. Neither cause is reportable as a relay fault.
 export function relayDialFailure(
   failure: ConnectionLogEntry | undefined,
-  endpoint: string,
+  host: RefusedHost,
   t: Translate
 ): { likelyCause: string; nextStep: string; reportability: 'none' } | null {
   if (failure?.code !== 'relay-dial-failed') {
@@ -125,8 +131,6 @@ export function relayDialFailure(
   )
   const advice = RELAY_DIAL_ADVICE[reachability]
   const nextStep =
-    reachability === 'credential-refused'
-      ? refusedCredentialNextStep(endpoint, t)
-      : advice.nextStep(t)
+    reachability === 'credential-refused' ? refusedCredentialNextStep(host, t) : advice.nextStep(t)
   return { likelyCause: advice.likelyCause(code, t), nextStep, reportability: 'none' }
 }

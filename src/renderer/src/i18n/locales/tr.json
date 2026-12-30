@@ -19131,13 +19131,12 @@
         },
         "phoneRemoval": {
           "title": "{{deviceName}} kaldırılsın mı?",
-          "description": "APIMes Studio oturumu kapatılacak ve artık bilgisayarlarınızı açamayacak.",
+          "description": "Yalnızca bu bilgisayarın bağlantısı kesilir. Telefonun APIMes Studio oturumu açık kalır ve yeniden bağlanması için burada tekrar izin verilmesi gerekir. Telefon kaybolduysa her yerde oturumunu kapatmak için web sitesindeki “Cihazlarım” bölümünden silin.",
           "remove": "Kaldır",
-          "removedHere": "Bu bilgisayardan kaldırıldı",
-          "signOutUnsaved": "Orca telefonun oturumunu henüz kapatamadı, bu nedenle telefon diğer bilgisayarlarınızı hâlâ açabilir. Orca denemeye devam edecek, ancak yalnızca siz Orca’dan çıkana kadar.",
-          "stillSignedIn": "APIMes Studio telefonun oturumunu henüz kapatamadı, bu nedenle telefon diğer bilgisayarlarınızı hâlâ açabilir. APIMes Studio denemeye devam edecek.",
           "pairedDescription": "Yeniden eşleştirene kadar bağlanamaz.",
           "removed": "Telefon kaldırıldı",
+          "unsaved": "Telefonun kaldırılması henüz kaydedilmedi",
+          "unsavedDescription": "Telefonun bağlantısı kesildi ancak kaydedilemedi. APIMes Studio denemeye devam edecek. Kaydedilmeden önce çıkarsanız telefon yeniden izin almadan bağlanabilir.",
           "notRemoved": "Telefon kaldırılamadı"
         }
       },

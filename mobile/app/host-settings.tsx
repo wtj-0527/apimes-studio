@@ -17,6 +17,7 @@ import {
 } from '../src/components/icons/app-icons'
 import { useCallback, useRef, useState } from 'react'
 import { ActivityIndicator, Alert } from 'react-native'
+import { repairComputer } from '../src/account/computers/repair-computer'
 import { StatusDot } from '../src/components/feedback/StatusDot'
 import { LIST_LEADING_INSET, ListRow } from '../src/components/list/ListGroup'
 import { ConfirmModal } from '../src/components/sheets/ConfirmModal'
@@ -37,6 +38,8 @@ import { useMobileColors } from '../src/theme/use-mobile-color-scheme'
 import { useRpcClientContext } from '../src/transport/connection/client-context'
 import {
   classifyConnection,
+  isAskedAgain,
+  isPairingGone,
   verdictDisplayLabel,
   type ConnectionVerdict
 } from '../src/transport/connection/connection-health'
@@ -82,7 +85,15 @@ function useHostStatus(host: HostCatalogEntry) {
               'Pairing temporarily unavailable'
             )
           }
-        : classifyConnection({ ...connection, endpoint: host.endpoint, hostName: display.title }, t)
+        : classifyConnection(
+            {
+              ...connection,
+              endpoint: host.endpoint,
+              hostName: display.title,
+              openedBySignIn: host.openedBy !== undefined
+            },
+            t
+          )
   const label = verdictDisplayLabel(verdict, t)
   return {
     display,
@@ -169,7 +180,10 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
         />
       }
     >
-      <SettingsSection first footer={'detail' in verdict ? verdict.detail : undefined}>
+      <SettingsSection
+        first
+        footer={'detail' in verdict && !isAskedAgain(verdict) ? verdict.detail : undefined}
+      >
         <ListRow
           title={display.machineLine ?? display.descriptorLine ?? display.title}
           wrapTitle
@@ -189,12 +203,16 @@ function HostDetails({ host, retry }: { host: HostCatalogEntry; retry: () => voi
       <SettingsSection separatorInset={LIST_LEADING_INSET}>
         {host.credentialStatus === 'temporarily-unavailable' ? (
           <ListRow title={t('common.retry', 'Retry')} accent disabled={removing} onPress={retry} />
-        ) : verdict.kind === 'auth-failed' ? (
+        ) : isPairingGone(verdict) ? (
           <ListRow
-            title={t('components.desktopLinkPairing.repair', 'Pair again')}
+            title={
+              isAskedAgain(verdict)
+                ? t('hostScreen.hostListActionSheetActions.connect', 'Connect')
+                : t('components.desktopLinkPairing.repair', 'Pair again')
+            }
             accent
             disabled={removing}
-            onPress={() => router.push('/pair-scan')}
+            onPress={() => repairComputer(router, clients, id)}
           />
         ) : (
           <ListRow

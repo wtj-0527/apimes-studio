@@ -13,7 +13,6 @@ import type {
   ConnectorDeliveryResult
 } from '../../../../shared/connectors/connector-cloud-contract'
 import type { BotShareDevices } from '../../../bots/team-share/bot-share-access'
-import type { RemovedPhoneSignOut } from '../../../phone-account-access/signed-in-phones'
 import type {
   RelayDeviceBinding,
   RelayRevokeOutbox
@@ -207,7 +206,7 @@ export class OrcaRuntimeRpcServer implements BotShareDevices {
     this.parts.mobileOffers.discardPending(deviceId)
   }
 
-  revokeMobileDevice(deviceId: string): Promise<{ revoked: boolean } & RemovedPhoneSignOut> {
+  revokeMobileDevice(deviceId: string): Promise<{ revoked: boolean; unsaved?: true }> {
     return this.parts.pairedDevices.revokePhone(deviceId)
   }
 

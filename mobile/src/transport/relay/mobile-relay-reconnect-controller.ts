@@ -73,6 +73,7 @@ export class RelayReconnectController {
   hasDialableCredential = (...credentials: (RelayCredentialLease | null | undefined)[]): boolean =>
     this.credentials.hasDialable(...credentials)
   recordRejectedCredential = (version: number): void => this.credentials.recordRejected(version)
+  recordAcceptedCredential = (version: number): void => this.credentials.recordAccepted(version)
   retryDelayMs = (minimumMs: number): number | null =>
     this.recoveryGate ? null : Math.max(minimumMs, this.nextAttemptAt - this.dependencies.now())
 

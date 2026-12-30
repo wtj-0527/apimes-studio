@@ -19276,13 +19276,12 @@
         },
         "phoneRemoval": {
           "title": "Remove {{deviceName}}?",
-          "description": "It will be signed out of APIMes Studio and can’t open your computers anymore.",
+          "description": "This only disconnects this computer. The phone stays signed in to APIMes Studio and has to be allowed here again to reconnect. If the phone is lost, delete it from My devices on the website to sign it out everywhere.",
           "remove": "Remove",
-          "removedHere": "Removed from this computer",
-          "signOutUnsaved": "Orca couldn’t sign the phone out yet, so it can still open your other computers. Orca will keep trying, but only until you quit it.",
-          "stillSignedIn": "APIMes Studio couldn’t sign the phone out yet, so it can still open your other computers. APIMes Studio will keep trying.",
           "pairedDescription": "It can’t connect until you pair it again.",
           "removed": "Phone removed",
+          "unsaved": "Phone removal isn’t saved yet",
+          "unsavedDescription": "The phone is disconnected, but saving this failed. APIMes Studio keeps trying. If you quit before it is saved, the phone could reconnect without being allowed again.",
           "notRemoved": "Couldn’t remove the phone"
         },
         "phoneApproval": {

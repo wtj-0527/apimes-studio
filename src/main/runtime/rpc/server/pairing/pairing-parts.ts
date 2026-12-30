@@ -91,7 +91,7 @@ export function createPairingParts(host: PairingPartsHost) {
   })
   const accountPhones = new AccountPhoneSessions({
     phoneOf: (deviceId) => identity.deviceRegistry?.getDevice(deviceId)?.accountPhone,
-    closeSockets: (ended) => sockets.close(ended),
+    closeSockets: (ended, notice) => sockets.close(ended, notice),
     access: () => runtime.phoneAccess,
     check: (phone, token) => runtime.phoneAccess?.renew(phone, token),
     devices: () => identity.deviceRegistry?.listDevices() ?? [],

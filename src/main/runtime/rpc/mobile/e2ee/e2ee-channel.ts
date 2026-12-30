@@ -111,9 +111,9 @@ export class E2EEChannel {
     }, PAIRED_E2EE_HANDSHAKE_DEADLINE_MS)
   }
 
-  /** Sends text that answers no request, after everything queued before it. */
-  sendText(plaintext: string): boolean {
-    return this.enqueueV2({ kind: 'text', plaintext }, 'other') === true
+  /** Sends text that answers no request, after everything queued before it; `control` goes first. */
+  sendText(plaintext: string, method: 'other' | 'control' = 'other'): boolean {
+    return this.enqueueV2({ kind: 'text', plaintext }, method) === true
   }
 
   onMessage(handler: E2EEMessageHandler): void {

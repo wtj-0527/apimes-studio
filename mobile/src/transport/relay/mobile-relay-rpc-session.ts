@@ -1,3 +1,4 @@
+import { isPhoneRemovedNotice, notePhoneRemoved } from '../connection/phone-removed-notice'
 import type { ShowPass } from '../../account/computers/phone-pass'
 import type { MobileRelayRpcSession } from './mobile-relay-rpc-session-contract'
 import * as abort from '../../../../src/shared/concurrency/abort-signal-reason'
@@ -289,7 +290,10 @@ export function connectMobileRelayRpcSession(args: {
   function handleText(plaintext: string): void {
     try {
       const value = parseHostReply(plaintext)
-      if (isRpcResponse(value)) {
+      if (isRpcResponse(value) && isPhoneRemovedNotice(value)) {
+        fail(new Error('this phone was removed from the computer'))
+        notePhoneRemoved(args.hostId)
+      } else if (isRpcResponse(value)) {
         livenessWatchdog.noteProbeReply(livenessIdentity, value.id)
         if (!pending.settle(value)) {
           streams.handleResponse(value)

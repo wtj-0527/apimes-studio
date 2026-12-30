@@ -4,12 +4,13 @@ import type { ListedComputer } from '../../../../src/shared/connector-computer-c
 import { dropSharedHostListLoad } from '../../host-catalog/host-list-load-sharing'
 import { isLeftover, loadStoredHostProfiles } from '../../host-catalog/host-metadata-store'
 import { loadHostCatalog } from '../../host-catalog/host-store'
+import type { PairingOffer } from '../../../../src/shared/remote-runtime/pairing/mobile-relay-pairing-offer'
 import { RelayPairedPhoneLimitError } from '../../pairing/pairing-relay-rpc-unavailable'
 import { startPreProfilePairing } from '../../pairing/pre-profile-pairing-coordinator'
 import { isScanRunning, subscribeRunningScans } from '../../pairing/running-scans'
 import { phoneAccount, type PhoneAccount } from '../phone-account'
 import { computersServiceUrl } from '../sign-in-service-url'
-import { askForCode, listComputers, type OpenRefusal } from './computers-service'
+import { askForCode, listComputers, type KeptAsk, type OpenRefusal } from './computers-service'
 
 const PAIRING_TIMEOUT_MS = 25_000
 
@@ -25,7 +26,11 @@ export type OpenResult = { status: 'opened'; hostId: string } | { status: OpenRe
 type Opened = Extract<OpenResult, { status: 'opened' }>
 export type KnownHost = Opened & { bySignIn: boolean }
 
-type RemoveHost = (hostId: string) => Promise<void>
+type OnHost = (hostId: string) => Promise<void>
+
+/** The digits a computer shows while its person decides; null once it has answered. `allowed`: that
+ *  person said yes a moment ago, so the computer should not ask them again. */
+export type OnAsked = (digits: string | null, allowed?: boolean) => void
 
 export type PhoneComputers = {
   /** The same object until something changes. */
@@ -36,16 +41,20 @@ export type PhoneComputers = {
   find: (publicKey: string) => Promise<ListedComputer | null>
   /** The host this computer already is on this phone, paired by code or opened before. */
   known: (computer: ListedComputer) => Promise<KnownHost | null>
-  /** Makes a listed computer one of this phone's hosts. `onAsked` gets the digits it shows there. */
+  /** Makes a listed computer one of this phone's hosts. */
   open: (
     computer: ListedComputer,
     signal: AbortSignal,
-    onAsked?: (digits: string) => void,
+    onAsked?: OnAsked,
     /** The computer no longer takes what this sign-in opened before, so it is asked again. */
     again?: boolean
   ) => Promise<OpenResult>
+  /** Forgets the pairing of a computer the sign-in opened that no longer takes this phone: listed by the
+   *  account, a tap there asks it afresh. `isRefused` is asked again right before. `byComputer`: it said
+   *  so itself, which counts even while the list can't be had. */
+  forgetRefused: (hostId: string, isRefused: () => boolean, byComputer?: boolean) => Promise<void>
   /** Runs while the app does. Returns its stop. */
-  start: (removeHost: RemoveHost) => () => void
+  start: (removeHost: OnHost, forgetPairing: OnHost) => () => void
 }
 
 const UNKNOWN: PhoneComputersState = { computers: [], list: 'unknown' }
@@ -57,6 +66,7 @@ const OFF: PhoneComputers = {
   find: async () => null,
   known: async () => null,
   open: async () => ({ status: 'failed' }),
+  forgetRefused: async () => {},
   start: () => () => {}
 }
 
@@ -68,7 +78,11 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
   let signIn: string | null | undefined
   let opening: AbortController | null = null
   let refreshing: Promise<void> | null = null
-  let removeHost: RemoveHost = async () => {}
+  let removeHost: OnHost = async () => {}
+  let forgetPairing: OnHost = async () => {}
+  let forgetting: Promise<void> = Promise.resolve()
+  // By computer: a request outlives the tap that made it, so the next tap shows the same digits.
+  const asks = new Map<string, { ask: KeptAsk | null }>()
 
   function show(next: PhoneComputersState): void {
     // Screens read the list on a timer; the same answer redraws nothing.
@@ -100,6 +114,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     }
     signIn = current
     opening?.abort()
+    asks.clear()
     // One still running answers for the sign-in before.
     refreshing = null
     dropSharedHostListLoad()
@@ -141,7 +156,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     computer: ListedComputer,
     openedBy: string,
     signal: AbortSignal,
-    onAsked?: (digits: string) => void,
+    onAsked?: OnAsked,
     again = false
   ): Promise<OpenResult> {
     const { computerId, publicKey } = computer
@@ -149,38 +164,67 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     if (before && !(again && before.bySignIn)) {
       return opened(before)
     }
-    const offer = await askForCode(serviceUrl, account, computerId, signal, onAsked)
+    const kept = asks.get(computerId) ?? { ask: null }
+    asks.set(computerId, kept)
+    // A code for any other key is not from the computer that was tapped.
+    const isFrom = (offer: PairingOffer) => offer.publicKeyB64 === publicKey && !!offer.relay
+    const askComputer = (allowed: boolean) =>
+      askForCode(
+        serviceUrl,
+        account,
+        computerId,
+        signal,
+        (digits) => onAsked?.(digits, allowed),
+        kept
+      )
+    const offer = await askComputer(false)
     if (typeof offer === 'string') {
       return { status: offer }
     }
-    // A code for any other key is not from the computer that was tapped.
-    if (offer.publicKeyB64 !== publicKey || !offer.relay) {
-      return { status: 'failed' }
+    onAsked?.(null)
+    const first = await pairWith(offer)
+    if (first.status !== 'failed' || !isFrom(offer) || signal.aborted || isScanRunning()) {
+      return first
     }
-    if (signal.aborted || isScanRunning()) {
-      return { status: signal.aborted ? 'cancelled' : 'failed' }
+    // The person already said yes, so a code that didn't work is replaced without another tap.
+    const another = await askComputer(true)
+    if (typeof another === 'string') {
+      return { status: another }
     }
-    const attempt = startPreProfilePairing({ offer, timeoutMs: PAIRING_TIMEOUT_MS, openedBy })
-    signal.addEventListener('abort', attempt.dispose)
-    const problem = await attempt.result.then(
-      () => null,
-      (error: unknown) =>
-        error instanceof RelayPairedPhoneLimitError ? ('phones-full' as const) : ('failed' as const)
-    )
-    // Asked of the list, as one paired by code meanwhile stays that. What the computer refused before
-    // is still in it, and proves nothing.
-    const now = await known(computer)
-    if (now && !(problem && before && now.bySignIn)) {
-      return opened(now)
+    onAsked?.(null)
+    return pairWith(another)
+
+    async function pairWith(offer: PairingOffer): Promise<OpenResult> {
+      if (!isFrom(offer)) {
+        return { status: 'failed' }
+      }
+      if (signal.aborted || isScanRunning()) {
+        return { status: signal.aborted ? 'cancelled' : 'failed' }
+      }
+      const attempt = startPreProfilePairing({ offer, timeoutMs: PAIRING_TIMEOUT_MS, openedBy })
+      signal.addEventListener('abort', attempt.dispose)
+      const problem = await attempt.result.then(
+        () => null,
+        (error: unknown) =>
+          error instanceof RelayPairedPhoneLimitError
+            ? ('phones-full' as const)
+            : ('failed' as const)
+      )
+      // Asked of the list, as one paired by code meanwhile stays that. What the computer refused before
+      // is still in it, and proves nothing.
+      const now = await known(computer)
+      if (now && !(problem && before && now.bySignIn)) {
+        return opened(now)
+      }
+      return { status: signal.aborted ? 'cancelled' : (problem ?? 'failed') }
     }
-    return { status: signal.aborted ? 'cancelled' : (problem ?? 'failed') }
   }
 
   /** One at a time: a newer tap ends the one before. */
   async function open(
     computer: ListedComputer,
     signal: AbortSignal,
-    onAsked?: (digits: string) => void,
+    onAsked?: OnAsked,
     again?: boolean
   ): Promise<OpenResult> {
     const by = account.signInKey()
@@ -194,27 +238,60 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     if (signal.aborted) {
       stop.abort()
     }
-    const end = await pair(computer, by, stop.signal, onAsked, again).catch((): OpenResult => ({
-      status: 'failed'
-    }))
+    const end = await forgetting
+      .then(() => pair(computer, by, stop.signal, onAsked, again))
+      .catch((): OpenResult => ({ status: 'failed' }))
+    if (opening === stop) {
+      opening = null
+    }
     if (account.signInKey() !== by) {
       return { status: 'signed-out' }
     }
     return stop.signal.aborted ? { status: 'cancelled' } : end
   }
 
+  function forgetRefused(
+    hostId: string,
+    isRefused: () => boolean,
+    byComputer = false
+  ): Promise<void> {
+    forgetting = forgetting
+      .then(async () => {
+        const by = signIn
+        const host = (await loadHostCatalog()).find(({ id }) => id === hostId)
+        if (!by || host?.openedBy !== by) {
+          return
+        }
+        const isListed = (await find(host.publicKeyB64)) !== null
+        if (!isListed && !(byComputer && state.list === 'unreachable')) {
+          return
+        }
+        if (signIn === by && !opening && !isScanRunning() && isRefused()) {
+          await forgetPairing(hostId)
+        }
+      })
+      .catch(() => {})
+    return forgetting
+  }
+
+  async function find(publicKey: string): Promise<ListedComputer | null> {
+    await refresh()
+    return state.list === 'listed'
+      ? (state.computers.find((computer) => computer.publicKey === publicKey) ?? null)
+      : null
+  }
+
   return {
     getState: () => state,
     subscribe: listeners.subscribe,
     refresh,
-    find: async (publicKey) => {
-      await refresh()
-      return state.computers.find((computer) => computer.publicKey === publicKey) ?? null
-    },
+    find,
     known,
     open,
-    start: (remove) => {
+    forgetRefused,
+    start: (remove, forget) => {
       removeHost = remove
+      forgetPairing = forget
       follow()
       const stops = [account.subscribe(follow), subscribeRunningScans(followScan)]
       return () => stops.forEach((stop) => stop())

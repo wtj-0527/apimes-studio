@@ -157,6 +157,8 @@ export class FakeLogicalClient extends FakeSession implements StableLogicalRpcCl
     }
   })
   getRelayHostReachability = () => this.relayHostReachability
+  noteRelayRefusal = vi.fn()
+  getRelayRefusedAt = () => null
   publishState(state: ConnectionState): void {
     if (state === 'connected') {
       this.pairingRejected = false

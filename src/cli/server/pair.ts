@@ -164,7 +164,8 @@ export const PAIR_HANDLERS: Record<string, CommandHandler> = {
     printResult(
       response,
       json,
-      () => `Revoked access for ${escapeTerminalControlCharacters(deviceId, true)}.`
+      ({ unsaved }) =>
+        `Revoked access for ${escapeTerminalControlCharacters(deviceId, true)}.${unsaved ? ' Saving this failed and is being retried: if the app quits first, the phone could reconnect without being allowed again.' : ''}`
     )
   }
 }

@@ -164,8 +164,10 @@ export type ConnectionVerdict =
       // A second line the row renders under the label; the label alone must still stand.
       detail?: string
       relay?: RelayHostVerdict
+      askAgain?: true
     }
-  | { kind: 'auth-failed'; label: string }
+  // `askAgain`: the account's sign-in opened it, so a tap asks the computer and no code is needed.
+  | { kind: 'auth-failed'; label: string; detail?: string; askAgain?: true }
 
 export function connectedLabel(t: Translate) {
   return t('connection.connectionHealth.connected', 'Connected')
@@ -187,6 +189,8 @@ export function classifyConnection(
     relayHostReachability?: RelayHostReachability
     // Include host identity because header labels can appear without a row title.
     hostName?: string
+    /** The account's sign-in opened this computer, rather than a scanned code. */
+    openedBySignIn?: boolean
     nowMs?: number
     // Callers that read only the verdict's kind (Home's unreachable projection) skip formatting refusal advice.
     omitAdvice?: boolean
@@ -201,6 +205,15 @@ export function classifyConnection(
   const host = args.hostName?.trim() || t('connection.connectionHealth.hostFallback', 'Host')
   const staleReason = lastConnectedAt == null ? 'never-connected' : 'stale'
 
+  const reachability = args.relayHostReachability ?? 'connecting'
+  const askAgain = args.openedBySignIn
+    ? {
+        label: t('account.computers.notConnected', 'Not connected yet'),
+        detail: t('account.computers.connect', 'Tap to connect'),
+        askAgain: true as const
+      }
+    : null
+
   // An unrecognized pairing needs re-pairing, not more retries.
   if (state === 'auth-failed' || (args.pairingRejected && state !== 'connected')) {
     return {
@@ -208,7 +221,8 @@ export function classifyConnection(
       label: t(
         'connection.connectionHealth.pairingInvalid',
         'Pairing invalid — re-pair with your desktop'
-      )
+      ),
+      ...askAgain
     }
   }
 
@@ -220,7 +234,6 @@ export function classifyConnection(
   }
 
   // Revoked pairing outranks sign-in advice; explicit relay verdicts must survive a cleared pending path.
-  const reachability = args.relayHostReachability ?? 'connecting'
   if (reachability !== 'connecting') {
     const trialEnded = args.relayTrialEndsAt && reachability === 'plan-required'
     const copy = relayHostCopy(t)[reachability]
@@ -239,7 +252,8 @@ export function classifyConnection(
                     'Your Relay free trial has ended. You can still connect directly on the same network. See your computer for details.'
                   )
                 : copy.detail,
-          relay: reachability
+          relay: reachability,
+          ...(reachability === 'credential-refused' ? askAgain : null)
         }
   }
 
@@ -318,6 +332,17 @@ export function isConnectionOutage(
   verdict: ConnectionVerdict
 ): verdict is Extract<ConnectionVerdict, { kind: 'warning' | 'unreachable' }> {
   return verdict.kind === 'warning' || verdict.kind === 'unreachable'
+}
+
+/** Refused by a computer the account can ask again, which is no error to the person. */
+export function isAskedAgain(verdict: ConnectionVerdict): boolean {
+  return 'askAgain' in verdict && verdict.askAgain === true
+}
+
+/** Pairing again is the way back. One paired by code may only need a direct connection to renew its Relay
+ *  access, so for it Relay's refusal is an outage. */
+export function isPairingGone(verdict: ConnectionVerdict): boolean {
+  return verdict.kind === 'auth-failed' || isAskedAgain(verdict)
 }
 
 export function isConnectionDialing(verdict: ConnectionVerdict): boolean {

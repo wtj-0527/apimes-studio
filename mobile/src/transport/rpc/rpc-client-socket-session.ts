@@ -38,7 +38,7 @@ type SocketSessionOptions = {
   emitLog: ConnectionLogEmitter
   onHandshakeStarted: () => void
   onAuthenticated: (session: RpcClientSocketSession) => void
-  onAuthRejected: (reason: string) => void
+  onAuthRejected: (reason: string, sealed: boolean) => void
   onRpcResponse: (session: RpcClientSocketSession, response: RpcResponse) => void
   onBinary: (bytes: Uint8Array) => void
   onAnyInbound: (receivedAt: number) => void
@@ -241,7 +241,7 @@ export class RpcClientSocketSession {
             this.options.onBinary(plaintext)
           }
         },
-        onAuthRejected: (error) => {
+        onAuthRejected: (sealed, error) => {
           if (!isCurrent()) {
             return
           }
@@ -256,7 +256,7 @@ export class RpcClientSocketSession {
             this.options.onForcedClose(this)
             return
           }
-          this.options.onAuthRejected(AUTH_REJECTED)
+          this.options.onAuthRejected(AUTH_REJECTED, sealed)
         },
         onProtocolError: (error) => {
           if (isCurrent()) {

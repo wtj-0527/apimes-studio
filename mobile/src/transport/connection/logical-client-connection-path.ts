@@ -11,6 +11,7 @@ export class LogicalClientConnectionPath {
   private recoveryAttempt = 0
   private pairingRejected = false
   private relayHostReachability: RelayHostReachability = 'connecting'
+  private relayRefusedAt: number | null = null
   private readonly listeners = new Set<() => void>()
 
   constructor(private readonly isConnected: () => boolean) {}
@@ -51,6 +52,18 @@ export class LogicalClientConnectionPath {
     })
   }
 
+  getRelayRefusedAt(): number | null {
+    return this.relayRefusedAt
+  }
+
+  noteRelayRefusal(): void {
+    this.relayRefusedAt = Date.now()
+    // The verdict stands already, so only its age is news.
+    if (this.relayHostReachability === 'credential-refused') {
+      this.notify()
+    }
+  }
+
   clearAfterConnected(): void {
     this.migration = null
     this.recovery = null
@@ -58,6 +71,7 @@ export class LogicalClientConnectionPath {
     // Why: an authenticated session is the desktop accepting this device.
     this.pairingRejected = false
     this.relayHostReachability = 'connecting'
+    this.relayRefusedAt = null
   }
 
   setRecovery(path: MobileConnectionPath | null, attempt?: number): void {
@@ -108,6 +122,10 @@ export class LogicalClientConnectionPath {
     ) {
       return
     }
+    this.notify()
+  }
+
+  private notify(): void {
     for (const listener of this.listeners) {
       listener()
     }

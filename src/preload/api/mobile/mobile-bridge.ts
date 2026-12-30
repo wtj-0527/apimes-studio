@@ -82,9 +82,7 @@ export const mobileApi = {
     }[]
   }> => ipcRenderer.invoke('mobile:listDevices'),
 
-  revokeDevice: (args: {
-    deviceId: string
-  }): Promise<{ revoked: boolean; stillSignedIn?: true; signOutUnsaved?: true }> =>
+  revokeDevice: (args: { deviceId: string }): Promise<{ revoked: boolean; unsaved?: true }> =>
     ipcRenderer.invoke('mobile:revokeDevice', args),
 
   listRuntimeAccessGrants: () => ipcRenderer.invoke('mobile:listRuntimeAccessGrants'),

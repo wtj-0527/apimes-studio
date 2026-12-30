@@ -1,6 +1,7 @@
 import {
   isConnectionDialing,
   isConnectionOutage,
+  isPairingGone,
   type ConnectionVerdict
 } from '../../transport/connection/connection-health'
 import type { ConnectionState } from '../../transport/connection/connection-state'
@@ -27,7 +28,11 @@ export function selectHostWorkspaceListState(
     catalogError
   } = input
   // A refused pairing replaces the list: nothing on it can be opened until the phone pairs again.
-  if (connectionVerdict.kind === 'auth-failed') {
+  // Relay's refusal can pass, so rows already here stay.
+  if (
+    connectionVerdict.kind === 'auth-failed' ||
+    (displayCount === 0 && isPairingGone(connectionVerdict))
+  ) {
     return 'auth-failed'
   }
   // An outage with nothing cached must say so; a spinner there never ends (STA-11382).

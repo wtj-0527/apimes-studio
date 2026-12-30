@@ -96,7 +96,8 @@ it('automatically redials a paired host with the recovered token without calling
     reconnect.reportRecoveryTo({
       setRelayHostReachability: (value) => path.setRelayHostReachability(value),
       setRecoveryAttempt: (value) => path.setRecoveryAttempt(value),
-      setPairingRejected: (value) => path.setPairingRejected(value)
+      setPairingRejected: (value) => path.setPairingRejected(value),
+      noteRelayRefusal: () => path.noteRelayRefusal()
     })
     const refusal = new RelayOuterError(4429, true, 'app-attestation-required')
     reconnect.registerFailure(refusal)

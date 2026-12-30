@@ -1,7 +1,8 @@
+import { removeHostDownloads } from '../platform/downloads/host-removal'
 import { forgetHostInstallation } from '../host-descriptors/direct-pairing-installations'
 import type { QueryClient } from '@tanstack/react-query'
 import { discardConnectionLogs } from '../diagnostics/connection/persisted-connection-log-store'
-import { wipeHostStore } from '../device-store/device-store'
+import { processDeviceStore, wipeHostStore } from '../device-store/device-store'
 import {
   deleteHostPageCache,
   forgetHostUpdateFailures
@@ -12,7 +13,7 @@ import { forgetNativeHostQueries } from '../query/native-query-persistence'
 import { forgetHostAppVersion } from '../host-descriptors/host-app-version-store'
 import { forgetHostDescriptor } from '../host-descriptors/host-descriptor-store'
 import { forgetHostPath } from '../transport/connection/host-path-memory'
-import { removeHost } from './host-store'
+import { forgetHostPairing, removeHost } from './host-store'
 import { forgetKeptBots } from '../bots/hosts/kept-server-bot-listings'
 import { forgetBotAvatarClients } from '../bots/avatars/bot-avatar-uploads'
 import { forgetHostAgentCliUpdates } from '../host-screen/identity/updates/host-agent-cli-updates'
@@ -54,4 +55,21 @@ export async function removeHostAndCloseClient(
   void forgetHostAppVersion(hostId).catch(() => undefined)
   void forgetHostPath(hostId).catch(() => undefined)
   void forgetHostPageStorage(hostId).catch(() => undefined)
+}
+
+/** For a computer that no longer takes this phone. Unlike a removal it keeps drafts and saved files:
+ *  the same computer may be paired again. */
+export async function forgetPairingAndCloseClient(
+  hostId: string,
+  forgetHostClient: (hostId: string) => void,
+  queryClient: QueryClient
+): Promise<void> {
+  await forgetHostPairing(hostId)
+  forgetHostClient(hostId)
+  forgetNativeHostQueries(queryClient, hostId)
+  forgetKeptBots(hostId)
+  removeHostDownloads(hostId, { keepSaved: true })
+  void processDeviceStore()
+    .wipeHost(hostId, ['cache'])
+    .catch(() => undefined)
 }

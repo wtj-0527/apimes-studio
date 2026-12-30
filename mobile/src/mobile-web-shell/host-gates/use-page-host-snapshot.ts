@@ -75,6 +75,7 @@ export function usePageHostSnapshot(
                 host: {
                   id: found.id,
                   relayTrialEndsAt: found.relayTrialEndsAt,
+                  openedBySignIn: found.openedBy !== undefined,
                   pairedPeerFingerprint: pairedPeerFingerprint(found.publicKeyB64),
                   name: found.name,
                   ...(found.personalName !== undefined ? { personalName: found.personalName } : {}),

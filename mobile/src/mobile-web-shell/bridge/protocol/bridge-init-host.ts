@@ -21,6 +21,8 @@ export const BridgeInitHostSchema = z.object({
     'relayTrialEndsAt',
     z.number().int().positive().max(8640000000000000)
   ).optional(),
+  /** The account's sign-in opened this computer; older shells don't say. */
+  openedBySignIn: salvagedOptional('openedBySignIn', z.boolean()).optional(),
   lastKnownMachineName: salvagedOptional(
     'lastKnownMachineName',
     z.string().min(1).max(BRIDGE_MAX_HOST_FIELD_CHARS)

@@ -7,6 +7,8 @@ import { phoneComputers } from './phone-computers'
 
 // A phone allowed before is let in at once; the digits only matter when a person must look.
 const DIGITS_AFTER_MS = 1_500
+// Its person said yes a moment ago, so digits now would ask them for a second look too early.
+const DIGITS_AFTER_YES_MS = 8_000
 
 export type OpeningComputer = {
   name: string
@@ -25,18 +27,24 @@ export function useOpenComputer(onOpened: (hostId: string) => void): {
   const connections = useRpcClientContext()
   const [opening, setOpening] = useState<OpeningComputer | null>(null)
   const running = useRef<AbortController | null>(null)
+  const runningFor = useRef<string | null>(null)
 
   const close = useCallback(() => {
     running.current?.abort()
     running.current = null
+    runningFor.current = null
     setOpening(null)
   }, [])
   useEffect(() => () => running.current?.abort(), [])
 
   const open = useCallback(
     (computer: ListedComputer) => {
+      const { name, computerId } = computer
+      if (runningFor.current === computerId) {
+        return
+      }
       running.current?.abort()
-      const { name } = computer
+      runningFor.current = computerId
       const asking = new AbortController()
       running.current = asking
       const show = (next: Omit<OpeningComputer, 'name'>) => {
@@ -50,9 +58,15 @@ export function useOpenComputer(onOpened: (hostId: string) => void): {
         computers: phoneComputers,
         connections,
         signal: asking.signal,
-        onAsked: (digits) => {
+        onAsked: (digits, allowed) => {
           clearTimeout(timer)
-          timer = setTimeout(() => show({ digits, refusal: null }), DIGITS_AFTER_MS)
+          if (digits === null) {
+            return show({ digits, refusal: null })
+          }
+          timer = setTimeout(
+            () => show({ digits, refusal: null }),
+            allowed ? DIGITS_AFTER_YES_MS : DIGITS_AFTER_MS
+          )
         }
       })
         .catch(() => ({ status: 'failed' as const }))
@@ -67,6 +81,7 @@ export function useOpenComputer(onOpened: (hostId: string) => void): {
           } else if (result.status === 'cancelled') {
             close()
           } else {
+            runningFor.current = null
             show({ digits: null, refusal: result.status })
           }
         })

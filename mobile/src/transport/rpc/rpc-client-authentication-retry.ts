@@ -9,21 +9,30 @@ type AuthenticationRetryOptions = {
   stopLiveness: () => void
   emitWarning: (message: string, detail: string) => void
   retry: (reason: string) => void
-  latchFailure: (reason: string) => void
+  /** `sealed`: every refusal counted came through the encrypted channel. */
+  latchFailure: (reason: string, sealed: boolean) => void
 }
 
 export class RpcClientAuthenticationRetry {
   private rejectionCount = 0
+  private sealedCount = 0
 
   constructor(private readonly options: AuthenticationRetryOptions) {}
 
   accepted(): void {
-    this.rejectionCount = 0
+    this.rejectionCount = this.sealedCount = 0
   }
 
-  reject(reason: string, preserveRecovery = false): void {
+  reject(
+    reason: string,
+    {
+      preserveRecovery = false,
+      sealed = false
+    }: { preserveRecovery?: boolean; sealed?: boolean } = {}
+  ): void {
     this.options.stopLiveness()
     this.rejectionCount++
+    this.sealedCount += sealed ? 1 : 0
     if (this.rejectionCount < AUTH_RETRY_BUDGET) {
       console.log('[net] auth rejected — retrying handshake', {
         attempt: this.rejectionCount,
@@ -43,6 +52,6 @@ export class RpcClientAuthenticationRetry {
       attempt: this.rejectionCount,
       endpoint: redactSocketEndpoint(this.options.endpoint)
     })
-    this.options.latchFailure(reason)
+    this.options.latchFailure(reason, this.sealedCount === this.rejectionCount)
   }
 }

@@ -26,6 +26,7 @@ const englishReportTranslate: Translate = (_key, fallback, options) =>
 export function buildConnectionDiagnosticsReport(args: {
   hostName: string
   endpoint: string
+  openedBy?: string
   state: ConnectionState
   reconnectAttempts: number
   lastConnectedAt: number | null
@@ -45,6 +46,7 @@ export function buildConnectionDiagnosticsReport(args: {
   const diagnosis = diagnoseConnection(
     {
       endpoint: args.endpoint,
+      openedBy: args.openedBy,
       state: args.state,
       activePath: args.activePath,
       pendingPath: args.pendingPath,

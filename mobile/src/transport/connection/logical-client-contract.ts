@@ -23,6 +23,9 @@ export type StableLogicalRpcClient = RpcClient & {
   // Latch authoritative relay close reasons or repeated identical failures naming the desktop’s state.
   setRelayHostReachability(reachability: RelayHostReachability): void
   getRelayHostReachability(): RelayHostReachability
+  // Every refusal of the credential by the relay, also while the verdict stays the same.
+  noteRelayRefusal(): void
+  getRelayRefusedAt(): number | null
   // Recovery attempts share this signal so status-only changes rerender.
   onConnectionPathChange(listener: () => void): () => void
   getGeneration(): number

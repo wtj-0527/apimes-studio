@@ -2,12 +2,12 @@
 // by QR code has no accountPhone, and nothing here applies to it. One instance keeps the owner's own
 // phones and another the teammates' phones, each only its own devices and passes.
 import {
+  PHONE_REMOVED_NOTICE,
   RENEW_PHONE_PASS_METHOD,
   type RenewPhonePassResult
 } from '../../../../../shared/phone-pass-contract'
 import type { PhoneAccountAccess } from '../../../../phone-account-access/phone-account-access'
 import type { AuthenticatedMobileSocket } from '../../mobile/mobile-socket-wiring'
-import type { RemovedPhoneSignOut } from '../../../../phone-account-access/signed-in-phones'
 import type { PhonePass } from '../../../../phone-account-access/phone-pass-verifier'
 import type { AccountPhone, DeviceEntry } from './device-entry'
 
@@ -25,7 +25,7 @@ export class AccountPhoneSessions<Device extends SignedInDevice = DeviceEntry> {
   constructor(
     private readonly deps: {
       phoneOf: (deviceId: string) => AccountPhone | undefined
-      closeSockets: (ended: (socket: AuthenticatedMobileSocket) => boolean) => void
+      closeSockets: (ended: (socket: AuthenticatedMobileSocket) => boolean, notice?: string) => void
       access: () => Pick<PhoneAccountAccess, 'phones'> | null
       /** What a newer pass proves for this phone, or why it doesn't count. */
       check: (phone: AccountPhone, token: string) => Promise<PhonePass | string> | undefined
@@ -69,10 +69,13 @@ export class AccountPhoneSessions<Device extends SignedInDevice = DeviceEntry> {
     for (const sessionId of sessionIds ?? [...this.passes.keys()]) {
       this.passes.delete(sessionId)
     }
-    this.deps.closeSockets((socket) => {
-      const phone = this.deps.phoneOf(socket.device.deviceId)
-      return phone !== undefined && sessionIds?.includes(phone.sessionId) !== false
-    })
+    this.deps.closeSockets(
+      (socket) => {
+        const phone = this.deps.phoneOf(socket.device.deviceId)
+        return phone !== undefined && sessionIds?.includes(phone.sessionId) !== false
+      },
+      sessionIds && JSON.stringify(PHONE_REMOVED_NOTICE)
+    )
     for (const device of sessionIds ? this.deps.devices() : []) {
       const { accountPhone, forkedFrom } = device
       if (!forkedFrom && accountPhone && sessionIds?.includes(accountPhone.sessionId)) {
@@ -93,9 +96,8 @@ export class AccountPhoneSessions<Device extends SignedInDevice = DeviceEntry> {
     }
   }
 
-  /** Remove, as a person asks for it: a phone opened by sign-in is signed out of Orca too, which
-   *  `signOut` tells once tried. */
-  remove(device: Device): { revoked: boolean; signOut?: Promise<RemovedPhoneSignOut> } {
+  /** Remove, as a person asks for it. `saved`: whether a restart still knows of it. */
+  remove(device: Device): { revoked: boolean; saved?: Promise<boolean> } {
     const { access, devices, revoke } = this.deps
     const { accountPhone, deviceId } = device
     // A damaged record names no sign-in to end.
@@ -103,10 +105,8 @@ export class AccountPhoneSessions<Device extends SignedInDevice = DeviceEntry> {
     if (!accountPhone || !phones) {
       return { revoked: revoke(device) }
     }
-    const signOut = phones.remove(accountPhone)
-    // Not every caller waits for it.
-    signOut.catch((error: unknown) => console.warn('[phone-access] sign-out failed', error))
-    return { revoked: !devices().some((each) => each.deviceId === deviceId), signOut }
+    const saved = phones.remove(accountPhone)
+    return { revoked: !devices().some((each) => each.deviceId === deviceId), saved }
   }
 
   private holds(phone: AccountPhone): boolean {

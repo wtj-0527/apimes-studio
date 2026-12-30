@@ -20,4 +20,8 @@ export type PairingDeviceSummary = {
 }
 
 export type PairingListDevicesResult = { devices: PairingDeviceSummary[] }
-export type PairingRevokeDeviceResult = { status: 'revoked' | 'not_found' | 'cleanup_failed' }
+export type PairingRevokeDeviceResult = {
+  status: 'revoked' | 'not_found' | 'cleanup_failed'
+  /** Cut off, but a restart before it is saved lets the phone back in unasked. Older hosts don't say. */
+  unsaved?: true
+}

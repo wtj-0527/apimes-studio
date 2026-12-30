@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { PHONE_REMOVED_NOTICE } from '../../../../src/shared/phone-pass-contract'
+import { onPhoneVerdict } from '../connection/phone-removed-notice'
 import { connect } from './direct-rpc-connect'
 import { isRpcDeliveryUnknown } from './rpc-delivery-ambiguity'
 
@@ -35,7 +37,7 @@ class MockWebSocket {
 
   readyState = MockWebSocket.CONNECTING
   onopen: (() => void) | null = null
-  onclose: (() => void) | null = null
+  onclose: ((event?: { code: number }) => void) | null = null
   onmessage: ((event: { data: unknown }) => void) | null = null
   sent: string[] = []
   close = vi.fn(() => {
@@ -88,7 +90,7 @@ function connectAuthenticated(endpoint = 'ws://desktop.invalid'): {
   client: ReturnType<typeof connect>
   socket: MockWebSocket
 } {
-  const client = connect(endpoint, 'token', 'server-key')
+  const client = connect(endpoint, 'token', 'server-key', { hostId: 'studio' })
   const socket = mockSockets[mockSockets.length - 1]!
   socket.open()
   socket.receive(JSON.stringify({ type: 'e2ee_ready' }))
@@ -108,6 +110,42 @@ describe('mobile rpc-client socket recovery', () => {
   afterEach(() => {
     vi.useRealTimers()
     globalThis.WebSocket = originalWebSocket
+  })
+
+  it('leaves at once a computer that says it removed this phone, and names it', () => {
+    const { client, socket } = connectAuthenticated()
+    const removed: string[] = []
+    const stops = ['studio', 'office'].map((hostId) =>
+      onPhoneVerdict(hostId, (verdict) => removed.push(`${hostId} ${verdict} ${client.getState()}`))
+    )
+    socket.receive(`encrypted:${JSON.stringify(PHONE_REMOVED_NOTICE)}`)
+    stops.forEach((stop) => stop())
+    expect(removed).toEqual(['studio removed reconnecting'])
+    client.close()
+  })
+
+  it.each([
+    ['a sealed refusal', true, ['refused']],
+    ['a bare close code', false, []]
+  ])('takes for the word of the computer: %s', async (_name, sealed, expected) => {
+    const verdicts: string[] = []
+    const stop = onPhoneVerdict('studio', (verdict) => verdicts.push(verdict))
+    const client = connect('ws://desktop.invalid', 'token', 'server-key', { hostId: 'studio' })
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const socket = mockSockets.at(-1)!
+      socket.open()
+      socket.receive(JSON.stringify({ type: 'e2ee_ready' }))
+      if (sealed) {
+        socket.receive('encrypted:{"type":"e2ee_error","error":{"code":"unauthorized"}}')
+      } else {
+        socket.onclose?.({ code: 4001 })
+      }
+      await vi.advanceTimersByTimeAsync(5_000)
+    }
+    stop()
+    expect(client.getState()).toBe('auth-failed')
+    expect(verdicts).toEqual(expected)
+    client.close()
   })
 
   it('marks in-flight requests as delivery-unknown when the socket drops', async () => {

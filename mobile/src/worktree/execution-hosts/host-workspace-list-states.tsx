@@ -4,6 +4,7 @@ import { MobileNoMatchState, MobileStateView } from '../../components/feedback/M
 import { spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import {
+  isAskedAgain,
   isConnectionOutage,
   verdictDisplayLabel
 } from '../../transport/connection/connection-health'
@@ -35,16 +36,27 @@ export function HostWorkspaceListStates(
   const { bottomInset } = props
   const state = selectHostWorkspaceListState(props)
   if (state === 'auth-failed') {
+    const askAgain = isAskedAgain(props.connectionVerdict)
     return (
       <MobileStateView
         icon={KeyRound}
-        title={t('worktree.hostWorkspaceListStates.pairingRefused', 'Pairing was refused')}
-        message={t(
-          'worktree.hostWorkspaceListStates.pairAgain',
-          'Pair again from APIMes on your computer.'
-        )}
+        title={
+          askAgain
+            ? props.connectionVerdict.label
+            : t('worktree.hostWorkspaceListStates.pairingRefused', 'Pairing was refused')
+        }
+        message={
+          askAgain
+            ? undefined
+            : t(
+                'worktree.hostWorkspaceListStates.pairAgain',
+                'Pair again from APIMes on your computer.'
+              )
+        }
         action={{
-          label: t('components.authFailedBannerActions.repair', 'Re-pair'),
+          label: askAgain
+            ? t('hostScreen.hostListActionSheetActions.connect', 'Connect')
+            : t('components.authFailedBannerActions.repair', 'Re-pair'),
           onPress: props.onRepair
         }}
         // A refusal can be a passing one (#5200): Retry is worth one tap before pairing again.

@@ -35,8 +35,12 @@ export type RpcClientContextValue = {
   getActivePath: (hostId: string) => MobileConnectionPath
   getPendingPath: (hostId: string) => MobileConnectionPath | null
   isPairingRejected: (hostId: string) => boolean
+  /** Said by the shell; unset where the host list itself can be read. */
+  isOpenedBySignIn?: (hostId: string) => boolean
   getRelayTrialEndsAt?: (hostId: string) => number | null | undefined
   getRelayHostReachability: (hostId: string) => RelayHostReachability
+  /** When the relay last refused this phone's credential. Unset in a page, which has no transport. */
+  getRelayRefusedAt?: (hostId: string) => number | null
   subscribeHostState: (hostId: string, listener: (state: ConnectionState) => void) => () => void
   getAllClients: () => { hostId: string; client: RpcClient; pairedPeerFingerprint?: string }[]
   subscribeAllHosts: (listener: () => void) => () => void

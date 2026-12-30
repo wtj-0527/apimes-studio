@@ -10,7 +10,7 @@ export async function joinHostCatalogCredentials(args: {
   onReadFailed: (hostId: string, error: unknown) => void
   getRevision: () => number
 }): Promise<HostListSnapshot> {
-  const catalog = await Promise.all(
+  const joined = await Promise.all(
     args.storedHosts.map(async (stored): Promise<HostCatalogEntry> => {
       let token = args.tokenCache.get(stored.id)
       let credentialStatus: HostCatalogEntry['credentialStatus'] = 'ready'
@@ -37,6 +37,11 @@ export async function joinHostCatalogCredentials(args: {
       const profile = token ? { ...base, deviceToken: token } : null
       return { ...base, credentialStatus, profile }
     })
+  )
+  // One the sign-in opened whose pairing is gone counts as never connected: the account lists it, and a
+  // tap there asks it again. Its row stays stored, so pairing again brings back what was kept for it.
+  const catalog = joined.filter(
+    ({ openedBy, credentialStatus }) => !(openedBy && credentialStatus === 'missing')
   )
   return { catalog, profiles: catalog.flatMap(({ profile }) => (profile ? [profile] : [])) }
 }

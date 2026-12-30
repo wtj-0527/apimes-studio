@@ -195,11 +195,7 @@ export async function signOutCurrentOrcaProfile(
     unopened
   )
   // Asked first: its token counts no more once the session ended.
-  void (
-    ended
-      ? leaveAccount(userDataPath, ended.config, active.profile.cloud, ended.session)
-      : Promise.resolve()
-  )
+  void (ended ? leaveAccount(userDataPath, ended.session) : Promise.resolve())
     .catch(() => undefined)
     .then(() => settleOwedSignOuts(userDataPath))
   signOutCloudSession(active.profile.id, userDataPath)
