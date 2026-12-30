@@ -350,6 +350,23 @@ it('gives one teammate 3 of the direct places, and the next one when it is given
   expect(links[3]!.closed()).toBeNull()
 })
 
+it('tries again when a try failed while the relay was silent, though the share stays in use', async () => {
+  const t = await setUp()
+  let dials = 0
+  const opened = await t.open(true, async (...args) => {
+    if (++dials > 1) {
+      return t.direct.dial(...args)
+    }
+    await new Promise((resolve) => setTimeout(resolve, 22_000))
+    throw new Error('closed')
+  })
+  await opened.ask('google.status', { tag: 'first' })
+  await until(() => dials === 1, 20)
+  await vi.advanceTimersByTimeAsync(24_000)
+  await opened.ask('google.status', { tag: 'again' })
+  await until(() => t.route() === 'peer', 20, 20_000)
+})
+
 it('opens no more direct routes than this device has places, and the next once one is free', async () => {
   const t = await setUp(undefined, new DirectPlaces(1))
   const first = await t.openDirect()

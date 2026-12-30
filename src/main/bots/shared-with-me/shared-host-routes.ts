@@ -1,11 +1,13 @@
 import type { DesktopRoute } from '#shared/apimes/desktop-remote'
 import { DirectPlaces } from '#shared/apimes/link-path/direct-places'
 import type { ShareDirect } from '#shared/apimes/link-path/share-path-client'
+import { shareIdOfSharedHostEnvironment } from '#shared/workspace/identity/shared-folder-workspace-id'
 import { desktopLinks } from '../../apimes/desktop-remote/desktop-links'
 import {
   hasP2pDiagnosticsPort,
   loadP2pDiagnosticsPort
 } from '../../apimes/p2p/p2p-diagnostics-port'
+import { traceShareDirectOffered, traceShareDirectTry } from '../sharing/share-pairing-trace'
 
 const places = new DirectPlaces(4)
 const routes = new Map<string, DesktopRoute>()
@@ -40,6 +42,7 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
   if (!hasP2pDiagnosticsPort()) {
     return undefined
   }
+  const share = shareIdOfSharedHostEnvironment(environmentId) ?? ''
   return {
     places,
     dial: async (...args) => {
@@ -59,7 +62,11 @@ export function sharedHostDirect(environmentId: string): ShareDirect | undefined
       const { promise, resolve } = Promise.withResolvers<void>()
       firstRoutes.set(environmentId, { settled: promise, settle: resolve })
     },
-    onTried: () => firstRoutes.get(environmentId)?.settle(),
+    onOffered: (offered) => traceShareDirectOffered(share, offered),
+    onTried: (tried) => {
+      firstRoutes.get(environmentId)?.settle()
+      traceShareDirectTry(share, tried)
+    },
     onRoute: (route) => {
       if (route !== 'relay') {
         firstRoutes.get(environmentId)?.settle()

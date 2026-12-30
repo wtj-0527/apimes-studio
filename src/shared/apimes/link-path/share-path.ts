@@ -125,7 +125,7 @@ export class SharePath {
       let timer: ReturnType<typeof setTimeout> | undefined
       await new Promise<void>((resolve, reject) => {
         this.echoed = resolve
-        timer = setTimeout(() => reject(new Error('relay busy')), until - asked)
+        timer = setTimeout(() => reject(new Error('relay_busy')), until - asked)
         this.checks += 1
         this.control({ t: 'alive', n: this.checks })
       }).finally(() => clearTimeout(timer))
