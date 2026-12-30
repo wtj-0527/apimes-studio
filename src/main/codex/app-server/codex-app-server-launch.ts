@@ -1,4 +1,5 @@
 import { deleteEnvKeys } from '../../../shared/runtime/install-sibling-require'
+import { ownCodexLogDir } from './codex-app-server-log-dir'
 import { codexAppServerVersion } from '../../codex-cli/codex-app-server-version'
 import {
   resolveProviderChildEnv,
@@ -10,7 +11,11 @@ import {
 } from '../../../shared/agent-launch/startup/parent-agent-session-env'
 import { withCliRuntimeOnPathAsync } from '../../../shared/shell/command-resolution/node-cli-command-async-resolution'
 
-export type CodexAppServerLaunch = ProviderProcessLaunch & { prefixArgs?: readonly string[] }
+export type CodexAppServerLaunch = ProviderProcessLaunch & {
+  prefixArgs?: readonly string[]
+  /** What the launch's `codex --version` reported, when its caller already read it. */
+  codexVersion?: string | null
+}
 
 export async function prepareCodexConnection(input: CodexAppServerLaunch, initialize: boolean) {
   const launch = {
@@ -21,6 +26,8 @@ export async function prepareCodexConnection(input: CodexAppServerLaunch, initia
     launch.env = { ...input.env }
     deleteEnvKeys(launch.env, [CODEX_ORIGINATOR_OVERRIDE_ENV])
   }
+  const { codexVersion } = launch
+  delete launch.codexVersion
   const version = initialize
     ? await codexAppServerVersion({
         program: launch.command,
@@ -29,7 +36,11 @@ export async function prepareCodexConnection(input: CodexAppServerLaunch, initia
         env: resolveProviderChildEnv(launch, process.env)
       })
     : null
-  return { launch, version }
+  const own = await ownCodexLogDir(launch, codexVersion ?? version)
+  if (own) {
+    launch.args = own.args
+  }
+  return { launch, version, logDir: own?.logDir }
 }
 
 export type CodexAppServerInvocation = {

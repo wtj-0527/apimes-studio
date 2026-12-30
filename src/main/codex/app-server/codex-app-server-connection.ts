@@ -4,6 +4,7 @@ import { spawnManagedProviderProcess } from '../../provider-process/managed-prov
 import { awaitProviderChildSpawn } from '../../provider-process/provider-child'
 import { createClaudeChildTreeReaper } from '../../claude/child-process/claude-agent-sdk-exit-proof'
 import { prepareCodexConnection, type CodexAppServerLaunch } from './codex-app-server-launch'
+import { recordCodexLogDirOwner } from './codex-app-server-log-dir'
 import * as exits from './codex-app-server-exit-error'
 import { afterProviderOutputDrains } from '../../provider-process/provider-exit-output-drain'
 import * as handshake from './codex-app-server-handshake'
@@ -42,7 +43,7 @@ async function connectCodexAppServer(
   initialize: boolean,
   relayAs?: CodexAppServerRelayAs
 ): Promise<CodexAppServerConnection> {
-  const { launch, version } = await prepareCodexConnection(input, initialize)
+  const { launch, version, logDir } = await prepareCodexConnection(input, initialize)
   // Answers to this app's own requests pass a reattach's hold; everything else waits for the chat.
   let requestFloor = Number.POSITIVE_INFINITY
   const relayed = relayAs
@@ -285,6 +286,11 @@ async function connectCodexAppServer(
   try {
     await awaitProviderChildSpawn(child)
     if (child.pid !== undefined) {
+      if (logDir && relayed?.reattached !== true) {
+        void recordCodexLogDirOwner(logDir, child.pid).catch((error: unknown) => {
+          console.warn('[codex-app-server] could not record its log folder', error)
+        })
+      }
       await handlers.onSpawned?.(child.pid)
     } else if (process.platform === 'win32' && !child.ready) {
       // Windows skips the POSIX supervisor. Node reports a raw spawn failure on nextTick.

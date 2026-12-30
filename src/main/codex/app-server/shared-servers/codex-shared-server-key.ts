@@ -19,6 +19,7 @@ import { readCodexHomeFile } from '../../structured/launch/codex-configured-laun
 import type { CodexSharedServerPool } from './codex-shared-server-pool'
 import type { CodexLaunchAccountBinding } from '../codex-app-server-connection-types'
 import type { CodexAppServerLaunch } from '../codex-app-server-connection'
+import { codexLaunchConfigValues } from '../codex-launch-config-values'
 import { parseTomlKeyPath } from '../../configuration/toml/config-toml-key-path'
 
 const THREAD_UNLOAD_DELAY = 'thread_unload_delay_secs'
@@ -167,7 +168,7 @@ export async function codexSharedServerSpec(
   codexVersion: string | null = null,
   launchAccount?: CodexLaunchAccountBinding
 ): Promise<CodexSharedServerSpec> {
-  const configs = configValues(launch.args)
+  const configs = codexLaunchConfigValues(launch.args)
   const version = parseCodexCliVersion(codexVersion)
   const unloadsAtOnce =
     version !== null &&
@@ -235,16 +236,6 @@ function sharedServerFolder(launch: CodexAppServerLaunch): string {
   return codexHome && isAbsolute(codexHome) && !launch.envToDelete?.includes('CODEX_HOME')
     ? codexHome
     : homedir()
-}
-
-function configValues(args: readonly string[]): string[] {
-  return args.flatMap((arg, index) => {
-    if (arg === '-c' || arg === '--config') {
-      return [args[index + 1] ?? '']
-    }
-    const inline = /^(?:--config=|-c=?)(.+)$/.exec(arg)
-    return inline ? [inline[1]!] : []
-  })
 }
 
 const HOOK_STATE_OFF = /"((?:[^"\\]|\\.)*)"=\{enabled=false\}/g
