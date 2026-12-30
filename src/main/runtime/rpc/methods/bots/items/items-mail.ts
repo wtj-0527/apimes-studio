@@ -6,7 +6,7 @@ import { applyApimesAgentBrand } from '../../../../../../shared/branding/apimes-
 import type { Bot } from '../../../../../../shared/bot-types'
 import { botItemEventId, type BotItemActor } from '../../../../../../shared/bots/items/bot-items'
 import { BOT_ITEM_MAIL_ID_PREFIX } from '../../../../../../shared/bots/items/bot-item-note-runs'
-import { nativeChatBotNoteAskedItems } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+import { nativeChatBotNoteAskedItems } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-note-asks'
 import type { AgentJournalMessageItem } from '../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { BOT_ITEM_MAIL_SENDER } from '../../../../../../shared/bots/items/bot-item-mail-sender'
 import { botMailSession, botMailSessionStillCurrent } from '../../../../../bots/chats/bot-mail-chat'

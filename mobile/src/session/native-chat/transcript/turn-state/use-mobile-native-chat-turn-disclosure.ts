@@ -78,6 +78,7 @@ export function useMobileNativeChatTurnDisclosure({
   )
   const { turnDiffs, drawnDiffs } = useMobileNativeChatTurnDiffs(
     rows,
+    ordered,
     enabled,
     showsTurnDiffs,
     turnKeys,

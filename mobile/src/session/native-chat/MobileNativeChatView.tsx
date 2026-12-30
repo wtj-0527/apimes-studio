@@ -391,7 +391,7 @@ export function MobileNativeChatView({
                     {...{ header, hasHeader: hasMore === true, onNearTop: loadEarlierNearTop }}
                     {...{ roots: disclosures.roots, contentContainerStyle: styles.listContent }}
                     {...{ itemJump, pinchGesture, promptCardState }}
-                    onPressRowAwayFromTail={turns.holdActionCard}
+                    onPressMovableRow={turns.holdActionCard}
                   />
                 </MobileNativeChatWaitingOnYouContext>
               </MobileWorkerApprovalReceiptsContext>

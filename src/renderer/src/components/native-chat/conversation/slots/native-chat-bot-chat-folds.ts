@@ -11,11 +11,11 @@ import {
   anchorNativeChatTimedRows,
   type TimedRowMessages
 } from '../../../../../../shared/native-chat/transcript/native-chat-timed-row-anchors'
+import { nativeChatBotChatRowKind } from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
 import {
-  nativeChatBotChatRowKind,
   nativeChatBotNoteAskedItems,
   type NativeChatBotAskedItem
-} from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-chat-rows'
+} from '../../../../../../shared/native-chat/transcript/bot-chat/native-chat-bot-note-asks'
 import { NATIVE_CHAT_ONE_LINE_ROW_PX } from '../../viewport/virtualization/native-chat-row-height-estimate'
 import { nativeChatMessageSlotHeight } from './native-chat-message-slot-height'
 import { timedSlotMessages } from './native-chat-timed-slot-messages'

@@ -36,21 +36,24 @@ export function useMobileNativeChatOrderedRows(
       ordered,
       rows: foldBotTurnNotes(ordered, turnKeys),
       turnKeys,
+      cardKeys: membership?.cardKeys
+        ? nativeChatRowsInDrawOrder(membership.cardKeys, membership.drawOrder)
+        : turnKeys,
       liveTurnKey: membership?.liveTurnKey,
       partialTurnKey: membership?.partialTurnKey,
       unresolvedRowIds: membership?.unresolvedRowIds
     }
   }, [enabled, hold, messages, turnJournal])
-  const { ordered, turnKeys, liveTurnKey } = drawn
+  const { ordered, cardKeys, liveTurnKey } = drawn
   /** Keeps a pressed card of the live turn in place while the reply goes on. */
   const holdActionCard = useCallback(
     (id: string) => {
-      const next = nativeChatActionCardHoldAt(ordered, turnKeys, id)
+      const next = nativeChatActionCardHoldAt(ordered, cardKeys, id)
       if (next && next.turnKey === liveTurnKey) {
         setHold(next)
       }
     },
-    [liveTurnKey, ordered, turnKeys]
+    [cardKeys, liveTurnKey, ordered]
   )
   return { ...drawn, holdActionCard }
 }

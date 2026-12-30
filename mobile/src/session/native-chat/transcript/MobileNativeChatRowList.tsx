@@ -50,7 +50,7 @@ type Props = Pick<
   | 'emptyStateView'
   | 'onScroll'
   | 'onNearTop'
-  | 'onPressRowAwayFromTail'
+  | 'onPressMovableRow'
 > & {
   tail: MobileNativeChatTailFollow
   rowKeys: MobileNativeChatRowKeys
@@ -154,8 +154,7 @@ function MobileNativeChatRows(props: Props): ReactElement {
     [visibility]
   )
   if (Platform.OS === 'web') {
-    const { roots, runs, resolveRow, layoutKey, onNearTop, itemJump, onPressRowAwayFromTail } =
-      props
+    const { roots, runs, resolveRow, layoutKey, onNearTop, itemJump, onPressMovableRow } = props
     return (
       <MobileNativeChatPinchZoom gesture={props.pinchGesture}>
         <MobileNativeChatPageList
@@ -169,13 +168,14 @@ function MobileNativeChatRows(props: Props): ReactElement {
             resolveRow,
             contentContainerStyle,
             layoutKey,
-            onPressRowAwayFromTail
+            onPressMovableRow
           }}
           {...{ header, footer, emptyStateView, onScroll, onNearTop, itemJump }}
         />
       </MobileNativeChatPinchZoom>
     )
   }
+  // The chat always draws in the page above, so this list doesn't hold a pressed card in place.
   return (
     <MobileNativeChatRowVisibilityContext value={visibility}>
       <MobileNativeChatPinchZoom gesture={props.pinchGesture}>

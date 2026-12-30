@@ -46,7 +46,7 @@ export function useNativeChatTurnMembership(
   const items = journalItems && rowsBesideStreamedText(journalItems)
   const [hold, setHold] = useState<NativeChatActionCardHold | null>(null)
   const membership = useMemo(() => {
-    const { turnKeys, liveTurnKey, drawOrder, partialTurnKey, unresolvedRowIds } =
+    const { turnKeys, cardKeys, liveTurnKey, drawOrder, partialTurnKey, unresolvedRowIds } =
       nativeChatTurnMembership(
         structure,
         items ? { items, submissions: journalSubmissions ?? [], latestTurn } : null,
@@ -54,15 +54,15 @@ export function useNativeChatTurnMembership(
         hold
       )
     const orderedMessages = nativeChatRowsInDrawOrder(structure, drawOrder)
-    const orderedKeys = nativeChatRowsInDrawOrder(turnKeys, drawOrder)
+    const orderedCardKeys = nativeChatRowsInDrawOrder(cardKeys ?? turnKeys, drawOrder)
     return {
       drawOrder,
       structureMessages: orderedMessages,
-      turnKeys: orderedKeys,
+      turnKeys: nativeChatRowsInDrawOrder(turnKeys, drawOrder),
       liveTurnKey,
       unresolvedRowIds,
       holdActionCard: (messageId: string) => {
-        const next = nativeChatActionCardHoldAt(orderedMessages, orderedKeys, messageId)
+        const next = nativeChatActionCardHoldAt(orderedMessages, orderedCardKeys, messageId)
         if (next && next.turnKey === liveTurnKey) {
           setHold(next)
         }

@@ -231,6 +231,8 @@ export type NativeChatTurnMembership = {
   /** Running root turn’s anchor, otherwise newest user turn awaiting opening; provider-resumed turns need no user row. */
   liveTurnKey: string | undefined
   drawOrder: readonly number[] | null
+  /** `turnKeys`, with the turn each action card was raised during. */
+  cardKeys?: readonly (string | undefined)[]
   /** Live key whose record is unloaded; its loaded tail must not be totaled as a complete turn. */
   partialTurnKey?: string
   /** Rows whose source cannot identify a turn, including when live work has no anchor yet. */
@@ -312,13 +314,24 @@ export function nativeChatTurnMembership(
     }
     return anchoring.has(message.id) ? message.id : (turnKey ?? message.id)
   })
-  // A turn cut by the loaded history has no anchor yet, but its rows still name it.
+  const loadedTurns = new Set<string>()
+  for (const scope of scopes.values()) {
+    if (scope?.kind === 'turn' && scope.turnItemId) {
+      loadedTurns.add(scope.turnItemId)
+    }
+  }
   const cardKeys = messages.map((message, index) => {
     const scope = turnKeys[index] === undefined ? scopes.get(message.id) : undefined
-    return scope?.kind === 'turn' ? scope.turnItemId : turnKeys[index]
+    const turnItemId = scope && 'turnItemId' in scope ? scope.turnItemId : undefined
+    if (turnItemId === undefined) {
+      return turnKeys[index]
+    }
+    // A turn cut by the loaded history has no anchor yet, but its rows still name it.
+    return anchors.get(turnItemId) ?? (loadedTurns.has(turnItemId) ? turnItemId : undefined)
   })
   return {
     turnKeys,
+    cardKeys,
     unresolvedRowIds,
     liveTurnKey:
       runningKey ??

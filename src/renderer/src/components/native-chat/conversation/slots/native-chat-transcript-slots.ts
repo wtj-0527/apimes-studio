@@ -1,5 +1,6 @@
 // Count only rendered rows: virtualized entries reserve height even when React would render null.
 
+import { nativeChatTurnLastRows } from '#shared/native-chat/transcript/turns/native-chat-action-cards'
 import type {
   NativeChatMessage,
   NativeChatSubagentEntry
@@ -193,13 +194,8 @@ export function buildNativeChatTranscript(
   })
   const bars = nativeChatTurnBarRows(messages, turnKeys)
   const introTurn = nativeChatBotIntroTurn(input, messages)
-  // Turn rows can interleave with other prompts; emit one rollup after their last row.
-  const lastRowByTurn = new Map<string, number>()
-  turnKeys.forEach((turnKey, index) => {
-    if (turnKey !== undefined) {
-      lastRowByTurn.set(turnKey, index)
-    }
-  })
+  // Turn rows can interleave with other prompts; emit one rollup after their last row, above cards that wait on the reader.
+  const lastRowByTurn = nativeChatTurnLastRows(messages, turnKeys)
   const slots: NativeChatTranscriptSlot[] = []
   let nextHead = 0
   /** Heads whose first row comes before `message`; undefined flushes the rest. */

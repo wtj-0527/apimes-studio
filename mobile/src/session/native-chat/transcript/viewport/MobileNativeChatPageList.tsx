@@ -24,9 +24,9 @@ import type { MobileNativeChatRowKeys } from '../projection/mobile-native-chat-r
 import { MobileNativeChatPageScroll } from './MobileNativeChatPageScroll'
 import {
   mobileNativeChatRowBoxProps,
-  mobileNativeChatRowKeyAt,
   type MobileNativeChatScrollNode
 } from './mobile-native-chat-reading-place'
+import { mobileNativeChatPressedRowKey } from './mobile-native-chat-pressed-row'
 import * as chatWindow from './mobile-native-chat-windowing'
 import type { MobileNativeChatListHandle } from './use-mobile-native-chat-tail-follow'
 import type { MobileNativeChatScrollRoots } from './mobile-native-chat-scroll-roots'
@@ -83,8 +83,8 @@ type Props = {
   emptyStateView: ReactElement | null
   onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>) => void
   onNearTop?: () => void
-  /** A tap landed in this row while the reader wasn't following the tail. */
-  onPressRowAwayFromTail?: (messageId: string) => void
+  /** A tap landed in this row where new text would push it along. */
+  onPressMovableRow?: (messageId: string) => void
   /** The turn a send pinned is still running. */
   pinnedTurn?: () => boolean
   onSendPinned?: () => void
@@ -110,7 +110,7 @@ export function MobileNativeChatPageList({
   emptyStateView,
   onScroll,
   onNearTop,
-  onPressRowAwayFromTail,
+  onPressMovableRow,
   pinnedTurn,
   onSendPinned
 }: Props): ReactElement {
@@ -404,9 +404,10 @@ export function MobileNativeChatPageList({
   )
 
   const pressed = (event: MouseEvent<HTMLDivElement>): void => {
-    const at = isFollowing() ? undefined : indexOf.get(mobileNativeChatRowKeyAt(event.target) ?? '')
+    const key = mobileNativeChatPressedRowKey(event.target, isFollowing(), scroller())
+    const at = key === undefined ? undefined : indexOf.get(key)
     if (at !== undefined) {
-      onPressRowAwayFromTail?.(rows[at]!.id)
+      onPressMovableRow?.(rows[at]!.id)
     }
   }
 

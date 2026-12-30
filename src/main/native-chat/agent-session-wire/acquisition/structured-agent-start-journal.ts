@@ -5,6 +5,8 @@ import {
   type AgentJournalPlainStatusItem
 } from '../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentJournalTurnScope } from '../../../../shared/agent-session/journal/agent-session-journal-turn-scope'
+import { structuredAgentSessionStatusBlock } from '../../../../shared/agent-session/view/structured-agent-session-status-block'
+import { isNativeChatTurnCard } from '../../../../shared/native-chat/transcript/turns/native-chat-action-cards'
 import { readHostStructuredAgentSessionWork } from '../observations/structured-agent-session-read-work'
 import { restoreJournalSqlFailure } from '../../agent-session-journal/journal-sql-failure'
 import { estimateStructuredAgentSessionItemBytes } from '../journal-ingress/structured-agent-session-event-sink-estimate'
@@ -40,6 +42,19 @@ function orcaCardMessageId(entry: AgentJournalOrcaCardItem | OrcaStatusLine): st
     case 'bot-item-note':
       return `bot-item-note:${entry.noteId}`
   }
+}
+
+/** A card the reader acts on; the chat draws it after the turn it was raised during. */
+function isActionCard(entry: AgentJournalOrcaCardItem | OrcaStatusLine): boolean {
+  return (
+    'messageId' in entry &&
+    entry.body.kind === 'status' &&
+    isNativeChatTurnCard({
+      id: entry.messageId,
+      role: 'system',
+      blocks: [structuredAgentSessionStatusBlock(entry.body)]
+    })
+  )
 }
 
 function isBotOwnItemNote(entry: AgentJournalOrcaCardItem | OrcaStatusLine): boolean {
@@ -109,9 +124,13 @@ export function structuredAgentStartJournal(
     }
     const body = 'messageId' in entry ? entry.body : entry
     // The bot's own item write joins the turn running it, so its adds in one turn draw as one row.
+    const running =
+      isBotOwnItemNote(entry) || isActionCard(entry)
+        ? await runningTurnScope(sessionId)
+        : AGENT_JOURNAL_THREAD_SCOPE
     const turnScope: AgentJournalTurnScope = isBotOwnItemNote(entry)
-      ? await runningTurnScope(sessionId)
-      : AGENT_JOURNAL_THREAD_SCOPE
+      ? running
+      : { ...running, kind: 'thread' }
     const result = await journal.appendSteps(
       [
         {
