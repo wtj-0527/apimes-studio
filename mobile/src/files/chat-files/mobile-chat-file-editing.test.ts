@@ -38,6 +38,9 @@ function open(draft: MobileChatFileDraft | null = null) {
 
 const signed = getWrittenContentDiskSignature
 const theirs = { status: 'conflict', revision: 4, by: { by: 'host' } } as const
+const fails = (message: string) => async (): Promise<ChatFileSaveResult> => {
+  throw new Error(message)
+}
 
 it('sends words typed during a merged save from the text it sent, not over the merge', async () => {
   const { phone, editing } = open()
@@ -167,4 +170,187 @@ it('puts the old text back when it was typed again while a newer one was on its 
   expect(phone.asked.map(({ content }) => content)).toEqual(['two\n', 'two\n', 'one\n'])
   expect(phone.asked[2]!.base).toBe(signed('two\n'))
   expect(editing.read()).toMatchObject({ text: 'one\n', unsaved: false })
+})
+
+// Every answer to “B”, typed back to “A” before it came: what stays held, and what the chat is asked next.
+it.each<{
+  answer: string
+  reply: () => Promise<ChatFileSaveResult>
+  held: boolean
+  status: string | undefined
+  next: string[]
+}>([
+  {
+    answer: 'saved',
+    reply: async () => ({ status: 'saved', revision: 1 }),
+    held: true,
+    status: 'saved',
+    next: ['A']
+  },
+  {
+    answer: 'saved, merged with someone else’s',
+    reply: async () => ({
+      status: 'saved',
+      revision: 2,
+      merged: { content: 'B and C', by: { by: 'host' } }
+    }),
+    held: true,
+    status: 'saved',
+    next: ['A']
+  },
+  { answer: 'a conflict', reply: async () => theirs, held: true, status: 'conflict', next: [] },
+  {
+    answer: 'the file was deleted',
+    reply: async () => ({ status: 'missing' }),
+    held: true,
+    status: 'deleted',
+    next: []
+  },
+  // The chat still holds “A”: nothing is left to save.
+  {
+    answer: 'not a text in UTF-8',
+    reply: async () => ({ status: 'not-utf8' }),
+    held: false,
+    status: undefined,
+    next: []
+  },
+  {
+    answer: 'too large',
+    reply: fails('file_too_large'),
+    held: false,
+    status: undefined,
+    next: []
+  },
+  {
+    answer: 'no permission for this person',
+    reply: fails('forbidden'),
+    held: false,
+    status: undefined,
+    next: []
+  },
+  {
+    answer: 'an older computer',
+    reply: fails('Unknown method: agentSessionAttachment.saveVersion'),
+    held: false,
+    status: undefined,
+    next: []
+  },
+  {
+    answer: 'no original kept',
+    reply: fails('This chat has no safe copy of the file as it was sent, so it can’t be changed'),
+    held: false,
+    status: undefined,
+    next: []
+  },
+  // It may have landed before the disk failed or the line went: “B” is asked about first.
+  {
+    answer: 'the disk is full',
+    reply: fails('ENOSPC: no space left on device'),
+    held: true,
+    status: 'failed',
+    next: ['B', 'A']
+  },
+  {
+    answer: 'no permission on the disk',
+    reply: fails('EACCES: permission denied'),
+    held: true,
+    status: 'failed',
+    next: ['B', 'A']
+  },
+  {
+    answer: 'nothing, the line went',
+    reply: fails('connection lost'),
+    held: true,
+    status: 'offline',
+    next: ['B', 'A']
+  }
+])('holds an edit typed back meanwhile as the answer needs: $answer', async (row) => {
+  const asked: string[] = []
+  let draft: MobileChatFileDraft | null = null
+  let settle = (): void => {}
+  const editing = createMobileChatFileEditing({
+    hostText: 'A',
+    draft: null,
+    connected: () => true,
+    keepDraft: (kept) => {
+      draft = kept
+    },
+    onSaved: () => {},
+    save: ({ content }) => {
+      asked.push(content)
+      return asked.length === 1
+        ? new Promise((resolve, reject) => {
+            settle = () => void row.reply().then(resolve, reject)
+          })
+        : Promise.resolve({ status: 'saved', revision: 9 })
+    }
+  })
+  editing.edit('B')
+  const sending = editing.flush()
+  await vi.advanceTimersByTimeAsync(0)
+  editing.edit('A')
+  const seen: { unsaved: boolean; status: string | undefined }[] = []
+  const stop = editing.subscribe(() => {
+    const { unsaved, status } = editing.read()
+    if (status?.state !== 'saving') {
+      seen.push({ unsaved, status: status?.state })
+    }
+  })
+  settle()
+  await vi.advanceTimersByTimeAsync(0)
+  stop()
+  expect(seen[0]).toEqual({ unsaved: row.held, status: row.status })
+  await sending
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(asked.slice(1)).toEqual(row.next)
+  const waits = row.held && row.next.length === 0
+  expect(editing.read()).toMatchObject({ text: 'A', unsaved: waits })
+  expect(draft === null).toBe(!waits)
+})
+
+it('asks again after a restart who won, and never brings back what was undone', async () => {
+  const { phone, editing } = open()
+  phone.answer = async () => theirs
+  editing.edit('mine\n')
+  await editing.flush()
+  editing.edit('one\n')
+  expect(phone.draft).toMatchObject({ content: 'one\n', unresolved: true })
+  const later = open({ content: 'mine\n', baseHash: signed('older\n'), unresolved: true })
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(later.phone.asked).toEqual([])
+  expect(later.editing.read()).toMatchObject({ unsaved: true, status: { state: 'conflict' } })
+
+  // “two” was sent and undone, and someone else has written since.
+  const undone = open({
+    content: 'before\n',
+    baseHash: signed('before\n'),
+    sentHash: signed('two\n')
+  })
+  await undone.editing.flush()
+  expect(undone.phone.asked).toEqual([{ content: 'before\n', base: signed('two\n') }])
+})
+
+it('writes over someone else’s text only at the person’s word, once', async () => {
+  const { phone, editing } = open()
+  phone.answer = async () => theirs
+  editing.edit('mine\n')
+  await editing.flush()
+  phone.online = false
+  await editing.saveMine()
+  expect(editing.read()).toMatchObject({ unsaved: true, status: { state: 'conflict' } })
+  phone.online = true
+  phone.answer = async () => {
+    phone.online = false
+    throw new Error('connection lost')
+  }
+  await editing.saveMine()
+  expect(editing.read().status).toEqual({ state: 'offline' })
+  phone.online = true
+  phone.answer = async () => theirs
+  await editing.flush()
+  expect(phone.asked.slice(1)).toEqual([
+    { content: 'mine\n', overwrite: true },
+    { content: 'mine\n' }
+  ])
+  expect(editing.read()).toMatchObject({ unsaved: true, status: { state: 'conflict' } })
 })

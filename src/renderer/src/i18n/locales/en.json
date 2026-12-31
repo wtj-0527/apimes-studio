@@ -25814,6 +25814,7 @@
         "videoUnreadable": "Couldn’t read this video. It may have been moved or deleted.",
         "pluginsUnread": "Couldn’t load your plugins, so this file can’t be opened here yet.",
         "pluginNeedsIsolation": "{{plugin}} can open this file, but only in an isolated frame, and isolated plugin frames are turned off.",
+        "unchecked": "Couldn’t check whether edits can go into this chat, so a copy was opened.",
         "noOriginal": "This chat has no safe copy of the original, so edits are saved as a copy.",
         "versions": "Version history",
         "external": "The copy sent to {{app}} won’t change.",
@@ -27199,6 +27200,7 @@
         "saved": "Saved to chat",
         "notKept": "Your version couldn’t be kept, so nothing changed. Try again.",
         "savesCopy": "Your changes aren’t saved yet. Save them as a copy.",
+        "unchecked": "Couldn’t check whether this file can be edited when it opened. Reopen it to edit here.",
         "updateHost": "Update APIMes Studio on “{{computer}}” to edit here."
       }
     },

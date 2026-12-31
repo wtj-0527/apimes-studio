@@ -16,13 +16,16 @@ export type DocumentEditDraft = {
   savedAt: number
   /** An earlier text of these edits whose save was never answered, so the host may hold it. */
   sentHash?: string | undefined
+  /** The host refused these edits, over someone else's or for a deleted file, and nobody has chosen yet. */
+  unresolved?: true | undefined
 }
 
 export const documentEditDraftSchema = z.object({
   content: z.string(),
   baseHash: z.string(),
   savedAt: z.number(),
-  sentHash: z.string().optional()
+  sentHash: z.string().optional(),
+  unresolved: z.literal(true).optional()
 })
 
 const entrySchema = z.object({

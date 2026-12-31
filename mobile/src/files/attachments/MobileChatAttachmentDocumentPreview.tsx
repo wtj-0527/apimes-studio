@@ -2,7 +2,10 @@ import { fileEditDraftKey } from '../../drafts/document-edit-draft-rows'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { useKeyboardOcclusion } from '../../platform/keyboard/keyboard-occlusion'
 import { MobileChatFileNotice } from '../chat-files/MobileChatFileNotice'
-import { mobileChatFileSaveLabel } from '../chat-files/mobile-chat-file-save-label'
+import {
+  mobileChatFileRefusalWords,
+  mobileChatFileSaveLabel
+} from '../chat-files/mobile-chat-file-save-label'
 import { useMobileChatFileEditor } from '../chat-files/use-mobile-chat-file-editor'
 import { useMarkdownTaskToggle } from '../markdown/use-markdown-task-toggle'
 import { useConflictComputerName } from '../preview/MobileFilePreviewConflictBar'
@@ -124,6 +127,8 @@ export function MobileChatAttachmentDocumentPreview({
   const retry = useCallback(() => setAttempt((count) => count + 1), [])
   const {
     refusal,
+    editable,
+    askAgain,
     editing,
     shown: edited,
     leave
@@ -144,7 +149,7 @@ export function MobileChatAttachmentDocumentPreview({
   const keyboardHeight = useKeyboardOcclusion()
   const words = useMemo(() => ({ t, locale: intlLocaleFor(locale) }), [locale, t])
   const content = edited?.text ?? (state.status === 'ready' ? state.content : '')
-  const taskToggle = useMarkdownTaskToggle(kind === 'markdown' ? editing : null, content)
+  const taskToggle = useMarkdownTaskToggle(kind === 'markdown' ? editable : null, content)
   const readLatest = useCallback(async (): Promise<string> => {
     const latest = await readMobileChatAttachmentDocument(read, path)
     if (latest.truncated) {
@@ -192,21 +197,13 @@ export function MobileChatAttachmentDocumentPreview({
     showToast
   })
   const write = (): void => {
-    if (!editing) {
-      showToast(
-        refusal === 'original'
-          ? t(
-              'files.chatFile.noOriginal',
-              'This chat has no safe copy of the original, so edits can’t go into it. Download a copy to edit.'
-            )
-          : t('files.chatFile.updateHost', 'Update APIMes Studio on “{{computer}}” to edit here.', {
-              computer: computer ?? t('files.chatFile.thatComputer', 'the chat’s computer')
-            })
-      )
+    if (!writing && !editable) {
+      askAgain()
+      showToast(mobileChatFileRefusalWords(t, refusal, computer))
       return
     }
     if (writing) {
-      void editing.flush()
+      void editing?.flush()
     }
     setWriting(!writing)
   }

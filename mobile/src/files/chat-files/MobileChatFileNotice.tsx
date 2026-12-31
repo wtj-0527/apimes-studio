@@ -15,6 +15,7 @@ import {
 } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import type { MobileChatFileEditing, MobileChatFileSaveStatus } from './mobile-chat-file-editing'
+import { mobileChatFileNoOriginalWords } from './mobile-chat-file-save-label'
 import { MobileChatFileCompareSheet } from './MobileChatFileCompareSheet'
 
 /** Why the edits aren't in the chat yet, and what the person can do. */
@@ -134,11 +135,13 @@ function noticeWords(status: MobileChatFileSaveStatus, words: ChatFileWords): st
           )
     }
     case 'failed':
-      return status.reason === 'disk'
-        ? t('files.chatFile.failedDisk', 'Couldn’t save: the disk is full.')
-        : status.reason === 'access'
-          ? t('files.chatFile.failedAccess', 'Couldn’t save: no permission to write.')
-          : t('files.chatFile.failed', 'Couldn’t save.')
+      return status.reason === 'original'
+        ? mobileChatFileNoOriginalWords(t)
+        : status.reason === 'disk'
+          ? t('files.chatFile.failedDisk', 'Couldn’t save: the disk is full.')
+          : status.reason === 'access'
+            ? t('files.chatFile.failedAccess', 'Couldn’t save: no permission to write.')
+            : t('files.chatFile.failed', 'Couldn’t save.')
   }
 }
 

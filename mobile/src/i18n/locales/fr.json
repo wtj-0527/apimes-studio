@@ -3471,6 +3471,7 @@
       "compareTitle": "Comparer les versions",
       "compareLegend": "− dernière du chat · + la vôtre",
       "saving": "Enregistrement…",
+      "unchecked": "Impossible de vérifier si ce fichier est modifiable. Réessayez dans un instant.",
       "noOriginal": "Cette discussion n’a pas de copie sûre de l’original, il n’est donc pas modifiable ici. Téléchargez une copie pour la modifier.",
       "notSaved": "Non enregistré",
       "merged": "Fusionné avec les modifications de {{name}}",

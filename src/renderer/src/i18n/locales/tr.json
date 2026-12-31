@@ -25577,6 +25577,7 @@
         "pluginsUnread": "Eklentileriniz yüklenemedi, bu yüzden bu dosya henüz burada açılamıyor.",
         "pluginNeedsIsolation": "{{plugin}} bu dosyayı açabilir ama yalnızca yalıtılmış bir çerçevede; yalıtılmış eklenti çerçeveleri ise kapalı.",
         "more": "Diğer",
+        "unchecked": "Değişikliklerin bu sohbete kaydedilip kaydedilemeyeceği denetlenemedi, bu yüzden bir kopya açıldı.",
         "noOriginal": "Bu sohbette özgün dosyanın güvenli bir kopyası yok, bu yüzden değişiklikler kopya olarak kaydedilir.",
         "versions": "Sürüm geçmişi",
         "clickToPlay": "Oynatmak için tıklayın",
@@ -26890,6 +26891,7 @@
         "saved": "Sohbete kaydedildi",
         "notKept": "Sürümünüz saklanamadığı için hiçbir şey değişmedi. Yeniden deneyin.",
         "savesCopy": "Değişiklikleriniz henüz kaydedilmedi. Kopya olarak kaydedin.",
+        "unchecked": "Dosya açılırken düzenlenip düzenlenemeyeceği denetlenemedi. Burada düzenlemek için yeniden açın.",
         "updateHost": "Burada düzenlemek için “{{computer}}” üzerindeki APIMes Studio’yu güncelleyin."
       }
     },

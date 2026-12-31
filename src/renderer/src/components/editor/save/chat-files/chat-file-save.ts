@@ -9,7 +9,8 @@ import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline
 import { hasPendingEditorBufferChange } from '@/store/slices/editor/buffers/editor-pending-flush'
 import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import type { ChatFileBase } from '#shared/chat-files/chat-file-edit'
+import { isChatFileNoOriginalError, type ChatFileBase } from '#shared/chat-files/chat-file-edit'
+import { errorMessage } from '#shared/errors/error-message'
 import type { FileWriteResult } from '#shared/file-write/file-write-disk-precondition'
 import type { EditorSaveTrigger } from '../queue/editor-save-disk-precondition'
 import {
@@ -65,6 +66,10 @@ export async function writeToChatFile(
     }
   } catch (error) {
     noteChatFileSaveError(file, error)
+    if (isChatFileNoOriginalError(errorMessage(error))) {
+      // The tab then says so, and offers to save a copy.
+      void savesIntoChatNow(file).catch(() => {})
+    }
     throw error
   }
 }

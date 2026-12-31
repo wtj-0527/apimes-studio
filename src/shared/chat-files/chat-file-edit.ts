@@ -6,6 +6,11 @@ import type { AgentJournalTypedByWithOwner } from '../agent-session/journal/agen
 
 export const CHAT_FILE_EDIT_FRAME_KIND = 'chat-file-edit.v1'
 
+/** How a host starts its refusal to write over a file whose original it doesn't hold. */
+export const CHAT_FILE_NO_ORIGINAL_ERROR = 'This chat has no safe copy of the file as it was sent'
+export const isChatFileNoOriginalError = (message: string): boolean =>
+  message.includes(CHAT_FILE_NO_ORIGINAL_ERROR)
+
 /** Who wrote a version: a person as their messages are stamped, `sent` for the file as it arrived,
  *  `outside` for a program that changed it without asking. */
 export type ChatFileWriter = AgentJournalTypedByWithOwner | { by: 'sent' } | { by: 'outside' }

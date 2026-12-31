@@ -12,6 +12,7 @@ import {
   attachmentBase64Ranges,
   AttachmentOverSizeLimitError
 } from '#shared/agent-session/agent-session-attachment-paged-read'
+import { errorMessage } from '#shared/errors/error-message'
 import { attachmentTextBytes } from '#shared/attachment-text/attachment-text-source'
 import {
   type CHAT_FILE_COVER_CAPABILITY,
@@ -20,6 +21,7 @@ import {
 import {
   ChatFileSaveResultSchema,
   ChatFileVersionsSchema,
+  isChatFileNoOriginalError,
   type ChatFileBase,
   type ChatFileSaveResult,
   type ChatFileVersion
@@ -55,7 +57,7 @@ export async function hostOffersChatFiles(
     : runtimeEnvironmentSupportsCapability(environmentId, capability, 15_000)
 }
 
-/** Files whose chat holds them as they were sent, which stays so. */
+/** Files whose chat was seen to hold them as they were sent; the host checks it again at every save. */
 const keptOriginals = new Set<string>()
 
 /** Why edits of a chat's file can't go into the chat: its host is older, or it holds no original of it. */
@@ -68,7 +70,7 @@ export async function chatFileRefusalOf(
   if (!(await hostOffersChatFiles(target))) {
     return 'host'
   }
-  const key = JSON.stringify([chatFileEnvironmentId(target), path])
+  const key = originalKey(target, path)
   if (!keptOriginals.has(key)) {
     if ((await listChatFileVersions(target, path)).length === 0) {
       return 'original'
@@ -76,6 +78,24 @@ export async function chatFileRefusalOf(
     keptOriginals.add(key)
   }
   return null
+}
+
+const originalKey = (target: RuntimeClientTarget, path: string): string =>
+  JSON.stringify([chatFileEnvironmentId(target), path])
+
+async function whileOriginalKept<T>(
+  target: RuntimeClientTarget,
+  path: string,
+  write: () => Promise<T>
+): Promise<T> {
+  try {
+    return await write()
+  } catch (error) {
+    if (isChatFileNoOriginalError(errorMessage(error))) {
+      keptOriginals.delete(originalKey(target, path))
+    }
+    throw error
+  }
 }
 
 export type ChatFileSaveRequest = {
@@ -118,18 +138,20 @@ export async function saveChatFile(
   }
   beforeSend?.()
   return ChatFileSaveResultSchema.parse(
-    await callRuntimeRpc(
-      target,
-      'agentSessionAttachment.saveVersion',
-      {
-        path,
-        ...sent,
-        ...(base ? { base } : {}),
-        ...(overwrite ? { overwrite: true } : {}),
-        ...(aside ? { aside: true } : {}),
-        ...(convert ? { convert: true } : {})
-      },
-      options
+    await whileOriginalKept(target, path, () =>
+      callRuntimeRpc(
+        target,
+        'agentSessionAttachment.saveVersion',
+        {
+          path,
+          ...sent,
+          ...(base ? { base } : {}),
+          ...(overwrite ? { overwrite: true } : {}),
+          ...(aside ? { aside: true } : {}),
+          ...(convert ? { convert: true } : {})
+        },
+        options
+      )
     )
   )
 }
@@ -177,11 +199,13 @@ export async function restoreChatFileVersion(
   base?: ChatFileBase
 ): Promise<ChatFileSaveResult> {
   return ChatFileSaveResultSchema.parse(
-    await callRuntimeRpc(
-      target,
-      'agentSessionAttachment.restoreVersion',
-      { path, revision, ...(base ? { base } : {}) },
-      callOptions(target)
+    await whileOriginalKept(target, path, () =>
+      callRuntimeRpc(
+        target,
+        'agentSessionAttachment.restoreVersion',
+        { path, revision, ...(base ? { base } : {}) },
+        callOptions(target)
+      )
     )
   )
 }

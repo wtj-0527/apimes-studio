@@ -18,7 +18,7 @@ import {
   readChatFileVersion,
   restoreChatFileVersion
 } from '@/runtime/files/chat-files/chat-file-client'
-import type { ChatFileVersion } from '#shared/chat-files/chat-file-edit'
+import { isChatFileNoOriginalError, type ChatFileVersion } from '#shared/chat-files/chat-file-edit'
 import { chatFileVersionWords } from '#shared/chat-files/chat-file-words'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { formatAttachmentPreviewError } from '../../text/native-chat-text-attachment-error'
@@ -63,7 +63,14 @@ export function ChatFileVersionsDialog({
   const run = (work: () => Promise<void>): void => {
     setBusy(true)
     void work()
-      .catch((error: unknown) => toast.error(reasonOf(error)))
+      .catch(async (error: unknown) => {
+        if (isChatFileNoOriginalError(errorMessage(error))) {
+          // The empty list then says why.
+          await load()
+        } else {
+          toast.error(reasonOf(error))
+        }
+      })
       .finally(() => setBusy(false))
   }
   const view = (version: ChatFileVersion): void =>

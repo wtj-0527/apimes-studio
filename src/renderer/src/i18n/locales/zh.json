@@ -24505,6 +24505,7 @@
         "pluginsUnread": "插件列表读取失败，暂时无法在这里打开此文件。",
         "pluginNeedsIsolation": "“{{plugin}}”可以打开此文件，但它需要隔离框架，而插件隔离框架已关闭。",
         "more": "更多",
+        "unchecked": "暂时无法确认能不能直接改聊天里的文件，所以打开了副本。",
         "noOriginal": "这个聊天没有存好原件，改动会另存为副本。",
         "versions": "历史版本",
         "clickToPlay": "点击播放",
@@ -26006,6 +26007,7 @@
         "saved": "已保存到聊天",
         "notKept": "没能留住你的版本，所以什么都没改。请重试。",
         "savesCopy": "改动还没保存，请另存为副本。",
+        "unchecked": "打开时没能确认这个文件能不能改。重新打开后再编辑。",
         "updateHost": "更新“{{computer}}”上的 APIMes Studio 后，才能在这里编辑。"
       }
     },

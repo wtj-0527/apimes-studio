@@ -3,6 +3,33 @@ import {
   type ChatFileWords
 } from '../../../../src/shared/chat-files/chat-file-words'
 import type { MobileChatFileSaveStatus } from './mobile-chat-file-editing'
+import type { MobileChatFileRefusal } from './mobile-chat-file-saves'
+
+/** Said wherever a chat's file can't be changed because the chat never kept, or lost, what was sent. */
+export const mobileChatFileNoOriginalWords = (t: ChatFileWords['t']): string =>
+  t(
+    'files.chatFile.noOriginal',
+    'This chat has no safe copy of the original, so edits can’t go into it. Download a copy to edit.'
+  )
+
+/** Why the page's edit button can't edit, and what would help. */
+export function mobileChatFileRefusalWords(
+  t: ChatFileWords['t'],
+  refusal: MobileChatFileRefusal | null,
+  computer: string | null | undefined
+): string {
+  if (refusal === 'original') {
+    return mobileChatFileNoOriginalWords(t)
+  }
+  return refusal === 'unchecked'
+    ? t(
+        'files.chatFile.unchecked',
+        'Couldn’t check whether this file can be edited. Try again in a moment.'
+      )
+    : t('files.chatFile.updateHost', 'Update APIMes Studio on “{{computer}}” to edit here.', {
+        computer: computer ?? t('files.chatFile.thatComputer', 'the chat’s computer')
+      })
+}
 
 /** The save's one or two words for the bar over the file; null when there is nothing to say. */
 export function mobileChatFileSaveLabel(

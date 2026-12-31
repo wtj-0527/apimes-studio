@@ -1,7 +1,6 @@
 import { isAgentInlineImagePath } from '../../../shared/native-chat/input/composer/agent-inline-image-types'
 import { createHash } from 'node:crypto'
 import { stat, realpath } from 'node:fs/promises'
-import { openAuthorizedDocPreviewTarget } from '../../../shared/document-preview/doc-preview-file-access'
 import { validateFileRangeRequest } from '../../../shared/file-content/file-range-read'
 import { remoteRpcResultExceedsContentBudget } from '../../../shared/remote-runtime/rpc/remote-rpc-content-budget'
 import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '../../../shared/agent-session/agent-session-attachments'
@@ -9,8 +8,7 @@ import type {
   AttachmentTextChunk,
   AttachmentTextRequest
 } from '../../../shared/attachment-text/attachment-text-source'
-import { realAttachmentFile } from './agent-session-attachment-real-file'
-import { parseAgentSessionAttachmentStorePath } from './agent-session-attachment-references'
+import { openAttachmentFile } from './agent-session-attachment-real-file'
 
 export async function readAttachmentTextChunk(
   root: string,
@@ -23,23 +21,8 @@ export async function readAttachmentTextChunk(
       ? fileLimitBytes
       : AGENT_SESSION_ATTACHMENT_MAX_BYTES
   validateFileRangeRequest(request.offset, request.length)
-  if (
-    request.path.split(/[\\/]/).includes('..') ||
-    !parseAgentSessionAttachmentStorePath(root, request.path)
-  ) {
-    throw new Error('Not a committed chat attachment')
-  }
-  const { handle, canonicalTarget } = await openAuthorizedDocPreviewTarget({
-    boundaryPath: root,
-    entryPath: request.path,
-    targetPath: request.path,
-    implicitRootPath: null,
-    authorizedRootPaths: []
-  })
+  const { handle, canonicalTarget } = await openAttachmentFile(root, request.path)
   try {
-    if ((await realAttachmentFile(root, request.path)) === null) {
-      throw new Error('Not a committed chat attachment')
-    }
     const snapshot = async () => {
       const [opened, current, canonical] = await Promise.all([
         handle.stat({ bigint: true }),

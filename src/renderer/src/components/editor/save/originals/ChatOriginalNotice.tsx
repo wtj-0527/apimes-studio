@@ -13,7 +13,11 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { chatFileNoOriginalWords } from '@/components/native-chat/media/files/versions/chat-file-no-original'
 import { ChatFileNotice } from '../chat-files/ChatFileNotice'
 import { useSavesIntoChat } from '../chat-files/ChatFileSaveLabel'
-import { chatFileRefusal, subscribeChatStoreFiles } from '@/lib/files/access/chat-store-file'
+import {
+  chatFileRefusal,
+  savesIntoChat,
+  subscribeChatStoreFiles
+} from '@/lib/files/access/chat-store-file'
 import {
   askWhetherChatOriginal,
   hasUnsavedChatOriginalEdits,
@@ -40,19 +44,21 @@ export function ChatOriginalNotice({
     }
   }, [worktreeId, filePath, runtimeEnvironmentId, mode, readOnly])
   const intoChat = useSavesIntoChat(file)
-  const noOriginal = useSyncExternalStore(
-    subscribeChatStoreFiles,
-    () => chatFileRefusal(file) === 'original'
-  )
+  const remote = isRemoteChatOriginal(file)
+  const refusal = useSyncExternalStore(subscribeChatStoreFiles, () => {
+    const saves = remote && savesIntoChat(file)
+    // Its tab opened to be read while its computer couldn't say.
+    return saves ? 'unchecked' : chatFileRefusal(file)
+  })
   if (intoChat) {
     return <ChatFileNotice file={file} reloadContent={reloadContent} />
   }
   if (unsaved) {
-    return <UnsavedNotice noOriginal={noOriginal} onSaveCopy={onSaveCopy} />
+    return <UnsavedNotice noOriginal={refusal === 'original'} onSaveCopy={onSaveCopy} />
   }
   const environmentId = file.runtimeEnvironmentId?.trim()
-  return environmentId && isRemoteChatOriginal(file) ? (
-    <RemoteNotice path={file.filePath} environmentId={environmentId} noOriginal={noOriginal} />
+  return environmentId && remote && refusal ? (
+    <RemoteNotice path={file.filePath} environmentId={environmentId} refusal={refusal} />
   ) : null
 }
 
@@ -98,11 +104,11 @@ function UnsavedNotice({
 function RemoteNotice({
   path,
   environmentId,
-  noOriginal
+  refusal
 }: {
   path: string
   environmentId: string
-  noOriginal: boolean
+  refusal: NonNullable<ReturnType<typeof chatFileRefusal>>
 }): React.JSX.Element {
   const t = useTranslate()
   const [target] = useState<RuntimeClientTarget>({ kind: 'environment', environmentId })
@@ -117,17 +123,22 @@ function RemoteNotice({
       message={
         download.status === 'failed'
           ? download.reason
-          : noOriginal
+          : refusal === 'original'
             ? chatFileNoOriginalWords(t)
-            : t(
-                'components.editor.chatOriginal.updateHost',
-                'Update APIMes Studio on “{{computer}}” to edit here.',
-                {
-                  computer:
-                    computer ??
-                    t('components.native-chat.typedBy.anotherComputer', 'another computer')
-                }
-              )
+            : refusal === 'unchecked'
+              ? t(
+                  'components.editor.chatOriginal.unchecked',
+                  'Couldn’t check whether this file can be edited when it opened. Reopen it to edit here.'
+                )
+              : t(
+                  'components.editor.chatOriginal.updateHost',
+                  'Update APIMes Studio on “{{computer}}” to edit here.',
+                  {
+                    computer:
+                      computer ??
+                      t('components.native-chat.typedBy.anotherComputer', 'another computer')
+                  }
+                )
       }
       actions={
         <Button

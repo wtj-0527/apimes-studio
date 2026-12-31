@@ -1,22 +1,26 @@
 // The texts a chat's file has held, as its manifest lists them.
-import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
+import { constants } from 'node:fs'
+import { copyFile, mkdir, open, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type {
   ChatFileBase,
   ChatFileVersion,
   ChatFileWriter
 } from '#shared/chat-files/chat-file-edit'
+import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
 import { diskSignatureOfUtf16Text } from '../../../filesystem/local-file-io/utf16-disk-signature'
 import { diskSignatureOfUtf8 } from '../../../filesystem/local-file-io/utf8-disk-signature'
+import { AGENT_SESSION_ATTACHMENT_PART_FILE } from '../agent-session-attachment-references'
 import {
   type ChatFileManifest,
+  commitChatFileManifest,
+  type DiskMark,
   type KeptVersion,
+  sha256,
   versionFileName,
   writeDurably
 } from './chat-file-manifest'
-
-export const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex')
 
 export function headOf(manifest: ChatFileManifest): KeptVersion {
   return versionOf(manifest, manifest.head)
@@ -95,4 +99,46 @@ export async function baseVersionOf(
     }
   }
   return undefined
+}
+
+/** Starts a file's versions with the text it was sent with. */
+export async function keepFirstText(
+  target: { path: string; name: string; folder: string },
+  { bytes: disk, mark }: { bytes: Buffer; mark: DiskMark }
+): Promise<void> {
+  const original: KeptVersion = {
+    revision: 0,
+    sha256: sha256(disk),
+    size: disk.length,
+    at: Math.round(mark.mtimeMs),
+    by: { by: 'sent' }
+  }
+  await mkdir(target.folder, { recursive: true })
+  const file = join(target.folder, versionFileName(original))
+  // A clone costs no space where the disk can share it.
+  const part = join(target.folder, `${AGENT_SESSION_ATTACHMENT_PART_FILE}-${randomUUID()}`)
+  try {
+    await copyFile(target.path, part, constants.COPYFILE_FICLONE)
+    const kept = await open(part, 'r+')
+    try {
+      await kept.sync()
+      if (sha256(await kept.readFile()) !== original.sha256) {
+        throw new Error('Attachment changed. Close it and try again.')
+      }
+    } finally {
+      await kept.close()
+    }
+    await renameFileWithWindowsRetryAsync(part, file)
+    await commitChatFileManifest(target.folder, {
+      v: 1,
+      name: target.name,
+      head: 0,
+      versions: [original],
+      told: {},
+      disk: mark
+    })
+  } catch (error) {
+    await rm(target.folder, { recursive: true, force: true }).catch(() => {})
+    throw error
+  }
 }

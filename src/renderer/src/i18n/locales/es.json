@@ -24836,6 +24836,7 @@
         "pluginsUnread": "No se pudieron cargar tus plugins, así que este archivo aún no se puede abrir aquí.",
         "pluginNeedsIsolation": "{{plugin}} puede abrir este archivo, pero solo en un marco aislado, y los marcos aislados de plugins están desactivados.",
         "more": "Más",
+        "unchecked": "No se pudo comprobar si los cambios se pueden guardar en este chat, así que se abrió una copia.",
         "noOriginal": "Este chat no tiene una copia segura del original, así que los cambios se guardan como copia.",
         "versions": "Historial de versiones",
         "clickToPlay": "Haz clic para reproducir",
@@ -26354,6 +26355,7 @@
         "saved": "Guardado en el chat",
         "notKept": "No se pudo conservar tu versión, así que no se cambió nada. Inténtalo de nuevo.",
         "savesCopy": "Tus cambios aún no se han guardado. Guárdalos como copia.",
+        "unchecked": "Al abrir este archivo no se pudo comprobar si se puede editar. Vuelve a abrirlo para editarlo aquí.",
         "updateHost": "Actualiza APIMes Studio en «{{computer}}» para editar aquí."
       }
     },

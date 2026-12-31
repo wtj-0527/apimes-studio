@@ -41,11 +41,14 @@ export async function takeLatestFromChat(
   if (edits) {
     const { content } = edits
     try {
-      await saveChatFile(chatFileTarget(file), {
+      const kept = await saveChatFile(chatFileTarget(file), {
         path: file.filePath,
         content: typeof content === 'string' ? new TextEncoder().encode(content) : content,
         aside: true
       })
+      if (kept.status !== 'saved') {
+        throw new Error(kept.status)
+      }
     } catch {
       toast.error(
         translate(

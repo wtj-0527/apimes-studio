@@ -25700,6 +25700,7 @@
         "pluginsUnread": "Deine Plugins konnten nicht geladen werden, daher lässt sich diese Datei hier noch nicht öffnen.",
         "pluginNeedsIsolation": "{{plugin}} kann diese Datei öffnen, aber nur in einem isolierten Frame, und isolierte Plugin-Frames sind deaktiviert.",
         "more": "Mehr",
+        "unchecked": "Es konnte nicht geprüft werden, ob Änderungen in diesen Chat übernommen werden können, daher wurde eine Kopie geöffnet.",
         "noOriginal": "Dieser Chat hat keine sichere Kopie des Originals, daher werden Änderungen als Kopie gespeichert.",
         "versions": "Versionsverlauf",
         "clickToPlay": "Zum Abspielen klicken",
@@ -27056,6 +27057,7 @@
         "saved": "Im Chat gespeichert",
         "notKept": "Deine Version konnte nicht aufbewahrt werden, daher wurde nichts geändert. Versuche es noch einmal.",
         "savesCopy": "Deine Änderungen sind noch nicht gespeichert. Speichere sie als Kopie.",
+        "unchecked": "Beim Öffnen konnte nicht geprüft werden, ob diese Datei bearbeitet werden kann. Öffne sie erneut, um sie hier zu bearbeiten.",
         "updateHost": "Aktualisiere APIMes Studio auf „{{computer}}“, um hier zu bearbeiten."
       }
     },

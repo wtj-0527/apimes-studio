@@ -6,7 +6,11 @@ import {
 } from '../../drafts/document-edit-draft-rows'
 import { onPageAppInactive } from '../../mobile-web-shell/bridge/page-lifecycle/bridge-app-inactive'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import { listMobileChatFileVersions, saveMobileChatFile } from './mobile-chat-file-client'
+import {
+  hostOffersChatFiles,
+  listMobileChatFileVersions,
+  saveMobileChatFile
+} from './mobile-chat-file-client'
 import {
   createMobileChatFileEditing,
   type MobileChatFileDraft,
@@ -25,6 +29,26 @@ type OpenFile = {
 const files = new Map<string, OpenFile>()
 /** Whether each mounted chat mentions a file. */
 const chats = new Map<string, (path: string) => boolean>()
+
+/** Why a file isn't edited in place: its computer can't, it holds no original, or nobody could tell yet. */
+export type MobileChatFileRefusal = 'host' | 'original' | 'unchecked'
+
+/** Whether edits can go into the chat; only its computer's own word counts as a yes. */
+export async function askMobileChatFile(
+  client: RpcClient,
+  path: string
+): Promise<MobileChatFileRefusal | 'yes'> {
+  try {
+    if (!(await hostOffersChatFiles(client))) {
+      return 'host'
+    }
+    const versions = await listMobileChatFileVersions(client, path)
+    noteMobileChatFileVersions(path, versions)
+    return versions.length === 0 ? 'original' : 'yes'
+  } catch {
+    return 'unchecked'
+  }
+}
 
 /** The file's edits, still held from an earlier look at it. */
 export function heldMobileChatFile(

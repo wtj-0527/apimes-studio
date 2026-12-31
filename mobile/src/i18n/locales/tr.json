@@ -3229,6 +3229,7 @@
       "compareTitle": "Sürümleri karşılaştır",
       "compareLegend": "− sohbetteki en son · + sizinki",
       "saving": "Kaydediliyor…",
+      "unchecked": "Bu dosyanın düzenlenip düzenlenemeyeceği denetlenemedi. Birazdan yeniden deneyin.",
       "noOriginal": "Bu sohbette özgün dosyanın güvenli bir kopyası yok, bu yüzden burada düzenlenemez. Düzenlemek için bir kopya indirin.",
       "notSaved": "Kaydedilmedi",
       "merged": "{{name}} tarafından yapılan değişikliklerle birleştirildi",

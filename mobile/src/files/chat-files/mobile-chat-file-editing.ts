@@ -1,9 +1,10 @@
 // One open chat file's edits on the phone: each save names the text it started from, and nothing typed is
 // given up before the chat's computer has it.
 import { errorMessage } from '../../../../src/shared/errors/error-message'
-import type {
-  ChatFileSaveResult,
-  ChatFileWriter
+import {
+  isChatFileNoOriginalError,
+  type ChatFileSaveResult,
+  type ChatFileWriter
 } from '../../../../src/shared/chat-files/chat-file-edit'
 import { createListenerSet } from '../../../../src/shared/collections/listener-set'
 import { getWrittenContentDiskSignature } from '../../../../src/shared/file-write/disk-baseline-signature'
@@ -12,7 +13,7 @@ export type MobileChatFileSaveStatus =
   | { state: 'saving' }
   | { state: 'saved'; merged?: ChatFileWriter }
   | { state: 'offline' }
-  | { state: 'failed'; reason: 'disk' | 'access' | 'other' }
+  | { state: 'failed'; reason: 'disk' | 'access' | 'original' | 'other' }
   | { state: 'conflict'; by: ChatFileWriter }
   | { state: 'deleted' }
 
@@ -20,6 +21,7 @@ export type MobileChatFileDraft = {
   content: string
   baseHash: string
   sentHash?: string | undefined
+  unresolved?: true | undefined
 }
 
 type Save = (request: {
@@ -67,11 +69,17 @@ export function createMobileChatFileEditing({
   let saves = 0
   let savedRevision = 0
   // Sent and not answered yet, or never: the chat may hold this text or the one before it.
-  let unanswered: { content: string; base: string } | null = null
+  let unanswered: { content: string; base?: string } | null = null
+  // The chat holds something else than these edits started from, until the person picks or it has theirs.
+  let unresolved: Extract<MobileChatFileSaveStatus, { state: 'conflict' | 'deleted' }> | null = null
 
   const show = (next: Partial<State>): void => {
     const text = next.text ?? state.text
-    state = { ...state, ...next, unsaved: text !== savedText || unanswered !== null }
+    state = {
+      ...state,
+      ...next,
+      unsaved: text !== savedText || unanswered !== null || unresolved !== null
+    }
     listeners.notify()
   }
   const holdDraft = (): void =>
@@ -80,7 +88,8 @@ export function createMobileChatFileEditing({
         ? {
             content: state.text,
             baseHash: base,
-            ...(unanswered ? { sentHash: getWrittenContentDiskSignature(unanswered.content) } : {})
+            ...(unanswered ? { sentHash: getWrittenContentDiskSignature(unanswered.content) } : {}),
+            ...(unresolved ? { unresolved: true as const } : {})
           }
         : null
     )
@@ -88,25 +97,31 @@ export function createMobileChatFileEditing({
     savedText = text
     base = getWrittenContentDiskSignature(text)
     unanswered = null
+    unresolved = null
     show(next)
     holdDraft()
   }
-  const waitsForPerson = (): boolean =>
-    state.status?.state === 'conflict' || state.status?.state === 'deleted'
+  const waitsForPerson = (): boolean => unresolved !== null && unanswered === null
 
   const answered = (next: MobileChatFileSaveStatus): void => {
     unanswered = null
     show({ status: next })
     holdDraft()
   }
+  const refused = (next: NonNullable<typeof unresolved>): void => {
+    unresolved = next
+    answered(next)
+  }
   const attempt = async (overwrite: boolean): Promise<void> => {
     if (!connected()) {
-      show({ status: { state: 'offline' } })
+      // A choice still to be made stays on the screen.
+      show({ status: waitsForPerson() ? unresolved : { state: 'offline' } })
       return
     }
     // A save whose answer was lost goes again first, so what follows starts from what the chat holds.
     const repeated = unanswered !== null
-    const sent = unanswered ?? { content: state.text, base }
+    // One put over the chat's text goes again without a base: only the person may do that twice.
+    const sent = overwrite ? { content: state.text } : (unanswered ?? { content: state.text, base })
     unanswered = sent
     show({ status: { state: 'saving' } })
     holdDraft()
@@ -115,12 +130,19 @@ export function createMobileChatFileEditing({
       result = await save({ ...sent, ...(overwrite ? { overwrite } : {}) })
     } catch (error) {
       const failure = connected() ? saveFailure(error) : ({ state: 'offline' } as const)
-      if (repeated && failure.state !== 'offline') {
-        // The host can't take that text at all; the current one may do.
+      // The host never takes such a text, so the one before it stays; the current one may do.
+      const neverTaken =
+        tooLarge(error) || (!repeated && failure.state === 'failed' && refusedUnread(error))
+      if (neverTaken) {
         unanswered = null
-        return attempt(overwrite)
+        if (!overwrite && unresolved === null && state.text !== sent.content) {
+          show({ status: null })
+          holdDraft()
+          return state.unsaved ? attempt(false) : undefined
+        }
       }
       show({ status: failure })
+      holdDraft()
       if (connected()) {
         schedule(RETRY_MS)
       }
@@ -142,13 +164,18 @@ export function createMobileChatFileEditing({
         return
       }
       case 'conflict':
-        answered({ state: 'conflict', by: result.by })
+        refused({ state: 'conflict', by: result.by })
         return
       case 'missing':
-        answered({ state: 'deleted' })
+        refused({ state: 'deleted' })
         return
       case 'not-utf8':
-        answered({ state: 'failed', reason: 'other' })
+        // Said only while the chat still holds the text the save started from.
+        if (state.text === savedText) {
+          settle(savedText, { status: null })
+        } else {
+          answered({ state: 'failed', reason: 'other' })
+        }
     }
   }
 
@@ -157,8 +184,14 @@ export function createMobileChatFileEditing({
     while (running) {
       await running
     }
-    if (!overwrite && (waitsForPerson() || !state.unsaved)) {
-      if (!waitsForPerson() && state.status?.state !== 'saved') {
+    if (!overwrite && waitsForPerson()) {
+      if (state.status !== unresolved) {
+        show({ status: unresolved })
+      }
+      return
+    }
+    if (!overwrite && !state.unsaved) {
+      if (state.status?.state !== 'saved') {
         show({ status: null })
       }
       return
@@ -178,8 +211,15 @@ export function createMobileChatFileEditing({
   }
 
   if (draft && draft.content !== hostText) {
-    base = draft.sentHash === base ? base : draft.baseHash
-    show({ text: draft.content })
+    const { sentHash, baseHash } = draft
+    if (draft.unresolved && sentHash !== base) {
+      // Who refused it wasn't kept, and the file is there again.
+      unresolved = { state: 'conflict', by: { by: 'outside' } }
+    } else if (sentHash !== base && baseHash !== base) {
+      // From the text sent last, if the chat ever had it: what was undone since must not come back.
+      base = sentHash ?? baseHash
+    }
+    show({ text: draft.content, status: unresolved })
     schedule()
   } else if (draft) {
     // They had reached the host before the page went away.
@@ -216,8 +256,8 @@ export function createMobileChatFileEditing({
     takeLatest: async (readLatest: () => Promise<string>): Promise<'taken' | 'kept' | 'failed'> => {
       const mine = state.text
       try {
-        if (state.unsaved) {
-          await save({ content: mine, aside: true })
+        if (state.unsaved && (await save({ content: mine, aside: true })).status !== 'saved') {
+          return 'failed'
         }
         const latest = await readLatest()
         // Typed while it was kept: those words are nowhere else yet.
@@ -241,6 +281,17 @@ export function createMobileChatFileEditing({
   }
 }
 
+const tooLarge = (error: unknown): boolean => /file_too_large/i.test(errorMessage(error))
+
+/** Turned away before the file was touched. */
+const refusedUnread = (error: unknown): boolean => {
+  const message = errorMessage(error)
+  return (
+    isChatFileNoOriginalError(message) ||
+    /unknown method|method_not_found|unauthorized|forbidden/i.test(message)
+  )
+}
+
 function saveFailure(error: unknown): MobileChatFileSaveStatus {
   const message = errorMessage(error)
   if (
@@ -252,10 +303,12 @@ function saveFailure(error: unknown): MobileChatFileSaveStatus {
   }
   return {
     state: 'failed',
-    reason: /ENOSPC|EDQUOT|disk (space|full)|no space/i.test(message)
-      ? 'disk'
-      : /EACCES|EPERM|EROFS|permission|access denied/i.test(message)
-        ? 'access'
-        : 'other'
+    reason: isChatFileNoOriginalError(message)
+      ? 'original'
+      : /ENOSPC|EDQUOT|disk (space|full)|no space/i.test(message)
+        ? 'disk'
+        : /EACCES|EPERM|EROFS|permission|access denied|unauthorized|forbidden/i.test(message)
+          ? 'access'
+          : 'other'
   }
 }

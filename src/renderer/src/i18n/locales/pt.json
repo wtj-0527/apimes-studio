@@ -26876,6 +26876,7 @@
         "pluginsUnread": "Não foi possível carregar seus plugins, então este arquivo ainda não pode ser aberto aqui.",
         "pluginNeedsIsolation": "{{plugin}} consegue abrir este arquivo, mas somente em um quadro isolado, e os quadros isolados de plugins estão desativados.",
         "more": "Mais",
+        "unchecked": "Não foi possível verificar se as edições podem ir para esta conversa, então uma cópia foi aberta.",
         "noOriginal": "Esta conversa não tem uma cópia segura do original, então as edições são salvas como cópia.",
         "versions": "Histórico de versões",
         "clickToPlay": "Clique para reproduzir",
@@ -28244,6 +28245,7 @@
         "saved": "Salvo no chat",
         "notKept": "Não foi possível manter sua versão, então nada mudou. Tente novamente.",
         "savesCopy": "Suas alterações ainda não foram salvas. Salve-as como cópia.",
+        "unchecked": "Ao abrir, não foi possível verificar se este arquivo pode ser editado. Reabra-o para editar aqui.",
         "updateHost": "Atualize o APIMes Studio em “{{computer}}” para editar aqui."
       }
     },

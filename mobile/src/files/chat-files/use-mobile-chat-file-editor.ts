@@ -8,21 +8,20 @@ import {
 } from 'react'
 import { loadDocumentEditDraft } from '../../drafts/document-edit-draft-rows'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import { hostOffersChatFiles, listMobileChatFileVersions } from './mobile-chat-file-client'
 import type { MobileChatFileEditing } from './mobile-chat-file-editing'
-import { noteMobileChatFileVersions, useMobileChatFileEdit } from './mobile-chat-file-edits'
+import { useMobileChatFileEdit } from './mobile-chat-file-edits'
 import {
+  askMobileChatFile,
+  type MobileChatFileRefusal,
   closeMobileChatFile,
   heldMobileChatFile,
   openMobileChatFile
 } from './mobile-chat-file-saves'
 
 const LEAVE_WAIT_MS = 2_000
+const ASK_AGAIN_MS = 15_000
 const nothing = (): null => null
 const quiet = (): (() => void) => () => {}
-
-/** Why a file isn't edited in place: its computer can't, or its original couldn't be kept. */
-export type MobileChatFileRefusal = 'host' | 'original'
 
 /** Edits an open chat file and keeps it current. Null `editing` until the file, this phone's draft of
  *  it and the host's say are all in. */
@@ -45,7 +44,12 @@ export function useMobileChatFileEditor({
   readOf: unknown
   reload: () => void
 }) {
-  const [offered, setOffered] = useState<MobileChatFileRefusal | 'yes' | null>(null)
+  const [answer, setAnswer] = useState<{
+    path: string
+    says: MobileChatFileRefusal | 'yes'
+  } | null>(null)
+  const [asks, setAsks] = useState(0)
+  const offered = answer?.path === path ? answer.says : null
   const [editing, setEditing] = useState<MobileChatFileEditing | null>(null)
   const live = useRef({ client, connected, hostText })
   useLayoutEffect(() => {
@@ -59,26 +63,26 @@ export function useMobileChatFileEditor({
       return
     }
     let current = true
-    const ask = async (): Promise<MobileChatFileRefusal | 'yes'> => {
-      if (!(await hostOffersChatFiles(client))) {
-        return 'host'
+    let again: ReturnType<typeof setTimeout> | undefined
+    void askMobileChatFile(client, path).then((says) => {
+      if (!current) {
+        return
       }
-      const versions = await listMobileChatFileVersions(client, path).catch(() => null)
-      if (versions) {
-        noteMobileChatFileVersions(path, versions)
+      if (says === 'unchecked') {
+        again = setTimeout(() => setAsks((count) => count + 1), ASK_AGAIN_MS)
       }
-      return versions?.length === 0 ? 'original' : 'yes'
-    }
-    ask().then(
-      (answer) => current && setOffered(answer),
-      () => {}
-    )
+      // An earlier answer outlives one that didn't come; the host checks again at every save.
+      setAnswer((known) => (says === 'unchecked' && known?.path === path ? known : { path, says }))
+    })
     return () => {
       current = false
+      clearTimeout(again)
     }
-  }, [client, connected, path])
+  }, [asks, client, connected, path])
+  const askAgain = useCallback(() => setAsks((count) => count + 1), [])
 
-  const ready = offered === 'yes' && hostText !== null
+  const editable = offered === 'yes'
+  const ready = offered !== null && hostText !== null
   useEffect(() => {
     if (!ready) {
       return
@@ -98,7 +102,8 @@ export function useMobileChatFileEditor({
     } else {
       void loadDocumentEditDraft(draftKey).then((draft) => {
         const { hostText: text, client: now } = live.current
-        if (current && text !== null && now) {
+        // Edits held from before are shown even where no more can be made.
+        if (current && text !== null && now && (editable || draft)) {
           show(
             openMobileChatFile({
               draftKey,
@@ -118,7 +123,7 @@ export function useMobileChatFileEditor({
         closeMobileChatFile(draftKey)
       }
     }
-  }, [draftKey, path, ready])
+  }, [draftKey, editable, path, ready])
 
   useEffect(() => {
     if (editing && connected) {
@@ -161,5 +166,13 @@ export function useMobileChatFileEditor({
       ])
     }
   }, [editing])
-  return { refusal: offered === 'yes' ? null : offered, editing, shown, leave }
+  return {
+    refusal: editable ? null : offered,
+    /** `editing` while more edits can be made. */
+    editable: editable ? editing : null,
+    askAgain,
+    editing,
+    shown,
+    leave
+  }
 }

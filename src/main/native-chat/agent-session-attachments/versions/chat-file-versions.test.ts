@@ -17,7 +17,7 @@ import { getDiskBaselineSignature } from '#shared/file-write/disk-baseline-signa
 import { attachmentContentUploadId } from '../agent-session-attachment-content-id'
 
 // The nth change to the disk fails, as a crash or a full disk there would.
-const fault = vi.hoisted(() => ({ after: -1, copy: false }))
+const fault = vi.hoisted(() => ({ after: -1, copy: false, original: false }))
 const reads = vi.hoisted((): string[] => [])
 vi.mock('node:fs/promises', async (original) => {
   const fs = await original<typeof FsPromises>()
@@ -31,6 +31,9 @@ vi.mock('node:fs/promises', async (original) => {
     ...fs,
     readFile: async (...args: Parameters<typeof fs.readFile>) => {
       reads.push(String(args[0]))
+      if (fault.original && /[\\/]0-[0-9a-f]{64}$/.test(String(args[0]))) {
+        throw Object.assign(new Error('disk stopped'), { code: 'EIO' })
+      }
       return fs.readFile(...args)
     },
     copyFile: async (...args: Parameters<typeof fs.copyFile>) => {
@@ -46,6 +49,8 @@ vi.mock('node:fs/promises', async (original) => {
     open: async (...args: Parameters<typeof fs.open>) => {
       if (args[1] === 'wx') {
         step()
+      } else {
+        reads.push(String(args[0]))
       }
       return fs.open(...args)
     }
@@ -70,6 +75,7 @@ const roots: string[] = []
 afterEach(async () => {
   fault.after = -1
   fault.copy = false
+  fault.original = false
   vi.useRealTimers()
   for (const root of roots.splice(0)) {
     await rm(root, { recursive: true, force: true })
@@ -256,7 +262,7 @@ it('refuses paths outside the store, links out of it and pictures stored by thei
   for (const target of refused) {
     await expect(
       versions.save({ path: target, content: Buffer.from('x'), by: ME, overwrite: true })
-    ).rejects.toThrow('This chat file can’t be edited')
+    ).rejects.toThrow(/can’t be (edited|changed)/)
   }
   expect(await readFile(outside, 'utf8')).toBe('secret')
   expect((await readFile(shared)).equals(bytes)).toBe(true)
@@ -335,6 +341,98 @@ it('still sends a file whose original can’t be kept, and never writes over it'
   await expect(store.versions.save({ ...change, aside: true })).rejects.toThrow('safe copy')
   await expect(store.versions.restore({ path, revision: 0, by: ME })).rejects.toThrow('safe copy')
   expect(await readFile(path, 'utf8')).toBe('sent')
+})
+
+const breakOriginal = {
+  gone: (original: string) => unlink(original),
+  'of other bytes, as many as before': async (original: string) =>
+    writeFile(original, 'x'.repeat((await readFile(original)).length))
+}
+const breakList = {
+  'its list whole': async () => {},
+  'its list damaged': (folder: string) => writeFile(join(folder, 'manifest.json'), '{"half'),
+  'no list': (folder: string) => unlink(join(folder, 'manifest.json')),
+  'a save that stopped midway': async (folder: string) => {
+    const list = join(folder, 'manifest.json')
+    const manifest = JSON.parse(await readFile(list, 'utf8'))
+    await writeFile(list, JSON.stringify({ ...manifest, pending: manifest.versions[1] }))
+  }
+}
+it.each(
+  Object.entries(breakOriginal).flatMap(([original, spoil]) =>
+    Object.entries(breakList).map(([list, spoilList]) => ({ original, spoil, list, spoilList }))
+  )
+)('changes nothing once the original is $original, with $list', async ({ spoil, spoilList }) => {
+  const { path, parent, save, text, open } = await chatFile('sent\n')
+  await save('sent\n', 'mine\n')
+  await save('mine\n', 'theirs\n', MINA)
+  const folder = join(parent, 'agent-session-attachment-versions', UPLOAD)
+  const names = await readdir(folder)
+  await spoil(
+    join(
+      folder,
+      names.find((name) => name.startsWith('0-'))!
+    )
+  )
+  await spoilList(folder)
+  const held = async (): Promise<string[][]> =>
+    Promise.all(
+      (await readdir(folder))
+        .toSorted()
+        .map(async (name) => [name, await readFile(join(folder, name), 'utf8')])
+    )
+  const before = await held()
+
+  const versions = open()
+  const change = { path, content: Buffer.from('new\n'), by: ME }
+  for (const refused of [
+    () => versions.save({ ...change, base: { revision: 0 } }),
+    () => versions.save({ ...change, base: { revision: 2 } }),
+    () => versions.save({ ...change, overwrite: true }),
+    () => versions.save({ ...change, aside: true }),
+    () => versions.restore({ path, revision: 1, by: ME })
+  ]) {
+    await expect(refused()).rejects.toThrow('safe copy')
+  }
+  expect(await versions.list(path)).toEqual([])
+  expect(await versions.keepOriginal(path)).toBe(false)
+  await versions.tell(path, 'chat', 1)
+  await versions.observe(path)
+  expect(await text()).toBe('theirs\n')
+  expect(await held()).toEqual(before)
+
+  // Nor is a file that was deleted meanwhile put back from what is left.
+  await unlink(path)
+  await expect(versions.restore({ path, revision: 1, by: ME })).rejects.toThrow('safe copy')
+  await expect(text()).rejects.toMatchObject({ code: 'ENOENT' })
+  expect(await held()).toEqual(before)
+})
+
+it('says it can’t tell, not that there is no original, while the disk can’t be read', async () => {
+  const { path, versions, save, text } = await chatFile('sent\n')
+  fault.original = true
+  await expect(versions.list(path)).rejects.toThrow('disk stopped')
+  await expect(save('sent\n', 'mine\n')).rejects.toThrow('disk stopped')
+  expect(await text()).toBe('sent\n')
+  fault.original = false
+  expect(await versions.list(path)).toHaveLength(1)
+  expect((await save('sent\n', 'mine\n')).status).toBe('saved')
+})
+
+it('counts a version its agent knows among the ten earlier ones, and keeps it', async () => {
+  const { path, versions, save } = await chatFile('sent\n')
+  await save('sent\n', 'told\n')
+  await versions.tell(path, 'chat', 1)
+  await save('told\n', 'newest\n', MINA)
+  for (let edit = 1; edit <= 14; edit += 1) {
+    await versions.save({ path, content: Buffer.from(`aside ${edit}`), by: MINA, aside: true })
+  }
+  const listed = (await versions.list(path)).map(({ revision }) => revision)
+  // The current one, ten earlier ones with the one its agent knows, and the original.
+  expect(listed).toEqual([2, 16, 15, 14, 13, 12, 11, 10, 9, 8, 1, 0])
+  await versions.tell(path, 'chat', 2)
+  await versions.save({ path, content: Buffer.from('one more'), by: MINA, aside: true })
+  expect((await versions.list(path)).map(({ revision }) => revision)).not.toContain(1)
 })
 
 it('keeps to its limits however texts are added, leaving no other text on the disk', async () => {

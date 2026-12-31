@@ -3471,6 +3471,7 @@
       "compareTitle": "Comparar versões",
       "compareLegend": "− a mais recente do chat · + a sua",
       "saving": "Salvando…",
+      "unchecked": "Não foi possível verificar se este arquivo pode ser editado. Tente de novo em instantes.",
       "noOriginal": "Esta conversa não tem uma cópia segura do original, então não dá para editar nela. Baixe uma cópia para editar.",
       "notSaved": "Não salvo",
       "merged": "Mesclado com as alterações de {{name}}",

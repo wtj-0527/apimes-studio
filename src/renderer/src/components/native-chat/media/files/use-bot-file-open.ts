@@ -94,8 +94,16 @@ export function useBotFileOpen({
     // Its computer takes no edits of it, so a copy is edited instead.
     const copy = await localCopy()
     if (copy) {
-      if (chatFileRefusal(file) === 'original') {
+      const refusal = chatFileRefusal(file)
+      if (refusal === 'original') {
         toast.info(chatFileNoOriginalWords(t))
+      } else if (refusal === 'unchecked') {
+        toast.info(
+          t(
+            'components.native-chat.botFile.unchecked',
+            'Couldn’t check whether edits can go into this chat, so a copy was opened.'
+          )
+        )
       }
       editor.openClientFile(copy, customEditor)
     }

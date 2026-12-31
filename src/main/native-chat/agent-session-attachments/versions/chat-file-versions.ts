@@ -1,8 +1,6 @@
 // Edits of a chat's file: its path always holds the newest text, and every text it held before is
 // kept beside the store, out of the folders agents are given.
-import { randomUUID } from 'node:crypto'
-import { constants } from 'node:fs'
-import { copyFile, lstat, mkdir, open, readFile, readdir, rm } from 'node:fs/promises'
+import { lstat, mkdir, readdir, rm } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { isUtf8 } from 'node:buffer'
@@ -10,6 +8,7 @@ import {
   AGENT_SESSION_ATTACHMENT_MAX_BYTES,
   AGENT_SESSION_ATTACHMENTS_DIR_NAME
 } from '#shared/agent-session/agent-session-attachments'
+import { CHAT_FILE_NO_ORIGINAL_ERROR } from '#shared/chat-files/chat-file-edit'
 import type {
   ChatFileBase,
   ChatFileSaveResult,
@@ -19,11 +18,9 @@ import type {
 import { runKeyedSerializedOperation } from '#shared/concurrency/keyed-serialized-operations'
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
 import { isBinaryBuffer } from '#shared/file-preview/binary-buffer'
-import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
-import { realAttachmentFile } from '../agent-session-attachment-real-file'
+import { openAttachmentFile } from '../agent-session-attachment-real-file'
 import { attachmentContentUploadId } from '../agent-session-attachment-content-id'
 import {
-  AGENT_SESSION_ATTACHMENT_PART_FILE,
   isAgentSessionAttachmentPartFile,
   isAgentSessionAttachmentUploadId,
   parseAgentSessionAttachmentStorePath
@@ -34,18 +31,20 @@ import {
   type DiskMark,
   diskMarkOf,
   type KeptVersion,
+  hasChatFileHistory,
   readChatFileManifest,
+  readEditableChatFile,
+  sha256,
   tidyChatFileVersions,
   versionedFileName,
-  versionFileName,
   withNewVersion,
   writeDurably
 } from './chat-file-manifest'
 import {
   baseVersionOf,
   headOf,
+  keepFirstText,
   keepText,
-  sha256,
   shownVersion,
   versionOf,
   versionText
@@ -55,8 +54,10 @@ import { mergeChatFileText } from './chat-file-text-merge'
 export const CHAT_FILE_VERSIONS_DIR_NAME = `${AGENT_SESSION_ATTACHMENTS_DIR_NAME.slice(0, -1)}-versions`
 
 const NOT_EDITABLE = 'This chat file can’t be edited'
-const NO_ORIGINAL =
-  'This chat has no safe copy of the file as it was sent, so it can’t be changed here. Send the changed file as a new one.'
+const NO_ORIGINAL = `${CHAT_FILE_NO_ORIGINAL_ERROR}, so it can’t be changed here. Send the changed file as a new one.`
+
+/** Too large, or stored under its own content: such a file never gets an original. */
+class KeepsNoOriginalError extends Error {}
 
 export type ChatFileSave = {
   path: string
@@ -104,12 +105,16 @@ export class ChatFileVersions {
   async keepOriginal(path: string): Promise<boolean> {
     try {
       return await this.within(path, async (target) => {
-        if (await readChatFileManifest(target.folder, target.name)) {
+        if (await readEditableChatFile(target.folder, target.name)) {
           return true
+        }
+        // The file may have been edited since, so what it holds now is no original.
+        if (await hasChatFileHistory(target.folder)) {
+          return false
         }
         const latest = await this.readLatest(target)
         if (latest) {
-          await this.begin(target, latest)
+          await keepFirstText(target, latest)
         }
         return latest !== null
       })
@@ -246,7 +251,7 @@ export class ChatFileVersions {
     onlyIf?: number
   ): Promise<number | null> {
     return this.within(path, async (target) => {
-      const manifest = await readChatFileManifest(target.folder, target.name)
+      const manifest = await readEditableChatFile(target.folder, target.name)
       const before = manifest?.told[sessionId] ?? null
       if (!manifest || (onlyIf !== undefined && before !== onlyIf)) {
         return before
@@ -322,13 +327,20 @@ export class ChatFileVersions {
       }
       throw error
     }
-    if (!stats.isFile() || !(await realAttachmentFile(this.storeRoot, target.path))) {
+    if (!stats.isFile()) {
       throw new Error(NOT_EDITABLE)
     }
-    if (stats.size > AGENT_SESSION_ATTACHMENT_MAX_BYTES) {
-      throw new Error('file_too_large')
+    const file = await openAttachmentFile(this.storeRoot, target.path)
+    let bytes: Buffer
+    try {
+      if (file.stats.size > AGENT_SESSION_ATTACHMENT_MAX_BYTES) {
+        throw new KeepsNoOriginalError('file_too_large')
+      }
+      stats = file.stats
+      bytes = await file.handle.readFile()
+    } finally {
+      await file.handle.close()
     }
-    const bytes = await readFile(target.path)
     const at = stats.mtimeMs
     // Several messages can hold one picture or page stored under its own content.
     const day = 24 * 60 * 60 * 1000
@@ -338,7 +350,7 @@ export class ChatFileVersions {
         (time) => attachmentContentUploadId(bytes, false, time) === target.uploadId
       )
     ) {
-      throw new Error(NOT_EDITABLE)
+      throw new KeepsNoOriginalError(NOT_EDITABLE)
     }
     // Taken before the read, so a write during it is read again.
     return { bytes, mark: diskMarkOf(stats) }
@@ -364,11 +376,20 @@ export class ChatFileVersions {
   }
 
   private async openKept(target: Target): Promise<Opened | null> {
-    const latest = await this.readLatest(target)
+    // Before anything is settled: with the original gone, the file and its versions stay as they are.
+    let manifest = await readEditableChatFile(target.folder, target.name)
+    const latest = await this.readLatest(target).catch((error: unknown) => {
+      if (!manifest && error instanceof KeepsNoOriginalError) {
+        return 'never-kept' as const
+      }
+      throw error
+    })
+    if (latest === 'never-kept') {
+      return null
+    }
     const disk = latest?.bytes ?? null
-    let manifest = await readChatFileManifest(target.folder, target.name)
     if (!manifest) {
-      if (disk === null) {
+      if (disk === null && !(await hasChatFileHistory(target.folder))) {
         throw new Error('The attachment was moved or deleted.')
       }
       return null
@@ -398,44 +419,6 @@ export class ChatFileVersions {
       manifest = await tidyChatFileVersions(target.folder, manifest)
     }
     return { manifest, disk }
-  }
-
-  private async begin(target: Target, { bytes: disk, mark }: Latest): Promise<void> {
-    const original: KeptVersion = {
-      revision: 0,
-      sha256: sha256(disk),
-      size: disk.length,
-      at: Math.round(mark.mtimeMs),
-      by: { by: 'sent' }
-    }
-    await mkdir(target.folder, { recursive: true })
-    const file = join(target.folder, versionFileName(original))
-    // A clone costs no space where the disk can share it.
-    const part = join(target.folder, `${AGENT_SESSION_ATTACHMENT_PART_FILE}-${randomUUID()}`)
-    try {
-      await copyFile(target.path, part, constants.COPYFILE_FICLONE)
-      const kept = await open(part, 'r+')
-      try {
-        await kept.sync()
-        if (sha256(await kept.readFile()) !== original.sha256) {
-          throw new Error('Attachment changed. Close it and try again.')
-        }
-      } finally {
-        await kept.close()
-      }
-      await renameFileWithWindowsRetryAsync(part, file)
-      await commitChatFileManifest(target.folder, {
-        v: 1,
-        name: target.name,
-        head: 0,
-        versions: [original],
-        told: {},
-        disk: mark
-      })
-    } catch (error) {
-      await rm(target.folder, { recursive: true, force: true }).catch(() => {})
-      throw error
-    }
   }
 
   private async keepAside(

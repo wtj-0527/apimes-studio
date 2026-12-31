@@ -380,6 +380,31 @@ describe('editor save queue: a chat file whose chat takes no edits here', () => 
     expect(chatHost.save).not.toHaveBeenCalled()
   })
 
+  it('stops writing into a chat that lost its original, and keeps the edit for a copy', async () => {
+    const lost = CHAT_FILE.replace('0b6f2c1e', '2d8f2c1e')
+    disk.files.set(lost, 'as sent')
+    store.setState({ openFiles: [tab('m', { filePath: lost, relativePath: lost })] })
+    withLoadedBaselines(store, disk)
+    store.getState().setEditorDraft('m', 'edited')
+    store.getState().markFileDirty('m', true)
+    expect(await savesIntoChatNow(file()!)).toBe(true)
+    chatHost.save.mockReset()
+    chatHost.save.mockRejectedValue(
+      new Error(
+        'This chat has no safe copy of the file as it was sent, so it can’t be changed here.'
+      )
+    )
+    chatHost.versions
+      .mockResolvedValueOnce({ versions: [] })
+      .mockResolvedValueOnce({ versions: [] })
+    await expect(queue.queueSave(file(), 'edited', 'autosave')).rejects.toThrow('safe copy')
+    expect(file().isDirty).toBe(true)
+    expect(await queue.queueSave(file(), 'edited')).toBe('written')
+    expect(chatHost.save).toHaveBeenCalledTimes(1)
+    expect(disk.files.get(COPY)).toBe('edited')
+    expect(disk.files.get(lost)).toBe('as sent')
+  })
+
   it('sends an older computer no edit it doesn’t know, and saves a copy instead', async () => {
     chatHost.older.host = 'older'
     chatHost.save.mockReset()

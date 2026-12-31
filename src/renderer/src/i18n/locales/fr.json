@@ -25508,6 +25508,7 @@
         "pluginsUnread": "Impossible de charger vos plugins : ce fichier ne peut pas encore être ouvert ici.",
         "pluginNeedsIsolation": "{{plugin}} peut ouvrir ce fichier, mais seulement dans un cadre isolé, et les cadres isolés des plugins sont désactivés.",
         "more": "Plus",
+        "unchecked": "Impossible de vérifier si les modifications peuvent aller dans cette discussion, une copie a donc été ouverte.",
         "noOriginal": "Cette discussion n’a pas de copie sûre de l’original, les modifications sont donc enregistrées dans une copie.",
         "versions": "Historique des versions",
         "clickToPlay": "Cliquer pour lire",
@@ -27026,6 +27027,7 @@
         "saved": "Enregistré dans le chat",
         "notKept": "Votre version n’a pas pu être conservée, rien n’a donc changé. Réessayez.",
         "savesCopy": "Vos modifications ne sont pas encore enregistrées. Enregistrez-les dans une copie.",
+        "unchecked": "À l’ouverture, impossible de vérifier si ce fichier est modifiable. Rouvrez-le pour le modifier ici.",
         "updateHost": "Mettez à jour APIMes Studio sur « {{computer}} » pour modifier ici."
       }
     },

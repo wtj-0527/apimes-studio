@@ -25777,6 +25777,7 @@
         "pluginsUnread": "外掛清單讀取失敗，暫時無法在這裡開啟此檔案。",
         "pluginNeedsIsolation": "「{{plugin}}」可以開啟此檔案，但它需要隔離框架，而外掛隔離框架已關閉。",
         "more": "更多",
+        "unchecked": "暫時無法確認能不能直接修改聊天裡的檔案，所以開啟了副本。",
         "noOriginal": "這個聊天沒有存好原件，修改會另存為副本。",
         "versions": "版本記錄",
         "clickToPlay": "按一下播放",
@@ -27153,6 +27154,7 @@
         "saved": "已儲存到聊天",
         "notKept": "無法保留你的版本，所以什麼都沒改。請重試。",
         "savesCopy": "更動還沒儲存，請另存為副本。",
+        "unchecked": "開啟時無法確認這個檔案能不能修改。重新開啟後再編輯。",
         "updateHost": "更新「{{computer}}」上的 APIMes Studio 後，才能在這裡編輯。"
       }
     },

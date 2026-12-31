@@ -3391,6 +3391,7 @@
       "compareTitle": "Versionen vergleichen",
       "compareLegend": "− neueste im Chat · + deine",
       "saving": "Wird gespeichert…",
+      "unchecked": "Es konnte nicht geprüft werden, ob diese Datei bearbeitet werden kann. Versuche es gleich noch einmal.",
       "noOriginal": "Dieser Chat hat keine sichere Kopie des Originals, daher sind Änderungen darin nicht möglich. Lade zum Bearbeiten eine Kopie herunter.",
       "notSaved": "Nicht gespeichert",
       "merged": "Mit den Änderungen von {{name}} zusammengeführt",

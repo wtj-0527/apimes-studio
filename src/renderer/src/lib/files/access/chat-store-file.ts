@@ -80,6 +80,8 @@ export function chatFileTarget(file: StoredFile): RuntimeClientTarget {
 
 /** Per chat file: why its edits can't go into the chat, or null where they do. */
 const refusals = new Map<string, ChatFileRefusal | null>()
+/** Files whose computer couldn't say, which is no answer either way. */
+const unchecked = new Set<string>()
 const askedFiles = new Set<string>()
 const ASK_AGAIN_MS = 15_000
 
@@ -106,18 +108,29 @@ export function savesIntoChat(file: StoredFile): boolean | null {
   return known === undefined ? null : known === null
 }
 
-/** Why they don't, once that is known. */
-export const chatFileRefusal = (file: StoredFile): ChatFileRefusal | null =>
-  refusals.get(fileKey(file)) ?? null
+/** Why they don't: `unchecked` when that couldn't be asked, null while it is asked or where they do. */
+export const chatFileRefusal = (file: StoredFile): ChatFileRefusal | 'unchecked' | null => {
+  const key = fileKey(file)
+  return refusals.get(key) ?? (unchecked.has(key) ? 'unchecked' : null)
+}
 
 /** The same answered by its computer now; rejects when that can't be reached. */
 export async function savesIntoChatNow(file: StoredFile): Promise<boolean> {
   if (!isCommittedAgentSessionAttachmentPath(file.filePath)) {
     return false
   }
-  const refusal = await chatFileRefusalOf(chatFileTarget(file), file.filePath)
   const key = fileKey(file)
-  if (refusals.get(key) !== refusal) {
+  let refusal: ChatFileRefusal | null
+  try {
+    refusal = await chatFileRefusalOf(chatFileTarget(file), file.filePath)
+  } catch (error) {
+    if (!refusals.has(key) && !unchecked.has(key)) {
+      unchecked.add(key)
+      listeners.forEach((listener) => listener())
+    }
+    throw error
+  }
+  if (unchecked.delete(key) || refusals.get(key) !== refusal) {
     refusals.set(key, refusal)
     listeners.forEach((listener) => listener())
   }

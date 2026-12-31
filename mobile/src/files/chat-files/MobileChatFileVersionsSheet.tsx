@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import type { ChatFileVersion } from '../../../../src/shared/chat-files/chat-file-edit'
+import {
+  isChatFileNoOriginalError,
+  type ChatFileVersion
+} from '../../../../src/shared/chat-files/chat-file-edit'
+import { errorMessage } from '../../../../src/shared/errors/error-message'
 import {
   chatFileVersionWords,
   type ChatFileWords
@@ -24,6 +28,7 @@ import {
   restoreMobileChatFileVersion
 } from './mobile-chat-file-client'
 import { noteMobileChatFileVersions } from './mobile-chat-file-edits'
+import { mobileChatFileNoOriginalWords } from './mobile-chat-file-save-label'
 
 /** Longer than this, a version is drawn only in part: the sheet is for telling versions apart. */
 const VIEW_MAX_CHARS = 200_000
@@ -116,8 +121,14 @@ function Versions({
       )
       setViewed(null)
       setRound((value) => value + 1)
-    } catch {
-      setNote(t('chat.botFile.restoreFailed', 'Couldn’t restore it. Try again when connected.'))
+    } catch (error) {
+      if (isChatFileNoOriginalError(errorMessage(error))) {
+        // The empty list then says why.
+        setViewed(null)
+        setRound((value) => value + 1)
+      } else {
+        setNote(t('chat.botFile.restoreFailed', 'Couldn’t restore it. Try again when connected.'))
+      }
     } finally {
       setBusy(false)
     }
@@ -183,12 +194,7 @@ function Versions({
           }}
         />
       ) : listed.length === 0 ? (
-        <Text style={styles.note}>
-          {t(
-            'files.chatFile.noOriginal',
-            'This chat has no safe copy of the original, so edits can’t go into it. Download a copy to edit.'
-          )}
-        </Text>
+        <Text style={styles.note}>{mobileChatFileNoOriginalWords(t)}</Text>
       ) : (
         <ListGroup style={styles.list}>
           {listed.map((version) => {

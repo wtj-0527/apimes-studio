@@ -7,7 +7,7 @@ import {
   TERMINAL_PATH_ABSOLUTE_FILES_RUNTIME_CAPABILITY,
   TERMINAL_PATH_IN_PLACE_FILES_RUNTIME_CAPABILITY
 } from '../../../../../shared/terminal/runtime-terminal-file-path'
-import { chatFileRefusalOf } from '../chat-files/chat-file-client'
+import { savesIntoChatNow } from '@/lib/files/access/chat-store-file'
 import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import { runtimeEnvironmentSupportsCapability } from '../../rpc/compatibility/runtime-capability-proof'
 import { RuntimeRpcCallError } from '../../rpc/calls/runtime-rpc-result'
@@ -132,10 +132,10 @@ export async function grantOpensReadOnly(
   return (
     grant.readOnly === true ||
     !(await (isCommittedAgentSessionAttachmentPath(grant.absolutePath)
-      ? chatFileRefusalOf({ kind: 'environment', environmentId }, grant.absolutePath).then(
-          (refusal) => refusal === null,
-          () => false
-        )
+      ? savesIntoChatNow({
+          filePath: grant.absolutePath,
+          runtimeEnvironmentId: environmentId
+        }).catch(() => false)
       : hostSavesGrantedFiles(environmentId)))
   )
 }

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { open, readFile, readdir, rename, rm, stat, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
 import * as z from 'zod'
@@ -84,10 +84,12 @@ const ManifestSchema = lazyZodSchema(() => {
     .refine(({ head, versions }) => versions.some(({ revision }) => revision === head))
 })
 
+export const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex')
+
 export const versionFileName = ({ revision, sha256 }: KeptVersion): string =>
   `${revision}-${sha256}`
 
-/** Null when the file was never edited; a damaged or missing list is rebuilt from the kept texts. */
+/** Null when no original was kept; a damaged or missing list is rebuilt from the kept texts. */
 export async function readChatFileManifest(
   folder: string,
   name: string
@@ -98,6 +100,10 @@ export async function readChatFileManifest(
     return manifest
   }
   const versions = await keptVersionsIn(folder)
+  // Without the original nothing may be written again, so what is there stays as it is.
+  if (!(await holdsOriginal(folder, versions))) {
+    return null
+  }
   if (text !== null) {
     await rename(join(folder, MANIFEST), join(folder, `${MANIFEST}.damaged-${Date.now()}`))
   }
@@ -112,6 +118,42 @@ export async function readChatFileManifest(
     versions,
     told: {}
   })
+}
+
+/** The same, but only while the file as it was sent is there and whole; asked before every write.
+ *  Rejects when that can't be told now. */
+export async function readEditableChatFile(
+  folder: string,
+  name: string
+): Promise<ChatFileManifest | null> {
+  const manifest = await readChatFileManifest(folder, name)
+  return manifest && (await holdsOriginal(folder, manifest.versions)) ? manifest : null
+}
+
+async function holdsOriginal(folder: string, versions: readonly KeptVersion[]): Promise<boolean> {
+  const original = versions.find(({ revision }) => revision === 0)
+  if (!original) {
+    return false
+  }
+  try {
+    return sha256(await readFile(join(folder, versionFileName(original)))) === original.sha256
+  } catch (error) {
+    if (isDefinitiveAbsence(error)) {
+      return false
+    }
+    throw error
+  }
+}
+
+/** Whether earlier texts of a file are still there, with or without their list. */
+export async function hasChatFileHistory(folder: string): Promise<boolean> {
+  const names = await readdir(folder).catch((error: unknown) => {
+    if (isDefinitiveAbsence(error)) {
+      return []
+    }
+    throw error
+  })
+  return names.some((name) => !isAgentSessionAttachmentPartFile(name))
 }
 
 /** The name of the file a folder's versions are of; null when its list can't say. */
@@ -262,28 +304,32 @@ export function withNewVersion(
   }
 }
 
-/** Drops the oldest texts past the limits, never the original, the newest or one an agent last knew. */
+/** Drops the oldest texts past the limits, never the original, the newest or one an agent last knew.
+ *  Those an agent knows take up places too, so older ones make room for them. */
 function prunedVersions(manifest: ChatFileManifest): ChatFileManifest {
   const told = new Set(Object.values(manifest.told))
-  const droppable = manifest.versions.filter(
-    ({ revision }) => revision !== 0 && revision !== manifest.head && !told.has(revision)
+  const newest = Math.max(...manifest.versions.map(({ revision }) => revision))
+  const earlier = manifest.versions.filter(
+    ({ revision }) => revision !== 0 && revision !== manifest.head
   )
-  const folded = droppable.filter((version) => version.folded)
-  const shown = droppable.filter((version) => !version.folded)
+  const mayGo = ({ revision }: KeptVersion): boolean => !told.has(revision) && revision !== newest
+  const folded = earlier.filter((version) => version.folded)
+  const shown = earlier.filter((version) => !version.folded)
+  const pastLimit = (versions: KeptVersion[], limit: number): KeptVersion[] =>
+    versions.filter(mayGo).slice(0, Math.max(0, versions.length - limit))
   const dropped = new Set([
-    ...folded.slice(0, Math.max(0, folded.length - FOLDED_VERSIONS_MAX)),
-    ...shown.slice(0, Math.max(0, shown.length - SHOWN_VERSIONS_MAX))
+    ...pastLimit(folded, FOLDED_VERSIONS_MAX),
+    ...pastLimit(shown, SHOWN_VERSIONS_MAX)
   ])
   let bytes = manifest.versions.reduce(
     (total, version) => total + (dropped.has(version) || version.revision === 0 ? 0 : version.size),
     0
   )
-  const newest = Math.max(...manifest.versions.map(({ revision }) => revision))
-  for (const version of [...folded, ...shown]) {
+  for (const version of [...folded, ...shown].filter(mayGo)) {
     if (bytes <= VERSIONS_BYTES_MAX) {
       break
     }
-    if (!dropped.has(version) && version.revision !== newest) {
+    if (!dropped.has(version)) {
       dropped.add(version)
       bytes -= version.size
     }

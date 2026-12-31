@@ -3113,6 +3113,7 @@
       "compareTitle": "Compare versions",
       "compareLegend": "− latest in the chat · + yours",
       "saving": "Saving…",
+      "unchecked": "Couldn’t check whether this file can be edited. Try again in a moment.",
       "noOriginal": "This chat has no safe copy of the original, so edits can’t go into it. Download a copy to edit.",
       "notSaved": "Not saved",
       "merged": "Merged with {{name}}’s changes",
