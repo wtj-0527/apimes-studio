@@ -34,6 +34,7 @@ function installStore() {
   const rows = new Map<string, { value: string; writtenAt: number }>()
   const opsLog: string[] = []
   let unavailableKey: string | undefined
+  let unreadKey: string | undefined
   let failWriteKey: string | undefined
   let gateReadKey: string | undefined
   let releaseGate: (() => void) | undefined
@@ -48,7 +49,11 @@ function installStore() {
       }
       return unavailableKey !== undefined && keys.includes(unavailableKey)
         ? { status: 'unavailable' }
-        : { status: 'ok', values: keys.map((k) => rows.get(k)?.value ?? null) }
+        : {
+            status: 'ok',
+            values: keys.map((k) => (k === unreadKey ? null : (rows.get(k)?.value ?? null))),
+            unread: keys.filter((k) => k === unreadKey)
+          }
     },
     write: async (_table, ops) => {
       for (const { key, value } of ops) {
@@ -70,6 +75,9 @@ function installStore() {
     opsLog,
     setUnavailable: (key: string | undefined) => {
       unavailableKey = key
+    },
+    setUnread: (key: string | undefined) => {
+      unreadKey = key
     },
     setFailWrite: (key: string | undefined) => {
       failWriteKey = key
@@ -657,6 +665,43 @@ describe('markdown draft recovery across host-side renames', () => {
       await vi.runAllTimersAsync()
     })
     expect(sessionTabs.map((t) => t.id)).toEqual([batchB, batchA, newTab.id])
+
+    // One that doesn't open stays listed, can't be discarded, and shows by itself once it opens.
+    await act(async () => {
+      renderer.unmount()
+    })
+    resetDocumentEditDraftRowsForTests()
+    sessionTabs = [newTab]
+    sessionTabsRef.current = sessionTabs
+    store.setUnread(keyA)
+    await act(async () => {
+      renderer = create(createElement(Harness))
+    })
+    await act(async () => {
+      hookScope.tabState.appliedSessionTabsRevisionRef.current += 1
+      sessionTabs = [...hook.mergeOrphanedMarkdownTabs([newTab], [newTab]), newTab]
+      sessionTabsRef.current = sessionTabs
+      await vi.advanceTimersByTimeAsync(500)
+    })
+    expect(sessionTabs.map((t) => t.id)).toEqual([batchB, newTab.id])
+    expect(await discardMarkdownTabDraft(scope, batchA)).toBe(false)
+    store.setUnread(undefined)
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000)
+    })
+    expect(sessionTabs.map((t) => t.id)).toEqual([batchB, batchA, newTab.id])
+
+    // Nor does a list that doesn't open lose its other tabs to a new one.
+    store.setUnread(markdownDraftIndexKey(scope))
+    saveDocumentEditDraft(oldKey, { content: 'new', baseHash: 'h4', savedAt: 80 }, loc)
+    await vi.advanceTimersByTimeAsync(500)
+    store.setUnread(undefined)
+    await vi.advanceTimersByTimeAsync(1_000)
+    const all = (await loadOrphanedWorkspaceMarkdownDrafts(scope, [])) ?? []
+    expect(all.map(({ tabId }) => tabId)).toEqual([oldTab.id, batchB, batchA])
+    dropDocumentEditDraft(oldKey, loc)
+    await vi.runAllTimersAsync()
+
     // Discarding a draft with an older one behind it keeps the tab for that one.
     await act(async () => {
       expect(await hook.discardOrphanedMarkdownDraft(batchA)).toBe(true)

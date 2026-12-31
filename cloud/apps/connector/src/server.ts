@@ -61,7 +61,7 @@ export function connector(
     : null
   const shares = accounts?.sharing ? new Shares(db, hub, accounts.sharing.maxPerBot) : null
   const computers: Computers | null =
-    accounts?.computers && sessions ? new Computers(db, hub, sessions) : null
+    accounts?.computers && sessions ? new Computers(db, hub, sessions, accounts.desktopOpens) : null
   const { connectorClaims, signInOf, hold, answerShares, answerComputers, upgrade } = accountRoutes({
     db,
     hub,
@@ -73,6 +73,20 @@ export function connector(
     computers,
     wakeUrl: accounts?.wakeUrl
   })
+  const featuresFor = (shared: boolean, fromGitHub: string[] = []) => [
+    ...(shared ? [CONNECTOR_CLOUD_BOT_SHARES_FEATURE] : []),
+    ...(hooks ? [CONNECTOR_CLOUD_WEBHOOKS_FEATURE] : []),
+    ...fromGitHub,
+    // A desktop looks places up (/actions find) only where both are listed.
+    ...(github ? ['refs', 'actions'] : []),
+    // GitHub issues only; every other source answers unsupported. No /replies: a GitHub
+    // conversation's answers never become comments, so /actions is the one way to write.
+    ...(github?.actionsEnabled ? ['set'] : [])
+  ]
+  db.offers([
+    ...featuresFor(shares !== null, github?.possibleFeatures),
+    ...(hub.offer ? [CONNECTOR_WAKE_FEATURE] : [])
+  ])
   const conflicts = setInterval(() => void github?.checkAgain(Date.now()), 5000)
   conflicts.unref()
   const sweep = setInterval(() => {
@@ -295,16 +309,7 @@ export function connector(
           ...(who && hub.offer && h.features.includes(CONNECTOR_WAKE_FEATURE)
             ? { wake: hub.offer }
             : {}),
-          features: [
-            ...(shared ? [CONNECTOR_CLOUD_BOT_SHARES_FEATURE] : []),
-            ...(hooks ? [CONNECTOR_CLOUD_WEBHOOKS_FEATURE] : []),
-            ...(github?.features ?? []),
-            // A desktop looks places up (/actions find) only where both are listed.
-            ...(github ? ['refs', 'actions'] : []),
-            // GitHub issues only; every other source answers unsupported. No /replies: a GitHub
-            // conversation's answers never become comments, so /actions is the one way to write.
-            ...(github?.actionsEnabled ? ['set'] : [])
-          ]
+          features: featuresFor(shared, github?.features)
         })
       }
       if (telegram && path && under(path, TELEGRAM_PAIRINGS) && req.method) {

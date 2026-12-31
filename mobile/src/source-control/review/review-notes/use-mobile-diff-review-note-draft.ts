@@ -48,6 +48,7 @@ export function useMobileDiffReviewNoteDraft({ draftKey, openSheet }: NoteDraftI
   )
 
   return {
+    draftKey: editBody === null ? draftKey : null,
     composerBody: editBody ?? newNote,
     setComposerBody: editBody === null ? setNewNote : setEditText,
     openNewNoteSheet,

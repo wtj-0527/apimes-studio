@@ -8,7 +8,8 @@ import { PageHostRemovalUnavailableError } from './page-host-removal-refusal'
 export async function removeHostAndCloseClient(
   hostId: string,
   _forgetHostClient: (hostId: string) => void,
-  queryClient: QueryClient
+  queryClient: QueryClient,
+  _options?: { keepDrafts?: boolean }
 ): Promise<void> {
   const computers = readPageComputers()
   if (computers === null) {

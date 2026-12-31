@@ -14,6 +14,7 @@ import { MobileHomeAppUpdateCard } from '../MobileHomeAppUpdateCard'
 import { MobileHomeEmptyState } from '../MobileHomeEmptyState'
 import { MobileHomeHostList } from '../MobileHomeHostList'
 import { MobileHomeAppMoveBanner } from '../MobileHomeAppMoveBanner'
+import { MobileHomeLostDrafts } from '../MobileHomeLostDrafts'
 import { MobileHomeBotStrip } from '../bots/MobileHomeBotStrip'
 import { GlidingSection } from './feed-section-motion'
 import {
@@ -153,6 +154,7 @@ export function MobileHomeFeedTab(
             <FeedSection>
               <MobileHomeAppMoveBanner />
               <MobileHomeSignedOutNotice />
+              <MobileHomeLostDrafts hosts={hostEntries} states={data.hostStates} />
               <MobileHomeAnnouncementCard client={announcementClient} active={props.active} />
             </FeedSection>
             <MobileHomeBotStrip

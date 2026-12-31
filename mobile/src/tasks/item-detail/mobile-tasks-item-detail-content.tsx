@@ -1,3 +1,4 @@
+import { itemCommentDraftKey } from './task-draft-rows'
 import type { ReactNode } from 'react'
 import type { ConnectionPresentationModel } from '../screen-state/use-mobile-tasks-connection-presentation'
 import {
@@ -274,6 +275,7 @@ export function MobileTasksItemDetailContent({
         {(detailPayload.provider === 'github' && actionItem.provider === 'github') ||
         (detailPayload.provider === 'gitlab' && actionItem.provider === 'gitlab')
           ? renderCommentComposer({
+              draftKey: itemCommentDraftKey(actionItem),
               value: itemCommentDraft,
               onChangeText: setItemCommentDraft,
               disabled: mutatingStatus,
@@ -282,6 +284,7 @@ export function MobileTasksItemDetailContent({
           : null}
         {detailPayload.provider === 'linear' && actionItem.provider === 'linear'
           ? renderCommentComposer({
+              draftKey: itemCommentDraftKey(actionItem),
               value: itemCommentDraft,
               onChangeText: setItemCommentDraft,
               disabled: mutatingStatus,

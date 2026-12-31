@@ -66,7 +66,14 @@
       "companyRule": "Votre équipe n’autorise pas les téléphones sur cet ordinateur.",
       "signedOut": "Vous avez été déconnecté. Reconnectez-vous sur ce téléphone.",
       "failed": "Impossible de se connecter à cet ordinateur. Veuillez réessayer.",
-      "computerOutdated": "Cet ordinateur utilise une ancienne version d’APIMes Studio. Mettez-la à jour sur l’ordinateur, puis réessayez."
+      "computerOutdated": "Cet ordinateur utilise une ancienne version d’APIMes Studio. Mettez-la à jour sur l’ordinateur, puis réessayez.",
+      "sameTitle": "Est-ce le même ordinateur ?",
+      "sameMerge": "Oui, fusionner",
+      "sameNot": "Non",
+      "sameOld": "Ancienne entrée : {{name}} (hors ligne)",
+      "sameKept": "Entrée conservée : {{name}} (connectée)",
+      "sameMoves": "Les brouillons de l’ancienne entrée figurent sur l’accueil, où vous pouvez les copier ou les supprimer. Certains brouillons enregistrés avant la mise à jour peuvent être perdus.",
+      "sameSignIn": "Quand vous vous déconnecterez, cet ordinateur et ces brouillons seront retirés de ce téléphone."
     },
     "unsentSignOut": {
       "title": "Déconnecté sur ce téléphone uniquement",
@@ -3680,6 +3687,26 @@
       "summary": "Ordinateurs en ligne : {{online}} sur {{count}}",
       "showAll": "Tous les ordinateurs",
       "all": "Tous"
+    },
+    "lostDrafts": {
+      "notice_one": "{{count}} brouillon d’un ordinateur fusionné",
+      "notice_many": "{{count}} brouillons d’un ordinateur fusionné",
+      "notice_other": "{{count}} brouillons d’un ordinateur fusionné",
+      "title": "Brouillons",
+      "note": "Ils viennent d’anciennes entrées que vous avez fusionnées. Certains, enregistrés avant la mise à jour de l’app, peuvent manquer. Avant de retirer un ordinateur, copiez le texte dont vous avez besoin. Les pièces jointes ne peuvent pas être copiées ici.",
+      "actions": "Actions pour le brouillon de {{name}}",
+      "attachments_one": "{{count}} pièce jointe",
+      "attachments_many": "{{count}} pièces jointes",
+      "attachments_other": "{{count}} pièces jointes",
+      "deleteTitle": "Supprimer ce brouillon ?",
+      "deleteMessage": "Il ne pourra pas être récupéré.",
+      "deleteFailed": "Impossible de supprimer le brouillon",
+      "changed": "Ce brouillon a changé, il a donc été conservé. Vérifiez-le avant de le supprimer.",
+      "copyFailed": "Impossible de copier le brouillon",
+      "untitled": "Brouillon",
+      "readFailed": "Impossible de lire les brouillons d’une ancienne entrée",
+      "someUnreadable": "Certains brouillons d’une ancienne entrée sont illisibles",
+      "damaged": "Certains anciens brouillons sont endommagés et illisibles."
     }
   },
   "hooks": {
@@ -5624,6 +5651,10 @@
     },
     "terminalSelection": {
       "selectAll": "Tout sélectionner"
+    },
+    "draftUnsaved": {
+      "notice": "Le brouillon n’a pas pu être enregistré sur le téléphone",
+      "copy": "Copier le brouillon"
     }
   },
   "settings": {

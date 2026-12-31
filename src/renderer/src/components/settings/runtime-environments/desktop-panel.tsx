@@ -114,7 +114,15 @@ export function DesktopPanel({
           ) : null}
         </div>
       ) : (
-        <Loader2 className="size-4 animate-spin" />
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="size-4 shrink-0 animate-spin" />
+          {view
+            ? t(
+                'desktopAccess.codeInUse',
+                'A computer on your account is connecting. A new pairing code shows here in under a minute.'
+              )
+            : null}
+        </div>
       )}
       <ControllingComputers access={access} />
       <details className="group border-t border-border pt-3">

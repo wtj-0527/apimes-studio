@@ -33,6 +33,21 @@ export type HostProfile = {
   lastConnected: number
   /** The phone's sign-in that brought this computer; it is there only with that one. Absent when paired by code. */
   openedBy?: string
+  /** The account's mark for this install, which stays when the computer's data is wiped and its key changes. */
+  installMark?: string
+  /** Keys of computers known not to be this one. */
+  apartFrom?: string[]
+  /** The account says a copy of this computer runs too, so it is never another one after a wipe. */
+  copied?: boolean
+  /** The host merged into this one, until all it had on this phone has moved here. `installationId`: its
+   *  installation, where no other host reaches that one. */
+  merging?: { hostId: string; installationId?: string }
+  /** Hosts merged into this one, which their drafts are still kept under. */
+  mergedFrom?: string[]
+  /** The keys those hosts had. */
+  formerKeys?: string[]
+  /** Their workspaces, which may hold drafts. */
+  formerWorkspaces?: { id: string; name?: string; executionHost?: string }[]
   /** Only on a page: the app says this one stays listed, which it knows from the account's list. */
   keptByAccount?: true
   /** Only on a page, in place of `openedBy`: which sign-in opened it stays in the app. */
@@ -98,6 +113,25 @@ export const StoredHostProfileSchema = z.object({
   publicKeyB64: z.string().min(1),
   lastConnected: z.number().finite(),
   openedBy: openedByField,
+  installMark: salvagedOptional('installMark', z.string().min(1)).optional(),
+  apartFrom: salvagedOptional('apartFrom', z.array(z.string())).optional(),
+  copied: salvagedOptional('copied', z.boolean()).optional(),
+  merging: salvagedOptional(
+    'merging',
+    z.object({ hostId: z.string(), installationId: z.string().optional() })
+  ).optional(),
+  mergedFrom: salvagedOptional('mergedFrom', z.array(z.string())).optional(),
+  formerKeys: salvagedOptional('formerKeys', z.array(z.string())).optional(),
+  formerWorkspaces: salvagedOptional(
+    'formerWorkspaces',
+    z.array(
+      z.object({
+        id: z.string(),
+        name: z.string().optional(),
+        executionHost: z.string().optional()
+      })
+    )
+  ).optional(),
   userDisconnected: salvagedOptional('userDisconnected', z.boolean()).optional()
 })
 

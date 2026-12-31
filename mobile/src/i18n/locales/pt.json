@@ -66,7 +66,14 @@
       "companyRule": "Sua equipe não permite celulares nesse computador.",
       "signedOut": "Sua sessão foi encerrada. Entre novamente neste celular.",
       "failed": "Não foi possível conectar a esse computador. Tente novamente.",
-      "computerOutdated": "Esse computador usa uma versão antiga do APIMes Studio. Atualize-o e tente novamente."
+      "computerOutdated": "Esse computador usa uma versão antiga do APIMes Studio. Atualize-o e tente novamente.",
+      "sameTitle": "É o mesmo computador?",
+      "sameMerge": "Sim, mesclar",
+      "sameNot": "Não",
+      "sameOld": "Entrada antiga: {{name}} (offline)",
+      "sameKept": "Entrada mantida: {{name}} (conectada)",
+      "sameMoves": "Os rascunhos da entrada antiga aparecem no Início, onde você pode copiá-los ou excluí-los. Alguns rascunhos salvos antes da atualização podem se perder.",
+      "sameSignIn": "Quando você sair, este computador e estes rascunhos serão removidos deste telefone."
     },
     "unsentSignOut": {
       "title": "Desconectado somente neste telefone",
@@ -3680,6 +3687,26 @@
       "summary": "{{online}} de {{count}} computadores online",
       "showAll": "Todos os computadores",
       "all": "Todos"
+    },
+    "lostDrafts": {
+      "notice_one": "{{count}} rascunho de um computador mesclado",
+      "notice_many": "{{count}} rascunhos de um computador mesclado",
+      "notice_other": "{{count}} rascunhos de um computador mesclado",
+      "title": "Rascunhos",
+      "note": "Eles são de entradas antigas que você mesclou. Alguns salvos antes da atualização do app podem faltar. Antes de remover um computador, copie o texto de que precisa. Os anexos não podem ser copiados aqui.",
+      "actions": "Ações do rascunho de {{name}}",
+      "attachments_one": "{{count}} anexo",
+      "attachments_many": "{{count}} anexos",
+      "attachments_other": "{{count}} anexos",
+      "deleteTitle": "Excluir este rascunho?",
+      "deleteMessage": "Não é possível recuperá-lo.",
+      "deleteFailed": "Não foi possível excluir o rascunho",
+      "changed": "Este rascunho mudou, por isso foi mantido. Confira-o antes de excluir.",
+      "copyFailed": "Não foi possível copiar o rascunho",
+      "untitled": "Rascunho",
+      "readFailed": "Não foi possível ler os rascunhos de uma entrada antiga",
+      "someUnreadable": "Alguns rascunhos de uma entrada antiga não podem ser lidos",
+      "damaged": "Alguns rascunhos antigos estão danificados e não podem ser lidos."
     }
   },
   "hooks": {
@@ -5624,6 +5651,10 @@
     },
     "terminalSelection": {
       "selectAll": "Selecionar tudo"
+    },
+    "draftUnsaved": {
+      "notice": "Não foi possível salvar o rascunho no celular",
+      "copy": "Copiar o rascunho"
     }
   },
   "settings": {

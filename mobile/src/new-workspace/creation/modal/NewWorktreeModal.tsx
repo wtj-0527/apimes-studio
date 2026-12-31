@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../../../drafts/DraftUnsavedNotice'
 import { useLayoutEffect, useState } from 'react'
 import {
   getRepoExecutionHostId,
@@ -323,7 +324,12 @@ function NewWorktreeModalContent(props: NewWorktreeModalProps) {
               anchors={menuAnchors}
               active={formInteractive}
               typing={typing}
-              below={below}
+              below={
+                <>
+                  <DraftUnsavedNotice draftKey={draft.task.key} text={draft.prompt} />
+                  {below}
+                </>
+              }
             />
           )}
         </NewWorktreeFormSheet>
@@ -337,6 +343,7 @@ function NewWorktreeModalContent(props: NewWorktreeModalProps) {
           views={views}
           composer={composer}
           note={note}
+          noteDraftKey={draft.task.key}
           setNote={setNote}
           setupScript={setupScript}
           repoSelection={selection}

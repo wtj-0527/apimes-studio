@@ -66,7 +66,14 @@
       "companyRule": "Dein Team erlaubt auf diesem Computer keine Smartphones.",
       "signedOut": "Du wurdest abgemeldet. Melde dich auf diesem Smartphone erneut an.",
       "failed": "Verbindung zu diesem Computer fehlgeschlagen. Versuche es erneut.",
-      "computerOutdated": "Auf diesem Computer läuft eine ältere Version von APIMes Studio. Aktualisiere sie dort und versuche es erneut."
+      "computerOutdated": "Auf diesem Computer läuft eine ältere Version von APIMes Studio. Aktualisiere sie dort und versuche es erneut.",
+      "sameTitle": "Ist das derselbe Computer?",
+      "sameMerge": "Ja, zusammenführen",
+      "sameNot": "Nein",
+      "sameOld": "Alter Eintrag: {{name}} (offline)",
+      "sameKept": "Bleibt: {{name}} (verbunden)",
+      "sameMoves": "Die Entwürfe des alten Eintrags stehen auf der Startseite, wo du sie kopieren oder löschen kannst. Manche vor dem Update gespeicherten Entwürfe können verloren sein.",
+      "sameSignIn": "Wenn du dich abmeldest, werden dieser Computer und diese Entwürfe von diesem Smartphone entfernt."
     },
     "unsentSignOut": {
       "title": "Nur auf diesem Smartphone abgemeldet",
@@ -3595,6 +3602,24 @@
       "summary": "{{online}} von {{count}} Computern online",
       "showAll": "Alle Computer",
       "all": "Alle"
+    },
+    "lostDrafts": {
+      "notice_one": "{{count}} Entwurf von einem zusammengeführten Computer",
+      "notice_other": "{{count}} Entwürfe von einem zusammengeführten Computer",
+      "title": "Entwürfe",
+      "note": "Sie stammen aus alten Einträgen, die du zusammengeführt hast. Manche, die vor dem App-Update gespeichert wurden, fehlen eventuell. Kopiere den benötigten Text, bevor du einen Computer entfernst. Anhänge lassen sich hier nicht kopieren.",
+      "actions": "Aktionen für den Entwurf aus {{name}}",
+      "attachments_one": "{{count}} Anhang",
+      "attachments_other": "{{count}} Anhänge",
+      "deleteTitle": "Diesen Entwurf löschen?",
+      "deleteMessage": "Das lässt sich nicht rückgängig machen.",
+      "deleteFailed": "Der Entwurf konnte nicht gelöscht werden",
+      "changed": "Dieser Entwurf hat sich geändert und wurde behalten. Sieh ihn dir an, bevor du ihn löschst.",
+      "copyFailed": "Der Entwurf konnte nicht kopiert werden",
+      "untitled": "Entwurf",
+      "readFailed": "Die Entwürfe eines alten Eintrags konnten nicht gelesen werden",
+      "someUnreadable": "Einige Entwürfe eines alten Eintrags können nicht gelesen werden",
+      "damaged": "Einige alte Entwürfe sind beschädigt und können nicht gelesen werden."
     }
   },
   "hooks": {
@@ -5495,6 +5520,10 @@
     },
     "terminalSelection": {
       "selectAll": "Alles auswählen"
+    },
+    "draftUnsaved": {
+      "notice": "Der Entwurf konnte nicht auf dem Handy gespeichert werden",
+      "copy": "Entwurf kopieren"
     }
   },
   "settings": {

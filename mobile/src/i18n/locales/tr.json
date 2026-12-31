@@ -3517,6 +3517,24 @@
       "summary": "{{online}}/{{count}} bilgisayar çevrimiçi",
       "showAll": "Tüm bilgisayarlar",
       "all": "Tümü"
+    },
+    "lostDrafts": {
+      "notice_one": "Birleştirilen bilgisayardan {{count}} taslak",
+      "notice_other": "Birleştirilen bilgisayardan {{count}} taslak",
+      "title": "Taslaklar",
+      "note": "Bunlar, birleştirdiğiniz eski kayıtlardan. Uygulama güncellenmeden önce kaydedilen bazıları eksik olabilir. Bir bilgisayarı kaldırmadan önce ihtiyacınız olan metni kopyalayın. Ekler burada kopyalanamaz.",
+      "actions": "{{name}} taslağı için işlemler",
+      "attachments_one": "{{count}} ek",
+      "attachments_other": "{{count}} ek",
+      "deleteTitle": "Bu taslak silinsin mi?",
+      "deleteMessage": "Geri getirilemez.",
+      "deleteFailed": "Taslak silinemedi",
+      "changed": "Bu taslak değiştiği için saklandı. Silmeden önce kontrol edin.",
+      "copyFailed": "Taslak kopyalanamadı",
+      "untitled": "Taslak",
+      "readFailed": "Eski bir kaydın taslakları okunamadı",
+      "someUnreadable": "Eski bir kaydın bazı taslakları okunamıyor",
+      "damaged": "Bazı eski taslaklar bozuk ve okunamıyor."
     }
   },
   "hooks": {
@@ -5417,6 +5435,10 @@
     },
     "terminalSelection": {
       "selectAll": "Tümünü seç"
+    },
+    "draftUnsaved": {
+      "notice": "Taslak telefona kaydedilemedi",
+      "copy": "Taslağı kopyala"
     }
   },
   "settings": {
@@ -10944,7 +10966,14 @@
       "companyRule": "Ekibiniz o bilgisayara telefonla bağlanılmasına izin vermiyor.",
       "signedOut": "Oturumunuz kapatıldı. Bu telefonda yeniden oturum açın.",
       "failed": "O bilgisayara bağlanılamadı. Lütfen yeniden deneyin.",
-      "computerOutdated": "O bilgisayarda eski bir APIMes Studio sürümü var. Orada güncelleyip yeniden deneyin."
+      "computerOutdated": "O bilgisayarda eski bir APIMes Studio sürümü var. Orada güncelleyip yeniden deneyin.",
+      "sameTitle": "Bu aynı bilgisayar mı?",
+      "sameMerge": "Evet, birleştir",
+      "sameNot": "Hayır",
+      "sameOld": "Eski kayıt: {{name}} (çevrimdışı)",
+      "sameKept": "Kalacak kayıt: {{name}} (bağlı)",
+      "sameMoves": "Eski kaydın taslakları Ana sayfa’da listelenir; oradan kopyalayabilir veya silebilirsiniz. Güncellemeden önce kaydedilen bazı taslaklar kaybolabilir.",
+      "sameSignIn": "Oturumu kapattığınızda bu bilgisayar ve bu taslaklar bu telefondan kaldırılır."
     },
     "unsentSignOut": {
       "title": "Yalnızca bu telefonda oturum kapatıldı",

@@ -20,6 +20,7 @@ export async function serveDeviceStoreVerb(
   // Reads only as many keys as are sure to fit the reply budget, so no value is decrypted and then dropped;
   // the rest go back as deferred for the page to read again. Values are base64, so characters are reply bytes.
   const values: (string | null)[] = []
+  const unread: number[] = []
   let filled = 0
   while (values.length < call.keys.length) {
     const room = Math.floor(
@@ -37,10 +38,17 @@ export async function serveDeviceStoreVerb(
       return { refusal: 'unavailable' }
     }
     for (const value of read.values) {
+      if (read.unread?.includes(call.keys[values.length]!)) {
+        unread.push(values.length)
+      }
       filled += value?.length ?? 0
       values.push(value)
     }
   }
   const deferred = call.keys.slice(values.length).map((_key, at) => values.length + at)
-  return { values: [...values, ...deferred.map(() => null)], deferred }
+  return {
+    values: [...values, ...deferred.map(() => null)],
+    deferred,
+    ...(call.unread ? { unread } : {})
+  }
 }

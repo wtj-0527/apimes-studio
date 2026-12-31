@@ -87,6 +87,7 @@ export function keepOnlyIndexedFiles(index: RootIndex): void {
 }
 
 // Drafts are never evicted, so a write that would cross their cap is refused and the owner keeps the text in memory.
+// One that adds nothing goes through past the cap too, or nothing could bring it down again.
 // A pass that missed files undercounts, so it may let a write past the cap but never refuses one wrongly.
 export function wouldExceedCap(
   index: RootIndex,
@@ -104,7 +105,7 @@ export function wouldExceedCap(
     projected += bytes - (changed.get(uri) ?? index.entries.get(uri)?.bytes ?? 0)
     changed.set(uri, bytes)
   }
-  return projected > cap
+  return projected > cap && projected > index.total
 }
 
 // Reads stamp usedAt in memory; across launches the file mtime stands in for it.

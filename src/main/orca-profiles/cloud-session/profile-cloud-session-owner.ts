@@ -6,7 +6,10 @@ import type {
 } from '../../../shared/orca-profiles/orca-profiles'
 import { linkOrcaProfileToCloud } from '../cloud-auth/profile-cloud-index'
 import { loadOrCreateProfileIndex } from '../../apimes-profiles/profile-index-store'
-import type { OrcaCloudSessionExchangeResponse } from './profile-cloud-session-exchange'
+import {
+  keptSignInPasses,
+  type OrcaCloudSessionExchangeResponse
+} from './profile-cloud-session-exchange'
 import {
   clearOrcaCloudSession,
   flushUnsavedOrcaCloudSessions,
@@ -114,7 +117,10 @@ export function sessionFromExchange(exchange: OrcaCloudSessionExchangeResponse):
     capabilities: exchange.capabilities,
     identity: { userId: exchange.cloud.userId, cloudProfileId: exchange.cloud.cloudProfileId },
     wakeToken: exchange.wakeToken,
-    computerKey: exchange.computerKey
+    computerKey: exchange.computerKey,
+    connectorPass: exchange.connectorPass,
+    desktopPass: exchange.desktopPass,
+    desktopKeyTicket: exchange.desktopKeyTicket
   }
 }
 
@@ -212,7 +218,8 @@ export function commitCloudSessionRotation(
     // Replaced on every rotation: an older token's object may no longer be this sign-in's.
     wakeToken: rotated.wakeToken,
     // Absent while the pairing key is still loading; the service then keeps the one it was told.
-    computerKey: rotated.computerKey ?? spent.computerKey
+    computerKey: rotated.computerKey ?? spent.computerKey,
+    ...keptSignInPasses(rotated, current.session)
   }
   const linkUnmoved = owner.linkVersion === ticket.linkVersion && ticket.sequence > owner.committed
   const hasPolicyReply = rotated.capabilities !== spent.capabilities

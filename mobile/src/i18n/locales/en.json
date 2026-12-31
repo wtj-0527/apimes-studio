@@ -1175,6 +1175,24 @@
       "summary": "{{online}} of {{count}} computers online",
       "showAll": "All computers",
       "all": "All"
+    },
+    "lostDrafts": {
+      "attachments_one": "{{count}} attachment",
+      "attachments_other": "{{count}} attachments",
+      "actions": "Actions for the draft from {{name}}",
+      "deleteTitle": "Delete this draft?",
+      "deleteMessage": "It can’t be brought back.",
+      "deleteFailed": "Couldn’t delete the draft",
+      "changed": "This draft has changed, so it was kept. Check it before you delete it.",
+      "title": "Drafts",
+      "copyFailed": "Couldn’t copy the draft",
+      "note": "These are from old entries you merged. Some saved before the app was updated may be missing. Before you remove a computer, copy the text you need. Attachments can’t be copied here.",
+      "notice_one": "{{count}} draft from a merged computer",
+      "notice_other": "{{count}} drafts from a merged computer",
+      "untitled": "Draft",
+      "readFailed": "Couldn’t read the drafts of an old entry",
+      "someUnreadable": "Some drafts of an old entry can’t be read",
+      "damaged": "Some old drafts are damaged and can’t be read."
     }
   },
   "hooks": {
@@ -4204,6 +4222,10 @@
     },
     "terminal": {
       "inputLabel": "Terminal input"
+    },
+    "draftUnsaved": {
+      "notice": "The draft couldn’t be saved to this phone",
+      "copy": "Copy the draft"
     }
   },
   "chat": {
@@ -10967,7 +10989,14 @@
       "companyRule": "Your team doesn’t allow phones on that computer.",
       "signedOut": "You were signed out. Sign in again on this phone.",
       "failed": "Couldn’t connect to that computer. Please try again.",
-      "computerOutdated": "That computer runs an older APIMes Studio. Update it there, then try again."
+      "computerOutdated": "That computer runs an older APIMes Studio. Update it there, then try again.",
+      "sameTitle": "Is this the same computer?",
+      "sameMerge": "Yes, merge",
+      "sameNot": "No",
+      "sameOld": "Old entry: {{name}} (offline)",
+      "sameKept": "Entry to keep: {{name}} (connected)",
+      "sameMoves": "The old entry’s drafts are listed on Home, where you can copy or delete them. Some drafts saved before the update may be lost.",
+      "sameSignIn": "When you sign out, this computer and these drafts are removed from this phone."
     },
     "unsentSignOut": {
       "title": "Signed out on this phone only",

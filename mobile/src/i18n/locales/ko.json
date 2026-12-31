@@ -66,7 +66,14 @@
       "companyRule": "팀에서 해당 컴퓨터에 휴대폰을 연결하는 것을 허용하지 않습니다.",
       "signedOut": "로그아웃되었습니다. 이 휴대폰에서 다시 로그인하세요.",
       "failed": "해당 컴퓨터에 연결하지 못했습니다. 다시 시도하세요.",
-      "computerOutdated": "해당 컴퓨터의 APIMes Studio가 이전 버전입니다. 컴퓨터에서 업데이트한 다음 다시 시도하세요."
+      "computerOutdated": "해당 컴퓨터의 APIMes Studio가 이전 버전입니다. 컴퓨터에서 업데이트한 다음 다시 시도하세요.",
+      "sameTitle": "같은 컴퓨터인가요?",
+      "sameMerge": "예, 병합",
+      "sameNot": "아니요",
+      "sameOld": "이전 항목: {{name}}(오프라인)",
+      "sameKept": "유지할 항목: {{name}}(연결됨)",
+      "sameMoves": "이전 항목의 초안은 홈에 표시되며 복사하거나 삭제할 수 있습니다. 업데이트 전에 저장한 일부 초안은 복구하지 못할 수 있습니다.",
+      "sameSignIn": "로그아웃하면 이 컴퓨터와 이 초안들이 이 휴대전화에서 제거됩니다."
     },
     "unsentSignOut": {
       "title": "이 휴대전화에서만 로그아웃됨",
@@ -3588,6 +3595,24 @@
       "summary": "컴퓨터 {{count}}대 중 {{online}}대 온라인",
       "showAll": "모든 컴퓨터",
       "all": "전체"
+    },
+    "lostDrafts": {
+      "notice_one": "병합한 이전 항목의 초안 {{count}}개",
+      "notice_other": "병합한 이전 항목의 초안 {{count}}개",
+      "title": "초안",
+      "note": "병합한 이전 항목의 초안입니다. 앱 업데이트 전에 저장한 일부는 없을 수 있습니다. 컴퓨터를 제거하기 전에 필요한 텍스트를 복사하세요. 첨부 파일은 여기에서 복사할 수 없습니다.",
+      "actions": "{{name}} 초안 작업",
+      "attachments_one": "첨부 파일 {{count}}개",
+      "attachments_other": "첨부 파일 {{count}}개",
+      "deleteTitle": "이 초안을 삭제할까요?",
+      "deleteMessage": "되돌릴 수 없습니다.",
+      "deleteFailed": "초안을 삭제하지 못했습니다",
+      "changed": "이 초안이 변경되어 그대로 두었습니다. 확인한 후 삭제하세요.",
+      "copyFailed": "초안을 복사하지 못했습니다",
+      "untitled": "초안",
+      "readFailed": "이전 항목의 초안을 읽지 못했습니다",
+      "someUnreadable": "이전 항목의 초안 일부를 읽을 수 없습니다",
+      "damaged": "일부 이전 초안이 손상되어 읽을 수 없습니다."
     }
   },
   "hooks": {
@@ -5494,6 +5519,10 @@
     },
     "terminalSelection": {
       "selectAll": "모두 선택"
+    },
+    "draftUnsaved": {
+      "notice": "초안을 휴대폰에 저장하지 못했습니다",
+      "copy": "초안 복사"
     }
   },
   "settings": {

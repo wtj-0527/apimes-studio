@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../../drafts/DraftUnsavedNotice'
 import { hiddenCommentLabel } from '../../../../src/shared/github/comments/hidden-comment-label'
 import type { TaskCreateActionsModel } from '../task-list/use-mobile-tasks-task-create-actions'
 import { MessageBox } from '../../components/composer-input/MessageBox'
@@ -35,17 +36,21 @@ export function useMobileTasksDetailCommentRenderers(model: TaskCreateActionsMod
     onChangeText: (next: string) => void
     onSubmit: () => void
     disabled?: boolean
+    draftKey: string | null
   }): ReactNode => (
-    <MessageBox
-      style={styles.stackedInput}
-      value={args.value}
-      onChangeText={args.onChangeText}
-      placeholder={t('tasks.detailCommentRenderers.commentPlaceholder', 'Add a comment')}
-      editable={!args.disabled}
-      onSend={args.onSubmit}
-      canSend={!args.disabled && args.value.trim().length > 0}
-      sendAccessibilityLabel={t('tasks.detailCommentRenderers.sendComment', 'Send comment')}
-    />
+    <>
+      <DraftUnsavedNotice draftKey={args.draftKey} text={args.value} />
+      <MessageBox
+        style={styles.stackedInput}
+        value={args.value}
+        onChangeText={args.onChangeText}
+        placeholder={t('tasks.detailCommentRenderers.commentPlaceholder', 'Add a comment')}
+        editable={!args.disabled}
+        onSend={args.onSubmit}
+        canSend={!args.disabled && args.value.trim().length > 0}
+        sendAccessibilityLabel={t('tasks.detailCommentRenderers.sendComment', 'Send comment')}
+      />
+    </>
   )
 
   const renderDetailComment = (

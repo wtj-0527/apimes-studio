@@ -29,6 +29,7 @@ import {
   readProfileStateRevision
 } from '../database/profile-state-revision'
 import { isPlainRecord } from '#shared/validation/plain-record'
+import { withSameAccountOff } from './same-account-switch-recovery'
 import { errorMessage } from '#shared/errors/error-message'
 
 export type ProfileStateRepairSection = ProfileStateRecoveryRepairSection & {
@@ -189,6 +190,10 @@ export function planProfileStateSectionRepair(
     } finally {
       candidate.db.close()
     }
+  }
+  if (scan.damaged.has('settings')) {
+    // Nobody can tell any more whether it was off.
+    repairedState.set('settings', withSameAccountOff(repairedState.get('settings')))
   }
   const sections = [...scan.damaged].map(
     (domain) => resolved.get(domain) ?? { domain, backupId: null }

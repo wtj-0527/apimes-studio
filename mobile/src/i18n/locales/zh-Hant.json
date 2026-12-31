@@ -3490,6 +3490,24 @@
       "summary": "{{online}} 台電腦在線，共 {{count}} 台",
       "all": "全部",
       "showAll": "全部電腦"
+    },
+    "lostDrafts": {
+      "notice_one": "{{count}} 則草稿來自合併前的舊記錄",
+      "notice_other": "{{count}} 則草稿來自合併前的舊記錄",
+      "title": "草稿",
+      "note": "來自已合併的舊記錄，App 更新前儲存的部分草稿可能不在其中。移除電腦前請先複製需要的文字。附件不能在這裡複製。",
+      "actions": "來自 {{name}} 的草稿的操作",
+      "attachments_one": "{{count}} 個附件",
+      "attachments_other": "{{count}} 個附件",
+      "deleteTitle": "刪除這則草稿？",
+      "deleteMessage": "刪除後無法復原。",
+      "deleteFailed": "無法刪除這則草稿",
+      "changed": "這則草稿有變動，已保留。請查看後再決定是否刪除。",
+      "copyFailed": "無法複製這則草稿",
+      "untitled": "草稿",
+      "readFailed": "無法讀取舊記錄的草稿",
+      "someUnreadable": "舊記錄中有部分草稿無法讀取",
+      "damaged": "有部分舊草稿已損毀，無法讀取。"
     }
   },
   "hooks": {
@@ -5380,6 +5398,10 @@
     },
     "terminal": {
       "inputLabel": "終端機輸入"
+    },
+    "draftUnsaved": {
+      "notice": "草稿沒能儲存到手機",
+      "copy": "複製草稿"
     }
   },
   "settings": {
@@ -10838,7 +10860,14 @@
       "instead": "登入 APIMes，不用掃碼"
     },
     "open": {
-      "computerOutdated": "那台電腦上的 APIMes Studio 版本較舊。請先在電腦上更新，再試一次。"
+      "computerOutdated": "那台電腦上的 APIMes Studio 版本較舊。請先在電腦上更新，再試一次。",
+      "sameTitle": "這是同一台電腦嗎？",
+      "sameMerge": "是，合併",
+      "sameNot": "不是",
+      "sameOld": "舊記錄：{{name}}（離線）",
+      "sameKept": "保留的記錄：{{name}}（已連線）",
+      "sameMoves": "舊記錄的草稿會列在首頁，可複製或刪除。更新前儲存的部分草稿可能找不回。",
+      "sameSignIn": "登出後，這台電腦和這些草稿會從手機上移除。"
     },
     "unsentSignOut": {
       "title": "僅在這支手機上登出",

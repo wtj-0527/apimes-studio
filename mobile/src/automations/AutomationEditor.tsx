@@ -1,5 +1,6 @@
 // The automation editor: one sheet like the agents' editor (Name, What should it do?, Where, When),
 // with Advanced one page down. A detail row opens it on just its own section.
+import { DraftUnsavedNotice } from '../drafts/DraftUnsavedNotice'
 import { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
 import { AUTOMATION_EXTRA_AGENT_ARGS_RUNTIME_CAPABILITY } from '../../../src/shared/automations/automation-runtime-capabilities'
@@ -279,6 +280,7 @@ export function AutomationEditor(props: {
         }}
       />
       <View style={[styles.content, section && styles.sectionOnly]}>
+        <DraftUnsavedNotice draftKey={props.draftKey} text={draft.prompt} />
         {hostOutdated ? (
           <ListGroup>
             <HostUpdateNotice

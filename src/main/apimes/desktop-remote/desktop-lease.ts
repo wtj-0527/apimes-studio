@@ -80,7 +80,13 @@ export async function acquireTicket(control: DesktopControl, renewal = false) {
       ) {
         control.offline?.()
       }
-      if (error instanceof Error && error.message === 'revoked' && !control.signal.aborted) {
+      // Forbidden: this computer signed in again, and the pairing belongs to the sign-in before.
+      if (
+        error instanceof Error &&
+        (error.message === 'revoked' ||
+          (error.message === 'forbidden' && control.side === 'device')) &&
+        !control.signal.aborted
+      ) {
         control.revoke()
       }
       throw error

@@ -25,7 +25,7 @@ import {
   type PersistedPlaintextSession
 } from './profile-cloud-session-codec'
 import { observeActiveTeamSession } from '../cloud-auth/active-team-capabilities'
-import type { OrcaCloudWakeToken } from './profile-cloud-session-exchange'
+import type { OrcaCloudSignInPasses, OrcaCloudWakeToken } from './profile-cloud-session-exchange'
 
 export type OrcaCloudSession = {
   accessToken: string
@@ -39,7 +39,7 @@ export type OrcaCloudSession = {
   wakeToken?: OrcaCloudWakeToken
   /** This computer's key as the sign-in service was last told it. */
   computerKey?: string
-}
+} & OrcaCloudSignInPasses
 
 export type OrcaCloudSessionIdentity = { userId: string; cloudProfileId: string }
 

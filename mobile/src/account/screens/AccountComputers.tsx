@@ -28,6 +28,7 @@ export function useComputerOpening(): {
   open: (computer: ListedComputer) => void
   repair: (computer: RefusedComputer) => void
   sheet: ReactNode
+  isOpening: boolean
 } {
   const router = useRouter()
   const scan = useCallback(() => router.push('/pair-scan'), [router])
@@ -40,7 +41,7 @@ export function useComputerOpening(): {
       {(shown) => <OpeningSheet opening={shown} onScan={scan} onClose={close} />}
     </KeyedBottomDrawer>
   )
-  return { open, repair, sheet }
+  return { open, repair, sheet, isOpening: opening !== null }
 }
 
 /** A computer of the account this phone hasn't connected to: its state, then what a tap does. */

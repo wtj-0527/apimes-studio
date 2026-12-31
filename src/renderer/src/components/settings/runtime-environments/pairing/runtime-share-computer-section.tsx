@@ -4,6 +4,7 @@ import { ControllingComputers } from '../controlling-computers'
 import { useStudioPlan } from '@/lib/use-studio-plan'
 import { useStudioPlanRecheck } from '../../../mobile/use-studio-plan-recheck'
 import { StudioPlanNotice } from '../../../mobile/pairing/MobileRelayBetaNotice'
+import { SameAccountSwitch } from '../same-account-switch'
 import { DesktopPanel } from '../desktop-panel'
 import { SharedOutPeerRoute } from '../shared-out-peer-route'
 import { Laptop, Star } from 'lucide-react'
@@ -258,6 +259,7 @@ export function RuntimeShareComputerSection({
             />
           ) : null}
           <ControllingComputers access={desktop} />
+          <SameAccountSwitch />
           <SharedOutPeerRoute />
         </div>
       </div>

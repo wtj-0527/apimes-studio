@@ -10,6 +10,10 @@ export const phoneComputers: PhoneComputers = {
   find: async () => null,
   known: async () => null,
   open: async () => ({ status: 'failed' }),
+  sameQuestion: async () => null,
+  keepApart: async () => {},
+  merge: async () => false,
+  resumeMerges: async () => {},
   forgetRefused: async () => {},
   start: () => () => {}
 }

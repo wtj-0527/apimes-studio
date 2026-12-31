@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../../../../drafts/DraftUnsavedNotice'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
 import { spacing } from '../../../../theme/mobile-theme'
@@ -321,6 +322,10 @@ export function PrCreateSheet({ tab }: { tab: MobilePrTab }) {
         </View>
       ) : (
         <View style={sheetStyles.body}>
+          <DraftUnsavedNotice
+            draftKey={keptKey}
+            text={kept ? [kept.title, kept.body].filter(Boolean).join('\n\n') : ''}
+          />
           <ListGroup>
             <MessageBox
               key="title"

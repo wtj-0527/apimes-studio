@@ -32,11 +32,9 @@ export async function loadDeviceStoreKey(
     return null
   }
   const stored = read.value
-  if (stored !== null) {
-    const imported = await AESEncryptionKey.import(stored, 'hex').catch(() => null)
-    if (imported) {
-      return imported
-    }
+  // A whole key that can't be taken now is still the one the files need.
+  if (stored !== null && /^[0-9a-f]{64}$/i.test(stored)) {
+    return AESEncryptionKey.import(stored, 'hex').catch(() => null)
   }
   try {
     if (await load.hasStoredValues()) {
