@@ -357,13 +357,14 @@ jobs:
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --win nsis --x64 --publish never
           test -f "dist/win-unpacked/APIMes Studio.exe"
+          node config/scripts/desktop-distribution/windows/verify-windows-installer-archive.cjs dist/apimes-studio-*-windows-x64-setup.exe
           node config/scripts/release/apimes/verify-packaged-cli.cjs "$APIMES_VERSION" dist/win-unpacked/resources
           node config/scripts/release/apimes/verify-package-brand.cjs dist/win-unpacked
           if [ "$APIMES_STUDIO_TEST_PACKAGE" = true ]; then
             test -f "dist/apimes-studio-$APIMES_VERSION-windows-x64-setup.exe"
           fi
 
-      - name: Verify Windows branding and shortcut migration
+      - name: Verify Windows branding, runtime and shortcut migration
         shell: pwsh
         env:
           APIMES_RUNNER_ENVIRONMENT: ${{ runner.environment }}

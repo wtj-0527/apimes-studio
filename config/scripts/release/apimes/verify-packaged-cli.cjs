@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict')
 const { execFileSync } = require('node:child_process')
-const { mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs')
+const { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } = require('node:fs')
 const { tmpdir } = require('node:os')
 const { resolve } = require('node:path')
 
@@ -42,6 +42,30 @@ for (const directory of resources) {
       const profile = resolve(home, 'runtime', 'bun-aot', version)
       mkdirSync(profile, { recursive: true })
       writeFileSync(resolve(profile, '.cli-enabled'), '1')
+      // An inert Electron file makes an accidental fallback fail this probe.
+      const isolated = resolve(home, '中文 CLI', 'resources')
+      const runtime = require('../../../bundled-bun-aot-runtime.cjs').bundledBunAotBinaryName(
+        'win32'
+      )
+      for (const file of [
+        'bin/apimes.exe',
+        'app.asar.unpacked/out/package.json',
+        `runtime/bun-aot/${runtime}`
+      ]) {
+        mkdirSync(resolve(isolated, file, '..'), { recursive: true })
+        copyFileSync(resolve(directory, file), resolve(isolated, file))
+      }
+      mkdirSync(resolve(isolated, 'app.asar.unpacked/out/cli'))
+      writeFileSync(resolve(isolated, 'app.asar.unpacked/out/cli/index.js'), '')
+      writeFileSync(resolve(isolated, '../APIMes Studio.exe'), '')
+      const offline = execFileSync(resolve(isolated, 'bin/apimes.exe'), ['status', '--json'], {
+        cwd: home,
+        env: { ...env, APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME: '0' },
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 30000
+      })
+      assert.equal(JSON.parse(offline).result.app.running, false)
       for (const mode of ['electron', 'bundled']) {
         env.APIMES_STUDIO_DISABLE_BUN_AOT_RUNTIME = mode === 'electron' ? '1' : '0'
         assert.equal(run('--version'), version)
