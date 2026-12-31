@@ -39,9 +39,9 @@ export type HostProfile = {
   apartFrom?: string[]
   /** The account says a copy of this computer runs too, so it is never another one after a wipe. */
   copied?: boolean
-  /** The host whose name, drafts and pins are moving here, and both keys as its person was shown them;
-   *  kept until all of it has. */
-  merging?: { hostId: string; publicKey: string; oldKey: string }
+  /** The host merged into this one, until all it had on this phone has moved here. `installationId`: its
+   *  installation, where no other host reaches that one. */
+  merging?: { hostId: string; installationId?: string }
   /** Hosts merged into this one, whose drafts it still reads. */
   mergedFrom?: string[]
   /** The keys those hosts had. */
@@ -114,7 +114,7 @@ export const StoredHostProfileSchema = z.object({
   copied: salvagedOptional('copied', z.boolean()).optional(),
   merging: salvagedOptional(
     'merging',
-    z.object({ hostId: z.string(), publicKey: z.string(), oldKey: z.string() })
+    z.object({ hostId: z.string(), installationId: z.string().optional() })
   ).optional(),
   mergedFrom: salvagedOptional('mergedFrom', z.array(z.string())).optional(),
   formerKeys: salvagedOptional('formerKeys', z.array(z.string())).optional(),

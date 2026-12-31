@@ -171,9 +171,16 @@ export function LostDraftsContent({
         onConfirm={() =>
           void deleting
             .remove()
-            .catch(() => false)
-            .then((isRemoved) => {
-              if (!isRemoved) {
+            .catch(() => 'failed' as const)
+            .then((end) => {
+              if (end === 'changed') {
+                showToast(
+                  t(
+                    'home.lostDrafts.changed',
+                    'This draft has changed, so it was kept. Check it before you delete it.'
+                  )
+                )
+              } else if (end === 'failed') {
                 showToast(t('home.lostDrafts.deleteFailed', 'Couldn’t delete the draft'))
               }
               onChanged()
@@ -206,7 +213,7 @@ export function LostDraftsContent({
         <SettingsNote>
           {t(
             'home.lostDrafts.note',
-            'Their workspaces are no longer on this computer. Drafts stay on this phone until you delete them.'
+            'Their workspaces are no longer on this computer. Closing this list doesn’t delete drafts. Before you remove the computer, copy the text you need. Attachments can’t be copied here.'
           )}
         </SettingsNote>
       </ScrollView>

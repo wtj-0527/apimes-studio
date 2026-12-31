@@ -31,7 +31,7 @@ export function SameComputerContent({
         t('account.open.sameKept', 'Entry to keep: {{name}} (connected)', { name: kept }),
         t(
           'account.open.sameMoves',
-          'Merging keeps the name and moves drafts and pins over. If this computer’s data was cleared, those from its old workspaces may not show by themselves.'
+          'If you gave the entry to keep a name, that name stays. Otherwise the one you gave the old entry is used. Drafts and pins move over. If this computer’s data was cleared, those from its old workspaces may not show by themselves.'
         )
       ]}
       confirmLabel={t('account.open.sameMerge', 'Yes, merge')}
@@ -60,7 +60,7 @@ export function useSameComputerQuestion(
     phoneComputers.getState
   )
   const [question, setQuestion] = useState<SameQuestion | null>(null)
-  // A merge asks again while it runs, so it reads the rows as they are then.
+  // A merge checks again as it is written, so it reads the rows as they are then.
   const latest = useRef(states)
   const seen = useMemo(
     (): HostsSeen => ({
@@ -77,13 +77,13 @@ export function useSameComputerQuestion(
   )
   useEffect(() => {
     latest.current = states
+    if (isShown && hosts.some(({ merging }) => merging)) {
+      void phoneComputers.resumeMerges(seen).catch(() => {})
+    }
     if (!isShown || hosts.length < 2) {
       return undefined
     }
     let isStale = false
-    if (hosts.some(({ merging }) => merging)) {
-      void phoneComputers.resumeMerges(seen).catch(() => {})
-    }
     void phoneComputers
       .sameQuestion(seen)
       .then((found) => {

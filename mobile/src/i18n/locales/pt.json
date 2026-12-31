@@ -33,7 +33,7 @@
       "sameNot": "Não",
       "sameOld": "Entrada antiga: {{name}} (offline)",
       "sameKept": "Entrada mantida: {{name}} (conectada)",
-      "sameMoves": "O nome é mantido, e os rascunhos e itens fixados são movidos. Se os dados deste computador foram apagados, os dos espaços de trabalho antigos podem não aparecer sozinhos."
+      "sameMoves": "Se você deu um nome à entrada mantida, ele continua; caso contrário, é usado o da entrada antiga. Os rascunhos e itens fixados são movidos. Se os dados deste computador foram apagados, os dos espaços de trabalho antigos podem não aparecer sozinhos."
     },
     "delete": {
       "confirmEmail": "Digite seu e-mail para confirmar",
@@ -3621,7 +3621,7 @@
       "notice_many": "{{count}} rascunhos sem espaço de trabalho correspondente",
       "notice_other": "{{count}} rascunhos sem espaço de trabalho correspondente",
       "title": "Rascunhos",
-      "note": "Os espaços de trabalho deles não estão mais neste computador. Os rascunhos ficam neste celular até você excluí-los.",
+      "note": "Os espaços de trabalho deles não estão mais neste computador. Fechar esta lista não exclui os rascunhos. Antes de remover o computador, copie o texto de que precisa. Os anexos não podem ser copiados aqui.",
       "actions": "Ações do rascunho de {{name}}",
       "attachments_one": "{{count}} anexo",
       "attachments_many": "{{count}} anexos",
@@ -3629,6 +3629,7 @@
       "deleteTitle": "Excluir este rascunho?",
       "deleteMessage": "Não é possível recuperá-lo.",
       "deleteFailed": "Não foi possível excluir o rascunho",
+      "changed": "Este rascunho mudou, por isso foi mantido. Confira-o antes de excluir.",
       "copyFailed": "Não foi possível copiar o rascunho"
     }
   },

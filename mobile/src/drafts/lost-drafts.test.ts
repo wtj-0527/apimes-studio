@@ -110,7 +110,7 @@ it('deletes only the draft it is told to', async () => {
   for (const [title, text] of ALL) {
     const before = await find()
     const draft = before.find((one) => one.title === title && one.text === text)!
-    expect(await draft.remove()).toBe(true)
+    expect(await draft.remove()).toBe('removed')
     expect(shown(await find())).toEqual(shown(before.filter((one) => one !== draft)))
   }
 })
@@ -119,8 +119,43 @@ it('leaves a draft that is no longer the one shown', async () => {
   const { find, legacy } = await mergedPhone()
   const draft = (await find()).find(({ text }) => text === 'older build')!
   phone.storage.set(legacy, JSON.stringify(chat({ one: 'typed since' })))
-  expect(await draft.remove()).toBe(false)
+  expect(await draft.remove()).toBe('changed')
   expect(shown(await find())).toContainEqual(['unnamed', 'typed since'])
+})
+
+const image = { path: '/tmp/a.png' }
+const queued = { text: '', files: [], skills: [], skillOrigin: null, images: [image] }
+it.each([
+  ['an image', { images: [image] }],
+  ['a queued message', { queued: [queued] }]
+])('leaves a draft that got %s since, its text the same', async (_name, more) => {
+  const { find, legacy } = await mergedPhone()
+  const draft = (await find()).find(({ text }) => text === 'older build')!
+  const now = JSON.stringify({ chatDrafts: { one: { text: 'older build', ...more } } })
+  phone.storage.set(legacy, now)
+  expect(await draft.remove()).toBe('changed')
+  expect(phone.storage.get(legacy)).toBe(now)
+  const again = (await find()).find(({ text }) => text === 'older build')!
+  expect(again.attachments).toBe(1)
+  expect(await again.remove()).toBe('removed')
+})
+
+it('tells two drafts of one chat apart by what is attached', async () => {
+  const { find } = await mergedPhone()
+  const older = workspaceScopedKey(appKey('terminalDrafts:'), 'new', GONE)
+  const save = (draft: object) =>
+    phone.storage.set(
+      older,
+      JSON.stringify({ chatDrafts: { one: { text: 'first chat', ...draft } } })
+    )
+  const both = async () => (await find()).filter(({ text }) => text === 'first chat')
+  save({})
+  expect(await both()).toHaveLength(1)
+  save({ images: [image] })
+  const drafts = await both()
+  expect(drafts.map(({ attachments }) => attachments).sort()).toEqual([0, 1])
+  await drafts.find(({ attachments }) => attachments === 0)!.remove()
+  expect((await both()).map(({ attachments }) => attachments)).toEqual([1])
 })
 
 it('forgets no workspace while the drafts can not be read', async () => {

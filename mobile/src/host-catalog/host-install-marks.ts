@@ -14,24 +14,28 @@ function apart(host: StoredHostProfile, keys: readonly string[]): StoredHostProf
   return added.length > 0 ? { ...host, apartFrom: [...(host.apartFrom ?? []), ...added] } : host
 }
 
-/** Keeps what the account's list says of each host while its key still names it. Two that run at once are
- *  two computers, for good: one whose data was wiped never comes back under its old key. */
+/** The host with what its row in the account's list says of its install. */
+export function asListed(
+  host: StoredHostProfile,
+  row: Pick<ListedComputer, 'installMark' | 'copied'> | undefined
+): StoredHostProfile {
+  const { installMark, copied } = row ?? {}
+  if (installMark && (installMark !== host.installMark || host.copied)) {
+    return { ...host, installMark, copied: undefined }
+  }
+  return copied && !host.copied ? { ...host, copied } : host
+}
+
+/** Keeps what the account's list says of each host while its key still names it. Two that hold a
+ *  connection at once are two computers, for good: one whose data was wiped never comes back under its
+ *  old key. One only active lately may be gone already, so that tells nothing. */
 export function learnListedComputers(listed: readonly ListedComputer[]): Promise<void> {
   const rows = new Map(listed.map((row) => [row.publicKey, row]))
-  const running = listed.flatMap(({ online, publicKey }) => (online ? [publicKey] : []))
+  const running = listed.flatMap(({ connected, publicKey }) => (connected ? [publicKey] : []))
   return change((host) => {
     const row = rows.get(host.publicKeyB64)
-    if (!row) {
-      return host
-    }
-    const { installMark, copied } = row
-    const marked =
-      installMark && (installMark !== host.installMark || host.copied)
-        ? { ...host, installMark, copied: undefined }
-        : copied && !host.copied
-          ? { ...host, copied }
-          : host
-    return row.online ? apart(marked, running) : marked
+    const marked = asListed(host, row)
+    return row?.connected ? apart(marked, running) : marked
   })
 }
 

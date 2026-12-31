@@ -33,7 +33,7 @@
       "sameNot": "No",
       "sameOld": "Entrada antigua: {{name}} (sin conexión)",
       "sameKept": "Entrada que se conserva: {{name}} (conectada)",
-      "sameMoves": "Se conserva el nombre y se trasladan los borradores y los elementos fijados. Si se borraron los datos de este equipo, los de sus espacios de trabajo antiguos quizá no aparezcan solos."
+      "sameMoves": "Si pusiste un nombre a la entrada que se conserva, se mantiene; si no, se usa el que diste a la antigua. Se trasladan los borradores y los elementos fijados. Si se borraron los datos de este equipo, los de sus espacios de trabajo antiguos quizá no aparezcan solos."
     },
     "delete": {
       "confirmEmail": "Escribe tu correo electrónico para confirmar",
@@ -3621,7 +3621,7 @@
       "notice_many": "{{count}} borradores sin espacio de trabajo correspondiente",
       "notice_other": "{{count}} borradores sin espacio de trabajo correspondiente",
       "title": "Borradores",
-      "note": "Sus espacios de trabajo ya no están en este equipo. Los borradores se quedan en este teléfono hasta que los elimines.",
+      "note": "Sus espacios de trabajo ya no están en este equipo. Cerrar esta lista no elimina los borradores. Antes de quitar el equipo, copia el texto que necesites. Los archivos adjuntos no se pueden copiar aquí.",
       "actions": "Acciones del borrador de {{name}}",
       "attachments_one": "{{count}} adjunto",
       "attachments_many": "{{count}} adjuntos",
@@ -3629,6 +3629,7 @@
       "deleteTitle": "¿Eliminar este borrador?",
       "deleteMessage": "No se puede recuperar.",
       "deleteFailed": "No se pudo eliminar el borrador",
+      "changed": "Este borrador ha cambiado, así que se conservó. Revísalo antes de eliminarlo.",
       "copyFailed": "No se pudo copiar el borrador"
     }
   },

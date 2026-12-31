@@ -32,20 +32,25 @@ export type LostDraft = {
   title: string
   text: string
   attachments: number
-  /** False when it could not be taken off, or has changed since. */
-  remove: () => Promise<boolean>
+  /** `changed`: it, an attachment or a queued message is no longer as shown, so all of it stays. */
+  remove: () => Promise<'removed' | 'changed' | 'failed'>
 }
 type FormerWorkspace = NonNullable<StoredHostProfile['formerWorkspaces']>[number]
-type Found = { text: string; attachments: number }
+/** `whole`: all that is stored of it. */
+type Found = { text: string; attachments: number; whole: string }
 type Kind = {
   found: (value: unknown) => ReadonlyMap<string, Found>
   /** The value with one draft taken out; null when nothing is left. */
   without: (value: unknown, id: string) => unknown
 }
+/** One place a draft is stored in, and what was there. */
+type Copy = { place: Place; part: string; whole: string }
 type Place = { key: string; isSealed: boolean; kind: Kind; title: string; workspace: string }
 
-const only = (text: string) =>
-  text.trim() ? new Map([['', { text, attachments: 0 }]]) : new Map<string, Found>()
+const only = (value: unknown, text: string) =>
+  new Map<string, Found>(
+    text.trim() ? [['', { text, attachments: 0, whole: JSON.stringify(value) }]] : []
+  )
 
 const CHAT: Kind = {
   found: (value) =>
@@ -57,7 +62,9 @@ const CHAT: Kind = {
           (sum, part) => sum + part.images.length + part.files.length,
           0
         )
-        return text.trim() || attachments > 0 ? [[tab, { text, attachments }] as const] : []
+        return text.trim() || attachments > 0
+          ? [[tab, { text, attachments, whole: JSON.stringify(draft) }] as const]
+          : []
       })
     ),
   without: (value, tab) => {
@@ -68,11 +75,12 @@ const CHAT: Kind = {
 }
 const fieldsSchema = z.record(z.string(), z.string())
 const FIELDS: Kind = {
-  found: (value) => only(Object.values(fieldsSchema.safeParse(value).data ?? {}).join('\n\n')),
+  found: (value) =>
+    only(value, Object.values(fieldsSchema.safeParse(value).data ?? {}).join('\n\n')),
   without: () => null
 }
 const DOCUMENT: Kind = {
-  found: (value) => only(documentEditDraftSchema.safeParse(value).data?.content ?? ''),
+  found: (value) => only(value, documentEditDraftSchema.safeParse(value).data?.content ?? ''),
   without: () => null
 }
 
@@ -125,6 +133,21 @@ export async function findLostDrafts(
     return (await store.write(hostId, 'draft', [{ key, value: encoded }])).written
   }
 
+  async function removeCopies(copies: readonly Copy[]): ReturnType<LostDraft['remove']> {
+    const values = await readAll(copies.map(({ place }) => place))
+    const now = copies.map(({ place, part }, at) => place.kind.found(values[at]).get(part))
+    // Gone already is as good.
+    if (now.some((found, at) => found && found.whole !== copies[at]!.whole)) {
+      return 'changed'
+    }
+    for (const [at, { place, part }] of copies.entries()) {
+      if (now[at] && !(await write(place, place.kind.without(values[at], part)))) {
+        return 'failed'
+      }
+    }
+    return 'removed'
+  }
+
   const places = lost.flatMap((workspace): Place[] => {
     const { id } = workspace
     const own = { title: workspaceName(workspace), workspace: id }
@@ -163,29 +186,17 @@ export async function findLostDrafts(
   const all = [...places, ...documents]
   const values = await readAll(all)
 
-  const drafts = new Map<string, LostDraft>()
+  const drafts = new Map<string, LostDraft & { copies: Copy[] }>()
   const holding = new Set<string>()
   all.forEach((place, at) => {
-    for (const [part, { text, attachments }] of place.kind.found(values[at])) {
+    for (const [part, { text, attachments, whole }] of place.kind.found(values[at])) {
       holding.add(place.workspace)
-      const remove = async () => {
-        const [now] = await readAll([place])
-        const found = place.kind.found(now).get(part)
-        // Gone already is as good; other text than was shown stays.
-        return (
-          !found || (found.text === text && (await write(place, place.kind.without(now, part))))
-        )
-      }
       // The same chat may be in the older slot too, as one draft.
-      const id = JSON.stringify([place.workspace, place.kind === CHAT ? '' : place.key, part, text])
-      const twin = drafts.get(id)
-      drafts.set(id, {
-        id,
-        title: place.title,
-        text,
-        attachments,
-        remove: twin ? async () => (await twin.remove()) && remove() : remove
-      })
+      const chat = place.kind === CHAT ? '' : place.key
+      const id = JSON.stringify([place.workspace, chat, part, whole])
+      const copies = [...(drafts.get(id)?.copies ?? []), { place, part, whole }]
+      const remove = () => removeCopies(copies)
+      drafts.set(id, { id, title: place.title, text, attachments, copies, remove })
     }
   })
   const empty = new Set(lost.flatMap(({ id }) => (holding.has(id) ? [] : [id])))
@@ -198,5 +209,5 @@ export async function findLostDrafts(
       )
     )
   }
-  return [...drafts.values()]
+  return [...drafts.values()].map(({ copies: _copies, ...draft }) => draft)
 }

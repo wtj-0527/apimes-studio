@@ -29,7 +29,7 @@
       "sameNot": "Hayır",
       "sameOld": "Eski kayıt: {{name}} (çevrimdışı)",
       "sameKept": "Kalacak kayıt: {{name}} (bağlı)",
-      "sameMoves": "Ad korunur, taslaklar ve sabitlenenler taşınır. Bu bilgisayarın verileri silindiyse eski çalışma alanlarındakiler kendiliğinden görünmeyebilir."
+      "sameMoves": "Kalacak kayda bir ad verdiyseniz o ad korunur, yoksa eski kayda verdiğiniz ad kullanılır. Taslaklar ve sabitlenenler taşınır. Bu bilgisayarın verileri silindiyse eski çalışma alanlarındakiler kendiliğinden görünmeyebilir."
     },
     "unsentSignOut": {
       "title": "Yalnızca bu telefonda oturum kapatıldı",
@@ -3373,13 +3373,14 @@
       "notice_one": "{{count}} taslağın eşleşen çalışma alanı yok",
       "notice_other": "{{count}} taslağın eşleşen çalışma alanı yok",
       "title": "Taslaklar",
-      "note": "Çalışma alanları artık bu bilgisayarda değil. Taslaklar siz silene kadar bu telefonda kalır.",
+      "note": "Çalışma alanları artık bu bilgisayarda değil. Bu listeyi kapatmak taslakları silmez. Bilgisayarı kaldırmadan önce ihtiyacınız olan metni kopyalayın. Ekler burada kopyalanamaz.",
       "actions": "{{name}} taslağı için işlemler",
       "attachments_one": "{{count}} ek",
       "attachments_other": "{{count}} ek",
       "deleteTitle": "Bu taslak silinsin mi?",
       "deleteMessage": "Geri getirilemez.",
       "deleteFailed": "Taslak silinemedi",
+      "changed": "Bu taslak değiştiği için saklandı. Silmeden önce kontrol edin.",
       "copyFailed": "Taslak kopyalanamadı"
     }
   },

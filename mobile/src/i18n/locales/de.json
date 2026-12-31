@@ -33,7 +33,7 @@
       "sameNot": "Nein",
       "sameOld": "Alter Eintrag: {{name}} (offline)",
       "sameKept": "Bleibt: {{name}} (verbunden)",
-      "sameMoves": "Der Name bleibt, Entwürfe und angepinnte Elemente ziehen um. Wurden die Daten dieses Computers gelöscht, erscheinen die aus alten Workspaces eventuell nicht von selbst."
+      "sameMoves": "Hast du dem bleibenden Eintrag einen Namen gegeben, gilt dieser, sonst der des alten Eintrags. Entwürfe und angepinnte Elemente ziehen um. Wurden die Daten dieses Computers gelöscht, erscheinen die aus alten Workspaces eventuell nicht von selbst."
     },
     "delete": {
       "confirmEmail": "Gib zur Bestätigung deine E-Mail-Adresse ein",
@@ -3535,13 +3535,14 @@
       "notice_one": "{{count}} Entwurf ohne passenden Workspace",
       "notice_other": "{{count}} Entwürfe ohne passenden Workspace",
       "title": "Entwürfe",
-      "note": "Ihre Workspaces gibt es auf diesem Computer nicht mehr. Entwürfe bleiben auf diesem Smartphone, bis du sie löschst.",
+      "note": "Ihre Workspaces gibt es auf diesem Computer nicht mehr. Das Schließen dieser Liste löscht keine Entwürfe. Kopiere den benötigten Text, bevor du den Computer entfernst. Anhänge lassen sich hier nicht kopieren.",
       "actions": "Aktionen für den Entwurf aus {{name}}",
       "attachments_one": "{{count}} Anhang",
       "attachments_other": "{{count}} Anhänge",
       "deleteTitle": "Diesen Entwurf löschen?",
       "deleteMessage": "Das lässt sich nicht rückgängig machen.",
       "deleteFailed": "Der Entwurf konnte nicht gelöscht werden",
+      "changed": "Dieser Entwurf hat sich geändert und wurde behalten. Sieh ihn dir an, bevor du ihn löschst.",
       "copyFailed": "Der Entwurf konnte nicht kopiert werden"
     }
   },

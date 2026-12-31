@@ -13,21 +13,29 @@ const phone = vi.hoisted(() => ({
   keychain: new Map<string, string>(),
   storage: new Map<string, string>(),
   refusesWrite: (_key: string): boolean => false,
+  onListed: (): void => {},
   shares: {
     files: new Map<string, string>(),
     list: async () => [...phone.shares.files.keys()].filter((id) => id !== 'index'),
     read: async (id: string) => phone.shares.files.get(id) ?? null,
-    write: async (id: string, value: string) => void phone.shares.files.set(id, value)
+    write: async (id: string, value: string) => {
+      if (phone.refusesWrite(id)) {
+        throw new Error('storage is full')
+      }
+      phone.shares.files.set(id, value)
+    }
   }
 }))
 /** Lists the service itself answered; its own test keeps them true. */
-const SERVICE: Record<string, unknown> = JSON.parse(
-  readFileSync(
-    new URL('../../../../cloud/apps/connector/test/copied-computers.json', import.meta.url),
-    'utf8'
+const recorded = (name: string): Record<string, unknown> =>
+  JSON.parse(
+    readFileSync(
+      new URL(`../../../../cloud/apps/connector/test/${name}.json`, import.meta.url),
+      'utf8'
+    )
   )
-)
-const answered = (name: 'wiped' | 'bothOn' | 'copyOff') =>
+const SERVICE = { ...recorded('copied-computers'), ...recorded('guessed-computers') }
+const answered = (name: 'wiped' | 'bothOn' | 'copyOff' | 'justWiped' | 'later') =>
   ComputersSchema.parse(SERVICE[name]).computers
 const cloud: { list: ListedComputer[]; isAway: boolean; signIn: string | null } = {
   list: [],
@@ -58,13 +66,21 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     },
     removeItem: async (key: string) => void phone.storage.delete(key),
     multiGet: async (keys: string[]) => keys.map((key) => [key, phone.storage.get(key) ?? null]),
-    getAllKeys: async () => [...phone.storage.keys()],
+    getAllKeys: async () => {
+      phone.onListed()
+      return [...phone.storage.keys()]
+    },
     multiRemove: async (keys: string[]) => keys.forEach((key) => phone.storage.delete(key))
   }
 }))
+vi.mock('expo-document-picker', () => ({}))
 vi.mock('expo-file-system', () => ({}))
-vi.mock('expo-modules-core', () => ({ requireOptionalNativeModule: () => phone.shares }))
-vi.mock('../../../modules/apimes-mobile-web-shell/src/index', () => ({}))
+vi.mock('expo-modules-core', () => ({
+  requireOptionalNativeModule: () => phone.shares
+}))
+vi.mock('../../../modules/apimes-mobile-web-shell/src/index', () => ({
+  savedFileStatus: async () => 'readable'
+}))
 vi.mock('../phone-account', () => ({
   phoneAccount: { load: async () => {}, signInKey: () => cloud.signIn, subscribe: () => () => {} }
 }))
@@ -183,6 +199,7 @@ async function phoneWith(...publicKeys: string[]) {
   }
 }
 
+const SHARE = '00000000-0000-4000-8000-000000000001'
 /** What a person leaves on the phone for one computer. */
 async function leaveWorkOn(hostId: string) {
   const { workspaceScopedKey } =
@@ -195,7 +212,29 @@ async function leaveWorkOn(hostId: string) {
     phone.storage.set(drafts(id), JSON.stringify({ chatDrafts: { tab: { text } } }))
   draft(hostId, 'half a message')
   phone.storage.set(pins(hostId), JSON.stringify(['repo::/app']))
+  const { HOME_BOT_PINS_KEY } = await import('../../home/bots/home-bot-pins')
+  phone.storage.set(HOME_BOT_PINS_KEY, JSON.stringify({ keys: [`${hostId}\nlocal\nbot-1`] }))
+  const chat = { hostId, computer: 'Mac', worktreeId: 'w', sessionId: 's', title: '', used: 1 }
+  phone.shares.files.set('index', JSON.stringify([chat]))
+  phone.shares.files.set(SHARE, JSON.stringify({ id: SHARE, created: 1, items: [], target: chat }))
+  const { rememberDownload, savedDownload } =
+    await import('../../platform/downloads/download-results')
+  await rememberDownload(
+    { hostId, key: 'report' },
+    { uri: 'file:///report', name: 'report.txt', mime: 'text/plain' }
+  )
   return {
+    /** Everything the phone keeps but its list of hosts. */
+    all: () => ({
+      storage: [...phone.storage].filter(([key]) => key !== appKey('hosts')).sort(),
+      shares: [...phone.shares.files].sort()
+    }),
+    botPins: () => read(HOME_BOT_PINS_KEY).keys,
+    shareHosts: () => [
+      JSON.parse(phone.shares.files.get('index')!)[0].hostId,
+      JSON.parse(phone.shares.files.get(SHARE)!).target.hostId
+    ],
+    download: async (id: string) => (await savedDownload(id, 'report', 'report.txt')).status,
     draft,
     pin: (id: string, ...worktrees: string[]) =>
       phone.storage.set(pins(id), JSON.stringify(worktrees)),
@@ -210,6 +249,7 @@ beforeEach(() => {
   phone.keychain.clear()
   phone.storage.clear()
   phone.refusesWrite = () => false
+  phone.onListed = () => {}
   phone.shares.files.clear()
   computer.isAway = false
   Object.assign(cloud, { list: answered('wiped'), isAway: false, signIn: 'sign-in' })
@@ -235,15 +275,6 @@ it('merges two paired entries when their person says so, losing nothing of eithe
   work.pin(now.id, 'repo::/new')
   const { HOME_BOT_PINS_KEY } = await import('../../home/bots/home-bot-pins')
   phone.storage.set(HOME_BOT_PINS_KEY, JSON.stringify({ keys: ['install:before\nbot-1'] }))
-  const chat = {
-    hostId: old.id,
-    computer: 'Mac',
-    worktreeId: 'w',
-    sessionId: 's',
-    title: '',
-    used: 1
-  }
-  phone.shares.files.set('index', JSON.stringify([chat]))
 
   const asked = await app.question()
   expect(asked).toMatchObject({ kept: { name: 'Studio Mac' }, old: { name: 'My studio' } })
@@ -260,39 +291,48 @@ it('merges two paired entries when their person says so, losing nothing of eithe
   ])
   expect(work.draftOf(now.id)).toBe('a newer one\nhalf a message')
   expect(work.pinsOf(now.id)).toEqual(['repo::/new', 'repo::/app'])
-  expect(JSON.parse(phone.storage.get(HOME_BOT_PINS_KEY)!).keys).toEqual([
-    `${now.id}\nlocal\nbot-1`
-  ])
-  expect(JSON.parse(phone.shares.files.get('index')!)).toMatchObject([{ hostId: now.id }])
+  expect(work.botPins()).toEqual([`${now.id}\nlocal\nbot-1`])
+  expect(work.shareHosts()).toEqual([now.id, now.id])
+  expect(await work.download(now.id)).toBe('readable')
   // The entry it left in the account's list isn't offered as another computer.
   const { computersToConnect } = await import('./computers-to-connect')
   expect(computersToConnect(answered('wiped'), await app.loadHostCatalog())).toEqual([])
 })
 
-it('keeps both entries until every pin and draft has moved, and goes on after a restart', async () => {
+it('changes nothing when the merge itself can not be saved', async () => {
+  const app = await phoneWith(OLD_KEY, NEW_KEY)
+  const work = await leaveWorkOn((await app.byKey(OLD_KEY))!.id)
+  const asked = await app.question()
+  const before = work.all()
+  phone.refusesWrite = (key) => key.endsWith('hosts')
+  await expect(app.phoneComputers.merge(asked!, app.seen)).rejects.toThrow('storage is full')
+  phone.refusesWrite = () => false
+  await app.phoneComputers.resumeMerges(app.seen)
+  expect(await app.keys()).toEqual([NEW_KEY, OLD_KEY].sort())
+  expect(work.all()).toEqual(before)
+})
+
+it('goes on after a restart with what a merge could not move, and brings nothing back', async () => {
   const app = await phoneWith(OLD_KEY, NEW_KEY)
   const [old, now] = [(await app.byKey(OLD_KEY))!, (await app.byKey(NEW_KEY))!]
   const work = await leaveWorkOn(old.id)
   const { HOME_BOT_PINS_KEY } = await import('../../home/bots/home-bot-pins')
-  phone.storage.set(HOME_BOT_PINS_KEY, JSON.stringify({ keys: [`${old.id}\nlocal\nbot-1`] }))
-  phone.refusesWrite = (key) => key === HOME_BOT_PINS_KEY
-  const asked = await app.question()
-  await expect(app.phoneComputers.merge(asked!, app.seen)).rejects.toThrow('could not be moved')
-  expect(await app.keys()).toEqual([NEW_KEY, OLD_KEY].sort())
-  expect([work.draftOf(old.id), work.pinsOf(old.id)]).toEqual(['half a message', ['repo::/app']])
-
-  phone.refusesWrite = () => false
-  // Until the new one is connected again, nothing can be told, so it waits.
-  app.home.connected = () => false
-  await app.phoneComputers.resumeMerges(app.seen)
-  expect(await app.keys()).toEqual([NEW_KEY, OLD_KEY].sort())
-  app.home.connected = (id) => id === now.id
-  await app.phoneComputers.resumeMerges(app.seen)
+  phone.refusesWrite = (key) => [HOME_BOT_PINS_KEY, 'index'].includes(key)
+  expect(await app.phoneComputers.merge((await app.question())!, app.seen)).toBe(true)
   expect(await app.keys()).toEqual([NEW_KEY])
+  expect(work.botPins()).toEqual([`${old.id}\nlocal\nbot-1`])
   expect([work.draftOf(now.id), work.pinsOf(now.id)]).toEqual(['half a message', ['repo::/app']])
-  expect(JSON.parse(phone.storage.get(HOME_BOT_PINS_KEY)!).keys).toEqual([
-    `${now.id}\nlocal\nbot-1`
-  ])
+  work.draft(now.id, 'typed since')
+  expect(work.shareHosts()).toEqual([old.id, old.id])
+  phone.refusesWrite = () => false
+  // The share sheet clears what belongs to no host.
+  const { refreshInbox } = await import('../../incoming-share/inbox')
+  await refreshInbox()
+  await app.phoneComputers.resumeMerges(app.seen)
+  expect(work.botPins()).toEqual([`${now.id}\nlocal\nbot-1`])
+  expect(work.draftOf(now.id)).toBe('typed since')
+  expect(work.shareHosts()).toEqual([now.id, now.id])
+  expect((await app.byKey(NEW_KEY))?.merging).toBeUndefined()
 })
 
 it('never asks about a copy of a machine, whatever the phone saw of it first', async () => {
@@ -303,7 +343,7 @@ it('never asks about a copy of a machine, whatever the phone saw of it first', a
   late.start()
   expect(await late.phoneComputers.sameQuestion(late.seen)).toBeNull()
   cloud.signIn = 'sign-in'
-  // An older service only stops sending the mark, so the phone keeps that both ran at once.
+  // Without the service's word for it too, the phone keeps that both were connected at once.
   const unsaid = (list: ListedComputer[]) => list.map((row) => ({ ...row, copied: undefined }))
   vi.resetModules()
   phone.keychain.clear()
@@ -312,6 +352,15 @@ it('never asks about a copy of a machine, whatever the phone saw of it first', a
   expect(await early.question(unsaid(answered('bothOn')))).toBeNull()
   expect(await early.question(unsaid(answered('copyOff')))).toBeNull()
   expect(await early.question(answered('wiped'))).toBeNull()
+})
+
+it('waits while the service only guesses that both run, and asks once it no longer does', async () => {
+  const app = await phoneWith(OLD_KEY, NEW_KEY)
+  expect(await app.question(answered('justWiped'))).toBeNull()
+  const asked = await app.question(answered('later'))
+  expect(asked).not.toBeNull()
+  expect(await app.phoneComputers.merge(asked!, app.seen)).toBe(true)
+  expect(await app.keys()).toEqual([NEW_KEY])
 })
 
 it('keeps two apart for good once both were connected to this phone', async () => {
@@ -342,11 +391,27 @@ it('asks nothing until the account says what it knows, nor again after a no', as
   expect(await app.question()).toBeNull()
 })
 
+const withMarks = (...marks: string[]) =>
+  answered('wiped').map((row, at) => ({ ...row, installMark: marks[at]?.repeat(64) }))
+
 const CHANGES: [string, (app: Awaited<ReturnType<typeof phoneWith>>) => unknown][] = [
   ['the old one connected', (app) => (app.home.connected = () => true)],
   ['the new one left', (app) => (app.home.connected = () => false)],
   ['the service now knows two copies', () => (cloud.list = answered('copyOff'))],
   ['both are online', () => (cloud.list = answered('bothOn'))],
+  ['the service now tells two installs', () => (cloud.list = withMarks('b', 'c'))],
+  [
+    'another one alike turned up',
+    (app) =>
+      app.mutateStoredHosts((hosts) => [
+        ...hosts,
+        {
+          ...hosts.find(({ publicKeyB64 }) => publicKeyB64 === OLD_KEY)!,
+          id: 'third',
+          publicKeyB64: Buffer.alloc(32, 8).toString('base64')
+        }
+      ])
+  ],
   ['the account can no longer be asked', () => (cloud.isAway = true)],
   [
     'the old entry has another key',
@@ -363,42 +428,45 @@ const CHANGES: [string, (app: Awaited<ReturnType<typeof phoneWith>>) => unknown]
 
 it.each(CHANGES)('merges nothing on a yes when %s meanwhile', async (_name, change) => {
   const app = await phoneWith(OLD_KEY, NEW_KEY)
-  const asked = (await app.question())!
+  const work = await leaveWorkOn((await app.byKey(OLD_KEY))!.id)
+  // The two had no mark yet, only one name.
+  const asked = (await app.question(withMarks()))!
   await change(app)
+  const [count, before] = [(await app.keys()).length, work.all()]
   expect(await app.phoneComputers.merge(asked, app.seen)).toBe(false)
-  expect(await app.keys()).toHaveLength(2)
+  expect(await app.keys()).toHaveLength(count)
   expect((await app.byKey(NEW_KEY))?.merging).toBeUndefined()
+  expect(work.all()).toEqual(before)
 })
 
-it.each(CHANGES)('goes on with no broken off merge when %s meanwhile', async (_name, change) => {
+it.each(CHANGES)('takes neither off by itself when %s meanwhile', async (_name, change) => {
   const app = await phoneWith(OLD_KEY, NEW_KEY)
   const work = await leaveWorkOn((await app.byKey(OLD_KEY))!.id)
   const asked = (await app.question())!
-  const { HOME_BOT_PINS_KEY } = await import('../../home/bots/home-bot-pins')
-  phone.storage.set(HOME_BOT_PINS_KEY, JSON.stringify({ keys: [`${asked.old.hostId}\nlocal\nb`] }))
-  phone.refusesWrite = (key) => key === HOME_BOT_PINS_KEY
-  await expect(app.phoneComputers.merge(asked, app.seen)).rejects.toThrow('could not be moved')
-  phone.refusesWrite = () => false
+  // As a merge broken off before it was saved left it, with nothing read anew since.
+  const merging = { hostId: asked.old.hostId, publicKey: NEW_KEY, oldKey: OLD_KEY }
+  await app.mutateStoredHosts((hosts) =>
+    hosts.map((host) => (host.id === asked.kept.hostId ? { ...host, merging } : host))
+  )
   await change(app)
-  await app.phoneComputers.refresh()
+  const [count, before] = [(await app.keys()).length, work.all()]
   await app.phoneComputers.resumeMerges(app.seen)
-  expect(await app.keys()).toHaveLength(2)
-  expect(work.draftOf(asked.old.hostId)).toBe('half a message')
+  expect(await app.keys()).toHaveLength(count)
+  expect((await app.byKey(NEW_KEY))?.merging).toBeUndefined()
+  expect(work.all()).toEqual(before)
 })
 
-it('leaves both when the old one comes back while its drafts are moving', async () => {
+it('leaves all of both as it was when the old one comes back during a merge', async () => {
   const app = await phoneWith(OLD_KEY, NEW_KEY)
-  await leaveWorkOn((await app.byKey(OLD_KEY))!.id)
+  const work = await leaveWorkOn((await app.byKey(OLD_KEY))!.id)
   const asked = (await app.question())!
-  phone.refusesWrite = (key) => {
-    if (key.includes(asked.kept.hostId)) {
-      app.home.connected = () => true
-    }
-    return false
-  }
+  const before = work.all()
+  phone.onListed = () => (app.home.connected = () => true)
   expect(await app.phoneComputers.merge(asked, app.seen)).toBe(false)
+  expect(app.home.connected('any')).toBe(true)
   expect(await app.keys()).toEqual([NEW_KEY, OLD_KEY].sort())
   expect((await app.byKey(NEW_KEY))?.merging).toBeUndefined()
+  expect(work.all()).toEqual(before)
 })
 
 it('goes on with sealed drafts of a merged entry, the newer one first', async () => {

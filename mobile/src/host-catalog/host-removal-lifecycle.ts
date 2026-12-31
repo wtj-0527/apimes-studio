@@ -59,6 +59,9 @@ export async function removeHostAndCloseClient(
   ).catch(() => undefined)
   for (const id of former) {
     void wipeHostStore(id).catch(() => undefined)
+    // Only there still when its merge was broken off.
+    void forgetHostPageStorage(id).catch(() => undefined)
+    removeHostDownloads(id)
   }
   void discardConnectionLogs(hostId).catch(() => undefined)
   void forgetHostAppVersion(hostId).catch(() => undefined)

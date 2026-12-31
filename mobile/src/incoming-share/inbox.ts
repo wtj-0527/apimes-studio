@@ -56,7 +56,12 @@ export function refreshInbox(trigger: 'foreground' | 'arrival' | 'cleanup' = 'cl
       store,
       hosts.map(({ id, name }) => ({ id, name, updated: 0, rows: [] }))
     ).catch(() => console.warn('[share] snapshot cleanup failed'))
-    const names = new Map((await loadKeptHosts()).map((h) => [h.id, h.name]))
+    // One merged just now is off the list a moment before its shares move.
+    const names = new Map(
+      (await loadKeptHosts()).flatMap(({ id, name, merging }) =>
+        [id, ...(merging ? [merging.hostId] : [])].map((each) => [each, name] as const)
+      )
+    )
     const targets = (await index(store)).flatMap((t) =>
       names.has(t.hostId) ? [{ ...t, computer: names.get(t.hostId)! }] : []
     )

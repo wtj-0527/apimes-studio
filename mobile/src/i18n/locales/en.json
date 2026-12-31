@@ -1163,9 +1163,10 @@
       "deleteTitle": "Delete this draft?",
       "deleteMessage": "It can’t be brought back.",
       "deleteFailed": "Couldn’t delete the draft",
+      "changed": "This draft has changed, so it was kept. Check it before you delete it.",
       "title": "Drafts",
       "copyFailed": "Couldn’t copy the draft",
-      "note": "Their workspaces are no longer on this computer. Drafts stay on this phone until you delete them.",
+      "note": "Their workspaces are no longer on this computer. Closing this list doesn’t delete drafts. Before you remove the computer, copy the text you need. Attachments can’t be copied here.",
       "notice_one": "{{count}} draft has no matching workspace",
       "notice_other": "{{count}} drafts have no matching workspace"
     }
@@ -11069,7 +11070,7 @@
       "sameNot": "No",
       "sameOld": "Old entry: {{name}} (offline)",
       "sameKept": "Entry to keep: {{name}} (connected)",
-      "sameMoves": "Merging keeps the name and moves drafts and pins over. If this computer’s data was cleared, those from its old workspaces may not show by themselves."
+      "sameMoves": "If you gave the entry to keep a name, that name stays. Otherwise the one you gave the old entry is used. Drafts and pins move over. If this computer’s data was cleared, those from its old workspaces may not show by themselves."
     },
     "delete": {
       "confirmEmail": "Type your email to confirm",

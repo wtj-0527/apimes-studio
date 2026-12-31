@@ -5,7 +5,7 @@ import {
   savedDraftsValue
 } from '../../session/native-chat/composer/drafts/mobile-native-chat-saved-drafts'
 import { appKey } from '../../storage/app-storage-names'
-import { persistMirrored } from '../../storage/mirrored-storage-keys'
+import { persistMirrored, persistMirroredReadBack } from '../../storage/mirrored-storage-keys'
 import {
   isHostWorkspaceStorageKey,
   PAGE_STORAGE_MAX_VALUE_CHARS,
@@ -63,9 +63,14 @@ function joined(key: string, now: string | null, old: string): string {
   return isPlainRecord(mine) && isPlainRecord(theirs) ? JSON.stringify({ ...theirs, ...mine }) : now
 }
 
-/** Pins, chat drafts and choices kept for one host, added to another's. Throws unless all of it is there. */
-export async function copyHostPageStorage(fromHostId: string, toHostId: string): Promise<void> {
+/** What another host would keep with one host's pins, chat drafts and choices added. Changes nothing, and
+ *  throws when it is more than one page may hold. */
+export async function joinedPageStorage(
+  fromHostId: string,
+  toHostId: string
+): Promise<{ from: string; to: string; value: string }[]> {
   const pins = (hostId: string) => appKey(`pins:${hostId}`)
+  const all: { from: string; to: string; value: string }[] = []
   for (const from of await AsyncStorage.getAllKeys()) {
     const isPins = from === pins(fromHostId)
     if (!isPins && !isHostWorkspaceStorageKey(from, fromHostId)) {
@@ -78,14 +83,22 @@ export async function copyHostPageStorage(fromHostId: string, toHostId: string):
     if (old === null) {
       continue
     }
-    const now = await AsyncStorage.getItem(to)
-    const next = joined(to, now, old)
-    if (next.length > PAGE_STORAGE_MAX_VALUE_CHARS && next !== old) {
+    const value = joined(to, await AsyncStorage.getItem(to), old)
+    if (value.length > PAGE_STORAGE_MAX_VALUE_CHARS && value !== old) {
       throw new Error('both hosts keep more than one page may hold')
     }
-    if (next !== now) {
-      await persistMirrored(to, next)
+    all.push({ from, to, value })
+  }
+  return all
+}
+
+/** Each leaves its old place only once it is in the new one, so going on brings nothing back. */
+export async function moveHostPageStorage(fromHostId: string, toHostId: string): Promise<void> {
+  for (const { from, to, value } of await joinedPageStorage(fromHostId, toHostId)) {
+    if ((await persistMirroredReadBack(to, value)) !== value) {
+      throw new Error('a page could not be moved')
     }
+    await persistMirrored(from, null)
   }
 }
 

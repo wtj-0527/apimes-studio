@@ -33,7 +33,7 @@
       "sameNot": "Non",
       "sameOld": "Ancienne entrée : {{name}} (hors ligne)",
       "sameKept": "Entrée conservée : {{name}} (connectée)",
-      "sameMoves": "Le nom est conservé, les brouillons et les épingles sont déplacés. Si les données de cet ordinateur ont été effacées, ceux de ses anciens espaces de travail peuvent ne pas s’afficher d’eux-mêmes."
+      "sameMoves": "Si vous avez donné un nom à l’entrée conservée, il est gardé ; sinon, celui de l’ancienne entrée est utilisé. Les brouillons et les épingles sont déplacés. Si les données de cet ordinateur ont été effacées, ceux de ses anciens espaces de travail peuvent ne pas s’afficher d’eux-mêmes."
     },
     "delete": {
       "confirmEmail": "Saisissez votre e-mail pour confirmer",
@@ -3621,7 +3621,7 @@
       "notice_many": "{{count}} brouillons sans espace de travail correspondant",
       "notice_other": "{{count}} brouillons sans espace de travail correspondant",
       "title": "Brouillons",
-      "note": "Leurs espaces de travail ne sont plus sur cet ordinateur. Les brouillons restent sur ce téléphone jusqu’à ce que vous les supprimiez.",
+      "note": "Leurs espaces de travail ne sont plus sur cet ordinateur. Fermer cette liste ne supprime pas les brouillons. Avant de retirer l’ordinateur, copiez le texte dont vous avez besoin. Les pièces jointes ne peuvent pas être copiées ici.",
       "actions": "Actions pour le brouillon de {{name}}",
       "attachments_one": "{{count}} pièce jointe",
       "attachments_many": "{{count}} pièces jointes",
@@ -3629,6 +3629,7 @@
       "deleteTitle": "Supprimer ce brouillon ?",
       "deleteMessage": "Il ne pourra pas être récupéré.",
       "deleteFailed": "Impossible de supprimer le brouillon",
+      "changed": "Ce brouillon a changé, il a donc été conservé. Vérifiez-le avant de le supprimer.",
       "copyFailed": "Impossible de copier le brouillon"
     }
   },
