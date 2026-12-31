@@ -3462,7 +3462,8 @@
       "copyFailed": "无法复制这条草稿",
       "untitled": "草稿",
       "readFailed": "无法读取旧记录的草稿",
-      "someUnreadable": "旧记录中有部分草稿无法读取"
+      "someUnreadable": "旧记录中有部分草稿无法读取",
+      "damaged": "有部分旧草稿已损坏，无法读取。"
     }
   },
   "hooks": {
@@ -5266,6 +5267,10 @@
     },
     "terminalSelection": {
       "selectAll": "全选"
+    },
+    "draftUnsaved": {
+      "notice": "草稿没能保存到手机",
+      "copy": "复制草稿"
     }
   },
   "settings": {

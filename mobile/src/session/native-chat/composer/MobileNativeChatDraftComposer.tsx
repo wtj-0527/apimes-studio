@@ -1,3 +1,5 @@
+import { mobileNativeChatDraftRowKey } from './drafts/mobile-native-chat-draft-persistence'
+import { DraftUnsavedNotice } from '../../../drafts/DraftUnsavedNotice'
 import { useMemo } from 'react'
 import { useMobileNativeChatDraftInputs } from './drafts/mobile-native-chat-draft-inputs'
 import { Pressable, Text, View } from 'react-native'
@@ -53,6 +55,10 @@ export function MobileNativeChatDraftComposer({
           <Text style={styles.inputLockStatus}>{hint}</Text>
         </View>
       ) : null}
+      <DraftUnsavedNotice
+        draftKey={draftKey && mobileNativeChatDraftRowKey(draftKey)}
+        text={draft}
+      />
       {offline ? (
         <Text style={styles.inputLockStatus}>
           {t('incomingShare.reconnect', 'Send after reconnecting')}

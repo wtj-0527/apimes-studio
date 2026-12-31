@@ -1,3 +1,5 @@
+import { mobileNativeChatDraftRowKey } from '../session/native-chat/composer/drafts/mobile-native-chat-draft-persistence'
+import { DraftUnsavedNotice } from '../drafts/DraftUnsavedNotice'
 import { botGroupRoom } from '../../../src/shared/bots/groups/bot-group'
 import type { BotGroupRoomPlace } from './bot-group-room-host'
 import { hostBotsKey } from './core/host-bots-read'
@@ -294,6 +296,10 @@ export function MobileBotGroupRoom({
           hostOutage={outage}
         />
         <MobileNativeChatSendErrorBanner message={error} onDismiss={() => setError(null)} />
+        <DraftUnsavedNotice
+          draftKey={mobileNativeChatDraftRowKey(composerDraft.key)}
+          text={draft}
+        />
         <MobileBotGroupDictationScope dictation={dictation} client={client}>
           <MobileNativeChatComposer
             {...dictation.mic}

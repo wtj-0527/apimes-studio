@@ -3,6 +3,7 @@ import { BRIDGE_MAX_MESSAGE_BYTES } from '../protocol/bridge-caps'
 import type { BridgeRpcClient } from '../client-state/bridge-rpc-client-contract'
 import {
   BRIDGE_STORE_MAX_KEYS,
+  BRIDGE_STORE_UNREAD_GRANT,
   BRIDGE_STORE_VERB,
   isBridgeStoreKey,
   storeReadResultSchema,
@@ -15,7 +16,12 @@ type WriteParams = Extract<BridgeStoreParams, { action: 'write' }>
 export type PageDeviceStoreTable = BridgeStoreParams['table']
 export type PageDeviceStoreWriteOp = WriteParams['ops'][number]
 export type PageDeviceStoreRead =
-  | { readonly status: 'ok'; readonly values: readonly (string | null)[] }
+  | {
+      readonly status: 'ok'
+      readonly values: readonly (string | null)[]
+      /** The keys that hold something which can't be opened; null among the values, but not absent. */
+      readonly unread?: readonly string[]
+    }
   | { readonly status: 'unavailable' }
 // 'bad-key' is the page's own refusal: a key the store can't hold (keys run 1-512 characters).
 export type PageDeviceStoreWriteResult =
@@ -162,6 +168,8 @@ export function createPageDeviceStore(
 ): PageDeviceStore {
   const available = (): boolean =>
     client.getShellSession()?.grants.native.includes(BRIDGE_STORE_VERB) === true
+  const tellsUnread = (): boolean =>
+    client.getShellSession()?.grants.native.includes(BRIDGE_STORE_UNREAD_GRANT) === true
   const { call, startEarlyWrite, early } = createStoreLane(client)
 
   return {
@@ -174,11 +182,17 @@ export function createPageDeviceStore(
         return READ_UNAVAILABLE
       }
       const values: (string | null)[] = keys.map(() => null)
+      const unread: string[] = []
       let pending = keys.flatMap((key, at) => (isBridgeStoreKey(key) ? [at] : []))
       while (pending.length > 0) {
         const sent = pending.slice(0, BRIDGE_STORE_MAX_KEYS)
         const reply = storeReadResultSchema.safeParse(
-          await call({ action: 'read', table, keys: sent.map((at) => keys[at]!) })
+          await call({
+            action: 'read',
+            table,
+            keys: sent.map((at) => keys[at]!),
+            ...(tellsUnread() ? { unread: true } : {})
+          })
         )
         if (
           !reply.success ||
@@ -188,10 +202,11 @@ export function createPageDeviceStore(
         ) {
           return READ_UNAVAILABLE
         }
-        const { values: replied, deferred: deferredSlots } = reply.data
+        const { values: replied, deferred: deferredSlots, unread: unreadSlots = [] } = reply.data
         sent.forEach((at, slot) => {
           values[at] = replied[slot] ?? null
         })
+        unread.push(...unreadSlots.flatMap((slot) => keys[sent[slot]!] ?? []))
         const deferred = deferredSlots.map((slot) => sent[slot]!)
         // A reply that fills nothing would loop forever.
         if (deferred.length >= sent.length) {
@@ -199,7 +214,7 @@ export function createPageDeviceStore(
         }
         pending = [...deferred, ...pending.slice(sent.length)]
       }
-      return { status: 'ok', values }
+      return { status: 'ok', values, ...(unread.length > 0 ? { unread } : {}) }
     },
     async write(table, ops, signal) {
       if (!available()) {

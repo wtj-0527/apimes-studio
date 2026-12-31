@@ -216,3 +216,51 @@ it.each(['removed', 'left behind by a removal that was cut off'])(
     }
   }
 )
+
+it('keeps only the latest of what is set aside in one place', async () => {
+  const disk = createFakeGenerationFileSystem()
+  const store = storeOn(disk)
+  const { uri } = fileOf('new', PLACE.new)
+  for (const fill of [1, 2, 3]) {
+    await disk.writeBytes(uri, new Uint8Array(40).fill(fill))
+    await store.write('new', 'draft', [{ key: PLACE.new, value: 'bmV3' }])
+  }
+  expect(await besides(disk, uri)).toEqual([new Uint8Array(40).fill(3)])
+})
+
+const LARGE = 'QUJD'.repeat(130_000)
+const large = (from: number, to: number) =>
+  Array.from({ length: to - from }, (_, at) => ({ key: `draft:chat:w:${from + at}`, value: LARGE }))
+/** The store once it knows all that is on the disk. */
+async function counted(disk: GenerationFileSystem) {
+  const store = storeOn(disk)
+  await store.runLaunchMaintenance()
+  return (key: string, value: string | null) => store.write('new', 'draft', [{ key, value }])
+}
+
+it('counts what is set aside at once, so a restart leaves room for what had room', async () => {
+  const disk = createFakeGenerationFileSystem()
+  await storeOn(disk).write('new', 'draft', large(0, 43))
+  const { uri } = fileOf('new', 'draft:chat:w:0')
+  await disk.writeBytes(uri, new Uint8Array(390_000))
+  const write = await counted(disk)
+  // Both don't fit, so the one that is there stays.
+  expect(await write('draft:chat:w:0', LARGE)).toEqual({ written: false, refusal: 'over-cap' })
+  expect(await besides(disk, uri)).toEqual([])
+  expect(await write('draft:chat:w:1', null)).toEqual({ written: true })
+  expect(await write('draft:chat:w:0', LARGE)).toEqual({ written: true })
+  expect(await write('draft:chat:w:99', LARGE)).toEqual({ written: false, refusal: 'over-cap' })
+  const later = await counted(disk)
+  expect(await later('draft:chat:w:0', LARGE)).toEqual({ written: true })
+  expect(await later('draft:chat:w:new', 'bmV3')).toEqual({ written: true })
+})
+
+it('lets a draft shrink, stay as long or go while there is too much', async () => {
+  const disk = createFakeGenerationFileSystem()
+  await storeOn(disk).write('new', 'draft', large(0, 46))
+  const write = await counted(disk)
+  expect(await write('draft:chat:w:new', 'bmV3')).toEqual({ written: false, refusal: 'over-cap' })
+  expect(await write('draft:chat:w:0', LARGE)).toEqual({ written: true })
+  expect(await write('draft:chat:w:0', 'bmV3')).toEqual({ written: true })
+  expect(await write('draft:chat:w:1', null)).toEqual({ written: true })
+})

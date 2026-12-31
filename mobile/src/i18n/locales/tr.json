@@ -3385,7 +3385,8 @@
       "copyFailed": "Taslak kopyalanamadı",
       "untitled": "Taslak",
       "readFailed": "Eski bir kaydın taslakları okunamadı",
-      "someUnreadable": "Eski bir kaydın bazı taslakları okunamıyor"
+      "someUnreadable": "Eski bir kaydın bazı taslakları okunamıyor",
+      "damaged": "Bazı eski taslaklar bozuk ve okunamıyor."
     }
   },
   "hooks": {
@@ -5193,6 +5194,10 @@
     },
     "terminalSelection": {
       "selectAll": "Tümünü seç"
+    },
+    "draftUnsaved": {
+      "notice": "Taslak telefona kaydedilemedi",
+      "copy": "Taslağı kopyala"
     }
   },
   "settings": {

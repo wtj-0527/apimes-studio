@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import * as z from 'zod'
 import type { DeviceStore } from '../device-store/device-store-contract'
+import { draftFileId } from '../device-store/device-store-files'
 import {
   decodeDeviceStoreValue,
   encodeDeviceStoreValue
@@ -36,8 +37,15 @@ export type LostDraft = {
   /** `changed`: it, an attachment or a queued message is no longer as shown, so all of it stays. */
   remove: () => Promise<'removed' | 'changed' | 'failed'>
 }
-/** `isPartial`: some others are there that can't be read. */
-export type LostDrafts = { drafts: readonly LostDraft[]; isPartial: boolean }
+export type LostDrafts = {
+  drafts: readonly LostDraft[]
+  /** Some others couldn't be read now. */
+  hasFailed: boolean
+  /** Those that were read and don't open, which another try may still change. */
+  unopened: readonly string[]
+  /** Those that are damaged for good. */
+  damaged: readonly string[]
+}
 export type FormerWorkspace = NonNullable<StoredHostProfile['formerWorkspaces']>[number]
 /** `whole`: all that is stored of it. */
 type Found = { text: string; attachments: number; whole: string }
@@ -169,7 +177,9 @@ export async function findLostDrafts(
   }
   return {
     drafts: found.flatMap(({ drafts }) => drafts),
-    isPartial: found.length < ends.length || found.some(({ isPartial }) => isPartial)
+    hasFailed: found.length < ends.length || found.some(({ hasFailed }) => hasFailed),
+    unopened: found.flatMap(({ unopened }) => unopened),
+    damaged: found.flatMap(({ damaged }) => damaged)
   }
 }
 
@@ -187,6 +197,9 @@ async function draftsUnder(
   }
   const workspaces = [...byId.values()]
 
+  let hasFailed = false
+  const unopened = new Set<string>()
+  const damaged = new Set<string>()
   // Without those that can't be read.
   async function readSealed(keys: readonly string[]): Promise<Map<string, string | null>> {
     const values = new Map<string, string | null>()
@@ -198,7 +211,11 @@ async function draftsUnder(
         throw new Error('the drafts can not be read now')
       }
       some.forEach((key, at) => {
-        if (!reads.unread?.includes(key)) {
+        if (reads.failed?.includes(key)) {
+          hasFailed = true
+        } else if (reads.unread?.includes(key)) {
+          unopened.add(draftFileId(hostId, key))
+        } else {
           values.set(key, reads.values[at] ?? null)
         }
       })
@@ -214,11 +231,19 @@ async function draftsUnder(
     const plain = new Map(others.length > 0 ? await AsyncStorage.multiGet(others) : [])
     return places.map(({ key, isSealed }) => {
       const raw = (isSealed ? sealed : plain).get(key)
-      try {
-        return raw == null ? raw : isSealed ? decodeDeviceStoreValue(raw) : JSON.parse(raw)
-      } catch {
-        return undefined
+      if (raw == null) {
+        return raw
       }
+      try {
+        const value = isSealed ? decodeDeviceStoreValue(raw) : JSON.parse(raw)
+        if (value !== undefined) {
+          return value
+        }
+      } catch {
+        // Said below.
+      }
+      damaged.add(draftFileId(hostId, key))
+      return undefined
     })
   }
 
@@ -325,10 +350,12 @@ async function draftsUnder(
   }
   return {
     drafts: [...drafts.values()].map(({ copies: _copies, ...draft }) => draft),
-    isPartial:
-      !scanned ||
-      scanned.isPartial ||
-      keys.some((key) => key.startsWith(UNDECODED_DRAFTS)) ||
-      [...indexes, ...titles, ...values].includes(undefined)
+    hasFailed: hasFailed || !scanned || scanned.hasFailed,
+    unopened: [...new Set([...unopened, ...(scanned?.unopened ?? [])])],
+    damaged: [
+      ...damaged,
+      ...(scanned?.aside ?? []),
+      ...keys.filter((key) => key.startsWith(UNDECODED_DRAFTS))
+    ]
   }
 }

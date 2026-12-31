@@ -8,17 +8,21 @@ import type { GitHubProjectRow } from '../mobile-tasks-view-state-types'
 function taskCommentDraftKey(id: string | null): string | null {
   return id === null ? null : durableDraftRowKey('taskComment', '', id)
 }
+export const itemCommentDraftKey = (item: ActionableTaskItem | null) =>
+  taskCommentDraftKey(item && taskItemIdentity(item))
+export const projectRowCommentDraftKey = (row: GitHubProjectRow | null) =>
+  taskCommentDraftKey(row && `githubProject:${row.id}`)
 
-const TASK_CREATE_DRAFT_KEY = durableDraftRowKey('taskCreate', '', '')
+export const TASK_CREATE_DRAFT_KEY = durableDraftRowKey('taskCreate', '', '')
 
 /** The open item's comment box, kept per item. */
 export function useTaskCommentDraft(item: ActionableTaskItem | null) {
-  return useDurableDraftField(taskCommentDraftKey(item && taskItemIdentity(item)), 'text')
+  return useDurableDraftField(itemCommentDraftKey(item), 'text')
 }
 
 /** A GitHub project row's comment box, kept per row. */
 export function useProjectRowCommentDraft(row: GitHubProjectRow | null) {
-  return useDurableDraftField(taskCommentDraftKey(row && `githubProject:${row.id}`), 'text')
+  return useDurableDraftField(projectRowCommentDraftKey(row), 'text')
 }
 
 /** The New issue sheet's title and body, kept until a create succeeds and read only once the sheet opens. */

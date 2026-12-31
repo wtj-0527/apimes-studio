@@ -110,6 +110,8 @@ function deviceStoreBackend(workspace: Workspace, legacyKey: string): DurableDra
     return legacyBackend(legacyKey, workspace.omittedText)
   }
   const row = deviceStoreDraftBackend(store, workspace.row.key)
+  // Goes once the store holds what it had, or a sent draft would come back from it.
+  let isLegacyLeft = false
   return {
     startEarlyWrite: store.startEarlyWrite,
     read: async () => {
@@ -122,16 +124,30 @@ function deviceStoreBackend(workspace: Workspace, legacyKey: string): DurableDra
       }
       const merged = new Map([...legacy, ...parseSavedDrafts(stored.value)])
       const value = savedDraftsValue(merged)
+      isLegacyLeft = true
+      // Only typing may write over what doesn't open.
+      if (stored.isUnread) {
+        return { ok: true, value, isUnread: true }
+      }
       if (await row.write(value)) {
         await persistMirroredReadBack(legacyKey, null)
+        isLegacyLeft = false
       }
       return { ok: true, value }
     },
-    write: (value, signal) =>
-      row.write(
-        fitSavedDrafts(value, (fitted) => fitted, fitsDeviceStore, workspace.omittedText),
-        signal
-      )
+    write: async (value, signal) => {
+      const fitted = fitSavedDrafts(value, (kept) => kept, fitsDeviceStore, workspace.omittedText)
+      if (!(await row.write(fitted, signal))) {
+        return false
+      }
+      if (isLegacyLeft) {
+        isLegacyLeft = await persistMirroredReadBack(legacyKey, null).then(
+          (left) => left !== null,
+          () => true
+        )
+      }
+      return true
+    }
   }
 }
 
@@ -175,6 +191,11 @@ function tabOf(scope: string): { workspace: Workspace; tabId: string } | null {
   return hostId && worktreeId && tabId && rest.length === 0
     ? { workspace: workspaceFor(hostId, worktreeId), tabId }
     : null
+}
+
+/** The row a chat's draft is saved in; null for one that is kept in memory only. */
+export function mobileNativeChatDraftRowKey(scope: string): string | null {
+  return tabOf(scope)?.workspace.row.key ?? null
 }
 
 function markTextPending(workspace: Workspace, tabId: string): void {

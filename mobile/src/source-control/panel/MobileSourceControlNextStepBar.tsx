@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../../drafts/DraftUnsavedNotice'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import {
@@ -51,6 +52,7 @@ const ICONS: Record<MobileNextStepIcon, AppIcon> = {
 type ComposerState = Pick<
   MobileSourceControlState,
   | 'busyAction'
+  | 'commitDraftKey'
   | 'commitMessage'
   | 'setCommitMessage'
   | 'generatingMessage'
@@ -149,11 +151,17 @@ export function MobileSourceControlNextStepBar({
             </Text>
           ) : null}
           {view.kind === 'composer' ? (
-            <CommitComposer
-              composer={composer}
-              primaryAction={primaryAction}
-              onFocusChange={setComposerFocused}
-            />
+            <>
+              <DraftUnsavedNotice
+                draftKey={composer.commitDraftKey}
+                text={composer.commitMessage}
+              />
+              <CommitComposer
+                composer={composer}
+                primaryAction={primaryAction}
+                onFocusChange={setComposerFocused}
+              />
+            </>
           ) : view.kind === 'button' ? (
             <BarButton
               label={view.label}

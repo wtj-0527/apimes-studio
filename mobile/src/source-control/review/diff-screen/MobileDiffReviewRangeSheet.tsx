@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../../../drafts/DraftUnsavedNotice'
 import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Text, View } from 'react-native'
 import { GitPullRequest, Sparkles } from '../../../components/icons/app-icons'
@@ -104,6 +105,7 @@ export function MobileDiffReviewRangeSheet({
       />
       <View style={prSheetStyles.body}>
         <PrThreadCode lines={quotedLines(controller, range)} />
+        <DraftUnsavedNotice draftKey={controller.composerDraftKey} text={controller.composerBody} />
         <TextField
           value={controller.composerBody}
           onChangeText={controller.setComposerBody}

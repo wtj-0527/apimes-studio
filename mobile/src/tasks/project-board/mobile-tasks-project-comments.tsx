@@ -1,3 +1,4 @@
+import { projectRowCommentDraftKey } from '../item-detail/task-draft-rows'
 import { hiddenCommentLabel } from '../../../../src/shared/github/comments/hidden-comment-label'
 import type { ConnectionPresentationModel } from '../screen-state/use-mobile-tasks-connection-presentation'
 import { View, Text, Pressable } from 'react-native'
@@ -255,6 +256,7 @@ export function renderMobileTasksProjectComments(model: ConnectionPresentationMo
         })
       )}
       {renderCommentComposer({
+        draftKey: projectRowCommentDraftKey(projectRowItem),
         value: projectCommentDraft,
         onChangeText: setProjectCommentDraft,
         disabled: projectMutating,

@@ -171,28 +171,35 @@ export function useOrphanedMarkdownDrafts(scope: OrphanedMarkdownDraftsScope) {
         return
       }
       missing.forEach((e) => loading.add(e.tabId))
-      const loaded = await loadOrphanedWorkspaceMarkdownDrafts(draftScope, openIds, missing).catch(
-        () => undefined
-      )
+      const unread = new Set<string>()
+      const loaded = await loadOrphanedWorkspaceMarkdownDrafts(
+        draftScope,
+        openIds,
+        missing,
+        (tabId) => unread.add(tabId)
+      ).catch(() => undefined)
       if (ctrlRef.current.gen !== gen) {
         return
       }
       missing.forEach((e) => loading.delete(e.tabId))
       if (loaded !== undefined) {
-        missing.forEach((e) => blocked.delete(e.tabId))
-        applyLoaded(loaded, missing)
-        return
-      }
-      if (includeInMemory && missing.length > 0) {
+        const settled = missing.filter((e) => !unread.has(e.tabId))
+        settled.forEach((e) => blocked.delete(e.tabId))
+        applyLoaded(loaded, settled)
+        if (unread.size === 0) {
+          return
+        }
+      } else if (includeInMemory && missing.length > 0) {
         void loadMissingEntries([], gen, 0, undefined, true)
       }
-      missing.forEach((e) => blocked.delete(e.tabId))
+      const left = loaded ? missing.filter((e) => unread.has(e.tabId)) : missing
+      left.forEach((e) => blocked.delete(e.tabId))
       if (RETRY_DELAYS_MS[attempt] !== undefined) {
         const liveOpen = new Set(
           liveHostTabIds(scopeRef.current, ctrlRef.current.startRev, orphanedIdsRef.current)
         )
         const indexedIds = new Set(indexedRef.current?.map((e) => e.tabId) ?? [])
-        for (const e of missing) {
+        for (const e of left) {
           if (!liveOpen.has(e.tabId) && !discarded.has(e.tabId) && indexedIds.has(e.tabId)) {
             blocked.add(e.tabId)
           }
@@ -227,12 +234,13 @@ export function useOrphanedMarkdownDrafts(scope: OrphanedMarkdownDraftsScope) {
       if (ctrlRef.current.gen !== gen) {
         return
       }
-      if (entries === undefined) {
+      if (entries === undefined && RETRY_DELAYS_MS[attempt] !== undefined) {
         scheduleRetry(gen, attempt, () => void discover(attempt + 1))
         return
       }
-      indexedRef.current = entries
-      void loadMissingEntries(entries, gen, 0, undefined, true)
+      // Without a list there are still those typed on this page.
+      indexedRef.current = entries ?? []
+      void loadMissingEntries(entries ?? [], gen, 0, undefined, true)
     }
     void discover(0)
     return () => {

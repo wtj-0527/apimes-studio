@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { hashMarkdownContent } from '../../../src/shared/editor/markdown/mobile-markdown-document'
+import { DRAFT_READ_RETRY_MS } from './durable-draft-rows'
 import {
   holdDocumentEditDraftOffer,
   loadDocumentEditDraft,
@@ -52,20 +53,25 @@ export function useDocumentEditDraft({
     setState({ ...state, offer: null })
   }
   const baseHash = useMemo(() => (base === null ? null : hashMarkdownContent(base)), [base])
+  const [retry, setRetry] = useState(0)
   const latest = useRef({ base, live, markdown })
   useEffect(() => {
     latest.current = { base, live, markdown }
   })
 
   const canDecide = draftKey !== null && base !== null && state.phase === 'pending'
-  // Rerun on typing too, so a read the store dropped is retried.
   useEffect(() => {
     if (!canDecide || !draftKey) {
       return
     }
     let active = true
+    let timer: ReturnType<typeof setTimeout> | undefined
     void loadDocumentEditDraft(draftKey, latest.current.markdown).then((stored) => {
-      if (!active || stored === undefined) {
+      if (!active) {
+        return
+      }
+      if (stored === undefined) {
+        timer = setTimeout(() => setRetry((count) => count + 1), DRAFT_READ_RETRY_MS)
         return
       }
       const { base: hostContent, live: shown, markdown: location } = latest.current
@@ -84,8 +90,9 @@ export function useDocumentEditDraft({
     })
     return () => {
       active = false
+      clearTimeout(timer)
     }
-  }, [canDecide, draftKey, live])
+  }, [canDecide, draftKey, retry])
 
   // A document left clean lets its row go once nothing is pending.
   useEffect(() => (draftKey ? () => releaseDocumentEditDraft(draftKey) : undefined), [draftKey])

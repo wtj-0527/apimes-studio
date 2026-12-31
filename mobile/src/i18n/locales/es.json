@@ -3634,7 +3634,8 @@
       "copyFailed": "No se pudo copiar el borrador",
       "untitled": "Borrador",
       "readFailed": "No se pudieron leer los borradores de una entrada antigua",
-      "someUnreadable": "Algunos borradores de una entrada antigua no se pueden leer"
+      "someUnreadable": "Algunos borradores de una entrada antigua no se pueden leer",
+      "damaged": "Algunos borradores antiguos están dañados y no se pueden leer."
     }
   },
   "hooks": {
@@ -5488,6 +5489,10 @@
     },
     "terminalSelection": {
       "selectAll": "Seleccionar todo"
+    },
+    "draftUnsaved": {
+      "notice": "No se pudo guardar el borrador en el teléfono",
+      "copy": "Copiar el borrador"
     }
   },
   "settings": {

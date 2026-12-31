@@ -3443,7 +3443,8 @@
       "copyFailed": "無法複製這則草稿",
       "untitled": "草稿",
       "readFailed": "無法讀取舊記錄的草稿",
-      "someUnreadable": "舊記錄中有部分草稿無法讀取"
+      "someUnreadable": "舊記錄中有部分草稿無法讀取",
+      "damaged": "有部分舊草稿已損毀，無法讀取。"
     }
   },
   "hooks": {
@@ -5247,6 +5248,10 @@
     },
     "terminal": {
       "inputLabel": "終端機輸入"
+    },
+    "draftUnsaved": {
+      "notice": "草稿沒能儲存到手機",
+      "copy": "複製草稿"
     }
   },
   "settings": {

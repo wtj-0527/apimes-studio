@@ -14,9 +14,15 @@ import { openDraftFile } from './draft-file-seal'
 
 export type DraftKeys = {
   readonly keys: readonly string[]
-  /** Some file couldn't be read or doesn't open, so its draft isn't among them. */
-  readonly isPartial: boolean
+  /** Some file couldn't be read now, so its draft may be missing. */
+  readonly hasFailed: boolean
+  /** The files (`draftFileId`) that were read and don't open. */
+  readonly unopened: readonly string[]
+  /** Those that were set aside, as `<draftFileId>@<time>`. */
+  readonly aside: readonly string[]
 }
+
+const FAILED = 'failed'
 
 /** The keys of a host's drafts, as their own files name them. Files of older versions name none. */
 export function createDraftKeyScan(fs: GenerationFileSystem, roots: DeviceStoreRoots) {
@@ -59,12 +65,20 @@ export function createDraftKeyScan(fs: GenerationFileSystem, roots: DeviceStoreR
     ): Promise<DraftKeys> {
       const hostUri = hostDirectoryUri(roots, 'draft', hostId)
       const keys = new Set<string>()
-      let isPartial = false
+      let hasFailed = false
+      const unopened: string[] = []
+      const aside: string[] = []
+      const idOf = (name: string) => `${hostUri.slice(hostUri.lastIndexOf('/') + 1)}/${name}`
       for (const bucket of await fs.list(hostUri)) {
         await inTurn(async () => {
           const bucketUri = joinUri(hostUri, bucket.name)
           const files = await fs.listFiles(bucketUri).catch(() => null)
-          isPartial ||= !files || files.some(({ name }) => name.endsWith(ASIDE_SUFFIX))
+          hasFailed ||= !files
+          for (const { name, modificationTime } of files ?? []) {
+            if (name.endsWith(ASIDE_SUFFIX)) {
+              aside.push(`${idOf(name.slice(0, name.indexOf('.')))}@${modificationTime}`)
+            }
+          }
           const names = (files ?? []).map(({ name }) =>
             name.endsWith(DRAFT_TMP_SUFFIX) ? name.slice(0, -DRAFT_TMP_SUFFIX.length) : name
           )
@@ -73,10 +87,12 @@ export function createDraftKeyScan(fs: GenerationFileSystem, roots: DeviceStoreR
             const seen = keysOf(hostId).get(uri)
             const found =
               seen === undefined
-                ? await opened(cryptoKey, hostId, uri).catch((): typeof UNREADABLE => UNREADABLE)
+                ? await opened(cryptoKey, hostId, uri).catch((): typeof FAILED => FAILED)
                 : { key: seen }
-            if (found === UNREADABLE) {
-              isPartial = true
+            if (found === FAILED) {
+              hasFailed = true
+            } else if (found === UNREADABLE) {
+              unopened.push(idOf(name.slice(0, -KEYED_DRAFT_SUFFIX.length)))
             } else if (found) {
               keysOf(hostId).set(uri, found.key)
               keys.add(found.key)
@@ -84,7 +100,7 @@ export function createDraftKeyScan(fs: GenerationFileSystem, roots: DeviceStoreR
           }
         })
       }
-      return { keys: [...keys], isPartial }
+      return { keys: [...keys], hasFailed, unopened, aside }
     },
     forget: (hostId: string) => known.delete(hostId)
   }

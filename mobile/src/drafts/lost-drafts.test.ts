@@ -13,8 +13,19 @@ import type { GenerationFileSystem } from '../mobile-web-shell/generations/gener
 import { workspaceScopedKey } from '../mobile-web-shell/page-storage/page-storage-keys'
 import { appKey } from '../storage/app-storage-names'
 import { durableDraftRowKey, workspaceDraftRowKey } from './durable-draft-rows'
+import { dismissDamage, splitDamage } from '../home/dismissed-draft-damage'
+import {
+  createPageDeviceStore,
+  publishPageDeviceStore
+} from '../mobile-web-shell/bridge/page-storage/page-device-store'
+import { serveDeviceStoreVerb } from '../mobile-web-shell/native-capabilities/device-store-verb-server'
+import { MOBILE_WEB_SHELL_GRANTS } from '../mobile-web-shell/routing/page-route-policy'
 import { findLostDrafts as findAll } from './lost-drafts'
-import { markdownDraftIndexKey, markdownTabDraftKey } from './markdown-draft-index'
+import {
+  loadOrphanedMarkdownDrafts,
+  markdownDraftIndexKey,
+  markdownTabDraftKey
+} from './markdown-draft-index'
 
 const phone = vi.hoisted(() => ({ storage: new Map<string, string>() }))
 
@@ -358,7 +369,12 @@ it('clears an older draft that was never read, for good', async () => {
   const again = storeOn(disk)
   await again.runLaunchMaintenance()
   expect(await textAt(again, 'old', FILE_ROW[0])).toBeNull()
-  expect(await findAll(again, unnamed, [{ id: APP }])).toEqual({ drafts: [], isPartial: false })
+  expect(await findAll(again, unnamed, [{ id: APP }])).toEqual({
+    drafts: [],
+    hasFailed: false,
+    unopened: [],
+    damaged: []
+  })
 })
 
 const DAMAGED = new Uint8Array(40)
@@ -385,20 +401,25 @@ it.each([
   await sealIn(storeOn(disk), 'old', [CHAT_ROW, FILE_ROW])
   const store = storeOn(disk)
   if (isSeen) {
-    expect(await findAll(store, unnamed, known)).toMatchObject({ isPartial: false })
+    expect(await findAll(store, unnamed, known)).toMatchObject({ hasFailed: false, unopened: [] })
   }
   const whole = await disk.readBytes(CHAT_FILE!.uri)
   await disk.writeBytes(CHAT_FILE!.uri, DAMAGED)
   const before = await filesOf(disk, 'old')
   for (let round = 0; round < 2; round += 1) {
-    const { drafts, isPartial } = await findAll(store, unnamed, known)
-    expect([drafts.map(({ text }) => text), isPartial]).toEqual([['edited'], true])
+    const { drafts, hasFailed, unopened } = await findAll(store, unnamed, known)
+    expect([drafts.map(({ text }) => text), hasFailed, unopened.length]).toEqual([
+      ['edited'],
+      false,
+      1
+    ])
   }
   expect(await filesOf(disk, 'old')).toEqual(before)
   await disk.writeBytes(CHAT_FILE!.uri, whole!)
   expect(await findAll(store, unnamed, known)).toMatchObject({
     drafts: [{ text: 'unsent' }, { text: 'edited' }],
-    isPartial: false
+    hasFailed: false,
+    unopened: []
   })
 })
 
@@ -416,8 +437,9 @@ it('lists the others while a file can not be read, and deletes nothing it could 
   }
   disk.readBytes = failing
   for (const opened of [store, storeOn(disk)]) {
-    const { drafts, isPartial } = await findAll(opened, unnamed, KNOWN)
-    expect([drafts.map(({ text }) => text).sort(), isPartial]).toEqual([['a note', 'unsent'], true])
+    const { drafts, hasFailed, unopened } = await findAll(opened, unnamed, KNOWN)
+    expect(drafts.map(({ text }) => text).sort()).toEqual(['a note', 'unsent'])
+    expect([hasFailed, unopened]).toEqual([true, []])
   }
   expect(await edit.remove()).toBe('failed')
   disk.readBytes = readBytes
@@ -438,9 +460,70 @@ it('neither shows nor lists a draft file under another computer or another name'
   expect(await textAt(store, 'old', COMMIT_ROW[0])).toBeNull()
   for (const known of [[], KNOWN]) {
     const both = { ...unnamed, mergedFrom: ['old', 'older'] }
-    const { drafts, isPartial } = await findAll(storeOn(disk), both, known)
-    expect([drafts.map(({ text }) => text), isPartial]).toEqual([['edited'], true])
+    const { drafts, unopened } = await findAll(storeOn(disk), both, known)
+    expect([drafts.map(({ text }) => text), unopened.length]).toEqual([['edited'], 2])
   }
   expect(await disk.readBytes(elsewhere.uri)).toEqual(sealed)
   expect(await disk.readBytes(renamed.uri)).toEqual(sealed)
+})
+
+it('says once that a draft is damaged, also after new text took its place', async () => {
+  const disk = createFakeGenerationFileSystem()
+  const store = storeOn(disk)
+  await sealIn(store, 'old', [CHAT_ROW, FILE_ROW])
+  await disk.writeBytes(CHAT_FILE!.uri, DAMAGED)
+  const told = async (retried: readonly string[]) => {
+    const { damaged, unopened } = await findAll(storeOn(disk), unnamed, KNOWN)
+    const closed = JSON.parse(phone.storage.get(appKey('dismissedDraftDamage:v1')) ?? '[]')
+    return splitDamage(damaged, unopened, new Set(retried), closed)
+  }
+  const { damaged: none, retryable } = await told([])
+  expect([none, retryable.length]).toEqual([[], 1])
+  expect(await told(retryable)).toEqual({ damaged: retryable, retryable: [] })
+  await dismissDamage(retryable)
+  expect(await told([])).toEqual({ damaged: [], retryable: [] })
+  await sealIn(store, 'old', [CHAT_ROW])
+  expect(await told([])).toEqual({ damaged: [], retryable: [] })
+
+  await disk.writeBytes(FILE_FILE!.uri, DAMAGED)
+  await sealIn(store, 'old', [FILE_ROW])
+  expect(await told([])).toMatchObject({ damaged: [expect.any(String)], retryable: [] })
+})
+
+it('keeps a tab listed whose draft or list the page could not open this time', async () => {
+  const scope = { hostId: 'old', worktreeId: GONE }
+  const disk = createFakeGenerationFileSystem()
+  const store = storeOn(disk)
+  const listKey = markdownDraftIndexKey(scope)
+  const tabKey = markdownTabDraftKey(scope, 'doc')
+  await sealIn(store, 'old', [
+    [listKey, [{ tabId: 'doc', title: 'Notes', relativePath: 'notes.md' }]],
+    [tabKey, { content: '# Unsaved', baseHash: 'x', savedAt: 1 }]
+  ])
+  publishPageDeviceStore(
+    createPageDeviceStore({
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the store reads only these grants of the session.
+      getShellSession: () => ({ grants: { native: MOBILE_WEB_SHELL_GRANTS } }) as never,
+      nativeRequestRoom: () => 64,
+      callNativeVerb: async (_verb: string, params: unknown) =>
+        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the store parses the result itself.
+        ({ result: await serveDeviceStoreVerb(store, 'old', params) }) as never
+    })
+  )
+  const { readBytes } = disk
+  for (const key of [tabKey, listKey]) {
+    const { uri } = deviceStoreRows(ROOTS, 'old', 'draft', [key])[0]!
+    disk.readBytes = async (asked) => (asked === uri ? DAMAGED : readBytes(asked))
+    const unread: string[] = []
+    const found = await loadOrphanedMarkdownDrafts(scope, [], {
+      onUnread: (tabId) => unread.push(tabId)
+    })
+    expect([found, unread]).toEqual(key === tabKey ? [[], ['doc']] : [undefined, []])
+    // Whatever that began has ended.
+    await new Promise((resolve) => setImmediate(resolve))
+    await store.draftKeys('old')
+    disk.readBytes = readBytes
+    expect(await loadOrphanedMarkdownDrafts(scope, [])).toMatchObject([{ content: '# Unsaved' }])
+  }
+  publishPageDeviceStore(null)
 })

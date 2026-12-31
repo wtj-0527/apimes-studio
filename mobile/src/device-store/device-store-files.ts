@@ -161,7 +161,6 @@ async function readDraftFile(
   const tmpUri = uri + DRAFT_TMP_SUFFIX
   const newer = await readSealedFile(fs, { uri: tmpUri, open })
   if (newer !== null && newer !== UNREADABLE) {
-    await setAsideUnreadable(fs, { uri, open })
     await fs.delete(uri)
     await fs.moveFile(tmpUri, uri)
     return newer
@@ -169,40 +168,45 @@ async function readDraftFile(
   return (await readSealedFile(fs, { uri, open })) ?? newer
 }
 
-async function setAsideUnreadable(
-  fs: GenerationFileSystem,
-  place: Place,
-  wasMissed = false
-): Promise<void> {
-  const read = await readSealedFile(fs, place)
-  if (read === null || (read !== UNREADABLE && !wasMissed)) {
-    return
-  }
-  let at = 0
-  while (await fs.fileExists(`${place.uri}.${at}${ASIDE_SUFFIX}`)) {
-    at += 1
-  }
-  await fs.moveFile(place.uri, `${place.uri}.${at}${ASIDE_SUFFIX}`)
-}
+/** What a change to a draft finds there and must not lose: its file, its size and where it is to go. */
+export type DraftAside = { readonly from: string; readonly uri: string; readonly bytes: number }
 
-/** Makes room for a change to a draft: what doesn't open there is kept under another name. `wasMissed`:
- *  neither did what now opens when it was last asked for, so nobody has seen what is replaced. */
-export async function setDraftAside(
+/** The draft's file that doesn't open, if any. `wasMissed`: neither did one that now opens when it was
+ *  last asked for, so nobody has seen what is replaced. A place keeps only the latest. */
+export async function findDraftAside(
   fs: GenerationFileSystem,
   cryptoKey: AESEncryptionKey,
   row: DeviceStoreRow,
   wasMissed = false
-): Promise<void> {
+): Promise<DraftAside | null> {
   for (const { uri, open } of row.table === 'draft' ? draftPlaces(cryptoKey, row) : []) {
-    for (const at of [uri + DRAFT_TMP_SUFFIX, uri]) {
-      await setAsideUnreadable(fs, { uri: at, open }, wasMissed)
+    // Beside its target a .tmp that doesn't open is a write that was cut off.
+    for (const from of [uri, uri + DRAFT_TMP_SUFFIX]) {
+      const read = await readSealedFile(fs, { uri: from, open })
+      if (read === UNREADABLE || (read && wasMissed)) {
+        const bytes = read === UNREADABLE ? await fs.fileSize(from) : read.bytes
+        return { from, uri: row.uri + ASIDE_SUFFIX, bytes: bytes ?? 0 }
+      }
+      if (read) {
+        break
+      }
     }
   }
+  return null
 }
+
+export async function moveDraftAside(fs: GenerationFileSystem, aside: DraftAside): Promise<void> {
+  await fs.delete(aside.uri)
+  await fs.moveFile(aside.from, aside.uri)
+}
+
+/** A draft file's name without its place on the disk or what it holds. */
+export const draftFileId = (hostId: string, key: string): string =>
+  `${deriveHostCacheKey(hostId)}/${bytesToHex(sha256(key))}`
 
 // Cache rows are written in place (a torn write reads as a miss). Draft rows must never come back as
 // nothing, and SDK 55 File.move can't overwrite, so: write .tmp, delete the target, move .tmp over it.
-// A draft that is there is lost, so `setDraftAside` goes first.
+// A draft that is there is lost, so `findDraftAside` goes first.
 export async function writeDeviceStoreRow(
   fs: GenerationFileSystem,
   row: DeviceStoreRow,

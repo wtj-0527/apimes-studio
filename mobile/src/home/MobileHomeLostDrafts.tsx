@@ -4,7 +4,7 @@ import { ScrollView, View, type HostInstance } from 'react-native'
 import { MobileBotTextButton } from '../bots/core/MobileBotTextButton'
 import { BottomDrawer } from '../components/bottom-drawer/BottomDrawer'
 import { TransientToast, useTransientToast } from '../components/feedback/TransientToast'
-import { Copy, Ellipsis, Trash2 } from '../components/icons/app-icons'
+import { Copy, Ellipsis, Trash2, X } from '../components/icons/app-icons'
 import { ListGroup, ListRow } from '../components/list/ListGroup'
 import { NavBarButton } from '../components/nav-bar/NavBarButton'
 import { PullDownMenu } from '../components/nav-bar/PullDownMenu'
@@ -22,6 +22,7 @@ import { seenWorkspaces, subscribeSeenWorkspaces } from '../host-screen/catalog/
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useClipboardWriter } from '../platform/clipboard/clipboard'
 import { SettingsNote, SettingsSection } from '../settings/settings-screen-frame'
+import { dismissDamage, splitDamage, useDismissedDamage } from './dismissed-draft-damage'
 import { layout, spacing } from '../theme/mobile-theme'
 import type { ConnectionState } from '../transport/connection/connection-state'
 
@@ -40,7 +41,10 @@ function useLostDrafts({ hosts, states }: Props) {
   const [found, setFound] = useState<Readonly<Record<string, LostDrafts>>>({})
   // The computers whose last read failed.
   const [failed, setFailed] = useState<readonly string[]>([])
-  const [round, setRound] = useState(0)
+  const [round, setRound] = useState({ count: 0, isRetry: false })
+  // Those that still didn't open when they were asked for again.
+  const [retried, setRetried] = useState<ReadonlySet<string>>(new Set())
+  const dismissed = useDismissedDamage()
   const queryClient = useQueryClient()
   // By value: the catalog changes far more often than what was merged. A new state or workspace reads again.
   const wanted = useSyncExternalStore(
@@ -78,6 +82,9 @@ function useLostDrafts({ hosts, states }: Props) {
           (drafts) => {
             if (!isStale) {
               setFound((all) => ({ ...all, [host.id]: drafts }))
+              if (round.isRetry) {
+                setRetried((all) => new Set([...all, ...drafts.unopened]))
+              }
               settle(false)
             }
           },
@@ -99,11 +106,20 @@ function useLostDrafts({ hosts, states }: Props) {
       ),
     [found, hosts]
   )
+  const merged = hosts.flatMap(({ id, mergedFrom }) => (mergedFrom && found[id]) || [])
+  const unopened = merged.flatMap((drafts) => drafts.unopened)
+  const { damaged, retryable } = splitDamage(
+    merged.flatMap((drafts) => drafts.damaged),
+    unopened,
+    retried,
+    dismissed
+  )
   return {
     computers,
     hasFailed: hosts.some(({ id, mergedFrom }) => mergedFrom && failed.includes(id)),
-    isPartial: hosts.some(({ id, mergedFrom }) => mergedFrom && found[id]?.isPartial),
-    reload: () => setRound((before) => before + 1)
+    isPartial: retryable.length > 0 || merged.some((drafts) => drafts.hasFailed),
+    damaged,
+    reload: (isRetry = false) => setRound(({ count }) => ({ count: count + 1, isRetry }))
   }
 }
 
@@ -325,9 +341,34 @@ export function LostDraftsReadFailure({
   )
 }
 
+/** Some are damaged for good, so there is nothing to try again. */
+export function DamagedDraftsNotice({ onDismiss }: { onDismiss: () => void }) {
+  const t = useMobileTranslation()
+  return (
+    <View style={{ marginBottom: spacing.sm }}>
+      <ListGroup>
+        <ListRow
+          title={t('home.lostDrafts.damaged', 'Some old drafts are damaged and can’t be read.')}
+          wrapTitle
+          accessory={
+            <NavBarButton
+              icon={X}
+              accessibilityLabel={t(
+                'components.hostRouteNoticeBanner.dismissNotice',
+                'Dismiss notice'
+              )}
+              onPress={onDismiss}
+            />
+          }
+        />
+      </ListGroup>
+    </View>
+  )
+}
+
 /** The drafts of merged entries, until their person has dealt with them. */
 export function MobileHomeLostDrafts(props: Props) {
-  const { computers, hasFailed, isPartial, reload } = useLostDrafts(props)
+  const { computers, hasFailed, isPartial, damaged, reload } = useLostDrafts(props)
   const [open, setOpen] = useState(false)
   const count = computers.reduce((sum, { drafts }) => sum + drafts.length, 0)
   const isShown = open && count > 0
@@ -338,7 +379,10 @@ export function MobileHomeLostDrafts(props: Props) {
   return (
     <>
       {hasFailed || isPartial ? (
-        <LostDraftsReadFailure isPartial={!hasFailed} onRetry={reload} />
+        <LostDraftsReadFailure isPartial={!hasFailed} onRetry={() => reload(true)} />
+      ) : null}
+      {damaged.length > 0 ? (
+        <DamagedDraftsNotice onDismiss={() => void dismissDamage(damaged)} />
       ) : null}
       {count > 0 ? <LostDraftsNotice count={count} onOpen={show} /> : null}
       <BottomDrawer visible={isShown} onClose={() => setOpen(false)}>

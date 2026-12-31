@@ -3634,7 +3634,8 @@
       "copyFailed": "Não foi possível copiar o rascunho",
       "untitled": "Rascunho",
       "readFailed": "Não foi possível ler os rascunhos de uma entrada antiga",
-      "someUnreadable": "Alguns rascunhos de uma entrada antiga não podem ser lidos"
+      "someUnreadable": "Alguns rascunhos de uma entrada antiga não podem ser lidos",
+      "damaged": "Alguns rascunhos antigos estão danificados e não podem ser lidos."
     }
   },
   "hooks": {
@@ -5488,6 +5489,10 @@
     },
     "terminalSelection": {
       "selectAll": "Selecionar tudo"
+    },
+    "draftUnsaved": {
+      "notice": "Não foi possível salvar o rascunho no celular",
+      "copy": "Copiar o rascunho"
     }
   },
   "settings": {

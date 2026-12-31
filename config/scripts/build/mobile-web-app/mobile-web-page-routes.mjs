@@ -3,6 +3,8 @@
 // Builder owns declarations and manifest checks MobileWebBundleRouteSchema. Haptics census derives required token from every reachable seam.
 // Every route offers the device store; without it (an older shell) the page keeps its data in memory only.
 const DEVICE_STORE_GRANT = 'native.store.rows'
+// Tells a draft that can't be opened from none; an older shell deletes such a one, so there it is none.
+const STORE_UNREAD_GRANT = 'storeUnread'
 // Every route lists relayed servers; with this a page hides those the phone pairs with directly.
 const DIRECT_PAIRINGS_GRANT = 'native.pairings.installations'
 // Older shells cannot open PDFs or Office files, share, save videos or follow HTML links; the preview does without each.
@@ -217,5 +219,5 @@ const DECLARED_PAGE_ROUTES = [
 
 export const MOBILE_WEB_PAGE_ROUTES = DECLARED_PAGE_ROUTES.map((route) => ({
   ...route,
-  optionalGrants: [...(route.optionalGrants ?? []), DIRECT_PAIRINGS_GRANT]
+  optionalGrants: [...(route.optionalGrants ?? []), STORE_UNREAD_GRANT, DIRECT_PAIRINGS_GRANT]
 }))

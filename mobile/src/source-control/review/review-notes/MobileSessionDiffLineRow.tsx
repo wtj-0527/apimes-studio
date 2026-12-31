@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../../../drafts/DraftUnsavedNotice'
 import { View, Text, Pressable } from 'react-native'
 import { MessageSquare, Plus, X } from '../../../components/icons/app-icons'
 import { MobileSyntaxSegments } from '../../../components/code-presentation/MobileSyntaxSegments'
@@ -18,6 +19,7 @@ export function DiffLineRow({
   comments,
   activeCommentLine,
   commentDraft,
+  draftKey,
   commentsBusy,
   onStartComment,
   onCancelComment,
@@ -31,6 +33,7 @@ export function DiffLineRow({
   comments: DiffComment[]
   activeCommentLine: number | null
   commentDraft: string
+  draftKey: string | null
   commentsBusy: boolean
   onStartComment: (lineNumber: number) => void
   onCancelComment: () => void
@@ -141,6 +144,7 @@ export function DiffLineRow({
           ))}
         </View>
       ) : null}
+      {isCommenting ? <DraftUnsavedNotice draftKey={draftKey} text={commentDraft} /> : null}
       {isCommenting ? (
         <MessageBox
           style={styles.diffCommentComposer}

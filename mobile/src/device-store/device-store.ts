@@ -31,13 +31,15 @@ import {
 import {
   DEVICE_STORE_TABLES,
   deviceStoreRows,
+  findDraftAside,
   hostDirectoryUri,
+  moveDraftAside,
   readDeviceStoreRow,
   sealDeviceStoreRow,
-  setDraftAside,
   UNREADABLE,
   writeDeviceStoreRow,
-  type DeviceStoreRow
+  type DeviceStoreRow,
+  type DraftAside
 } from './device-store-files'
 import { DEVICE_STORE_KEY_ITEM, loadDeviceStoreKey } from './device-store-key'
 import type { DeviceStoreTable } from './device-store-seal'
@@ -72,7 +74,15 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
     }
   }
   const draftKeys = createDraftKeyScan(fs, roots)
-  const moves = createFormerDraftMoves(fs, roots, (row) => count(row, null))
+  const countAside = (aside: DraftAside | null): void => {
+    if (aside) {
+      recordIndexedFile(indexes.draft, aside.uri, aside.bytes, Date.now())
+    }
+  }
+  const moves = createFormerDraftMoves(fs, roots, (row, aside) => {
+    count(row, null)
+    countAside(aside)
+  })
   /** The drafts that were last asked for in vain, by file. */
   const missed = new Set<string>()
   /** The hosts an empty place may take a draft from; null when that can't be told now. */
@@ -190,9 +200,9 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
         )
         const former = await formerOf(hostId, table, settled)
         const byKey = new Map<string, string | null>()
-        const unread: string[] = []
         // Unreadable is not absent: say so, and delete nothing.
-        let hasFailed = false
+        const unread: string[] = []
+        const failed: string[] = []
         for (const [at, row] of rows.entries()) {
           const outcome = settled[at]!
           const read =
@@ -201,8 +211,8 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
               : (outcome.value ??
                 (await moves.take(cryptoKey, row, former ?? []).catch(() => FAILED)))
           if (read === FAILED || read === UNREADABLE) {
-            hasFailed ||= read === FAILED
-            unread.push(row.key)
+            const list = read === FAILED ? failed : unread
+            list.push(row.key)
             missed.add(row.uri)
             continue
           }
@@ -213,16 +223,22 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
             // From now on it names itself. It stays as it is until that is written.
             await sealDeviceStoreRow(cryptoKey, row, read.value)
               .then(async (sealed) => {
-                await setDraftAside(fs, cryptoKey, row)
+                const aside = await findDraftAside(fs, cryptoKey, row)
+                if (aside) {
+                  await moveDraftAside(fs, aside)
+                }
                 await writeDeviceStoreRow(fs, row, sealed)
                 count(row, sealed.byteLength)
+                countAside(aside)
               })
               .catch(() => undefined)
           }
         }
         const values = keys.map((valueKey) => byKey.get(valueKey) ?? null)
         const reads = unread.length > 0 ? { values, unread } : { values }
-        return hasFailed ? { status: 'unavailable', reads } : { status: 'ok', ...reads }
+        return failed.length > 0
+          ? { status: 'unavailable', reads: { ...reads, failed } }
+          : { status: 'ok', ...reads }
       })
     },
     async write(hostId, table, ops) {
@@ -260,15 +276,33 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
               return { row, bytes }
             })
           )
-          const changes = sealed.flatMap(({ row, bytes }) => [
+          const asides = new Map<string, DraftAside>()
+          for (const row of rows) {
+            const aside = asides.has(row.uri)
+              ? null
+              : await findDraftAside(fs, cryptoKey, row, missed.has(row.uri))
+            if (aside) {
+              asides.set(row.uri, aside)
+            }
+          }
+          const kept = [...asides.values()].map(({ uri, bytes }) => ({ uri, size: bytes }))
+          const replaced = sealed.flatMap(({ row, bytes }) => [
             { uri: row.uri, size: bytes?.byteLength ?? null },
             ...(row.unkeyedUri === null ? [] : [{ uri: row.unkeyedUri, size: null }])
           ])
-          if (table === 'draft' && wouldExceedCap(index, DEVICE_STORE_CAPS.draft, changes)) {
+          if (
+            table === 'draft' &&
+            wouldExceedCap(index, DEVICE_STORE_CAPS.draft, [...kept, ...replaced])
+          ) {
             return { written: false, refusal: 'over-cap' } as const
           }
           for (const { row, bytes } of sealed) {
-            await setDraftAside(fs, cryptoKey, row, missed.has(row.uri))
+            const aside = asides.get(row.uri)
+            if (aside) {
+              await moveDraftAside(fs, aside)
+              asides.delete(row.uri)
+              countAside(aside)
+            }
             await writeDeviceStoreRow(fs, row, bytes)
             missed.delete(row.uri)
             count(row, bytes?.byteLength ?? null)

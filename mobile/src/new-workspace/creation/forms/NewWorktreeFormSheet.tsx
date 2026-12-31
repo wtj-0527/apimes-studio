@@ -83,6 +83,7 @@ export function NewWorktreeFormSheet(props: {
   onConnect: () => void
   onOpenAgent: () => void
   onShowAdvancedChange: (show: boolean) => void
+  noteDraftKey: string | null
   onNoteChange: (note: string) => void
   onSetupDecisionChange: (decision: Exclude<WorkspaceCreateSetupDecision, 'inherit'>) => void
   onRunSetupChange: (run: boolean) => void
@@ -225,6 +226,7 @@ function NewWorktreeFormContent(props: Parameters<typeof NewWorktreeFormSheet>[0
               runSetup={props.runSetup}
               waitForSetup={props.waitForSetup}
               onExpandedChange={props.onShowAdvancedChange}
+              noteDraftKey={props.noteDraftKey}
               onNoteChange={props.onNoteChange}
               onSetupDecisionChange={props.onSetupDecisionChange}
               onRunSetupChange={props.onRunSetupChange}

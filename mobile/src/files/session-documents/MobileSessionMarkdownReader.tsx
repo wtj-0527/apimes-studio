@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../../drafts/DraftUnsavedNotice'
 import type { MobileSessionGroups } from '../../session/mobile-session-groups'
 import { useMemo, useState } from 'react'
 import { View } from 'react-native'
@@ -317,6 +318,7 @@ export function MarkdownReader({
 
   return (
     <View style={styles.markdownEditor}>
+      <DraftUnsavedNotice draftKey={draftKey} text={ready?.isDirty ? ready.localContent : ''} />
       <MobileRichMarkdownEditor
         key={documentId}
         content={orphanedSelfDraft ? orphanedSelfDraft.content : ready!.localContent}

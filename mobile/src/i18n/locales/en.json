@@ -1171,7 +1171,8 @@
       "notice_other": "{{count}} drafts from a merged computer",
       "untitled": "Draft",
       "readFailed": "Couldn’t read the drafts of an old entry",
-      "someUnreadable": "Some drafts of an old entry can’t be read"
+      "someUnreadable": "Some drafts of an old entry can’t be read",
+      "damaged": "Some old drafts are damaged and can’t be read."
     }
   },
   "hooks": {
@@ -4137,6 +4138,10 @@
     },
     "terminal": {
       "inputLabel": "Terminal input"
+    },
+    "draftUnsaved": {
+      "notice": "The draft couldn’t be saved to this phone",
+      "copy": "Copy the draft"
     }
   },
   "chat": {

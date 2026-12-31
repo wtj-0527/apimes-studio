@@ -14,8 +14,10 @@ export type DeviceStoreWriteResult =
 
 export type DeviceStoreReads = {
   readonly values: readonly (string | null)[]
-  /** The keys whose draft is there and doesn't open or can't be read now; null among the values. */
+  /** The keys whose draft is there and doesn't open; null among the values. */
   readonly unread?: readonly string[]
+  /** Those that can't be read now, so whether one is there isn't known; null too. */
+  readonly failed?: readonly string[]
 }
 /** `unavailable` has what was read all the same, where only some of it can't be read now. */
 export type DeviceStoreReadResult =

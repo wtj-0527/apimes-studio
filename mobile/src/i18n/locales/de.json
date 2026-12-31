@@ -3547,7 +3547,8 @@
       "copyFailed": "Der Entwurf konnte nicht kopiert werden",
       "untitled": "Entwurf",
       "readFailed": "Die Entwürfe eines alten Eintrags konnten nicht gelesen werden",
-      "someUnreadable": "Einige Entwürfe eines alten Eintrags können nicht gelesen werden"
+      "someUnreadable": "Einige Entwürfe eines alten Eintrags können nicht gelesen werden",
+      "damaged": "Einige alte Entwürfe sind beschädigt und können nicht gelesen werden."
     }
   },
   "hooks": {
@@ -5361,6 +5362,10 @@
     },
     "terminalSelection": {
       "selectAll": "Alles auswählen"
+    },
+    "draftUnsaved": {
+      "notice": "Der Entwurf konnte nicht auf dem Handy gespeichert werden",
+      "copy": "Entwurf kopieren"
     }
   },
   "settings": {

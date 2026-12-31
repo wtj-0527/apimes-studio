@@ -365,6 +365,7 @@ function NewWorktreeModalContent(props: NewWorktreeModalProps) {
           }
           setupScript.setShowAdvanced(show)
         })}
+        noteDraftKey={noteKey}
         onNoteChange={setNote}
         onSetupDecisionChange={lockWith(setupScript.setSetupDecisionChoice)}
         onRunSetupChange={lockWith(setupScript.setRunSetup)}

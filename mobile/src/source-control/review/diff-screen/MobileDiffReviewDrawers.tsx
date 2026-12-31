@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../../../drafts/DraftUnsavedNotice'
 import { useMemo, useState } from 'react'
 import { useHostUpdateToast } from '../../../host-update-notice/HostUpdateNotice'
 import { KeyboardAvoidingView, View } from 'react-native'
@@ -212,6 +213,7 @@ function NoteComposerContent({ controller, composer }: Props & { composer: Compo
         }}
       />
       <View style={prSheetStyles.body}>
+        <DraftUnsavedNotice draftKey={controller.composerDraftKey} text={controller.composerBody} />
         <TextField
           value={controller.composerBody}
           onChangeText={controller.setComposerBody}

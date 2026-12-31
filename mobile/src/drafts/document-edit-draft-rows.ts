@@ -164,10 +164,11 @@ async function readStoredDraftValue(
 ): Promise<{ ok: true; value: unknown } | { ok: false }> {
   const store = readPageDeviceStore()
   if (!store?.available()) {
-    return (fallback ?? pageDraftRowBackend(key)).read()
+    const kept = await (fallback ?? pageDraftRowBackend(key)).read()
+    return kept.ok && !kept.isUnread ? kept : { ok: false }
   }
   const read = await store.read('draft', [key])
-  if (read.status !== 'ok') {
+  if (read.status !== 'ok' || read.unread?.includes(key)) {
     return { ok: false }
   }
   return {
@@ -283,11 +284,13 @@ export function discardMarkdownTabDraft(
 export function loadOrphanedWorkspaceMarkdownDrafts(
   scope: WorkspaceDraftScope,
   openTabIds: readonly string[],
-  entries?: readonly MarkdownDraftIndexEntry[]
+  entries?: readonly MarkdownDraftIndexEntry[],
+  onUnread?: (tabId: string) => void
 ): Promise<PersistedMarkdownDraft[] | undefined> {
   const keyOf = (tabId: string) => markdownTabDraftKey(scope, tabId)
   return loadOrphanedMarkdownDrafts(scope, openTabIds, {
     entries,
+    onUnread,
     inMemoryEntries: () =>
       Array.from(slots.values()).flatMap((s) =>
         s.draft !== null && s.markdown && sameWorkspaceDraftScope(s.markdown.scope, scope)

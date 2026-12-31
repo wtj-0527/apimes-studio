@@ -3,12 +3,14 @@ import { staysUnderMergedHost } from '../drafts/merged-host-draft-keys'
 import type { GenerationFileSystem } from '../mobile-web-shell/generations/generation-store-file-system'
 import {
   deviceStoreRows,
+  findDraftAside,
+  moveDraftAside,
   readDeviceStoreRow,
   sealDeviceStoreRow,
-  setDraftAside,
   UNREADABLE,
   writeDeviceStoreRow,
   type DeviceStoreRead,
+  type DraftAside,
   type DeviceStoreRoots,
   type DeviceStoreRow
 } from './device-store-files'
@@ -18,7 +20,7 @@ import {
 export function createFormerDraftMoves(
   fs: GenerationFileSystem,
   roots: DeviceStoreRoots,
-  onDropped: (row: DeviceStoreRow) => void
+  onDropped: (row: DeviceStoreRow, aside: DraftAside | null) => void
 ) {
   // Some keys name their host too.
   const rowUnder = (hostId: string, row: DeviceStoreRow) =>
@@ -33,9 +35,12 @@ export function createFormerDraftMoves(
   ): Promise<void> {
     if (read.from !== undefined) {
       const old = rowUnder(read.from, row)
-      await setDraftAside(fs, cryptoKey, old)
+      const aside = await findDraftAside(fs, cryptoKey, old)
+      if (aside) {
+        await moveDraftAside(fs, aside)
+      }
       await writeDeviceStoreRow(fs, old, null)
-      onDropped(old)
+      onDropped(old, aside)
     }
   }
 
