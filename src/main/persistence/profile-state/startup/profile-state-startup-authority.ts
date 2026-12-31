@@ -25,6 +25,7 @@ export type ProfileStateStartupAuthorityOptions = Omit<
   'storageAuthority'
 > & {
   runtime: ProfileStateStartupRuntime
+  initializeHomeWorkspace?: boolean
   /** See StoreRuntimeOptions.leaveUsageSharingUnset. */
   leaveUsageSharingUnset?: boolean
   /** See StoreRuntimeOptions.serverProfile. */

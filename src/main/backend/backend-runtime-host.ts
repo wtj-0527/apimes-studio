@@ -190,6 +190,7 @@ export async function startDesktopBackendRuntimeHost(args: {
     {
       userDataPath: config.paths.userData,
       supervised: true,
+      initializeHomeWorkspace: true,
       desktopProfile: true,
       windowRestoresTerminals: config.windowRestoresTerminals,
       openBrowser: async (url, consoleOrigin) => {

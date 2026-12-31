@@ -1,5 +1,6 @@
 import type { OnboardingAgentSurfaceCohort } from '../../../../shared/telemetry/telemetry-settings-types'
 import type { PersistedState } from '../../../../shared/orca-profiles/persisted-state-types'
+import type { Repo } from '../../../../shared/repository/repo-types'
 import { setMigrationUnsupportedPtyPersistenceListener } from '../../../agent-hooks/observations/migration-unsupported-pty-state'
 import { agentHookServer } from '../../../agent-hooks/server/agent-hook-server'
 import { moveChatReadMarksAtLoad } from '../../restoring-sessions/chat-read-mark-move-at-load'
@@ -20,12 +21,14 @@ import type {
 import type { StoreParts } from '../store-parts'
 import type { StoreRuntimeOptions, StoreRuntimeState } from '../store-runtime-state'
 import { trackIndexedWorktreeMetaState } from '../worktree-metadata/worktree-meta-structure-index'
+import { createInitialHomeWorkspaceState } from './initial-home-workspace-state'
 import { LoadedCohortMigrationOperations } from './loaded-cohort-migrations'
 import { LoadedStateAdaptationOperations } from './loaded-state-adaptation'
 import { LoadedStateParsingOperations } from './loaded-state-parsing'
 import { registerLoadedPaneIdentity } from './register-loaded-pane-identity'
 
 export type StoreOptions = StoreRuntimeOptions & {
+  initialHomeProject?: Repo
   assignOnboardingAgentSurfaceCohort?: () => OnboardingAgentSurfaceCohort
   serializedState?: string
   collectUnboundPaneAlias?: (entry: ProfileStateStartupPaneAlias) => void
@@ -106,7 +109,13 @@ export function loadStoreProfile(
     }
   )
   const movedReadMarks = moveChatReadMarksAtLoad(normalized.state)
-  runtime.adoptLoadedState(movedReadMarks)
+  let initialState = movedReadMarks
+  // APIMes: new users start on the classic sidebar, which needs a project to open in.
+  if (options.initialHomeProject && !documentExisted) {
+    initialState = createInitialHomeWorkspaceState(initialState, options.initialHomeProject)
+    runtime.load.requestSave()
+  }
+  runtime.adoptLoadedState(initialState)
   const adaptation = new LoadedStateAdaptationOperations(runtime)
   adaptation.hydrateFolderWorkspaceDiffComments()
   const adaptedProjectGroups = adaptation.adaptLoadedProjectGroups()
