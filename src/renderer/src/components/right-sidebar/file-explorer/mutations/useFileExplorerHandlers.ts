@@ -42,6 +42,7 @@ type UseFileExplorerHandlersParams = {
       suppressActiveRuntimeFallback?: boolean
       focusEditor?: boolean
       customEditor?: string
+      askOpenWith?: boolean
     }
   ) => string | Promise<string | undefined>
   makePreviewFilePermanent: (fileId: string) => void
@@ -176,6 +177,8 @@ export async function activateFileExplorerNode(args: {
       mode: 'edit'
     },
     {
+      // Asked above, in the row's own menu.
+      askOpenWith: false,
       preview: args.preview ?? true,
       // Hand focus to the editor even if rich-editor mounting finishes after the row takes browser focus.
       focusEditor: true,

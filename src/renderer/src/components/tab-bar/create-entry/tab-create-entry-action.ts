@@ -69,12 +69,7 @@ export type TabEntryOperations = {
   openHtmlFilePreview: typeof openHtmlFilePreview
   openFile: (
     file: Omit<OpenFile, 'id' | 'isDirty'>,
-    options?: {
-      askOpenWith?: boolean
-      preview?: boolean
-      targetGroupId?: string
-      newlyCreated?: boolean
-    }
+    options?: { preview?: boolean; targetGroupId?: string; newlyCreated?: boolean }
   ) => void
   statRuntimePath: typeof statRuntimePath
   statUserOpenedPath: typeof statUserOpenedPath
@@ -128,12 +123,7 @@ async function openExistingFile(args: {
       language: detectLanguage(args.relativePath),
       mode: 'edit'
     },
-    {
-      askOpenWith: !args.newlyCreated,
-      preview: false,
-      targetGroupId: args.groupId,
-      newlyCreated: args.newlyCreated
-    }
+    { preview: false, targetGroupId: args.groupId, newlyCreated: args.newlyCreated }
   )
 }
 

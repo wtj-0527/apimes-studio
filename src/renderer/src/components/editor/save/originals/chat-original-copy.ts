@@ -12,6 +12,7 @@ import { notifyEditorFileCacheStale } from '@/lib/editor/autosave/editor-autosav
 import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline-signature'
 import { imagesOfDocument, withCopiedImageNames } from './chat-original-image-links'
 import { basename } from '@/lib/path'
+import { contentRekeyOutcome } from '@/runtime/workspace-layout/intents/layout-owner-content-rekeys'
 import { translate } from '@/i18n/i18n'
 import { toast } from 'sonner'
 
@@ -162,18 +163,64 @@ function fixImagesOnceMoved(file: OpenFile, copy: SavedCopy): () => void {
     const known = new Set(before.map(({ id }) => id))
     const moved = openFiles.filter((tab) => tab.filePath === copy.path && !known.has(tab.id))
     // Why later: main's frame is still being applied here.
-    queueMicrotask(() =>
-      moved.forEach(({ id }) => {
+    queueMicrotask(() => {
+      const added = moved.flatMap(({ id }) => {
         flushPendingEditorBuffer(useAppStore.getState(), id)
-        const draft = useAppStore.getState().editorDrafts[id]
-        warnImagesNotCopied(imagesAddedSince(file, copy.images, draft))
-        if (copy.renamed) {
-          showRenamedImages(id, file.filePath, copy.renamed)
-        }
+        return imagesAddedSince(file, copy.images, useAppStore.getState().editorDrafts[id])
       })
-    )
+      const settle = (): void => {
+        warnImagesNotCopied([...new Set(added)])
+        if (copy.renamed) {
+          for (const { id } of moved) {
+            showRenamedImages(id, file.filePath, copy.renamed)
+          }
+        }
+      }
+      if (added.length === 0) {
+        settle()
+        return
+      }
+      void showOriginalAgain(file, copy, moved, before).then((shown) => shown || settle())
+    })
   })
   return stop
+}
+
+/** Images added while main moved the tab are only beside the original, so it goes back to save again. */
+async function showOriginalAgain(
+  file: OpenFile,
+  copy: SavedCopy,
+  moved: readonly OpenFile[],
+  before: readonly OpenFile[]
+): Promise<boolean> {
+  const rekeys = moved.flatMap((tab) => {
+    const original = before.find(
+      ({ filePath, mode, worktreeId }) =>
+        filePath === file.filePath && mode === tab.mode && worktreeId === tab.worktreeId
+    )
+    return original
+      ? [
+          {
+            oldFileId: tab.id,
+            newFileId: original.id,
+            oldFilePath: copy.path,
+            newFilePath: file.filePath,
+            newRelativePath: original.relativePath,
+            newLanguage: original.language,
+            newMarkdownPreviewSourceFileId: original.markdownPreviewSourceFileId
+          }
+        ]
+      : []
+  })
+  const { rekeyOpenFilesForPathChange } = useAppStore.getState()
+  if (rekeys.length !== moved.length || !rekeyOpenFilesForPathChange({ rekeys }).ok) {
+    return false
+  }
+  if (!(await contentRekeyOutcome(rekeys.map(({ newFileId }) => newFileId)))) {
+    return false
+  }
+  useAppStore.getState().setLastKnownDiskSignature(file.id, file.lastKnownDiskSignature)
+  return true
 }
 
 function showRenamedImages(

@@ -29,6 +29,6 @@ export function openBotHomeFileTab(bot: Bot, home: BotHome, relativePath: string
       language: detectLanguage(relativePath),
       mode: 'edit'
     },
-    { askOpenWith: true, focusEditor: true, suppressActiveRuntimeFallback: environmentId === null }
+    { focusEditor: true, suppressActiveRuntimeFallback: environmentId === null }
   )
 }

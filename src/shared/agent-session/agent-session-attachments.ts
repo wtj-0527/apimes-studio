@@ -72,7 +72,8 @@ export function isCommittedAgentSessionAttachmentPath(filePath: string): boolean
   const name = segments[store + 2]
   return (
     store >= 0 &&
-    segments[store] === AGENT_SESSION_ATTACHMENTS_DIR_NAME &&
+    // Volumes that ignore case take the folder in any letters.
+    segments[store]?.toLowerCase() === AGENT_SESSION_ATTACHMENTS_DIR_NAME &&
     UPLOAD_ID.test(segments[store + 1] ?? '') &&
     !!name &&
     name !== '.upload.part'

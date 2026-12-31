@@ -46,7 +46,7 @@ import { createEditorSaveSlots, type EditorSaveRequest } from './editor-save-slo
 import { EditorSaveDiscardedError } from '../flush/editor-discard-epoch'
 import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-dropped-on-close'
 import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes-documents'
-import { isChatStoreFile } from '@/lib/files/access/chat-store-file'
+import { isChatStoreFileNow } from '@/lib/files/access/chat-store-file'
 import { saveChatOriginalCopy } from '../originals/chat-original-copy'
 import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
 
@@ -86,7 +86,6 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       return 'failed'
     }
 
-    const keepsOriginal = isChatStoreFile(liveFile)
     const nothingToWrite = trigger === 'autosave' ? 'failed' : 'written'
     // Check the queued record’s generation before flushing discarded text; rejoined views may now have a different generation.
     const discarded = (): boolean =>
@@ -129,6 +128,13 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         throw new Error('This file is no longer open for saving.')
       }
       return current
+    }
+    const keepsOriginal = await isChatStoreFileNow(liveFile)
+    if (keepsOriginal && (trigger === 'autosave' || trigger === 'restart')) {
+      return 'failed'
+    }
+    if (discarded()) {
+      return nothingToWrite
     }
     if (hasEditorBytesDraft(fileId)) {
       return saveEditorBytesDraft(

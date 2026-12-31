@@ -28,7 +28,6 @@ import {
   forgetSavedChatCopy,
   showSavedChatCopy
 } from '../save/originals/chat-original-copy'
-import { removeUnusedChatOriginalImages } from '../save/originals/chat-original-added-images'
 import { hasEditorBytesDraft } from '../save/bytes/editor-bytes-documents'
 import {
   APIMES_STUDIO_EDITOR_PREPARE_HOT_EXIT_EVENT,
@@ -197,15 +196,6 @@ export function attachEditorAutosaveController(store: AppStoreApi): () => void {
     syncAutoSave()
   })
   syncAutoSave()
-  const unsubscribeAddedImages = store.subscribe((state, previous) => {
-    if (
-      state.openFiles !== previous.openFiles ||
-      state.editorDrafts !== previous.editorDrafts ||
-      state.editorBufferKept !== previous.editorBufferKept
-    ) {
-      removeUnusedChatOriginalImages(state)
-    }
-  })
 
   window.addEventListener(
     APIMES_STUDIO_EDITOR_SAVE_DIRTY_FILES_EVENT,
@@ -234,7 +224,6 @@ export function attachEditorAutosaveController(store: AppStoreApi): () => void {
 
   return () => {
     unsubscribe()
-    unsubscribeAddedImages()
     window.removeEventListener(
       APIMES_STUDIO_EDITOR_SAVE_DIRTY_FILES_EVENT,
       handleSaveDirtyFiles as EventListener

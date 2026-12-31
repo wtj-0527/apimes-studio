@@ -8,12 +8,7 @@ import { translateMain } from '../../../i18n/main-i18n'
 import { sanitizeLocalDownloadFilename } from './local-download-filename'
 import { abortWhenRendererGone } from '../../renderer-requests/renderer-lifetime-abort'
 import { cleanupDownloadSession, type DownloadSessionContext } from '../filesystem-handler-context'
-import {
-  keepPlacedImages,
-  placeImagesBesideCopy,
-  removeChatOriginalImages,
-  type PlacedImage
-} from './chat-original-images'
+import { keepPlacedImages, placeImagesBesideCopy, type PlacedImage } from './chat-original-images'
 import { isChatAttachmentStoreFile } from '../../../native-chat/agent-session-attachments/chat-attachment-store-file'
 import {
   cleanupLocalTransferPath,
@@ -253,16 +248,6 @@ export function registerFilesystemDownloadHandlers(
       const transferId = validateRequiredString(args?.transferId, 'transferId')
       await closeDownloadSession(transferId, true)
       return { ok: true }
-    }
-  )
-
-  ipc.handle(
-    'fs:removeChatOriginalImages',
-    async (_event, args: { images?: PlacedImage[] }): Promise<void> => {
-      // Another window's drafts can't be seen from the one asking.
-      if (BrowserWindow.getAllWindows().length <= 1) {
-        await removeChatOriginalImages(args?.images ?? [])
-      }
     }
   )
 

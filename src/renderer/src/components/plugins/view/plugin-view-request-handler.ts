@@ -211,7 +211,7 @@ async function openEditor(
       language: detectLanguage(workspace.filePath),
       mode: 'edit'
     },
-    { preview: false }
+    { askOpenWith: false, preview: false }
   )
   if (!fileId || (!capture && !(await pluginEditorOpened(workspace.worktreeId, fileId)))) {
     return fail(requestId, 'editor_unavailable', 'The editor did not open.')

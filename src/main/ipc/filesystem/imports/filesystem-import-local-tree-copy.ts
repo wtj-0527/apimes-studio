@@ -1,6 +1,7 @@
-import { constants, type BigIntStats, type Stats } from 'node:fs'
+import { constants, type Stats } from 'node:fs'
 import { mkdir, type FileHandle } from 'node:fs/promises'
 import { basename, join } from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import {
   lstat,
   lstatBigInt,
@@ -88,12 +89,11 @@ async function copyDirectoryContents(srcDir: string, destDir: string): Promise<v
   }
 }
 
-/** Returns the file it made, read through the handle that created it. */
 export async function copyLocalFileNoFollow(
   srcPath: string,
   dstPath: string,
   statResult?: Stats
-): Promise<BigIntStats> {
+): Promise<void> {
   assertWindowsUsableEntryName(dstPath)
   const beforeOpenStat = statResult ?? (await lstat(srcPath))
   if (beforeOpenStat.isSymbolicLink()) {
@@ -126,13 +126,7 @@ export async function copyLocalFileNoFollow(
     // Keep the source's execute bits, but stay owner-writable like files the user creates in Orca.
     destinationHandle = await open(dstPath, 'wx', (openedStat.mode | 0o200) & 0o777)
     destinationCreated = true
-    for await (const chunk of sourceHandle.createReadStream()) {
-      await destinationHandle.writeFile(chunk)
-    }
-    const created = await destinationHandle.stat({ bigint: true })
-    // A full disk or network share can report a lost write only here.
-    await destinationHandle.close()
-    return created
+    await pipeline(sourceHandle.createReadStream(), destinationHandle.createWriteStream())
   } catch (error) {
     if (destinationCreated) {
       await unlink(dstPath).catch(() => {})

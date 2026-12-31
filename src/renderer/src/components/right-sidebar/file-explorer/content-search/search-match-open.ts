@@ -30,7 +30,6 @@ export function openMatchResult(params: {
       runtimeEnvironmentId: string | null
     },
     options: {
-      askOpenWith: boolean
       suppressActiveRuntimeFallback: boolean
       requireSelectionForResult: boolean
     }
@@ -75,7 +74,6 @@ export function openMatchResult(params: {
       mode: 'edit'
     },
     {
-      askOpenWith: true,
       suppressActiveRuntimeFallback: resultOwner.runtimeEnvironmentId === null,
       requireSelectionForResult: true
     }

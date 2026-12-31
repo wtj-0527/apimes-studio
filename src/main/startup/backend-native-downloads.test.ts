@@ -2,14 +2,19 @@ import { EventEmitter } from 'node:events'
 import * as fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join, win32 } from 'node:path'
+import { Readable } from 'node:stream'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
-const { appPaths, ipcHandles, showSaveDialog, windowBySender } = vi.hoisted(() => ({
-  appPaths: new Map<string, string>(),
-  ipcHandles: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
-  showSaveDialog: vi.fn(),
-  windowBySender: new Map<object, object>()
-}))
+const { appPaths, copyFault, ipcHandles, showSaveDialog, windowBySender } = vi.hoisted(() => {
+  const copyFault: { run: (() => Promise<never>) | null } = { run: null }
+  return {
+    copyFault,
+    appPaths: new Map<string, string>(),
+    ipcHandles: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
+    showSaveDialog: vi.fn(),
+    windowBySender: new Map<object, object>()
+  }
+})
 
 vi.mock('electron', () => ({
   app: {
@@ -42,9 +47,38 @@ vi.mock('electron', () => ({
   systemPreferences: { subscribeNotification: vi.fn(() => 1), unsubscribeNotification: vi.fn() }
 }))
 
+vi.mock('../orca-profiles/profile-storage-paths', async (importOriginal) => ({
+  ...(await importOriginal<typeof ProfileStoragePaths>()),
+  getProfileUserDataPath: () => appPaths.get('userData')
+}))
+
+// A copy's source can fail while it is read.
+vi.mock('../filesystem/asar-transparent-fs', async (importOriginal) => {
+  const original = await importOriginal<typeof AsarTransparentFs>()
+  return {
+    ...original,
+    open: async (...args: Parameters<typeof original.open>) => {
+      const handle = await original.open(...args)
+      const fault = copyFault.run
+      return fault && args[1] !== 'wx'
+        ? Object.assign(handle, {
+            createReadStream: () =>
+              Readable.from(
+                (async function* () {
+                  yield Buffer.from('by')
+                  await fault()
+                })()
+              )
+          })
+        : handle
+    }
+  }
+})
+
+import type * as AsarTransparentFs from '../filesystem/asar-transparent-fs'
+import type * as ProfileStoragePaths from '../orca-profiles/profile-storage-paths'
 import { createDetachedNativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import { chatOriginalImagePath } from '../ipc/filesystem/downloads/chat-original-images'
-import { importOneSource } from '../ipc/filesystem/imports/filesystem-import-local'
 import { registerBackendNativeIpc } from './backend-native-ipc'
 
 function makeSender(id: number) {
@@ -74,6 +108,7 @@ let dispose: (() => void) | null = null
 beforeEach(async () => {
   root = await fs.mkdtemp(join(tmpdir(), 'orca-backend-dl-'))
   ipcHandles.clear()
+  copyFault.run = null
   showSaveDialog.mockReset()
   windowBySender.clear()
   const userData = join(root, 'userdata')
@@ -275,38 +310,56 @@ it('keeps the images another save relies on, and any the user changed, when a sa
   expect(await fs.readFile(join(outDir, 'A.md'), 'utf8')).toBe('saved by another app')
 })
 
-it("removes only images an edit put beside a chat's file, and only while they are unchanged", async () => {
+it("keeps another app's file when copying an image to its name fails partway", async () => {
   const folder = join(root, ...CHAT_FOLDER)
-  const picked = join(root, 'picked')
+  const outDir = join(root, 'saved')
   await fs.mkdir(folder, { recursive: true })
-  await fs.mkdir(picked)
-  const original = join(folder, 'notes.md')
-  await fs.writeFile(original, 'as sent ![](%70hoto.png)')
-  await fs.writeFile(join(folder, 'photo.png'), 'the user’s own')
-  const added = []
-  for (const name of ['photo.png', 'edited.png', 'replaced.png']) {
-    await fs.writeFile(join(picked, name), 'picked')
-    const result = await importOneSource(join(picked, name), folder, new Set())
-    if (result.status !== 'imported') {
-      throw new Error('the image was not added')
-    }
-    added.push({ path: result.destPath, version: result.version })
-  }
-  await fs.writeFile(join(folder, 'edited.png'), 'edited')
-  await fs.rename(join(picked, 'replaced.png'), join(folder, 'replaced.png'))
+  await fs.mkdir(outDir)
+  await fs.writeFile(join(folder, 'a.png'), 'bytes')
   const { event } = makeSender(70)
-  await ipcHandles.get('fs:removeChatOriginalImages')!(event, {
-    originalPath: original,
-    images: [...added, { path: join(folder, 'photo.png'), version: added[0]!.version }]
-  })
-  expect((await fs.readdir(folder)).sort()).toEqual([
-    'edited.png',
-    'notes.md',
-    'photo.png',
-    'replaced.png'
-  ])
-  expect(await fs.readFile(join(folder, 'photo.png'), 'utf8')).toBe('the user’s own')
-  expect(await fs.readFile(join(folder, 'edited.png'), 'utf8')).toBe('edited')
+  showSaveDialog.mockResolvedValueOnce({ canceled: false, filePath: join(outDir, 'copy.md') })
+  copyFault.run = async () => {
+    await fs.writeFile(join(outDir, 'theirs'), 'theirs')
+    await fs.rename(join(outDir, 'theirs'), join(outDir, 'a.png'))
+    throw Object.assign(new Error('disk full'), { code: 'ENOSPC' })
+  }
+  await expect(
+    ipcHandles.get('fs:startDownloadedFile')!(event, {
+      suggestedName: 'notes.md',
+      besideImages: [join(folder, 'a.png')]
+    })
+  ).rejects.toThrow('disk full')
+  expect(await fs.readdir(outDir)).toEqual(['a.png'])
+  expect(await fs.readFile(join(outDir, 'a.png'), 'utf8')).toBe('theirs')
+})
+
+it("knows a chat's file by the store it is in, whatever its database or the path's letters", async () => {
+  const { event } = makeSender(80)
+  const isStored = (filePath: string) =>
+    ipcHandles.get('fs:isChatAttachmentStoreFile')!(event, { filePath })
+  const fileIn = async (state: string) => {
+    const folder = join(state, ...CHAT_FOLDER)
+    await fs.mkdir(folder, { recursive: true })
+    await fs.writeFile(join(folder, 'notes.md'), 'as sent')
+    return join(folder, 'notes.md')
+  }
+  // This app's own store, whose databases are not back yet.
+  const own = await fileIn(join(root, 'userdata'))
+  expect(await isStored(own)).toBe(true)
+  await fs.symlink(join(root, 'userdata', CHAT_FOLDER[0]!), join(root, 'linked'), 'junction')
+  expect(await isStored(join(root, 'linked', CHAT_FOLDER[1]!, 'notes.md'))).toBe(true)
+
+  // A folder that only has the store's name, until a chat database is beside it.
+  const other = await fileIn(join(root, 'project'))
+  expect(await isStored(other)).toBe(false)
+  await fs.writeFile(join(root, 'project', 'agent-session-domain.db'), '')
+  expect(await isStored(other)).toBe(true)
+
+  for (const path of [own, other]) {
+    const otherLetters = path.replace(CHAT_FOLDER[0]!, 'Agent-Session-Attachments')
+    const sameFile = await fs.stat(otherLetters).then(Boolean, () => false)
+    expect(await isStored(otherLetters)).toBe(sameFile)
+  }
 })
 
 it('finds the images of a chat document from the paths a Windows page names', () => {

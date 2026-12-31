@@ -2,12 +2,17 @@ import nodePath from 'node:path'
 import { lstat, readFile } from 'node:fs/promises'
 import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import { copyNameCandidate } from '#shared/file-import/import-copy-name'
-import type { ImportedFileVersion } from '#shared/file-import/filesystem-import-result'
 import { filePreviewForPath } from '#shared/file-preview/file-preview-kind'
-import { errnoCodeOrUnknown } from '#shared/errors/errno-code'
 import { isENOENT } from '../../../filesystem/local-file-io/filesystem-path-containment'
 import { copyLocalFileNoFollow } from '../imports/filesystem-import-local-tree-copy'
-import { fileVersionOf, removeFileIfUnchanged } from './filesystem-download-promotion'
+import {
+  cleanupLocalTransferPath,
+  createSiblingTransferPath,
+  fileVersionOf,
+  promoteDownloadedFileWithoutOverwrite,
+  removeFileIfUnchanged,
+  type DownloadDestinationVersion
+} from './filesystem-download-promotion'
 
 /**
  * This host's path of an image beside a file kept with a chat message, or null for anything else.
@@ -37,7 +42,7 @@ async function fileAt(path: string): Promise<{ size: bigint; fileIds: string } |
   }
 }
 
-export type PlacedImage = { path: string; version: ImportedFileVersion }
+export type PlacedImage = { path: string; version: DownloadDestinationVersion }
 
 /** Files written by saves that may still be undone, so no other save may rely on them. */
 const undoable = new Set<string>()
@@ -53,37 +58,46 @@ async function placeImage(
     return null
   }
   const wanted = nodePath.basename(image)
-  for (let copy = 0; copy < 1000; copy += 1) {
-    const name = copy === 0 ? wanted : copyNameCandidate(wanted, copy)
-    const path = nodePath.join(nodePath.dirname(destinationPath), name)
-    if (path === destinationPath) {
-      continue
-    }
-    const held = await fileAt(path)
-    if (held === null) {
-      try {
-        const version = fileVersionOf(await copyLocalFileNoFollow(image, path))
-        undoable.add(version.fileIds)
-        created.push({ path, version })
-        return name
-      } catch (error) {
-        // Another app took the name since the look above.
-        if (errnoCodeOrUnknown(error) === 'EEXIST') {
-          continue
-        }
-        throw error
+  let copy = 0
+  const nextPath = (): string => {
+    while (copy < 1000) {
+      const name = copy === 0 ? wanted : copyNameCandidate(wanted, copy)
+      const path = nodePath.join(nodePath.dirname(destinationPath), name)
+      copy += 1
+      if (path !== destinationPath) {
+        return path
       }
     }
+    throw new Error(`Could not choose a unique name for '${wanted}'`)
+  }
+  let path = nextPath()
+  for (let held = await fileAt(path); held !== null; held = await fileAt(path)) {
     if (
       held !== 'other' &&
       held.size === source.size &&
       !undoable.has(held.fileIds) &&
       (await readFile(path)).equals(await readFile(image))
     ) {
-      return name
+      return nodePath.basename(path)
     }
+    path = nextPath()
   }
-  throw new Error(`Could not choose a unique name for '${wanted}'`)
+  // Written under a name only this save uses, so a failed copy never removes another app's file.
+  const tempPath = createSiblingTransferPath(destinationPath, 'image')
+  try {
+    await copyLocalFileNoFollow(image, tempPath)
+    if ((await lstat(tempPath, { bigint: true })).size !== source.size) {
+      throw new Error(`Could not copy all of '${wanted}'`)
+    }
+    const placed = await promoteDownloadedFileWithoutOverwrite(tempPath, path, async () =>
+      nextPath()
+    )
+    undoable.add(placed.version.fileIds)
+    created.push(placed)
+    return nodePath.basename(placed.path)
+  } finally {
+    await cleanupLocalTransferPath(tempPath)
+  }
 }
 
 /**
@@ -120,14 +134,4 @@ export function keepPlacedImages(images: readonly PlacedImage[]): void {
 export async function undoPlacedImages(images: readonly PlacedImage[]): Promise<void> {
   await Promise.all(images.map(({ path, version }) => removeFileIfUnchanged(path, version)))
   keepPlacedImages(images)
-}
-
-/** Removes images an edit put beside a chat's original, while each is still the file it made. */
-export async function removeChatOriginalImages(images: readonly PlacedImage[]): Promise<void> {
-  for (const { path, version } of images) {
-    const image = chatOriginalImagePath(path)
-    if (image) {
-      await removeFileIfUnchanged(image, version)
-    }
-  }
 }

@@ -3,15 +3,13 @@ import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { useAppStore } from '@/store/index'
 import { requestEditorFileSave } from '@/lib/editor/autosave/editor-autosave'
 import { attachEditorAutosaveController } from '../../autosave/editor-autosave-controller'
-import {
-  noteChatOriginalImage,
-  removeUnusedChatOriginalImages
-} from '../originals/chat-original-added-images'
+import { insertRichMarkdownImageFromPath } from '../../rich-markdown/images/rich-markdown-image-insert'
 import { hasUnsavedChatOriginalEdits } from '../originals/chat-original-copy'
 import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline-signature'
 import { createEditorSaveQueue } from './editor-save-queue'
 import type { EditorSaveQueue } from './editor-save-queue-contract'
 import { __clearSelfWriteRegistryForTests } from '@/lib/editor/external-changes/editor-self-write-registry'
+import { layoutApplyTestTransport } from '@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture'
 import { drawTabsFromMain } from '@/store/slices/tabs/tabs-drawn-from-main.test-fixture'
 import {
   createEditorStore,
@@ -22,7 +20,8 @@ import {
 } from '../../autosave/editor-autosave-controller-test-fixture'
 
 vi.mock('@/lib/workspace/ownership/connection-context', () => ({
-  getConnectionIdForFile: () => undefined
+  getConnectionIdForFile: () => undefined,
+  getConnectionId: () => null
 }))
 
 // Main moves a saved chat file's tab to the copy, and answers later.
@@ -245,8 +244,6 @@ describe('editor save queue: a file kept with a chat message', () => {
     async (typing) => {
       queue.dispose()
       const folder = ORIGINAL.replace('notes.md', '')
-      const removeChatOriginalImages = vi.fn<(args: object) => Promise<void>>(async () => {})
-      Object.assign(disk.fs, { removeChatOriginalImages })
       const { worktreesByRepo, runtimeEnvironmentCatalogHydrated } = store.getState()
       useAppStore.setState({
         worktreesByRepo,
@@ -278,7 +275,6 @@ describe('editor save queue: a file kept with a chat message', () => {
         useAppStore.getState().markFileDirty(id, true)
         startDownloadedFile.mockResolvedValueOnce({ canceled: true })
         await requestEditorFileSave({ fileId: id }).catch(() => {})
-        expect(removeChatOriginalImages).not.toHaveBeenCalled()
 
         startDownloadedFile.mockResolvedValue({
           canceled: false,
@@ -314,8 +310,6 @@ describe('editor save queue: a file kept with a chat message', () => {
         expect(Object.values(useAppStore.getState().editorDrafts)).toEqual(
           typing ? [`more ${written}`] : []
         )
-        // Nothing shows that an edit put these images there, so they stay.
-        expect(removeChatOriginalImages).not.toHaveBeenCalled()
       } finally {
         detach()
         main.close()
@@ -324,50 +318,71 @@ describe('editor save queue: a file kept with a chat message', () => {
     }
   )
 
-  it('clears only images its own edits added, once no draft can show them', () => {
-    const removeChatOriginalImages = vi.fn<(args: object) => Promise<void>>(async () => {})
-    Object.assign(disk.fs, { removeChatOriginalImages })
-    const version = { fileIds: '1:2:1:2', content: '3:4:3:4' }
-    const added = { path: ORIGINAL.replace('notes.md', '图 1.png'), version }
-    const draft = '![](%E5%9B%BE%201.png)'
-    const show = (patch: Partial<Parameters<typeof removeUnusedChatOriginalImages>[0]>): void =>
-      removeUnusedChatOriginalImages({
-        openFiles: [],
-        editorDrafts: {},
-        editorBufferKept: {},
-        ...patch
-      })
-    // A restart brings back the draft, but not which images it added.
-    show({ openFiles: [{ ...file(), isDirty: true }], editorDrafts: { n: draft } })
-    show({ openFiles: [{ ...file(), isDirty: false }] })
-    show({})
-    expect(removeChatOriginalImages).not.toHaveBeenCalled()
+  // Paths of their own, since the window remembers what it was told about a path.
+  const again = ORIGINAL.replace('0b6f2c1e', '1b6f2c1e')
+  it.each([again, again.replace('agent-session', 'Agent-Session')])(
+    'asks again before writing a file it took for an ordinary one: %s',
+    async (filePath) => {
+      const isChatAttachmentStoreFile = vi.fn(async () => false)
+      Object.assign(disk.fs, { isChatAttachmentStoreFile })
+      disk.files.clear()
+      disk.files.set(filePath, 'as sent')
+      store.setState({ openFiles: [tab('m', { filePath, relativePath: filePath })] })
+      withLoadedBaselines(store, disk)
+      store.getState().setEditorDraft('m', 'ordinary')
+      store.getState().markFileDirty('m', true)
+      hasUnsavedChatOriginalEdits(file())
+      await flush()
+      expect(await queue.queueSave(file(), 'ordinary')).toBe('written')
+      expect(disk.files.get(filePath)).toBe('ordinary')
 
-    noteChatOriginalImage(ORIGINAL, {
-      sourcePath: '/pick/图 1.png',
-      status: 'imported',
-      destPath: added.path,
-      kind: 'file',
-      renamed: false,
-      version
-    })
-    show({ openFiles: [{ ...file(), isDirty: false }] })
-    show({ editorBufferKept: { n: { draft } } })
-    show({ editorDrafts: { other: `![](<${added.path}>)` } })
-    expect(removeChatOriginalImages).not.toHaveBeenCalled()
-    show({})
-    expect(removeChatOriginalImages.mock.calls).toEqual([[{ images: [added] }]])
-  })
+      // The chats' database came back.
+      isChatAttachmentStoreFile.mockResolvedValue(true)
+      store.getState().setEditorDraft('m', 'edited')
+      store.getState().markFileDirty('m', true)
+      expect(await queue.queueSave(file(), 'edited', 'autosave')).toBe('failed')
+      expect(await queue.queueSave(file(), 'edited')).toBe('written')
+      expect(disk.files.get(filePath)).toBe('ordinary')
+      expect(disk.files.get(COPY)).toBe('edited')
+    }
+  )
 
-  it('keeps the tab on the original when an image was added while the copy was written', async () => {
+  it('leaves an image added to a saved document alone when its tab closes', async () => {
     queue.dispose()
+    const notes = ORIGINAL.replace('0b6f2c1e', '2b6f2c1e')
+    disk.files.set(notes, 'mine')
+    const image = notes.replace('notes.md', 'shot.png')
+    const called: string[] = []
+    Object.assign(disk.fs, {
+      isChatAttachmentStoreFile: async () => false,
+      importExternalPaths: async () => ({
+        results: [
+          {
+            sourcePath: '/pick/shot.png',
+            status: 'imported',
+            destPath: image,
+            kind: 'file',
+            renamed: false,
+            version: { fileIds: '1:2:1:2', content: '3:4:3:4' }
+          }
+        ]
+      })
+    })
+    const fs = new Proxy(disk.fs, {
+      get: (target, name: string) => (args: unknown) => {
+        called.push(name)
+        const call: unknown = Reflect.get(target, name)
+        return typeof call === 'function' ? call(args) : Promise.resolve()
+      }
+    })
+    Object.assign(window, { api: { fs } })
     const { worktreesByRepo, runtimeEnvironmentCatalogHydrated } = store.getState()
     useAppStore.setState({ worktreesByRepo, runtimeEnvironmentCatalogHydrated })
     const main = await drawTabsFromMain(useAppStore)
     const id = String(
       useAppStore.getState().openFile({
-        filePath: ORIGINAL,
-        relativePath: ORIGINAL,
+        filePath: notes,
+        relativePath: notes,
         worktreeId: 'wt-1',
         language: 'markdown',
         mode: 'edit'
@@ -375,52 +390,111 @@ describe('editor save queue: a file kept with a chat message', () => {
     )
     await main.settle()
     withLoadedBaselines(useAppStore, disk)
-    const type = (text: string): void => {
-      useAppStore.getState().setEditorDraft(id, text)
-      useAppStore.getState().markFileDirty(id, true)
-    }
-    const { finishDownloadedFile } = window.api.fs
-    const later = '![](a.png) ![](later.png)'
-    const names = { 'a.png': 'a.png', 'later.png': 'later copy.png' }
-    startDownloadedFile.mockImplementation(async ({ besideImages = [] }) => ({
-      canceled: false,
-      transferId: 't',
-      besideNames: Object.fromEntries(
-        besideImages.map((path: string) => [
-          path,
-          path.endsWith('later.png') ? names['later.png'] : names['a.png']
-        ])
-      )
-    }))
-    Object.assign(disk.fs, {
-      finishDownloadedFile: (args: { transferId: string }) => {
-        type(later)
-        return finishDownloadedFile(args)
-      }
-    })
     const detach = attachEditorAutosaveController(useAppStore)
     try {
-      type('![](a.png)')
+      await insertRichMarkdownImageFromPath({
+        editor: Object.create(null),
+        filePath: notes,
+        sourcePath: '/pick/shot.png',
+        worktreeId: 'wt-1',
+        getInsertionRange: () => null
+      })
+      expect(called).toContain('importExternalPaths')
+      useAppStore.getState().setEditorDraft(id, '![](shot.png)')
+      useAppStore.getState().markFileDirty(id, true)
+      hasUnsavedChatOriginalEdits(useAppStore.getState().openFiles[0])
+      await flush()
       await requestEditorFileSave({ fileId: id })
+      expect(disk.files.get(notes)).toBe('![](shot.png)')
+      called.length = 0
+      useAppStore.getState().closeFile(id)
       await main.settle()
-      expect(disk.files.get(COPY)).toBe('![](a.png)')
-      expect(useAppStore.getState().openFiles).toMatchObject([
-        { filePath: ORIGINAL, isDirty: true }
-      ])
-      expect(Object.values(useAppStore.getState().editorDrafts)).toEqual([later])
-
-      Object.assign(disk.fs, { finishDownloadedFile })
-      await requestEditorFileSave({ fileId: id })
-      await main.settle()
-      expect(disk.files.get(COPY)).toBe('![](a.png) ![](later%20copy.png)')
-      expect(useAppStore.getState().openFiles).toMatchObject([{ filePath: COPY, isDirty: false }])
-      expect(disk.files.get(ORIGINAL)).toBe('as sent')
+      expect(useAppStore.getState().openFiles).toEqual([])
+      expect(called).toEqual([])
     } finally {
       detach()
       main.close()
       useAppStore.setState(useAppStore.getInitialState(), true)
     }
   })
+
+  it.each(['the copy was written', 'main moved the tab'])(
+    'keeps the tab on the original when an image was added while %s',
+    async (when) => {
+      queue.dispose()
+      const { worktreesByRepo, runtimeEnvironmentCatalogHydrated } = store.getState()
+      useAppStore.setState({ worktreesByRepo, runtimeEnvironmentCatalogHydrated })
+      const main = await drawTabsFromMain(useAppStore)
+      const id = String(
+        useAppStore.getState().openFile({
+          filePath: ORIGINAL,
+          relativePath: ORIGINAL,
+          worktreeId: 'wt-1',
+          language: 'markdown',
+          mode: 'edit'
+        })
+      )
+      await main.settle()
+      withLoadedBaselines(useAppStore, disk)
+      const type = (text: string): void => {
+        useAppStore.getState().setEditorDraft(id, text)
+        useAppStore.getState().markFileDirty(id, true)
+      }
+      const { finishDownloadedFile } = window.api.fs
+      const later = '![](a.png) ![](later.png)'
+      const names = { 'a.png': 'a.png', 'later.png': 'later copy.png' }
+      startDownloadedFile.mockImplementation(async ({ besideImages = [] }) => ({
+        canceled: false,
+        transferId: 't',
+        besideNames: Object.fromEntries(
+          besideImages.map((path: string) => [
+            path,
+            path.endsWith('later.png') ? names['later.png'] : names['a.png']
+          ])
+        )
+      }))
+      Object.assign(disk.fs, {
+        finishDownloadedFile: (args: { transferId: string }) => {
+          if (when === 'the copy was written') {
+            type(later)
+          }
+          return finishDownloadedFile(args)
+        }
+      })
+      const detach = attachEditorAutosaveController(useAppStore)
+      try {
+        type('![](a.png)')
+        if (when === 'main moved the tab') {
+          layoutApplyTestTransport.answerWith((command) => {
+            if (command.type === 'renameEditorFiles') {
+              layoutApplyTestTransport.answerWith('apply')
+              type(later)
+            }
+            return 'apply'
+          })
+        }
+        await requestEditorFileSave({ fileId: id })
+        await main.settle()
+        expect(disk.files.get(COPY)).toBe('![](a.png)')
+        expect(useAppStore.getState().openFiles).toMatchObject([
+          { id, filePath: ORIGINAL, isDirty: true }
+        ])
+        expect(hasUnsavedChatOriginalEdits(useAppStore.getState().openFiles[0])).toBe(true)
+        expect(Object.values(useAppStore.getState().editorDrafts)).toEqual([later])
+
+        Object.assign(disk.fs, { finishDownloadedFile })
+        await requestEditorFileSave({ fileId: id })
+        await main.settle()
+        expect(disk.files.get(COPY)).toBe('![](a.png) ![](later%20copy.png)')
+        expect(useAppStore.getState().openFiles).toMatchObject([{ filePath: COPY, isDirty: false }])
+        expect(disk.files.get(ORIGINAL)).toBe('as sent')
+      } finally {
+        detach()
+        main.close()
+        useAppStore.setState(useAppStore.getInitialState(), true)
+      }
+    }
+  )
 
   it('asks before a copy replaces characters it could not read', async () => {
     store.getState().setEditorDraft('n', 'caf\uFFFD')

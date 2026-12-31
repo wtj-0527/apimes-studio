@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto'
 import type { BigIntStats } from 'node:fs'
 import { link, lstat, open, rename, rm, stat, type FileHandle } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { ImportedFileVersion } from '#shared/file-import/filesystem-import-result'
 import { FileWriteRefusedError } from '#shared/file-write/file-write-disk-precondition'
 import { errnoCodeOrUnknown } from '../../../../shared/errors/errno-code'
 import { errorMessage } from '../../../../shared/errors/error-message'
@@ -33,7 +32,8 @@ export async function cleanupLocalTransferPath(filePath: string | null): Promise
   await rm(filePath, { force: true }).catch(() => {})
 }
 
-export type DownloadDestinationVersion = ImportedFileVersion
+/** Which file this is and what it held, to tell later whether it is still the same one. */
+export type DownloadDestinationVersion = { fileIds: string; content: string }
 
 // No ctime: tags, chmod and sync tools change it without touching the content.
 export function fileVersionOf(
@@ -182,23 +182,30 @@ const NO_HARD_LINK_CODES = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 
  * Moves the finished file to the first name nothing holds, never replacing a file: a link (or, on
  * a volume without links, an exclusive create that the file is then copied into) fails when the
  * name was taken while it downloaded, and the next free name is tried. `signal` is checked only
- * before a name is claimed; once a copy into a new file starts, it runs to the end.
+ * before a name is claimed; once a copy into a new file starts, it runs to the end. Returns where
+ * the file went and which file it is there.
  */
 export async function promoteDownloadedFileWithoutOverwrite(
   tempPath: string,
   destinationPath: string,
   nextFreePath: () => Promise<string>,
   signal?: AbortSignal
-): Promise<string> {
+): Promise<{ path: string; version: DownloadDestinationVersion }> {
   let target = destinationPath
   let hardLinks = true
   for (let attempt = 0; attempt < 8; attempt += 1) {
     signal?.throwIfAborted()
     try {
-      await (hardLinks ? link(tempPath, target) : copyIntoNewFile(tempPath, target))
+      let saved: BigIntStats
+      if (hardLinks) {
+        saved = await lstat(tempPath, { bigint: true })
+        await link(tempPath, target)
+      } else {
+        saved = await copyIntoNewFile(tempPath, target)
+      }
       await cleanupLocalTransferPath(tempPath)
       await showSavedFileInFinder(target)
-      return target
+      return { path: target, version: fileVersionOf(saved) }
     } catch (error) {
       const code = errnoCodeOrUnknown(error)
       if (code === 'EEXIST') {
@@ -224,8 +231,9 @@ export async function promoteDownloadedFileWithoutOverwrite(
  * the new file is always closed, and its close failing (a lost write) is reported when nothing
  * failed before. Closing the read-only staged copy is best effort: nothing it wrote can be lost.
  */
-async function copyIntoNewFile(sourcePath: string, targetPath: string): Promise<void> {
+async function copyIntoNewFile(sourcePath: string, targetPath: string): Promise<BigIntStats> {
   const target = await open(targetPath, 'wx')
+  let created: BigIntStats | undefined
   let failed = false
   let failure: unknown = null
   let source: FileHandle | null = null
@@ -241,6 +249,7 @@ async function copyIntoNewFile(sourcePath: string, targetPath: string): Promise<
         written += (await target.write(buffer, written, bytesRead - written)).bytesWritten
       }
     }
+    created = await target.stat({ bigint: true })
   } catch (error) {
     failed = true
     failure = error
@@ -253,13 +262,14 @@ async function copyIntoNewFile(sourcePath: string, targetPath: string): Promise<
       failure = error
     }
   })
-  if (failed) {
+  if (failed || !created) {
     const reason = errorMessage(failure)
     throw new Error(
       `Saving to ${targetPath} stopped partway (${reason}). An incomplete file may be left there.`,
       { cause: failure }
     )
   }
+  return created
 }
 
 export type DownloadFileResult = { canceled: true } | { canceled: false; destinationPath: string }

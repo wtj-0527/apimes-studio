@@ -84,6 +84,7 @@ function openCrossFileDefinition(
       mode: 'edit'
     },
     {
+      askOpenWith: false,
       focusEditor: true,
       suppressActiveRuntimeFallback: target.runtimeEnvironmentId === null,
       requireSelectionForResult: true

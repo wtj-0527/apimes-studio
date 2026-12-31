@@ -106,7 +106,7 @@ export function useCombinedDiffSectionActions({
           language,
           mode: 'edit'
         },
-        { ...placement, askOpenWith: true }
+        { ...placement }
       )
     },
     [

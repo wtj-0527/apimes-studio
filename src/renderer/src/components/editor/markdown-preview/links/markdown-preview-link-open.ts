@@ -59,7 +59,7 @@ export function openResolvedMarkdownPreviewTarget(
         mode: 'edit',
         ...authorityFields
       },
-      { askOpenWith: true, requireSelectionForResult: true }
+      { requireSelectionForResult: true }
     )
     const finishReveal = (targetFileId: string | undefined): void => {
       if (!targetFileId || (isCurrent && !isCurrent())) {
@@ -113,18 +113,15 @@ export function openResolvedMarkdownPreviewTarget(
     return
   }
 
-  openFile(
-    {
-      filePath: target.targetAbsolutePath,
-      relativePath: target.targetRelativePath,
-      worktreeId: target.targetWorktreeId,
-      runtimeEnvironmentId: target.targetRuntimeEnvironmentId,
-      language,
-      mode: 'edit',
-      ...authorityFields
-    },
-    { askOpenWith: true }
-  )
+  openFile({
+    filePath: target.targetAbsolutePath,
+    relativePath: target.targetRelativePath,
+    worktreeId: target.targetWorktreeId,
+    runtimeEnvironmentId: target.targetRuntimeEnvironmentId,
+    language,
+    mode: 'edit',
+    ...authorityFields
+  })
 }
 
 export async function openRemoteMarkdownPreviewLink({

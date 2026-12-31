@@ -171,7 +171,6 @@ export function openWorkspaceSymbolHit(
       mode: 'edit'
     },
     {
-      askOpenWith: true,
       focusEditor: true,
       suppressActiveRuntimeFallback: runtimeEnvironmentId === null,
       requireSelectionForResult: true

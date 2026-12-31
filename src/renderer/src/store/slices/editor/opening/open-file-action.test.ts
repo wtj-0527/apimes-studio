@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createEditorTabsStore } from '../editor-slice-test-harness'
 import { useCustomEditorViewStore } from '@/store/plugins/file-editors/custom-editor-view-store'
 import { mayShareEditorBackingFile } from '../file-ids/editor-file-ids'
@@ -8,6 +8,10 @@ import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contributio
 import type { OpenFile } from '../types/open-file'
 import type { OpenFileOptions } from '../types/editor-files-slice'
 
+beforeEach(() => {
+  vi.stubGlobal('window', { location: new URL('file:///index.html'), api: {} })
+  usePluginPanelsStore.getState().setPlugins([])
+})
 afterEach(() => vi.unstubAllGlobals())
 
 type TabsStore = ReturnType<typeof createEditorTabsStore>
@@ -139,21 +143,17 @@ it("gives a plugin pick to that one open tab, never to the file's next one", () 
 })
 
 it('asks on every open the user makes once two plugins take the file, and never on a restore', async () => {
-  vi.stubGlobal('window', { location: new URL('file:///index.html'), api: {} })
   const store = createEditorTabsStore()
   const setPlugins = (...ids: string[]) =>
     usePluginPanelsStore.getState().setPlugins(ids.map(documentPlugin))
   const open = () =>
-    store.getState().openFile(
-      {
-        filePath: '/repo/plan.docx',
-        relativePath: 'plan.docx',
-        worktreeId: 'wt-1',
-        language: 'plaintext',
-        mode: 'edit'
-      },
-      { askOpenWith: true }
-    )
+    store.getState().openFile({
+      filePath: '/repo/plan.docx',
+      relativePath: 'plan.docx',
+      worktreeId: 'wt-1',
+      language: 'plaintext',
+      mode: 'edit'
+    })
   const answer = (choice: string | null) => useOpenWithAskStore.getState().asks[0]?.answer(choice)
   setPlugins('word')
   expect(typeof open()).toBe('string')
@@ -170,6 +170,11 @@ it('asks on every open the user makes once two plugins take the file, and never 
     const id = String(await opened)
     expect(useCustomEditorViewStore.getState().choices[id]).toBe(choice)
   }
-  openEdit(store, '/repo/other.docx')
+  openEdit(store, '/repo/new.docx', {}, { newlyCreated: true })
+  const [closed] = store.getState().openFiles
+  const { id: _id, isDirty: _isDirty, ...snapshot } = { ...closed!, filePath: '/repo/other.docx' }
+  store.setState({ recentlyClosedEditorTabsByWorktree: { 'wt-1': [snapshot] } })
+  expect(store.getState().reopenClosedEditorTab('wt-1')).toBe(true)
+  expect(store.getState().openFiles.map(({ filePath }) => filePath)).toContain('/repo/other.docx')
   expect(useOpenWithAskStore.getState().asks).toEqual([])
 })

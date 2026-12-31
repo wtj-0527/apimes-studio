@@ -258,7 +258,7 @@ export async function copyBrowserServerDownloadHere(
     signal.throwIfAborted()
     // Too late to cancel from here: a copy stopped partway into Downloads couldn't be safely removed.
     running.finishing = true
-    const destinationPath = await promoteDownloadedFileWithoutOverwrite(
+    const { path: destinationPath } = await promoteDownloadedFileWithoutOverwrite(
       tempPath,
       reserved.savePath,
       async () => {

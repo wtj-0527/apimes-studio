@@ -2,10 +2,6 @@ import { toast } from 'sonner'
 import { dirname, basename } from '@/lib/path'
 import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
 import { useAppStore } from '@/store/index'
-import {
-  noteChatOriginalImage,
-  removeUnusedChatOriginalImages
-} from '../../save/originals/chat-original-added-images'
 import { importExternalPathsToRuntime } from '@/runtime/files/imports/runtime-file-import-client'
 import {
   acquireEditorFileOperation,
@@ -139,13 +135,8 @@ export async function insertRichMarkdownImageFromPath({
         ...(destination.assertCurrent ? { assertCurrent: destination.assertCurrent } : {})
       }
     )
-    const imported = results.find((result) => result.status === 'imported')
-    if (imported) {
-      noteChatOriginalImage(filePath, imported)
-      // The tab may have closed while the image was copied.
-      removeUnusedChatOriginalImages(useAppStore.getState())
-    }
     destination.assertCurrent?.()
+    const imported = results.find((result) => result.status === 'imported')
     if (!imported) {
       toast.error(
         translate('auto.components.editor.useLocalImagePick.175cb8b8ce', 'Failed to insert image.')

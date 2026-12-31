@@ -27,7 +27,6 @@ import type {
   FsWatchPausedPayload
 } from '../../../shared/file-watch/filesystem-change-event'
 import type {
-  ImportedFileVersion,
   ImportItemResult,
   ResolveDroppedPathsResult
 } from '../../../shared/file-import/filesystem-import-result'
@@ -122,9 +121,6 @@ export const fsApi = {
         besideNames?: Record<string, string>
       }
   > => ipcRenderer.invoke('fs:startDownloadedFile', args),
-  removeChatOriginalImages: (args: {
-    images: { path: string; version: ImportedFileVersion }[]
-  }): Promise<void> => ipcRenderer.invoke('fs:removeChatOriginalImages', args),
   isChatAttachmentStoreFile: (args: { filePath: string }): Promise<boolean> =>
     ipcRenderer.invoke('fs:isChatAttachmentStoreFile', args),
   appendDownloadedFileChunk: (args: {

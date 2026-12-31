@@ -21,7 +21,6 @@ export function openDocumentInFloatingWorkspace(
       runtimeEnvironmentId: null
     },
     {
-      askOpenWith: true,
       preview: false,
       targetGroupId: options.targetGroupId,
       suppressActiveRuntimeFallback: true
@@ -35,19 +34,27 @@ export async function openLocalDocuments(
   onFailure?: (error: unknown) => void
 ): Promise<void> {
   const store = useAppStore.getState()
-  let opened = 0
-  for (const document of documents) {
-    // Isolate per-file failures so a multi-file selection still opens the remaining documents.
-    try {
-      openDocumentInFloatingWorkspace(store.openFile, document)
-      opened += 1
-    } catch (error) {
-      onFailure?.(error)
-    }
-  }
-  if (opened === 0) {
-    return
-  }
+  let shown: Promise<void> | undefined
+  await Promise.all(
+    documents.map(async (document) => {
+      let fileId: string | undefined
+      // Isolate per-file failures so a multi-file selection still opens the remaining documents.
+      try {
+        fileId = await openDocumentInFloatingWorkspace(store.openFile, document)
+      } catch (error) {
+        onFailure?.(error)
+      }
+      // A canceled question or another app leaves no tab here to show.
+      if (fileId) {
+        await (shown ??= showFloatingWorkspace())
+      }
+    })
+  )
+}
+
+/** Turns the floating workspace on if needed, and expands it. */
+async function showFloatingWorkspace(): Promise<void> {
+  const store = useAppStore.getState()
   // Enable the floating workspace before revealing files or the opened tabs remain invisible.
   if (store.settings?.floatingTerminalEnabled !== true) {
     await store.updateSettings({ floatingTerminalEnabled: true })

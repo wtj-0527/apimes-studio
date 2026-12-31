@@ -61,7 +61,6 @@ export const FILESYSTEM_DOWNLOAD_CHANNELS = [
   'fs:appendDownloadedFileChunk',
   'fs:finishDownloadedFile',
   'fs:cancelDownloadedFile',
-  'fs:removeChatOriginalImages',
   'fs:isChatAttachmentStoreFile'
 ] as const
 

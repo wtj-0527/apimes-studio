@@ -56,7 +56,8 @@ export type OpenFileOptions = {
   groupIndex?: number
   /** The plugin editor (or `source`) picked for this open; an open tab switches to it. */
   customEditor?: string
-  /** The user opened this file, so ask what opens it when several plugins can. */
+  /** Every edit open asks what opens the file when several plugins can. False for an open the user didn't make
+   *  or already answered: a restore, back and forward, a code jump, a plugin's or phone's request. */
   askOpenWith?: boolean
 }
 

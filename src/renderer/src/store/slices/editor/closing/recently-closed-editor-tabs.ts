@@ -57,6 +57,7 @@ export function createRecentlyClosedEditorTabs(
       )
       // Main opens a new tab at its old place in one command.
       const restoredFileId = get().openFile(file, {
+        askOpenWith: false,
         targetGroupId: placement?.groupId,
         placementWorkspaceId: worktreeId,
         reopenId,

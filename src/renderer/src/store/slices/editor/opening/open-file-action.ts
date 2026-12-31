@@ -175,7 +175,10 @@ export function createOpenFileAction(
   return {
     openFile: (file, options) => {
       const asked =
-        options?.askOpenWith && file.mode === 'edit' && options.customEditor === undefined
+        file.mode === 'edit' &&
+        options?.askOpenWith !== false &&
+        !options?.newlyCreated &&
+        options?.customEditor === undefined
           ? askBeforeOpen(file.filePath, file.readOnly === true)
           : undefined
       if (asked) {

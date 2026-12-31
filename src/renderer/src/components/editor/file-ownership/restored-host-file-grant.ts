@@ -1,6 +1,6 @@
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
-  hostSavesGrantedFiles,
+  grantOpensReadOnly,
   renewTerminalArtifactGrant
 } from '@/runtime/files/grants/runtime-terminal-artifact-grant'
 import { translate } from '@/i18n/i18n'
@@ -35,7 +35,9 @@ export async function grantRestoredHostFile(
     grantId: renewed.grantId,
     ...(renewed.byteLength === undefined ? {} : { byteLength: renewed.byteLength }),
     ...(renewed.binary ? { binary: true as const } : {}),
-    // Why: match a fresh open, which stays read-only where the host can't renew grants.
-    readOnly: renewed.readOnly || !(await hostSavesGrantedFiles(target.environmentId))
+    readOnly: await grantOpensReadOnly(target.environmentId, {
+      absolutePath: filePath,
+      readOnly: renewed.readOnly
+    })
   }
 }
