@@ -100,6 +100,7 @@ export function sendRemoteRuntimeConnectionRequestAbortable(
     : sendRemoteRuntimeConnectionRequest(environmentId, connection, method, params, timeoutMs)
 }
 
+// oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
 export function sendRemoteRuntimeSharedControlRequestAbortable(
   environmentId: string,
   connection: PairedRuntimeConnection,

@@ -20,6 +20,7 @@ import { sendRemoteRuntimeRequestOnOwnSocket } from './remote-runtime-request-ow
  * One call to a paired runtime. A host on one link (remote-runtime-one-link.ts) takes it there;
  * any other host gets a socket of its own for it.
  */
+// oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
 export async function sendRemoteRuntimeRequestOnSocket<TResult>(
   connection: PairedRuntimeConnection,
   method: string,

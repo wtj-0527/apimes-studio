@@ -81,6 +81,7 @@ export type LayoutFrameStoreState = Pick<
  * The store patch that shows `built` for `keys`; slices of other workspaces are untouched.
  * Returns only the slices that changed.
  */
+// oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
 export function buildLayoutFrameStorePatch(
   state: LayoutFrameStoreState & DroppedTabRecordsState,
   frameSlices: LayoutFrameSlices,

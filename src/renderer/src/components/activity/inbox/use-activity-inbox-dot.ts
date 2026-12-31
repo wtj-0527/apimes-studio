@@ -27,6 +27,7 @@ import { botsWithItemMarkedUnread } from './activity-inbox-bot-item-marks'
 function createAgentAttentionSelector() {
   const orphanedRows = createOrphanedActivityRowCheck()
   const select = createAgentStatusEpochSelector(
+    // oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
     (
       state: AppState,
       migrationUnsupportedByPtyId: AppState['migrationUnsupportedByPtyId'],

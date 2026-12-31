@@ -1,5 +1,4 @@
-import React from 'react'
-import { useSyncExternalStore } from 'react'
+import React, { useSyncExternalStore } from 'react'
 import { ChevronRight, Laptop, Server, UserRound } from 'lucide-react'
 import {
   useBotConnectorAvailable,

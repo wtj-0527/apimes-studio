@@ -1,6 +1,5 @@
 // Add apps' body: the header, the search, the chips and the list they filter, or the step an Add opened.
-import React from 'react'
-import { useCallback, useRef, useState } from 'react'
+import React, { useCallback, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'

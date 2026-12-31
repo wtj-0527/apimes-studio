@@ -66,6 +66,7 @@ export function downloadFailureMessage(label: string, error: unknown): string {
     : `Couldn't download ${label}. Check your network connection or proxy, then try again.`
 }
 
+// oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
 export async function downloadVerifiedArchive(
   archive: VerifiedArchive,
   destination: string,

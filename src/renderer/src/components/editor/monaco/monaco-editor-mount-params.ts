@@ -36,6 +36,7 @@ export type MonacoEditorMountParams = {
   setAutoHeightContentHeight: Dispatch<SetStateAction<number | null>>
   setEditorCursorLine: (fileId: string, line: number) => void
   setupCopy: ReturnType<typeof useContextualCopySetup>['setupCopy']
+  // oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
   queueReveal: (
     editorInstance: editor.IStandaloneCodeEditor,
     line: number,

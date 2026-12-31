@@ -38,6 +38,7 @@ const CHUNK_TIMEOUT_MS = 30_000
 const COMMIT_TIMEOUT_MS = 60_000
 
 /** `params` is the one-request write's params: worktree, relative path and ownership fields. */
+// oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
 export async function writeRemoteFileStaged(
   context: RemoteFileContext,
   filePath: string,

@@ -23,6 +23,7 @@ import { CLIENT_REMOVAL_HOME } from './worktree-removal-home-guard'
 import { removeWorktreeTrashPath, renameDirectoryToWorktreeTrash } from './worktree-trash-rename'
 import { throwIfSignalAborted } from '../../../shared/concurrency/abort-signal-reason'
 
+// oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
 export async function cleanupLocalOrphanedWorktreeDirectory(
   repoPath: string,
   path: string,

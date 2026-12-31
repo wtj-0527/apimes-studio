@@ -34,8 +34,8 @@ describe('the hello and held messages', () => {
     const lists = (parts: object, kind: 'desktop' | 'serve' = 'desktop') => {
       const machine = fakeMachine(() => null)
       machine.takesSharePhones = () =>
-        // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: it reads only these two fields.
         takesSharePhones(
+          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: it reads only these two fields.
           {
             parts: { host: { ...ready, ...parts }, bots: { ...ready, ...parts } }
           } as unknown as OrcaRuntimeService,

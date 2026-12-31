@@ -1,7 +1,6 @@
-import { agentText } from '#shared/branding/apimes-brand'
 import { cliCommandName } from '../../../shared/branding/apimes-machine-names'
 // Per-bot chat app tool lines rendered outside the shared bot-preamble rules cache.
-import { applyApimesAgentBrand } from '../../../shared/branding/apimes-brand'
+import { agentText, applyApimesAgentBrand } from '../../../shared/branding/apimes-brand'
 import { CHAT_APPS, type ChatAppSource } from '../../../shared/connectors/chat-app-registry'
 
 const LEAVE_APPS: Partial<Record<ChatAppSource, string>> = {

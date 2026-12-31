@@ -16,6 +16,7 @@ import {
   sendReusedEditorTabToLayoutOwner
 } from './editor-tab-open-through-layout-owner'
 
+// oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
 export function openWorkspaceEditorItem(
   state: AppState,
   fileId: string,

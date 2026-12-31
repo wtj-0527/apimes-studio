@@ -24,9 +24,9 @@ import {
   TextSelect,
   Trash2,
   X,
-  Reply
+  Reply,
+  Quote
 } from '../../../../components/icons/app-icons'
-import { Quote } from '../../../../components/icons/app-icons'
 import type { NativeChatMessage } from '../../../../../../src/shared/native-chat/native-chat-types'
 import {
   appendNativeChatQuote,

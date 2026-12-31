@@ -1,6 +1,10 @@
 import { Pressable, Text, View } from 'react-native'
-import { AlertCircle, ArrowLeftRight } from '../../../components/icons/app-icons'
-import { Minimize2, type AppIcon } from '../../../components/icons/app-icons'
+import {
+  AlertCircle,
+  ArrowLeftRight,
+  Minimize2,
+  type AppIcon
+} from '../../../components/icons/app-icons'
 import { MobileEdgeFade } from '../../../components/list/MobileEdgeFade'
 import { useWorkingShimmer } from '../../../components/motion/use-working-motion'
 import { pressedStyle, spacing } from '../../../theme/mobile-theme'

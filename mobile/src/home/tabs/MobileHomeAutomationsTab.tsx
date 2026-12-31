@@ -1,8 +1,7 @@
 import { CalendarClock } from '../../components/icons/app-icons'
 import { Fragment, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { Alert, Animated as ScrollAnimated, View, Text } from 'react-native'
-import Animated from 'react-native-reanimated'
-import { FadeIn } from 'react-native-reanimated'
+import Animated, { FadeIn } from 'react-native-reanimated'
 import { toAutomationOwnerPrecondition } from '../../../../src/shared/automations/ownership/automation-owner-precondition'
 import {
   automationErrorMessage,

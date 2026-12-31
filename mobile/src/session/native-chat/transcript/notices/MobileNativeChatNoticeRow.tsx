@@ -10,9 +10,9 @@ import {
   AlertTriangle,
   CircleCheck,
   Info,
-  Play
+  Play,
+  GitFork
 } from '../../../../components/icons/app-icons'
-import { GitFork } from '../../../../components/icons/app-icons'
 import {
   nativeChatNoticeBlock,
   nativeChatNoticeLook,

@@ -368,6 +368,7 @@ export function isWorkspaceTitlePending(
   )
 }
 
+// oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
 async function generateName(
   worktreeId: string,
   worktreePath: string,

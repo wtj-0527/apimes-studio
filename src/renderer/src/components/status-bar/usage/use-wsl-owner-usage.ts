@@ -284,7 +284,6 @@ export function useWslOwnerUsage(
     claudeOAuthUsageOff,
     claudeEntry,
     codexEntry,
-    copilotEnabled,
     copilotKey,
     copilotEntry,
     grokKey,

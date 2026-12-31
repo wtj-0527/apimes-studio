@@ -163,6 +163,7 @@ export async function createUntitledMarkdownFile(
   throw new Error(`Unable to create untitled markdown file after ${MAX_ATTEMPTS} attempts.`)
 }
 
+// oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
 export async function createUntitledMarkdownFileWithTemplateSelection(
   worktreePath: string,
   worktreeId: string,

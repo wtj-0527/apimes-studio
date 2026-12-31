@@ -1,7 +1,11 @@
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useEffect, useState, type ReactNode } from 'react'
-import Animated from 'react-native-reanimated'
-import { ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
+import Animated, {
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming
+} from 'react-native-reanimated'
 import { AgentSpinnerActiveContext } from '../../agents/presentation/agent-spinner-visibility'
 import { pressFeedbackStyle } from '../../components/controls/press-feedback'
 import { CountBadge } from '../../components/feedback/CountBadge'

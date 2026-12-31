@@ -188,6 +188,7 @@ export function createAgyCandidatePicker(
   }
 }
 
+// oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
 function resolveAgySwitchCandidate(
   backups: readonly { account: StoredAntigravityAccount }[],
   settings: AccountSwitchSettings,

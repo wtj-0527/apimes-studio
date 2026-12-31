@@ -275,6 +275,7 @@ function ViewerBody({
   // Undo can take the last note from under an open list: it closes for good, not only for now.
   useEffect(() => {
     if (emptied) {
+      // oxlint-disable-next-line react-doctor/no-adjust-state-on-prop-change -- closing also moves focus, which must follow the commit.
       setPanelHidden(true)
       focusMedia()
     }

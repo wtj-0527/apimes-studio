@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Download, FolderPlus, LayoutTemplate, Link2, Plus, Users, MailCheck } from 'lucide-react'
 import { BotFaceIcon } from '@/components/icons/BotFaceIcon'
 import { Button } from '@/components/ui/button'
@@ -16,7 +16,6 @@ import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { openBotShareLink } from '../sharing/bot-share-receive-open'
 import { openBotTemplates } from '../templates/bot-templates-open'
-import { useState } from 'react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import { useSharedBotsNeedEmail } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 

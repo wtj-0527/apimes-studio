@@ -7,6 +7,7 @@ import { locateDiskMatch } from './monaco-reveal-range'
 export type MonacoRevealScheduler = {
   clearTransientRevealHighlight: () => void
   cancelScheduledReveal: () => void
+  // oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
   queueReveal: (
     editorInstance: editor.IStandaloneCodeEditor,
     line: number,
@@ -50,6 +51,7 @@ export function useMonacoRevealScheduler(): MonacoRevealScheduler {
   }, [])
 
   const queueReveal = useCallback(
+    // oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
     (
       editorInstance: editor.IStandaloneCodeEditor,
       line: number,

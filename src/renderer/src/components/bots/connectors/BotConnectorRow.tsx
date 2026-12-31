@@ -1,6 +1,5 @@
 import { BotMemberLimited } from '../BotMemberLimited'
-import React from 'react'
-import { useContext, useId, useRef } from 'react'
+import React, { useContext, useId, useRef } from 'react'
 import { Collapse } from '@/components/ui/collapse'
 import { useTranslate } from '@/i18n/use-translate'
 import type { Bot } from '../../../../../shared/bot-types'
