@@ -51,18 +51,18 @@ function website(caller: string, action: string, data: Record<string, unknown>) 
         }
       }
       const id = `invite${++numbered}`
-      const invite = {
+      const invite: Invite = {
         inviteId: id,
         code: `code-${id}`,
         state: 'open',
         expiresAt: Date.now() + 600_000,
         hostKey: caller,
-        hostName: data.name,
-        hostId: data.hostId,
-        hostPublicKeyB64: data.hostPublicKeyB64,
+        hostName: String(data.name),
+        hostId: String(data.hostId),
+        hostPublicKeyB64: String(data.hostPublicKeyB64),
         claimId: '',
         revision: 0
-      } as Invite
+      }
       invites.push(invite)
       return { ...invite }
     }
@@ -179,7 +179,7 @@ function connect(computers: Computer[], answers?: (answer: unknown) => unknown) 
     deviceKey: one.api.publicKey,
     opensToComputers: true
   })
-  desktopLinks.callComputers = (async (path, body, schema) => {
+  const callComputers: CallComputers = async (path, body, schema) => {
     const target = computers.find((one) => path === `/v1/computers/${one.name}/open`)
     const request = /opens\/([^?]+)/.exec(path)?.[1]
     if (target) {
@@ -202,7 +202,8 @@ function connect(computers: Computer[], answers?: (answer: unknown) => unknown) 
         request ? states.get(request) : { v: 1, serverNow: 1, computers: computers.map(row) }
       )
     }
-  }) as CallComputers
+  }
+  desktopLinks.callComputers = callComputers
 }
 
 const settle = () => vi.advanceTimersByTimeAsync(2000)

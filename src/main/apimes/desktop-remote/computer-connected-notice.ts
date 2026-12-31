@@ -5,6 +5,7 @@ import {
 } from '../../../shared/apimes/desktop-remote'
 import { readableName } from '../../connector-cloud/connector-places'
 import { translateMain } from '../../i18n/main-i18n'
+// upward-import-ok: the phone approval notice shares this helper from the same place.
 import { retainNotificationUntilRelease } from '../../ipc/notifications/native-notification-lifecycle'
 import { showDesktopNotification } from '../../notifications/desktop-notification'
 import type { Grant } from './desktop-api'
