@@ -445,7 +445,7 @@ export function scrollBenchmarks(rttMs) {
       id: `scroll-${mode}`,
       initialRoute: MOBILE_WEB_DEFAULT_SESSION_ROUTE,
       domTerminal: true,
-      initialStorage: { 'orca:defaultSessionView': 'terminal' },
+      initialStorage: { 'apimes:defaultSessionView': 'terminal' },
       mockOptions: { nativeChat: { enabled: true, chatAgent: 'claude' } },
       wrapHost,
       async run({ page }) {

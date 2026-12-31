@@ -1,6 +1,7 @@
 // An agent's automation as its phone editor holds it, and the update a save sends, as the desktop's.
 import { AutomationBotTarget } from '../../../src/shared/rpc-contract/automation-bot-params'
 import type { AutomationBotTarget as BotTarget } from '../../../src/shared/automations/automation-definition'
+import { isUnhostedResult } from '../../../src/shared/bots/connectors/unhosted-connectors'
 import type { RpcSendParams } from '../../../src/shared/rpc-contract/rpc-send-params'
 import { hasAutomationSchedule } from '../../../src/shared/automation-event-triggers'
 import {
@@ -15,6 +16,8 @@ export type BotAutomationDraft = {
   prompt: string
   /** Null when this build can't read the saved target; then the save leaves it as it is. */
   target: BotTarget | null
+  /** Where its results went when the editor opened; the same object in `target` until replaced. */
+  savedResultsTo: BotTarget['resultsTo'] | null
   /** "Only on events" (or "Never" once its events are gone): no schedule. */
   eventsOnly: boolean
   rrule: string
@@ -28,13 +31,25 @@ export function savedBotTarget(automation: MobileAutomation): BotTarget | null {
 
 export function botAutomationDraft(automation: MobileAutomation): BotAutomationDraft {
   const eventsOnly = !hasAutomationSchedule(automation)
+  const target = savedBotTarget(automation)
   return {
     name: automation.name,
     prompt: automation.prompt,
-    target: savedBotTarget(automation),
+    target,
+    savedResultsTo: target?.resultsTo ?? null,
     eventsOnly,
     rrule: eventsOnly ? '0 9 * * 1-5' : automation.rrule
   }
+}
+
+/** A place typed here that this build can't reach; one already saved is left as it is. */
+export function hasUnsupportedNewResult(
+  draft: Pick<BotAutomationDraft, 'target' | 'savedResultsTo'>
+): boolean {
+  const resultsTo = draft.target?.resultsTo
+  return (
+    resultsTo !== undefined && resultsTo !== draft.savedResultsTo && isUnhostedResult(resultsTo)
+  )
 }
 
 export function botAutomationChanged(saved: MobileAutomation, draft: BotAutomationDraft): boolean {

@@ -7532,6 +7532,7 @@
       "linearIssuePlaceholder": "Chave da issue (ex.: ENG-123) ou link do Linear",
       "linearIssueLabel": "Issue do Linear",
       "channelMissing": "Informe o canal para enviar resultados.",
+      "resultsUnsupported": "Não é possível enviar resultados para Slack, Discord, Teams ou Linear. Escolha outro destino.",
       "linearIssueInvalid": "Informe a issue do Linear para enviar resultados, como ENG-123.",
       "letBotReact": "Deixar {{name}} reagir",
       "letBotReactHelp": "Cada resultado inicia um turno para que {{name}} possa agir sobre ele.",

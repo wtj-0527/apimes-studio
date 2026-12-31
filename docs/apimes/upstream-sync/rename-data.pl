@@ -2,7 +2,8 @@ my $exact = join '|', qw(remote skill-backups profile-merge managed-home-linked 
 my $prefix = join '|', qw(trash- kept- drain- stage- old- backup- staging- bridge- upload- skill-extract- remove-backup- legacy-account- legacy- tmp- skill-download- save- placement-staging- placement-backup- leftover- copy- recovery-clone- part- neutralizing- link- held- skill-delete- import-);
 my $keepjson = qr/^(plugin|catalog|marketplace|recipe|server-sha256sums|terminal-split-activation-.*)$/;
 while (<>) {
-  if (/orcaFileNames\(|LEGACY_/) { print; next }
+  # orcaFileName(s) renames its argument itself.
+  if (/orcaFileNames?\(|LEGACY_/) { print; next }
   s/\.orca-(?=(?:(?:$prefix)|(?:$exact)(?![a-z]|-[a-z])))/.apimes-studio-/g;
   s/(?<![\w.-])orca-([a-z][a-z0-9-]*)\.(json|db|sqlite|lock|log|txt|jsonl)\b/ do { my ($n,$e)=($1,$2); ($n =~ $keepjson) ? "orca-$n.$e" : "apimes-studio-$n.$e" } /ge;
   print;
