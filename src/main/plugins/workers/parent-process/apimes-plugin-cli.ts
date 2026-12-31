@@ -1,5 +1,5 @@
 // apimes-rename: keep plugin CLI protocol
-import { BUN_RUNTIME_NAME } from '#shared/runtime/bun-aot-artifacts'
+import { legacyMachine } from '#shared/branding/apimes-legacy-machine'
 import {
   access,
   constants,
@@ -163,8 +163,12 @@ async function installRuntime(dir: string, runtime: string): Promise<string> {
     )
     return target
   }
-  // The stock Windows script dispatches compiled runtimes by executable basename.
-  const target = join(dir, `${BUN_RUNTIME_NAME}.exe`)
+  return installWindowsPluginRuntime(dir, runtime)
+}
+
+export async function installWindowsPluginRuntime(dir: string, runtime: string): Promise<string> {
+  // Ensemble dispatches run-script by basename. Keep the alias in the private plugin directory only.
+  const target = join(dir, `${legacyMachine.runtime}.exe`)
   const temp = `${target}.${randomUUID()}.tmp`
   try {
     await link(runtime, temp)

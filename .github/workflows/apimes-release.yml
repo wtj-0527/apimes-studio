@@ -227,6 +227,8 @@ jobs:
       - name: Build Bun AOT runtime
         if: ${{ !inputs.test_package }}
         uses: ./.github/actions/build-bun-aot-runtime-asset
+        env:
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
 
       - name: Stage Bun AOT runtime
         if: ${{ !inputs.test_package }}
@@ -331,6 +333,8 @@ jobs:
 
       - name: Build Windows CLI runtime
         uses: ./.github/actions/build-bun-aot-runtime-asset
+        with:
+          required-build: 'true'
         env:
           APIMES_VERSION: ${{ needs.meta.outputs.version }}
 
@@ -610,6 +614,8 @@ jobs:
       - name: Build Bun AOT runtime
         if: ${{ !inputs.test_package }}
         uses: ./.github/actions/build-bun-aot-runtime-asset
+        env:
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
 
       - name: Stage Bun AOT runtime
         if: ${{ !inputs.test_package }}

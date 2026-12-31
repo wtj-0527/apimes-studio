@@ -759,7 +759,7 @@ module.exports = {
     }
     assertNoWindowsExecutablesInRuntimeNodeModules(resourcesDir, context.electronPlatformName)
     const packagedArch = normalizeElectronArchitecture(context.arch)
-    // Stage before Linux glibc floor so bundled orca-runtime is held to the same arch and Ubuntu 20.04 floor.
+    // Stage before Linux glibc floor so bundled apimes-studio-runtime is held to the same arch and Ubuntu 20.04 floor.
     const bundledBunAotPath = stageBundledBunAotRuntime({
       resourcesDir,
       platform: context.electronPlatformName,

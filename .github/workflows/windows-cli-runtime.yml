@@ -5,6 +5,7 @@ on:
       - '.github/workflows/windows-cli-runtime.yml'
       - 'native/windows-cli-launcher/**'
       - 'config/scripts/native-build/windows/build-windows-cli-launcher.mjs'
+      - 'config/scripts/native-build/windows/windows-rust-executable-build.mjs'
       - 'config/bundled-bun-aot-runtime.cjs'
       - 'src/shared/runtime/bun-aot-artifacts.ts'
 permissions:

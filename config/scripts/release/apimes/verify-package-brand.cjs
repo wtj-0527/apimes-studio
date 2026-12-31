@@ -23,6 +23,14 @@ const { packagedProviderExecPath } = require('../../../provider-exec-resources.c
 
 const runtime = bundledBunAotBinaryName('darwin')
 assert.equal(runtime, 'apimes-studio-runtime')
+const peerPolicy = readFileSync(
+  join(
+    __dirname,
+    '../../../../native/computer-use-macos/Sources/OrcaComputerUseMacOSCore/AgentPeerCommandPolicy.swift'
+  ),
+  'utf8'
+)
+assert.equal(peerPolicy.match(/static let bunRuntimeSigningIdentifier = "([^"]+)"/)?.[1], runtime)
 assert.equal(bundledBunAotBinaryName('win32'), `${runtime}.exe`)
 for (const file of [runtime, bunAotSqliteLibraryPath(runtime)]) {
   assert.ok(

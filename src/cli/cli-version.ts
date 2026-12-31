@@ -23,7 +23,7 @@ function resolvePackagedResourcesPackageJsonPath(): string | null {
   if (configuredResources && isAbsolute(configuredResources)) {
     return join(configuredResources, 'app.asar.unpacked', 'out', 'package.json')
   }
-  // Bundled AOT runtime lives at <resourcesDir>/runtime/bun-aot/orca-runtime[.exe].
+  // Bundled AOT runtime lives at <resourcesDir>/runtime/bun-aot/apimes-studio-runtime[.exe].
   const bunAotDir = dirname(process.execPath)
   const runtimeDir = dirname(bunAotDir)
   if (basename(bunAotDir) === 'bun-aot' && basename(runtimeDir) === 'runtime') {
