@@ -183,6 +183,18 @@ describe('moving a download into Downloads on a volume without hard links', () =
     }
   )
 
+  it.skipIf(process.platform === 'win32')('keeps the permissions of the staged file', async () => {
+    const dir = await fs.mkdtemp(path.join(tmpdir(), 'download-promotion-'))
+    dirs.push(dir)
+    const tempPath = path.join(dir, '.part')
+    await fs.writeFile(tempPath, 'private script')
+    await fs.chmod(tempPath, 0o700)
+    vi.mocked(link).mockRejectedValue(ioError('no links', 'EPERM'))
+    const target = path.join(dir, 'run.sh')
+    await promoteDownloadedFileWithoutOverwrite(tempPath, target, async () => target)
+    expect((await fs.stat(target)).mode & 0o777).toBe(0o700)
+  })
+
   it('finishes a copy that a cancel reaches after it started, rather than leave part of it', async () => {
     const { dir, destinationPath, outcome } = await copyWithTrouble({ cancel: true })
 

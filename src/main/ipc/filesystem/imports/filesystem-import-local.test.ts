@@ -83,7 +83,12 @@ vi.mock('../../../filesystem/asar-transparent-fs', () => ({
       close: async () => {}
     }
   }),
-  lstatBigInt: vi.fn(async (path: string) => fakeStat(Array.isArray(sourceTree.get(path)))),
+  lstatBigInt: vi.fn(async (path: string) => {
+    if (!sourceTree.has(path) && !destEntries.has(path)) {
+      throw enoent(path)
+    }
+    return fakeStat(Array.isArray(sourceTree.get(path)))
+  }),
   rmdir: vi.fn(async (path: string) => {
     if ([...destEntries].some((entry) => entry.startsWith(`${path}\\`))) {
       throw new Error(`ENOTEMPTY: ${path}`)

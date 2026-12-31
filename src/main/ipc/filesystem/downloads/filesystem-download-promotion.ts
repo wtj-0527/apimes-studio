@@ -34,11 +34,7 @@ export async function cleanupLocalTransferPath(filePath: string | null): Promise
 }
 
 /** Which file this is and what it held, to tell later whether it is still the same one. */
-export type DownloadDestinationVersion = {
-  fileIds: string
-  content: string
-  file: Pick<BigIntStats, 'size' | 'mtimeNs' | 'birthtimeNs'>
-}
+export type DownloadDestinationVersion = { fileIds: string; content: string }
 
 // No ctime: tags, chmod and sync tools change it without touching the content.
 export function fileVersionOf(
@@ -47,8 +43,7 @@ export function fileVersionOf(
 ): DownloadDestinationVersion {
   return {
     fileIds: [entry.dev, entry.ino, file.dev, file.ino].join(':'),
-    content: [entry.size, entry.mtimeNs, file.size, file.mtimeNs].join(':'),
-    file: { size: file.size, mtimeNs: file.mtimeNs, birthtimeNs: file.birthtimeNs }
+    content: [entry.size, entry.mtimeNs, file.size, file.mtimeNs].join(':')
   }
 }
 
@@ -99,22 +94,6 @@ async function moveWithoutReplacing(from: string, to: string): Promise<void> {
   await cleanupLocalTransferPath(from)
 }
 
-const EXFAT_TIME_STEP_NS = 10_000_000n
-
-/** exFAT and FAT change a file's ID, and can round its time up a step, when it is closed or renamed. */
-function isSameFileWithoutStableIds(
-  a: DownloadDestinationVersion['file'],
-  b: DownloadDestinationVersion['file']
-): boolean {
-  const drift = a.mtimeNs - b.mtimeNs
-  return (
-    a.size === b.size &&
-    a.birthtimeNs === b.birthtimeNs &&
-    drift <= EXFAT_TIME_STEP_NS &&
-    -drift <= EXFAT_TIME_STEP_NS
-  )
-}
-
 /** Removes the file only while it is the one `version` describes; anything else there stays. */
 export async function removeFileIfUnchanged(
   filePath: string,
@@ -122,14 +101,7 @@ export async function removeFileIfUnchanged(
 ): Promise<void> {
   const isSame = async (path: string): Promise<boolean> => {
     const current = await inspectDownloadDestination(path).catch(() => null)
-    if (current?.fileIds === version.fileIds && current.content === version.content) {
-      return true
-    }
-    return (
-      current !== null &&
-      isSameFileWithoutStableIds(current.file, version.file) &&
-      !(await canHardLinkBeside(path))
-    )
+    return current?.fileIds === version.fileIds && current.content === version.content
   }
   if (!(await isSame(filePath))) {
     return
@@ -211,14 +183,26 @@ const NO_HARD_LINK_CODES = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 
 export async function canHardLinkBeside(destinationPath: string): Promise<boolean> {
   const probePath = createSiblingTransferPath(destinationPath, 'probe')
   const linkPath = createSiblingTransferPath(destinationPath, 'probe')
+  const probe = await open(probePath, 'wx').catch(() => null)
+  if (!probe) {
+    return false
+  }
   try {
-    await (await open(probePath, 'wx')).close()
-    await link(probePath, linkPath)
-    return true
+    // Not empty: exFAT and FAT change an empty file's ID when it is renamed.
+    await probe.writeFile('1')
+    const version = fileVersionOf(await probe.stat({ bigint: true }))
+    const linked = await link(probePath, linkPath).then(
+      () => true,
+      () => false
+    )
+    // Before closing, which can change the file's time or ID.
+    await removeFileIfUnchanged(linkPath, version)
+    await removeFileIfUnchanged(probePath, version)
+    return linked
   } catch {
     return false
   } finally {
-    await Promise.all([probePath, linkPath].map(cleanupLocalTransferPath))
+    await probe.close().catch(() => {})
   }
 }
 
@@ -227,27 +211,35 @@ export async function canHardLinkBeside(destinationPath: string): Promise<boolea
  * a volume without links, an exclusive create that the file is then copied into) fails when the
  * name was taken while it downloaded, and the next free name is tried. `signal` is checked only
  * before a name is claimed; once a copy into a new file starts, it runs to the end. Returns where
- * the file went and which file it is there.
+ * the file went and which file it is there. With `stagedVersion`, another app's file at the
+ * temporary name is neither placed nor removed.
  */
 export async function promoteDownloadedFileWithoutOverwrite(
   tempPath: string,
   destinationPath: string,
   nextFreePath: () => Promise<string>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  stagedVersion?: DownloadDestinationVersion
 ): Promise<{ path: string; version: DownloadDestinationVersion }> {
   let target = destinationPath
   let hardLinks = true
   for (let attempt = 0; attempt < 8; attempt += 1) {
     signal?.throwIfAborted()
     try {
-      let saved: BigIntStats
+      const staged = await lstat(tempPath, { bigint: true })
+      // IDs only: Windows can settle a file's time after it is closed.
+      if (stagedVersion && fileVersionOf(staged).fileIds !== stagedVersion.fileIds) {
+        throw new Error('Another app replaced the temporary copy.')
+      }
+      let saved = staged
       if (hardLinks) {
-        saved = await lstat(tempPath, { bigint: true })
         await link(tempPath, target)
       } else {
-        saved = await copyIntoNewFile(tempPath, target)
+        saved = await copyIntoNewFile(tempPath, target, Number(staged.mode) & 0o777)
       }
-      await cleanupLocalTransferPath(tempPath)
+      await (stagedVersion
+        ? removeFileIfUnchanged(tempPath, fileVersionOf(staged))
+        : cleanupLocalTransferPath(tempPath))
       await showSavedFileInFinder(target)
       return { path: target, version: fileVersionOf(saved) }
     } catch (error) {
@@ -275,8 +267,12 @@ export async function promoteDownloadedFileWithoutOverwrite(
  * the new file is always closed, and its close failing (a lost write) is reported when nothing
  * failed before. Closing the read-only staged copy is best effort: nothing it wrote can be lost.
  */
-async function copyIntoNewFile(sourcePath: string, targetPath: string): Promise<BigIntStats> {
-  const target = await open(targetPath, 'wx')
+async function copyIntoNewFile(
+  sourcePath: string,
+  targetPath: string,
+  mode: number
+): Promise<BigIntStats> {
+  const target = await open(targetPath, 'wx', mode)
   let created: BigIntStats | undefined
   let failed = false
   let failure: unknown = null

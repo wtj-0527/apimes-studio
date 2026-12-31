@@ -361,7 +361,7 @@ it.each([
       throw new Error('source went away')
     }
     expect(await importSource('slow.png')).toMatchObject({
-      results: [{ status: 'failed', reason: 'source went away' }]
+      results: [{ status: 'failed', reason: expect.stringContaining('source went away') }]
     })
     expect(await fs.readdir(f.repoDir)).toEqual(['slow.png'])
     expect(await fs.readFile(join(f.repoDir, 'slow.png'), 'utf8')).toBe('theirs')
@@ -388,6 +388,25 @@ it.each([
     }
     await importSource('album')
     expect(await fs.readdir(f.repoDir)).toEqual(['slow.png'])
+
+    // As long as ours: only the file's ID, or its time when written in place, tells them apart.
+    importFault.duringRead = async () => {
+      await fs.writeFile(join(f.dir, 'theirs'), 'REPLACED')
+      const { atime, mtime } = await fs.stat(join(album, 'a.txt'))
+      await fs.utimes(join(f.dir, 'theirs'), atime, mtime)
+      await fs.rename(join(f.dir, 'theirs'), join(album, 'a.txt'))
+      await fs.writeFile(join(album, 'b.txt'), 'REWRITES')
+      await fs.writeFile(join(album, 'sub', 'slow.png'), 'HALF')
+      throw new Error('source went away')
+    }
+    const result = await importSource('album')
+    const left = ['a.txt', 'b.txt', join('sub', 'slow.png')].map((name) =>
+      fs.readFile(join(album, name), 'utf8')
+    )
+    expect(await Promise.all(left)).toEqual(['REPLACED', 'REWRITES', 'HALF'])
+    expect(result).toMatchObject({
+      results: [{ status: 'failed', reason: expect.stringContaining(`may be left at ${album}`) }]
+    })
   } finally {
     Object.assign(importFault, { duringRead: null, hardLinks: true })
   }
@@ -410,4 +429,37 @@ it('imports under the next free name when another app takes the name during the 
   expect((await fs.readdir(f.repoDir)).sort()).toEqual(['slow copy.png', 'slow.png'])
   expect(await fs.readFile(join(f.repoDir, 'slow.png'), 'utf8')).toBe('theirs')
   expect(await fs.readFile(join(f.repoDir, 'slow copy.png'), 'utf8')).toBe('half')
+})
+
+it("never reports another app's file as imported, nor places or removes one at a temporary name", async () => {
+  const f = await openBackend('orca-import-swap-')
+  const source = join(f.dir, 'slow.png')
+  await fs.writeFile(source, 'half')
+  const importSlow = () =>
+    f.invoke('fs:importExternalPaths', 11, [{ sourcePaths: [source], destDir: f.repoDir }])
+  const replace = async (name: string): Promise<void> => {
+    await fs.writeFile(join(f.dir, 'theirs'), 'them')
+    await fs.rename(join(f.dir, 'theirs'), join(f.repoDir, name))
+  }
+  const replaced = {
+    results: [{ status: 'failed', reason: expect.stringContaining('Another app replaced') }]
+  }
+  try {
+    importFault.hardLinks = false
+    importFault.duringRead = () => replace('slow.png')
+    expect(await importSlow()).toMatchObject(replaced)
+    expect(await fs.readdir(f.repoDir)).toEqual(['slow.png'])
+    expect(await fs.readFile(join(f.repoDir, 'slow.png'), 'utf8')).toBe('them')
+    await fs.rm(join(f.repoDir, 'slow.png'))
+
+    importFault.hardLinks = true
+    importFault.duringRead = async () => replace((await fs.readdir(f.repoDir))[0]!)
+    expect(await importSlow()).toMatchObject(replaced)
+    const [staged, ...others] = await fs.readdir(f.repoDir)
+    expect(others).toEqual([])
+    expect(staged).toMatch(/\.import$/)
+    expect(await fs.readFile(join(f.repoDir, staged!), 'utf8')).toBe('them')
+  } finally {
+    Object.assign(importFault, { duringRead: null, hardLinks: true })
+  }
 })

@@ -1,4 +1,4 @@
-import { constants, type BigIntStats, type Stats } from 'node:fs'
+import { constants, type Stats } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import {
@@ -13,15 +13,23 @@ import { settleAllOrThrowFirst } from '../../../../shared/concurrency/map-with-c
 import { assertNotCopyIntoSelf } from '../../../../shared/copy-path'
 import {
   fileVersionOf,
+  inspectDownloadDestination,
   removeFileIfUnchanged,
   type DownloadDestinationVersion
 } from '../downloads/filesystem-download-promotion'
 
 const COPY_BATCH_SIZE = 4
+const MIN_CHUNK_BYTES = 4 * 1024
+const MAX_CHUNK_BYTES = 1024 * 1024
 
 type CreatedEntries = {
   files: { path: string; version: DownloadDestinationVersion }[]
-  folders: string[]
+  folders: { path: string; ids: string }[]
+}
+
+async function folderIds(path: string): Promise<string> {
+  const { dev, ino } = await lstatBigInt(path)
+  return `${dev}:${ino}`
 }
 
 export async function preScanForSymlinks(dirPath: string): Promise<boolean> {
@@ -46,8 +54,9 @@ export async function recursiveCopyDir(srcDir: string, destDir: string): Promise
   await assertNotCopyIntoSelf(srcDir, await lstatBigInt(srcDir), destDir)
   // A failed exclusive mkdir gives us no ownership to roll back.
   await mkdir(destDir, { recursive: false })
-  const created: CreatedEntries = { files: [], folders: [destDir] }
+  const created: CreatedEntries = { files: [], folders: [] }
   try {
+    created.folders.push({ path: destDir, ids: await folderIds(destDir) })
     await copyDirectoryContents(srcDir, destDir, created)
   } catch (error) {
     await removeCreatedEntries(created)
@@ -55,13 +64,15 @@ export async function recursiveCopyDir(srcDir: string, destDir: string): Promise
   }
 }
 
-/** Another app can save into the new folder during the copy, so only what this import wrote goes. */
+/** Another app can save into the new folder during the copy, so only what surely is this import's goes. */
 async function removeCreatedEntries({ files, folders }: CreatedEntries): Promise<void> {
   for (const { path, version } of files) {
     await removeFileIfUnchanged(path, version)
   }
   for (const folder of folders.toReversed()) {
-    await rmdir(folder).catch(() => {})
+    if ((await folderIds(folder.path).catch(() => null)) === folder.ids) {
+      await rmdir(folder.path).catch(() => {})
+    }
   }
 }
 
@@ -102,7 +113,7 @@ async function copyDirectoryContents(
     if (statResult.isDirectory()) {
       assertWindowsUsableEntryName(dstPath)
       await mkdir(dstPath, { recursive: false })
-      created.folders.push(dstPath)
+      created.folders.push({ path: dstPath, ids: await folderIds(dstPath) })
       await copyDirectoryContents(srcPath, dstPath, created)
       continue
     }
@@ -116,7 +127,10 @@ async function copyDirectoryContents(
   }
 }
 
-/** Returns which file it wrote. A failed copy removes that file, never one another app put at its name. */
+/**
+ * Returns which file it wrote, and fails when another app took its name meanwhile. A failed copy
+ * removes its file, unless that is not surely the one it wrote.
+ */
 export async function copyLocalFileNoFollow(
   srcPath: string,
   dstPath: string,
@@ -151,22 +165,34 @@ export async function copyLocalFileNoFollow(
     // Copy from the authorized O_NOFOLLOW handle so a swapped source cannot redirect through a symlink.
     // Keep the source's execute bits, but stay owner-writable like files the user creates in Orca.
     const destinationHandle = await open(dstPath, 'wx', (openedStat.mode | 0o200) & 0o777)
-    let written: BigIntStats | undefined
+    const versionNow = async (): Promise<DownloadDestinationVersion> =>
+      fileVersionOf(await destinationHandle.stat({ bigint: true }))
+    // The file after this copy's own last write: any later change is another app's.
+    let written: DownloadDestinationVersion | undefined
     try {
-      await destinationHandle.writeFile(sourceHandle.createReadStream())
-      written = await destinationHandle.stat({ bigint: true })
+      written = await versionNow()
+      const chunks: AsyncIterable<Buffer> = sourceHandle.createReadStream({
+        highWaterMark: Math.min(Math.max(openedStat.size, MIN_CHUNK_BYTES), MAX_CHUNK_BYTES)
+      })
+      for await (const chunk of chunks) {
+        try {
+          await destinationHandle.writeFile(chunk)
+        } finally {
+          written = await versionNow()
+        }
+      }
+      // Checked before closing: exFAT and FAT can change a file's ID on close.
+      if ((await inspectDownloadDestination(dstPath))?.fileIds !== written.fileIds) {
+        throw new Error(`Another app replaced '${basename(srcPath)}' during import`)
+      }
       // Network shares and full disks can report a lost write only here.
       await destinationHandle.close()
-      // Windows can settle the file's time only on close.
-      const closed = await lstatBigInt(dstPath).catch(() => null)
-      const isStillOurs = closed?.ino === written.ino && closed.dev === written.dev
-      return fileVersionOf(isStillOurs ? closed : written)
+      return written
     } catch (error) {
-      written ??= await destinationHandle.stat({ bigint: true }).catch(() => undefined)
-      await destinationHandle.close().catch(() => {})
       if (written) {
-        await removeFileIfUnchanged(dstPath, fileVersionOf(written))
+        await removeFileIfUnchanged(dstPath, written)
       }
+      await destinationHandle.close().catch(() => {})
       throw error
     }
   } finally {

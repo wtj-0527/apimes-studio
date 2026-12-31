@@ -1,4 +1,4 @@
-import { basename, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { lstat } from '../../../filesystem/asar-transparent-fs'
 import { isENOENT } from '../../../filesystem/local-file-io/filesystem-path-containment'
 import { classifyImportSource } from './filesystem-import-source-stat'
@@ -13,9 +13,9 @@ import {
 import { assertWindowsUsableEntryName } from '../../../filesystem/windows-entry-name'
 import {
   canHardLinkBeside,
-  cleanupLocalTransferPath,
   createSiblingTransferPath,
-  promoteDownloadedFileWithoutOverwrite
+  promoteDownloadedFileWithoutOverwrite,
+  removeFileIfUnchanged
 } from '../downloads/filesystem-download-promotion'
 
 export async function importOneSource(
@@ -53,7 +53,7 @@ export async function importOneSource(
 
   try {
     if (isDir) {
-      await recursiveCopyDir(resolvedSource, destPath)
+      await noteWhatMayBeLeft(destPath, recursiveCopyDir(resolvedSource, destPath))
     } else {
       destPath = await importFile(resolvedSource, destPath, nextFreePath)
     }
@@ -82,15 +82,37 @@ async function importFile(
 ): Promise<string> {
   assertWindowsUsableEntryName(destPath)
   if (!(await canHardLinkBeside(destPath))) {
-    await copyLocalFileNoFollow(sourcePath, destPath)
+    await noteWhatMayBeLeft(destPath, copyLocalFileNoFollow(sourcePath, destPath))
     return destPath
   }
   const stagedPath = createSiblingTransferPath(destPath, 'import')
+  const staged = await copyLocalFileNoFollow(sourcePath, stagedPath)
   try {
-    await copyLocalFileNoFollow(sourcePath, stagedPath)
-    return (await promoteDownloadedFileWithoutOverwrite(stagedPath, destPath, nextFreePath)).path
-  } finally {
-    await cleanupLocalTransferPath(stagedPath)
+    const placed = await promoteDownloadedFileWithoutOverwrite(
+      stagedPath,
+      destPath,
+      nextFreePath,
+      undefined,
+      staged
+    )
+    return placed.path
+  } catch (error) {
+    await removeFileIfUnchanged(stagedPath, staged)
+    throw error
+  }
+}
+
+/** A failed copy keeps anything it can't be sure is its own, so the message says where to look. */
+async function noteWhatMayBeLeft(destPath: string, copy: Promise<unknown>): Promise<void> {
+  try {
+    await copy
+  } catch (error) {
+    if (await nameExists(dirname(destPath), basename(destPath)).catch(() => false)) {
+      throw new Error(`${errorMessage(error)}. An incomplete import may be left at ${destPath}.`, {
+        cause: error
+      })
+    }
+    throw error
   }
 }
 

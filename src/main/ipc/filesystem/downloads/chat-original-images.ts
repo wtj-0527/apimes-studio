@@ -6,7 +6,6 @@ import { filePreviewForPath } from '#shared/file-preview/file-preview-kind'
 import { isENOENT } from '../../../filesystem/local-file-io/filesystem-path-containment'
 import { copyLocalFileNoFollow } from '../imports/filesystem-import-local-tree-copy'
 import {
-  cleanupLocalTransferPath,
   createSiblingTransferPath,
   fileVersionOf,
   promoteDownloadedFileWithoutOverwrite,
@@ -84,19 +83,24 @@ async function placeImage(
   }
   // Written under a name only this save uses, so a failed copy never removes another app's file.
   const tempPath = createSiblingTransferPath(destinationPath, 'image')
+  const staged = await copyLocalFileNoFollow(image, tempPath)
   try {
-    await copyLocalFileNoFollow(image, tempPath)
     if ((await lstat(tempPath, { bigint: true })).size !== source.size) {
       throw new Error(`Could not copy all of '${wanted}'`)
     }
-    const placed = await promoteDownloadedFileWithoutOverwrite(tempPath, path, async () =>
-      nextPath()
+    const placed = await promoteDownloadedFileWithoutOverwrite(
+      tempPath,
+      path,
+      async () => nextPath(),
+      undefined,
+      staged
     )
     undoable.add(placed.version.fileIds)
     created.push(placed)
     return nodePath.basename(placed.path)
-  } finally {
-    await cleanupLocalTransferPath(tempPath)
+  } catch (error) {
+    await removeFileIfUnchanged(tempPath, staged)
+    throw error
   }
 }
 
