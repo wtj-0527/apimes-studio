@@ -2,6 +2,7 @@ import { MessageChannel, type MessagePort } from 'node:worker_threads'
 import * as fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Readable } from 'node:stream'
 import { afterEach, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => {
@@ -14,6 +15,49 @@ vi.mock('../filesystem/watcher-process/parcel-watcher-process', () => ({
   disposeWatcherProcessAndWait: async () => {}
 }))
 
+const importFault = vi.hoisted(() => {
+  const fault: { duringRead: (() => Promise<void>) | null; hardLinks: boolean } = {
+    duringRead: null,
+    hardLinks: true
+  }
+  return fault
+})
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const original = await importOriginal<typeof fs>()
+  return {
+    ...original,
+    link: async (...args: Parameters<typeof original.link>) => {
+      if (!importFault.hardLinks) {
+        throw Object.assign(new Error('no hard links here'), { code: 'ENOTSUP' })
+      }
+      await original.link(...args)
+    }
+  }
+})
+// Something else happens while an imported file named slow.* is being read.
+vi.mock('../filesystem/asar-transparent-fs', async (importOriginal) => {
+  const original = await importOriginal<typeof AsarTransparentFs>()
+  return {
+    ...original,
+    open: async (...args: Parameters<typeof original.open>) => {
+      const handle = await original.open(...args)
+      const { duringRead } = importFault
+      return duringRead && args[1] !== 'wx' && String(args[0]).includes('slow.')
+        ? Object.assign(handle, {
+            createReadStream: () =>
+              Readable.from(
+                (async function* () {
+                  yield Buffer.from('half')
+                  await duringRead()
+                })()
+              )
+          })
+        : handle
+    }
+  }
+})
+
+import type * as AsarTransparentFs from '../filesystem/asar-transparent-fs'
 import * as env from '../../shared/app-lifecycle/app-environment'
 import {
   BACKEND_RUNTIME_CONTROL_INVOKE_METHOD,
@@ -290,4 +334,80 @@ it('refuses outside-root paths, escaping symlinks, and untrusted drops over real
       fullWindow
     )
   ).resolves.toEqual({ ok: false, reason: 'permission-denied' })
+})
+
+it.each([
+  ['with hard links', true],
+  ['without hard links', false]
+])("keeps another app's files when an import fails partway, %s", async (_volume, hardLinks) => {
+  const f = await openBackend('orca-import-fault-')
+  const source = join(f.dir, 'source')
+  await fs.mkdir(join(source, 'album', 'sub'), { recursive: true })
+  for (const name of ['slow.png', 'album/a.txt', 'album/b.txt', 'album/sub/slow.png']) {
+    await fs.writeFile(join(source, name), 'original')
+  }
+  const saveTheirs = async (path: string): Promise<void> => {
+    await fs.writeFile(join(f.dir, 'theirs'), 'theirs')
+    await fs.rename(join(f.dir, 'theirs'), path)
+  }
+  const importSource = (name: string) =>
+    f.invoke('fs:importExternalPaths', 11, [
+      { sourcePaths: [join(source, name)], destDir: f.repoDir }
+    ])
+  importFault.hardLinks = hardLinks
+  try {
+    importFault.duringRead = async () => {
+      await saveTheirs(join(f.repoDir, 'slow.png'))
+      throw new Error('source went away')
+    }
+    expect(await importSource('slow.png')).toMatchObject({
+      results: [{ status: 'failed', reason: 'source went away' }]
+    })
+    expect(await fs.readdir(f.repoDir)).toEqual(['slow.png'])
+    expect(await fs.readFile(join(f.repoDir, 'slow.png'), 'utf8')).toBe('theirs')
+
+    const album = join(f.repoDir, 'album')
+    importFault.duringRead = async () => {
+      await saveTheirs(join(album, 'a.txt'))
+      await saveTheirs(join(album, 'sub', 'slow.png'))
+      throw new Error('source went away')
+    }
+    expect(await importSource('album')).toMatchObject({ results: [{ status: 'failed' }] })
+    expect((await fs.readdir(album, { recursive: true })).sort()).toEqual([
+      'a.txt',
+      'sub',
+      join('sub', 'slow.png')
+    ])
+    expect(await fs.readFile(join(album, 'a.txt'), 'utf8')).toBe('theirs')
+    expect(await fs.readFile(join(album, 'sub', 'slow.png'), 'utf8')).toBe('theirs')
+
+    // Nobody else involved: a failed import leaves nothing.
+    await fs.rm(album, { recursive: true })
+    importFault.duringRead = async () => {
+      throw new Error('source went away')
+    }
+    await importSource('album')
+    expect(await fs.readdir(f.repoDir)).toEqual(['slow.png'])
+  } finally {
+    Object.assign(importFault, { duringRead: null, hardLinks: true })
+  }
+})
+
+it('imports under the next free name when another app takes the name during the copy', async () => {
+  const f = await openBackend('orca-import-name-')
+  const source = join(f.dir, 'slow.png')
+  await fs.writeFile(source, 'half')
+  importFault.duringRead = () => fs.writeFile(join(f.repoDir, 'slow.png'), 'theirs')
+  try {
+    expect(
+      await f.invoke('fs:importExternalPaths', 11, [{ sourcePaths: [source], destDir: f.repoDir }])
+    ).toMatchObject({
+      results: [{ status: 'imported', destPath: join(f.repoDir, 'slow copy.png'), renamed: true }]
+    })
+  } finally {
+    importFault.duringRead = null
+  }
+  expect((await fs.readdir(f.repoDir)).sort()).toEqual(['slow copy.png', 'slow.png'])
+  expect(await fs.readFile(join(f.repoDir, 'slow.png'), 'utf8')).toBe('theirs')
+  expect(await fs.readFile(join(f.repoDir, 'slow copy.png'), 'utf8')).toBe('half')
 })

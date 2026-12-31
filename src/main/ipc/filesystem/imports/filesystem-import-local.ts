@@ -10,6 +10,13 @@ import {
   preScanForSymlinks,
   recursiveCopyDir
 } from './filesystem-import-local-tree-copy'
+import { assertWindowsUsableEntryName } from '../../../filesystem/windows-entry-name'
+import {
+  canHardLinkBeside,
+  cleanupLocalTransferPath,
+  createSiblingTransferPath,
+  promoteDownloadedFileWithoutOverwrite
+} from '../downloads/filesystem-download-promotion'
 
 export async function importOneSource(
   sourcePath: string,
@@ -33,18 +40,23 @@ export async function importOneSource(
   }
 
   const originalName = basename(resolvedSource)
-  const finalName = await deconflictCopyName(
-    originalName,
-    (n) => nameExists(destDir, n).then((exists) => exists || reservedNames.has(n)),
-    { isDirectory: isDir }
-  )
-  const destPath = join(destDir, finalName)
-  const renamed = finalName !== originalName
+  const nextFreePath = async (): Promise<string> =>
+    join(
+      destDir,
+      await deconflictCopyName(
+        originalName,
+        (n) => nameExists(destDir, n).then((exists) => exists || reservedNames.has(n)),
+        { isDirectory: isDir }
+      )
+    )
+  let destPath = await nextFreePath()
 
   try {
-    await (isDir
-      ? recursiveCopyDir(resolvedSource, destPath)
-      : copyLocalFileNoFollow(resolvedSource, destPath))
+    if (isDir) {
+      await recursiveCopyDir(resolvedSource, destPath)
+    } else {
+      destPath = await importFile(resolvedSource, destPath, nextFreePath)
+    }
   } catch (error) {
     return {
       sourcePath,
@@ -58,7 +70,27 @@ export async function importOneSource(
     status: 'imported',
     destPath,
     kind: isDir ? 'directory' : 'file',
-    renamed
+    renamed: basename(destPath) !== originalName
+  }
+}
+
+/** Returns where the file went: the next free name when another app took `destPath` meanwhile. */
+async function importFile(
+  sourcePath: string,
+  destPath: string,
+  nextFreePath: () => Promise<string>
+): Promise<string> {
+  assertWindowsUsableEntryName(destPath)
+  if (!(await canHardLinkBeside(destPath))) {
+    await copyLocalFileNoFollow(sourcePath, destPath)
+    return destPath
+  }
+  const stagedPath = createSiblingTransferPath(destPath, 'import')
+  try {
+    await copyLocalFileNoFollow(sourcePath, stagedPath)
+    return (await promoteDownloadedFileWithoutOverwrite(stagedPath, destPath, nextFreePath)).path
+  } finally {
+    await cleanupLocalTransferPath(stagedPath)
   }
 }
 

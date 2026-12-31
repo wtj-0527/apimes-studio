@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { FileWriteRefusedError } from '#shared/file-write/file-write-disk-precondition'
 import { errnoCodeOrUnknown } from '../../../../shared/errors/errno-code'
 import { errorMessage } from '../../../../shared/errors/error-message'
+import { lstatBigInt } from '../../../filesystem/asar-transparent-fs'
 import { changeMacosFileFlags } from '../../../filesystem/macos-file-flags'
 import { isENOENT } from '../../../filesystem/local-file-io/filesystem-path-containment'
 import { linkWithoutReplacing } from '../../../filesystem/link-without-replacing'
@@ -33,7 +34,11 @@ export async function cleanupLocalTransferPath(filePath: string | null): Promise
 }
 
 /** Which file this is and what it held, to tell later whether it is still the same one. */
-export type DownloadDestinationVersion = { fileIds: string; content: string }
+export type DownloadDestinationVersion = {
+  fileIds: string
+  content: string
+  file: Pick<BigIntStats, 'size' | 'mtimeNs' | 'birthtimeNs'>
+}
 
 // No ctime: tags, chmod and sync tools change it without touching the content.
 export function fileVersionOf(
@@ -42,7 +47,8 @@ export function fileVersionOf(
 ): DownloadDestinationVersion {
   return {
     fileIds: [entry.dev, entry.ino, file.dev, file.ino].join(':'),
-    content: [entry.size, entry.mtimeNs, file.size, file.mtimeNs].join(':')
+    content: [entry.size, entry.mtimeNs, file.size, file.mtimeNs].join(':'),
+    file: { size: file.size, mtimeNs: file.mtimeNs, birthtimeNs: file.birthtimeNs }
   }
 }
 
@@ -51,7 +57,7 @@ export async function inspectDownloadDestination(
   destinationPath: string
 ): Promise<DownloadDestinationVersion | null> {
   try {
-    const entry = await lstat(destinationPath, { bigint: true })
+    const entry = await lstatBigInt(destinationPath)
     const file = entry.isSymbolicLink() ? await stat(destinationPath, { bigint: true }) : entry
     if (file.isDirectory()) {
       throw new Error('Cannot download to a directory')
@@ -93,6 +99,22 @@ async function moveWithoutReplacing(from: string, to: string): Promise<void> {
   await cleanupLocalTransferPath(from)
 }
 
+const EXFAT_TIME_STEP_NS = 10_000_000n
+
+/** exFAT and FAT change a file's ID, and can round its time up a step, when it is closed or renamed. */
+function isSameFileWithoutStableIds(
+  a: DownloadDestinationVersion['file'],
+  b: DownloadDestinationVersion['file']
+): boolean {
+  const drift = a.mtimeNs - b.mtimeNs
+  return (
+    a.size === b.size &&
+    a.birthtimeNs === b.birthtimeNs &&
+    drift <= EXFAT_TIME_STEP_NS &&
+    -drift <= EXFAT_TIME_STEP_NS
+  )
+}
+
 /** Removes the file only while it is the one `version` describes; anything else there stays. */
 export async function removeFileIfUnchanged(
   filePath: string,
@@ -100,7 +122,14 @@ export async function removeFileIfUnchanged(
 ): Promise<void> {
   const isSame = async (path: string): Promise<boolean> => {
     const current = await inspectDownloadDestination(path).catch(() => null)
-    return current?.fileIds === version.fileIds && current.content === version.content
+    if (current?.fileIds === version.fileIds && current.content === version.content) {
+      return true
+    }
+    return (
+      current !== null &&
+      isSameFileWithoutStableIds(current.file, version.file) &&
+      !(await canHardLinkBeside(path))
+    )
   }
   if (!(await isSame(filePath))) {
     return
@@ -177,6 +206,21 @@ export async function promoteDownloadedFile(
 const COPY_FALLBACK_CHUNK_BYTES = 1024 * 1024
 // Volumes without hard links (FAT, exFAT, some network shares).
 const NO_HARD_LINK_CODES = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EXDEV', 'EMLINK'])
+
+/** Without hard links, placing a finished file takes a second full copy. */
+export async function canHardLinkBeside(destinationPath: string): Promise<boolean> {
+  const probePath = createSiblingTransferPath(destinationPath, 'probe')
+  const linkPath = createSiblingTransferPath(destinationPath, 'probe')
+  try {
+    await (await open(probePath, 'wx')).close()
+    await link(probePath, linkPath)
+    return true
+  } catch {
+    return false
+  } finally {
+    await Promise.all([probePath, linkPath].map(cleanupLocalTransferPath))
+  }
+}
 
 /**
  * Moves the finished file to the first name nothing holds, never replacing a file: a link (or, on
