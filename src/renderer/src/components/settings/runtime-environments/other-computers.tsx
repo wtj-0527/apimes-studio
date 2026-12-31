@@ -208,7 +208,8 @@ export function OtherComputers({
   if (!others.computers?.length) {
     return null
   }
-  const onConnect = ({ id, replaces }: OtherComputer, answer = answers.get(id)): void => {
+  const onConnect = ({ id, replaces }: OtherComputer, answered?: boolean): void => {
+    const answer = answered ?? answers.get(id)
     if (replaces && answer === undefined) {
       setAsking(id)
       return

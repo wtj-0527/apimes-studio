@@ -5,7 +5,7 @@ import * as z from 'zod'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import type { connectorAccountCloudCall } from '../../connector-cloud/connector-token-mint'
 import { serverNow } from '../../network/server-clock'
-import { ServicePassVerifier } from '../../phone-account-access/service-pass-verifier'
+import { ServicePassVerifier } from '../../network/service-pass-verifier'
 import type { DesktopApi } from './desktop-api'
 
 const REFUSED_MS = 10 * 60_000
