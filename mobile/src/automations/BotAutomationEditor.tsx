@@ -38,6 +38,7 @@ import {
   botAutomationChanged,
   botAutomationDraft,
   botAutomationUpdates,
+  hasUnsupportedNewResult,
   type BotAutomationDraft
 } from './bot-automation-edit-draft'
 import {
@@ -260,7 +261,7 @@ export function BotAutomationEditor(props: {
       trailing={{
         label: t('common.save', 'Save'),
         onPress: () => void save(),
-        disabled: disabled || !changed || !draft?.name.trim(),
+        disabled: disabled || !changed || !draft?.name.trim() || hasUnsupportedNewResult(draft),
         busy
       }}
     />
@@ -422,6 +423,8 @@ export function BotAutomationEditor(props: {
         {target && bot ? (
           <BotAutomationTargetRows
             target={target}
+            resultSaved={target.resultsTo === draft.savedResultsTo}
+            resultUnsupported={hasUnsupportedNewResult(draft)}
             bot={bot}
             botRow={botRow}
             agents={agents}

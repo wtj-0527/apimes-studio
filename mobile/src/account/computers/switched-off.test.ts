@@ -29,8 +29,6 @@ vi.mock('../../transport/connection/use-all-host-clients', async () => {
 })
 vi.mock('../../i18n/use-mobile-translation', () => ({ useMobileTranslation: () => () => '' }))
 
-const host = vi.hoisted(() => ({ os: 'web' }))
-vi.mock('../../platform/host-os', () => ({ hostOs: () => host.os }))
 vi.mock('react-native', () => ({
   Platform: { OS: 'ios', constants: {} },
   AppState: {
@@ -65,7 +63,12 @@ async function draw(component: ComponentType) {
 
 async function load(signIn: boolean) {
   vi.resetModules()
-  host.os = signIn ? 'ios' : 'web'
+  // A page's build takes the `.web` file; the system it reports is the phone's.
+  if (signIn) {
+    vi.doUnmock('../sign-in-service-url')
+  } else {
+    vi.doMock('../sign-in-service-url', () => import('../sign-in-service-url.web'))
+  }
   Object.assign(count, { reads: 0, subscriptions: 0, requests: 0 })
   Object.assign(phone, { stored: [], lists: 0, asked: [] })
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)

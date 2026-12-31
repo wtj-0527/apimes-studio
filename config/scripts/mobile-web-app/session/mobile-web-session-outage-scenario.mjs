@@ -8,7 +8,7 @@ export const outageReasonScenario = (encodedWorktree) => ({
     pathname: `/h/mock-host/session/${encodedWorktree}`,
     params: { name: 'manta-1' }
   },
-  initialStorage: { 'orca:defaultSessionView': 'chat' },
+  initialStorage: { 'apimes:defaultSessionView': 'chat' },
   mockOptions: { nativeChat: { enabled: true, chatAgent: 'omp' } },
   async run(ctx) {
     const { page } = ctx
@@ -42,9 +42,10 @@ export const outageReasonScenario = (encodedWorktree) => ({
 
     // Relay's word on the computer itself does not wait, on a page that saw no outage before.
     await post({ ...lost, reconnectAttempt: 1, relayHostReachability: 'host-offline' })
-    await saidOnce('Mock Mac is offline')
+    // APIMes: the header names it in one word; the composer below names the computer.
+    await saidOnce('Offline')
     await post({ reconnectAttempt: 0 })
-    await shown('Mock Mac is offline').waitFor({ state: 'detached' })
+    await shown('Offline').waitFor({ state: 'detached' })
     // Past the hold after an outage, in which the next drop would count as the same one.
     await page.waitForTimeout(3_500)
 
@@ -52,7 +53,7 @@ export const outageReasonScenario = (encodedWorktree) => ({
     const lostAt = Date.now()
     await post({ ...lost, reconnectAttempt: 4, relayHostReachability: 'unreachable' })
     while (Date.now() - lostAt < 4_500) {
-      for (const warning of ["Can't reach Relay", "Can't connect", 'Mock Mac is offline']) {
+      for (const warning of ["Can't reach Relay", "Can't connect", 'Offline']) {
         if (await page.getByText(warning).count()) {
           throw new Error(`"${warning}" shows ${Date.now() - lostAt} ms after a drop`)
         }
