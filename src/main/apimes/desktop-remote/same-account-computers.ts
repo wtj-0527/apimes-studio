@@ -3,15 +3,15 @@ import type {
   ComputerOpenAnswer,
   ListedComputer,
   PendingComputerAsk
-} from '../../../shared/connector-computer-contract'
-import { reinstalledAs } from '../../../shared/apimes/same-computer'
+} from '#shared/connector-computer-contract'
+import { reinstalledAs } from '#shared/apimes/same-computer'
 import type {
   DesktopCommand,
   DesktopInvite,
   OtherComputer,
   RemovedComputer
-} from '../../../shared/apimes/desktop-remote'
-import { getPreferredPairingOffer } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
+} from '#shared/apimes/desktop-remote'
+import { getPreferredPairingOffer } from '#shared/remote-runtime/host-catalog/runtime-environments'
 import { readableName } from '../../connector-cloud/connector-places'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import type { DesktopApi, Grant } from './desktop-api'

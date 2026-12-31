@@ -69,7 +69,7 @@ async function answerPhone(
       reqId,
       authorizationMode: 'relay-basis',
       currentVersion: 1,
-      resumeExpiresAt: Date.now() + 60 * 60_000
+      resumeExpiresAt: 4_102_444_800_000
     }
     computer.installs.set(reqId, installed)
     return { ok: true, result: installed }

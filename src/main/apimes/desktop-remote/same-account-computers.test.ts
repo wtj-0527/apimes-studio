@@ -5,15 +5,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import nacl from 'tweetnacl'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
-import type { DesktopPairing } from '../../../shared/apimes/desktop-remote'
-import { openComputerCode } from '../../../shared/bots/sharing/bot-team-share-seal'
-import type { ComputerOpenAnswer } from '../../../shared/connector-computer-contract'
-import { NODE_PAIRED_E2EE_PRIMITIVES as E2EE } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
-import { listEnvironments } from '../../../shared/remote-runtime/host-store/runtime-environment-store'
+import type { DesktopPairing } from '#shared/apimes/desktop-remote'
+import { openComputerCode } from '#shared/bots/sharing/bot-team-share-seal'
+import type { ComputerOpenAnswer } from '#shared/connector-computer-contract'
+import { NODE_PAIRED_E2EE_PRIMITIVES as E2EE } from '#shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
+import { listEnvironments } from '#shared/remote-runtime/host-store/runtime-environment-store'
 import {
   closeEnvironmentStore,
   useInlineEnvironmentStoreForCli
-} from '../../../shared/remote-runtime/host-store/runtime-environment-store-worker-client'
+} from '#shared/remote-runtime/host-store/runtime-environment-store-worker-client'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { DesktopApi, digest } from './desktop-api'
 import { desktopLinks } from './desktop-links'
@@ -61,6 +61,11 @@ function website(caller: string, action: string, data: Record<string, unknown>) 
         hostId: String(data.hostId),
         hostPublicKeyB64: String(data.hostPublicKeyB64),
         claimId: '',
+        deviceKey: '',
+        deviceId: '',
+        deviceName: '',
+        checkCode: '',
+        grantId: '',
         revision: 0
       }
       invites.push(invite)

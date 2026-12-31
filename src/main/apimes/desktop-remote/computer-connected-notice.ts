@@ -1,8 +1,5 @@
 import { BrowserWindow, Notification } from 'electron'
-import {
-  COMPUTER_CONNECTED_CHANNEL,
-  type ConnectedComputer
-} from '../../../shared/apimes/desktop-remote'
+import { COMPUTER_CONNECTED_CHANNEL, type ConnectedComputer } from '#shared/apimes/desktop-remote'
 import { readableName } from '../../connector-cloud/connector-places'
 import { translateMain } from '../../i18n/main-i18n'
 // upward-import-ok: the phone approval notice shares this helper from the same place.

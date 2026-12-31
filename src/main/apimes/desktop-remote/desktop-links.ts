@@ -1,10 +1,7 @@
 import type { AuthenticatedRuntimeChannelOpener } from '../../../shared/remote-runtime/control/remote-runtime-authenticated-channel'
 import type { MeasuredLink } from './desktop-measurement'
 import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
-import type {
-  ComputerOpenAnswer,
-  PendingComputerAsk
-} from '../../../shared/connector-computer-contract'
+import type { ComputerOpenAnswer, PendingComputerAsk } from '#shared/connector-computer-contract'
 import type { CallComputers } from './same-account-asker'
 export { desktopEndpoint } from '../../../shared/apimes/desktop-remote'
 export const desktopLinks: {

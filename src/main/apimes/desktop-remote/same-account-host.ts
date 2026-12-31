@@ -1,12 +1,12 @@
 // Answers another computer of the account that asks to open this one, with nobody here clicking anything.
-import { sealComputerCode } from '../../../shared/bots/sharing/bot-team-share-seal'
+import { sealComputerCode } from '#shared/bots/sharing/bot-team-share-seal'
 import type {
   ComputerOpenAnswer,
   ComputerRefusal,
   PendingComputerAsk
-} from '../../../shared/connector-computer-contract'
-import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
-import type { DesktopInvite } from '../../../shared/apimes/desktop-remote'
+} from '#shared/connector-computer-contract'
+import { NODE_PAIRED_E2EE_PRIMITIVES } from '#shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
+import type { DesktopInvite } from '#shared/apimes/desktop-remote'
 import { readableName } from '../../connector-cloud/connector-places'
 import { serverNow } from '../../network/server-clock'
 import type { DesktopApi } from './desktop-api'

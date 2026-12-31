@@ -1,6 +1,6 @@
 // Asks another computer of this account to open, and gets back a pairing code only this one can claim.
 import { randomUUID } from 'node:crypto'
-import { openComputerCode } from '../../../shared/bots/sharing/bot-team-share-seal'
+import { openComputerCode } from '#shared/bots/sharing/bot-team-share-seal'
 import {
   computerAskPath,
   ComputerOpenAskedSchema,
@@ -9,9 +9,9 @@ import {
   ComputersSchema,
   type ComputerAsk,
   type ListedComputer
-} from '../../../shared/connector-computer-contract'
-import { CONNECTOR_PATHS } from '../../../shared/connectors/connector-cloud-paths'
-import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
+} from '#shared/connector-computer-contract'
+import { CONNECTOR_PATHS } from '#shared/connectors/connector-cloud-paths'
+import { NODE_PAIRED_E2EE_PRIMITIVES } from '#shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
 import type { InviteWake } from '../../connector-cloud/connector-invite-wake'
 import type { ConnectorFailure } from '../../connector-cloud/connector-cloud-request'
 import { serverNow } from '../../network/server-clock'

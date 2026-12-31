@@ -4,7 +4,7 @@ import { DesktopMeasurement } from './desktop-measurement'
 import { DesktopGrants } from './desktop-grants'
 import { DesktopInvitations, matchesGrant, sameClaim } from './desktop-invitations'
 import { getActiveCloudCapabilities } from '../../orca-profiles/cloud-auth/active-team-capabilities'
-import type { PendingComputerAsk } from '../../../shared/connector-computer-contract'
+import type { PendingComputerAsk } from '#shared/connector-computer-contract'
 import { SameAccountComputers, type OpenedComputer } from './same-account-computers'
 import { randomUUID } from 'node:crypto'
 import type {
