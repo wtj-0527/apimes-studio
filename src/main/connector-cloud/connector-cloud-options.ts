@@ -1,11 +1,11 @@
 import type { ConnectorMachine } from './connector-machine'
 import type { ConnectorTokenMint } from './connector-transport'
 import type { ConnectorReplyJournal } from './connector-reply-outbox'
+import type { ConnectorWakeSocketFactory } from './polling/connector-wake-socket'
+import type { InviteWakeSignIn } from './connector-invite-wake'
 import type { ConnectorReplyBody } from './connector-replies'
 import type { ConnectorResult } from './connector-cloud-request'
 import type { ConnectorReplyResponse } from '../../shared/connectors/connector-cloud-contract'
-import type { ConnectorWakeSocketFactory } from './connector-wake-socket'
-import type { InviteWakeSignIn } from './connector-invite-wake'
 import type { OrcaCloudCapabilities } from '../../shared/orca-profiles/orca-cloud-capabilities'
 
 /** APIMes: what decides whether the account may use the connector (a Studio subscription). */

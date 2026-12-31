@@ -1,15 +1,3 @@
-import {
-  MobileFavoriteRow,
-  MissingFavorites,
-  modelSource,
-  useMobileFavorites
-} from '../../components/ModelFavorites'
-import {
-  favoriteKey,
-  frequentModels
-} from '../../../../src/shared/apimes/apimes/apimes-model-favorites'
-// Agent and model: the agents this bot's computer can run; switching asks first
-// because it changes the bot's Home Chat and default agent for new work.
 import { useState, type ReactNode } from 'react'
 import { Text, View } from 'react-native'
 import { RotateCcw } from '../../components/icons/app-icons'
@@ -26,7 +14,8 @@ import { ListGroup, ListRow } from '../../components/list/ListGroup'
 import {
   CheckRow,
   ChoiceRows,
-  DrillRow
+  DrillRow,
+  SwitchRow
 } from '../../host-screen/workspace-options/workspace-option-rows'
 import { useBackClaim } from '../../navigation/use-back-claim'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -41,6 +30,18 @@ import { botAgentLabel } from '../core/mobile-bot-sheet-copy'
 import { useNewBotAgentChoices } from '../create/MobileNewBotPickers'
 import { useBotModelChoices } from './use-bot-model-choices'
 import { PushLevels } from '../../components/bottom-drawer/BottomDrawer'
+import {
+  MobileFavoriteRow,
+  MissingFavorites,
+  modelSource,
+  useMobileFavorites
+} from '../../components/ModelFavorites'
+import {
+  favoriteKey,
+  frequentModels
+} from '../../../../src/shared/apimes/apimes/apimes-model-favorites'
+// Agent and model: the agents this bot's computer can run; switching asks first
+// because it changes the bot's Home Chat and default agent for new work.
 
 export function MobileBotAgentPage(props: {
   bot: SheetBot
@@ -79,19 +80,22 @@ export function MobileBotAgentPage(props: {
         }
       : null
   )
-  const { model, modelId, effort } = modelChoices ?? {}
+  const { model, modelId, effort, ultracode } = modelChoices ?? {}
   const selectedModelId = model?.id ?? modelId ?? ''
   const currentModelIsLegacy = Boolean(
     modelChoices?.models.some((choice) => choice.id === selectedModelId && choice.isLegacy)
   )
   const legacyExpanded = legacyToggled ?? currentModelIsLegacy
-  const pick = (optionId: 'model' | 'effort', value: string) => {
+  const pick = (optionId: 'model' | 'effort' | 'ultracode', value: string | boolean) => {
     closePicking()
-    const pickedModel = optionId === 'model' ? value : modelId
+    const pickedModel = optionId === 'model' ? String(value) : modelId
     // With no model known, an effort is kept on its own rather than adopting a model.
-    const launch = pickedModel
-      ? botLaunchWithPicks(bot.agent, bot.launch, [{ modelId: pickedModel, optionId, value }])
-      : botLaunchFromChoices({ options: { ...bot.launch?.options, [optionId]: value } })
+    // Switching Ultracode alone never gives the bot a model of its own.
+    const adopts = optionId !== 'ultracode' || bot.launch?.model !== undefined
+    const launch =
+      pickedModel && adopts
+        ? botLaunchWithPicks(bot.agent, bot.launch, [{ modelId: pickedModel, optionId, value }])
+        : botLaunchFromChoices({ options: { ...bot.launch?.options, [optionId]: String(value) } })
     if (launch && JSON.stringify(launch) !== JSON.stringify(bot.launch)) {
       const choice =
         optionId === 'model' ? modelChoices?.models.find((item) => item.id === value) : undefined
@@ -141,6 +145,7 @@ export function MobileBotAgentPage(props: {
                     <CheckRow
                       key={choice.id}
                       label={choice.label}
+                      wrapTitle
                       detail={favorites ? modelSource(bot.agent, key) : choice.description}
                       radio
                       checked={choice.id === selectedModelId}
@@ -243,6 +248,7 @@ export function MobileBotAgentPage(props: {
             <DrillRow
               label={t('bots.settings.model', 'Model')}
               value={model?.label ?? modelId ?? t('bots.settings.modelDefault', 'Default')}
+              valueLines={3}
               disabled={props.disabled}
               onPress={() => setPicking('model')}
             />
@@ -255,6 +261,14 @@ export function MobileBotAgentPage(props: {
                 }
                 disabled={props.disabled}
                 onPress={() => setPicking('effort')}
+              />
+            ) : null}
+            {ultracode !== undefined ? (
+              <SwitchRow
+                label={t('chat.sessionOptionCopy.ultracode', 'Ultracode')}
+                value={ultracode}
+                disabled={props.disabled}
+                onChange={(on) => pick('ultracode', on)}
               />
             ) : null}
           </SettingsSection>

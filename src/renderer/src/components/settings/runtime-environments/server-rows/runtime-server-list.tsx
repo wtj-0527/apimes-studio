@@ -42,7 +42,7 @@ type RuntimeServerListProps = {
   activeRuntimeEnvironmentId: string | null | undefined
   remoteServerUpdates: Map<string, RemoteServerUpdateEntry>
   remoteServerUpdatesRunning: boolean
-  connectingId: string | null
+  connectingIds: ReadonlySet<string>
   switchingValue: string | null
   disconnectingId: string | null
   removingId: string | null
@@ -51,7 +51,8 @@ type RuntimeServerListProps = {
   onConnect: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
   onDisconnect: (environment: PublicKnownRuntimeEnvironment) => void
   onSwitchLocal?: () => Promise<boolean>
-  onRemove: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
+  onRemove: (environment: PublicKnownRuntimeEnvironment, clearDefault?: boolean) => Promise<boolean>
+  canClearDefault?: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
   onMakeDefault: (
     environment: PublicKnownRuntimeEnvironment,
     trigger: HTMLButtonElement | null
@@ -68,7 +69,7 @@ export function RuntimeServerList({
   activeRuntimeEnvironmentId,
   remoteServerUpdates,
   remoteServerUpdatesRunning,
-  connectingId,
+  connectingIds,
   switchingValue,
   disconnectingId,
   removingId,
@@ -78,6 +79,7 @@ export function RuntimeServerList({
   onDisconnect,
   onSwitchLocal,
   onRemove,
+  canClearDefault,
   onMakeDefault,
   onCheckForUpdates,
   onRecheck,
@@ -116,17 +118,18 @@ export function RuntimeServerList({
           isActive: activeRuntimeEnvironmentId === environment.id,
           remoteUpdate: remoteServerUpdates.get(environment.id),
           remoteServerUpdatesRunning,
-          connecting: connectingId === environment.id,
+          connecting: connectingIds.has(environment.id),
           switching: switchingValue === environment.id,
           disconnecting: disconnectingId === environment.id,
           removing: removingId === environment.id,
-          isBusy,
+          isBusy: isBusy || connectingIds.has(environment.id),
           sshAccessApi: api ?? null,
           sshTargets: targets,
           onConnect,
           onDisconnect,
           onSwitchLocal,
           onRemove,
+          canClearDefault,
           onMakeDefault,
           onCheckForUpdates,
           onRefreshSshTargets: () => void reload().catch(() => {}),

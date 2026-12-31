@@ -6,6 +6,7 @@ import {
   readPairingKeychainItem,
   writePairingKeychainItem
 } from '../host-credentials/pairing-keychain'
+import { ComputerKeys } from './computers/computer-keys'
 import { appItem, appKey } from '../storage/app-storage-names'
 
 const KEYCHAIN_KEY = appItem('phone-account')
@@ -36,7 +37,8 @@ const PhoneSession = lazyZodSchema(() =>
     accessTokenLifeMs: z.number(),
     /** This sign-in's own key pair: what a computer seals its pairing code to. */
     phoneKey: z.object({ publicKeyB64: z.string(), secretKeyB64: z.string() }),
-    phonePass: z.object({ token: z.string(), expiresAt: z.number() }).optional()
+    phonePass: z.object({ token: z.string(), expiresAt: z.number() }).optional(),
+    computerKeys: ComputerKeys.optional().catch(undefined)
   })
 )
 export type PhoneSession = z.infer<typeof PhoneSession>

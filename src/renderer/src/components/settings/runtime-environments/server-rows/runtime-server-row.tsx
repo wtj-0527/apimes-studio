@@ -1,8 +1,3 @@
-import { Laptop } from 'lucide-react'
-import { useDesktopFailure } from '../desktop-failure'
-import { useRuntimeServersPage } from '../runtime-servers-page-context'
-import { useComputerRow } from './computer-row'
-import { RuntimeEnvironmentRemoveDialog } from '../catalog/runtime-environment-dialogs'
 import { useRef, useState } from 'react'
 import {
   getOrcadSshDeployment,
@@ -13,7 +8,6 @@ import type { ManagedOrcadPreloadApi } from '../../../../../../preload/api/runti
 import type { RemoteServerUpdateEntry } from '../../../../../../shared/remote-runtime/host-updates/remote-server-update-coordinator'
 import type { UpdateCheckOptions } from '../../../../../../shared/updater/update-status-types'
 import { getRuntimeServerProblemLine, getRuntimeServerRoute } from './runtime-server-row-meta'
-import { ServerProblemInfo, renderRuntimeServerRowInfo } from './runtime-server-row-info'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { LoadingSpinner } from '../../../ui/LoadingSpinner'
 import { Button } from '../../../ui/button'
@@ -32,6 +26,7 @@ import { ServerListRow, ServerRowTag, type ServerRowStatus } from '../../host-ro
 import { RuntimeSshAccessControl } from '../ssh-access/RuntimeSshAccessControl'
 import { RuntimeSshAccessDialog } from '../ssh-access/runtime-ssh-access-dialog'
 import {
+  getManagedServerStatusProblem,
   getManagedServerSummary,
   ManagedServerConfirmations,
   ManagedServerDetailLines,
@@ -44,6 +39,12 @@ import {
 } from '../managed-servers/managed-server-row-content'
 import type { ManagedServerLifecycle } from '../managed-servers/use-managed-server-lifecycle'
 import { openRemoteServerUpdateDialog } from '../updates/RemoteServerUpdateDialog'
+import { Laptop } from 'lucide-react'
+import { useDesktopFailure } from '../desktop-failure'
+import { useRuntimeServersPage } from '../runtime-servers-page-context'
+import { useComputerRow } from './computer-row'
+import { RuntimeEnvironmentRemoveDialog } from '../catalog/runtime-environment-dialogs'
+import { ServerProblemInfo, renderRuntimeServerRowInfo } from './runtime-server-row-info'
 
 const NO_SSH_TARGETS: SshTarget[] = []
 const NO_DUPLICATES: readonly string[] = []
@@ -70,7 +71,8 @@ type RuntimeServerRowProps = {
   onDisconnect: (environment: PublicKnownRuntimeEnvironment) => void
   onConnect: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
   onSwitchLocal?: () => Promise<boolean>
-  onRemove: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
+  onRemove: (environment: PublicKnownRuntimeEnvironment, clearDefault?: boolean) => Promise<boolean>
+  canClearDefault?: (environment: PublicKnownRuntimeEnvironment) => Promise<boolean>
   onMakeDefault?: (
     environment: PublicKnownRuntimeEnvironment,
     trigger: HTMLButtonElement | null
@@ -104,6 +106,7 @@ export function RuntimeServerRow({
   onConnect,
   onSwitchLocal,
   onRemove,
+  canClearDefault,
   onMakeDefault,
   onCheckForUpdates,
   onChanged,
@@ -114,6 +117,7 @@ export function RuntimeServerRow({
   const t = useTranslate()
   const intlLocale = useIntlLocale()
   const [removeOpen, setRemoveOpen] = useState(false)
+  const [clearDefault, setClearDefault] = useState(false)
   const [repairOpen, setRepairOpen] = useState(false)
   const repairTriggerRef = useRef<HTMLButtonElement>(null)
   const menuTriggerRef = useRef<HTMLButtonElement>(null)
@@ -124,6 +128,10 @@ export function RuntimeServerRow({
   const desktopFailure = useDesktopFailure(
     desktop.devices?.find((d) => d.environmentId === environment.id)?.error
   )
+  const requestRemove = async (): Promise<void> => {
+    setClearDefault(isActive && ((await canClearDefault?.(environment)) ?? false))
+    setRemoveOpen(true)
+  }
   const actionBusy = connecting || switching || disconnecting || removing
   const repairable = row.repairRoute === 'access-link'
   // Revoked access-link tokens fail every Connect; only Re-pair can restore access.
@@ -190,7 +198,9 @@ export function RuntimeServerRow({
           row,
           remoteUpdate: paired && remoteUpdate?.phase === 'manual' ? undefined : remoteUpdate,
           managedStatusError:
-            row.connectionState === 'disconnected' ? null : (managed?.statusError ?? null),
+            row.connectionState === 'disconnected' || !managed
+              ? null
+              : getManagedServerStatusProblem(managed),
           managedSummary: managed ? getManagedServerSummary(managed, t) : null,
           managedUpdateAvailable: Boolean(managed?.status?.availableUpdate),
           address,
@@ -290,7 +300,11 @@ export function RuntimeServerRow({
             endpoint={endpoint}
             details={row.effectiveDetails}
             remoteUpdate={remoteUpdate}
-            problem={desktopFailure || (row.problem ?? problemLine?.text ?? null)}
+            help={problemLine?.help}
+            problem={
+              desktopFailure ||
+              (row.problem ?? (problemLine?.help ? null : problemLine?.text) ?? null)
+            }
             sshRoute={sshRoute}
             unreachable={row.probeFailed}
           >
@@ -341,11 +355,12 @@ export function RuntimeServerRow({
               remoteServerUpdatesRunning || isRemoteServerUpdateInFlight(remoteUpdate)
             }
             showConnect={!row.isReachable && canConnect && (paired || primary !== 'connect')}
-            showDisconnect={row.isReachable}
+            showDisconnect={row.canDisconnect || connecting}
             showMakeDefault={Boolean(onMakeDefault) && !isActive}
             sshAccessLinked={showSshAccess ? Boolean(sshAccess) : null}
             detailsExpanded={expanded}
             actionBusy={actionBusy}
+            disconnectDisabled={switching || disconnecting || removing}
             isBusy={isBusy || Boolean(managed?.busy)}
             connectDisabled={row.connectionState === 'checking'}
             managedItems={managed ? <ManagedServerMenuItems lifecycle={managed} /> : null}
@@ -363,7 +378,7 @@ export function RuntimeServerRow({
               setSshDialogOpen(true)
             }}
             onToggleDetails={paired ? undefined : () => setExpanded((v) => !v)}
-            onRemove={canRemove ? () => setRemoveOpen(true) : undefined}
+            onRemove={canRemove ? () => void requestRemove() : undefined}
           />
         }
         footer={footer}
@@ -373,6 +388,7 @@ export function RuntimeServerRow({
           environmentId={environment.id}
           name={paired ? computer.computerTitle : environment.name}
           active={isActive}
+          clearDefault={clearDefault}
           managed={Boolean(deployment)}
           offline={Boolean(managed?.statusError)}
           serverReplaced={row.serverReplaced}
@@ -383,7 +399,7 @@ export function RuntimeServerRow({
             await managed?.loadStatus()
             return connected
           }}
-          onRemove={() => onRemove(environment)}
+          onRemove={() => onRemove(environment, clearDefault)}
           onManagedRemove={managed?.run}
         />
       ) : null}

@@ -1,4 +1,3 @@
-import { pruneLegacyWindowsRuntime } from './bun-aot-runtime-paths'
 import type { Dirent } from 'node:fs'
 import { readdir, readFile, rm, rmdir } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -9,6 +8,8 @@ import {
   releaseAssetPolicyChannelForAppVersion,
   type ReleaseAssetPolicyChannel
 } from '../remote-policies/release-asset-policy-live-update'
+import { bunAotRuntimeInstallPath } from './bun-aot-runtime-download'
+import { pruneLegacyWindowsRuntime } from './bun-aot-runtime-paths'
 
 function defaultIsPidAlive(pid: number): boolean {
   try {
@@ -85,6 +86,8 @@ export async function pruneBunAotRuntimes(options: {
   keepVersions: ReadonlySet<string>
   keepNewerThanVersion?: string
   pruneTempFiles?: boolean
+  /** Windows: older apps left an unsigned copy beside the CLI marker, which is still needed. */
+  pruneDownloadedBinary?: boolean
   /** When set (policy pause rather than explicit user opt-out), only prune entries in this channel. */
   pruneChannel?: ReleaseAssetPolicyChannel
   isPidAlive?: (pid: number) => boolean
@@ -147,6 +150,11 @@ export async function pruneBunAotRuntimes(options: {
       }
       if (process.platform === 'win32' && entry.isDirectory() && !pinned.has(entry.name)) {
         await pruneLegacyWindowsRuntime(entryPath)
+      }
+      if (options.pruneDownloadedBinary && entry.isDirectory()) {
+        await rm(bunAotRuntimeInstallPath(options.userDataPath, entry.name), {
+          force: true
+        }).catch(() => {})
       }
       if (options.pruneTempFiles && entry.isDirectory()) {
         const inner = await readdir(entryPath).catch((): string[] => [])

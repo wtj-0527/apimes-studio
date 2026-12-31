@@ -24,6 +24,7 @@ import Flag01Icon from '@hugeicons/core-free-icons/Flag01Icon'
 import Files01Icon from '@hugeicons/core-free-icons/Files01Icon'
 // Hugeicons glyphs for the app's icon names E–O; import them through ./app-icons.
 import Alert01Icon from '@hugeicons/core-free-icons/Alert01Icon'
+import ArrowShrink01Icon from '@hugeicons/core-free-icons/ArrowShrink01Icon'
 import BubbleChatIcon from '@hugeicons/core-free-icons/BubbleChatIcon'
 import BulbIcon from '@hugeicons/core-free-icons/BulbIcon'
 import CheckListIcon from '@hugeicons/core-free-icons/CheckListIcon'
@@ -226,6 +227,7 @@ export const MessageSquareWarning = /* @__PURE__ */ appIcon(
 )
 export const MessagesSquare = /* @__PURE__ */ appIcon(BubbleChatIcon, 'MessagesSquare')
 export const Mic = /* @__PURE__ */ appIcon(Mic01Icon, 'Mic')
+export const Minimize2 = /* @__PURE__ */ appIcon(ArrowShrink01Icon, 'Minimize2')
 export const Minus = /* @__PURE__ */ appIcon(Remove01Icon, 'Minus')
 export const Monitor = /* @__PURE__ */ appIcon(ComputerIcon, 'Monitor')
 export const Moon = /* @__PURE__ */ appIcon(Moon02Icon, 'Moon')

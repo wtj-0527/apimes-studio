@@ -2,6 +2,7 @@ import { agentSessionHasOlderTranscript } from '../../conversation-context/agent
 import { hostClockField, mergeItems } from '../structured-agent-session-history-state'
 import { mergeSubmissions, ownItemCount } from '../structured-agent-session-item-retention'
 import { foldStructuredAgentSubagentRosterPage } from '../structured-agent-session-subagent-roster'
+import { admitsAgentSessionBatch } from './structured-agent-session-batch-admission'
 import type {
   StructuredAgentSessionAction,
   StructuredAgentSessionState
@@ -21,14 +22,16 @@ export function withOlderStructuredAgentSessionPage(
   if (head && head.sequence > requestedCursor.sequence) {
     return state
   }
-  const items = mergeItems(state.items, page.items, page.removedItemIds)
+  const order =
+    page.liveCursor && !admitsAgentSessionBatch(state, page.liveCursor) ? 'stale' : 'current'
+  const items = mergeItems(state.items, page.items, page.removedItemIds, order)
   return {
     ...state,
     items,
     retainedOwnItemLimit: Math.max(state.retainedOwnItemLimit, ownItemCount(items)),
     retainedItemCap: Math.max(state.retainedItemCap, items.length),
     subagentRoster: foldStructuredAgentSubagentRosterPage(state.subagentRoster, page),
-    submissions: mergeSubmissions(state.submissions, page.submissions, items),
+    submissions: mergeSubmissions(state.submissions, page.submissions, items, order),
     hasOlder: agentSessionHasOlderTranscript(items, page.hasOlder),
     ...hostClockField(page.hostNow, receivedAt, state.hostClock)
   }

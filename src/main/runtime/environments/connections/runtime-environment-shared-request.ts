@@ -27,7 +27,8 @@ export function sharedRequest<TResult>(
     prepareRequest,
     prepareGuard,
     responseTimeoutMs,
-    idlePassive
+    idlePassive,
+    onDispatched
   ]: SharedRequestArgs
 ): Promise<RuntimeRpcResponse<TResult>> {
   const observeStatus = method === 'status.get' && envelope?.executionHost === undefined
@@ -40,7 +41,8 @@ export function sharedRequest<TResult>(
       prepareRequest,
       prepareGuard,
       responseTimeoutMs,
-      idlePassive
+      idlePassive,
+      onDispatched
     })
   const deadline = performance.now() + timeoutMs
   const pending = request(timeoutMs).catch((error: unknown) => {
@@ -76,7 +78,8 @@ export type SharedRequestArgs = [
   prepareRequest?: RuntimeRequestPreparation,
   prepareGuard?: RuntimeRequestGuard,
   responseTimeoutMs?: number,
-  idlePassive?: boolean
+  idlePassive?: boolean,
+  onDispatched?: () => void
 ]
 
 export function connectionDiagnostics(environmentId: string, endpoint: string) {

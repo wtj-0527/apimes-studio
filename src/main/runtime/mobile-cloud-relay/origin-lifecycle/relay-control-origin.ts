@@ -1,9 +1,7 @@
-import { refreshServerClock } from '../../../network/server-clock'
 import type { RelayControlOriginOptions } from './relay-control-origin-options'
 import { CloudRelayTransport } from '../../rpc/transports/relay-transport'
 import { RelayControlClient } from '../control-channel/relay-control-client'
-import type * as Protocol from '../control-channel/relay-control-protocol'
-import type { RelayHostCloseReason } from '../../../../shared/remote-runtime/relay/relay-host-close-reason'
+import type { RelayHostCloseReason } from '#shared/remote-runtime/relay/relay-host-close-reason'
 import type { RelayAssignment } from '../director/relay-http-client'
 import { RelayDataAttachHealth } from './relay-data-attach-health'
 import {
@@ -19,6 +17,8 @@ import {
   openRacedControl,
   type ControlRaceLeg
 } from './relay-control-race'
+import { refreshServerClock } from '../../../network/server-clock'
+import type * as Protocol from '../control-channel/relay-control-protocol'
 
 export class RelayControlOrigin {
   assignment: RelayAssignment
@@ -230,6 +230,7 @@ export class RelayControlOrigin {
       identity: this.options.identity,
       keypair: this.options.keypair,
       appVersion: this.options.appVersion,
+      serverClock: this.options.serverClock,
       ...(overrides
         ? {
             previousGeneration: overrides.previousGeneration,

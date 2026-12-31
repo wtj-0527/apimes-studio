@@ -26,6 +26,14 @@ export function pluginTrustLabel(trust: PluginTrust, t: Translate = translate): 
   return t('auto.components.settings.pluginConsentCopy.contentOnly', 'Content only')
 }
 
+/** What connecting a chat app means, in the install question and in an update that adds one. */
+export function pluginChatAppWarning(t: Translate = translate): string {
+  return t(
+    'auto.components.settings.PluginConsentDialog.chatAppWarning',
+    'Can read and write in your chat app as you, and give your bots orders and approvals in your name'
+  )
+}
+
 /** Every warning that applies. Panels and editors are the publisher's code, not a sandbox. */
 export function pluginTrustWarnings(
   trust: PluginTrust,
@@ -40,6 +48,9 @@ export function pluginTrustWarnings(
         'Full access: runs as a normal program and can read your files, use your saved logins and SSH keys, use the network, run other programs and control Orca, including your terminals and agents.'
       )
     )
+  }
+  if (trust.chatApp) {
+    warnings.push(pluginChatAppWarning(t))
   }
   if (trust.declarative) {
     warnings.push(

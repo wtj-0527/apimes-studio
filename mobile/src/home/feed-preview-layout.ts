@@ -1,6 +1,6 @@
-import { appKey } from '../storage/app-storage-names'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { appKey } from '../storage/app-storage-names'
 
 /** Feed's last settled shape on this phone: counts and Active row heights only, never names or content. */
 export const FEED_PREVIEW_LAYOUT_KEY = appKey('feedPreviewLayout:v1')

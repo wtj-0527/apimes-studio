@@ -135,14 +135,14 @@ export function registerLazySecondaryIpcHandlers(
   })
   registerLazyIpcHandleGroup(SLACK_HAND_OFF_IPC_CHANNELS, async (ipc) => {
     const { registerSlackHandOffHandlers } = await import('../slack-hand-off')
-    registerSlackHandOffHandlers(() => runtime.getConnectorCloud(), ipc)
+    registerSlackHandOffHandlers(() => runtime.parts.bots.getConnectorCloud(), ipc)
   })
   registerLazyIpcHandleGroup(AVATAR_GENERATION_IPC_CHANNELS, async (ipc) => {
     const { registerAvatarGenerationHandlers } =
       await import('../../avatar-generation/avatar-generation-ipc')
     const { apimesCodexExecRoute } = await import('../../apimes/apimes/apimes-codex-exec-route')
     registerAvatarGenerationHandlers(
-      () => runtime.getCommitMessageAgentEnvironmentResolvers(),
+      () => runtime.parts.host.accounts.getCommitMessageAgentEnvironment(),
       ipc,
       () => apimesCodexExecRoute(store.getSettings())
     )

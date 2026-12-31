@@ -143,7 +143,7 @@ export function orcadServeProcessSpec(
     [SPEECH_RECOGNIZER_DIR_ENV]: speechRecognizerDir ?? '',
     [APIMES_STUDIO_SERVE_APPIMAGE_ENV]: appImagePath ?? '',
     // A service manager restarts this server, so it must not run terminals that die with it.
-    [APIMES_STUDIO_SERVE_SUPERVISED_ENV]: args.supervise === true ? '1' : '',
+    [APIMES_STUDIO_SERVE_SUPERVISED_ENV]: args.supervise === true ? '1' : '0',
     // The child clears both on start, so nothing it launches inherits this supervisor.
     ...(supervisor
       ? {

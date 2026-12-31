@@ -1,5 +1,4 @@
 import * as z from 'zod'
-import { readConnectorAccess } from '../../../../src/shared/bots/connector-access'
 import { AGENT_CHAT_PERMISSION_MODES } from '../../../../src/shared/agent-launch/permissions/agent-chat-permission-mode'
 import {
   BotMemberSchema,
@@ -19,6 +18,7 @@ import { normalizeBotSidebarView } from '../../../../src/shared/bots/sidebar/bot
 import { CONNECTOR_SOURCES } from '../../../../src/shared/connectors/external-conversation-link'
 import { CONNECTOR_CLOUD_STATUSES } from '../../../../src/shared/bots/connectors/connector-cloud-status'
 import { PairedServerServersResult } from '../../../../src/shared/rpc-contract/paired-server-asks-params'
+import { readConnectorAccess } from '../../../../src/shared/bots/connector-access'
 
 // The phone's one bot shape, for the list, links and sheet. `agent` and `permissionMode` follow
 // public agent lists that grow with each release, so a host's new one never drops a bot.
@@ -48,8 +48,10 @@ export const phoneBotSchema = z.looseObject({
   linearWorkspaces: BotSchema.shape.linearWorkspaces,
   github: BotSchema.shape.github,
   discordServers: BotSchema.shape.discordServers,
+  teamsCompanies: BotSchema.shape.teamsCompanies,
   telegramBots: BotSchema.shape.telegramBots,
   larkApps: BotSchema.shape.larkApps,
+  pluginAccounts: BotSchema.shape.pluginAccounts,
   google: BotSchema.shape.google,
   lookAround: BotSchema.shape.lookAround,
   tidyUp: BotSchema.shape.tidyUp,
@@ -57,6 +59,10 @@ export const phoneBotSchema = z.looseObject({
   skillProjects: salvagedOptional('skillProjects', z.array(z.string())),
   // When eligible items go stale, so the Stale group matches the desktop's.
   itemsStale: BotSchema.shape.itemsStale,
+  // How it works, and its host's default for both.
+  codeWork: BotSchema.shape.codeWork,
+  questions: BotSchema.shape.questions,
+  workChoiceDefaults: BotSchema.shape.workChoiceDefaults,
   // What Activity cleared of its items, on any device.
   itemActivityMarks: BotSchema.shape.itemActivityMarks,
   itemsCleared: BotSchema.shape.itemsCleared,
@@ -121,7 +127,8 @@ export const botsListRead = bindDeferredRpcOperation(
         .looseObject({
           bots: roster,
           botsEnabled: z.boolean(),
-          hideBotCreatedWorkspaces: z.boolean(),
+          // A host sharing its agent doesn't send its own setting.
+          hideBotCreatedWorkspaces: z.boolean().optional(),
           // The host's Bot options; a host from before them lists in its saved order.
           botSidebarView: z.unknown().optional(),
           botSidebarFolders: z.unknown().optional(),
@@ -136,14 +143,16 @@ export const botsListRead = bindDeferredRpcOperation(
           // Whether its Orca Cloud answers an event in its own thread; older hosts don't say.
           threadReplies: z.boolean().optional().catch(undefined),
           // APIMes: what the host's account may use of GitHub and webhooks; older hosts don't say.
-          connectorAccess: z.unknown().optional()
+          connectorAccess: z.unknown().optional(),
+          // Whether its account has Microsoft Teams; not said where the host doesn't know, or is older.
+          teams: z.boolean().optional().catch(undefined)
         })
         // Off, the host's own sidebar lists its bot homes as ordinary folders, so the phone does too.
         .transform((listing) => ({
           enabled: listing.botsEnabled,
           bots: listing.botsEnabled ? listing.bots.kept : [],
           ...(listing.botsEnabled && listing.bots.incomplete ? { incomplete: true as const } : {}),
-          hideBotCreated: listing.hideBotCreatedWorkspaces,
+          hideBotCreated: listing.hideBotCreatedWorkspaces !== false,
           view: normalizeBotSidebarView(listing.botSidebarView),
           folders: normalizeBotFolderMirror(listing.botSidebarFolders),
           waits: botWaitsSchema.catch({}).parse(listing.waits ?? {}),
@@ -153,6 +162,7 @@ export const botsListRead = bindDeferredRpcOperation(
           ...(listing.connectorAccess !== undefined
             ? { connectorAccess: readConnectorAccess(listing.connectorAccess) }
             : {}),
+          ...(listing.teams === undefined ? {} : { teams: listing.teams }),
           ...(listing.needsYouStaleInMs !== undefined
             ? { needsYouChangeInMs: listing.needsYouStaleInMs }
             : {})
@@ -302,6 +312,7 @@ export const pairedServerAsksServersRead = bindDeferredRpcOperation(
 // What a bot row's line reads of a thread's link; a link it can't read is dropped, not its folder.
 const botRowLinkSchema = z.looseObject({
   source: z.enum(CONNECTOR_SOURCES),
+  appName: z.string().optional(),
   externalId: z.string().optional(),
   bot: z.object({ botId: z.string(), kind: z.enum(['bot', 'bot-chat']) }).optional(),
   sessionId: z.string(),

@@ -29,9 +29,9 @@ function macHelperPaths(bundle) {
     bundle,
     infoPlist: join(contents, 'Info.plist'),
     executable: join(contents, 'MacOS', MAC_TERMINAL_HOST_NAME),
-    processQueryBin: join(contents, 'MacOS', 'orca-process-query'),
+    processQueryBin: join(contents, 'MacOS', 'apimes-studio-process-query'),
     icon: join(contents, 'Resources', 'icon.icns'),
-    terminalHostBin: join(contents, 'MacOS', 'orca-terminal-host')
+    terminalHostBin: join(contents, 'MacOS', 'apimes-studio-terminal-host')
   }
 }
 

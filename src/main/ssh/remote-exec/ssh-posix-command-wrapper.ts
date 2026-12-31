@@ -1,8 +1,8 @@
-import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
-import { encodePosixPrintfRecords } from '../../../shared/shell/launch/posix-printf-encoding'
+import { encodePosixPrintfRecords } from '#shared/shell/launch/posix-printf-encoding'
 import { gzipSync } from 'node:zlib'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import type { SshExecOptions } from '../connection/ssh-exec-options'
+import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 
 const REMOTE_COMMAND_COMPRESSION_THRESHOLD_BYTES = 8_000
 

@@ -9,8 +9,8 @@ import {
   APIMES_DAEMON_INSTALL_COMPLETE_FILENAME,
   APIMES_DAEMON_RUNTIMES_DIRNAME,
   APIMES_DAEMON_VERSION_FILENAME
-} from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { orcadStandaloneArtifactFilenames } from '../../../shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts'
+} from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { orcadStandaloneArtifactFilenames } from '#shared/remote-runtime/orcad-distribution/orcad-standalone-artifacts'
 import {
   isWindowsRemoteHost,
   type RemoteHostPlatform

@@ -41,6 +41,8 @@ export function useMobileHomeTabTitle(_options: { refreshable?: boolean } = {}) 
 /** A Home tab's bar: no title; how many computers are online leads, the routes and the tab's buttons trail. */
 export function MobileHomeTabHeader(props: {
   tabTitle: MobileHomeTabTitleState
+  /** Names a page the bar may have no tab for; it takes the computers line's place. */
+  title?: string
   /** At most two NavBarButtons, after the routes button. */
   trailing?: ReactNode
 }) {
@@ -48,7 +50,8 @@ export function MobileHomeTabHeader(props: {
     <NavBar
       grouped
       startAligned
-      center={<HomeFleetSummary />}
+      title={props.title}
+      center={props.title ? undefined : <HomeFleetSummary />}
       trailing={
         <>
           <HomeRouteButton />

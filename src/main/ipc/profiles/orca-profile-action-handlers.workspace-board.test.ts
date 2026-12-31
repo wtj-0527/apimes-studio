@@ -28,6 +28,7 @@ vi.mock('../../orca-profiles/managed-policy/managed-policy-state', () => ({
 
 import { loadOrCreateProfileIndex } from '../../apimes-profiles/profile-index-store'
 import { registerOrcaProfileActionHandlers } from './orca-profile-action-handlers'
+import { scheduleProfileRelaunch } from './orca-profile-relaunch'
 import { readPersistedState } from '../../persistence/persistence-test-harness'
 import { getOrcaProfileDataFile } from '../../orca-profiles/profile-storage-paths'
 
@@ -36,7 +37,10 @@ type Handler = (event: IpcMainInvokeEvent, ...args: unknown[]) => unknown
 function register(creator: Partial<GlobalSettings>): Map<string, Handler> {
   const handlers = new Map<string, Handler>()
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: these handlers read only getSettings.
-  const store = { getSettings: () => creator } as unknown as Store
+  const store = {
+    getSettings: () => creator,
+    getUI: () => ({ groupBy: 'repo' })
+  } as unknown as Store
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: createCloudLinked is the only member the cloud-linked handler calls.
   const account = {
     createCloudLinked: async (_args: unknown, initialize: (profileId: string) => Promise<void>) => {
@@ -49,7 +53,7 @@ function register(creator: Partial<GlobalSettings>): Map<string, Handler> {
       handlers.set(channel, handler)
     }
   }
-  registerOrcaProfileActionHandlers(store, account, {}, registrar)
+  registerOrcaProfileActionHandlers(store, account, { scheduleProfileRelaunch }, registrar)
   return handlers
 }
 

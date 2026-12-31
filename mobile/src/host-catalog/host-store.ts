@@ -1,23 +1,27 @@
-import { removeHostDownloads } from '../platform/downloads/host-removal'
 import type { MobileRelayEndpoint } from '../../../src/shared/remote-runtime/relay/mobile-relay-credential-contract'
-import { HostProfileSchema } from './host-profile'
-import type { HostCatalogEntry, HostProfile, StoredHostProfile } from './host-profile'
-
+import {
+  HostProfileSchema,
+  type HostCatalogEntry,
+  type HostProfile,
+  type StoredHostProfile
+} from './host-profile'
 import { getNextHostNameFromHosts } from './host-names'
 import { mergeHostNameIdentity, withPersonalName } from './host-name-identity'
 import { noteHostEndpointReplaced } from '../host-descriptors/direct-pairing-installations'
 import * as hostListLoads from './host-list-load-sharing'
 import { loadHostListSnapshotData } from './host-list-snapshot-loader'
 import {
-  deleteHostDeviceToken,
-  writeHostDeviceToken
+  writeHostDeviceToken,
+  deleteHostDeviceToken
 } from '../host-credentials/host-device-token-store'
-import { deleteMobileRelayCredentialBundle } from '../host-credentials/mobile-relay-credential-bundle'
-import { deleteMobileRelayDirectUpgradeJournal } from '../transport/relay/mobile-relay-direct-upgrade-journal'
 import {
   deleteHostDeviceKey,
   evictHostDeviceKeyCache
 } from '../host-credentials/host-device-key-store'
+import {
+  evictMobileRelayCredentialBundleCache,
+  deleteMobileRelayCredentialBundle
+} from '../host-credentials/mobile-relay-credential-bundle'
 import {
   cancelPendingHostCredentialCleanup,
   recordHostCredentialCleanupIntent,
@@ -35,9 +39,9 @@ import {
 } from '../host-credentials/host-credential-write-revision'
 import { createUnpairedHostCredentialDeletion } from '../pairing/unpaired-host-credential-deletion'
 import {
-  isCurrentSignIn,
   readStoredHostProfilesForMutation,
   toStoredHostProfile,
+  isCurrentSignIn,
   withoutOtherSignIns
 } from './host-metadata-store'
 import {
@@ -45,6 +49,8 @@ import {
   hostListMutationsSettled,
   mutateStoredHosts
 } from './host-list-mutation-queue'
+import { removeHostDownloads } from '../platform/downloads/host-removal'
+import { deleteMobileRelayDirectUpgradeJournal } from '../transport/relay/mobile-relay-direct-upgrade-journal'
 
 async function commitDeviceToken(hostId: string, token: string): Promise<void> {
   markHostCredentialWrite(hostId)
@@ -62,6 +68,8 @@ export const peekHosts = (): HostProfile[] | null =>
   hostListLoads.peekSettledHostList()?.profiles ?? null
 export const loadHostCatalog = async (): Promise<HostCatalogEntry[]> =>
   (await loadHostListSnapshot()).catalog
+/** A page's own copy must ask the app first; here every load reads them. */
+export const rereadHostCatalog = loadHostCatalog
 
 /** Every computer whose drafts and shares stay: also one the catalog leaves out until it takes this phone again. */
 export async function loadKeptHosts(): Promise<StoredHostProfile[]> {
@@ -106,6 +114,7 @@ const deleteUnpairedHostCredentials = createUnpairedHostCredentialDeletion({
   onDeleted: (hostId) => {
     tokenCache.delete(hostId)
     evictHostDeviceKeyCache(hostId)
+    evictMobileRelayCredentialBundleCache(hostId)
     hostListLoads.dropSharedHostListLoad()
   }
 })
@@ -315,6 +324,7 @@ export async function removeHost(hostId: string): Promise<void> {
   removeHostDownloads(hostId)
   tokenCache.delete(hostId)
   evictHostDeviceKeyCache(hostId)
+  evictMobileRelayCredentialBundleCache(hostId)
   try {
     await removeMobileRelayHostRouting(hostId)
     hostListLoads.dropSharedHostListLoad()
@@ -345,6 +355,11 @@ export function forgetHostPairing(hostId: string): Promise<void> {
       removeMobileRelayHostRouting(hostId)
     ])
   }).finally(() => hostListLoads.dropSharedHostListLoad())
+}
+
+/** The paired list as last read, without waiting; null before the first read. */
+export function peekHostCatalog(): HostCatalogEntry[] | null {
+  return hostListLoads.peekSettledHostList()?.catalog ?? null
 }
 
 export async function retryPendingHostCredentialCleanup(): Promise<{

@@ -16,48 +16,105 @@ import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { HOME_TAB_ICONS, type HomeTabIconProps } from './home-tab-icons'
-import { HOME_EASE_OUT, type HomeTabId } from './home-tabs'
+import { HOME_BAR_SLOTS, type HomeDestinationId } from './home-tab-order'
+import { HOME_EASE_OUT, type HomeBarItemId, type HomeTabId } from './home-tabs'
+
+const HOME_RAIL_TAB_HEIGHT = 56
+/** Five tabs with the gaps between them; a shorter strip keeps the bar at the bottom. */
+export const HOME_RAIL_MIN_HEIGHT = 5 * HOME_RAIL_TAB_HEIGHT + 4 * spacing.sm
 
 export const HOME_TAB_BAR_HEIGHT = 52
 
-export function MobileHomeTabBar(props: {
-  tabs: readonly HomeTabId[]
-  active: HomeTabId
-  bottomInset: number
-  /** Agents that need you; shown on Agents. */
-  agentsBadge: number
-  /** Bots' Needs you items; shown on Bots. */
-  botsBadge: number
-  onSelect: (tab: HomeTabId) => void
-}) {
+/** Things that need you, per destination. */
+export type HomeTabBadges = Partial<Record<HomeDestinationId, number>>
+
+export function useHomeTabLabels(): Record<HomeBarItemId, string> {
   const t = useMobileTranslation()
-  const styles = useThemedStyles(stylesSheet)
-  const labels: Record<HomeTabId, string> = {
+  return {
     feed: t('home.tabs.feed', 'Feed'),
     bots: t('home.tabs.bots', 'Bots'),
     agents: t('home.tabs.navigationSessions', 'Agents'),
     automations: t('home.tabs.automations', 'Automations'),
-    computers: t('home.tabs.computers', 'Computers')
+    computers: t('home.tabs.computers', 'Computers'),
+    workspaces: t('homeSessions.segments.workspaces', 'Workspaces'),
+    activity: t('home.tabs.activity', 'Activity'),
+    usage: t('home.tabs.usage', 'Usage'),
+    tasks: t('home.sections.tasks', 'Tasks'),
+    artifacts: t('home.more.artifacts', 'Artifacts')
   }
-  const badges: Partial<Record<HomeTabId, number>> = {
-    agents: props.agentsBadge,
-    bots: props.botsBadge
+}
+
+/** A destination's count beside `shown`: Activity lists the same asks as Agents and Bots, so it counts only the rest. */
+export function homeTabBadge(
+  id: HomeBarItemId,
+  shown: readonly HomeBarItemId[],
+  badges: HomeTabBadges
+): number {
+  if (id === 'feed') {
+    return 0
   }
+  const own = badges[id] ?? 0
+  if (id !== 'activity') {
+    return own
+  }
+  const elsewhere = (['agents', 'bots'] as const).filter((other) => shown.includes(other))
+  return Math.max(
+    0,
+    elsewhere.reduce((left, other) => left - (badges[other] ?? 0), own)
+  )
+}
+
+/** What needs you and shows on no tab of the bar. Activity counts the same asks as Agents and Bots. */
+export function homeMoreBadge(order: readonly HomeDestinationId[], badges: HomeTabBadges): number {
+  const inBar = order.slice(0, HOME_BAR_SLOTS)
+  const { activity = 0, agents = 0, bots = 0 } = badges
+  const agentsShown = inBar.includes('agents')
+  const botsShown = inBar.includes('bots')
+  if (inBar.includes('activity') || (agentsShown && botsShown)) {
+    return 0
+  }
+  const shown = (agentsShown ? agents : 0) + (botsShown ? bots : 0)
+  return Math.max(activity - shown, agents + bots - shown)
+}
+
+/** Feed, then the first destinations in `order`; holding any tab opens the rest. */
+export function MobileHomeTabBar(props: {
+  order: readonly HomeDestinationId[]
+  active: HomeTabId
+  bottomInset: number
+  /** Things that need you, per destination. */
+  badges: HomeTabBadges
+  onSelect: (id: HomeBarItemId) => void
+  /** Absent in the More sheet's own preview of the bar. */
+  openMore?: () => void
+  /** Stood on end in a side strip, where the bar would otherwise take a row from the lists. */
+  rail?: boolean
+}) {
+  const styles = useThemedStyles(stylesSheet)
+  const { rail = false } = props
+  const labels = useHomeTabLabels()
+  const tabs = ['feed', ...props.order.slice(0, HOME_BAR_SLOTS)] as const
   return (
     <View
       // Why lg: some Android tablets report a gesture inset smaller than the visible pill (#41969).
-      style={[styles.bar, { paddingBottom: Math.max(props.bottomInset, spacing.lg) }]}
+      style={
+        rail
+          ? styles.rail
+          : [styles.bar, { paddingBottom: Math.max(props.bottomInset, spacing.lg) }]
+      }
       // Android has no 'tabbar' role and crashes on mount; iOS keeps its tab-bar trait.
       accessibilityRole={Platform.OS === 'ios' ? 'tabbar' : 'tablist'}
     >
-      {props.tabs.map((tab) => (
+      {tabs.map((tab) => (
         <TabButton
           key={tab}
           icon={HOME_TAB_ICONS[tab]}
           label={labels[tab]}
           selected={tab === props.active}
-          badge={badges[tab] ?? 0}
+          rail={rail}
+          badge={homeTabBadge(tab, tabs, props.badges)}
           onPress={() => props.onSelect(tab)}
+          onLongPress={props.openMore}
         />
       ))}
     </View>
@@ -70,20 +127,32 @@ function TabButton(props: {
   selected: boolean
   badge: number
   onPress: () => void
+  onLongPress?: () => void
+  rail: boolean
 }) {
+  const t = useMobileTranslation()
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
-  const Icon = props.icon
+  const { icon: Icon, onLongPress } = props
   const tint = props.selected ? colors.textPrimary : colors.textMuted
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityLabel={props.badge > 0 ? `${props.label}, ${props.badge}` : props.label}
       accessibilityState={{ selected: props.selected }}
+      accessibilityActions={
+        onLongPress ? [{ name: 'longpress', label: t('home.tabs.more', 'More') }] : undefined
+      }
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === 'longpress') {
+          onLongPress?.()
+        }
+      }}
       onPress={props.onPress}
+      onLongPress={onLongPress}
       // A tab is a button, so it dims while held; it never scales.
       style={({ pressed }) => [
-        styles.tab,
+        props.rail ? styles.railTab : styles.tab,
         pressFeedbackStyle('button', pressed, { fill: colors.translucentFill, reduceMotion: false })
       ]}
     >
@@ -141,7 +210,8 @@ function TabBadge({ count }: { count: number }) {
   if (shown && count !== lastCount) {
     setLastCount(count)
   }
-  const progress = useSharedValue(0)
+  // Seed from `shown` so a newly mounted overlay bar keeps existing badges steady instead of blinking them in.
+  const progress = useSharedValue(shown ? 1 : 0)
   useEffect(() => {
     progress.set(
       withTiming(shown ? 1 : 0, {
@@ -151,12 +221,16 @@ function TabBadge({ count }: { count: number }) {
       })
     )
   }, [progress, shown])
-  const style = useAnimatedStyle(() => ({
-    opacity: progress.get(),
-    transform: [
-      { scale: reduceMotion ? 1 : BADGE_FROM_SCALE + (1 - BADGE_FROM_SCALE) * progress.get() }
-    ]
-  }))
+  // The page has no worklets transform, so it follows only the inputs named here.
+  const style = useAnimatedStyle(
+    () => ({
+      opacity: progress.get(),
+      transform: [
+        { scale: reduceMotion ? 1 : BADGE_FROM_SCALE + (1 - BADGE_FROM_SCALE) * progress.get() }
+      ]
+    }),
+    [progress, reduceMotion]
+  )
   return (
     <Animated.View style={[styles.badgeAnchor, style]} pointerEvents="none">
       <CountBadge count={shown ? count : lastCount} ringColor={colors.bgBase} />
@@ -180,6 +254,8 @@ const stylesSheet = themedStyleSheet((colors) => ({
     gap: 3,
     paddingTop: 2
   },
+  rail: { flex: 1, justifyContent: 'center', gap: spacing.sm },
+  railTab: { height: HOME_RAIL_TAB_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 3 },
   icon: { width: 30, height: 26, alignItems: 'center', justifyContent: 'center' },
   label: type.tabLabel,
   // The pill starts 3 pt right of the glyph's centre and rises 5 pt over its top, so the glyph stays readable;

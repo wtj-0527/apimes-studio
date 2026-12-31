@@ -3,7 +3,7 @@ import { legacyMachine } from '../../../../shared/branding/apimes-legacy-machine
 import type { Dirent } from 'node:fs'
 import { readFile, unlink, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { isDefinitiveAbsence } from '../../../../shared/errors/definitive-filesystem-absence'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
 import { MERGE_PENDING_SUFFIX } from '../../../filesystem/merged-directory-link'
 import { COPIES_TRASH_DIR, writeFileByStagedRename } from './codex-account-history-cleanup-manifest'
 import { readEntries } from './codex-account-history-folder-listing'

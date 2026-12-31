@@ -1,8 +1,8 @@
 import type { BrowserWindow } from 'electron'
-import { statusesEqual } from '../releases/updater-fallback'
-import { isWindowsSignatureCheckUnavailableFailure } from '../../../shared/updater/updater-windows-signature-check'
-import type { UpdateCheckOptions, UpdateStatus } from '../../../shared/updater/update-status-types'
-import type { UpdaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
+import { isMissingReleaseArtifactFailure, statusesEqual } from '../releases/updater-fallback'
+import { isWindowsSignatureCheckUnavailableFailure } from '#shared/updater/updater-windows-signature-check'
+import type { UpdateCheckOptions, UpdateStatus } from '#shared/updater/update-status-types'
+import type { UpdaterCodedMessage } from '#shared/updater/updater-failure-copy'
 import type { UpdateCheckRun } from '../checks/update-check-run'
 import { getRetainedLinuxPackageManualInstallStatus } from '../linux-package/linux-package-downloaded-status'
 import { isMacInstallerReady } from '../mac-install/updater-mac-install'
@@ -10,8 +10,8 @@ import type { UpdateNudgeCampaign } from '../nudges/update-nudge-campaign'
 import type { UpdateFeed } from '../releases/update-feed'
 import { recordUpdaterLifecycle } from '../updater-lifecycle-diagnostics'
 import type { AvailableUpdate } from './available-update'
-import type { UpdateConsent } from './update-consent'
 import type { UpdaterSettings } from './updater-settings'
+import type { UpdateConsent } from './update-consent'
 
 /** The update status Orca shows, and what every change to it settles. */
 export class UpdateStatusPublisher {
@@ -156,7 +156,11 @@ export class UpdateStatusPublisher {
     this.notifyWindow('updater:status', decoratedStatus)
   }
 
-  sendError(failure: string | UpdaterCodedMessage, userInitiated?: boolean): void {
+  sendError(
+    failure: string | UpdaterCodedMessage,
+    userInitiated?: boolean,
+    sourceError?: unknown
+  ): void {
     const coded = typeof failure === 'string' ? { message: failure } : failure
     const { message } = coded
     if (
@@ -173,12 +177,16 @@ export class UpdateStatusPublisher {
         message: 'Windows update signature check could not run'
       })
     }
+    const failurePhase = this.status.state === 'downloading' ? 'download' : undefined
+    if (failurePhase === 'download' && isMissingReleaseArtifactFailure(message, sourceError)) {
+      this.updater.available.markMissingArtifact()
+    }
     this.send({
       state: 'error',
       ...coded,
       userInitiated,
       ...(this.status.state === 'downloading'
-        ? { failurePhase: 'download', version: this.status.version }
+        ? { failurePhase: 'download' as const, version: this.status.version }
         : {})
     })
   }

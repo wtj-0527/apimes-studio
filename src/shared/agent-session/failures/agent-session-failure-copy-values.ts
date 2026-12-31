@@ -10,6 +10,7 @@ export type AgentSessionFailureCopyValues = {
   loginCommand?: string
   slashCommand?: string
   detail?: string
+  folder?: string
   /** The WSL distro a WSL host runs in, as its host record names it. */
   distro?: string
   /** A usage limit's name, from the `usageLimitWindow*` pieces. */

@@ -8,6 +8,7 @@ import { parseExecutionHostId } from '../../../../shared/execution-host/executio
 
 import { useRef } from 'react'
 import { AgentPickerModelRow } from './AgentPickerModelRow'
+import { piModelProviderDetail } from './agent-launch-model-label'
 import { CommandGroup } from '@/components/ui/command'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AgentPickerEdit } from '../../../../shared/agent-launch/picker/agent-launch-picker-edits'
@@ -51,7 +52,7 @@ export function useLaunchModelFavorites(
       !browsing && (model.unlisted || (currentModel === model.id && !modelInArguments))
     const key = favoriteKey(entry.agent, model)
     const source = favorites ? modelSource(entry.agent, key) : undefined
-    const duplicate = modelRows.details.get(model.id)
+    const duplicate = piModelProviderDetail(entry, model) ?? modelRows.details.get(model.id)
     const detail =
       [source, duplicate !== source ? duplicate : null].filter(Boolean).join(' · ') || undefined
     // cmdk would drop only its own item and leave the pin beside it.

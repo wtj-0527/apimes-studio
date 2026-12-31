@@ -37,10 +37,7 @@ export function deletionBlocker({ teams }: AccountDeletionPreview, t: Translate)
 export function deletionCheckFailed(t: Translate): AccountNotice {
   return {
     title: t('account.delete.failedTitle', 'Couldn’t delete your account'),
-    message: t(
-      'account.delete.failedMessage',
-      'Nothing was changed. Try again, or contact APIMes support.'
-    )
+    message: t('account.delete.failedMessage', 'Try again, or contact APIMes support.')
   }
 }
 

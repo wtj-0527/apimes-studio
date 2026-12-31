@@ -1,7 +1,6 @@
-import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
-import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
-import type { FederationAttachStartInput } from '../../../../shared/rpc-contract/orchestration/orchestration-federation-start-params'
-import type { RuntimeTerminalSend } from '../../../../shared/terminal/runtime/runtime-terminal-send-contract'
+import type { TuiAgent } from '#shared/agent-launch/catalog/tui-agent'
+import type { FederationAttachStartInput } from '#shared/rpc-contract/orchestration/orchestration-federation-start-params'
+import type { RuntimeTerminalSend } from '#shared/terminal/runtime/runtime-terminal-send-contract'
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import {
   createWorkerBriefWriteGuard,
@@ -12,6 +11,7 @@ import { mayWorkerTakeBrief } from '../db/worker-dispatch/worker-awaiting-agent-
 import { sendAgentTurn } from '../turn-delivery/send-agent-turn'
 import { resolveDeliveryDispatchCliTarget } from '../workers/launch/orchestration-cli-command'
 import { buildDispatchPreamble } from '../workers/launch/worker-dispatch-preamble'
+import { applyApimesAgentBrand } from '#shared/branding/apimes-brand'
 
 /** Types a federated worker's brief into its terminal on the receiving host. */
 export async function deliverFederatedWorkerBrief(args: {
@@ -33,7 +33,8 @@ export async function deliverFederatedWorkerBrief(args: {
     workerHandle: terminalHandle,
     devMode: params.devMode,
     // Enforce the execution host's nesting cap using its own setting.
-    canDispatchSubWorkers: (params.depth ?? 1) < runtime.getNestedWorkerMaxDepth(),
+    canDispatchSubWorkers:
+      (params.depth ?? 1) < runtime.parts.orchestration.getNestedWorkerMaxDepth(),
     subWorkersInOwnRun: true,
     ...(await resolveDeliveryDispatchCliTarget(runtime, terminalHandle, {
       recheckLiveForeground: Boolean(params.terminal),
@@ -46,7 +47,7 @@ export async function deliverFederatedWorkerBrief(args: {
     (write) =>
       sendAgentTurn({
         kind: 'terminal',
-        runtime,
+        input: runtime.parts.input,
         handle: terminalHandle,
         ...write,
         refuseComposerDraft: Boolean(params.terminal),

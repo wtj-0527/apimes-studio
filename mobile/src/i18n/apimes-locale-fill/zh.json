@@ -2,14 +2,12 @@
   "account": {
     "computers": {
       "offline": "离线",
-      "online": "在线",
       "title": "我的电脑"
     },
     "delete": {
       "action": "删除账号",
       "confirmEmail": "输入你的邮箱来确认",
       "failed": "没有删除账号，什么都没有改变。请重试，或联系 APIMes 客服。",
-      "failedMessage": "什么都没有改变。请重试，或联系 APIMes 客服。",
       "failedTitle": "没有删除账号",
       "manualMessage": "请联系 APIMes 客服，由我们来删除。",
       "manualTitle": "这个账号不能自动删除",
@@ -61,6 +59,21 @@
     },
     "title": "账号"
   },
+  "activity": {
+    "empty": {
+      "body": "需要你的智能体、已完成的轮次和助手发来的请求会显示在这里。",
+      "caughtUp": "暂无新动态",
+      "itemsFailed": "部分 助手事项加载失败",
+      "loading": "正在加载活动…",
+      "noComputerBody": "电脑连接后，活动就会显示在这里。",
+      "noUnread": "没有未读活动",
+      "pairComputer": "配对电脑后，即可在这里查看该电脑上的活动。"
+    },
+    "options": {
+      "clearRead": "清除已读",
+      "localClear": "已在此设备上清除，尚未确认是否已同步到其他设备。"
+    }
+  },
   "app": {
     "pairScan": {
       "reviewCodeFailed": "无法验证审核码，请检查网络后重试",
@@ -109,6 +122,30 @@
     "return": "回到应用后继续",
     "waiting": "等待连接"
   },
+  "home": {
+    "bots": {
+      "cantReachMany": "无法连接到 {{count}} 台电脑。它们恢复连接后会显示其助手"
+    },
+    "more": {
+      "alwaysFirst": "始终在最前",
+      "artifactsNeedsComputer": "连接支持产物的电脑后即可查看",
+      "artifactsOn": "选择打开产物的主机",
+      "hostsChanged": "已连接的电脑发生了变化。请重试。",
+      "inMore": "在“更多”中",
+      "reorderExplainerHomeFixed": "{{home}}固定在底栏。拖动排序，{{home}}后的前 {{slots}} 项也会显示在底栏。",
+      "resetOrder": "重置",
+      "saveFailed": "无法保存标签页顺序，已恢复之前的顺序。",
+      "tasksNeedsComputer": "连接电脑后即可查看该电脑上的任务"
+    },
+    "tabs": {
+      "activity": "活动",
+      "more": "更多",
+      "usage": "使用情况"
+    },
+    "usage": {
+      "pairComputer": "请先配对一台电脑，才能查看智能体账户使用情况"
+    }
+  },
   "onboarding": {
     "sessionViewPreview": {
       "chatCaption": "Claude Code、Codex 等的对话显示成聊天气泡，直接打字发消息。",
@@ -119,6 +156,11 @@
       "sampleTests": "✓ 12 项测试通过",
       "terminalCaption": "和电脑上的终端画面完全一样，可以按键操作。",
       "terminalTitle": "终端"
+    }
+  },
+  "worktree": {
+    "hostWorkspaceListStates": {
+      "checkHost": "请确认电脑已唤醒且 APIMes 正在运行"
     }
   }
 }

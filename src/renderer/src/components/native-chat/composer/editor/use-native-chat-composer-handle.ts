@@ -30,6 +30,7 @@ export function useNativeChatComposerHandle(
   const { textareaRef, isComposing, setDraft, setActiveSuggestion, ...pasteArgs } = args
   const {
     insertTypedText,
+    replaceText,
     appendText: appendPlainText,
     acceptsText,
     insertPastedText,
@@ -120,6 +121,7 @@ export function useNativeChatComposerHandle(
       focus,
       resend: args.resend,
       insertTypedText,
+      replaceText,
       insertPastedText: insertPastedTextOrFile,
       acceptsText,
       appendText,
@@ -135,6 +137,7 @@ export function useNativeChatComposerHandle(
       focus,
       args.resend,
       insertTypedText,
+      replaceText,
       insertPastedTextOrFile,
       acceptsText,
       appendText,

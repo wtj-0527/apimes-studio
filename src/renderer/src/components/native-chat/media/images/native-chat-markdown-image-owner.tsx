@@ -1,7 +1,6 @@
-import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { createContext, useMemo } from 'react'
 import {
-  useNativeChatImageRuntimeContext,
+  useNativeChatImageRoute,
   type NativeChatImageRuntimeContext
 } from './native-chat-image-runtime-context'
 import { useNativeChatFileLinkContext } from '../../links/actions/use-native-chat-file-link-context'
@@ -13,6 +12,7 @@ import {
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { NativeChatFileLinkContext } from '../../links/actions/native-chat-file-link-context'
+import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 
 export type NativeChatMarkdownImageOwner = {
   fileLinkContext: NativeChatFileLinkContext | null
@@ -20,6 +20,8 @@ export type NativeChatMarkdownImageOwner = {
   wslMovedFileLinkContext?: NativeChatFileLinkContext | null
   /** Where the chat's own files are read; null for a moved chat, whose project files are `movedFiles`. */
   runtimeContext: NativeChatImageRuntimeContext
+  /** No place still loading can supply the files these contexts lack; absent where not tracked. */
+  filesUnreachable?: boolean
   /** Absent while the moved project's host does not list it. */
   movedFiles?: RuntimeFileOperationArgs
   isVisible: boolean
@@ -38,14 +40,19 @@ export function useNativeChatTabMarkdownImageOwner(
 ): NativeChatMarkdownImageOwner {
   const fileLinkContext = useNativeChatFileLinkContext(tabId)
   const wslMovedFileLinkContext = useWslMovedChatFileLinkContext(tabId)
-  const runtimeContext = useNativeChatImageRuntimeContext(tabId)
+  const route = useNativeChatImageRoute(tabId)
   const movedFiles = useMovedFilesContext(wslMovedFileLinkContext)
-  const ownContext = wslMovedFileLinkContext ? null : runtimeContext
+  const ownContext = wslMovedFileLinkContext || route === 'unreachable' ? null : route
+  const hostsLoaded = useAppStoreKey('runtimeEnvironmentCatalogHydrated')
+  const filesUnreachable = wslMovedFileLinkContext
+    ? hostsLoaded && isWslMovedChatPlaceSettled(wslMovedFileLinkContext)
+    : route === 'unreachable'
   return useMemo(
     () => ({
       fileLinkContext,
       wslMovedFileLinkContext,
       runtimeContext: ownContext,
+      filesUnreachable,
       movedFiles,
       isVisible,
       sessionId,
@@ -55,11 +62,22 @@ export function useNativeChatTabMarkdownImageOwner(
       fileLinkContext,
       wslMovedFileLinkContext,
       ownContext,
+      filesUnreachable,
       movedFiles,
       isVisible,
       sessionId,
       attachmentTarget
     ]
+  )
+}
+
+/** Its host is no longer registered, deleted the project, or lists it without the old folder. */
+function isWslMovedChatPlaceSettled(moved: NativeChatFileLinkContext): boolean {
+  const { runtimeEnvironmentId, wslMove } = moved
+  return (
+    runtimeEnvironmentId === null ||
+    wslMove?.isProjectListed === true ||
+    wslMove?.isProjectDeleted === true
   )
 }
 

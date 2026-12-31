@@ -1,8 +1,10 @@
-import type { AgentSessionRecordReader } from '../orchestration/addressing/session-lineage/structured-session-lineage'
-import { createCanonicalSessionResolver } from '../orchestration/addressing/session-lineage/structured-session-lineage'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../shared/execution-host/execution-host'
-import type { AgentSenderAssociation } from '../../../shared/orchestration/mailbox/agent-sender-associations'
-import { chatPaneKey } from '../../../shared/agent-session/view/structured-agent-session-projection'
+import {
+  type AgentSessionRecordReader,
+  createCanonicalSessionResolver
+} from '../orchestration/addressing/session-lineage/structured-session-lineage'
+import { LOCAL_EXECUTION_HOST_ID } from '#shared/execution-host/execution-host'
+import type { AgentSenderAssociation } from '#shared/orchestration/mailbox/agent-sender-associations'
+import { chatPaneKey } from '#shared/agent-session/view/structured-agent-session-projection'
 import { SESSION_ADDRESS_PREFIX } from '../../../shared/agent-session/identity/orca-session-address-prefix'
 
 /** Chats with an open tab. Without a recorded tab table the store still knows the workspace's

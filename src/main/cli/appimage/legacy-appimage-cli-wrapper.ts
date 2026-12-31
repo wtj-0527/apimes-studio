@@ -1,5 +1,5 @@
+import { quotePosixShellDoubleQuotedApostrophe } from '#shared/shell/launch/shell-argument-quoting'
 import { orcaMarkerText } from '../../../shared/branding/apimes-machine-names'
-import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
 
 const APPIMAGE_CLI_SCRIPT = [
   '(async()=>{',

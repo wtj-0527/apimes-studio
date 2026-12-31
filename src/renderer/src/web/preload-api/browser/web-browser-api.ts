@@ -163,6 +163,7 @@ export function createBrowserApi(): NonNullable<Partial<PreloadApi>['browser']> 
               )
             }
       ),
+    sessionImportSources: undefined,
     sessionImportDataFromBrowser: () =>
       Promise.resolve({
         ok: false as const,

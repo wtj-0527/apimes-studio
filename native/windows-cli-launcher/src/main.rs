@@ -188,17 +188,13 @@ fn resolve_desktop_bun_aot_runtime(resources_directory: &Path) -> Option<PathBuf
             .join("out")
             .join("package.json"),
     )?;
-    let aot_dir = root.join(version);
-    if !aot_dir.join(".cli-enabled").is_file() {
-        return None;
-    }
-    let name = env!("APIMES_STUDIO_LAUNCHER_RUNTIME");
-    let bundled = resources_directory.join("runtime").join("bun-aot").join(name);
-    if bundled.is_file() {
-        return Some(bundled);
-    }
-    let downloaded = aot_dir.join(name);
-    downloaded.is_file().then_some(downloaded)
+    // Never a downloaded copy from the profile: only the one inside the installer is signed.
+    let enabled = root.join(version).join(".cli-enabled").is_file();
+    let bundled = resources_directory
+        .join("runtime")
+        .join("bun-aot")
+        .join(env!("APIMES_STUDIO_LAUNCHER_RUNTIME"));
+    (enabled && bundled.is_file()).then_some(bundled)
 }
 
 /// The server mode: the pinned Node runs the active slot's CLI under the

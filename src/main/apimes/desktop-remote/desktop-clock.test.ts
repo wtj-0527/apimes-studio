@@ -15,7 +15,10 @@ vi.mock('../../orca-profiles/cloud-auth/active-team-capabilities', () => ({
   getActiveOrcaSessionProfile: () => ({ id: 'local', cloud: { userId: '1' } })
 }))
 vi.mock('../../orca-profiles/cloud-session/profile-cloud-session-store', () => ({
-  readStoredTeamPolicySession: async () => ({ accessToken: 'fixture' })
+  readStoredTeamPolicySession: async () => ({
+    status: 'found',
+    session: { accessToken: 'fixture' }
+  })
 }))
 vi.mock('../../orca-profiles/cloud-session/profile-cloud-session-identity', () => ({
   sessionBelongsToProfile: () => true

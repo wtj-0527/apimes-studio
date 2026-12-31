@@ -1,6 +1,6 @@
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
 import { getPiTitlebarLifetimeSourceLines } from './titlebar-extension-lifetime-source'
-import type { PiAgentKind } from '../../../shared/agent-launch/catalog/pi-agent-kind'
+import type { PiAgentKind } from '#shared/agent-launch/catalog/pi-agent-kind'
 import { getPiOmpRuntimeDetectionSourceLines } from './agent-status/agent-status-runtime-detection-source'
 import { getPiPersonOpenedPromptSourceLines } from './pi-person-opened-prompt-source'
 

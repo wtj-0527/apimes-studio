@@ -1,10 +1,46 @@
 {
-  "chat": {
-    "queuedMessages": {
-      "stopCommands": "Alle Befehle stoppen, um zu {{agent}} zu wechseln",
-      "stopCommandsConfirm": "Alle Befehle stoppen",
-      "stopCommandsTitle": "Alle Hintergrundbefehle von {{from}} stoppen, damit dieser Chat zu {{agent}} wechseln kann?",
-      "stopCommandsWarning": "Das betrifft alle Befehle, die laufen, wenn Codex die Anfrage verarbeitet, auch solche, die erst nach deiner Bestätigung gestartet wurden. Entwicklungsserver werden möglicherweise gestoppt und starten nicht von selbst neu. Deine Nachricht bleibt in der Warteschlange."
+  "activity": {
+    "empty": {
+      "body": "Hier siehst du Agenten, die deine Aufmerksamkeit brauchen, abgeschlossene Durchgänge und Anfragen von Bots.",
+      "caughtUp": "Alles auf dem neuesten Stand",
+      "itemsFailed": "Einige Bot-Einträge konnten nicht geladen werden",
+      "loading": "Aktivität wird geladen…",
+      "noComputerBody": "Sobald ein Computer verbunden ist, siehst du hier seine Aktivitäten.",
+      "noUnread": "Keine ungelesenen Einträge",
+      "pairComputer": "Kopple einen Computer, um seine Aktivitäten hier zu sehen."
+    },
+    "options": {
+      "clearRead": "Gelesene entfernen",
+      "localClear": "Hier entfernt. Die Synchronisierung mit anderen Geräten wurde nicht bestätigt."
+    }
+  },
+  "home": {
+    "bots": {
+      "cantReachMany": "{{count}} Computer sind nicht erreichbar. Ihre Bots erscheinen, sobald sie wieder erreichbar sind."
+    },
+    "more": {
+      "alwaysFirst": "Immer zuerst",
+      "artifactsNeedsComputer": "Verbinde einen Computer mit Artefakten, um sie zu sehen",
+      "artifactsOn": "Artefakte auf Host öffnen",
+      "hostsChanged": "Die verbundenen Computer haben sich geändert. Versuche es erneut.",
+      "inMore": "In „Mehr“",
+      "reorderExplainerHomeFixed": "{{home}} bleibt immer in der Tab-Leiste. Zum Sortieren ziehen: Die ersten {{slots}} nach {{home}} stehen ebenfalls dort.",
+      "resetOrder": "Zurücksetzen",
+      "saveFailed": "Die Tab-Reihenfolge konnte nicht gespeichert werden. Die vorherige Reihenfolge wurde wiederhergestellt.",
+      "tasksNeedsComputer": "Verbinde einen Computer, um seine Aufgaben zu sehen"
+    },
+    "tabs": {
+      "activity": "Aktivität",
+      "more": "Mehr",
+      "usage": "Nutzung"
+    },
+    "usage": {
+      "pairComputer": "Kopple einen Computer, um die Nutzung der Agentenkonten zu sehen."
+    }
+  },
+  "worktree": {
+    "hostWorkspaceListStates": {
+      "checkHost": "Prüfen, ob der Computer wach ist und APIMes läuft"
     }
   }
 }

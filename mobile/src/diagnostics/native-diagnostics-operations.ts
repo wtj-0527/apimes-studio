@@ -3,6 +3,7 @@ import { Platform } from 'react-native'
 import { installedVersion } from '../installed-version'
 import type { HostProfile } from '../host-catalog/host-profile'
 import type { RpcClientContextValue } from '../transport/connection/rpc-client-context-contract'
+import { mergeConnectionHistory } from './connection/connection-log-buffer'
 import { connectionLogStore } from './connection/persisted-connection-log-store'
 import {
   readConnectionDiagnosticsSnapshot,
@@ -81,7 +82,7 @@ export function createNativeDiagnosticsOperations(
             versionConnectedAt !== null && snapshot.lastConnectedAt === versionConnectedAt
               ? liveDesktopAppVersion
               : null,
-          entries: [...snapshot.entries, ...appEntries].sort((a, b) => a.ts - b.ts),
+          entries: mergeConnectionHistory(snapshot.entries, appEntries),
           activePath: snapshot.activePath,
           pendingPath: snapshot.pendingPath,
           bridgeProtocolVersion: BRIDGE_PROTOCOL_VERSION,

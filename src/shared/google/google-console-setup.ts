@@ -1,6 +1,10 @@
 // The Google Cloud steps an admin clicks through to make the team's Google app. Orca links each page
 // already pointed at the project and reads only the page address to tick steps off; it never clicks.
 import {
+  APIMES_STUDIO_PRIVACY_URL,
+  APIMES_STUDIO_WEBSITE_URL
+} from '../apimes/apimes-studio-downloads'
+import {
   GOOGLE_CHOICE_SERVICES,
   GOOGLE_SERVICE_INFO,
   googleChoices,
@@ -14,9 +18,9 @@ export type GoogleConsoleStep = 'project' | 'apis' | 'branding' | 'links' | 'pub
 
 /** What a personal app's Branding page gets so Publish unlocks; Google doesn't check them before verification. */
 export const GOOGLE_PERSONAL_APP_LINKS = {
-  homePage: 'https://www.onorca.dev',
-  privacyPolicy: 'https://www.onorca.dev/privacy',
-  authorizedDomain: 'onorca.dev'
+  homePage: APIMES_STUDIO_WEBSITE_URL,
+  privacyPolicy: APIMES_STUDIO_PRIVACY_URL,
+  authorizedDomain: new URL(APIMES_STUDIO_WEBSITE_URL).hostname.replace(/^www\./, '')
 } as const
 
 /** The APIs to turn on for these choices; the People API (name lookup) always comes first. */

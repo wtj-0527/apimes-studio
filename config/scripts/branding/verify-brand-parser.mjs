@@ -7,6 +7,7 @@ import {
   missingAppSentences
 } from './app-sentences.mjs'
 import { outputs, stale, translation } from './audit-brand.mjs'
+import { upstreamNameFindings, upstreamNames, upstreamPackageFindings } from './upstream-names.mjs'
 import { mobileNativeNameFindings } from './audit-mobile-native-names.mjs'
 
 function findings(source, file = 'page.tsx') {
@@ -23,6 +24,32 @@ function findings(source, file = 'page.tsx') {
   )
   return values
 }
+
+const metadataFile = 'src/main/native-chat/checkpoints/git/git-checkpoint-commit-metadata.ts'
+const upstream = (source) =>
+  upstreamNames(metadataFile, source).map(([rule, , name]) => [rule, name])
+assert.deepEqual(upstream("open('https://relay.onorca.dev/x')"), [['url', 'relay.onorca.dev']])
+assert.deepEqual(upstream("get('orca:graceMs'); get(appKey('graceMs'))"), [
+  ['storage', 'orca:graceMs']
+])
+assert.deepEqual(
+  upstream("join(dir, '.orca-task.json'); join(dir, orcaFileName('.orca-task.json'))"),
+  [['file', '.orca-task.json']]
+)
+assert.deepEqual(upstream("read('orca.yaml') // https://orca.dev"), [])
+// Assembled, so this file doesn't hold the names it checks for.
+const header = (name) => `${'x-'}orca-${name}`
+assert.deepEqual(
+  upstream(`post({ '${header('version')}': v }); get(orcaHeaderName('${header('pane-key')}'))`),
+  [['header', header('version')]]
+)
+// An exception covers the uses it was written for, not a new one of the same name beside them.
+const slackFiles = 'src/cli/slack/slack-action-files.ts'
+const slackUses = (count) =>
+  upstreamNameFindings([[slackFiles, `headers.get('${header('file-size')}')\n`.repeat(count)]])
+    .filter(([file]) => file === slackFiles)
+    .map(([, line]) => line)
+assert.deepEqual([slackUses(1), slackUses(2)], [[], [2]])
 
 assert.equal(findings('const header = <GeneralSupportStarAction />').length, 1)
 assert.equal(findings('const card = <GitHubStarBanner />').length, 1)
@@ -207,13 +234,15 @@ assert.ok(findings('const previous=writeFile(join(root,legacyMachine.dev),data)'
 assert.deepEqual(findings("join(root,'APIMes Studio','install.lock')"), [])
 assert.deepEqual(findings("const slice='apimes_studio_agents.slice'"), [])
 
-const metadata = 'src/main/native-chat/checkpoints/git-checkpoint-commit-metadata.ts'
-assert.ok(findings("const trailer = 'Orca-Checkpoint-Lfs-Filters: '", metadata).length)
+assert.ok(findings("const trailer = 'Orca-Checkpoint-Lfs-Filters: '", metadataFile).length)
 assert.ok(
-  findings('function formatCheckpointCommitMessage(){return legacyMachine.filters}', metadata)
+  findings('function formatCheckpointCommitMessage(){return legacyMachine.filters}', metadataFile)
     .length
 )
-assert.deepEqual(findings("const trailer = 'APIMes-Studio-Checkpoint-Lfs-Filters: '", metadata), [])
+assert.deepEqual(
+  findings("const trailer = 'APIMes-Studio-Checkpoint-Lfs-Filters: '", metadataFile),
+  []
+)
 
 assert.ok(findings("export * from './apimes-legacy-machine'").length)
 assert.ok(findings("export * as names from './apimes-legacy-machine.ts'").length)
@@ -357,7 +386,8 @@ for (const [file, source] of [
   [webShellModule, 'eval("--orca-live-kb-inset")'],
   // The crash module's exception stops at its own folder.
   [`${phoneModules}/orca-crash-capture-next/ios/Crash.swift`, 'import UIKit'],
-  [webShellModule, 'OrcaCrashCaptureModule.self']
+  [webShellModule, 'OrcaCrashCaptureModule.self'],
+  [`${phoneModules}/orca-crash-capture/ios/Crash.swift`, 'let title = "Orca stopped"']
 ]) {
   assert.equal(mobileNativeNameFindings(file, source).length, 1, `${file}: ${source}`)
 }
@@ -408,3 +438,14 @@ assert.deepEqual(rawCharacters('const via = (who) => agentText`${who} · written
 ])
 // Escaped, or in a value or plain template the bundler escapes itself.
 assert.deepEqual(rawCharacters("const via = agentText`${'·'} \\u00b7 ${`—`} Orca` + `—`"), [])
+
+// The cloud test import that upstream added and the sync left as it was.
+const cloudTest = 'cloud/packages/connector-contract/src/event-messages.test.ts:1:'
+assert.deepEqual(
+  upstreamPackageFindings([
+    `${cloudTest}import { OpaqueIdSchema } from '@orca-cloud/push-contract'`,
+    `${cloudTest}import { OpaqueIdSchema } from '@apimes-cloud/push-contract'`,
+    ''
+  ]).map(([file, line]) => [file, line]),
+  [['cloud/packages/connector-contract/src/event-messages.test.ts', 1]]
+)

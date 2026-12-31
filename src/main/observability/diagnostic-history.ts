@@ -31,6 +31,7 @@ export function createDiagnosticHistory<E extends HistoryEntry>(options: {
   let entries: E[] = []
   let filePath: string | null = null
   let saveTimer: ReturnType<typeof setTimeout> | null = null
+  let opening: Promise<void> | null = null
   let saving = Promise.resolve()
 
   function scheduleSave(): void {
@@ -41,7 +42,10 @@ export function createDiagnosticHistory<E extends HistoryEntry>(options: {
   }
 
   /** Saves what is waiting, one save at a time; quit calls it so the last second is usually kept. */
-  function flush(): Promise<void> {
+  async function flush(): Promise<void> {
+    if (opening) {
+      await opening
+    }
     if (filePath !== null && saveTimer !== null) {
       clearTimeout(saveTimer)
       saveTimer = null
@@ -49,6 +53,23 @@ export function createDiagnosticHistory<E extends HistoryEntry>(options: {
       saving = saving.then(() => save(path))
     }
     return saving
+  }
+
+  async function load(path: string): Promise<void> {
+    let saved: (E | null)[] = []
+    try {
+      // Left by a run that died while saving.
+      await rm(draftPath(path), { force: true })
+      if ((await stat(path)).size <= MAX_FILE_BYTES) {
+        const file: unknown = JSON.parse(await readFile(path, 'utf8'))
+        saved = z.array(options.schema().nullable().catch(null)).parse(file)
+      }
+    } catch {
+      // First run, or a damaged file: start over.
+    }
+    entries = [...saved.filter((entry) => entry !== null), ...entries].slice(-MAX_ENTRIES)
+    filePath = path
+    scheduleSave()
   }
 
   async function save(path: string): Promise<void> {
@@ -67,21 +88,11 @@ export function createDiagnosticHistory<E extends HistoryEntry>(options: {
     entries: (): readonly E[] => entries,
     flush,
     /** Loads what the last run saved, then starts saving. Never called where local diagnostics are off. */
-    async open(path: string): Promise<void> {
-      let saved: (E | null)[] = []
-      try {
-        // Left by a run that died while saving.
-        await rm(draftPath(path), { force: true })
-        if ((await stat(path)).size <= MAX_FILE_BYTES) {
-          const file: unknown = JSON.parse(await readFile(path, 'utf8'))
-          saved = z.array(options.schema().nullable().catch(null)).parse(file)
-        }
-      } catch {
-        // First run, or a damaged file: start over.
-      }
-      entries = [...saved.filter((entry) => entry !== null), ...entries].slice(-MAX_ENTRIES)
-      filePath = path
-      scheduleSave()
+    open(path: string): Promise<void> {
+      opening ??= load(path).finally(() => {
+        opening = null
+      })
+      return opening
     },
     record(entry: E): void {
       const boundary = entries.findLastIndex(options.boundary)

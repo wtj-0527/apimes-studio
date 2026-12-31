@@ -28,6 +28,8 @@ export type ProfileStateStartupAuthorityOptions = Omit<
   initializeHomeWorkspace?: boolean
   /** See StoreRuntimeOptions.leaveUsageSharingUnset. */
   leaveUsageSharingUnset?: boolean
+  /** See StoreRuntimeOptions.serverProfile. */
+  serverProfile?: boolean
   onboardingAgentSurfaceLaunch?: 'interactive' | 'background'
   storageAuthority: AutomationStorageAuthority
   onPersistenceFailure?: (error: Error) => void

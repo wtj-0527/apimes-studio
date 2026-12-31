@@ -1,9 +1,3 @@
-import { desktopLinks, desktopEndpoint } from '../../../apimes/desktop-remote/desktop-links'
-import {
-  connectionDiagnostics,
-  sharedRequest,
-  type SharedRequestArgs
-} from './runtime-environment-shared-request'
 import { createRuntimeEnvironmentStatusOwnerRegistry } from '../status/runtime-environment-status-owner-registry'
 import { runtimeEnvironmentConnectionPairingKey as getPairingKey } from './runtime-environment-capability-evidence'
 import { resolveVerifiedSharedControlRuntime } from './runtime-environment-verified-runtime'
@@ -38,12 +32,18 @@ import { closeIdleReadSockets } from './runtime-environment-reused-reads'
 import * as relayLink from './runtime-environment-relay-link'
 import { noteOneLinkHostCapabilities } from './runtime-environment-one-link'
 import { noteRemoteRuntimeConnectionReady } from './runtime-environment-connection-ready'
-
 import { noteRuntimeEnvironmentTransportPublished } from './runtime-environment-transport-publication'
+import { recordRemoteOutcome } from '../../../telemetry/remote-outcome-rollup'
 import {
   requestConnections,
   sharedControlConnections
 } from './runtime-environment-connection-caches'
+import { desktopLinks, desktopEndpoint } from '../../../apimes/desktop-remote/desktop-links'
+import {
+  connectionDiagnostics,
+  sharedRequest,
+  type SharedRequestArgs
+} from './runtime-environment-shared-request'
 
 export const {
   getRuntimeEnvironmentStatusOwner,
@@ -236,6 +236,7 @@ export function retryRemoteRuntimeSharedControlConnectionsNow(): void {
   desktopLinks.networkChanged?.()
   for (const { connection } of sharedControlConnections.values()) {
     connection.retryNow()
+    connection.probeNow()
   }
   // OPEN sockets can be dead after suspend with no reconnect timer; probe every socket (#9092).
   probeAllRemoteRuntimeSocketsNow()
@@ -258,7 +259,15 @@ function getSharedControlConnection(
         environmentId,
         ...sharedControlEnvironmentPolicy(environmentId, pairingKey),
         // Ws pongs can come from a relay hop or a runtime whose request path is stuck (#39785).
-        appHeartbeat: {},
+        appHeartbeat: {
+          onWakeProbeResult: (result) => {
+            void recordRemoteOutcome(
+              result === 'ok'
+                ? 'shared_control_wake_probe_ok'
+                : 'shared_control_wake_probe_unresponsive'
+            )
+          }
+        },
         // Ready for one link; a direct host uses it once its status lists binary channels.
         ...relayLink.controlLinkOptions(environmentId, pairedConnection, undefined, () =>
           // Only a retry it waits for: with a dial being prepared or in flight there is none to cut.

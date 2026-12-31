@@ -7,6 +7,7 @@ const upstreamName = /[\w.-]*(?:orca|Orca|ORCA)[\w.-]*/g
 
 // TODO: delete this exception when the module is renamed. It keeps its upstream name while 0.0.6 is in acceptance.
 const unrenamedModule = 'mobile/modules/orca-crash-capture/'
+const unrenamedModuleName = /orca[-_]?crash[-_]?capture\w*/gi
 
 const shell = 'mobile/modules/apimes-mobile-web-shell'
 const permitted = new Map([
@@ -19,14 +20,6 @@ const permitted = new Map([
       '__orcaInteractiveKeyboardDrag',
       '--orca-live-kb-transition-duration',
       '--orca-live-kb-inset'
-    ]
-  ],
-  [
-    `${shell}/android/src/main/java/expo/modules/apimesmobilewebshell/MobileWebShellDocumentViewerPolicy.kt`,
-    [
-      "Document URI is outside Orca's FileProvider",
-      "Document path is outside Orca's cache folder",
-      "Document file escapes Orca's cache folder"
     ]
   ],
   [`${shell}/tests/MobileWebShellChecks.swift`, ['"orca-doc-policy-']],
@@ -47,15 +40,22 @@ const permitted = new Map([
 ])
 
 export function mobileNativeNameFindings(file, source) {
-  if (!nativeSource.test(file) || file.startsWith(unrenamedModule)) {
+  if (!nativeSource.test(file)) {
     return []
   }
-  const found = [...file.matchAll(upstreamName)].map(([name]) => [1, `file path: ${name}`])
+  // Only the module's own name is excused, and only in its folder.
+  const own = file.startsWith(unrenamedModule) ? unrenamedModuleName : /(?!)/g
+  const found = [...file.replace(own, '').matchAll(upstreamName)].map(([name]) => [
+    1,
+    `file path: ${name}`
+  ])
   for (const [index, line] of source.split('\n').entries()) {
     if (/^\s*(?:\/\/|\/?\*|<!--|# )/.test(line)) {
       continue
     }
-    const code = (permitted.get(file) ?? []).reduce((rest, text) => rest.replaceAll(text, ''), line)
+    const code = (permitted.get(file) ?? [])
+      .reduce((rest, text) => rest.replaceAll(text, ''), line)
+      .replace(own, '')
     for (const [name] of code.matchAll(upstreamName)) {
       found.push([index + 1, name])
     }

@@ -18,8 +18,8 @@ import { pruneAppImageExtractedRoots } from '../appimage/appimage-extraction-pru
 import { resolveGenerationStableLauncherPath } from '../appimage/appimage-generation-stable-launcher'
 import { withAppImageRegistrationLock } from '../appimage/appimage-registration-lock'
 import { getBundledLauncherPath } from '../packaged-assets/bundled-cli-launcher-path'
-import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
-import { hasErrorCode, isFileMissing } from '../../../shared/errors/errno-code'
+import { quotePosixShellDoubleQuotedApostrophe } from '#shared/shell/launch/shell-argument-quoting'
+import { hasErrorCode, isFileMissing } from '#shared/errors/errno-code'
 
 // APIMes fork layer: this app's temporary names say apimes-studio (apimes-machine-names.ts).
 const APIMES_STUDIO_DOT = '.apimes-studio'

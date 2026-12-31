@@ -7,6 +7,7 @@ import { SESSION_ADDRESS_PREFIX } from '../../agent-session/identity/orca-sessio
 export type BotItemAskAdviceCode =
   | 'prose_choices'
   | 'no_question'
+  | 'no_ask'
   | 'long_question'
   | 'long_context'
   | 'jargon'
@@ -28,6 +29,8 @@ const PIECE_LIMIT = 200
 const TIPS: Record<BotItemAskAdviceCode, string> = {
   prose_choices: 'Give the choices as --option values after --ask, so they show as quick replies.',
   no_question: 'Lead with the question itself, ending in a question mark.',
+  no_ask:
+    'No question here, so your owner has nothing to answer. Something they are already deciding in another chat is In progress, not Needs you.',
   long_question: 'Keep the question to one line under 140 characters; put the why in --comment.',
   long_context:
     'Keep --comment short or link to details; longer context fits in the same call with --comment-file instead.',
@@ -38,6 +41,7 @@ const TIPS: Record<BotItemAskAdviceCode, string> = {
 const ORDER: readonly BotItemAskAdviceCode[] = [
   'prose_choices',
   'no_question',
+  'no_ask',
   'long_question',
   'long_context',
   'jargon'
@@ -63,8 +67,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const FUSED = /[a-z]{12}[A-Z0-9]|[a-z]{22}/
 const PIECE_SPLIT = /[/+,;:()[\]{}<>"'\u201c\u201d\u2018\u2019|=*`]+/
 const END_MARKS = /^[.!?\u2026-]+|[.!?\u2026-]+$/g
-// ASCII, full-width (Chinese, Japanese) and Arabic.
-const QUESTION_MARK = /[?\uff1f\u061f]/
+// ASCII, full-width (Chinese, Japanese), Arabic and Armenian (placed within a word).
+const QUESTION_MARK = /[?\uff1f\u061f\u055e]/
 
 // "Reply A or B" in any case; the letter must be a capital or a digit, so "reply with a summary" is
 // not option A.
@@ -283,7 +287,7 @@ export function botItemAskAdvice({
       found.add('prose_choices')
     }
     if (!QUESTION_MARK.test(words)) {
-      found.add('no_question')
+      found.add('no_ask')
     }
     if (leadLength(text.slice(0, SCAN_LIMIT)) > LEAD_LIMIT) {
       found.add('long_question')

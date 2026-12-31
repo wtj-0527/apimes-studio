@@ -1,7 +1,3 @@
-import { serverNow } from '../network/server-clock'
-// The invite wake: the connector's wake socket, dialed with the sign-in's own wake token by a desktop
-// that runs no connector, so the share list is read when the cloud says it changed instead of polled.
-// It also routes each share-list read: as the sign-in itself while it may hold this socket.
 import type { z } from 'zod'
 import {
   CONNECTOR_WAKE_CLOSE_CODE,
@@ -16,10 +12,14 @@ import {
   UNREADABLE_ANSWER,
   type ConnectorResult
 } from './connector-cloud-request'
-import { ConnectorWakeChannel } from './connector-wake-channel'
+import { ConnectorWakeChannel } from './polling/connector-wake-channel'
 import type { ConnectorWakeTokenResult } from './connector-transport'
-import type { ConnectorWakeSocketFactory } from './connector-wake-socket'
+import type { ConnectorWakeSocketFactory } from './polling/connector-wake-socket'
+import { serverNow } from '../network/server-clock'
 import { orcaFileName } from '../../shared/branding/apimes-machine-names'
+// The invite wake: the connector's wake socket, dialed with the sign-in's own wake token by a desktop
+// that runs no connector, so the share list is read when the cloud says it changed instead of polled.
+// It also routes each share-list read: as the sign-in itself while it may hold this socket.
 
 // On a share-list answer only while this desktop is in the cloud's rollout; absent, no socket.
 const WAKE_URL_HEADER = orcaFileName('x-orca-wake-url')

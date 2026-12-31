@@ -1,6 +1,6 @@
 // Owner notices (a banner here and a phone push) in this host's UI language, as its other
 // notifications are; a headless host sends the English.
-import { verbatim } from '#shared/branding/apimes-brand'
+import { applyApimesBrand, verbatim } from '#shared/branding/apimes-brand'
 import { englishTranslate } from '../../../shared/i18n/english-translate'
 import { getRuntimeDesktopSurface } from '../../runtime/construction/runtime-desktop-surface'
 
@@ -12,6 +12,12 @@ export const BOT_OWNER_NOTICE_COPY = {
   sessionRefused: '"{{automation}}" couldn\'t start.',
   askedYou: '{{bot}} asked you',
   accessAsked: '{{person}} asked to use {{bot}}',
+  answerNotSent: "{{bot}}'s answer didn't reach {{app}}",
+  answerRefused: '{{app}} refused it. The answer is in Orca.',
+  answerLate: '{{app}} is not taking it yet. Orca keeps trying for a day.',
+  answerTooOld: '{{app}} did not take it within a day. The answer is in Orca.',
+  answerMayMiss: "Part of {{bot}}'s answer may be missing in {{app}}",
+  answerUnsure: '{{app}} did not confirm this part:',
   webhookNeedsLook: "{{bot}}'s webhook needs a look",
   webhookRefusals:
     '"{{automation}}" refused {{refused}} calls in the last 10 minutes. If you don\'t expect them, pause it.',
@@ -38,5 +44,5 @@ export function botOwnerNoticeText(
   const translate = getRuntimeDesktopSurface().translateNotification
   return translate
     ? translate(`bots.notices.${code}`, english, namesAsWritten(values))
-    : englishTranslate(code, english, values)
+    : applyApimesBrand(englishTranslate(code, english, namesAsWritten(values)))
 }

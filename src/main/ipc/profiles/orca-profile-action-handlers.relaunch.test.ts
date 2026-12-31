@@ -4,6 +4,7 @@ import type { Store } from '../../persistence/loading-store/store'
 import type { OrcaAccountService } from '../../orca-profiles/orca-account-service'
 import type { IpcHandleRegistrar } from '../lazy-ipc-handle-group'
 import { registerOrcaProfileActionHandlers } from './orca-profile-action-handlers'
+import { scheduleProfileRelaunch } from './orca-profile-relaunch'
 
 const { quitProcess, transferOrcaProfileProject, pendingMove, showMessageBox, fromWebContents } =
   vi.hoisted(() => ({
@@ -70,7 +71,12 @@ function registerHandlers(): { handlers: Map<string, Handler>; event: IpcMainInv
     }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers only hand the store to mocked flushes.
-  registerOrcaProfileActionHandlers({} as Store, {} as OrcaAccountService, {}, registrar)
+  registerOrcaProfileActionHandlers(
+    {} as Store,
+    {} as OrcaAccountService,
+    { scheduleProfileRelaunch },
+    registrar
+  )
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the handlers only read sender.isDestroyed and sender.send.
   const event = {
     sender: { isDestroyed: () => false, send: vi.fn() }

@@ -20,7 +20,12 @@ vi.mock('../../runtime/environments/requests/runtime-environment-transport-routi
   subscribeRuntimeEnvironment: transport.subscribe
 }))
 vi.mock('../../../shared/remote-runtime/host-store/runtime-environment-store', () => ({
-  resolveEnvironment: async () => ({ id: 'server', runtimeId: 'host-process', pairingRevision: 1 })
+  resolveEnvironment: async () => ({
+    id: 'server',
+    runtimeId: 'host-process',
+    pairingRevision: 1,
+    endpoints: [{ id: 'direct', endpoint: 'ws://host.invalid', deviceToken: 'token' }]
+  })
 }))
 
 type PasteTarget = Parameters<typeof uploadExternalPathsToAgentSessionAttachments>[0]

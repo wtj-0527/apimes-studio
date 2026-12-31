@@ -136,9 +136,10 @@ export class DesktopApi {
     await ensureServerClock(new URL(this.config.apiBaseUrl).origin)
     trace.step = 'account'
     const profile = getActiveOrcaSessionProfile(this.root)
-    const auth = profile?.cloud
+    const stored = profile?.cloud
       ? await readStoredTeamPolicySession(profile.id, this.root)
       : undefined
+    const auth = stored?.status === 'found' ? stored.session : undefined
     const valid = () => profile?.id === getActiveOrcaSessionProfile(this.root)?.id && this.current()
     if (!auth || !profile?.cloud || !sessionBelongsToProfile(auth, profile.cloud) || !valid()) {
       throw new Error('invalid_token')

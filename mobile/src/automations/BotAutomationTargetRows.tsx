@@ -1,6 +1,7 @@
 // Where an agent's automation runs and where its results go: the desktop sidebar's Runs in, Agent and
 // Send results to, in its order, offering only the places this agent can send to.
 import type { ReactNode } from 'react'
+import { Text } from 'react-native'
 import { CircleOff, Hash, MessageCircle, MessageSquare } from '../components/icons/app-icons'
 import type { AgentType } from '../../../src/shared/agent-status/contracts/agent-status-types'
 import { getAgentSessionOptionLaunchCatalog } from '../../../src/shared/agent-session/options/agent-session-option-catalog'
@@ -12,6 +13,13 @@ import {
   withBotResultsPlace,
   type BotResultsToChoice
 } from '../../../src/shared/automations/bot-automation-target-edit'
+import { AUTOMATION_RESULT_APPS_RUNTIME_CAPABILITY } from '../../../src/shared/automations/automation-runtime-capabilities'
+import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
+import { botResultApps } from '../../../src/shared/connectors/chat-app-registry'
+import {
+  isUnhostedConnector,
+  isUnhostedResult
+} from '../../../src/shared/bots/connectors/unhosted-connectors'
 import { botAutomationSetup } from '../../../src/shared/bots/settings/bot-agent-setup'
 import { isBotAgent, type BotAgent } from '../../../src/shared/bot-types'
 import { ListGroup, ListRow, SectionHeader } from '../components/list/ListGroup'
@@ -77,6 +85,10 @@ function ChoiceRow<Value extends string>(props: {
 
 export function BotAutomationTargetRows(props: {
   target: AutomationBotTarget
+  /** Results still go where they did when the editor opened. */
+  resultSaved: boolean
+  /** The place typed here is one this build can't reach. */
+  resultUnsupported: boolean
   bot: PhoneBot
   /** The agent it runs as, first in the Runs group. */
   botRow: ReactNode
@@ -129,7 +141,16 @@ export function BotAutomationTargetRows(props: {
   ]
 
   const choice = botResultsToChoice(target.resultsTo)
+  const anyApp = useRouteCapability(AUTOMATION_RESULT_APPS_RUNTIME_CAPABILITY)
+  const channelApps = botResultApps(bot).filter(
+    (app) => (anyApp || app === 'slack') && !isUnhostedConnector(app)
+  )
   const posted = typeof target.resultsTo === 'object' ? target.resultsTo : null
+  // A saved result this build can't reach stays readable; picking another place removes it.
+  const postedReadOnly =
+    posted !== null &&
+    props.resultSaved &&
+    (isUnhostedResult(posted) || (channelApps.length === 0 && isUnhostedConnector('slack')))
   const threadReady = props.threadReplies && props.hasEventThread && target.runsIn === 'new'
   const icon = (Icon: typeof MessageSquare) => () => (
     <Icon size={18} color={colors.textSecondary} strokeWidth={1.8} />
@@ -147,8 +168,8 @@ export function BotAutomationTargetRows(props: {
           }
         ]
       : []),
-    // A channel post goes through the agent's Slack app, so it needs one.
-    ...(bot.slack || choice === 'channel'
+    // A channel post goes through a chat app the agent is in, so it needs one.
+    ...(channelApps.length > 0 || choice === 'channel'
       ? [
           {
             value: 'channel' as const,
@@ -157,7 +178,7 @@ export function BotAutomationTargetRows(props: {
           }
         ]
       : []),
-    ...(bot.linear || choice === 'linear'
+    ...((bot.linear && !isUnhostedConnector('linear')) || choice === 'linear'
       ? [
           {
             value: 'linear' as const,
@@ -275,7 +296,9 @@ export function BotAutomationTargetRows(props: {
           value={botResultsPlace(posted)}
           placeholder={
             choice === 'channel'
-              ? t('automations.botTarget.channelPlaceholder', '#channel or a Slack link')
+              ? channelApps.some((app) => app !== 'slack')
+                ? t('automations.botTarget.anyChannelPlaceholder', 'Name of a channel or group')
+                : t('automations.botTarget.channelPlaceholder', '#channel or a Slack link')
               : t(
                   'automations.botTarget.linearIssuePlaceholder',
                   'Issue key (e.g. ENG-123) or a Linear link'
@@ -288,11 +311,19 @@ export function BotAutomationTargetRows(props: {
           }
           autoCapitalize="none"
           autoCorrect={false}
-          editable={!props.disabled}
+          editable={!props.disabled && !postedReadOnly}
           onChangeText={(place) =>
             onChange({ ...target, resultsTo: withBotResultsPlace(posted, place) })
           }
         />
+      ) : null}
+      {props.resultUnsupported ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {t(
+            'automations.botTarget.resultsUnsupported',
+            'Results can’t be sent to Slack, Discord, Teams or Linear. Choose another place.'
+          )}
+        </Text>
       ) : null}
     </>
   )

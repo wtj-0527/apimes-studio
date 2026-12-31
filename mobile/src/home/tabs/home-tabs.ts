@@ -1,15 +1,22 @@
 import { Easing } from 'react-native-reanimated'
 import { EASE_OUT } from '../../components/motion/sheet-motion-values'
+import type { HomeDestinationId } from './home-tab-order'
 
-export type HomeTabId = 'feed' | 'bots' | 'agents' | 'automations' | 'computers'
-
-export const HOME_TABS: readonly HomeTabId[] = [
+/** The pages Home itself shows; Tasks and Artifacts open over it. */
+export const HOME_TABS = [
   'feed',
   'bots',
   'agents',
   'automations',
-  'computers'
-]
+  'computers',
+  'workspaces',
+  'activity',
+  'usage'
+] as const
+export type HomeTabId = (typeof HOME_TABS)[number]
+
+/** What a slot in the bar or a row in More opens. */
+export type HomeBarItemId = 'feed' | HomeDestinationId
 
 /** M0's strong ease-out, as Reanimated's easing. */
 export const HOME_EASE_OUT = Easing.bezier(...EASE_OUT)

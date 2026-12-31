@@ -1,3 +1,4 @@
+import type { Socket } from 'node:net'
 import WebSocket from 'ws'
 import { abortSignalReason, throwIfSignalAborted } from '../../concurrency/abort-signal-reason'
 import type { PairedRuntimeConnection } from '../pairing/paired-runtime-connection'
@@ -43,6 +44,7 @@ import { isSafeTimerDelayMs, MAX_TIMER_DELAY_MS } from '../../concurrency/timer-
 import { errorMessage } from '../../errors/error-message'
 
 /** One call on a socket of its own: dial, E2EE, auth, the call, close. */
+// oxlint-disable-next-line max-params -- upstream's signature, kept so syncs merge cleanly.
 export async function sendRemoteRuntimeRequestOnOwnSocket<TResult>(
   connection: PairedRuntimeConnection,
   method: string,
@@ -59,7 +61,8 @@ export async function sendRemoteRuntimeRequestOnOwnSocket<TResult>(
   prepareGuard?: RuntimeRequestGuard,
   /** Replaces timeoutMs once the host authenticates, so only a reachable host gets a long reply wait. */
   responseTimeoutMs?: number,
-  onResponseDeadline?: (deadlineMs: number) => void
+  onResponseDeadline?: (deadlineMs: number) => void,
+  onDispatched?: () => void
 ): Promise<RuntimeRpcResponse<TResult>> {
   throwIfSignalAborted(signal)
   if (!isSafeTimerDelayMs(timeoutMs) || !isSafeTimerDelayMs(responseTimeoutMs ?? timeoutMs)) {
@@ -83,6 +86,7 @@ export async function sendRemoteRuntimeRequestOnOwnSocket<TResult>(
     new Promise<RuntimeRpcResponse<TResult>>((resolve, reject) => {
       let settled = false
       let ws: WebSocket | null = null
+      let network: Socket | undefined
       let stopLiveness = (): void => {}
       let router: RemoteRuntimeRequestResponseRouter<TResult>
       // Only writing the requested frame puts this call in flight, never the handshake or status preflight.
@@ -212,6 +216,7 @@ export async function sendRemoteRuntimeRequestOnOwnSocket<TResult>(
               requestSelection?.onDispatch?.()
               requestSent = true
               ws?.send(frame)
+              onDispatched?.()
             }
           })
         } catch (error) {
@@ -259,6 +264,7 @@ export async function sendRemoteRuntimeRequestOnOwnSocket<TResult>(
             new RemoteRuntimeClientError('invalid_argument', `Invalid remote endpoint: ${message}`)
           )
         }
+        ws!.once('upgrade', (response) => (network = response.socket))
         ws!.once('open', onOpen)
         ws!.once('error', onError)
         ws!.on('close', onClose)
@@ -282,7 +288,7 @@ export async function sendRemoteRuntimeRequestOnOwnSocket<TResult>(
       }
 
       function onOpen(): void {
-        stopLiveness = startRemoteRuntimeRequestSocketLiveness(ws!, () =>
+        stopLiveness = startRemoteRuntimeRequestSocketLiveness(ws!, network, () =>
           failUnavailable('Remote Orca runtime stopped responding; the connection was reset.')
         )
         ws?.send(handshake.helloText())

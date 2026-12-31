@@ -1,309 +1,43 @@
 {
-  "account": {
-    "delete": {
-      "action": "Hesabı sil",
-      "confirmEmail": "Onaylamak için e-postanızı yazın",
-      "failed": "Hesabınız silinemedi. Hiçbir şey değiştirilmedi. Yeniden deneyin veya APIMes desteğine başvurun.",
-      "failedMessage": "Hiçbir şey değiştirilmedi. Yeniden deneyin veya APIMes desteğine başvurun.",
-      "failedTitle": "Hesabınız silinemedi",
-      "manualMessage": "APIMes desteğine başvurun, hesabı biz silelim.",
-      "manualTitle": "Bu hesabı otomatik olarak silemiyoruz",
-      "memberMessage": "Bir ekip yöneticisinden sizi ekipten çıkarmasını isteyin, ardından hesabınızı silin.",
-      "memberTitle": "Üyesi olduğunuz ekip: {{name}}",
-      "message": "Bu işlem {{email}} hesabını ve bulut verilerini kalıcı olarak siler. Bilgisayarlarınızdaki projeler ve dosyalar kalır.",
-      "ownerMessage": "Ekibin sahipliğini başka birine devredin ve sizi ekipten çıkarmasını isteyin ya da ekibi silin.",
-      "ownerTitle": "Sahibi olduğunuz ekip: {{name}}",
-      "startedMessage": "Yardıma ihtiyacınız olursa APIMes desteğine başvurun.",
-      "startedTitle": "Silme işlemi başladı ancak bir sorun oluştu",
-      "title": "APIMes hesabınız silinsin mi?",
-      "unnamedTeam": "adsız ekip",
-      "unsureMessage": "İnternet bağlantınızı kontrol edip yeniden deneyin veya APIMes desteğine başvurun.",
-      "unsureTitle": "Silme işlemi doğrulanamadı"
+  "activity": {
+    "empty": {
+      "body": "İlginizi bekleyen ajanlar, tamamlanan turlar ve bot istekleri burada görünür.",
+      "caughtUp": "Her şeyi gördünüz",
+      "itemsFailed": "Bazı bot öğeleri yüklenemedi",
+      "loading": "Etkinlik yükleniyor…",
+      "noComputerBody": "Bir bilgisayar bağlandığında etkinliği burada görünür.",
+      "noUnread": "Okunmamış etkinlik yok",
+      "pairComputer": "Etkinliğini burada görmek için bir bilgisayar eşleştirin."
     },
-    "noComputer": {
-      "message": "Orada {{email}} hesabıyla oturum açın; bilgisayar burada görünür.",
-      "scan": "Bunun yerine QR kodu tara",
-      "title": "Bilgisayarınızda\nAPIMes Studio’yı açın",
-      "waiting": "Bilgisayarınız bekleniyor"
-    },
-    "signIn": {
-      "failed": "Oturum açılamadı. Lütfen yeniden deneyin.",
-      "title": "APIMes’da oturum aç",
-      "unreachable": "APIMes’ya ulaşılamıyor. İnternet bağlantınızı kontrol edin."
-    },
-    "signOut": {
-      "action": "Oturumu kapat",
-      "message": "QR koduyla eşleştirdiğiniz bilgisayarlar bu telefonda kalır.",
-      "title": "APIMes oturumu kapatılsın mı?"
-    },
-    "signedInAs": "Oturum açan hesap",
-    "start": {
-      "scan": "QR kodu tara"
-    },
-    "title": "Hesap"
-  },
-  "auto": {
-    "components": {
-      "status": {
-        "bar": {
-          "tooltip": {
-            "copilot": {
-              "cached": {
-                "label": "Önbellekteki kullanım"
-              }
-            }
-          }
-        }
-      }
-    },
-    "lib": {
-      "rateLimits": {
-        "errors": {
-          "copilotCachedGhMismatch": "@{{copilotLogin}} için Copilot CLI’ın önbellekteki kullanımı gösteriliyor. GitHub CLI’da @{{ghLogin}} olarak oturum açılmış.",
-          "copilotCachedGhMissing": "Copilot CLI’ın önbellekteki kullanımı gösteriliyor. Yenilemek için GitHub CLI’ı yükleyip oturum açın.",
-          "copilotCachedGhSignedOut": "Copilot CLI’ın önbellekteki kullanımı gösteriliyor. Yenilemek için `gh auth login` ile oturum açın.",
-          "copilotCachedRefreshFailed": "GitHub CLI, Copilot CLI’ın önbellekteki kullanımını yenileyemedi.",
-          "copilotCachedWslGhSetup": "Copilot CLI’ın WSL ({{distro}}) önbelleğindeki kullanımı gösteriliyor. Yenilemek için Windows’taki GitHub CLI’da @{{login}} olarak oturum açın."
-        }
-      }
+    "options": {
+      "clearRead": "Okunanları temizle",
+      "localClear": "Burada temizlendi. Diğer cihazlarla eşitleme doğrulanamadı."
     }
   },
-  "automations": {
-    "runFailures": {
-      "agentStoppedOnError": "{{agent}} bu çalıştırmayı bitirmeden bir hata nedeniyle durdu.",
-      "precheckExitLine": "Çıkış {{exitCode}} · {{line}}"
+  "home": {
+    "bots": {
+      "cantReachMany": "{{count}} bilgisayar yanıt vermiyor. Yeniden bağlandıklarında botları görünür."
+    },
+    "more": {
+      "alwaysFirst": "Her zaman ilk",
+      "artifactsNeedsComputer": "Artifact'leri görmek için artifact özelliği olan bir bilgisayar bağlayın",
+      "artifactsOn": "Artifact'lerin açılacağı bilgisayar",
+      "hostsChanged": "Bağlı bilgisayarlar değişti. Yeniden deneyin.",
+      "inMore": "Diğer bölümünde",
+      "reorderExplainerHomeFixed": "{{home}} her zaman sekme çubuğundadır. Sıralamak için sürükleyin: {{home}} sonrasındaki ilk {{slots}} öğe de orada görünür.",
+      "resetOrder": "Sıfırla",
+      "saveFailed": "Sekme sırası kaydedilemedi. Önceki sıra geri yüklendi.",
+      "tasksNeedsComputer": "Görevlerini görmek için bir bilgisayar bağlayın"
+    },
+    "tabs": {
+      "activity": "Etkinlik",
+      "more": "Diğer",
+      "usage": "Kullanım"
     }
   },
-  "bots": {
-    "connectorOffer": {
-      "addAccess": "Erişim ekle",
-      "addMore": "{{bot}} için {{service}} erişimini genişlet",
-      "connectedCapsule": "{{service}} bağlandı",
-      "copyCommand": "Komutu kopyala",
-      "ghRunLogin": "Orada gh auth login komutunu çalıştırın.",
-      "ghSignedOut": "{{host}} üzerinde GitHub oturumu kapalı",
-      "githubWhy": "Sorunlarda ve pull request’lerde {{bot}} botundan bahsedin.",
-      "googleWhy": "{{bot}} e-postalarınızı, takviminizi ve dosyalarınızı kullanabilsin.",
-      "linearWhy": "{{bot}} botuna Linear’dan sorun atayın.",
-      "moreGitHub": "Daha fazla repository veya kuruluş",
-      "moreWorkspaces": "Başka bir çalışma alanı",
-      "slackWhy": "{{bot}} botuna Slack’ten mesaj gönderin."
-    },
-    "items": {
-      "ask": {
-        "answeredCount": "{{count}}/{{total}} yanıtlandı"
-      },
-      "chat": {
-        "card": {
-          "stateWith": "{{state}} · {{context}}"
-        }
-      }
-    },
-    "settings": {
-      "backToChat": "Sohbete dön"
-    },
-    "tools": {
-      "signInFailure": {
-        "noKeyring": "Bu bilgisayarda sistem anahtarlığı olmadığından Orca oturum bilgilerini buraya kaydedemiyor.",
-        "privateSignInServer": "Bu uygulamanın oturum açma sunucusu ({{origin}}) özel bir adreste. Orca, herkese açık adresteki uygulamalar için bunu engeller."
-      }
-    }
-  },
-  "chat": {
-    "agentMessage": {
-      "row": {
-        "namesAndMore": "{{names}} ve {{count}} tane daha",
-        "notTakenYet": "Henüz alınmadı"
-      }
-    },
-    "automation": {
-      "created": "Oluşturuldu",
-      "ran": "Çalıştırıldı",
-      "updated": "Güncellendi",
-      "waitingUntil": "Şu zamana kadar bekleniyor: {{time}}"
-    },
-    "botCards": {
-      "composio": {
-        "appGuideDoes": "Geliştirici uygulaması nasıl oluşturulur?",
-        "byHandCopyLink": "<b>Bağlantıyı kopyala</b> düğmesine dokunun",
-        "byHandFinish": "Buraya dönüp <b>Tamam</b> düğmesine dokunun",
-        "byHandPasteUrl": "Composio ayarlarında <b>Webhooks</b> altına yapıştırın",
-        "capsule": {
-          "connected": "{{app}} bağlandı",
-          "eventsDone": "{{trigger}} olduğunda Composio {{bot}} botunu çağırır",
-          "keyAdded": "Composio anahtarı eklendi",
-          "keyAddedChange": "Composio anahtarı eklendi, Değiştir"
-        },
-        "connectKept": "Oturum bilgilerini Orca değil, Composio saklar.",
-        "eventsStart": "“{{trigger}}” olduğunda {{bot}} botunu başlat",
-        "eventsTakesOver": "Composio olaylarını şu anda başka bir adrese gönderiyor. O adres artık olayları almayacak.",
-        "eventsUseButtons": "Orca kursun",
-        "eventsWhy": "Composio her seferinde {{bot}} botuna haber verir.",
-        "fallbackTitle": "Composio kurulumu",
-        "finishInBrowser": "İşlemi tarayıcınızda tamamlayın",
-        "keyForAll": "Tüm botlarınız için. {{host}} üzerinde kalır.",
-        "keyStopped": "Eski anahtar artık çalışmıyor",
-        "notSetUpYet": "Henüz kurulmadı",
-        "replaceShort": "Değiştir",
-        "setUpAddConfig": "Composio’nun <b>Auth Configs</b> bölümünde, bu uygulamanın anahtarlarıyla {{app}} için bir yapılandırma ekleyin",
-        "setUpByHand": "Elle kur",
-        "setUpFirst": "Composio’da {{app}} kurulumunu yapın",
-        "setUpMakeApp": "{{app}} için bir geliştirici uygulaması oluşturun. Nasıl yapılacağını Composio’daki <b>{{app}} sayfası</b> gösterir",
-        "setUpOnce": "Bunu bir kez yaparsınız",
-        "setUpShort": "Kur",
-        "stopWaiting": "Beklemeyi bırak",
-        "yourComputer": "bilgisayarınız"
-      },
-      "importDone": {
-        "automations_one": "{{count}} otomasyon",
-        "automations_other": "{{count}} otomasyon",
-        "openAutomations": "Otomasyonları aç",
-        "pausedTitle": "{{things}} duraklatıldı",
-        "pausedWhy": "Eski {{name}} kapatıldıktan sonra bunları açın.",
-        "stayedUnchanged": "{{app}} içinde değişmeden kalanlar: {{things}}."
-      },
-      "importPlan": {
-        "alreadyTitle": "Zaten burada",
-        "bring": "{{name}} botunu {{app}} uygulamasından aktar",
-        "bringAgain": "{{name}} botunu {{app}} uygulamasından yeniden aktar",
-        "bringOver": "İçe aktar",
-        "bringing": "{{name}} aktarılıyor",
-        "leftOutTitle": "Dahil edilmedi",
-        "neverCopied": "Anahtarlar ve oturum bilgileri asla kopyalanmaz.",
-        "nothingPicked": "Hiçbir şey seçilmedi.",
-        "pick": "Aktarılacakları seçin",
-        "staysTitle": "{{app}} içinde kalacak",
-        "things": "{{count}} öğe aktarılacak."
-      },
-      "offer": {
-        "createdCapsule": "{{name}} oluşturuldu",
-        "fallbackTitle": "Yeni bot önerisi"
-      },
-      "request": {
-        "couldNotReach": "{{name}} yanıt vermedi",
-        "waiting": "Yanıt bekleniyor"
-      },
-      "tool": {
-        "cantReach": "{{tool}} yanıt vermiyor",
-        "finishInBrowser": "{{tool}} için oturum açmayı tamamlayın",
-        "finishing": "{{tool}} oturumu tamamlanıyor…",
-        "needsSignIn": "{{tool}} için oturum açılmalı",
-        "signInAgain": "{{tool}} için yeniden oturum açın",
-        "unsupported": "{{tool}} henüz desteklenmiyor",
-        "updateNeeded": "{{tool}} için daha yeni bir APIMes Studio gerekiyor"
-      },
-      "webhook": {
-        "gettingLink": "Bağlantısı alınıyor…",
-        "keyHidden": "Anahtarı burada gizlidir. Bağlantıyı kopyala düğmesi anahtarı da ekler.",
-        "linkTitle": "Webhook bağlantısı",
-        "named": "Webhook “{{name}}”",
-        "pasteLink": "Bağlantısını, onu çağıracak hizmete yapıştırın.",
-        "ready": "{{name}} hazır",
-        "urlInSettings": "{{bot}} ayarlarında, Webhook’lar altında",
-        "urlOnComputer": "URL’sini bir bilgisayardaki Orca’dan kopyalayın"
-      },
-      "webhookSetup": {
-        "keysShort": "Anahtar ve sır",
-        "notSet": "Yok",
-        "startsRealRun": "Gerçek bir çalıştırma başlatır"
-      }
-    },
-    "botNotice": {
-      "settings": "Ayarlar"
-    },
-    "card": {
-      "copyLink": "Bağlantıyı kopyala",
-      "paste": "Yapıştır"
-    },
-    "hostStatus": {
-      "dshSandboxKept": "Bu sohbet DeepSeek Harness korumalı ortamı açıkken kaydedildi; bu yüzden komutlar ve dosya değişiklikleri korumalı ortamda başlar. Tam erişim açıkken APIMes, bu ortamın dışında çalışma isteklerini otomatik olarak onaylar. Korumalı ortam olmadan çalışmak için yeni bir sohbet başlatın."
-    },
-    "lookAroundOff": {
-      "meta_one": "Son inceleme tamamlanamadı",
-      "meta_other": "Son {{count}} inceleme tamamlanamadı",
-      "title": "Etrafı inceleme kapalı"
-    },
-    "piGoal": {
-      "label": "Hedef",
-      "objectiveLabel": "Hedef",
-      "status": {
-        "active": "etkin",
-        "budgetLimited": "bütçe doldu",
-        "cleared": "temizlendi",
-        "complete": "ulaşıldı",
-        "continuation": "devam ediyor",
-        "paused": "duraklatıldı",
-        "resumed": "sürdürüldü"
-      },
-      "statusLabel": "Durum",
-      "tokenUsage": "{{used}} / {{budget}} token",
-      "usageLabel": "Kullanım"
-    },
-    "queuedMessages": {
-      "stopCommands": "{{agent}} ajanına geçmek için tüm komutları durdur",
-      "stopCommandsConfirm": "Tüm komutları durdur",
-      "stopCommandsTitle": "Bu sohbetin {{agent}} ajanına geçebilmesi için tüm {{from}} arka plan komutları durdurulsun mu?",
-      "stopCommandsWarning": "Codex isteği işlerken çalışan tüm komutlar, siz onayladıktan sonra başlayanlar bile buna dahildir. Geliştirme sunucuları durabilir ve kendiliğinden yeniden başlamaz. Mesajınız kuyrukta kalır."
-    },
-    "rewind": {
-      "filesPartlyRestored": "Sohbet geri alındı ancak {{folder}} içindeki dosyalar yalnızca kısmen geri yüklenmiş olabilir. Önceki dosyalarınızın yedeği {{backupDir}} içinde korundu.",
-      "folderChanged": "Orca, bu sürücü harfinin hâlâ anlık görüntünün alındığı klasöre bağlı olduğunu doğrulayamıyor. Hiçbir şey değiştirilmedi.",
-      "folderUnverified": "Orca bu sürücünün nereye bağlı olduğunu kontrol edemedi. Hiçbir şey değiştirilmedi. Yeniden deneyin. Bu durum sürerse Orca uygulamasını yeniden başlatın veya güncelleyin.",
-      "unavailableFolderChanged": "Orca, bu sürücü harfinin hâlâ anlık görüntünün alındığı klasöre bağlı olduğunu doğrulayamıyor.",
-      "unavailableFolderUnverified": "Orca bu sürücünün nereye bağlı olduğunu kontrol edemedi. Yeniden deneyin. Bu durum sürerse Orca uygulamasını yeniden başlatın veya güncelleyin."
-    },
-    "sessionDivider": {
-      "carriedOver": "Aktarıldı",
-      "earlierMessages": "Önceki mesajlar",
-      "historyNotCarried": "Önceki mesajlar aktarılmadı",
-      "newAgentSession": "Yeni {{agent}} oturumu",
-      "newSession": "Yeni ajan oturumu",
-      "notCarriedOver": "Aktarılmadı"
-    },
-    "tidyUpOff": {
-      "meta_one": "Son toparlama başarısız oldu",
-      "meta_other": "Son {{count}} toparlama başarısız oldu",
-      "title": "Hafıza toparlama kapalı"
-    },
-    "turnStatus": {
-      "waitingForYou": "Sizi bekliyor"
-    }
-  },
-  "components": {
-    "native-chat": {
-      "connectorAsker": {
-        "itemPlace": "{{source}} {{place}}"
-      }
-    }
-  },
-  "github": {
-    "hiddenComment": {
-      "abuse": "{{author}} tarafından yazılan yorum kötüye kullanım olarak işaretlendi",
-      "duplicate": "{{author}} tarafından yazılan yorum yinelenen olarak işaretlendi",
-      "hidden": "{{author}} tarafından yazılan gizli yorum",
-      "lowQuality": "{{author}} tarafından yazılan yorum düşük kaliteli olarak işaretlendi",
-      "offTopic": "{{author}} tarafından yazılan yorum konu dışı olarak işaretlendi",
-      "outdated": "{{author}} tarafından yazılan yorum güncel değil olarak işaretlendi",
-      "resolved": "{{author}} tarafından yazılan yorum çözüldü olarak işaretlendi",
-      "spam": "{{author}} tarafından yazılan yorum spam olarak işaretlendi"
-    }
-  },
-  "hostScreen": {
-    "deleteConfirm": {
-      "archiveHookOnlyInCheckout": "Arşivleme betiği çalışmayacak: Betik çalışma kopyasındaki orca.yaml dosyasında, ancak proje kökünde orca.yaml yok."
-    },
-    "hostScreenOverlays": {
-      "workspaceKept": "“{{name}}” korundu"
-    },
-    "worktreeDelete": {
-      "keptListed": "Git bu yolda bir çalışma kopyası listelediği için Orca çalışma alanını korudu.",
-      "keptUnconfirmed": "Git ile kontrol edilemediği için Orca çalışma alanını korudu."
-    }
-  },
-  "session": {
-    "failure": {
-      "conversationHeldByOrcaServer": "Bu konuşma hâlâ Orca’nın kendi Codex sunucusunda açık. Diğer Codex sohbetlerinizi kapatın, yaklaşık iki dakika bekleyip yeniden deneyin.",
-      "hostDiskFull": "Bu sohbetin çalıştığı bilgisayarın diski dolu olduğu için {{agent}} durdu."
+  "worktree": {
+    "hostWorkspaceListStates": {
+      "checkHost": "Bilgisayarınızın uyanık ve APIMes'nın çalışır durumda olduğunu kontrol edin"
     }
   }
 }

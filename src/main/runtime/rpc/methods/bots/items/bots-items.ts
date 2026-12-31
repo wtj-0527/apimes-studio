@@ -1,5 +1,6 @@
 // `bots.items.*`: a bot's items over RPC. Reads take `--bot` (whose list) or the calling chat's or
 // run's bot; writes live in write-methods, the owner's panel in owner-methods.
+import { botOfCaller } from '../../../../../bots/access/bot-of-caller'
 import {
   BOT_ITEM_LIMITS,
   BOT_ITEM_OPEN_STATUSES,
@@ -9,6 +10,7 @@ import {
   parseBotItemEventId,
   type BotItemStatus
 } from '../../../../../../shared/bots/items/bot-items'
+import type { RuntimeBotsPart } from '../../../../agent-session/runtime-bots-part'
 import type { Bot } from '../../../../../../shared/bot-types'
 import {
   BotItemsList,
@@ -43,6 +45,7 @@ import { assertItemsOfBot, ownerActor } from './owner-person'
 import { BOT_ITEMS_OWNER_METHODS } from './owner-methods'
 import { BOT_ITEMS_WRITE_METHODS } from './write-methods'
 import {
+  lostItemOf,
   botNamed,
   pageSize,
   parseCursor,
@@ -65,7 +68,7 @@ const LIST = defineMethod({
   params: BotItemsList,
   handler: async (params, context) => {
     const { runtime } = context
-    runtime.bots.assertEnabled()
+    runtime.parts.bots.records.assertEnabled()
     const bot = itemsReader(params, context)
     const statuses: readonly BotItemStatus[] = params.statuses?.length
       ? waiting.botItemStatusesForClient(params.statuses, context)
@@ -79,7 +82,7 @@ const LIST = defineMethod({
     const limit = pageSize(params.limit, BOT_ITEM_LIMITS.listPage, BOT_ITEM_LIMITS.listPageMax)
     const cursor = parseCursor(params.cursor)
     const link = params.link !== undefined ? parseItemLink(params.link) : undefined
-    const page = await runtime.botItems.store().list({
+    const page = await runtime.parts.bots.botItems.store().list({
       botId: bot.id,
       statuses,
       ...botItemListScope(itemsAccess(context), params.everyone === true),
@@ -94,7 +97,7 @@ const LIST = defineMethod({
     return {
       botId: bot.id,
       botName: bot.name,
-      items: waiting.botItemsForClient(await runtime.botItems.views(rows), context),
+      items: waiting.botItemsForClient(await runtime.parts.bots.botItems.views(rows), context),
       counts: waiting.botItemCountsForClient(page.counts, context),
       ...(more ? { nextCursor: `${last.lastActivityAt}:${last.number}` } : {})
     }
@@ -109,26 +112,29 @@ const SHOW = defineMethod({
   params: BotItemsShow,
   handler: async (params, context) => {
     const { runtime } = context
-    runtime.bots.assertEnabled()
-    const store = runtime.botItems.store()
-    const record = await resolveItem(store, params.item)
+    runtime.parts.bots.records.assertEnabled()
+    const store = runtime.parts.bots.botItems.store()
+    const record = await resolveItem(store, params.item, () =>
+      lostItemOf(context, botOfCaller(runtime, params.callerSessionId, context.pairedDeviceId))
+    )
     const after = params.after !== undefined ? parseBotItemEventId(params.after) : 0
     if (after === null) {
       throw new BotItemError('invalid_argument', '--after takes an event id such as e41.')
     }
     const limit = pageSize(params.limit, BOT_ITEM_LIMITS.eventsPage, BOT_ITEM_LIMITS.eventsPage)
-    const view = await runtime.botItems.showView(record, after, limit + 1)
+    const view = await runtime.parts.bots.botItems.showView(record, after, limit + 1)
     const [item] = waiting.botItemsForClient([view.item], context)
-    const { events } = view
+    const { events, openAsk } = view
     const page = events.slice(0, limit)
     const last = page.at(-1)
     const chat = attendedChatOf(context)
     if (chat) {
-      await claimShownCommentUploads(runtime.botItems, chat, page)
+      await claimShownCommentUploads(runtime.parts.bots.botItems, chat, page)
     }
     return {
       item: item!,
       events: waiting.botItemEventsForClient(page, context),
+      ...(openAsk && { openAsk }),
       ...(events.length > limit && last ? { nextCursor: last.id } : {})
     }
   }
@@ -156,14 +162,14 @@ async function resolveBotReassignTarget(
   if (requestedChat !== undefined) {
     const s = readAgentSessionRecordStore()
     const rec = s?.getRecord(sid)
-    if (!s || !rec || !isBotOwnChat(rec, runtime.getOrchestrationDb(), s)) {
+    if (!s || !rec || !isBotOwnChat(rec, runtime.parts.orchestration.getOrchestrationDb(), s)) {
       fail(
         'invalid_argument',
         'Items can only be reassigned to a bot chat, never an ephemeral worker.'
       )
     }
   }
-  const { botItems } = runtime
+  const { botItems } = runtime.parts.bots
   const root = (id: string) => botItems.chatRootOf(id)
   const chatId = root(sid)
   const source = botItems.chatSource(bot, chatId, root, botItems.chatTitleOf(chatId))
@@ -174,14 +180,14 @@ async function runReassign(
   context: RpcContext,
   item: BotItemRecord,
   target: BotItemReassignTarget,
-  actor: Parameters<ReturnType<OrcaRuntimeService['botItems']['store']>['reassign']>[2],
+  actor: Parameters<ReturnType<RuntimeBotsPart['botItems']['store']>['reassign']>[2],
   base: { note?: string; expectedVersion?: number },
   writerSessionId?: string
 ) {
   const { runtime } = context
-  const store = runtime.botItems.store()
+  const store = runtime.parts.bots.botItems.store()
   const metaOf = (id: string, fromOwner: boolean) => {
-    const b = runtime.bots.list().find((e) => e.id === id)
+    const b = runtime.parts.bots.records.list().find((e) => e.id === id)
     const dir = target.kind === 'bot' && target.botId !== id && b?.folder ? botHomeFolder(b) : ''
     const name = !fromOwner && b ? { fromBotName: b.name } : {}
     return { fromBotId: id, ...name, ...(dir ? { fromBotFolder: dir } : {}) }
@@ -203,23 +209,37 @@ async function runReassign(
     }
   }
   if (out.unchanged) {
-    const [shown] = waiting.botItemsForClient(await runtime.botItems.views([item]), context)
+    const [shown] = waiting.botItemsForClient(
+      await runtime.parts.bots.botItems.views([item]),
+      context
+    )
     return { item: shown!, eventId: null, unchanged: true as const }
   }
   const updated = (await store.get(item.uid)) ?? item
   if (writerSessionId) {
-    runtime.botItems.numbers.saw(updated.number)
-    await claimSelfTakenItemUploads(runtime.botItems, store, writerSessionId, item, updated)
+    runtime.parts.bots.botItems.numbers.saw(updated.number)
+    await claimSelfTakenItemUploads(
+      runtime.parts.bots.botItems,
+      store,
+      writerSessionId,
+      item,
+      updated
+    )
   }
   const prev = out.previousOwnerBotId
   const moved = prev && prev !== updated.ownerBotId
-  runtime.botItems.changed(moved ? [{ uid: updated.uid, ownerBotId: prev }, updated] : [updated])
-  const [shown] = waiting.botItemsForClient(await runtime.botItems.views([updated]), context)
+  runtime.parts.bots.botItems.changed(
+    moved ? [{ uid: updated.uid, ownerBotId: prev }, updated] : [updated]
+  )
+  const [shown] = waiting.botItemsForClient(
+    await runtime.parts.bots.botItems.views([updated]),
+    context
+  )
   if (writerSessionId && out.eventId !== null) {
     await noteBotItemWrite(store, writerSessionId, updated, out.eventId, shown!.links)
   }
   if (out.eventId !== null && target.kind === 'bot') {
-    await runtime.botItems.sendOwedMail()
+    await runtime.parts.bots.botItems.sendOwedMail()
   }
   return { item: shown!, eventId: out.eventId === null ? null : botItemEventId(out.eventId) }
 }
@@ -233,7 +253,7 @@ const REASSIGN = defineMethod({
   handler: async (params, context) => {
     const { runtime } = context
     const writer = writerOf(params, context)
-    const item = await resolveItem(runtime.botItems.store(), params.item)
+    const item = await resolveItem(runtime.parts.bots.botItems.store(), params.item)
     assertBotItemOwnerWrite(item, writer.actor)
     assertBotItemVersion(item, params.expectedVersion)
     const to = params.to.trim()
@@ -249,7 +269,7 @@ const REASSIGN = defineMethod({
         fail('invalid_argument', '--chat goes with a bot target, not owner.')
       }
     } else {
-      const targetBot = botNamed(to, writer.bot, runtime.bots.list())
+      const targetBot = botNamed(to, writer.bot, runtime.parts.bots.records.list())
       if (targetBot.id !== writer.bot.id && targetBot.paused) {
         fail(
           'invalid_argument',
@@ -278,7 +298,7 @@ const OWNER_REASSIGN = defineMethod({
   handler: async (params, context) => {
     const actor = ownerActor(context)
     const { runtime } = context
-    const item = await resolveItem(runtime.botItems.store(), params.item)
+    const item = await resolveItem(runtime.parts.bots.botItems.store(), params.item)
     assertItemsOfBot(params.botId, [item])
     if (!isOpenBotItemStatus(item.status)) {
       fail('item_closed', `Item ${item.number} is ${item.status}; reopen it before reassigning.`)
@@ -290,7 +310,7 @@ const OWNER_REASSIGN = defineMethod({
       if (share && assignee.botId !== share.botId) {
         return fail('not_found', 'No such bot on this computer.')
       }
-      const bot = runtime.bots.list().find((e) => e.id === assignee.botId)
+      const bot = runtime.parts.bots.records.list().find((e) => e.id === assignee.botId)
       if (!bot) {
         return fail('invalid_argument', 'No such bot on this computer.')
       }

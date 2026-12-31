@@ -1,10 +1,46 @@
 {
-  "chat": {
-    "queuedMessages": {
-      "stopCommands": "すべてのコマンドを停止してハーネスを {{agent}} に切り替え",
-      "stopCommandsConfirm": "すべてのコマンドを停止",
-      "stopCommandsTitle": "{{from}} のバックグラウンドコマンドをすべて停止し、このチャットのハーネスを {{agent}} に切り替えますか？",
-      "stopCommandsWarning": "Codex がリクエストを処理する時点で実行中のすべてのコマンドが対象です。確認後に開始されたものも含まれます。開発サーバーが停止する場合があり、自動では再起動しません。メッセージはキューに残ります。"
+  "activity": {
+    "empty": {
+      "body": "対応が必要な Agent、完了したターン、bot からの依頼がここに表示されます。",
+      "caughtUp": "新しいアクティビティはありません",
+      "itemsFailed": "一部の bot アイテムを読み込めませんでした",
+      "loading": "アクティビティを読み込み中…",
+      "noComputerBody": "コンピュータが接続されると、ここにアクティビティが表示されます。",
+      "noUnread": "未読のアクティビティはありません",
+      "pairComputer": "コンピュータをペアリングすると、そのアクティビティがここに表示されます。"
+    },
+    "options": {
+      "clearRead": "既読をクリア",
+      "localClear": "この端末では消去しました。他の端末との同期は確認できませんでした。"
+    }
+  },
+  "home": {
+    "bots": {
+      "cantReachMany": "{{count}} 台のコンピューターに接続できません。オンラインに戻るとボットが表示されます。"
+    },
+    "more": {
+      "alwaysFirst": "常に先頭",
+      "artifactsNeedsComputer": "アーティファクトに対応したコンピュータに接続すると表示されます",
+      "artifactsOn": "アーティファクトを開くコンピュータ",
+      "hostsChanged": "接続中のコンピュータが変更されました。もう一度お試しください。",
+      "inMore": "「その他」内",
+      "reorderExplainerHomeFixed": "{{home}}は常にタブバーに表示されます。ドラッグして並べ替えると、{{home}}の次の {{slots}} つもタブバーに表示されます。",
+      "resetOrder": "リセット",
+      "saveFailed": "タブの順序を保存できませんでした。以前の順序に戻しました。",
+      "tasksNeedsComputer": "コンピュータに接続すると、そのタスクを確認できます"
+    },
+    "tabs": {
+      "activity": "アクティビティ",
+      "more": "その他",
+      "usage": "使用状況"
+    },
+    "usage": {
+      "pairComputer": "Agent アカウントの使用状況を表示するには、コンピュータとペアリングしてください。"
+    }
+  },
+  "worktree": {
+    "hostWorkspaceListStates": {
+      "checkHost": "コンピュータがスリープしておらず、APIMes が起動していることを確認してください。"
     }
   }
 }

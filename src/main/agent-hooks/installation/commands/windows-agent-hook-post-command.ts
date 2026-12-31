@@ -1,4 +1,3 @@
-import { orcaHeaderName } from '../../../../shared/branding/apimes-machine-names'
 import type { AgentHookSource } from '../../../../shared/agent-hook-listener/transport/agent-hook-relay'
 import {
   WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND,
@@ -8,6 +7,7 @@ import {
   WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME,
   WINDOWS_NATIVE_HOOK_HANDLED_EXIT_CODE
 } from './windows-native-hook-executable'
+import { orcaHeaderName } from '../../../../shared/branding/apimes-machine-names'
 
 // 60% of the shortest registered hook timeout: Copilot 5 s -> 3000 ms, others (including Codex) 10 s -> 6000 ms.
 const DEFAULT_WINDOWS_HOOK_LIMIT_MS = 6_000
@@ -68,9 +68,13 @@ export function buildWindowsAgentHookPostCommand(
       const fieldDelimiter = fieldOptions?.delayed ? '!' : '%'
       return `    --data-urlencode "${field}=${fieldDelimiter}${envVar}${fieldDelimiter}" ^`
     })
+  const supportsCustomPath = source === 'claude'
+  const hookUrl = supportsCustomPath
+    ? `http://127.0.0.1:${env('APIMES_STUDIO_AGENT_HOOK_PORT')}${env('APIMES_STUDIO_HOOK_PATH')}`
+    : `http://127.0.0.1:${env('APIMES_STUDIO_AGENT_HOOK_PORT')}/hook/${source}`
   const invoke = (authArg: string): string =>
     [
-      `  ${stdinPrefix}"${env('SystemRoot')}\\System32\\curl.exe" -sS -X POST "http://127.0.0.1:${env('APIMES_STUDIO_AGENT_HOOK_PORT')}/hook/${source}" ^`,
+      `  ${stdinPrefix}"${env('SystemRoot')}\\System32\\curl.exe" -sS -X POST "${hookUrl}" ^`,
       '    --connect-timeout 0.5 --max-time 1.5 ^',
       '    --noproxy "127.0.0.1" ^',
       '    -H "Content-Type: application/x-www-form-urlencoded" ^',
@@ -84,16 +88,29 @@ export function buildWindowsAgentHookPostCommand(
       ...curlExtraFormLines,
       '    --data-urlencode "payload@-" >nul 2>nul'
     ].join('\r\n')
+  const nativeRunLines = buildWindowsNativeHookRunLines(
+    postArgs,
+    `${WINDOWS_NATIVE_HOOK_POST_SUBDIR}\\${WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME}`
+  )
   // Helper runs before endpoint load so cmd never opens endpoint.cmd on the normal path.
   // Qualify curl in the fallback to prevent repo-local payload interception.
   return [
-    ...buildWindowsNativeHookRunLines(
-      postArgs,
-      `${WINDOWS_NATIVE_HOOK_POST_SUBDIR}\\${WINDOWS_NATIVE_HOOK_EXECUTABLE_NAME}`
-    ),
+    ...(supportsCustomPath
+      ? [
+          'if not defined APIMES_STUDIO_CUSTOM_HOOK_PATH (',
+          ...nativeRunLines.map((l) => `  ${l}`),
+          ')'
+        ]
+      : nativeRunLines),
     ...(options.skipEndpointLoad ? [] : [WINDOWS_HOOK_ENDPOINT_LOAD_COMMAND]),
     ...buildWindowsHookCoordinateGuardLines(),
     ...(options.fallbackBeforeCurl ?? []),
+    ...(supportsCustomPath
+      ? [
+          `set "APIMES_STUDIO_HOOK_PATH=/hook/${source}"`,
+          `if defined APIMES_STUDIO_CUSTOM_HOOK_PATH set "APIMES_STUDIO_HOOK_PATH=${env('APIMES_STUDIO_CUSTOM_HOOK_PATH')}"`
+        ]
+      : []),
     'set "APIMES_STUDIO_HOOK_CURL_CFG="',
     `if defined APIMES_STUDIO_AGENT_HOOK_CURL_CONFIG if exist "${env('APIMES_STUDIO_AGENT_HOOK_CURL_CONFIG')}" set "APIMES_STUDIO_HOOK_CURL_CFG=${env('APIMES_STUDIO_AGENT_HOOK_CURL_CONFIG')}"`,
     'if defined APIMES_STUDIO_HOOK_CURL_CFG (',

@@ -7,6 +7,7 @@ import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-c
 import { AGENT_SESSION_SEND_SKILLS_RUNTIME_CAPABILITY } from '../../../../../../../shared/agent-session/lifecycle/operations/agent-session-create-capabilities'
 import type { StructuredAgentSessionSendRequest } from '@/lib/agent-session/messaging/structured-delivery/structured-agent-session-send-slot'
 import { useCallback, useEffect, useEffectEvent, useSyncExternalStore } from 'react'
+import type { AgentSessionQueuedMessage } from '#shared/agent-session/requests/agent-session-queued-message-wire'
 import type { AgentJournalCursor } from '../../../../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentJournalSubmission } from '../../../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { RuntimeClientTarget } from '../../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
@@ -40,6 +41,8 @@ export function useStructuredAgentSessionSends(args: {
   cursor?: AgentJournalCursor | null
   submissions: readonly AgentJournalSubmission[]
   queuedMessageIds: readonly string[]
+  /** The list those ids came from; its identity changes with each host publication. */
+  queuedMessages?: readonly AgentSessionQueuedMessage[] | null
   queue: StructuredAgentSessionQueueDelivery
   /** The chat's history has loaded, so its rows and cards can answer for a legacy copy. */
   historyLoaded: boolean
@@ -62,6 +65,7 @@ export function useStructuredAgentSessionSends(args: {
     isWorking = false,
     queue,
     queuedMessageIds,
+    queuedMessages,
     sendOptions,
     sendSelection,
     sessionId,
@@ -94,8 +98,14 @@ export function useStructuredAgentSessionSends(args: {
   }, [fence, sessionId])
 
   useEffect(() => {
-    settleStructuredAgentSessionSendsFromJournal(sessionId, submissions, queuedMessageIds, cursor)
-  }, [cursor, pending, queuedMessageIds, sessionId, submissions])
+    settleStructuredAgentSessionSendsFromJournal(
+      sessionId,
+      submissions,
+      queuedMessageIds,
+      cursor,
+      queuedMessages
+    )
+  }, [cursor, pending, queuedMessageIds, queuedMessages, sessionId, submissions])
 
   useEffect(() => void recoverUnsentCopies(sessionId), [sessionId])
 

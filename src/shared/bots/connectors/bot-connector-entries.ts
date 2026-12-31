@@ -1,9 +1,11 @@
 import { slackRows } from './bot-slack-setup-teams'
 import type { IMessageCard } from '../../connector-imessage-contract'
-// A bot's connectors as one list: each Slack workspace, Linear workspace and GitHub org it is in,
-// Google, Webhooks, the apps it signed in to through Composio, and the apps it has as tools. The
-// desktop and the phone both list these rows, each from what its own reads say of every service.
-import * as bots from '../../bot-types'
+import {
+  botPluginAccounts,
+  botTeamsCompanies,
+  type BotPluginAccount,
+  type BotTeamsLink
+} from '../../bot-types'
 import type { BotOwnTool, BotToolProblem } from '../../bot-tools'
 import { COMPOSIO_SESSION_MCP_URL, type ComposioConnection } from '../../composio/composio-apps'
 import { composioAppName } from '../../composio/composio-curated-apps'
@@ -12,9 +14,14 @@ import { BOT_MCP_APPS, type BotMcpApp } from './bot-mcp-apps'
 import { botToolSubtitle, botToolTitle, isBotUrlTool } from '../tools/bot-tool-labels'
 import {
   botConnectorTitles,
+  teamsTitleParts,
   type BotConnectorTitle,
   type BotConnectorTitleParts
 } from './bot-connector-titles'
+import * as bots from '../../bot-types'
+// A bot's connectors as one list: each Slack workspace, Linear workspace and GitHub org it is in,
+// Google, Webhooks, the apps it signed in to through Composio, and the apps it has as tools. The
+// desktop and the phone both list these rows, each from what its own reads say of every service.
 
 /** One Composio sign-in as each side reads it; an older host's has no id. */
 type ComposioSignIn = Pick<ComposioConnection, 'app' | 'label'> & {
@@ -47,9 +54,11 @@ type UntitledEntry<Connection, Tool extends AppTool> = { key: string; needsOwner
     }
   | { kind: 'linear'; linear: bots.BotLinear }
   | { kind: 'discord'; discord: bots.BotDiscordServer }
+  | { kind: 'teams'; teams: BotTeamsLink }
   | { kind: 'imessage'; imessage: IMessageCard }
   | { kind: 'telegram'; telegram: bots.BotTelegramLink }
   | { kind: 'lark'; lark: bots.BotLarkApp }
+  | { kind: 'plugin'; account: BotPluginAccount }
   | {
       kind: 'github'
       /** None: GitHub as a whole, until it is linked and installed. */ installation?: ConnectorGitHubInstallation
@@ -78,6 +87,7 @@ export type BotConnectorFacts<Connection extends ComposioSignIn, Tool extends Ap
   }
   linearNeedsOwner: (workspace: bots.BotLinear) => boolean
   discordNeedsOwner?: (server: bots.BotDiscordServer) => boolean
+  teamsNeedsOwner?: (company: BotTeamsLink) => boolean
   telegramNeedsOwner?: (tg: bots.BotTelegramLink) => boolean
   larkNeedsOwner?: (app: bots.BotLarkApp) => boolean
   /** iMessage's card when it answers for this bot; the bot's own record doesn't say. */
@@ -113,8 +123,10 @@ type ConnectorBot = Pick<
   | 'linear'
   | 'linearWorkspaces'
   | 'discordServers'
+  | 'teamsCompanies'
   | 'telegramBots'
   | 'larkApps'
+  | 'pluginAccounts'
   | 'members'
   | 'github'
   | 'google'
@@ -216,6 +228,18 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
       { service: 'Discord', place: server.guildName }
     )
   }
+  const companies = botTeamsCompanies(bot)
+  for (const company of companies) {
+    add(
+      {
+        kind: 'teams',
+        key: `teams:${company.companyId}`,
+        teams: company,
+        needsOwner: facts.teamsNeedsOwner?.(company) ?? false
+      },
+      teamsTitleParts(company, companies)
+    )
+  }
   for (const tg of bots.botTelegramBots(bot)) {
     add(
       {
@@ -240,6 +264,12 @@ export function botConnectorEntries<Connection extends ComposioSignIn, Tool exte
         place: app.tenantName ?? null,
         hints: [app.botName, app.appId]
       }
+    )
+  }
+  for (const account of botPluginAccounts(bot)) {
+    add(
+      { kind: 'plugin', key: `plugin:${account.id}`, account, needsOwner: false },
+      { service: account.appName, place: account.name ?? null, hints: [account.pluginKey] }
     )
   }
   if (facts.github.pending && !bot.github) {

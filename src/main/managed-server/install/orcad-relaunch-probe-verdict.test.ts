@@ -174,7 +174,8 @@ describeOnPosix('the data-root probe answer the guard echoes into its abort line
       { encoding: 'utf8', env: { ...process.env, LC_ALL: 'en_US.UTF-8', LANG: 'en_US.UTF-8' } }
     )
     expect(run.stdout).toBe(
-      `APIMES_DAEMON_LAUNCH_BLOCKED\nAPIMES_DAEMON_LAUNCH_BLOCKED_REASON=F:${expected}:11\n`
+      // The folder names come from guard state that this cut of the script leaves empty.
+      `${'APIMES_DAEMON_LAUNCH_BLOCKED_FOLDER=\n'.repeat(2)}APIMES_DAEMON_LAUNCH_BLOCKED\nAPIMES_DAEMON_LAUNCH_BLOCKED_REASON=F:${expected}:11\n`
     )
   })
 })

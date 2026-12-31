@@ -39,6 +39,7 @@ import { hostBotWorkerCounts, lazyHostBotLineage } from '../../bots/work/host-bo
 import type { Worktree } from '../../worktree/workspace-list/workspace-list-types'
 import { resolveWorktreeHostId } from '../../worktree/row-presentation/worktree-host-context-labels'
 import { composeWorktreeHostIdentity } from '../../../../src/shared/worktree/host-qualified-identity'
+import type { HomeComputerEntry } from './home-computer-record'
 import type { HomeSharedAgentRow } from './use-home-shared-agent-rows'
 
 export type HomeRowBase = {
@@ -56,12 +57,15 @@ export type HomeRowBase = {
   age: string | null
   unread: boolean
   /** Its Needs you count (`mobileBotRowNeedsYou`), from the facts its computer's Bots list counts:
-   *  its asks, its workers', its items and the people asking. The Bots badge sums these, and they sort
-   *  it first. */
+   *  its asks, its workers', its items and the people asking. These
+   *  sort it first. */
   needsYou: number
   activityAt: number
-  /** Kept from before its computer went offline: dimmed, and tapping it says so. */
+  /** Kept from before its computer went offline: dimmed, and tapping it opens the chat the phone
+   *  stored, or says so. */
   offline?: true
+  /** Kept while its computer may still answer: its line isn't known yet. */
+  pending?: true
 }
 
 /** A bot, or a group room as the computer's Bots list shows it among its bots. */
@@ -72,6 +76,8 @@ export type HomeBotRow =
       dot: BotRowStatus | null
       /** What `preview` says, which a usage-limit stop takes the place of while it is quiet. */
       line: BotRowLine | null
+      /** Its own side chats and group chat seats, for how a usage-limit stop is named; absent on a kept row. */
+      chats?: readonly BotRowLineChat[]
       /** `preview` lists what waits on the owner. */
       asking: boolean
       /** Its items in Needs you, as its computer counts them; absent on a kept row. */
@@ -87,7 +93,19 @@ export type HomeBotRow =
       dot: ReturnType<typeof botGroupStatusOf>
     })
 
+// Only visible rows parse Markdown. Names, tool output and already-plain asks are literal.
+export function homeBotPreview(row: HomeBotRow, t: Translate, intlLocale: string): string {
+  if (row.kind === 'bot' && row.line?.kind === 'activity' && row.line.isMessage) {
+    return mobileBotRowLineText(row.line, row.activityAt, t, intlLocale)
+  }
+  if (row.kind === 'group' && row.group.latest && row.preview && !row.offline) {
+    return mobileBotGroupLine(row.group, row.faces.length, t).text
+  }
+  return row.preview
+}
+
 export const NO_AGENTS: readonly HomeAgentEntry[] = []
+export const NO_ACCESS_REQUESTS: readonly ConnectorAccessRequest[] = []
 
 /** One home by the host it runs on: a relayed host's worktree id can equal one of the computer's own. */
 export function homeAgentsKey(executionHost: ExecutionHostId, worktreeId: string): string {
@@ -123,7 +141,11 @@ const NO_REPO_HOSTS: ReadonlyMap<string, ExecutionHostId> = new Map()
 
 /** One paired computer's bots' own workers' counts by home worktree id, from Home's worktree read.
  *  Passes lineage stores so stamped and cross-machine workers match the phone's Bots list. */
-export function workersByHome(info: HostWorktreeInfo | undefined, ownInstallationId?: string) {
+export function workersByHome(
+  info: HostWorktreeInfo | undefined,
+  botCount: number,
+  ownInstallationId?: string
+) {
   const rows = info?.rows ?? []
   const hostOf = (row: Worktree) => resolveWorktreeHostId(row, NO_REPO_HOSTS)
   const homes = new Map(
@@ -134,7 +156,7 @@ export function workersByHome(info: HostWorktreeInfo | undefined, ownInstallatio
     ownInstallationId ? { ownInstallationId, servers: [] } : undefined,
     hostOf,
     new Map([[LOCAL_EXECUTION_HOST_ID, info?.workspaceLineage ?? {}]]),
-    rows.length
+    botCount
   )
   return (homeWorktreeId: string, bot: PhoneBot, others?: BotOthersWork) => {
     const home = homes.get(homeWorktreeId)
@@ -143,9 +165,13 @@ export function workersByHome(info: HostWorktreeInfo | undefined, ownInstallatio
 }
 
 /** The bot's own turn, folded as on its computer's Bots list: needs you, working, else available or paused. */
-function botDot(agents: readonly HomeAgentEntry[], paused: boolean, now: number): BotRowStatus {
+function botDot(
+  rows: readonly RuntimeWorktreeAgentRow[],
+  paused: boolean,
+  now: number
+): BotRowStatus {
   let status: WorktreeStatus = 'inactive'
-  for (const { agent } of agents) {
+  for (const agent of rows) {
     const group = agentStatusGroup(agentDotState(agent, now))
     if (group === 'needs-you') {
       return 'permission'
@@ -182,15 +208,14 @@ export function botRow(
     access: readonly ConnectorAccessRequest[]
     own?: { chats?: readonly BotRowLineChat[]; others?: BotOthersWork }
   },
-  t: Translate
+  { t, intlLocale }: { t: Translate; intlLocale: string }
 ): HomeBotRow {
-  const accessRequests = asks.access.filter(
-    (request) => request.botId === bot.id && request.expiresAt > now
-  )
-  const othersWork = asks.own?.others
+  const accessRequests =
+    asks.access.length === 0
+      ? NO_ACCESS_REQUESTS
+      : asks.access.filter((request) => request.botId === bot.id && request.expiresAt > now)
   const facts = {
     paused: bot.paused,
-    ...(othersWork ? { othersWork } : {}),
     line: {
       chatSessionId: bot.chatSessionId ?? null,
       chatStartedAt: bot.chatStartedAt,
@@ -203,13 +228,14 @@ export function botRow(
   }
   const rows = readersRows(
     agents.map((entry) => entry.agent),
-    othersWork
+    asks.own?.others
   )
   const line = mobileBotRowLine(facts, rows, now, t)
   const lineAt = line?.kind === 'activity' ? line.at : null
   const needsYou = mobileBotRowNeedsYou(facts.line, rows, now)
   // One question says itself; a count of several, or one the line can't name, says what makes it up.
   const asking = line?.kind !== 'paused' && (needsYou > 1 || line?.kind === 'needYouElsewhere')
+  const lineText = line ? mobileBotRowLineText(line, now, t, intlLocale, false) : ''
   return {
     kind: 'bot',
     key: `${place.placeKey}\nbot:${bot.id}`,
@@ -220,12 +246,9 @@ export function botRow(
     hostLabel: place.hostLabel,
     title: bot.name,
     bot,
-    dot: botDot(
-      agents.filter(({ agent }) => readersRows([agent], othersWork).length > 0),
-      bot.paused,
-      now
-    ),
+    dot: botDot(rows, bot.paused, now),
     line,
+    ...(asks.own?.chats ? { chats: asks.own.chats } : {}),
     asking,
     itemsNeedingYou: answer.needsYou[bot.id] ?? 0,
     accessRequests,
@@ -239,9 +262,7 @@ export function botRow(
           },
           t
         )
-      : line
-        ? mobileBotRowLineText(line, now, t)
-        : '',
+      : lineText,
     age: lineAt === null ? null : formatTimeAgo(lineAt, now, t),
     unread: agents.some((entry) => listedAgentVerdict(entry.agent)?.unread === true),
     needsYou,
@@ -259,7 +280,7 @@ export function groupRow(
   t: Translate
 ): HomeBotRow {
   const faces = mobileBotGroupFaces(group, bots, place.computerKey)
-  const line = mobileBotGroupLine(group, faces.length, t)
+  const line = mobileBotGroupLine(group, faces.length, t, false)
   return {
     kind: 'group',
     key: `${place.placeKey}\ngroup:${group.id}`,
@@ -285,13 +306,13 @@ export function groupRow(
 export function keptRows(
   place: Place,
   answer: Extract<BotComputerAnswer['answer'], { kind: 'bots' }>,
-  mode: 'pending' | 'offline',
+  held: Pick<HomeComputerEntry, 'mode' | 'readFailed'>,
   groups: readonly BotGroup[],
   lastActivity: Readonly<Record<string, number>>,
   now: number,
   t: Translate
 ): HomeBotRow[] {
-  const offline = mode === 'offline'
+  const offline = held.mode === 'offline'
   const kept = (key: string, title: string) => {
     const at = lastActivity[key] ?? 0
     return {
@@ -308,7 +329,7 @@ export function keptRows(
       unread: false,
       needsYou: 0,
       activityAt: at,
-      ...(offline ? { offline: true as const } : {})
+      ...(offline ? { offline: true as const } : held.readFailed ? {} : { pending: true as const })
     }
   }
   const bots = answer.bots

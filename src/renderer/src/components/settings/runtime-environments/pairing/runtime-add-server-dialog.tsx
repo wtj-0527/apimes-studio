@@ -1,6 +1,7 @@
 import { DesktopConnect } from '../desktop-dialog'
 import { isPairingLinkInput } from '../../../../../../shared/remote-runtime/pairing/pairing'
 import { useTranslate } from '@/i18n/use-translate'
+import { preventOutsideDismissWhenDirty } from '@/lib/overlay-interaction/outside-dismiss-guard'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import {
   Dialog,
@@ -51,7 +52,13 @@ export function RuntimeAddServerDialog({
         }
       }}
     >
-      <DialogContent scrollable onCloseAutoFocus={onCloseAutoFocus}>
+      <DialogContent
+        scrollable
+        onCloseAutoFocus={onCloseAutoFocus}
+        onInteractOutside={preventOutsideDismissWhenDirty(
+          () => name.trim() !== '' || accessLink.trim() !== ''
+        )}
+      >
         <DialogHeader>
           <DialogTitle>
             {connect

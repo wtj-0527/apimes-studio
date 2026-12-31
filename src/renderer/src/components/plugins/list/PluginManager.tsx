@@ -1,5 +1,3 @@
-import type { PluginManagerProps } from './plugin-manager-props'
-import { DesktopPlugins, useComputerPlugins } from './DesktopPlugins'
 import { useCallback, useState } from 'react'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -23,6 +21,7 @@ import {
   CatalogNotice,
   PluginCardSkeletons,
   PluginCatalogSourceNotices,
+  PluginCompactSkeletons,
   type CatalogCardHandlers
 } from '../catalog/PluginCatalogGroups'
 import { PluginBrowseAll } from '../catalog/PluginBrowseAll'
@@ -44,6 +43,8 @@ import {
 } from './plugin-list-filter'
 import { PluginDetailPage } from '../page/PluginDetailPage'
 import { useOrcaVersion } from '../state/use-plugin-page-navigation'
+import type { PluginManagerProps } from './plugin-manager-props'
+import { DesktopPlugins, useComputerPlugins } from './DesktopPlugins'
 
 function resultCountLabel(count: number, t: Translate = translate): string {
   return count === 1
@@ -51,6 +52,25 @@ function resultCountLabel(count: number, t: Translate = translate): string {
     : t('auto.components.settings.PluginManager.resultCount', '{{value0}} plugins match', {
         value0: count
       })
+}
+
+function PluginCatalogHighlightsSkeleton(): React.JSX.Element {
+  return (
+    <div aria-hidden="true" className="space-y-8">
+      <div className="space-y-2.5">
+        <div className="h-5 w-24 rounded bg-muted" />
+        <PluginListGroup layout="compact" compactMobileCap={6} title="" showHeading={false}>
+          <PluginCompactSkeletons />
+        </PluginListGroup>
+      </div>
+      <div className="space-y-2.5">
+        <div className="h-5 w-28 rounded bg-muted" />
+        <PluginListGroup layout="grid" oneRow title="" showHeading={false}>
+          <PluginCardSkeletons />
+        </PluginListGroup>
+      </div>
+    </div>
+  )
 }
 
 export function PluginManager({
@@ -80,8 +100,10 @@ export function PluginManager({
   // Why: an install counts as from a link only while the page that link opened is showing.
   const [linkedKey, setLinkedKey] = useState<string | null>(null)
   const installLink = usePluginInstallLink({
+    plugins,
     sources: catalog.sources,
-    loading: catalog.loading,
+    listings: catalog.listings,
+    loading: pluginsLoading || catalog.loading,
     loadMarketplaceData: catalog.loadMarketplaceData,
     open: (pluginKey) => {
       setLinkedKey(pluginKey)
@@ -267,7 +289,10 @@ export function PluginManager({
   if (openKey && !openedEntry) {
     return (
       <>
-        <PluginPageMissing loading={pluginsLoading || catalog.loading} onBack={back} />
+        <PluginPageMissing
+          loading={pluginsLoading || catalog.loading || installLink.refreshingKey === openKey}
+          onBack={back}
+        />
         {dialogs}
       </>
     )
@@ -374,14 +399,18 @@ export function PluginManager({
           <PluginAllInstalled onShowInstalled={() => setTab('installed')} />
         ) : browsing ? (
           <div className="@container/plugin-catalog space-y-8">
-            {!narrowed && !browse.highlight && !catalog.loading && installedReady ? (
-              <PluginCatalogHighlights
-                entries={allEntries}
-                orcaVersion={orcaVersion}
-                cardHandlers={cardHandlers}
-                onSeeAll={browse.seeAll}
-                onSeeThemes={browse.seeThemes}
-              />
+            {!narrowed && !browse.highlight ? (
+              catalog.loading ? (
+                <PluginCatalogHighlightsSkeleton />
+              ) : installedReady ? (
+                <PluginCatalogHighlights
+                  entries={allEntries}
+                  orcaVersion={orcaVersion}
+                  cardHandlers={cardHandlers}
+                  onSeeAll={browse.seeAll}
+                  onSeeThemes={browse.seeThemes}
+                />
+              ) : null
             ) : null}
             {/* Why the error and loading too: until installed plugins are read, Not installed can't tell what you have. */}
             {(filter === 'all' && !browse.highlight) || !installedReady ? installedGroup : null}

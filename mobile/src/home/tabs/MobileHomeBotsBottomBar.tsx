@@ -1,15 +1,16 @@
+import { botSearchTextMatcher } from '../../../../src/shared/bots/sidebar/bot-sidebar-search'
+import { BottomSearchBar } from '../../components/nav-bar/BottomSearchBar'
+import { useMobileTranslation } from '../../i18n/use-mobile-translation'
+import type { HomeBotFolder } from '../bots/home-bot-folders'
+import type { HomeBotRow } from '../bots/home-bot-rows'
 import { SlidersHorizontal } from '../../components/icons/app-icons'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { BottomDrawer } from '../../components/bottom-drawer/BottomDrawer'
 import { ListGroup, SectionHeader } from '../../components/list/ListGroup'
-import { BottomSearchBar } from '../../components/nav-bar/BottomSearchBar'
 import { SheetHeader } from '../../components/nav-bar/SheetHeader'
 import { SwitchRow } from '../../host-screen/workspace-options/workspace-option-rows'
-import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { spacing } from '../../theme/mobile-theme'
-import type { HomeBotFolder } from '../bots/home-bot-folders'
-import type { HomeBotRow } from '../bots/home-bot-rows'
 
 export type HomeBotsFilter = { needsYouOnly: boolean; showPaused: boolean }
 
@@ -23,30 +24,26 @@ export function homeBotsFilterCount(filter: HomeBotsFilter): number {
   ].filter(Boolean).length
 }
 
-/** The rows the search and filter leave: its name, its computer's or its folder's has the words typed. */
+/** The rows the search and filter leave: its name, its computer's or its folder's matches as on desktop. */
 export function filterHomeBotRows(
   rows: readonly HomeBotRow[],
   query: string,
   filter: HomeBotsFilter,
   folders: readonly HomeBotFolder[]
 ): readonly HomeBotRow[] {
-  const words = query.trim().toLowerCase()
-  if (words === '' && homeBotsFilterCount(filter) === 0) {
+  if (query.trim() === '' && homeBotsFilterCount(filter) === 0) {
     return rows
   }
-  const inFoundFolder =
-    words !== '' &&
-    new Set(
-      folders.flatMap((folder) => (folder.name.toLowerCase().includes(words) ? folder.keys : []))
-    )
+  const searching = query.trim() !== ''
+  const found = botSearchTextMatcher(query, new Map())
+  const inFoundFolder = new Set(
+    searching ? folders.flatMap((folder) => (found(folder.name) ? folder.keys : [])) : []
+  )
   return rows.filter(
     (row) =>
       (!filter.needsYouOnly || row.needsYou > 0) &&
       (filter.showPaused || row.kind !== 'bot' || !row.bot.paused) &&
-      (!inFoundFolder ||
-        row.title.toLowerCase().includes(words) ||
-        row.hostLabel.toLowerCase().includes(words) ||
-        inFoundFolder.has(row.key))
+      (!searching || found(row.title) || found(row.hostLabel) || inFoundFolder.has(row.key))
   )
 }
 
@@ -57,6 +54,7 @@ export function MobileHomeBotsBottomBar(props: {
   filter: HomeBotsFilter
   onFilterChange: (filter: HomeBotsFilter) => void
   onCoveredHeightChange: (height: number) => void
+  placeholder?: string
 }) {
   const t = useMobileTranslation()
   const [showFilters, setShowFilters] = useState(false)
@@ -66,7 +64,7 @@ export function MobileHomeBotsBottomBar(props: {
       <BottomSearchBar
         value={props.query}
         onChangeText={props.onQueryChange}
-        placeholder={t('home.bots.search', 'Search bots')}
+        placeholder={props.placeholder ?? t('home.bots.search', 'Search bots')}
         // The tab bar under it already keeps clear of the home indicator.
         bottomInset={0}
         leading={{

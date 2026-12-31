@@ -133,7 +133,10 @@ describe('webhook deliveries on this machine', () => {
     const response = ConnectorPollResponse.parse({
       serverNow: 1,
       holdMs: 0,
-      unsettled: [{ deliveryId: 'd0', conversation: { source: 'teams', externalId: 'x' } }, kept],
+      unsettled: [
+        { deliveryId: 'd0', conversation: { source: 'a-newer-app', externalId: 'x' } },
+        kept
+      ],
       deliveries: []
     })
     expect(response.unsettled).toEqual([kept])

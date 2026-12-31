@@ -63,18 +63,25 @@ const PACKAGE_BUILD_REDIRECTS = [
     )
   },
   {
+    // Its own Alert is a no-op; the page's asks the phone for a native one.
+    from: './exports/Alert',
+    to: fileURLToPath(new URL('../../../../mobile/web-entry/alert-page.ts', import.meta.url)),
+    importer: /[\\/]react-native-web[\\/]dist[\\/](?:cjs[\\/])?index\.js$/
+  },
+  {
     // The page only renders SVG elements (no SvgXml/SvgUri/CSS parsing); elements.web.js drops xml.js, transformToRn.js, and SvgTouchableMixin.js.
     from: 'react-native-svg',
     to: 'react-native-svg/lib/module/elements.web.js'
   },
   {
     // These subpaths resolve to the CommonJS build, which keeps all of sha2 (sha512 too); the esm one shakes.
+    // By path: the package doesn't export esm/, and only mobile's own files get its tsconfig paths, not src/shared.
     from: '@noble/hashes/sha256',
-    to: '@noble/hashes/esm/sha256.js'
+    to: join(mobileDir, 'node_modules', '@noble', 'hashes', 'esm', 'sha256.js')
   },
   {
     from: '@noble/hashes/utils',
-    to: '@noble/hashes/esm/utils.js'
+    to: join(mobileDir, 'node_modules', '@noble', 'hashes', 'esm', 'utils.js')
   },
   {
     // react-native-web pins an older color parser than expo-router's; every importer takes expo-router's,

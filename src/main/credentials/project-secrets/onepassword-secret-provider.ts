@@ -3,8 +3,8 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { runProcess } from '@orca/process-host'
+import { errorMessage } from '#shared/errors/error-message'
 import { orcaFileName } from '../../../shared/branding/apimes-machine-names'
-import { errorMessage } from '../../../shared/errors/error-message'
 
 export type OnePasswordRefQuery = {
   name: string

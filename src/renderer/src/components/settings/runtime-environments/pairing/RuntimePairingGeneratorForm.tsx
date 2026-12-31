@@ -1,12 +1,6 @@
 import { Link2, Loader2, RefreshCw } from 'lucide-react'
 import { Button } from '../../../ui/button'
-import { Input } from '../../../ui/input'
-import { Label } from '../../../ui/label'
-import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggle-group'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
-import { describeNetworkAddress } from './network-address-label'
-import { AddressPicker, type AddressOption } from '../../../network/AddressPicker'
-import { parseServerShareAddress } from '../../../../../../shared/network/server-share-address'
+import { parseServerShareAddress } from '#shared/remote-runtime/pairing/server-share-address'
 import { GeneratedUrlRow, UnavailableUrlRow } from './RuntimePairingGeneratedUrlRows'
 import {
   runtimePairingReachForIntent,
@@ -17,6 +11,12 @@ import type { RuntimePairingReach } from '#shared/remote-runtime/pairing/runtime
 import type { RuntimePairingLinkExpiry } from './use-runtime-pairing-link-expiry'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { uiDateTimeFormat } from '@/i18n/ui-intl-formatters'
+import { Input } from '../../../ui/input'
+import { Label } from '../../../ui/label'
+import { ToggleGroup, ToggleGroupItem } from '../../../ui/toggle-group'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
+import { describeNetworkAddress } from './network-address-label'
+import { AddressPicker, type AddressOption } from '../../../network/AddressPicker'
 
 type RuntimePairingGeneratorFormProps = {
   intent: RuntimePairingIntent

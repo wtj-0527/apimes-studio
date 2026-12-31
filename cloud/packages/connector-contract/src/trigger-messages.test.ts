@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CONNECTOR_LIMITS } from './connector-limits.js'
 import { ConnectorHelloRequestSchema } from './hello-messages.js'
 import { matchesTrigger, type ConnectorTrigger } from './trigger-messages.js'
+import { CONNECTOR_LIMITS } from './connector-limits.js'
 
 const rule: ConnectorTrigger = {
   id: 't1',

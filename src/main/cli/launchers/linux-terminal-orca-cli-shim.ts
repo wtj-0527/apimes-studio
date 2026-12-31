@@ -25,7 +25,7 @@ import {
   linuxCliCommandName
 } from '../packaged-assets/bundled-cli-launcher-path'
 import { buildBareOrcaCliScript } from './linux-bare-orca-dispatcher'
-import { quotePosixShellDoubleQuotedApostrophe } from '../../../shared/shell/launch/shell-argument-quoting'
+import { quotePosixShellDoubleQuotedApostrophe } from '#shared/shell/launch/shell-argument-quoting'
 
 const SHIM_DIR_NAME = orcaFileName('linux-orca-cli-shim')
 

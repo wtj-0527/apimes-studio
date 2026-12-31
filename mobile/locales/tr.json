@@ -3,7 +3,7 @@
     "NSCameraUsageDescription": "APIMes Studio'nın QR kodlarını taramak için kamerayı kullanmasına izin verin.",
     "NSLocalNetworkUsageDescription": "APIMes Studio, yerel ağınızdaki masaüstü uygulamasına bağlanır.",
     "NSMicrophoneUsageDescription": "APIMes Studio’nın sesli dikte için mikrofonunuzu kullanmasına izin verin; konuşma bu telefonda veya eşlenmiş bilgisayarınızda yazıya dökülür.",
-    "NSPhotoLibraryAddUsageDescription": "APIMes Studio'nın oturumlarınızdaki görselleri Fotoğraflar'a kaydetmesine izin verin.",
+    "NSPhotoLibraryAddUsageDescription": "APIMes Studio'nın görselleri ve videoları Fotoğraflar'a kaydetmesine izin verin.",
     "NSPhotoLibraryUsageDescription": "APIMes Studio'nın arşivinizdeki fotoğrafları eşleştirdiğiniz masaüstü bilgisayardaki bir terminal oturumuna eklemesine izin verin."
   }
 }

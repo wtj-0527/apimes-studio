@@ -1,16 +1,16 @@
 ---
 name: apimes-studio-chat-visuals
 description:
-  Show a chart, diagram, table, report or mockup inline in this APIMes Studio chat as an HTML
+  Show a chart, diagram, table, report or mockup in this APIMes Studio chat as a standalone HTML
   page. Use when a visual would help the user understand your answer. Only available when the
   APIMES_STUDIO_CHAT_SCRATCH_DIR environment variable is set.
 user-invocable: false
 ---
 
-# Inline visuals in an APIMes Studio chat
+# Visuals in an APIMes Studio chat
 
-APIMes Studio can show an HTML page inside your reply. Use one whenever a visual would make the answer
-clearer.
+APIMes Studio can show a standalone HTML page with your reply, and people also open that page on its own in a
+browser, so give it normal page padding. Use one whenever a visual would make the answer clearer.
 
 ## Writing the page
 
@@ -37,10 +37,7 @@ clearer.
 - `<audio>` and `<video>` elements can't load media here, even from `data:` URLs. To share a
   recording, save it as its own file in the `APIMES_STUDIO_CHAT_SCRATCH_DIR` folder (in the workspace only
   if the user wants it in the project) and give its path in your reply instead.
-- Don't size anything to the viewport height (`100vh`); APIMes Studio fits the frame to your content.
-- The page is as wide as your reply, and its left edge lines up with your text. Don't add side
-  padding, a max-width or centering to `html`, `body` or the outermost element, and don't wrap the
-  page in an outer card or border.
+- Don't size anything to the viewport height (`100vh`).
 - If a box needs its own background (a mock of a screen, a panel that must stand apart), give it at
   least 16px of padding and `var(--radius)` corners.
 - Use APIMes Studio's theme variables for surfaces, text, and controls; pair hover `--accent` with
@@ -63,4 +60,6 @@ After the file exists, put this on its own line in your reply, outside any code 
 
 ::apimes-studio-visual{file="latency-by-region-7c1e.html" title="Latency by region"}
 
-`file` is the bare file name, never a path; `title` is optional. At most 8 per reply.
+`file` is the bare name of the `.html` page, never a path. To show a screenshot, put it in a page
+with `<img>`: older Orca apps show a line naming an image as plain text. `title` is optional. At
+most 8 per reply.

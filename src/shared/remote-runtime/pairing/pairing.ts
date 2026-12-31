@@ -1,16 +1,16 @@
 import {
-  createPairingOfferSchema,
   PAIRING_OFFER_VERSION,
   PairingOfferSchema,
+  createPairingOfferSchema,
   type PairingOffer
 } from './mobile-relay-pairing-offer'
 import { normalizePairingBase64 } from './mobile-pairing-base64'
-import { isOrcaUrlProtocol, orcaUrlScheme } from '../../branding/apimes-machine-names'
 import {
   PAIRING_CODE_MAX_CHARACTERS,
   PAIRING_INPUT_MAX_CHARACTERS
 } from './mobile-pairing-protocol-limits'
 import { isPlainRecord } from '../../validation/plain-record'
+import { isOrcaUrlProtocol, orcaUrlScheme } from '../../branding/apimes-machine-names'
 
 export type PairingCodeParseFailureReason =
   | 'empty'
@@ -26,6 +26,7 @@ export type ParsePairingCodeDetailedResult =
   | { ok: true; offer: PairingOffer }
   | { ok: false; reason: PairingCodeParseFailureReason }
 
+/** `now`: the clock a host's own Relay invite was accepted by, when its local one is wrong. */
 export function encodePairingOffer(offer: PairingOffer, now?: () => number): string {
   const schema = now ? createPairingOfferSchema(now) : PairingOfferSchema
   const json = JSON.stringify(schema.parse(offer))

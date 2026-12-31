@@ -1,14 +1,14 @@
 /** POSIX shell command builders for staged remote orcad installs serialized against install-lock takeover. */
-import { APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME } from '../../../shared/remote-runtime/orcad-distribution/orcad-artifacts'
-import { RELAY_INSTALL_LOCK_NAME } from '../../../shared/remote-runtime/relay/relay-install-lock-name'
-import { quotePosixShell } from '../../../shared/shell/launch/shell-argument-quoting'
+import { APIMES_DAEMON_NODE_RUNTIME_MARKER_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import { RELAY_INSTALL_LOCK_NAME } from '#shared/remote-runtime/relay/relay-install-lock-name'
+import { quotePosixShell } from '#shared/shell/launch/shell-argument-quoting'
 import { WSL_INHERIT_DIRECTORY_COMMAND } from './orcad-wsl-stage-directories'
 import { APIMES_DAEMON_LOG_FILENAME } from './orcad-remote-host-support'
 import type { InstallLockOwnerFile } from './remote-install-lock-commands'
 import { INSTALL_LOCK_FENCE_EXIT_CODE } from './remote-install-lock-holder-commands'
 import { RUNTIME_REF_NODE_PREFIX } from './remote-node-runtime-store-inventory'
-
 import { REMOTE_STAGE_PREFIX } from './remote-install-completeness-command'
+
 export { REMOTE_STAGE_PREFIX }
 export const STAGE_MUTEX_BUSY_EXIT_CODE = 78
 // Distinct from acquisition BUSY (78) so execWithStealMutexRetry never replays a command after mutation has begun.

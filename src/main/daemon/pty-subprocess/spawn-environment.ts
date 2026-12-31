@@ -19,7 +19,7 @@ import {
   gitCredentialPromptGuardEnv,
   mergeGitConfigEnvProtocol
 } from '../../../shared/git/commands/git-credential-prompt-env'
-import { TERMINAL_GIT_CREDENTIAL_GUARD_POLICY_ENV } from '../../../shared/shell/launch/terminal-git-credential-guard'
+import { TERMINAL_GIT_CREDENTIAL_GUARD_POLICY_ENV } from '#shared/git/commands/terminal-git-credential-guard'
 import { APIMES_STUDIO_IMAGE_PROTOCOL_ENV } from '../../../shared/terminal/images/terminal-image-protocol'
 import { expandWindowsPathEnvironmentVariables } from '../../../shared/shell/launch/windows-environment-expansion'
 import { applyScrubSafeAgentEnvAliases } from '../../../shared/agent-hook-listener/transport/agent-hook-scrub-safe-env'
@@ -30,8 +30,8 @@ import { FIGTERM_SESSION_ENV_KEYS } from '../../pty/shell-startup/figterm-sessio
 import { REMOTE_VIEWER_CLIPBOARD_ENV } from '../../../shared/clipboard/remote-viewer-clipboard-env'
 import { APIMES_DAEMON_SERVER_LAUNCH_ENV_KEYS } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 import { stripInheritedAgentSessionEnv } from '../../../shared/agent-launch/startup/parent-agent-session-env'
-import { terminalProgramName } from '../../../shared/branding/apimes-machine-names'
 import { promoteAgentTeamsShimPath } from '../../pty/environment/agent-teams-shim-path'
+import { terminalProgramName } from '../../../shared/branding/apimes-machine-names'
 
 const PANE_IDENTITY_ENV_KEYS = [
   'APIMES_STUDIO_PANE_KEY',

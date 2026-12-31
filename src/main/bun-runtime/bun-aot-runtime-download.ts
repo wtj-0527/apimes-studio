@@ -1,13 +1,7 @@
-import { bunRuntimeAsset } from '#shared/runtime/bun-aot-artifacts'
-import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
-import { APIMES_STUDIO_DOWNLOAD_ORIGIN } from '../../shared/apimes/apimes-studio-downloads'
-import { chmod, mkdir, rename, rm, access, constants as fsConstants, stat } from 'node:fs/promises'
+import { access, chmod, constants as fsConstants, mkdir, rename, rm, stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { release } from 'node:os'
 import process from 'node:process'
-import { hasReachedAppVersion } from '#shared/app-lifecycle/identity/app-version'
 import { bunAotSqliteLibraryPath } from '#shared/runtime/bun-aot-sqlite-library'
-import * as releaseChannel from '#shared/updater/release-channel'
 import {
   bunAotCliEnabledMarkerPath,
   createBunAotCliMarkerSync as createCliMarkerSync,
@@ -16,7 +10,6 @@ import {
   type BunAotCliRevokeScope
 } from './bun-aot-runtime-cli-marker'
 import { fetchRequiredSha256 } from './bun-aot-runtime-checksum'
-import * as runtimeAssets from '../apimes/updates/apimes-bun-aot-runtime'
 import {
   BunAotDownloadError,
   DEFAULT_READ_IDLE_TIMEOUT_MS,
@@ -24,6 +17,13 @@ import {
   throwIfAborted,
   type BunAotDownloadErrorCode
 } from './bun-aot-runtime-stream'
+import { bunRuntimeAsset } from '#shared/runtime/bun-aot-artifacts'
+import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
+import { APIMES_STUDIO_DOWNLOAD_ORIGIN } from '../../shared/apimes/apimes-studio-downloads'
+import { release } from 'node:os'
+import { hasReachedAppVersion } from '#shared/app-lifecycle/identity/app-version'
+import * as releaseChannel from '#shared/updater/release-channel'
+import * as runtimeAssets from '../apimes/updates/apimes-bun-aot-runtime'
 import {
   bunAotRuntimeBundledPath,
   migrateBunRuntime,
@@ -78,6 +78,11 @@ export function resolveBunAotTarget(
   return { platform, arch }
 }
 
+/** The published Windows file is unsigned, so Windows runs only the signed one inside the installer. */
+export function canDownloadBunAotRuntime(platform: NodeJS.Platform = process.platform): boolean {
+  return platform !== 'win32'
+}
+
 export async function isUsableBunAotBinary(
   filePath: string,
   platform: NodeJS.Platform = process.platform
@@ -117,6 +122,9 @@ export async function resolveAvailableBunAotBinary(options: {
   const bundledPath = bunAotRuntimeBundledPath(options.resourcesPath, platform)
   if (bundledPath && (await isUsableBunAotBinary(bundledPath, platform))) {
     return { path: bundledPath, bundled: true }
+  }
+  if (!canDownloadBunAotRuntime(platform)) {
+    return null
   }
   const installPath = bunAotRuntimeInstallPath(options.userDataPath, options.appVersion, platform)
   await migrateBunRuntime(installPath)

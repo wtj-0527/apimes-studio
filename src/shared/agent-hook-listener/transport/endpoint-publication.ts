@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { chmodSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-
 import { sweepStaleAgentHookEndpointTemps } from './agent-hook-endpoint-temp-cleanup'
 import { orcaHeaderName } from '../../branding/apimes-machine-names'
 
@@ -33,12 +32,13 @@ export function writeEndpointFile(
   fields: EndpointFileFields
 ): boolean {
   const prefix = process.platform === 'win32' ? 'set ' : ''
-  const valuesToWrite: [string, string][] = [
+  const coreValues: [string, string][] = [
     ['APIMES_STUDIO_AGENT_HOOK_PORT', String(fields.port)],
     ['APIMES_STUDIO_AGENT_HOOK_TOKEN', fields.token],
     ['APIMES_STUDIO_AGENT_HOOK_ENV', fields.env],
     ['APIMES_STUDIO_AGENT_HOOK_VERSION', fields.version]
   ]
+  const valuesToWrite: [string, string][] = [...coreValues]
   if (fields.transport) {
     valuesToWrite.push(['APIMES_STUDIO_AGENT_HOOK_TRANSPORT', fields.transport])
   }
@@ -55,6 +55,10 @@ export function writeEndpointFile(
     }
   }
   const lines = valuesToWrite.map(([key, value]) => `${prefix}${key}=${value}`)
+  if (process.platform === 'win32') {
+    // WSL hooks dot-source endpoint.cmd (cmd skips `:`); omit TRANSPORT so WSL hooks stay on form posts instead of /mnt/c cache I/O.
+    lines.unshift(`:; ${coreValues.map(([key, value]) => `${key}=${value}`).join(' ')}; return 0 #`)
+  }
   const curlConfigPath = join(endpointDir, AGENT_HOOK_CURL_CONFIG_FILE_NAME)
   try {
     // Keep the endpoint directory owner-only to hide this install from other local users.

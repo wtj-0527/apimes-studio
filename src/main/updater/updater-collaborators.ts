@@ -1,4 +1,4 @@
-import type { UpdateCheckOptions } from '../../shared/updater/update-status-types'
+import type { UpdateCheckOptions } from '#shared/updater/update-status-types'
 import { ChosenBuildChecks } from './checks/chosen-build-checks'
 import { UpdateCheckFailures } from './checks/update-check-failures'
 import { UpdateCheckMonitors } from './checks/update-check-monitors'
@@ -15,13 +15,13 @@ import { RequiredTeamRestart } from './install/required-team-restart'
 import { UpdateInstaller } from './install/update-installer'
 import { AvailableUpdate } from './lifecycle/available-update'
 import { TeamUpdateRules } from './lifecycle/team-update-rules'
-import { UpdateConsent } from './lifecycle/update-consent'
 import { UpdateDownloads } from './lifecycle/update-downloads'
 import { UpdateStatusPublisher } from './lifecycle/update-status-publisher'
 import { UpdaterSettings } from './lifecycle/updater-settings'
 import { UpdateNudgeCampaign } from './nudges/update-nudge-campaign'
 import { ReleaseFeedPin } from './releases/release-feed-pin'
 import { UpdateFeed } from './releases/update-feed'
+import { UpdateConsent } from './lifecycle/update-consent'
 
 export type UpdaterCollaborators = ReturnType<typeof createUpdaterCollaborators>
 
@@ -47,7 +47,15 @@ export function createUpdaterCollaborators() {
     settings,
     runBackgroundCheck: () => checks.runInBackground()
   })
-  const teamRules = new TeamUpdateRules({ settings, feed, available, check, status, schedule })
+  const teamRules = new TeamUpdateRules({
+    settings,
+    feed,
+    available,
+    check,
+    status,
+    schedule,
+    onWithdraw: () => downloads.invalidateActiveAttempt()
+  })
   const handoff = new InstallHandoff(consent)
   const macStaging = new MacStagingWatch(status)
 
@@ -95,7 +103,8 @@ export function createUpdaterCollaborators() {
     results,
     checks,
     teamRules,
-    nudges
+    nudges,
+    invalidateActiveDownload: () => downloads.invalidateActiveAttempt()
   })
 
   // Installing.
@@ -153,7 +162,7 @@ export function createUpdaterCollaborators() {
     preparation,
     installs,
     consent,
-    checkFromMenu: () => checks.checkFromMenu()
+    recheck: (options) => checks.checkFromMenu(options)
   })
 
   return {

@@ -1,5 +1,6 @@
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isAppScreenKey } from '../../mobile-web-app/mobile-web-app-route-manifest.mjs'
 
 const mobileDir = fileURLToPath(new URL('../../../../mobile', import.meta.url))
 
@@ -23,7 +24,8 @@ export function entryStaticClosure(metafile, entryOutputPath) {
 
 // The bundler cuts a chunk per set of routes sharing a module; one this small costs more as a request than as code every route loads.
 // 18 KiB (was 16): ListGroup's shared chunk outgrew 16 and un-merged 16 chunks; owner approved.
-const MERGED_SHARED_CHUNK_MAX_BYTES = 18 * 1024
+// 22 KiB (was 18): a shared chunk outgrew 18 in the v1.4.328 sync and put the page 3 files past the phone's 256.
+const MERGED_SHARED_CHUNK_MAX_BYTES = 22 * 1024
 
 // A chunk most routes already load merges past the size cap while bytes x (routes not loading it) / routes stays under this;
 // a hard cap alone un-merges every chunk importing it once it crosses.
@@ -153,4 +155,30 @@ export function chunksToAbsorb(metafile, entryOutputPath, mergedModules) {
     groups.get(rootOf(path)).push(...modulesOf(path))
   }
   return [...groups.values()].map((modules) => modules.sort())
+}
+
+// The files only the app's own screens (Home, Settings) reach, which a released phone never needs.
+export function appScreenOutputs(metafile, routes, entryOutputPath) {
+  const appModules = new Set(
+    routes.filter(({ key }) => isAppScreenKey(key)).map(({ module }) => module)
+  )
+  const reach = (stopsAt) => {
+    const reached = new Set([entryOutputPath])
+    for (const current of reached) {
+      for (const { path } of metafile.outputs[current]?.imports ?? []) {
+        if (metafile.outputs[path] !== undefined && !stopsAt(metafile.outputs[path])) {
+          reached.add(path)
+        }
+      }
+    }
+    return reached
+  }
+  const computers = reach(
+    ({ entryPoint }) =>
+      entryPoint?.startsWith(`${ROUTE_ENTRY_NAMESPACE}:`) === true &&
+      appModules.has(entryPoint.slice(ROUTE_ENTRY_NAMESPACE.length + 1))
+  )
+  return new Set(
+    [...reach(() => false)].filter((path) => !computers.has(path)).map((path) => basename(path))
+  )
 }

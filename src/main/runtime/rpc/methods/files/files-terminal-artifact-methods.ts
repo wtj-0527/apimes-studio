@@ -1,12 +1,14 @@
-import { peerRange } from './peer-range'
+import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
 import { defineMethod } from '../../core'
 import { remoteFileContentBudget } from './files-remote-content-budget'
-import { replyFileChunk } from './file-chunk-binary-reply-sender'
 import {
   TerminalArtifactFile,
   TerminalArtifactFileChunk,
+  TerminalArtifactFileRead,
   TerminalArtifactFileWrite
 } from '../../../../../shared/rpc-contract/filesystem/files-terminal-artifact-params'
+import { peerRange } from './peer-range'
+import { replyFileChunk } from './file-chunk-binary-reply-sender'
 
 export const FILE_TERMINAL_ARTIFACT_METHODS = [
   defineMethod({
@@ -14,13 +16,14 @@ export const FILE_TERMINAL_ARTIFACT_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
-    params: TerminalArtifactFile,
+    params: TerminalArtifactFileRead,
     handler: async (params, { runtime, clientId }) =>
       runtime.readTerminalArtifactFile(
         params.worktree,
         params.grantId,
         params.absolutePath,
-        clientId
+        clientId,
+        params.forSave
       )
   }),
   defineMethod({
@@ -29,7 +32,10 @@ export const FILE_TERMINAL_ARTIFACT_METHODS = [
     share: 'not-shared',
     callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: TerminalArtifactFile,
-    handler: async (params, { runtime, clientId, clientKind, requestId }) => {
+    handler: async (
+      params,
+      { runtime, clientId, clientKind, requestId }
+    ): Promise<RpcResultByMethod['files.readTerminalArtifactPreview']> => {
       const budget = remoteFileContentBudget(clientKind, requestId)
       return budget === undefined
         ? runtime.readTerminalArtifactPreview(
@@ -53,7 +59,10 @@ export const FILE_TERMINAL_ARTIFACT_METHODS = [
     share: 'not-shared',
     callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: TerminalArtifactFile,
-    handler: async (params, { runtime, clientId }) =>
+    handler: async (
+      params,
+      { runtime, clientId }
+    ): Promise<RpcResultByMethod['files.statTerminalArtifact']> =>
       runtime.statTerminalArtifact(params.worktree, params.grantId, params.absolutePath, clientId)
   }),
   defineMethod({

@@ -1,12 +1,9 @@
 // Push authenticates with host keys, independent of cloud sign-in; retain gateway registrations and durable cleanup for accountless hosts too.
-import { type AndroidDelivery, androidDeliveries, createDelivery } from './android-delivery'
-import type * as Push from '../../../shared/notifications/mobile-push-contract'
 import { runKeyedSerializedOperation } from '../../../shared/concurrency/keyed-serialized-operations'
 import type { DeviceRegistry } from '../rpc/server/pairing/device-registry'
 import type { OrcaRuntimeService } from '../orca-runtime'
 import type { OrcaRuntimeRpcServer } from '../rpc/server/runtime-rpc'
 import { PushDispatcher, type PushCoverageRequest } from './push-dispatcher'
-import { PushBadgeSync } from './push-badge-sync'
 import type { ExecutionHostPushCoverage } from './push-burst-slots'
 import { mobilePushTokenDigest } from './push-token-digest'
 import {
@@ -22,6 +19,8 @@ import {
   type MobilePushDeliveryMode
 } from './mobile-push-delivery-policy'
 import type { PushUnregisterOutbox } from './push-unregister-outbox'
+import { type AndroidDelivery, androidDeliveries, createDelivery } from './android-delivery'
+import type * as Push from '../../../shared/notifications/mobile-push-contract'
 
 const OUTBOX_RETRY_BASE_MS = 30_000
 const OUTBOX_RETRY_MAX_MS = 10 * 60_000
@@ -45,7 +44,6 @@ export class DesktopPushService {
   private readonly outbox: PushUnregisterOutbox
   private readonly client: PushGatewayClient
   private readonly dispatcher: PushDispatcher
-  private readonly badgeSync: PushBadgeSync
   private readonly deliveryMode: MobilePushDeliveryMode
   private readonly registerThrottle: PushRegisterThrottle
   private readonly scheduleRetry: (run: () => void, delayMs: number) => void
@@ -56,8 +54,8 @@ export class DesktopPushService {
   private retryDelayMs = OUTBOX_RETRY_BASE_MS
   private stopped = false
   private readonly deviceOperations = new Map<string, Promise<void>>()
-
   private readonly deliveries: AndroidDelivery
+
   private constructor(
     options: DesktopPushServiceOptions,
     registry: DeviceRegistry,
@@ -70,14 +68,12 @@ export class DesktopPushService {
     this.outbox = options.runtimeRpc.getPushUnregisterOutbox()
     this.deliveryMode = readMobilePushDeliveryMode()
     this.deliveries = createDelivery(this.outbox, this.runtimeRpc, registry, this.deliveryMode)
-    this.badgeSync = new PushBadgeSync({ client, registry, runtime: options.runtime })
     this.dispatcher = new PushDispatcher({
       client,
       registry,
       deliveryMode: this.deliveryMode,
       parallel: (device, n) => this.deliveries.enqueue(device, n),
-      coverage: options.coverage,
-      onRegistrationsDropped: () => this.badgeSync.noteRegistrationsChanged()
+      coverage: options.coverage
     })
     this.registerThrottle = options.registerThrottle ?? new PushRegisterThrottle()
     this.scheduleRetry =
@@ -100,13 +96,10 @@ export class DesktopPushService {
     this.stopped = false
     androidDeliveries.set(this.runtime, this.deliveries)
     this.dispatcher.start()
-    this.runtime.setMobilePushRegistrar(this)
-    this.unsubscribe = this.runtime.onNotificationDispatched((event) => {
+    this.runtime.parts.events.mobileNotifications.setPushRegistrar(this)
+    this.unsubscribe = this.runtime.parts.events.mobileNotifications.onDispatched((event) => {
       this.dispatcher.enqueue(event)
     })
-    if (this.deliveryMode !== 'disabled') {
-      this.badgeSync.start()
-    }
     // Unpairing queues a delete without going through this service; drain on that too.
     this.runtimeRpc.setOnPushUnregisterQueued(() => {
       this.deliveries.prune()
@@ -122,9 +115,8 @@ export class DesktopPushService {
     this.dispatcher.stop()
     this.unsubscribe?.()
     this.unsubscribe = null
-    this.badgeSync.stop()
     this.runtimeRpc.setOnPushUnregisterQueued(null)
-    this.runtime.setMobilePushRegistrar(null)
+    this.runtime.parts.events.mobileNotifications.setPushRegistrar(null)
   }
 
   test(deviceId: string): Promise<Push.MobilePushTestResult> {
@@ -153,6 +145,20 @@ export class DesktopPushService {
     const result = await runKeyedSerializedOperation(this.deviceOperations, input.deviceId, () =>
       this.registerAfterCleanup(input)
     )
+    if (!result.registered && result.reason === 'gateway_unreachable') {
+      const now = Date.now()
+      const digest = mobilePushTokenDigest(input)
+      // Re-pairing can leave another live row for this phone. Older rows may lack a digest.
+      const hasActivePushRoute = this.registry
+        .listDevices()
+        .some(
+          ({ deviceId, pushRegistration: route }) =>
+            route &&
+            route.expiresAt > now &&
+            (deviceId === input.deviceId || !route.tokenDigest || route.tokenDigest === digest)
+        )
+      return { ...result, hasActivePushRoute }
+    }
     if (result.registered) {
       await this.cleanLinkedAnchor(
         input.deviceId,
@@ -184,7 +190,6 @@ export class DesktopPushService {
     if (this.stopped) {
       return { registered: false, reason: 'gateway_unreachable' }
     }
-    const previous = this.registry.getDevice(input.deviceId)?.pushRegistration
     const result = await this.client.registerDevice(input)
     if (!result.ok) {
       return {
@@ -198,9 +203,6 @@ export class DesktopPushService {
       this.outbox.enqueue({ registrationId: result.registrationId, deviceId: input.deviceId })
     }
     void this.flushUnregisterOutbox()
-    if (!failure) {
-      this.badgeSync.noteRegistered(result.registrationId, input, previous)
-    }
     return failure
       ? { registered: false, reason: failure }
       : { registered: true, registrationId: result.registrationId }
@@ -250,8 +252,6 @@ export class DesktopPushService {
     if (this.stopped) {
       return
     }
-    // Badges reach only a phone's newest row, so a removed row hands them to another one.
-    this.badgeSync.request()
     this.flushRequested = true
     this.flushLoop ??= this.runFlushLoop()
     await this.flushLoop

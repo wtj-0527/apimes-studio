@@ -1,4 +1,3 @@
-import { NetworkStatusSegment } from './NetworkStatusSegment'
 import { useAppStoreFields } from '@/store/use-app-store-keys'
 import { withShortcutHint } from '@/lib/keyboard/with-shortcut-hint'
 import { PanelsTopLeft } from 'lucide-react'
@@ -17,10 +16,12 @@ import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/store/workspaces/floating/floa
 import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/trigger/FloatingTerminalIconContextMenu'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
 import { useStatusBarController } from './composition/use-status-bar-controller'
-import { ApimesStatusBarUsageArea } from './apimes/ApimesStatusBarUsageArea'
+import { usePublishStatusBarUsageView } from './usage/status-bar-usage-view'
 import { attachSidewaysWheel } from '../tab-bar/strip/tab-strip-scroll-metrics'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import { GitBlameStatusSegment } from './GitBlameStatusSegment'
+import { NetworkStatusSegment } from './NetworkStatusSegment'
+import { ApimesStatusBarUsageArea } from './apimes/ApimesStatusBarUsageArea'
 
 const PetStatusSegment = lazyWithPreload(() =>
   import('./PetStatusSegment').then((module) => ({ default: module.PetStatusSegment }))
@@ -85,6 +86,7 @@ export function StatusBarSurface({
 }: StatusBarProps): React.JSX.Element | null {
   const t = useTranslate()
   const controller = useStatusBarController(floatingTerminalOpen)
+  usePublishStatusBarUsageView(controller)
   // Mounted from the first open on, so the menu keeps its close animation and focus return.
   const [menuMounted, setMenuMounted] = useState(false)
   // Each right-click retries a menu whose load failed.

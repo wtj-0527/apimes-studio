@@ -131,6 +131,7 @@ export function runtimeNameFindings(file, source) {
           'ORCA_UNIT_FULL_SHARD_COUNT',
           'ORCA_UNIT_NO_PACKAGE_SHARD_COUNT',
           'ORCA_POSTHOG_WRITE_KEY',
+          'ORCA_MOBILE_PAGE_SIGNING_KEYS',
           'ORCA_ORCAD_STANDALONE_BUN'
         ].includes(name)
       ) {

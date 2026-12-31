@@ -78,6 +78,7 @@ describe("a backend or orcad core's store startup, on Windows", () => {
     const gate = await import('../../wsl/filesystem/wsl-unc-access-gate')
     const store = {
       getRepos: () => [{ path: 'M:\\src\\app' }],
+      getSettings: () => ({}),
       getFolderWorkspaces: () => [],
       getAllWorktreeMeta: () => ({}),
       getWorkspaceSession: () => ({})
@@ -104,6 +105,7 @@ describe("a backend or orcad core's store startup, on Windows", () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const store = {
       getRepos: () => [{ path: 'M:\\src\\app' }],
+      getSettings: () => ({}),
       getFolderWorkspaces: () => [],
       getAllWorktreeMeta: () => ({}),
       getWorkspaceSession: () => {
@@ -126,6 +128,7 @@ describe("a backend or orcad core's store startup, on Windows", () => {
       getRepos: () => {
         throw new Error('unreadable repos')
       },
+      getSettings: () => ({}),
       getFolderWorkspaces: () => [],
       getAllWorktreeMeta: () => ({}),
       getWorkspaceSession: () => ({})

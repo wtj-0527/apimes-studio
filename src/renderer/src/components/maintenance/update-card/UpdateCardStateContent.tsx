@@ -1,4 +1,3 @@
-import { delayedUpdateText } from '../../../../../shared/updater/update-card'
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import type {
@@ -14,12 +13,10 @@ import { LinuxPackageInstallRecoveryCard } from './LinuxPackageInstallRecoveryCa
 import { formatUpdateDelayDate } from '../../settings/updates/update-delay-copy'
 import { useIntlLocale, useTranslate } from '@/i18n/use-translate'
 import { UpdateCheckFeedback } from './UpdateCheckFeedback'
-import {
-  UpdateAvailableRichContent,
-  UpdateAvailableSimpleContent
-} from './UpdateAvailableCardContent'
+import { UpdateAvailableContent } from './UpdateAvailableCardContent'
 import { UpdateDownloadingContent, UpdateReadyToInstallContent } from './UpdateDownloadCardContent'
 import { RequiredUpdateRestartContent } from './RequiredUpdateRestartContent'
+import { delayedUpdateText } from '../../../../../shared/updater/update-card'
 
 function DelayedUpdateFeedback({
   delayedUpdate
@@ -46,6 +43,7 @@ export function UpdateCardStateContent({
   errorCard,
   linuxPackageRecovery,
   isLocalBuild,
+  localCliBusy,
   prefersReducedMotion,
   mediaFailed,
   mediaLoaded,
@@ -53,6 +51,7 @@ export function UpdateCardStateContent({
   onMediaLoad,
   onUpdate,
   onInstallRetry,
+  onReadyRestart,
   onDismiss,
   onCollapse
 }: {
@@ -65,6 +64,7 @@ export function UpdateCardStateContent({
     diagnostic: string
   } | null
   isLocalBuild: boolean
+  localCliBusy: boolean
   prefersReducedMotion: boolean
   mediaFailed: boolean
   mediaLoaded: boolean
@@ -72,6 +72,7 @@ export function UpdateCardStateContent({
   onMediaLoad: () => void
   onUpdate: () => void
   onInstallRetry: () => void
+  onReadyRestart: () => void
   onDismiss: () => void
   onCollapse: () => void
 }): React.JSX.Element | null {
@@ -161,7 +162,8 @@ export function UpdateCardStateContent({
         requiredByTeam={status.requiredByTeam}
         requiredByOrca={status.requiredByOrca}
         automaticInstallHeld={status.automaticInstallHeld}
-        onRestart={onInstallRetry}
+        localCliBusy={localCliBusy}
+        onRestart={onReadyRestart}
         onClose={onCollapse}
       />
     )
@@ -190,23 +192,16 @@ export function UpdateCardStateContent({
   const releaseUrl = isLocalBuild
     ? undefined
     : (status.releaseUrl ?? getReleaseNotesUrlForVersion(status.version))
-  return changelog?.release ? (
-    <UpdateAvailableRichContent
-      release={changelog.release}
-      releasesBehind={changelog.releasesBehind}
+  return (
+    <UpdateAvailableContent
+      version={status.version}
+      releaseUrl={releaseUrl}
+      changelog={changelog}
       prefersReducedMotion={prefersReducedMotion}
       mediaFailed={mediaFailed}
       mediaLoaded={mediaLoaded}
       onMediaError={onMediaError}
       onMediaLoad={onMediaLoad}
-      onUpdate={onUpdate}
-      onClose={onDismiss}
-      externallyManaged={status.externallyManaged}
-    />
-  ) : (
-    <UpdateAvailableSimpleContent
-      version={status.version}
-      releaseUrl={releaseUrl}
       onUpdate={onUpdate}
       onClose={onDismiss}
       externallyManaged={status.externallyManaged}

@@ -1,6 +1,7 @@
 // Run the real stop and liveness scripts in /bin/sh against an incumbent that died before readiness (#52171).
-import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -32,6 +33,18 @@ import { getRemoteHostPlatform } from '../../ssh/remote-host/ssh-remote-platform
 import { APIMES_DAEMON_LOCK_FILE_NAME } from '../../orcad/instance-lock/orcad-instance-lock'
 import { readWslOrcadIncumbent } from '../../wsl/orcad/wsl-orcad-incumbent'
 import { emptyOrcadActivationRecord } from './orcad-activation-record'
+import { APIMES_DAEMON_LAUNCHER_FILENAME } from '#shared/remote-runtime/orcad-distribution/orcad-artifacts'
+import {
+  orcadSlotProcessCommand,
+  parseOrcadSlotProcess,
+  stopNeverReadyOrcadCommand,
+  type OrcadSlotProcess
+} from '../install/orcad-never-ready-process'
+import { execOrcadRemote } from '../install/orcad-remote-runtime-control'
+import {
+  APIMES_DAEMON_FENCE_OWNER_FILENAME,
+  runWithOrcadFence
+} from './orcad-activation-fence-scope'
 
 const describeOnPosix = process.platform === 'win32' ? describe.skip : describe
 let root = ''
@@ -227,3 +240,82 @@ describe.skipIf(process.platform !== 'linux')('recovering from an interrupted Bu
     }
   })
 })
+
+describe.skipIf(process.platform !== 'linux')(
+  'stopping a Node server that never became ready',
+  () => {
+    let server: ChildProcess
+    let target: OrcadSlotProcess
+    const slot = () => ({
+      host: options().host,
+      remoteInstallDir: remoteDir,
+      nodePath: process.execPath
+    })
+    const send = (signal: 'TERM' | 'KILL', named = target) =>
+      execOrcadRemote(options(), stopNeverReadyOrcadCommand(slot(), named, signal, 1)).then((out) =>
+        out.trim().split('\n').at(-1)
+      )
+    const start = async (script: string): Promise<OrcadSlotProcess> => {
+      writeFileSync(
+        script,
+        "process.on('SIGTERM', () => {}); console.log('up'); setInterval(() => {}, 1000)"
+      )
+      server = spawn(process.execPath, [script, '--json'], { stdio: ['ignore', 'pipe', 'ignore'] })
+      await once(server.stdout!, 'data')
+      writeFileSync(join(remoteDir, APIMES_DAEMON_PID_FILENAME), String(server.pid))
+      const found = parseOrcadSlotProcess(
+        await execOrcadRemote(options(), orcadSlotProcessCommand(slot()))
+      )
+      return found?.process ?? { pid: Number(server.pid), startedAt: 'none' }
+    }
+    const alive = () => server.exitCode === null && server.signalCode === null
+
+    beforeEach(async () => {
+      target = await start(join(remoteDir, APIMES_DAEMON_LAUNCHER_FILENAME))
+    })
+    afterEach(() => {
+      server.kill('SIGKILL')
+    })
+
+    it('ends one that ignores SIGTERM', async () => {
+      expect(await send('TERM')).toBe('STILL_RUNNING')
+      expect(await send('KILL')).toBe('KILLED')
+    })
+
+    it.each(['TERM', 'KILL'] as const)(
+      'sends no %s to a server it must not stop',
+      async (signal) => {
+        const readiness = join(remoteDir, APIMES_DAEMON_READINESS_FILENAME)
+        writeFileSync(readiness, `log line\n${JSON.stringify({ type: 'orca_server_ready' })}\n`)
+        expect(await send(signal)).toBe('UNKNOWN')
+        writeFileSync(readiness, '')
+
+        expect(await send(signal, { ...target, startedAt: '1' })).toBe('UNKNOWN')
+
+        server.kill('SIGSTOP')
+        await expect.poll(() => readFileSync(`/proc/${server.pid}/stat`, 'utf8')).toContain(') T ')
+        expect(await send(signal)).toBe('UNKNOWN')
+        server.kill('SIGCONT')
+
+        const lockDir = join(root, 'fence')
+        mkdirSync(lockDir)
+        writeFileSync(join(lockDir, APIMES_DAEMON_FENCE_OWNER_FILENAME), 'another desktop')
+        await expect(
+          runWithOrcadFence({ lockDir, token: 'ours' }, () => send(signal))
+        ).rejects.toThrow()
+        expect(alive()).toBe(true)
+      }
+    )
+
+    it('leaves a process with another command line alone', async () => {
+      server.kill('SIGKILL')
+      const named = await start(join(root, 'other.js'))
+      expect(named.startedAt).toBe('none')
+      const startedAt = readFileSync(`/proc/${server.pid}/stat`, 'utf8')
+        .split(') ')[1]
+        .split(' ')[19]
+      expect(await send('KILL', { pid: named.pid, startedAt })).toBe('UNKNOWN')
+      expect(alive()).toBe(true)
+    })
+  }
+)

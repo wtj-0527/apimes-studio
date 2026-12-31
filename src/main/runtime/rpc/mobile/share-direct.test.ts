@@ -105,7 +105,9 @@ async function setUp(bots = ['bot', 'other'], places?: DirectPlaces) {
       : { ok: false, status: null, error: null, retryAfterMs: null }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: a share's connection only makes calls.
-  vi.spyOn(host.runtime, 'getConnectorCloud').mockReturnValue({ call } as unknown as ConnectorCloud)
+  vi.spyOn(host.runtime.parts.bots, 'getConnectorCloud').mockReturnValue({
+    call
+  } as unknown as ConnectorCloud)
   const direct = directChannels()
   const app = sharedHostDirect(ENVIRONMENT)!
   const routes = new Map<number, DesktopRoute | undefined>()

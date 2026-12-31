@@ -48,6 +48,7 @@ describe('connectors APIMes Studio offers', () => {
     setApimesUpstreamTestMode(true)
     expect(offeredBotConnectors().map((connector) => connector.id)).toEqual([
       'slack',
+      'teams',
       'discord',
       'telegram',
       'lark',

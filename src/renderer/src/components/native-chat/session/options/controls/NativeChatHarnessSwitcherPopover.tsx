@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { withApimesModelPicker } from './apimes/ApimesModelPicker'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { agentCliProductName } from '@/components/agent-cli-update/agent-cli-product-name'
+import { openAgentSettingsAction } from '@/components/settings/navigation/open-agent-settings'
+import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import { runtimeEnvironmentById } from '@/runtime/hosts/runtime-environment-catalog-index'
 import { forgetHostModelCatalogSnapshots } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
@@ -46,6 +48,7 @@ import {
   switchModelLabel,
   switchOptionsFromChoices
 } from './native-chat-harness-switcher-options'
+import { withApimesModelPicker } from './apimes/ApimesModelPicker'
 
 type Agent = AgentPickerEntry['agent']
 
@@ -101,6 +104,40 @@ type NativeChatHarnessSwitcherPopoverProps = {
   /** APIMes: the model picker (ApimesModelPicker) shows why the model is locked and its action. */
   modelReason: string | null
   onAction: (descriptor: SessionOptionDescriptor) => void
+}
+
+function ClaudeUpdateSettingsButton({
+  target,
+  onClose
+}: {
+  target: NonNullable<NativeChatHarnessSwitchControl['target']>
+  onClose: () => void
+}): React.JSX.Element {
+  const t = useTranslate()
+  const settings = openAgentSettingsAction(target, t)
+  const product = agentCliProductName('claude', t)
+  return (
+    <Button
+      type="button"
+      variant="ghost-muted-inset"
+      size="xs"
+      className="h-auto min-h-6 w-full flex-wrap justify-between text-left whitespace-normal"
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          event.stopPropagation()
+        }
+      }}
+      onClick={() => {
+        onClose()
+        settings.onClick()
+      }}
+    >
+      <span>
+        {product} · {t('agentCliUpdate.updateAvailable', 'Update available')}
+      </span>
+      <span className="text-foreground">{settings.label}</span>
+    </Button>
+  )
 }
 
 function HarnessSwitcherBody({
@@ -239,6 +276,12 @@ function HarnessSwitcherBody({
     () => resolveModelCliUpdatePrompt(displayedCliUpdate, listedModelIds, searchQuery),
     [displayedCliUpdate, listedModelIds, searchQuery]
   )
+  const showUpdateSettings =
+    !unavailable &&
+    !searchQuery.trim() &&
+    paneCliUpdateView?.update?.agent === 'claude' &&
+    paneCliUpdateView.update.runnable &&
+    !paneCliUpdateView.run
   const value = useMemo(
     () => harnessSwitcherValue(pickedTargetSelection, activeAgent, live),
     [pickedTargetSelection, activeAgent, live]
@@ -297,10 +340,10 @@ function HarnessSwitcherBody({
     const writes = liveHarnessPick(picked, live, entry, modelPicked)
     const apply = () => writes.forEach(([row, next]) => onSetOption(row, next))
     const switched = harnessSwitch.switchTo(agent)
-    // Nothing staged: apply now so the picker never shows a gap; the host clear still runs.
-    if (harnessSwitch.targetSelection && !harnessSwitch.pickedTargetSelection) {
+    // Nothing staged: apply now, even before the chat can switch agents; the host clear still runs.
+    if (!harnessSwitch.pickedTargetSelection && !harnessSwitch.clearingPick) {
       apply()
-      lastSwitch.current = switched
+      lastSwitch.current = Promise.resolve(true)
       return
     }
     // Applied once the pick is saved, so a refused one changes nothing.
@@ -338,6 +381,8 @@ function HarnessSwitcherBody({
             cliUpdate={displayedCliUpdate}
             density="switcher"
           />
+        ) : target && showUpdateSettings ? (
+          <ClaudeUpdateSettingsButton target={target} onClose={onClose} />
         ) : null
       }
       onPick={pick}

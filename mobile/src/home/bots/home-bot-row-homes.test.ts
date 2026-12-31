@@ -100,6 +100,7 @@ function listed(agents: HomeAgentEntry[], bots: PhoneBot[]) {
     hosts: [{ id: 'mac-1', name: 'My Mac' }],
     hostStates: { 'mac-1': 'connected' },
     unreachableHosts: new Set(),
+    intlLocale: 'en',
     botsByHost: { 'mac-1': read },
     freshHosts: new Set(['mac-1']),
     kept: {},
@@ -138,6 +139,7 @@ describe('Home bot dots by host-qualified home', () => {
       forked: false,
       dotState: 'waiting',
       timeAt: NOW,
+      placedAt: NOW,
       stale: false,
       offline: false,
       clearable: false,
@@ -198,6 +200,7 @@ describe('Home bot dots by host-qualified home', () => {
       hosts: [{ id: 'mac-1', name: 'My Mac' }],
       hostStates: { 'mac-1': 'connected' },
       unreachableHosts: new Set(),
+      intlLocale: 'en',
       botsByHost: { 'mac-1': read },
       freshHosts: new Set(['mac-1']),
       kept: {},
@@ -271,6 +274,7 @@ describe('Home bot dots by host-qualified home', () => {
         hosts: [{ id: 'mac-1', name: 'My Mac', installationId: 'inst-a' }, other],
         hostStates: { 'mac-1': 'connected', [other.id]: 'disconnected' },
         unreachableHosts: new Set([other.id]),
+        intlLocale: 'en',
         botsByHost: {
           'mac-1': {
             answers: [

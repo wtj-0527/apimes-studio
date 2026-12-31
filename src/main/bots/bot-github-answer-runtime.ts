@@ -16,10 +16,10 @@ export function runtimeGitHubAnswer(runtime: OrcaRuntimeService) {
           {
             now: Date.now,
             chatOf: (conversation) => {
-              const link = runtime.getExternalConversationSeam()?.linkOf(conversation)
+              const link = runtime.parts.bots.getExternalConversationSeam()?.linkOf(conversation)
               const botId = link?.bot?.botId
-              const bot = runtime.bots.enabled()
-                ? runtime.bots.list().find((b) => b.id === botId)
+              const bot = runtime.parts.bots.records.enabled()
+                ? runtime.parts.bots.records.list().find((b) => b.id === botId)
                 : undefined
               if (!link || !bot) {
                 return null
@@ -35,7 +35,8 @@ export function runtimeGitHubAnswer(runtime: OrcaRuntimeService) {
             send: runtimeActionSend(runtime),
             hold: (writer, request, blocked) =>
               runtimeHeldActions(runtime).hold(writer, request, undefined, { blocked }),
-            notice: (writer, unsent) => noticeUnsentAnswer(runtime.botItems.store(), writer, unsent)
+            notice: (writer, unsent) =>
+              noticeUnsentAnswer(runtime.parts.bots.botItems.store(), writer, unsent)
           },
           // Line notes have no place on an issue comment; they join its text.
           foldConnectorReview(body)

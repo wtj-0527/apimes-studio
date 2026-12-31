@@ -1,4 +1,3 @@
-import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Automation } from '../../../../shared/automations/automation-definition'
 import type {
@@ -27,8 +26,10 @@ import type {
   AutomationsPageView
 } from './automation-page-state'
 import type { ExternalAutomationScope } from './external/external-automation-scope-client'
+import { DEFAULT_AUTOMATION_RUNS_FILTER } from './runs/automation-runs-dashboard-model'
 import type { SelectedAutomationRunHistoryOutcome } from './runs/use-selected-automation-run-history'
 import type { AutomationsPageStoreState } from './use-automations-page-store-state'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 
 /** React-owned values for the page; host/catalog state remains in dedicated hooks. */
 export function useAutomationsPageLocalState(store: AutomationsPageStoreState) {
@@ -81,6 +82,7 @@ export function useAutomationsPageLocalState(store: AutomationsPageStoreState) {
     savedList.scope !== scope && savedList.filter.hostStableKeys?.length
       ? { ...savedList.filter, hostStableKeys: [] }
       : savedList.filter
+  const [runsFilter, setRunsFilter] = useState(DEFAULT_AUTOMATION_RUNS_FILTER)
   const [listSort, setListSort] = useState<AutomationListSort | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
   const [editingAutomationId, setEditingAutomationId] = useState<string | null>(null)
@@ -211,6 +213,8 @@ export function useAutomationsPageLocalState(store: AutomationsPageStoreState) {
     setListSearchQuery,
     listFilter,
     setListFilter,
+    runsFilter,
+    setRunsFilter,
     listSort,
     setListSort,
     createOpen,

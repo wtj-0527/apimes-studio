@@ -11,17 +11,16 @@ import {
   ComputerRegisterRequestSchema,
   ComputerRegisterSchema
 } from '../../../cloud/packages/connector-contract/src/computer-messages'
-import { phoneConfirmDigits } from '#shared/apimes/phone-confirm'
-import { openComputerCode } from '../../shared/bots/sharing/bot-team-share-seal'
-import { createDefaultLocalOrcaProfile } from '../../shared/orca-profiles/orca-profiles'
-import { APIMES_STUDIO_CLOUD_PHONE_SIGN_IN_FLAG } from '../../shared/orca-profiles/orca-cloud-capabilities'
-import { NODE_PAIRED_E2EE_PRIMITIVES } from '../../shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
-import { decodePairingOffer } from '../../shared/remote-runtime/pairing/pairing'
-import { setSecretStore } from '../../shared/secure-storage/secret-store'
+import { openComputerCode } from '#shared/bots/sharing/bot-team-share-seal'
+import { createDefaultLocalOrcaProfile } from '#shared/orca-profiles/orca-profiles'
+import { APIMES_STUDIO_CLOUD_PHONE_SIGN_IN_FLAG } from '#shared/orca-profiles/orca-cloud-capabilities'
+import { NODE_PAIRED_E2EE_PRIMITIVES } from '#shared/remote-runtime/e2ee/node/paired-e2ee-node-primitives'
+import { decodePairingOffer } from '#shared/remote-runtime/pairing/pairing'
+import { setSecretStore } from '#shared/secure-storage/secret-store'
 import { ConnectorCloud } from '../connector-cloud/connector-cloud'
 import { FakeConnectorCloud } from '../connector-cloud/fake-connector-cloud.test-fixture'
 import { fakeMachine, fakeSeam } from '../connector-cloud/fake-connector-seam.test-fixture'
-import { FakeWakeSockets } from '../connector-cloud/fake-wake-socket.test-fixture'
+import { FakeWakeSockets } from '../connector-cloud/polling/fake-wake-socket.test-fixture'
 import {
   initializeActiveTeamProfile,
   observeActiveTeamSession
@@ -46,6 +45,7 @@ import {
   secondKey,
   thief
 } from './phone-pass.test-fixture'
+import { phoneConfirmDigits } from '#shared/apimes/phone-confirm'
 
 const NOW = 1_800_000_000_000
 const MINUTE_MS = 60_000
@@ -73,6 +73,7 @@ let account: string | null
 let onMint: () => void
 let asksPerson: boolean
 let approvedPhones: AccountPhonesStore
+let tellKey = async (): Promise<void> => {}
 let freshWakeToken: () => Promise<{ token: string; expiresAt: number }>
 let cloud: {
   online: boolean
@@ -198,6 +199,7 @@ function build(kind: 'desktop' | 'serve' = 'desktop'): PhoneAccountAccess {
       publicKey: server.getE2EEPublicKey() ?? ''
     }),
     onComputerReady: () => () => {},
+    keyTold: () => tellKey(),
     passes,
     teammates: new TeammatePhones({
       passes,
@@ -225,6 +227,7 @@ beforeEach(async () => {
   await server.start()
   onMint = () => {}
   asksPerson = false
+  tellKey = async () => {}
   server.setMobileRelayPairingProvider({
     createPairingRelay: async (relayDeviceId) => {
       onMint()
@@ -363,6 +366,15 @@ describe('when a computer calls Orca Cloud', () => {
     signIn()
     await settle()
     expect(cloud.requests).toHaveLength(before + 1)
+  })
+
+  it('never registers the key from before a pairing reset', async () => {
+    const newKey = b64(new Uint8Array(32).fill(7))
+    tellKey = async () => void vi.spyOn(server, 'getE2EEPublicKey').mockReturnValue(newKey)
+    signIn()
+    access.start()
+    await settle(1000)
+    expect(cloud.registered).toMatchObject([{ publicKey: newKey }])
   })
 })
 

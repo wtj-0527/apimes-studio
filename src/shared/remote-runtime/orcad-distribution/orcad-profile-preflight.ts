@@ -3,6 +3,14 @@ import { z } from 'zod'
 
 export const APIMES_DAEMON_PROFILE_PREFLIGHT_FLAG = '--apimes-studiod-profile-state-preflight'
 export const APIMES_DAEMON_STARTUP_PREFLIGHT_FLAG = '--apimes-studiod-startup-preflight'
+/** Desktops repair a host's server on these texts: a file is missing, or its content changed. */
+export const APIMES_DAEMON_ARTIFACTS_ALTERED_MESSAGE =
+  'The bundled Orca artifacts are incomplete or altered'
+export const APIMES_DAEMON_ARTIFACT_IDENTITY_MESSAGE =
+  'The bundled runtime returned invalid readiness identity'
+/** Thrown by the asking side when the answer names another build than the one installed. */
+export const APIMES_DAEMON_PREFLIGHT_MISMATCH_MESSAGE =
+  'Profile preflight did not run under the expected candidate runtime'
 /** Asks a profile preflight to record the slot's startup qualification; a build that predates it ignores the variable. */
 export const APIMES_DAEMON_RECORD_STARTUP_QUALIFICATION_ENV =
   'APIMES_DAEMON_RECORD_STARTUP_QUALIFICATION'
@@ -65,7 +73,7 @@ export function parseOrcadProfilePreflight(
     !runtimeMatches ||
     (artifactVersion !== undefined && response.artifactVersion !== artifactVersion)
   ) {
-    throw new Error('Profile preflight did not run under the expected candidate runtime')
+    throw new Error(APIMES_DAEMON_PREFLIGHT_MISMATCH_MESSAGE)
   }
   return response
 }

@@ -27,8 +27,8 @@ export const CHAT_FILES_METHOD = defineMethod({
       !store ||
       !claim ||
       sessionCallerOf(ctx.orchestrationCaller)?.sessionId !== sessionId ||
-      !ctx.runtime.bots.enabled() ||
-      !botOfSession(ctx.runtime.bots, sessionId)
+      !ctx.runtime.parts.bots.records.enabled() ||
+      !botOfSession(ctx.runtime.parts.bots.records, sessionId)
     ) {
       throw new Error('Only the current Bot chat can receive these files.')
     }

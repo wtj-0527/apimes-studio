@@ -1,6 +1,9 @@
 import { ipcRenderer } from 'electron'
 import type { PetPicture, PetState } from '../shared/pets/desktop-pet'
-import { buildSpriteAnimationCss } from '../shared/pets/sprite-animation-css'
+import {
+  buildSpriteAnimationCss,
+  OFFLOADABLE_IMAGE_BACKGROUND
+} from '../shared/pets/sprite-animation-css'
 
 type Motion = Pick<PetState, 'size' | 'animation' | 'reduced'> & {
   side?: 'left' | 'right'
@@ -10,8 +13,11 @@ type Motion = Pick<PetState, 'size' | 'animation' | 'reduced'> & {
 }
 window.addEventListener('DOMContentLoaded', () => {
   const frame = document.createElement('div')
+  const strip = document.createElement('div')
   const style = document.createElement('style')
   const dot = document.createElement('div')
+  frame.append(strip)
+  frame.style.overflow = 'hidden'
   document.body.append(style, frame, dot)
   document.body.style.overflow = 'hidden'
   const image = new Image()
@@ -62,28 +68,31 @@ window.addEventListener('DOMContentLoaded', () => {
       sprite?.animations?.[sprite.defaultAnimation ?? ''] ??
       Object.values(sprite?.animations ?? {})[0]
     const rowOffsetY = -(track?.row ?? 0) * height * scale
+    const frames = Math.max(1, track?.frames ?? sprite?.columns ?? 1)
     const css = buildSpriteAnimationCss({
       keyframesId: `desktop${track?.row ?? 0}`,
-      frames: track?.frames ?? sprite?.columns ?? 1,
+      frames,
       fps: sprite?.fps ?? 1,
       frameWidth: width,
       scale,
-      rowOffsetY,
-      frameDurationsMs: track?.frameDurationsMs
+      frameDurationsMs: track?.frameDurationsMs,
+      animate: true
     })
     style.textContent = css.keyframesCss
-    Object.assign(frame.style, {
-      width: `${width * scale}px`,
+    Object.assign(frame.style, { width: `${width * scale}px`, height: `${height * scale}px` })
+    Object.assign(strip.style, {
+      width: `${frames * width * scale}px`,
       height: `${height * scale}px`,
+      backgroundRepeat: 'no-repeat',
       backgroundSize: `${image.naturalWidth * scale}px ${image.naturalHeight * scale}px`,
       backgroundPosition: `0px ${rowOffsetY}px`,
       imageRendering: smooth ? 'auto' : 'pixelated',
-      animation: sprite && !reduced ? css.animationCss : 'none'
+      animation: sprite && !reduced && frames > 1 ? css.animationCss : 'none'
     })
     send('painted')
   }
   image.onload = () => {
-    frame.style.backgroundImage = `url("${image.src}")`
+    strip.style.backgroundImage = `url("${image.src}"), ${OFFLOADABLE_IMAGE_BACKGROUND}`
     loaded = true
     render()
   }
@@ -113,7 +122,8 @@ window.addEventListener('DOMContentLoaded', () => {
       return
     }
     const rect = frame.getBoundingClientRect()
-    const css = getComputedStyle(frame)
+    const stripLeft = strip.getBoundingClientRect().left
+    const rowOffsetY = Number.parseFloat(getComputedStyle(strip).backgroundPositionY)
     const scale = rect.width / (picture?.sprite?.frameWidth ?? image.naturalWidth)
     const x = e.clientX - rect.left,
       y = e.clientY - rect.top
@@ -128,10 +138,7 @@ window.addEventListener('DOMContentLoaded', () => {
         y >= 0 &&
         x < rect.width &&
         y < rect.height &&
-        opaque(
-          (x - Number.parseFloat(css.backgroundPositionX)) / scale,
-          (y - Number.parseFloat(css.backgroundPositionY)) / scale
-        ))
+        opaque((e.clientX - stripLeft) / scale, (y - rowOffsetY) / scale))
     if (hit !== next) {
       hit = next
       send(hit ? 'hover' : 'idle')

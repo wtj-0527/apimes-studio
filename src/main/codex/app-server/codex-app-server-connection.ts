@@ -75,12 +75,16 @@ async function connectCodexAppServer(
     })
   }
   const { child } = managed
+  const dedicatedWindows = process.platform === 'win32' && !handlers.sharedServer
   // The daemon reaps a relayed agent's group itself.
   const tree = relayed
     ? undefined
     : createClaudeChildTreeReaper(child, {
         site: 'codex-app-server-child-close',
         exited: () => managed.rootVerdict === 'exited',
+        ...(dedicatedWindows
+          ? { windowsRootExit: managed.exitPromise, captureBeforeEof: true }
+          : {}),
         supervised: managed.supervised
       })
   const keptInitialize = relayed?.reattached === true ? keptInitializeResult(relayed.child) : null
@@ -293,6 +297,12 @@ async function connectCodexAppServer(
     pauseReading: recordReader.pause,
     resumeReading: recordReader.resume,
     close,
+    ...(dedicatedWindows
+      ? {
+          captureBeforeDelete: () =>
+            relayed ? relayed.child.captureBeforeDelete() : tree!.capture()
+        }
+      : {}),
     ...(relayed ? { relay: relayed.connectionRelay } : {})
   }
 

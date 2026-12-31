@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Compile a standalone Bun `orcad` binary backed by Rust `apimes-studio-terminal-host` and `apimes-studio-sidecar`
 // so remote hosts need zero Node.js runtime or N-API (`node-pty` / `@parcel/watcher`) compatibility.
+import '../../test-runtime/environment/remove-live-orca-env.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
@@ -22,7 +23,7 @@ import {
   buildOrcadCli,
   APIMES_DAEMON_BUNDLE_PLUGINS,
   APIMES_DAEMON_CHILD_ENTRY_POINTS,
-  APIMES_DAEMON_COMMONJS_MODULE_OPTIONS,
+  APIMES_DAEMON_BUN_COMMONJS_MODULE_OPTIONS,
   APIMES_DAEMON_EXTERNAL_MODULES,
   APIMES_DAEMON_PRODUCTION_DEFINES,
   APIMES_DAEMON_SERVER_BUILD_TARGET,
@@ -51,6 +52,7 @@ import { findOrcadNativeHelper } from './orcad-native-helper-lookup.mjs'
 import { assertSafeOrcadBunOutDir } from './orcad-bun-out-dir-guard.mjs'
 import { stageOrcadMacosSqlite, verifyOrcadSqlite } from './orcad-bundled-sqlite.mjs'
 import { stageOrcadMobileWebBundle } from './orcad-mobile-web-bundle.mjs'
+import { stageOrcadPdfCharacterMaps } from './orcad-pdf-character-maps.mjs'
 import { stageOrcadWindowsCliLauncher } from './orcad-windows-cli-launcher.mjs'
 import { stageOrcadWindowsProcessTree } from './orcad-windows-process-tree.mjs'
 import { stageOrcadWindowsSecurity } from './orcad-windows-security.mjs'
@@ -179,6 +181,8 @@ const baseBunArgs = [
   `__ORCA_CLI_VERSION__=${JSON.stringify(rootPackageVersion)}`,
   '--define',
   `__ORCA_BUN_AOT__=${enableAot ? 'true' : 'false'}`,
+  '--define',
+  '__ORCA_ORCAD_STANDALONE__=true',
   // Bun aliases import.meta.env to process.env, so an undefined MODE would follow the host's environment.
   ...Object.entries(APIMES_DAEMON_PRODUCTION_DEFINES).flatMap(([name, value]) => [
     '--define',
@@ -307,7 +311,7 @@ if (targetPlatform === 'darwin') {
 await Promise.all([
   ...Object.values(APIMES_DAEMON_CHILD_ENTRY_POINTS).map((entry) =>
     build({
-      ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS,
+      ...APIMES_DAEMON_BUN_COMMONJS_MODULE_OPTIONS,
       entryPoints: [join(ROOT, entry)],
       bundle: true,
       platform: 'node',
@@ -319,7 +323,7 @@ await Promise.all([
       minify: true,
       sourcemap: false,
       define: {
-        ...APIMES_DAEMON_COMMONJS_MODULE_OPTIONS.define,
+        ...APIMES_DAEMON_BUN_COMMONJS_MODULE_OPTIONS.define,
         'process.env.NODE_ENV': '"production"'
       },
       logLevel: 'error'
@@ -401,6 +405,7 @@ for (const artifact of APIMES_DAEMON_PLUGIN_AUTHORING_ARTIFACTS) {
   mkdirSync(dirname(join(outDir, artifact)), { recursive: true })
   copyFileSync(join(ROOT, artifact), join(outDir, artifact))
 }
+stageOrcadPdfCharacterMaps(ROOT, outDir)
 for (const artifact of APIMES_DAEMON_COMPUTER_USE_RUNTIME_ARTIFACTS) {
   mkdirSync(dirname(join(outDir, artifact)), { recursive: true })
   copyFileSync(join(ROOT, 'native', ...artifact.split('/')), join(outDir, ...artifact.split('/')))
@@ -455,11 +460,12 @@ if (shouldSmoke) {
     if (hashFile !== expectedBuildHash) {
       throw new Error(`.build-hash mismatch: got ${hashFile}, expected ${expectedBuildHash}`)
     }
-    const versionCheck = spawnSync(orcadBinPath, ['--version'], {
+    const probeOptions = {
       cwd: isolatedCwd,
       encoding: 'utf8',
       timeout: SMOKE_PROBE_TIMEOUT_MS
-    })
+    }
+    const versionCheck = spawnSync(orcadBinPath, ['--version'], probeOptions)
     if (
       versionCheck.error ||
       versionCheck.status !== 0 ||
@@ -472,11 +478,7 @@ if (shouldSmoke) {
     const cliVersionCheck = spawnSync(
       orcadBinPath,
       ['--apimes-studio-internal-child', 'cli', '--version'],
-      {
-        cwd: isolatedCwd,
-        encoding: 'utf8',
-        timeout: SMOKE_PROBE_TIMEOUT_MS
-      }
+      probeOptions
     )
     if (
       cliVersionCheck.error ||
@@ -494,11 +496,7 @@ if (shouldSmoke) {
     const ownerAdmissionCheck = spawnSync(
       orcadBinPath,
       ['--apimes-studio-internal-child', 'owner-admission', '[]'],
-      {
-        cwd: isolatedCwd,
-        encoding: 'utf8',
-        timeout: SMOKE_PROBE_TIMEOUT_MS
-      }
+      probeOptions
     )
     if (
       ownerAdmissionCheck.error ||
@@ -509,21 +507,13 @@ if (shouldSmoke) {
         `Internal owner-admission check failed: status=${ownerAdmissionCheck.status} stdout=${ownerAdmissionCheck.stdout} stderr=${ownerAdmissionCheck.stderr}`
       )
     }
-    const preflight = spawnSync(orcadBinPath, ['--apimes-studiod-native-preflight'], {
-      cwd: isolatedCwd,
-      encoding: 'utf8',
-      timeout: SMOKE_PROBE_TIMEOUT_MS
-    })
+    const preflight = spawnSync(orcadBinPath, ['--apimes-studiod-native-preflight'], probeOptions)
     if (preflight.error || preflight.status !== 0 || !preflight.stdout.includes('"status":"ok"')) {
       throw new Error(
         `Native preflight failed (status=${preflight.status} signal=${preflight.signal} error=${preflight.error?.message ?? 'none'}): ${preflight.stdout} ${preflight.stderr}`
       )
     }
-    const loadCheck = spawnSync(orcadBinPath, ['--apimes-studiod-smoke-load-check'], {
-      cwd: isolatedCwd,
-      encoding: 'utf8',
-      timeout: SMOKE_PROBE_TIMEOUT_MS
-    })
+    const loadCheck = spawnSync(orcadBinPath, ['--apimes-studiod-smoke-load-check'], probeOptions)
     if (loadCheck.error || loadCheck.status !== 0) {
       throw new Error(
         `Smoke load check failed (status=${loadCheck.status} signal=${loadCheck.signal} error=${loadCheck.error?.message ?? 'none'}): ${loadCheck.stdout} ${loadCheck.stderr}`

@@ -1,18 +1,27 @@
 import type { MobileWebBundleFetchResult } from '../../transport/web-bundle/mobile-web-bundle-fetch'
-import { shellDownloadedAssets } from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
+import {
+  mobileWebBundleAssets,
+  shellDownloadedAssets
+} from '../../transport/web-bundle/mobile-web-bundle-reply-schemas'
 import { requireStorablePath } from './generation-asset-path'
 import { joinUri } from './generation-cache-uri'
 
 export function stagingAssetsOf(directory: string, result: MobileWebBundleFetchResult) {
   const reused = new Set(result.reused)
   const late = new Set(result.late)
-  return shellDownloadedAssets(result.manifest)
-    .filter((asset) => !late.has(asset.path))
-    .map((asset) => ({
-      asset,
-      uri: joinUri(directory, requireStorablePath(asset.path)),
-      bytes: reused.has(asset.path) ? null : requireExactBytes(result.assets.get(asset.path), asset)
-    }))
+  const expected = new Set(shellDownloadedAssets(result.manifest))
+  // Languages and the app's own screens are staged only when this fetch asked for them; the rest must
+  // be there, but for what this fetch left to arrive late.
+  const staged = mobileWebBundleAssets(result.manifest).filter(
+    (asset) =>
+      !late.has(asset.path) &&
+      (expected.has(asset) || reused.has(asset.path) || result.assets.has(asset.path))
+  )
+  return staged.map((asset) => ({
+    asset,
+    uri: joinUri(directory, requireStorablePath(asset.path)),
+    bytes: reused.has(asset.path) ? null : requireExactBytes(result.assets.get(asset.path), asset)
+  }))
 }
 
 function requireExactBytes(

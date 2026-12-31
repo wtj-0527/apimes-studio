@@ -94,6 +94,10 @@ export const ArrowLeftRight = /* @__PURE__ */ appIcon(
   'ArrowLeftRight'
 )
 export const ArrowRight = /* @__PURE__ */ appIcon(ArrowRight02Icon, 'ArrowRight')
+export const ArrowRightLeft = /* @__PURE__ */ appIcon(
+  ArrowDataTransferHorizontalIcon,
+  'ArrowRightLeft'
+)
 export const ArrowUp = /* @__PURE__ */ appIcon(ArrowUp02Icon, 'ArrowUp')
 export const ArrowUpDown = /* @__PURE__ */ appIcon(ArrowUpDownIcon, 'ArrowUpDown')
 export const ArrowUpFromLine = /* @__PURE__ */ appIcon(Upload01Icon, 'ArrowUpFromLine')

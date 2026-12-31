@@ -3,8 +3,8 @@ import { openAppImageRuntimeIdentity } from '../../updater/linux-package/appimag
 import { prepareAppImageCopyForServe } from '../../cli/appimage/appimage-serve-preparation'
 import { CliInstaller } from '../../cli/cli-installer'
 import { installLinuxBareOrcaDispatcher } from '../../cli/launchers/linux-bare-orca-dispatcher'
+import { errorMessage } from '#shared/errors/error-message'
 import { isApimesForkActive } from '../../../shared/branding/apimes-fork-mode'
-import { errorMessage } from '../../../shared/errors/error-message'
 
 /** Headless serve has no renderer to run the normal cli:install flow, so it registers here. */
 export async function registerCliForHeadlessServe(): Promise<void> {

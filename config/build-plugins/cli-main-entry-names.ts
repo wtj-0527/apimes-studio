@@ -15,6 +15,8 @@ export const CLI_MAIN_ENTRY_NAMES = [
   'skills/bundled-skill-install/bundled-skill-local-host',
   'skills/bundled-skill-install/bundled-skill-installation',
   'filesystem/macos-tree-clone',
+  // `orca open` checks which process holds the profile lock.
+  'apimes-studiod/instance-lock/profile-lock-record',
   'apimes-studiod/instance-lock/stale-lock-reclaim',
   'apimes-studiod/profile-state/host-identity-reset',
   'managed-server/apimes-studiod-serve-update-runtime',

@@ -22,8 +22,9 @@ import {
   ConnectorLinearMembersResponse,
   ConnectorLinearState
 } from '../../shared/connector-bot-linear-contract'
-import { githubCloudClient, gitHubAnswer } from './connector-github-cloud-client'
 import { discordCloudAnswer, discordCloudClient } from './connector-discord-cloud-client'
+import { connectStartFields, type ConnectStartOptions } from './connector-connect-start'
+import { teamsAnswer, teamsCloudClient } from './connector-teams-cloud-client'
 import {
   ConnectorAccessRequest,
   ConnectorAccessRequestList,
@@ -39,11 +40,13 @@ import {
   ConnectorConnectStartRequestSchema,
   ConnectorConnectStartSchema
 } from '../../../cloud/packages/connector-contract/src/connect-messages'
+import type { SlackPerson } from '#shared/rpc-contract/bots-connector-setup-params'
 import { botsCloudAnswer as answer, offAnswer } from './bots-cloud-answer'
 import { connectorLinksClient } from './connector-links-cloud-client'
 import type { ConnectorCallOptions } from './connector-transport'
 import type { ConnectorCloud } from './connector-cloud'
 import type { ConnectorResult } from './connector-cloud-request'
+import { githubCloudClient, gitHubAnswer } from './connector-github-cloud-client'
 
 // Creating an app makes several Slack calls in a row.
 const APP_SETUP_TIMEOUT_MS = 30_000
@@ -64,7 +67,8 @@ const SOURCE_ANSWERS: Record<
   linear: linearAnswer,
   github: gitHubAnswer,
   slack: offAnswer(BOT_SLACK_SIGN_IN_OFF),
-  discord: discordCloudAnswer
+  discord: discordCloudAnswer,
+  teams: teamsAnswer
 }
 
 function sourceAnswer(
@@ -219,26 +223,24 @@ export function botsCloudClient(cloud: Pick<ConnectorCloud, 'call'>) {
     /** Starts the one-trip sign-in; it returns to `loopback` or, without one, to orca://<source>/link. */
     startConnect: async (
       source: ConnectorConnectSource,
-      options: {
-        loopback: { port: number; nonce: string } | null
-        switchAccount: boolean
+      options: ConnectStartOptions & {
         loginKey?: string
         addAccess?: { workspace?: string }
+        slackPerson?: SlackPerson
       }
     ) =>
       sourceAnswer(source)(
         await cloud.call(
           `${CONNECTOR_PATHS[source]}/connect`,
           // The contract's own check: a loopback whole or not at all, switchAccount only when set.
-          ConnectorConnectStartRequestSchema.parse({
-            v: 1,
-            ...(options.loopback
-              ? { loopbackPort: options.loopback.port, loopbackNonce: options.loopback.nonce }
-              : {}),
-            ...(options.switchAccount ? { switchAccount: true } : {}),
-            ...(options.loginKey ? { loginKey: options.loginKey } : {}),
-            ...(options.addAccess ? { addAccess: options.addAccess } : {})
-          }),
+          {
+            ...ConnectorConnectStartRequestSchema.parse({
+              ...connectStartFields(options),
+              ...(options.loginKey ? { loginKey: options.loginKey } : {}),
+              ...(options.addAccess ? { addAccess: options.addAccess } : {})
+            }),
+            ...options.slackPerson
+          },
           ConnectorConnectStartSchema
         )
       ),
@@ -278,7 +280,8 @@ export function botsCloudClient(cloud: Pick<ConnectorCloud, 'call'>) {
     /** The account's linked Slack, GitHub and Linear people. */
     links: connectorLinksClient(cloud),
     ...githubCloudClient(cloud),
-    ...discordCloudClient(cloud)
+    ...discordCloudClient(cloud),
+    ...teamsCloudClient(cloud)
   }
 }
 

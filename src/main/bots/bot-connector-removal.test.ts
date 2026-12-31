@@ -62,36 +62,49 @@ function host(github: { account: { userId: string; login: string } | null }) {
   const context = {
     caller: { kind: 'desktop' },
     runtime: {
-      notifyConnectorStatusChanged: () => {},
-      bots: {
-        assertEnabled: () => {},
-        list: () => [...bots.values()],
-        update: async (id: string, edit: (bot: Bot) => BotHostUpdates | null) => {
-          const updates = edit(bots.get(id)!)
-          if (updates) {
-            bots.set(id, applyBotUpdates(bots.get(id)!, updates))
+      parts: {
+        bots: {
+          notifyConnectorStatusChanged: () => {},
+          records: {
+            assertEnabled: () => {},
+            list: () => [...bots.values()],
+            update: async (id: string, edit: (bot: Bot) => BotHostUpdates | null) => {
+              const updates = edit(bots.get(id)!)
+              if (updates) {
+                bots.set(id, applyBotUpdates(bots.get(id)!, updates))
+              }
+            }
+          },
+          getConnectorCloud: () => ({
+            call: async (
+              _path: string,
+              _body: unknown,
+              schema: z.ZodType,
+              opts: { method: string }
+            ) =>
+              opts.method === 'DELETE'
+                ? { ok: true, value: undefined }
+                : {
+                    ok: true,
+                    value: schema.parse({
+                      installUrl: 'https://github.com/apps/orca/installations/new',
+                      account: github.account,
+                      installations: [],
+                      defaultBotId: null
+                    })
+                  }
+          })
+        },
+        commands: {
+          automations: {
+            listForScope: () => ({ automations: [...automations.values()] }),
+            update: async (id: string, { on }: Pick<Automation, 'on'>) => {
+              automations.set(id, { ...automations.get(id)!, on })
+            },
+            delete: async (id: string) => automations.delete(id)
           }
         }
-      },
-      listAutomationsForScope: () => ({ automations: [...automations.values()] }),
-      updateAutomation: async (id: string, { on }: Pick<Automation, 'on'>) => {
-        automations.set(id, { ...automations.get(id)!, on })
-      },
-      deleteAutomation: async (id: string) => automations.delete(id),
-      getConnectorCloud: () => ({
-        call: async (_path: string, _body: unknown, schema: z.ZodType, opts: { method: string }) =>
-          opts.method === 'DELETE'
-            ? { ok: true, value: undefined }
-            : {
-                ok: true,
-                value: schema.parse({
-                  installUrl: 'https://github.com/apps/orca/installations/new',
-                  account: github.account,
-                  installations: [],
-                  defaultBotId: null
-                })
-              }
-      })
+      }
     }
   } as unknown as RpcContext
   const rules = () =>

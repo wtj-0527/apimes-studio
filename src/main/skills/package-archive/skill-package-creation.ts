@@ -7,8 +7,8 @@ import {
   parseSkillPackageManifest,
   validateSkillPackageName,
   type SkillPackageManifestV1
-} from '../../../shared/skills/packages/skill-package-manifest'
-import { summarizeSkillMarkdown } from '../../../shared/skills/discovery/skill-metadata'
+} from '#shared/skills/packages/skill-package-manifest'
+import { summarizeSkillMarkdown } from '#shared/skills/discovery/skill-metadata'
 import { startSkillPhaseOperation } from '../observability/skill-operation-observability'
 import {
   observedSkillPackagesMatch,
@@ -17,9 +17,9 @@ import {
 } from './skill-package-identity'
 import { extractSkillPackageArchive } from './skill-package-extraction'
 import { writeSkillTarGzip, type SkillTarWriteEntry } from './skill-package-tar'
-import { copyPath } from '../../../shared/copy-path'
-import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
+import { copyPath } from '#shared/copy-path'
 import { renameWithWindowsRetry } from '../../filesystem/windows-rename-retry'
+import { orcaNamePrefix } from '../../../shared/branding/apimes-machine-names'
 
 export type CreatedSkillPackage = {
   manifest: SkillPackageManifestV1

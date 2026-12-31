@@ -8,15 +8,15 @@ import {
   type BuiltInWindowsTerminalShell
 } from '../../../../../shared/shell/launch/windows-terminal-shell'
 import { botRefKey, callBotRpc } from '@/lib/bot-hosts'
+import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
 import { RuntimeRpcCallError } from '@/runtime/rpc/calls/runtime-rpc-result'
 import { readUntilAnswered } from '#shared/bots/sharing/read-until-answered'
-import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
 
 async function readSharedBotOwnerAgents(bot: Bot): Promise<BotNewChatAgent[]> {
-  const { newChatAgents } = await callBotRpc<{ newChatAgents?: BotNewChatAgent[] }>(
-    bot,
-    'bots.agentChoices'
-  )
+  const { newChatAgents } = await callBotRpc<
+    'bots.agentChoices',
+    { newChatAgents?: BotNewChatAgent[] }
+  >(bot, 'bots.agentChoices')
   return newChatAgents ?? []
 }
 
@@ -35,11 +35,9 @@ async function readSharedBotHostShells(
   worktreeId: string
 ): Promise<BuiltInWindowsTerminalShell[] | null> {
   try {
-    const { shells } = await callBotRpc<{ shells?: unknown[] }>(
-      bot,
-      'session.tabs.terminalShellChoices',
-      { worktree: toRuntimeWorktreeSelector(worktreeId) }
-    )
+    const { shells } = await callBotRpc(bot, 'session.tabs.terminalShellChoices', {
+      worktree: toRuntimeWorktreeSelector(worktreeId)
+    })
     // A shell this build can't name is dropped rather than failing the whole answer.
     return (shells ?? []).filter((shell): shell is BuiltInWindowsTerminalShell =>
       BUILT_IN_WINDOWS_TERMINAL_SHELLS.some((known) => known === shell)

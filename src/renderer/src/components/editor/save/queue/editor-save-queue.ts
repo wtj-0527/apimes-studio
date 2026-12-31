@@ -3,7 +3,6 @@ import {
   clearScheduledEditorAutoSave,
   createEditorAutoSaveScan
 } from '../../autosave/editor-autosave-scan'
-
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import {
   APIMES_STUDIO_EDITOR_FILE_SAVED_EVENT,
@@ -11,6 +10,7 @@ import {
 } from '@/lib/editor/autosave/editor-autosave'
 import {
   flushEditorViewsForSave,
+  hasEditorFrameFlush,
   hasPendingEditorBufferChange
 } from '@/store/slices/editor/buffers/editor-pending-flush'
 import { createAutoSaveHolds } from '../../autosave/editor-autosave-holds'
@@ -34,11 +34,11 @@ import type { FileWriteResult } from '../../../../../../shared/file-write/file-w
 import {
   editorSavePrecondition,
   editorSaveGrant,
+  hasUnreadableText,
   writeEditorSave,
   type EditorSaveResult,
   type EditorSaveTrigger
 } from './editor-save-disk-precondition'
-import { refusesEditorSave, settleRefusedEditorWrite } from './editor-save-refusals'
 import { editorSaveTransform } from '../transforms/editor-save-transform-pipeline'
 import { withEditorFileWriteLock } from './editor-file-write-lock'
 import { liveEditorSaveWriter, captureEditorSaveRequest } from './editor-save-writer-view'
@@ -46,10 +46,12 @@ import { createEditorSaveSlots, type EditorSaveRequest } from './editor-save-slo
 import { EditorSaveDiscardedError } from '../flush/editor-discard-epoch'
 import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-dropped-on-close'
 import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes-documents'
+import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
+import { isActiveMoveSourcePath } from '@/lib/editor/file-operations/editor-path-move-inflight'
+import { refusesEditorSave, settleRefusedEditorWrite } from './editor-save-refusals'
 import { isChatStoreFileNow } from '@/lib/files/access/chat-store-file'
 import { canClientOsOpenWorkspaceFile } from '@/runtime/files/workspace-file-host-routing'
 import { saveChatOriginalCopy } from '../originals/chat-original-copy'
-import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
 
 // Keep debounce and settle coordination with the queue to prevent competing saves.
 export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
@@ -95,15 +97,32 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     if (discarded()) {
       return nothingToWrite
     }
+    // Read before the flush: a frame view that unmounts during it answers true and unregisters.
+    const framed = hasEditorFrameFlush(store.getState(), fileId)
     if (!(await flushEditorViewsForSave(store.getState, fileId, trigger === 'autosave'))) {
       return discarded() ? nothingToWrite : 'failed'
     }
     // Earlier saves or reloads can leave a queued dirty request with nothing to write.
     const isDirty = store.getState().openFiles.find((file) => file.id === fileId)?.isDirty === true
-    if (!isDirty && request.requestedDirty && trigger !== 'overwrite') {
+    const overwrites = trigger === 'overwrite' || trigger === 'overwrite-convert'
+    if (!isDirty && request.requestedDirty && !overwrites) {
+      return nothingToWrite
+    }
+    // Why: a frame view hands its edits over in the flush above; '' is the Save shortcut's stand-in for text it does not have, so without a hand-over there is nothing to write.
+    if (
+      framed &&
+      isDirty &&
+      request.fallbackContent === '' &&
+      store.getState().editorDrafts[fileId] === undefined &&
+      !hasEditorBytesDraft(fileId)
+    ) {
       return nothingToWrite
     }
     const buffered = store.getState().editorDrafts[fileId] ?? request.fallbackContent
+    // Asked before the save transforms, so Cancel leaves the draft as it was.
+    if (trigger === 'overwrite' && hasUnreadableText(buffered) && !hasEditorBytesDraft(fileId)) {
+      return 'not-utf8'
+    }
     const transformed = editorSaveTransform(store, liveFile, request, buffered)
     const transformedContent = transformed ? await transformed : buffered
     if (
@@ -153,7 +172,7 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     }
     // A copy replaces nothing of the original's, so a restored draft needs no disk baseline.
     const precondition = keepsOriginal
-      ? ({ kind: 'explicit-overwrite' } as const)
+      ? ({ kind: 'explicit-overwrite', convertToUtf8: false } as const)
       : editorSavePrecondition(liveFile, trigger)
     if (precondition.kind === 'blocked') {
       setModelExternalMutation(store.getState(), fileId, 'changed')
@@ -291,7 +310,10 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     return slots.enqueue(request.recordId, request)
   }
   const queueSave: EditorSaveQueue['queueSave'] = (file, content, trigger = 'user') =>
-    enqueueSave(captureRequest(file, content, trigger))
+    // A rename moves the file before main rekeys the tab; a save in between would recreate the old path, so keep the views' edits and let the next Save follow the rename.
+    isActiveMoveSourcePath(file.worktreeId, file.runtimeEnvironmentId, file.filePath)
+      ? flushEditorViewsForSave(store.getState, file.id).then(() => 'failed' as const)
+      : enqueueSave(captureRequest(file, content, trigger))
 
   const settleFileSaves = async (fileId: string, flush = true): Promise<void> => {
     // Flush debounced rich-text serialization before dropping its timer.

@@ -4,8 +4,6 @@ export const DEFAULT_EXPERIMENTAL_SETTINGS = {
   // Why: off keeps the cosmetic overlay unmounted for users who never opt in.
   experimentalPet: false,
   desktopPet: false,
-  experimentalActivity: false,
-  experimentalActivityDefaultedOffForAllUsers: true,
   experimentalAgentHibernation: false,
   experimentalSharedCodexServers: false,
   agentHibernationIdleMs: 30 * 60 * 1000,
@@ -21,6 +19,5 @@ export const DEFAULT_EXPERIMENTAL_SETTINGS = {
   experimentalWslHostsDefaultedOn: true,
   wslDriveLegacyGitRepoIds: [],
   experimentalOrchestrationPanel: false,
-  experimentalSlackQuestionCards: false,
   experimentalShallowCloneRepack: false
 } satisfies Partial<GlobalSettings>
