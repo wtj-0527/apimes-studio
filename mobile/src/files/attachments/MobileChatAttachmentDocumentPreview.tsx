@@ -5,11 +5,13 @@ import { MobileChatFileNotice, mobileChatFileSaveLabel } from '../chat-files/Mob
 import { useMobileChatFileEditor } from '../chat-files/use-mobile-chat-file-editor'
 import { useMarkdownTaskToggle } from '../markdown/use-markdown-task-toggle'
 import { useConflictComputerName } from '../preview/MobileFilePreviewConflictBar'
-import { SaveAttachment } from './SaveAttachment'
+import { MobileChatFileSheets } from '../../session/native-chat/transcript/message-content/MobileChatFileSheets'
+import { useMobileChatFileCard } from '../../session/native-chat/transcript/message-content/use-mobile-chat-file-card'
+import { MobileChatDocumentDownload } from './MobileChatDocumentDownload'
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Check, ChevronLeft, Copy, Pencil } from '../../components/icons/app-icons'
+import { Check, ChevronLeft, Copy, Ellipsis, Pencil } from '../../components/icons/app-icons'
 import { NavBar, NavBarSubtitleText } from '../../components/nav-bar/NavBar'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { detectMobileFileLanguage } from '../session-documents/mobile-file-language'
@@ -39,6 +41,7 @@ import {
   type MobilePreviewMode
 } from '../preview/documents/MobilePreviewSourceTabs'
 import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
+import type { ActionSheetAction } from '../../components/sheets/ActionSheetModal'
 import type { MobileFilePreviewRouteParams } from '../preview/mobile-file-preview-route'
 import {
   exceedsAttachmentClipboardFrame,
@@ -143,6 +146,8 @@ export function MobileChatAttachmentDocumentPreview({
     reload: retry
   })
   const [writing, setWriting] = useState(false)
+  const file = useMobileChatFileCard(path)
+  const [asked, setAsked] = useState(false)
   const computer = useConflictComputerName(params.hostId)
   const keyboardHeight = useKeyboardOcclusion()
   const words = useMemo(() => ({ t, locale: intlLocaleFor(locale) }), [locale, t])
@@ -209,6 +214,19 @@ export function MobileChatAttachmentDocumentPreview({
     })
   }
 
+  const menu: ActionSheetAction[] = [
+    ...(canCopy
+      ? [{ id: 'copy', label: t('common.copy', 'Copy'), icon: Copy, onPress: copy }]
+      : []),
+    ...file.actions.map((action) => ({
+      ...action,
+      onPress: () => {
+        setAsked(true)
+        // What was just written belongs in the copy too.
+        void leave().then(action.onPress)
+      }
+    }))
+  ]
   const write = (): void => {
     if (!editing) {
       showToast(
@@ -304,18 +322,18 @@ export function MobileChatAttachmentDocumentPreview({
           }
           trailing={
             <>
-              {canCopy && !writing ? (
-                <NavBarButton
-                  icon={copied ? Check : Copy}
-                  accessibilityLabel={copied ? copiedLabel : t('common.copy', 'Copy')}
-                  onPress={copy}
-                />
-              ) : null}
               {writing || editing || (offered === false && canCopy) ? (
                 <NavBarButton
                   icon={writing ? Check : Pencil}
                   accessibilityLabel={writing ? t('common.done', 'Done') : t('common.edit', 'Edit')}
                   onPress={write}
+                />
+              ) : null}
+              {menu.length > 0 && !writing ? (
+                <NavBarButton
+                  icon={copied ? Check : Ellipsis}
+                  accessibilityLabel={copied ? copiedLabel : t('chat.botFile.more', 'More')}
+                  onPress={() => file.setSheet('menu')}
                 />
               ) : null}
             </>
@@ -340,9 +358,10 @@ export function MobileChatAttachmentDocumentPreview({
       ) : null}
       {writing ? null : (
         <SafeAreaView edges={['bottom']}>
-          <SaveAttachment key={path} path={path} />
+          {asked ? <MobileChatDocumentDownload controls={file} /> : null}
         </SafeAreaView>
       )}
+      <MobileChatFileSheets path={path} controls={{ ...file, actions: menu }} />
       <TransientToast message={toast} bottomInset={insets.bottom} />
     </View>
   )

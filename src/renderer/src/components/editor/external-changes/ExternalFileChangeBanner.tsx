@@ -5,7 +5,6 @@ import { getConnectionIdForFile } from '@/lib/workspace/ownership/connection-con
 import { editorTabFileAccess } from '@/lib/files/access/local-file-access'
 import { readEditorRuntimeFileContent } from '@/runtime/files/reads/runtime-file-read-client'
 import { getRuntimeTargetForFileOwner } from '@/lib/files/access/file-owner-runtime-target'
-import { basename } from '@/lib/path'
 import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
@@ -34,7 +33,9 @@ const RELOAD_UNDO_TOAST_DURATION_MS = 8_000
 
 export function reloadTabContentFromDisk(
   file: OpenFile,
-  reloadContent: (file: OpenFile) => void
+  reloadContent: (file: OpenFile) => void,
+  /** The replaced text is safe elsewhere, so nothing here offers it back. */
+  draftKept = false
 ): void {
   const state = useAppStore.getState()
   const liveTab = state.openFiles.find((openFile) => openFile.id === file.id)
@@ -50,14 +51,14 @@ export function reloadTabContentFromDisk(
     state.setExternalMutation(tab.id, null)
     reloadContent(tab)
   }
-  if (discardedDraft === undefined) {
+  if (discardedDraft === undefined || draftKept) {
     return
   }
   // Diff reloads destroy model undo history; retain recovery in this toast.
   toast(
     translate('auto.components.editor.ExternalFileChangeBanner.5c02de9b31', 'Reloaded from disk'),
     {
-      description: savesIntoChat(file) ? basename(file.filePath) : file.relativePath,
+      description: file.relativePath,
       duration: RELOAD_UNDO_TOAST_DURATION_MS,
       action: {
         label: translate('auto.components.editor.ExternalFileChangeBanner.d1e830fa22', 'Undo'),

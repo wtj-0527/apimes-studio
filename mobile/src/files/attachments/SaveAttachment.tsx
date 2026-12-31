@@ -87,7 +87,9 @@ export function SaveAttachment({
           label={
             saving
               ? t('chat.attachmentPreview.cancelSave', 'Saving… Cancel')
-              : t('chat.attachmentPreview.saveFile', 'Save file')
+              : sharer.open
+                ? t('chat.botFile.download', 'Download')
+                : t('chat.botFile.saveOrShare', 'Save or share…')
           }
           onPress={saving ? () => pending.current?.() : () => void save()}
         />

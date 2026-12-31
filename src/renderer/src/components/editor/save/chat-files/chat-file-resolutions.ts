@@ -61,7 +61,8 @@ export async function takeLatestFromChat(
     }
   }
   setChatFileSaveStatus(file, null)
-  reloadTabContentFromDisk(file, reloadContent)
+  // Its own versions hold the person's text, and the chat says who changed the file.
+  reloadTabContentFromDisk(file, reloadContent, true)
 }
 
 /** Puts the person's text in the chat's file, over a newer one or where it was deleted. */
