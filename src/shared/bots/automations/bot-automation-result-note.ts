@@ -153,7 +153,7 @@ export function automationResultsPreamble(
     return [
       head,
       ...(earlier > 0 ? [`+${earlier} earlier result${earlier === 1 ? '' : 's'}`] : []),
-      ...shown.map(({ title, result }) => `${title}${clip(result, max)}`)
+      ...shown.map(({ title, result }) => `${title}${verbatim(clip(result, max))}`)
     ].join('\n')
   }
   const fits = (max: number): boolean => compose(max).length + 1 <= total

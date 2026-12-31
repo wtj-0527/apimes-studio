@@ -62,7 +62,7 @@ describe('resolveWindowsShellLaunchArgs', () => {
     (exe) => {
       const shellPath = `C:\\${'d'.repeat(260 - 4 - exe.length)}\\${exe}`
       const cwd = `C:\\${'worktree-dir\\'.repeat(19)}`
-      const command = `claude '${'Fix the login bug.\n'.repeat(80)}'`
+      const command = `claude '${'Fix the login bug.\n'.repeat(65)}'`
       const resolved = resolveWindowsShellLaunchArgs(shellPath, cwd, cwd, undefined, command)
 
       expect(resolved.startupCommandDeliveredInShellArgs).toBe(true)

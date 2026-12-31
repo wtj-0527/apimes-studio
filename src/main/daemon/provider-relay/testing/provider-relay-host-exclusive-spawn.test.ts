@@ -218,7 +218,7 @@ describe.skipIf(process.platform === 'win32')('ProviderRelayHost.spawn in a syst
   async function startThrough(scope: string, command: string) {
     dir = await mkdtemp(join(tmpdir(), 'orca-relay-scope-'))
     const [ran, wrapper] = [join(dir, 'ran'), join(dir, 'systemd-run')]
-    const ownerExecutable = join(dir, 'orca-provider-exec')
+    const ownerExecutable = join(dir, 'apimes-studio-provider-exec')
     const owner = join(dir, 'owner')
     const source = resolve(__dirname, '../../../../../native/provider-exec/provider-exec.c')
     execFileSync('cc', ['-std=c11', '-O2', source, '-o', owner])

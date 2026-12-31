@@ -415,13 +415,15 @@ describe('editor save queue: a file kept with a chat message', () => {
     await main.settle()
     withLoadedBaselines(useAppStore, disk)
     const detach = attachEditorAutosaveController(useAppStore)
+    const ranges = [{ from: 0, to: 0, requestOrder: 0 }]
     try {
       await insertRichMarkdownImageFromPath({
         editor: Object.create(null),
         filePath: notes,
         sourcePath: '/pick/shot.png',
         worktreeId: 'wt-1',
-        getInsertionRange: () => null
+        // The place to insert goes away while the image is copied.
+        getInsertionRange: () => ranges.shift() ?? null
       })
       expect(called).toContain('importExternalPaths')
       useAppStore.getState().setEditorDraft(id, '![](shot.png)')

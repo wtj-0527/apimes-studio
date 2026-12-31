@@ -51,8 +51,8 @@ function parseTrailer(
 ): string[] {
   const lines = commitMessage.split(/\r?\n/)
   let trailer: string
-  if (lines[0]?.startsWith('apimes-studio checkpoint ref=')) {
-    trailer = `APIMes-Studio${name}`
+  if (lines[0]?.startsWith(`${orcaRefNamespace()} checkpoint ref=`)) {
+    trailer = `${terminalProgramName()}${name}`
   } else if (name === LFS_FILTERS_TRAILER && lines[0]?.startsWith(legacyMachine.subject)) {
     trailer = legacyMachine.filters
   } else {

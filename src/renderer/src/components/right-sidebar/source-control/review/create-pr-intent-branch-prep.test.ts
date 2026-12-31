@@ -154,6 +154,7 @@ it.each([false, true])('stops before staging newly exposed files, capped: %s', a
     clearTimeout,
     api: {
       fs: {
+        isChatAttachmentStoreFile: async () => false,
         writeFile: async (args: { filePath: string; content: string }) => {
           await writeFile(args.filePath, args.content)
           return { ok: true }

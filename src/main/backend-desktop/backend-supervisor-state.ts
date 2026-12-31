@@ -1,4 +1,8 @@
-import { backendRoleMessages } from '#shared/backend/backend-service-constants'
+import {
+  BACKEND_PORT_DISCONNECTED_MESSAGE,
+  LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE,
+  backendRoleMessages
+} from '#shared/backend/backend-service-constants'
 import type { BackendWindowRestore } from '#shared/backend/backend-window-host-contract'
 import { app, type BrowserWindow, type WebContents } from 'electron'
 import type { BackendChannelLimits } from '#shared/backend/backend-port-rpc'
@@ -37,7 +41,8 @@ export function isBackendUnavailable(error: unknown): error is Error {
     disconnected,
     startFailed,
     unavailableTimeout,
-    'Orca disconnected. Try again after it reconnects.'
+    BACKEND_PORT_DISCONNECTED_MESSAGE,
+    LEGACY_BACKEND_PORT_DISCONNECTED_MESSAGE
   ].includes(error.message)
 }
 

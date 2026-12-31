@@ -6,7 +6,10 @@ import { runProcess } from '@orca/process-host'
 
 import { buildHookProcessCapture, HOOK_PARENT_CAPTURE } from './hook-process-capture'
 import { buildPosixHookMetadataCacheLines } from './hook-post-command'
-import { buildPosixClaudeDecisionModeLines } from '../../../claude/hooks/claude-hook-decision-script'
+import {
+  buildPosixClaudeDecisionModeLines,
+  buildPosixClaudeDecisionPreludeLines
+} from '../../../claude/hooks/claude-hook-decision-script'
 import { quotePosixShell } from '../../../../shared/shell/launch/shell-argument-quoting'
 import { readAgentProcessIdentity } from '../../../../shared/agent-status/process/agent-process-presence'
 import { probeAgentProcessPresence } from '../../../../shared/agent-status/process/agent-process-presence-probe'
@@ -22,6 +25,7 @@ describe('Claude hook process capture cache', () => {
           scriptPath,
           [
             '#!/bin/sh',
+            ...buildPosixClaudeDecisionPreludeLines(),
             'payload=$(cat)',
             ...buildPosixClaudeDecisionModeLines(),
             ...buildPosixHookMetadataCacheLines(),

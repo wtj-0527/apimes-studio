@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import type { AgentChatPermissionChoice } from '#shared/agent-launch/permissions/agent-chat-permission-mode'
+import { NATIVE_CHAT_AGENTS } from '#shared/agent-launch/permissions/agent-chat-permission-support'
 import { AGENT_JOURNAL_THREAD_SCOPE } from '#shared/agent-session/journal/agent-session-journal-types'
 import { agentSessionProviderHandleKey } from '#shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import type { AgentChildWorkView } from '#shared/agent-status/child-work/agent-status-child-work-view'
@@ -185,77 +186,82 @@ it('does not wait behind a subagent when adapter runningPermissionMode already m
   }
 })
 
-it('refuses a person send unsent when an idle permission-mode restart loses the previous conversation', async () => {
-  let childMode: AgentChatPermissionChoice = 'ask'
-  let loseNextRestore = false
-  const firstHandle = {
-    transport: 'muse-msp' as const,
-    agent: 'muse' as const,
-    nativeId: 'muse-s1'
-  }
-  const secondHandle = {
-    transport: 'muse-msp' as const,
-    agent: 'muse' as const,
-    nativeId: 'muse-s2'
-  }
-  const rig = await createQueuedMessageTestRig({
-    restartable: true,
-    linksOnOpen: true,
-    attach: {
-      provider: 'muse',
-      agent: 'muse',
-      providerHandle: undefined,
-      accountHome: { variable: 'XDG_DATA_HOME', path: '/private-fixture/muse' }
-    },
-    hostDeps: { agents: structuredAgentsDeclaringNothing([MUSE_MSP_AGENT]) },
-    wrapAdapter: (base) => ({
-      ...base,
-      acquire: async (input) => {
-        childMode = input.permissionMode ?? 'ask'
-        return base.acquire(input)
+// Why skipped: this app offers no Muse chat, the only agent here whose restart can lose its conversation.
+it.skipIf(!NATIVE_CHAT_AGENTS.includes('muse'))(
+  'refuses a person send unsent when an idle permission-mode restart loses the previous conversation',
+  async () => {
+    let childMode: AgentChatPermissionChoice = 'ask'
+    let loseNextRestore = false
+    const firstHandle = {
+      transport: 'muse-msp' as const,
+      agent: 'muse' as const,
+      nativeId: 'muse-s1'
+    }
+    const secondHandle = {
+      transport: 'muse-msp' as const,
+      agent: 'muse' as const,
+      nativeId: 'muse-s2'
+    }
+    const rig = await createQueuedMessageTestRig({
+      restartable: true,
+      linksOnOpen: true,
+      attach: {
+        provider: 'muse',
+        agent: 'muse',
+        providerHandle: undefined,
+        accountHome: { variable: 'XDG_DATA_HOME', path: '/private-fixture/muse' }
       },
-      permissionModeRequiresAcquisition: (_id, mode) => (mode === 'ask') !== (childMode === 'ask'),
-      open: async (input) => {
-        const res = await base.open(input)
-        return {
-          ...res,
-          link: loseNextRestore
-            ? {
-                linkId: `link-lost-${input.fence}`,
-                handle: secondHandle,
-                origin: 'created' as const,
-                mintedAtFence: input.fence,
-                observedAt: 1_700_000_000_010,
-                replaces: {
-                  key: agentSessionProviderHandleKey(firstHandle),
-                  reason: 'restore-failed' as const,
-                  replacedAt: 1_700_000_000_010
+      hostDeps: { agents: structuredAgentsDeclaringNothing([MUSE_MSP_AGENT]) },
+      wrapAdapter: (base) => ({
+        ...base,
+        acquire: async (input) => {
+          childMode = input.permissionMode ?? 'ask'
+          return base.acquire(input)
+        },
+        permissionModeRequiresAcquisition: (_id, mode) =>
+          (mode === 'ask') !== (childMode === 'ask'),
+        open: async (input) => {
+          const res = await base.open(input)
+          return {
+            ...res,
+            link: loseNextRestore
+              ? {
+                  linkId: `link-lost-${input.fence}`,
+                  handle: secondHandle,
+                  origin: 'created' as const,
+                  mintedAtFence: input.fence,
+                  observedAt: 1_700_000_000_010,
+                  replaces: {
+                    key: agentSessionProviderHandleKey(firstHandle),
+                    reason: 'restore-failed' as const,
+                    replacedAt: 1_700_000_000_010
+                  }
                 }
-              }
-            : {
-                linkId: `link-first-${input.fence}`,
-                handle: firstHandle,
-                origin: 'created' as const,
-                mintedAtFence: input.fence,
-                observedAt: 1_700_000_000_000
-              }
+              : {
+                  linkId: `link-first-${input.fence}`,
+                  handle: firstHandle,
+                  origin: 'created' as const,
+                  mintedAtFence: input.fence,
+                  observedAt: 1_700_000_000_000
+                }
+          }
         }
-      }
+      })
     })
-  })
-  try {
-    const finish = await openBatchTurn(rig, 'p:muse-s1:turn-1')
-    await finish()
-    loseNextRestore = true
-    await setPermission(rig, 'auto', 1_700_000_000_001)
-    const sent = rig.send('Do not send into blank session')
-    expect(await sent.result).toMatchObject({ ok: true })
-    await expectReturnedUnsent(rig, sent.id)
-    expect(rig.dispatch.mock.calls.some(([c]) => c.clientMessageId === sent.id)).toBe(false)
-  } finally {
-    await rig.dispose()
+    try {
+      const finish = await openBatchTurn(rig, 'p:muse-s1:turn-1')
+      await finish()
+      loseNextRestore = true
+      await setPermission(rig, 'auto', 1_700_000_000_001)
+      const sent = rig.send('Do not send into blank session')
+      expect(await sent.result).toMatchObject({ ok: true })
+      await expectReturnedUnsent(rig, sent.id)
+      expect(rig.dispatch.mock.calls.some(([c]) => c.clientMessageId === sent.id)).toBe(false)
+    } finally {
+      await rig.dispose()
+    }
   }
-})
+)
 
 it('hands back a message unsent instead of replacing when permission replacement is unverifiable', async () => {
   let unverifiable = false

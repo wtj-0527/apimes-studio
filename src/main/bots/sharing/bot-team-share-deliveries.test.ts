@@ -422,6 +422,7 @@ describe('a changed share list', () => {
         bots: {
           records: harness.bots,
           getConnectorCloud: () => ({
+            plan: { access: () => null },
             signedInAccount: () => 'acct-owner',
             sharesHeld: async (ids: string[]) => ids
           }),
@@ -452,7 +453,7 @@ describe('a changed share list', () => {
     const harness = await createBotHarness(makeTestBot({ id: 'bot-1' }), dirs)
     const sharesHeld = vi.fn(async (_ids: string[]): Promise<string[]> => [])
     const mail = vi.fn(async () => ({ status: 'ok', value: true }))
-    const cloud = { signedInAccount: () => 'acct-owner', sharesHeld }
+    const cloud = { plan: { access: () => null }, signedInAccount: () => 'acct-owner', sharesHeld }
     const records = harness.bots
     const runtime = {
       parts: { bots: { records, getConnectorCloud: () => cloud, botCloudAuth: mail } }

@@ -224,7 +224,7 @@ describe('resolveProjectRuntimeContext', () => {
       App_Mode: 'project',
       database_url: 'project',
       http_proxy: 'blocked',
-      Orca_User_Data_Path: 'blocked'
+      Apimes_Studio_User_Data_Path: 'blocked'
     }
     const project = { ...sampleProject, config: { ...sampleProject.config, envVars } }
     const launchOn = async (platform: NodeJS.Platform) => {

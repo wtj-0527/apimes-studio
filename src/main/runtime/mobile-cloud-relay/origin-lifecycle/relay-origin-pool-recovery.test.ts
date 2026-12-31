@@ -72,6 +72,7 @@ async function openPool(
   director: typeof fetch = async () => Response.json({ ...ASSIGNMENT, assignmentEpoch: 2 }),
   extra: Partial<RelayOriginPoolOptions> = {}
 ): Promise<RelayOriginPool> {
+  const openedAt = Date.now()
   const pool = new RelayOriginPool({
     directorUrl: 'https://director.example.test',
     // A fresh host per test keeps the shared director pacing out of the way.
@@ -86,7 +87,8 @@ async function openPool(
     fetch: director,
     // Puts every jittered wait near its cap; each test closes the pool first.
     random: () => random,
-    now: () => 1_800_000_000_000,
+    // The renewal timer reads the clock again when it wakes, so this one moves with the fake timers.
+    now: () => 1_800_000_000_000 + (Date.now() - openedAt),
     ...extra
   })
   await pool.openInitial(ASSIGNMENT, 'relay-jwt')

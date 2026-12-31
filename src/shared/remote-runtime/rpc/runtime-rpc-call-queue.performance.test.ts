@@ -21,7 +21,7 @@ describe('RuntimeRpcCallQueuePool bot-item-show lane', () => {
       const foregroundCalls = foregroundGates.map((gate, index) =>
         pool.enqueue(
           'env-1',
-          index % 2 === 0 ? 'agentSession.send' : 'bots.items.owner.list',
+          index % 2 === 0 ? 'files.read' : 'bots.items.owner.list',
           () => gate.promise
         )
       )
