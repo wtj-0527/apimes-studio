@@ -20,6 +20,7 @@ export class Outbox {
   readonly db: DatabaseSync
   readonly metrics?: ConnectorMetrics
   readonly usage?: ConnectorUsage
+  private offered: string | null = null
   constructor(
     file: string,
     measure = process.env.CONNECTOR_METRICS_ENABLED === '1',
@@ -61,13 +62,35 @@ export class Outbox {
       throw error
     }
   }
+  /**
+   * Ends every hello that was answered with other features, once: its computer polls, gets
+   * hello_required and says hello again. Deliveries stay queued meanwhile. Recorded per hello, so one
+   * answered by an older build after a rollback, which records nothing, is ended too.
+   */
+  offers(features: readonly string[]) {
+    this.offered = JSON.stringify([...features].sort())
+    this.db.exec(
+      'CREATE TABLE IF NOT EXISTS hello_features(account TEXT,machine TEXT,rev INTEGER,features TEXT,PRIMARY KEY(account,machine))'
+    )
+    this.db
+      .prepare(
+        'UPDATE hosts SET rev=rev+1 WHERE NOT EXISTS (SELECT 1 FROM hello_features f WHERE f.account=hosts.account AND f.machine=hosts.machine AND f.rev=hosts.rev AND f.features=?)'
+      )
+      .run(this.offered)
+  }
   hello(owner: Owner, hello: ConnectorHelloRequest) {
-    return Number(
+    const rev = Number(
       this.db
         .prepare(`INSERT INTO hosts(account,machine,rev,first,hello) VALUES(?,?,1,1,?)
  ON CONFLICT(account,machine) DO UPDATE SET rev=rev+1,first=1,hello=excluded.hello RETURNING rev`)
         .get(...owner, JSON.stringify(hello))?.rev
     )
+    if (this.offered) {
+      this.db
+        .prepare('INSERT OR REPLACE INTO hello_features VALUES(?,?,?,?)')
+        .run(...owner, rev, this.offered)
+    }
+    return rev
   }
   plan(owner: Owner, until: number | null, issuedAt: number) {
     this.db

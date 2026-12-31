@@ -31,7 +31,15 @@ export const COMPUTER_REFUSALS = [
   'confirm_timeout',
   // The computer already has as many phones as the plan allows, or its owner turned phone sign-in off.
   'phones_full',
-  'phone_access_off'
+  'phone_access_off',
+  // To another computer of the account only: its owner turned direct connection off, or removed that
+  // computer there; it asks too often; connecting would start the trial nobody was told about; or the
+  // account has no plan.
+  'direct_off',
+  'computer_removed',
+  'too_many',
+  'trial_needed',
+  'studio_plan_required'
 ] as const
 export type ComputerRefusal = (typeof COMPUTER_REFUSALS)[number]
 const Refusal = z.string().min(1).max(64)
@@ -46,9 +54,25 @@ const ComputerFields = {
   unavailable: Refusal.optional()
 }
 
+// Shown and merged by, never trusted: the same on one install's data folder after it is wiped. A computer
+// without one, or from before it, leaves it out.
+const InstallMark = z.string().regex(/^[a-f0-9]{64}$/)
+// An Ed25519 key, base64url: what the website's computer pairing knows a computer by.
+const DeviceKey = z.string().regex(/^[A-Za-z0-9_-]{43}$/)
+const ComputerDetails = {
+  installMark: InstallMark.optional().catch(undefined),
+  deviceKey: DeviceKey.optional().catch(undefined),
+  // It answers another computer's ask; absent from an older one.
+  opensToComputers: z.literal(true).optional().catch(undefined)
+}
+
 // PUT `${computers}/this`, by a computer: on start, on a change, on a shares_changed wake and at least
 // every safetyPollMs. DELETE the same path when it signs out.
-export const ComputerRegisterRequestSchema = z.object({ v: z.literal(1), ...ComputerFields })
+export const ComputerRegisterRequestSchema = z.object({
+  v: z.literal(1),
+  ...ComputerFields,
+  ...ComputerDetails
+})
 
 // One phone waiting for this computer to open. The computer believes only phonePass on whose phone it
 // is; accountId, sessionId and sealKey are what the cloud says.
@@ -63,6 +87,23 @@ export const PendingComputerOpenSchema = z.object({
   expiresAt: Time
 })
 
+// What another computer of the account signed with its own device key, passed on unread: the computer
+// asked checks it, and the website checks the account again when the code inside the answer is used.
+export const SignedComputerAskSchema = z.object({
+  payload: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]+$/)
+    .max(4096),
+  deviceKey: DeviceKey,
+  signature: z.string().regex(/^[A-Za-z0-9_-]{86}$/)
+})
+export const PendingComputerAskSchema = z.object({
+  requestId: ShareIdSchema,
+  accountId: z.string().min(1).max(128),
+  ask: SignedComputerAskSchema,
+  expiresAt: Time
+})
+
 export const ComputerRegisterSchema = z.object({
   v: z.literal(1),
   // The clock expiresAt is on.
@@ -72,6 +113,13 @@ export const ComputerRegisterSchema = z.object({
     .array(z.unknown())
     .max(CONNECTOR_LIMITS.maxComputerOpenRequests)
     .transform((asks) => asks.flatMap((ask) => PendingComputerOpenSchema.safeParse(ask).data ?? [])),
+  // Other computers' asks, apart from the phones', so an older computer never takes one for a phone's.
+  // Absent while the cloud passes none on.
+  computerAsks: z
+    .array(z.unknown())
+    .max(CONNECTOR_LIMITS.maxComputerOpenRequests)
+    .transform((asks) => asks.flatMap((ask) => PendingComputerAskSchema.safeParse(ask).data ?? []))
+    .optional(),
   // The phone sign-ins this computer once answered with a code that have ended, newest first. Required:
   // an answer without it doesn't count as having heard from the cloud. A full list may leave some out:
   // if it holds none from an earlier answer, the computer drops every signed-in phone.
@@ -86,11 +134,13 @@ export const ComputerRegisterSchema = z.object({
 export const ListedComputerSchema = z.object({
   computerId: ShareIdSchema,
   ...ComputerFields,
+  // The mark is left out while two computers that both run carry it, such as a copied virtual machine.
+  ...ComputerDetails,
   online: z.boolean(),
   lastActiveAt: Time
 })
 
-// GET `${computers}`, by a phone. A computer stays listed until it signs out. A row this phone can't
+// GET `${computers}`, by a phone, or by a computer while the cloud passes its asks on. A computer stays listed until it signs out. A row this phone can't
 // read is skipped; a list with no readable row is refused, so it never reads as having no computers.
 export const ComputersSchema = z.object({
   v: z.literal(1),
@@ -111,6 +161,8 @@ export const ComputerOpenAskSchema = z.object({
   phonePass: PhonePassSchema.optional(),
   deviceName: Name.optional()
 })
+// The same POST by another computer of the account. A newer ask replaces the one it had waiting.
+export const ComputerAskSchema = z.object({ v: z.literal(1), ask: SignedComputerAskSchema })
 export const ComputerOpenAskedSchema = z.object({
   requestId: ShareIdSchema,
   serverNow: Time,
@@ -139,13 +191,17 @@ export const COMPUTER_ERRORS = [
   'unknown_computer',
   'unknown_request',
   'request_closed',
-  'wrong_client'
+  'wrong_client',
+  // The computer asked runs an app from before computers opened each other.
+  'computer_outdated'
 ] as const
 
 export type ComputerRegisterRequest = z.infer<typeof ComputerRegisterRequestSchema>
 export type ComputerRegister = z.infer<typeof ComputerRegisterSchema>
 export type PendingComputerOpen = z.infer<typeof PendingComputerOpenSchema>
 export type Computers = z.infer<typeof ComputersSchema>
+export type SignedComputerAsk = z.infer<typeof SignedComputerAskSchema>
+export type PendingComputerAsk = z.infer<typeof PendingComputerAskSchema>
 export type ComputerOpenAsk = z.infer<typeof ComputerOpenAskSchema>
 export type ComputerOpenAsked = z.infer<typeof ComputerOpenAskedSchema>
 export type ComputerOpenAnswer = z.infer<typeof ComputerOpenAnswerSchema>

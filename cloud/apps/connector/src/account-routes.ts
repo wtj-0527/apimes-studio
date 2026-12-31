@@ -53,6 +53,8 @@ export type AccountFeatures = {
   introspection: IntrospectionConfig
   sharing?: { maxPerBot: number }
   computers?: boolean
+  /** Whether an account's computers may ask each other to open, as its phones do. */
+  desktopOpens?: boolean
   /** Where computers dial the wake socket (wss). */
   wakeUrl?: string
 }
@@ -229,13 +231,20 @@ export function accountRoutes(context: Context) {
       }
       return method === 'PUT' ? send(...(await computers.register(owner, who.sessionId, await body(req)))) : send(404)
     }
-    if (who.kind !== 'phone') {
+    const fromComputer = who.kind === 'desktop'
+    if (fromComputer && !(computers.desktopOpens && who.tokenUse === 'session')) {
       return send(403, { error: 'wrong_client' })
     }
     if (method === 'GET' && !path) {
       return send(...(await computers.list(who.userId)))
     }
     const computer = /^\/([A-Za-z0-9_-]{1,128})\/open$/.exec(path)?.[1]
+    if (method === 'POST' && computer && fromComputer) {
+      if (!quota.allow(`computer-ask:${who.userId}`, 20)) {
+        return send(429)
+      }
+      return send(...(await computers.openFromComputer(who, computer, await body(req))))
+    }
     if (method === 'POST' && computer) {
       return send(...(await computers.open(who, computer, await body(req))))
     }

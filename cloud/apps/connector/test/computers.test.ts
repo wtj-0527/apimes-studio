@@ -150,3 +150,104 @@ it("keeps a computer's poll and socket through a minute of checks, until its sig
     t.close()
   }
 })
+
+it("passes a computer's ask to its own account's updated computers only, and never as a phone's", async () => {
+  const t = await accounts(true)
+  try {
+    const first: Session = { id: '1', user: '7', kind: 'desktop', email: null }
+    const mine = t.signIn(first)
+    const target = t.signIn({ ...first, id: '2' })
+    const stranger = t.signIn({ ...first, id: '3', user: '8' })
+    const phone = t.signIn({ id: '4', user: '7', kind: 'phone', email: null, key: key32(5) })
+    const register = (token: string, n: number, more: object = { opensToComputers: true }) =>
+      t.call(
+        token,
+        'PUT',
+        '/v1/computers/this',
+        { v: 1, name: `Mac ${n}`, platform: 'darwin', publicKey: key32(n), ...more },
+        { 'x-apimes-studio-machine-id': machine(n) }
+      )
+    await register(mine, 1)
+    await register(target, 2, {})
+    const listed = async (token: string) =>
+      (await t.call(token, 'GET', '/v1/computers')).body.computers as {
+        name: string
+        computerId: string
+      }[]
+    const id = (await listed(mine)).find(({ name }) => name === 'Mac 2')!.computerId
+    const path = `/v1/computers/${id}/open`
+    const signed = { payload: 'cGF5bG9hZA', deviceKey: 'A'.repeat(43), signature: 'B'.repeat(86) }
+    const ask = { v: 1, ask: signed }
+    expect((await t.call(mine, 'POST', path, ask)).body.error).toBe('computer_outdated')
+    await register(target, 2)
+    expect(await listed(stranger)).toEqual([])
+    expect((await t.call(stranger, 'POST', path, ask)).status).toBe(404)
+    expect((await t.call(target, 'POST', path, ask)).status).toBe(404)
+    expect((await t.call(phone, 'POST', path, ask)).status).toBe(400)
+
+    const old = (await t.call(mine, 'POST', path, ask)).body.requestId
+    const { requestId } = (await t.call(mine, 'POST', path, ask)).body
+    const heard = (await register(target, 2)).body
+    expect(heard.openRequests).toEqual([])
+    expect(heard.computerAsks).toMatchObject([{ requestId, accountId: '7', ask: signed }])
+    const request = `/v1/computers/opens/${requestId}`
+    expect((await t.call(mine, 'GET', `/v1/computers/opens/${old}`)).body.reason).toBe('expired')
+    for (const token of [stranger, phone, target]) {
+      expect((await t.call(token, 'GET', request)).status).toBe(404)
+    }
+    const opened = { v: 1, state: 'opened', sealedCode: 'code' }
+    const at = (n: number) => ({ 'x-apimes-studio-machine-id': machine(n) })
+    expect((await t.call(mine, 'PUT', request, opened, at(1))).status).toBe(404)
+    expect((await t.call(target, 'PUT', request, opened, at(2))).status).toBe(204)
+    expect((await t.call(target, 'PUT', request, opened, at(2))).body.error).toBe('request_closed')
+    expect((await t.call(mine, 'GET', request)).body).toEqual(opened)
+    // It is no phone, so its sign-in ending is not the phones' list's to tell.
+    first.ended = true
+    expect((await register(target, 2)).body.removedSessionIds).toEqual([])
+  } finally {
+    t.close()
+  }
+})
+
+it('lists a computer whose data was wiped once, and two that both run apart for good', async () => {
+  const t = await accounts()
+  try {
+    const desktop: Session = { id: '1', user: '7', kind: 'desktop', email: null }
+    const phone = t.signIn({ id: '9', user: '7', kind: 'phone', email: null, key: key32(5) })
+    const tokens = [desktop, { ...desktop, id: '2' }].map((session) => t.signIn(session))
+    const mark = 'a'.repeat(64)
+    const register = async (n: number) => {
+      // The registers' order is read from the clock.
+      await new Promise((resolve) => setTimeout(resolve, 2))
+      return t.call(
+        tokens[n - 1]!,
+        'PUT',
+        '/v1/computers/this',
+        { v: 1, name: 'Mac', platform: 'darwin', publicKey: key32(n), installMark: mark },
+        { 'x-apimes-studio-machine-id': machine(n) }
+      )
+    }
+    const listed = async () => {
+      const { computers } = (await t.call(phone, 'GET', '/v1/computers')).body
+      return computers.map((row: { publicKey: string; installMark?: string }) => [
+        row.publicKey,
+        row.installMark
+      ])
+    }
+    await register(1)
+    await register(2)
+    await register(2)
+    expect(await listed()).toEqual([[key32(2), mark]])
+    // The first is heard from again: a copy of the machine, not the machine before.
+    await register(1)
+    const both = [
+      [key32(1), undefined],
+      [key32(2), undefined]
+    ]
+    expect(await listed()).toEqual(both)
+    await register(2)
+    expect((await listed()).toSorted()).toEqual(both)
+  } finally {
+    t.close()
+  }
+})
