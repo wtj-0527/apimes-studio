@@ -1,4 +1,4 @@
-import { useMarkdownTaskToggle } from '../markdown/use-markdown-task-toggle'
+import type { useMarkdownTaskToggle } from '../markdown/use-markdown-task-toggle'
 import { MobileFilePreviewEditableSource } from '../preview/MobileFilePreviewEditableSource'
 import {
   editorTextOfFileText,

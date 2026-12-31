@@ -6,12 +6,12 @@ import { useMobileChatFileEditor } from '../chat-files/use-mobile-chat-file-edit
 import { useMarkdownTaskToggle } from '../markdown/use-markdown-task-toggle'
 import { useConflictComputerName } from '../preview/MobileFilePreviewConflictBar'
 import { MobileChatFileSheets } from '../../session/native-chat/transcript/message-content/MobileChatFileSheets'
-import { useMobileChatFileCard } from '../../session/native-chat/transcript/message-content/use-mobile-chat-file-card'
 import { MobileChatDocumentDownload } from './MobileChatDocumentDownload'
+import { useMobileChatDocumentMenu } from './use-mobile-chat-document-menu'
 import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { View } from 'react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Check, ChevronLeft, Copy, Ellipsis, Pencil } from '../../components/icons/app-icons'
+import { Check, ChevronLeft, Ellipsis, Pencil } from '../../components/icons/app-icons'
 import { NavBar, NavBarSubtitleText } from '../../components/nav-bar/NavBar'
 import { NavBarButton } from '../../components/nav-bar/NavBarButton'
 import { detectMobileFileLanguage } from '../session-documents/mobile-file-language'
@@ -29,8 +29,6 @@ import { useForceReconnect } from '../../transport/connection/host-client-hooks'
 import { connectionRetryAction } from '../../transport/connection/connection-retry-action'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import { useThemedStyles } from '../../theme/themed-styles'
-import { useMobileCopyFeedback } from '../../platform/clipboard/use-mobile-copy-feedback'
-import { triggerError } from '../../platform/haptics/haptics'
 import { chatTextAttachmentName } from '../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 import { useMobileMarkdownFileLinkOpener } from '../markdown/use-mobile-markdown-file-link-opener'
 import { useMobileMarkdownPreviewLinks } from '../markdown/mobile-markdown-preview-file-links'
@@ -41,12 +39,8 @@ import {
   type MobilePreviewMode
 } from '../preview/documents/MobilePreviewSourceTabs'
 import { filePreviewStylesSheet } from '../preview/mobile-file-preview-styles'
-import type { ActionSheetAction } from '../../components/sheets/ActionSheetModal'
 import type { MobileFilePreviewRouteParams } from '../preview/mobile-file-preview-route'
-import {
-  exceedsAttachmentClipboardFrame,
-  MobileChatAttachmentPreview
-} from './MobileChatAttachmentPreview'
+import { MobileChatAttachmentPreview } from './MobileChatAttachmentPreview'
 import { formatAttachmentPreviewError } from './attachment-preview-error'
 import {
   TEXT_ATTACHMENT_HOST_UPDATE_ERROR,
@@ -76,7 +70,6 @@ export function MobileChatAttachmentDocumentPreview({
   const locale = useMobileUiLocale()
   const executionHost = useWorkspaceExecutionHost()
   const router = useWorkspaceRouteHandoff()
-  const { copyText, copiedText, copiedLabel, copyAnnouncement } = useMobileCopyFeedback()
   const { client, state: clientState } = useWorkspaceClient(params.hostId)
   const path = params.absolutePath ?? ''
   const name = chatTextAttachmentName(
@@ -146,8 +139,6 @@ export function MobileChatAttachmentDocumentPreview({
     reload: retry
   })
   const [writing, setWriting] = useState(false)
-  const file = useMobileChatFileCard(path)
-  const [asked, setAsked] = useState(false)
   const computer = useConflictComputerName(params.hostId)
   const keyboardHeight = useKeyboardOcclusion()
   const words = useMemo(() => ({ t, locale: intlLocaleFor(locale) }), [locale, t])
@@ -193,40 +184,12 @@ export function MobileChatAttachmentDocumentPreview({
     ? previewSourceSwitchLabels({ ...state, content, kind }, false, t)
     : null
   const canCopy = hasContent && !state.truncated
-  const copied = state.status === 'ready' && copiedText === content
-  const copy = () => {
-    if (state.status !== 'ready' || state.truncated || content.length === 0) {
-      return
-    }
-    if (exceedsAttachmentClipboardFrame(content)) {
-      triggerError()
-      showToast(
-        t(
-          'chat.textAttachmentPreview.copyFrame',
-          'Full Copy for this attachment needs the upcoming phone update.'
-        )
-      )
-      return
-    }
-    void copyText(content, () => {
-      triggerError()
-      showToast(t('components.sourceCopyButton.couldNotCopy', "Couldn't copy"))
-    })
-  }
-
-  const menu: ActionSheetAction[] = [
-    ...(canCopy
-      ? [{ id: 'copy', label: t('common.copy', 'Copy'), icon: Copy, onPress: copy }]
-      : []),
-    ...file.actions.map((action) => ({
-      ...action,
-      onPress: () => {
-        setAsked(true)
-        // What was just written belongs in the copy too.
-        void leave().then(action.onPress)
-      }
-    }))
-  ]
+  const menu = useMobileChatDocumentMenu({
+    path,
+    copyable: canCopy ? content : null,
+    leave,
+    showToast
+  })
   const write = (): void => {
     if (!editing) {
       showToast(
@@ -300,7 +263,7 @@ export function MobileChatAttachmentDocumentPreview({
 
   return (
     <View style={styles.container}>
-      {copyAnnouncement}
+      {menu.copyAnnouncement}
       <SafeAreaView edges={['top']} style={styles.header}>
         <NavBar
           leading={
@@ -329,11 +292,13 @@ export function MobileChatAttachmentDocumentPreview({
                   onPress={write}
                 />
               ) : null}
-              {menu.length > 0 && !writing ? (
+              {menu.controls.actions.length > 0 && !writing ? (
                 <NavBarButton
-                  icon={copied ? Check : Ellipsis}
-                  accessibilityLabel={copied ? copiedLabel : t('chat.botFile.more', 'More')}
-                  onPress={() => file.setSheet('menu')}
+                  icon={menu.copied ? Check : Ellipsis}
+                  accessibilityLabel={
+                    menu.copied ? menu.copiedLabel : t('chat.botFile.more', 'More')
+                  }
+                  onPress={() => menu.controls.setSheet('menu')}
                 />
               ) : null}
             </>
@@ -358,10 +323,10 @@ export function MobileChatAttachmentDocumentPreview({
       ) : null}
       {writing ? null : (
         <SafeAreaView edges={['bottom']}>
-          {asked ? <MobileChatDocumentDownload controls={file} /> : null}
+          {menu.asked ? <MobileChatDocumentDownload controls={menu.controls} /> : null}
         </SafeAreaView>
       )}
-      <MobileChatFileSheets path={path} controls={{ ...file, actions: menu }} />
+      <MobileChatFileSheets path={path} controls={menu.controls} />
       <TransientToast message={toast} bottomInset={insets.bottom} />
     </View>
   )
