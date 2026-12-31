@@ -14,7 +14,7 @@ import type { TreeNode } from '@/lib/files/explorer/file-explorer-types'
 import { appStoreActions } from '@/store/actions'
 
 export type NameMatchRowActions = {
-  open: (node: TreeNode, permanent: boolean) => void
+  open: (node: TreeNode, permanent: boolean, openWith?: string) => void
   copyPaths: (node: TreeNode, pathKind: 'absolute' | 'relative') => void
   startNew: (type: 'file' | 'folder', dir: string, depth: number) => void
   startRename: (node: TreeNode) => void
@@ -60,7 +60,7 @@ export function useNameMatchRowActions({
   connectionId: string | null
   runtimeDownloadContext: RuntimeFileOperationArgs | null
   deleteShortcutLabel: string
-  openNode: (node: TreeNode) => void
+  openNode: (node: TreeNode, openWith?: string) => void
   pinNode: (node: TreeNode) => void
   startNewInTree: (type: 'file' | 'folder', dir: string, depth: number) => void
   startRenameInTree: (node: TreeNode) => void
@@ -94,8 +94,8 @@ export function useNameMatchRowActions({
   )
 
   const open = useCallback(
-    (node: TreeNode, permanent: boolean) => {
-      openNode(node)
+    (node: TreeNode, permanent: boolean, openWith?: string) => {
+      openNode(node, openWith)
       if (permanent) {
         pinNode(node)
       }

@@ -6,29 +6,37 @@ export type NativeChatAttachmentSave =
   | { canceled: true }
   | { canceled: false; savedPath: string | null }
 
+type SaveChunks = Iterable<string | Uint8Array> | AsyncIterable<string | Uint8Array>
+
 /** Save dialog on desktop, a download in the web client; chunks are bytes or base64 that decodes alone.
- *  `assertCurrent` throws once the preview closed. */
+ *  `assertCurrent` throws once the preview closed. `besideImages` are saved next to the file, whose
+ *  chunks may depend on the names they got there. */
 export async function saveNativeChatAttachment(
   name: string,
-  chunks: Iterable<string | Uint8Array> | AsyncIterable<string | Uint8Array>,
-  assertCurrent: () => void = () => {}
+  chunks: SaveChunks | ((besideNames: Readonly<Record<string, string>>) => SaveChunks),
+  assertCurrent: () => void = () => {},
+  besideImages: string[] = []
 ): Promise<NativeChatAttachmentSave> {
   if (isWebClientLocation()) {
     const parts: Uint8Array<ArrayBuffer>[] = []
-    for await (const chunk of chunks) {
+    for await (const chunk of typeof chunks === 'function' ? chunks({}) : chunks) {
       parts.push(typeof chunk === 'string' ? attachmentTextBytes(chunk) : new Uint8Array(chunk))
     }
     assertCurrent()
     downloadNativeChatBlob(new Blob(parts), name)
     return { canceled: false, savedPath: null }
   }
-  const output = await window.api.fs.startDownloadedFile({ suggestedName: name })
+  const output = await window.api.fs.startDownloadedFile({
+    suggestedName: name,
+    ...(besideImages.length > 0 ? { besideImages } : {})
+  })
   if (output.canceled) {
     return { canceled: true }
   }
   let finished = false
   try {
-    for await (const chunk of chunks) {
+    const contents = typeof chunks === 'function' ? chunks(output.besideNames ?? {}) : chunks
+    for await (const chunk of contents) {
       assertCurrent()
       const contentBase64 =
         typeof chunk === 'string'

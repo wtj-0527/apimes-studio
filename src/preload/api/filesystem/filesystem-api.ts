@@ -119,9 +119,19 @@ export type FilesystemApi = {
     }) => Promise<{ canceled: true } | { canceled: false; destinationPath: string }>
     startDownloadedFile: (args: {
       suggestedName: string
+      /** Images a chat document shows, copied beside its saved copy; `besideNames` maps each to its name there. */
+      besideImages?: string[]
     }) => Promise<
-      { canceled: true } | { canceled: false; transferId: string; destinationPath: string }
+      | { canceled: true }
+      | {
+          canceled: false
+          transferId: string
+          destinationPath: string
+          besideNames?: Record<string, string>
+        }
     >
+    /** Whether a path that looks like a chat's stored file is one, not a folder that is just named alike. */
+    isChatAttachmentStoreFile: (args: { filePath: string }) => Promise<boolean>
     appendDownloadedFileChunk: (args: {
       transferId: string
       contentBase64: string

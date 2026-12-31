@@ -233,7 +233,7 @@ function FileExplorerRowActions({
         </ContextMenuItem>
       )}
       {shouldShowViewFileAction(node) && (
-        <ContextMenuItem onSelect={onViewFile}>
+        <ContextMenuItem onSelect={() => onViewFile()}>
           <File />
           {t('auto.components.right.sidebar.FileExplorerRow.1d8e182c32', 'View File')}
         </ContextMenuItem>
@@ -242,7 +242,7 @@ function FileExplorerRowActions({
         <FileOpenWithContextSubmenu
           filePath={node.path}
           readOnly={fileExplorerOwnerReadOnly(node.operationOwner)}
-          onOpen={onViewFile}
+          onPick={onViewFile}
         />
       )}
       {canOpenInOrcaBrowser && (

@@ -41,7 +41,7 @@ function isOpenedEditorViewCurrent(worktreeId: string, opened: EditorOpenResult)
 export function openLinkedFileInEditor(
   file: Omit<OpenFile, 'id' | 'isDirty' | 'language' | 'mode'>,
   intent: EditorOpenLinkIntent | null,
-  position: { line: number | null; column: number | null },
+  position: { line: number | null; column: number | null; customEditor?: string },
   isCurrentRequest: () => boolean
 ) {
   const language = detectLanguage(file.filePath)
@@ -81,7 +81,7 @@ export function openLinkedFileInEditor(
     .getState()
     .openFileForLink(
       { ...file, language, mode: 'edit' },
-      { forceContentReload: true },
+      { forceContentReload: true, customEditor: position.customEditor },
       intent,
       reveal,
       isCurrentRequest

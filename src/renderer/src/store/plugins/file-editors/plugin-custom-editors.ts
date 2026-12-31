@@ -1,10 +1,7 @@
 import { useMemo } from 'react'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import {
-  fileOpenChoice,
-  OPEN_WITH_BUILT_IN
-} from '#shared/plugins/contributions/plugin-file-open-choice'
-import { create } from 'zustand'
+import { OPEN_WITH_BUILT_IN } from '#shared/plugins/contributions/plugin-file-open-choice'
+import { useCustomEditorViewStore, type CustomEditorViewChoice } from './custom-editor-view-store'
+import { prefersBuiltInFileView } from './built-in-file-view'
 import type {
   PluginHostCustomEditor,
   PluginHostListEntry
@@ -35,9 +32,6 @@ export type ActivePluginCustomEditor = PluginHostCustomEditor & {
   frameUnavailable?: boolean
 }
 
-/** The per-file view a user picked in the toggle: an editor key, or `source`. */
-export type CustomEditorViewChoice = string
-
 const SOURCE_CHOICE = OPEN_WITH_BUILT_IN
 
 export function collectActivePluginCustomEditors(
@@ -53,7 +47,7 @@ export function collectActivePluginCustomEditors(
 }
 
 /** Editors that open this file, `default` priority first. A plugin never opens an Orca-core file
- *  type by default, so there its editors are only offered. Defaults go by match, as syntaxes do
+ *  type, or one the app previews itself, by default, so there its editors are only offered. Defaults go by match, as syntaxes do
  *  (an exact name, then the longest extension), then by plugin key, not list order. */
 export function customEditorsForFile(
   filePath: string,
@@ -67,7 +61,9 @@ export function customEditorsForFile(
       return []
     }
     const takesDefault =
-      editor.priority === 'default' && customEditorMayOpenByDefault(filePath, match)
+      editor.priority === 'default' &&
+      !prefersBuiltInFileView(filePath) &&
+      customEditorMayOpenByDefault(filePath, match)
     const matched =
       takesDefault && editor.frame === 'isolated' && !isolatedFrames
         ? { ...editor, priority: 'option' as const, frameUnavailable: true }
@@ -104,24 +100,12 @@ export function resolveCustomEditorChoice(
   return picked ?? editors.find((editor) => editor.priority === 'default') ?? null
 }
 
-type CustomEditorViewState = {
-  choices: Record<string, CustomEditorViewChoice>
-  setChoice: (fileId: string, choice: CustomEditorViewChoice) => void
-}
-
-/** Why session-only: a pick names a plugin that may be gone next launch; defaults then apply. */
-export const useCustomEditorViewStore = create<CustomEditorViewState>()((set) => ({
-  choices: {},
-  setChoice: (fileId, choice) =>
-    set((state) => ({ choices: { ...state.choices, [fileId]: choice } }))
-}))
-
 /** Custom editors of enabled plugins, sharing the plugin-list refresh. */
 export function usePluginCustomEditors(): ActivePluginCustomEditor[] {
   return usePluginListDerived(collectActivePluginCustomEditors)
 }
 
-/** The enabled editors for one file and the user's pick: this tab's, else the format's remembered one. */
+/** The enabled editors for one file and the user's pick for its open tab. */
 export function useFileCustomEditors(
   fileId: string | null,
   filePath: string | undefined
@@ -135,19 +119,10 @@ export function useFileCustomEditors(
     () => (filePath ? customEditorsForFile(filePath, all, isolatedFrames) : []),
     [filePath, all, isolatedFrames]
   )
-  const picked = useCustomEditorViewStore((state) => (fileId ? state.choices[fileId] : undefined))
-  const remembered = useAppStoreKey('settings', (settings) =>
-    filePath ? fileOpenChoice(filePath, settings?.pluginFileOpenChoices) : undefined
+  const customEditorChoice = useCustomEditorViewStore((state) =>
+    fileId ? state.choices[fileId] : undefined
   )
-  // Why checked: a remembered editor that is gone or cannot run here leaves the file its default.
-  const rememberedApplies =
-    customEditors.length > 0 &&
-    (remembered === SOURCE_CHOICE ||
-      customEditors.some((editor) => editor.key === remembered && !editor.frameUnavailable))
-  return {
-    customEditors,
-    customEditorChoice: picked ?? (rememberedApplies ? remembered : undefined)
-  }
+  return { customEditors, customEditorChoice }
 }
 
 /** The plugin editor an editor tab shows its file in, or null for Source and non-edit views. */

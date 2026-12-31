@@ -1,10 +1,12 @@
 import type { MarkdownViewMode } from '@/store/slices/editor/types/open-file'
 import {
   resolveCustomEditorChoice,
-  useCustomEditorViewStore,
-  type ActivePluginCustomEditor,
-  type CustomEditorViewChoice
+  type ActivePluginCustomEditor
 } from '@/store/plugins/file-editors/plugin-custom-editors'
+import {
+  useCustomEditorViewStore,
+  type CustomEditorViewChoice
+} from '@/store/plugins/file-editors/custom-editor-view-store'
 import {
   isCustomEditorToggleValue,
   type CustomEditorToggleValue,

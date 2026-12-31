@@ -1,3 +1,4 @@
+import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import type { RuntimeClientTarget } from '../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { TERMINAL_ARTIFACT_CHUNK_RUNTIME_CAPABILITY } from '../../../../../shared/file-access/files-runtime-capabilities'
 import {
@@ -122,8 +123,23 @@ export async function acquireTerminalArtifactGrant(
   throw new Error(`The host no longer grants ${args.absolutePath}`)
 }
 
+/**
+ * Whether a tab may only read a granted host file, for every way of opening one. Everyone in a chat
+ * reads its stored files, and a copy can't be saved from another host.
+ */
+export async function grantOpensReadOnly(
+  environmentId: string,
+  grant: { absolutePath: string; readOnly?: boolean }
+): Promise<boolean> {
+  return (
+    grant.readOnly === true ||
+    isCommittedAgentSessionAttachmentPath(grant.absolutePath) ||
+    !(await hostSavesGrantedFiles(environmentId))
+  )
+}
+
 /** Older hosts' grants go stale on any host-side change and can't be renewed, so their tabs stay read-only. */
-export async function hostSavesGrantedFiles(environmentId: string): Promise<boolean> {
+async function hostSavesGrantedFiles(environmentId: string): Promise<boolean> {
   try {
     return await runtimeEnvironmentSupportsCapability(
       environmentId,

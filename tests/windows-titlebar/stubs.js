@@ -16,6 +16,7 @@ export {
   empty as PlainSshTerminalPanels,
   empty as PluginShotReplayMount,
   empty as PluginUpdateReviewHost,
+  empty as OpenWithAskHost,
   empty as PhoneApprovalPrompt,
   empty as AddToChatPointMenuHost,
   empty as ManagedSignInGate,

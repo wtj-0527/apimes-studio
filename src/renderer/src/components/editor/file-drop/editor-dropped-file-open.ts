@@ -189,6 +189,14 @@ async function openEditorFileDropPaths(
   const { openFile, setActiveTabType } = useAppStore.getState()
   const { worktreeId, groupId } = destination
   const groupOptions = groupId ? { targetGroupId: groupId } : null
+  // A canceled question leaves the terminal or browser the user is in.
+  const showEditorOf = (opened: string | Promise<string | undefined>): void => {
+    if (typeof opened === 'string') {
+      setActiveTabType('editor', worktreeId)
+      return
+    }
+    void opened.then((fileId) => fileId && setActiveTabType('editor', worktreeId))
+  }
   const runtimeEnvironmentId = runtimeTargetEnvironmentId(fileContext.target)
   if (clientLocalPaths && shouldUploadRemoteEditorFileDrop(fileContext.target, connectionId)) {
     const upload = await openWslHostDropInPlace(fileContext, paths, (hostPaths, onHostFolder) =>
@@ -225,8 +233,7 @@ async function openEditorFileDropPaths(
           continue
         }
         const maybeRelative = toWorktreeRelativePath(result.destPath, worktreePath)
-        setActiveTabType('editor', worktreeId)
-        openFile(
+        const opened = openFile(
           {
             filePath: result.destPath,
             relativePath: maybeRelative ?? result.destPath,
@@ -235,8 +242,12 @@ async function openEditorFileDropPaths(
             language: detectLanguage(result.destPath),
             mode: 'edit'
           },
-          { suppressActiveRuntimeFallback: runtimeEnvironmentId === null, ...groupOptions }
+          {
+            suppressActiveRuntimeFallback: runtimeEnvironmentId === null,
+            ...groupOptions
+          }
         )
+        showEditorOf(opened)
       }
       const rejected = results.filter((result) => result.status !== 'imported')
       if (rejected.length > 0) {
@@ -279,10 +290,10 @@ async function openEditorFileDropPaths(
           relativePath = maybeRelative
         }
       }
-      setActiveTabType('editor', worktreeId)
       const floating = worktreeId === FLOATING_TERMINAL_WORKTREE_ID
       if (clientLocalPaths && floating) {
-        openDocumentInFloatingWorkspace(openFile, { filePath, relativePath }, groupOptions ?? {})
+        const document = { filePath, relativePath }
+        showEditorOf(openDocumentInFloatingWorkspace(openFile, document, groupOptions ?? {}))
         continue
       }
       const file = {
@@ -293,7 +304,7 @@ async function openEditorFileDropPaths(
         mode: 'edit' as const,
         runtimeEnvironmentId: floating ? null : (runtimeEnvironmentId ?? undefined)
       }
-      if (!clientLocalPaths || groupOptions) {
+      showEditorOf(
         openFile(file, {
           ...groupOptions,
           ...(!clientLocalPaths
@@ -301,9 +312,7 @@ async function openEditorFileDropPaths(
             : {}),
           ...(floating ? { preview: false, suppressActiveRuntimeFallback: true } : {})
         })
-      } else {
-        openFile(file)
-      }
+      )
     } catch {
       if (!clientLocalPaths) {
         // Only a drop from the OS file manager hands folders back.

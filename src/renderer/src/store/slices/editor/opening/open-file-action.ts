@@ -21,7 +21,26 @@ import type { EditorOpenLinkIntent, EditorOpenResult } from '../types/editor-ope
 import { resolveEditorPreviewIntent } from '../tabs/editor-preview-tab-setting'
 import { resolveEditorOpenTargetGroupId } from '../tabs/editor-open-target-group'
 import { editorFileAliasCandidates, findEditorFileAlias } from './local-editor-file-alias'
+import {
+  askBeforeOpen,
+  openAnsweredWithDefaultApp
+} from '@/store/plugins/file-editors/open-file-question'
+import { OPEN_WITH_DEFAULT_APP } from '#shared/plugins/contributions/plugin-file-open-choice'
+import { useCustomEditorViewStore } from '@/store/plugins/file-editors/custom-editor-view-store'
 import type { AppStoreGet, AppStoreSet } from '../../../types'
+
+/** A new tab starts without the pick its file's earlier tab had; a reopened one keeps it. */
+function applyCustomEditorPick(
+  { editorItemFileId, editorItemCreated }: OpenFileApplyScratch,
+  options: OpenFileOptions | undefined
+): void {
+  const { setChoice, clearChoice } = useCustomEditorViewStore.getState()
+  if (options?.customEditor !== undefined) {
+    setChoice(editorItemFileId, options.customEditor)
+  } else if (editorItemCreated && !options?.reopenId) {
+    clearChoice(editorItemFileId)
+  }
+}
 
 export function createOpenFileAction(
   set: AppStoreSet,
@@ -71,6 +90,7 @@ export function createOpenFileAction(
       intent.finish(null)
       return { fileId: scratch.editorItemFileId, result: null }
     }
+    applyCustomEditorPick(scratch, options)
     if (options?.selection !== 'none') {
       notifyEditorFileChosen(scratch.editorItemFileId)
     }
@@ -154,6 +174,23 @@ export function createOpenFileAction(
   const pendingOpens = new Map<string, symbol>()
   return {
     openFile: (file, options) => {
+      const asked =
+        file.mode === 'edit' &&
+        options?.askOpenWith !== false &&
+        !options?.newlyCreated &&
+        options?.customEditor === undefined
+          ? askBeforeOpen(file.filePath, file.readOnly === true)
+          : undefined
+      if (asked) {
+        return asked.then(async (customEditor) => {
+          if (customEditor === OPEN_WITH_DEFAULT_APP) {
+            await openAnsweredWithDefaultApp(file)
+          }
+          return customEditor === null || customEditor === OPEN_WITH_DEFAULT_APP
+            ? undefined
+            : get().openFile(file, { ...options, askOpenWith: false, customEditor })
+        })
+      }
       const workspaceId = options?.placementWorkspaceId ?? file.worktreeId
       const selects = options?.selection !== 'none'
       if (selects) {

@@ -46,7 +46,7 @@ export function stubGuardedDisk(
     dispatchEvent: eventTarget.dispatchEvent.bind(eventTarget),
     setTimeout: globalThis.setTimeout.bind(globalThis),
     clearTimeout: globalThis.clearTimeout.bind(globalThis),
-    api: { fs: { writeFile } }
+    api: { fs: { writeFile, isChatAttachmentStoreFile: async () => false } }
   })
   return { files, writeFile }
 }

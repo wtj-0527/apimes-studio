@@ -51,7 +51,8 @@ export type FileExplorerRowProps = {
   selectionSize: number
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void
   onDoubleClick: () => void
-  onViewFile: () => void
+  /** `openWith`: what was picked to open it this time. */
+  onViewFile: (openWith?: string) => void
   onContextMenuSelect: () => void
   onCopyPaths: (pathKind: 'absolute' | 'relative') => void
   onStartNew: (type: 'file' | 'folder', dir: string, depth: number) => void
@@ -149,6 +150,7 @@ export function FileExplorerRow({
       <ContextMenuTrigger asChild>
         <button
           data-file-explorer-row=""
+          data-open-with-anchor={node.path}
           data-compact-path={compactSegment ? node.path : undefined}
           data-compact-tail={compactSegment?.last || undefined}
           title={compactSegment ? node.relativePath : undefined}

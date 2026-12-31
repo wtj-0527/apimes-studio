@@ -27,10 +27,8 @@ import {
   resolveCustomEditorToggle,
   type CustomEditorToggle
 } from '../view-mode/custom-editor-toggle'
-import type {
-  ActivePluginCustomEditor,
-  CustomEditorViewChoice
-} from '@/store/plugins/file-editors/plugin-custom-editors'
+import type { ActivePluginCustomEditor } from '@/store/plugins/file-editors/plugin-custom-editors'
+import type { CustomEditorViewChoice } from '@/store/plugins/file-editors/custom-editor-view-store'
 import { NOTEBOOK_RAW_TEXT_MAX_CHARS } from '../../../../../shared/editor/notebooks/notebook-size-limits'
 
 type StoreState = ReturnType<typeof useAppStore.getState>

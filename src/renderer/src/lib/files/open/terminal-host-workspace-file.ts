@@ -26,9 +26,9 @@ import { grantPreviewsInPlace } from '@/runtime/files/grants/in-place-file-previ
 import type { ExplicitFileOpenDestination } from './terminal-file-open-failure'
 import { isHtmlFilePath } from './local-html-file-destinations'
 import {
+  grantOpensReadOnly,
   grantServesInPlace,
   hostOpensGrantedFilesInPlace,
-  hostSavesGrantedFiles,
   isSshWorkspaceGrantRefusal
 } from '@/runtime/files/grants/runtime-terminal-artifact-grant'
 
@@ -275,7 +275,7 @@ export async function resolveHostWorkspaceFile(
         absolutePath: openTarget.absolutePath,
         grantId: openTarget.grantId,
         isDirectory: false,
-        readOnly: openTarget.readOnly === true || !(await hostSavesGrantedFiles(environmentId))
+        readOnly: await grantOpensReadOnly(environmentId, openTarget)
       }
     }
     if (resolved.exists) {

@@ -2,6 +2,7 @@ import type { FileHandle } from 'node:fs/promises'
 import type { Store } from '../../persistence/loading-store/store'
 import type { CommitMessageAgentEnvironmentResolvers } from '../../text-generation/execution/commit-message-agent-environment'
 import type { DownloadDestinationVersion } from './downloads/filesystem-download-promotion'
+import type { PlacedImage } from './downloads/chat-original-images'
 import type { SenderScopedRequestCancellations } from '../renderer-requests/sender-scoped-request-cancellation'
 
 export type DownloadSession = {
@@ -11,6 +12,8 @@ export type DownloadSession = {
   handle: FileHandle
   cleanupTimer: ReturnType<typeof setTimeout>
   disposeRendererLifetime: () => void
+  /** Images written beside the destination; they go with a download that is not saved. */
+  besideFiles?: PlacedImage[]
 }
 
 export type DownloadSessionContext = {
@@ -34,6 +37,18 @@ export type FilesystemHandlerContext = DownloadSessionContext & {
   gitStatusCancellations: SenderScopedRequestCancellations
 }
 
+export async function cleanupDownloadSession({
+  tempPath,
+  besideFiles = []
+}: Pick<DownloadSession, 'besideFiles'> & { tempPath: string | null }): Promise<void> {
+  const { cleanupLocalTransferPath } = await import('./downloads/filesystem-download-promotion')
+  await cleanupLocalTransferPath(tempPath)
+  if (besideFiles.length > 0) {
+    const { undoPlacedImages } = await import('./downloads/chat-original-images')
+    await undoPlacedImages(besideFiles)
+  }
+}
+
 export function createDownloadSessionContext(
   approvePickedPath?: DownloadSessionContext['approvePickedPath']
 ): DownloadSessionContext {
@@ -55,15 +70,12 @@ export function createDownloadSessionContext(
     } catch (error) {
       // Why: close can report a lost write (e.g. EIO on network mounts); never promote that file.
       if (!cleanupTemp) {
-        const { cleanupLocalTransferPath } =
-          await import('./downloads/filesystem-download-promotion')
-        await cleanupLocalTransferPath(session.tempPath)
+        await cleanupDownloadSession(session)
         throw error
       }
     }
     if (cleanupTemp) {
-      const { cleanupLocalTransferPath } = await import('./downloads/filesystem-download-promotion')
-      await cleanupLocalTransferPath(session.tempPath)
+      await cleanupDownloadSession(session)
     }
     return session
   }

@@ -24542,6 +24542,13 @@
           "budgetLimited": "예산에 도달함",
           "complete": "달성됨"
         }
+      },
+      "botFile": {
+        "openWithDefaultApp": "기본 앱으로 열기",
+        "pluginSettings": "플러그인 설정",
+        "needsPlugin": "여기에서 이 파일을 열 수 있는 활성화된 플러그인이 없습니다. 기본 앱으로 열거나 이 파일을 지원하는 플러그인을 켜세요.",
+        "pluginsUnread": "플러그인을 불러오지 못해 아직 여기에서 이 파일을 열 수 없습니다.",
+        "pluginNeedsIsolation": "{{plugin}}(으)로 이 파일을 열 수 있지만 격리된 프레임에서만 가능하며, 플러그인 격리 프레임이 꺼져 있습니다."
       }
     },
     "tab": {
@@ -25858,6 +25865,13 @@
     "editor": {
       "formatOnSave": {
         "failed": "{{file}}을(를) 포맷할 수 없습니다. 포맷하지 않고 저장합니다: {{reason}}"
+      },
+      "chatOriginal": {
+        "unsaved": "변경 사항이 아직 저장되지 않았으며 채팅의 원본 파일은 바뀌지 않습니다.",
+        "saveCopy": "사본 저장…",
+        "imagesNotCopied": "일부 이미지가 사본과 함께 저장되지 않았습니다: {{names}}",
+        "remoteReadOnly": "이 채팅 파일은 다른 컴퓨터에 있어 여기에서 편집할 수 없습니다.",
+        "downloadCopy": "사본을 다운로드하여 편집…"
       }
     },
     "tabGroup": {
@@ -26123,6 +26137,10 @@
         "addedCount_other": "파일 {{count}}개 추가됨",
         "moreFailures": "…외 {{count}}개"
       }
+    },
+    "fileOpenWith": {
+      "title": "다음으로 열기",
+      "builtIn": "기본 제공 미리보기"
     }
   },
   "dashboardPopout": {

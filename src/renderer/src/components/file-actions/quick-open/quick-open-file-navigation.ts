@@ -17,7 +17,7 @@ import {
   type QuickOpenQueryTarget
 } from '../../../../../shared/quick-open/quick-open-query-target'
 import { hostAbsentRefusal } from '@/lib/files/open/host-file-refusal'
-import { hostSavesGrantedFiles } from '@/runtime/files/grants/runtime-terminal-artifact-grant'
+import { grantOpensReadOnly } from '@/runtime/files/grants/runtime-terminal-artifact-grant'
 import { scheduleEditorLineReveal } from '@/store/slices/editor/focus/editor-focus-reveal'
 import {
   captureFileExplorerOperationGuard,
@@ -109,9 +109,7 @@ export async function openQuickOpenFile(
     if (resolved.openTarget?.kind === 'absolute-file') {
       // Why: a host file outside its workspaces is readable only through the grant it issued.
       terminalArtifactGrantId = resolved.openTarget.grantId
-      grantReadOnly =
-        resolved.openTarget.readOnly === true ||
-        !(await hostSavesGrantedFiles(target.environmentId))
+      grantReadOnly = await grantOpensReadOnly(target.environmentId, resolved.openTarget)
       filePath = resolved.openTarget.absolutePath
       relativePath = filePath
     } else if (

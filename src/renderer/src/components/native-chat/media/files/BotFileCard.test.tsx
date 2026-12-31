@@ -19,10 +19,6 @@ import {
 } from '../../links/actions/native-chat-link-click-context'
 import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { useTabCustomEditor } from '@/store/plugins/file-editors/plugin-custom-editors'
-import { useAppStore } from '@/store/index'
-import { getDefaultSettings } from '#shared/orca-profiles/constants'
-import { normalizePluginOwnedSettings } from '#shared/plugins/capabilities/plugin-owned-settings'
-import type { GlobalSettings } from '#shared/settings/global-settings-types'
 import type { PluginHostListEntry } from '#shared/plugins/plugin-list-entry'
 import { chatFileCardMenuAt } from './chat-file-card-menu'
 import { BotFileCard, BotFileCardView } from './BotFileCard'
@@ -259,7 +255,6 @@ describe('a file an enabled plugin opens', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    useAppStore.setState({ settings: getDefaultSettings('/Users/me') })
     startDownloadedFile.mockResolvedValue({
       canceled: false,
       transferId: 't',
@@ -272,13 +267,7 @@ describe('a file an enabled plugin opens', () => {
         appendDownloadedFileChunk: async () => ({ ok: true }),
         cancelDownloadedFile: async () => ({ ok: true })
       },
-      shell: { openFilePath, pathExists },
-      settings: {
-        set: async (updates: Partial<GlobalSettings>) => ({
-          ...getDefaultSettings('/Users/me'),
-          ...normalizePluginOwnedSettings(updates)
-        })
-      }
+      shell: { openFilePath, pathExists }
     })
     pathExists.mockResolvedValue(true)
     openFilePath.mockResolvedValue(true)
@@ -314,10 +303,9 @@ describe('a file an enabled plugin opens', () => {
     view()
     return view
   }
-  const rows = async () =>
-    (await screen.findAllByRole('menuitemradio')).map((row) => row.textContent)
+  const rows = async () => (await screen.findAllByRole('menuitem')).map((row) => row.textContent)
   const pick = async (name: string) =>
-    fireEvent.click(await screen.findByRole('menuitemradio', { name }))
+    fireEvent.click(await screen.findByRole('menuitem', { name }))
 
   it('opens Office and drawing files in their one plugin, never with the system or as raw text', async () => {
     setPlugins(
@@ -335,7 +323,7 @@ describe('a file an enabled plugin opens', () => {
       String.raw`${windowsStore}\f.docx`
     ]) {
       openCard(path)
-      await waitFor(() => expect(openClientFile).toHaveBeenLastCalledWith(path))
+      await waitFor(() => expect(openClientFile).toHaveBeenLastCalledWith(path, undefined))
       expect(screen.queryByRole('menu')).toBeNull()
       expect(screen.queryByRole('dialog')).toBeNull()
       cleanup()
@@ -343,36 +331,37 @@ describe('a file an enabled plugin opens', () => {
     expect(openFilePath).not.toHaveBeenCalled()
   })
 
-  it('asks between two plugins once, then uses the one picked until it goes away', async () => {
-    const [office, word] = [plugin('office', ['.docx']), plugin('word', ['.docx'])]
-    setPlugins(office, word)
-    openCard(`${store}/ask.docx`)
-    expect(await rows()).toEqual(['office', 'word', 'Open with default app'])
-    expect(openClientFile).not.toHaveBeenCalled()
-    await pick('word')
-    await waitFor(() => expect(openClientFile).toHaveBeenCalledOnce())
-    cleanup()
-
-    const again = openCard(`${store}/later.docx`)
-    await waitFor(() => expect(openClientFile).toHaveBeenCalledTimes(2))
-    expect(screen.queryByRole('menu')).toBeNull()
-    // The file's tab, however it was opened, shows the same plugin.
-    const tab = renderHook(() =>
-      useTabCustomEditor({ id: 't', filePath: '/w/x.docx', mode: 'edit' })
+  it('asks between two plugins on every open, in any preview kind', async () => {
+    setPlugins(
+      plugin('office', ['.docx', '.pdf', '.excalidraw']),
+      plugin('word', ['.docx', '.pdf', '.excalidraw'])
     )
-    expect(tab.result.current?.pluginName).toBe('word')
-
-    setPlugins(office)
-    expect(tab.result.current?.pluginName).toBe('office')
-    again()
-    await waitFor(() => expect(openClientFile).toHaveBeenCalledTimes(3))
-
-    setPlugins(office, plugin('writer', ['.docx']))
-    again()
-    expect(await rows()).toEqual(['office', 'writer', 'Open with default app'])
+    for (const [name, builtIn] of [
+      ['ask.docx', false],
+      ['scan.pdf', true],
+      ['plan.excalidraw', true]
+    ] as const) {
+      vi.clearAllMocks()
+      const path = `${store}/${name}`
+      const offered = [
+        'office',
+        'word',
+        ...(builtIn ? ['Built-in preview'] : []),
+        'Open with default app'
+      ]
+      const again = openCard(path)
+      expect(await rows()).toEqual(offered)
+      expect(openClientFile).not.toHaveBeenCalled()
+      await pick('word')
+      await waitFor(() => expect(openClientFile).toHaveBeenLastCalledWith(path, 'acme.word/word'))
+      again()
+      expect(await rows()).toEqual(offered)
+      expect(openClientFile).toHaveBeenCalledOnce()
+      cleanup()
+    }
   })
 
-  it('leaves the file list on its default order until a plugin is picked', async () => {
+  it('shows a tab nothing was picked for in the first plugin by default order', async () => {
     setPlugins(plugin('word', ['.docx']), plugin('office', ['.docx']))
     const tab = renderHook(() =>
       useTabCustomEditor({ id: 't', filePath: '/w/x.docx', mode: 'edit' })
@@ -380,40 +369,21 @@ describe('a file an enabled plugin opens', () => {
     expect(tab.result.current?.pluginName).toBe('office')
   })
 
-  it('remembers the default app, and changes to a plugin from the right-click menu', async () => {
-    setPlugins(plugin('office', ['.docx']), plugin('word', ['.docx']))
-    const again = openCard(`${store}/system.docx`)
-    await pick('Open with default app')
-    await waitFor(() => expect(openFilePath).toHaveBeenCalledExactlyOnceWith(saved, 'local'))
-    again()
-    await waitFor(() => expect(openFilePath).toHaveBeenCalledTimes(2))
-    expect(openClientFile).not.toHaveBeenCalled()
-
-    const menu = chatFileCardMenuAt(screen.getByTestId('bot-file-card'))?.openWith()
-    expect(menu?.openWith.choice).toBe('system')
-    menu?.pick('acme.word/word')
-    await waitFor(() => expect(openClientFile).toHaveBeenCalledOnce())
-    expect(
-      chatFileCardMenuAt(screen.getByTestId('bot-file-card'))?.openWith()?.openWith.choice
-    ).toBe('acme.word/word')
-  })
-
-  it('changes the whole format back once its plugins are off', async () => {
-    useAppStore.setState({
-      settings: {
-        ...getDefaultSettings('/Users/me'),
-        pluginFileOpenChoices: { '.excalidraw': 'system' }
-      }
-    })
-    setPlugins()
-    openCard(`${store}/off.excalidraw`)
-    await waitFor(() => expect(openFilePath).toHaveBeenCalledOnce())
-    chatFileCardMenuAt(screen.getByTestId('bot-file-card'))?.openWith()?.pick('source')
+  it('opens with a right-click pick this time only', async () => {
+    setPlugins(plugin('viewer', ['.pdf']))
+    const path = `${store}/once.pdf`
+    const again = openCard(path)
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    chatFileCardMenuAt(screen.getByTestId('bot-file-card'))?.openWith()?.pick('acme.viewer/viewer')
     await waitFor(() =>
-      expect(useAppStore.getState().settings?.pluginFileOpenChoices).toEqual({
-        '.excalidraw': 'source'
-      })
+      expect(openClientFile).toHaveBeenCalledExactlyOnceWith(path, 'acme.viewer/viewer')
     )
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    again()
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(openClientFile).toHaveBeenCalledOnce()
   })
 
   it('previews a remote drawing in one click, since its plugin cannot show a read-only tab', async () => {
@@ -430,7 +400,7 @@ describe('a file an enabled plugin opens', () => {
     expect(startDownloadedFile).not.toHaveBeenCalled()
 
     openCard(`${store}/remote.docx`, { elsewhere: true })
-    await waitFor(() => expect(openClientFile).toHaveBeenCalledExactlyOnceWith(saved))
+    await waitFor(() => expect(openClientFile).toHaveBeenCalledExactlyOnceWith(saved, undefined))
   })
 
   it('keeps the built-in preview for pictures and PDFs until a plugin is picked', async () => {
@@ -459,7 +429,7 @@ describe('a file an enabled plugin opens', () => {
       pathExists.mockResolvedValue(false)
       again()
       await waitFor(() => expect(openClientFile).toHaveBeenCalledTimes(2))
-      expect(openClientFile).toHaveBeenLastCalledWith(elsewhere ? saved : path)
+      expect(openClientFile).toHaveBeenLastCalledWith(elsewhere ? saved : path, undefined)
       expect(startDownloadedFile).toHaveBeenCalledTimes(elsewhere ? 2 : 1)
       cleanup()
     }

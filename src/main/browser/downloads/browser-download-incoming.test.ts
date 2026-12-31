@@ -63,7 +63,7 @@ describe('a file another machine sends into Downloads', () => {
     // Something else saved report.pdf meanwhile.
     await writeFile(reserved.savePath, 'theirs')
 
-    const savedAt = await promoteDownloadedFileWithoutOverwrite(
+    const { path: savedAt } = await promoteDownloadedFileWithoutOverwrite(
       tempPath,
       reserved.savePath,
       async () => (await reservations.reserveIncoming('report.pdf')).savePath

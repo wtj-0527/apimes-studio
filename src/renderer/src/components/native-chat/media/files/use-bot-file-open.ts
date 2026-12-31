@@ -7,21 +7,19 @@ import {
 import {
   currentFileOpenWith,
   fileOpenTarget,
-  isOfficeFile,
   loadFileOpenWith,
   offersOpenWith,
-  rememberFileOpenChoice,
+  tabPickFor,
   type FileOpenWith
 } from '@/store/plugins/file-editors/file-open-with'
+import { isOfficeFile } from '@/store/plugins/file-editors/built-in-file-view'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { useNativeChatFileOpen } from '../../links/actions/native-chat-link-click-context'
 import { forgetSavedBotFile, startBotFileDownload } from './bot-file-download-store'
 import { openSavedBotFile } from './saved-bot-file-open'
 import type { ChatFileOpenWith } from './chat-file-card-menu'
 
-export type BotFileOpenAsk = { openWith: FileOpenWith; button: HTMLElement }
-
-/** Opens a card's file with the plugin, preview or app its format uses, asking when several could. */
+/** Opens a card's file with the plugin, preview or app its format uses, asking each time several plugins could. */
 export function useBotFileOpen({
   path,
   target,
@@ -35,7 +33,7 @@ export function useBotFileOpen({
   showPreview: (() => void) | null
 }) {
   const editor = useNativeChatFileOpen()
-  const [ask, setAsk] = useState<BotFileOpenAsk | null>(null)
+  const [ask, setAsk] = useState<{ openWith: FileOpenWith; button: HTMLElement } | null>(null)
   /** An Office file no plugin opened; `BotFileNoPluginNote` says why, while that is still so. */
   const [needsPlugin, setNeedsPlugin] = useState(false)
   const readOnly = (): boolean => editor?.clientFileReadOnly() ?? false
@@ -59,15 +57,11 @@ export function useBotFileOpen({
     return target?.kind === 'environment' ? startBotFileDownload(path, target) : path
   }
 
-  const openInEditor = async (picked?: { openWith: FileOpenWith; choice: string }) => {
+  const openInEditor = async (customEditor?: string): Promise<void> => {
     const file = await localFile()
-    if (!file) {
-      return
+    if (file) {
+      editor?.openClientFile(file, customEditor)
     }
-    if (picked) {
-      await rememberFileOpenChoice(picked.openWith, picked.choice, file)
-    }
-    editor?.openClientFile(file)
   }
 
   const openUnclaimed = async (): Promise<void> => {
@@ -96,26 +90,23 @@ export function useBotFileOpen({
     const next = fileOpenTarget(openWith)
     if (next === 'ask') {
       setAsk({ openWith, button })
-    } else if (next === null) {
-      await openUnclaimed()
-    } else if (next.with === OPEN_WITH_DEFAULT_APP) {
-      await openOutside()
-    } else if (next.with === OPEN_WITH_BUILT_IN) {
+    } else if (next === null || next === OPEN_WITH_BUILT_IN) {
       await openUnclaimed()
     } else {
-      await openInEditor()
+      await openInEditor(tabPickFor(next.editor))
     }
   }
 
-  const pick = async (openWith: FileOpenWith, choice: string): Promise<void> => {
+  const pick = async (choice: string): Promise<void> => {
     setAsk(null)
     setNeedsPlugin(false)
-    if (choice !== OPEN_WITH_DEFAULT_APP && choice !== OPEN_WITH_BUILT_IN) {
-      await openInEditor({ openWith, choice })
-      return
+    if (choice === OPEN_WITH_DEFAULT_APP) {
+      await openOutside()
+    } else if (choice === OPEN_WITH_BUILT_IN) {
+      await openUnclaimed()
+    } else {
+      await openInEditor(choice)
     }
-    await rememberFileOpenChoice(openWith, choice)
-    await (choice === OPEN_WITH_DEFAULT_APP ? openOutside() : openUnclaimed())
   }
 
   const openWithMenu = (): ChatFileOpenWith | null => {
@@ -123,17 +114,12 @@ export function useBotFileOpen({
       return null
     }
     const openWith = currentFileOpenWith(path, readOnly())
-    return offersOpenWith(openWith)
-      ? { openWith, pick: (choice) => void pick(openWith, choice) }
-      : null
+    return offersOpenWith(openWith) ? { openWith, pick: (choice) => void pick(choice) } : null
   }
 
   return {
-    /** Whether a plugin or the default app takes a file the chat otherwise opens as text. */
-    opensElsewhere: () => {
-      const menu = openWithMenu()
-      return menu !== null && menu.openWith.choice !== OPEN_WITH_BUILT_IN
-    },
+    /** Whether a plugin takes a file the chat otherwise opens as text. */
+    opensElsewhere: () => openWithMenu() !== null,
     /** Whether this chat can open the file in an editor tab at all. */
     hasEditor: editor !== undefined,
     ask,

@@ -1,7 +1,6 @@
 import { toast } from 'sonner'
 import type { FileDocument } from '../../../../../shared/file-listing/file-document'
-import { revealFloatingWorkspacePanel } from '@/store/workspaces/floating/floating-workspace-panel-reveal'
-import { openDocumentInFloatingWorkspace } from '@/components/floating-terminal/workspace/open-document-in-floating-workspace'
+import { openLocalDocuments } from '@/components/floating-terminal/workspace/open-document-in-floating-workspace'
 import { translate } from '@/i18n/i18n'
 import { useAppStore } from '@/store/index'
 
@@ -11,26 +10,7 @@ async function openOsRequestedDocuments(documents: FileDocument[]): Promise<void
   if (!Array.isArray(documents) || documents.length === 0) {
     return
   }
-  const store = useAppStore.getState()
-  let opened = 0
-  for (const document of documents) {
-    // Isolate per-file failures so a multi-file selection still opens the remaining documents.
-    try {
-      openDocumentInFloatingWorkspace(store.openFile, document)
-      opened += 1
-    } catch (error) {
-      reportOsRequestedDocumentFailure(error)
-    }
-  }
-  if (opened === 0) {
-    return
-  }
-  // Enable floating workspace before revealing OS-requested files or the opened tabs remain invisible.
-  if (store.settings?.floatingTerminalEnabled !== true) {
-    await store.updateSettings({ floatingTerminalEnabled: true })
-  }
-  // Why deferred a frame: the panel only honors the toggle once the enabled flag has reached React.
-  requestAnimationFrame(() => revealFloatingWorkspacePanel(useAppStore.getState()))
+  await openLocalDocuments(documents, reportOsRequestedDocumentFailure)
 }
 
 function reportOsRequestedDocumentFailure(error: unknown): void {

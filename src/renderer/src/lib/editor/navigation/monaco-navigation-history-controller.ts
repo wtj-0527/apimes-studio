@@ -306,6 +306,7 @@ export function navigateEditorHistory(
   const opened = state.openFile(
     { filePath, relativePath, worktreeId, runtimeEnvironmentId, language, mode: 'edit' },
     {
+      askOpenWith: false,
       focusEditor: true,
       suppressActiveRuntimeFallback: runtimeEnvironmentId === null,
       requireSelectionForResult: true

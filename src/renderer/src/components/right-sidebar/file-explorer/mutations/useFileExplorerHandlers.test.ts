@@ -2,7 +2,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
-import { getDefaultSettings } from '#shared/orca-profiles/constants'
+import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
+import { documentPlugin } from '@/store/plugins/file-editors/document-plugin.test-fixture'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '#shared/workspace/identity/floating-workspace-id'
 import type { TreeNode } from '@/lib/files/explorer/file-explorer-types'
 import { useFileExplorerHandlers } from './useFileExplorerHandlers'
@@ -12,12 +13,17 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('opens a listed file with the default app remembered for its format, once per double click', async () => {
-  const openFilePath = vi.fn(async () => true)
-  vi.stubGlobal('api', { shell: { openFilePath } })
-  const openFile = vi.fn(() => 'tab')
-  const noop = (): void => {}
-  const { result } = renderHook(() =>
+const noop = (): void => {}
+const node = (name: string): TreeNode => ({
+  name,
+  path: `/notes/${name}`,
+  relativePath: name,
+  isDirectory: false,
+  depth: 0,
+  operationOwner: { kind: 'local' }
+})
+function renderHandlers(openFile: (file: unknown, options?: object) => string) {
+  return renderHook(() =>
     useFileExplorerHandlers({
       activeWorktreeId: FLOATING_TERMINAL_WORKTREE_ID,
       openFile,
@@ -28,32 +34,49 @@ it('opens a listed file with the default app remembered for its format, once per
       markPathAsDirectory: noop,
       setSelectedPath: noop
     })
-  )
-  const node = (name: string): TreeNode => ({
-    name,
-    path: `/notes/${name}`,
-    relativePath: name,
-    isDirectory: false,
-    depth: 0,
-    operationOwner: { kind: 'local' }
-  })
+  ).result
+}
 
-  act(() => result.current.handleClick(node('plan.docx')))
-  await waitFor(() => expect(openFile).toHaveBeenCalledOnce())
+it('asks on every open once two plugins take a listed file, and opens only with that pick', async () => {
+  const openFilePath = vi.fn(async () => true)
+  vi.stubGlobal('api', { shell: { openFilePath } })
+  const openFile = vi.fn((_file: unknown, _options?: object) => 'tab')
+  const list = renderHandlers(openFile)
+  const setPlugins = (...ids: string[]) =>
+    act(() => usePluginPanelsStore.getState().setPlugins(ids.map(documentPlugin)))
 
-  useAppStore.setState({
-    settings: {
-      ...getDefaultSettings('/Users/me'),
-      pluginFileOpenChoices: { '.docx': 'system' }
-    }
-  })
+  setPlugins('word')
+  act(() => list.current.handleClick(node('plan.docx')))
+  act(() => list.current.handleClick(node('shot.png')))
+  expect(openFile).toHaveBeenCalledTimes(2)
+  expect(list.current.openWithMenu).toBeNull()
+
+  setPlugins('word', 'office')
+  for (const name of ['plan.docx', 'shot.png', 'plan.docx']) {
+    openFile.mockClear()
+    act(() => list.current.handleClick(node(name)))
+    expect(openFile).not.toHaveBeenCalled()
+    act(() => list.current.openWithMenu?.onPick('acme.word/word'))
+    expect(openFile).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ filePath: `/notes/${name}` }),
+      expect.objectContaining({ customEditor: 'acme.word/word', preview: true })
+    )
+    expect(list.current.openWithMenu).toBeNull()
+  }
+
+  openFile.mockClear()
   act(() => {
-    result.current.handleClick(node('plan.docx'))
-    result.current.handleClick(node('plan.docx'))
-    result.current.handleDoubleClick(node('plan.docx'))
+    list.current.handleClick(node('plan.docx'))
+    list.current.handleDoubleClick(node('plan.docx'))
   })
+  act(() => list.current.openWithMenu?.onPick('system'))
   await waitFor(() =>
     expect(openFilePath).toHaveBeenCalledExactlyOnceWith('/notes/plan.docx', 'local')
   )
+  expect(openFile).not.toHaveBeenCalled()
+
+  // Picked from the right-click menu, so nothing is left to ask.
+  act(() => list.current.handleClick(node('plan.docx'), 'acme.office/office'))
   expect(openFile).toHaveBeenCalledOnce()
+  expect(list.current.openWithMenu).toBeNull()
 })

@@ -4,11 +4,12 @@ import { randomUUID } from 'node:crypto'
 import { open, writeFile } from 'node:fs/promises'
 import { SshHostNotServedError } from '../../../providers/ssh-host-not-served-error'
 import { downloadDialogPath, rememberDownloadFolder } from './last-download-folder'
-import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import { translateMain } from '../../../i18n/main-i18n'
 import { sanitizeLocalDownloadFilename } from './local-download-filename'
 import { abortWhenRendererGone } from '../../renderer-requests/renderer-lifetime-abort'
-import type { DownloadSessionContext } from '../filesystem-handler-context'
+import { cleanupDownloadSession, type DownloadSessionContext } from '../filesystem-handler-context'
+import { keepPlacedImages, placeImagesBesideCopy, type PlacedImage } from './chat-original-images'
+import { isChatAttachmentStoreFile } from '../../../native-chat/agent-session-attachments/chat-attachment-store-file'
 import {
   cleanupLocalTransferPath,
   decodeDownloadedFileContent,
@@ -24,6 +25,10 @@ function validateRequiredString(value: unknown, label: string): string {
     throw new Error(`${label} is required`)
   }
   return value
+}
+
+function requestedPaths(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((path) => typeof path === 'string') : []
 }
 
 export function registerFilesystemDownloadHandlers(
@@ -46,7 +51,7 @@ export function registerFilesystemDownloadHandlers(
       return null
     }
     // Everyone in a chat reads its stored files, so nothing is saved over one.
-    if (isCommittedAgentSessionAttachmentPath(result.filePath)) {
+    if (await isChatAttachmentStoreFile(result.filePath)) {
       throw new Error(
         translateMain(
           'native.dialog.chatAttachmentsFolder',
@@ -107,9 +112,15 @@ export function registerFilesystemDownloadHandlers(
     'fs:startDownloadedFile',
     async (
       event,
-      args: { suggestedName?: string }
+      args: { suggestedName?: string; besideImages?: unknown }
     ): Promise<
-      { canceled: true } | { canceled: false; transferId: string; destinationPath: string }
+      | { canceled: true }
+      | {
+          canceled: false
+          transferId: string
+          destinationPath: string
+          besideNames?: Record<string, string>
+        }
     > => {
       const suggestedName = sanitizeLocalDownloadFilename(
         validateRequiredString(args?.suggestedName, 'suggestedName')
@@ -131,6 +142,7 @@ export function registerFilesystemDownloadHandlers(
       let admitted = false
       let tempPath: string | null = null
       let handle: Awaited<ReturnType<typeof open>> | null = null
+      const besideFiles: PlacedImage[] = []
       try {
         const destinationPath = await pickDestination(event.sender, suggestedName)
         if (lifetime.signal.aborted || !destinationPath) {
@@ -143,6 +155,11 @@ export function registerFilesystemDownloadHandlers(
         }
         tempPath = createSiblingTransferPath(destinationPath, 'download')
         handle = await open(tempPath, 'wx')
+        const images = requestedPaths(args?.besideImages)
+        const besideNames =
+          images.length > 0
+            ? await placeImagesBesideCopy(images, destinationPath, besideFiles)
+            : undefined
         if (lifetime.signal.aborted) {
           return { canceled: true }
         }
@@ -158,15 +175,21 @@ export function registerFilesystemDownloadHandlers(
           destinationVersion,
           handle,
           cleanupTimer,
-          disposeRendererLifetime
+          disposeRendererLifetime,
+          besideFiles
         })
         admitted = true
-        return { canceled: false, transferId, destinationPath }
+        return {
+          canceled: false,
+          transferId,
+          destinationPath,
+          ...(besideNames ? { besideNames } : {})
+        }
       } finally {
         if (!admitted) {
           disposeRendererLifetime()
           await handle?.close().catch(() => {})
-          await cleanupLocalTransferPath(tempPath)
+          await cleanupDownloadSession({ tempPath, besideFiles })
         }
       }
     }
@@ -209,10 +232,11 @@ export function registerFilesystemDownloadHandlers(
           session.destinationVersion
         )
         promoted = true
+        keepPlacedImages(session.besideFiles ?? [])
         return { canceled: false, destinationPath: session.destinationPath }
       } finally {
         if (!promoted) {
-          await cleanupLocalTransferPath(session.tempPath)
+          await cleanupDownloadSession(session)
         }
       }
     }
@@ -225,5 +249,11 @@ export function registerFilesystemDownloadHandlers(
       await closeDownloadSession(transferId, true)
       return { ok: true }
     }
+  )
+
+  ipc.handle(
+    'fs:isChatAttachmentStoreFile',
+    (_event, args: { filePath?: string }): Promise<boolean> =>
+      isChatAttachmentStoreFile(validateRequiredString(args?.filePath, 'filePath'))
   )
 }

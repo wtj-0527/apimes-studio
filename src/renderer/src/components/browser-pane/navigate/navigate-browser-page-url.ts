@@ -135,8 +135,7 @@ export function navigateBrowserPageToUrl({
         }
 
         // Why: file:// notebooks in the browser are otherwise rendered as raw JSON by Chromium.
-        store.setActiveTabType('editor', worktreeId)
-        store.openFile(
+        const fileId = await store.openFile(
           {
             filePath: notebookPath,
             relativePath,
@@ -146,6 +145,9 @@ export function navigateBrowserPageToUrl({
           },
           { preview: false, targetGroupId: store.ensureWorktreeRootGroup(worktreeId) }
         )
+        if (fileId) {
+          store.setActiveTabType('editor', worktreeId)
+        }
       } catch {
         navigateBrowserUrl(url)
       }

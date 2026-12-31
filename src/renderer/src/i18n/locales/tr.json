@@ -25569,6 +25569,13 @@
         "phaseTitle": "Aşama {{index}}",
         "phasePosition": "Aşama {{position}}/{{phases}}",
         "notListed": "{{count}} tanesi daha listelenmiyor"
+      },
+      "botFile": {
+        "openWithDefaultApp": "Varsayılan uygulamayla aç",
+        "pluginSettings": "Eklenti ayarları",
+        "needsPlugin": "Etkin eklentilerin hiçbiri bu dosyayı burada açamıyor. Varsayılan uygulamasıyla açın veya uygun bir eklentiyi etkinleştirin.",
+        "pluginsUnread": "Eklentileriniz yüklenemedi, bu yüzden bu dosya henüz burada açılamıyor.",
+        "pluginNeedsIsolation": "{{plugin}} bu dosyayı açabilir ama yalnızca yalıtılmış bir çerçevede; yalıtılmış eklenti çerçeveleri ise kapalı."
       }
     },
     "tab": {
@@ -26831,6 +26838,13 @@
     "editor": {
       "formatOnSave": {
         "failed": "{{file}} biçimlendirilemedi. Biçimlendirilmeden kaydediliyor: {{reason}}"
+      },
+      "chatOriginal": {
+        "unsaved": "Değişiklikleriniz henüz kaydedilmedi ve sohbetteki dosya değişmeyecek.",
+        "saveCopy": "Kopyasını kaydet…",
+        "imagesNotCopied": "Bazı görseller kopyayla birlikte kaydedilmedi: {{names}}",
+        "remoteReadOnly": "Bu sohbet dosyası başka bir bilgisayarda olduğu için burada düzenlenemez.",
+        "downloadCopy": "Düzenlemek için bir kopya indir…"
       }
     },
     "tabGroup": {
@@ -27122,6 +27136,10 @@
         "addedCount_other": "{{count}} dosya eklendi",
         "moreFailures": "…ve {{count}} tane daha"
       }
+    },
+    "fileOpenWith": {
+      "title": "Birlikte aç",
+      "builtIn": "Yerleşik önizleme"
     }
   },
   "dashboardPopout": {

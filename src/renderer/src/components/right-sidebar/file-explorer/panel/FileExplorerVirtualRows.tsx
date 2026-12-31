@@ -26,7 +26,7 @@ import type { WorkspaceFileDragSource } from '@/lib/files/drop/workspace-file-dr
 type NodeActions = {
   onClick: (node: TreeNode, event: React.MouseEvent<HTMLButtonElement>) => void
   onDoubleClick: (node: TreeNode) => void
-  onViewFile: (node: TreeNode) => void
+  onViewFile: (node: TreeNode, openWith?: string) => void
   onContextMenuSelect: (node: TreeNode) => void
   onCopyPaths: (node: TreeNode, pathKind: 'absolute' | 'relative') => void
   onAddFolderAsProject: (node: TreeNode) => void
@@ -158,7 +158,7 @@ const VirtualFileExplorerRow = React.memo(function VirtualFileExplorerRow(
         }
       }}
       onDoubleClick={() => props.onDoubleClick(node)}
-      onViewFile={() => props.onViewFile(node)}
+      onViewFile={(openWith) => props.onViewFile(node, openWith)}
       onContextMenuSelect={() => props.onContextMenuSelect(node)}
       onCopyPaths={(pathKind) => props.onCopyPaths(node, pathKind)}
       onAddFolderAsProject={() => props.onAddFolderAsProject(node)}

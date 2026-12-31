@@ -1,3 +1,4 @@
+import { OpenWithMenu } from '@/components/file-actions/open-with/OpenWithMenu'
 import { workspaceFileRoot } from '@/lib/files/search/workspace-file-root'
 import React, { useCallback, useId, useMemo, useRef, useState } from 'react'
 import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
@@ -387,6 +388,7 @@ function FileExplorerFiles({ owner }: { owner: FileExplorerOperationOwner }): Re
         />
       </div>
 
+      {paneState.handlers.openWithMenu && <OpenWithMenu {...paneState.handlers.openWithMenu} />}
       {readOnly ? null : (
         <FileExplorerBackgroundMenu
           open={bgMenuOpen}

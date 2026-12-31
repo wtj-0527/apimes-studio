@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useAppStore } from '@/store'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import { PATH_OUTSIDE_ALLOWED_DIRECTORIES } from '../../../../../../shared/file-access/local-file-access'
+import { documentPlugin } from '@/store/plugins/file-editors/document-plugin.test-fixture'
+import { useOpenWithAskStore } from '@/store/plugins/file-editors/open-with-ask'
+import { usePluginPanelsStore } from '@/store/plugins/catalog/plugin-contribution-catalog'
 import { statUserOpenedPath } from '@/lib/files/access/user-opened-local-path'
 import { resolveHostWorkspaceFile } from '@/lib/files/open/terminal-host-workspace-file'
 import { resolveKnownWorktreeRootPathLink } from './terminal-worktree-path-link'
@@ -47,6 +50,8 @@ const initialState = useAppStore.getState()
 
 beforeEach(() => {
   vi.clearAllMocks()
+  vi.stubGlobal('window', { location: new URL('file:///index.html'), api: {} })
+  usePluginPanelsStore.getState().setPlugins([])
   useAppStore.setState({
     ...initialState,
     folderWorkspaces: [
@@ -62,6 +67,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.unstubAllGlobals()
   useAppStore.setState(initialState)
 })
 
@@ -169,4 +175,34 @@ describe('openDetectedFilePath clientFile', () => {
     expect(file).toMatchObject({ relativePath: '/Users/me/Downloads/report.docx' })
     expect(file).not.toHaveProperty('readOnly')
   })
+})
+
+it('asks for a link too once two plugins take its file, and an answer to an older click opens nothing', async () => {
+  vi.mocked(statUserOpenedPath).mockResolvedValue({ isDirectory: false, escapesWorktree: false })
+  usePluginPanelsStore.getState().setPlugins(['word', 'office'].map(documentPlugin))
+  const click = async (customEditor?: string): Promise<void> => {
+    openDetectedFilePath('/bots/cos/report.docx', null, null, {
+      worktreeId: 'folder:fw-cos',
+      worktreePath: '/bots/cos',
+      runtimeEnvironmentId: null,
+      explicitDestination: 'editor',
+      customEditor
+    })
+    await flush()
+  }
+  const asks = () => useOpenWithAskStore.getState().asks
+  const openedWith = () =>
+    vi.mocked(openLinkedFileInEditor).mock.calls.map((call) => call[2].customEditor)
+  await click()
+  await click()
+  expect(openedWith()).toEqual([])
+  asks()[0]?.answer('acme.word/word')
+  asks()[0]?.answer('acme.office/office')
+  await flush()
+  expect(openedWith()).toEqual(['acme.office/office'])
+
+  // The chat's file card already asked.
+  await click('acme.word/word')
+  expect(asks()).toEqual([])
+  expect(openedWith()).toEqual(['acme.office/office', 'acme.word/word'])
 })

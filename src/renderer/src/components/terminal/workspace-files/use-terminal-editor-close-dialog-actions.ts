@@ -1,4 +1,4 @@
-import { isChatOriginal } from '@/components/editor/save/originals/chat-original-copy'
+import { isChatStoreFile } from '@/lib/files/access/chat-store-file'
 import {
   editorCloseTarget,
   editorTabNeedsSavePrompt
@@ -113,7 +113,7 @@ export function useTerminalEditorCloseDialogActions(
     const saved = await awaitEditorSave(
       fileId,
       // A chat file's save first asks where its copy goes.
-      waitForFileClosed(fileId, isChatOriginal(file) ? 600_000 : 10_000, tabId),
+      waitForFileClosed(fileId, isChatStoreFile(file) ? 600_000 : 10_000, tabId),
       answered,
       inFlightSaveFileIdRef
     )

@@ -25500,6 +25500,13 @@
         "phaseTitle": "Phase {{index}}",
         "phasePosition": "Phase {{position}}/{{phases}}",
         "notListed": "{{count}} de plus non répertorié(s)"
+      },
+      "botFile": {
+        "openWithDefaultApp": "Ouvrir avec l'application par défaut",
+        "pluginSettings": "Paramètres des plugins",
+        "needsPlugin": "Aucun plugin activé ne peut ouvrir ce fichier ici. Ouvrez-le avec son application par défaut ou activez un plugin adapté.",
+        "pluginsUnread": "Impossible de charger vos plugins : ce fichier ne peut pas encore être ouvert ici.",
+        "pluginNeedsIsolation": "{{plugin}} peut ouvrir ce fichier, mais seulement dans un cadre isolé, et les cadres isolés des plugins sont désactivés."
       }
     },
     "tab": {
@@ -26967,6 +26974,13 @@
     "editor": {
       "formatOnSave": {
         "failed": "Impossible de formater {{file}}. Enregistrement sans formatage : {{reason}}"
+      },
+      "chatOriginal": {
+        "unsaved": "Vos modifications ne sont pas encore enregistrées et le fichier du chat ne changera pas.",
+        "saveCopy": "Enregistrer une copie…",
+        "imagesNotCopied": "Certaines images n’ont pas été enregistrées avec la copie : {{names}}",
+        "remoteReadOnly": "Ce fichier du chat se trouve sur un autre ordinateur ; il n’est pas modifiable ici.",
+        "downloadCopy": "Télécharger une copie à modifier…"
       }
     },
     "tabGroup": {
@@ -27238,6 +27252,10 @@
         "moreFailures": "…et {{count}} de plus",
         "addedCount_many": "{{count}} fichiers ajoutés"
       }
+    },
+    "fileOpenWith": {
+      "title": "Ouvrir avec",
+      "builtIn": "Aperçu intégré"
     }
   },
   "dashboardPopout": {

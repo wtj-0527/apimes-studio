@@ -111,9 +111,18 @@ export const fsApi = {
     ipcRenderer.invoke('fs:saveDownloadedFile', args),
   startDownloadedFile: (args: {
     suggestedName: string
+    besideImages?: string[]
   }): Promise<
-    { canceled: true } | { canceled: false; transferId: string; destinationPath: string }
+    | { canceled: true }
+    | {
+        canceled: false
+        transferId: string
+        destinationPath: string
+        besideNames?: Record<string, string>
+      }
   > => ipcRenderer.invoke('fs:startDownloadedFile', args),
+  isChatAttachmentStoreFile: (args: { filePath: string }): Promise<boolean> =>
+    ipcRenderer.invoke('fs:isChatAttachmentStoreFile', args),
   appendDownloadedFileChunk: (args: {
     transferId: string
     contentBase64: string

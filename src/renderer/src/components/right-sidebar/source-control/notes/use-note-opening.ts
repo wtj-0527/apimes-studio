@@ -3,6 +3,9 @@ import { detectLanguage } from '../../../../../../shared/editor-language/editor-
 import { getDiffCommentSource } from '@/lib/source-control/review/comments/diff-comment-compat'
 import { joinHostRelativeFilePath } from '@/lib/path'
 import { useAppStore } from '@/store'
+import { useCustomEditorViewStore } from '@/store/plugins/file-editors/custom-editor-view-store'
+import { currentFileOpenWith, fileOpenTarget } from '@/store/plugins/file-editors/file-open-with'
+import { OPEN_WITH_BUILT_IN } from '#shared/plugins/contributions/plugin-file-open-choice'
 import { listedPathSpelling } from '../../../../../../shared/git/status/git-path-decoration'
 import { worktreeHostFoldsUnicodeSpellings } from '@/runtime/hosts/platform/worktree-host-folds-unicode-spellings'
 import type {
@@ -24,6 +27,15 @@ import {
 export type SourceControlNoteOpening = {
   handleOpenComment: (comment: DiffComment) => void
   setSourceControlRoot: (node: HTMLDivElement | null) => void
+}
+
+function pickedPluginFor(fileId: string, filePath: string): boolean {
+  const pick = useCustomEditorViewStore.getState().choices[fileId]
+  return (
+    pick !== undefined &&
+    pick !== OPEN_WITH_BUILT_IN &&
+    fileOpenTarget(currentFileOpenWith(filePath, false)) === 'ask'
+  )
 }
 
 export function useSourceControlNoteOpening({
@@ -176,6 +188,10 @@ export function useSourceControlNoteOpening({
       if (commentId) {
         const applyChangesFallback = (targetFileId: string | undefined): void => {
           if (!targetFileId || noteOpenTokenRef.current !== noteOpenToken) {
+            return
+          }
+          // The changes view would hide the plugin the user just picked.
+          if (pickedPluginFor(targetFileId, absPath)) {
             return
           }
           useAppStore.getState().setEditorViewMode(targetFileId, 'changes')

@@ -105,7 +105,7 @@ export function registerMobileAndTerminalCloseIpcBridge(
               runtimeEnvironmentId,
               mode: 'edit'
             },
-            { selection }
+            { askOpenWith: false, selection }
           )
           if (typeof fileId === 'string') {
             positionFile(fileId, position, selection === 'focus')

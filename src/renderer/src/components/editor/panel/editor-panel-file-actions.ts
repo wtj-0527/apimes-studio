@@ -23,7 +23,7 @@ export function editorPanelFileActions(
         language: detectLanguage(file.relativePath),
         mode: 'edit'
       },
-      editorViewPlacement(useAppStore.getState(), file, viewStateId)
+      { ...editorViewPlacement(useAppStore.getState(), file, viewStateId) }
     )
     if (!preferredMarkdownViewMode) {
       return

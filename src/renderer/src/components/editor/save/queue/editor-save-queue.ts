@@ -46,7 +46,9 @@ import { createEditorSaveSlots, type EditorSaveRequest } from './editor-save-slo
 import { EditorSaveDiscardedError } from '../flush/editor-discard-epoch'
 import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-dropped-on-close'
 import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes-documents'
-import { isChatOriginal, saveChatOriginalCopy } from '../originals/chat-original-copy'
+import { isChatStoreFileNow } from '@/lib/files/access/chat-store-file'
+import { canClientOsOpenWorkspaceFile } from '@/runtime/files/workspace-file-host-routing'
+import { saveChatOriginalCopy } from '../originals/chat-original-copy'
 import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
 
 // Keep debounce and settle coordination with the queue to prevent competing saves.
@@ -85,7 +87,6 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       return 'failed'
     }
 
-    const keepsOriginal = isChatOriginal(liveFile)
     const nothingToWrite = trigger === 'autosave' ? 'failed' : 'written'
     // Check the queued record’s generation before flushing discarded text; rejoined views may now have a different generation.
     const discarded = (): boolean =>
@@ -129,6 +130,16 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       }
       return current
     }
+    const keepsOriginal = await isChatStoreFileNow(
+      liveFile,
+      canClientOsOpenWorkspaceFile(fileContext)
+    )
+    if (keepsOriginal && (trigger === 'autosave' || trigger === 'restart')) {
+      return 'failed'
+    }
+    if (discarded()) {
+      return nothingToWrite
+    }
     if (hasEditorBytesDraft(fileId)) {
       return saveEditorBytesDraft(
         store.getState,
@@ -140,7 +151,10 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         keepsOriginal ? (bytes) => saveChatOriginalCopy(liveFile, fileContext, bytes) : undefined
       )
     }
-    const precondition = editorSavePrecondition(liveFile, trigger)
+    // A copy replaces nothing of the original's, so a restored draft needs no disk baseline.
+    const precondition = keepsOriginal
+      ? ({ kind: 'explicit-overwrite' } as const)
+      : editorSavePrecondition(liveFile, trigger)
     if (precondition.kind === 'blocked') {
       setModelExternalMutation(store.getState(), fileId, 'changed')
       return 'blocked-stale'
@@ -171,7 +185,7 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
     let writeResult: FileWriteResult
     try {
       if (keepsOriginal) {
-        await saveChatOriginalCopy(liveFile, fileContext, new TextEncoder().encode(contentToSave))
+        await saveChatOriginalCopy(liveFile, fileContext, contentToSave)
         writeResult = { ok: true }
       } else {
         writeResult = await writeEditorSave(

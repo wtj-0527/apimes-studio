@@ -41,7 +41,7 @@ export function useEditConfigFileInOrca(): (
         // Reopen clean error tabs so a prior failed read can retry.
         appStoreActions.closeFile(existingFile.id)
       }
-      appStoreActions.openFile(
+      const fileId = await appStoreActions.openFile(
         {
           filePath,
           relativePath: fileName,
@@ -52,6 +52,9 @@ export function useEditConfigFileInOrca(): (
         },
         { preview: false, suppressActiveRuntimeFallback: true }
       )
+      if (!fileId) {
+        return
+      }
       if (settings?.floatingTerminalEnabled !== true) {
         await appStoreActions.updateSettings({ floatingTerminalEnabled: true })
       }

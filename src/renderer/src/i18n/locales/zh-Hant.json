@@ -27102,6 +27102,13 @@
     "editor": {
       "formatOnSave": {
         "failed": "無法格式化 {{file}}。將不經格式化直接儲存：{{reason}}"
+      },
+      "chatOriginal": {
+        "unsaved": "變更尚未儲存，聊天中的原始檔案不會改變。",
+        "saveCopy": "另存副本…",
+        "imagesNotCopied": "有圖片沒能隨副本一起儲存：{{names}}",
+        "remoteReadOnly": "這個聊天檔案在另一台電腦上，無法在這裡編輯。",
+        "downloadCopy": "下載副本後編輯…"
       }
     },
     "tabGroup": {

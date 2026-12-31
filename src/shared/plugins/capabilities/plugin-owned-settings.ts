@@ -8,17 +8,12 @@ import {
   type PluginFileTypeSuggestionSettingsInput
 } from '../contributions/plugin-file-type'
 import {
-  normalizePluginFileOpenChoiceSettings,
-  type PluginFileOpenChoiceSettingsInput
-} from '../contributions/plugin-file-open-choice'
-import {
   normalizePluginUpdatePolicySettings,
   type PluginUpdatePolicySettingsInput
 } from '../catalog/plugin-update-policy'
 
 type PluginOwnedSettingsInput = PluginThemeSettingsInput &
   PluginFileTypeSuggestionSettingsInput &
-  PluginFileOpenChoiceSettingsInput &
   PluginUpdatePolicySettingsInput
 
 /** Bounds every setting that plugins or plugin UI write; only keys present in `input` return. */
@@ -28,7 +23,6 @@ export function normalizePluginOwnedSettings(
   return {
     ...normalizePluginThemeSettings(input),
     ...normalizePluginFileTypeSuggestionSettings(input),
-    ...normalizePluginFileOpenChoiceSettings(input),
     ...normalizePluginUpdatePolicySettings(input)
   }
 }

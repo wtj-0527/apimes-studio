@@ -60,7 +60,8 @@ export const FILESYSTEM_DOWNLOAD_CHANNELS = [
   'fs:startDownloadedFile',
   'fs:appendDownloadedFileChunk',
   'fs:finishDownloadedFile',
-  'fs:cancelDownloadedFile'
+  'fs:cancelDownloadedFile',
+  'fs:isChatAttachmentStoreFile'
 ] as const
 
 /** File mutations that must run once to completion even if their issuing window closes or reloads. */

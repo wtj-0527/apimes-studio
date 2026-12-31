@@ -119,7 +119,7 @@ async function copyWithTrouble(
     async () => path.join(dir, 'report (1).pdf'),
     controller.signal
   ).then(
-    (savedAt) => ({ savedAt, error: null }),
+    ({ path: savedAt }) => ({ savedAt, error: null }),
     (error: unknown) => ({
       savedAt: null,
       error: error instanceof Error ? error : new Error(String(error))
