@@ -12,7 +12,7 @@ const ROOT = process.cwd()
 
 function defaultReleaseTag() {
   if (process.env.APIMES_STUDIO_COMPAT_OLD_RELEASE) {
-    return `v${process.env.APIMES_STUDIO_COMPAT_OLD_RELEASE}`
+    return process.env.APIMES_STUDIO_COMPAT_OLD_RELEASE
   }
   const workflow = readFileSync(resolve(ROOT, '.github/workflows/pr.yml'), 'utf8')
   const match = workflow.match(/^\s*APIMES_STUDIO_COMPAT_OLD_RELEASE:\s*['"]?([^'"\s]+)['"]?/m)
@@ -21,7 +21,7 @@ function defaultReleaseTag() {
       'Pass a release tag or set APIMES_STUDIO_COMPAT_OLD_RELEASE in .github/workflows/pr.yml'
     )
   }
-  return `v${match[1]}`
+  return match[1]
 }
 
 const RELEASE = process.argv[2] ?? defaultReleaseTag()

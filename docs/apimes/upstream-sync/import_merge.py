@@ -56,7 +56,7 @@ def split(text, path):
 
 def three(b, o, t):
     """Merged map and the keys changed differently on both sides. Values compare without the written path."""
-    key = lambda v: v and (v[0], v[1], v[2])
+    key = lambda v: v and (v[0], v[1], v[2], v[5])
     out, bad = {}, []
     for k in list(t) + [k for k in o if k not in t]:
         vb, vo, vt = b.get(k), o.get(k), t.get(k)

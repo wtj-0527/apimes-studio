@@ -17292,7 +17292,8 @@
           "stopDescription": "Фоновая служба и её терминалы будут остановлены, а сервер удалён из списка. Настольное приложение не изменится.",
           "switchContinue": "Переключиться на этот компьютер и продолжить",
           "switchFirst": "Это хост по умолчанию. Перед удалением им станет этот компьютер.",
-          "removeNamed": "Удалить {{host}}?"
+          "removeNamed": "Удалить {{host}}?",
+          "unreachable": "Недоступен"
         },
         "sshBulkRemove": {
           "removedCount": "Удалено: {{count}}",
@@ -28615,6 +28616,7 @@
       "redoDeleteKeptChanges": "«{{name}}» изменился после восстановления отменой, поэтому повтор действия сохранил его."
     },
     "agentNotes": {
+      "customCliUnavailable": "Заметки по-прежнему можно редактировать. Выберите встроенного агента, если он доступен.",
       "targetSelected": "выбранный",
       "targetActive": "активный",
       "empty": "Нет заметок для отправки.",
@@ -28796,6 +28798,10 @@
         "close": "Закрыть",
         "closeAgent": "Закрыть агента"
       }
+    },
+    "paneHeader": {
+      "split": "Разделить",
+      "buttons": "Кнопки в заголовке"
     },
     "fileOpenWith": {
       "title": "Открыть с помощью",
@@ -38420,6 +38426,8 @@
     "usage": {
       "blockedUntilReset": "Заблокировано до сброса лимита {{window}} через {{duration}}",
       "blockedUntilResetUnknown": "Заблокировано до сброса лимита {{window}}",
+      "limitReached": "Достигнут лимит: {{limit}} · {{usage}}",
+      "modelWeekly": "{{model}}: за неделю",
       "cursorModelsPool": "Модели Cursor"
     }
   },

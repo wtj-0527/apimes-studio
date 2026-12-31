@@ -18,6 +18,7 @@ const NOT_SERVED = new Set([
   'linear',
   'slack',
   'discord',
+  'teams',
   'accessRequests',
   'links'
 ])

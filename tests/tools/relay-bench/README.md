@@ -83,7 +83,7 @@ Sign in, then read the pairing offer out of the hidden renderer:
 node tests/tools/relay-bench/cdp-eval.mjs 9222 'window.api.mobile.getPairingQR({})'
 ```
 
-The `orca://pair?code=...` value in that output is the pairing link.
+The `apimes-studio://pair?code=...` value in that output is the pairing link.
 
 ## Commands
 

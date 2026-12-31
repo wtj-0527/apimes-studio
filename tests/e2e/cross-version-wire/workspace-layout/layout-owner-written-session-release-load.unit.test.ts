@@ -15,7 +15,8 @@ import {
 } from '../release-checkouts/release-checkout'
 
 // Pin the last window-owned desktop release: reverting to it must still load what today's layout saver writes.
-const RELEASE_REF = 'v1.4.304'
+// APIMes: 0.0.3 is ours; the main-owned layout (#63447) first shipped in 0.0.4.
+const RELEASE_REF = 'apimes-v0.0.3'
 const SUITE_TIMEOUT_MS = 180_000
 
 type ReleaseSalvageResult =

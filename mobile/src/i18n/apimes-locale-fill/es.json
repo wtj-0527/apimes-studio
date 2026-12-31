@@ -24,7 +24,7 @@
       "artifactsOn": "Abrir artefactos en",
       "hostsChanged": "Los equipos conectados cambiaron. Inténtalo de nuevo.",
       "inMore": "En «Más»",
-      "reorderExplainerTop4": "Arrastra para reordenar. Los 4 primeros aparecen en la barra de pestañas.",
+      "reorderExplainerHomeFixed": "{{home}} siempre está en la barra de pestañas. Arrastra para reordenar: los {{slots}} primeros después de {{home}} también aparecen ahí.",
       "resetOrder": "Restablecer",
       "saveFailed": "No se pudo guardar el orden de las pestañas. Se restauró el orden anterior.",
       "tasksNeedsComputer": "Conecta un equipo para ver sus tareas"
