@@ -249,12 +249,14 @@ it('a steer with only a planned turn proves nothing; the exact shared turn does'
   const { send, agentWait, rig: current } = await start()
   const person = await liveTurn(current, 'person-turn')
   const planned = receiptOf(await send(REQUEST_A, 'steer one', { now: true }))
+  await current.host.collaboratorsForTests().conversationDelivery.loop.wake(CHAT)
   const plannedHandoff = await handoffOf(current, planned.chat.operationId)
   // Accepted with no record of the turn it joined: its planned scope alone is no proof.
   await current.settleAccepted(plannedHandoff, 'steer-one-echo')
   expect((await agentWait(REQUEST_A)).status).toBe('timed_out')
 
   const joined = receiptOf(await send(REQUEST_B, 'steer two', { now: true }))
+  await current.host.collaboratorsForTests().conversationDelivery.loop.wake(CHAT)
   const joinedHandoff = await handoffOf(current, joined.chat.operationId)
   const turn = {
     provider: 'codex' as const,
@@ -280,6 +282,35 @@ it('a steer with only a planned turn proves nothing; the exact shared turn does'
   })
   expect((await agentWait(REQUEST_A)).status).toBe('timed_out')
 })
+
+it.each(['stop', 'close'] as const)(
+  'a steer left unanswered by %s stays unproven after restart',
+  async (notAnswered) => {
+    const { send, agentWait, restart, rig: current } = await start()
+    const person = await liveTurn(current, 'person-turn')
+    const sent = receiptOf(await send(REQUEST_A, 'steer', { now: true }))
+    await current.host.collaboratorsForTests().conversationDelivery.loop.wake(CHAT)
+    const clientMessageId = await handoffOf(current, sent.chat.operationId)
+    await current.host.mutations.settleLateDispatch({
+      sessionId: CHAT,
+      clientMessageId,
+      providerIdentity: {
+        provider: 'codex',
+        threadId: HOST_TEST_THREAD,
+        turnId: 'steer-echo',
+        ordinal: 0
+      },
+      notAnswered
+    })
+    await writeTurn(current, person, 'person-turn', 'completed', 'cancellation')
+
+    const before = await agentWait(REQUEST_A)
+    await restart()
+    const after = await agentWait(REQUEST_A)
+    const unanswered = { status: 'unproven', reason: 'shared_unattributed' }
+    expect([before, after]).toMatchObject([unanswered, unanswered])
+  }
+)
 
 /** Picks settings for the chat's next turn while one runs. */
 async function chooseForNextTurn(

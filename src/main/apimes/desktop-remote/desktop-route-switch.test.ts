@@ -245,8 +245,11 @@ it('ends a switched link with its ticket', async () => {
   const { ends, joinLan } = await link(false, (f) => (f.service.ticketMs = 1500))
   await joinLan()
   expect(ends().every((control) => control.live())).toBe(true)
-  await vi.waitFor(() => expect(open()).toEqual([]), 3000)
-  expect(ends().every((control) => control.signal.aborted)).toBe(true)
+  // Either ticket timer can close the LAN socket before the other endpoint aborts.
+  await vi.waitFor(() => {
+    expect(open()).toEqual([])
+    expect(ends().every((control) => control.signal.aborted)).toBe(true)
+  }, 3000)
 })
 
 it('leaves a route the user turns off at once', async () => {

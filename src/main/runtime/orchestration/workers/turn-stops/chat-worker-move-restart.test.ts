@@ -20,6 +20,12 @@ function nextRuntime() {
 }
 beforeEach(nextRuntime)
 
+async function settleDelivery() {
+  const { conversationDelivery, runtimeState } = rig.host.collaboratorsForTests()
+  await conversationDelivery.loop.wake(id)
+  expect(runtimeState.hasDeliveryWork(id)).toBe(false)
+}
+
 async function restart(w: Awaited<ReturnType<typeof worker>>, beforeReport?: () => Promise<void>) {
   rig.host.stopDelivery()
   nextRuntime()
@@ -63,11 +69,12 @@ it.each([
   const phase = scenario.replace('paired ', '')
   const w = await worker({ paired, prompt: phase === 'prompt Cancel' })
   const old = rig.host
+  await settleDelivery()
   const controller = new AbortController()
   const move = () => old.moveAccount({ ...w.input, signal: controller.signal })
   if (phase === 'failed start') {
     rig.failNextStart(new Error('failed start'))
-    await move()
+    expect(await move()).toMatchObject({ outcome: 'interrupted-without-resume', exitProven: true })
   } else if (phase === 'personal Stop') {
     expect((await w.cancel()).ok).toBe(true)
     await restart(w)
@@ -152,6 +159,7 @@ it.each([
 
 it('relays a second interrupted turn once even if the paired worker still looks at rest', async () => {
   const w = await worker({ paired: true })
+  await settleDelivery()
   const first = rig.host.moveAccount(w.input)
   await eventually(() => expect(rig.dispatch).toHaveBeenCalledTimes(2))
   await rig.settleRejected(w.input.operationId, 'rejected')
@@ -171,6 +179,7 @@ it('relays a second interrupted turn once even if the paired worker still looks 
     },
     { fence, turnScope: AGENT_JOURNAL_THREAD_SCOPE }
   )
+  await settleDelivery()
   const next = await w.snapshot()
   next.accountId = 'a'
   next.facts.selectedId = 'a'

@@ -5,6 +5,7 @@ import { loadBotSubsystems } from '../../runtime/construction/bot-subsystems-slo
 export async function loadTeammateRigModules(): Promise<void> {
   await Promise.all([
     loadBotSubsystems(),
+    import('../../runtime/rpc/methods/structured-sessions/structured-agent-session'),
     loadOrchestrationDbClass(),
     import('../../runtime/agent-session/installation/structured-agent-session-host-assembly')
   ])

@@ -118,6 +118,10 @@ export async function readAgentSendVerdict(
     case 'none':
       return { status: 'unproven', reason: 'unattributed' }
     case 'shared':
+      if (placed.plannedOnly) {
+        return { status: 'timed_out', stage: 'submitted' }
+      }
+      break
     case 'turn':
       break
   }

@@ -2,8 +2,6 @@
 // the real dispatcher, runtime, chat host and record store. Each test file calls `settleTeammateRig`
 // after each test.
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeAll, expect, vi } from 'vitest'
 import { z } from 'zod'
@@ -57,7 +55,6 @@ export const sessions = (tabs: Tabs) => tabs.tabs.flatMap((tab) => tab.sessionId
 
 // The open profile: a restart closes the one before it.
 let profile: AuthorityRig['profile'] | null = null
-let userData: string | null = null
 // A cold load can take most of a test's own time limit on a busy machine.
 beforeAll(loadTeammateRigModules, 120_000)
 
@@ -67,18 +64,11 @@ export async function settleTeammateRig(): Promise<void> {
   await chatTabCommandsSettled()
   await profile?.flushPendingOrThrowAsync()
   profile = null
-  vi.unstubAllEnvs()
-  // A started chat's agent home may still be written after the test; it is outside the profile's folder.
-  if (userData) {
-    rmSync(userData, { recursive: true, force: true, maxRetries: 5 })
-    userData = null
-  }
 }
 
-/** The app's data folder, where a started chat's agent home is made: the test's own. */
+// The authority rig restores the environment and removes root after the chat host stops.
 export function stubUserData(): void {
-  userData ??= mkdtempSync(join(tmpdir(), 'orca-teammate-user-data-'))
-  vi.stubEnv('APIMES_STUDIO_USER_DATA_PATH', userData)
+  vi.stubEnv('APIMES_STUDIO_USER_DATA_PATH', join(root, 'user-data'))
 }
 
 const share = (accountId: string, name: string) => ({
