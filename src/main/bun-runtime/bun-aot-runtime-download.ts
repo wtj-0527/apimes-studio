@@ -1,3 +1,4 @@
+import { bunRuntimeAsset } from '#shared/runtime/bun-aot-artifacts'
 import { isApimesForkActive } from '../../shared/branding/apimes-fork-mode'
 import { APIMES_STUDIO_DOWNLOAD_ORIGIN } from '../../shared/apimes/apimes-studio-downloads'
 import { chmod, mkdir, rename, rm, access, constants as fsConstants, stat } from 'node:fs/promises'
@@ -175,8 +176,7 @@ export function bunAotRuntimeDownloadUrl(
   if (apimesUrl) {
     return apimesUrl
   }
-  const exeSuffix = platform === 'win32' ? '.exe' : ''
-  return releaseAssetUrl(appVersion, `apimes-studio-runtime-${platform}-${arch}${exeSuffix}`)
+  return releaseAssetUrl(appVersion, bunRuntimeAsset(platform, arch))
 }
 
 type BunAotFileDownload = {

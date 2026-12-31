@@ -2,7 +2,7 @@
 import XCTest
 
 final class AgentPeerCommandPolicyTests: XCTestCase {
-    private let runtime = "/Applications/Orca.app/Contents/Resources/runtime/bun-aot/orca-runtime"
+    private let runtime = "/Applications/APIMes Studio.app/Contents/Resources/runtime/bun-aot/apimes-studio-runtime"
 
     private func isBunSidecar(_ arguments: [String], executablePath: String? = nil) -> Bool {
         AgentPeerCommandPolicy.isBunSidecar(
@@ -16,34 +16,34 @@ final class AgentPeerCommandPolicyTests: XCTestCase {
     }
 
     func testBunSidecarMatchesOnlyItsExactArguments() {
-        XCTAssertTrue(isBunSidecar([runtime, "--orca-internal-child", "computer-sidecar"]))
+        XCTAssertTrue(isBunSidecar([runtime, "--apimes-studio-internal-child", "computer-sidecar"]))
 
-        XCTAssertFalse(isBunSidecar([runtime, "--orca-internal-child", "run-script", "computer-sidecar"]))
-        XCTAssertFalse(isBunSidecar([runtime, "--orca-internal-child", "plugin-host-entry"]))
-        XCTAssertFalse(isBunSidecar([runtime, "--orca-internal-child", "computer-sidecar", "extra"]))
-        XCTAssertFalse(isBunSidecar([runtime, "--orca-internal-child computer-sidecar"]))
-        XCTAssertFalse(isBunSidecar([runtime, "x", "--orca-internal-child", "computer-sidecar"]))
-        XCTAssertFalse(isBunSidecar(["--orca-internal-child", "computer-sidecar"]))
+        XCTAssertFalse(isBunSidecar([runtime, "--apimes-studio-internal-child", "run-script", "computer-sidecar"]))
+        XCTAssertFalse(isBunSidecar([runtime, "--apimes-studio-internal-child", "plugin-host-entry"]))
+        XCTAssertFalse(isBunSidecar([runtime, "--apimes-studio-internal-child", "computer-sidecar", "extra"]))
+        XCTAssertFalse(isBunSidecar([runtime, "--apimes-studio-internal-child computer-sidecar"]))
+        XCTAssertFalse(isBunSidecar([runtime, "x", "--apimes-studio-internal-child", "computer-sidecar"]))
+        XCTAssertFalse(isBunSidecar(["--apimes-studio-internal-child", "computer-sidecar"]))
         XCTAssertFalse(isBunSidecar([]))
     }
 
     func testBunSidecarRequiresTheRuntimeExecutable() {
-        let arguments = [runtime, "--orca-internal-child", "computer-sidecar"]
+        let arguments = [runtime, "--apimes-studio-internal-child", "computer-sidecar"]
         XCTAssertFalse(isBunSidecar(arguments, executablePath: "/tmp/evil"))
-        XCTAssertFalse(isBunSidecar(arguments, executablePath: "/tmp/not-orca-runtime"))
-        XCTAssertFalse(isBunSidecar(arguments, executablePath: "/tmp/orca-runtime/evil"))
+        XCTAssertFalse(isBunSidecar(arguments, executablePath: "/tmp/not-apimes-studio-runtime"))
+        XCTAssertFalse(isBunSidecar(arguments, executablePath: "/tmp/apimes-studio-runtime/evil"))
     }
 
     func testElectronSidecarMatchesItsScript() {
         XCTAssertTrue(
             AgentPeerCommandPolicy.isElectronSidecar(
-                command: "/Applications/Orca.app/Contents/MacOS/Orca --max-semi-space-size=4 "
-                    + "/Applications/Orca.app/Contents/Resources/app.asar.unpacked/out/main/computer-sidecar.js"
+                command: "/Applications/APIMes Studio.app/Contents/MacOS/Orca --max-semi-space-size=4 "
+                    + "/Applications/APIMes Studio.app/Contents/Resources/app.asar.unpacked/out/main/computer-sidecar.js"
             )
         )
         XCTAssertFalse(
             AgentPeerCommandPolicy.isElectronSidecar(
-                command: "\(runtime) --orca-internal-child computer-sidecar"
+                command: "\(runtime) --apimes-studio-internal-child computer-sidecar"
             )
         )
     }
@@ -51,9 +51,9 @@ final class AgentPeerCommandPolicyTests: XCTestCase {
     func testProcArgsKeepArgumentBoundariesAndExcludeTheEnvironment() {
         XCTAssertEqual(
             AgentPeerCommandPolicy.arguments(
-                procArgs: procArgs(argc: 3, "/a b/orca-runtime\0\0\0\0/a b/orca-runtime\0--x y\0\0PATH=/bin\0")
+                procArgs: procArgs(argc: 3, "/a b/apimes-studio-runtime\0\0\0\0/a b/apimes-studio-runtime\0--x y\0\0PATH=/bin\0")
             ),
-            ["/a b/orca-runtime", "--x y", ""]
+            ["/a b/apimes-studio-runtime", "--x y", ""]
         )
     }
 

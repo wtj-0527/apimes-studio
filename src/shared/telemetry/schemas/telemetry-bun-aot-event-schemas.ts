@@ -59,7 +59,7 @@ export const bunAotRuntimeLifecycleSchema = lazyZodSchema(() =>
       ]),
       platform: z.enum(['darwin', 'linux', 'win32']),
       arch: z.enum(['arm64', 'x64']),
-      // Absent for `orca-runtime`, which runs the other helpers.
+      // Absent for `apimes-studio-runtime`, which runs the other helpers.
       component: z.enum(['daemon_jit']).optional(),
       enrollment: z.enum(['opt_in', 'rollout', 'bundled']).optional(),
       duration_ms: z.number().int().nonnegative().optional(),

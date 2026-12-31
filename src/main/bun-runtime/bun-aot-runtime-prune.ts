@@ -1,3 +1,4 @@
+import { pruneLegacyWindowsRuntime } from './bun-aot-runtime-paths'
 import type { Dirent } from 'node:fs'
 import { readdir, readFile, rm, rmdir } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -143,6 +144,9 @@ export async function pruneBunAotRuntimes(options: {
         // Ignore EBUSY/EPERM on Windows if an older helper is still exiting; next boot removes it.
         await rm(entryPath, { recursive: true, force: true }).catch(() => {})
         return
+      }
+      if (process.platform === 'win32' && entry.isDirectory() && !pinned.has(entry.name)) {
+        await pruneLegacyWindowsRuntime(entryPath)
       }
       if (options.pruneTempFiles && entry.isDirectory()) {
         const inner = await readdir(entryPath).catch((): string[] => [])

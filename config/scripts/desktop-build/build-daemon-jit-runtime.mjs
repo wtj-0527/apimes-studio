@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Compile `orca-daemon-runtime`: only the terminal daemon, with Bun AOT. "JIT" in these names is historical.
+// Compile the daemon runtime: only the terminal daemon, with Bun AOT. "JIT" in these names is historical.
+import { DAEMON_JIT_RUNTIME_NAME } from '../../../src/shared/runtime/bun-aot-artifacts.ts'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -19,7 +20,10 @@ const appVersion =
     ? JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version
     : process.argv[versionIndex + 1]
 const bunExecutable = process.env.APIMES_DAEMON_BUN_EXECUTABLE || 'bun'
-const outFile = join(outDir, `orca-daemon-runtime${process.platform === 'win32' ? '.exe' : ''}`)
+const outFile = join(
+  outDir,
+  `${DAEMON_JIT_RUNTIME_NAME}${process.platform === 'win32' ? '.exe' : ''}`
+)
 
 function assertSucceeded(command, result) {
   if (result.error || result.status !== 0) {

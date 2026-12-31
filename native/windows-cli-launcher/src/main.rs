@@ -86,21 +86,39 @@ fn main() {
     env::set_var("APIMES_STUDIO_CLI_COMMAND", "apimes");
 
     if let Some(bun_aot_path) = resolve_desktop_bun_aot_runtime(resources_directory) {
-        for name in ["ELECTRON_RUN_AS_NODE", "BUN_BE_BUN", "BUN_OPTIONS"] {
+        let previous = [
+            "ELECTRON_RUN_AS_NODE",
+            "BUN_BE_BUN",
+            "BUN_OPTIONS",
+            "APIMES_STUDIO_CLI_ELECTRON_EXECUTABLE",
+            "APIMES_STUDIO_CLI_APP_ROOT",
+            "APIMES_STUDIO_APP_RESOURCES_PATH",
+        ]
+        .map(|name| (name, env::var_os(name)));
+        for (name, _) in &previous {
             env::remove_var(name);
         }
-        // The runtime lives in the profile, so it cannot find the app's resources by itself.
         env::set_var("APIMES_STUDIO_CLI_ELECTRON_EXECUTABLE", &electron_path);
         env::set_var(
             "APIMES_STUDIO_CLI_APP_ROOT",
             resources_directory.join("app.asar.unpacked"),
         );
         env::set_var("APIMES_STUDIO_APP_RESOURCES_PATH", resources_directory);
-        run_cli_with_prefix(
-            &bun_aot_path,
-            &[OsString::from("--apimes-studio-internal-child")],
-            Path::new("cli"),
-        );
+
+        // Only retry a failed CreateProcess. A started CLI may already have changed state.
+        if let Ok(mut child) = Command::new(bun_aot_path)
+            .args(["--apimes-studio-internal-child", "cli"])
+            .args(env::args_os().skip(1))
+            .spawn()
+        {
+            exit(child.wait().ok().and_then(|status| status.code()).unwrap_or(1));
+        }
+        for (name, value) in previous {
+            match value {
+                Some(value) => env::set_var(name, value),
+                None => env::remove_var(name),
+            }
+        }
     }
 
     env::set_var("ELECTRON_RUN_AS_NODE", "1");
@@ -152,45 +170,35 @@ fn resolve_desktop_bun_aot_runtime(resources_directory: &Path) -> Option<PathBuf
     {
         return None;
     }
-    let mut user_data_candidates = Vec::new();
-    if let Some(custom) = env::var_os("APIMES_STUDIO_USER_DATA_PATH").filter(|v| !v.is_empty()) {
-        user_data_candidates.push(PathBuf::from(custom));
+    let profile = env::var_os("APIMES_STUDIO_USER_DATA_PATH")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| {
+            env::var_os("APPDATA")
+                .filter(|value| !value.is_empty())
+                .map(|base| PathBuf::from(base).join("apimes-studio"))
+        })?;
+    let root = profile.join("runtime").join("bun-aot");
+    if !root.is_dir() {
+        return None;
     }
-    if let Some(appdata) = env::var_os("APPDATA").filter(|v| !v.is_empty()) {
-        let base = PathBuf::from(appdata);
-        user_data_candidates.push(base.join("apimes-studio"));
-    }
-    let mut roots = user_data_candidates
-        .into_iter()
-        .map(|path| path.join("runtime").join("bun-aot"))
-        .skip_while(|root| !root.is_dir())
-        .peekable();
-    roots.peek()?;
     let version = read_packaged_version(
         &resources_directory
             .join("app.asar.unpacked")
             .join("out")
             .join("package.json"),
     )?;
-    let bundled_runtime = resources_directory
-        .join("runtime")
-        .join("bun-aot")
-        .join("apimes-studio-runtime.exe");
-    let has_bundled = bundled_runtime.is_file();
-    for root in roots {
-        let aot_dir = root.join(&version);
-        if !aot_dir.join(".cli-enabled").is_file() {
-            continue;
-        }
-        if has_bundled {
-            return Some(bundled_runtime);
-        }
-        let runtime = aot_dir.join("apimes-studio-runtime.exe");
-        if runtime.is_file() {
-            return Some(runtime);
-        }
+    let aot_dir = root.join(version);
+    if !aot_dir.join(".cli-enabled").is_file() {
+        return None;
     }
-    None
+    let name = env!("APIMES_STUDIO_LAUNCHER_RUNTIME");
+    let bundled = resources_directory.join("runtime").join("bun-aot").join(name);
+    if bundled.is_file() {
+        return Some(bundled);
+    }
+    let downloaded = aot_dir.join(name);
+    downloaded.is_file().then_some(downloaded)
 }
 
 /// The server mode: the pinned Node runs the active slot's CLI under the

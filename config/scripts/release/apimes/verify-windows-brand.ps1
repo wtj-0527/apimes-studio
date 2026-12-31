@@ -34,13 +34,28 @@ $uninstall = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\U
 if ($uninstall.DisplayName -cne 'APIMes') { throw 'Unexpected uninstall display name' }
 $key = "HKCU:\Software\$($uninstall.PSChildName)"
 
+$runtimeName = node -p "require('./src/shared/runtime/bun-aot-artifacts.ts').bunRuntimeFilename('win32')"
+if ($LASTEXITCODE -ne 0) { throw 'Cannot resolve runtime name' }
+$runtime = "$dir\resources\runtime\bun-aot\$runtimeName"
+$legacy = "$dir\resources\runtime\bun-aot\orca-runtime.exe"
+function Assert-RuntimeUpgrade {
+  if (!(Test-Path $runtime -PathType Leaf) -or (Test-Path $legacy)) {
+    throw 'Unexpected runtime after upgrade'
+  }
+}
+Move-Item $runtime $legacy
+Invoke-SilentInstallStep $setup '/S'
+Assert-RuntimeUpgrade
+
 # Seed the 0.0.3 shortcut layout while keeping the installed updater and uninstaller.
 foreach ($folder in @($desktop, $menu)) {
   Assert-Link "$folder\APIMes.lnk" $exe
   Rename-Item "$folder\APIMes.lnk" 'APIMes Studio.lnk'
 }
 Set-ItemProperty $key ShortcutName 'APIMes Studio'
+Move-Item $runtime $legacy
 Invoke-SilentInstallStep $setup '/S --updated'
+Assert-RuntimeUpgrade
 foreach ($folder in @($desktop, $menu)) {
   Assert-Link "$folder\APIMes.lnk" $exe
   if (Test-Path "$folder\APIMes Studio.lnk") { throw "Duplicate shortcut in $folder" }

@@ -29,6 +29,8 @@ export type StructuredAgentSessionSendTurn =
       kind: 'shared'
       turn?: { itemId: string; turn: AgentJournalTurnLifecycle }
       undecided?: boolean
+      /** The host planned a steer but the provider never named a turn. */
+      plannedOnly?: true
     }
   /** The agent refused it before any turn: the request failed, for `rejection` when the host said why. */
   | { kind: 'refused'; rejection?: AgentJournalSubmission['rejection'] }
@@ -90,13 +92,17 @@ export function structuredAgentSessionSendTurn(
       if (joined) {
         return { kind: 'shared', turn: joined }
       }
-      return planned?.kind === 'turn' ||
-        journal.items.some((item, index) => {
-          const turn = index > sent ? rootTurn(item) : null
-          return turn !== null && turn.state !== 'running'
-        })
-        ? { kind: 'shared' }
-        : { kind: 'pending' }
+      if (submission.notAnswered === 'stop' || submission.notAnswered === 'close') {
+        return { kind: 'shared' }
+      }
+      const laterEnd = journal.items.some((item, index) => {
+        const turn = index > sent ? rootTurn(item) : null
+        return turn !== null && turn.state !== 'running'
+      })
+      if (laterEnd || (planned?.kind === 'turn' && submission.answeredInTurn)) {
+        return { kind: 'shared' }
+      }
+      return planned?.kind === 'turn' ? { kind: 'shared', plannedOnly: true } : { kind: 'pending' }
     }
     case 'unknown':
       // Recovered: its writer is gone, so no provider answer will come.

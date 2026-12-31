@@ -39,7 +39,7 @@ export async function startApp(version: string): Promise<void> {
     join(profile.userData, 'bun-aot-staged-helpers-policy-stable.json'),
     JSON.stringify({ revision: 1_000, helpers: { 'macos-daemon-v3': { rolloutPercent: 0 } } })
   )
-  setInstalledBunAotRuntimePath(join(resourcesPath, 'runtime', 'bun-aot', 'orca-runtime'))
+  setInstalledBunAotRuntimePath(join(resourcesPath, 'runtime', 'bun-aot', 'apimes-studio-runtime'))
   await prepareStagedBunAotHelpers({
     userDataPath: profile.userData,
     appVersion: version,

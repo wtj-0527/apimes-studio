@@ -1,8 +1,13 @@
 // Runtime literals cross the source boundary even when they never appear in translated text.
 const machine =
-  /\borca-(?:wsl-(?:exec-loop|exec\.XXXXXX|stdin-exec|delete|distro-holder)|ssh-stdin-exec|ssh-upgrade)\b|--[o]rcad-(?:args|native-preflight|profile-state-preflight|startup-preflight|smoke-load-check|structured-provider-load-check)|--[o]rca-internal-child|\borca-stdio-bridge\b|\borcad-main\b|\borcad-managed-serving(?![\w-])|\/tmp\/orca(?:d)?-[\w-]+|\.orca-(?:reauth|cow-probe)\b|(?<!\w)\.orcad-[\w.-]+|\/orcad-artifacts\/|\/orcad(?=\/|['"`\s])|\bORCAD?_[A-Z0-9_]+|\b[xX]-[Oo]rca-[\w-]+|\.git\/orca[\w.-]*|raw\.githubusercontent\.com\/stablyai\/orca\/main\//g
+  /\borca-(?:(?:daemon-)?runtime|provider-exec)(?:\.exe|\.libsqlite3\.dylib)?(?=['"`\s$])|\borca-(?:wsl-(?:exec-loop|exec\.XXXXXX|stdin-exec|delete|distro-holder)|ssh-stdin-exec|ssh-upgrade)\b|--[o]rcad-(?:args|native-preflight|profile-state-preflight|startup-preflight|smoke-load-check|structured-provider-load-check)|--[o]rca-internal-child|\borca-stdio-bridge\b|\borcad-main\b|\borcad-managed-serving(?![\w-])|\/tmp\/orca(?:d)?-[\w-]+|\.orca-(?:reauth|cow-probe)\b|(?<!\w)\.orcad-[\w.-]+|\/orcad-artifacts\/|\/orcad(?=\/|['"`\s])|\bORCAD?_[A-Z0-9_]+|\b[xX]-[Oo]rca-[\w-]+|\.git\/orca[\w.-]*|raw\.githubusercontent\.com\/stablyai\/orca\/main\//g
 
 const permitted = new Map([
+  ['resources/plugins/declarative/orca-test-hooks.mjs', ['runtime:"orca-runtime"']],
+  ['resources/plugins/declarative/orca-testing.mjs', ['runtime:"orca-runtime"']],
+  ['src/shared/branding/apimes-legacy-machine.ts', ["runtime: 'orca-runtime'"]],
+  ['config/scripts/release/apimes/verify-windows-brand.ps1', ['\\bun-aot\\orca-runtime.exe']],
+  ['native/windows-cli-launcher/verify.rs', ['bundle.join("orca-runtime.exe")']],
   [
     'src/main/plugins/workers/parent-process/apimes-plugin-cli.ts',
     [
@@ -106,6 +111,9 @@ export function runtimeNameFindings(file, source) {
     for (const match of line.matchAll(machine)) {
       const name = match[0]
       const before = line.slice(0, match.index)
+      if (name === 'orca-runtime' && /\bfrom ['"](?:\.\.\/)+(?:runtime\/)?$/.test(before)) {
+        continue
+      }
       if (name === '/orcad' && /(?:src\/main|\.\.|\.\/main|\.\.\/main)$/.test(before)) {
         continue
       }

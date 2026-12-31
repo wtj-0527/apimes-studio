@@ -1,3 +1,4 @@
+import { DAEMON_JIT_RUNTIME_NAME } from '../../../src/shared/runtime/bun-aot-artifacts.ts'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -5,7 +6,11 @@ import { constants, zstdCompressSync } from 'node:zlib'
 
 /** Writes the compressed file and the checksums daemon-jit-download.ts expects. */
 export function packDaemonJitAsset(unpackedPath, outDir) {
-  packReleaseAsset(unpackedPath, outDir, `orca-daemon-runtime-${process.platform}-${process.arch}`)
+  packReleaseAsset(
+    unpackedPath,
+    outDir,
+    `${DAEMON_JIT_RUNTIME_NAME}-${process.platform}-${process.arch}`
+  )
 }
 
 export function packReleaseAsset(unpackedPath, outDir, name) {

@@ -78,7 +78,7 @@ export function processQueryBinaryCandidates(options: ProcessQueryPathEnv = {}):
     addUnique(candidates, join(execDir, PROCESS_QUERY_BINARY_NAME))
   }
 
-  // Fork-fallback APIMes Studio Helper.app and desktop Bun AOT orca-runtime.
+  // Fork-fallback APIMes Studio Helper.app and desktop Bun AOT apimes-studio-runtime.
   if (resourcesPath && isAbsolute(resourcesPath)) {
     addUnique(candidates, resolve(resourcesPath, '..', 'MacOS', PROCESS_QUERY_BINARY_NAME))
   }

@@ -171,7 +171,7 @@ export function createBackendChildIpcParent(): BackendParentChannel | undefined 
   }
 }
 
-/** Parent-side `UtilityProcess`-compatible bridge over a spawned `orca-runtime` IPC child. */
+/** Parent-side `UtilityProcess`-compatible bridge over a spawned `apimes-studio-runtime` IPC child. */
 export function createBackendParentIpcBridge(child: ChildProcess): {
   readonly pid: number | undefined
   readonly rawExitCode: number | null

@@ -142,7 +142,7 @@ export async function prepareStagedBunAotHelpers(options: {
   }
   const [, foundDaemonJit] = await Promise.all([
     options.isPackaged ? loadCachedStagedHelperPolicy(userDataPath, appVersion) : null,
-    // On macOS only the signed helper bundle keeps the app's privacy grants; elsewhere `orca-runtime` runs the daemon.
+    // On macOS only the signed helper bundle keeps the app's privacy grants; elsewhere `apimes-studio-runtime` runs the daemon.
     process.platform === 'darwin' ? findReadyDaemonJitRuntime(userDataPath, appVersion) : null,
     ...roles.map(async ({ helper, role }) => {
       const breaker = new BunAotCircuitBreaker({

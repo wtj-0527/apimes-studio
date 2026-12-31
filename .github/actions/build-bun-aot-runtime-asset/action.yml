@@ -2,6 +2,9 @@ name: Build Bun AOT Desktop Runtime Asset
 description: Build optional standalone Bun AOT apimes-studio-runtime release asset and SHA-256 checksum for the current runner platform/arch using a pinned official Bun binary.
 
 inputs:
+  required-build:
+    description: Fail the job if the runtime cannot be built
+    default: 'false'
   out-dir:
     description: Output directory for apimes-studio-runtime-<platform>-<arch>[.exe] and .sha256
     required: false
@@ -12,12 +15,18 @@ runs:
   steps:
     - name: Check Bun AOT builder availability
       id: check
+      env:
+        REQUIRED_BUILD: ${{ inputs.required-build }}
       shell: bash
       run: |
         set -euo pipefail
         if [[ -f config/scripts/desktop-build/build-desktop-bun-aot-runtime.mjs ]]; then
           echo "available=true" >>"$GITHUB_OUTPUT"
         else
+          if [[ "$REQUIRED_BUILD" == true ]]; then
+            echo "::error::Missing required desktop runtime builder"
+            exit 1
+          fi
           echo "available=false" >>"$GITHUB_OUTPUT"
           echo "::notice::Branch predates build-desktop-bun-aot-runtime.mjs; skipping Bun AOT runtime asset."
         fi
@@ -25,7 +34,7 @@ runs:
     - name: Install pinned Bun 1.5.0 for AOT runtime asset
       if: steps.check.outputs.available == 'true'
       id: bun_aot
-      continue-on-error: true
+      continue-on-error: ${{ inputs.required-build != 'true' }}
       shell: bash
       env:
         # Pinned official Bun 1.5.0 npm release (1.5.0+9749a871a); never float on mutable tags.
@@ -140,7 +149,7 @@ runs:
 
     - name: Build and smoke-test Bun AOT desktop runtime release asset
       if: steps.check.outputs.available == 'true' && steps.bun_aot.outputs.bun_executable != ''
-      continue-on-error: true
+      continue-on-error: ${{ inputs.required-build != 'true' }}
       shell: bash
       env:
         OUT_DIR: ${{ inputs.out-dir }}

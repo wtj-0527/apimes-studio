@@ -52,7 +52,7 @@ export function startDaemonJitDelivery(): void {
   const appVersion = environment.getVersion()
   const current = normalizeTagToVersion(appVersion)
   const helper = daemonJitHelper()
-  // Elsewhere the daemon runs on the bundled `orca-runtime`.
+  // Elsewhere the daemon runs on the bundled `apimes-studio-runtime`.
   if (process.platform !== 'darwin' || !helper || !resolveBunAotTarget()) {
     return
   }

@@ -1,8 +1,8 @@
 import type { BunAotStagedHelper } from '../../shared/runtime/bun-aot-rollout-policy'
-import { orcaFileName } from '../../shared/branding/apimes-machine-names'
+import { bunRuntimeFilename } from '#shared/runtime/bun-aot-artifacts'
 import { legacyMachine } from '../../shared/branding/apimes-legacy-machine'
-import { link, rm } from 'node:fs/promises'
-import { dirname, join, isAbsolute } from 'node:path'
+import { link, rm, stat } from 'node:fs/promises'
+import { dirname, join, isAbsolute, extname } from 'node:path'
 
 import process from 'node:process'
 
@@ -11,14 +11,7 @@ export function bunAotRuntimeInstallPath(
   appVersion: string,
   platform: NodeJS.Platform = process.platform
 ): string {
-  const exeSuffix = platform === 'win32' ? '.exe' : ''
-  return join(
-    userDataPath,
-    'runtime',
-    'bun-aot',
-    appVersion,
-    `${orcaFileName(legacyMachine.runtime)}${exeSuffix}`
-  )
+  return join(userDataPath, 'runtime', 'bun-aot', appVersion, bunRuntimeFilename(platform))
 }
 export async function removeBunRuntime(installPath: string): Promise<void> {
   await Promise.all(
@@ -28,7 +21,13 @@ export async function removeBunRuntime(installPath: string): Promise<void> {
   )
 }
 function legacyRuntimePath(path: string): string {
-  return join(dirname(path), legacyMachine.runtime + (process.platform === 'win32' ? '.exe' : ''))
+  return join(dirname(path), legacyMachine.runtime + extname(path))
+}
+export async function pruneLegacyWindowsRuntime(directory: string): Promise<void> {
+  const current = join(directory, bunRuntimeFilename('win32'))
+  if ((await stat(current).catch(() => null))?.isFile()) {
+    await rm(legacyRuntimePath(current), { force: true }).catch(() => {})
+  }
 }
 export async function migrateBunRuntime(path: string): Promise<void> {
   const previous = legacyRuntimePath(path)
@@ -36,7 +35,7 @@ export async function migrateBunRuntime(path: string): Promise<void> {
     await link(previous, path).catch(() => {})
   }
 }
-/** Bundled binary staged inside packaged app resources (`resources/runtime/bun-aot/orca-runtime[.exe]`). */
+/** Bundled binary staged inside packaged app resources (`resources/runtime/bun-aot/apimes-studio-runtime[.exe]`). */
 export function bunAotRuntimeBundledPath(
   resourcesPath: string | undefined,
   platform: NodeJS.Platform = process.platform
@@ -44,13 +43,7 @@ export function bunAotRuntimeBundledPath(
   if (!resourcesPath || !isAbsolute(resourcesPath)) {
     return null
   }
-  const exeSuffix = platform === 'win32' ? '.exe' : ''
-  return join(
-    resourcesPath,
-    'runtime',
-    'bun-aot',
-    `${orcaFileName(legacyMachine.runtime)}${exeSuffix}`
-  )
+  return join(resourcesPath, 'runtime', 'bun-aot', bunRuntimeFilename(platform))
 }
 export function bunAotDisabledAfterFailureMarkerPath(
   userDataPath: string,

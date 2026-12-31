@@ -72,6 +72,6 @@ async function bootDesktopBunAotRuntime(): Promise<void> {
 }
 
 void bootDesktopBunAotRuntime().catch((error: unknown) => {
-  console.error('[orca-runtime] Fatal startup error:', error)
+  console.error('[apimes-studio-runtime] Fatal startup error:', error)
   process.exit(1)
 })

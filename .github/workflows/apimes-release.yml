@@ -227,6 +227,8 @@ jobs:
       - name: Build Bun AOT runtime
         if: ${{ !inputs.test_package }}
         uses: ./.github/actions/build-bun-aot-runtime-asset
+        env:
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
 
       - name: Stage Bun AOT runtime
         if: ${{ !inputs.test_package }}
@@ -329,6 +331,13 @@ jobs:
           pnpm run build:web-from-renderer
           node config/scripts/build/mobile-web-app/build-mobile-web-app-bundle.mjs
 
+      - name: Build Windows CLI runtime
+        uses: ./.github/actions/build-bun-aot-runtime-asset
+        with:
+          required-build: 'true'
+        env:
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
+
       - uses: ./.github/actions/prepare-native-runtime
         with:
           native-runtime: electron
@@ -341,6 +350,8 @@ jobs:
           path: out/apimes-studiod-template
       - name: Package installer
         env:
+          APIMES_STUDIO_REQUIRE_BUNDLED_BUN_AOT_RUNTIME: '1'
+          APIMES_STUDIO_BUNDLED_BUN_AOT_RUNTIME: .build/bun-aot-runtime
           APIMES_STUDIO_TEST_PACKAGE: ${{ inputs.test_package }}
           APIMES_APPLE_SLOT: ${{ needs.template.outputs.apple_slot }}
           APIMES_STUDIO_REQUIRE_ORCAD_TEMPLATE: '1'
@@ -350,13 +361,14 @@ jobs:
           set -euo pipefail
           pnpm exec electron-builder --config config/apimes-builder.config.cjs --win nsis --x64 --publish never
           test -f "dist/win-unpacked/APIMes Studio.exe"
+          node config/scripts/desktop-distribution/windows/verify-windows-installer-archive.cjs dist/apimes-studio-*-windows-x64-setup.exe
           node config/scripts/release/apimes/verify-packaged-cli.cjs "$APIMES_VERSION" dist/win-unpacked/resources
           node config/scripts/release/apimes/verify-package-brand.cjs dist/win-unpacked
           if [ "$APIMES_STUDIO_TEST_PACKAGE" = true ]; then
             test -f "dist/apimes-studio-$APIMES_VERSION-windows-x64-setup.exe"
           fi
 
-      - name: Verify Windows branding and shortcut migration
+      - name: Verify Windows branding, runtime and shortcut migration
         shell: pwsh
         env:
           APIMES_RUNNER_ENVIRONMENT: ${{ runner.environment }}
@@ -372,11 +384,6 @@ jobs:
           rm -f dist/updater/builder-debug.yml
           test -f dist/updater/latest.yml -o -f dist/updater/nightly.yml
           ls -l dist/apimes-studio-*-windows-* dist/updater
-
-      # Optional Bun AOT runtime (Settings → Experimental), published next to the installers.
-      - name: Build Bun AOT runtime
-        if: ${{ !inputs.test_package }}
-        uses: ./.github/actions/build-bun-aot-runtime-asset
 
       - name: Stage Bun AOT runtime
         if: ${{ !inputs.test_package }}
@@ -607,6 +614,8 @@ jobs:
       - name: Build Bun AOT runtime
         if: ${{ !inputs.test_package }}
         uses: ./.github/actions/build-bun-aot-runtime-asset
+        env:
+          APIMES_VERSION: ${{ needs.meta.outputs.version }}
 
       - name: Stage Bun AOT runtime
         if: ${{ !inputs.test_package }}
