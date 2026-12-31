@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { useWorkspaceMemberReason } from '@/lib/bots/use-bot-member-limit'
+import { useFileMemberReason } from '@/lib/bots/use-bot-member-limit'
 import { useModalReturnFocus } from '@/lib/pane-manager/pane-focus/useModalReturnFocus'
 import type { TerminalController } from './use-terminal-controller'
 
@@ -31,9 +31,7 @@ export function TerminalWorkspaceDialogs({
     windowCloseDialogKind,
     windowCloseDialogOpen
   } = controller
-  const saveBlockedReason = useWorkspaceMemberReason(
-    saveDialogFile?.runtimeEnvironmentId === null ? null : (saveDialogFile?.worktreeId ?? null)
-  )
+  const saveBlockedReason = useFileMemberReason(saveDialogFile ?? null)
   // No Radix trigger, so dismissing would leave focus on the body; Save and Don't Save close the file instead.
   const { captureReturnFocus, skipReturnFocus, rearmReturnFocus } = useModalReturnFocus(
     saveDialogFileId !== null,

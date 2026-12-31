@@ -48,7 +48,11 @@ import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-droppe
 import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes-documents'
 import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
 import { isActiveMoveSourcePath } from '@/lib/editor/file-operations/editor-path-move-inflight'
-import { refusesEditorSave, settleRefusedEditorWrite } from './editor-save-refusals'
+import {
+  refusesEditorSave,
+  refusesPlainEditorSave,
+  settleRefusedEditorWrite
+} from './editor-save-refusals'
 import { isChatStoreFileNow } from '@/lib/files/access/chat-store-file'
 import {
   editsGoIntoChat,
@@ -160,6 +164,9 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       canClientOsOpenWorkspaceFile(fileContext)
     )
     const intoChat = inChatStore && (await editsGoIntoChat(liveFile))
+    if (!intoChat && refusesPlainEditorSave(store.getState(), liveFile, trigger)) {
+      return 'failed'
+    }
     const keepsOriginal = inChatStore && !intoChat
     if (keepsOriginal && (trigger === 'autosave' || trigger === 'restart')) {
       return 'failed'

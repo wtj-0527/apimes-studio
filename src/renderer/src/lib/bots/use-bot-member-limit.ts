@@ -4,9 +4,11 @@ import { subscribeToBotChanges } from '@/lib/bot-catalog-snapshot'
 import { useConfirmedBotOthersWorkScope } from '@/lib/bot-own-work'
 import {
   botMemberReason,
+  fileMemberReason,
   sharedBotOnHost,
   workspaceMemberReason
 } from '@/lib/workspace/ownership/bot-member-limit'
+import { subscribeChatStoreFiles } from '@/lib/files/access/chat-store-file'
 import { useNativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 import { getRuntimeTargetHostId } from '@/runtime/rpc/targets/runtime-client-target'
 import { useAppStore } from '@/store'
@@ -17,6 +19,20 @@ export function useWorkspaceMemberReason(workspaceId: string | null): string | n
   return useSyncExternalStore(subscribeToBotChanges, () =>
     workspaceMemberReason(useAppStore.getState(), workspaceId)
   )
+}
+
+/** The same for editing an open file, followed too as its chat starts or stops taking its edits. */
+export function useFileMemberReason(
+  file: Parameters<typeof fileMemberReason>[1] | null
+): string | null {
+  return useSyncExternalStore(subscribeToFileLimits, () =>
+    file ? fileMemberReason(useAppStore.getState(), file) : null
+  )
+}
+
+function subscribeToFileLimits(listener: () => void): () => void {
+  const stops = [subscribeToBotChanges(listener), subscribeChatStoreFiles(listener)]
+  return () => stops.forEach((stop) => stop())
 }
 
 /** The same for the bot of the chat drawn here. */

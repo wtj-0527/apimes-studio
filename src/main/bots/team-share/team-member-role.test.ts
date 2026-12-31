@@ -472,14 +472,18 @@ describe('a team Member', () => {
           path,
           revision: 0,
           attempt: { ...attempt, n: 2, era }
-        })
+        }),
+        await mate.call('agentSessionAttachment.saveStart', { path, byteLength: 6 }),
+        await mate.call('agentSessionAttachment.cover', { path, maxEdge: 64 })
       ]
     }
     expect(await calls(shared)).toMatchObject([
       { ok: true },
       { ok: true, result: { status: 'saved', revision: 1 } },
       { ok: true },
-      { ok: true, result: { status: 'saved', revision: 2 } }
+      { ok: true, result: { status: 'saved', revision: 2 } },
+      { ok: true, result: { uploadId: expect.any(String) } },
+      { ok: true }
     ])
     for (const answer of await calls(elsewhere)) {
       expect(answer).toMatchObject({ ok: false, error: { code: 'not_found' } })

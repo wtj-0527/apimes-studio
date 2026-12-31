@@ -48,7 +48,7 @@ import { editorPanelFileActions } from './panel/editor-panel-file-actions'
 import { runAfterEditorFramesFlush } from '@/store/slices/editor/buffers/editor-pending-flush'
 import { useEditorPanelReloadFromDisk } from './external-changes/reload-from-disk/useEditorPanelReloadFromDisk'
 import { appStoreActions } from '@/store/actions'
-import { useWorkspaceMemberReason } from '@/lib/bots/use-bot-member-limit'
+import { useFileMemberReason } from '@/lib/bots/use-bot-member-limit'
 
 function EditorPanelInner({
   activeFileId: activeFileIdProp,
@@ -76,9 +76,7 @@ function EditorPanelInner({
       : activeFile.id
     : null
   const activeWorktreeId = activeFile?.worktreeId
-  const memberReason = useWorkspaceMemberReason(
-    activeWorktreeId && activeFile?.runtimeEnvironmentId !== null ? activeWorktreeId : null
-  )
+  const memberReason = useFileMemberReason(activeFile)
   const canOpenWorkspaceFileBrowser = useAppStore((s) =>
     activeWorktreeId && activeFile
       ? canShowWorkspaceFileBrowserAction(s, activeWorktreeId, activeFile.filePath)

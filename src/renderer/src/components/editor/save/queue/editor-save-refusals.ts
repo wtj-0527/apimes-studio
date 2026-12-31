@@ -1,7 +1,7 @@
 import type { AppState } from '@/store/types'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { isAutosaveSuspendedForFile } from '@/lib/editor/autosave/editor-autosave'
-import { fileMemberReason } from '@/lib/workspace/ownership/bot-member-limit'
+import { fileMemberReason, plainFileMemberReason } from '@/lib/workspace/ownership/bot-member-limit'
 import type { FileWriteDiskConflict } from '#shared/file-write/file-write-disk-precondition'
 import type { AutoSaveHolds } from '../../autosave/editor-autosave-holds'
 import { isChatStoreFile, savesIntoChat } from '@/lib/files/access/chat-store-file'
@@ -33,14 +33,27 @@ export function refusesEditorSave(
     }
     throw new Error('This file is still restoring its workspace owner. Try saving again.')
   }
-  const memberReason = fileMemberReason(state, file)
-  if (memberReason && trigger !== 'autosave') {
-    throw new Error(memberReason)
+  if (refusedToMember(fileMemberReason(state, file), trigger)) {
+    return true
   }
   // Explicit saves bypass autosave suspension but remain guarded; only Overwrite grants conflict consent.
   return (
     trigger === 'autosave' && (isAutosaveSuspendedForFile(file, state) || holds.isHeld(state, file))
   )
+}
+
+/** The same for a save that turned out not to go into a chat, whatever it was let through as. */
+export const refusesPlainEditorSave = (
+  state: AppState,
+  file: OpenFile,
+  trigger: EditorSaveTrigger
+): boolean => refusedToMember(plainFileMemberReason(state, file), trigger)
+
+function refusedToMember(reason: string | null, trigger: EditorSaveTrigger): boolean {
+  if (reason !== null && trigger !== 'autosave') {
+    throw new Error(reason)
+  }
+  return reason !== null
 }
 
 /** Marks the record whose write the disk refused, and says what the save came to. */
