@@ -3461,7 +3461,8 @@
       "changed": "这条草稿有变化，已保留。请查看后再决定是否删除。",
       "copyFailed": "无法复制这条草稿",
       "untitled": "草稿",
-      "readFailed": "无法读取旧记录的草稿"
+      "readFailed": "无法读取旧记录的草稿",
+      "someUnreadable": "旧记录中有部分草稿无法读取"
     }
   },
   "hooks": {

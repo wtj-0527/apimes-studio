@@ -3633,7 +3633,8 @@
       "changed": "Ce brouillon a changé, il a donc été conservé. Vérifiez-le avant de le supprimer.",
       "copyFailed": "Impossible de copier le brouillon",
       "untitled": "Brouillon",
-      "readFailed": "Impossible de lire les brouillons d’une ancienne entrée"
+      "readFailed": "Impossible de lire les brouillons d’une ancienne entrée",
+      "someUnreadable": "Certains brouillons d’une ancienne entrée sont illisibles"
     }
   },
   "hooks": {

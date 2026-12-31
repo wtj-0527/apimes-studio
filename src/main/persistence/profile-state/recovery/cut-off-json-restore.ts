@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import * as z from 'zod'
-import type { ProfileStateExportsResult } from '#shared/orca-profiles/profile-state-recovery-command'
+import {
+  ProfileStateRecoveryCommandError,
+  type ProfileStateExportsResult
+} from '#shared/orca-profiles/profile-state-recovery-command'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { durableWriteTempPath, writeFileDurableSync } from '../../../filesystem/durable-file-write'
 import {
@@ -38,20 +41,20 @@ export type CutOffJsonRestore = {
 }
 
 /** The restore that was cut off after it began to take the database away, as its record says. Null
- *  without a record that fits what is there, so a database lost another way still stops the command. */
+ *  without a record that fits what is there, so a database lost another way still stops the command.
+ *  Throws, before anything is changed, where a new restore couldn't be recorded. */
 export function cutOffJsonRestore({
   dataFile,
   databaseFile,
   exportPaths,
   backups
 }: ProfileStateExportsResult): CutOffJsonRestore | null {
-  const recordPath = jsonRestoreRecordPath(databaseFile)
-  if (existsSync(databaseFile) || !existsSync(recordPath) || !existsSync(dataFile)) {
+  const record = readRecord(jsonRestoreRecordPath(databaseFile))
+  if (!record || existsSync(databaseFile) || !existsSync(dataFile)) {
     return null
   }
-  const record = readRecord(recordPath)
   const json = readFileSync(dataFile, 'utf8')
-  if (!record || record.sha256 !== sha256(json)) {
+  if (record.sha256 !== sha256(json)) {
     return null
   }
   const { revision } = record
@@ -71,7 +74,13 @@ export function cutOffJsonRestore({
 function readRecord(path: string): z.infer<typeof recordSchema> | null {
   try {
     return recordSchema.safeParse(JSON.parse(readFileSync(path, 'utf8'))).data ?? null
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'EISDIR') {
+      throw new ProfileStateRecoveryCommandError(
+        'runtime_error',
+        `A folder is in the way at ${path}. Move it somewhere else and run the command again. Nothing was changed.`
+      )
+    }
     return null
   }
 }

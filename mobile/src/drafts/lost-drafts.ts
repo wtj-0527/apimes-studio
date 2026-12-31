@@ -16,6 +16,7 @@ import { appKey } from '../storage/app-storage-names'
 import { persistMirrored } from '../storage/mirrored-storage-keys'
 import {
   durableDraftRowKey,
+  UNDECODED_DRAFTS,
   workspaceDraftRowKey,
   type WorkspaceDraftScope
 } from './durable-draft-rows'
@@ -35,6 +36,8 @@ export type LostDraft = {
   /** `changed`: it, an attachment or a queued message is no longer as shown, so all of it stays. */
   remove: () => Promise<'removed' | 'changed' | 'failed'>
 }
+/** `isPartial`: some others are there that can't be read. */
+export type LostDrafts = { drafts: readonly LostDraft[]; isPartial: boolean }
 export type FormerWorkspace = NonNullable<StoredHostProfile['formerWorkspaces']>[number]
 /** `whole`: all that is stored of it. */
 type Found = { text: string; attachments: number; whole: string }
@@ -148,17 +151,26 @@ function scopesOf(hostId: string, { id, executionHost }: FormerWorkspace): Works
 }
 
 /** The drafts still kept under the hosts merged into this one, where nothing else writes. Only `remove`
- *  changes any. Rejects while they can't be read. Those saved by versions that didn't name them are
+ *  changes any. Rejects while none can be read. Those saved by versions that didn't name them are
  *  looked for in the workspaces that are known, `seen` being the ones the host has now. */
 export async function findLostDrafts(
   store: Store,
   { id, mergedFrom = [], formerWorkspaces = [] }: MergedHost,
   seen: readonly FormerWorkspace[] = []
-): Promise<LostDraft[]> {
+): Promise<LostDrafts> {
   const kept = (await hostWorkspaceIds(id)).map((workspace) => ({ id: workspace }))
   const known = [...formerWorkspaces, ...seen, ...kept]
-  const found = await Promise.all(mergedFrom.map((hostId) => draftsUnder(store, hostId, known)))
-  return found.flat()
+  const ends = await Promise.allSettled(
+    mergedFrom.map((hostId) => draftsUnder(store, hostId, known))
+  )
+  const found = ends.flatMap((end) => (end.status === 'fulfilled' ? [end.value] : []))
+  if (found.length === 0 && ends.length > 0) {
+    throw new Error('the drafts can not be read now')
+  }
+  return {
+    drafts: found.flatMap(({ drafts }) => drafts),
+    isPartial: found.length < ends.length || found.some(({ isPartial }) => isPartial)
+  }
 }
 
 // Everything else that is stored waits for a read, so a long one is split.
@@ -168,26 +180,33 @@ async function draftsUnder(
   store: Store,
   hostId: string,
   known: readonly FormerWorkspace[]
-): Promise<LostDraft[]> {
+): Promise<LostDrafts> {
   const byId = new Map<string, FormerWorkspace>()
   for (const workspace of [...known, ...(await hostWorkspaceIds(hostId)).map((id) => ({ id }))]) {
     byId.set(workspace.id, { ...workspace, ...byId.get(workspace.id) })
   }
   const workspaces = [...byId.values()]
 
+  // Without those that can't be read.
   async function readSealed(keys: readonly string[]): Promise<Map<string, string | null>> {
     const values = new Map<string, string | null>()
     for (let from = 0; from < keys.length; from += KEYS_PER_READ) {
       const some = keys.slice(from, from + KEYS_PER_READ)
       const read = await store.read(hostId, 'draft', some)
-      if (read.status !== 'ok') {
+      const reads = read.status === 'ok' ? read : read.reads
+      if (!reads) {
         throw new Error('the drafts can not be read now')
       }
-      some.forEach((key, at) => values.set(key, read.values[at] ?? null))
+      some.forEach((key, at) => {
+        if (!reads.unread?.includes(key)) {
+          values.set(key, reads.values[at] ?? null)
+        }
+      })
     }
     return values
   }
 
+  /** Null for one that isn't there, undefined for one that is and can't be read. */
   async function readAll(places: readonly Pick<Place, 'key' | 'isSealed'>[]): Promise<unknown[]> {
     const sealedKeys = places.flatMap(({ key, isSealed }) => (isSealed ? [key] : []))
     const sealed = await readSealed(sealedKeys)
@@ -196,9 +215,9 @@ async function draftsUnder(
     return places.map(({ key, isSealed }) => {
       const raw = (isSealed ? sealed : plain).get(key)
       try {
-        return raw == null ? null : isSealed ? decodeDeviceStoreValue(raw) : JSON.parse(raw)
+        return raw == null ? raw : isSealed ? decodeDeviceStoreValue(raw) : JSON.parse(raw)
       } catch {
-        return null
+        return undefined
       }
     })
   }
@@ -214,6 +233,9 @@ async function draftsUnder(
 
   async function removeCopies(copies: readonly Copy[]): ReturnType<LostDraft['remove']> {
     const values = await readAll(copies.map(({ place }) => place))
+    if (values.includes(undefined)) {
+      return 'failed'
+    }
     const now = copies.map(({ place, part }, at) => place.kind.found(values[at]).get(part))
     // Gone already is as good.
     if (now.some((found, at) => found && found.whole !== copies[at]!.whole)) {
@@ -264,13 +286,12 @@ async function draftsUnder(
   )
   const all = [...places, ...documents]
   const listed = new Set(all.map(({ key }) => key))
-  const keys = await store.draftKeys(hostId)
-  if (!keys) {
-    throw new Error('the drafts can not be read now')
-  }
+  const scanned = await store.draftKeys(hostId)
+  const keys = scanned?.keys ?? []
   const tabIndexes = keys.filter((key) => key.startsWith(TAB_INDEX))
+  const titles = await readAll(tabIndexes.map((key) => ({ key, isSealed: true })))
   const tabs = new Map(
-    (await readAll(tabIndexes.map((key) => ({ key, isSealed: true })))).flatMap((index, at) =>
+    titles.flatMap((index, at) =>
       parseIndexEntries(index).map((entry) => [
         `${TABS}${tabIndexes[at]!.slice(TAB_INDEX.length)}${entry.tabId}`,
         entry.title || entry.relativePath
@@ -299,5 +320,15 @@ async function draftsUnder(
       drafts.set(id, { id, title: place.title, text, attachments, copies, remove })
     }
   })
-  return [...drafts.values()].map(({ copies: _copies, ...draft }) => draft)
+  if (!scanned && drafts.size === 0) {
+    throw new Error('the drafts can not be read now')
+  }
+  return {
+    drafts: [...drafts.values()].map(({ copies: _copies, ...draft }) => draft),
+    isPartial:
+      !scanned ||
+      scanned.isPartial ||
+      keys.some((key) => key.startsWith(UNDECODED_DRAFTS)) ||
+      [...indexes, ...titles, ...values].includes(undefined)
+  }
 }

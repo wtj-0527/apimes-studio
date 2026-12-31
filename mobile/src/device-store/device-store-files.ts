@@ -20,6 +20,9 @@ export const DRAFT_TMP_SUFFIX = '.tmp'
 /** A draft that names its own key. Older versions don't know the name, so they leave the file alone
  *  where they would delete one that they can't open. */
 export const KEYED_DRAFT_SUFFIX = '.k'
+/** A draft that didn't open when another was to take its place. Nothing opens it; it goes with its host
+ *  or, like any draft, with age. */
+export const ASIDE_SUFFIX = '.kept'
 
 export type DeviceStoreRow = DeviceStoreValueBinding & {
   readonly uri: string
@@ -81,62 +84,125 @@ export function sealDeviceStoreRow(
     : sealDeviceStoreValue(cryptoKey, row, value)
 }
 
-// Null for absence; a file that fails its tag is torn or moved, so it is deleted and reads as a miss.
+/** A draft is there that doesn't open. Its file stays, as nothing else has its text. */
+export const UNREADABLE = 'unreadable'
+type Outcome<T> = T | null | typeof UNREADABLE
+
+type Opened = { value: string; from?: string }
+type Open = (bytes: Uint8Array) => Promise<Opened | null>
+/** One name a row's file may have, and how it opens. */
+type Place = { readonly uri: string; readonly open: Open }
+
+function draftPlaces(cryptoKey: AESEncryptionKey, row: DeviceStoreRow): Place[] {
+  const keyed: Place = {
+    uri: row.uri,
+    open: (bytes) => openDraftFile(cryptoKey, row.hostId, fileNameOf(row.uri), bytes)
+  }
+  return row.unkeyedUri === null
+    ? [keyed]
+    : [{ uri: row.unkeyedUri, open: openUnkeyed(cryptoKey, row) }, keyed]
+}
+
+const openUnkeyed =
+  (cryptoKey: AESEncryptionKey, row: DeviceStoreRow): Open =>
+  async (bytes) => {
+    const value = await openDeviceStoreValue(cryptoKey, row, bytes)
+    return value === null ? null : { value }
+  }
+
+/** Null for absence. Rejects for a file that can't be read now. */
 export async function readDeviceStoreRow(
   fs: GenerationFileSystem,
   cryptoKey: AESEncryptionKey,
   row: DeviceStoreRow
-): Promise<DeviceStoreRead | null> {
-  const openUnkeyed = async (bytes: Uint8Array) => {
-    const value = await openDeviceStoreValue(cryptoKey, row, bytes)
-    return value === null ? null : { value }
+): Promise<Outcome<DeviceStoreRead>> {
+  if (row.table === 'cache') {
+    const read = await readSealedFile(fs, { uri: row.uri, open: openUnkeyed(cryptoKey, row) })
+    if (read === UNREADABLE) {
+      await fs.delete(row.uri)
+      return null
+    }
+    return read
   }
-  if (row.unkeyedUri === null) {
-    return readSealedFile(fs, row.uri, openUnkeyed)
+  let isUnreadable = false
+  for (const place of draftPlaces(cryptoKey, row)) {
+    const read = await readDraftFile(fs, place)
+    if (read !== null && read !== UNREADABLE) {
+      return place.uri === row.unkeyedUri ? { ...read, isUnkeyed: true } : read
+    }
+    isUnreadable ||= read === UNREADABLE
   }
-  const unkeyed = await readDraftFile(fs, row.unkeyedUri, openUnkeyed)
-  if (unkeyed) {
-    return { ...unkeyed, isUnkeyed: true }
-  }
-  return readDraftFile(fs, row.uri, async (bytes) => {
-    const opened = await openDraftFile(cryptoKey, row.hostId, fileNameOf(row.uri), bytes)
-    return opened && { value: opened.value, from: opened.from }
-  })
+  return isUnreadable ? UNREADABLE : null
 }
-
-type Open = (bytes: Uint8Array) => Promise<{ value: string; from?: string } | null>
 
 async function readSealedFile(
   fs: GenerationFileSystem,
-  uri: string,
-  open: Open
-): Promise<DeviceStoreRead | null> {
-  const bytes = await fs.readBytes(uri)
-  const opened = bytes && (await open(bytes))
-  if (bytes && !opened) {
-    await fs.delete(uri)
+  { uri, open }: Place
+): Promise<Outcome<DeviceStoreRead>> {
+  // Twice, as a read that went wrong once says nothing of the file.
+  for (let tries = 0; tries < 2; tries += 1) {
+    const bytes = await fs.readBytes(uri)
+    if (!bytes) {
+      return null
+    }
+    const opened = await open(bytes)
+    if (opened) {
+      return { value: opened.value, from: opened.from, bytes: bytes.byteLength }
+    }
   }
-  return bytes && opened ? { ...opened, bytes: bytes.byteLength } : null
+  return UNREADABLE
 }
 
 // Drafts prefer a decrypting .tmp: it is always newer, since a crash fell between its write and the move.
 async function readDraftFile(
   fs: GenerationFileSystem,
-  uri: string,
-  open: Open
-): Promise<DeviceStoreRead | null> {
+  { uri, open }: Place
+): Promise<Outcome<DeviceStoreRead>> {
   const tmpUri = uri + DRAFT_TMP_SUFFIX
-  const newer = await readSealedFile(fs, tmpUri, open)
-  if (newer) {
+  const newer = await readSealedFile(fs, { uri: tmpUri, open })
+  if (newer !== null && newer !== UNREADABLE) {
+    await setAsideUnreadable(fs, { uri, open })
     await fs.delete(uri)
     await fs.moveFile(tmpUri, uri)
     return newer
   }
-  return readSealedFile(fs, uri, open)
+  return (await readSealedFile(fs, { uri, open })) ?? newer
+}
+
+async function setAsideUnreadable(
+  fs: GenerationFileSystem,
+  place: Place,
+  wasMissed = false
+): Promise<void> {
+  const read = await readSealedFile(fs, place)
+  if (read === null || (read !== UNREADABLE && !wasMissed)) {
+    return
+  }
+  let at = 0
+  while (await fs.fileExists(`${place.uri}.${at}${ASIDE_SUFFIX}`)) {
+    at += 1
+  }
+  await fs.moveFile(place.uri, `${place.uri}.${at}${ASIDE_SUFFIX}`)
+}
+
+/** Makes room for a change to a draft: what doesn't open there is kept under another name. `wasMissed`:
+ *  neither did what now opens when it was last asked for, so nobody has seen what is replaced. */
+export async function setDraftAside(
+  fs: GenerationFileSystem,
+  cryptoKey: AESEncryptionKey,
+  row: DeviceStoreRow,
+  wasMissed = false
+): Promise<void> {
+  for (const { uri, open } of row.table === 'draft' ? draftPlaces(cryptoKey, row) : []) {
+    for (const at of [uri + DRAFT_TMP_SUFFIX, uri]) {
+      await setAsideUnreadable(fs, { uri: at, open }, wasMissed)
+    }
+  }
 }
 
 // Cache rows are written in place (a torn write reads as a miss). Draft rows must never come back as
 // nothing, and SDK 55 File.move can't overwrite, so: write .tmp, delete the target, move .tmp over it.
+// A draft that is there is lost, so `setDraftAside` goes first.
 export async function writeDeviceStoreRow(
   fs: GenerationFileSystem,
   row: DeviceStoreRow,

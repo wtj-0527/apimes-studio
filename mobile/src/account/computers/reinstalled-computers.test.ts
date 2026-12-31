@@ -238,7 +238,7 @@ const SHARE = '00000000-0000-4000-8000-000000000001'
 /** The drafts Home lists for the hosts merged into another. */
 async function listedDrafts(host: Parameters<typeof findLostDrafts>[1]) {
   const { findLostDrafts } = await import('../../drafts/lost-drafts')
-  return (await findLostDrafts(await sealedStore(), host)).map(({ text }) => text)
+  return (await findLostDrafts(await sealedStore(), host)).drafts.map(({ text }) => text)
 }
 async function sealedStore() {
   const { createDeviceStore } = await import('../../device-store/device-store')

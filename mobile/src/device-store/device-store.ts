@@ -1,6 +1,7 @@
 import type {
   DeviceStore,
   DeviceStoreOptions,
+  DeviceStoreReadResult,
   DeviceStoreWriteResult
 } from './device-store-contract'
 import type { AESEncryptionKey } from 'expo-crypto'
@@ -33,8 +34,9 @@ import {
   hostDirectoryUri,
   readDeviceStoreRow,
   sealDeviceStoreRow,
+  setDraftAside,
+  UNREADABLE,
   writeDeviceStoreRow,
-  type DeviceStoreRead,
   type DeviceStoreRow
 } from './device-store-files'
 import { DEVICE_STORE_KEY_ITEM, loadDeviceStoreKey } from './device-store-key'
@@ -43,6 +45,7 @@ import { DEVICE_STORE_MAX_VALUE_LENGTH } from './device-store-value-codec'
 import { createDraftKeyScan } from './draft-key-scan'
 import { createFormerDraftMoves } from './former-draft-moves'
 
+const FAILED = 'failed'
 const UNAVAILABLE: DeviceStoreWriteResult = { written: false, refusal: 'unavailable' }
 
 export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
@@ -70,6 +73,19 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
   }
   const draftKeys = createDraftKeyScan(fs, roots)
   const moves = createFormerDraftMoves(fs, roots, (row) => count(row, null))
+  /** The drafts that were last asked for in vain, by file. */
+  const missed = new Set<string>()
+  /** The hosts an empty place may take a draft from; null when that can't be told now. */
+  const formerOf = async (
+    hostId: string,
+    table: DeviceStoreTable,
+    settled: readonly PromiseSettledResult<unknown>[]
+  ): Promise<readonly string[] | null> => {
+    const isEmpty = settled.some((end) => end.status === 'fulfilled' && end.value === null)
+    return table === 'draft' && isEmpty && options.formerHostIds
+      ? options.formerHostIds(hostId).catch(() => null)
+      : []
+  }
   // Draft writes and the tmp-wins read are several file steps; one queue keeps them from interleaving.
   let tail: Promise<unknown> = Promise.resolve()
   const enqueue = <T>(task: () => Promise<T>): Promise<T> => {
@@ -161,10 +177,10 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
   return {
     open,
     read(hostId, table, keys) {
-      return enqueue(async () => {
+      return enqueue(async (): Promise<DeviceStoreReadResult> => {
         const cryptoKey = key
         if (!cryptoKey) {
-          return { status: 'unavailable' } as const
+          return { status: 'unavailable' }
         }
         // Distinct keys touch distinct files, so their native reads and decrypts can overlap.
         const rows = deviceStoreRows(roots, hostId, table, Array.from(new Set(keys)))
@@ -172,43 +188,41 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
         const settled = await Promise.allSettled(
           rows.map((row) => readDeviceStoreRow(fs, cryptoKey, row))
         )
-        const reads: (DeviceStoreRead | null)[] = []
-        for (const outcome of settled) {
-          if (outcome.status === 'rejected') {
-            // Unreadable is not absent: report unavailable and delete nothing.
-            return { status: 'unavailable' } as const
-          }
-          reads.push(outcome.value)
-        }
-        if (table === 'draft' && reads.includes(null)) {
-          try {
-            const former = (await options.formerHostIds?.(hostId)) ?? []
-            for (const [at, row] of former.length > 0 ? rows.entries() : []) {
-              reads[at] ??= await moves.take(cryptoKey, row, former)
-            }
-          } catch {
-            return { status: 'unavailable' } as const
-          }
-        }
+        const former = await formerOf(hostId, table, settled)
         const byKey = new Map<string, string | null>()
+        const unread: string[] = []
+        // Unreadable is not absent: say so, and delete nothing.
+        let hasFailed = false
         for (const [at, row] of rows.entries()) {
-          const read = reads[at]
+          const outcome = settled[at]!
+          const read =
+            outcome.status === 'rejected' || (outcome.value === null && former === null)
+              ? FAILED
+              : (outcome.value ??
+                (await moves.take(cryptoKey, row, former ?? []).catch(() => FAILED)))
+          if (read === FAILED || read === UNREADABLE) {
+            hasFailed ||= read === FAILED
+            unread.push(row.key)
+            missed.add(row.uri)
+            continue
+          }
+          missed.delete(row.uri)
           count(row, read?.bytes ?? null, read?.isUnkeyed)
           byKey.set(row.key, read?.value ?? null)
           if (read?.isUnkeyed) {
             // From now on it names itself. It stays as it is until that is written.
             await sealDeviceStoreRow(cryptoKey, row, read.value)
               .then(async (sealed) => {
+                await setDraftAside(fs, cryptoKey, row)
                 await writeDeviceStoreRow(fs, row, sealed)
                 count(row, sealed.byteLength)
               })
               .catch(() => undefined)
           }
         }
-        return {
-          status: 'ok',
-          values: keys.map((valueKey) => byKey.get(valueKey) ?? null)
-        } as const
+        const values = keys.map((valueKey) => byKey.get(valueKey) ?? null)
+        const reads = unread.length > 0 ? { values, unread } : { values }
+        return hasFailed ? { status: 'unavailable', reads } : { status: 'ok', ...reads }
       })
     },
     async write(hostId, table, ops) {
@@ -233,7 +247,10 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
             table === 'draft' ? rows.filter((row) => !staysUnderMergedHost(row.key)) : []
           const former = moved.length > 0 ? ((await options.formerHostIds?.(hostId)) ?? []) : []
           for (const row of former.length > 0 ? moved : []) {
-            await moves.finish(row, await readDeviceStoreRow(fs, cryptoKey, row))
+            const read = await readDeviceStoreRow(fs, cryptoKey, row)
+            if (read !== null && read !== UNREADABLE) {
+              await moves.finish(cryptoKey, row, read)
+            }
           }
           const sealed = await Promise.all(
             ops.map(async (op, at) => {
@@ -251,7 +268,9 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
             return { written: false, refusal: 'over-cap' } as const
           }
           for (const { row, bytes } of sealed) {
+            await setDraftAside(fs, cryptoKey, row, missed.has(row.uri))
             await writeDeviceStoreRow(fs, row, bytes)
+            missed.delete(row.uri)
             count(row, bytes?.byteLength ?? null)
           }
         } catch {
@@ -280,6 +299,8 @@ export function createDeviceStore(options: DeviceStoreOptions): DeviceStore {
         }
         if (tables.includes('draft')) {
           draftKeys.forget(hostId)
+          const prefix = `${hostDirectoryUri(roots, 'draft', hostId)}/`
+          ;[...missed].filter((uri) => uri.startsWith(prefix)).forEach((uri) => missed.delete(uri))
         }
       })
     },

@@ -2,6 +2,7 @@ import type { GenerationFileSystem } from '../mobile-web-shell/generations/gener
 import type { DeviceStoreRoots } from './device-store-files'
 import type { DeviceStoreKeychain } from './device-store-key'
 import type { DeviceStoreTable } from './device-store-seal'
+import type { DraftKeys } from './draft-key-scan'
 
 export type DeviceStoreWriteOp = { readonly key: string; readonly value: string | null }
 
@@ -11,12 +12,18 @@ export type DeviceStoreWriteResult =
   | { readonly written: true }
   | { readonly written: false; readonly refusal: DeviceStoreRefusal }
 
+export type DeviceStoreReads = {
+  readonly values: readonly (string | null)[]
+  /** The keys whose draft is there and doesn't open or can't be read now; null among the values. */
+  readonly unread?: readonly string[]
+}
+/** `unavailable` has what was read all the same, where only some of it can't be read now. */
 export type DeviceStoreReadResult =
-  | { readonly status: 'ok'; readonly values: readonly (string | null)[] }
-  | { readonly status: 'unavailable' }
+  | ({ readonly status: 'ok' } & DeviceStoreReads)
+  | { readonly status: 'unavailable'; readonly reads?: DeviceStoreReads }
 
 export type DeviceStore = {
-  // Values come back in key order; null is a miss.
+  // Values come back in key order; null is a miss, or a draft that doesn't open, which a write there keeps.
   read(
     hostId: string,
     table: DeviceStoreTable,
@@ -30,7 +37,7 @@ export type DeviceStore = {
   ): Promise<DeviceStoreWriteResult>
   // The keys of this host's drafts. One saved by an older version is named once it has been read again.
   // Null while they can't be read.
-  draftKeys(hostId: string): Promise<readonly string[] | null>
+  draftKeys(hostId: string): Promise<DraftKeys | null>
   // Every table by default; a revoked host loses only its cached screens and keeps drafts until removal.
   wipeHost(hostId: string, tables?: readonly DeviceStoreTable[]): Promise<void>
   // While a host is revoked its cache refuses writes, so a page's pending flush can't bring a wipe back.

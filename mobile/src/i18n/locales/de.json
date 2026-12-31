@@ -3546,7 +3546,8 @@
       "changed": "Dieser Entwurf hat sich geändert und wurde behalten. Sieh ihn dir an, bevor du ihn löschst.",
       "copyFailed": "Der Entwurf konnte nicht kopiert werden",
       "untitled": "Entwurf",
-      "readFailed": "Die Entwürfe eines alten Eintrags konnten nicht gelesen werden"
+      "readFailed": "Die Entwürfe eines alten Eintrags konnten nicht gelesen werden",
+      "someUnreadable": "Einige Entwürfe eines alten Eintrags können nicht gelesen werden"
     }
   },
   "hooks": {

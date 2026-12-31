@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { createFakeGenerationFileSystem } from '../mobile-web-shell/generations/generation-file-system-fake'
 import type { GenerationFileSystem } from '../mobile-web-shell/generations/generation-store-file-system'
 import { createDeviceStore } from './device-store'
+import { deviceStoreRows, hostDirectoryUri } from './device-store-files'
 
 vi.mock('react-native', () => ({
   Platform: { OS: 'ios' },
@@ -15,12 +16,13 @@ const FORMER: Readonly<Record<string, string[]>> = {
   new: ['old-host'],
   newer: ['new', 'old-host']
 }
-const storeOn = (fileSystem: GenerationFileSystem) =>
+const ROOTS = { cache: 'file:///cache', draft: 'file:///draft' }
+const storeOn = (fileSystem: GenerationFileSystem, paired = ['new', 'old-host']) =>
   createDeviceStore({
     fileSystem,
-    roots: { cache: 'file:///cache', draft: 'file:///draft' },
+    roots: ROOTS,
     keychain: { read: async () => 'ab'.repeat(32), write: async () => {} },
-    loadPairedHostIds: async () => ['new', 'old-host'],
+    loadPairedHostIds: async () => paired,
     formerHostIds: async (hostId) => FORMER[hostId] ?? []
   })
 
@@ -127,3 +129,90 @@ it('does not bring back a cleared draft whose move was cut off before a second m
   }
   expect(steps).toBeGreaterThan(4)
 })
+
+const DAMAGED = new Uint8Array(40)
+const fileOf = (hostId: string, key: string) => deviceStoreRows(ROOTS, hostId, 'draft', [key])[0]!
+/** The other files beside a draft's own. */
+async function besides(disk: GenerationFileSystem, uri: string) {
+  const bucket = uri.slice(0, uri.lastIndexOf('/'))
+  const others = (await disk.listFiles(bucket)).filter(({ name }) => !uri.endsWith(`/${name}`))
+  return Promise.all(others.map(({ name }) => disk.readBytes(`${bucket}/${name}`)))
+}
+
+it.each([
+  ['uri', 'bmV3'],
+  ['uri', null],
+  ['unkeyedUri', 'bmV3'],
+  ['unkeyedUri', null]
+] as const)(
+  'takes no draft into a place whose own does not open, and keeps that one (%s, then %s)',
+  async (at, value) => {
+    const disk = createFakeGenerationFileSystem()
+    const store = storeOn(disk)
+    const row = fileOf('new', PLACE.new)
+    await store.write('old-host', 'draft', [{ key: PLACE.old, value: 'b2xk' }])
+    await disk.writeBytes(row[at]!, DAMAGED)
+    const nothing = { status: 'ok', values: [null], unread: [PLACE.new] }
+    expect(await store.read('new', 'draft', [PLACE.new])).toEqual(nothing)
+    expect(await disk.readBytes(row[at]!)).toEqual(DAMAGED)
+    expect(await store.write('new', 'draft', [{ key: PLACE.new, value }])).toEqual({
+      written: true
+    })
+    expect(await besides(disk, row.uri)).toEqual([DAMAGED])
+    // A place that was cleared is empty, so the older one comes into it.
+    expect(await storeOn(disk).read('new', 'draft', [PLACE.new])).toEqual({
+      status: 'ok',
+      values: [value ?? 'b2xk']
+    })
+    expect(await besides(disk, row.uri)).toEqual([DAMAGED])
+  }
+)
+
+it('keeps a draft that was read wrong when new text is typed over it', async () => {
+  const disk = createFakeGenerationFileSystem()
+  const store = storeOn(disk)
+  const { uri } = fileOf('new', PLACE.new)
+  await store.write('new', 'draft', [{ key: PLACE.new, value: 'b2xk' }])
+  const whole = await disk.readBytes(uri)
+  const { readBytes } = disk
+  disk.readBytes = async (asked) => (asked === uri ? DAMAGED : readBytes(asked))
+  expect(await store.read('new', 'draft', [PLACE.new])).toMatchObject({ values: [null] })
+  disk.readBytes = readBytes
+  await store.write('new', 'draft', [{ key: PLACE.new, value: 'bmV3' }])
+  expect(await besides(disk, uri)).toEqual([whole])
+  expect(await store.read('new', 'draft', [PLACE.new])).toEqual({ status: 'ok', values: ['bmV3'] })
+})
+
+it('leaves an old draft that does not open where it is', async () => {
+  const disk = createFakeGenerationFileSystem()
+  const store = storeOn(disk)
+  const { uri } = fileOf('old-host', PLACE.old)
+  await disk.writeBytes(uri, DAMAGED)
+  expect(await store.read('new', 'draft', [PLACE.new])).toEqual({ status: 'ok', values: [null] })
+  await store.write('new', 'draft', [{ key: PLACE.new, value: 'bmV3' }])
+  expect(await disk.readBytes(uri)).toEqual(DAMAGED)
+})
+
+it.each(['removed', 'left behind by a removal that was cut off'])(
+  'deletes what does not open, and what was set aside, with a computer that is %s',
+  async (how) => {
+    const disk = createFakeGenerationFileSystem()
+    const store = storeOn(disk)
+    for (const [hostId, key] of [
+      ['new', PLACE.new],
+      ['old-host', PLACE.old]
+    ] as const) {
+      const { uri } = fileOf(hostId, key)
+      await disk.writeBytes(uri, DAMAGED)
+      await store.write(hostId, 'draft', [{ key, value: 'bmV3' }])
+      expect(await besides(disk, uri)).toEqual([DAMAGED])
+      await disk.writeBytes(uri, DAMAGED)
+    }
+    await (how === 'removed'
+      ? Promise.all(['new', 'old-host'].map((hostId) => store.wipeHost(hostId)))
+      : storeOn(disk, []).runLaunchMaintenance())
+    for (const hostId of ['new', 'old-host']) {
+      expect(await disk.list(hostDirectoryUri(ROOTS, 'draft', hostId))).toEqual([])
+    }
+  }
+)

@@ -200,7 +200,7 @@ export async function loadOrphanedMarkdownDrafts(
         const parsed = decoded != null ? documentEditDraftSchema.safeParse(decoded) : null
         if (parsed?.success) {
           drafts.push({ ...entry, ...parsed.data })
-        } else if (!options?.hasActiveInMemory?.(entry.tabId)) {
+        } else if (decoded !== undefined && !options?.hasActiveInMemory?.(entry.tabId)) {
           staleTabIds.push(entry.tabId)
         }
       })

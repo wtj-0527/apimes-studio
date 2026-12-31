@@ -3442,7 +3442,8 @@
       "changed": "這則草稿有變動，已保留。請查看後再決定是否刪除。",
       "copyFailed": "無法複製這則草稿",
       "untitled": "草稿",
-      "readFailed": "無法讀取舊記錄的草稿"
+      "readFailed": "無法讀取舊記錄的草稿",
+      "someUnreadable": "舊記錄中有部分草稿無法讀取"
     }
   },
   "hooks": {

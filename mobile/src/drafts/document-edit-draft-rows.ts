@@ -193,6 +193,8 @@ export function discardMarkdownTabDraft(
     const current = stored.ok ? documentEditDraftSchema.safeParse(stored.value) : null
     if (
       !stored.ok ||
+      // It doesn't decode, so it isn't known to be the one that was offered.
+      stored.value === undefined ||
       (expected &&
         !existing?.saved &&
         current?.success &&

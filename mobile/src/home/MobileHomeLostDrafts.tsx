@@ -11,7 +11,12 @@ import { PullDownMenu } from '../components/nav-bar/PullDownMenu'
 import { SheetHeader } from '../components/nav-bar/SheetHeader'
 import { ConfirmContent } from '../components/sheets/ConfirmModal'
 import { processDeviceStore } from '../device-store/device-store'
-import { findLostDrafts, type FormerWorkspace, type LostDraft } from '../drafts/lost-drafts'
+import {
+  findLostDrafts,
+  type FormerWorkspace,
+  type LostDraft,
+  type LostDrafts
+} from '../drafts/lost-drafts'
 import type { HostCatalogEntry } from '../host-catalog/host-profile'
 import { seenWorkspaces, subscribeSeenWorkspaces } from '../host-screen/catalog/seen-workspaces'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
@@ -32,7 +37,7 @@ type Asked = Pick<HostCatalogEntry, 'id' | 'mergedFrom' | 'formerWorkspaces'> & 
 export type ComputerDrafts = { id: string; name: string; drafts: readonly LostDraft[] }
 
 function useLostDrafts({ hosts, states }: Props) {
-  const [found, setFound] = useState<Readonly<Record<string, readonly LostDraft[]>>>({})
+  const [found, setFound] = useState<Readonly<Record<string, LostDrafts>>>({})
   // The computers whose last read failed.
   const [failed, setFailed] = useState<readonly string[]>([])
   const [round, setRound] = useState(0)
@@ -90,13 +95,14 @@ function useLostDrafts({ hosts, states }: Props) {
   const computers = useMemo(
     () =>
       hosts.flatMap(({ id, name }): ComputerDrafts[] =>
-        found[id]?.length ? [{ id, name, drafts: found[id] }] : []
+        found[id]?.drafts.length ? [{ id, name, drafts: found[id].drafts }] : []
       ),
     [found, hosts]
   )
   return {
     computers,
     hasFailed: hosts.some(({ id, mergedFrom }) => mergedFrom && failed.includes(id)),
+    isPartial: hosts.some(({ id, mergedFrom }) => mergedFrom && found[id]?.isPartial),
     reload: () => setRound((before) => before + 1)
   }
 }
@@ -294,13 +300,23 @@ export function LostDraftsNotice({ count, onOpen }: { count: number; onOpen: () 
   )
 }
 
-export function LostDraftsReadFailure({ onRetry }: { onRetry: () => void }) {
+export function LostDraftsReadFailure({
+  isPartial = false,
+  onRetry
+}: {
+  isPartial?: boolean
+  onRetry: () => void
+}) {
   const t = useMobileTranslation()
   return (
     <View style={{ marginBottom: spacing.sm }}>
       <ListGroup>
         <ListRow
-          title={t('home.lostDrafts.readFailed', 'Couldn’t read the drafts of an old entry')}
+          title={
+            isPartial
+              ? t('home.lostDrafts.someUnreadable', 'Some drafts of an old entry can’t be read')
+              : t('home.lostDrafts.readFailed', 'Couldn’t read the drafts of an old entry')
+          }
           wrapTitle
           accessory={<MobileBotTextButton label={t('common.retry', 'Retry')} onPress={onRetry} />}
         />
@@ -311,7 +327,7 @@ export function LostDraftsReadFailure({ onRetry }: { onRetry: () => void }) {
 
 /** The drafts of merged entries, until their person has dealt with them. */
 export function MobileHomeLostDrafts(props: Props) {
-  const { computers, hasFailed, reload } = useLostDrafts(props)
+  const { computers, hasFailed, isPartial, reload } = useLostDrafts(props)
   const [open, setOpen] = useState(false)
   const count = computers.reduce((sum, { drafts }) => sum + drafts.length, 0)
   const isShown = open && count > 0
@@ -321,7 +337,9 @@ export function MobileHomeLostDrafts(props: Props) {
   }
   return (
     <>
-      {hasFailed ? <LostDraftsReadFailure onRetry={reload} /> : null}
+      {hasFailed || isPartial ? (
+        <LostDraftsReadFailure isPartial={!hasFailed} onRetry={reload} />
+      ) : null}
       {count > 0 ? <LostDraftsNotice count={count} onOpen={show} /> : null}
       <BottomDrawer visible={isShown} onClose={() => setOpen(false)}>
         <LostDraftsContent

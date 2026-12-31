@@ -3633,7 +3633,8 @@
       "changed": "Este rascunho mudou, por isso foi mantido. Confira-o antes de excluir.",
       "copyFailed": "Não foi possível copiar o rascunho",
       "untitled": "Rascunho",
-      "readFailed": "Não foi possível ler os rascunhos de uma entrada antiga"
+      "readFailed": "Não foi possível ler os rascunhos de uma entrada antiga",
+      "someUnreadable": "Alguns rascunhos de uma entrada antiga não podem ser lidos"
     }
   },
   "hooks": {

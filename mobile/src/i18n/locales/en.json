@@ -1170,7 +1170,8 @@
       "notice_one": "{{count}} draft from a merged computer",
       "notice_other": "{{count}} drafts from a merged computer",
       "untitled": "Draft",
-      "readFailed": "Couldn’t read the drafts of an old entry"
+      "readFailed": "Couldn’t read the drafts of an old entry",
+      "someUnreadable": "Some drafts of an old entry can’t be read"
     }
   },
   "hooks": {

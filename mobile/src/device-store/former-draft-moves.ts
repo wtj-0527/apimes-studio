@@ -5,6 +5,8 @@ import {
   deviceStoreRows,
   readDeviceStoreRow,
   sealDeviceStoreRow,
+  setDraftAside,
+  UNREADABLE,
   writeDeviceStoreRow,
   type DeviceStoreRead,
   type DeviceStoreRoots,
@@ -24,9 +26,14 @@ export function createFormerDraftMoves(
 
   /** Ends the move that brought this draft. Must run before it is edited, or one that was cleared would
    *  come back. */
-  async function finish(row: DeviceStoreRow, read: DeviceStoreRead | null): Promise<void> {
-    if (read?.from !== undefined) {
+  async function finish(
+    cryptoKey: AESEncryptionKey,
+    row: DeviceStoreRow,
+    read: DeviceStoreRead
+  ): Promise<void> {
+    if (read.from !== undefined) {
       const old = rowUnder(read.from, row)
+      await setDraftAside(fs, cryptoKey, old)
       await writeDeviceStoreRow(fs, old, null)
       onDropped(old)
     }
@@ -43,12 +50,13 @@ export function createFormerDraftMoves(
       for (const hostId of staysUnderMergedHost(row.key) ? [] : former) {
         const old = rowUnder(hostId, row)
         const found = await readDeviceStoreRow(fs, cryptoKey, old)
-        if (found) {
-          await finish(old, found)
+        // One that doesn't open stays there, and the others are gone through.
+        if (found !== null && found !== UNREADABLE) {
+          await finish(cryptoKey, old, found)
           const sealed = await sealDeviceStoreRow(cryptoKey, row, found.value, hostId)
           await writeDeviceStoreRow(fs, row, sealed)
           const moved = { value: found.value, bytes: sealed.byteLength, from: hostId }
-          await finish(row, moved)
+          await finish(cryptoKey, row, moved)
           return moved
         }
       }

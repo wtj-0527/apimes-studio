@@ -3384,7 +3384,8 @@
       "changed": "Bu taslak değiştiği için saklandı. Silmeden önce kontrol edin.",
       "copyFailed": "Taslak kopyalanamadı",
       "untitled": "Taslak",
-      "readFailed": "Eski bir kaydın taslakları okunamadı"
+      "readFailed": "Eski bir kaydın taslakları okunamadı",
+      "someUnreadable": "Eski bir kaydın bazı taslakları okunamıyor"
     }
   },
   "hooks": {

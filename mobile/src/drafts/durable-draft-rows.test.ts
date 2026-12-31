@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest'
-import { durableDraftRow, type DurableDraftRowBackend } from './durable-draft-rows'
+import {
+  deviceStoreDraftBackend,
+  durableDraftRow,
+  type DurableDraftRowBackend
+} from './durable-draft-rows'
 
 afterEach(() => vi.useRealTimers())
 
@@ -51,4 +55,31 @@ it('persists failed draft edits and clears when storage recovers before hide', a
   available = true
   await hide()
   expect(stored).toBeNull()
+})
+
+it('keeps a saved value that does not decode, also once the row is written again', async () => {
+  const key = 'draft:commit:w:host::'
+  const rows = new Map([[key, 'bm90IGd6aXA=']])
+  const backend = deviceStoreDraftBackend(
+    {
+      available: () => true,
+      read: async (_table, keys) => ({
+        status: 'ok',
+        values: keys.map((one) => rows.get(one) ?? null)
+      }),
+      write: async (_table, ops) => {
+        for (const { key: one, value } of ops) {
+          void (value === null ? rows.delete(one) : rows.set(one, value))
+        }
+        return { written: true }
+      }
+    },
+    key
+  )
+  expect(await backend.read()).toEqual({ ok: true, value: null })
+  expect([...rows]).toEqual([[key, 'bm90IGd6aXA=']])
+  expect(await backend.write({ message: 'new' })).toBe(true)
+  expect(await backend.read()).toEqual({ ok: true, value: { message: 'new' } })
+  await backend.write(null)
+  expect([...rows.values()]).toEqual(['bm90IGd6aXA='])
 })

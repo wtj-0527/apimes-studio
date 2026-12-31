@@ -122,12 +122,16 @@ export function workspaceDraftRowKey(
   )
 }
 
+/** Where a value that doesn't decode is kept once its own row is written again. */
+export const UNDECODED_DRAFTS = 'draft:undecoded:'
+
 /** `clearOverCap`: write a value past the store's cap as a clear, encoding it once, for owners that don't pre-fit. */
 export function deviceStoreDraftBackend(
   store: PageDeviceStore,
   key: string,
   options: { clearOverCap?: boolean } = {}
 ): DurableDraftRowBackend {
+  let undecoded: string | null = null
   return {
     read: async () => {
       const read = await store.read('draft', [key])
@@ -136,18 +140,22 @@ export function deviceStoreDraftBackend(
       }
       const raw = read.values[0] ?? null
       const value = raw === null ? null : decodeDeviceStoreValue(raw)
-      if (value === undefined) {
-        // A value that fails to decode is removed, never shown.
-        await store.write('draft', [{ key, value: null }])
-        return { ok: true, value: null }
-      }
-      return { ok: true, value }
+      undecoded = value === undefined ? raw : null
+      return { ok: true, value: value ?? null }
     },
     write: async (value, signal) => {
       const encoded = value === null ? null : encodeDeviceStoreValue(value)
       // A value past the cap is refused and would leave an older one behind, so it is cleared instead.
       const clear = options.clearOverCap && (encoded?.length ?? 0) > DEVICE_STORE_MAX_VALUE_LENGTH
-      return (await store.write('draft', [{ key, value: clear ? null : encoded }], signal)).written
+      const kept = undecoded
+        ? [{ key: `${UNDECODED_DRAFTS}${draftTextHash(key + undecoded)}`, value: undecoded }]
+        : []
+      const ops = [...kept, { key, value: clear ? null : encoded }]
+      const { written } = await store.write('draft', ops, signal)
+      if (written) {
+        undecoded = null
+      }
+      return written
     }
   }
 }

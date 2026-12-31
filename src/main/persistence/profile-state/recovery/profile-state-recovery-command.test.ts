@@ -317,3 +317,15 @@ it('opens a profile that has a folder where the record would be', () => {
   expect(existsSync(`${profile.databaseFile}.authority`)).toBe(true)
   expect(existsSync(join(RECORD(), 'kept'))).toBe(true)
 })
+
+it('changes nothing for a restore of the latest JSON while a folder is where its record goes', async () => {
+  await backUp({ settings: OFF, ui: {} })
+  mkdirSync(join(RECORD(), 'kept'), { recursive: true })
+  const before = files()
+  let changes = 0
+  disk.onChange = () => {
+    changes += 1
+  }
+  expect(latest).toThrow('A folder is in the way')
+  expect([changes, files()]).toEqual([0, before])
+})
