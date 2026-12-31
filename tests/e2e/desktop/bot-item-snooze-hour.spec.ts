@@ -63,7 +63,7 @@ test('In 1 hour snoozes for an hour from the choice, by mouse, by keyboard and i
     await page.clock.setFixedTime(openedAt)
     await electronApp.evaluate(
       ({ app }, url) => app.emit('open-url', { preventDefault: () => undefined }, url),
-      `orca://bot/${botId}?botItem=1`
+      `apimes-studio://bot/${botId}?botItem=1`
     )
     const header = page.locator('[data-bot-item-title]').locator('..')
     await expect(header).toContainText('Snooze this for an hour', SLOW)

@@ -15,7 +15,10 @@ import {
 import { AUTOMATION_RESULT_APPS_RUNTIME_CAPABILITY } from '../../../src/shared/automations/automation-runtime-capabilities'
 import { useRouteCapability } from '../worktree/execution-hosts/use-route-capability'
 import { botResultApps } from '../../../src/shared/connectors/chat-app-registry'
-import { isUnhostedConnector } from '../../../src/shared/bots/connectors/unhosted-connectors'
+import {
+  isUnhostedConnector,
+  isUnhostedPlace
+} from '../../../src/shared/bots/connectors/unhosted-connectors'
 import { botAutomationSetup } from '../../../src/shared/bots/settings/bot-agent-setup'
 import { isBotAgent, type BotAgent } from '../../../src/shared/bot-types'
 import { ListGroup, ListRow, SectionHeader } from '../components/list/ListGroup'
@@ -138,6 +141,13 @@ export function BotAutomationTargetRows(props: {
     (app) => (anyApp || app === 'slack') && !isUnhostedConnector(app)
   )
   const posted = typeof target.resultsTo === 'object' ? target.resultsTo : null
+  // A saved result this build can't reach stays readable; picking another place removes it.
+  const postedReadOnly =
+    posted !== null &&
+    ('channel' in posted
+      ? isUnhostedPlace(posted.ref ?? posted.channel) ||
+        (channelApps.length === 0 && isUnhostedConnector('slack'))
+      : isUnhostedConnector('linear'))
   const threadReady = props.threadReplies && props.hasEventThread && target.runsIn === 'new'
   const icon = (Icon: typeof MessageSquare) => () => (
     <Icon size={18} color={colors.textSecondary} strokeWidth={1.8} />
@@ -298,7 +308,7 @@ export function BotAutomationTargetRows(props: {
           }
           autoCapitalize="none"
           autoCorrect={false}
-          editable={!props.disabled}
+          editable={!props.disabled && !postedReadOnly}
           onChangeText={(place) =>
             onChange({ ...target, resultsTo: withBotResultsPlace(posted, place) })
           }

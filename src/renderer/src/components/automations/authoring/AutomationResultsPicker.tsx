@@ -11,6 +11,7 @@ import {
 } from '#shared/automations/automation-runtime-capabilities'
 import type { Bot } from '#shared/bot-types'
 import type { BotResultPlace } from '#shared/bots/connectors/bot-result-places'
+import { isUnhostedConnector, isUnhostedPlace } from '#shared/bots/connectors/unhosted-connectors'
 import {
   botResultApps,
   CHAT_APP_SOURCES,
@@ -226,8 +227,11 @@ const refOf = (channel: SavedChannel | null): string => channel?.ref ?? channel?
 function channelRows(places: Places, channel: SavedChannel | null, typed: string, pick: PickPlace) {
   const listed = places.listed ?? []
   const inList = new Set(listed.map(({ ref }) => ref))
-  const all = [...listed, ...places.found.filter(({ ref }) => !inList.has(ref))]
   const savedRef = refOf(channel)
+  // A place in an app this build can't reach shows only as the one already saved.
+  const all = [...listed, ...places.found.filter(({ ref }) => !inList.has(ref))].filter(
+    ({ app, ref }) => !isUnhostedConnector(app) || isSavedPlace(ref, savedRef)
+  )
   const saved = channel && all.find(({ ref }) => isSavedPlace(ref, savedRef))
   const said = places.saved
   const several = appsInSeveral(all)
@@ -295,7 +299,7 @@ function typedRows({
     }
   }
   // Always there: a list may lack a place, and the bot's computer looks the words up at saving.
-  if (!asksIssue && mayType && mayBeChannel(typed)) {
+  if (!asksIssue && mayType && mayBeChannel(typed) && !isUnhostedPlace(typed)) {
     rows.push({
       id: 'typed-channel',
       icon: <CornerDownLeft className={ICON} />,
@@ -310,7 +314,9 @@ function appsThatFailed(places: Places, apps: readonly ChatAppSource[]): readonl
   return places.failed
     ? apps
     : CHAT_APP_SOURCES.filter(
-        (app) => places.failedApps.includes(app) || (app === 'slack' && places.searchFailed)
+        (app) =>
+          !isUnhostedConnector(app) &&
+          (places.failedApps.includes(app) || (app === 'slack' && places.searchFailed))
       )
 }
 
@@ -341,7 +347,11 @@ export function AutomationResultsPicker({
   const verified = useBotHostVerified(hostId) && bot !== null
   const anyApp = useBotHostHas(hostId, AUTOMATION_RESULT_APPS_RUNTIME_CAPABILITY)
   const hasList = useBotHostHas(hostId, AUTOMATION_RESULT_PLACES_RUNTIME_CAPABILITY)
-  const apps = bot ? botResultApps(bot).filter((app) => anyApp || !verified || app === 'slack') : []
+  const apps = bot
+    ? botResultApps(bot).filter(
+        (app) => (anyApp || !verified || app === 'slack') && !isUnhostedConnector(app)
+      )
+    : []
   const channel = typeof resultsTo === 'object' && 'channel' in resultsTo ? resultsTo : null
   const issue = typeof resultsTo === 'object' && 'linearIssue' in resultsTo ? resultsTo : null
   const places = useBotResultPlaces({
@@ -361,7 +371,7 @@ export function AutomationResultsPicker({
     icon: <AppIcon app="linear" />,
     detail: t('automations.botTarget.linearIssueLabel', 'Linear issue')
   }
-  const offersIssue = Boolean(bot?.linear) || issue !== null
+  const offersIssue = !isUnhostedConnector('linear') && (Boolean(bot?.linear) || issue !== null)
   const plain = plainRows({
     target,
     name,
@@ -376,7 +386,10 @@ export function AutomationResultsPicker({
     t
   })
   const { savedRow, gone, joined, others } = channelRows(places, channel, typed, pick)
-  const mayType = channel !== null || !verified || apps.length > 0
+  const mayType =
+    (channel !== null && !isUnhostedConnector(appOf(refOf(channel)))) ||
+    !verified ||
+    apps.length > 0
   const typedText = typedRows({
     typed,
     asksIssue,

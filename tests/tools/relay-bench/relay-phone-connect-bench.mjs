@@ -197,7 +197,7 @@ export function dialRelay({
 
 /** Parses the pairing link. Every failure here is operator input, so say which part was wrong. */
 export function decodeOffer(pairingUrl) {
-  if (typeof pairingUrl !== 'string' || !pairingUrl.startsWith('orca://pair')) {
+  if (typeof pairingUrl !== 'string' || !pairingUrl.startsWith('apimes-studio://pair')) {
     throw new Error('pairing link must look like orca://pair?code=<base64url>')
   }
   const marker = pairingUrl.indexOf('code=')
@@ -515,7 +515,7 @@ function requireStatePath(value) {
   if (value === undefined) {
     return DEFAULT_STATE_PATH
   }
-  if (value.startsWith('orca://')) {
+  if (value.startsWith('apimes-studio://')) {
     refuse(
       `the pairing link must not appear in the command line: pipe it on stdin or pass --pairing-url-file=<path>.\n${USAGE}`
     )

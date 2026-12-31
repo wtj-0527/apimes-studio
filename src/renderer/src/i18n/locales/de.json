@@ -16703,7 +16703,8 @@
           "stopDescription": "Der Hintergrunddienst und seine Terminals werden beendet und der Server aus der Liste entfernt. Die Desktop-App bleibt unverändert.",
           "switchContinue": "Zu diesem Computer wechseln und fortfahren",
           "switchFirst": "Dies ist der Standardhost. Vor dem Entfernen wird auf diesen Computer gewechselt.",
-          "removeNamed": "{{host}} entfernen?"
+          "removeNamed": "{{host}} entfernen?",
+          "unreachable": "Nicht erreichbar"
         },
         "sshBulkRemove": {
           "removedCount": "{{count}} entfernt",
@@ -23954,6 +23955,7 @@
         "planMode": "Planen",
         "sendShortcutHint": "{{shortcut}} zum Senden",
         "alternateSteerHint": "{{shortcut}} zum Steuern",
+        "escapeAgainToStop": "Zum Stoppen noch einmal Esc drücken",
         "alternateInterruptHint": "{{shortcut}} zum Unterbrechen & Senden",
         "previewQueue": "Einreihen",
         "previewSteer": "Steuern",
@@ -26507,6 +26509,15 @@
         "sendShortcutCopy": "Wähle {{shortcut}} oder {{shiftShortcut}}, um mit Enter neue Zeilen einzufügen.",
         "sendShortcutSearchNewLine": "neue Zeile",
         "sendShortcutSearchShortcut": "Tastenkürzel",
+        "escapeToStopTitle": "Mit Esc stoppen",
+        "escapeToStopCopy": "Wie oft Esc im Nachrichtenfeld gedrückt werden muss, um den Agenten zu stoppen. Die Stopp-Schaltfläche braucht immer nur einen Klick.",
+        "escapeToStopOptionStop": "Einmal drücken",
+        "escapeToStopOptionConfirm": "Zweimal drücken",
+        "escapeToStopOptionIgnore": "Nichts tun",
+        "escapeToStopSearchEscape": "escape",
+        "escapeToStopSearchStop": "stoppen",
+        "escapeToStopSearchTwice": "zweimal drücken",
+        "escapeToStopSearchNothing": "nichts tun",
         "followUpBehaviorCopy": "Nachrichten und Bilder bis zum Ende des Durchgangs zurückhalten. Cmd/Ctrl+Enter kehrt dies für eine Nachricht um. Bei leerem Feld wird die erste wartende Nachricht sofort gesendet.",
         "behaviorTitle": "Verhalten",
         "resumeSearchUpdate": "Aktualisieren",
@@ -27571,6 +27582,7 @@
       "redoDeleteKeptChanges": "„{{name}}“ wurde nach dem Wiederherstellen durch Rückgängig geändert und beim Wiederholen daher beibehalten."
     },
     "agentNotes": {
+      "customCliUnavailable": "Deine Notizen lassen sich weiterhin bearbeiten. Wähle, falls verfügbar, einen integrierten Agenten.",
       "targetSelected": "ausgewählte",
       "targetActive": "aktive",
       "empty": "Keine Notizen zum Senden.",
@@ -27728,6 +27740,10 @@
         "close": "Schließen",
         "closeAgent": "Agenten schließen"
       }
+    },
+    "paneHeader": {
+      "split": "Teilen",
+      "buttons": "Schaltflächen in der Kopfzeile"
     },
     "fileOpenWith": {
       "title": "Öffnen mit",
@@ -37042,6 +37058,8 @@
     "usage": {
       "blockedUntilReset": "Gesperrt, bis das Limit ({{window}}) in {{duration}} zurückgesetzt wird",
       "blockedUntilResetUnknown": "Gesperrt, bis das Limit ({{window}}) zurückgesetzt wird",
+      "limitReached": "Limit erreicht: {{limit}} · {{usage}}",
+      "modelWeekly": "{{model}} wöchentlich",
       "cursorModelsPool": "Cursor-Modelle"
     }
   },
