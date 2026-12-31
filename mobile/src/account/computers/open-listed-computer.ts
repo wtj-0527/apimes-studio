@@ -49,24 +49,22 @@ async function hasRefused(
   }
 }
 
+type Opener = Pick<PhoneComputers, 'known' | 'open'>
+
+type Opening = {
+  computers: Opener
+  connections: HostConnections
+  signal: AbortSignal
+  onAsked: OnAsked
+  /** It was seen to refuse this phone, so it is asked without another look. */
+  refused?: boolean
+}
+
 /** Opens one of the account's computers: the one this phone has, or by asking the computer. One that
  *  turned phones off, or signed out, since then asks its person again. */
 export async function openListedComputer(
   computer: ListedComputer,
-  {
-    computers,
-    connections,
-    signal,
-    onAsked,
-    refused = false
-  }: {
-    computers: Pick<PhoneComputers, 'known' | 'open'>
-    connections: HostConnections
-    signal: AbortSignal
-    onAsked: OnAsked
-    /** It was seen to refuse this phone, so it is asked without another look. */
-    refused?: boolean
-  }
+  { computers, connections, signal, onAsked, refused = false }: Opening
 ): Promise<OpenResult> {
   const known = await computers.known(computer)
   // A computer paired by code opens even while the list says it can't be opened by sign-in.
@@ -104,7 +102,7 @@ export async function openRefusedComputer(
     computers,
     ...rest
   }: {
-    computers: Pick<PhoneComputers, 'known' | 'open' | 'find' | 'getState'>
+    computers: Opener & Pick<PhoneComputers, 'find' | 'getState'>
     connections: HostConnections
     signal: AbortSignal
     onAsked: OnAsked

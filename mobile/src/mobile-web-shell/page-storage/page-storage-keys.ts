@@ -235,6 +235,18 @@ export function workspaceScopedKey(prefix: string, hostId: string, worktreeId: s
   return `${prefix}${encodeURIComponent(hostId)}:${encodeURIComponent(worktreeId)}`
 }
 
+/** The workspace of one host a stored key is for, or null. */
+export function workspaceOfStorageKey(key: string, hostId: string): string | null {
+  const start = WORKSPACE_KEY_PREFIXES.map((prefix) => workspaceScopedKey(prefix, hostId, '')).find(
+    (scope) => key.startsWith(scope)
+  )
+  try {
+    return start ? decodeURIComponent(key.slice(start.length)) || null : null
+  } catch {
+    return null
+  }
+}
+
 export function closedBotGroupThreadsStorageKey(hostId: string, groupId: string): string {
   return workspaceScopedKey(CLOSED_BOT_GROUP_THREADS_PREFIX, hostId, groupId)
 }

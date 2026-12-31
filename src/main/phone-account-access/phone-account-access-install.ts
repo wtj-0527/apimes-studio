@@ -5,6 +5,8 @@ import { requestWithSignIn, type SignInCall } from '../connector-cloud/connector
 import { mainSessionFetch } from '../network/main-session-fetch'
 import type { getOrcaCloudAuthConfig } from '../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
+import { desktopLinks } from '../apimes/desktop-remote/desktop-links'
+import { installMark } from './install-mark'
 import { AccountPhonesStore } from './account-phones-store'
 import { SignedInPhones } from './signed-in-phones'
 import { PhoneAccountAccess } from './phone-account-access'
@@ -50,7 +52,17 @@ export function createPhoneAccountAccess(
     }
   const phonesStore = new AccountPhonesStore(userDataPath)
   const passes = new PhonePassVerifier({ origin, fetchImpl: mainSessionFetch })
-  return new PhoneAccountAccess({
+  const marks = new Map<string, Promise<string | null>>()
+  const thisInstall = async () => {
+    const account = linkedAccount()
+    if (!account) {
+      return null
+    }
+    const mark = marks.get(account) ?? installMark(userDataPath, account)
+    marks.set(account, mark)
+    return await mark
+  }
+  const access = new PhoneAccountAccess({
     cloud,
     kind,
     computer: () => {
@@ -58,6 +70,15 @@ export function createPhoneAccountAccess(
       const name = displayText(runtime.parts.host.readMachineName())
       return publicKey && name ? { name, platform: process.platform, publicKey } : null
     },
+    details: async () => {
+      const installed = await thisInstall()
+      const deviceKey = desktopLinks.deviceKey?.()
+      return {
+        ...(installed ? { installMark: installed } : {}),
+        ...(deviceKey ? { deviceKey, opensToComputers: true } : {})
+      }
+    },
+    answerComputer: async (ask) => (await desktopLinks.answerComputer?.(ask)) ?? null,
     onComputerReady: (listener) => runtime.parts.bots.onBotShareHostKeyReady(listener),
     keyTold: () => tellComputerKey(runtime.parts.bots.botCloudAuth),
     passes,
@@ -87,4 +108,10 @@ export function createPhoneAccountAccess(
     discardCode: (deviceId) =>
       runtime.parts.host.botShareDevices?.discardPendingMobilePairingDevice(deviceId)
   })
+  if (kind === 'desktop') {
+    desktopLinks.callComputers = (...request) => cloud.invites.callComputers(...request)
+    desktopLinks.installMark = thisInstall
+    desktopLinks.readyChanged = access.detailsChanged
+  }
+  return access
 }

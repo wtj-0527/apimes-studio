@@ -15,7 +15,8 @@ const answer = z.discriminatedUnion('active', [
     userId: z.string().regex(/^[1-9]\d*$/),
     sessionId: z.string().min(1).max(256),
     kind: z.enum(['desktop', 'phone']),
-    tokenUse: z.enum(['session', 'phone-pass', 'connector', 'wake']),
+    // account: a computer's sign-in as only this service takes it.
+    tokenUse: z.enum(['session', 'phone-pass', 'connector', 'wake', 'account']),
     deviceKey: z.string().optional(),
     // Outside ASCII, lower-casing can turn one address into another person's.
     verifiedEmail: z

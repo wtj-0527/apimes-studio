@@ -13,7 +13,10 @@ import { orcaCloudTeamPolicySchema } from '../../../shared/orca-profiles/orca-cl
 import type { OrcaCloudAuthConfig } from './profile-cloud-auth-config'
 import type { OrcaCloudAuthorizationCode } from './profile-cloud-pkce'
 import type { OrcaCloudSession } from '../cloud-session/profile-cloud-session-store'
-import type { OrcaCloudSessionExchangeResponse } from '../cloud-session/profile-cloud-session-exchange'
+import {
+  keptSignInPasses,
+  type OrcaCloudSessionExchangeResponse
+} from '../cloud-session/profile-cloud-session-exchange'
 import { readWakeToken, wakeTokenRequest } from './profile-cloud-refresh-wake-token'
 import { OrcaCloudRequestError } from './profile-cloud-request-error'
 import { thisComputerKey } from '../../phone-account-access/this-computer-key'
@@ -166,8 +169,14 @@ export function normalizeSessionResponse(
   }
   const record = value as Record<string, unknown>
   const wakeToken = readWakeToken(record.wakeToken)
+  const connectorPass = readWakeToken(record.connectorPass)
+  const desktopPass = readWakeToken(record.desktopPass)
+  const desktopKeyTicket = readWakeToken(record.desktopKeyTicket)
   return {
     ...(wakeToken ? { wakeToken } : {}),
+    ...(connectorPass ? { connectorPass } : {}),
+    ...(desktopPass ? { desktopPass } : {}),
+    ...(desktopKeyTicket ? { desktopKeyTicket } : {}),
     accessToken: assertString(record.accessToken, 'access_token'),
     refreshToken: assertString(record.refreshToken, 'refresh_token'),
     expiresAt: assertNumber(record.expiresAt, 'expires_at'),
@@ -304,12 +313,13 @@ export async function createOrcaCloudProfile(
   session: OrcaCloudSession,
   args: CreateCloudProfileArgs
 ): Promise<OrcaCloudSessionExchangeResponse> {
-  return await requestSession(
+  const created = await requestSession(
     config.profileEndpoint,
     // The refresh token proves the long-lived sign-in, not just a short-lived access token.
     { orgId: args.orgId, name: args.name, refreshToken: session.refreshToken },
     { accessToken: session.accessToken }
   )
+  return { ...created, ...keptSignInPasses(created, session) }
 }
 
 export async function selectOrcaCloudOrg(

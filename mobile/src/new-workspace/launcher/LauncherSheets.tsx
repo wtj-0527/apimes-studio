@@ -21,6 +21,7 @@ export function LauncherSheets(props: {
   views: ReturnType<typeof launcherNavigation>
   composer: MobileComposerSource
   note: string
+  noteDraftKey: string
   setNote: (note: string) => void
   setupScript: ReturnType<typeof useNewWorkspaceSetupScript>
   repoSelection: ReturnType<typeof useWorkspaceRepos>
@@ -53,6 +54,7 @@ export function LauncherSheets(props: {
           composer,
           selectedRepoIsGit: selectedRepoIsGit && !groupPicked,
           note: props.note,
+          noteDraftKey: props.noteDraftKey,
           setupCommand: setupScript.setupCommand,
           setupSource: setupScript.setupSource,
           setupRunPolicy: setupScript.setupRunPolicy,

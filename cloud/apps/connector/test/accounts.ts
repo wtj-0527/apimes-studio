@@ -17,7 +17,10 @@ export type Session = {
 export const machine = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 export const key32 = (n: number) => Buffer.alloc(32, n).toString('base64')
 
-export async function accounts() {
+export async function accounts(
+  desktopOpens = false,
+  wakeUrl: string | undefined = 'ws://127.0.0.1/v1/connector/wake'
+) {
   const { privateKey, publicKey } = await generateKeyPair('ES256')
   const db = new Outbox(':memory:')
   const tokens = new Map<string, { session: Session; tokenUse: string }>()
@@ -69,7 +72,8 @@ export async function accounts() {
     introspection: { url: 'http://127.0.0.1:1/x', key: 'k'.repeat(32), request },
     sharing: { maxPerBot: 2 },
     computers: true,
-    wakeUrl: 'ws://127.0.0.1/v1/connector/wake'
+    desktopOpens,
+    ...(wakeUrl ? { wakeUrl } : {})
   })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')

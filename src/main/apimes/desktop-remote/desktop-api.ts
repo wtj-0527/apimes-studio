@@ -24,6 +24,7 @@ import {
   isActiveCloudFlagOn,
   isActiveCloudFlagOff
 } from '../../orca-profiles/cloud-auth/active-team-capabilities'
+import type { RemovedEntry } from './removed-computers'
 import type { DesktopRoute, DesktopPairing } from '../../../shared/apimes/desktop-remote'
 import type { KnownRuntimeEnvironment } from '../../../shared/remote-runtime/host-catalog/runtime-environments'
 
@@ -43,8 +44,16 @@ export type Grant = Pick<
   name: string
   environmentId?: string
   pending?: boolean
+  /** The other computer's install, by its own account; only used to recognize a removed one. */
+  mark?: string
+  /** Where the website said its sign-ins came from, for the same use. */
+  logins?: string[]
+  /** It connected directly and the user hasn't been told yet. */
+  announce?: true
   /** The access link pairing this grant replaced, kept until the first connection works. */
   replacedLink?: KnownRuntimeEnvironment
+  /** The account grants that pairing used, which work again if this one never connects. */
+  replacedGrants?: Grant[]
 }
 type Local = {
   routes?: unknown
@@ -52,6 +61,9 @@ type Local = {
   grants: Grant[]
   inviteId?: string
   revocations: { claimId?: string; inviteId?: string }[]
+  removed?: RemovedEntry[]
+  /** Installs of the saved computers, by their key. */
+  marks?: Record<string, string>
 }
 export class DesktopApi {
   readonly publicKey: string

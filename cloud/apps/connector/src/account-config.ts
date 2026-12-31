@@ -20,6 +20,7 @@ export function accountFeatures(env = process.env): AccountFeatures | undefined 
       CONNECTOR_SHARES_ENABLED: flag,
       CONNECTOR_SHARES_MAX_PER_BOT: z.coerce.number().int().min(1).max(50).default(5),
       CONNECTOR_COMPUTERS_ENABLED: flag,
+      CONNECTOR_DESKTOP_OPENS_ENABLED: flag,
       CONNECTOR_WAKE_ENABLED: flag
     })
     .parse(env)
@@ -30,6 +31,7 @@ export function accountFeatures(env = process.env): AccountFeatures | undefined 
   return {
     introspection: { url: read.APIMES_STUDIO_INTROSPECT_URL, key },
     computers: read.CONNECTOR_COMPUTERS_ENABLED === '1',
+    desktopOpens: read.CONNECTOR_DESKTOP_OPENS_ENABLED === '1',
     ...(read.CONNECTOR_SHARES_ENABLED === '1'
       ? { sharing: { maxPerBot: read.CONNECTOR_SHARES_MAX_PER_BOT } }
       : {}),

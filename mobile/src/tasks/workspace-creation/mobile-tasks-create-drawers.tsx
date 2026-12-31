@@ -1,3 +1,5 @@
+import { TASK_CREATE_DRAFT_KEY } from '../item-detail/task-draft-rows'
+import { DraftUnsavedNotice } from '../../drafts/DraftUnsavedNotice'
 import type { ConnectionPresentationModel } from '../screen-state/use-mobile-tasks-connection-presentation'
 import type { WorkspaceCreationSheetsModel } from './workspace-creation-sheets'
 import { useRef, useState } from 'react'
@@ -120,6 +122,10 @@ function MobileTasksCreateDrawer({ model }: { model: ConnectionPresentationModel
             disabled: !taskUiReady || !createTitle.trim() || chosenRepoGone,
             busy: creatingTask
           }}
+        />
+        <DraftUnsavedNotice
+          draftKey={TASK_CREATE_DRAFT_KEY}
+          text={[createTitle, createBody].filter(Boolean).join('\n\n')}
         />
         {createNotice ? <SettingsNote error>{createNotice.text}</SettingsNote> : null}
         <ListGroup style={groupFieldStyles.underHeader}>

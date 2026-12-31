@@ -1,4 +1,5 @@
 import { useDesktopAccess } from './desktop-access'
+import { useOtherComputers, type OtherComputersState } from './use-other-computers'
 import {
   createContext,
   useCallback,
@@ -13,6 +14,7 @@ export type RuntimeServersDialog = 'add' | 'install'
 
 type RuntimeServersPageState = {
   desktop: ReturnType<typeof useDesktopAccess>
+  others: OtherComputersState
   dialog: RuntimeServersDialog | null
   setDialog: (dialog: RuntimeServersDialog | null, addTrigger?: HTMLElement | null) => void
   addButtonRef: RefObject<HTMLButtonElement | null>
@@ -28,6 +30,7 @@ export function RuntimeServersPageProvider({
   children: React.ReactNode
 }): React.JSX.Element {
   const desktop = useDesktopAccess()
+  const { computers, signInAgain, refresh } = useOtherComputers(desktop)
   const [dialog, setOpenDialog] = useState<RuntimeServersDialog | null>(null)
   const addTriggerRef = useRef<HTMLElement | null>(null)
   const addButtonRef = useRef<HTMLButtonElement>(null)
@@ -50,8 +53,15 @@ export function RuntimeServersPageProvider({
     }
   }, [])
   const value = useMemo(
-    () => ({ desktop, dialog, setDialog, addButtonRef, restoreAddFocus }),
-    [desktop, dialog, setDialog, restoreAddFocus]
+    () => ({
+      desktop,
+      others: { computers, signInAgain, refresh },
+      dialog,
+      setDialog,
+      addButtonRef,
+      restoreAddFocus
+    }),
+    [desktop, computers, signInAgain, refresh, dialog, setDialog, restoreAddFocus]
   )
   return (
     <RuntimeServersPageContext.Provider value={value}>

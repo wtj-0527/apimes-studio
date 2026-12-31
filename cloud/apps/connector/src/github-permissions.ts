@@ -76,6 +76,13 @@ export class GitHubPermissions extends GitHubAuth {
       : []
   }
   get features(): string[] {
+    return this.featuresWith(this.sendable)
+  }
+  /** Every feature this version can offer, whatever the app may send now: that is unknown at start. */
+  get possibleFeatures(): string[] {
+    return this.featuresWith(PERMISSION_EVENTS)
+  }
+  private featuresWith(events: readonly { feature: string }[]): string[] {
     return [
       'triggers.github2',
       'triggers.github3',
@@ -86,7 +93,7 @@ export class GitHubPermissions extends GitHubAuth {
             'triggers.people',
             'triggers.except',
             'triggers.own',
-            ...this.sendable.map(({ feature }) => feature)
+            ...events.map(({ feature }) => feature)
           ]
         : [])
     ]

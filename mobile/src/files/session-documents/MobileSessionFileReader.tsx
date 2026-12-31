@@ -151,6 +151,7 @@ function FileReaderDocument({
         }
         activeCommentLine={activeCommentLine}
         commentDraft={commentDraft}
+        draftKey={noteDraftKey ?? null}
         commentsBusy={diffCommentActions?.busy === true}
         onStartComment={setActiveCommentLine}
         onCancelComment={cancelComment}
@@ -169,6 +170,7 @@ function FileReaderDocument({
       commentDraft,
       diffCommentActions,
       diffCommentsByLine,
+      noteDraftKey,
       submitComment,
       title
     ]

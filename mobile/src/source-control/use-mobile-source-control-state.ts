@@ -54,10 +54,8 @@ export function useMobileSourceControlState(params: MobileSourceControlStatePara
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const executionHost = useWorkspaceExecutionHost()
   // The message waits through leaving the screen and the app being killed; a commit clears it.
-  const [commitMessage, setCommitMessage] = useDurableDraftField(
-    workspaceDraftRowKey('commit', { hostId, executionHost, worktreeId }, ''),
-    'message'
-  )
+  const commitDraftKey = workspaceDraftRowKey('commit', { hostId, executionHost, worktreeId }, '')
+  const [commitMessage, setCommitMessage] = useDurableDraftField(commitDraftKey, 'message')
   const [generatingMessage, setGeneratingMessage] = useState(false)
   const [showBranchPicker, setShowBranchPicker] = useState(false)
   const [localBranches, setLocalBranches] = useState<RuntimeGitLocalBranches | null>(null)
@@ -246,6 +244,7 @@ export function useMobileSourceControlState(params: MobileSourceControlStatePara
     commitMessage,
     setCommitMessage,
     generatingMessage,
+    commitDraftKey,
     commitMessageAiEnabled,
     showBranchPicker,
     setShowBranchPicker,

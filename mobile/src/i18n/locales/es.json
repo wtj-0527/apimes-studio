@@ -66,7 +66,14 @@
       "companyRule": "Tu equipo de trabajo no permite teléfonos en ese equipo.",
       "signedOut": "Se cerró tu sesión. Vuelve a iniciar sesión en este teléfono.",
       "failed": "No se pudo conectar con ese equipo. Inténtalo de nuevo.",
-      "computerOutdated": "Ese equipo usa una versión antigua de APIMes Studio. Actualízala allí e inténtalo de nuevo."
+      "computerOutdated": "Ese equipo usa una versión antigua de APIMes Studio. Actualízala allí e inténtalo de nuevo.",
+      "sameTitle": "¿Es el mismo equipo?",
+      "sameMerge": "Sí, combinar",
+      "sameNot": "No",
+      "sameOld": "Entrada antigua: {{name}} (sin conexión)",
+      "sameKept": "Entrada que se conserva: {{name}} (conectada)",
+      "sameMoves": "Los borradores de la entrada antigua aparecen en Inicio, donde puedes copiarlos o eliminarlos. Es posible que algunos guardados antes de la actualización se pierdan.",
+      "sameSignIn": "Cuando cierres sesión, este equipo y estos borradores se quitarán de este teléfono."
     },
     "unsentSignOut": {
       "title": "Sesión cerrada solo en este teléfono",
@@ -3616,6 +3623,26 @@
       "summary": "{{online}} de {{count}} equipos en línea",
       "showAll": "Todos los equipos",
       "all": "Todos"
+    },
+    "lostDrafts": {
+      "notice_one": "{{count}} borrador de un equipo combinado",
+      "notice_many": "{{count}} borradores de un equipo combinado",
+      "notice_other": "{{count}} borradores de un equipo combinado",
+      "title": "Borradores",
+      "note": "Son de entradas antiguas que combinaste. Pueden faltar algunos guardados antes de actualizar la app. Antes de quitar un equipo, copia el texto que necesites. Los archivos adjuntos no se pueden copiar aquí.",
+      "actions": "Acciones del borrador de {{name}}",
+      "attachments_one": "{{count}} adjunto",
+      "attachments_many": "{{count}} adjuntos",
+      "attachments_other": "{{count}} adjuntos",
+      "deleteTitle": "¿Eliminar este borrador?",
+      "deleteMessage": "No se puede recuperar.",
+      "deleteFailed": "No se pudo eliminar el borrador",
+      "changed": "Este borrador ha cambiado, así que se conservó. Revísalo antes de eliminarlo.",
+      "copyFailed": "No se pudo copiar el borrador",
+      "untitled": "Borrador",
+      "readFailed": "No se pudieron leer los borradores de una entrada antigua",
+      "someUnreadable": "Algunos borradores de una entrada antigua no se pueden leer",
+      "damaged": "Algunos borradores antiguos están dañados y no se pueden leer."
     }
   },
   "hooks": {
@@ -5560,6 +5587,10 @@
     },
     "terminalSelection": {
       "selectAll": "Seleccionar todo"
+    },
+    "draftUnsaved": {
+      "notice": "No se pudo guardar el borrador en el teléfono",
+      "copy": "Copiar el borrador"
     }
   },
   "settings": {

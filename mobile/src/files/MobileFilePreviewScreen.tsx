@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../drafts/DraftUnsavedNotice'
 import { previewError, type MobileFilePreviewResult } from './preview/mobile-file-preview-response'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View } from 'react-native'
@@ -338,6 +339,7 @@ function MobileFilePreviewDocument({ route, routeKey }: Props & { routeKey: stri
         onSave={() => void save('save')}
         showToast={showToast}
       />
+      <DraftUnsavedNotice draftKey={editDraftKey} text={hasUnsavedDraft ? draftContent : ''} />
       <MobileFilePreviewBody
         preview={preview}
         client={client}

@@ -1,5 +1,6 @@
 import type { DesktopPairing } from '../../../shared/apimes/desktop-remote'
 import { publishRuntimeEnvironmentCatalogChanged } from '../../ipc/runtime-environments/catalog/runtime-environment-catalog-broadcast'
+import { findEnvironmentWithHostKey } from '#shared/remote-runtime/host-catalog/runtime-environment-host-key-match'
 import type { DesktopApi, Grant } from './desktop-api'
 import type { DesktopRevocations } from './desktop-revocations'
 import {
@@ -28,6 +29,8 @@ export class DesktopGrants {
   readonly claims = new Map<string, DesktopPairing>()
   /** Claims the user started with Re-pair, by the saved computer they chose. */
   readonly repairs = new Map<string, string>()
+  /** Claims of a computer whose data was wiped, by the saved computer it was. */
+  readonly replacements = new Map<string, string>()
   constructor(private session: GrantSession) {}
   invalidate() {
     for (const claimId of this.claims.keys()) {
@@ -38,6 +41,12 @@ export class DesktopGrants {
     }
     this.claims.clear()
     this.repairs.clear()
+    this.replacements.clear()
+  }
+  drop(claimId: string) {
+    this.claims.delete(claimId)
+    this.repairs.delete(claimId)
+    this.replacements.delete(claimId)
   }
   async save(p: DesktopPairing) {
     const { grantId, hostId, deviceKey, hostPublicKeyB64, hostKey, deviceId } = p
@@ -60,8 +69,20 @@ export class DesktopGrants {
         throw new Error('forbidden')
       }
     }
-    const saved = await savedComputer(hostPublicKeyB64, this.repairs.get(grantId))
-    const link = saved && !usesAccount(saved) ? saved : undefined
+    const saved = await savedComputer(
+      hostPublicKeyB64,
+      this.repairs.get(grantId),
+      this.replacements.get(grantId)
+    )
+    // Back if this pairing never connects: an access link, a computer now under a new key, or one whose
+    // access ended with a sign-in.
+    const link =
+      saved &&
+      (!usesAccount(saved) ||
+        !findEnvironmentWithHostKey([saved], hostPublicKeyB64) ||
+        !this.session.api.local.grants.some((row) => row.environmentId === saved.id))
+        ? saved
+        : undefined
     if (link) {
       // Saved with the grant before the computer changes, so a quit in between can still undo it.
       Object.assign(g, { environmentId: link.id, name: link.name, replacedLink: link })
@@ -96,8 +117,18 @@ export class DesktopGrants {
   private async replaceGrants(g: Grant, check: () => void) {
     const { local } = this.session.api
     const replaced = local.grants.filter((row) => row.environmentId === g.environmentId)
-    const revoked = replaced.map((row) => ({ claimId: row.grantId }))
-    g.replacedLink ??= replaced.find((row) => row.replacedLink)?.replacedLink
+    const proven = replaced.filter((row) => !row.replacedLink)
+    const kept = [
+      ...(g.replacedLink ? proven : []),
+      ...replaced.flatMap((row) => row.replacedGrants ?? [])
+    ]
+    const revoked = replaced
+      .filter((row) => !kept.includes(row))
+      .map((row) => ({ claimId: row.grantId }))
+    g.replacedLink = replaced.find((row) => row.replacedLink)?.replacedLink ?? g.replacedLink
+    if (kept.length) {
+      g.replacedGrants = kept
+    }
     const release = this.session.hold(revoked)
     local.grants = [...local.grants.filter((row) => !replaced.includes(row)), g]
     local.revocations.push(...revoked)

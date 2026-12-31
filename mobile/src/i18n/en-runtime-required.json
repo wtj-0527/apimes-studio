@@ -768,6 +768,12 @@
     "hostCard": {
       "workspaceCount_one": "{{count}} workspace",
       "workspaceCount_other": "{{count}} workspaces"
+    },
+    "lostDrafts": {
+      "attachments_one": "{{count}} attachment",
+      "attachments_other": "{{count}} attachments",
+      "notice_one": "{{count}} draft from a merged computer",
+      "notice_other": "{{count}} drafts from a merged computer"
     }
   },
   "homeWorkspaces": {

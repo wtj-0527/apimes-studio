@@ -3,6 +3,10 @@ import { BRIDGE_TERMINAL_KEY_RAIL_GRANT } from '../bridge/native-capabilities/br
 import { BRIDGE_EXTERNAL_NAVIGATION_GRANT } from './cancelled-navigation-target'
 import { BRIDGE_HAPTICS_GRANT } from '../bridge/native-capabilities/bridge-haptics-notify'
 import { BRIDGE_NATIVE_VERB_NAMES } from '../bridge/native-capabilities/bridge-native-verbs'
+import {
+  BRIDGE_STORE_UNREAD_GRANT,
+  BRIDGE_STORE_VERB
+} from '../bridge/native-capabilities/bridge-store-verb'
 import { BRIDGE_SIDE_STRIP_GRANT } from '../../layout/side-strip-grant'
 import { BRIDGE_SCREENCAST_BINARY_GRANT } from '../bridge/screencast/bridge-screencast-grant'
 import { NATIVE_VIEW_GRANTS } from './native-view-grants'
@@ -89,7 +93,11 @@ function implementedPageRouteEntries(
 
 // Share effective grants between session and target pairs so handoff and host enforcement agree. Optional grants affect affordances without deciding route availability.
 function effectiveRouteGrants(route: MobileWebPageRoute): string[] {
-  return [...route.grants, ...(route.optionalGrants ?? [])].filter(implementsGrant)
+  const grants = [...route.grants, ...(route.optionalGrants ?? [])].filter(implementsGrant)
+  // Not declared, as a route's list is full; it only adds to what the store verb answers.
+  return grants.includes(BRIDGE_STORE_VERB) && !grants.includes(BRIDGE_STORE_UNREAD_GRANT)
+    ? [...grants, BRIDGE_STORE_UNREAD_GRANT]
+    : grants
 }
 
 // Grant only the chosen route’s declared/implemented capabilities; unlisted routes get none, never the shell’s whole clipboard-capable surface.

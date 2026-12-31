@@ -206,7 +206,7 @@ export abstract class DesktopRecovery extends DesktopControlState {
   }
   stage = 'lease'
   constructor(
-    private side: 'host' | 'device',
+    readonly side: 'host' | 'device',
     readonly log = new DesktopLinkLog(side)
   ) {
     super()

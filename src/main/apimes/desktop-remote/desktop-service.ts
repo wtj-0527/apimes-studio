@@ -5,19 +5,34 @@ import {
 } from '../../network/system-proxy-lookup-cache'
 import { app, ipcMain, powerMonitor } from 'electron'
 import { recordDesktopLink } from '../../observability/desktop-link-history'
+import { announceComputer } from './computer-connected-notice'
 import { NetworkWatch } from './desktop-network-watch'
+import { runWithFreshOrcaCloudSession } from '../../orca-profiles/cloud-session/profile-cloud-session-refresh'
+import { mainSessionFetch } from '../../network/main-session-fetch'
+import { DesktopKeyProof } from './desktop-key-proof'
 import { DesktopApi, enabled } from './desktop-api'
 import { desktopLinks } from './desktop-links'
 import { getOrcaCloudAuthConfig } from '../../orca-profiles/cloud-auth/profile-cloud-auth-config'
 import {
   getActiveOrcaSessionAccount,
+  getActiveOrcaSessionProfile,
   onTeamCapabilitiesInvalidated
 } from '../../orca-profiles/cloud-auth/active-team-capabilities'
 import { isFullTrustRendererSender } from '../../ipc/renderer-requests/main-renderer-sender-trust'
 import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import type { DesktopCommand, DesktopView } from '../../../shared/apimes/desktop-remote'
 import { DesktopService, errors } from './desktop-pairing'
-export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string) {
+type DesktopRemoteOptions = {
+  /** The user's switch for computers of the account connecting without a code. */
+  allowsDirect?: () => boolean
+  /** The APIMes key this computer signed in with, if it did. */
+  apimesKey?: () => string | null
+}
+export function installDesktopRemote(
+  server: OrcaRuntimeRpcServer,
+  root: string,
+  { allowsDirect, apimesKey }: DesktopRemoteOptions = {}
+) {
   desktopLinks.shutdown?.()
   let service: DesktopService | undefined
   let opening: Promise<void> | undefined
@@ -56,6 +71,26 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
                 checkProxy()
               }
             })
+            service.announce = announceComputer
+            service.proof = new DesktopKeyProof({
+              api,
+              origin: config.config.apiBaseUrl,
+              account: async (operation) => {
+                const profile = getActiveOrcaSessionProfile(root)
+                return profile && api.current()
+                  ? await runWithFreshOrcaCloudSession(
+                      config.config,
+                      { profile },
+                      root,
+                      (session) => operation(session.accessToken, config.config.apiBaseUrl, session)
+                    )
+                  : { status: 'reconnect-required' }
+              },
+              apimesKey: () => apimesKey?.() ?? null,
+              fetchImpl: mainSessionFetch
+            })
+            service.computers.prepare()
+            desktopLinks.readyChanged?.()
             if (sleeping) {
               service.suspend()
             } else {
@@ -80,11 +115,19 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
     return service?.connect(...args)
   }
   desktopLinks.ungranted = (...args) => service?.ungranted(...args) ?? false
+  desktopLinks.allowsDirect = allowsDirect
+  desktopLinks.deviceKey = () => (service?.api.current() ? service.api.publicKey : undefined)
+  desktopLinks.answerComputer = async (ask) => {
+    await refresh()
+    return service ? service.answerComputer(ask) : 'later'
+  }
   desktopLinks.remove = (id) => service?.removed(id)
   // Without the service there is no choice to read, and a guest's account never has one.
   desktopLinks.allowsPeer = () => !opening && (service?.allowsPeer ?? true)
   const stop = onTeamCapabilitiesInvalidated(() => {
     service?.loginChanged()
+    // A new sign-in's ticket has to be used within minutes.
+    service?.computers.prepare()
     void refresh()
   })
   function recover(moved = false) {
@@ -193,6 +236,9 @@ export function installDesktopRemote(server: OrcaRuntimeRpcServer, root: string)
     delete desktopLinks.open
     delete desktopLinks.ungranted
     delete desktopLinks.remove
+    delete desktopLinks.allowsDirect
+    delete desktopLinks.deviceKey
+    delete desktopLinks.answerComputer
     delete desktopLinks.allowsPeer
     unsubscribe()
     delete desktopLinks.checkProxy

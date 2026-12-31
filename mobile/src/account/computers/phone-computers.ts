@@ -4,7 +4,14 @@ import type { ListedComputer } from '../../../../src/shared/connector-computer-c
 import { dropSharedHostListLoad } from '../../host-catalog/host-list-load-sharing'
 import { forgetHostInstallation } from '../../host-descriptors/direct-pairing-installations'
 import { isLeftover, loadStoredHostProfiles } from '../../host-catalog/host-metadata-store'
-import { loadHostCatalog } from '../../host-catalog/host-store'
+import {
+  keepHostApart,
+  learnConnectedHosts,
+  learnListedComputers
+} from '../../host-catalog/host-install-marks'
+import { mergeHosts, resumeHostMerges, type MergeContext } from '../../host-catalog/host-merge'
+import { mayBeSame, type HostFacts, type HostPair } from '../../host-catalog/same-host'
+import { loadHostCatalog, loadKeptHosts } from '../../host-catalog/host-store'
 import { startPreProfilePairing } from '../../pairing/pre-profile-pairing-coordinator'
 import { isScanRunning, subscribeRunningScans } from '../../pairing/running-scans'
 import { phoneAccount, type PhoneAccount } from '../phone-account'
@@ -34,7 +41,14 @@ export type OpenResult = { status: 'opened'; hostId: string } | { status: OpenRe
 type Opened = Extract<OpenResult, { status: 'opened' }>
 export type KnownHost = Opened & { bySignIn: boolean }
 
+/** A host that connects and an offline one that may be the same computer, which its person decides. */
+export type SameQuestion = HostPair & { kept: { name: string }; old: { name: string } }
+/** What Home sees of the hosts right now. */
+export type HostsSeen = Pick<HostFacts, 'isConnected' | 'isAway'> &
+  Pick<MergeContext, 'workspacesOf'>
+
 type OnHost = (hostId: string) => Promise<void>
+type OnMerged = (hostId: string) => Promise<void>
 
 /** The digits a computer shows while its person decides; null once it has answered. `allowed`: that
  *  person said yes a moment ago, so the computer should not ask them again. */
@@ -57,12 +71,22 @@ export type PhoneComputers = {
     /** The computer no longer takes the pairing this phone has, so it is asked again. */
     again?: boolean
   ) => Promise<OpenResult>
+  /** The first two hosts here that may be one computer. */
+  sameQuestion: (seen: HostsSeen) => Promise<SameQuestion | null>
+  /** Never asks again whether these two are one. */
+  keepApart: (question: SameQuestion) => Promise<void>
+  /** Gives the one that connects the old host's name, pinned bots, shares and downloads and takes the
+   *  old one off, whose drafts Home then lists.
+   *  False, with both kept, once anything asked about has changed. */
+  merge: (question: SameQuestion, seen: HostsSeen) => Promise<boolean>
+  /** Goes on moving what a merge that was broken off has left. */
+  resumeMerges: (seen: HostsSeen) => Promise<void>
   /** Forgets the pairing of a computer the sign-in opened that no longer takes this phone: listed by the
    *  account, a tap there asks it afresh. `isRefused` is asked again right before. `byComputer`: it said
    *  so itself, which counts even while the list can't be had. */
   forgetRefused: (hostId: string, isRefused: () => boolean, byComputer?: boolean) => Promise<void>
   /** Runs while the app does. Returns its stop. */
-  start: (removeHost: OnHost, forgetPairing: OnHost) => () => void
+  start: (removeHost: OnHost, forgetPairing: OnHost, removeMerged?: OnMerged) => () => void
 }
 
 const UNKNOWN: PhoneComputersState = { list: null, known: null, problem: null }
@@ -75,9 +99,16 @@ const OFF: PhoneComputers = {
   find: async () => null,
   known: async () => null,
   open: async () => ({ status: 'failed' }),
+  sameQuestion: async () => null,
+  keepApart: async () => {},
+  merge: async () => false,
+  resumeMerges: async () => {},
   forgetRefused: async () => {},
   start: () => () => {}
 }
+
+/** Of two rows with one key, the one that says most of it running comes last and counts. */
+const presence = ({ connected, online }: ListedComputer): number => (connected ? 2 : online ? 1 : 0)
 
 const opened = ({ hostId }: KnownHost): Opened => ({ status: 'opened', hostId })
 
@@ -87,10 +118,13 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
   let signIn: string | null | undefined
   let opening: AbortController | null = null
   let refreshing: Promise<void> | null = null
+  // Every row of the newest answer, also those `state` drops; null unless all could be read.
+  let listedNow: readonly ListedComputer[] | null = null
   let keysAskedAt = -Infinity
   let keysAskedFor = new Set<string>()
   let removeHost: OnHost = async () => {}
   let forgetPairing: OnHost = async () => {}
+  let removeMerged: OnMerged = () => Promise.reject(new Error('not started'))
   let forgetting: Promise<void> = Promise.resolve()
   // By computer: a request outlives the tap that made it, so the next tap shows the same digits.
   const asks = new Map<string, { ask: KeptAsk | null }>()
@@ -128,6 +162,7 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     asks.clear()
     // One still running answers for the sign-in before.
     refreshing = null
+    listedNow = null
     dropSharedHostListLoad()
     keysAskedAt = -Infinity
     keysAskedFor = new Set()
@@ -176,6 +211,14 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
         if (refreshing !== asked) {
           return
         }
+        const rows = answer ? [...answer.computers].sort((a, b) => presence(a) - presence(b)) : []
+        // First, so nobody is asked about two that this list tells apart.
+        await learnListedComputers(rows).catch(() => {})
+        if (refreshing !== asked) {
+          return
+        }
+        const isWhole = answer?.complete === true && answer.unreadableKeys.length === 0
+        listedNow = isWhole ? rows : null
         const list = answer ? readAccountList(answer, state.list) : state.list
         const problem = answer && isReadable(answer) ? null : 'unreachable'
         const held = list?.computers.filter((one) => !isConfirmed(state.known, one.publicKey)) ?? []
@@ -198,6 +241,38 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     return host
       ? { status: 'opened', hostId: host.id, bySignIn: host.openedBy !== undefined }
       : null
+  }
+
+  const factsOf = ({ isConnected, isAway }: HostsSeen): HostFacts => {
+    const current = account.signInKey()
+    // Signed in, the account may know two for copies of one machine. `listedNow` is of the sign-in last
+    // followed.
+    const listed = current === null ? [] : current === signIn ? listedNow : null
+    return { isConnected, isAway, signIn: current, listed }
+  }
+
+  const mergeContext = (seen: HostsSeen): MergeContext => ({
+    refresh,
+    facts: () => factsOf(seen),
+    workspacesOf: seen.workspacesOf,
+    remove: removeMerged
+  })
+
+  async function sameQuestion(seen: HostsSeen): Promise<SameQuestion | null> {
+    const connected = (await loadKeptHosts()).filter(({ id }) => seen.isConnected(id))
+    await learnConnectedHosts(connected.map(({ id }) => id))
+    const hosts = await loadKeptHosts()
+    const named = <T extends { hostId: string }>(one: T) => ({
+      ...one,
+      name: hosts.find(({ id }) => id === one.hostId)!.name
+    })
+    for (const { id } of hosts) {
+      const pair = mayBeSame(hosts, id, factsOf(seen))
+      if (pair) {
+        return { ...pair, kept: named(pair.kept), old: named(pair.old) }
+      }
+    }
+    return null
   }
 
   /** Asked each time, as only a fresh answer counts. One the phone has pairs again with the same key. */
@@ -359,11 +434,16 @@ export function createPhoneComputers(account: PhoneAccount, serviceUrl: string):
     refresh,
     find,
     known,
+    sameQuestion,
+    keepApart: ({ kept, old }) => keepHostApart(old.hostId, kept.publicKey),
+    merge: (question, seen) => mergeHosts(question, mergeContext(seen)),
+    resumeMerges: (seen) => resumeHostMerges(mergeContext(seen)),
     open,
     forgetRefused,
-    start: (remove, forget) => {
+    start: (remove, forget, merged = removeMerged) => {
       removeHost = remove
       forgetPairing = forget
+      removeMerged = merged
       follow()
       const stops = [account.subscribe(follow), subscribeRunningScans(followScan)]
       return () => stops.forEach((stop) => stop())

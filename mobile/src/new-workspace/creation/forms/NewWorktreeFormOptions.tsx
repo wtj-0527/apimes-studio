@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../../../drafts/DraftUnsavedNotice'
 import { Text, View } from 'react-native'
 import { useMobileTranslation } from '../../../i18n/use-mobile-translation'
 import type { SetupDecision as WorkspaceCreateSetupDecision } from '../../../../../src/shared/worktree/create-types'
@@ -21,6 +22,7 @@ export type NewWorktreeOptionFieldsProps = {
   setupDecisionChoice: SetupDecision | null
   runSetup: boolean
   waitForSetup: boolean | null
+  noteDraftKey: string | null
   onNoteChange: (note: string) => void
   onSetupDecisionChange: (decision: SetupDecision) => void
   onRunSetupChange: (run: boolean) => void
@@ -43,6 +45,7 @@ export function NewWorktreeOptionFields({
       {takesNote ? (
         <View>
           <Text style={styles.fieldLabel}>{t('components.newWorktreeFormSheet.note', 'Note')}</Text>
+          <DraftUnsavedNotice draftKey={props.noteDraftKey} text={props.note} />
           <TextField
             value={props.note}
             onChangeText={props.onNoteChange}

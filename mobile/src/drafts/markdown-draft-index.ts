@@ -2,8 +2,10 @@ import * as z from 'zod'
 import { decodeDeviceStoreValue } from '../device-store/device-store-value-codec'
 import { readPageDeviceStore } from '../mobile-web-shell/bridge/page-storage/page-device-store'
 import {
+  DRAFT_READ_RETRY_MS,
   fitsDeviceStore,
   pageDraftRowBackend,
+  UNREAD_RETRY_MS,
   workspaceDraftRowKey,
   type DurableDraftRowBackend,
   type WorkspaceDraftScope
@@ -53,7 +55,7 @@ const entrySchema = z.object({
   filePath: z.string().default(''),
   refreshedAt: z.number().default(0)
 })
-const parseIndexEntries = (value: unknown): MarkdownDraftIndexEntry[] =>
+export const parseIndexEntries = (value: unknown): MarkdownDraftIndexEntry[] =>
   Array.isArray(value)
     ? value.flatMap((item) => {
         const entry = entrySchema.safeParse(item)
@@ -114,7 +116,15 @@ export function registerMarkdownDraftLocation(
   options?: { refresh?: boolean }
 ): Promise<number | null> {
   return withWorkspaceIndex(markdownDraftIndexKey(location.scope), async (backend) => {
-    const result = await backend.read()
+    let result = await backend.read()
+    // A new list in its place would lose the other tabs, so only one that never opens is replaced.
+    for (const wait of [...UNREAD_RETRY_MS, DRAFT_READ_RETRY_MS]) {
+      if (!result.ok || !result.isUnread) {
+        break
+      }
+      await new Promise((resolve) => setTimeout(resolve, wait))
+      result = await backend.read()
+    }
     if (!result.ok) {
       return null
     }
@@ -151,7 +161,7 @@ export function pruneMarkdownDraftIndex(
   const removing = new Set(tabIds)
   return withWorkspaceIndex(markdownDraftIndexKey(scope), async (backend) => {
     const result = await backend.read()
-    if (!result.ok) {
+    if (!result.ok || result.isUnread) {
       return false
     }
     const entries = parseIndexEntries(result.value)
@@ -162,13 +172,14 @@ export function pruneMarkdownDraftIndex(
   })
 }
 
+/** Undefined while it can't be read or doesn't open. */
 export async function loadWorkspaceMarkdownDraftIndex(
   scope: WorkspaceDraftScope
 ): Promise<MarkdownDraftIndexEntry[] | undefined> {
   const key = markdownDraftIndexKey(scope)
   await pendingByWorkspace.get(key)?.catch(() => undefined)
   const result = await pageDraftRowBackend(key).read()
-  return result.ok ? parseIndexEntries(result.value) : undefined
+  return result.ok && !result.isUnread ? parseIndexEntries(result.value) : undefined
 }
 
 export async function loadOrphanedMarkdownDrafts(
@@ -180,6 +191,8 @@ export async function loadOrphanedMarkdownDrafts(
     readInMemory?: (tabId: string) => DocumentEditDraft | null
     hasActiveInMemory?: (tabId: string) => boolean
     isClearedInMemory?: (tabId: string) => boolean
+    /** Told of each tab whose draft is there but doesn't open. */
+    onUnread?: (tabId: string) => void
   }
 ): Promise<PersistedMarkdownDraft[] | undefined> {
   const baseEntries = options?.entries ?? (await loadWorkspaceMarkdownDraftIndex(scope))
@@ -228,7 +241,9 @@ export async function loadOrphanedMarkdownDrafts(
         const parsed = decoded != null ? documentEditDraftSchema.safeParse(decoded) : null
         if (parsed?.success) {
           drafts.push({ ...entry, ...parsed.data })
-        } else if (!options?.hasActiveInMemory?.(entry.tabId)) {
+        } else if (read.unread?.includes(markdownTabDraftKey(scope, entry.tabId))) {
+          options?.onUnread?.(entry.tabId)
+        } else if (raw === null && !options?.hasActiveInMemory?.(entry.tabId)) {
           staleTabIds.push(entry.tabId)
         }
       })

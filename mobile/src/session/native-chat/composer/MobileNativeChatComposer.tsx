@@ -317,7 +317,7 @@ export function MobileNativeChatComposer({
             onLayout={collapse.onContentLayout}
           >
             {collapsed ? null : <MobileNativeChatContextLimitLine {...modes.context} />}
-            {collapsed || !draftUnsaved ? null : <MobileNativeChatDraftUnsavedLine />}
+            {collapsed || !draftUnsaved ? null : <MobileNativeChatDraftUnsavedLine text={value} />}
             <MobileNativeChatComposerChips
               structured={structured}
               images={attachments}

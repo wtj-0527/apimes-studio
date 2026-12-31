@@ -276,6 +276,7 @@ export function useMobileDiffReviewController(input: ControllerInput) {
     actionError,
     busyAction,
     commentsByLine,
+    composerDraftKey: noteDraft.draftKey,
     composerBody,
     currentIndex,
     currentItem,

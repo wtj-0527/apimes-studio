@@ -49,6 +49,19 @@ export function rememberDownload(
     AsyncStorage.setItem(storageKey(task.hostId, task.key), JSON.stringify(location.parse(file)))
   )
 }
+/** The same files under another host; the old records stay until that host is removed. */
+export function copyDownloads(fromHostId: string, toHostId: string) {
+  return write(async () => {
+    const start = prefix(fromHostId)
+    for (const key of await AsyncStorage.getAllKeys()) {
+      const to = prefix(toHostId) + key.slice(start.length)
+      const record = key.startsWith(start) ? await AsyncStorage.getItem(key) : null
+      if (record !== null && (await AsyncStorage.getItem(to)) === null) {
+        await AsyncStorage.setItem(to, record)
+      }
+    }
+  })
+}
 export function forgetDownloads(hostId: string) {
   return write(async () => {
     const start = prefix(hostId)

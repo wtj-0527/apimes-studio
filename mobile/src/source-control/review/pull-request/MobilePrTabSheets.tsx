@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../../../drafts/DraftUnsavedNotice'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
 import { GitMerge } from '../../../components/icons/app-icons'
@@ -270,6 +271,7 @@ function PrEditTextSheet({
         }}
       />
       <View style={sheetStyles.body}>
+        <DraftUnsavedNotice draftKey={keptKey} text={draft === base ? '' : draft} />
         <FieldTextInput
           value={draft}
           onChangeText={(value) => {

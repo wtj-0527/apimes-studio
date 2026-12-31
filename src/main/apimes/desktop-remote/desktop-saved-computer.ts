@@ -61,10 +61,17 @@ export async function restoreSavedPairing(link: KnownRuntimeEnvironment, grantId
   return true
 }
 
-/** The saved computer a claim re-pairs: the requested one, or the one this code turns out to be for. */
-export async function savedComputer(hostKey: string, requested?: string) {
-  const saved = await listEnvironments(getRuntimeEnvironmentRegistryRoot())
+export const savedComputers = () => listEnvironments(getRuntimeEnvironmentRegistryRoot())
+
+/** The saved computer a claim re-pairs: the requested one, or the one this code turns out to be for.
+ *  `replaces` is the one this computer was before its data was wiped. */
+export async function savedComputer(hostKey: string, requested?: string, replaces?: string) {
+  const saved = await savedComputers()
   const match = findEnvironmentWithHostKey(saved, hostKey)
+  const earlier = !match && replaces ? saved.find((one) => one.id === replaces) : undefined
+  if (earlier) {
+    return runtimePairingRepairRoute(earlier) === 'access-link' ? earlier : undefined
+  }
   if (requested && match?.id !== requested) {
     throw new Error('different_computer')
   }

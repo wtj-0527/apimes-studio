@@ -41,7 +41,9 @@ export function PhoneComputersUpkeep() {
             forgetHostClient(hostId)
           )
         },
-        (hostId) => forgetPairingAndCloseClient(hostId, forgetHostClient, queryClient)
+        (hostId) => forgetPairingAndCloseClient(hostId, forgetHostClient, queryClient),
+        (hostId) =>
+          removeHostAndCloseClient(hostId, forgetHostClient, queryClient, { keepDrafts: true })
       ),
     [forgetHostClient, queryClient, router]
   )

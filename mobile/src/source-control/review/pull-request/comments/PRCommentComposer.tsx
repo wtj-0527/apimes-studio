@@ -1,3 +1,4 @@
+import { DraftUnsavedNotice } from '../../../../drafts/DraftUnsavedNotice'
 import { useRef, useState } from 'react'
 import { Pressable } from 'react-native'
 import { X } from '../../../../components/icons/app-icons'
@@ -64,33 +65,36 @@ export function PRCommentComposer({
   }
 
   return (
-    <MessageBox
-      value={body}
-      onChangeText={setBody}
-      placeholder={placeholder}
-      editable={!submitting}
-      autoFocus={autoFocus}
-      inline={inline}
-      onSend={() => void submit()}
-      canSend={isSubmittableCommentBody(body)}
-      sending={submitting}
-      sendAccessibilityLabel={submitLabel}
-      leading={
-        onCancel ? (
-          <Pressable
-            style={({ pressed }) => [
-              composerInputStyles.ghostButton,
-              pressed && composerInputStyles.pressed
-            ]}
-            onPress={onCancel}
-            disabled={submitting}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.cancel', 'Cancel')}
-          >
-            <X size={19} color={colors.textSecondary} strokeWidth={2} />
-          </Pressable>
-        ) : undefined
-      }
-    />
+    <>
+      <DraftUnsavedNotice draftKey={draftKey} text={body} />
+      <MessageBox
+        value={body}
+        onChangeText={setBody}
+        placeholder={placeholder}
+        editable={!submitting}
+        autoFocus={autoFocus}
+        inline={inline}
+        onSend={() => void submit()}
+        canSend={isSubmittableCommentBody(body)}
+        sending={submitting}
+        sendAccessibilityLabel={submitLabel}
+        leading={
+          onCancel ? (
+            <Pressable
+              style={({ pressed }) => [
+                composerInputStyles.ghostButton,
+                pressed && composerInputStyles.pressed
+              ]}
+              onPress={onCancel}
+              disabled={submitting}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.cancel', 'Cancel')}
+            >
+              <X size={19} color={colors.textSecondary} strokeWidth={2} />
+            </Pressable>
+          ) : undefined
+        }
+      />
+    </>
   )
 }

@@ -1,6 +1,8 @@
 import type { AuthenticatedRuntimeChannelOpener } from '../../../shared/remote-runtime/control/remote-runtime-authenticated-channel'
 import type { MeasuredLink } from './desktop-measurement'
 import { RemoteRuntimeClientError } from '../../../shared/remote-runtime/remote-runtime-client-error'
+import type { ComputerOpenAnswer, PendingComputerAsk } from '#shared/connector-computer-contract'
+import type { CallComputers } from './same-account-asker'
 export { desktopEndpoint } from '../../../shared/apimes/desktop-remote'
 export const desktopLinks: {
   pairing?: (environmentId: string) => boolean
@@ -13,6 +15,17 @@ export const desktopLinks: {
   peerSwitched: Set<() => void>
   /** The link to the host of an agent shared with this account, for a speed test. */
   sharedHost?: (shareId: string) => MeasuredLink | undefined
+  /** This computer's way to the account's computers; set while it is one of them. */
+  callComputers?: CallComputers
+  installMark?: () => Promise<string | null>
+  /** The user's switch for computers of the account connecting without a code. */
+  allowsDirect?: () => boolean
+  /** The key other computers know this one by, once it can answer them. */
+  deviceKey?: () => string | undefined
+  /** 'later' to be asked again soon; null when there is nothing to send. */
+  answerComputer?: (ask: PendingComputerAsk) => Promise<ComputerOpenAnswer | 'later' | null>
+  /** Told when `deviceKey` changed. */
+  readyChanged?: () => void
   networkChanged?: () => void
   retryScheduled?: (id: string) => void
   shutdown?: () => void

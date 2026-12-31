@@ -305,7 +305,7 @@
 3 src/main/persistence/profile-state/access/profile-state-access.ts
 2 src/main/persistence/profile-state/backup/profile-state-backup-path.ts
 2 src/main/persistence/profile-state/backup/profile-state-backup-worker.ts
-1 src/main/persistence/profile-state/database/profile-state-authority-marker.ts
+2 src/main/persistence/profile-state/database/profile-state-authority-marker.ts # once as a profile opens for writing: forgets a recovery that was given up on
 2 src/main/persistence/profile-state/database/profile-state-database.ts
 2 src/main/persistence/profile-state/database/profile-state-storage-classification.ts
 4 src/main/persistence/profile-state/legacy-json/profile-state-authority-exports.ts
@@ -317,6 +317,7 @@
 2 src/main/persistence/profile-state/offline-access/profile-state-active-location.ts
 5 src/main/persistence/profile-state/offline-access/profile-state-offline-settings.ts
 2 src/main/persistence/profile-state/profile-state-sqlite-authority.ts
+4 src/main/persistence/profile-state/recovery/cut-off-json-restore.ts # one-shot recovery command: tells once whether an earlier try was cut off
 5 src/main/persistence/profile-state/recovery/profile-state-database-quarantine.ts
 9 src/main/persistence/profile-state/recovery/profile-state-database-recovery.ts
 6 src/main/persistence/profile-state/recovery/profile-state-recovery-command.ts

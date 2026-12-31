@@ -40,8 +40,15 @@ import { managedOrcadApi } from './managed-orcad-api'
 import { runtimePortForwardsApi } from './runtime-port-forwards-api'
 import { getWslHostsApi } from '../wsl/wsl-hosts-api'
 
+import { COMPUTER_CONNECTED_CHANNEL, type ConnectedComputer } from '#shared/apimes/desktop-remote'
+
 export const runtimeEnvironmentsApi = {
   desktopRemote: (command) => ipcRenderer.invoke('desktopRemote:command', command),
+  onComputerConnected: (callback: (computer: ConnectedComputer) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, computer: ConnectedComputer): void =>
+      callback(computer)
+    return subscribeToIpc(COMPUTER_CONNECTED_CHANNEL, listener)
+  },
   desktopCreatedChatIds: (): Promise<string[]> =>
     ipcRenderer.invoke('runtimeEnvironments:desktopCreatedChatIds'),
   getStatusSnapshots: (): Promise<RuntimeHostStatusSnapshot[]> =>

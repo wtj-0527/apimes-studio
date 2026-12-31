@@ -83,6 +83,13 @@ export function editHomeBotPins(
   return write
 }
 
+/** Moves one route's pins to another's, on storage before it resolves; throws when it couldn't. */
+export async function moveHomeBotPins(computers: Computers): Promise<void> {
+  if ((await editHomeBotPins(computers, (pins) => pins)) === null) {
+    throw new Error('home bot pins could not be moved')
+  }
+}
+
 export const foldHomeBotPins = (folded: boolean) =>
   editHomeBotPins(new Map(), (pins) => ({ ...pins, folded }))
 
