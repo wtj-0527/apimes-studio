@@ -137,6 +137,11 @@ export const ChatFilesParams = lazyZodSchema(() =>
         replyId: z.uuid(),
         text: z.string().max(32000),
         uploads: z.array(z.uuid()).min(1).max(CONNECTOR_REPLY_MAX_FILES)
+      }),
+      AttachmentUploadIdParams.extend({
+        kind: z.literal('update'),
+        path: z.string().min(1).max(4096),
+        base: z.number().int().nonnegative()
       })
     ])
   })

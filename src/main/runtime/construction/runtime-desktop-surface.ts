@@ -76,10 +76,20 @@ export type RuntimeDesktopSurface = {
   watchBrowserGuestDeviceScaleFactor?(guestId: number, listener: () => void): () => void
   /** Re-encodes as a PNG fitting `maxEdge`; null if undecodable. Absent on Node hosts. */
   encodeRepoIconPng?(bytes: Uint8Array, maxEdge: number): Uint8Array | null
+  /** The system's small picture of a file (a video's first frame); null where it has none. Absent on
+   *  Node hosts. */
+  fileThumbnail?(path: string, maxEdge: number, maxBytes: number): Promise<FileThumbnail | null>
   /** A GET on the page's own browser session, so the icon leaves by the page's route; null without a live guest here. */
   browserTabFaviconFetch?(
     browserPageId: string
   ): ((url: string, init: RequestInit) => Promise<Response>) | null
+}
+
+export type FileThumbnail = {
+  bytes: Uint8Array
+  mimeType: 'image/jpeg' | 'image/png'
+  width: number
+  height: number
 }
 
 const inertDesktopSurface: RuntimeDesktopSurface = {

@@ -1,5 +1,5 @@
 import { readdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { isDefinitiveAbsence } from '../../../shared/errors/definitive-filesystem-absence'
 import type { JournalUploadCustody } from '../agent-session-journal/database/journal-legacy-custody'
 import {
@@ -86,7 +86,7 @@ export async function sweepAgentSessionAttachments(
       return retained
     }
     const remove = async (uploadDir: string): Promise<void> => {
-      await removeQuietly(uploadDir)
+      await removeUpload(store, uploadDir)
       facts.onUploadRemoved?.(uploadDir)
     }
 
@@ -192,7 +192,7 @@ export async function sweepAgentSessionAttachments(
       if (custody === 'protected' || store.isUploadInFlight(uploadId)) {
         continue
       }
-      await removeQuietly(uploadDir)
+      await removeUpload(store, uploadDir)
       if (stored) {
         await facts.finishSweep(uploadId)
       }
@@ -206,6 +206,15 @@ export async function sweepAgentSessionAttachments(
   } finally {
     signal?.removeEventListener('abort', stop)
     await close()
+  }
+}
+
+/** Its earlier versions go only once the file itself is gone. */
+async function removeUpload(store: AgentSessionAttachmentStore, uploadDir: string): Promise<void> {
+  await removeQuietly(uploadDir)
+  const gone = await stat(uploadDir).then(() => false, isDefinitiveAbsence)
+  if (gone) {
+    await store.versions.forget(basename(uploadDir).toLowerCase())
   }
 }
 

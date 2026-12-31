@@ -7,11 +7,9 @@ import {
 // Store client chat attachments on this host under the structured-session gate, separate from session-host access.
 // Negotiate attachments.v1; older hosts return method_not_found.
 
-import { defineMethod, defineStreamingMethod, type RpcContext } from '../../../core'
-import {
-  requireInstalledStructuredHost,
-  structuredCallerFor
-} from '../creation/structured-agent-session-gate'
+import { defineMethod, defineStreamingMethod } from '../../../core'
+import { requireAttachmentStore } from './require-attachment-store'
+import { CHAT_FILE_EDIT_METHODS } from './chat-file-edits'
 import {
   AttachmentReadParams,
   AttachmentTextReadParams,
@@ -20,23 +18,10 @@ import {
   AttachmentUploadStartParams
 } from '../../../../../../shared/rpc-contract/structured-agent-session/agent-session-attachment-params'
 import { remoteFileContentBudget } from '../../files/files-remote-content-budget'
-import type { AgentSessionAttachmentStore } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store'
-import { getAgentSessionAttachmentStore } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { receiveAttachmentUploadStream } from '../../../../../native-chat/agent-session-attachments/agent-session-attachment-upload-stream-receiver'
 import { AGENT_SESSION_ATTACHMENT_STREAM_METHOD } from '../../../../../../shared/agent-session/agent-session-attachment-upload-stream'
 import { ownerActor } from '../../bots/items/owner-person'
 import { resolveItem } from '../../bots/items/write-support'
-
-async function requireStore(
-  ctx: RpcContext
-): Promise<{ store: AgentSessionAttachmentStore; callerKey: string }> {
-  await requireInstalledStructuredHost(ctx)
-  const store = getAgentSessionAttachmentStore()
-  if (!store) {
-    throw new Error('Chat attachments are not available on this host')
-  }
-  return { store, callerKey: structuredCallerFor(ctx).callerKey }
-}
 
 export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
   defineMethod({
@@ -46,7 +31,7 @@ export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
     callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: AttachmentTextReadParams,
     handler: async (params, ctx) => {
-      const { store } = await requireStore(ctx)
+      const { store } = await requireAttachmentStore(ctx)
       const chunk = await store.readTextChunk(
         params,
         remoteFileContentBudget(ctx.clientKind, ctx.requestId)
@@ -69,10 +54,10 @@ export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
         if (!runtime.bots.list().some((bot) => bot.id === item.ownerBotId)) {
           throw new Error('The bot that owns this item is gone')
         }
-        const { store, callerKey } = await requireStore(ctx)
+        const { store, callerKey } = await requireAttachmentStore(ctx)
         return store.stageUpload({ callerKey, name: params.name, byteLength: params.byteLength })
       }
-      const { store, callerKey } = await requireStore(ctx)
+      const { store, callerKey } = await requireAttachmentStore(ctx)
       return store.startUpload({ callerKey, ...params })
     }
   }),
@@ -83,7 +68,7 @@ export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
     callers: { phone: 'execution-host', teammate: { class: 'own', hostWindow: 'none' } },
     params: AttachmentUploadAppendParams,
     handler: async (params, ctx) => {
-      const { store, callerKey } = await requireStore(ctx)
+      const { store, callerKey } = await requireAttachmentStore(ctx)
       return store.appendChunk({ callerKey, ...params })
     }
   }),
@@ -94,7 +79,7 @@ export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
     callers: { phone: 'execution-host', teammate: { class: 'own', hostWindow: 'none' } },
     params: AttachmentUploadIdParams,
     handler: async (params, ctx) => {
-      const { store, callerKey } = await requireStore(ctx)
+      const { store, callerKey } = await requireAttachmentStore(ctx)
       return store.commitUpload({ callerKey, uploadId: params.uploadId })
     }
   }),
@@ -109,7 +94,7 @@ export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
       if (!registerBinaryMessageHandler) {
         throw new Error('Uploading an attachment needs a binary connection.')
       }
-      const { store, callerKey } = await requireStore(ctx)
+      const { store, callerKey } = await requireAttachmentStore(ctx)
       await receiveAttachmentUploadStream(
         store,
         { uploadId, callerKey },
@@ -128,7 +113,7 @@ export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
     callers: { phone: 'execution-host', teammate: { class: 'own', hostWindow: 'none' } },
     params: AttachmentUploadIdParams,
     handler: async (params, ctx) => {
-      const { store, callerKey } = await requireStore(ctx)
+      const { store, callerKey } = await requireAttachmentStore(ctx)
       return store.abortUpload({ callerKey, uploadId: params.uploadId })
     }
   }),
@@ -140,9 +125,10 @@ export const STRUCTURED_AGENT_SESSION_ATTACHMENT_METHODS = [
     callers: { phone: 'execution-host', teammate: { class: 'scoped', hostWindow: 'none' } },
     params: AttachmentReadParams,
     handler: async (params, ctx) => {
-      const { store } = await requireStore(ctx)
+      const { store } = await requireAttachmentStore(ctx)
       // Bound remote replies or outbound-budget overflow closes the socket.
       return store.readPreview(params.path, remoteFileContentBudget(ctx.clientKind, ctx.requestId))
     }
-  })
+  }),
+  ...CHAT_FILE_EDIT_METHODS
 ]

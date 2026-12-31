@@ -360,11 +360,27 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
     phone: 'refused',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
+  'agentSessionAttachment.cover': {
+    phone: 'execution-host',
+    teammate: { class: 'scoped', hostWindow: 'none' }
+  },
   'agentSessionAttachment.read': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
   'agentSessionAttachment.readTextChunk': {
+    phone: 'execution-host',
+    teammate: { class: 'scoped', hostWindow: 'none' }
+  },
+  'agentSessionAttachment.readVersion': {
+    phone: 'execution-host',
+    teammate: { class: 'scoped', hostWindow: 'none' }
+  },
+  'agentSessionAttachment.restoreVersion': {
+    phone: 'execution-host',
+    teammate: { class: 'scoped', hostWindow: 'none' }
+  },
+  'agentSessionAttachment.saveVersion': {
     phone: 'execution-host',
     teammate: { class: 'scoped', hostWindow: 'none' }
   },
@@ -387,6 +403,10 @@ export const DECLARED_RPC_CALLERS: Readonly<Record<string, RpcMethodCallers>> = 
   'agentSessionAttachment.uploadStream': {
     phone: 'refused',
     teammate: { class: 'own', hostWindow: 'none' }
+  },
+  'agentSessionAttachment.versions': {
+    phone: 'execution-host',
+    teammate: { class: 'scoped', hostWindow: 'none' }
   },
   'agentTeams.prepareLaunch': { phone: 'execution-host', teammate: 'refused' },
   'agentTeams.tmuxCompat': { phone: 'execution-host', teammate: 'refused' },

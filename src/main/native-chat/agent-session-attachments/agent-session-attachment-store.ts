@@ -2,6 +2,7 @@ import { reuseUpload } from './resume-upload'
 import { itemFileLimitMiB } from '../../../shared/bots/item-file-limit'
 // Per-upload directories preserve original filenames without collisions; atomic commit hides partial bytes.
 
+import { ChatFileVersions } from './versions/chat-file-versions'
 import { AttachmentUploaderChats } from './agent-session-attachment-uploader-chats'
 import {
   createInFlightUpload,
@@ -12,8 +13,8 @@ import { readAttachmentPreview } from './agent-session-attachment-preview-read'
 import { readAttachmentTextChunk } from './agent-session-attachment-text-read'
 import { attachmentContentUploadId } from './agent-session-attachment-content-id'
 import type { AttachmentTextRequest } from '../../../shared/attachment-text/attachment-text-source'
-import { appendFile, rm, writeFile, stat, statfs } from 'node:fs/promises'
-import { join } from 'node:path'
+import { appendFile, readFile, rm, writeFile, stat, statfs } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import {
   sanitizeAgentSessionAttachmentName,
   type AgentSessionAttachmentUploadCommitResult,
@@ -66,10 +67,15 @@ export class AgentSessionAttachmentStore {
   // (a composer chip's thumbnail), which a shared agent's guard asks the claims for.
   private readonly uploadedFor = new AttachmentUploaderChats(UPLOAD_IDLE_TTL_MS)
 
+  /** Edits of stored files, and every text they replaced. */
+  readonly versions: ChatFileVersions
+
   constructor(
     readonly rootDir: string,
     private readonly options: AgentSessionAttachmentStoreOptions
-  ) {}
+  ) {
+    this.versions = new ChatFileVersions(rootDir)
+  }
 
   get itemFileLimitBytes(): number {
     return itemFileLimitMiB(this.options.itemFileLimitMiB?.()) * 1024 * 1024
@@ -224,6 +230,16 @@ export class AgentSessionAttachmentStore {
     // Aborted mid-rename: the file stays unclaimed, so the sweep's unclaimed rule removes it.
     await this.settle(args.uploadId, upload, 'done')
     return result
+  }
+
+  /** A finished upload's bytes, for an edit too big for one call; the upload is then gone. */
+  async takeUpload(args: OwnedUpload): Promise<Buffer> {
+    const { path } = await this.commitUpload(args)
+    try {
+      return await readFile(path)
+    } finally {
+      await removeQuietly(dirname(path))
+    }
   }
 
   /** Fresh files rely on the sweep's one-hour grace rather than in-flight tracking. */

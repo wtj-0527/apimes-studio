@@ -13,6 +13,12 @@ export const MEDIA_FILE_MIME_TYPES: Record<string, string> = {
   '.webm': 'video/webm'
 }
 
+/** Whether a file plays as video or audio, by its extension. */
+export function mediaFileKind(path: string): 'video' | 'audio' | null {
+  const type = MEDIA_FILE_MIME_TYPES[/\.[^.\\/]*$/.exec(path)?.[0].toLowerCase() ?? '']
+  return type ? (type.startsWith('video/') ? 'video' : 'audio') : null
+}
+
 // Chromium/Android WebViews reject video/quicktime blobs even when a .mov carries H.264/AAC.
 export function playableBrowserMediaMimeType(mimeType: string): string {
   if (mimeType !== 'video/quicktime' || typeof document === 'undefined') {

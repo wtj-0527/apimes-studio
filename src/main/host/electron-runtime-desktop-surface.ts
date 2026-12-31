@@ -9,6 +9,7 @@ import type { RuntimeDesktopSurface } from '../runtime/construction/runtime-desk
 import { electronRendererWindows } from './electron-renderer-windows'
 import { translateMain } from '../i18n/main-i18n'
 import { publishPhoneApprovals } from './electron-phone-approval-notice'
+import { electronFileThumbnail } from './electron-file-thumbnail'
 import { encodeRepoIconPng } from './electron-repo-icon-png'
 import { electronBrowserTabFaviconFetch } from './electron-browser-tab-favicon-fetch'
 import { holdPowerSaveBlocker } from '../power/power-save-blocker-hold'
@@ -125,5 +126,6 @@ export const electronRuntimeDesktopSurface: RuntimeDesktopSurface = {
   },
   // Phone icons (repo icons, browser tab favicons) are fetched and shrunk to data URLs here.
   encodeRepoIconPng,
+  fileThumbnail: electronFileThumbnail,
   browserTabFaviconFetch: electronBrowserTabFaviconFetch
 }

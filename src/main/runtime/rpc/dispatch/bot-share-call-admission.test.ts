@@ -1,6 +1,14 @@
-import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../../../shared/bot-types'
@@ -48,6 +56,7 @@ import { STATUS_METHODS } from '../methods/host-management/status'
 import { STRUCTURED_AGENT_SESSION_STATUS_METHODS } from '../methods/structured-sessions/subscriptions/structured-agent-session-status-stream'
 import { STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY } from '../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { makeTestBot } from '../../../bots/core/bot.test-fixture'
+import { CHAT_FILE_EDIT_METHODS } from '../methods/structured-sessions/attachments/chat-file-edits'
 import { BOT_ITEMS_METHODS } from '../methods/bots/items/bots-items'
 import { BOT_ITEMS_OWNER_METHODS } from '../methods/bots/items/owner-methods'
 
@@ -261,6 +270,7 @@ beforeEach(() => {
         params: AttachmentReadParams,
         handler: ran
       }),
+      ...CHAT_FILE_EDIT_METHODS,
       defineMethod({
         name: 'files.readDir',
         permission: 'workspace',
@@ -559,6 +569,37 @@ describe('the share guard', () => {
         throw new Error('installed')
       }
     )
+    const save = (path: string) =>
+      dispatcher.dispatch(
+        {
+          id: 'r1',
+          authToken: '',
+          method: 'agentSessionAttachment.saveVersion',
+          params: {
+            path,
+            base: { revision: 0 },
+            contentBase64: Buffer.from('new').toString('base64')
+          }
+        },
+        {
+          callerScope: SCOPE,
+          pairedDeviceId: 'share-device',
+          clientKind: 'runtime',
+          caller: { kind: 'paired-device', deviceId: 'share-device' },
+          clientCapabilities: [STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY]
+        }
+      )
+    for (const path of [theirs, otherBots]) {
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, 'old')
+    }
+    expect(await save(theirs)).toMatchObject({
+      ok: true,
+      result: { status: 'saved', revision: 1 }
+    })
+    expect(readFileSync(theirs, 'utf8')).toBe('new')
+    expect(errorCode(await save(otherBots))).toBe('not_found')
+    expect(readFileSync(otherBots, 'utf8')).toBe('old')
     const read = (path: string) => call('agentSessionAttachment.read', { path })
     expect(errorCode(await read(theirs))).toBeNull()
     expect(errorCode(await read(owners))).toBeNull()
@@ -658,13 +699,18 @@ describe('the share guard', () => {
         'agentSession.subscribeStatus',
         'agentSession.subscribeTurnCompletions',
         'agentSession.unsubscribe',
+        'agentSessionAttachment.cover',
         'agentSessionAttachment.read',
         'agentSessionAttachment.readTextChunk',
+        'agentSessionAttachment.readVersion',
+        'agentSessionAttachment.restoreVersion',
+        'agentSessionAttachment.saveVersion',
         'agentSessionAttachment.uploadAbort',
         'agentSessionAttachment.uploadAppend',
         'agentSessionAttachment.uploadCommit',
         'agentSessionAttachment.uploadStart',
         'agentSessionAttachment.uploadStream',
+        'agentSessionAttachment.versions',
         'bots.agentChoices',
         'bots.avatar.read',
         'bots.chat.open',
