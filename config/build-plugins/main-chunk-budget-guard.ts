@@ -82,12 +82,12 @@ const LIGHTWEIGHT_WORKER_CLOSURE_BUDGETS: Readonly<
   'worker-threads/worker-thread-spawn': 64 * 1024,
   'utility-worker-host-entry': 64 * 1024,
   'worker-thread-child-process-entry': 128 * 1024,
-  'workspace-space-scan-worker-entry': 272 * 1024,
+  'workspace-space-scan-worker-entry': 264 * 1024,
   'worktree-stat-worker-entry': 264 * 1024,
   'page-metadata-worker-entry': 264 * 1024,
   'port-scan-command-worker-entry': 272 * 1024,
   'browser-extension-manifest-worker-entry': 256 * 1024,
-  'cdp-screenshot-stitch-worker-entry': 272 * 1024
+  'cdp-screenshot-stitch-worker-entry': 264 * 1024
 }
 
 const WATCHDOG_WORKER_CLOSURE_BUDGETS: Readonly<

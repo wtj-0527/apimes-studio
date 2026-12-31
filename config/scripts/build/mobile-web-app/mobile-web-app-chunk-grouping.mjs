@@ -24,7 +24,8 @@ export function entryStaticClosure(metafile, entryOutputPath) {
 
 // The bundler cuts a chunk per set of routes sharing a module; one this small costs more as a request than as code every route loads.
 // 18 KiB (was 16): ListGroup's shared chunk outgrew 16 and un-merged 16 chunks; owner approved.
-const MERGED_SHARED_CHUNK_MAX_BYTES = 18 * 1024
+// 22 KiB (was 18): a shared chunk outgrew 18 in the v1.4.328 sync and put the page 3 files past the phone's 256.
+const MERGED_SHARED_CHUNK_MAX_BYTES = 22 * 1024
 
 // A chunk most routes already load merges past the size cap while bytes x (routes not loading it) / routes stays under this;
 // a hard cap alone un-merges every chunk importing it once it crosses.

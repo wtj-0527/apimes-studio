@@ -1,19 +1,14 @@
 import { Fragment } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { css, type CSSAnimationProperties } from 'react-native-reanimated'
 import { MotionView } from '../../components/motion/css-transition'
 import { useReduceMotion } from '../../platform/accessibility/use-reduced-motion'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
+import { createPulseLoop } from '../../ui/motion/loop-motion'
 import { homeListStylesSheet } from '../home-list-styles'
 import { HOME_SKELETON_TEST_ID } from './home-skeleton-test-id'
 
-const FEED_PULSE: CSSAnimationProperties = {
-  animationName: css.keyframes({ from: { opacity: 1 }, to: { opacity: 0.55 } }),
-  animationDuration: 600,
-  animationDirection: 'alternate',
-  animationIterationCount: 'infinite'
-}
+const FEED_PULSE = createPulseLoop({ duration: 1200, minOpacity: 0.55 })
 // Bots' dividers start at the title, past the 32 pt picture; agent and computer rows at their text.
 const BOT_DIVIDER_INSET = spacing.lg + 32 + spacing.md
 
@@ -98,7 +93,14 @@ const skeletonSheet = themedStyleSheet((colors) => ({
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.separator
   },
-  tile: { width: 32, height: 32, borderRadius: 8, backgroundColor: colors.translucentFill },
+  // A bot's round face in its 40 pt lane.
+  tile: {
+    width: 32,
+    height: 32,
+    margin: 4,
+    borderRadius: 16,
+    backgroundColor: colors.translucentFill
+  },
   // A 12 pt agent state or 8 pt connection dot.
   stateDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.translucentFill },
   connectionDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.translucentFill },

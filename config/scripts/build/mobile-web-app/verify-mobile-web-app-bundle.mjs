@@ -51,8 +51,9 @@ export function mobileWebAppBundleMaxAssets(
 // 4.5 MiB covers the 10 translated locale chunks: ~4.11 MiB as of 2026-12-11, ~3.73 MiB once each was
 // scoped to the keys the page's own modules name (mobile-web-locale-catalog-scope.mjs).
 // +0.25 MiB for the words of the app's own screens (Home, Settings), at 4,807,360 bytes (2026-12-28).
+// +64 KiB for the words of the v1.4.328 sync, at 4,982,218 bytes (2026-12-31).
 export const MOBILE_WEB_APP_BUNDLE_MAX_CATALOG_CHUNKS = 10
-export const MOBILE_WEB_APP_BUNDLE_MAX_CATALOG_BYTES = 4.75 * 1024 * 1024
+export const MOBILE_WEB_APP_BUNDLE_MAX_CATALOG_BYTES = (4.75 * 1024 + 64) * 1024
 // A budget, not a frame limit: the host sends a catalog as plain JSON in one reply (gzipped when the phone
 // reads compressed frames) under the 4 MiB REMOTE_RUNTIME_MAX_OUTBOUND_JSON_BYTES. This keeps the first-paint
 // read short and the page's gzipped stored copy under DEVICE_STORE_MAX_VALUE_LENGTH.
@@ -73,7 +74,9 @@ export const MOBILE_WEB_APP_HOST_CATALOG_MAX_BYTES = 1024 * 1024
 // +32 KiB when main reached 12,960,875 after message replies (#42650) crossed the 12,959,744 fence (2026-12-04);
 // +128 KiB for the teammate shared-agent screens (~70 KB) on top of that.
 // +64 KiB when main reached 13,137,419, ~20 KB more than two hours before (2026-12-30).
-export const MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES = 12 * 1024 * 1024 + 592 * 1024
+// +576 KiB for the v1.4.328 sync, at 13,692,299 (2026-12-31): upstream's page is 570 KB smaller, which is our
+// icon set (~310 KB), brand sentences (~120 KB) and own screens; both pages took on the new-workspace launcher (~185 KB).
+export const MOBILE_WEB_APP_BUNDLE_MAX_EAGER_BYTES = 13 * 1024 * 1024 + 144 * 1024
 // What only the app's own screens (Home, Settings) load; phones fetch it once per page update.
 export const MOBILE_WEB_APP_BUNDLE_MAX_APP_BYTES = 1024 * 1024
 export const MOBILE_WEB_APP_BUNDLE_MAX_ON_DEMAND_BYTES = 1024 * 1024
@@ -157,35 +160,35 @@ export const MOBILE_WEB_APP_BUNDLE_SCRIPT_SWEEP = [
   ['./appearance-settings.tsx', 8],
   ['./browser-settings.tsx', 10],
   ['./h/[hostId]/[...page].tsx', 12],
-  ['./h/[hostId]/accounts.tsx', 14],
-  ['./h/[hostId]/agent-history/[worktreeId].tsx', 19],
-  ['./h/[hostId]/automations.tsx', 22],
-  ['./h/[hostId]/edit.tsx', 23],
-  ['./h/[hostId]/files/[worktreeId].tsx', 32],
-  ['./h/[hostId]/files/preview/[worktreeId].tsx', 42],
-  ['./h/[hostId]/group/[groupId].tsx', 51],
-  ['./h/[hostId]/history/[worktreeId].tsx', 52],
-  ['./h/[hostId]/index.tsx', 63],
-  ['./h/[hostId]/items/[worktreeId].tsx', 64],
-  ['./h/[hostId]/mcp.tsx', 66],
-  ['./h/[hostId]/new-workspace.tsx', 74],
-  ['./h/[hostId]/pr/[worktreeId].tsx', 75],
-  ['./h/[hostId]/review/[worktreeId].tsx', 85],
-  ['./h/[hostId]/session/[worktreeId].tsx', 83],
-  ['./h/[hostId]/shared/[environmentId]/[sessionId].tsx', 91],
-  ['./h/[hostId]/shared/[environmentId]/index.tsx', 98],
+  ['./h/[hostId]/accounts.tsx', 13],
+  ['./h/[hostId]/agent-history/[worktreeId].tsx', 17],
+  ['./h/[hostId]/automations.tsx', 21],
+  ['./h/[hostId]/edit.tsx', 22],
+  ['./h/[hostId]/files/[worktreeId].tsx', 29],
+  ['./h/[hostId]/files/preview/[worktreeId].tsx', 38],
+  ['./h/[hostId]/group/[groupId].tsx', 48],
+  ['./h/[hostId]/history/[worktreeId].tsx', 49],
+  ['./h/[hostId]/index.tsx', 56],
+  ['./h/[hostId]/items/[worktreeId].tsx', 57],
+  ['./h/[hostId]/mcp.tsx', 61],
+  ['./h/[hostId]/new-workspace.tsx', 65],
+  ['./h/[hostId]/pr/[worktreeId].tsx', 66],
+  ['./h/[hostId]/review/[worktreeId].tsx', 75],
+  ['./h/[hostId]/session/[worktreeId].tsx', 92],
+  ['./h/[hostId]/shared/[environmentId]/[sessionId].tsx', 102],
+  ['./h/[hostId]/shared/[environmentId]/index.tsx', 100],
   ['./h/[hostId]/source-control/[worktreeId].tsx', 101],
-  ['./h/[hostId]/tasks.tsx', 110],
-  ['./h/_layout.tsx', 112],
-  ['./host-settings.tsx', 113],
-  ['./index.tsx', 120],
-  ['./native-chat-settings.tsx', 121],
-  ['./notifications.tsx', 123],
-  ['./settings.tsx', 125],
-  ['./terminal-font-settings.tsx', 129],
-  ['./terminal-keys.tsx', 131],
-  ['./terminal-settings.tsx', 133],
-  ['./voice-settings.tsx', 133]
+  ['./h/[hostId]/tasks.tsx', 111],
+  ['./h/_layout.tsx', 113],
+  ['./host-settings.tsx', 114],
+  ['./index.tsx', 124],
+  ['./native-chat-settings.tsx', 125],
+  ['./notifications.tsx', 127],
+  ['./settings.tsx', 128],
+  ['./terminal-font-settings.tsx', 132],
+  ['./terminal-keys.tsx', 134],
+  ['./terminal-settings.tsx', 135],
+  ['./voice-settings.tsx', 136]
 ]
 
 const sweptScripts = MOBILE_WEB_APP_BUNDLE_SCRIPT_SWEEP.map(([, scripts]) => scripts)
