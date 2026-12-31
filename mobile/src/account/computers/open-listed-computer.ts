@@ -2,7 +2,7 @@ import type { ListedComputer } from '../../../../src/shared/connector-computer-c
 import type { RpcClientContextValue } from '../../transport/connection/rpc-client-context-contract'
 import { refusalOf } from './computers-service'
 import { isPairingRefused } from './pairing-refused'
-import type { OnAsked, OpenResult, PhoneComputers } from './phone-computers'
+import type { EarlierHost, OnAsked, OpenResult, PhoneComputers } from './phone-computers'
 
 // Past this, the computer's own page says what is wrong.
 const ANSWER_WAIT_MS = 8_000
@@ -49,6 +49,32 @@ async function hasRefused(
   }
 }
 
+type Opener = Pick<PhoneComputers, 'known' | 'earlier' | 'keepApart' | 'open'>
+/** Whether a computer is the one an old entry stands for; false too once the person leaves. */
+export type AskSame = (name: string) => Promise<boolean>
+
+/** The old host this computer goes on as, asking its person where only name and system match. */
+async function earlierHost(
+  computer: ListedComputer,
+  computers: Opener,
+  connections: HostConnections,
+  signal: AbortSignal,
+  askSame?: AskSame
+): Promise<EarlierHost | null> {
+  const earlier = await computers.earlier(
+    computer,
+    (hostId) => connections.getState(hostId) === 'connected'
+  )
+  if (!earlier?.unsure) {
+    return earlier
+  }
+  const isSame = await askSame?.(earlier.name)
+  if (isSame === false && !signal.aborted) {
+    await computers.keepApart(computer, earlier.hostId)
+  }
+  return isSame ? earlier : null
+}
+
 /** Opens one of the account's computers: the one this phone has, or by asking the computer. One that
  *  turned phones off, or signed out, since then asks its person again. */
 export async function openListedComputer(
@@ -58,12 +84,14 @@ export async function openListedComputer(
     connections,
     signal,
     onAsked,
+    askSame,
     refused = false
   }: {
-    computers: Pick<PhoneComputers, 'known' | 'open'>
+    computers: Opener
     connections: HostConnections
     signal: AbortSignal
     onAsked: OnAsked
+    askSame?: AskSame
     /** It was seen to refuse this phone, so it is asked without another look. */
     refused?: boolean
   }
@@ -86,8 +114,11 @@ export async function openListedComputer(
   if (!computer.online) {
     return { status: 'offline' }
   }
-  const result = await computers.open(computer, signal, onAsked, known !== null)
-  if (known && result.status === 'opened') {
+  const earlier = known
+    ? null
+    : await earlierHost(computer, computers, connections, signal, askSame)
+  const result = await computers.open(computer, signal, onAsked, known !== null, earlier)
+  if ((known || earlier) && result.status === 'opened') {
     // The connection at hand still has the old pairing.
     connections.refreshHostClient(result.hostId)
   }
@@ -104,7 +135,7 @@ export async function openRefusedComputer(
     computers,
     ...rest
   }: {
-    computers: Pick<PhoneComputers, 'known' | 'open' | 'find' | 'getState'>
+    computers: Opener & Pick<PhoneComputers, 'find' | 'getState'>
     connections: HostConnections
     signal: AbortSignal
     onAsked: OnAsked

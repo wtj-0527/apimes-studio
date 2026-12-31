@@ -27,7 +27,11 @@
       "companyRule": "Dein Team erlaubt auf diesem Computer keine Smartphones.",
       "signedOut": "Du wurdest abgemeldet. Melde dich auf diesem Smartphone erneut an.",
       "failed": "Verbindung zu diesem Computer fehlgeschlagen. Versuche es erneut.",
-      "computerOutdated": "Auf diesem Computer läuft eine ältere Version von APIMes Studio. Aktualisiere sie dort und versuche es erneut."
+      "computerOutdated": "Auf diesem Computer läuft eine ältere Version von APIMes Studio. Aktualisiere sie dort und versuche es erneut.",
+      "sameTitle": "Ist das derselbe Computer?",
+      "sameMessage": "Für {{name}} gibt es einen alten Offline-Eintrag. Beim Zusammenführen bleibt nur der Eintrag, der sich verbindet – mit Name, Entwürfen und angehefteten Elementen.",
+      "sameMerge": "Ja, zusammenführen",
+      "sameNot": "Nein"
     },
     "delete": {
       "confirmEmail": "Gib zur Bestätigung deine E-Mail-Adresse ein",

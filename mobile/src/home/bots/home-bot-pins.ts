@@ -1,6 +1,7 @@
 import { appKey } from '../../storage/app-storage-names'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { useSyncExternalStore } from 'react'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../src/shared/execution-host/execution-host'
 import { createListenerSet } from '../../../../src/shared/collections/listener-set'
 import { areStructurallyEqual } from '../../worktree/catalog/structural-equality'
 import type { HomeComputerEntry } from './home-computer-record'
@@ -82,6 +83,13 @@ export function editHomeBotPins(
   writeChain = write
   return write
 }
+
+/** A computer whose data was wiped has a new installation: its pins go by its host until that is read. */
+export const keepReinstalledPins = (hostId: string, installationId: string) =>
+  editHomeBotPins(
+    new Map([[`install:${installationId}`, `${hostId}\n${LOCAL_EXECUTION_HOST_ID}`]]),
+    (pins) => pins
+  )
 
 export const foldHomeBotPins = (folded: boolean) =>
   editHomeBotPins(new Map(), (pins) => ({ ...pins, folded }))

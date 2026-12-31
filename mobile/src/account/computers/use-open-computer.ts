@@ -5,6 +5,7 @@ import type { OpenRefusal } from './computers-service'
 import {
   openListedComputer,
   openRefusedComputer,
+  type AskSame,
   type HostConnections,
   type RefusedComputer
 } from './open-listed-computer'
@@ -21,6 +22,8 @@ export type OpeningComputer = {
   digits: string | null
   /** Why it didn't open; null while it is still being asked. */
   refusal: Exclude<OpenRefusal, 'cancelled'> | null
+  /** Asks whether it is the computer an old entry named `name` stands for. */
+  same?: { name: string; answer: (yes: boolean) => void }
 }
 
 type Context = {
@@ -28,6 +31,7 @@ type Context = {
   connections: HostConnections
   signal: AbortSignal
   onAsked: OnAsked
+  askSame: AskSame
 }
 
 /** Opens one of the account's computers, and what to show meanwhile. */
@@ -77,6 +81,15 @@ export function useOpenComputer(
         computers: phoneComputers,
         connections,
         signal: asking.signal,
+        askSame: (old) =>
+          new Promise((resolve) => {
+            asking.signal.addEventListener('abort', () => resolve(false))
+            const answer = (yes: boolean) => {
+              show({ digits: null, refusal: null })
+              resolve(yes)
+            }
+            show({ digits: null, refusal: null, same: { name: old, answer } })
+          }),
         onAsked: (digits, allowed) => {
           clearTimeout(timer)
           if (digits === null) {

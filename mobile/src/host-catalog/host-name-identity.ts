@@ -53,9 +53,12 @@ export function mergeHostNameIdentity(
   } = incoming
   const { personalName, lastKnownMachineName, lastKnownHostPlatform, lastKnownHostMachine } =
     existing
+  const { installMark, apartFrom } = existing
   return {
     ...rest,
     name: existing.name,
+    ...(installMark !== undefined ? { installMark } : {}),
+    ...(apartFrom !== undefined ? { apartFrom } : {}),
     ...(personalName !== undefined ? { personalName } : {}),
     ...(lastKnownMachineName !== undefined ? { lastKnownMachineName } : {}),
     ...(lastKnownHostPlatform !== undefined ? { lastKnownHostPlatform } : {}),

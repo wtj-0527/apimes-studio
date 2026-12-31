@@ -23,7 +23,11 @@
       "companyRule": "Ekibiniz o bilgisayara telefonla bağlanılmasına izin vermiyor.",
       "signedOut": "Oturumunuz kapatıldı. Bu telefonda yeniden oturum açın.",
       "failed": "O bilgisayara bağlanılamadı. Lütfen yeniden deneyin.",
-      "computerOutdated": "O bilgisayarda eski bir APIMes Studio sürümü var. Orada güncelleyip yeniden deneyin."
+      "computerOutdated": "O bilgisayarda eski bir APIMes Studio sürümü var. Orada güncelleyip yeniden deneyin.",
+      "sameTitle": "Bu aynı bilgisayar mı?",
+      "sameMessage": "{{name}} için çevrimdışı eski bir kayıt var. Birleştirince bağlanan kayıt; adı, taslakları ve sabitlenenleriyle kalır.",
+      "sameMerge": "Evet, birleştir",
+      "sameNot": "Hayır"
     },
     "unsentSignOut": {
       "title": "Yalnızca bu telefonda oturum kapatıldı",

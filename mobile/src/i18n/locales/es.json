@@ -27,7 +27,11 @@
       "companyRule": "Tu equipo de trabajo no permite teléfonos en ese equipo.",
       "signedOut": "Se cerró tu sesión. Vuelve a iniciar sesión en este teléfono.",
       "failed": "No se pudo conectar con ese equipo. Inténtalo de nuevo.",
-      "computerOutdated": "Ese equipo usa una versión antigua de APIMes Studio. Actualízala allí e inténtalo de nuevo."
+      "computerOutdated": "Ese equipo usa una versión antigua de APIMes Studio. Actualízala allí e inténtalo de nuevo.",
+      "sameTitle": "¿Es el mismo equipo?",
+      "sameMessage": "{{name}} tiene una entrada antigua sin conexión. Al combinarlas se conserva la que se conecta, con su nombre, borradores y elementos fijados.",
+      "sameMerge": "Sí, combinar",
+      "sameNot": "No"
     },
     "delete": {
       "confirmEmail": "Escribe tu correo electrónico para confirmar",

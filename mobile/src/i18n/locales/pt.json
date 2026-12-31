@@ -27,7 +27,11 @@
       "companyRule": "Sua equipe não permite celulares nesse computador.",
       "signedOut": "Sua sessão foi encerrada. Entre novamente neste celular.",
       "failed": "Não foi possível conectar a esse computador. Tente novamente.",
-      "computerOutdated": "Esse computador usa uma versão antiga do APIMes Studio. Atualize-o e tente novamente."
+      "computerOutdated": "Esse computador usa uma versão antiga do APIMes Studio. Atualize-o e tente novamente.",
+      "sameTitle": "É o mesmo computador?",
+      "sameMessage": "{{name}} tem uma entrada antiga offline. Ao mesclar, fica a que se conecta, com o nome, os rascunhos e os itens fixados.",
+      "sameMerge": "Sim, mesclar",
+      "sameNot": "Não"
     },
     "delete": {
       "confirmEmail": "Digite seu e-mail para confirmar",

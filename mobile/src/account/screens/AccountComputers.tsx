@@ -133,7 +133,7 @@ export function AccountComputers({
 }
 
 function OpeningSheet({
-  opening: { name, digits, refusal },
+  opening: { name, digits, refusal, same },
   onScan,
   onClose
 }: {
@@ -144,6 +144,22 @@ function OpeningSheet({
   const t = useMobileTranslation()
   const colors = useMobileColors()
   const styles = useThemedStyles(stylesSheet)
+  if (same) {
+    return (
+      <ConfirmContent
+        title={t('account.open.sameTitle', 'Is this the same computer?')}
+        message={t(
+          'account.open.sameMessage',
+          '{{name}} has an old offline entry. Merging keeps the one that connects, with its name, drafts and pins.',
+          { name: same.name }
+        )}
+        confirmLabel={t('account.open.sameMerge', 'Yes, merge')}
+        cancelLabel={t('account.open.sameNot', 'No')}
+        onConfirm={() => same.answer(true)}
+        onCancel={() => same.answer(false)}
+      />
+    )
+  }
   const waiting = digits
     ? t(
         'account.open.allow',

@@ -33,6 +33,10 @@ export type HostProfile = {
   lastConnected: number
   /** The phone's sign-in that brought this computer; it is there only with that one. Absent when paired by code. */
   openedBy?: string
+  /** The account's mark for this install, which stays when the computer's data is wiped and its key changes. */
+  installMark?: string
+  /** Keys of listed computers the person said are not this one. */
+  apartFrom?: string[]
   /** Set by Disconnect; pairing again drops it. */
   userDisconnected?: boolean
   /** Relay routing, joined from the overlay; only `setRelayRouting` and pairing write it. */
@@ -94,6 +98,8 @@ export const StoredHostProfileSchema = z.object({
   publicKeyB64: z.string().min(1),
   lastConnected: z.number().finite(),
   openedBy: openedByField,
+  installMark: salvagedOptional('installMark', z.string().min(1)).optional(),
+  apartFrom: salvagedOptional('apartFrom', z.array(z.string())).optional(),
   userDisconnected: salvagedOptional('userDisconnected', z.boolean()).optional()
 })
 

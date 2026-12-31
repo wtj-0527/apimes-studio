@@ -85,7 +85,9 @@ async function loadHostListSnapshot(): Promise<hostListLoads.HostListSnapshot> {
 export async function resolvePairingHostIdentity(
   publicKeyB64: string,
   newHostId: string,
-  openedBy?: string
+  openedBy?: string,
+  /** The host this computer was before its data was wiped. */
+  replacesHostId?: string
 ): Promise<{ id: string; name: string }> {
   await hostListMutationsSettled()
   const hosts = await readStoredHostProfilesForMutation()
@@ -93,7 +95,8 @@ export async function resolvePairingHostIdentity(
   // A sign-in goes on with an entry paired by code, once it is saved; another sign-in's gets its own.
   const match =
     sameComputer.find((host) => !host.openedBy) ??
-    sameComputer.find((host) => host.openedBy === openedBy)
+    sameComputer.find((host) => host.openedBy === openedBy) ??
+    hosts.find((host) => host.id === replacesHostId)
   return match
     ? { id: match.id, name: match.name }
     : { id: newHostId, name: getNextHostNameFromHosts(hosts) }
@@ -180,6 +183,8 @@ export async function savePairedHost(
     preserveDeviceKey?: boolean
     /** Finishing a sign-in's earlier pairing, which must not take over an entry paired by code. */
     keepPairedByCode?: boolean
+    /** The computer this host already was, though its key is new. */
+    isReinstalled?: boolean
   }
 ): Promise<void> {
   const validated = HostProfileSchema.parse(host)
@@ -194,7 +199,9 @@ export async function savePairedHost(
     await mutateStoredHosts(async (hosts) => {
       const index = hosts.findIndex((h) => h.id === stored.id)
       const byCode = stored.openedBy
-        ? hosts.filter((h) => h.publicKeyB64 === stored.publicKeyB64 && !h.openedBy)
+        ? hosts.filter(
+            (h) => !h.openedBy && (h.publicKeyB64 === stored.publicKeyB64 || h.id === stored.id)
+          )
         : []
       // Only the pairing under way takes over the entry it was started for, and only for who started it.
       isPairedByCode =
@@ -216,7 +223,8 @@ export async function savePairedHost(
       let next: StoredHostProfile[]
       if (index !== -1) {
         updatedExistingHost = true
-        sameComputer = hosts[index]!.publicKeyB64 === stored.publicKeyB64
+        sameComputer =
+          options?.isReinstalled === true || hosts[index]!.publicKeyB64 === stored.publicKeyB64
         // Deduplicate same-key rows only during authoritative save while preserving host identity.
         next = hosts
           .filter(({ id }) => !duplicateHostIds.has(id))

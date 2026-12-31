@@ -156,7 +156,7 @@ function ComputerCards(props: {
   const chrome = useHomeComputerChrome()
   return (
     <>
-      {data.sortedHostCatalog.map((entry, index) => {
+      {(chrome?.hosts ?? data.sortedHostCatalog).map((entry, index) => {
         const profile = data.sortedHosts.find((host) => host.id === entry.id) ?? null
         return (
           <View key={entry.id} style={[list.group, index === 0 ? null : styles.cardGap]}>

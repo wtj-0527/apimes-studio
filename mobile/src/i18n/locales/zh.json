@@ -10987,7 +10987,11 @@
       "instead": "登录 APIMes，不用扫码"
     },
     "open": {
-      "computerOutdated": "那台电脑上的 APIMes Studio 版本较旧。请先在电脑上更新，再试一次。"
+      "computerOutdated": "那台电脑上的 APIMes Studio 版本较旧。请先在电脑上更新，再试一次。",
+      "sameTitle": "这是同一台电脑吗？",
+      "sameMessage": "“{{name}}”有一条离线的旧记录。合并后只保留能连接的这条，名称、草稿和置顶会留下。",
+      "sameMerge": "是，合并",
+      "sameNot": "不是"
     },
     "unsentSignOut": {
       "title": "仅在这台手机上退出了登录",

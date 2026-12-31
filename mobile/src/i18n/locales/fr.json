@@ -27,7 +27,11 @@
       "companyRule": "Votre équipe n’autorise pas les téléphones sur cet ordinateur.",
       "signedOut": "Vous avez été déconnecté. Reconnectez-vous sur ce téléphone.",
       "failed": "Impossible de se connecter à cet ordinateur. Veuillez réessayer.",
-      "computerOutdated": "Cet ordinateur utilise une ancienne version d’APIMes Studio. Mettez-la à jour sur l’ordinateur, puis réessayez."
+      "computerOutdated": "Cet ordinateur utilise une ancienne version d’APIMes Studio. Mettez-la à jour sur l’ordinateur, puis réessayez.",
+      "sameTitle": "Est-ce le même ordinateur ?",
+      "sameMessage": "{{name}} a une ancienne entrée hors ligne. La fusion garde celle qui se connecte, avec son nom, ses brouillons et ses éléments épinglés.",
+      "sameMerge": "Oui, fusionner",
+      "sameNot": "Non"
     },
     "delete": {
       "confirmEmail": "Saisissez votre e-mail pour confirmer",
