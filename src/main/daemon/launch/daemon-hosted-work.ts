@@ -19,6 +19,11 @@ type ProcessRow = {
   startedAtMs?: number
 }
 
+/** Linux keeps 15 characters of a name; of our Linux helpers only one starts with each of these. */
+function isProgram(name: string, program: string): boolean {
+  return name.startsWith(program) || name === program.slice(0, 15)
+}
+
 function posixProcessRow(
   parent: number | null,
   terminalGroup: number,
@@ -28,8 +33,9 @@ function posixProcessRow(
   return {
     parent,
     name,
-    // Linux keeps 15 characters of a name, so `orca-provider-exec` reads `orca-provider-e`.
-    isWork: !state.startsWith('Z') && (terminalGroup > 0 || name.startsWith('orca-provider-e'))
+    isWork:
+      !state.startsWith('Z') &&
+      (terminalGroup > 0 || isProgram(name, 'apimes-studio-provider-exec'))
   }
 }
 
@@ -86,7 +92,7 @@ async function readWindowsProcesses(): Promise<Map<number, ProcessRow>> {
         {
           parent: row.ppid,
           name,
-          isWork: !name.startsWith('orca-') && !WINDOWS_CONSOLE_HOSTS.has(name),
+          isWork: !name.startsWith('apimes-studio-') && !WINDOWS_CONSOLE_HOSTS.has(name),
           startedAtMs: row.creationTimeMs
         }
       ]
@@ -109,7 +115,9 @@ export async function daemonHostsWork(
       return null
     }
     // A stale host record's pid may since belong to another program.
-    const hosts = hostPids?.filter((pid) => processes.get(pid)?.name.startsWith('orca-terminal-h'))
+    const hosts = hostPids?.filter((pid) =>
+      isProgram(processes.get(pid)?.name ?? '', 'apimes-studio-terminal-host')
+    )
     const children = childrenByParent([...processes].map(([pid, { parent }]) => [pid, parent]))
     const startedInOrder = (child: number, parent: number): boolean => {
       const childStart = processes.get(child)?.startedAtMs

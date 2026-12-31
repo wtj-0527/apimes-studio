@@ -105,12 +105,13 @@ it('only stops intact, parentless Orca forwards whose process identity still mat
   const dynamic = [...prefix, ...suffix]
   const local = forwardArgs({ ...target, port: 2201, identityFile: '/keys/test' })
   for (const platform of ['linux', 'darwin'] as const) {
-    const rows: SshForwardProcessRow[] = [{ pid: 30, ppid: 1, command: 'Orca' }]
+    const rows: SshForwardProcessRow[] = [{ pid: 30, ppid: 1, command: 'APIMes Studio' }]
     const add = (pid: number, args: string[], ppid = 1): void => {
       rows.push({ ...parentlessSsh(args, platform), pid, ppid })
     }
     if (platform === 'linux') {
-      const command = '/bin/orca-provider-exec --cli-input-fd7 0 0 session stdin-end -- cli'
+      const command =
+        '/bin/apimes-studio-provider-exec --cli-input-fd7 0 0 session stdin-end -- cli'
       rows.push({ pid: 31, ppid: 1, command })
     } else {
       rows.push({ pid: 1, ppid: 0, command: '(launchd)' })

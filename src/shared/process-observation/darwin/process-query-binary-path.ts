@@ -141,7 +141,10 @@ export async function resolveProcessQueryBinaryPath(
       continue
     }
     if (!(await matchesRecordedChecksum(candidate).catch(() => false))) {
-      throw new ProcessQueryError('unavailable', 'orca-process-query does not match its checksum')
+      throw new ProcessQueryError(
+        'unavailable',
+        'apimes-studio-process-query does not match its checksum'
+      )
     }
     return candidate
   }

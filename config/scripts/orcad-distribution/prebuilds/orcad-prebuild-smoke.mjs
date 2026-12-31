@@ -132,7 +132,7 @@ function smokeWorktreeCowClone(slot, helper) {
 function smokeProcessQuery(slot, helper) {
   chmodSync(helper, 0o755)
   const result = runProcessSync({ program: helper, args: ['--version'], timeoutMs: 10_000 })
-  if (result.code !== 0 || !result.stdout.startsWith('orca-process-query ')) {
+  if (result.code !== 0 || !result.stdout.startsWith('apimes-studio-process-query ')) {
     throw new Error(
       `[orcad-prebuilds] ${slot} process query helper did not run (exit ${result.code}${result.timedOut ? ', timed out' : ''})`
     )

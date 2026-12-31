@@ -222,14 +222,14 @@ export async function stopLeftoverOrcaSshForwards(
       return false
     }
     if (ppid <= 1) {
-      return !command || !/(?:^|[/("])(?:orca|electron)\b/i.test(command)
+      return !command || !/(?:^|[/("])(?:apimes[ -]studio|electron)\b/i.test(command)
     }
     // A missing POSIX row proves nothing. Only known Linux subreapers adopt helpers here.
     return (
       deps.platform === 'linux' &&
       command !== undefined &&
       (/^\S*\/systemd --user(?: |$)/.test(command) ||
-        /^(?:\S*\/)?orca-provider-exec --cli-input-fd7 /.test(command))
+        /^(?:\S*\/)?apimes-studio-provider-exec --cli-input-fd7 /.test(command))
     )
   }
 

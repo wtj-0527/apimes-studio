@@ -223,7 +223,7 @@ export function createProcessQueryWorkerLane(options: WorkerLaneOptions): Proces
       }
       throw new ProcessQueryError(
         'unavailable',
-        `orca-process-query did not start: ${errorMessage(error)}`,
+        `apimes-studio-process-query did not start: ${errorMessage(error)}`,
         { cause: error }
       )
     }

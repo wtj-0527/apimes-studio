@@ -270,13 +270,13 @@ describe.skipIf(process.platform === 'win32')('replacing a daemon that stopped a
     {
       running: 'a chat agent',
       hostRuns: NO_TERMINAL,
-      daemonRuns: 'orca-provider-exec',
+      daemonRuns: 'apimes-studio-provider-exec',
       survives: true
     },
     {
       running: 'only its own helpers',
       hostRuns: NO_TERMINAL,
-      daemonRuns: 'orca-process-query',
+      daemonRuns: 'apimes-studio-journal-file-lock',
       survives: false
     },
     {
@@ -340,11 +340,11 @@ describe.skipIf(process.platform === 'win32')('replacing a daemon that stopped a
       const at = (name: string) => join(dir, name)
       writeFileSync(tokenPath, 'token', { mode: 0o600 })
       writeFileSync(at('daemon-entry.js'), daemonThat(onConnection ?? SILENT))
-      symlinkSync('/bin/bash', at('orca-terminal-host'))
+      symlinkSync('/bin/bash', at('apimes-studio-terminal-host'))
       if (daemonRuns) {
         symlinkSync('/bin/sleep', at(daemonRuns))
       }
-      const host = start(at('orca-terminal-host'), ['-c', `${hostRuns} & wait`])
+      const host = start(at('apimes-studio-terminal-host'), ['-c', `${hostRuns} & wait`])
       const startedAtMs = Date.now()
       const daemon = start(process.execPath, [
         at('daemon-entry.js'),
