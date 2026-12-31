@@ -5,12 +5,12 @@ import { z } from 'zod'
 import {
   parseConnectorRef,
   type ConnectorActionRequest,
-  type ConnectorActionResult
+  type ConnectorActionResult,
+  type ConnectorHelloRequest
 } from '@apimes-cloud/connector-contract'
 import type { Owner } from './outbox.js'
 import { GitHubApp } from './github.js'
 import { GitHubError, numeric } from './github-auth.js'
-import { botReaches, repoPath, type HostBot } from './github-watch.js'
 
 export const MAX_TEXT = 20000
 export const STATES = ['open', 'closed', 'not_planned'] as const
@@ -59,6 +59,9 @@ export const sha = (value: unknown) =>
 export const marker = (postId: string) => `<!-- apimes:${postId} -->`
 export const clip = (text: string) => (text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}…` : text)
 
+export type HostBot = NonNullable<ConnectorHelloRequest['bots']>[number]
+/** A repository's API path by id: one by name reads whichever repository has that name now. */
+export const repoPath = (repository: string) => `/repositories/${repository}`
 const REPO_NAME = /^([\w.-]+\/[\w.-]+?)(?:\.git)?$/
 const REPO_LINK = /^https?:\/\/(?:www\.)?github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[/?#].*)?$/i
 const FINDS_PER_MINUTE = 60
@@ -80,7 +83,14 @@ export class GitHubIssues extends GitHubApp {
     // Two repositories under one name: one was renamed, and which isn't known.
     return new Set(kept.map((row) => row.repo)).size > 1
       ? []
-      : kept.filter((row) => botReaches(bot, row.installation, row.repo))
+      : kept.filter((row) =>
+          (bot.sharedAppWorkspaces ?? []).some(
+            (w) =>
+              w.source === 'github' &&
+              w.workspaceId === row.installation &&
+              (!w.repos || w.repos.includes(row.repo))
+          )
+        )
   }
   /**
    * find: the repository a name, link or ref names, as the ref a rule keeps. One the bot can't use, one

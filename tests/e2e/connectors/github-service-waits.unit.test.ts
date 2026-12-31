@@ -471,17 +471,24 @@ it('turns a saved name into a ref at the first launch that can, and keeps it thr
   const resolve = cloud.refResolver()!
   const old = { ...world.repositories[0]! }
   world.repositories = [{ id: 20, full_name: 'acme/renamed' }]
+  // The new name is known, and its events come, only once GitHub is connected again.
+  const queued = () => service.db.db.prepare('SELECT count(*) n FROM deliveries').get()?.n
+  const unnamed = queued()
   await finished(55, 2)
-  expect(await wakes(1)).toMatchObject([{ place: 'acme/renamed' }])
-  // The new name is known only once GitHub is connected again.
+  expect(queued()).toBe(unnamed)
   await expect(resolve('bot', 'github', 'place', 'acme/renamed')).rejects.toThrow("isn't among")
   await service.link()
   await expect(resolve('bot', 'github', 'place', 'acme/renamed')).resolves.toMatchObject({
     ref: 'github:10:20'
   })
-  // An event from before the rename, come late, wakes the rule and leaves the name.
-  await merged(4, old)
-  expect(await wakes(1)).toMatchObject([{ id: named.id }])
+  await finished(55, 2)
+  expect(await wakes(1)).toMatchObject([{ id: run.id, place: 'acme/renamed' }])
+  await merged(4)
+  expect(await wakes(1)).toMatchObject([{ id: named.id, place: 'acme/renamed' }])
+  // An event from before the rename, come late, leaves the name.
+  const settled = queued()
+  await merged(5, old)
+  expect(queued()).toBe(settled)
   await expect(resolve('bot', 'github', 'place', 'acme/app')).rejects.toThrow("isn't among")
 
   const moveTo = async (installation: number, login: string, name: string) => {

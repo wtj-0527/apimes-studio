@@ -16,10 +16,7 @@ const secret = 'local test key'.repeat(4)
 
 export async function linkedActions(
   repos: FakeRepo[],
-  { actions, triggers = [] }: {
-    actions?: { writeRepos: string[]; writeBots: string[] } | null
-    triggers?: object[]
-  } = {}
+  { actions }: { actions?: { writeRepos: string[]; writeBots: string[] } | null } = {}
 ) {
   const github = fakeGitHub(repos)
   const db = new Outbox(':memory:')
@@ -69,10 +66,9 @@ export async function linkedActions(
       features: ['trigger'],
       sources: ['github'],
       promptKinds: [],
-      bots: [bot('writer'), bot('other'), bot('scoped', ['30']), { ...bot('unshared'), sharedAppWorkspaces: [] }],
-      triggers
+      bots: [bot('writer'), bot('other'), bot('scoped', ['30']), { ...bot('unshared'), sharedAppWorkspaces: [] }]
     })
   )
   const act = async (request: object, as: Owner = owner) => (await app.act(as, { v: 1, ...request }))[1]
-  return { db, app, owner, github, secret, act }
+  return { db, app, github, act }
 }

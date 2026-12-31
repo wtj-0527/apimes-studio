@@ -197,8 +197,8 @@
 7. 幂等：gh_actions 按 (账号, postId) 记录。超时后的重试先在评论里找带 `<!-- apimes:<postId> -->` 的本应用评论，找到就不再发；同一 postId 换了内容返回 postid_reused。记录保留 30 天。
 8. installation_repositories 的 added 会把新仓库加给已经连接该安装的主机，不必重新连接。
 9. 回退：CONNECTOR_GITHUB_ACTIONS_ENABLED=0 并重启，或在 App 上把 Issues 改回 Read-only。新表保留不用。
-10. 事件按安装和编号找仓库并投递，请求 GitHub 也用编号（/repositories/{id}）。记录的仓库名只在连接 GitHub 时更新：改名后按编号的规则照常触发，按名的规则停止触发，按新名查不到，需在桌面端重新连接一次 GitHub，和以前一样。同一台电脑有两个仓库记着同一个名字时，按名的查找和 issue 操作返回查不到，按编号的不受影响。
-11. 升级后桌面端会把已有 GitHub 规则的 in= 从仓库名改写成编号。退回不支持 find 的旧程序后，这些规则照常触发，只是不能再新建 workflow_finished 等待；新增的索引 gh_name 旧程序会忽略，不用删；旧程序遇到仓库改名会停发该仓库的事件，需在桌面端重新连接 GitHub。
+10. 仓库改名后，在桌面端重新连接一次 GitHub 之前收不到该仓库的事件，按新名也查不到，和以前一样；重新连接后，按编号的规则继续触发。同一台电脑有两个仓库记着同一个名字时，按名的查找和 issue 操作返回查不到，按编号的不受影响。issue 操作请求 GitHub 用编号（/repositories/{id}）。
+11. 升级后桌面端会把已有 GitHub 规则的 in= 从仓库名改写成编号。退回不支持 find 的旧程序后，这些规则照常触发，只是不能再新建 workflow_finished 等待；新增的索引 gh_name 旧程序会忽略，不用删。
 
 ## 分享、手机免扫码、Telegram 和新增 GitHub 事件（数据库版本 4）
 

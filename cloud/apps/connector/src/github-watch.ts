@@ -29,18 +29,6 @@ const baseChange = inRepo.extend({
 
 export class Full extends Error {}
 
-export type HostBot = NonNullable<ConnectorHelloRequest['bots']>[number]
-/** Whether a bot's GitHub connection covers a repository: its installation, and its `repos` when set. */
-export const botReaches = (bot: HostBot, installation: string, repository: string) =>
-  (bot.sharedAppWorkspaces ?? []).some(
-    (w) =>
-      w.source === 'github' &&
-      w.workspaceId === installation &&
-      (!w.repos || w.repos.includes(repository))
-  )
-/** Its API path by id: one by name reads whichever repository has that name now. */
-export const repoPath = (repository: string) => `/repositories/${repository}`
-
 /** What GitHub never says in an event, so it is read: who may see an alert, and what conflicts. */
 export abstract class GitHubWatch extends GitHubPermissions {
   constructor(box: Outbox, config: GitHubConfig) {
@@ -67,13 +55,13 @@ export abstract class GitHubWatch extends GitHubPermissions {
       throw error
     }
   }
-  protected hosts(installation: string, repository: string) {
+  protected hosts(installation: string, repository: z.infer<typeof repo>) {
     return this.db
-      .prepare(`SELECT r.account,r.machine,r.name,l.user,l.login,h.hello,g.bot,g.users FROM gh_repos r
+      .prepare(`SELECT r.account,r.machine,l.user,l.login,h.hello,g.bot,g.users FROM gh_repos r
 JOIN gh_links l USING(account,machine) JOIN hosts h USING(account,machine)
 LEFT JOIN gh_rules g ON g.account=r.account AND g.machine=r.machine AND g.installation=r.installation AND g.repo=r.repo AND g.user=l.user
-WHERE r.installation=? AND r.repo=?`)
-      .all(installation, repository)
+WHERE r.installation=? AND r.repo=? AND r.name=? COLLATE NOCASE`)
+      .all(installation, repository.id, repository.full_name)
   }
   /** Keeps an alert until GitHub has said who may see it, across restarts and outages. */
   protected keepAlert(event: RoutedEvent) {
@@ -116,7 +104,7 @@ WHERE r.installation=? AND r.repo=?`)
   /** Who, of the people linked to this repository, GitHub itself would show this alert. */
   private async alertViewers(event: RoutedEvent, only: string[] | null) {
     const people = new Map(
-      this.hosts(event.installation, event.repository.id)
+      this.hosts(event.installation, event.repository)
         .filter((row) => this.rulesOf(row).some((rule) => rule.event === event.event))
         .map((row) => [String(row.user), String(row.login)])
         .filter(([id]) => !only || only.includes(id!)) as [string, string][]
@@ -137,7 +125,7 @@ WHERE r.installation=? AND r.repo=?`)
               .object({ permission: z.string(), user: z.object({ id: numeric }) })
               .parse(
                 await this.api(
-                  `${repoPath(event.repository.id)}/collaborators/${login}/permission`,
+                  `/repos/${event.repository.full_name}/collaborators/${login}/permission`,
                   token,
                   { signal }
                 )
@@ -182,7 +170,7 @@ WHERE r.installation=? AND r.repo=?`)
   }
   private followed(installation: string, repository: z.infer<typeof repo>) {
     const numbers = new Set<number>()
-    for (const row of this.hosts(installation, repository.id)) {
+    for (const row of this.hosts(installation, repository)) {
       for (const rule of this.rulesOf(row)) {
         const number = Number(/[#:](\d{1,10})$/.exec(rule.subject ?? '')?.[1])
         if (rule.event === 'pr_conflicted' && number) {
@@ -247,7 +235,7 @@ WHERE ? IS NULL OR base IS NULL OR base=?`)
       return
     }
     const pr = await this.installationToken(installation)
-      .then((token) => this.api(`${repoPath(repository.id)}/pulls/${number}`, token))
+      .then((token) => this.api(`/repos/${repository.full_name}/pulls/${number}`, token))
       .then((answer) => pullState.parse(answer))
       .catch(() => null)
     if (!pr || (pr.state === 'open' && pr.mergeable === null)) {

@@ -9,7 +9,7 @@ import {
 import type { Outbox, Owner } from './outbox.js'
 import { numeric, repo, type Reply, type GitHubConfig } from './github-auth.js'
 import { OWN_MARK, parseCommand, resolveRequest, type Bot, type CommentRequest } from './github-requests.js'
-import { botReaches, Full, GitHubWatch, repoPath } from './github-watch.js'
+import { Full, GitHubWatch } from './github-watch.js'
 import {
   changeEvents,
   checkSuite,
@@ -105,7 +105,6 @@ export class GitHubApp extends GitHubWatch {
     super(box, config)
     this.db.exec(`
 CREATE TABLE IF NOT EXISTS gh_counts(key TEXT,until INTEGER,n INTEGER,PRIMARY KEY(key,until));
-CREATE INDEX IF NOT EXISTS gh_name ON gh_repos(name COLLATE NOCASE,account,machine);
 `)
   }
   override sweep(now: number) {
@@ -146,7 +145,7 @@ CREATE INDEX IF NOT EXISTS gh_name ON gh_repos(name COLLATE NOCASE,account,machi
   private async postAnswer({ installation, repository, number, body }: Answer) {
     try {
       const token = await this.issueWriteToken(installation, repository.id)
-      await this.api(`${repoPath(repository.id)}/issues/${number}/comments`, token, {
+      await this.api(`/repos/${repository.full_name}/issues/${number}/comments`, token, {
         method: 'POST',
         json: { body }
       })
@@ -275,7 +274,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     if (!Number.isFinite(askedAt) || askedAt > now + 60000 || askedAt < now - 86400000) {
       return 0
     }
-    const candidates = this.hosts(installation.id, repository.id).flatMap((row): Candidate[] => {
+    const candidates = this.hosts(installation.id, repository).flatMap((row): Candidate[] => {
       const owner: Owner = [String(row.account), String(row.machine)]
       const hello: ConnectorHelloRequest = JSON.parse(String(row.hello))
       if (!hello.sources.includes('github')) {
@@ -499,7 +498,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
   private async checks(p: CheckSuite): Promise<GitHubEvent[]> {
     const s = p.check_suite
     const wanted = new Set(
-      this.hosts(p.installation.id, p.repository.id).flatMap((row) =>
+      this.hosts(p.installation.id, p.repository).flatMap((row) =>
         (JSON.parse(String(row.hello)) as ConnectorHelloRequest).triggers?.flatMap((rule) =>
           rule.source === 'github' && 'event' in rule ? [rule.event] : []
         )
@@ -575,7 +574,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     for (let page = 1; page <= 5; page++) {
       const answer = suites.parse(
         await this.api(
-          `${repoPath(p.repository.id)}/commits/${p.check_suite.head_sha}/check-suites?per_page=100&page=${page}`,
+          `/repos/${p.repository.full_name}/commits/${p.check_suite.head_sha}/check-suites?per_page=100&page=${page}`,
           token,
           { signal }
         )
@@ -612,7 +611,7 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
     const { installation, repository } = first
     const { id, full_name: name } = repository
     const ref = `github:${installation}:${id}`
-    const rows = this.hosts(installation, id)
+    const rows = this.hosts(installation, repository)
     for (const e of events) {
       // A flood of new issues neither spends the bot's turns nor fills its owner's queue.
       const flood = FLOOD_EVENTS[e.event]
@@ -641,8 +640,6 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
         ) {
           continue
         }
-        // Under another name than the kept one, a rule by name could mean a different repository.
-        const named = String(row.name).toLowerCase() === name.toLowerCase()
         let room: boolean | undefined
         for (const rule of hello.triggers ?? []) {
           if (
@@ -656,9 +653,9 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
                 source: 'github',
                 event: e.event,
                 actorId,
-                in: named ? name : '',
+                in: name,
                 inRef: ref,
-                subject: named ? subject : undefined,
+                subject,
                 subjectRef,
                 text: e.text,
                 ...(e.label ? { label: e.label } : {}),
@@ -670,7 +667,14 @@ SELECT DISTINCT installation,?,?,org,account,machine FROM gh_repos WHERE install
             continue
           }
           const bot = hello.bots?.find((b) => b.id === rule.botId && !b.paused)
-          if (!bot || !botReaches(bot, installation, id)) {
+          if (
+            !bot?.sharedAppWorkspaces?.some(
+              (w) =>
+                w.source === 'github' &&
+                w.workspaceId === installation &&
+                (!w.repos || w.repos.includes(id))
+            )
+          ) {
             continue
           }
           // The bot opens its own as its owner; the desktop tells the unmarked ones by their branch.

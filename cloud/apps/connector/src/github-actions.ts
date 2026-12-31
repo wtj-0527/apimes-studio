@@ -13,7 +13,6 @@ import {
 } from '@apimes-cloud/connector-contract'
 import type { Outbox, Owner } from './outbox.js'
 import { GitHubError, type GitHubConfig, type Reply } from './github-auth.js'
-import { repoPath, type HostBot } from './github-watch.js'
 import {
   commentSchema,
   GitHubIssues,
@@ -21,8 +20,10 @@ import {
   NO_FIELDS,
   Refusal,
   refuse,
+  repoPath,
   sha,
   type Fields,
+  type HostBot,
   type Issue,
   type Target
 } from './github-issues.js'
@@ -38,6 +39,7 @@ export class GitHubConnector extends GitHubIssues {
 CREATE TABLE IF NOT EXISTS gh_actions(account TEXT,post_id TEXT,request_sha TEXT,state TEXT,result_json TEXT,at INTEGER,PRIMARY KEY(account,post_id));
 CREATE TABLE IF NOT EXISTS gh_action_log(at INTEGER,account TEXT,machine TEXT,bot TEXT,verb TEXT,installation TEXT,repo TEXT,issue INTEGER,post_id TEXT,text_sha256 TEXT,text_len INTEGER,labels_json TEXT,state TEXT,outcome TEXT,github_url TEXT);
 CREATE INDEX IF NOT EXISTS gh_action_log_at ON gh_action_log(at);
+CREATE INDEX IF NOT EXISTS gh_name ON gh_repos(name COLLATE NOCASE,account,machine);
 `)
   }
   get actionsEnabled() {
