@@ -108,6 +108,7 @@ async function exportTextAttachment({
 export function NativeChatTextAttachmentPreview({
   path,
   text,
+  textName,
   stagedScope,
   target,
   runtimeContext,
@@ -115,6 +116,8 @@ export function NativeChatTextAttachmentPreview({
 }: {
   path: string
   text?: string
+  /** The file `text` is a version of; a paste has none. */
+  textName?: string
   stagedScope?: string
   target: RuntimeClientTarget | null
   runtimeContext?: RuntimeFileOperationArgs | null
@@ -131,7 +134,10 @@ export function NativeChatTextAttachmentPreview({
   const language = /\.(mmd|mermaid)$/i.test(path) ? 'mermaid' : detectLanguage(path)
   const size = source.size
   const format =
-    text === undefined && language !== 'plaintext' && size !== null && size <= 512 * 1024
+    (text === undefined || textName !== undefined) &&
+    language !== 'plaintext' &&
+    size !== null &&
+    size <= 512 * 1024
   const [documentText, setDocumentText] = useState<{
     source: AttachmentTextSource
     content: string
@@ -195,7 +201,7 @@ export function NativeChatTextAttachmentPreview({
           path,
           t('components.native-chat.composer.pastedTextLabel', 'Pasted text')
         )
-      : t('components.native-chat.composer.pastedTextLabel', 'Pasted text')
+      : (textName ?? t('components.native-chat.composer.pastedTextLabel', 'Pasted text'))
   const run = (action: 'copy' | 'save') =>
     exportTextAttachment({
       action,
@@ -245,7 +251,7 @@ export function NativeChatTextAttachmentPreview({
         </span>
         <ImagePreviewEscapeContext value={busy ? null : close}>
           <NativeChatAttachmentPreviewHeader
-            filePath={text !== undefined ? 'pasted.txt' : path}
+            filePath={text !== undefined && !textName ? 'pasted.txt' : path}
             title={name}
             copy={{
               onCopy: () => void run('copy'),

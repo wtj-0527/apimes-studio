@@ -519,6 +519,10 @@
       "remembered_other": "{{count}} informations mémorisées",
       "remembered_many": "{{count}} informations mémorisées"
     },
+    "botImage": {
+      "save": "Enregistrer",
+      "saving": "Enregistrement…"
+    },
     "card": {
       "savedForLater": "{{what}} · enregistré pour plus tard",
       "moreOptions": "Plus d’options",
@@ -2025,17 +2029,11 @@
       "answered": "Répondu",
       "answeredWith": "Répondu : {{answer}}"
     },
-    "botImage": {
-      "save": "Enregistrer",
-      "cancel": "Annuler",
-      "saving": "Enregistrement…"
-    },
     "botFile": {
       "download": "Télécharger",
       "retry": "Réessayer le téléchargement",
       "cancel": "Annuler le téléchargement",
       "file": "Fichier",
-      "progress": "{{percent}} % · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "Démarrage du téléchargement…",
       "saved": "Enregistré · {{size}}",
       "failed": "Échec du téléchargement. Réessayez une fois connecté.",
@@ -2063,7 +2061,23 @@
       "enlargeVideo": "Plein écran",
       "openNeedsDownload": "Téléchargez-le à nouveau pour l’ouvrir",
       "openNeedsUpdate": "Mettez à jour l’app pour ouvrir les fichiers",
-      "openFailed": "Impossible d’ouvrir le fichier"
+      "openFailed": "Impossible d’ouvrir le fichier",
+      "restored": "Version restaurée. Vous pouvez annuler depuis l’historique des versions.",
+      "changedMeanwhile": "Ce fichier vient d’être modifié. Consultez d’abord la nouvelle version.",
+      "restoreFailed": "Restauration impossible. Réessayez une fois connecté.",
+      "unrestorable": "Le disque de l’ordinateur de la discussion ne peut pas restaurer sans risque un fichier supprimé, donc rien n’a changé. Ses versions sont toujours là.",
+      "restore": "Restaurer",
+      "versions": "Historique des versions",
+      "versionsFailed": "Impossible de charger les versions.",
+      "view": "Afficher",
+      "pause": "Pause",
+      "tapToPlay": "Touchez pour lire",
+      "seek": "Position de lecture",
+      "audioTooLarge": "Cet enregistrement est trop volumineux pour être lu ici. Téléchargez-le pour l’écouter.",
+      "saveOrShare": "Enregistrer ou partager…",
+      "more": "Plus",
+      "downloading": "Téléchargement : {{percent}} %",
+      "external": "La copie envoyée à {{app}} ne changera pas."
     }
   },
   "common": {
@@ -2841,6 +2855,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "Heure de réinitialisation inconnue."
+      },
+      "botFile": {
+        "agent": "L’agent",
+        "yesterday": "Hier, {{time}}",
+        "edited": "Modifié · {{time}}",
+        "editedByYou": "Modifié par vous · {{time}}",
+        "editedBy": "Modifié par {{name}} · {{time}}",
+        "lineUnknown": "« {{file}} » a été modifié · {{time}}",
+        "lineYou": "Vous avez modifié « {{file}} » · {{time}}",
+        "lineOther": "{{name}} a modifié « {{file}} » · {{time}}",
+        "unknownWriter": "Modifié ailleurs",
+        "you": "Vous",
+        "sentBy": "Envoyé par {{name}} · {{time}}",
+        "sentAt": "Envoyé · {{time}}",
+        "original": "Original",
+        "current": "Version actuelle"
       }
     },
     "hostOfflineBanner": {
@@ -3450,6 +3480,41 @@
       "desktop": "Ordinateur {{version}}",
       "desktopUnknown": "Version de l’ordinateur inconnue",
       "pageBuild": "Page {{version}}"
+    },
+    "chatFile": {
+      "downloadCopy": "Télécharger une copie",
+      "unread": "Impossible d’ouvrir ce fichier. Voici vos modifications, conservées sur ce téléphone.",
+      "compareTitle": "Comparer les versions",
+      "compareLegend": "− dernière du chat · + la vôtre",
+      "saving": "Enregistrement…",
+      "unchecked": "Impossible de vérifier si ce fichier est modifiable. Réessayez dans un instant.",
+      "noOriginal": "Cette discussion n’a pas de copie sûre de l’original, il n’est donc pas modifiable ici. Téléchargez une copie pour la modifier.",
+      "notSaved": "Non enregistré",
+      "merged": "Fusionné avec les modifications de {{name}}",
+      "saved": "Enregistré",
+      "useLatest": "Garder la dernière",
+      "useMine": "Garder la mienne",
+      "retry": "Réessayer",
+      "compare": "Comparer",
+      "restoreFile": "Restaurer le fichier",
+      "notKept": "Votre version n’a pas pu être conservée, rien n’a donc changé. Réessayez.",
+      "offline": "Connexion perdue. Vos modifications restent sur ce téléphone et seront enregistrées à la reconnexion.",
+      "deleted": "Le fichier de ce chat a été supprimé. Vos modifications sont toujours là.",
+      "unrestorable": "Le fichier de cette discussion a été supprimé, et le disque de l’ordinateur de la discussion ne peut pas le restaurer sans risque. Une copie téléchargée inclut vos modifications.",
+      "conflict": "{{name}} a aussi modifié ce fichier, et certaines modifications chevauchent les vôtres.",
+      "conflictUnknown": "Ce fichier a été modifié ailleurs, et certaines modifications chevauchent les vôtres.",
+      "failedDisk": "Enregistrement impossible : le disque est plein.",
+      "failedAccess": "Enregistrement impossible : pas d’autorisation d’écriture.",
+      "failed": "Enregistrement impossible.",
+      "updateHost": "Mettez à jour APIMes Studio sur « {{computer}} » pour modifier ici.",
+      "thatComputer": "l’ordinateur du chat",
+      "originalLost": "Ce chat n’a pas de copie sûre de l’original, il ne peut donc pas être modifié ici. La copie téléchargée contient vos modifications.",
+      "copyText": "Copier le texte",
+      "downloadUnsaved": "Télécharger, modifs incluses",
+      "copyDiskFull": "Le disque de l’ordinateur du chat est plein, la copie ne peut pas être créée. Libérez de l’espace, puis réessayez.",
+      "copyOffline": "L’ordinateur du chat, qui doit créer la copie, est injoignable. Réessayez une fois la connexion rétablie.",
+      "copyNotOnPhone": "La copie n’a pas pu être enregistrée sur ce téléphone. Réessayez.",
+      "copyFailed": "Impossible de télécharger la copie. Réessayez."
     }
   },
   "home": {

@@ -14,6 +14,7 @@ import {
 } from '../../../../../shared/rpc-contract/connectors/connector-params'
 import type { ExternalConversationSeam } from '../../../../external-conversations/external-conversation-seam'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
+import { CONNECTOR_SOURCE_NAMES } from '#shared/connectors/external-conversation-link'
 import type { RuntimeBotsPart } from '../../../agent-session/runtime-bots-part'
 import { defineMethod, InvalidArgumentError } from '../../core'
 import { readBotTurnOrigin } from '../orchestration/messaging/bot-turn-origin'
@@ -118,7 +119,12 @@ export const CONNECTOR_METHODS = [
             files,
             onSent: async (count) => {
               if (own && 'sessionId' in params && own === params.sessionId) {
-                await noteSentFiles(own, { id: replyId, text, files: sending.slice(0, count) })
+                await noteSentFiles(own, {
+                  id: replyId,
+                  text,
+                  files: sending.slice(0, count),
+                  app: CONNECTOR_SOURCE_NAMES[target.key.source]
+                })
               }
             }
           })

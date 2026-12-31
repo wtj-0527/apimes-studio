@@ -48,8 +48,16 @@ import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-droppe
 import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes-documents'
 import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
 import { isActiveMoveSourcePath } from '@/lib/editor/file-operations/editor-path-move-inflight'
-import { refusesEditorSave, settleRefusedEditorWrite } from './editor-save-refusals'
-import { isChatStoreFileNow } from '@/lib/files/access/chat-store-file'
+import {
+  editorSaveRoute,
+  refusesEditorSave,
+  settleRefusedEditorWrite
+} from './editor-save-refusals'
+import {
+  showMergedChatText,
+  writeTextToChatFile,
+  writeToChatFile
+} from '../chat-files/chat-file-save'
 import { canClientOsOpenWorkspaceFile } from '@/runtime/files/workspace-file-host-routing'
 import { saveChatOriginalCopy } from '../originals/chat-original-copy'
 
@@ -149,15 +157,27 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       }
       return current
     }
-    const keepsOriginal = await isChatStoreFileNow(
+    const route = await editorSaveRoute(
+      store.getState,
       liveFile,
-      canClientOsOpenWorkspaceFile(fileContext)
+      canClientOsOpenWorkspaceFile(fileContext),
+      trigger
     )
-    if (keepsOriginal && (trigger === 'autosave' || trigger === 'restart')) {
+    if (route === null) {
       return 'failed'
     }
+    const intoChat = route === 'chat'
+    const keepsOriginal = route === 'copy'
+    const inChatStore = route !== 'file'
     if (discarded()) {
       return nothingToWrite
+    }
+    // Remote host checks await; a discard during them must still prevent the write.
+    const assertStillWanted = (): void => {
+      assertWriterCurrent()
+      if (discarded()) {
+        throw new EditorSaveDiscardedError()
+      }
     }
     if (hasEditorBytesDraft(fileId)) {
       return saveEditorBytesDraft(
@@ -167,11 +187,19 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
         trigger,
         discarded,
         assertWriterCurrent,
-        keepsOriginal ? (bytes) => saveChatOriginalCopy(liveFile, fileContext, bytes) : undefined
+        inChatStore
+          ? async (bytes, sha256) => {
+              if (intoChat) {
+                return writeToChatFile(liveFile, bytes, { sha256 }, trigger, assertStillWanted)
+              }
+              await saveChatOriginalCopy(liveFile, fileContext, bytes)
+              return { ok: true }
+            }
+          : undefined
       )
     }
-    // A copy replaces nothing of the original's, so a restored draft needs no disk baseline.
-    const precondition = keepsOriginal
+    // A copy replaces nothing of the original's, and the chat's host checks its own file.
+    const precondition = inChatStore
       ? ({ kind: 'explicit-overwrite', convertToUtf8: false } as const)
       : editorSavePrecondition(liveFile, trigger)
     if (precondition.kind === 'blocked') {
@@ -202,10 +230,20 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       connectionId || liveFile.runtimeEnvironmentId?.trim() ? SELF_WRITE_REMOTE_TTL_MS : undefined
     )
     let writeResult: FileWriteResult
+    let merged: string | undefined
     try {
       if (keepsOriginal) {
         await saveChatOriginalCopy(liveFile, fileContext, contentToSave)
         writeResult = { ok: true }
+      } else if (intoChat) {
+        const written = await writeTextToChatFile(
+          liveFile,
+          contentToSave,
+          trigger,
+          assertStillWanted
+        )
+        writeResult = written
+        merged = written.merged
       } else {
         writeResult = await writeEditorSave(
           fileContext,
@@ -213,13 +251,7 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
           contentToSave,
           access,
           precondition,
-          // Remote host checks await; a discard during them must still prevent the write.
-          () => {
-            assertWriterCurrent()
-            if (discarded()) {
-              throw new EditorSaveDiscardedError()
-            }
-          },
+          assertStillWanted,
           editorSaveGrant(liveFile, fileContext, () => store.getState())
         )
       }
@@ -242,6 +274,12 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       )
     }
 
+    if (merged !== undefined) {
+      if (!showMergedChatText(store.getState(), liveFile, contentToSave, merged)) {
+        return 'written'
+      }
+      contentToSave = merged
+    }
     if (writeResult.unchanged) {
       clearSelfWrite(liveFile.filePath, liveFile.runtimeEnvironmentId)
     }

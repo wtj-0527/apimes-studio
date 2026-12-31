@@ -9,7 +9,15 @@ import {
 } from '@/components/native-chat/media/files/bot-file-download-store'
 import { openLocalDocuments } from '@/components/floating-terminal/workspace/open-document-in-floating-workspace'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
-import { subscribeChatStoreFiles } from '@/lib/files/access/chat-store-file'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { chatFileNoOriginalWords } from '@/components/native-chat/media/files/versions/chat-file-no-original'
+import { ChatFileNotice } from '../chat-files/ChatFileNotice'
+import { useSavesIntoChat } from '../chat-files/ChatFileSaveLabel'
+import {
+  chatFileRefusal,
+  savesIntoChat,
+  subscribeChatStoreFiles
+} from '@/lib/files/access/chat-store-file'
 import {
   askWhetherChatOriginal,
   hasUnsavedChatOriginalEdits,
@@ -19,9 +27,11 @@ import {
 /** What a chat's file needs said above it: its edits aren't saved yet, or why it can't be edited. */
 export function ChatOriginalNotice({
   file,
+  reloadContent,
   onSaveCopy
 }: {
   file: OpenFile
+  reloadContent: (file: OpenFile) => void
   onSaveCopy: () => Promise<unknown>
 }): React.JSX.Element | null {
   const { worktreeId, filePath, runtimeEnvironmentId, mode, readOnly } = file
@@ -33,26 +43,46 @@ export function ChatOriginalNotice({
       askWhetherChatOriginal({ worktreeId, filePath, runtimeEnvironmentId })
     }
   }, [worktreeId, filePath, runtimeEnvironmentId, mode, readOnly])
+  const intoChat = useSavesIntoChat(file)
+  const remote = isRemoteChatOriginal(file)
+  const refusal = useSyncExternalStore(subscribeChatStoreFiles, () => {
+    const saves = remote && savesIntoChat(file)
+    // Its tab opened to be read while its computer couldn't say.
+    return saves ? 'unchecked' : chatFileRefusal(file)
+  })
+  if (intoChat) {
+    return <ChatFileNotice file={file} reloadContent={reloadContent} />
+  }
   if (unsaved) {
-    return <UnsavedNotice onSaveCopy={onSaveCopy} />
+    return <UnsavedNotice noOriginal={refusal === 'original'} onSaveCopy={onSaveCopy} />
   }
   const environmentId = file.runtimeEnvironmentId?.trim()
-  return environmentId && isRemoteChatOriginal(file) ? (
-    <RemoteNotice path={file.filePath} environmentId={environmentId} />
+  return environmentId && remote && refusal ? (
+    <RemoteNotice path={file.filePath} environmentId={environmentId} refusal={refusal} />
   ) : null
 }
 
 /** Edits to a chat's file stay in the tab until a copy is saved, which nothing else would say. */
-function UnsavedNotice({ onSaveCopy }: { onSaveCopy: () => Promise<unknown> }): React.JSX.Element {
+function UnsavedNotice({
+  noOriginal,
+  onSaveCopy
+}: {
+  noOriginal: boolean
+  onSaveCopy: () => Promise<unknown>
+}): React.JSX.Element {
   const t = useTranslate()
   const [saving, setSaving] = useState(false)
   return (
     <EditorNoticeBar
       role="status"
-      message={t(
-        'components.editor.chatOriginal.unsaved',
-        'Your changes aren’t saved yet, and the file in the chat won’t change.'
-      )}
+      message={
+        noOriginal
+          ? chatFileNoOriginalWords(t)
+          : t(
+              'components.editor.chatOriginal.savesCopy',
+              'Your changes aren’t saved yet. Save them as a copy.'
+            )
+      }
       actions={
         <Button
           type="button"
@@ -73,24 +103,42 @@ function UnsavedNotice({ onSaveCopy }: { onSaveCopy: () => Promise<unknown> }): 
 
 function RemoteNotice({
   path,
-  environmentId
+  environmentId,
+  refusal
 }: {
   path: string
   environmentId: string
+  refusal: NonNullable<ReturnType<typeof chatFileRefusal>>
 }): React.JSX.Element {
   const t = useTranslate()
   const [target] = useState<RuntimeClientTarget>({ kind: 'environment', environmentId })
   const download = useBotFileDownloadState(path, target)
+  const computer = useAppStoreKey(
+    'runtimeEnvironments',
+    (environments) => environments.find(({ id }) => id === environmentId)?.name
+  )
   return (
     <EditorNoticeBar
       role="status"
       message={
         download.status === 'failed'
           ? download.reason
-          : t(
-              'components.editor.chatOriginal.remoteReadOnly',
-              'This chat file is on another computer, so it can’t be edited here.'
-            )
+          : refusal === 'original'
+            ? chatFileNoOriginalWords(t)
+            : refusal === 'unchecked'
+              ? t(
+                  'components.editor.chatOriginal.unchecked',
+                  'Couldn’t check whether this file can be edited when it opened. Reopen it to edit here.'
+                )
+              : t(
+                  'components.editor.chatOriginal.updateHost',
+                  'Update APIMes Studio on “{{computer}}” to edit here.',
+                  {
+                    computer:
+                      computer ??
+                      t('components.native-chat.typedBy.anotherComputer', 'another computer')
+                  }
+                )
       }
       actions={
         <Button

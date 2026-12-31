@@ -22,6 +22,11 @@ import {
   createChatFileCleanup,
   type ChatFileCleanup
 } from '../../../native-chat/chat-files/chat-file-cleanup'
+import { isBotAgent } from '#shared/bot-types'
+import { withChatFileTurnNotes } from '../../../native-chat/chat-files/chat-file-turn-note'
+import { writeChatFileEditRows } from '../../../native-chat/chat-files/chat-file-edit-rows'
+import { getAgentSessionAttachmentStore } from '../../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
+import { botSessionCliCommand } from '../../../bots/chats/bot-session-cli-command'
 import { sharedToolProcessCaller } from '../environment/shared-tool-process-callers'
 import {
   createPendingWritesDrainer,
@@ -50,6 +55,7 @@ import { createStructuredAgentSessionLifecycleDelivery } from '../lifecycle/stru
 import { createStructuredAgentSessionDispatchFollowUps } from '../lifecycle/structured-agent-session-dispatch-followups'
 import type { CatalogOwner } from '../model-catalog/structured-agent-model-catalog-wiring'
 import type { StructuredAgentSessionRuntimeDeps } from './structured-agent-session-runtime-contract'
+import type { AgentJournalPlainStatusItem } from '#shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionRecord } from '../../../../shared/agent-session/lifecycle/agent-session-record'
 import { observePRWatchCommittedRows } from '../lifecycle/pr-watch-runtime'
 import { wslMovedChatCheckpointFolder } from '../../../persistence/moving-wsl-projects/desktop-state/wsl-moved-chat-record-lookup'
@@ -193,6 +199,17 @@ export async function installOnJournal(
       void providerNaming.push(record, inheritance)
     }
   }
+  const turnContext = withChatFileTurnNotes(deps.turnContext, {
+    store: getAgentSessionAttachmentStore,
+    chat: (sessionId) => {
+      const record = store.getRecord(sessionId)
+      return {
+        agent: record && isBotAgent(record.provider) ? record.provider : undefined,
+        bot: record !== null && (deps.isBotHome?.(record.location.workspaceId) ?? false),
+        cliCommand: botSessionCliCommand(sessionId)
+      }
+    }
+  })
   host = new StructuredAgentSessionHost({
     store,
     adapter,
@@ -258,7 +275,7 @@ export async function installOnJournal(
     ...(deps.conversationNaming
       ? { conversationNaming: withProviderNaming(deps.conversationNaming, nameProvider) }
       : {}),
-    ...(deps.turnContext ? { turnContext: deps.turnContext } : {}),
+    turnContext,
     ...(deps.hasOpenDispatch ? { hasOpenDispatch: deps.hasOpenDispatch } : {}),
     ...(deps.autoVersionFallback ? { autoVersionFallback: deps.autoVersionFallback } : {}),
     ...(deps.quietTurnEnd ? { quietTurnEnd: deps.quietTurnEnd } : {}),
@@ -310,11 +327,16 @@ export async function installOnJournal(
     })
   }
   const turnContextHost = host
+  const writeNote = (
+    sessionId: string,
+    clientMessageId: string,
+    body: AgentJournalPlainStatusItem
+  ): Promise<void> =>
+    writeStructuredAgentSessionOrcaNote(turnContextHost, sessionId, clientMessageId, body)
   subscribeTurnContextFeeds(
     turnContextHost,
-    deps.turnContext,
-    (sessionId, clientMessageId, body) =>
-      writeStructuredAgentSessionOrcaNote(turnContextHost, sessionId, clientMessageId, body),
+    turnContext,
+    writeNote,
     (sessionId, keys) =>
       void store.updateRecord(sessionId, { kind: 'bot-context-keys', keys }).catch(() => {})
   )
@@ -324,6 +346,7 @@ export async function installOnJournal(
   let stopAccountRecovery: (() => void) | undefined
   let stopTurnAttention: (() => void) | undefined
   let stopChatFileSweep: (() => void) | undefined
+  let stopFileEditRows: (() => void) | undefined
   let stopCommands: (() => void) | undefined
   let stopCustomAcpSync: (() => void) | undefined
   let detachCatalog: (() => void) | undefined
@@ -339,6 +362,7 @@ export async function installOnJournal(
     stopCommands?.()
     dynamicAgents.unbindAllCommands()
     stopChatFileSweep?.()
+    stopFileEditRows?.()
     deps.turnContext?.dispose?.()
     deps.attentionDelivery?.clear()
     host?.deps.sidecarPromptSuggestions?.dispose()
@@ -373,6 +397,8 @@ export async function installOnJournal(
         : undefined,
       logger: deps.logger
     })
+    const attachments = getAgentSessionAttachmentStore()
+    stopFileEditRows = attachments ? writeChatFileEditRows(attachments, writeNote) : undefined
     const installedHost = host
     chatFileCleanup = createChatFileCleanup({
       stateDirectory: deps.stateDirectory,

@@ -3,6 +3,8 @@
   "include": [
     "../electron.vite.config.*",
     "./vitest.config.ts",
+    "../mobile/src/files/chat-files/mobile-chat-file-editing.ts",
+    "../mobile/src/files/chat-files/mobile-chat-file-failure.ts",
     "./build-plugins/**/*",
     "./build-plugins/main-chunk-budget.json",
     // Composite project: list every .mjs/.cjs its files import, directly or not, or tc:node fails with TS6307.

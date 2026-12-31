@@ -7,6 +7,7 @@ import {
   TERMINAL_PATH_ABSOLUTE_FILES_RUNTIME_CAPABILITY,
   TERMINAL_PATH_IN_PLACE_FILES_RUNTIME_CAPABILITY
 } from '../../../../../shared/terminal/runtime-terminal-file-path'
+import { savesIntoChatNow } from '@/lib/files/access/chat-store-file'
 import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import { runtimeEnvironmentSupportsCapability } from '../../rpc/compatibility/runtime-capability-proof'
 import { RuntimeRpcCallError } from '../../rpc/calls/runtime-rpc-result'
@@ -126,18 +127,19 @@ export async function acquireTerminalArtifactGrant(
   throw new Error(`The host no longer grants ${args.absolutePath}`)
 }
 
-/**
- * Whether a tab may only read a granted host file, for every way of opening one. Everyone in a chat
- * reads its stored files, and a copy can't be saved from another host.
- */
+/** Whether a tab may only read a granted host file, for every way of opening one. */
 export async function grantOpensReadOnly(
   environmentId: string,
   grant: { absolutePath: string; readOnly?: boolean }
 ): Promise<boolean> {
   return (
     grant.readOnly === true ||
-    isCommittedAgentSessionAttachmentPath(grant.absolutePath) ||
-    !(await hostSavesGrantedFiles(environmentId))
+    !(await (isCommittedAgentSessionAttachmentPath(grant.absolutePath)
+      ? savesIntoChatNow({
+          filePath: grant.absolutePath,
+          runtimeEnvironmentId: environmentId
+        }).catch(() => false)
+      : hostSavesGrantedFiles(environmentId)))
   )
 }
 

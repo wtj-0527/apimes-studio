@@ -3,9 +3,13 @@ import { createHash } from 'node:crypto'
 /** The upload folder stored content goes in: same bytes, same folder. The key holds the UTC day, so a
  *  reused folder is at most a day old and the sweep cannot have marked it. Without the day, a caller
  *  may only write where no folder exists yet. */
-export function attachmentContentUploadId(bytes: Buffer, acrossDays = false): string {
+export function attachmentContentUploadId(
+  bytes: Buffer,
+  acrossDays = false,
+  now = Date.now()
+): string {
   const hash = createHash('sha256').update(bytes)
-  const day = Math.floor(Date.now() / (24 * 60 * 60 * 1000))
+  const day = Math.floor(now / (24 * 60 * 60 * 1000))
   const digest = (acrossDays ? hash : hash.update(`:${day}`)).digest('hex')
   return [
     digest.slice(0, 8),

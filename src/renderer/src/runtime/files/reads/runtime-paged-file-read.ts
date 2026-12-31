@@ -9,6 +9,8 @@ import type {
   RuntimeFilePreviewResult,
   RuntimeFileReadChunkResult
 } from '../../../../../shared/file-content/runtime-file-read'
+import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
+import { readChatFileBytes } from '../chat-files/chat-file-client'
 import {
   rangeReadTarget,
   readRemoteRuntimeFileChunk,
@@ -187,6 +189,14 @@ export async function readRuntimeFileBytes(
   unpinned: RuntimeFileReadArgs,
   maxBytes: number
 ): Promise<PagedRemoteFileRead> {
+  if (
+    unpinned.target.kind === 'environment' &&
+    !unpinned.terminalArtifactGrantId &&
+    unpinned.relativePath === unpinned.filePath &&
+    isCommittedAgentSessionAttachmentPath(unpinned.filePath)
+  ) {
+    return readChatFileBytes(unpinned.target, unpinned.filePath, maxBytes)
+  }
   // Why: pinned before the first read, so a renewal mid-re-pair can't move the read to another host.
   const args =
     unpinned.target.kind === 'environment'

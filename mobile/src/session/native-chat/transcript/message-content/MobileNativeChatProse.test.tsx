@@ -28,7 +28,7 @@ vi.mock('./MobileNativeChatMarkdown', () => ({
   MobileNativeChatMarkdown: ({ content }: { content: string }) =>
     createElement('MobileNativeChatMarkdown', { content })
 }))
-vi.mock('./MobileBotImage', () => ({ MobileBotImage: 'MobileBotImage' }))
+vi.mock('./MobileBotImage', () => ({ MobileBotImages: 'MobileBotImages' }))
 vi.mock('./MobileBotFileCard', () => ({ MobileBotFileCard: 'MobileBotFileCard' }))
 vi.mock('../../../../components/markdown/blocks/MobileMarkdownRemoteImageGate', () => ({
   MobileMarkdownRemoteImageGate: 'MobileMarkdownRemoteImageGate'

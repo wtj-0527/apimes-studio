@@ -511,6 +511,10 @@
       "remembered_one": "{{count}} Information gemerkt",
       "remembered_other": "{{count}} Informationen gemerkt"
     },
+    "botImage": {
+      "save": "Speichern",
+      "saving": "Wird gespeichert…"
+    },
     "card": {
       "savedForLater": "{{what}} für später gespeichert",
       "moreOptions": "Weitere Optionen",
@@ -1969,17 +1973,11 @@
       "answered": "Beantwortet",
       "answeredWith": "Beantwortet: {{answer}}"
     },
-    "botImage": {
-      "save": "Speichern",
-      "cancel": "Abbrechen",
-      "saving": "Wird gespeichert…"
-    },
     "botFile": {
       "download": "Herunterladen",
       "retry": "Download wiederholen",
       "cancel": "Download abbrechen",
       "file": "Datei",
-      "progress": "{{percent}} % · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "Download wird gestartet…",
       "saved": "Gespeichert · {{size}}",
       "failed": "Download fehlgeschlagen. Versuche es erneut, sobald du verbunden bist.",
@@ -2007,7 +2005,23 @@
       "enlargeVideo": "Vollbild",
       "openNeedsDownload": "Lade die Datei erneut herunter, um sie zu öffnen",
       "openNeedsUpdate": "Aktualisiere die App, um Dateien zu öffnen",
-      "openFailed": "Datei konnte nicht geöffnet werden"
+      "openFailed": "Datei konnte nicht geöffnet werden",
+      "restored": "Wiederhergestellt. Im Versionsverlauf kannst du das rückgängig machen.",
+      "changedMeanwhile": "Diese Datei wurde gerade geändert. Sieh dir zuerst die neue Version an.",
+      "restoreFailed": "Wiederherstellen fehlgeschlagen. Versuche es erneut, wenn du verbunden bist.",
+      "unrestorable": "Der Datenträger des Chat-Computers kann eine gelöschte Datei nicht sicher wiederherstellen, daher wurde nichts geändert. Die Versionen sind noch da.",
+      "restore": "Wiederherstellen",
+      "versions": "Versionsverlauf",
+      "versionsFailed": "Die Versionen konnten nicht geladen werden.",
+      "view": "Ansehen",
+      "pause": "Pause",
+      "tapToPlay": "Zum Abspielen tippen",
+      "seek": "Wiedergabeposition",
+      "audioTooLarge": "Diese Aufnahme ist zu groß, um sie hier abzuspielen. Lade sie zum Anhören herunter.",
+      "saveOrShare": "Sichern oder teilen …",
+      "more": "Mehr",
+      "downloading": "Wird heruntergeladen: {{percent}} %",
+      "external": "Die an {{app}} gesendete Kopie ändert sich nicht."
     }
   },
   "common": {
@@ -2767,6 +2781,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "Zeitpunkt des Zurücksetzens unbekannt."
+      },
+      "botFile": {
+        "agent": "Der Agent",
+        "yesterday": "Gestern, {{time}}",
+        "edited": "Bearbeitet · {{time}}",
+        "editedByYou": "Von dir bearbeitet · {{time}}",
+        "editedBy": "Von {{name}} bearbeitet · {{time}}",
+        "lineUnknown": "„{{file}}“ wurde bearbeitet · {{time}}",
+        "lineYou": "Du hast „{{file}}“ bearbeitet · {{time}}",
+        "lineOther": "{{name}} hat „{{file}}“ bearbeitet · {{time}}",
+        "unknownWriter": "Anderswo geändert",
+        "you": "Du",
+        "sentBy": "Von {{name}} gesendet · {{time}}",
+        "sentAt": "Gesendet · {{time}}",
+        "original": "Original",
+        "current": "Aktuelle Version"
       }
     },
     "hostOfflineBanner": {
@@ -3370,6 +3400,41 @@
       "desktop": "Computer {{version}}",
       "desktopUnknown": "Computerversion unbekannt",
       "pageBuild": "Seite {{version}}"
+    },
+    "chatFile": {
+      "downloadCopy": "Kopie herunterladen",
+      "unread": "Diese Datei konnte nicht geöffnet werden. Das sind deine auf diesem Smartphone gespeicherten Änderungen.",
+      "compareTitle": "Versionen vergleichen",
+      "compareLegend": "− neueste im Chat · + deine",
+      "saving": "Wird gespeichert…",
+      "unchecked": "Es konnte nicht geprüft werden, ob diese Datei bearbeitet werden kann. Versuche es gleich noch einmal.",
+      "noOriginal": "Dieser Chat hat keine sichere Kopie des Originals, daher sind Änderungen darin nicht möglich. Lade zum Bearbeiten eine Kopie herunter.",
+      "notSaved": "Nicht gespeichert",
+      "merged": "Mit den Änderungen von {{name}} zusammengeführt",
+      "saved": "Gesichert",
+      "useLatest": "Neueste verwenden",
+      "useMine": "Meine verwenden",
+      "retry": "Erneut versuchen",
+      "compare": "Vergleichen",
+      "restoreFile": "Datei wiederherstellen",
+      "notKept": "Deine Version konnte nicht aufbewahrt werden, daher wurde nichts geändert. Versuche es noch einmal.",
+      "offline": "Keine Verbindung. Deine Änderungen bleiben auf diesem Telefon und werden gespeichert, sobald du wieder verbunden bist.",
+      "deleted": "Die Datei in diesem Chat wurde gelöscht. Deine Änderungen sind noch da.",
+      "unrestorable": "Die Datei in diesem Chat wurde gelöscht, und der Datenträger des Chat-Computers kann sie nicht sicher wiederherstellen. Eine heruntergeladene Kopie enthält deine Änderungen.",
+      "conflict": "{{name}} hat diese Datei auch bearbeitet, und einige Änderungen überschneiden sich mit deinen.",
+      "conflictUnknown": "Diese Datei wurde anderswo geändert, und einige Änderungen überschneiden sich mit deinen.",
+      "failedDisk": "Speichern nicht möglich: Der Datenträger ist voll.",
+      "failedAccess": "Speichern nicht möglich: keine Schreibberechtigung.",
+      "failed": "Speichern nicht möglich.",
+      "updateHost": "Aktualisiere APIMes Studio auf „{{computer}}“, um hier zu bearbeiten.",
+      "thatComputer": "der Computer des Chats",
+      "originalLost": "Dieser Chat hat keine sichere Kopie des Originals, daher lässt es sich hier nicht ändern. Eine heruntergeladene Kopie enthält deine Änderungen.",
+      "copyText": "Text kopieren",
+      "downloadUnsaved": "Mit Änderungen laden",
+      "copyDiskFull": "Die Festplatte des Computers mit diesem Chat ist voll, daher kann keine Kopie erstellt werden. Gib dort Speicherplatz frei und versuche es erneut.",
+      "copyOffline": "Der Computer mit diesem Chat, der die Kopie erstellen muss, ist nicht erreichbar. Versuche es erneut, sobald er verbunden ist.",
+      "copyNotOnPhone": "Die Kopie konnte nicht auf diesem Telefon gespeichert werden. Versuche es erneut.",
+      "copyFailed": "Die Kopie konnte nicht heruntergeladen werden. Versuche es erneut."
     }
   },
   "home": {

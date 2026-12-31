@@ -7,6 +7,8 @@ export type MobileNativeChatViewedImage = {
   uri: string | null
   label: string
   failed?: true
+  /** `uri` is a small preview; the viewer shows and saves what this reads. */
+  readOriginal?: ((signal: AbortSignal) => Promise<string | null>) | undefined
   /** Row and source identify a thumbnail across remounts without copying a large data URI. */
   slot?: { row: string | undefined; source: string }
 }

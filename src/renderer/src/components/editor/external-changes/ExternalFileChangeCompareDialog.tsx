@@ -41,7 +41,8 @@ export function ExternalFileChangeCompareDialog({
   open,
   onOpenChange,
   onReload,
-  onKeepEdits
+  onKeepEdits,
+  chat
 }: {
   file: OpenFile
   /** The tab's live buffer — the unsaved edits the user would keep. */
@@ -50,6 +51,8 @@ export function ExternalFileChangeCompareDialog({
   onOpenChange: (open: boolean) => void
   onReload: () => void
   onKeepEdits: () => void
+  /** For a chat's file, which has versions and people rather than a disk: its two choices' words. */
+  chat?: { latest: string; mine: string }
 }): React.JSX.Element {
   const t = useTranslate()
   const [diskState, setDiskState] = useState<DiskReadState>({ kind: 'loading' })
@@ -119,16 +122,23 @@ export function ExternalFileChangeCompareDialog({
       <DialogContent className="flex h-[80vh] w-[90vw] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         <DialogHeader className="border-b border-border/60 p-4">
           <DialogTitle>
-            {t(
-              'auto.components.editor.ExternalFileChangeCompareDialog.4b8de20a11',
-              'File changed on disk'
-            )}
+            {chat
+              ? t('components.editor.chatOriginal.compareTitle', 'Compare versions')
+              : t(
+                  'auto.components.editor.ExternalFileChangeCompareDialog.4b8de20a11',
+                  'File changed on disk'
+                )}
           </DialogTitle>
           <DialogDescription>
-            {t(
-              'auto.components.editor.ExternalFileChangeCompareDialog.90cc31e4d7',
-              'Disk version on the left, your unsaved edits on the right.'
-            )}
+            {chat
+              ? t(
+                  'components.editor.chatOriginal.compareSides',
+                  'The latest in the chat on the left, yours on the right.'
+                )
+              : t(
+                  'auto.components.editor.ExternalFileChangeCompareDialog.90cc31e4d7',
+                  'Disk version on the left, your unsaved edits on the right.'
+                )}
           </DialogDescription>
         </DialogHeader>
         <div className="min-h-0 flex-1">
@@ -192,10 +202,11 @@ export function ExternalFileChangeCompareDialog({
               onReload()
             }}
           >
-            {t(
-              'auto.components.editor.ExternalFileChangeCompareDialog.3fa2b8d417',
-              'Reload from Disk'
-            )}
+            {chat?.latest ??
+              t(
+                'auto.components.editor.ExternalFileChangeCompareDialog.3fa2b8d417',
+                'Reload from Disk'
+              )}
           </Button>
           <Button
             type="button"
@@ -206,10 +217,11 @@ export function ExternalFileChangeCompareDialog({
               onKeepEdits()
             }}
           >
-            {t(
-              'auto.components.editor.ExternalFileChangeCompareDialog.a95d02c644',
-              'Keep My Edits'
-            )}
+            {chat?.mine ??
+              t(
+                'auto.components.editor.ExternalFileChangeCompareDialog.a95d02c644',
+                'Keep My Edits'
+              )}
           </Button>
         </DialogFooter>
       </DialogContent>

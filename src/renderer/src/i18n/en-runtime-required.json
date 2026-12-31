@@ -2642,6 +2642,22 @@
         "watches": "Watches",
         "willPropose": "Will propose"
       },
+      "botFile": {
+        "agent": "The agent",
+        "current": "Current version",
+        "edited": "Edited · {{time}}",
+        "editedBy": "Edited by {{name}} · {{time}}",
+        "editedByYou": "Edited by you · {{time}}",
+        "lineOther": "{{name}} edited “{{file}}” · {{time}}",
+        "lineUnknown": "“{{file}}” was edited · {{time}}",
+        "lineYou": "You edited “{{file}}” · {{time}}",
+        "original": "Original",
+        "sentAt": "Sent · {{time}}",
+        "sentBy": "Sent by {{name}} · {{time}}",
+        "unknownWriter": "Changed elsewhere",
+        "yesterday": "Yesterday {{time}}",
+        "you": "You"
+      },
       "botRequest": {
         "asked": "Asked",
         "botsOff": "Bots are off.",

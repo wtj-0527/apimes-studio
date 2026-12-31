@@ -26102,7 +26102,36 @@
         "pluginSettings": "Eklenti ayarları",
         "needsPlugin": "Etkin eklentilerin hiçbiri bu dosyayı burada açamıyor. Varsayılan uygulamasıyla açın veya uygun bir eklentiyi etkinleştirin.",
         "pluginsUnread": "Eklentileriniz yüklenemedi, bu yüzden bu dosya henüz burada açılamıyor.",
-        "pluginNeedsIsolation": "{{plugin}} bu dosyayı açabilir ama yalnızca yalıtılmış bir çerçevede; yalıtılmış eklenti çerçeveleri ise kapalı."
+        "pluginNeedsIsolation": "{{plugin}} bu dosyayı açabilir ama yalnızca yalıtılmış bir çerçevede; yalıtılmış eklenti çerçeveleri ise kapalı.",
+        "more": "Diğer",
+        "unchecked": "Değişikliklerin bu sohbete kaydedilip kaydedilemeyeceği denetlenemedi, bu yüzden bir kopya açıldı.",
+        "noOriginal": "Bu sohbette özgün dosyanın güvenli bir kopyası yok, bu yüzden değişiklikler kopya olarak kaydedilir.",
+        "versions": "Sürüm geçmişi",
+        "clickToPlay": "Oynatmak için tıklayın",
+        "seek": "Oynatma konumu",
+        "downloading": "İndiriliyor: %{{percent}}",
+        "external": "{{app}} uygulamasına gönderilen kopya değişmez.",
+        "audioUnsupported": "Bu kaydın biçimi burada oynatılamıyor. Başka bir uygulamada açmak için indirin.",
+        "audioUnreadable": "Bu kayıt okunamadı. Taşınmış veya silinmiş olabilir.",
+        "restored": "Geri yüklendi. Bunu sürüm geçmişinden geri alabilirsiniz.",
+        "changedMeanwhile": "Bu dosya az önce değiştirildi. Önce yeni sürüme bakın.",
+        "unrestorable": "Bu sohbetin dosyalarının bulunduğu disk silinen bir dosyayı güvenle geri yükleyemiyor, bu yüzden hiçbir şey değişmedi. Sürümler hâlâ burada.",
+        "view": "Görüntüle",
+        "restore": "Geri yükle",
+        "agent": "Ajan",
+        "yesterday": "Dün {{time}}",
+        "edited": "Düzenlendi · {{time}}",
+        "editedByYou": "Siz düzenlediniz · {{time}}",
+        "editedBy": "{{name}} düzenledi · {{time}}",
+        "lineUnknown": "“{{file}}” düzenlendi · {{time}}",
+        "lineYou": "“{{file}}” dosyasını düzenlediniz · {{time}}",
+        "lineOther": "{{name}}, “{{file}}” dosyasını düzenledi · {{time}}",
+        "unknownWriter": "Başka yerde değiştirildi",
+        "you": "Siz",
+        "sentBy": "{{name}} gönderdi · {{time}}",
+        "sentAt": "Gönderildi · {{time}}",
+        "original": "Özgün sürüm",
+        "current": "Geçerli sürüm"
       }
     },
     "tab": {
@@ -27412,11 +27441,32 @@
         "failed": "{{file}} biçimlendirilemedi. Biçimlendirilmeden kaydediliyor: {{reason}}"
       },
       "chatOriginal": {
-        "unsaved": "Değişiklikleriniz henüz kaydedilmedi ve sohbetteki dosya değişmeyecek.",
         "saveCopy": "Kopyasını kaydet…",
         "imagesNotCopied": "Bazı görseller kopyayla birlikte kaydedilmedi: {{names}}",
-        "remoteReadOnly": "Bu sohbet dosyası başka bir bilgisayarda olduğu için burada düzenlenemez.",
-        "downloadCopy": "Düzenlemek için bir kopya indir…"
+        "downloadCopy": "Düzenlemek için bir kopya indir…",
+        "compareTitle": "Sürümleri karşılaştır",
+        "compareSides": "Solda sohbetteki en yeni sürüm, sağda sizinki.",
+        "useLatest": "En yenisini kullan",
+        "useMine": "Benimkini kullan",
+        "retry": "Yeniden dene",
+        "compare": "Karşılaştır",
+        "restoreFile": "Dosyayı geri yükle",
+        "offline": "Çevrimdışısınız. Değişiklikleriniz bu bilgisayarda tutuluyor ve yeniden bağlandığınızda kaydedilecek.",
+        "deleted": "Bu sohbetteki dosya silindi. Değişiklikleriniz hâlâ burada.",
+        "unrestorable": "Bu sohbetteki dosya silindi ve bulunduğu disk onu güvenle geri yükleyemiyor. Değişiklikleriniz hâlâ burada. Bunları kopya olarak kaydedin.",
+        "conflict": "{{name}} de bu dosyayı düzenledi ve bazı değişiklikler sizinkilerle çakışıyor.",
+        "conflictUnknown": "Bu dosya başka bir yerde değiştirildi ve bazı değişiklikler sizinkilerle çakışıyor.",
+        "failedDisk": "Kaydedilemedi: Disk dolu.",
+        "failedAccess": "Kaydedilemedi: Yazma izni yok.",
+        "failed": "Kaydedilemedi.",
+        "notSaved": "Kaydedilmedi",
+        "saving": "Kaydediliyor…",
+        "merged": "{{name}} tarafından yapılan değişikliklerle birleştirildi",
+        "saved": "Sohbete kaydedildi",
+        "notKept": "Sürümünüz saklanamadığı için hiçbir şey değişmedi. Yeniden deneyin.",
+        "savesCopy": "Değişiklikleriniz henüz kaydedilmedi. Kopya olarak kaydedin.",
+        "unchecked": "Dosya açılırken düzenlenip düzenlenemeyeceği denetlenemedi. Burada düzenlemek için yeniden açın.",
+        "updateHost": "Burada düzenlemek için “{{computer}}” üzerindeki APIMes Studio’yu güncelleyin."
       }
     },
     "tabGroup": {
@@ -27731,7 +27781,8 @@
     },
     "fileOpenWith": {
       "title": "Birlikte aç",
-      "builtIn": "Yerleşik önizleme"
+      "builtIn": "Yerleşik önizleme",
+      "builtInEditor": "Yerleşik düzenleyici"
     }
   },
   "dashboardPopout": {

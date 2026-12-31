@@ -1157,6 +1157,7 @@
   "` unless chat/thread waits; on mail wakes, follow Orca's destination note (post where worker report says work started or folded thread, never guess); check item on crash-repeated mail; `",
   "` unless chat/thread waits; on mail wakes, follow Orca's destination note.",
   "`). In Slack, never add `:eyes:` or `:white_check_mark:` (Orca handles them).",
+  "`, even where SOUL.md or MEMORY.md asks for a status line. Long text: your final message; reports/pages: Artifact link or `--file` (whole Slack `.html` too, never inline); files for your owner in built-in chats: `orca bot reply --chat --file <path>`, not only an Item (change a sent one by `--update`, never in place); never a bare path or `file://` link (in Orca chats, do name ",
   "`, even where SOUL.md or MEMORY.md asks for a status line. Long text: your final message; reports/pages: Artifact link or `--file` (whole Slack `.html` too, never inline); files for your owner in built-in chats: `orca bot reply --chat --file <path>`, not only an Item; never a bare path or `file://` link (in Orca chats, do name ",
   "`orca plugin catalog list` shows the catalogs on this Orca host.",
   "`orca plugin check` shows what the panel draws and why Orca refuses it.",

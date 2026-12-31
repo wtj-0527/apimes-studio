@@ -519,6 +519,10 @@
       "remembered_other": "{{count}} datos recordados",
       "remembered_many": "{{count}} datos recordados"
     },
+    "botImage": {
+      "save": "Guardar",
+      "saving": "Guardando…"
+    },
     "card": {
       "savedForLater": "{{what}} · guardado para más tarde",
       "moreOptions": "Más opciones",
@@ -2025,17 +2029,11 @@
       "answered": "Respondida",
       "answeredWith": "Respondida: {{answer}}"
     },
-    "botImage": {
-      "save": "Guardar",
-      "cancel": "Cancelar",
-      "saving": "Guardando…"
-    },
     "botFile": {
       "download": "Descargar",
       "retry": "Reintentar descarga",
       "cancel": "Cancelar descarga",
       "file": "Archivo",
-      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "Iniciando descarga…",
       "saved": "Guardado · {{size}}",
       "failed": "No se pudo descargar. Reinténtalo cuando tengas conexión.",
@@ -2063,7 +2061,23 @@
       "enlargeVideo": "Pantalla completa",
       "openNeedsDownload": "Descárgalo de nuevo para abrirlo",
       "openNeedsUpdate": "Actualiza la app para abrir archivos",
-      "openFailed": "No se pudo abrir el archivo"
+      "openFailed": "No se pudo abrir el archivo",
+      "restored": "Restaurado. Puedes deshacerlo en el historial de versiones.",
+      "changedMeanwhile": "Alguien acaba de cambiar este archivo. Revisa primero la nueva versión.",
+      "restoreFailed": "No se pudo restaurar. Inténtalo de nuevo cuando haya conexión.",
+      "unrestorable": "El disco del equipo del chat no puede restaurar de forma segura un archivo eliminado, así que no cambió nada. Sus versiones siguen aquí.",
+      "restore": "Restaurar",
+      "versions": "Historial de versiones",
+      "versionsFailed": "No se pudieron cargar las versiones.",
+      "view": "Ver",
+      "pause": "Pausar",
+      "tapToPlay": "Toca para reproducir",
+      "seek": "Posición de reproducción",
+      "audioTooLarge": "Esta grabación es demasiado grande para reproducirla aquí. Descárgala para escucharla.",
+      "saveOrShare": "Guardar o compartir…",
+      "more": "Más",
+      "downloading": "Descargando {{percent}} %",
+      "external": "La copia enviada a {{app}} no cambiará."
     }
   },
   "common": {
@@ -2841,6 +2855,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "Hora de restablecimiento desconocida."
+      },
+      "botFile": {
+        "agent": "El agente",
+        "yesterday": "Ayer, {{time}}",
+        "edited": "Editado · {{time}}",
+        "editedByYou": "Editado por ti · {{time}}",
+        "editedBy": "Editado por {{name}} · {{time}}",
+        "lineUnknown": "Se editó «{{file}}» · {{time}}",
+        "lineYou": "Editaste «{{file}}» · {{time}}",
+        "lineOther": "{{name}} editó «{{file}}» · {{time}}",
+        "unknownWriter": "Cambiado en otro lugar",
+        "you": "Tú",
+        "sentBy": "Enviado por {{name}} · {{time}}",
+        "sentAt": "Enviado · {{time}}",
+        "original": "Original",
+        "current": "Versión actual"
       }
     },
     "hostOfflineBanner": {
@@ -3450,6 +3480,41 @@
       "desktop": "Equipo {{version}}",
       "desktopUnknown": "Versión del equipo desconocida",
       "pageBuild": "Página {{version}}"
+    },
+    "chatFile": {
+      "downloadCopy": "Descargar una copia",
+      "unread": "No se pudo abrir este archivo. Estos son tus cambios, guardados en este teléfono.",
+      "compareTitle": "Comparar versiones",
+      "compareLegend": "− la última del chat · + la tuya",
+      "saving": "Guardando…",
+      "unchecked": "No se pudo comprobar si este archivo se puede editar. Inténtalo de nuevo en un momento.",
+      "noOriginal": "Este chat no tiene una copia segura del original, así que no se puede editar en él. Descarga una copia para editarla.",
+      "notSaved": "Sin guardar",
+      "merged": "Combinado con los cambios de {{name}}",
+      "saved": "Guardado",
+      "useLatest": "Usar la última",
+      "useMine": "Usar la mía",
+      "retry": "Reintentar",
+      "compare": "Comparar",
+      "restoreFile": "Restaurar archivo",
+      "notKept": "No se pudo conservar tu versión, así que no se cambió nada. Inténtalo de nuevo.",
+      "offline": "Sin conexión. Tus cambios se guardan en este teléfono y se enviarán al volver a conectarte.",
+      "deleted": "Se eliminó el archivo de este chat. Tus cambios siguen aquí.",
+      "unrestorable": "El archivo de este chat se eliminó y el disco del equipo del chat no puede restaurarlo de forma segura. Una copia descargada incluye tus cambios.",
+      "conflict": "{{name}} también editó este archivo y algunos cambios coinciden con los tuyos.",
+      "conflictUnknown": "Este archivo se cambió en otro lugar y algunos cambios coinciden con los tuyos.",
+      "failedDisk": "No se pudo guardar: el disco está lleno.",
+      "failedAccess": "No se pudo guardar: no hay permiso de escritura.",
+      "failed": "No se pudo guardar.",
+      "updateHost": "Actualiza APIMes Studio en «{{computer}}» para editar aquí.",
+      "thatComputer": "el ordenador del chat",
+      "originalLost": "Este chat no tiene una copia segura del original, así que no se puede editar aquí. La copia descargada incluye tus cambios.",
+      "copyText": "Copiar texto",
+      "downloadUnsaved": "Descargar con mis cambios",
+      "copyDiskFull": "El disco del ordenador del chat está lleno y no se puede crear la copia. Libera espacio e inténtalo de nuevo.",
+      "copyOffline": "No se puede acceder al ordenador del chat, que debe crear la copia. Inténtalo de nuevo cuando haya conexión.",
+      "copyNotOnPhone": "No se pudo guardar la copia en este teléfono. Inténtalo de nuevo.",
+      "copyFailed": "No se pudo descargar la copia. Inténtalo de nuevo."
     }
   },
   "home": {

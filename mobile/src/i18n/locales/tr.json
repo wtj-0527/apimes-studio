@@ -458,6 +458,10 @@
       "remembered_other": "{{count}} bilgi belleğe kaydedildi",
       "remembered_one": "{{count}} bilgi belleğe kaydedildi"
     },
+    "botImage": {
+      "save": "Kaydet",
+      "saving": "Kaydediliyor…"
+    },
     "card": {
       "savedForLater": "{{what}} · daha sonra bakmak üzere kaydedildi",
       "moreOptions": "Diğer seçenekler",
@@ -1883,17 +1887,11 @@
       "answered": "Yanıtlandı",
       "answeredWith": "Yanıtlandı: {{answer}}"
     },
-    "botImage": {
-      "save": "Kaydet",
-      "cancel": "İptal",
-      "saving": "Kaydediliyor…"
-    },
     "botFile": {
       "download": "İndir",
       "retry": "İndirmeyi yeniden dene",
       "cancel": "İndirmeyi iptal et",
       "file": "Dosya",
-      "progress": "%{{percent}} · {{bytes}} / {{total}} · {{speed}}/sn",
       "starting": "İndirme başlatılıyor…",
       "saved": "Kaydedildi · {{size}}",
       "failed": "İndirilemedi. Bağlantı kurulunca yeniden deneyin.",
@@ -1921,7 +1919,23 @@
       "enlargeVideo": "Tam ekran",
       "openNeedsDownload": "Açmak için yeniden indirin",
       "openNeedsUpdate": "Dosyaları açmak için uygulamayı güncelleyin",
-      "openFailed": "Dosya açılamadı"
+      "openFailed": "Dosya açılamadı",
+      "restored": "Geri yüklendi. Bunu sürüm geçmişinden geri alabilirsiniz.",
+      "changedMeanwhile": "Bu dosya az önce değiştirildi. Önce yeni sürüme bakın.",
+      "restoreFailed": "Geri yüklenemedi. Bağlandığınızda yeniden deneyin.",
+      "unrestorable": "Sohbetin bilgisayarındaki disk silinen bir dosyayı güvenle geri yükleyemiyor, bu yüzden hiçbir şey değişmedi. Sürümler hâlâ burada.",
+      "restore": "Geri yükle",
+      "versions": "Sürüm geçmişi",
+      "versionsFailed": "Sürümler yüklenemedi.",
+      "view": "Görüntüle",
+      "pause": "Duraklat",
+      "tapToPlay": "Oynatmak için dokunun",
+      "seek": "Oynatma konumu",
+      "audioTooLarge": "Bu kayıt burada oynatılamayacak kadar büyük. Dinlemek için indirin.",
+      "saveOrShare": "Kaydet veya paylaş…",
+      "more": "Diğer",
+      "downloading": "İndiriliyor: %{{percent}}",
+      "external": "{{app}} uygulamasına gönderilen kopya değişmez."
     }
   },
   "common": {
@@ -2657,6 +2671,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "Sınırın ne zaman sıfırlanacağı bilinmiyor."
+      },
+      "botFile": {
+        "agent": "Ajan",
+        "yesterday": "Dün {{time}}",
+        "edited": "Düzenlendi · {{time}}",
+        "editedByYou": "Siz düzenlediniz · {{time}}",
+        "editedBy": "{{name}} düzenledi · {{time}}",
+        "lineUnknown": "“{{file}}” düzenlendi · {{time}}",
+        "lineYou": "“{{file}}” dosyasını düzenlediniz · {{time}}",
+        "lineOther": "{{name}}, “{{file}}” dosyasını düzenledi · {{time}}",
+        "unknownWriter": "Başka yerde değiştirildi",
+        "you": "Siz",
+        "sentBy": "{{name}} gönderdi · {{time}}",
+        "sentAt": "Gönderildi · {{time}}",
+        "original": "Özgün sürüm",
+        "current": "Geçerli sürüm"
       }
     },
     "pullDownMenu": {
@@ -3284,6 +3314,41 @@
       "desktop": "Bilgisayar {{version}}",
       "desktopUnknown": "Bilgisayar sürümü bilinmiyor",
       "pageBuild": "Sayfa {{version}}"
+    },
+    "chatFile": {
+      "downloadCopy": "Kopyasını indir",
+      "unread": "Bu dosya açılamadı. Bunlar, bu telefonda saklanan değişiklikleriniz.",
+      "compareTitle": "Sürümleri karşılaştır",
+      "compareLegend": "− sohbetteki en son · + sizinki",
+      "saving": "Kaydediliyor…",
+      "unchecked": "Bu dosyanın düzenlenip düzenlenemeyeceği denetlenemedi. Birazdan yeniden deneyin.",
+      "noOriginal": "Bu sohbette özgün dosyanın güvenli bir kopyası yok, bu yüzden burada düzenlenemez. Düzenlemek için bir kopya indirin.",
+      "notSaved": "Kaydedilmedi",
+      "merged": "{{name}} tarafından yapılan değişikliklerle birleştirildi",
+      "saved": "Kaydedildi",
+      "useLatest": "En yenisini kullan",
+      "useMine": "Benimkini kullan",
+      "retry": "Yeniden dene",
+      "compare": "Karşılaştır",
+      "restoreFile": "Dosyayı geri yükle",
+      "notKept": "Sürümünüz saklanamadığı için hiçbir şey değişmedi. Yeniden deneyin.",
+      "offline": "Bağlantı kesildi. Değişiklikleriniz bu telefonda duruyor ve yeniden bağlanınca kaydedilecek.",
+      "deleted": "Bu sohbetteki dosya silindi. Değişiklikleriniz hâlâ burada.",
+      "unrestorable": "Bu sohbetteki dosya silindi ve sohbetin bilgisayarındaki disk onu güvenle geri yükleyemiyor. İndirilen kopya değişikliklerinizi içerir.",
+      "conflict": "{{name}} de bu dosyayı düzenledi ve bazı değişiklikler sizinkilerle çakışıyor.",
+      "conflictUnknown": "Bu dosya başka bir yerde değiştirildi ve bazı değişiklikler sizinkilerle çakışıyor.",
+      "failedDisk": "Kaydedilemedi: Disk dolu.",
+      "failedAccess": "Kaydedilemedi: Yazma izni yok.",
+      "failed": "Kaydedilemedi.",
+      "updateHost": "Burada düzenlemek için “{{computer}}” üzerindeki APIMes Studio’yu güncelleyin.",
+      "thatComputer": "sohbetin bilgisayarı",
+      "originalLost": "Bu sohbette özgün dosyanın güvenli bir kopyası yok, bu yüzden burada düzenlenemez. İndirilen kopya değişikliklerinizi içerir.",
+      "copyText": "Metni kopyala",
+      "downloadUnsaved": "Değişikliklerimle indir",
+      "copyDiskFull": "Sohbetin bulunduğu bilgisayarın diski dolu olduğu için kopya oluşturulamıyor. Yer açıp yeniden deneyin.",
+      "copyOffline": "Kopyayı oluşturacak olan, sohbetin bulunduğu bilgisayara ulaşılamıyor. Bağlanınca yeniden deneyin.",
+      "copyNotOnPhone": "Kopya bu telefona kaydedilemedi. Yeniden deneyin.",
+      "copyFailed": "Kopya indirilemedi. Yeniden deneyin."
     }
   },
   "home": {

@@ -27,13 +27,12 @@ import {
   useNativeChatLinkClick
 } from '../../links/actions/native-chat-link-click-context'
 import type { NativeChatFileOpener } from '../../links/actions/use-native-chat-file-link-click'
+import { BotFileCard } from '../files/BotFileCard'
 import { NativeChatAttachmentPreview } from '../files/NativeChatAttachmentPreview'
 import { NativeChatMarkdownImageOwnerContext } from '../images/native-chat-markdown-image-owner'
 import { useNativeChatVisualOwner } from '@/lib/agent-session/tab-identity/native-chat-visual-owner'
 import { handleChatAttachmentClick, isChatAttachmentHtmlPage } from './native-chat-attachment-click'
 import { isPairedStagedAttachmentTarget } from './native-chat-text-attachment-read'
-import { nativeChatAttachmentPreviewKind } from '../../../../../../shared/native-chat/attachments/native-chat-attachment-preview-kind'
-import { BotFileCard } from '../files/BotFileCard'
 
 /** Opens a chat attachment: a stored file or live paste in its preview, any other file as a chat file link. */
 export type NativeChatAttachmentOpen = {
@@ -274,7 +273,7 @@ export function NativeChatTextAttachments({
   hiddenCardPaths,
   runtimeContext,
   stagedScope,
-  inlineVideo = false,
+  fileCards = false,
   renderText
 }: {
   content: string
@@ -284,10 +283,11 @@ export function NativeChatTextAttachments({
   hiddenCardPaths?: ReadonlySet<string>
   runtimeContext?: RuntimeFileOperationArgs | null
   stagedScope?: string | null
-  /** Play a sent video in place instead of showing its file card. */
-  inlineVideo?: boolean
+  /** Show a sent file as the chat's own files are, with everything they can do. */
+  fileCards?: boolean
   renderText: (text: string) => ReactNode
 }) {
+  const t = useTranslate()
   const stagedPaths = useNativeChatStagedScopePaths(stagedScope)
   const visualOwner = useNativeChatVisualOwner()
   const effectiveTarget =
@@ -314,11 +314,16 @@ export function NativeChatTextAttachments({
       {!hideTokens || text || paths.length === 0 ? renderText(hideTokens ? text : content) : null}
       {(hiddenCardPaths?.size ? paths.filter((path) => !hiddenCardPaths.has(path)) : paths).map(
         (path) =>
-          inlineVideo &&
-          isChatAttachmentStorePath(path) &&
-          nativeChatAttachmentPreviewKind(path) === 'video' ? (
+          fileCards && isChatAttachmentStorePath(path) ? (
             <div key={path} className="mt-2 w-96 max-w-full first:mt-0">
-              <BotFileCard path={path} runtimeContext={runtimeContext} />
+              <BotFileCard
+                path={path}
+                sentName={chatTextAttachmentName(
+                  path,
+                  t('components.native-chat.composer.pastedTextLabel', 'Pasted text')
+                )}
+                runtimeContext={runtimeContext}
+              />
             </div>
           ) : (
             <AttachmentButton

@@ -1,9 +1,10 @@
 // A team Member uses a shared agent and cannot change it or reach the owner's computer, through the
 // host's real sockets, dispatcher, runtime and stores. What this catches is somebody getting access
 // their team took away.
+import { randomUUID } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import nacl from 'tweetnacl'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BOTS_SHARE_WORKSPACES_CAPABILITY } from '#shared/bot-runtime-capabilities'
@@ -13,6 +14,7 @@ import {
   type BotTeam,
   type TeamRole
 } from '#shared/bots/sharing/bot-share-role'
+import { ChatFileVersionsSchema } from '#shared/chat-files/chat-file-edit'
 import type { PairedRuntimeConnection } from '#shared/remote-runtime/pairing/paired-runtime-connection'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '#shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import { remoteRuntimeClientCapabilities } from '#shared/remote-runtime/remote-runtime-client-capabilities'
@@ -22,6 +24,8 @@ import { OWNER_VIEW_ACCOUNT } from '#shared/workspace/identity/person-workspace-
 import type * as SecureFileWrite from '#shared/secure-storage/secure-file-async-write'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { LarkRestClient } from '../../lark/lark-rest-client'
+import { AgentSessionAttachmentStore } from '../../native-chat/agent-session-attachments/agent-session-attachment-store'
+import { setAgentSessionAttachmentStore } from '../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { DECLARED_RPC_CALLERS } from '../../runtime/rpc/callers/declared-rpc-callers.generated'
 import { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { BotShareRoles } from './bot-share-roles'
@@ -424,6 +428,67 @@ describe('a team Member', () => {
     expect(await read()).toMatchObject({ result: { ok: true } })
     await saveTeam(r, team('member'))
     expect(await read()).toMatchObject({ result: { ok: false } })
+  })
+
+  it('edits the files of the agent’s chats, and of no other chat', async () => {
+    const r = await rig()
+    await saveTeam(r, team('member'))
+    const mate = await matesComputer(r)
+    // The first call opens the chat host, which sets up a store of its own.
+    await mate.call('agentSession.history', { sessionId: B, direction: 'tail' })
+    const root = join(
+      mkdtempSync(join(tmpdir(), 'team-member-files-')),
+      'agent-session-attachments'
+    )
+    cleanups.push(() => rmSync(dirname(root), { recursive: true, force: true }))
+    const file = (id: string) =>
+      join(root, `${id.repeat(8)}-1111-4111-8111-111111111111`, 'plan.md')
+    const [shared, elsewhere] = [file('1'), file('2')]
+    const files = new AgentSessionAttachmentStore(root, {
+      hasSession: () => true,
+      claimingSessions: async (uploadId) => (shared.includes(uploadId) ? [B] : ['not-the-agents'])
+    })
+    setAgentSessionAttachmentStore(files, async () => {})
+    for (const path of [shared, elsewhere]) {
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, 'sent')
+      await files.versions.keepOriginal(path)
+    }
+    const calls = async (path: string) => {
+      const attempt = { key: randomUUID(), n: 1 }
+      const listed = await mate.call('agentSessionAttachment.versions', { path })
+      const { era } = ChatFileVersionsSchema.safeParse(listed.ok && listed.result).data ?? {}
+      const contentBase64 = Buffer.from('edited').toString('base64')
+      return [
+        listed,
+        await mate.call('agentSessionAttachment.saveVersion', {
+          path,
+          contentBase64,
+          attempt: { ...attempt, era },
+          base: { revision: 0 }
+        }),
+        await mate.call('agentSessionAttachment.readVersion', { path, revision: 0, offset: 0 }),
+        await mate.call('agentSessionAttachment.restoreVersion', {
+          path,
+          revision: 0,
+          attempt: { ...attempt, n: 2, era }
+        }),
+        await mate.call('agentSessionAttachment.saveStart', { path, byteLength: 6 }),
+        await mate.call('agentSessionAttachment.cover', { path, maxEdge: 64 })
+      ]
+    }
+    expect(await calls(shared)).toMatchObject([
+      { ok: true },
+      { ok: true, result: { status: 'saved', revision: 1 } },
+      { ok: true },
+      { ok: true, result: { status: 'saved', revision: 2 } },
+      { ok: true, result: { uploadId: expect.any(String) } },
+      { ok: true }
+    ])
+    for (const answer of await calls(elsewhere)) {
+      expect(answer).toMatchObject({ ok: false, error: { code: 'not_found' } })
+    }
+    expect(readFileSync(elsewhere, 'utf8')).toBe('sent')
   })
 
   it('reads no file through a link that leads out of the folder', async () => {

@@ -16,6 +16,7 @@ import type {
   MobileNativeChatSendIntent,
   MobileNativeChatSendOutcome
 } from './mobile-native-chat-send'
+import { flushMobileChatFilesOf } from '../../../../files/chat-files/mobile-chat-file-saves'
 import { sendMobileStructuredAgentSessionMessage } from '../../agent-session/mobile-structured-agent-session-send'
 import { structuredSessionOperationId } from '../../agent-session/structured-session-operation-id'
 import * as sendCopy from './use-mobile-native-chat-unconfirmed-sends'
@@ -273,7 +274,18 @@ export function useMobileStructuredSendWithOutcome(
       }
       accept(send, images)
       intent?.onCreated?.(send.clientMessageId)
-      const outcome = await sendsOut.trackSend(sendMobileStructuredAgentSessionMessage)({
+      // So the agent reads what the person sees in the files they edited.
+      const saving = flushMobileChatFilesOf(sessionId, client)
+      const sendOnceSaved: typeof sendMobileStructuredAgentSessionMessage = async (message) => {
+        if (saving) {
+          await saving
+        }
+        return sendMobileStructuredAgentSessionMessage({
+          ...message,
+          expectedRuntimeFence: fenceless ? null : (stateRef.current.fence ?? currentFence)
+        })
+      }
+      const outcome = await sendsOut.trackSend(sendOnceSaved)({
         client,
         sessionId,
         expectedRuntimeFence: fenceless ? null : currentFence,

@@ -5,10 +5,9 @@ import { useMediaPlayback } from '@/components/editor/document-media/use-media-p
 import { setWithLRU } from '@/lib/editor/view-state/editor-view-state-cache'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
-import {
-  chatFileBaseName,
-  splitChatFileName
-} from '../../../../../../shared/native-chat/attachments/chat-file-name'
+import { mediaClock } from '#shared/media-playback/media-clock'
+import { ChatFileName } from './ChatFileName'
+import { chatFileCoverSrc, useChatFileCover } from './use-chat-file-cover'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import {
   diagnoseInlineVideo,
@@ -21,31 +20,39 @@ type VideoSize = { width: number; height: number }
 // Kept past the row, so scrolling back to a video lays it out at once.
 const knownSizes = new Map<string, VideoSize>()
 
-/** A landscape video fills the message; a portrait one is as tall as a landscape one would be. */
+/** A landscape video is 24rem wide; a portrait one is as tall as a square one would be. */
 function frameStyle(size: VideoSize | undefined): React.CSSProperties {
   const ratio = size ? size.width / size.height : 16 / 9
   return {
     aspectRatio: String(ratio),
-    width: ratio > 1 ? '100%' : `min(100%, calc(max(24rem, 56.25cqw) * ${ratio}))`
+    width: ratio > 1 ? 'min(24rem, 100%)' : `min(100%, calc(24rem * ${ratio}))`
   }
 }
 
-/** A video played where it sits in the chat: first picture and Play, then the browser's own controls. */
+/** A video played where it sits in the chat: first picture and Play, then the browser's own
+ *  controls. One on another computer shows its host's small cover, and is read once pressed. */
 export function NativeChatInlineVideo({
   path,
   target,
+  name,
+  revision,
   visible,
   caption,
+  failed,
   action,
   onProblem
 }: {
   path: string
   target: RuntimeClientTarget
+  name: string
+  /** Which edit of the file this shows. */
+  revision: number
   /** False while this chat is mounted but not shown. */
   visible: boolean
-  /** The file's type, size and download state. */
+  /** A save under way or done, an edit, or the size. */
   caption: string
-  /** The download button, over the picture's corner. */
+  failed: boolean
+  /** The file's one tool, over the picture's corner. */
   action: React.ReactNode
   /** Must be stable. */
   onProblem: (problem: InlineVideoProblem) => void
@@ -56,7 +63,18 @@ export function NativeChatInlineVideo({
   const [playing, setPlaying] = useState(false)
   const key = JSON.stringify([path, target])
   const [size, setSize] = useState(() => knownSizes.get(key))
-  const { src, progress } = useInlineVideoSource({ path, target, wanted: started, onProblem })
+  const [duration, setDuration] = useState(0)
+  const frameRef = useRef<HTMLDivElement>(null)
+  const known = useChatFileCover(frameRef, path, target, revision)
+  const cover = known?.cover
+  const length = duration || known?.durationSec || 0
+  const { src, progress } = useInlineVideoSource({
+    path,
+    target,
+    kind: 'video',
+    wanted: started,
+    onProblem
+  })
   useMediaPlayback({
     mediaRef,
     src,
@@ -76,14 +94,16 @@ export function NativeChatInlineVideo({
       mediaRef.current?.pause()
     }
   }, [visible])
-  const name = chatFileBaseName(path)
-  const { stem, extension } = splitChatFileName(name)
   const waiting = started && !src
   return (
-    <div className="@container flex w-full min-w-0 flex-col gap-1" data-testid="chat-inline-video">
+    <div className="flex w-full min-w-0 flex-col gap-1.5" data-testid="chat-inline-video">
       <div
-        className="group relative max-w-full overflow-hidden rounded-lg bg-black"
-        style={frameStyle(size)}
+        ref={frameRef}
+        className={cn(
+          'group relative max-w-full overflow-hidden rounded-lg',
+          src || cover ? 'bg-black' : 'bg-muted'
+        )}
+        style={frameStyle(size ?? cover)}
       >
         <video
           ref={mediaRef}
@@ -102,6 +122,7 @@ export function NativeChatInlineVideo({
             const next = { width: video.videoWidth, height: video.videoHeight }
             setWithLRU(knownSizes, key, next)
             setSize(next)
+            setDuration(Number.isFinite(video.duration) ? video.duration : 0)
           }}
           onError={() => {
             // Releasing the source also reports an error, on an element that has none.
@@ -110,6 +131,13 @@ export function NativeChatInlineVideo({
             }
           }}
         />
+        {cover && !src ? (
+          <img
+            src={chatFileCoverSrc(known)}
+            alt=""
+            className="absolute inset-0 size-full object-contain"
+          />
+        ) : null}
         {started && !waiting ? null : (
           <button
             type="button"
@@ -136,26 +164,32 @@ export function NativeChatInlineVideo({
         {waiting && progress && progress.total > 0 ? (
           <span
             role="status"
-            className="absolute inset-x-0 bottom-2 text-center text-xs text-white tabular-nums"
+            className="absolute right-2 bottom-2 rounded-md border border-media-surface-border bg-media-surface px-1.5 text-xs text-media-paper-foreground tabular-nums backdrop-blur-md"
           >
             {`${Math.floor((progress.bytes * 100) / progress.total)}%`}
+          </span>
+        ) : null}
+        {!started && length > 0 ? (
+          <span className="pointer-events-none absolute right-2 bottom-2 rounded-md border border-media-surface-border bg-media-surface px-1.5 text-xs text-media-paper-foreground tabular-nums backdrop-blur-md">
+            {mediaClock(length)}
           </span>
         ) : null}
         <div
           className={cn(
             'absolute top-2 right-2 transition-opacity motion-reduce:transition-none',
-            playing && 'opacity-0 group-hover:opacity-100 focus-within:opacity-100'
+            playing &&
+              'opacity-0 group-hover:opacity-100 focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100'
           )}
         >
           {action}
         </div>
       </div>
-      <div className="flex min-w-0 items-baseline gap-2 text-xs text-chat-foreground-faint">
-        <span className="flex min-w-0" title={name}>
-          <span className="truncate">{stem}</span>
-          <span className="shrink-0">{extension}</span>
-        </span>
-        <span className="max-w-[60%] shrink-0 truncate tabular-nums" aria-live="polite">
+      <div className="flex w-[min(24rem,100%)] min-w-0 items-baseline gap-2 text-xs text-chat-foreground-faint">
+        <ChatFileName name={name} />
+        <span
+          className={cn('max-w-[60%] shrink-0 truncate tabular-nums', failed && 'text-destructive')}
+          aria-live="polite"
+        >
           {caption}
         </span>
       </div>

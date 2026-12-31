@@ -25852,7 +25852,36 @@
         "pluginSettings": "Paramètres des plugins",
         "needsPlugin": "Aucun plugin activé ne peut ouvrir ce fichier ici. Ouvrez-le avec son application par défaut ou activez un plugin adapté.",
         "pluginsUnread": "Impossible de charger vos plugins : ce fichier ne peut pas encore être ouvert ici.",
-        "pluginNeedsIsolation": "{{plugin}} peut ouvrir ce fichier, mais seulement dans un cadre isolé, et les cadres isolés des plugins sont désactivés."
+        "pluginNeedsIsolation": "{{plugin}} peut ouvrir ce fichier, mais seulement dans un cadre isolé, et les cadres isolés des plugins sont désactivés.",
+        "more": "Plus",
+        "unchecked": "Impossible de vérifier si les modifications peuvent aller dans cette discussion, une copie a donc été ouverte.",
+        "noOriginal": "Cette discussion n’a pas de copie sûre de l’original, les modifications sont donc enregistrées dans une copie.",
+        "versions": "Historique des versions",
+        "clickToPlay": "Cliquer pour lire",
+        "seek": "Position de lecture",
+        "downloading": "Téléchargement : {{percent}} %",
+        "external": "La copie envoyée à {{app}} ne changera pas.",
+        "audioUnsupported": "Le format de cet enregistrement ne peut pas être lu ici. Téléchargez-le pour l’ouvrir dans une autre application.",
+        "audioUnreadable": "Impossible de lire cet enregistrement. Il a peut-être été déplacé ou supprimé.",
+        "restored": "Version restaurée. Vous pouvez annuler depuis l’historique des versions.",
+        "changedMeanwhile": "Ce fichier vient d’être modifié. Consultez d’abord la nouvelle version.",
+        "unrestorable": "Le disque où se trouvent les fichiers de cette discussion ne peut pas restaurer sans risque un fichier supprimé, donc rien n’a changé. Ses versions sont toujours là.",
+        "view": "Afficher",
+        "restore": "Restaurer",
+        "agent": "L’agent",
+        "yesterday": "Hier, {{time}}",
+        "edited": "Modifié · {{time}}",
+        "editedByYou": "Modifié par vous · {{time}}",
+        "editedBy": "Modifié par {{name}} · {{time}}",
+        "lineUnknown": "« {{file}} » a été modifié · {{time}}",
+        "lineYou": "Vous avez modifié « {{file}} » · {{time}}",
+        "lineOther": "{{name}} a modifié « {{file}} » · {{time}}",
+        "unknownWriter": "Modifié ailleurs",
+        "you": "Vous",
+        "sentBy": "Envoyé par {{name}} · {{time}}",
+        "sentAt": "Envoyé · {{time}}",
+        "original": "Original",
+        "current": "Version actuelle"
       }
     },
     "tab": {
@@ -27358,11 +27387,32 @@
         "failed": "Impossible de formater {{file}}. Enregistrement sans formatage : {{reason}}"
       },
       "chatOriginal": {
-        "unsaved": "Vos modifications ne sont pas encore enregistrées et le fichier du chat ne changera pas.",
         "saveCopy": "Enregistrer une copie…",
         "imagesNotCopied": "Certaines images n’ont pas été enregistrées avec la copie : {{names}}",
-        "remoteReadOnly": "Ce fichier du chat se trouve sur un autre ordinateur ; il n’est pas modifiable ici.",
-        "downloadCopy": "Télécharger une copie à modifier…"
+        "downloadCopy": "Télécharger une copie à modifier…",
+        "compareTitle": "Comparer les versions",
+        "compareSides": "À gauche, la dernière version du chat ; à droite, la vôtre.",
+        "useLatest": "Garder la dernière",
+        "useMine": "Garder la mienne",
+        "retry": "Réessayer",
+        "compare": "Comparer",
+        "restoreFile": "Restaurer le fichier",
+        "offline": "Vous êtes hors ligne. Vos modifications sont conservées sur cet ordinateur et seront enregistrées à la reconnexion.",
+        "deleted": "Le fichier de ce chat a été supprimé. Vos modifications sont toujours là.",
+        "unrestorable": "Le fichier de cette discussion a été supprimé, et son disque ne peut pas le restaurer sans risque. Vos modifications sont toujours là. Enregistrez-les dans une copie.",
+        "conflict": "{{name}} a aussi modifié ce fichier, et certaines modifications chevauchent les vôtres.",
+        "conflictUnknown": "Ce fichier a été modifié ailleurs, et certaines modifications chevauchent les vôtres.",
+        "failedDisk": "Enregistrement impossible : le disque est plein.",
+        "failedAccess": "Enregistrement impossible : pas d’autorisation d’écriture.",
+        "failed": "Enregistrement impossible.",
+        "notSaved": "Non enregistré",
+        "saving": "Enregistrement…",
+        "merged": "Fusionné avec les modifications de {{name}}",
+        "saved": "Enregistré dans le chat",
+        "notKept": "Votre version n’a pas pu être conservée, rien n’a donc changé. Réessayez.",
+        "savesCopy": "Vos modifications ne sont pas encore enregistrées. Enregistrez-les dans une copie.",
+        "unchecked": "À l’ouverture, impossible de vérifier si ce fichier est modifiable. Rouvrez-le pour le modifier ici.",
+        "updateHost": "Mettez à jour APIMes Studio sur « {{computer}} » pour modifier ici."
       }
     },
     "tabGroup": {
@@ -27656,7 +27706,8 @@
     },
     "fileOpenWith": {
       "title": "Ouvrir avec",
-      "builtIn": "Aperçu intégré"
+      "builtIn": "Aperçu intégré",
+      "builtInEditor": "Éditeur intégré"
     }
   },
   "dashboardPopout": {

@@ -26104,7 +26104,36 @@
         "pluginSettings": "Plugin-Einstellungen",
         "needsPlugin": "Kein aktiviertes Plugin kann diese Datei hier öffnen. Öffne sie mit ihrer Standard-App oder aktiviere ein passendes Plugin.",
         "pluginsUnread": "Deine Plugins konnten nicht geladen werden, daher lässt sich diese Datei hier noch nicht öffnen.",
-        "pluginNeedsIsolation": "{{plugin}} kann diese Datei öffnen, aber nur in einem isolierten Frame, und isolierte Plugin-Frames sind deaktiviert."
+        "pluginNeedsIsolation": "{{plugin}} kann diese Datei öffnen, aber nur in einem isolierten Frame, und isolierte Plugin-Frames sind deaktiviert.",
+        "more": "Mehr",
+        "unchecked": "Es konnte nicht geprüft werden, ob Änderungen in diesen Chat übernommen werden können, daher wurde eine Kopie geöffnet.",
+        "noOriginal": "Dieser Chat hat keine sichere Kopie des Originals, daher werden Änderungen als Kopie gespeichert.",
+        "versions": "Versionsverlauf",
+        "clickToPlay": "Zum Abspielen klicken",
+        "seek": "Wiedergabeposition",
+        "downloading": "Wird heruntergeladen: {{percent}} %",
+        "external": "Die an {{app}} gesendete Kopie ändert sich nicht.",
+        "audioUnsupported": "Dieses Audioformat kann hier nicht abgespielt werden. Lade die Datei herunter, um sie in einer anderen App zu öffnen.",
+        "audioUnreadable": "Diese Aufnahme konnte nicht gelesen werden. Möglicherweise wurde sie verschoben oder gelöscht.",
+        "restored": "Wiederhergestellt. Im Versionsverlauf kannst du das rückgängig machen.",
+        "changedMeanwhile": "Diese Datei wurde gerade geändert. Sieh dir zuerst die neue Version an.",
+        "unrestorable": "Der Datenträger mit den Dateien dieses Chats kann eine gelöschte Datei nicht sicher wiederherstellen, daher wurde nichts geändert. Die Versionen sind noch da.",
+        "view": "Ansehen",
+        "restore": "Wiederherstellen",
+        "agent": "Der Agent",
+        "yesterday": "Gestern, {{time}}",
+        "edited": "Bearbeitet · {{time}}",
+        "editedByYou": "Von dir bearbeitet · {{time}}",
+        "editedBy": "Von {{name}} bearbeitet · {{time}}",
+        "lineUnknown": "„{{file}}“ wurde bearbeitet · {{time}}",
+        "lineYou": "Du hast „{{file}}“ bearbeitet · {{time}}",
+        "lineOther": "{{name}} hat „{{file}}“ bearbeitet · {{time}}",
+        "unknownWriter": "Anderswo geändert",
+        "you": "Du",
+        "sentBy": "Von {{name}} gesendet · {{time}}",
+        "sentAt": "Gesendet · {{time}}",
+        "original": "Original",
+        "current": "Aktuelle Version"
       }
     },
     "tab": {
@@ -27450,11 +27479,32 @@
         "failed": "{{file}} konnte nicht formatiert werden. Wird ohne Formatierung gespeichert: {{reason}}"
       },
       "chatOriginal": {
-        "unsaved": "Deine Änderungen sind noch nicht gespeichert, und die Datei im Chat ändert sich nicht.",
         "saveCopy": "Kopie speichern…",
         "imagesNotCopied": "Einige Bilder wurden nicht mit der Kopie gespeichert: {{names}}",
-        "remoteReadOnly": "Diese Chat-Datei liegt auf einem anderen Computer und kann hier nicht bearbeitet werden.",
-        "downloadCopy": "Kopie zum Bearbeiten herunterladen …"
+        "downloadCopy": "Kopie zum Bearbeiten herunterladen …",
+        "compareTitle": "Versionen vergleichen",
+        "compareSides": "Links die neueste Version im Chat, rechts deine.",
+        "useLatest": "Neueste verwenden",
+        "useMine": "Meine verwenden",
+        "retry": "Erneut versuchen",
+        "compare": "Vergleichen",
+        "restoreFile": "Datei wiederherstellen",
+        "offline": "Du bist offline. Deine Änderungen bleiben auf diesem Computer und werden gespeichert, sobald du wieder verbunden bist.",
+        "deleted": "Die Datei in diesem Chat wurde gelöscht. Deine Änderungen sind noch da.",
+        "unrestorable": "Die Datei in diesem Chat wurde gelöscht, und ihr Datenträger kann sie nicht sicher wiederherstellen. Deine Änderungen sind noch da. Speichere sie als Kopie.",
+        "conflict": "{{name}} hat diese Datei auch bearbeitet, und einige Änderungen überschneiden sich mit deinen.",
+        "conflictUnknown": "Diese Datei wurde anderswo geändert, und einige Änderungen überschneiden sich mit deinen.",
+        "failedDisk": "Speichern nicht möglich: Der Datenträger ist voll.",
+        "failedAccess": "Speichern nicht möglich: keine Schreibberechtigung.",
+        "failed": "Speichern nicht möglich.",
+        "notSaved": "Nicht gespeichert",
+        "saving": "Wird gespeichert…",
+        "merged": "Mit den Änderungen von {{name}} zusammengeführt",
+        "saved": "Im Chat gespeichert",
+        "notKept": "Deine Version konnte nicht aufbewahrt werden, daher wurde nichts geändert. Versuche es noch einmal.",
+        "savesCopy": "Deine Änderungen sind noch nicht gespeichert. Speichere sie als Kopie.",
+        "unchecked": "Beim Öffnen konnte nicht geprüft werden, ob diese Datei bearbeitet werden kann. Öffne sie erneut, um sie hier zu bearbeiten.",
+        "updateHost": "Aktualisiere APIMes Studio auf „{{computer}}“, um hier zu bearbeiten."
       }
     },
     "tabGroup": {
@@ -27747,7 +27797,8 @@
     },
     "fileOpenWith": {
       "title": "Öffnen mit",
-      "builtIn": "Integrierte Vorschau"
+      "builtIn": "Integrierte Vorschau",
+      "builtInEditor": "Integrierter Editor"
     }
   },
   "dashboardPopout": {

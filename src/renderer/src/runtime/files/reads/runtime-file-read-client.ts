@@ -13,7 +13,10 @@ import {
   workspaceOrScratchFileAddress
 } from '../runtime-file-routing'
 import { readRemoteFileContent } from './runtime-remote-file-content'
-import { isAgentSessionAttachmentStorePath } from '../../../../../shared/agent-session/agent-session-attachments'
+import {
+  isAgentSessionAttachmentStorePath,
+  isCommittedAgentSessionAttachmentPath
+} from '../../../../../shared/agent-session/agent-session-attachments'
 import { decodeSvgBase64, isSvgFilePath } from '../../../../../shared/file-preview/svg-document'
 import type { LocalFileAccess } from '../../../../../shared/file-access/local-file-access'
 import { withUncHostConfirmation } from '@/lib/files/access/unc-host-confirmation'
@@ -22,7 +25,10 @@ import {
   readHostFilePreview,
   readHostFileOutsideWorkspaces
 } from '../grants/runtime-terminal-artifact-read'
+import { hostOffersChatFiles, readChatFileBytes } from '../chat-files/chat-file-client'
 import {
+  PAGED_REMOTE_FILE_MAX_BYTES,
+  pagedFilePreviewResult,
   readRemoteFilePreview,
   type RendererRuntimeFilePreviewResult
 } from './runtime-paged-file-read'
@@ -105,6 +111,18 @@ async function readRuntimeFileContentAsStored({
     return !connectionId && access?.kind === 'user-file'
       ? withUncHostConfirmation(readLocal, { stickyCancel: true })
       : readLocal()
+  }
+  if (
+    !terminalArtifactGrantId &&
+    relativePath === filePath &&
+    isCommittedAgentSessionAttachmentPath(filePath) &&
+    (await hostOffersChatFiles(target))
+  ) {
+    const read = await readChatFileBytes(target, filePath, PAGED_REMOTE_FILE_MAX_BYTES)
+    if (read.kind === 'too_large') {
+      throw new Error('file_too_large')
+    }
+    return pagedFilePreviewResult(filePath, read.bytes)
   }
   // Why: decided synchronously so ordinary reads pin their pairing without an extra await.
   if (isHostFileOutsideWorkspaces({ filePath, relativePath, grantId: terminalArtifactGrantId })) {

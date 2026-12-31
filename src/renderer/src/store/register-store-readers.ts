@@ -10,6 +10,7 @@ import { registerAppHttpLinkStateAccessor } from '@/lib/browser/navigation/app-h
 import { registerServerPortForwardStateAccessor } from '@/lib/workspace-ports/server-port-forward-support'
 import { attachEditorBufferIdentityEvents } from './slices/editor/buffers/editor-buffer-identity-events'
 import { registerWindowsPathAccessEnvironments } from '@/lib/files/os-open/windows-path-access'
+import { registerChatFileEnvironments } from '@/runtime/files/chat-files/chat-file-client'
 import { selectExecutionHostDisplayLabel } from '@/runtime/hosts/display/execution-host-display-label'
 import { registerRuntimeServerLabel } from '@/runtime/rpc/compatibility/runtime-protocol-compat'
 import { toRuntimeExecutionHostId } from '#shared/execution-host/execution-host'
@@ -29,6 +30,7 @@ export function registerStoreReaders(store: StoreObserverHost): void {
   registerServerPortForwardStateAccessor(() => store.getState())
   attachEditorBufferIdentityEvents(() => store.getState())
   registerWindowsPathAccessEnvironments(() => store.getState().runtimeEnvironments)
+  registerChatFileEnvironments(() => store.getState())
   registerRuntimeServerLabel((environmentId) =>
     selectExecutionHostDisplayLabel(store.getState(), toRuntimeExecutionHostId(environmentId))
   )

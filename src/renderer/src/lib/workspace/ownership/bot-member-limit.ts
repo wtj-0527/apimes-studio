@@ -1,5 +1,6 @@
 // What a team Member may do with a bot shared with them, for every screen: use it, not change it.
 import { readBots, readHostBots } from '@/lib/bot-catalog-snapshot'
+import { savesIntoChat } from '@/lib/files/access/chat-store-file'
 import { botMemberSentence } from '@/runtime/rpc/calls/bot-member-refusal'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import type { WorktreeRuntimeOwnerState } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
@@ -50,8 +51,17 @@ export function workspaceMemberReason(
   return environmentId ? hostMemberReason(toRuntimeExecutionHostId(environmentId)) : null
 }
 
-/** The same for writing an open file; one of this computer's own has no limit. */
+/** The same for editing an open file; one saved into its chat is limited by the chat's host instead. */
 export function fileMemberReason(
+  state: WorktreeRuntimeOwnerState,
+  file: Pick<OpenFile, 'worktreeId' | 'runtimeEnvironmentId' | 'filePath'>
+): string | null {
+  const reason = plainFileMemberReason(state, file)
+  return reason !== null && savesIntoChat(file) === true ? null : reason
+}
+
+/** The same for a write that doesn't go into a chat; a file of this computer's own has no limit. */
+export function plainFileMemberReason(
   state: WorktreeRuntimeOwnerState,
   file: Pick<OpenFile, 'worktreeId' | 'runtimeEnvironmentId'>
 ): string | null {

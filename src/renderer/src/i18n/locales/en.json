@@ -26161,7 +26161,6 @@
         "retry": "Retry download",
         "cancel": "Cancel download",
         "file": "File",
-        "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
         "starting": "Starting download…",
         "savedToDownloads": "Saved to Downloads · {{size}}",
         "savedToFolder": "Saved to {{folder}} · {{size}}",
@@ -26173,7 +26172,36 @@
         "videoUnsupported": "This video’s format can’t be played here. Download it to open it in another app.",
         "videoUnreadable": "Couldn’t read this video. It may have been moved or deleted.",
         "pluginsUnread": "Couldn’t load your plugins, so this file can’t be opened here yet.",
-        "pluginNeedsIsolation": "{{plugin}} can open this file, but only in an isolated frame, and isolated plugin frames are turned off."
+        "pluginNeedsIsolation": "{{plugin}} can open this file, but only in an isolated frame, and isolated plugin frames are turned off.",
+        "unchecked": "Couldn’t check whether edits can go into this chat, so a copy was opened.",
+        "noOriginal": "This chat has no safe copy of the original, so edits are saved as a copy.",
+        "versions": "Version history",
+        "external": "The copy sent to {{app}} won’t change.",
+        "audioUnsupported": "This recording’s format can’t be played here. Download it to open it in another app.",
+        "audioUnreadable": "Couldn’t read this recording. It may have been moved or deleted.",
+        "more": "More",
+        "clickToPlay": "Click to play",
+        "seek": "Playback position",
+        "downloading": "Downloading {{percent}}%",
+        "restored": "Restored. You can undo this in version history.",
+        "changedMeanwhile": "Someone just changed this file. Check the new version first.",
+        "unrestorable": "The disk this chat’s files are on can’t put a deleted file back safely, so nothing changed. Its versions are still here.",
+        "view": "View",
+        "restore": "Restore",
+        "agent": "The agent",
+        "yesterday": "Yesterday {{time}}",
+        "edited": "Edited · {{time}}",
+        "editedByYou": "Edited by you · {{time}}",
+        "editedBy": "Edited by {{name}} · {{time}}",
+        "lineUnknown": "“{{file}}” was edited · {{time}}",
+        "lineYou": "You edited “{{file}}” · {{time}}",
+        "lineOther": "{{name}} edited “{{file}}” · {{time}}",
+        "unknownWriter": "Changed elsewhere",
+        "you": "You",
+        "sentBy": "Sent by {{name}} · {{time}}",
+        "sentAt": "Sent · {{time}}",
+        "original": "Original",
+        "current": "Current version"
       }
     },
     "tab": {
@@ -27538,11 +27566,32 @@
         "failed": "Could not format {{file}}. Saving without formatting: {{reason}}"
       },
       "chatOriginal": {
-        "unsaved": "Your changes aren’t saved yet, and the file in the chat won’t change.",
         "saveCopy": "Save a copy…",
         "imagesNotCopied": "Some images weren’t saved with the copy: {{names}}",
-        "remoteReadOnly": "This chat file is on another computer, so it can’t be edited here.",
-        "downloadCopy": "Download a copy to edit…"
+        "downloadCopy": "Download a copy to edit…",
+        "compareTitle": "Compare versions",
+        "compareSides": "The latest in the chat on the left, yours on the right.",
+        "useLatest": "Use latest",
+        "useMine": "Use mine",
+        "retry": "Try again",
+        "compare": "Compare",
+        "restoreFile": "Restore file",
+        "offline": "You’re offline. Your changes are kept on this computer and will save when you reconnect.",
+        "deleted": "The file in this chat was deleted. Your changes are still here.",
+        "unrestorable": "The file in this chat was deleted, and the disk it was on can’t put it back safely. Your changes are still here. Save them as a copy.",
+        "conflict": "{{name}} also edited this file, and some changes overlap with yours.",
+        "conflictUnknown": "This file was changed elsewhere, and some changes overlap with yours.",
+        "failedDisk": "Couldn’t save: the disk is full.",
+        "failedAccess": "Couldn’t save: no permission to write.",
+        "failed": "Couldn’t save.",
+        "notSaved": "Not saved",
+        "saving": "Saving…",
+        "merged": "Merged with {{name}}’s changes",
+        "saved": "Saved to chat",
+        "notKept": "Your version couldn’t be kept, so nothing changed. Try again.",
+        "savesCopy": "Your changes aren’t saved yet. Save them as a copy.",
+        "unchecked": "Couldn’t check whether this file can be edited when it opened. Reopen it to edit here.",
+        "updateHost": "Update APIMes Studio on “{{computer}}” to edit here."
       }
     },
     "contextualTours": {
@@ -27835,7 +27884,8 @@
     },
     "fileOpenWith": {
       "title": "Open with",
-      "builtIn": "Built-in preview"
+      "builtIn": "Built-in preview",
+      "builtInEditor": "Built-in editor"
     }
   },
   "dashboardPopout": {

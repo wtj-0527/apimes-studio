@@ -18,6 +18,8 @@ import {
   isSshWorkspaceGrantRefusal
 } from '@/runtime/files/grants/runtime-terminal-artifact-grant'
 import { grantPreviewsInPlace } from '@/runtime/files/grants/in-place-file-preview'
+import { savesIntoChatNow } from '@/lib/files/access/chat-store-file'
+import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import { grantRestoredHostFile } from './restored-host-file-grant'
 
 /** Where an absolute-path tab reads from: moved to the workspace holding it, granted by its host, or read as it is. */
@@ -46,6 +48,16 @@ export async function placeAbsoluteTab(
   args: AbsoluteTabPlacementArgs
 ): Promise<AbsoluteTabPlacement> {
   const { state, worktreeId, tab, executionHostId, readTarget, runtimeEnvironmentId } = args
+  if (
+    readTarget.kind === 'environment' &&
+    isCommittedAgentSessionAttachmentPath(tab.filePath) &&
+    (await savesIntoChatNow({
+      filePath: tab.filePath,
+      runtimeEnvironmentId: readTarget.environmentId
+    }))
+  ) {
+    return { kind: 'read' }
+  }
   // Floating files stay in their panel even when a project also contains the path.
   const route = isFloatingWorkspaceId(worktreeId)
     ? null

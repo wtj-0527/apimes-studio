@@ -9,6 +9,7 @@ import {
 } from '../../platform/file-sharing/file-sharer-contract'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import { attachmentDownload, type DownloadState } from './attachment-download'
+import { mobileChatFileKey, useMobileChatFileEdit } from '../chat-files/mobile-chat-file-edits'
 import { createMobileChatAttachmentReader } from './mobile-chat-attachment-read'
 
 // A cancelled download reads as idle: the card goes back to how it was before it.
@@ -19,7 +20,8 @@ export type MobileBotFileState =
 // A status read can fail while the phone app is still starting; a saved file must not stay offered as a download.
 const STATUS_RETRY_MS = [1000, 3000, 10_000]
 const IDLE: MobileBotFileState = { status: 'idle' }
-// Module state, so a save keeps its card's progress while the transcript recycles the row.
+// Module state, so a save keeps its card's progress while the transcript recycles the row. By version:
+// a copy saved before an edit isn't this file.
 const states = new Map<string, MobileBotFileState>()
 const jobs = new Map<string, ReturnType<typeof attachmentDownload>>()
 const listeners = new Set<() => void>()
@@ -30,11 +32,11 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-function publish(path: string, state: MobileBotFileState) {
+function publish(key: string, state: MobileBotFileState) {
   if (state.status === 'idle') {
-    states.delete(path)
+    states.delete(key)
   } else {
-    states.set(path, state)
+    states.set(key, state)
   }
   for (const listener of listeners) {
     listener()
@@ -45,9 +47,10 @@ export function useMobileBotFileState(
   path: string,
   sharer?: FileSharer | null
 ): MobileBotFileState {
+  const key = mobileChatFileKey(path, useMobileChatFileEdit(path)?.revision ?? 0)
   useEffect(() => {
     const status = sharer?.status
-    if (!status || jobs.has(path)) {
+    if (!status || jobs.has(key)) {
       return
     }
     let disposed = false
@@ -55,26 +58,26 @@ export function useMobileBotFileState(
     let failures = 0
     const meter = createDownloadMeter(Date.now)
     async function refresh() {
-      const asked = states.get(path)
+      const asked = states.get(key)
       const sample = await status!(path)
-      if (disposed || jobs.has(path)) {
+      if (disposed || jobs.has(key)) {
         return
       }
       if (!sample?.state) {
         // A save that ended while this was asked is newer than the answer.
         if (
-          states.get(path) === asked &&
+          states.get(key) === asked &&
           (asked?.status === 'running' || (sharer?.open && asked?.status === 'done'))
         ) {
-          publish(path, IDLE)
+          publish(key, IDLE)
         }
         return
       }
       if (sample.state === 'done') {
-        publish(path, { status: 'done' })
+        publish(key, { status: 'done' })
         return
       }
-      publish(path, {
+      publish(key, {
         status: 'running',
         phase: sample.state,
         progress: meter(sample.bytes, sample.total)
@@ -98,7 +101,7 @@ export function useMobileBotFileState(
     check()
     const stopReconnect = sharer.open
       ? sharer.onReconnect?.(() => {
-          if (!states.has(path)) {
+          if (!states.has(key)) {
             failures = 0
             check()
           }
@@ -109,22 +112,23 @@ export function useMobileBotFileState(
       stopReconnect?.()
       clearTimeout(timer)
     }
-  }, [path, sharer])
-  return useSyncExternalStore(subscribe, () => states.get(path) ?? IDLE)
+  }, [key, path, sharer])
+  return useSyncExternalStore(subscribe, () => states.get(key) ?? IDLE)
 }
 
 export function startMobileBotFileDownload(sharer: FileSharer, path: string): void {
-  const previous = states.get(path)
-  if (jobs.has(path) && !(previous?.status === 'running' && previous.phase === 'paused')) {
+  const key = mobileChatFileKey(path)
+  const previous = states.get(key)
+  if (jobs.has(key) && !(previous?.status === 'running' && previous.phase === 'paused')) {
     return
   }
-  jobs.get(path)?.detach()
+  jobs.get(key)?.detach()
   const job = attachmentDownload(sharer, path, (state) => {
     if (state.status !== 'running') {
-      jobs.delete(path)
+      jobs.delete(key)
     }
     publish(
-      path,
+      key,
       state.status === 'running' || state.status === 'failed'
         ? state
         : state.status === 'done'
@@ -132,13 +136,13 @@ export function startMobileBotFileDownload(sharer: FileSharer, path: string): vo
           : IDLE
     )
   })
-  jobs.set(path, job)
+  jobs.set(key, job)
   void job.start()
 }
 
 /** Records a save made outside the card, so the card offers the file too. */
 export function markMobileBotFileSaved(path: string): void {
-  publish(path, { status: 'done' })
+  publish(mobileChatFileKey(path), { status: 'done' })
 }
 
 /** Opens the saved copy in an app the user picks, or its folder; rejects with copy the card can show. */
@@ -147,16 +151,17 @@ export async function openMobileBotFile(
   path: string,
   folder?: true
 ): Promise<void> {
-  const previous = states.get(path)
+  const key = mobileChatFileKey(path)
+  const previous = states.get(key)
   try {
     await sharer.open?.({ attachmentPath: path, ...(folder ? { folder } : {}) })
   } catch (error) {
     if (
       error instanceof FileShareRefusedError &&
       error.resetDownload &&
-      previous === states.get(path)
+      previous === states.get(key)
     ) {
-      publish(path, { status: 'failed', error })
+      publish(key, { status: 'failed', error })
       return
     }
     throw error
@@ -164,27 +169,29 @@ export async function openMobileBotFile(
 }
 
 export function cancelMobileBotFileDownload(path: string, sharer?: FileSharer | null): void {
-  const job = jobs.get(path)
+  const key = mobileChatFileKey(path)
+  const job = jobs.get(key)
   if (job) {
     job.cancel()
     return
   }
   sharer?.cancel(path)
-  publish(path, IDLE)
+  publish(key, IDLE)
 }
 
-/** The file's size from a one-byte read, once per file; null when the host can't say. */
+/** The file's size from a one-byte read, once per version; null when the host can't say. */
 export function mobileBotFileSize(client: RpcClient | null, path: string): Promise<number | null> {
-  let size = sizes.get(path)
+  const key = mobileChatFileKey(path)
+  let size = sizes.get(key)
   if (!size) {
     size = client
       ? probeAttachmentSize(createMobileChatAttachmentReader(client), path).catch(() => {
-          sizes.delete(path)
+          sizes.delete(key)
           return null
         })
       : Promise.resolve(null)
     if (client) {
-      sizes.set(path, size)
+      sizes.set(key, size)
     }
   }
   return size

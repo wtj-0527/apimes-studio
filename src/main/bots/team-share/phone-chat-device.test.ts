@@ -2,13 +2,14 @@
 // whatever it claims: through the delivery's own schema, the accept, the saved device file and the
 // host's real socket handler and dispatcher.
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import nacl from 'tweetnacl'
 import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { BOTS_SHARE_WORKSPACES_CAPABILITY } from '#shared/bot-runtime-capabilities'
+import { ChatFileVersionsSchema } from '#shared/chat-files/chat-file-edit'
 import { ShareAcceptDelivery } from '#shared/connector-share-contract'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '#shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import { remoteRuntimeClientCapabilities } from '#shared/remote-runtime/remote-runtime-client-capabilities'
@@ -18,6 +19,8 @@ import { BotShareDeviceStore } from '../../runtime/rpc/server/pairing/bot-share-
 import { mintBotShareOffer } from '../../runtime/rpc/server/pairing/bot-share-offer'
 import { botSharePrincipalOf } from '../../runtime/rpc/server/pairing/device-principal'
 import { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
+import { AgentSessionAttachmentStore } from '../../native-chat/agent-session-attachments/agent-session-attachment-store'
+import { setAgentSessionAttachmentStore } from '../../native-chat/agent-session-attachments/agent-session-attachment-store-registry'
 import { acceptBotShare } from '../sharing/bot-team-share-deliveries'
 import { O, OTHER, rig, settleTeammateRig, SHARED, TEAMMATE } from './teammate-tabs.test-support'
 import { withTeamSharingOn } from './team-sharing-switch.test-fixture'
@@ -59,12 +62,18 @@ const ALLOWED = [
   'agentSession.subscribe',
   'agentSession.subscribeStatus',
   'agentSession.unsubscribe',
+  'agentSessionAttachment.cover',
   'agentSessionAttachment.read',
   'agentSessionAttachment.readTextChunk',
+  'agentSessionAttachment.readVersion',
+  'agentSessionAttachment.restoreVersion',
+  'agentSessionAttachment.saveStart',
+  'agentSessionAttachment.saveVersion',
   'agentSessionAttachment.uploadAbort',
   'agentSessionAttachment.uploadAppend',
   'agentSessionAttachment.uploadCommit',
   'agentSessionAttachment.uploadStart',
+  'agentSessionAttachment.versions',
   'bots.avatar.read',
   'bots.chat.open',
   'bots.chatTree',
@@ -236,6 +245,60 @@ it('keeps the phone to the listed calls, whatever it claims, also after a reconn
   expect(
     await chat('agentSession.history', { sessionId: 'chat-elsewhere', direction: 'tail' })
   ).toMatchObject({ ok: false, error: { code: 'not_found' } })
+})
+
+it('stops reads, edits and restores of a chat’s files the moment sharing stops, on open connections too', async () => {
+  const { runtime } = await rig()
+  const { server, store, connect } = startHost(runtime, tempDir())
+  const phone = await accept(store, { phone: true })
+  const computer = await accept(store, {})
+  server['parts'].teammateDevices.phones.extend({ sessionId: 'rtf_phone', until: Infinity })
+  const open = [connect(phone.deviceId), connect(computer.deviceId)]
+  // The first call opens the chat host, which sets up a store of its own.
+  await open[0]!('agentSession.history', { sessionId: O, direction: 'tail' })
+  const root = join(tempDir(), 'agent-session-attachments')
+  const path = join(root, '11111111-1111-4111-8111-111111111111', 'plan.md')
+  const files = new AgentSessionAttachmentStore(root, {
+    hasSession: () => true,
+    claimingSessions: async () => [O]
+  })
+  setAgentSessionAttachmentStore(files, async () => {})
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, 'sent')
+  await files.versions.keepOriginal(path)
+  const attempt = { key: randomUUID(), n: 1 }
+  const save = (text: string, era?: string) => ({
+    path,
+    attempt: { ...attempt, era },
+    overwrite: true,
+    contentBase64: Buffer.from(text).toString('base64')
+  })
+  for (const [index, call] of open.entries()) {
+    const listed = await call('agentSessionAttachment.versions', { path })
+    const { era } = ChatFileVersionsSchema.parse(listed.result)
+    expect(
+      await call('agentSessionAttachment.saveVersion', save(`edit ${index}`, era))
+    ).toMatchObject({
+      ok: true,
+      result: { status: 'saved' }
+    })
+  }
+  expect(await server.revokeBotShareDevices(TEAMMATE.botId, TEAMMATE.accountId)).toBe(true)
+  for (const call of open) {
+    for (const [method, params] of [
+      ['agentSessionAttachment.read', { path }],
+      ['agentSessionAttachment.readTextChunk', { path, offset: 0 }],
+      ['agentSessionAttachment.versions', { path }],
+      ['agentSessionAttachment.readVersion', { path, revision: 0, offset: 0 }],
+      ['agentSessionAttachment.cover', { path, maxEdge: 64 }],
+      ['agentSessionAttachment.saveStart', { path, byteLength: 1 }],
+      ['agentSessionAttachment.saveVersion', save('after')],
+      ['agentSessionAttachment.restoreVersion', { path, revision: 0, attempt }]
+    ] as const) {
+      expect([method, (await call(method, params)).error?.code]).toEqual([method, 'unauthorized'])
+    }
+  }
+  expect(readFileSync(path, 'utf8')).toBe('edit 1')
 })
 
 it('saves the phone in a form older builds refuse, and a computer as before', async () => {

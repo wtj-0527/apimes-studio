@@ -9,6 +9,7 @@ import type {
 import type { AutoSaveHolds } from './editor-autosave-holds'
 import { normalizeAutoSaveDelayMs } from '@/lib/editor/autosave/editor-autosave'
 import { editorAutoSaveDueRecords } from './editor-autosave-due-records'
+import { chatFileSaveStatus } from '@/lib/files/access/chat-file-save-status'
 import { releaseNonUtf8PausesWithoutDirtyTab } from '@/lib/editor/autosave/editor-non-utf8-autosave-pause'
 
 export function clearScheduledEditorAutoSave(
@@ -45,15 +46,15 @@ export function createEditorAutoSaveScan(
       }
     }
     const delay = normalizeAutoSaveDelayMs(state.settings?.editorAutoSaveDelayMs)
-    for (const [key, { file, draft }] of due) {
-      if (timers.has(key) && scheduledContent.get(key) === draft) {
+    for (const [key, { file, draft, stamp }] of due) {
+      if (timers.has(key) && scheduledContent.get(key) === stamp) {
         continue
       }
       const request = capture(file, draft, 'autosave')
-      const currentDraft = store.getState().editorDrafts[request.fileId] ?? draft
+      const current = store.getState().editorDrafts[request.fileId] ?? stamp
       clearScheduled(key)
       clearScheduled(request.recordId)
-      scheduledContent.set(request.recordId, currentDraft)
+      scheduledContent.set(request.recordId, current)
       timers.set(
         request.recordId,
         window.setTimeout(() => {
@@ -64,6 +65,10 @@ export function createEditorAutoSaveScan(
             // Its host reconnected while it waited, so only a save captured now can land.
             if (!isEditorSaveOwnerCurrent(request)) {
               syncAutoSave()
+            }
+            const status = chatFileSaveStatus(file)
+            if (status?.state === 'offline' || status?.state === 'failed') {
+              window.setTimeout(syncAutoSave, Math.max(0, status.retryAt - Date.now()) + 50)
             }
           })
         }, delay)

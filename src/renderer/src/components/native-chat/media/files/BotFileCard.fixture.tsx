@@ -1,25 +1,74 @@
+import { useEffect, useState } from 'react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger
+} from '@/components/ui/dropdown-menu'
+import { setRendererUiLanguage } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { defineFixture } from '../../../../component-fixtures/component-fixture'
 import { nativeChatAppearanceStyle } from '../../appearance/native-chat-appearance-style'
 import { BotFileCardView } from './BotFileCard'
 import type { BotFileDownloadState } from './bot-file-download-store'
+import type { ChatFileCardMenu } from './chat-file-card-menu'
+import { chatFileCardMeta } from './chat-file-card-words'
+import { ChatFileCardTool, ChatFileMenuItems } from './ChatFileMoreMenu'
+import { NativeChatInlineAudio } from './NativeChatInlineAudio'
+import { NativeChatInlineVideo } from './NativeChatInlineVideo'
+import type { ChatFileEdit } from '#shared/chat-files/chat-file-edit'
 
 const STORE = '/tmp/apimes-agent-session-attachments/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f'
+const LONG = '2027 年第一季度新品发布会现场素材与嘉宾名单最终确认版（含修改意见）'
 const MIB = 1024 * 1024
+const REMOTE = { kind: 'environment', environmentId: 'office' } as const
 
-const cards: { path: string; size: number | null; state: BotFileDownloadState }[] = [
-  { path: `${STORE}/weekly-report.zip`, size: 36 * MIB, state: { status: 'idle' } },
+const chinese = (): Promise<void> => setRendererUiLanguage('zh')
+const english = (): Promise<void> => setRendererUiLanguage('en')
+const IDLE: BotFileDownloadState = { status: 'idle' }
+
+const menu: ChatFileCardMenu = {
+  download: () => {},
+  openSaved: null,
+  saveAs: () => {},
+  showFolder: null,
+  openWith: () => ({
+    openWith: { editors: [], builtIn: true, builtInEdits: true, frameUnavailable: undefined },
+    pick: () => {}
+  }),
+  versions: () => {}
+}
+
+const editAt = (name: string, by: ChatFileEdit['by']): ChatFileEdit => ({
+  path: `${STORE}/${name}`,
+  name,
+  revision: 2,
+  at: new Date().setHours(14, 32),
+  by
+})
+
+type Shown = {
+  name: string
+  size: number | null
+  state?: BotFileDownloadState
+  edit?: ChatFileEdit
+}
+
+const cards: Shown[] = [
+  { name: '活动合同.pdf', size: 1.2 * MIB },
+  { name: `${LONG}.docx`, size: 860_000 },
+  { name: '发布清单.md', size: 900, edit: editAt('发布清单.md', { by: 'host' }) },
   {
-    path: `${STORE}/2026-Q4-desktop-and-mobile-performance-survey-results-final-v3.pdf`,
-    size: 245_000,
+    name: '预算.csv',
+    size: 900,
+    edit: editAt('预算.csv', { by: 'device', deviceId: 'd2', account: 'Mina', accountId: 'u2' })
+  },
+  {
+    name: '活动合同-终稿.pdf',
+    size: 36 * MIB,
     state: { status: 'running', bytes: 15.2 * MIB, total: 36 * MIB, speed: 8.4 * MIB }
   },
   {
-    path: `${STORE}/metrics.csv`,
-    size: 12,
-    state: { status: 'done', savedPath: '/Users/demo/Client visits/metrics.csv' }
-  },
-  {
-    path: `${STORE}/design-review.png`,
+    name: `${LONG}.pdf`,
     size: 1.4 * MIB,
     state: {
       status: 'failed',
@@ -28,64 +77,196 @@ const cards: { path: string; size: number | null; state: BotFileDownloadState }[
     }
   },
   {
-    path: `${STORE}/2026-Q4-desktop-and-mobile-performance-survey-results-final-v3.zip`,
+    name: 'survey.zip',
     size: 777_000,
     state: { status: 'done', savedPath: '/Users/demo/Downloads/survey.zip' }
   },
-  { path: `${STORE}/notes`, size: null, state: { status: 'idle' } }
+  { name: 'notes', size: null }
 ]
 
-function Cards(): React.JSX.Element {
+function Tool({
+  name,
+  state,
+  over
+}: {
+  name: string
+  state: BotFileDownloadState
+  over?: boolean
+}) {
+  return (
+    <ChatFileCardTool
+      variant={over ? 'media-tool' : undefined}
+      state={state}
+      name={name}
+      menu={menu}
+      onRetry={() => {}}
+      onCancel={() => {}}
+    />
+  )
+}
+
+function Card({ name, size, state = IDLE, edit }: Shown): React.JSX.Element {
+  const t = useTranslate()
+  const failed: BotFileDownloadState =
+    state.status === 'failed'
+      ? {
+          ...state,
+          reason: t(
+            'components.native-chat.botFile.failed',
+            "Couldn't download. Retry when connected."
+          )
+        }
+      : state
+  return (
+    <BotFileCardView
+      path={`${STORE}/${name}`}
+      name={name}
+      state={state}
+      meta={chatFileCardMeta({ state: failed, size, name, edit, words: { t, viewer: 'u1' } })}
+      onOpen={() => {}}
+      tool={<Tool name={name} state={state} />}
+    />
+  )
+}
+
+function Chat({ children }: { children: React.ReactNode }): React.JSX.Element {
   return (
     <div
-      className="native-chat-appearance flex flex-col gap-1.5 bg-chat-canvas p-3"
+      className="native-chat-appearance flex flex-col gap-2 bg-chat-canvas p-3"
       style={nativeChatAppearanceStyle({})}
     >
-      {cards.map((card) => (
-        <BotFileCardView
-          key={card.path}
-          {...card}
-          onStart={() => {}}
-          onCancel={() => {}}
-          onOpen={() => {}}
-          onShowFolder={card.state.status === 'done' ? () => {} : null}
-        />
-      ))}
+      {children}
     </div>
   )
 }
 
+const Cards = (): React.JSX.Element => (
+  <Chat>
+    {cards.map((card) => (
+      <Card key={card.name} {...card} />
+    ))}
+  </Chat>
+)
+
 // Every state at chat width, and in a narrow column where the stem truncates before the extension.
-export const states = defineFixture({ width: 420, render: () => <Cards /> })
-export const narrow = defineFixture({ width: 240, render: () => <Cards /> })
-
-const progression: BotFileDownloadState[] = [
-  { status: 'running', bytes: 0.9 * MIB, total: 36 * MIB, speed: 812 * 1024 },
-  { status: 'running', bytes: 9.99 * MIB, total: 36 * MIB, speed: 8.43 * MIB },
-  { status: 'running', bytes: 10.2 * MIB, total: 36 * MIB, speed: 10.1 * MIB },
-  { status: 'running', bytes: 35.9 * MIB, total: 36 * MIB, speed: 9.6 * MIB }
-]
-
-// One download a moment apart: the figures keep their unit, precision and width as they change.
-export const progress = defineFixture({
+export const states = defineFixture({ width: 420, interact: chinese, render: () => <Cards /> })
+export const statesEnglish = defineFixture({
   width: 420,
-  render: () => (
-    <div
-      className="native-chat-appearance flex flex-col gap-1.5 bg-chat-canvas p-3"
-      style={nativeChatAppearanceStyle({})}
-    >
-      {progression.map((state) => (
-        <BotFileCardView
-          key={state.status === 'running' ? state.bytes : 0}
-          path={`${STORE}/weekly-report.zip`}
-          size={36 * MIB}
-          state={state}
-          onStart={() => {}}
-          onCancel={() => {}}
-          onOpen={() => {}}
-          onShowFolder={null}
+  interact: english,
+  render: () => <Cards />
+})
+export const narrow = defineFixture({ width: 240, interact: chinese, render: () => <Cards /> })
+export const narrowEnglish = defineFixture({
+  width: 240,
+  interact: english,
+  render: () => <Cards />
+})
+
+/** A tone and a drawn clip, made here so no real recording is needed. */
+function useDemoMedia(): { audio: string | null } {
+  const [audio, setAudio] = useState<string | null>(null)
+  useEffect(() => {
+    const seconds = 195
+    const rate = 8000
+    const bytes = new DataView(new ArrayBuffer(44 + seconds * rate))
+    const word = (at: number, text: string): void =>
+      [...text].forEach((char, index) => bytes.setUint8(at + index, char.charCodeAt(0)))
+    word(0, 'RIFF')
+    bytes.setUint32(4, 36 + seconds * rate, true)
+    word(8, 'WAVEfmt ')
+    bytes.setUint32(16, 16, true)
+    bytes.setUint16(20, 1, true)
+    bytes.setUint16(22, 1, true)
+    bytes.setUint32(24, rate, true)
+    bytes.setUint32(28, rate, true)
+    bytes.setUint16(32, 1, true)
+    bytes.setUint16(34, 8, true)
+    word(36, 'data')
+    bytes.setUint32(40, seconds * rate, true)
+    const url = URL.createObjectURL(new Blob([bytes.buffer], { type: 'audio/wav' }))
+    setAudio(url)
+    return () => URL.revokeObjectURL(url)
+  }, [])
+  return { audio }
+}
+
+function Players(): React.JSX.Element {
+  const { audio } = useDemoMedia()
+  const local = { kind: 'local' } as const
+  return (
+    <Chat>
+      <NativeChatInlineVideo
+        path={`${STORE}/factory.webm`}
+        target={REMOTE}
+        name="工厂参观.webm"
+        revision={0}
+        visible
+        caption="268 MB"
+        failed={false}
+        onProblem={() => {}}
+        action={<Tool over name="工厂参观.webm" state={IDLE} />}
+      />
+      {audio ? (
+        <NativeChatInlineAudio
+          path={audio}
+          target={local}
+          name={`${LONG}.m4a`}
+          visible
+          meta="5.6 MB"
+          size="5.6 MB"
+          failed={false}
+          onProblem={() => {}}
+          action={<Tool name="long" state={IDLE} />}
         />
-      ))}
+      ) : null}
+      <NativeChatInlineAudio
+        path={`${STORE}/meeting.mp3`}
+        target={REMOTE}
+        name="会议录音.mp3"
+        visible
+        meta="42 MB"
+        size="42 MB"
+        failed={false}
+        onProblem={() => {}}
+        action={<Tool name="会议录音.mp3" state={IDLE} />}
+      />
+    </Chat>
+  )
+}
+
+// The main process that streams a file isn't here: the recording's own URL stands in for its path.
+const streams = (): void => {
+  Object.assign(window.api.fs, {
+    readFile: async ({ filePath }: { filePath: string }) => ({ mediaUrl: filePath })
+  })
+}
+export const players = defineFixture({
+  width: 460,
+  setup: streams,
+  interact: chinese,
+  render: () => <Players />
+})
+export const playersNarrow = defineFixture({
+  width: 260,
+  setup: streams,
+  interact: english,
+  render: () => <Players />
+})
+
+export const more = defineFixture({
+  width: 420,
+  interact: chinese,
+  render: () => (
+    <div style={{ height: 260 }}>
+      <Chat>
+        <Card {...cards[2]!} />
+      </Chat>
+      <DropdownMenu open modal={false}>
+        <DropdownMenuTrigger className="ml-24 size-1" />
+        <DropdownMenuContent align="start" className="w-56">
+          <ChatFileMenuItems menu={menu} />
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   )
 })

@@ -8,6 +8,7 @@ import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import { readAttachmentBase64InRanges } from '../../../../../src/shared/agent-session/agent-session-attachment-paged-read'
 import { IMAGE_FILE_MIME_TYPES } from '../../../../../src/shared/file-preview/image-mime-types'
 import { filePreviewExtension } from '../../../../../src/shared/file-preview/file-preview-kind'
+import { mobileChatFileKey } from '../../../files/chat-files/mobile-chat-file-edits'
 import { createMobileChatAttachmentReader } from '../../../files/attachments/mobile-chat-attachment-read'
 
 // Accept device-loadable URI schemes only; a bare host/SSH path must remain a text placeholder.
@@ -134,7 +135,7 @@ export async function readHostChatImage(
   }
   const immutable = isAgentSessionAttachmentStorePath(path)
   const cache = cacheForClient(source.client)
-  const cacheKey = `${source.worktreeId}\0${path}`
+  const cacheKey = `${source.worktreeId}\0${mobileChatFileKey(path)}`
   if (immutable) {
     const cached = readCachedChatImage(cache, cacheKey)
     if (cached !== undefined) {

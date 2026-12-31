@@ -1,4 +1,5 @@
 import * as z from 'zod'
+import { ChatFileAttemptsSchema } from '../../../src/shared/chat-files/chat-file-attempt'
 import { decodeDeviceStoreValue } from '../device-store/device-store-value-codec'
 import { readPageDeviceStore } from '../mobile-web-shell/bridge/page-storage/page-device-store'
 import {
@@ -14,7 +15,11 @@ import {
 const singleEditDraftSchema = z.object({
   content: z.string(),
   baseHash: z.string(),
-  savedAt: z.number()
+  savedAt: z.number(),
+  /** Which saves of a chat file's edits were sent, and the last one known to have landed or not. */
+  attempts: ChatFileAttemptsSchema.optional(),
+  /** The host refused these edits, over someone else's or for a deleted file, and nobody has chosen yet. */
+  unresolved: z.literal(true).optional()
 })
 type SingleEditDraft = z.infer<typeof singleEditDraftSchema>
 
@@ -29,12 +34,14 @@ export const documentEditDraftSchema = singleEditDraftSchema.extend({
 })
 
 export const withOlderEditDraft = (
-  { content, baseHash, savedAt }: DocumentEditDraft,
+  { content, baseHash, savedAt, attempts, unresolved }: DocumentEditDraft,
   older: DocumentEditDraft | null
 ): DocumentEditDraft => ({
   content,
   baseHash,
   savedAt,
+  ...(attempts ? { attempts } : {}),
+  ...(unresolved ? { unresolved } : {}),
   ...(older ? { older: withOlderEditDraft(older, null) } : {})
 })
 

@@ -2,6 +2,7 @@ import { reuseUpload } from './resume-upload'
 import { itemFileLimitMiB } from '../../../shared/bots/item-file-limit'
 // Per-upload directories preserve original filenames without collisions; atomic commit hides partial bytes.
 
+import { ChatFileVersions } from './versions/chat-file-versions'
 import { AttachmentUploaderChats } from './agent-session-attachment-uploader-chats'
 import {
   createInFlightUpload,
@@ -12,8 +13,8 @@ import { readAttachmentPreview } from './agent-session-attachment-preview-read'
 import { readAttachmentTextChunk } from './agent-session-attachment-text-read'
 import { attachmentContentUploadId } from './agent-session-attachment-content-id'
 import type { AttachmentTextRequest } from '../../../shared/attachment-text/attachment-text-source'
-import { appendFile, rm, writeFile, stat, statfs } from 'node:fs/promises'
-import { join } from 'node:path'
+import { appendFile, readFile, rm, writeFile, stat, statfs } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import {
   sanitizeAgentSessionAttachmentName,
   type AgentSessionAttachmentUploadCommitResult,
@@ -67,10 +68,15 @@ export class AgentSessionAttachmentStore {
   // (a composer chip's thumbnail), which a shared agent's guard asks the claims for.
   private readonly uploadedFor = new AttachmentUploaderChats(UPLOAD_IDLE_TTL_MS)
 
+  /** Edits of stored files, and every text they replaced. */
+  readonly versions: ChatFileVersions
+
   constructor(
     readonly rootDir: string,
     private readonly options: AgentSessionAttachmentStoreOptions
-  ) {}
+  ) {
+    this.versions = new ChatFileVersions(rootDir)
+  }
 
   get itemFileLimitBytes(): number {
     return itemFileLimitMiB(this.options.itemFileLimitMiB?.()) * 1024 * 1024
@@ -196,7 +202,14 @@ export class AgentSessionAttachmentStore {
     return { receivedBytes: settledBytes }
   }
 
-  async commitUpload(args: OwnedUpload): Promise<AgentSessionAttachmentUploadCommitResult> {
+  commitUpload(args: OwnedUpload): Promise<AgentSessionAttachmentUploadCommitResult> {
+    return this.commit(args, true)
+  }
+
+  private async commit(
+    args: OwnedUpload,
+    keepsOriginal: boolean
+  ): Promise<AgentSessionAttachmentUploadCommitResult> {
     const upload = this.requireOwned(args.uploadId, args.callerKey)
     if (this.uploads.isWorking(args.uploadId)) {
       throw new Error('Attachment chunk is still being written')
@@ -218,6 +231,9 @@ export class AgentSessionAttachmentStore {
         join(upload.uploadDir, AGENT_SESSION_ATTACHMENT_PART_FILE),
         finalPath
       )
+      if (keepsOriginal) {
+        await this.versions.keepOriginal(finalPath)
+      }
       this.uploadedFor.remember(args.uploadId, upload, result)
     } catch (error) {
       await this.settleFailed(args.uploadId, upload, error)
@@ -227,6 +243,16 @@ export class AgentSessionAttachmentStore {
     return result
   }
 
+  /** A finished upload's bytes, for an edit too big for one call; the upload is then gone. */
+  async takeUpload(args: OwnedUpload): Promise<Buffer> {
+    const { path } = await this.commit(args, false)
+    try {
+      return await readFile(path)
+    } finally {
+      await removeQuietly(dirname(path))
+    }
+  }
+
   /** Fresh files rely on the sweep's one-hour grace rather than in-flight tracking. */
   async storeFile(name: string, bytes: Buffer): Promise<string> {
     return this.storeWith(name, (partPath) => writeFile(partPath, bytes, { flag: 'wx' }))
@@ -234,12 +260,15 @@ export class AgentSessionAttachmentStore {
 
   /** One committed upload whose hidden part file `write` fills, renamed into place; returns its
    *  path. Not in flight meanwhile: the sweep leaves a folder this new alone for an hour. */
-  storeWith(
+  async storeWith(
     name: string,
     write: (partPath: string) => Promise<void>,
     signal?: AbortSignal
   ): Promise<string> {
-    return writeNewAttachment(this.rootDir, sanitizeAgentSessionAttachmentName(name), write, signal)
+    const stored = sanitizeAgentSessionAttachmentName(name)
+    const path = await writeNewAttachment(this.rootDir, stored, write, signal)
+    await this.versions.keepOriginal(path)
+    return path
   }
 
   /** Same bytes, same path (see `attachmentContentUploadId`), so a re-sent image keeps one file. The

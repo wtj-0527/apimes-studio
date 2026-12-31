@@ -40,6 +40,27 @@ export const CHAT_FILES_METHOD = defineMethod({
         return store.appendChunk({ ...action, callerKey })
       case 'abort':
         return store.abortUpload({ ...action, callerKey })
+      case 'update': {
+        if (!(await store.claimingSessions(action.path)).includes(sessionId)) {
+          throw new Error('That file is not in this chat.')
+        }
+        const saved = await store.versions.save({
+          path: action.path,
+          base: { revision: action.base },
+          content: await store.takeUpload({ callerKey, uploadId: action.uploadId }),
+          by: { by: 'agent' },
+          sessionId
+        })
+        if (saved.status === 'conflict') {
+          throw new Error(
+            `Someone changed the file; it is now version ${saved.revision}. Read ${action.path} again, keep their changes, then retry with --base ${saved.revision}.`
+          )
+        }
+        if (saved.status !== 'saved') {
+          throw new Error('That file is no longer in this chat.')
+        }
+        return { path: action.path, version: saved.revision, merged: saved.merged !== undefined }
+      }
       case 'send': {
         if (action.text.toLowerCase().includes(AGENT_SESSION_ATTACHMENTS_DIR_NAME)) {
           throw new Error('Use --file to attach files instead of quoting an attachment path.')
@@ -51,8 +72,10 @@ export const CHAT_FILES_METHOD = defineMethod({
         const blocks: AgentJournalMessageItem['blocks'] = action.text
           ? [{ type: 'text', text: action.text }]
           : []
+        const paths: string[] = []
         for (const uploadId of action.uploads) {
           const file = await store.commitUpload({ callerKey, uploadId })
+          paths.push(file.path)
           blocks.push({
             type: 'text',
             presentation: 'bot-chat-file',
@@ -70,7 +93,7 @@ export const CHAT_FILES_METHOD = defineMethod({
         ) {
           throw new Error('Chat changed before files could be sent.')
         }
-        return { files: action.uploads.length }
+        return { files: action.uploads.length, paths }
       }
     }
   }

@@ -295,7 +295,7 @@ export function openDetectedFilePath(
       sourceRuntimeOwnerId,
       hostExecutionHostId:
         hostWorkspaceFile?.executionHostId ?? (deps.clientFile ? sourceFileHostId : undefined),
-      granted: hostGrant !== null || deps.clientFile === true,
+      granted: hostGrant !== null || deps.clientFile === true || deps.chatFile === true,
       escapesWorktree: statResult.escapesWorktree
     })
 

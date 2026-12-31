@@ -510,6 +510,10 @@
       "title": "変更内容",
       "remembered_other": "{{count}} 件記憶しました"
     },
+    "botImage": {
+      "save": "保存",
+      "saving": "保存中…"
+    },
     "card": {
       "savedForLater": "{{what}} を後で確認できるように保存しました",
       "moreOptions": "その他のオプション",
@@ -1963,17 +1967,11 @@
       "answered": "回答済み",
       "answeredWith": "回答済み: {{answer}}"
     },
-    "botImage": {
-      "save": "保存",
-      "cancel": "キャンセル",
-      "saving": "保存中…"
-    },
     "botFile": {
       "download": "ダウンロード",
       "retry": "ダウンロードを再試行",
       "cancel": "ダウンロードをキャンセル",
       "file": "ファイル",
-      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "ダウンロードを開始中…",
       "saved": "保存済み · {{size}}",
       "failed": "ダウンロードできませんでした。接続後に再試行してください。",
@@ -2001,7 +1999,23 @@
       "enlargeVideo": "全画面表示",
       "openNeedsDownload": "開くにはもう一度ダウンロードしてください",
       "openNeedsUpdate": "ファイルを開くにはアプリを更新してください",
-      "openFailed": "ファイルを開けませんでした"
+      "openFailed": "ファイルを開けませんでした",
+      "restored": "復元しました。変更履歴から元に戻せます。",
+      "changedMeanwhile": "このファイルは変更されたばかりです。先に新しいバージョンを確認してください。",
+      "restoreFailed": "復元できませんでした。接続後にもう一度お試しください。",
+      "unrestorable": "チャットのコンピューターのディスクでは、削除されたファイルを安全に元に戻せないため、何も変更されていません。バージョンはそのまま残っています。",
+      "restore": "復元",
+      "versions": "変更履歴",
+      "versionsFailed": "バージョン履歴を読み込めませんでした。",
+      "view": "表示",
+      "pause": "一時停止",
+      "tapToPlay": "タップして再生",
+      "seek": "再生位置",
+      "audioTooLarge": "この録音は大きすぎてここでは再生できません。ダウンロードしてお聴きください。",
+      "saveOrShare": "保存または共有…",
+      "more": "その他",
+      "downloading": "ダウンロード中 {{percent}}%",
+      "external": "{{app}} に送信済みのファイルは変わりません。"
     }
   },
   "common": {
@@ -2760,6 +2774,22 @@
       },
       "usageLimitActions": {
         "statusUnknown": "リセット時刻は不明です。"
+      },
+      "botFile": {
+        "agent": "Agent",
+        "yesterday": "昨日 {{time}}",
+        "edited": "編集済み · {{time}}",
+        "editedByYou": "自分が編集 · {{time}}",
+        "editedBy": "{{name}} が編集 · {{time}}",
+        "lineUnknown": "「{{file}}」が編集されました · {{time}}",
+        "lineYou": "「{{file}}」を編集しました · {{time}}",
+        "lineOther": "{{name}} が「{{file}}」を編集しました · {{time}}",
+        "unknownWriter": "別の場所で変更",
+        "you": "自分",
+        "sentBy": "{{name}} が送信 · {{time}}",
+        "sentAt": "送信 · {{time}}",
+        "original": "元のバージョン",
+        "current": "現在のバージョン"
       }
     },
     "hostOfflineBanner": {
@@ -3363,6 +3393,41 @@
       "desktop": "コンピューター {{version}}",
       "desktopUnknown": "コンピューターのバージョン不明",
       "pageBuild": "ページ {{version}}"
+    },
+    "chatFile": {
+      "downloadCopy": "コピーをダウンロード",
+      "unread": "このファイルを開けませんでした。表示しているのは、このスマートフォンに残っているあなたの変更です。",
+      "compareTitle": "バージョンを比較",
+      "compareLegend": "− チャットの最新版 · + あなたの版",
+      "saving": "保存中…",
+      "unchecked": "このファイルを編集できるか確認できませんでした。しばらくしてからもう一度お試しください。",
+      "noOriginal": "このチャットには元のファイルの控えがないため、直接編集できません。コピーをダウンロードして編集してください。",
+      "notSaved": "未保存",
+      "merged": "{{name}} の変更を統合しました",
+      "saved": "保存済み",
+      "useLatest": "最新版を使う",
+      "useMine": "自分の版を使う",
+      "retry": "再試行",
+      "compare": "比較",
+      "restoreFile": "ファイルを復元",
+      "notKept": "あなたの版を保管できなかったため、何も変更していません。もう一度お試しください。",
+      "offline": "接続が切れました。変更はこのスマートフォンに残っており、再接続後に保存されます。",
+      "deleted": "このチャットのファイルは削除されました。あなたの変更は残っています。",
+      "unrestorable": "このチャットのファイルは削除されました。チャットのコンピューターのディスクでは安全に元に戻せません。ダウンロードしたコピーにはあなたの変更が含まれます。",
+      "conflict": "{{name}} もこのファイルを編集し、一部の変更が重なっています。",
+      "conflictUnknown": "このファイルは別の場所で変更され、一部があなたの変更と重なっています。",
+      "failedDisk": "保存できませんでした。ディスクの空き容量が不足しています。",
+      "failedAccess": "保存できませんでした。書き込み権限がありません。",
+      "failed": "保存できませんでした。",
+      "updateHost": "ここで編集するには、「{{computer}}」の APIMes Studio を更新してください。",
+      "thatComputer": "チャットのあるパソコン",
+      "originalLost": "このチャットには元のファイルが安全に保存されていないため、直接編集できません。ダウンロードしたコピーには変更が含まれます。",
+      "copyText": "テキストをコピー",
+      "downloadUnsaved": "変更を含めてダウンロード",
+      "copyDiskFull": "チャットのあるコンピューターのディスクがいっぱいで、コピーを作れません。空きを増やしてからもう一度お試しください。",
+      "copyOffline": "チャットのあるコンピューターに接続できません。コピーはそのコンピューターで作られるため、接続後にもう一度お試しください。",
+      "copyNotOnPhone": "コピーをスマートフォンに保存できませんでした。もう一度お試しください。",
+      "copyFailed": "コピーをダウンロードできませんでした。もう一度お試しください。"
     }
   },
   "home": {

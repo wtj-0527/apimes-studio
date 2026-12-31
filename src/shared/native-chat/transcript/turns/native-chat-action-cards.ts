@@ -36,6 +36,7 @@ function factsOfCard(card: NativeChatBlockBotCard): CardFacts | null {
     case 'composioSetup':
       return { acts: card.value.card !== 'ready', setup: `composio:${card.value.botId}` }
     case 'botRequest':
+    case 'fileEdit':
     case 'importDone':
     case 'memoryUpdated':
     case 'sentFiles':

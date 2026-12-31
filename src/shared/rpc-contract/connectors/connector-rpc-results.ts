@@ -182,7 +182,9 @@ export type ConnectorRpcResults = {
     | { uploadId: string }
     | { receivedBytes: number }
     | { aborted: true }
-    | { files: number }
+    | { path: string; version: number; merged: boolean }
+    /** Hosts before chat files could be edited leave out `paths`. */
+    | { files: number; paths?: string[] }
   'connector.leaveThread': { ok: true; already?: true }
   'connector.postOwner': {
     status: 'queued'

@@ -6,6 +6,7 @@ import { getConnectionId } from '@/lib/workspace/ownership/connection-context'
 import { canShowWorkspaceFileBrowserAction } from '@/lib/browser/documents/file-preview'
 import { openEditorHtmlPreview } from './panel/open-editor-html-preview'
 import { useEditorCopyPathToast } from './panel/use-editor-copy-path-toast'
+import { chatFileSaveUnanswered } from '@/lib/files/access/chat-file-save-attempts'
 import { getRuntimeTargetForFileOwner } from '@/lib/files/access/file-owner-runtime-target'
 import { exportActiveMarkdownToPdf } from './markdown/export/export-active-markdown'
 import type { EditorToggleValue } from './view-mode/EditorViewToggle'
@@ -47,7 +48,7 @@ import { editorPanelFileActions } from './panel/editor-panel-file-actions'
 import { runAfterEditorFramesFlush } from '@/store/slices/editor/buffers/editor-pending-flush'
 import { useEditorPanelReloadFromDisk } from './external-changes/reload-from-disk/useEditorPanelReloadFromDisk'
 import { appStoreActions } from '@/store/actions'
-import { useWorkspaceMemberReason } from '@/lib/bots/use-bot-member-limit'
+import { useFileMemberReason } from '@/lib/bots/use-bot-member-limit'
 
 function EditorPanelInner({
   activeFileId: activeFileIdProp,
@@ -75,9 +76,7 @@ function EditorPanelInner({
       : activeFile.id
     : null
   const activeWorktreeId = activeFile?.worktreeId
-  const memberReason = useWorkspaceMemberReason(
-    activeWorktreeId && activeFile?.runtimeEnvironmentId !== null ? activeWorktreeId : null
-  )
+  const memberReason = useFileMemberReason(activeFile)
   const canOpenWorkspaceFileBrowser = useAppStore((s) =>
     activeWorktreeId && activeFile
       ? canShowWorkspaceFileBrowserAction(s, activeWorktreeId, activeFile.filePath)
@@ -178,7 +177,7 @@ function EditorPanelInner({
   const handleDirtyStateHint = useCallback(
     (dirty: boolean) => {
       if (activeFile) {
-        appStoreActions.markFileDirty(activeFile.id, dirty)
+        appStoreActions.markFileDirty(activeFile.id, dirty || chatFileSaveUnanswered(activeFile))
       }
     },
     [activeFile]

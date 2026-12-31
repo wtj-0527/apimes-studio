@@ -1,4 +1,4 @@
-import { AppWindow, Eye, Puzzle } from 'lucide-react'
+import { AppWindow, Eye, FileText, Puzzle } from 'lucide-react'
 import {
   OPEN_WITH_BUILT_IN,
   OPEN_WITH_DEFAULT_APP
@@ -9,9 +9,9 @@ import type { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
 import type { FileOpenWith } from '@/store/plugins/file-editors/file-open-with'
 
-/** The rows of every "Open with" menu: plugins, the built-in preview, then the default app. */
+/** The rows of every "Open with" menu: plugins, the built-in view, then the default app. */
 export function OpenWithRows({
-  openWith: { editors, builtIn },
+  openWith: { editors, builtIn, builtInEdits },
   onPick,
   Item
 }: {
@@ -47,8 +47,10 @@ export function OpenWithRows({
       {builtIn &&
         row(
           OPEN_WITH_BUILT_IN,
-          <Eye className="size-4" />,
-          t('components.fileOpenWith.builtIn', 'Built-in preview')
+          builtInEdits ? <FileText className="size-4" /> : <Eye className="size-4" />,
+          builtInEdits
+            ? t('components.fileOpenWith.builtInEditor', 'Built-in editor')
+            : t('components.fileOpenWith.builtIn', 'Built-in preview')
         )}
       {row(
         OPEN_WITH_DEFAULT_APP,

@@ -29,6 +29,8 @@ import {
   useNativeChatStagedScopePaths
 } from '@/store/native-chat/drafts/native-chat-draft-attachment-staging'
 import { useNativeChatImagePreviews } from './native-chat-image-original'
+import { isChatAttachmentStorePath } from '#shared/native-chat/attachments/native-chat-text-attachment-references'
+import { ChatImageFileMenu } from './ChatImageFileMenu'
 import { NativeChatImageTile } from './NativeChatImageTile'
 import { useMovedChatImageFiles } from './use-moved-chat-image-files'
 import { NativeChatStartHostToLoad } from '../../host-access/NativeChatStartHostToLoad'
@@ -392,27 +394,42 @@ export function NativeChatImageAttachments({
       data-native-chat-gallery-item={gallery ? '' : undefined}
       className={cn('mb-2 flex flex-wrap gap-1.5', viewed && 'items-start gap-3', className)}
     >
-      {tiles.map(({ block: image, key, eligible }, index) => (
-        <NativeChatImageTile
-          key={key}
-          viewed={viewed}
-          className={viewed ? 'mb-5 h-40 min-w-0 max-w-56 shrink grow basis-40' : undefined}
-          imageClassName="size-full object-contain"
-          preview={{ key, register }}
-          block={image}
-          runtimeContext={contextOf(image)}
-          unreachable={moved.unreachable}
-          remoteLoaded={eligible}
-          onRemoteImageLoaded={markRemoteLoaded}
-          swapVersion={swapVersion}
-          unavailable={renderUnavailable?.(image, sentPathAt(index))}
-          onOpen={() => {
-            if (!(group.current && gallery?.tryOpen(group.current, image))) {
-              setViewing(index)
-            }
-          }}
-        />
-      ))}
+      {tiles.map(({ block: image, key, eligible }, index) => {
+        const open = (): void => {
+          if (!(group.current && gallery?.tryOpen(group.current, image))) {
+            setViewing(index)
+          }
+        }
+        const tile = (
+          <NativeChatImageTile
+            key={key}
+            viewed={viewed}
+            className={viewed ? 'mb-5 h-40 min-w-0 max-w-56 shrink grow basis-40' : undefined}
+            imageClassName="size-full object-contain"
+            preview={{ key, register }}
+            block={image}
+            runtimeContext={contextOf(image)}
+            unreachable={moved.unreachable}
+            remoteLoaded={eligible}
+            onRemoteImageLoaded={markRemoteLoaded}
+            swapVersion={swapVersion}
+            unavailable={renderUnavailable?.(image, sentPathAt(index))}
+            onOpen={open}
+          />
+        )
+        return image.path && !image.url && isChatAttachmentStorePath(image.path) ? (
+          <ChatImageFileMenu
+            key={key}
+            path={image.path}
+            runtimeContext={contextOf(image)}
+            onOpen={open}
+          >
+            {tile}
+          </ChatImageFileMenu>
+        ) : (
+          tile
+        )
+      })}
       {moved.hold && images.some(moved.waits) ? (
         <NativeChatStartHostToLoad hold={moved.hold} />
       ) : null}

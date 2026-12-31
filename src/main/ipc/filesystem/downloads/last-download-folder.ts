@@ -1,6 +1,7 @@
 import { app } from 'electron'
-import { readFile, stat } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { lstat, readFile, stat } from 'node:fs/promises'
+import { dirname, join, parse } from 'node:path'
+import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
 import { withTimeout } from '#shared/concurrency/promise-timeout-fallback'
 import { durableWriteTempPath, writeFileDurable } from '../../../filesystem/durable-file-write'
 
@@ -45,5 +46,20 @@ export async function rememberDownloadFolder(destinationPath: string): Promise<v
     await writeFileDurable(durableWriteTempPath(recordPath()), recordPath(), record)
   } catch (error) {
     console.warn('[downloads] Could not remember the save folder:', error)
+  }
+}
+
+/** A name free in Downloads: "report.pdf", else "report (1).pdf". */
+export async function freeDownloadsPath(name: string): Promise<string> {
+  const { name: stem, ext } = parse(name)
+  for (let copy = 0; ; copy += 1) {
+    const path = join(app.getPath('downloads'), copy === 0 ? name : `${stem} (${copy})${ext}`)
+    const taken = await lstat(path).then(
+      () => true,
+      (error: unknown) => !isDefinitiveAbsence(error)
+    )
+    if (!taken || copy >= 999) {
+      return path
+    }
   }
 }

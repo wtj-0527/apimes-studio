@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -175,12 +176,13 @@ function TranscriptImageViewer({
   const place = recomputeOn([version], () => images.place(image))
   const { previous, next } = place ?? {}
   const current = place?.current ?? images.latest(image)
+  const original = useOriginalPicture(current)
   return (
     <MobileImageViewer
-      uri={current.uri}
+      uri={original.uri}
       label={current.label}
       // A row the list dropped mid-read will never deliver its image.
-      failed={current.failed || (!place && !current.uri)}
+      failed={original.failed || current.failed || (!place && !current.uri)}
       occurrence={image}
       onLoad={() => images.recover(current)}
       onError={() => images.fail(current)}
@@ -194,4 +196,29 @@ function TranscriptImageViewer({
         : {})}
     />
   )
+}
+
+/** A tile's small preview is never what the viewer shows or saves: it waits for the picture itself. */
+function useOriginalPicture({ uri, readOriginal }: MobileNativeChatViewedImage): {
+  uri: string | null
+  failed?: true
+} {
+  const [read, setRead] = useState<{ of: typeof readOriginal; uri: string | null } | null>(null)
+  useEffect(() => {
+    if (!readOriginal) {
+      return
+    }
+    const reading = new AbortController()
+    void readOriginal(reading.signal).then(
+      (original) => !reading.signal.aborted && setRead({ of: readOriginal, uri: original })
+    )
+    return () => reading.abort()
+  }, [readOriginal])
+  if (!readOriginal) {
+    return { uri }
+  }
+  if (read?.of !== readOriginal) {
+    return { uri: null }
+  }
+  return read.uri === null ? { uri: null, failed: true } : { uri: read.uri }
 }

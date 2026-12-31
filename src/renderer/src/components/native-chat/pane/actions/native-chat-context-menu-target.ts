@@ -1,4 +1,4 @@
-import { chatFileCardMenuAt, type ChatFileOpenWith } from '../../media/files/chat-file-card-menu'
+import { chatFileCardMenuAt, type ChatFileCardMenu } from '../../media/files/chat-file-card-menu'
 import type { FileLinkActions } from '@/components/terminal-pane/links/files/terminal-file-link-actions'
 import type { NativeChatComposerHandle } from '@/store/native-chat/mounted-composers/native-chat-composer-handle'
 import type { NativeChatFileLinkContext } from '../../links/actions/native-chat-file-link-context'
@@ -11,10 +11,8 @@ export type NativeChatContextMenuTarget = {
   /** The selection the "Add to chat" offer would quote. */
   quoteText: string | null
   link: FileLinkActions | null
-  /** Saves another copy of the downloaded chat file under the pointer. */
-  saveFileAs: (() => void) | null
-  /** The plugins and apps that can open the chat file under the pointer. */
-  openFileWith: ChatFileOpenWith | null
+  /** The chat file under the pointer, with everything its "⋯" offers. */
+  fileCard: ChatFileCardMenu | null
   codeText: string | null
   messageText: string | null
   rewindItemId: string | null
@@ -27,8 +25,7 @@ export type NativeChatContextMenuTarget = {
 export const noNativeChatContextMenuTarget: NativeChatContextMenuTarget = {
   quoteText: null,
   link: null,
-  saveFileAs: null,
-  openFileWith: null,
+  fileCard: null,
   codeText: null,
   messageText: null,
   rewindItemId: null,
@@ -56,7 +53,6 @@ export function readNativeChatContextMenuTarget(
   { root, composer, messageList, linkContext }: NativeChatContextMenuTargetSources
 ): NativeChatContextMenuTarget {
   const element = target instanceof Element ? target : null
-  const fileCard = element && chatFileCardMenuAt(element)
   const quotable = root && composer?.acceptsText() ? readNativeChatQuotableSelection(root) : null
   // The attribute, not the resolved `href` property, which rewrites chat file links into page URLs.
   const link = element?.closest('a[href], [data-native-chat-link-href]')
@@ -79,8 +75,7 @@ export function readNativeChatContextMenuTarget(
             typeof linkContext === 'function' ? linkContext(href, link) : linkContext
           )
         : null,
-    saveFileAs: fileCard?.saveAs ?? null,
-    openFileWith: fileCard?.openWith() ?? null,
+    fileCard: element && chatFileCardMenuAt(element),
     codeText:
       element
         ?.closest('[data-native-chat-code-block]')

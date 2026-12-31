@@ -1147,7 +1147,12 @@ import {
   AttachmentTextReadParams,
   AttachmentUploadAppendParams,
   AttachmentUploadIdParams,
-  AttachmentUploadStartParams
+  AttachmentUploadStartParams,
+  ChatFileCoverParams,
+  ChatFileRestoreParams,
+  ChatFileSaveParams,
+  ChatFileSaveStartParams,
+  ChatFileVersionReadParams
 } from './structured-agent-session/agent-session-attachment-params'
 import { CurrentRequestsParams } from './structured-agent-session/agent-session-current-requests-params'
 import {
@@ -1547,13 +1552,19 @@ export const RPC_PARAMS_BY_METHOD = {
   'agentSession.toolCaller': ToolCallerParams,
   'agentSession.unsubscribe': UnsubscribeParams,
   'agentSession.workflowAgentTranscript': WorkflowAgentTranscriptParams,
+  'agentSessionAttachment.cover': ChatFileCoverParams,
   'agentSessionAttachment.read': AttachmentReadParams,
   'agentSessionAttachment.readTextChunk': AttachmentTextReadParams,
+  'agentSessionAttachment.readVersion': ChatFileVersionReadParams,
+  'agentSessionAttachment.restoreVersion': ChatFileRestoreParams,
+  'agentSessionAttachment.saveStart': ChatFileSaveStartParams,
+  'agentSessionAttachment.saveVersion': ChatFileSaveParams,
   'agentSessionAttachment.uploadAbort': AttachmentUploadIdParams,
   'agentSessionAttachment.uploadAppend': AttachmentUploadAppendParams,
   'agentSessionAttachment.uploadCommit': AttachmentUploadIdParams,
   'agentSessionAttachment.uploadStart': AttachmentUploadStartParams,
   'agentSessionAttachment.uploadStream': AttachmentUploadIdParams,
+  'agentSessionAttachment.versions': AttachmentReadParams,
   'agentTeams.prepareLaunch': AgentTeamsPrepareLaunch,
   'agentTeams.tmuxCompat': AgentTeamsTmuxCompat,
   'aiVault.deleteSession': AiVaultDeleteSessionParams,

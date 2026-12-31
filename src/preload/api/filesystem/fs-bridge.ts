@@ -112,6 +112,7 @@ export const fsApi = {
   startDownloadedFile: (args: {
     suggestedName: string
     besideImages?: string[]
+    toDownloads?: boolean
   }): Promise<
     | { canceled: true }
     | {

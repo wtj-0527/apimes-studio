@@ -6,6 +6,9 @@ import { attachEditorAutosaveController } from '../../autosave/editor-autosave-c
 import { insertRichMarkdownImageFromPath } from '../../rich-markdown/images/rich-markdown-image-insert'
 import { hasUnsavedChatOriginalEdits } from '../originals/chat-original-copy'
 import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline-signature'
+import { chatFileSaveUnanswered } from '@/lib/files/access/chat-file-save-attempts'
+import { chatFileSaveStatus, setChatFileSaveStatus } from '@/lib/files/access/chat-file-save-status'
+import { savesIntoChatNow } from '@/lib/files/access/chat-store-file'
 import { createEditorSaveQueue } from './editor-save-queue'
 import type { EditorSaveQueue } from './editor-save-queue-contract'
 import { __clearSelfWriteRegistryForTests } from '@/lib/editor/external-changes/editor-self-write-registry'
@@ -24,12 +27,44 @@ vi.mock('@/lib/workspace/ownership/connection-context', () => ({
   getConnectionId: () => null
 }))
 
+const chatHost = vi.hoisted(() => {
+  /** Set for a chat on a paired computer that can't take edits yet. */
+  const older: { host: string | null } = { host: null }
+  /** Empty for a file the chat holds no original of. */
+  const versions = vi.fn()
+  const kept = {
+    versions: [{ revision: 1, by: { by: 'host' }, at: 1, size: 7, current: true }]
+  }
+  versions.mockResolvedValue(kept)
+  return { save: vi.fn(), older, versions }
+})
+
+vi.mock('@/app-shell/platform/paired-web-client-host', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getPairedWebClientEnvironmentId: () => chatHost.older.host
+}))
+vi.mock('@/runtime/rpc/compatibility/runtime-capability-proof', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  runtimeEnvironmentSupportsCapability: async () => false
+}))
+
 // Main moves a saved chat file's tab to the copy, and answers later.
-vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) =>
-  (
+vi.mock('@/runtime/rpc/calls/runtime-rpc-call', async (importOriginal) => {
+  const { runtimeRpcClientWithLayoutApply } =
     await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture')
-  ).runtimeRpcClientWithLayoutApply(await importOriginal())
-)
+  const client = runtimeRpcClientWithLayoutApply(
+    await importOriginal<Parameters<typeof runtimeRpcClientWithLayoutApply>[0]>()
+  )
+  const callRuntimeRpc: typeof client.callRuntimeRpc = <TResult>(
+    ...args: Parameters<typeof client.callRuntimeRpc>
+  ): Promise<TResult> =>
+    args[1] === 'agentSessionAttachment.saveVersion'
+      ? chatHost.save(args[2])
+      : args[1] === 'agentSessionAttachment.versions'
+        ? chatHost.versions(args[2])
+        : client.callRuntimeRpc<TResult>(...args)
+  return { ...client, callRuntimeRpc }
+})
 vi.mock('@/runtime/workspace-layout/frames/runtime-layout-client', async (importOriginal) =>
   (
     await import('@/runtime/workspace-layout/testing/layout-apply-test-transport.test-fixture')
@@ -165,8 +200,196 @@ describe('editor save queue: one running and one queued save per record', () => 
   })
 })
 
-describe('editor save queue: a file kept with a chat message', () => {
-  const ORIGINAL = '/data/agent-session-attachments/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f/notes.md'
+const CHAT_FILE = '/data/agent-session-attachments/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f/notes.md'
+
+describe('editor save queue: a chat file saved into its chat', () => {
+  let disk: FakeEditorDisk
+  let store: ReturnType<typeof createEditorStore>
+  let queue: EditorSaveQueue
+  const file = (): OpenFile => store.getState().openFiles[0]!
+  const draft = (): string | undefined => store.getState().editorDrafts.n
+  const type = (text: string): void => {
+    store.getState().setEditorDraft('n', text)
+    store.getState().markFileDirty('n', true)
+  }
+  const sent = (call: number): unknown => {
+    const { contentBase64, ...rest } = chatHost.save.mock.calls[call]![0]
+    return { ...rest, text: atob(contentBase64) }
+  }
+
+  const edits = (text: string) => ({
+    content: new TextEncoder().encode(text),
+    base: { signature: file().lastKnownDiskSignature! }
+  })
+  /** What all windows of one app share: its storage, and the locks each holds until it closes. */
+  const sharedByWindows = () => {
+    const kept = new Map<string, string>()
+    const held = new Set<string>()
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return kept.size
+      },
+      key: (at: number) => [...kept.keys()][at] ?? null,
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => kept.set(key, value),
+      removeItem: (key: string) => kept.delete(key)
+    })
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      locks: {
+        request: async (name: string, _: object, take: (lock: object | null) => unknown) => {
+          const free = !held.has(name)
+          held.add(name)
+          return take(free ? { name } : null)
+        }
+      }
+    })
+    return { kept, closeWindows: () => held.clear() }
+  }
+  const openWindow = () => {
+    vi.resetModules()
+    return import('@/lib/files/access/chat-file-save-attempts')
+  }
+
+  beforeEach(async () => {
+    disk = createFakeEditorDisk({ [CHAT_FILE]: 'as sent' })
+    Object.assign(disk.fs, { isChatAttachmentStoreFile: async () => true })
+    stubEditorWindowWithDisk(disk)
+    store = createEditorStore()
+    store.setState({ openFiles: [tab('n', { filePath: CHAT_FILE, relativePath: CHAT_FILE })] })
+    withLoadedBaselines(store, disk)
+    chatHost.save.mockReset()
+    setChatFileSaveStatus(file(), null)
+    await savesIntoChatNow(file())
+    queue = createEditorSaveQueue(store)
+    type('mine')
+  })
+
+  afterEach(() => {
+    queue.dispose()
+    __clearSelfWriteRegistryForTests()
+    vi.unstubAllGlobals()
+  })
+
+  it('goes on from its own text when typed in while its save was merged, losing neither side', async () => {
+    chatHost.save.mockImplementationOnce(async () => {
+      type('mine, and more')
+      return {
+        status: 'saved',
+        revision: 2,
+        merged: { content: 'theirs\nmine', by: { by: 'host' } }
+      }
+    })
+    expect(await queue.queueSave(file(), 'mine')).toBe('written')
+    expect(draft()).toBe('mine, and more')
+    expect(file().isDirty).toBe(true)
+
+    const merged = 'theirs\nmine, and more'
+    chatHost.save.mockResolvedValueOnce({
+      status: 'saved',
+      revision: 3,
+      merged: { content: merged, by: { by: 'host' } }
+    })
+    expect(await queue.queueSave(file(), 'mine, and more', 'autosave')).toBe('written')
+    expect(sent(1)).toEqual({
+      path: CHAT_FILE,
+      attempt: { key: expect.any(String), n: 2 },
+      text: 'mine, and more',
+      base: { signature: getWrittenContentDiskSignature('mine') }
+    })
+    expect(file()).toMatchObject({
+      isDirty: false,
+      lastKnownDiskSignature: getWrittenContentDiskSignature(merged)
+    })
+    expect(disk.fs.writeFile).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['conflict', { status: 'conflict', revision: 4, by: { by: 'host' } }, { overwrite: true }],
+    ['deleted', { status: 'missing' }, { revive: true }]
+  ])('keeps the edit, and sends nothing more by itself, after: %s', async (state, answer, word) => {
+    chatHost.save.mockResolvedValue(answer)
+    expect(await queue.queueSave(file(), 'mine', 'autosave')).toBe('blocked-stale')
+    expect(chatFileSaveStatus(file())?.state).toBe(state)
+    expect(draft()).toBe('mine')
+    expect(file().isDirty).toBe(true)
+    type('mine again')
+    expect(await queue.queueSave(file(), 'mine again', 'autosave')).toBe('failed')
+    expect(chatHost.save).toHaveBeenCalledTimes(1)
+
+    // Only the person's word goes over what the chat has now.
+    chatHost.save.mockResolvedValue({ status: 'saved', revision: 5 })
+    expect(await queue.queueSave(file(), 'mine again', 'overwrite')).toBe('written')
+    expect(sent(1)).toMatchObject({ text: 'mine again', ...word })
+    expect(file().isDirty).toBe(false)
+  })
+
+  it('asks with the next save, also after a restart, what became of one whose answer was lost', async () => {
+    const { kept, closeWindows } = sharedByWindows()
+    chatHost.save.mockRejectedValueOnce(new Error('connection lost'))
+    await expect(queue.queueSave(file(), 'mine')).rejects.toThrow('connection lost')
+    expect(chatFileSaveUnanswered(file())).toBe(true)
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: what this app's own first save sent.
+    const { key, n } = (sent(0) as { attempt: { key: string; n: number } }).attempt
+
+    closeWindows()
+    const restarted = await openWindow()
+    // The tab got its draft back, and more is typed before the next save.
+    restarted.noteChatFileTyping(file(), 'mine', 'mine 2')
+    expect(restarted.chatFileSaveUnanswered(file())).toBe(true)
+
+    chatHost.save.mockResolvedValue({ status: 'saved', revision: 5 })
+    await restarted.saveOpenChatFile(file(), edits('mine 2'))
+    expect(sent(1)).toMatchObject({ attempt: { key, n: n + 1, since: n - 1 } })
+    expect(restarted.chatFileSaveUnanswered(file())).toBe(false)
+    expect(kept.size).toBe(0)
+  })
+
+  it('counts each window’s edits of one file by themselves, and leaves the other’s record alone', async () => {
+    const { kept } = sharedByWindows()
+    const first = await openWindow()
+    chatHost.save.mockRejectedValueOnce(new Error('connection lost'))
+    await expect(first.saveOpenChatFile(file(), edits('mine'))).rejects.toThrow('connection lost')
+    const left = [...kept]
+    expect(left).toHaveLength(1)
+
+    const other = await openWindow()
+    chatHost.save.mockResolvedValue({ status: 'saved', revision: 5 })
+    // Other words, then the very same: neither goes on from what the first window sent.
+    for (const text of ['theirs', 'mine']) {
+      other.noteChatFileTyping(file(), undefined, text)
+      expect(other.chatFileSaveUnanswered(file())).toBe(false)
+      await other.saveOpenChatFile(file(), edits(text))
+    }
+    const third = await openWindow()
+    // This one was given the same draft, whose window is still open.
+    third.noteChatFileTyping(file(), 'mine', 'mine 3')
+    await third.saveOpenChatFile(file(), edits('mine 3'))
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: what this app's own saves sent.
+    const attempts = [0, 1, 2, 3].map((call) => (sent(call) as { attempt: object }).attempt)
+    expect(attempts.slice(1)).toEqual([
+      { key: expect.any(String), n: 1 },
+      { key: expect.any(String), n: 2 },
+      // It can't tell what became of that window's save, and says so.
+      { key: expect.any(String), n: 2, since: 0, lost: true }
+    ])
+    expect(new Set(attempts.map((attempt) => Reflect.get(attempt, 'key'))).size).toBe(3)
+    expect([...kept]).toEqual(left)
+  })
+
+  it('keeps the edit while its computer is away, and never writes the file itself', async () => {
+    chatHost.save.mockRejectedValue(new Error('Runtime environment is offline'))
+    await expect(queue.queueSave(file(), 'mine', 'autosave')).rejects.toThrow('offline')
+    expect(chatFileSaveStatus(file())?.state).toBe('offline')
+    expect(draft()).toBe('mine')
+    expect(file().isDirty).toBe(true)
+    expect(Object.fromEntries(disk.files)).toEqual({ [CHAT_FILE]: 'as sent' })
+  })
+})
+
+// Such as one opened through a link to the store, or kept by a computer that can't take edits yet.
+describe('editor save queue: a chat file whose chat takes no edits here', () => {
+  const ORIGINAL = '/data/linked/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f/notes.md'
   const COPY = '/Users/me/Downloads/notes.md'
   let disk: FakeEditorDisk
   let store: ReturnType<typeof createEditorStore>
@@ -227,16 +450,68 @@ describe('editor save queue: a file kept with a chat message', () => {
     expect(file().isDirty).toBe(true)
   })
 
-  it('says a chat file has unsaved edits from the first one until its copy is saved', async () => {
-    expect(hasUnsavedChatOriginalEdits(file())).toBe(true)
-    await queue.queueSave(file(), 'edited', 'autosave')
-    startDownloadedFile.mockResolvedValueOnce({ canceled: true })
-    await queue.queueSave(file(), 'edited').catch(() => {})
-    expect(hasUnsavedChatOriginalEdits(file())).toBe(true)
-    expect(hasUnsavedChatOriginalEdits({ ...file(), filePath: PATH })).toBe(false)
-    expect(hasUnsavedChatOriginalEdits({ ...file(), readOnly: true })).toBe(false)
-    await queue.queueSave(file(), 'edited')
-    expect(hasUnsavedChatOriginalEdits(file())).toBe(false)
+  it('never writes over a file whose chat has no safe copy of the original', async () => {
+    const unkept = CHAT_FILE.replace('0b6f2c1e', '1c7f2c1e')
+    chatHost.save.mockReset()
+    chatHost.versions
+      .mockResolvedValueOnce({ versions: [] })
+      .mockResolvedValueOnce({ versions: [] })
+    disk.files.set(unkept, 'as sent')
+    store.setState({ openFiles: [tab('m', { filePath: unkept, relativePath: unkept })] })
+    withLoadedBaselines(store, disk)
+    store.getState().setEditorDraft('m', 'edited')
+    store.getState().markFileDirty('m', true)
+    expect(await savesIntoChatNow(file()!)).toBe(false)
+    expect(await queue.queueSave(file(), 'edited', 'autosave')).toBe('failed')
+    expect(await queue.queueSave(file(), 'edited')).toBe('written')
+    expect(disk.files.get(COPY)).toBe('edited')
+    expect(disk.files.get(unkept)).toBe('as sent')
+    expect(chatHost.save).not.toHaveBeenCalled()
+  })
+
+  it('stops writing into a chat that lost its original, and keeps the edit for a copy', async () => {
+    const lost = CHAT_FILE.replace('0b6f2c1e', '2d8f2c1e')
+    disk.files.set(lost, 'as sent')
+    store.setState({ openFiles: [tab('m', { filePath: lost, relativePath: lost })] })
+    withLoadedBaselines(store, disk)
+    store.getState().setEditorDraft('m', 'edited')
+    store.getState().markFileDirty('m', true)
+    expect(await savesIntoChatNow(file()!)).toBe(true)
+    chatHost.save.mockReset()
+    chatHost.save.mockRejectedValue(
+      new Error(
+        'This chat has no safe copy of the file as it was sent, so it can’t be changed here.'
+      )
+    )
+    chatHost.versions
+      .mockResolvedValueOnce({ versions: [] })
+      .mockResolvedValueOnce({ versions: [] })
+    await expect(queue.queueSave(file(), 'edited', 'autosave')).rejects.toThrow('safe copy')
+    expect(file().isDirty).toBe(true)
+    expect(await queue.queueSave(file(), 'edited')).toBe('written')
+    expect(chatHost.save).toHaveBeenCalledTimes(1)
+    expect(disk.files.get(COPY)).toBe('edited')
+    expect(disk.files.get(lost)).toBe('as sent')
+  })
+
+  it('sends an older computer no edit it doesn’t know, and saves a copy instead', async () => {
+    chatHost.older.host = 'older'
+    chatHost.save.mockReset()
+    try {
+      disk.files.set(CHAT_FILE, 'as sent')
+      store.setState({ openFiles: [tab('m', { filePath: CHAT_FILE, relativePath: CHAT_FILE })] })
+      withLoadedBaselines(store, disk)
+      store.getState().setEditorDraft('m', 'edited')
+      store.getState().markFileDirty('m', true)
+      expect(await queue.queueSave(file(), 'edited', 'autosave')).toBe('failed')
+      expect(file().isDirty).toBe(true)
+      expect(await queue.queueSave(file(), 'edited')).toBe('written')
+      expect(disk.files.get(COPY)).toBe('edited')
+      expect(disk.files.get(CHAT_FILE)).toBe('as sent')
+      expect(chatHost.save).not.toHaveBeenCalled()
+    } finally {
+      chatHost.older.host = null
+    }
   })
 
   it.each([false, true])(
@@ -320,7 +595,7 @@ describe('editor save queue: a file kept with a chat message', () => {
 
   // Paths of their own, since the window remembers what it was told about a path.
   const again = ORIGINAL.replace('0b6f2c1e', '1b6f2c1e')
-  it.each([again, again.replace('agent-session', 'Agent-Session')])(
+  it.each([again])(
     'asks again before writing a file it took for an ordinary one: %s',
     async (filePath) => {
       const isChatAttachmentStoreFile = vi.fn(async () => false)

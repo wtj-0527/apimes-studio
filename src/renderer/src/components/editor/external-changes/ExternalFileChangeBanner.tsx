@@ -9,6 +9,7 @@ import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
+import { savesIntoChat } from '@/lib/files/access/chat-store-file'
 import { ExternalFileChangeCompareDialog } from './ExternalFileChangeCompareDialog'
 import { getDiskBaselineSignature } from '../../../../../shared/file-write/disk-baseline-signature'
 import { trackExternalChangeConflictAction } from './editor-external-change-telemetry'
@@ -39,7 +40,9 @@ const RELOAD_UNDO_TOAST_DURATION_MS = 8_000
 
 export function reloadTabContentFromDisk(
   file: OpenFile,
-  reloadContent: (file: OpenFile) => void
+  reloadContent: (file: OpenFile) => void,
+  /** The replaced text is safe elsewhere, so nothing here offers it back. */
+  draftKept = false
 ): void {
   const state = useAppStore.getState()
   const liveTab = state.openFiles.find((openFile) => openFile.id === file.id)
@@ -55,7 +58,7 @@ export function reloadTabContentFromDisk(
     state.setExternalMutation(tab.id, null)
     reloadContent(tab)
   }
-  if (discardedDraft === undefined) {
+  if (discardedDraft === undefined || draftKept) {
     return
   }
   // Diff reloads destroy model undo history; retain recovery in this toast.
@@ -160,13 +163,12 @@ export function overwriteDiskWithTabEdits(
     : Promise.resolve(false)
 }
 
-export function ExternalFileChangeBanner({
-  file,
-  currentContent,
-  reloadContent,
-  binary = false,
-  readOnly = false
-}: {
+export function ExternalFileChangeBanner(props: ExternalFileChangeBannerProps) {
+  // Its own notice says when both sides changed; any other change merges as it saves.
+  return savesIntoChat(props.file) ? null : <DiskChangeBanner {...props} />
+}
+
+type ExternalFileChangeBannerProps = {
   file: OpenFile
   /** The tab's live buffer (draft if dirty) — what "Keep My Edits" keeps. */
   currentContent: string
@@ -176,7 +178,15 @@ export function ExternalFileChangeBanner({
   binary?: boolean
   /** Read-only diff surfaces (such as unstaged symlinks) must not overwrite or keep drafts over disk. */
   readOnly?: boolean
-}): React.JSX.Element {
+}
+
+function DiskChangeBanner({
+  file,
+  currentContent,
+  reloadContent,
+  binary = false,
+  readOnly = false
+}: ExternalFileChangeBannerProps): React.JSX.Element {
   const t = useTranslate()
   const confirm = useContext(ConfirmationDialogContext)
   const [compareOpen, setCompareOpen] = useState(false)

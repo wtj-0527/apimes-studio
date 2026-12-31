@@ -2318,6 +2318,22 @@
         "all": "All",
         "count_one": "{{count}} run",
         "count_other": "{{count}} runs"
+      },
+      "botFile": {
+        "agent": "The agent",
+        "yesterday": "Yesterday {{time}}",
+        "edited": "Edited · {{time}}",
+        "editedByYou": "Edited by you · {{time}}",
+        "editedBy": "Edited by {{name}} · {{time}}",
+        "lineUnknown": "“{{file}}” was edited · {{time}}",
+        "lineYou": "You edited “{{file}}” · {{time}}",
+        "lineOther": "{{name}} edited “{{file}}” · {{time}}",
+        "unknownWriter": "Changed elsewhere",
+        "you": "You",
+        "sentBy": "Sent by {{name}} · {{time}}",
+        "sentAt": "Sent · {{time}}",
+        "original": "Original",
+        "current": "Current version"
       }
     },
     "hostOfflineBanner": {
@@ -3122,6 +3138,41 @@
       "desktop": "Computer {{version}}",
       "desktopUnknown": "Computer version unknown",
       "pageBuild": "Page {{version}}"
+    },
+    "chatFile": {
+      "downloadCopy": "Download a copy",
+      "unread": "This file couldn’t be opened. These are your changes, kept on this phone.",
+      "compareTitle": "Compare versions",
+      "compareLegend": "− latest in the chat · + yours",
+      "saving": "Saving…",
+      "unchecked": "Couldn’t check whether this file can be edited. Try again in a moment.",
+      "noOriginal": "This chat has no safe copy of the original, so edits can’t go into it. Download a copy to edit.",
+      "notSaved": "Not saved",
+      "merged": "Merged with {{name}}’s changes",
+      "saved": "Saved",
+      "useLatest": "Use latest",
+      "useMine": "Use mine",
+      "retry": "Try again",
+      "compare": "Compare",
+      "restoreFile": "Restore file",
+      "notKept": "Your version couldn’t be kept, so nothing changed. Try again.",
+      "offline": "You’re offline. Your changes are kept on this phone and will save when you reconnect.",
+      "deleted": "The file in this chat was deleted. Your changes are still here.",
+      "unrestorable": "The file in this chat was deleted, and the disk of the chat’s computer can’t put it back safely. A downloaded copy includes your changes.",
+      "conflict": "{{name}} also edited this file, and some changes overlap with yours.",
+      "conflictUnknown": "This file was changed elsewhere, and some changes overlap with yours.",
+      "failedDisk": "Couldn’t save: the disk is full.",
+      "failedAccess": "Couldn’t save: no permission to write.",
+      "failed": "Couldn’t save.",
+      "updateHost": "Update APIMes Studio on “{{computer}}” to edit here.",
+      "thatComputer": "the chat’s computer",
+      "originalLost": "This chat has no safe copy of the original, so edits can’t go into it. A downloaded copy includes your changes.",
+      "copyText": "Copy text",
+      "downloadUnsaved": "Download with my edits",
+      "copyDiskFull": "The disk of the chat’s computer is full, so the copy can’t be made. Free up space there and try again.",
+      "copyOffline": "Can’t reach the chat’s computer, which has to make the copy. Try again when connected.",
+      "copyNotOnPhone": "The copy couldn’t be saved to this phone. Try again.",
+      "copyFailed": "The copy couldn’t be downloaded. Try again."
     }
   },
   "session": {
@@ -5641,7 +5692,6 @@
     },
     "botImage": {
       "save": "Save",
-      "cancel": "Cancel",
       "saving": "Saving…"
     },
     "botFile": {
@@ -5649,7 +5699,6 @@
       "retry": "Retry download",
       "cancel": "Cancel download",
       "file": "File",
-      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "Starting download…",
       "saved": "Saved · {{size}}",
       "failed": "Couldn't download. Retry when connected.",
@@ -5677,7 +5726,23 @@
       "videoTooLarge": "This video is too large to play here. Download it to watch.",
       "playVideo": "Play",
       "enlargeVideo": "Full screen",
-      "openWith": "Open with…"
+      "openWith": "Open with…",
+      "restored": "Restored. You can undo this in version history.",
+      "changedMeanwhile": "Someone just changed this file. Check the new version first.",
+      "restoreFailed": "Couldn’t restore it. Try again when connected.",
+      "unrestorable": "The disk of the chat’s computer can’t put a deleted file back safely, so nothing changed. Its versions are still here.",
+      "restore": "Restore",
+      "versions": "Version history",
+      "versionsFailed": "Couldn’t load the versions.",
+      "view": "View",
+      "pause": "Pause",
+      "tapToPlay": "Tap to play",
+      "seek": "Playback position",
+      "audioTooLarge": "This recording is too large to play here. Download it to listen.",
+      "saveOrShare": "Save or share…",
+      "more": "More",
+      "downloading": "Downloading {{percent}}%",
+      "external": "The copy sent to {{app}} won’t change."
     }
   },
   "sourceControl": {

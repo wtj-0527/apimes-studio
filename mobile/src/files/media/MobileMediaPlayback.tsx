@@ -19,12 +19,15 @@ export type MobileMediaPlaybackProps = {
   onStreamFallback?: () => void
   onStreamError?: (message: string) => void
   onRetry?: () => void
-  /** Drawn inside another view, which shows its own controls until Play and its own failure. */
+  /** Drawn inside another view, which shows its own controls and its own failure. */
   inline?: {
-    mediaRef: RefObject<HTMLVideoElement | null>
+    mediaRef: RefObject<HTMLMediaElement | null>
+    /** Off for a recording, whose card draws them. */
     controls: boolean
-    onMetadata: (video: HTMLVideoElement) => void
+    onMetadata: (media: HTMLMediaElement) => void
     onFailure: (message: string) => void
+    onPlayingChange?: (playing: boolean) => void
+    onTime?: (media: HTMLMediaElement) => void
   }
 }
 
@@ -164,6 +167,30 @@ export function MobileMediaPlayback({
       }
     }
   }
+  if (inline) {
+    const { onMetadata, onPlayingChange, onTime } = inline
+    const shared = {
+      ...props,
+      ref: (element: HTMLMediaElement | null) => {
+        mediaRef.current = element
+        inline.mediaRef.current = element
+      },
+      onLoadedMetadata: (event: { currentTarget: HTMLMediaElement }) =>
+        onMetadata(event.currentTarget),
+      onPlay: () => onPlayingChange?.(true),
+      onPause: () => onPlayingChange?.(false),
+      onTimeUpdate: (event: { currentTarget: HTMLMediaElement }) => onTime?.(event.currentTarget)
+    }
+    return isAudio ? (
+      <audio {...shared} style={{ display: 'none' }} />
+    ) : (
+      <video
+        {...shared}
+        playsInline
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+      />
+    )
+  }
   if (isAudio) {
     return (
       <View style={styles.audioStage}>
@@ -174,20 +201,6 @@ export function MobileMediaPlayback({
         ) : null}
         <audio {...props} style={{ width: '100%' }} />
       </View>
-    )
-  }
-  if (inline) {
-    return (
-      <video
-        {...props}
-        ref={(element) => {
-          mediaRef.current = element
-          inline.mediaRef.current = element
-        }}
-        onLoadedMetadata={(event) => inline.onMetadata(event.currentTarget)}
-        playsInline
-        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
-      />
     )
   }
   return (

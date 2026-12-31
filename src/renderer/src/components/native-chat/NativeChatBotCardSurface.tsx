@@ -15,6 +15,7 @@ import { NativeChatImportPlanCard } from './NativeChatImportPlanCard'
 import { NativeChatMemoryUpdatedRow } from './NativeChatMemoryUpdatedRow'
 import { NativeChatToolAddedCard } from './NativeChatToolAddedCard'
 import { NativeChatSentFilesCard } from './NativeChatSentFilesCard'
+import { ChatFileEditLine } from './media/files/versions/ChatFileEditLine'
 import { NativeChatSentSessionRequest } from './messages/events/NativeChatSentSessionRequest'
 import { connectorOffered } from '../bots/connectors/bot-connectors'
 
@@ -55,6 +56,7 @@ const DESKTOP_BOT_CARDS: {
     />
   ),
   sentFiles: (sent) => <NativeChatSentFilesCard sent={sent} />,
+  fileEdit: (edit) => <ChatFileEditLine edit={edit} />,
   sentSessionRequest: (card, { timestamp }) => (
     <NativeChatSentSessionRequest card={card} timestamp={timestamp} />
   ),

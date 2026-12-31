@@ -6,6 +6,7 @@ import { editorTabFileAccess } from '@/lib/files/access/local-file-access'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { writeRuntimeFileBytes } from '@/runtime/files/mutations/runtime-file-bytes-write'
 import type { CustomEditorBinaryDocument } from '../../plugin-editors/plugin-custom-editor-host-types'
+import type { ChatFileWrite } from '../chat-files/chat-file-save'
 import {
   mayRecreateDeletedFile,
   type EditorSaveResult,
@@ -240,8 +241,8 @@ export async function saveEditorBytesDraft(
   /** A Don't Save since the request; checked at the last moment before the write. */
   discarded: () => boolean,
   assertWriterCurrent?: () => void,
-  /** Writes somewhere other than the tab's file, for one that must not change. */
-  writeElsewhere?: (bytes: Uint8Array) => Promise<void>
+  /** Writes a chat's file through its host, or a copy of one that must not change. */
+  writeChatFile?: (bytes: Uint8Array, baseSha256: string) => Promise<ChatFileWrite>
 ): Promise<EditorSaveResult> {
   const box = recordBytesBox(file.id)
   const document = box?.current
@@ -258,28 +259,28 @@ export async function saveEditorBytesDraft(
     file.runtimeEnvironmentId,
     remote ? SELF_WRITE_REMOTE_TTL_MS : undefined
   )
-  let result
+  let result: ChatFileWrite
   try {
-    if (writeElsewhere) {
-      await writeElsewhere(draft.bytes)
-      result = { ok: true as const }
-    } else {
-      result = await writeRuntimeFileBytes(
-        context,
-        file.filePath,
-        draft.bytes,
-        editorTabFileAccess(getState(), file),
-        trigger === 'overwrite'
-          ? {}
-          : { expectedSha256: document.savedSha256, allowMissing: mayRecreateDeletedFile(trigger) },
-        () => {
-          assertWriterCurrent?.()
-          if (discarded()) {
-            throw new EditorSaveDiscardedError()
+    result = writeChatFile
+      ? await writeChatFile(draft.bytes, document.savedSha256)
+      : await writeRuntimeFileBytes(
+          context,
+          file.filePath,
+          draft.bytes,
+          editorTabFileAccess(getState(), file),
+          trigger === 'overwrite'
+            ? {}
+            : {
+                expectedSha256: document.savedSha256,
+                allowMissing: mayRecreateDeletedFile(trigger)
+              },
+          () => {
+            assertWriterCurrent?.()
+            if (discarded()) {
+              throw new EditorSaveDiscardedError()
+            }
           }
-        }
-      )
-    }
+        )
   } catch (error) {
     clearSelfWrite(file.filePath, file.runtimeEnvironmentId)
     if (error instanceof EditorSaveDiscardedError) {
@@ -292,13 +293,21 @@ export async function saveEditorBytesDraft(
     markEditorSaveRefusal(getState(), file, result.diskConflict)
     return 'blocked-stale'
   }
-  const savedSha256 = await sha256Hex(draft.bytes)
+  if (result.merged !== undefined && box.current.draft !== draft) {
+    // The newer edit never saw the merge; it keeps its old baseline and is merged in turn.
+    return 'failed'
+  }
+  const written =
+    result.merged === undefined
+      ? draft
+      : { ...draft, bytes: new TextEncoder().encode(result.merged) }
+  const savedSha256 = await sha256Hex(written.bytes)
   // Why any holder: the saving tab may have closed while a twin of the same file stays open.
   const holder = [...bytesDocumentBoxes].find(([, held]) => held === box)?.[0]
   if (holder !== undefined) {
     // An edit made while the write ran stays unsaved, now against the bytes just written.
     const newer = box.current.draft !== draft ? box.current.draft : null
-    box.current = { saved: draft, savedSha256, draft: newer }
+    box.current = { saved: written, savedSha256, draft: newer }
     box.edits += 1
     const state = getState()
     state.markFileDirty(holder, newer !== null || recordEditingView(holder) !== undefined, {

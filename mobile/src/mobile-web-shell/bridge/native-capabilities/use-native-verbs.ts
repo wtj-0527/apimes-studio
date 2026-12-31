@@ -34,6 +34,7 @@ import {
   type BridgeNativeVerb,
   type BridgePdfOpenParams
 } from './bridge-native-verbs'
+import { withChatFileVersion } from './chat-file-version-params'
 import { fileShareResultSchema, type BridgeFileOpenSavedParams } from './bridge-file-share-verb'
 import { imageResultSchema, type BridgeImageRunParams } from './bridge-image-verbs'
 import { videoSaveResultSchema } from './bridge-video-save-verb'
@@ -258,7 +259,9 @@ export function useNativeVerbs(): NativeVerbs {
       stopAudio: () => call('native.audio.stop', {}, audioStopResultSchema),
       canOpenPdf: has('native.pdf.view'),
       openPdf: async (params) => {
-        await call('native.pdf.view', { action: 'open', ...params }, pdfViewResultSchema)
+        await withChatFileVersion(params, (file) =>
+          call('native.pdf.view', { action: 'open', ...file }, pdfViewResultSchema)
+        )
       },
       cancelPdf: async () => {
         await call('native.pdf.view', { action: 'cancel' }, pdfViewResultSchema)
@@ -270,40 +273,64 @@ export function useNativeVerbs(): NativeVerbs {
         true,
       canOpenDocuments: has('native.document.view'),
       openDocument: async (params) => {
-        await call('native.document.view', { action: 'open', ...params }, documentViewResultSchema)
+        await withChatFileVersion(params, (file) =>
+          call('native.document.view', { action: 'open', ...file }, documentViewResultSchema)
+        )
       },
       cancelDocument: async () => {
         await call('native.document.view', { action: 'cancel' }, documentViewResultSchema)
       },
       readSavedMedia: async (params) =>
         (
-          await call(
-            'native.file.share',
-            { action: 'readSavedMedia', ...params },
-            fileShareResultSchema
+          await withChatFileVersion(
+            params,
+            (file) =>
+              call(
+                'native.file.share',
+                { action: 'readSavedMedia', ...file },
+                fileShareResultSchema
+              ),
+            // The copy it kept may be from before the edit.
+            async (): Promise<z.infer<typeof fileShareResultSchema>> => ({})
           )
         ).media,
       canShareFiles: has('native.file.share'),
       shareFile: async (params) => {
-        await call('native.file.share', { action: 'open', ...params }, fileShareResultSchema)
-      },
-      fileShareProgress: async (target) =>
-        (
-          await call(
-            'native.file.share',
-            { action: 'progress', ...(target ? { target: { action: 'open', ...target } } : {}) },
-            fileShareResultSchema
-          )
-        ).progress,
-      cancelFileShare: async (target) => {
-        await call(
-          'native.file.share',
-          { action: 'cancel', ...(target ? { target: { action: 'open', ...target } } : {}) },
-          fileShareResultSchema
+        await withChatFileVersion(params, (file) =>
+          call('native.file.share', { action: 'open', ...file }, fileShareResultSchema)
         )
       },
+      fileShareProgress: async (target) => {
+        const ask = async (file?: BridgeFileShareParams) =>
+          (
+            await call(
+              'native.file.share',
+              { action: 'progress', ...(file ? { target: { action: 'open', ...file } } : {}) },
+              fileShareResultSchema
+            )
+          ).progress
+        if (!target) {
+          return ask()
+        }
+        return withChatFileVersion(target, ask, async (file) => {
+          const progress = await ask(file)
+          // It can't say which version it saved.
+          return progress?.state === 'done' ? undefined : progress
+        })
+      },
+      cancelFileShare: async (target) => {
+        const cancel = (file?: BridgeFileShareParams) =>
+          call(
+            'native.file.share',
+            { action: 'cancel', ...(file ? { target: { action: 'open', ...file } } : {}) },
+            fileShareResultSchema
+          )
+        await (target ? withChatFileVersion(target, cancel) : cancel())
+      },
       openSavedFile: async (params) => {
-        await call('native.file.share', { action: 'openSaved', ...params }, fileShareResultSchema)
+        await withChatFileVersion(params, (file) =>
+          call('native.file.share', { action: 'openSaved', ...file }, fileShareResultSchema)
+        )
       },
       opensFolders: async () =>
         (await call('native.file.share', { action: 'folderSupport' }, fileShareResultSchema))

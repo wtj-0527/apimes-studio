@@ -1,5 +1,6 @@
 import type { RpcSendParamsExcept } from '#shared/rpc-contract/rpc-send-params'
 import type { RpcResultByMethod } from '#shared/rpc-contract/rpc-result-by-method'
+import { saveChatFilesBeforeSending } from '@/lib/files/access/chat-file-flush'
 import type { AgentJournalCursor } from '../../../../../shared/agent-session/journal/agent-session-journal-identity'
 import type { AgentJournalSubmission } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import type { AgentSessionQueuedSendReceipt } from '../../../../../shared/agent-session/agent-session-wire'
@@ -150,6 +151,8 @@ export async function attemptStructuredAgentSessionSend(args: {
         entry.dispatchQueuedAt ?? entry.queuedAt
       )
     }
+    // So the agent reads what the person sees in the files they edited.
+    await saveChatFilesBeforeSending(entry.sessionId)
     fence = shared ? null : await knownFence(target, entry.sessionId)
     if (
       body.skills?.length &&

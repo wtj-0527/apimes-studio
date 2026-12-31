@@ -30,6 +30,7 @@ export function savedMediaReader(
     }
     const reply = await remote(request, signal)
     if (
+      !request.download &&
       reply &&
       typeof reply === 'object' &&
       'size' in reply &&

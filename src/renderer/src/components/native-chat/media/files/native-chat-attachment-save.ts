@@ -15,7 +15,9 @@ export async function saveNativeChatAttachment(
   name: string,
   chunks: SaveChunks | ((besideNames: Readonly<Record<string, string>>) => SaveChunks),
   assertCurrent: () => void = () => {},
-  besideImages: string[] = []
+  besideImages: string[] = [],
+  /** Straight to Downloads, without asking where. */
+  toDownloads = false
 ): Promise<NativeChatAttachmentSave> {
   if (isWebClientLocation()) {
     const parts: Uint8Array<ArrayBuffer>[] = []
@@ -28,7 +30,8 @@ export async function saveNativeChatAttachment(
   }
   const output = await window.api.fs.startDownloadedFile({
     suggestedName: name,
-    ...(besideImages.length > 0 ? { besideImages } : {})
+    ...(besideImages.length > 0 ? { besideImages } : {}),
+    ...(toDownloads ? { toDownloads } : {})
   })
   if (output.canceled) {
     return { canceled: true }
@@ -70,5 +73,13 @@ export function downloadNativeChatBlob(blob: Blob, name: string): void {
     anchor.click()
   } finally {
     setTimeout(() => URL.revokeObjectURL(url), 30_000)
+  }
+}
+
+const SAVE_CHUNK_BYTES = 384 * 1024
+
+export function* attachmentSaveChunks(bytes: Uint8Array): Generator<Uint8Array> {
+  for (let offset = 0; offset < bytes.length; offset += SAVE_CHUNK_BYTES) {
+    yield bytes.subarray(offset, offset + SAVE_CHUNK_BYTES)
   }
 }

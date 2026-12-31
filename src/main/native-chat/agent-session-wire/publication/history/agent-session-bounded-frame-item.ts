@@ -8,6 +8,7 @@ import type {
   AgentJournalToolCallItem
 } from '../../../../../shared/agent-session/journal/agent-session-journal-types'
 import { boundJournalKeyComponent } from '../../../../../shared/agent-session/journal/agent-session-journal-item-key'
+import { CHAT_FILE_EDIT_FRAME_KIND } from '#shared/chat-files/chat-file-edit'
 import { isRuntimePathAbsolute } from '#shared/file-access/cross-platform-path'
 import { isRasterImagePath } from '#shared/file-preview/file-preview-kind'
 import { BOT_SENT_FILES_FRAME_KIND } from '#shared/bots/connectors/bot-sent-files'
@@ -69,7 +70,8 @@ const SEMANTIC_PROVIDER_FRAMES = new Set([
   `orca:${AGENT_PERMISSION_NEXT_MESSAGE_FRAME_KIND}`,
   `orca:${BOT_OFFLINE_SKILLS_FRAME_KIND}`,
   `orca:${BOT_CREATE_OFFER_DESTINATION_FRAME_KIND}`,
-  `orca:${BOT_SENT_FILES_FRAME_KIND}`
+  `orca:${BOT_SENT_FILES_FRAME_KIND}`,
+  `orca:${CHAT_FILE_EDIT_FRAME_KIND}`
 ])
 
 function exceedsUtf8Bytes(text: string, maxBytes: number): boolean {

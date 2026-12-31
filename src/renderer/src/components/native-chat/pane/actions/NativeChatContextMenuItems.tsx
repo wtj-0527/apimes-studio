@@ -1,6 +1,5 @@
 import {
   Copy,
-  Download,
   ExternalLink,
   FileText,
   Globe,
@@ -27,7 +26,7 @@ import {
   toCodeClipboardText,
   withoutRenderedCodeNewline
 } from '@/lib/clipboard/clipboard-line-endings'
-import { FileOpenWithDropdownSubmenu } from '@/components/file-actions/open-with/FileOpenWithSubmenus'
+import { ChatFileMenuItems } from '../../media/files/ChatFileMoreMenu'
 import type { NativeChatContextMenuTarget } from './native-chat-context-menu-target'
 import type { NativeChatRewindSurface } from '../../messages/actions/use-native-chat-rewind-host'
 
@@ -64,8 +63,7 @@ export function NativeChatContextMenuTargetItems({
   const {
     quoteText,
     link,
-    saveFileAs,
-    openFileWith,
+    fileCard,
     codeText,
     messageText,
     rewindItemId,
@@ -98,15 +96,7 @@ export function NativeChatContextMenuTargetItems({
             : t('auto.components.activity.ActivityThreadContextMenu.copyPath', 'Copy Path')}
         </DropdownMenuItem>
       ) : null}
-      {openFileWith ? (
-        <FileOpenWithDropdownSubmenu openWith={openFileWith.openWith} onPick={openFileWith.pick} />
-      ) : null}
-      {saveFileAs ? (
-        <DropdownMenuItem onSelect={saveFileAs}>
-          <Download />
-          {t('components.native-chat.botFile.saveAs', 'Save as…')}
-        </DropdownMenuItem>
-      ) : null}
+      {fileCard ? <ChatFileMenuItems menu={fileCard} /> : null}
       {codeText ? (
         <DropdownMenuItem
           onSelect={() => copyText(toCodeClipboardText(withoutRenderedCodeNewline(codeText)))}

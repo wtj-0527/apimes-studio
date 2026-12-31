@@ -24773,7 +24773,36 @@
         "pluginSettings": "플러그인 설정",
         "needsPlugin": "여기에서 이 파일을 열 수 있는 활성화된 플러그인이 없습니다. 기본 앱으로 열거나 이 파일을 지원하는 플러그인을 켜세요.",
         "pluginsUnread": "플러그인을 불러오지 못해 아직 여기에서 이 파일을 열 수 없습니다.",
-        "pluginNeedsIsolation": "{{plugin}}(으)로 이 파일을 열 수 있지만 격리된 프레임에서만 가능하며, 플러그인 격리 프레임이 꺼져 있습니다."
+        "pluginNeedsIsolation": "{{plugin}}(으)로 이 파일을 열 수 있지만 격리된 프레임에서만 가능하며, 플러그인 격리 프레임이 꺼져 있습니다.",
+        "more": "더 보기",
+        "unchecked": "채팅의 파일을 바로 편집할 수 있는지 확인하지 못해 사본을 열었습니다.",
+        "noOriginal": "이 채팅에는 원본의 안전한 사본이 없어 변경 내용이 사본으로 저장됩니다.",
+        "versions": "버전 기록",
+        "clickToPlay": "클릭하여 재생",
+        "seek": "재생 위치",
+        "downloading": "다운로드 중 {{percent}}%",
+        "external": "{{app}}에 보낸 사본은 바뀌지 않습니다.",
+        "audioUnsupported": "이 형식의 녹음은 여기서 재생할 수 없습니다. 다운로드하여 다른 앱에서 여세요.",
+        "audioUnreadable": "이 녹음을 읽을 수 없습니다. 이동되었거나 삭제되었을 수 있습니다.",
+        "restored": "복원했습니다. 버전 기록에서 되돌릴 수 있습니다.",
+        "changedMeanwhile": "방금 누군가 이 파일을 변경했습니다. 먼저 새 버전을 확인하세요.",
+        "unrestorable": "이 채팅의 파일이 있는 디스크에서는 삭제된 파일을 안전하게 복원할 수 없어 아무것도 변경되지 않았습니다. 버전은 그대로 남아 있습니다.",
+        "view": "보기",
+        "restore": "복원",
+        "agent": "에이전트",
+        "yesterday": "어제 {{time}}",
+        "edited": "편집됨 · {{time}}",
+        "editedByYou": "내가 편집함 · {{time}}",
+        "editedBy": "{{name}} 님이 편집함 · {{time}}",
+        "lineUnknown": "“{{file}}” 파일이 편집되었습니다 · {{time}}",
+        "lineYou": "“{{file}}” 파일을 편집했습니다 · {{time}}",
+        "lineOther": "{{name}} 님이 “{{file}}” 파일을 편집했습니다 · {{time}}",
+        "unknownWriter": "다른 곳에서 변경됨",
+        "you": "나",
+        "sentBy": "{{name}} 님이 보냄 · {{time}}",
+        "sentAt": "보냄 · {{time}}",
+        "original": "원본",
+        "current": "현재 버전"
       }
     },
     "tab": {
@@ -26117,11 +26146,32 @@
         "failed": "{{file}}을(를) 포맷할 수 없습니다. 포맷하지 않고 저장합니다: {{reason}}"
       },
       "chatOriginal": {
-        "unsaved": "변경 사항이 아직 저장되지 않았으며 채팅의 원본 파일은 바뀌지 않습니다.",
         "saveCopy": "사본 저장…",
         "imagesNotCopied": "일부 이미지가 사본과 함께 저장되지 않았습니다: {{names}}",
-        "remoteReadOnly": "이 채팅 파일은 다른 컴퓨터에 있어 여기에서 편집할 수 없습니다.",
-        "downloadCopy": "사본을 다운로드하여 편집…"
+        "downloadCopy": "사본을 다운로드하여 편집…",
+        "compareTitle": "버전 비교",
+        "compareSides": "왼쪽은 채팅의 최신 버전, 오른쪽은 내 버전입니다.",
+        "useLatest": "최신 버전 사용",
+        "useMine": "내 버전 사용",
+        "retry": "다시 시도",
+        "compare": "비교",
+        "restoreFile": "파일 복원",
+        "offline": "오프라인 상태입니다. 변경 사항은 이 컴퓨터에 보관되며 다시 연결되면 저장됩니다.",
+        "deleted": "이 채팅의 파일이 삭제되었습니다. 내 변경 사항은 남아 있습니다.",
+        "unrestorable": "이 채팅의 파일이 삭제되었고, 파일이 있던 디스크에서는 안전하게 복원할 수 없습니다. 변경 사항은 그대로 있습니다. 사본으로 저장하세요.",
+        "conflict": "{{name}} 님도 이 파일을 편집했으며 일부 변경 사항이 내 변경 사항과 겹칩니다.",
+        "conflictUnknown": "이 파일이 다른 곳에서 변경되었으며 일부 변경 사항이 내 변경 사항과 겹칩니다.",
+        "failedDisk": "저장할 수 없습니다. 디스크가 가득 찼습니다.",
+        "failedAccess": "저장할 수 없습니다. 쓰기 권한이 없습니다.",
+        "failed": "저장할 수 없습니다.",
+        "notSaved": "저장되지 않음",
+        "saving": "저장 중…",
+        "merged": "{{name}} 님의 변경 사항과 병합됨",
+        "saved": "채팅에 저장됨",
+        "notKept": "내 버전을 보관할 수 없어 아무것도 변경하지 않았습니다. 다시 시도하세요.",
+        "savesCopy": "변경 사항이 아직 저장되지 않았습니다. 사본으로 저장하세요.",
+        "unchecked": "파일을 열 때 편집할 수 있는지 확인하지 못했습니다. 편집하려면 다시 여세요.",
+        "updateHost": "여기에서 편집하려면 “{{computer}}”의 APIMes Studio를 업데이트하세요."
       }
     },
     "tabGroup": {
@@ -26409,7 +26459,8 @@
     },
     "fileOpenWith": {
       "title": "다음으로 열기",
-      "builtIn": "기본 제공 미리보기"
+      "builtIn": "기본 제공 미리보기",
+      "builtInEditor": "기본 제공 편집기"
     }
   },
   "dashboardPopout": {

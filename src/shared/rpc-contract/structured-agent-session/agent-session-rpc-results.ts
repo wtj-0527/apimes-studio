@@ -1,3 +1,5 @@
+import type { ChatFileCover } from '#shared/chat-files/chat-file-cover'
+import type { ChatFileSaveResult, ChatFileVersions } from '#shared/chat-files/chat-file-edit'
 import type { ChatMoveFile, ChatMoveAnswer, ChatMoveIdentity } from '../chat-move/chat-move-params'
 import type {
   AgentSessionAttachResult,
@@ -179,10 +181,16 @@ export type AgentSessionRpcResults = {
   'agentSession.skipAsyncQuestions': { ok: true }
   'agentSession.threadGoal': AgentSessionMutationResult<AgentSessionThreadGoalResult>
   'agentSession.workflowAgentTranscript': AgentSessionWorkflowAgentTranscript
+  'agentSessionAttachment.cover': ChatFileCover
   'agentSessionAttachment.read': RuntimeFilePreviewResult
   'agentSessionAttachment.readTextChunk': AttachmentTextChunk
+  'agentSessionAttachment.readVersion': { contentBase64: string; size: number; eof: boolean }
+  'agentSessionAttachment.restoreVersion': ChatFileSaveResult
+  'agentSessionAttachment.saveStart': AgentSessionAttachmentUploadStartResult
+  'agentSessionAttachment.saveVersion': ChatFileSaveResult
   'agentSessionAttachment.uploadAbort': { aborted: true }
   'agentSessionAttachment.uploadAppend': { receivedBytes: number }
   'agentSessionAttachment.uploadCommit': AgentSessionAttachmentUploadCommitResult
   'agentSessionAttachment.uploadStart': AgentSessionAttachmentUploadStartResult
+  'agentSessionAttachment.versions': ChatFileVersions
 }

@@ -7,6 +7,7 @@ import { registerWindowsPathAccessEnvironments } from '@/lib/files/os-open/windo
 import { clearRuntimeCompatibilityCache } from '@/runtime/rpc/compatibility/runtime-compatibility-cache'
 import { replaceRuntimeEnvironmentRevisions } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
 import { createCompatibleRuntimeStatusResponse } from '@/runtime/rpc/testing/runtime-compatibility-test-fixture'
+import { CHAT_FILE_EDIT_CAPABILITY } from '../../../../../shared/agent-session/capabilities/chat-file-capabilities'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import { openDocPreviewExternally } from './doc-preview-document-actions'
 
@@ -173,10 +174,27 @@ it('offers Start for a stopped WSL host instead of asking it for a grant', async
   expect(callHost).not.toHaveBeenCalled()
 })
 
-it('opens a file stored with a chat on another host read-only, so an edit never reaches everyone there', async () => {
+it.each([
+  ['read-only on a host that cannot take edits back', false, true],
+  ['read-only while its chat holds no original of it', true, false],
+  ['to edit on a host that takes edits back', true, true]
+])('opens a file stored with a chat on another host %s', async (_how, offered, kept) => {
+  const takesEdits = offered && kept
+  const status = createCompatibleRuntimeStatusResponse(HOST)
+  status.result.capabilities = [
+    ...(status.result.capabilities ?? []).filter((name) => name !== CHAT_FILE_EDIT_CAPABILITY),
+    ...(offered ? [CHAT_FILE_EDIT_CAPABILITY] : [])
+  ]
   const readOnlyAt = async (absolutePath: string): Promise<unknown> => {
-    callHost.mockImplementation(async (args: Parameters<typeof answerAsPairedHost>[0]) =>
-      args.method === 'files.resolveTerminalPath'
+    callHost.mockImplementation(async (args: Parameters<typeof answerAsPairedHost>[0]) => {
+      if (args.method === 'status.get') {
+        return status
+      }
+      if (args.method === 'agentSessionAttachment.versions') {
+        const sent = { revision: 1, by: { by: 'host' }, at: 1, size: 1, current: true }
+        return answer({ versions: kept ? [sent] : [] })
+      }
+      return args.method === 'files.resolveTerminalPath'
         ? answer({
             exists: true,
             isDirectory: false,
@@ -185,7 +203,7 @@ it('opens a file stored with a chat on another host read-only, so an edit never 
             openTarget: { kind: 'absolute-file', absolutePath, grantId: 'g' }
           })
         : answerAsPairedHost(args)
-    )
+    })
     const file = await resolveHostWorkspaceFile(
       {
         target: { kind: 'environment', environmentId: HOST },
@@ -197,7 +215,7 @@ it('opens a file stored with a chat on another host read-only, so an edit never 
     return file?.kind === 'grant' ? file.readOnly : file
   }
   const stored = 'agent-session-attachments/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f/a.md'
-  expect(await readOnlyAt(`/srv/data/${stored}`)).toBe(true)
-  expect(await readOnlyAt(`C:\\data\\${stored.replaceAll('/', '\\')}`)).toBe(true)
+  expect(await readOnlyAt(`/srv/data/${stored}`)).toBe(!takesEdits)
+  expect(await readOnlyAt(`C:\\data\\${stored.replaceAll('/', '\\')}`)).toBe(!takesEdits)
   expect(await readOnlyAt('/srv/data/a.md')).toBe(false)
 })

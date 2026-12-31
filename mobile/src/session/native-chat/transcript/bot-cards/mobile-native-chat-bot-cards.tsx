@@ -22,6 +22,7 @@ import { MobileBotRequestCard, MobileSentSessionRequest } from './MobileBotReque
 import { MobileBotSentFilesCard } from './MobileBotSentFilesCard'
 import { MobileBotToolAddedCard } from './MobileBotToolAddedCard'
 import { MobileBotWebhookCard } from './MobileBotWebhookCard'
+import { MobileChatFileEditLine } from './MobileChatFileEditLine'
 import { MobileComposioSetupCard } from './MobileComposioSetupCard'
 import { MobileGoogleSetupCard } from './MobileGoogleSetupCard'
 
@@ -57,6 +58,7 @@ const MOBILE_BOT_CARDS: NativeChatPhoneBotCardRenderers<
     <MobileBotRequestCard card={card} cardId={cardId} timestamp={timestamp} fontScale={fontScale} />
   ),
   sentFiles: (sent, context) => <MobileBotSentFilesCard sent={sent} context={context} />,
+  fileEdit: (edit, { fontScale }) => <MobileChatFileEditLine edit={edit} fontScale={fontScale} />,
   sentSessionRequest: (card, { timestamp, fontScale }) => (
     <MobileSentSessionRequest card={card} timestamp={timestamp} fontScale={fontScale} />
   ),

@@ -79,7 +79,7 @@ function createNativeViewer(
 
 const PDF_FOLDER = 'apimes-studio-pdf'
 
-/** A chat attachment never changes, so its saved copy stands in for another download. */
+/** The saved copy of this version of a chat's file, which stands in for another download. */
 async function savedPdfCopy(hostId: string, request: HostFileRequest): Promise<FsFile | null> {
   const { downloadKey } = await import('../downloads/download-file')
   const { savedDownload } = await import('../downloads/download-results')
@@ -113,7 +113,11 @@ export function createNativePdfViewer(
   // What the viewer last got, so "Open with…" after it failed needs no second download.
   let last: { key: string; file: FsFile } | null = null
   const keyOf = (request: HostFileRequest) =>
-    JSON.stringify([hostFileRequestPath(request), request.executionHost ?? ''])
+    JSON.stringify([
+      hostFileRequestPath(request),
+      request.executionHost ?? '',
+      ('attachmentPath' in request && request.revision) || 0
+    ])
   const viewer = createNativeViewer(
     {
       folder: PDF_FOLDER,

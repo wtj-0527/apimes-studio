@@ -19,7 +19,7 @@ import {
   attachmentBase64Ranges,
   AttachmentOverSizeLimitError
 } from '../../../../src/shared/agent-session/agent-session-attachment-paged-read'
-import { attachmentTextChunkSchema } from '../../../../src/shared/attachment-text/attachment-text-source'
+import { attachmentDownloadChunkSchema } from '../../../../src/shared/attachment-text/attachment-download-chunk'
 import { MAX_FILE_RANGE_READ_BYTES } from '../../../../src/shared/file-content/file-range-read'
 import { RASTER_IMAGE_PREVIEW_HEADER_MAX_BYTES } from '../../../../src/shared/file-preview/raster-image-preview-limits'
 import { AGENT_SESSION_ATTACHMENT_MAX_BYTES } from '../../../../src/shared/agent-session/agent-session-attachments'
@@ -33,14 +33,11 @@ type AttachmentKind = ReturnType<typeof attachmentKind>
 type State =
   | { status: 'loading'; bytes: number; total: number }
   | { status: 'ready'; uri?: string; stream?: MobileProgressiveMediaStream; size: number }
-  /** Can't be streamed, and nobody asked for the whole file yet. */
-  | { status: 'held' }
   | { status: 'error'; error: unknown }
 
 function isSettledChatAttachmentState(state: State): boolean {
   return (
     state.status === 'ready' ||
-    state.status === 'held' ||
     (state.status === 'error' && state.error instanceof AttachmentOverSizeLimitError)
   )
 }
@@ -57,17 +54,17 @@ export function useMobileChatAttachmentDownload({
   path,
   kind,
   mimeType,
-  holdWhole = false
+  wanted = true
 }: {
   read: ReturnType<typeof useMobileChatAttachmentReader>
   ready: boolean
   path: string
   kind: AttachmentKind
   mimeType: string
-  /** Stream only: a file that must be read whole waits as `held` until this turns false. */
-  holdWhole?: boolean
+  /** False until someone asks to play it: nothing is read before then. */
+  wanted?: boolean
 }) {
-  const viewable = isPhoneViewableAttachment(kind)
+  const viewable = isPhoneViewableAttachment(kind) && wanted
   const [attempt, setAttempt] = useState(0)
   const [fullDownloadPath, setFullDownloadPath] = useState<string | null>(null)
   const fallbackSeedRef = useRef<{
@@ -121,8 +118,11 @@ export function useMobileChatAttachmentDownload({
         length: number,
         signal: AbortSignal
       ): Promise<Uint8Array> => {
-        const reply = attachmentTextChunkSchema.parse(
-          await activeRead({ path, offset, length, expectedSnapshot: snapshot }, signal)
+        const reply = attachmentDownloadChunkSchema.parse(
+          await activeRead(
+            { path, offset, length, expectedSnapshot: snapshot, download: true },
+            signal
+          )
         )
         const bytes = decodeCanonicalBase64Bytes(reply.contentBase64)
         if (
@@ -140,6 +140,10 @@ export function useMobileChatAttachmentDownload({
         totalSize: number,
         initialBytes: Uint8Array
       ): Promise<{ uri: string; size: number } | null> => {
+        // Only what plays in parts may be larger: the whole file has to fit in the page.
+        if (totalSize > AGENT_SESSION_ATTACHMENT_MAX_BYTES) {
+          throw new AttachmentOverSizeLimitError()
+        }
         sink.append(initialBytes)
         let offset = initialBytes.byteLength
         if (!controller.signal.aborted) {
@@ -160,10 +164,6 @@ export function useMobileChatAttachmentDownload({
       const savedSeed = fallbackSeedRef.current
       fallbackSeedRef.current = null
       if (forceFullDownload && savedSeed && savedSeed.path === path) {
-        if (holdWhole) {
-          fallbackSeedRef.current = savedSeed
-          return { held: true as const }
-        }
         return finishFromSnapshot(savedSeed.snapshot, savedSeed.size, savedSeed.firstBytes)
       }
       if (
@@ -175,15 +175,12 @@ export function useMobileChatAttachmentDownload({
         let stream: MobileProgressiveMediaStream | null = null
         try {
           // First read learns size + snapshot and fetches chunk 0 in one round trip (no 1-byte probe).
-          const first = attachmentTextChunkSchema.parse(
+          const first = attachmentDownloadChunkSchema.parse(
             await activeRead(
-              { path, offset: 0, length: ATTACHMENT_RANGE_CHUNK_BYTES },
+              { path, offset: 0, length: ATTACHMENT_RANGE_CHUNK_BYTES, download: true },
               controller.signal
             )
           )
-          if (first.size > AGENT_SESSION_ATTACHMENT_MAX_BYTES) {
-            throw new AttachmentOverSizeLimitError()
-          }
           const firstBytes = decodeCanonicalBase64Bytes(first.contentBase64)
           const expectedFirstBytes = Math.min(ATTACHMENT_RANGE_CHUNK_BYTES, first.size)
           if (
@@ -233,14 +230,8 @@ export function useMobileChatAttachmentDownload({
           return { stream, size: firstRead.size }
         }
         if (firstRead) {
-          if (holdWhole) {
-            return { held: true as const }
-          }
           return finishFromSnapshot(firstRead.snapshot, firstRead.size, firstRead.firstBytes)
         }
-      }
-      if (holdWhole) {
-        return { held: true as const }
       }
       // An image's dimensions sit in its first bytes; only those are kept to check them.
       const header: Uint8Array[] = []
@@ -278,7 +269,7 @@ export function useMobileChatAttachmentDownload({
     })().then(
       (ready) => {
         if (ready && !controller.signal.aborted) {
-          setState('held' in ready ? { status: 'held' } : { status: 'ready', ...ready })
+          setState({ status: 'ready', ...ready })
         }
       },
       (error: unknown) => {
@@ -296,7 +287,7 @@ export function useMobileChatAttachmentDownload({
       activeStream?.dispose()
       sink.dispose()
     }
-  }, [attempt, forceFullDownload, holdWhole, kind, mimeType, path, viewable])
+  }, [attempt, forceFullDownload, kind, mimeType, path, viewable])
 
   return {
     state,

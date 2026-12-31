@@ -1,6 +1,15 @@
-import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Bot } from '../../../../shared/bot-types'
@@ -48,6 +57,7 @@ import { STATUS_METHODS } from '../methods/host-management/status'
 import { STRUCTURED_AGENT_SESSION_STATUS_METHODS } from '../methods/structured-sessions/subscriptions/structured-agent-session-status-stream'
 import { STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY } from '../../../../shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import { makeTestBot } from '../../../bots/core/bot.test-fixture'
+import { CHAT_FILE_EDIT_METHODS } from '../methods/structured-sessions/attachments/chat-file-edits'
 import { BOT_ITEMS_METHODS } from '../methods/bots/items/bots-items'
 import { BOT_ITEMS_OWNER_METHODS } from '../methods/bots/items/owner-methods'
 
@@ -261,6 +271,7 @@ beforeEach(() => {
         params: AttachmentReadParams,
         handler: ran
       }),
+      ...CHAT_FILE_EDIT_METHODS,
       defineMethod({
         name: 'files.readDir',
         permission: 'workspace',
@@ -395,6 +406,19 @@ async function streamStatus(): Promise<string[]> {
   return streamed
 }
 
+const asPerson = (method: string, params: object) =>
+  dispatcher.dispatch(
+    { id: 'r1', authToken: '', method, params },
+    {
+      callerScope: SCOPE,
+      pairedDeviceId: 'share-device',
+      clientKind: 'runtime',
+      caller: { kind: 'paired-device', deviceId: 'share-device' },
+      clientCapabilities: [STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY]
+    }
+  )
+const eraIn = (reply: object): string | undefined =>
+  /"era":"([^"]+)"/.exec(JSON.stringify(reply))?.[1]
 const errorCode = (response: Awaited<ReturnType<typeof call>>) =>
   response.ok ? null : response.error.code
 
@@ -559,11 +583,106 @@ describe('the share guard', () => {
         throw new Error('installed')
       }
     )
+    const save = (path: string, era?: string) =>
+      asPerson('agentSessionAttachment.saveVersion', {
+        path,
+        base: { revision: 0 },
+        contentBase64: Buffer.from('new').toString('base64'),
+        attempt: { key: randomUUID(), n: 1, era }
+      })
+    const originals = new AgentSessionAttachmentStore(root, { hasSession: () => true }).versions
+    for (const path of [theirs, otherBots]) {
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, 'old')
+      await originals.keepOriginal(path)
+    }
+    const listed = await asPerson('agentSessionAttachment.versions', { path: theirs })
+    expect(await save(theirs, eraIn(listed))).toMatchObject({
+      ok: true,
+      result: { status: 'saved', revision: 1 }
+    })
+    expect(readFileSync(theirs, 'utf8')).toBe('new')
+    expect(errorCode(await save(otherBots))).toBe('not_found')
+    expect(readFileSync(otherBots, 'utf8')).toBe('old')
     const read = (path: string) => call('agentSessionAttachment.read', { path })
     expect(errorCode(await read(theirs))).toBeNull()
     expect(errorCode(await read(owners))).toBeNull()
     expect(errorCode(await read(otherBots))).toBe('not_found')
     expect(errorCode(await read(join(directory, 'elsewhere.png')))).toBe('not_found')
+  })
+
+  it('never reads, writes or restores a file of another agent’s chat, however its path is written', async () => {
+    const root = join(directory, 'agent-session-attachments')
+    const [mine, others] = [
+      '11111111-1111-4111-8111-111111111111',
+      '33333333-3333-4333-8333-333333333333'
+    ]
+    const own = join(root, mine, 'a.md')
+    const secret = join(root, others, 'c.md')
+    const store = new AgentSessionAttachmentStore(root, {
+      hasSession: () => true,
+      claimingSessions: async (uploadId) =>
+        uploadId === mine ? [ids.alicesChat] : uploadId === others ? [ids.alicesOtherBotChat] : []
+    })
+    setAgentSessionAttachmentStore(store, async () => {})
+    for (const path of [own, secret]) {
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, 'old')
+      await store.versions.keepOriginal(path)
+    }
+    // Links the agent made in a chat's own folder: to another chat's file, and to its whole folder.
+    symlinkSync(secret, join(root, mine, 'link.md'))
+    symlinkSync(dirname(secret), join(root, mine, 'folder'), 'junction')
+    const attempt = { key: randomUUID(), n: 1 }
+    const change = {
+      contentBase64: Buffer.from('new').toString('base64'),
+      overwrite: true,
+      attempt
+    }
+    const calls: [string, object][] = [
+      ['agentSessionAttachment.readTextChunk', { offset: 0, length: 10 }],
+      ['agentSessionAttachment.versions', {}],
+      ['agentSessionAttachment.readVersion', { revision: 0, offset: 0 }],
+      ['agentSessionAttachment.cover', { maxEdge: 64 }],
+      ['agentSessionAttachment.saveVersion', change],
+      ['agentSessionAttachment.saveVersion', { ...change, aside: true }],
+      ['agentSessionAttachment.restoreVersion', { revision: 0, attempt }]
+    ]
+    const windowsRoot = 'C:\\Users\\me\\agent-session-attachments'
+    for (const path of [
+      secret,
+      join(root, mine, 'link.md'),
+      join(root, mine, 'folder', 'c.md'),
+      `${root}/${mine}/../${others}/c.md`,
+      `${root}/${mine}/folder/../../${others}/c.md`,
+      `${root}\\${mine}\\..\\${others}\\c.md`,
+      `${root}/${mine}/..\\${others}\\c.md`,
+      `${windowsRoot}\\${others}\\c.md`,
+      `${windowsRoot}\\${mine}\\..\\${others}\\c.md`,
+      `\\\\?\\${windowsRoot}\\${others}\\c.md`,
+      `${secret}:stream`,
+      join(store.versions.rootDir, others, 'manifest.json')
+    ]) {
+      for (const [method, params] of calls) {
+        const reply = await asPerson(method, { path, ...params })
+        // A cover of a file that can't be read is an empty one.
+        expect([path, method, reply.ok ? reply.result : null]).toEqual([
+          path,
+          method,
+          reply.ok ? {} : null
+        ])
+      }
+    }
+    expect(readFileSync(secret, 'utf8')).toBe('old')
+    expect(await store.versions.list(secret)).toHaveLength(1)
+    const era = eraIn(await asPerson('agentSessionAttachment.versions', { path: own }))
+    expect(
+      await asPerson('agentSessionAttachment.saveVersion', {
+        path: own,
+        ...change,
+        attempt: { ...attempt, era }
+      })
+    ).toMatchObject({ ok: true, result: { status: 'saved' } })
   })
 
   // A composer chip's thumbnail reads the file back before any message claims it.
@@ -658,13 +777,19 @@ describe('the share guard', () => {
         'agentSession.subscribeStatus',
         'agentSession.subscribeTurnCompletions',
         'agentSession.unsubscribe',
+        'agentSessionAttachment.cover',
         'agentSessionAttachment.read',
         'agentSessionAttachment.readTextChunk',
+        'agentSessionAttachment.readVersion',
+        'agentSessionAttachment.restoreVersion',
+        'agentSessionAttachment.saveStart',
+        'agentSessionAttachment.saveVersion',
         'agentSessionAttachment.uploadAbort',
         'agentSessionAttachment.uploadAppend',
         'agentSessionAttachment.uploadCommit',
         'agentSessionAttachment.uploadStart',
         'agentSessionAttachment.uploadStream',
+        'agentSessionAttachment.versions',
         'bots.agentChoices',
         'bots.avatar.read',
         'bots.chat.open',
