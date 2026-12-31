@@ -203,9 +203,7 @@ CREATE TABLE IF NOT EXISTS gh_counts(key TEXT,until INTEGER,n INTEGER,PRIMARY KE
         this.outbox.metrics?.inc('duplicates_total')
         return [200, { status: 'duplicate' }]
       }
-      if (kind === 'installation') {
-        this.notePermissions(installation.id, payload.installation.permissions)
-      }
+      this.noteCurrent(installation.id, payload)
       if (kind === 'installation' && (action === 'deleted' || action === 'suspend')) {
         this.revoke(installation.id)
       } else if (kind === 'installation_repositories' && action === 'removed') {

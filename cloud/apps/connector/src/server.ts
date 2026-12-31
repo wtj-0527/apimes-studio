@@ -299,9 +299,11 @@ export function connector(
             ...(shared ? [CONNECTOR_CLOUD_BOT_SHARES_FEATURE] : []),
             ...(hooks ? [CONNECTOR_CLOUD_WEBHOOKS_FEATURE] : []),
             ...(github?.features ?? []),
+            // A desktop looks places up (/actions find) only where both are listed.
+            ...(github ? ['refs', 'actions'] : []),
             // GitHub issues only; every other source answers unsupported. No /replies: a GitHub
             // conversation's answers never become comments, so /actions is the one way to write.
-            ...(github?.actionsEnabled ? ['actions', 'set'] : [])
+            ...(github?.actionsEnabled ? ['set'] : [])
           ]
         })
       }
@@ -329,7 +331,7 @@ export function connector(
       if (req.method !== 'POST') {
         return send(404)
       }
-      if (github?.actionsEnabled && path === CONNECTOR_PATHS.actions) {
+      if (github && path === CONNECTOR_PATHS.actions) {
         const input = await body(req)
         if (denied(Date.now())) {
           return

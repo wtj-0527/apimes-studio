@@ -2,7 +2,12 @@
 // repositories, what a write may change, and the calls that read an issue and set its labels and state.
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { parseConnectorRef, type ConnectorActionRequest, type ConnectorActionResult } from '@apimes-cloud/connector-contract'
+import {
+  parseConnectorRef,
+  type ConnectorActionRequest,
+  type ConnectorActionResult,
+  type ConnectorHelloRequest
+} from '@apimes-cloud/connector-contract'
 import type { Owner } from './outbox.js'
 import { GitHubApp } from './github.js'
 import { GitHubError, numeric } from './github-auth.js'
@@ -54,9 +59,76 @@ export const sha = (value: unknown) =>
 export const marker = (postId: string) => `<!-- apimes:${postId} -->`
 export const clip = (text: string) => (text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}…` : text)
 
+export type HostBot = NonNullable<ConnectorHelloRequest['bots']>[number]
+const REPO_NAME = /^([\w.-]+\/[\w.-]+?)(?:\.git)?$/
+const REPO_LINK = /^https?:\/\/(?:www\.)?github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[/?#].*)?$/i
+const FINDS_PER_MINUTE = 60
+const RECONNECT = "Open the bot's Connectors settings and connect GitHub again."
 
 /** The issue verbs' GitHub calls, for GitHubConnector. */
 export class GitHubIssues extends GitHubApp {
+  /**
+   * find: the repository a name, link or ref names, as the ref a rule keeps. Read from this host's own
+   * rows alone, so a repository it never connected is no match whether or not it exists.
+   */
+  protected place(owner: Owner, bot: HostBot, q: ConnectorActionRequest): ConnectorActionResult {
+    const { of, ...rest } = q.args
+    if (of !== 'place' || Object.keys(rest).length) {
+      refuse('unsupported', 'GitHub finds only repositories; name an issue or pull request as owner/repo#17.')
+    }
+    const input = q.ref?.trim() ?? ''
+    const ref = parseConnectorRef(input)
+    const id = ref?.source === 'github' && !ref.threadId && !ref.messageId ? ref.containerId : ''
+    const name = ref ? undefined : (REPO_NAME.exec(input) ?? REPO_LINK.exec(input))?.[1]
+    // Refused, not empty: a desktop reads no match as a place the bot can't reach, and won't save it.
+    if (!name && !/^\d+$/.test(id)) {
+      refuse('unsupported', 'Name a GitHub repository: owner/repo, its link, or its ref.')
+    }
+    if (!this.allow([[`find:${owner.join(':')}`, 60000, FINDS_PER_MINUTE]], Date.now())) {
+      refuse('rate_limited', 'Too many GitHub lookups for now; try again in a minute.')
+    }
+    const shared = (bot.sharedAppWorkspaces ?? []).filter((w) => w.source === 'github')
+    if (!shared.length) {
+      refuse('not_shared', `This bot isn't connected to GitHub. ${RECONNECT}`)
+    }
+    const found = this.db
+      .prepare(
+        `SELECT installation,repo,name FROM gh_repos WHERE account=? AND machine=? AND ${name ? 'name=? COLLATE NOCASE' : 'repo=?'}`
+      )
+      .all(...owner, name ?? id)
+    const reached = found.filter((row) =>
+      shared.some(
+        (w) =>
+          w.workspaceId === row.installation && (!w.repos || w.repos.includes(String(row.repo)))
+      )
+    )
+    if (found.length && !reached.length) {
+      refuse('not_shared', "This bot isn't turned on for that repository in its Connectors settings.")
+    }
+    if (!found.length && shared.some((w) => !this.connected(owner, w.workspaceId))) {
+      refuse(
+        'disconnected',
+        `That repository isn't connected, and GitHub access this bot used was removed or suspended. ${RECONNECT}`
+      )
+    }
+    // One repository seen through two installations is one place: rules match its id alone.
+    const matches = new Map(
+      reached.map((row) => [
+        String(row.repo),
+        {
+          ref: `github:${row.installation}:${row.repo}`,
+          label: String(row.name),
+          exact: true as const
+        }
+      ])
+    )
+    return { matches: [...matches.values()] }
+  }
+  private connected(owner: Owner, installation: string) {
+    return this.db
+      .prepare('SELECT 1 FROM gh_repos WHERE account=? AND machine=? AND installation=? LIMIT 1')
+      .get(...owner, installation)
+  }
   /** The issue a ref names, among the repositories this host connected. */
   protected target(owner: Owner, raw: string | undefined): Target {
     const input = raw?.trim() ?? refuse('invalid_request', 'Name the issue: owner/repo#17 or its link.')

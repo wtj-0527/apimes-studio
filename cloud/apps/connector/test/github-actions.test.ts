@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { ConnectorHelloRequestSchema } from '@apimes-cloud/connector-contract'
 import { Outbox, type Owner } from '../src/outbox.js'
 import { GitHubConnector } from '../src/github-actions.js'
@@ -23,7 +23,12 @@ const issue = (number: number, pull?: true) => ({
 
 /** A host linked to installation 10 (both repositories) through the real connect flow, its bot
  *  sharing the installation; only the feedback repository and `writer` may write. */
-async function linked() {
+async function linked(
+  actions: { writeRepos: string[]; writeBots: string[] } | null = {
+    writeRepos: ['30'],
+    writeBots: ['writer']
+  }
+) {
   const feedback: FakeRepo = {
     id: 30,
     full_name: 'wtj-0527/apimes-studio-feedback',
@@ -43,7 +48,7 @@ async function linked() {
       secret: 'local test key'.repeat(4),
       pem,
       origin: 'https://connector.apimes.com',
-      actions: { writeRepos: ['30'], writeBots: ['writer'] },
+      ...(actions ? { actions } : {}),
       request: github.request
     },
     () => {}
@@ -57,13 +62,15 @@ async function linked() {
   query.set('code', 'abc')
   const callback = await app.callback(query)
   expect(manage('/connect/redeem', { v: 1, result: new URL(String(callback)).searchParams.get('t') })[0]).toBe(200)
-  const bot = (id: string) => ({
+  const bot = (id: string, repos?: string[]) => ({
     id,
     agent: 'test',
     name: id,
     members: [],
     paused: false,
-    sharedAppWorkspaces: [{ source: 'github', workspaceId: '10', members: [] }]
+    sharedAppWorkspaces: [
+      { source: 'github', workspaceId: '10', members: [], ...(repos ? { repos } : {}) }
+    ]
   })
   db.hello(
     owner,
@@ -77,7 +84,7 @@ async function linked() {
       features: ['trigger'],
       sources: ['github'],
       promptKinds: [],
-      bots: [bot('writer'), bot('other')]
+      bots: [bot('writer'), bot('other'), bot('scoped', ['30'])]
     })
   )
   const act = async (request: object, as: Owner = owner) => (await app.act(as, { v: 1, ...request }))[1]
@@ -183,6 +190,84 @@ it('adds a repository the installation gains to hosts already linked to it', asy
       result: { facts: { state: { type: 'open' } }, messages: [{ author: 'stranger' }] }
     })
   } finally {
+    db.close()
+  }
+})
+
+const find = (ref: string, more: object = {}) => ({
+  botId: 'writer',
+  verb: 'find',
+  ref,
+  args: { of: 'place' },
+  ...more
+})
+
+it('finds only repositories this host connected and this bot may use, with writes off, asking GitHub nothing', async () => {
+  const { db, app, github, act } = await linked(null)
+  try {
+    const asked = github.calls.length
+    const studio = {
+      ok: true,
+      result: { matches: [{ ref: 'github:10:20', label: 'wtj-0527/apimes-studio', exact: true }] }
+    }
+    for (const ref of [
+      'WTJ-0527/apimes-studio',
+      'https://github.com/wtj-0527/apimes-studio.git',
+      'https://github.com/wtj-0527/apimes-studio/actions/runs/5',
+      'github:10:20',
+      'github:9:20'
+    ]) {
+      expect(await act(find(ref))).toEqual(studio)
+    }
+    // Another account's repository reads exactly as one that doesn't exist, by name and by id.
+    db.db.prepare("INSERT INTO gh_repos VALUES('77','99','rival/secret','rival','8','host')").run()
+    for (const ref of ['rival/secret', 'rival/nothing', 'github:77:99', 'github:77:98']) {
+      expect(await act(find(ref))).toEqual({ ok: true, result: { matches: [] } })
+    }
+    expect(await act(find('wtj-0527/apimes-studio', { botId: 'scoped' }))).toMatchObject({
+      ok: false,
+      refusal: 'not_shared'
+    })
+    expect(await act(find('wtj-0527/apimes-studio'), ['7', 'other'])).toMatchObject({
+      refusal: 'unknown_bot'
+    })
+    // Refused rather than no match, so a desktop keeps saving these by name.
+    for (const request of [
+      find('wtj-0527/apimes-studio#5', { args: { of: 'subject' } }),
+      find('C0123ABCD'),
+      find('ENG'),
+      find('slack:T1:C1')
+    ]) {
+      expect(await act(request)).toMatchObject({ ok: false, refusal: 'unsupported' })
+    }
+    for (const verb of ['read', 'post', 'set']) {
+      expect(await act({ ...comment(), verb })).toMatchObject({ ok: false, refusal: 'unsupported' })
+    }
+    expect(github.calls).toHaveLength(asked)
+
+    // Revoked: the same words whatever is asked for.
+    db.db.prepare("DELETE FROM gh_repos WHERE account='7'").run()
+    const gone = await act(find('wtj-0527/apimes-studio'))
+    expect(gone).toMatchObject({ ok: false, refusal: 'disconnected' })
+    expect(await act(find('rival/secret'))).toEqual(gone)
+    expect(app.actionsEnabled).toBe(false)
+  } finally {
+    db.close()
+  }
+})
+
+it('looks up at most 60 repositories a minute for one computer', async () => {
+  const { db, act } = await linked(null)
+  vi.useFakeTimers({ toFake: ['Date'], now: Date.parse('2026-12-01T00:00:01Z') })
+  try {
+    for (let n = 0; n < 60; n++) {
+      expect(await act(find('a/b'))).toMatchObject({ ok: true })
+    }
+    expect(await act(find('a/b'))).toMatchObject({ ok: false, refusal: 'rate_limited' })
+    vi.setSystemTime(Date.parse('2026-12-01T00:01:01Z'))
+    expect(await act(find('a/b'))).toMatchObject({ ok: true })
+  } finally {
+    vi.useRealTimers()
     db.close()
   }
 })

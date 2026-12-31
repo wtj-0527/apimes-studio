@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import type { ConnectorHelloRequest } from '@apimes-cloud/connector-contract'
-import { GitHubError, numeric, type repo, type GitHubConfig, type Reply } from './github-auth.js'
+import { GitHubError, numeric, repo, type GitHubConfig, type Reply } from './github-auth.js'
 import { clip, eventSender as sender, inRepo, type GitHubEvent as RoutedEvent } from './github-events.js'
 import { GitHubPermissions } from './github-permissions.js'
 import type { Outbox } from './outbox.js'
@@ -53,6 +53,22 @@ export abstract class GitHubWatch extends GitHubPermissions {
         return [503]
       }
       throw error
+    }
+  }
+  /** What an event says of its installation now: its permissions, and its repository's name, which
+   *  `hosts` matches beside the id, so a rename must not cut a repository off. */
+  protected noteCurrent(
+    installation: string,
+    payload: { installation?: { permissions?: unknown }; repository?: unknown }
+  ) {
+    this.notePermissions(installation, payload.installation?.permissions)
+    const now = repo.safeParse(payload.repository).data
+    if (now) {
+      for (const table of ['gh_repos', 'gh_conflicts']) {
+        this.db
+          .prepare(`UPDATE ${table} SET name=? WHERE installation=? AND repo=? AND name<>?`)
+          .run(now.full_name, installation, now.id, now.full_name)
+      }
     }
   }
   protected hosts(installation: string, repository: z.infer<typeof repo>) {
