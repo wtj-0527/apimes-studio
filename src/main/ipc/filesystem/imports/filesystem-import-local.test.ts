@@ -1,4 +1,4 @@
-import { Readable, Writable } from 'node:stream'
+import { Readable } from 'node:stream'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as NodePath from 'node:path'
 import { importOneSource } from './filesystem-import-local'
@@ -21,6 +21,7 @@ function fakeStat(isDirectory: boolean) {
     isFile: () => !isDirectory,
     isSymbolicLink: () => false,
     size: 0,
+    mtimeNs: 0n,
     ino: 0,
     dev: 0
   }
@@ -32,6 +33,13 @@ function enoent(path: string): Error {
 
 vi.mock('node:fs/promises', async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  rename: vi.fn(async (from: string, to: string) => {
+    destEntries.delete(from)
+    destEntries.add(to)
+  }),
+  rm: vi.fn(async (path: string) => {
+    destEntries.delete(path)
+  }),
   mkdir: vi.fn(async (path: string) => {
     createdPaths.push(path)
     destEntries.add(path)
@@ -64,25 +72,26 @@ vi.mock('../../../filesystem/asar-transparent-fs', () => ({
       createdPaths.push(path)
       destEntries.add(path)
       return {
-        createWriteStream: () => new Writable({ write: (_chunk, _encoding, done) => done() }),
+        stat: async () => ({ ...fakeStat(false), size: 0n }),
         close: async () => {}
       }
     }
     return {
       stat: async () => fakeStat(false),
-      createReadStream: () => Readable.from(['content']),
+      createReadStream: () => Readable.from([]),
       close: async () => {}
     }
   }),
-  lstatBigInt: vi.fn(async () => ({ ino: 0n, dev: 0n })),
-  rm: vi.fn(async (path: string) => {
-    for (const entry of destEntries) {
-      if (entry === path || entry.startsWith(`${path}\\`)) {
-        destEntries.delete(entry)
-      }
+  lstatBigInt: vi.fn(async (path: string) => {
+    if (!sourceTree.has(path) && !destEntries.has(path)) {
+      throw enoent(path)
     }
+    return { ...fakeStat(Array.isArray(sourceTree.get(path))), size: 0n }
   }),
-  unlink: vi.fn(async (path: string) => {
+  rmdir: vi.fn(async (path: string) => {
+    if ([...destEntries].some((entry) => entry.startsWith(`${path}\\`))) {
+      throw new Error(`ENOTEMPTY: ${path}`)
+    }
     destEntries.delete(path)
   })
 }))

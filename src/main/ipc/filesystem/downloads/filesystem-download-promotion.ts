@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { FileWriteRefusedError } from '#shared/file-write/file-write-disk-precondition'
 import { errnoCodeOrUnknown } from '../../../../shared/errors/errno-code'
 import { errorMessage } from '../../../../shared/errors/error-message'
+import { lstatBigInt } from '../../../filesystem/asar-transparent-fs'
 import { changeMacosFileFlags } from '../../../filesystem/macos-file-flags'
 import { isENOENT } from '../../../filesystem/local-file-io/filesystem-path-containment'
 import { linkWithoutReplacing } from '../../../filesystem/link-without-replacing'
@@ -51,7 +52,7 @@ export async function inspectDownloadDestination(
   destinationPath: string
 ): Promise<DownloadDestinationVersion | null> {
   try {
-    const entry = await lstat(destinationPath, { bigint: true })
+    const entry = await lstatBigInt(destinationPath)
     const file = entry.isSymbolicLink() ? await stat(destinationPath, { bigint: true }) : entry
     if (file.isDirectory()) {
       throw new Error('Cannot download to a directory')
@@ -63,6 +64,63 @@ export async function inspectDownloadDestination(
     }
     throw error
   }
+}
+
+/** Another app has the file or name a copy was writing; what is there stays. */
+export class OtherAppChangedFileError extends Error {
+  constructor(filePath: string, cause?: unknown) {
+    const reason = cause === undefined ? '' : `${errorMessage(cause)}. `
+    super(`${reason}Another app changed ${filePath} during the copy, so it was left as it is.`, {
+      cause
+    })
+  }
+}
+
+type FileId = { dev: number | bigint; ino: number | bigint }
+
+/**
+ * False only when the IDs prove two files differ: Windows and some network shares report 0 for an
+ * ID they don't know. Enough to accept a copy, never to delete a file.
+ */
+export function mayBeSameFile(a: FileId, b: FileId): boolean {
+  const matches = (x: number | bigint, y: number | bigint): boolean => !x || !y || x === y
+  return matches(a.ino, b.ino) && matches(a.dev, b.dev)
+}
+
+/**
+ * The version of the file just written, or null unless `filePath` still is the open file and holds
+ * as many bytes as were written. Ask before closing: exFAT and FAT can change a file's ID on close.
+ */
+export async function confirmWrittenFile(
+  handle: FileHandle,
+  filePath: string,
+  bytesWritten: number
+): Promise<DownloadDestinationVersion | null> {
+  const written = await handle.stat({ bigint: true })
+  const atPath = await lstatBigInt(filePath).catch(() => null)
+  // The open file's own size: a network share can still report an old one for the path.
+  return written.size === BigInt(bytesWritten) && atPath?.isFile() && mayBeSameFile(written, atPath)
+    ? fileVersionOf(written)
+    : null
+}
+
+/** Compares ID and size only: a volume can settle a file's time after it is closed. */
+async function assertStagedFileKept(
+  tempPath: string,
+  stagedVersion: DownloadDestinationVersion | undefined
+): Promise<BigIntStats> {
+  const staged = await lstat(tempPath, { bigint: true })
+  if (stagedVersion) {
+    const [dev = 0n, ino = 0n] = stagedVersion.fileIds.split(':').map(BigInt)
+    const isKept =
+      staged.isFile() &&
+      stagedVersion.content.startsWith(`${staged.size}:`) &&
+      mayBeSameFile(staged, { dev, ino })
+    if (!isKept) {
+      throw new OtherAppChangedFileError(tempPath)
+    }
+  }
+  return staged
 }
 
 export async function assertDestinationStillUnclaimed(destinationPath: string): Promise<void> {
@@ -178,34 +236,55 @@ const COPY_FALLBACK_CHUNK_BYTES = 1024 * 1024
 // Volumes without hard links (FAT, exFAT, some network shares).
 const NO_HARD_LINK_CODES = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EXDEV', 'EMLINK'])
 
+/** Without hard links, placing a finished file takes a second full copy. */
+export async function canHardLinkBeside(destinationPath: string): Promise<boolean> {
+  const probePath = createSiblingTransferPath(destinationPath, 'probe')
+  const linkPath = createSiblingTransferPath(destinationPath, 'probe')
+  try {
+    await (await open(probePath, 'wx')).close()
+    await link(probePath, linkPath)
+    return true
+  } catch {
+    return false
+  } finally {
+    // By name, unlike other clean-up: these empty files have random names only this call knows.
+    await Promise.all([probePath, linkPath].map(cleanupLocalTransferPath))
+  }
+}
+
 /**
  * Moves the finished file to the first name nothing holds, never replacing a file: a link (or, on
  * a volume without links, an exclusive create that the file is then copied into) fails when the
  * name was taken while it downloaded, and the next free name is tried. `signal` is checked only
  * before a name is claimed; once a copy into a new file starts, it runs to the end. Returns where
- * the file went and which file it is there.
+ * the file went and which file it is there. With `stagedVersion`, a temporary file
+ * another app replaced or resized is neither placed nor removed.
  */
 export async function promoteDownloadedFileWithoutOverwrite(
   tempPath: string,
   destinationPath: string,
   nextFreePath: () => Promise<string>,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  stagedVersion?: DownloadDestinationVersion
 ): Promise<{ path: string; version: DownloadDestinationVersion }> {
   let target = destinationPath
   let hardLinks = true
   for (let attempt = 0; attempt < 8; attempt += 1) {
     signal?.throwIfAborted()
     try {
-      let saved: BigIntStats
+      const staged = await assertStagedFileKept(tempPath, stagedVersion)
+      let version = fileVersionOf(staged)
       if (hardLinks) {
-        saved = await lstat(tempPath, { bigint: true })
         await link(tempPath, target)
       } else {
-        saved = await copyIntoNewFile(tempPath, target)
+        version = await copyIntoNewFile(tempPath, target, Number(staged.mode) & 0o777)
       }
-      await cleanupLocalTransferPath(tempPath)
+      await assertStagedFileKept(tempPath, stagedVersion)
+      await (stagedVersion
+        ? removeFileIfUnchanged(tempPath, fileVersionOf(staged))
+        : cleanupLocalTransferPath(tempPath))
       await showSavedFileInFinder(target)
-      return { path: target, version: fileVersionOf(saved) }
+      return { path: target, version }
     } catch (error) {
       const code = errnoCodeOrUnknown(error)
       if (code === 'EEXIST') {
@@ -217,7 +296,7 @@ export async function promoteDownloadedFileWithoutOverwrite(
       }
     }
   }
-  throw new Error('Could not choose a unique file name in Downloads.')
+  throw new Error(`Could not choose a unique file name in ${dirname(destinationPath)}.`)
 }
 
 /**
@@ -231,9 +310,14 @@ export async function promoteDownloadedFileWithoutOverwrite(
  * the new file is always closed, and its close failing (a lost write) is reported when nothing
  * failed before. Closing the read-only staged copy is best effort: nothing it wrote can be lost.
  */
-async function copyIntoNewFile(sourcePath: string, targetPath: string): Promise<BigIntStats> {
-  const target = await open(targetPath, 'wx')
-  let created: BigIntStats | undefined
+async function copyIntoNewFile(
+  sourcePath: string,
+  targetPath: string,
+  mode: number
+): Promise<DownloadDestinationVersion> {
+  const target = await open(targetPath, 'wx', mode)
+  let created: DownloadDestinationVersion | null = null
+  let bytesWritten = 0
   let failed = false
   let failure: unknown = null
   let source: FileHandle | null = null
@@ -248,8 +332,12 @@ async function copyIntoNewFile(sourcePath: string, targetPath: string): Promise<
       for (let written = 0; written < bytesRead;) {
         written += (await target.write(buffer, written, bytesRead - written)).bytesWritten
       }
+      bytesWritten += bytesRead
     }
-    created = await target.stat({ bigint: true })
+    created = await confirmWrittenFile(target, targetPath, bytesWritten)
+    if (!created) {
+      throw new OtherAppChangedFileError(targetPath)
+    }
   } catch (error) {
     failed = true
     failure = error
@@ -262,6 +350,9 @@ async function copyIntoNewFile(sourcePath: string, targetPath: string): Promise<
       failure = error
     }
   })
+  if (failure instanceof OtherAppChangedFileError) {
+    throw failure
+  }
   if (failed || !created) {
     const reason = errorMessage(failure)
     throw new Error(

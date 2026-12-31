@@ -1,4 +1,5 @@
 import { MessageChannel, type MessagePort } from 'node:worker_threads'
+import type { BigIntStats } from 'node:fs'
 import * as fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,6 +15,73 @@ vi.mock('../filesystem/watcher-process/parcel-watcher-process', () => ({
   disposeWatcherProcessAndWait: async () => {}
 }))
 
+const importFault = vi.hoisted(() => {
+  const fault: { duringRead: (() => Promise<void>) | null; lastChunk: string; hardLinks: boolean } =
+    { duringRead: null, lastChunk: '', hardLinks: true }
+  // Whether looking a file up by its path reports no ID, as some volumes do.
+  // Files still being written whose path reports an old size, as network shares can; null when off.
+  const oldSizes: { oldSizeWhileOpen: Set<string> | null } = { oldSizeWhileOpen: null }
+  return Object.assign(fault, { noPathIds: false }, oldSizes)
+})
+const withoutId = (stats: BigIntStats): BigIntStats =>
+  importFault.noPathIds ? Object.assign(stats, { dev: 0n, ino: 0n }) : stats
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const original = await importOriginal<typeof fs>()
+  return {
+    ...original,
+    lstat: async (path: string, options?: { bigint: true }) =>
+      options?.bigint
+        ? withoutId(await original.lstat(path, { bigint: true }))
+        : original.lstat(path),
+    link: async (...args: Parameters<typeof original.link>) => {
+      if (!importFault.hardLinks) {
+        throw Object.assign(new Error('no hard links here'), { code: 'ENOTSUP' })
+      }
+      await original.link(...args)
+    }
+  }
+})
+// Something else happens while an imported file named slow.* is being read.
+vi.mock('../filesystem/asar-transparent-fs', async (importOriginal) => {
+  const original = await importOriginal<typeof AsarTransparentFs>()
+  return {
+    ...original,
+    lstatBigInt: async (path: string) => {
+      const stats = withoutId(await original.lstatBigInt(path))
+      return importFault.oldSizeWhileOpen?.has(path) ? Object.assign(stats, { size: 0n }) : stats
+    },
+    open: async (...args: Parameters<typeof original.open>) => {
+      const handle = await original.open(...args)
+      const { duringRead, oldSizeWhileOpen } = importFault
+      if (oldSizeWhileOpen && args[1] === 'wx') {
+        const path = String(args[0])
+        const close = handle.close.bind(handle)
+        oldSizeWhileOpen.add(path)
+        return Object.assign(handle, {
+          close: async () => {
+            await close()
+            oldSizeWhileOpen.delete(path)
+          }
+        })
+      }
+      return duringRead && args[1] !== 'wx' && String(args[0]).includes('slow.')
+        ? Object.assign(handle, {
+            // Not a stream: that would read ahead of the copy's writes.
+            async *createReadStream() {
+              yield Buffer.from('half')
+              await duringRead()
+              if (importFault.lastChunk) {
+                yield Buffer.from(importFault.lastChunk)
+                throw new Error('source went away')
+              }
+            }
+          })
+        : handle
+    }
+  }
+})
+
+import type * as AsarTransparentFs from '../filesystem/asar-transparent-fs'
 import * as env from '../../shared/app-lifecycle/app-environment'
 import {
   BACKEND_RUNTIME_CONTROL_INVOKE_METHOD,
@@ -291,3 +359,235 @@ it('refuses outside-root paths, escaping symlinks, and untrusted drops over real
     )
   ).resolves.toEqual({ ok: false, reason: 'permission-denied' })
 })
+
+it.each([
+  ['with hard links', true],
+  ['without hard links', false]
+])("keeps another app's files when an import fails partway, %s", async (_volume, hardLinks) => {
+  const f = await openBackend('orca-import-fault-')
+  const source = join(f.dir, 'source')
+  await fs.mkdir(join(source, 'album', 'sub'), { recursive: true })
+  for (const name of ['slow.png', 'album/a.txt', 'album/b.txt', 'album/sub/slow.png']) {
+    await fs.writeFile(join(source, name), 'original')
+  }
+  const saveTheirs = async (path: string): Promise<void> => {
+    await fs.writeFile(join(f.dir, 'theirs'), 'theirs')
+    await fs.rename(join(f.dir, 'theirs'), path)
+  }
+  const importSource = (name: string) =>
+    f.invoke('fs:importExternalPaths', 11, [
+      { sourcePaths: [join(source, name)], destDir: f.repoDir }
+    ])
+  importFault.hardLinks = hardLinks
+  try {
+    importFault.duringRead = async () => {
+      await saveTheirs(join(f.repoDir, 'slow.png'))
+      throw new Error('source went away')
+    }
+    expect(await importSource('slow.png')).toMatchObject({
+      results: [{ status: 'failed', reason: expect.stringContaining('source went away') }]
+    })
+    expect(await fs.readdir(f.repoDir)).toEqual(['slow.png'])
+    expect(await fs.readFile(join(f.repoDir, 'slow.png'), 'utf8')).toBe('theirs')
+
+    const album = join(f.repoDir, 'album')
+    importFault.duringRead = async () => {
+      await saveTheirs(join(album, 'a.txt'))
+      await saveTheirs(join(album, 'sub', 'slow.png'))
+      throw new Error('source went away')
+    }
+    expect(await importSource('album')).toMatchObject({ results: [{ status: 'failed' }] })
+    expect((await fs.readdir(album, { recursive: true })).sort()).toEqual([
+      'a.txt',
+      'sub',
+      join('sub', 'slow.png')
+    ])
+    expect(await fs.readFile(join(album, 'a.txt'), 'utf8')).toBe('theirs')
+    expect(await fs.readFile(join(album, 'sub', 'slow.png'), 'utf8')).toBe('theirs')
+
+    // Nobody else involved: a failed import leaves nothing.
+    await fs.rm(album, { recursive: true })
+    importFault.duringRead = async () => {
+      throw new Error('source went away')
+    }
+    await importSource('album')
+    expect(await fs.readdir(f.repoDir)).toEqual(['slow.png'])
+
+    // As long as ours: only the file's ID, or its time when written in place, tells them apart.
+    importFault.duringRead = async () => {
+      await fs.writeFile(join(f.dir, 'theirs'), 'REPLACED')
+      const { atime, mtime } = await fs.stat(join(album, 'a.txt'))
+      await fs.utimes(join(f.dir, 'theirs'), atime, mtime)
+      await fs.rename(join(f.dir, 'theirs'), join(album, 'a.txt'))
+      await fs.writeFile(join(album, 'b.txt'), 'REWRITES')
+      await fs.writeFile(join(album, 'sub', 'slow.png'), 'HALF')
+      throw new Error('source went away')
+    }
+    const result = await importSource('album')
+    const left = ['a.txt', 'b.txt', join('sub', 'slow.png')].map((name) =>
+      fs.readFile(join(album, name), 'utf8')
+    )
+    expect(await Promise.all(left)).toEqual(['REPLACED', 'REWRITES', 'HALF'])
+    expect(result).toMatchObject({
+      results: [{ status: 'failed', reason: expect.stringContaining(`may be left at ${album}`) }]
+    })
+  } finally {
+    Object.assign(importFault, { duringRead: null, hardLinks: true })
+  }
+})
+
+it('imports under the next free name when another app takes the name during the copy', async () => {
+  const f = await openBackend('orca-import-name-')
+  const source = join(f.dir, 'slow.png')
+  await fs.writeFile(source, 'half')
+  importFault.duringRead = () => fs.writeFile(join(f.repoDir, 'slow.png'), 'theirs')
+  try {
+    expect(
+      await f.invoke('fs:importExternalPaths', 11, [{ sourcePaths: [source], destDir: f.repoDir }])
+    ).toMatchObject({
+      results: [{ status: 'imported', destPath: join(f.repoDir, 'slow copy.png'), renamed: true }]
+    })
+  } finally {
+    importFault.duringRead = null
+  }
+  expect((await fs.readdir(f.repoDir)).sort()).toEqual(['slow copy.png', 'slow.png'])
+  expect(await fs.readFile(join(f.repoDir, 'slow.png'), 'utf8')).toBe('theirs')
+  expect(await fs.readFile(join(f.repoDir, 'slow copy.png'), 'utf8')).toBe('half')
+})
+
+it("never reports another app's file as imported, nor places or removes one at a temporary name", async () => {
+  const f = await openBackend('orca-import-swap-')
+  const source = join(f.dir, 'slow.png')
+  await fs.writeFile(source, 'half')
+  const importSlow = () =>
+    f.invoke('fs:importExternalPaths', 11, [{ sourcePaths: [source], destDir: f.repoDir }])
+  const replace = async (name: string): Promise<void> => {
+    await fs.writeFile(join(f.dir, 'theirs'), 'them')
+    await fs.rename(join(f.dir, 'theirs'), join(f.repoDir, name))
+  }
+  const replaced = {
+    results: [{ status: 'failed', reason: expect.stringContaining('Another app changed') }]
+  }
+  try {
+    importFault.hardLinks = false
+    importFault.duringRead = () => replace('slow.png')
+    expect(await importSlow()).toMatchObject(replaced)
+    expect(await fs.readdir(f.repoDir)).toEqual(['slow.png'])
+    expect(await fs.readFile(join(f.repoDir, 'slow.png'), 'utf8')).toBe('them')
+    await fs.rm(join(f.repoDir, 'slow.png'))
+
+    importFault.hardLinks = true
+    importFault.duringRead = async () => replace((await fs.readdir(f.repoDir))[0]!)
+    expect(await importSlow()).toMatchObject(replaced)
+    const [staged, ...others] = await fs.readdir(f.repoDir)
+    expect(others).toEqual([])
+    expect(staged).toMatch(/\.import$/)
+    expect(await fs.readFile(join(f.repoDir, staged!), 'utf8')).toBe('them')
+  } finally {
+    Object.assign(importFault, { duringRead: null, hardLinks: true })
+  }
+})
+
+const changedByAnotherApp = {
+  results: [{ status: 'failed', reason: expect.stringContaining('Another app changed') }]
+}
+
+it('keeps a file another app appends to between two writes of a failing import', async () => {
+  const f = await openBackend('orca-import-append-')
+  const album = join(f.dir, 'album')
+  await fs.mkdir(album)
+  await fs.writeFile(join(album, 'slow.txt'), 'half')
+  const imported = join(f.repoDir, 'album', 'slow.txt')
+  try {
+    importFault.lastChunk = '!'
+    importFault.duringRead = () => fs.appendFile(imported, 'OTHER')
+    const result = await f.invoke('fs:importExternalPaths', 11, [
+      { sourcePaths: [album], destDir: f.repoDir }
+    ])
+    expect(await fs.readFile(imported, 'utf8')).toBe('half!THER')
+    expect(result).toMatchObject(changedByAnotherApp)
+  } finally {
+    Object.assign(importFault, { duringRead: null, lastChunk: '' })
+  }
+})
+
+it.each([
+  ['its final name', false, /^slow\.png$/],
+  ['its temporary name', true, /\.import$/]
+])("doesn't report a file rewritten at %s as imported", async (_name, hardLinks, leftName) => {
+  const f = await openBackend('orca-import-rewrite-')
+  const source = join(f.dir, 'slow.png')
+  await fs.writeFile(source, 'half')
+  try {
+    importFault.hardLinks = hardLinks
+    importFault.duringRead = async () =>
+      fs.writeFile(join(f.repoDir, (await fs.readdir(f.repoDir))[0]!), 'unrelated')
+    expect(
+      await f.invoke('fs:importExternalPaths', 11, [{ sourcePaths: [source], destDir: f.repoDir }])
+    ).toMatchObject(changedByAnotherApp)
+  } finally {
+    Object.assign(importFault, { duringRead: null, hardLinks: true })
+  }
+  const left = await fs.readdir(f.repoDir)
+  expect(left).toEqual([expect.stringMatching(leftName)])
+  expect(await fs.readFile(join(f.repoDir, left[0]!), 'utf8')).toBe('unrelated')
+})
+
+it.each([
+  ['with hard links', true],
+  ['without hard links', false]
+])(
+  'imports, and deletes nothing on failure, when paths report no file ID, %s',
+  async (_volume, hardLinks) => {
+    const f = await openBackend('orca-import-no-id-')
+    const source = join(f.dir, 'source')
+    await fs.mkdir(join(source, 'album'), { recursive: true })
+    await fs.writeFile(join(source, 'a.png'), 'picture')
+    await fs.writeFile(join(source, 'album', 'slow.txt'), 'half')
+    const run = (name: string) =>
+      f.invoke('fs:importExternalPaths', 11, [
+        { sourcePaths: [join(source, name)], destDir: f.repoDir }
+      ])
+    try {
+      Object.assign(importFault, { noPathIds: true, hardLinks })
+      expect(await run('a.png')).toMatchObject({
+        results: [{ status: 'imported', destPath: join(f.repoDir, 'a.png') }]
+      })
+      expect(await fs.readFile(join(f.repoDir, 'a.png'), 'utf8')).toBe('picture')
+      expect(await fs.readdir(f.repoDir)).toEqual(['a.png'])
+
+      importFault.duringRead = async () => {
+        throw new Error('source went away')
+      }
+      expect(await run('album')).toMatchObject({ results: [{ status: 'failed' }] })
+      expect(await fs.readFile(join(f.repoDir, 'album', 'slow.txt'), 'utf8')).toBe('half')
+      expect((await fs.readdir(f.repoDir)).sort()).toEqual(['a.png', 'album'])
+    } finally {
+      Object.assign(importFault, { duringRead: null, noPathIds: false, hardLinks: true })
+    }
+  }
+)
+
+it.each([
+  ['with hard links', true],
+  ['without hard links', false]
+])(
+  'imports when the path reports an old size until the file is closed, %s',
+  async (_volume, hardLinks) => {
+    const f = await openBackend('orca-import-old-size-')
+    const source = join(f.dir, 'a.png')
+    await fs.writeFile(source, 'picture')
+    try {
+      Object.assign(importFault, { oldSizeWhileOpen: new Set<string>(), hardLinks })
+      expect(
+        await f.invoke('fs:importExternalPaths', 11, [
+          { sourcePaths: [source], destDir: f.repoDir }
+        ])
+      ).toMatchObject({ results: [{ status: 'imported', destPath: join(f.repoDir, 'a.png') }] })
+    } finally {
+      Object.assign(importFault, { oldSizeWhileOpen: null, hardLinks: true })
+    }
+    expect(await fs.readdir(f.repoDir)).toEqual(['a.png'])
+    expect(await fs.readFile(join(f.repoDir, 'a.png'), 'utf8')).toBe('picture')
+  }
+)
