@@ -24,7 +24,7 @@
       "artifactsOn": "Ouvrir les artefacts sur",
       "hostsChanged": "Les ordinateurs connectés ont changé. Réessayez.",
       "inMore": "Dans « Plus »",
-      "reorderExplainerTop4": "Faites glisser pour réorganiser. Les 4 premiers s’affichent dans la barre d’onglets.",
+      "reorderExplainerWithHome": "Faites glisser pour réorganiser. {{home}} et les {{slots}} premiers s’affichent dans la barre d’onglets.",
       "resetOrder": "Réinitialiser",
       "saveFailed": "Impossible d’enregistrer l’ordre des onglets. L’ordre précédent a été rétabli.",
       "tasksNeedsComputer": "Connectez un ordinateur pour voir ses tâches"

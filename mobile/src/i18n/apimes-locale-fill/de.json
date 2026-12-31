@@ -24,7 +24,7 @@
       "artifactsOn": "Artefakte auf Host öffnen",
       "hostsChanged": "Die verbundenen Computer haben sich geändert. Versuche es erneut.",
       "inMore": "In „Mehr“",
-      "reorderExplainerTop4": "Zum Sortieren ziehen. Die ersten 4 stehen in der Tab-Leiste.",
+      "reorderExplainerWithHome": "Zum Sortieren ziehen. {{home}} und die ersten {{slots}} stehen in der Tab-Leiste.",
       "resetOrder": "Zurücksetzen",
       "saveFailed": "Die Tab-Reihenfolge konnte nicht gespeichert werden. Die vorherige Reihenfolge wurde wiederhergestellt.",
       "tasksNeedsComputer": "Verbinde einen Computer, um seine Aufgaben zu sehen"

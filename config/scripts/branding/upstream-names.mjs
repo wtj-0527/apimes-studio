@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import ts from 'typescript-api'
@@ -75,6 +75,25 @@ export function upstreamNames(file, source) {
   return found
 }
 
+/** `file:line` of each of `lines` (`git grep -n` output) naming a cloud package by upstream's scope; ours is `@apimes-cloud`. */
+export function upstreamPackageFindings(lines) {
+  return lines.flatMap((entry) => {
+    const [, file, line, text] = /^([^:]+):(\d+):(.*)$/.exec(entry) ?? []
+    const name = /@orca-cloud\/[\w-]+/.exec(text ?? '')?.[0]
+    return name ? [[file, Number(line), `upstream package name: ${name}`]] : []
+  })
+}
+
+// Every tracked file, tests and lockfiles too: one unrenamed import fails the cloud build.
+function packageNameLines() {
+  const args = ['grep', '-nI', '@orca-cloud/', '--', '.', ':!docs', ':!config/scripts/branding']
+  const { status, stdout, stderr } = spawnSync('git', args, { encoding: 'utf8' })
+  if (status !== 0 && status !== 1) {
+    throw new Error(`git grep failed: ${stderr}`)
+  }
+  return stdout.split('\n')
+}
+
 /** Names without a written reason, and reasons whose name is gone. */
 export function upstreamNameFindings(sources) {
   const allowed = new Map()
@@ -115,7 +134,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   })
     .split('\0')
     .filter((file) => /\.[cm]?[jt]sx?$/.test(file) && existsSync(file))
-  const findings = upstreamNameFindings(files.map((file) => [file, readFileSync(file, 'utf8')]))
+  const findings = [
+    ...upstreamNameFindings(files.map((file) => [file, readFileSync(file, 'utf8')])),
+    ...upstreamPackageFindings(packageNameLines())
+  ]
   for (const [file, line, text] of findings) {
     console.error(file, line, text)
   }

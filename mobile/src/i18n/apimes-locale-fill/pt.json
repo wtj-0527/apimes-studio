@@ -24,7 +24,7 @@
       "artifactsOn": "Abrir artefatos em",
       "hostsChanged": "Os computadores conectados mudaram. Tente novamente.",
       "inMore": "Em “Mais”",
-      "reorderExplainerTop4": "Arraste para reordenar. Os 4 primeiros aparecem na barra de abas.",
+      "reorderExplainerWithHome": "Arraste para reordenar. {{home}} e os {{slots}} primeiros aparecem na barra de abas.",
       "resetOrder": "Redefinir",
       "saveFailed": "Não foi possível salvar a ordem das abas. A ordem anterior foi restaurada.",
       "tasksNeedsComputer": "Conecte um computador para ver as tarefas dele"

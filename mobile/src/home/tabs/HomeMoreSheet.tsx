@@ -217,7 +217,11 @@ const DestinationList = memo(function DestinationList({
       }}
     >
       <Text style={styles.explainer}>
-        {t('home.more.reorderExplainerTop4', 'Drag to reorder. The top 4 show in your tab bar.')}
+        {t(
+          'home.more.reorderExplainerWithHome',
+          'Drag to reorder. {{home}} and the top {{slots}} show in your tab bar.',
+          { home: labels.feed, slots: HOME_BAR_SLOTS }
+        )}
       </Text>
       <ListGroup separatorInset={LIST_LEADING_INSET}>
         {row('feed', true)}

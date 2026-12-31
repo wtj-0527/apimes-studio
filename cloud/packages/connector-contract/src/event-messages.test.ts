@@ -1,4 +1,4 @@
-import { OpaqueIdSchema } from '@orca-cloud/push-contract'
+import { OpaqueIdSchema } from '@apimes-cloud/push-contract'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
 import { CONNECTOR_LIMITS } from './connector-limits.js'
@@ -30,8 +30,7 @@ const asked = {
     question: 'Which color?',
     options: [{ id: '1', label: 'Red' }],
     raisedBy: 'conversation',
-    byReply: true,
-    outlivesTurn: true
+    byReply: true
   }
 }
 const answered = { ...asked, answered: true }

@@ -24,7 +24,7 @@
       "artifactsOn": "Artifact'lerin açılacağı bilgisayar",
       "hostsChanged": "Bağlı bilgisayarlar değişti. Yeniden deneyin.",
       "inMore": "Diğer bölümünde",
-      "reorderExplainerTop4": "Yeniden sıralamak için sürükleyin. İlk 4 öğe sekme çubuğunda görünür.",
+      "reorderExplainerWithHome": "Yeniden sıralamak için sürükleyin. {{home}} ve ilk {{slots}} öğe sekme çubuğunda görünür.",
       "resetOrder": "Sıfırla",
       "saveFailed": "Sekme sırası kaydedilemedi. Önceki sıra geri yüklendi.",
       "tasksNeedsComputer": "Görevlerini görmek için bir bilgisayar bağlayın"

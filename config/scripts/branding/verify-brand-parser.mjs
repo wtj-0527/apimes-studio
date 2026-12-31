@@ -7,7 +7,7 @@ import {
   missingAppSentences
 } from './app-sentences.mjs'
 import { outputs, stale, translation } from './audit-brand.mjs'
-import { upstreamNames } from './upstream-names.mjs'
+import { upstreamNames, upstreamPackageFindings } from './upstream-names.mjs'
 import { mobileNativeNameFindings } from './audit-mobile-native-names.mjs'
 
 function findings(source, file = 'page.tsx') {
@@ -424,3 +424,14 @@ assert.deepEqual(rawCharacters('const via = (who) => agentText`${who} · written
 ])
 // Escaped, or in a value or plain template the bundler escapes itself.
 assert.deepEqual(rawCharacters("const via = agentText`${'·'} \\u00b7 ${`—`} Orca` + `—`"), [])
+
+// The cloud test import that upstream added and the sync left as it was.
+const cloudTest = 'cloud/packages/connector-contract/src/event-messages.test.ts:1:'
+assert.deepEqual(
+  upstreamPackageFindings([
+    `${cloudTest}import { OpaqueIdSchema } from '@orca-cloud/push-contract'`,
+    `${cloudTest}import { OpaqueIdSchema } from '@apimes-cloud/push-contract'`,
+    ''
+  ]).map(([file, line]) => [file, line]),
+  [['cloud/packages/connector-contract/src/event-messages.test.ts', 1]]
+)
