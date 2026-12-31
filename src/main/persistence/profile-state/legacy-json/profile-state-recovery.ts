@@ -28,6 +28,8 @@ export type ProfileStateJsonRecoveryOptions = {
   quarantineRoot?: string
   reason?: string
   beforeRestore?: () => void
+  /** What to change in the restored JSON; the export itself is archived as it was. */
+  edit?: (rawJson: string) => string
 }
 
 export type ProfileStateJsonRecovery = {
@@ -63,7 +65,11 @@ export function restoreProfileStateJsonExport(
   // Invalidate caches before removing database/export evidence.
   options.beforeRestore?.()
   mkdirSync(dirname(options.dataFile), { recursive: true })
-  writeFileDurableSync(durableWriteTempPath(options.dataFile), options.dataFile, rawJson)
+  writeFileDurableSync(
+    durableWriteTempPath(options.dataFile),
+    options.dataFile,
+    options.edit?.(rawJson) ?? rawJson
+  )
 
   const removedDatabaseFiles = profileStateDatabaseFiles(options.databasePath).filter((path) =>
     existsSync(path)

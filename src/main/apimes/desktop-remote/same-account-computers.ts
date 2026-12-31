@@ -19,7 +19,7 @@ import type { DesktopApi, Grant } from './desktop-api'
 import { desktopLinks } from './desktop-links'
 import { savedComputers, usesAccount } from './desktop-saved-computer'
 import type { DesktopProof } from './desktop-key-proof'
-import { listedRemoved, withAllowed, withRemoved } from './removed-computers'
+import { listedRemoved, withAllowed, withLearned, withRemoved } from './removed-computers'
 import { askForCode, listAccountComputers } from './same-account-asker'
 import { SameAccountHost, type Reservation } from './same-account-host'
 
@@ -245,19 +245,17 @@ export class SameAccountComputers {
         changed = true
       }
     }
+    const learned = new Set<string>()
     for (const one of [...local.grants.filter((g) => !g.environmentId), ...(local.removed ?? [])]) {
       const mark = this.marks.get(one.deviceKey)
       if (mark && !one.mark) {
         one.mark = mark
+        learned.add(one.deviceKey)
         changed = true
       }
     }
-    // An entry whose install is known only now may be one more key of a removed computer.
-    for (const entry of changed ? (local.removed ?? []) : []) {
-      if (entry.state === 'removed') {
-        const { state: _, ...one } = entry
-        local.removed = withRemoved(local.removed ?? [], one)
-      }
+    if (local.removed && learned.size > 0) {
+      local.removed = withLearned(local.removed, learned)
     }
     if (changed) {
       await api.save()

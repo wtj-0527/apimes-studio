@@ -9,6 +9,7 @@ import type { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import { currentApimesKey } from '../../apimes/apimes/apimes-cloud-account'
 import { installRelayHost } from '../../runtime/mobile-cloud-relay/relay-host-install'
 import { publishDesktopRelayStatus } from './main-process-relay-status'
+import { letsSameAccountIn } from '#shared/settings/apimes-global-settings'
 import { mainProcessState as state } from '../main-process-state'
 import { isMainProcessCloudFenced } from './cloud-lifecycle'
 
@@ -39,7 +40,7 @@ export function startMainProcessRelayService(runtimeRpc: OrcaRuntimeRpcServer): 
         // Off while the setting can't be read.
         allowsDirect: () => {
           const settings = state.store?.getSettings()
-          return settings !== undefined && settings.apimesSameAccountComputers !== false
+          return settings !== undefined && letsSameAccountIn(settings)
         },
         apimesKey: () => (state.store ? currentApimesKey(state.store) : null)
       })

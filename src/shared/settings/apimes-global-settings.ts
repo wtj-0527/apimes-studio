@@ -7,3 +7,7 @@ export type ApimesGlobalSettings = {
   /** Let the account's other computers connect here without a pairing code; unset = on. */
   apimesSameAccountComputers?: boolean
 }
+
+/** Only unset or true: any other stored value is damage, which lets nobody in. */
+export const letsSameAccountIn = (settings: ApimesGlobalSettings): boolean =>
+  (settings.apimesSameAccountComputers ?? true) === true

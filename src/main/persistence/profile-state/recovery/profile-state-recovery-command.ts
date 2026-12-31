@@ -31,6 +31,11 @@ import {
 import { writeVersionedProfileStateExport } from '../legacy-json/profile-state-versioned-export'
 import { readProfileStateDomain } from '../documents/profile-state-domain-reader'
 import { repairProfileStateSections } from './profile-state-section-repair'
+import {
+  turnSameAccountOff,
+  wasSameAccountOff,
+  withSameAccountOffInJson
+} from './same-account-switch-recovery'
 import { profileHasPendingProjectMove } from '../../../orca-profiles/project-transfer/profile-project-move-record'
 import {
   invalidateHttp1CompatibilityMarker,
@@ -118,6 +123,7 @@ export function rollbackProfileState(
     dataFile: result.dataFile,
     exportPath,
     profileId: result.profileId,
+    ...(wasSameAccountOff(result) ? { edit: withSameAccountOffInJson } : {}),
     ...(revision === null ? { reason: 'profile-state-adopt-current-json' } : {}),
     beforeRestore: () => invalidateActiveProfileMarker(userDataPath, result.profileId)
   })
@@ -173,6 +179,7 @@ function restoreDatabaseBackup(
       'Profile-state backup is unavailable. Use profile state exports to inspect retained backups.'
     )
   }
+  const staysOff = wasSameAccountOff(result)
   const recovered = restoreProfileStateDatabaseBackup({
     maintenance,
     databasePath: result.databaseFile,
@@ -181,13 +188,14 @@ function restoreDatabaseBackup(
     profileId: result.profileId,
     beforeRestore: () => invalidateActiveProfileMarker(userDataPath, result.profileId)
   })
+  const revision = staysOff ? turnSameAccountOff(result) : recovered.revision
   syncHttp1CompatibilityMarkerFromDatabase(userDataPath, result)
   return {
     ...result,
     storage: 'sqlite',
     restoredPath: result.databaseFile,
     backupId: backup.id,
-    revision: recovered.revision,
+    revision,
     quarantineDirectory: recovered.quarantine.directory,
     removedDatabaseFiles: recovered.removedDatabaseFiles
   }

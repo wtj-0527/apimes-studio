@@ -1,7 +1,7 @@
 import { DesktopSession } from './desktop-session'
 import { serverNow } from '../../network/server-clock'
 import { digest, type Grant } from './desktop-api'
-import { withAllowed } from './removed-computers'
+import { withKeyAllowed } from './removed-computers'
 import type { Reservation } from './same-account-host'
 import type { DesktopInvite, DesktopPairing } from '../../../shared/apimes/desktop-remote'
 
@@ -265,7 +265,7 @@ export class DesktopInvitations extends DesktopSession {
       local.inviteId = next?.inviteId
       const mark = grant.mark ?? this.knownMark(deviceKey)
       local.removed =
-        withAllowed(local.removed ?? [], {
+        withKeyAllowed(local.removed ?? [], {
           deviceKey,
           mark,
           logins: grant.logins,

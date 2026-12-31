@@ -1,6 +1,7 @@
 import { appStoreActions } from '@/store/actions'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { useTranslate } from '@/i18n/use-translate'
+import { letsSameAccountIn } from '#shared/settings/apimes-global-settings'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { useRuntimeServersPage } from './runtime-servers-page-context'
 
@@ -8,10 +9,7 @@ import { useRuntimeServersPage } from './runtime-servers-page-context'
 export function SameAccountSwitch(): React.JSX.Element | null {
   const t = useTranslate()
   const { desktop, others } = useRuntimeServersPage()
-  const on = useAppStoreKey(
-    'settings',
-    (settings) => settings?.apimesSameAccountComputers !== false
-  )
+  const on = useAppStoreKey('settings', (settings) => !settings || letsSameAccountIn(settings))
   // Turned off, it stays in reach wherever the feature can't be read.
   if (!desktop.enabled || (on && !others.computers)) {
     return null

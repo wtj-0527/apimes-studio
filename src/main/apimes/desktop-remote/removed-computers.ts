@@ -83,20 +83,52 @@ export function withRefused(entries: readonly RemovedEntry[], one: Asker): Remov
     : [...entries, { ...one, state: 'unsure' }]
 }
 
-/** Allows a computer, and every earlier key of the same one. Null when nothing here kept it out. */
-export function withAllowed(entries: readonly RemovedEntry[], one: Asker): RemovedEntry[] | null {
+function allowed(entries: readonly RemovedEntry[], one: Asker): RemovedEntry | null {
   const own = entries.find((entry) => entry.deviceKey === one.deviceKey)
   if (own ? own.state === 'allowed' : removedVerdict(entries, one) === 'allowed') {
     return null
   }
   const mark = one.mark ?? own?.mark
-  const allowed: RemovedEntry = {
+  return {
     ...one,
     ...(mark ? { mark } : {}),
     ...joined(own?.logins, one.logins),
     state: 'allowed'
   }
-  return [...entries.filter((entry) => !sameComputer(entry, allowed)), allowed]
+}
+
+/** Allows a computer, and every earlier key of the same one. Null when nothing here kept it out. */
+export function withAllowed(entries: readonly RemovedEntry[], one: Asker): RemovedEntry[] | null {
+  const entry = allowed(entries, one)
+  return entry && [...entries.filter((other) => !sameComputer(other, entry)), entry]
+}
+
+/** A pairing code lets in the one key that used it: a removed computer may have borrowed its install. */
+export function withKeyAllowed(
+  entries: readonly RemovedEntry[],
+  one: Asker
+): RemovedEntry[] | null {
+  const entry = allowed(entries, one)
+  return entry && [...entries.filter((other) => other.deviceKey !== entry.deviceKey), entry]
+}
+
+/** After the account told the installs of `keys`, which may each be one more key of a removed computer. */
+export function withLearned(
+  entries: readonly RemovedEntry[],
+  keys: ReadonlySet<string>
+): RemovedEntry[] {
+  let next = [...entries]
+  for (const { state, ...one } of entries.filter((entry) => keys.has(entry.deviceKey))) {
+    if (state === 'removed') {
+      next = withRemoved(next, one)
+    } else if (state === 'unsure') {
+      const isRemoved = next.some((entry) => entry.state === 'removed' && sameComputer(entry, one))
+      next = next.map((entry) =>
+        isRemoved && entry.deviceKey === one.deviceKey ? { ...entry, state: 'removed' } : entry
+      )
+    }
+  }
+  return next
 }
 
 /** One row for each computer that is kept out, however many keys it had. */

@@ -490,6 +490,40 @@ it('ends what was allowed for an earlier key when the same computer is removed a
   expect((await tower.service.command({ action: 'list' })).removed).toHaveLength(1)
 })
 
+/** Nobody but its person types the code: the invitation is locked to no key. */
+async function usesCode(from: Computer) {
+  const { code } = (await tower.service.command({ action: 'create' })).invite!
+  await from.api.call('claim', { code, name: from.name })
+  await settle()
+}
+
+it.each(['before', 'after'])(
+  'lets in only the key that used a pairing code, its install told %s that',
+  async (told) => {
+    const tell = () => tower.service.command({ action: 'computers' })
+    const thief = computer('thief', 5, MARK.laptop, 'key-thief')
+    desktopLinks.installMark = async () => MARK.laptop
+    await open(thief, 'tower')
+    await settle()
+    await tower.service.command({ action: 'removeComputer', id: thief.api.publicKey })
+    const removed = refusal('computer_removed')
+    expect(await answered(thief)).toEqual(removed)
+    expect(await answered(laptop)).toEqual(removed)
+    await vi.advanceTimersByTimeAsync(50_000)
+
+    if (told === 'before') {
+      await tell()
+    }
+    await usesCode(laptop)
+    await tell()
+    expect(await answered(thief)).toEqual(removed)
+    expect(await answered(laptop)).toBe('opened')
+    expect((await tower.service.command({ action: 'list' })).removed).toEqual([
+      { id: thief.api.publicKey, name: 'thief' }
+    ])
+  }
+)
+
 it('checks again after the website approved', async () => {
   const ask = asks(laptop, tower)
   const code = codeIn(await tower.service.answerComputer(ask), ask.requestId)
