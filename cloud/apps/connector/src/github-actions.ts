@@ -1,7 +1,8 @@
-// `/v1/connector/actions` for GitHub: read an issue, comment on it, and set its labels and state, as
-// the APIMes Connector app. Writes go only to the repositories and from the bots the deployment lists,
-// only for a turn the owner approved (turnFor owner), with a token that writes that repository's issues
-// alone; each is rate limited, logged without its text, and a post's postId never posts twice.
+// `/v1/connector/actions` for GitHub: find a repository's ref, always; and with actions on, read an
+// issue, comment on it, and set its labels and state, as the APIMes Connector app. Writes go only to
+// the repositories and from the bots the deployment lists, only for a turn the owner approved (turnFor
+// owner), with a token that writes that repository's issues alone; each is rate limited, logged without
+// its text, and a post's postId never posts twice.
 import {
   CONNECTOR_ACTION_VERBS,
   ConnectorActionRequestSchema,
@@ -19,8 +20,10 @@ import {
   NO_FIELDS,
   Refusal,
   refuse,
+  repoPath,
   sha,
   type Fields,
+  type HostBot,
   type Issue,
   type Target
 } from './github-issues.js'
@@ -36,6 +39,7 @@ export class GitHubConnector extends GitHubIssues {
 CREATE TABLE IF NOT EXISTS gh_actions(account TEXT,post_id TEXT,request_sha TEXT,state TEXT,result_json TEXT,at INTEGER,PRIMARY KEY(account,post_id));
 CREATE TABLE IF NOT EXISTS gh_action_log(at INTEGER,account TEXT,machine TEXT,bot TEXT,verb TEXT,installation TEXT,repo TEXT,issue INTEGER,post_id TEXT,text_sha256 TEXT,text_len INTEGER,labels_json TEXT,state TEXT,outcome TEXT,github_url TEXT);
 CREATE INDEX IF NOT EXISTS gh_action_log_at ON gh_action_log(at);
+CREATE INDEX IF NOT EXISTS gh_name ON gh_repos(name COLLATE NOCASE,account,machine);
 `)
   }
   get actionsEnabled() {
@@ -69,7 +73,8 @@ CREATE INDEX IF NOT EXISTS gh_action_log_at ON gh_action_log(at);
     }
     const outcome = answer.ok ? 'ok' : answer.refusal
     this.outbox.metrics?.inc(`actions_total{verb="${q.verb}",outcome="${outcome}"}`)
-    if (q.verb !== 'capabilities') {
+    // The log is of what bots did on GitHub's issues.
+    if (q.verb !== 'capabilities' && q.verb !== 'find') {
       this.db
         .prepare('INSERT INTO gh_action_log VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         .run(
@@ -93,13 +98,36 @@ CREATE INDEX IF NOT EXISTS gh_action_log_at ON gh_action_log(at);
     }
     return [200, answer]
   }
+  private capabilities(bot: HostBot): ConnectorActionResult {
+    const { actions } = this.config
+    const has = (bot.sharedAppWorkspaces ?? []).some((w) => w.source === 'github')
+    const no = { status: 'no' as const, actor: 'bot' as const }
+    const yes = { status: 'yes' as const, actor: 'bot' as const }
+    const write =
+      has && actions?.writeBots.includes(bot.id)
+        ? yes
+        : { ...no, reason: actions ? WRITE_WHO : ACTIONS_OFF }
+    return {
+      sources: [
+        {
+          source: 'github',
+          verbs: {
+            ...Object.fromEntries(CONNECTOR_ACTION_VERBS.map((verb) => [verb, no])),
+            find: has ? yes : no,
+            read: has && actions ? yes : no,
+            post: write,
+            set: write
+          }
+        }
+      ]
+    }
+  }
   private async answer(
     owner: Owner,
     q: ConnectorActionRequest,
     log: Partial<Record<string, string | number | null>>
   ): Promise<ConnectorActionResult> {
     const now = Date.now()
-    const actions = this.config.actions ?? refuse('unsupported', 'GitHub actions are off.')
     if (this.outbox.refuse(owner[0], now)) {
       refuse('plan_lapsed', 'The APIMes Studio plan has lapsed, so GitHub actions are off.')
     }
@@ -111,37 +139,24 @@ CREATE INDEX IF NOT EXISTS gh_action_log_at ON gh_action_log(at);
     if (!bot) {
       return refuse('unknown_bot', "This bot isn't connected from this machine, or is paused.")
     }
-    const installations = (bot.sharedAppWorkspaces ?? []).flatMap((w) =>
-      w.source === 'github' ? [w.workspaceId] : []
-    )
-    const writer = actions.writeBots.includes(bot.id)
     if (q.verb === 'capabilities') {
-      const has = installations.length > 0
-      const no = { status: 'no' as const, actor: 'bot' as const }
-      return {
-        sources: [
-          {
-            source: 'github',
-            verbs: {
-              ...Object.fromEntries(CONNECTOR_ACTION_VERBS.map((verb) => [verb, no])),
-              read: { status: has ? 'yes' : 'no', actor: 'bot' },
-              post: writer && has ? { status: 'yes', actor: 'bot' } : { ...no, reason: WRITE_WHO },
-              set: writer && has ? { status: 'yes', actor: 'bot' } : { ...no, reason: WRITE_WHO }
-            }
-          }
-        ]
-      }
+      return this.capabilities(bot)
     }
+    if (q.verb === 'find') {
+      return this.place(owner, bot, q)
+    }
+    const actions = this.config.actions ?? refuse('unsupported', ACTIONS_OFF)
+    const writer = actions.writeBots.includes(bot.id)
     if (q.verb !== 'read' && q.verb !== 'post' && q.verb !== 'set') {
-      return refuse('unsupported', 'GitHub takes only read, post and set, on an issue.')
+      return refuse(
+        'unsupported',
+        'GitHub takes only read, post and set, on an issue, and finding a repository.'
+      )
     }
-    const target = this.target(owner, q.ref)
+    const target = this.target(owner, bot, q.ref)
     log.installation = target.installation
     log.repo = target.repo
     log.issue = target.number
-    if (!installations.includes(target.installation)) {
-      refuse('not_shared', "The bot isn't connected to that GitHub account.")
-    }
     if (q.verb === 'read') {
       const canPost = writer && actions.writeRepos.includes(target.repo)
       return this.read(target, q.args.limit ?? 30, q.args.before, canPost)
@@ -212,7 +227,7 @@ CREATE INDEX IF NOT EXISTS gh_action_log_at ON gh_action_log(at);
         .run(owner[0], postId, requestSha, 'pending', now)
       try {
         const comment = commentSchema.parse(
-          await this.api(`/repos/${t.name}/issues/${t.number}/comments`, token, {
+          await this.api(`${repoPath(t.repo)}/issues/${t.number}/comments`, token, {
             method: 'POST',
             json: { body: `${q.args.text}\n\n${marker(postId)}` }
           })
@@ -256,4 +271,5 @@ CREATE INDEX IF NOT EXISTS gh_action_log_at ON gh_action_log(at);
   }
 }
 
+const ACTIONS_OFF = 'GitHub actions are off.'
 const WRITE_WHO = 'Only the bots this connector allows write on GitHub.'

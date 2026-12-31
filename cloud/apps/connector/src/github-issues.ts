@@ -2,7 +2,12 @@
 // repositories, what a write may change, and the calls that read an issue and set its labels and state.
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
-import { parseConnectorRef, type ConnectorActionRequest, type ConnectorActionResult } from '@apimes-cloud/connector-contract'
+import {
+  parseConnectorRef,
+  type ConnectorActionRequest,
+  type ConnectorActionResult,
+  type ConnectorHelloRequest
+} from '@apimes-cloud/connector-contract'
 import type { Owner } from './outbox.js'
 import { GitHubApp } from './github.js'
 import { GitHubError, numeric } from './github-auth.js'
@@ -54,11 +59,69 @@ export const sha = (value: unknown) =>
 export const marker = (postId: string) => `<!-- apimes:${postId} -->`
 export const clip = (text: string) => (text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}…` : text)
 
+export type HostBot = NonNullable<ConnectorHelloRequest['bots']>[number]
+/** A repository's API path by id: one by name reads whichever repository has that name now. */
+export const repoPath = (repository: string) => `/repositories/${repository}`
+const REPO_NAME = /^([\w.-]+\/[\w.-]+?)(?:\.git)?$/
+const REPO_LINK = /^https?:\/\/(?:www\.)?github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?(?:[/?#].*)?$/i
+const FINDS_PER_MINUTE = 60
 
 /** The issue verbs' GitHub calls, for GitHubConnector. */
 export class GitHubIssues extends GitHubApp {
-  /** The issue a ref names, among the repositories this host connected. */
-  protected target(owner: Owner, raw: string | undefined): Target {
+  /** The repositories a name or id is, of those this bot may use: the one lookup for every verb. */
+  private reachable(owner: Owner, bot: HostBot, by: 'name' | 'repo', value: string) {
+    const kept = this.db
+      .prepare(
+        `SELECT installation,repo,name FROM gh_repos WHERE account=? AND machine=? AND ${by}=? COLLATE NOCASE ORDER BY installation`
+      )
+      .all(...owner, value)
+      .map((row) => ({
+        installation: String(row.installation),
+        repo: String(row.repo),
+        name: String(row.name)
+      }))
+    // Two repositories under one name: one was renamed, and which isn't known.
+    return new Set(kept.map((row) => row.repo)).size > 1
+      ? []
+      : kept.filter((row) =>
+          (bot.sharedAppWorkspaces ?? []).some(
+            (w) =>
+              w.source === 'github' &&
+              w.workspaceId === row.installation &&
+              (!w.repos || w.repos.includes(row.repo))
+          )
+        )
+  }
+  /**
+   * find: the repository a name, link or ref names, as the ref a rule keeps. One the bot can't use, one
+   * that was removed and one that doesn't exist are the same empty answer, by the same lookup.
+   */
+  protected place(owner: Owner, bot: HostBot, q: ConnectorActionRequest): ConnectorActionResult {
+    const { of, ...rest } = q.args
+    if (of !== 'place' || Object.keys(rest).length) {
+      refuse('unsupported', 'GitHub finds only repositories; name an issue or pull request as owner/repo#17.')
+    }
+    const input = q.ref?.trim() ?? ''
+    const ref = parseConnectorRef(input)
+    const id = ref?.source === 'github' && !ref.threadId && !ref.messageId ? ref.containerId : ''
+    const name = ref ? undefined : (REPO_NAME.exec(input) ?? REPO_LINK.exec(input))?.[1]
+    // Refused, not empty: a desktop reads no match as a place the bot can't reach, and won't save it.
+    if (!name && !/^\d+$/.test(id)) {
+      refuse('unsupported', 'Name a GitHub repository: owner/repo, its link, or its ref.')
+    }
+    if (!this.allow([[`find:${owner.join(':')}`, 60000, FINDS_PER_MINUTE]], Date.now())) {
+      refuse('rate_limited', 'Too many GitHub lookups for now; try again in a minute.')
+    }
+    // One repository seen through two installations is one place: rules match its id alone.
+    const [found] = this.reachable(owner, bot, name ? 'name' : 'repo', name ?? id)
+    return {
+      matches: found
+        ? [{ ref: `github:${found.installation}:${found.repo}`, label: found.name, exact: true }]
+        : []
+    }
+  }
+  /** The issue a ref names, among the repositories this bot may use. */
+  protected target(owner: Owner, bot: HostBot, raw: string | undefined): Target {
     const input = raw?.trim() ?? refuse('invalid_request', 'Name the issue: owner/repo#17 or its link.')
     const ref = parseConnectorRef(input)
     if (ref && ref.source !== 'github') {
@@ -72,25 +135,14 @@ export class GitHubIssues extends GitHubApp {
       refuse('invalid_request', 'Name an issue: owner/repo#17, its link, or its ref.')
     }
     const found = ref
-      ? this.db
-          .prepare(
-            'SELECT installation,repo,name FROM gh_repos WHERE account=? AND machine=? AND installation=? AND repo=?'
-          )
-          .get(...owner, ref.workspaceId, ref.containerId)
-      : this.db
-          .prepare(
-            'SELECT installation,repo,name FROM gh_repos WHERE account=? AND machine=? AND name=? COLLATE NOCASE ORDER BY installation LIMIT 1'
-          )
-          .get(...owner, named?.[1] ?? '')
+      ? this.reachable(owner, bot, 'repo', ref.containerId).find(
+          (row) => row.installation === ref.workspaceId
+        )
+      : this.reachable(owner, bot, 'name', named?.[1] ?? '')[0]
     if (!found) {
-      return refuse('not_found', "That repository isn't one this computer connected on GitHub.")
+      return refuse('not_found', "That repository isn't one this bot can use on GitHub.")
     }
-    return {
-      installation: String(found.installation),
-      repo: String(found.repo),
-      name: String(found.name),
-      number
-    }
+    return { ...found, number }
   }
   protected fields(q: ConnectorActionRequest): Fields | undefined {
     const { text, postId, fields, ...rest } = q.args
@@ -120,7 +172,7 @@ export class GitHubIssues extends GitHubApp {
     return { addLabels, removeLabels, ...(known ? { state: known } : {}) }
   }
   protected async issue(t: Target, token: string): Promise<Issue> {
-    const issue = issueSchema.parse(await this.api(`/repos/${t.name}/issues/${t.number}`, token))
+    const issue = issueSchema.parse(await this.api(`${repoPath(t.repo)}/issues/${t.number}`, token))
     if (issue.pull_request !== undefined) {
       refuse('not_an_issue', 'That is a pull request; only issues take actions.')
     }
@@ -147,7 +199,7 @@ export class GitHubIssues extends GitHubApp {
           .array(commentSchema)
           .parse(
             await this.api(
-              `/repos/${t.name}/issues/${t.number}/comments?per_page=${limit}&page=${page}`,
+              `${repoPath(t.repo)}/issues/${t.number}/comments?per_page=${limit}&page=${page}`,
               token
             )
           )
@@ -193,7 +245,7 @@ export class GitHubIssues extends GitHubApp {
       .array(commentSchema)
       .parse(
         await this.api(
-          `/repos/${t.name}/issues/${t.number}/comments?per_page=100&since=${new Date(since - 60000).toISOString()}`,
+          `${repoPath(t.repo)}/issues/${t.number}/comments?per_page=100&since=${new Date(since - 60000).toISOString()}`,
           token
         )
       )
@@ -211,7 +263,7 @@ export class GitHubIssues extends GitHubApp {
     for (let page = 1; wanted.length && page <= 5; page++) {
       const list = z
         .array(label)
-        .parse(await this.api(`/repos/${t.name}/labels?per_page=100&page=${page}`, token))
+        .parse(await this.api(`${repoPath(t.repo)}/labels?per_page=100&page=${page}`, token))
       for (const l of list) {
         have.set(l.name.toLowerCase(), l.name)
       }
@@ -226,7 +278,7 @@ export class GitHubIssues extends GitHubApp {
     return have
   }
   protected async apply(t: Target, token: string, have: Map<string, string>, fields: Fields) {
-    const path = `/repos/${t.name}/issues/${t.number}`
+    const path = `${repoPath(t.repo)}/issues/${t.number}`
     const named = (list?: string[]) => (list ?? []).map((n) => have.get(n.toLowerCase()) ?? n)
     if (fields.addLabels?.length) {
       await this.api(`${path}/labels`, token, {

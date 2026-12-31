@@ -188,15 +188,17 @@
 
 ## 公开反馈仓库的 GitHub 写操作（/v1/connector/actions）
 
-1. 默认关闭。CONNECTOR_GITHUB_ACTIONS_ENABLED=1 才开，同时要求 CONNECTOR_GITHUB_ENABLED=1。开启后 hello 声明 actions 和 set，桌面端才会调用 /v1/connector/actions。
+1. 读写 issue 默认关闭。CONNECTOR_GITHUB_ACTIONS_ENABLED=1 才开，同时要求 CONNECTOR_GITHUB_ENABLED=1，开启后 hello 才声明 set。查仓库编号（find，of=place）不受这个开关控制：只要 GitHub 打开，hello 就声明 refs 和 actions，桌面端靠它建 github.workflow_finished 等待。
 2. CONNECTOR_GITHUB_WRITE_REPOS 填反馈仓库的数字 id（gh api repos/wtj-0527/apimes-studio-feedback --jq .id），CONNECTOR_GITHUB_WRITE_BOTS 填客服 Bot 的 id，多个用逗号分隔。不在名单里的仓库和 Bot 一律只读；不设即没有任何写入。
-3. 只支持 GitHub issue 的 capabilities、read、post（评论，可同时改标签和状态）、set（标签、open/closed/not_planned）。pull request、其他来源和其他 verb 都返回拒绝。没有 /replies，GitHub 会话的回答不会变成评论。
+3. 只支持 capabilities、find（只查该 Bot 可用的仓库，每台电脑每分钟 60 次，不请求 GitHub；没开通、已移除和不存在的仓库都返回同样的空结果），以及 GitHub issue 的 read、post（评论，可同时改标签和状态）、set（标签、open/closed/not_planned）。issue 操作同样只限该 Bot 可用的仓库，其余一律 not_found。pull request、其他来源和其他 verb 都返回拒绝。没有 /replies，GitHub 会话的回答不会变成评论。
 4. 写操作必须带 turnFor=owner（只有王总在 Needs you 批准后，桌面端才这样发），用 POST /app/installations/{id}/access_tokens 收窄到该仓库 issues:write 的 token，标签必须是仓库已有的。
 5. 限流：每个 Bot 每小时 20、每天 100 条评论，每个 issue 每小时 3 条，每个安装每分钟 20 次写；每个仓库每小时最多唤醒 30 次 issue_opened，超出计 connector_issue_opened_limited_total。计数在 SQLite 的 gh_counts，重启不清零。GitHub 限流原样返回 rate_limited，不重试。
-6. 审计：gh_action_log 记录每次 read、post、set 的结果、仓库、issue、postId、正文的 SHA-256 和长度，不存正文，保留 180 天。指标 connector_actions_total{verb,outcome}。
+6. 审计：gh_action_log 记录每次 read、post、set 的结果、仓库、issue、postId、正文的 SHA-256 和长度，不存正文，保留 180 天；find 不记，只计指标。指标 connector_actions_total{verb,outcome}。
 7. 幂等：gh_actions 按 (账号, postId) 记录。超时后的重试先在评论里找带 `<!-- apimes:<postId> -->` 的本应用评论，找到就不再发；同一 postId 换了内容返回 postid_reused。记录保留 30 天。
 8. installation_repositories 的 added 会把新仓库加给已经连接该安装的主机，不必重新连接。
 9. 回退：CONNECTOR_GITHUB_ACTIONS_ENABLED=0 并重启，或在 App 上把 Issues 改回 Read-only。新表保留不用。
+10. 仓库改名后，在桌面端重新连接一次 GitHub 之前收不到该仓库的事件，按新名也查不到，和以前一样；重新连接后，按编号的规则继续触发。同一台电脑有两个仓库记着同一个名字时，按名的查找和 issue 操作返回查不到，按编号的不受影响。issue 操作请求 GitHub 用编号（/repositories/{id}）。
+11. 升级后桌面端会把已有 GitHub 规则的 in= 从仓库名改写成编号。退回不支持 find 的旧程序后，这些规则照常触发，只是不能再新建 workflow_finished 等待；新增的索引 gh_name 旧程序会忽略，不用删。
 
 ## 分享、手机免扫码、Telegram 和新增 GitHub 事件（数据库版本 4）
 

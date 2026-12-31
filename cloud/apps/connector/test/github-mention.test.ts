@@ -151,3 +151,65 @@ it('asks by @mention and bot name, picks the only bot, and says how to name one 
     db.close()
   }
 })
+
+it('wakes nothing on a renamed repository, nor for the one that took its name, until GitHub is connected again', async () => {
+  const { db, a, app, send, manage, hello, repositories } = await linked(undefined, undefined, 'apimes-bot')
+  try {
+    const old = repository.full_name
+    const event = 'pr_merged'
+    hello([
+      { event, automationId: 'anywhere', id: 'anywhere', in: undefined },
+      { event, automationId: 'by-id', id: 'by-id' },
+      { event, automationId: 'by-name', id: 'by-name', in: [old] }
+    ])
+    // 20 was renamed with no event, and 21 took its name: this computer keeps both under it.
+    const renamed = { ...repository, full_name: 'wtj-0527/renamed' }
+    const taker = { id: 21, full_name: old }
+    const installation = { id: 10 }
+    await send('added', { action: 'added', installation, repositories_added: [taker] }, 'installation_repositories')
+    expect(db.db.prepare('SELECT repo,name FROM gh_repos WHERE machine=? ORDER BY repo').all('host')).toEqual([
+      { repo: '20', name: old },
+      { repo: '21', name: old }
+    ])
+    let next = 1
+    const woken = async (where: typeof repository) => {
+      const n = next++
+      const at = new Date().toISOString()
+      await send(
+        `merged-${n}`,
+        {
+          action: 'closed',
+          installation,
+          repository: where,
+          sender: { login: 'someone', id: 99, type: 'User' },
+          number: n,
+          pull_request: { merged: true, title: 'Ship', closed_at: at }
+        },
+        'pull_request'
+      )
+      const sender = { ...account, type: 'User' }
+      const comment = { user: sender, id: n, body: '@apimes-bot reviewer check', created_at: at, html_url: 'https://github.com/x' }
+      await send(
+        `ask-${n}`,
+        { action: 'created', installation, repository: where, sender, issue: { number: n }, comment },
+        'issue_comment'
+      )
+      return (db.poll(a, 1, Date.now())?.deliveries ?? [])
+        .map((d) => (d.kind === 'trigger' ? d.automationId : d.kind))
+        .sort()
+    }
+    expect(await woken(renamed)).toEqual([])
+    expect(await woken(taker)).toEqual(['anywhere', 'by-name', 'start'])
+
+    repositories.splice(0, 1, renamed, taker)
+    const { authorizeUrl } = manage(a, '/connect', { v: 1 })[1] as { authorizeUrl: string }
+    const query = new URL(authorizeUrl).searchParams
+    query.set('code', 'abc')
+    const result = new URL(String(await app.callback(query))).searchParams.get('t')
+    expect(manage(a, '/connect/redeem', { v: 1, result })[0]).toBe(200)
+    expect(await woken(renamed)).toEqual(['anywhere', 'by-id', 'start'])
+    expect(await woken(taker)).toEqual(['anywhere', 'by-name', 'start'])
+  } finally {
+    db.close()
+  }
+})
