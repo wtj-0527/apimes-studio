@@ -183,6 +183,18 @@ describe('moving a download into Downloads on a volume without hard links', () =
     }
   )
 
+  it("doesn't report success when another app takes the name during the copy", async () => {
+    const { dir, destinationPath, outcome } = await copyWithTrouble(
+      { cancel: true },
+      { atTrouble: anotherAppSaves }
+    )
+
+    expect(await fs.readFile(destinationPath, 'utf8')).toBe('theirs')
+    expect((await fs.readdir(dir)).sort()).toEqual(['.part', 'report.pdf'])
+    expect(outcome.savedAt).toBeNull()
+    expect(outcome.error?.message).toContain('Another app changed')
+  })
+
   it.skipIf(process.platform === 'win32')('keeps the permissions of the staged file', async () => {
     const dir = await fs.mkdtemp(path.join(tmpdir(), 'download-promotion-'))
     dirs.push(dir)

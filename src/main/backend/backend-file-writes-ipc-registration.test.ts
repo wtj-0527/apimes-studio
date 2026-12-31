@@ -2,7 +2,6 @@ import { MessageChannel, type MessagePort } from 'node:worker_threads'
 import * as fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Readable } from 'node:stream'
 import { afterEach, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => {
@@ -16,10 +15,8 @@ vi.mock('../filesystem/watcher-process/parcel-watcher-process', () => ({
 }))
 
 const importFault = vi.hoisted(() => {
-  const fault: { duringRead: (() => Promise<void>) | null; hardLinks: boolean } = {
-    duringRead: null,
-    hardLinks: true
-  }
+  const fault: { duringRead: (() => Promise<void>) | null; lastChunk: string; hardLinks: boolean } =
+    { duringRead: null, lastChunk: '', hardLinks: true }
   return fault
 })
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -44,13 +41,15 @@ vi.mock('../filesystem/asar-transparent-fs', async (importOriginal) => {
       const { duringRead } = importFault
       return duringRead && args[1] !== 'wx' && String(args[0]).includes('slow.')
         ? Object.assign(handle, {
-            createReadStream: () =>
-              Readable.from(
-                (async function* () {
-                  yield Buffer.from('half')
-                  await duringRead()
-                })()
-              )
+            // Not a stream: that would read ahead of the copy's writes.
+            async *createReadStream() {
+              yield Buffer.from('half')
+              await duringRead()
+              if (importFault.lastChunk) {
+                yield Buffer.from(importFault.lastChunk)
+                throw new Error('source went away')
+              }
+            }
           })
         : handle
     }
@@ -442,7 +441,7 @@ it("never reports another app's file as imported, nor places or removes one at a
     await fs.rename(join(f.dir, 'theirs'), join(f.repoDir, name))
   }
   const replaced = {
-    results: [{ status: 'failed', reason: expect.stringContaining('Another app replaced') }]
+    results: [{ status: 'failed', reason: expect.stringContaining('Another app changed') }]
   }
   try {
     importFault.hardLinks = false
@@ -462,4 +461,49 @@ it("never reports another app's file as imported, nor places or removes one at a
   } finally {
     Object.assign(importFault, { duringRead: null, hardLinks: true })
   }
+})
+
+const changedByAnotherApp = {
+  results: [{ status: 'failed', reason: expect.stringContaining('Another app changed') }]
+}
+
+it('keeps a file another app appends to between two writes of a failing import', async () => {
+  const f = await openBackend('orca-import-append-')
+  const album = join(f.dir, 'album')
+  await fs.mkdir(album)
+  await fs.writeFile(join(album, 'slow.txt'), 'half')
+  const imported = join(f.repoDir, 'album', 'slow.txt')
+  try {
+    importFault.lastChunk = '!'
+    importFault.duringRead = () => fs.appendFile(imported, 'OTHER')
+    const result = await f.invoke('fs:importExternalPaths', 11, [
+      { sourcePaths: [album], destDir: f.repoDir }
+    ])
+    expect(await fs.readFile(imported, 'utf8')).toBe('half!THER')
+    expect(result).toMatchObject(changedByAnotherApp)
+  } finally {
+    Object.assign(importFault, { duringRead: null, lastChunk: '' })
+  }
+})
+
+it.each([
+  ['its final name', false, /^slow\.png$/],
+  ['its temporary name', true, /\.import$/]
+])("doesn't report a file rewritten at %s as imported", async (_name, hardLinks, leftName) => {
+  const f = await openBackend('orca-import-rewrite-')
+  const source = join(f.dir, 'slow.png')
+  await fs.writeFile(source, 'half')
+  try {
+    importFault.hardLinks = hardLinks
+    importFault.duringRead = async () =>
+      fs.writeFile(join(f.repoDir, (await fs.readdir(f.repoDir))[0]!), 'unrelated')
+    expect(
+      await f.invoke('fs:importExternalPaths', 11, [{ sourcePaths: [source], destDir: f.repoDir }])
+    ).toMatchObject(changedByAnotherApp)
+  } finally {
+    Object.assign(importFault, { duringRead: null, hardLinks: true })
+  }
+  const left = await fs.readdir(f.repoDir)
+  expect(left).toEqual([expect.stringMatching(leftName)])
+  expect(await fs.readFile(join(f.repoDir, left[0]!), 'utf8')).toBe('unrelated')
 })

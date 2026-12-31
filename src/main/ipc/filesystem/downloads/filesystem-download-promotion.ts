@@ -66,6 +66,49 @@ export async function inspectDownloadDestination(
   }
 }
 
+/** Another app has the file or name a copy was writing; what is there stays. */
+export class OtherAppChangedFileError extends Error {
+  constructor(filePath: string, cause?: unknown) {
+    const reason = cause === undefined ? '' : `${errorMessage(cause)}. `
+    super(`${reason}Another app changed ${filePath} during the copy, so it was left as it is.`, {
+      cause
+    })
+  }
+}
+
+/**
+ * The version of the file just written, or null unless `filePath` still is the open file and holds
+ * as many bytes as were written. Ask before closing: exFAT and FAT can change a file's ID on close.
+ */
+export async function confirmWrittenFile(
+  handle: FileHandle,
+  filePath: string,
+  bytesWritten: number
+): Promise<DownloadDestinationVersion | null> {
+  const written = await handle.stat({ bigint: true })
+  const version = fileVersionOf(written)
+  const atPath = await inspectDownloadDestination(filePath).catch(() => null)
+  return written.size === BigInt(bytesWritten) && atPath?.fileIds === version.fileIds
+    ? version
+    : null
+}
+
+/** Compares ID and size only: a volume can settle a file's time after it is closed. */
+async function assertStagedFileKept(
+  tempPath: string,
+  stagedVersion: DownloadDestinationVersion | undefined
+): Promise<BigIntStats> {
+  const staged = await lstat(tempPath, { bigint: true })
+  if (
+    stagedVersion &&
+    (fileVersionOf(staged).fileIds !== stagedVersion.fileIds ||
+      !stagedVersion.content.startsWith(`${staged.size}:`))
+  ) {
+    throw new OtherAppChangedFileError(tempPath)
+  }
+  return staged
+}
+
 export async function assertDestinationStillUnclaimed(destinationPath: string): Promise<void> {
   try {
     await stat(destinationPath)
@@ -211,8 +254,8 @@ export async function canHardLinkBeside(destinationPath: string): Promise<boolea
  * a volume without links, an exclusive create that the file is then copied into) fails when the
  * name was taken while it downloaded, and the next free name is tried. `signal` is checked only
  * before a name is claimed; once a copy into a new file starts, it runs to the end. Returns where
- * the file went and which file it is there. With `stagedVersion`, another app's file at the
- * temporary name is neither placed nor removed.
+ * the file went and which file it is there. With `stagedVersion`, a temporary file
+ * another app replaced or resized is neither placed nor removed.
  */
 export async function promoteDownloadedFileWithoutOverwrite(
   tempPath: string,
@@ -226,22 +269,19 @@ export async function promoteDownloadedFileWithoutOverwrite(
   for (let attempt = 0; attempt < 8; attempt += 1) {
     signal?.throwIfAborted()
     try {
-      const staged = await lstat(tempPath, { bigint: true })
-      // IDs only: Windows can settle a file's time after it is closed.
-      if (stagedVersion && fileVersionOf(staged).fileIds !== stagedVersion.fileIds) {
-        throw new Error('Another app replaced the temporary copy.')
-      }
-      let saved = staged
+      const staged = await assertStagedFileKept(tempPath, stagedVersion)
+      let version = fileVersionOf(staged)
       if (hardLinks) {
         await link(tempPath, target)
       } else {
-        saved = await copyIntoNewFile(tempPath, target, Number(staged.mode) & 0o777)
+        version = await copyIntoNewFile(tempPath, target, Number(staged.mode) & 0o777)
       }
+      await assertStagedFileKept(tempPath, stagedVersion)
       await (stagedVersion
         ? removeFileIfUnchanged(tempPath, fileVersionOf(staged))
         : cleanupLocalTransferPath(tempPath))
       await showSavedFileInFinder(target)
-      return { path: target, version: fileVersionOf(saved) }
+      return { path: target, version }
     } catch (error) {
       const code = errnoCodeOrUnknown(error)
       if (code === 'EEXIST') {
@@ -253,7 +293,7 @@ export async function promoteDownloadedFileWithoutOverwrite(
       }
     }
   }
-  throw new Error('Could not choose a unique file name in Downloads.')
+  throw new Error(`Could not choose a unique file name in ${dirname(destinationPath)}.`)
 }
 
 /**
@@ -271,9 +311,10 @@ async function copyIntoNewFile(
   sourcePath: string,
   targetPath: string,
   mode: number
-): Promise<BigIntStats> {
+): Promise<DownloadDestinationVersion> {
   const target = await open(targetPath, 'wx', mode)
-  let created: BigIntStats | undefined
+  let created: DownloadDestinationVersion | null = null
+  let bytesWritten = 0
   let failed = false
   let failure: unknown = null
   let source: FileHandle | null = null
@@ -288,8 +329,12 @@ async function copyIntoNewFile(
       for (let written = 0; written < bytesRead;) {
         written += (await target.write(buffer, written, bytesRead - written)).bytesWritten
       }
+      bytesWritten += bytesRead
     }
-    created = await target.stat({ bigint: true })
+    created = await confirmWrittenFile(target, targetPath, bytesWritten)
+    if (!created) {
+      throw new OtherAppChangedFileError(targetPath)
+    }
   } catch (error) {
     failed = true
     failure = error
@@ -302,6 +347,9 @@ async function copyIntoNewFile(
       failure = error
     }
   })
+  if (failure instanceof OtherAppChangedFileError) {
+    throw failure
+  }
   if (failed || !created) {
     const reason = errorMessage(failure)
     throw new Error(

@@ -4,6 +4,7 @@ import { isENOENT } from '../../../filesystem/local-file-io/filesystem-path-cont
 import { classifyImportSource } from './filesystem-import-source-stat'
 import { deconflictCopyName } from '../../../../shared/file-import/import-copy-name'
 import type { ImportItemResult } from '../../../../shared/file-import/filesystem-import-result'
+import { errnoCodeOrUnknown } from '#shared/errors/errno-code'
 import { errorMessage } from '../../../../shared/errors/error-message'
 import {
   copyLocalFileNoFollow,
@@ -14,6 +15,7 @@ import { assertWindowsUsableEntryName } from '../../../filesystem/windows-entry-
 import {
   canHardLinkBeside,
   createSiblingTransferPath,
+  OtherAppChangedFileError,
   promoteDownloadedFileWithoutOverwrite,
   removeFileIfUnchanged
 } from '../downloads/filesystem-download-promotion'
@@ -107,6 +109,14 @@ async function noteWhatMayBeLeft(destPath: string, copy: Promise<unknown>): Prom
   try {
     await copy
   } catch (error) {
+    if (errnoCodeOrUnknown(error) === 'EEXIST') {
+      throw new Error('Another app took the name during the import. Its file was left as it is.', {
+        cause: error
+      })
+    }
+    if (error instanceof OtherAppChangedFileError) {
+      throw error
+    }
     if (await nameExists(dirname(destPath), basename(destPath)).catch(() => false)) {
       throw new Error(`${errorMessage(error)}. An incomplete import may be left at ${destPath}.`, {
         cause: error

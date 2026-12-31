@@ -72,14 +72,13 @@ vi.mock('../../../filesystem/asar-transparent-fs', () => ({
       createdPaths.push(path)
       destEntries.add(path)
       return {
-        writeFile: async () => {},
-        stat: async () => fakeStat(false),
+        stat: async () => ({ ...fakeStat(false), size: 0n }),
         close: async () => {}
       }
     }
     return {
       stat: async () => fakeStat(false),
-      createReadStream: () => Readable.from(['content']),
+      createReadStream: () => Readable.from([]),
       close: async () => {}
     }
   }),

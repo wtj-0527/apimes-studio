@@ -1,5 +1,5 @@
 import { constants, type Stats } from 'node:fs'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, type FileHandle } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import {
   lstat,
@@ -12,8 +12,8 @@ import { assertWindowsUsableEntryName } from '../../../filesystem/windows-entry-
 import { settleAllOrThrowFirst } from '../../../../shared/concurrency/map-with-concurrency'
 import { assertNotCopyIntoSelf } from '../../../../shared/copy-path'
 import {
-  fileVersionOf,
-  inspectDownloadDestination,
+  confirmWrittenFile,
+  OtherAppChangedFileError,
   removeFileIfUnchanged,
   type DownloadDestinationVersion
 } from '../downloads/filesystem-download-promotion'
@@ -165,37 +165,60 @@ export async function copyLocalFileNoFollow(
     // Copy from the authorized O_NOFOLLOW handle so a swapped source cannot redirect through a symlink.
     // Keep the source's execute bits, but stay owner-writable like files the user creates in Orca.
     const destinationHandle = await open(dstPath, 'wx', (openedStat.mode | 0o200) & 0o777)
-    const versionNow = async (): Promise<DownloadDestinationVersion> =>
-      fileVersionOf(await destinationHandle.stat({ bigint: true }))
-    // The file after this copy's own last write: any later change is another app's.
-    let written: DownloadDestinationVersion | undefined
-    try {
-      written = await versionNow()
-      const chunks: AsyncIterable<Buffer> = sourceHandle.createReadStream({
-        highWaterMark: Math.min(Math.max(openedStat.size, MIN_CHUNK_BYTES), MAX_CHUNK_BYTES)
-      })
-      for await (const chunk of chunks) {
-        try {
-          await destinationHandle.writeFile(chunk)
-        } finally {
-          written = await versionNow()
-        }
-      }
-      // Checked before closing: exFAT and FAT can change a file's ID on close.
-      if ((await inspectDownloadDestination(dstPath))?.fileIds !== written.fileIds) {
-        throw new Error(`Another app replaced '${basename(srcPath)}' during import`)
-      }
-      // Network shares and full disks can report a lost write only here.
-      await destinationHandle.close()
-      return written
-    } catch (error) {
-      if (written) {
-        await removeFileIfUnchanged(dstPath, written)
-      }
-      await destinationHandle.close().catch(() => {})
-      throw error
-    }
+    return await copyIntoOpenFile(sourceHandle, openedStat.size, destinationHandle, dstPath)
   } finally {
     await sourceHandle.close().catch(() => {})
+  }
+}
+
+async function copyIntoOpenFile(
+  source: FileHandle,
+  sourceSize: number,
+  destination: FileHandle,
+  dstPath: string
+): Promise<DownloadDestinationVersion> {
+  let bytesWritten = 0
+  const confirm = () => confirmWrittenFile(destination, dstPath, bytesWritten)
+  // The file after this copy's own last write: any later change is another app's.
+  let written: DownloadDestinationVersion | null = null
+  try {
+    const chunks: AsyncIterable<Buffer> = source.createReadStream({
+      highWaterMark: Math.min(Math.max(sourceSize, MIN_CHUNK_BYTES), MAX_CHUNK_BYTES)
+    })
+    for await (const chunk of chunks) {
+      try {
+        for (let offset = 0; offset < chunk.length;) {
+          const wrote = await destination.write(chunk, offset, chunk.length - offset)
+          offset += wrote.bytesWritten
+          bytesWritten += wrote.bytesWritten
+        }
+      } finally {
+        written = await confirm()
+      }
+      if (!written) {
+        throw new OtherAppChangedFileError(dstPath)
+      }
+    }
+    const finished = await confirm()
+    if (!finished) {
+      throw new OtherAppChangedFileError(dstPath)
+    }
+    // Not `finished` when anything was written: another app can have changed the file since.
+    written ??= finished
+    // Network shares and full disks can report a lost write only here.
+    await destination.close()
+    return written
+  } catch (error) {
+    const current = await confirm().catch(() => undefined)
+    const isOurs = current !== null
+    // Before the first write `current` is an empty file, so nothing can be lost.
+    const removable = written ?? (bytesWritten === 0 ? current : null)
+    if (isOurs && removable) {
+      await removeFileIfUnchanged(dstPath, removable)
+    }
+    await destination.close().catch(() => {})
+    throw isOurs || error instanceof OtherAppChangedFileError
+      ? error
+      : new OtherAppChangedFileError(dstPath, error)
   }
 }
