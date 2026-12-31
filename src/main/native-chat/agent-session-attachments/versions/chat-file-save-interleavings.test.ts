@@ -1,4 +1,6 @@
-// The phone's edits against the real host store, over a line, a disk and restarts that fail at any point.
+// Two editors of one chat file against the real host store, over a line, a disk and restarts that fail at
+// any point.
+import { randomUUID } from 'node:crypto'
 import type * as FsPromises from 'node:fs/promises'
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -11,16 +13,41 @@ import {
 } from '../../../../../mobile/src/files/chat-files/mobile-chat-file-editing'
 import { ChatFileVersions } from './chat-file-versions'
 
-const disk = vi.hoisted(() => ({ writes: Infinity, largest: Infinity }))
+type Disk = {
+  writes: number
+  largest: number
+  /** False for a disk without hard links. */
+  links: boolean
+  /** Runs once, while a new text of the file in `folder` is written but isn't at its path yet. */
+  placing: { folder: string; run: () => Promise<void> } | null
+}
+const disk = vi.hoisted((): Disk => ({
+  writes: Infinity,
+  largest: Infinity,
+  links: true,
+  placing: null
+}))
 vi.mock('node:fs/promises', async (importOriginal) => {
   const real = await importOriginal<typeof FsPromises>()
   return {
     ...real,
+    link: async (...args: Parameters<typeof real.link>) => {
+      if (!disk.links) {
+        throw Object.assign(new Error('no hard links here'), { code: 'EPERM' })
+      }
+      return real.link(...args)
+    },
     open: async (...args: Parameters<typeof real.open>) => {
       const file = await real.open(...args)
       const write = file.writeFile.bind(file)
       return Object.assign(file, {
-        sync: async () => {},
+        sync: async () => {
+          const { placing } = disk
+          if (placing && String(args[0]).startsWith(placing.folder)) {
+            disk.placing = null
+            await placing.run()
+          }
+        },
         writeFile: async (content: Buffer) => {
           if (disk.writes <= 0 || content.length > disk.largest) {
             throw new Error('ENOSPC: no space left on device')
@@ -38,10 +65,14 @@ const PHONE = { by: 'device', deviceId: 'phone' } as const
 const TEAMMATE = { by: 'device', deviceId: 'teammate' } as const
 const UPLOAD = '0b8f7c1e-4a53-4f0b-9c67-2f6f0d4a9e11'
 
+const resetDisk = (): void => {
+  Object.assign(disk, { writes: Infinity, largest: Infinity, links: true, placing: null })
+}
+
 let root = ''
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-  Object.assign(disk, { writes: Infinity, largest: Infinity })
+  resetDisk()
   root = await mkdtemp(join(tmpdir(), 'chat-file-interleavings-'))
 })
 afterEach(async () => {
@@ -74,6 +105,21 @@ async function chat(first: string) {
       })
       expect(saved.status).toBe('saved')
     },
+    /** Other windows of the same person, each with a key of its own, enough to push out older ones. */
+    crowd: async () => {
+      disk.writes = Infinity
+      const text = await read()
+      for (let other = 0; text !== null && other < 50; other += 1) {
+        const { era } = await host.listFor(path, PHONE)
+        const attempt = { key: randomUUID(), n: 1, era }
+        await host.save({ path, content: Buffer.from(text), by: PHONE, attempt })
+      }
+    },
+    damageList: () => writeFile(join(host.rootDir, UPLOAD, 'manifest.json'), '{"half'),
+    /** Whoever puts a file there just before the host's own reaches its path. */
+    onPlacing: (run: () => Promise<void>) => {
+      disk.placing = { folder: dirname(path), run }
+    },
     remove: () => rm(path, { force: true }),
     holds: async (text: string): Promise<boolean> => {
       const folder = join(host.rootDir, UPLOAD)
@@ -92,7 +138,9 @@ async function phone(
   options: {
     line?: () => Line
     during?: () => void
-    onWrite?: (write: { before: string; after: string; overwrite: boolean }) => void
+    onWrite?: (write: { before: string | null; after: string; asked: boolean }) => void
+    /** Told of anything the chat's computer answered that isn't so. */
+    onLie?: (lie: string) => void
   } = {}
 ) {
   const late: (() => Promise<unknown>)[] = []
@@ -100,12 +148,20 @@ async function phone(
   let line: Line = 'ok'
   let run = 0
   let draft: MobileChatFileDraft | null = null
-  const open = (hostText: string | null): MobileChatFileEditing => {
+  /** What the chat held as each version when it said so. */
+  const confirmed = new Map<number, string>()
+  const open = async (): Promise<MobileChatFileEditing> => {
+    const hostText = await file.read()
+    const listed = await file
+      .host()
+      .listFor(file.path, PHONE)
+      .catch(() => null)
     run += 1
     const mine = run
     return createMobileChatFileEditing({
       hostText,
       draft: JSON.parse(JSON.stringify(draft)),
+      era: () => listed?.era,
       connected: () => true,
       // An app that was closed writes nothing any more.
       keepDraft: (kept) => {
@@ -125,8 +181,19 @@ async function phone(
             ...rest
           })
           const after = await file.read()
-          if (before !== null && after !== null && before !== after) {
-            options.onWrite?.({ before, after, overwrite: rest.overwrite === true })
+          if (result.status === 'saved') {
+            const said = result.merged?.content ?? content
+            const kept = (await file.host().read(file.path, result.revision)).toString()
+            confirmed.set(result.revision, kept)
+            if (kept !== said || (!rest.aside && after !== said)) {
+              options.onLie?.(
+                `saved ${said} as ${result.revision}, which is ${kept}, over ${after ?? 'nothing'}`
+              )
+            }
+          }
+          if (after !== null && before !== after) {
+            const asked = rest.overwrite === true || rest.revive === true
+            options.onWrite?.({ before, after, asked })
           }
           return result
         }
@@ -145,7 +212,7 @@ async function phone(
       }
     })
   }
-  let editing = open(await file.read())
+  let editing = await open()
   return {
     sent,
     get editing() {
@@ -154,6 +221,8 @@ async function phone(
     get draft() {
       return draft
     },
+    /** What the version the editor calls saved held. */
+    confirmed: () => confirmed.get(editing.savedRevision()),
     set line(next: Line) {
       line = next
     },
@@ -164,8 +233,7 @@ async function phone(
     },
     restart: async () => {
       editing.dispose()
-      const hostText = await file.read()
-      editing = open(hostText)
+      editing = await open()
     }
   }
 }
@@ -268,6 +336,62 @@ it('refuses a save that arrives after a newer one of the same edits', async () =
   expect(mine.editing.read()).toMatchObject({ text: 'a\n', unsaved: false })
 })
 
+it.each(['many other editors came since', 'the list of versions was rebuilt'])(
+  'refuses a save that arrives once its number may be forgotten, and saves on: %s',
+  async (why) => {
+    const file = await chat('a\n')
+    const mine = await phone(file)
+    mine.line = 'arrives late'
+    mine.editing.edit('b\n')
+    await mine.editing.flush()
+    mine.editing.edit('a\n')
+    mine.line = 'ok'
+    await mine.editing.flush()
+    expect(mine.editing.read()).toMatchObject({ text: 'a\n', unsaved: false })
+    await (why.startsWith('many') ? file.crowd() : file.damageList())
+    await mine.arrive()
+    expect(await file.read()).toBe('a\n')
+
+    mine.editing.edit('c\n')
+    await mine.editing.flush()
+    expect(await file.read()).toBe('c\n')
+    expect(mine.editing.read()).toMatchObject({ unsaved: false, status: { state: 'saved' } })
+  }
+)
+
+it.each([
+  ['with hard links', true],
+  ['without hard links', false]
+])(
+  'compares with a deleted file that turns up while it is being put back, on a disk %s',
+  async (_disk, links) => {
+    const file = await chat('one\n')
+    const mine = await phone(file)
+    await file.remove()
+    mine.editing.edit('mine\n')
+    await mine.editing.flush()
+    disk.links = links
+    // The very text it held before it was deleted, so only its being there tells.
+    for (const there of ['one\n', 'other\n']) {
+      file.onPlacing(() => writeFile(file.path, there))
+      await mine.editing.restoreFile()
+      expect(await file.read()).toBe(there)
+      expect(mine.editing.read()).toMatchObject({ text: 'mine\n', status: { state: 'conflict' } })
+      expect(await readdir(dirname(file.path))).toEqual(['notes.md'])
+      await file.remove()
+    }
+    file.onPlacing(() => writeFile(file.path, 'one\n'))
+    const revision = 0
+    const restored = await file.host().restore({ path: file.path, revision, by: TEAMMATE })
+    expect(restored).toMatchObject({ status: 'saved', unchanged: true })
+    await file.remove()
+    await mine.editing.restoreFile()
+    await mine.editing.restoreFile()
+    expect(await file.read()).toBe('mine\n')
+    expect(mine.draft).toBeNull()
+  }
+)
+
 /** Repeatable, so a failing seed stays failing. */
 function dice(seed: number) {
   let state = seed
@@ -280,7 +404,7 @@ function dice(seed: number) {
   return { roll, pick: <T>(from: readonly T[]): T => from[roll(from.length)]! }
 }
 
-// Line 0 is only ever the phone's, line 4 only the teammate's, and both write line 2.
+// Line 0 is only ever the phone's, line 6 the other window's and line 4 the teammate's; all write line 2.
 const lineOf = (text: string, line: number): string => text.split('\n')[line]!
 const withLine = (text: string, line: number, value: string): string =>
   text
@@ -288,42 +412,145 @@ const withLine = (text: string, line: number, value: string): string =>
     .map((old, at) => (at === line ? value : old))
     .join('\n')
 
-async function play(seed: number, steps: number): Promise<void> {
-  const { roll, pick } = dice(seed)
-  const file = await chat('a\n-\nc\n-\nt0\n')
-  const log: string[] = []
+type Dice = ReturnType<typeof dice>
+type World = { file: Chat; dice: Dice; wrong: string[]; troubled: boolean }
+
+/** One window's editor with somebody at it, who knows what their own line should say. */
+async function person(world: World, line: number, onAsked: (after: string) => void) {
+  const { file, wrong } = world
+  const { roll, pick } = world.dice
   const shown = new Set<string>()
-  const show = (text: string): void => text.split('\n').forEach((line) => shown.add(line))
-  let troubled = true
   let typing: (() => void) | null = null
-  const dropped: string[] = []
-  const mine = await phone(file, {
+  // Somebody else was told to write over the whole file, so this line says what they had there.
+  let written = false
+  const page = await phone(file, {
     line: () =>
-      troubled ? pick(['ok', 'ok', 'never sent', 'answer lost', 'arrives late'] as const) : 'ok',
+      world.troubled
+        ? pick(['ok', 'ok', 'never sent', 'answer lost', 'arrives late'] as const)
+        : 'ok',
     during: () => {
       typing?.()
       typing = null
     },
-    onWrite: ({ before, after, overwrite }) => {
-      const lost = before
+    onLie: (lie) => wrong.push(lie),
+    onWrite: ({ before, after, asked }) => {
+      const there = new Set(after.split('\n'))
+      const lost = (before ?? '')
         .split('\n')
-        .filter((line) => /^t\d/.test(line) && !shown.has(line) && !after.includes(line))
-      dropped.push(...(overwrite ? [] : lost))
+        .filter((text) => /^t\d+$/.test(text) && !shown.has(text) && !there.has(text))
+      if (asked) {
+        onAsked(after)
+      } else if (lost.length > 0) {
+        wrong.push(`dropped ${lost.join()}, which this page never showed`)
+      }
     }
   })
-  let own = 'a'
-  let tokens = 0
-  const typed = [mine.editing.read().text]
-  const edit = (): void => {
-    const { text } = mine.editing.read()
-    if (text === '') {
-      return // Nothing could be read, so the page has nothing to write in.
-    }
-    const next = withLine(text, pick([0, 0, 2]), pick(['a', 'b', 'c', 'a much longer line']))
-    own = lineOf(next, 0)
+  const read = () => page.editing.read()
+  let own = lineOf(read().text, line)
+  const typed = [read().text]
+  const edit = (next: string): void => {
+    own = lineOf(next, line)
     typed.push(next)
-    mine.editing.edit(next)
+    page.editing.edit(next)
   }
+  // Where nothing could be read, the page has nothing to write in.
+  const change = (): void => {
+    const { text } = read()
+    if (text !== '') {
+      edit(withLine(text, pick([line, line, 2]), pick(['a', 'b', 'c', 'a much longer line'])))
+    }
+  }
+  const look = async (): Promise<void> => {
+    const text = await file.read()
+    if (text !== null && !read().unsaved) {
+      page.editing.hostChanged(text)
+      own = written && text !== '' ? lineOf(text, line) : own
+      written = false
+    }
+  }
+  const choose = async (): Promise<void> => {
+    const state = read().status?.state
+    if (state === 'deleted') {
+      if (roll(3) === 0) {
+        const there = pick(typed.filter((text) => text !== ''))
+        file.onPlacing(async () => {
+          await writeFile(file.path, there)
+          reappeared = there
+        })
+      }
+      let reappeared: string | null = null
+      await page.editing.restoreFile()
+      disk.placing = null
+      const now = await file.read()
+      if (reappeared !== null && now !== reappeared) {
+        wrong.push(`wrote ${now ?? 'nothing'} over ${String(reappeared)}, which had just turned up`)
+      }
+    } else if (state === 'conflict' && roll(2) === 0) {
+      await page.editing.saveMine()
+    } else if (state === 'conflict') {
+      const took = await page.editing.takeLatest(async () => (await file.read()) ?? '')
+      if (took === 'taken') {
+        own = lineOf(read().text, line)
+      }
+    }
+  }
+  const check = async (): Promise<void> => {
+    const { text, unsaved, status } = read()
+    expect(wrong).toEqual([])
+    if (written && !unsaved && text !== '') {
+      own = lineOf(text, line)
+    }
+    if (text !== '' && !written) {
+      expect(lineOf(text, line), 'the person’s own line').toBe(own)
+    }
+    if (unsaved) {
+      expect(page.draft?.content, 'the draft').toBe(text)
+    } else {
+      expect(page.draft).toBeNull()
+      const now = await file.read()
+      if (now !== null && text !== '' && !written) {
+        expect(lineOf(now, line), 'the person’s own line in the chat').toBe(own)
+      }
+      if (status?.state === 'saved') {
+        expect(page.confirmed(), 'what the chat holds as the version called saved').toBe(text)
+      }
+    }
+    text.split('\n').forEach((each) => shown.add(each))
+  }
+  await check()
+  return {
+    page,
+    choose,
+    look,
+    check,
+    change,
+    overwritten: () => {
+      written = true
+    },
+    undo: () => {
+      const { text } = read()
+      if (text !== '') {
+        edit(withLine(text, line, lineOf(pick(typed), line)))
+      }
+    },
+    typeDuringSave: async () => {
+      typing = change
+      await page.editing.flush()
+      typing = null
+    }
+  }
+}
+
+async function play(seed: number, steps: number): Promise<void> {
+  const file = await chat('a\n-\nc\n-\nt0\n-\nw\n')
+  const world: World = { file, dice: dice(seed), wrong: [], troubled: true }
+  const { roll, pick } = world.dice
+  const log: string[] = []
+  let tokens = 0
+  // Each is told when the other was asked to write over everything, or to put a deleted file back.
+  const mine = await person(world, 0, () => other.overwritten())
+  const other = await person(world, 6, () => mine.overwritten())
+  const people = [mine, other]
   const teammate = async (): Promise<void> => {
     const text = await file.read()
     if (text !== null) {
@@ -332,102 +559,64 @@ async function play(seed: number, steps: number): Promise<void> {
       await file.write(withLine(text, pick([4, 4, 2]), `t${tokens}`))
     }
   }
-  const choose = async (): Promise<void> => {
-    const state = mine.editing.read().status?.state
-    if (state === 'deleted') {
-      await mine.editing.restoreFile()
-    } else if (state === 'conflict' && roll(2) === 0) {
-      await mine.editing.saveMine()
-    } else if (state === 'conflict') {
-      const took = await mine.editing.takeLatest(async () => (await file.read()) ?? '')
-      if (took === 'taken') {
-        own = lineOf(mine.editing.read().text, 0)
-      }
-    }
-  }
-  const look = async (): Promise<void> => {
-    const text = await file.read()
-    if (text !== null && !mine.editing.read().unsaved) {
-      mine.editing.hostChanged(text)
-    }
-  }
-  const moves: Record<string, () => Promise<void>> = {
-    edit: async () => edit(),
-    undo: async () => {
-      const now = mine.editing.read().text
-      if (now === '') {
-        return
-      }
-      const text = withLine(now, 0, lineOf(pick(typed), 0))
-      own = lineOf(text, 0)
-      mine.editing.edit(text)
-    },
-    save: () => mine.editing.flush(),
-    'type during a save': async () => {
-      typing = edit
-      await mine.editing.flush()
-      typing = null
-    },
+  type Someone = typeof mine
+  const moves: Record<string, (who: Someone) => Promise<void>> = {
+    edit: async (who) => who.change(),
+    undo: async (who) => who.undo(),
+    save: (who) => who.page.editing.flush(),
+    'type during a save': (who) => who.typeDuringSave(),
     teammate,
-    'late arrival': () => mine.arrive(),
+    'late arrival': (who) => who.page.arrive(),
     'disk full': async () => {
       disk.writes = roll(6)
     },
     'disk freed': async () => {
       disk.writes = Infinity
     },
-    restart: () => mine.restart(),
+    restart: (who) => who.page.restart(),
     'host restart': async () => file.restartHost(),
+    'many editors': async () => (roll(8) === 0 ? file.crowd() : undefined),
+    'damaged list': async () => (roll(3) === 0 ? file.damageList() : undefined),
     delete: async () => (roll(4) === 0 ? file.remove() : undefined),
-    choose,
-    look
+    choose: (who) => who.choose(),
+    look: (who) => who.look()
   }
   const check = async (): Promise<void> => {
-    const { text, unsaved, status } = mine.editing.read()
-    expect(dropped, 'someone else’s edits the phone never showed').toEqual([])
-    if (text !== '') {
-      expect(lineOf(text, 0), 'the phone’s own line').toBe(own)
+    for (const who of people) {
+      await who.check()
     }
-    if (unsaved) {
-      expect(mine.draft?.content, 'the draft').toBe(text)
-    } else {
-      expect(mine.draft).toBeNull()
-      const now = await file.read()
-      if (now !== null && text !== '') {
-        expect(lineOf(now, 0), 'the phone’s own line in the chat').toBe(own)
-      }
-      if (status?.state === 'saved') {
-        expect(await file.holds(text), 'the chat holds what is called saved').toBe(true)
-      }
-    }
-    show(text)
   }
   try {
-    show(mine.editing.read().text)
     for (let step = 0; step < steps; step += 1) {
       const move = pick([...Object.keys(moves), 'edit', 'undo', 'save', 'save', 'teammate'])
-      log.push(move)
-      await moves[move]!()
+      const who = pick([mine, mine, other])
+      log.push(`${who === mine ? 'phone' : 'window'}: ${move}`)
+      await moves[move]!(who)
       await check()
     }
     log.push('all well again')
-    troubled = false
+    world.troubled = false
     disk.writes = Infinity
-    await mine.arrive()
-    for (let round = 0; round < 6 && mine.editing.read().unsaved; round += 1) {
-      await mine.editing.flush()
-      await choose()
-      await check()
+    for (const who of people) {
+      await who.page.arrive()
     }
-    await look()
-    expect(mine.editing.read().unsaved).toBe(false)
-    const text = await file.read()
-    expect(text === null || lineOf(text, 0)).toBe(text === null || own)
+    for (let round = 0; round < 8; round += 1) {
+      for (const who of people.filter(({ page }) => page.editing.read().unsaved)) {
+        await who.page.editing.flush()
+        await who.choose()
+        await check()
+      }
+    }
+    for (const who of people) {
+      await who.look()
+      expect(who.page.editing.read().unsaved).toBe(false)
+    }
+    await check()
   } catch (error) {
     throw new Error(`Seed ${seed}: ${log.join(', ')}`, { cause: error })
   } finally {
-    mine.editing.dispose()
-    Object.assign(disk, { writes: Infinity, largest: Infinity })
+    people.forEach(({ page }) => page.editing.dispose())
+    resetDisk()
     await rm(root, { recursive: true, force: true })
   }
 }

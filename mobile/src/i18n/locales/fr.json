@@ -3492,7 +3492,13 @@
       "failedAccess": "Enregistrement impossible : pas d’autorisation d’écriture.",
       "failed": "Enregistrement impossible.",
       "updateHost": "Mettez à jour APIMes Studio sur « {{computer}} » pour modifier ici.",
-      "thatComputer": "l’ordinateur du chat"
+      "thatComputer": "l’ordinateur du chat",
+      "originalLost": "Ce chat n’a pas de copie sûre de l’original, il ne peut donc pas être modifié ici. La copie téléchargée contient vos modifications.",
+      "copyText": "Copier le texte",
+      "downloadUnsaved": "Télécharger, modifs incluses",
+      "copyDiskFull": "Le disque de l’ordinateur du chat est plein, la copie ne peut pas être créée. Libérez de l’espace, puis réessayez.",
+      "copyOffline": "L’ordinateur du chat, qui doit créer la copie, est injoignable. Réessayez une fois la connexion rétablie.",
+      "copyNotOnPhone": "La copie n’a pas pu être enregistrée sur ce téléphone. Réessayez."
     }
   },
   "home": {

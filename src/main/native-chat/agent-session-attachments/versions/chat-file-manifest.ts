@@ -1,9 +1,21 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { open, readFile, readdir, rename, rm, stat, type FileHandle } from 'node:fs/promises'
+import { constants } from 'node:fs'
+import {
+  copyFile,
+  link,
+  open,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  type FileHandle
+} from 'node:fs/promises'
 import { join } from 'node:path'
 import * as z from 'zod'
 import { lazyZodSchema } from '#shared/schema/lazy-zod-schema'
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { hasErrorCode } from '#shared/errors/errno-code'
 import { renameFileWithWindowsRetryAsync } from '#shared/file-write/windows-retry-file-operations'
 import { parseChatFileWriter, type ChatFileWriter } from '#shared/chat-files/chat-file-edit'
 import {
@@ -33,10 +45,12 @@ export type KeptVersion = {
   aside?: true | undefined
 }
 
-type SeenAttempt = {
-  key: string
-  seen: number
-  landed?: { n: number; mine: number; at: number } | undefined
+/** One writer's editors: the newest attempt seen of each, and the last one that landed. */
+export type WriterAttempts = {
+  writer: string
+  /** How often the editors below were dropped to make room. */
+  cleared: number
+  editors: { key: string; seen: number; landed?: { n: number; mine: number } | undefined }[]
 }
 
 /** `mine` is the version with the text as sent, when `pending` itself is a merge of it. */
@@ -57,10 +71,9 @@ export type ChatFileManifest = {
   told: Record<string, number>
   /** Being put in the chat's file; a stop before it is settled leaves it here. */
   pending?: PendingVersion | undefined
-  /** Each editor's newest attempt seen, and the last one that landed; the one heard of last at the end. */
-  attempts?: SeenAttempt[] | undefined
-  /** Attempts that landed up to this version may be missing from `attempts`. */
-  forgotten?: number | undefined
+  attempts?: WriterAttempts[] | undefined
+  /** New for every list that doesn't know all attempts made before it. */
+  era?: string | undefined
   /** The chat's file when it was last known to hold `head`. */
   disk?: DiskMark | undefined
 }
@@ -103,15 +116,19 @@ const ManifestSchema = lazyZodSchema(() => {
       attempts: z
         .array(
           z.object({
-            key: z.string(),
-            seen: z.number().int(),
-            landed: z
-              .object({ n: z.number().int(), mine: z.number().int(), at: z.number().int() })
-              .optional()
+            writer: z.string(),
+            cleared: z.number().int(),
+            editors: z.array(
+              z.object({
+                key: z.string(),
+                seen: z.number().int(),
+                landed: z.object({ n: z.number().int(), mine: z.number().int() }).optional()
+              })
+            )
           })
         )
         .optional(),
-      forgotten: z.number().int().optional(),
+      era: z.string().optional(),
       disk: z.object({ mtimeMs: z.number(), size: z.number(), ino: z.number() }).optional()
     })
     .refine(({ head, versions }) => versions.some(({ revision }) => revision === head))
@@ -151,7 +168,7 @@ export async function readChatFileManifest(
     versions,
     told: {},
     // Which attempts made them was only in the list.
-    forgotten: newest.revision
+    era: randomUUID()
   })
 }
 
@@ -278,12 +295,34 @@ async function dropUnlistedVersions(folder: string, manifest: ChatFileManifest):
 
 export const diskMarkOf = ({ mtimeMs, size, ino }: DiskMark): DiskMark => ({ mtimeMs, size, ino })
 
+type DurableWrite = {
+  beforeRename?: () => Promise<void>
+  /** Never replaces a file, even one that turned up a moment ago: rejects with `EEXIST`. */
+  onlyIfAbsent?: boolean
+}
+
+async function placeWhereAbsent(part: string, path: string, mark: DiskMark): Promise<DiskMark> {
+  try {
+    await link(part, path)
+    await rm(part, { force: true }).catch(() => {})
+    return mark
+  } catch (error) {
+    if (hasErrorCode(error, 'EEXIST')) {
+      throw error
+    }
+  }
+  // Not every disk has links; a copy that must be new is as exclusive, only not in one step.
+  await copyFile(part, path, constants.COPYFILE_EXCL)
+  await rm(part, { force: true }).catch(() => {})
+  return diskMarkOf(await stat(path))
+}
+
 /** On the disk before it takes the name, so a power cut leaves the old file or the whole new one. */
 export async function writeDurably(
   folder: string,
   name: string,
   content: Buffer,
-  beforeRename?: () => Promise<void>
+  { beforeRename, onlyIfAbsent = false }: DurableWrite = {}
 ): Promise<DiskMark> {
   const part = join(folder, `${AGENT_SESSION_ATTACHMENT_PART_FILE}-${randomUUID()}`)
   try {
@@ -297,6 +336,9 @@ export async function writeDurably(
       await file.close()
     }
     await beforeRename?.()
+    if (onlyIfAbsent) {
+      return await placeWhereAbsent(part, join(folder, name), mark)
+    }
     await renameFileWithWindowsRetryAsync(part, join(folder, name))
     return mark
   } catch (error) {

@@ -59,6 +59,7 @@ vi.mock('node:fs/promises', async (original) => {
 })
 import { AgentSessionAttachmentStore } from '../agent-session-attachment-store'
 import { readChatFileCover } from '../covers/chat-file-cover'
+import type { ChatFileAttempt } from '#shared/chat-files/chat-file-attempt'
 import { ChatFileVersions } from './chat-file-versions'
 
 const UPLOAD = '11111111-1111-4111-8111-111111111111'
@@ -298,6 +299,23 @@ it('reads no other chat’s file through a link in a chat’s own folder', async
   expect(await store.versions.keepOriginal(linked)).toBe(false)
 })
 
+it('counts a person’s attempts apart from another’s that go by the same key', async () => {
+  const { path, versions, text } = await chatFile('one\n')
+  const key = randomUUID()
+  const send = async (by: typeof ME | typeof MINA, n: number, to: string, since?: number) =>
+    versions.save({
+      path,
+      content: Buffer.from(to),
+      by,
+      base: { revision: 0 },
+      attempt: { key, n, since, era: (await versions.listFor(path, by)).era }
+    })
+  expect(await send(MINA, 1000, 'hers\n')).toMatchObject({ status: 'saved' })
+  // Neither refused as older than hers, nor taken to go on from hers.
+  expect(await send(ME, 2, 'mine\n', 1)).toMatchObject({ status: 'conflict' })
+  expect(await text()).toBe('hers\n')
+})
+
 it('rebuilds a damaged list of versions from the kept files', async () => {
   const { parent, save, kept, open } = await chatFile('one\n')
   await save('one\n', 'two\n')
@@ -310,36 +328,50 @@ it('rebuilds a damaged list of versions from the kept files', async () => {
 })
 
 it.each(['many other editors came since', 'the list of versions was rebuilt'])(
-  'leaves an unanswered save to the person once nobody can tell what became of it: %s',
+  'writes nothing for a save from before it lost track of some, and leaves the next to the person: %s',
   async (why) => {
     const { parent, path, versions, text } = await chatFile('one\ntwo\n')
-    const send = (key: string, n: number, from: string, to: string, since?: number) =>
+    const eraNow = async () => (await versions.listFor(path, ME)).era
+    const opened = await eraNow()
+    const send = (attempt: ChatFileAttempt, from: string, to: string) =>
       versions.save({
         path,
         content: Buffer.from(to),
         by: ME,
         base: { signature: getDiskBaselineSignature(from) },
-        attempt: { key, n, since }
+        attempt: { era: opened, ...attempt }
       })
     const mine = randomUUID()
     // It landed, but its editor never heard so, and has undone it meanwhile.
-    await send(mine, 1, 'one\ntwo\n', 'mine\ntwo\n')
+    await send({ key: mine, n: 1 }, 'one\ntwo\n', 'mine\ntwo\n')
     if (why.startsWith('many')) {
       for (let other = 0; other < 50; other += 1) {
-        await send(randomUUID(), 1, 'mine\ntwo\n', 'mine\ntwo\n')
+        await send({ key: randomUUID(), n: 1 }, 'mine\ntwo\n', 'mine\ntwo\n')
       }
     } else {
       const folder = join(parent, 'agent-session-attachment-versions', UPLOAD)
       await writeFile(join(folder, 'manifest.json'), '{"half')
     }
-    expect(await send(mine, 2, 'one\ntwo\n', 'one\nmore\n', 0)).toMatchObject({
-      status: 'conflict'
-    })
+    const era = await eraNow()
+    expect(era).not.toBe(opened)
+    // Even over what it holds now, as the person said, or beside it.
+    const late = { path, content: Buffer.from('late\n'), by: ME, attempt: { key: mine, n: 2 } }
+    for (const request of [
+      { overwrite: true },
+      { aside: true },
+      { attempt: { ...late.attempt, era: opened } }
+    ]) {
+      expect(await versions.save({ ...late, ...request })).toEqual({ status: 'resync', era })
+    }
+    expect(await versions.restore({ ...late, revision: 0 })).toEqual({ status: 'resync', era })
+    expect(
+      await send({ key: mine, n: 3, era, since: 0, lost: true }, 'one\ntwo\n', 'one\nmore\n')
+    ).toMatchObject({ status: 'conflict' })
     expect(await text()).toBe('mine\ntwo\n')
-    // One that began from a text newer than anything forgotten goes on as ever.
-    expect(await send(randomUUID(), 2, 'mine\ntwo\n', 'mine\nnew\n', 0)).toMatchObject({
-      status: 'saved'
-    })
+    // One with nothing unanswered goes on as ever.
+    expect(
+      await send({ key: randomUUID(), n: 1, era }, 'mine\ntwo\n', 'mine\nnew\n')
+    ).toMatchObject({ status: 'saved' })
   }
 )
 

@@ -30,6 +30,7 @@ import { mobileChatAttachmentPreviewKind } from '../attachments/mobile-chat-atta
 import { withFrontMatterAsCode } from '../markdown/mobile-markdown-front-matter'
 import {
   listMobileChatFileVersions,
+  mobileChatFileEraOf,
   readMobileChatFileVersion,
   restoreMobileChatFileVersion
 } from './mobile-chat-file-client'
@@ -122,7 +123,7 @@ function Versions({
             attempt,
             newest?.current ? { revision: newest.revision } : undefined
           ),
-        { untouched: chatFileUntouchedBy }
+        { untouched: chatFileUntouchedBy, era: mobileChatFileEraOf(path) }
       )
       setNote(
         restored.status === 'saved'

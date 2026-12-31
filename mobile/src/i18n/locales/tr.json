@@ -3250,7 +3250,13 @@
       "failedAccess": "Kaydedilemedi: Yazma izni yok.",
       "failed": "Kaydedilemedi.",
       "updateHost": "Burada düzenlemek için “{{computer}}” üzerindeki APIMes Studio’yu güncelleyin.",
-      "thatComputer": "sohbetin bilgisayarı"
+      "thatComputer": "sohbetin bilgisayarı",
+      "originalLost": "Bu sohbette özgün dosyanın güvenli bir kopyası yok, bu yüzden burada düzenlenemez. İndirilen kopya değişikliklerinizi içerir.",
+      "copyText": "Metni kopyala",
+      "downloadUnsaved": "Değişikliklerimle indir",
+      "copyDiskFull": "Sohbetin bulunduğu bilgisayarın diski dolu olduğu için kopya oluşturulamıyor. Yer açıp yeniden deneyin.",
+      "copyOffline": "Kopyayı oluşturacak olan, sohbetin bulunduğu bilgisayara ulaşılamıyor. Bağlanınca yeniden deneyin.",
+      "copyNotOnPhone": "Kopya bu telefona kaydedilemedi. Yeniden deneyin."
     }
   },
   "home": {

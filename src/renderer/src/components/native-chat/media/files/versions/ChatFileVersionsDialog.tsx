@@ -14,6 +14,7 @@ import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
 import { cn } from '@/lib/class-names'
 import { basename } from '@/lib/path'
 import {
+  chatFileEraOf,
   listChatFileVersions,
   readChatFileVersion,
   restoreChatFileVersion
@@ -106,7 +107,7 @@ export function ChatFileVersionsDialog({
             attempt,
             newest?.current ? { revision: newest.revision } : undefined
           ),
-        { untouched: chatFileUntouchedBy }
+        { untouched: chatFileUntouchedBy, era: chatFileEraOf(target, path) }
       )
       await load()
       if (restored.status === 'saved') {

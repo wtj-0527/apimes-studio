@@ -3412,7 +3412,13 @@
       "failedAccess": "Speichern nicht möglich: keine Schreibberechtigung.",
       "failed": "Speichern nicht möglich.",
       "updateHost": "Aktualisiere APIMes Studio auf „{{computer}}“, um hier zu bearbeiten.",
-      "thatComputer": "der Computer des Chats"
+      "thatComputer": "der Computer des Chats",
+      "originalLost": "Dieser Chat hat keine sichere Kopie des Originals, daher lässt es sich hier nicht ändern. Eine heruntergeladene Kopie enthält deine Änderungen.",
+      "copyText": "Text kopieren",
+      "downloadUnsaved": "Mit Änderungen laden",
+      "copyDiskFull": "Die Festplatte des Computers mit diesem Chat ist voll, daher kann keine Kopie erstellt werden. Gib dort Speicherplatz frei und versuche es erneut.",
+      "copyOffline": "Der Computer mit diesem Chat, der die Kopie erstellen muss, ist nicht erreichbar. Versuche es erneut, sobald er verbunden ist.",
+      "copyNotOnPhone": "Die Kopie konnte nicht auf diesem Telefon gespeichert werden. Versuche es erneut."
     }
   },
   "home": {

@@ -6,29 +6,32 @@ import {
 } from '../../../../src/shared/chat-files/chat-file-words'
 import { layout, spacing, typography } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
-import { useFileSharer } from '../../platform/file-sharing/file-sharer'
-import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
-import type { MobileChatFileEditing, MobileChatFileSaveStatus } from './mobile-chat-file-editing'
-import { mobileChatFileNoOriginalWords } from './mobile-chat-file-save-label'
-import { MobileChatFileCopyDownload } from './MobileChatFileCopyDownload'
+import {
+  isOriginalLost,
+  type MobileChatFileEditing,
+  type MobileChatFileSaveStatus
+} from './mobile-chat-file-editing'
+import type { MobileChatFileCopy } from './use-mobile-chat-file-copy'
+import { mobileChatFileOriginalLostWords } from './mobile-chat-file-save-label'
 import { MobileChatFileNoticeAction } from './MobileChatFileNoticeAction'
 import { MobileChatFileCompareSheet } from './MobileChatFileCompareSheet'
 
 /** Why the edits aren't in the chat yet, and what the person can do. */
 export function MobileChatFileNotice({
-  client,
-  path,
   editing,
   shown,
   words,
+  copy,
+  copyText,
   readLatest,
   readAgain
 }: {
-  client: RpcClient | null
-  path: string
   editing: MobileChatFileEditing
   shown: { text: string; status: MobileChatFileSaveStatus | null }
   words: ChatFileWords
+  copy: MobileChatFileCopy
+  /** The clipboard, which works without the chat's computer. */
+  copyText: { label: string; onPress: () => void }
   readLatest: () => Promise<string>
   /** Set while the file itself couldn't be read, so these edits are all there is to see. */
   readAgain: (() => void) | null
@@ -39,7 +42,6 @@ export function MobileChatFileNotice({
   const [notKept, setNotKept] = useState(false)
   const [comparing, setComparing] = useState(false)
   const { status } = shown
-  const sharer = useFileSharer()
   const quiet = !status || status.state === 'saved' || (status.state === 'saving' && !busy)
   if (quiet && !readAgain) {
     return null
@@ -59,25 +61,26 @@ export function MobileChatFileNotice({
     onPress: run(editing.saveMine)
   }
   const retry = t('files.chatFile.retry', 'Try again')
-  const lost = status?.state === 'failed' && status.reason === 'original'
+  const downloads = isOriginalLost(status) && copy.sharer !== null
   const choices = {
     saved: [],
     saving: [],
-    offline: [],
+    offline: [copyText],
     // Only its own copy helps once the chat lost the original; this is still tried now and then.
-    failed: lost && client && sharer ? [] : [{ label: retry, onPress: run(editing.flush) }],
+    failed: downloads ? [copyText] : [{ label: retry, onPress: run(editing.flush) }, copyText],
     conflict: [
       { label: t('files.chatFile.compare', 'Compare'), onPress: () => setComparing(true) },
       useLatest,
       useMine
     ],
     deleted: [
-      { label: t('files.chatFile.restoreFile', 'Restore file'), onPress: run(editing.restoreFile) }
+      { label: t('files.chatFile.restoreFile', 'Restore file'), onPress: run(editing.restoreFile) },
+      copyText
     ]
   }
   const actions =
     quiet || !status
-      ? [{ label: retry, onPress: readAgain ?? editing.flush }]
+      ? [{ label: retry, onPress: readAgain ?? editing.flush }, copyText]
       : choices[status.state]
   return (
     <View style={styles.bar}>
@@ -94,8 +97,16 @@ export function MobileChatFileNotice({
               )
             : noticeWords(status, words)}
       </Text>
-      {actions.length > 0 ? (
+      {downloads || actions.length > 0 ? (
         <View style={styles.actions}>
+          {downloads ? (
+            <MobileChatFileNoticeAction
+              primary
+              label={t('files.chatFile.downloadCopy', 'Download a copy')}
+              disabled={copy.copy.state === 'storing'}
+              onPress={() => void copy.download(shown.text)}
+            />
+          ) : null}
           {actions.map(({ label, onPress }) => (
             <MobileChatFileNoticeAction
               key={label}
@@ -105,15 +116,6 @@ export function MobileChatFileNotice({
             />
           ))}
         </View>
-      ) : null}
-      {lost && client && sharer ? (
-        <MobileChatFileCopyDownload
-          client={client}
-          sharer={sharer}
-          path={path}
-          text={shown.text}
-          words={words}
-        />
       ) : null}
       <MobileChatFileCompareSheet
         visible={comparing}
@@ -158,7 +160,7 @@ function noticeWords(status: MobileChatFileSaveStatus, words: ChatFileWords): st
     }
     case 'failed':
       return status.reason === 'original'
-        ? mobileChatFileNoOriginalWords(t)
+        ? mobileChatFileOriginalLostWords(t)
         : status.reason === 'disk'
           ? t('files.chatFile.failedDisk', 'Couldn’t save: the disk is full.')
           : status.reason === 'access'

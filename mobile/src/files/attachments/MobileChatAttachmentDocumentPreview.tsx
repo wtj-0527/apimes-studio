@@ -1,6 +1,7 @@
 import { fileEditDraftKey } from '../../drafts/document-edit-draft-rows'
 import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { useKeyboardOcclusion } from '../../platform/keyboard/keyboard-occlusion'
+import { MobileChatFileCopyProgress } from '../chat-files/MobileChatFileCopyProgress'
 import { MobileChatFileNotice } from '../chat-files/MobileChatFileNotice'
 import {
   mobileChatFileRefusalWords,
@@ -149,6 +150,9 @@ export function MobileChatAttachmentDocumentPreview({
   const menu = useMobileChatDocumentMenu({
     path,
     copyable: canCopy ? content : null,
+    editing,
+    shown: edited,
+    client,
     leave,
     showToast
   })
@@ -208,7 +212,7 @@ export function MobileChatAttachmentDocumentPreview({
           subtitle={
             document ? (
               <NavBarSubtitleText live>
-                {mobileChatFileSaveLabel(edited, words) ??
+                {mobileChatFileSaveLabel(edited, words, isDraft) ??
                   formatPreviewByteLength(document.byteLength, t, locale)}
               </NavBarSubtitleText>
             ) : undefined
@@ -241,19 +245,20 @@ export function MobileChatAttachmentDocumentPreview({
         />
       </SafeAreaView>
       {body}
-      {editing && edited ? (
-        <View style={writing ? { paddingBottom: keyboardHeight } : undefined}>
+      <View style={writing ? { paddingBottom: keyboardHeight } : undefined}>
+        {editing && edited ? (
           <MobileChatFileNotice
-            client={client}
-            path={path}
             editing={editing}
             shown={edited}
             words={words}
+            copy={menu.copyFile}
+            copyText={menu.copyText}
             readLatest={readLatest}
             readAgain={isDraft ? (reconnect ?? retry) : null}
           />
-        </View>
-      ) : null}
+        ) : null}
+        <MobileChatFileCopyProgress copy={menu.copyFile.copy} connected={connected} words={words} />
+      </View>
       {writing ? null : (
         <SafeAreaView edges={['bottom']}>
           {menu.asked ? <MobileChatDocumentDownload controls={menu.controls} /> : null}

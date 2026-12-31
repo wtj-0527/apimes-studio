@@ -1,28 +1,27 @@
 // One open chat file's edits on the phone: each save names the text it started from, and nothing typed is
 // given up before the chat's computer has it.
-import { errorMessage } from '../../../../src/shared/errors/error-message'
-import {
-  isChatFileNoOriginalError,
-  type ChatFileSaveResult,
-  type ChatFileSettledResult,
-  type ChatFileWriter
+import type {
+  ChatFileSaveResult,
+  ChatFileSettledResult,
+  ChatFileWriter
 } from '../../../../src/shared/chat-files/chat-file-edit'
 import {
   chatFileAttemptUnanswered,
   chatFileUntouchedBy,
   newChatFileAttempts,
   sendChatFileAttempt,
+  settleChatFileAttempts,
   type ChatFileAttempt,
   type ChatFileAttempts
 } from '../../../../src/shared/chat-files/chat-file-attempt'
 import { createListenerSet } from '../../../../src/shared/collections/listener-set'
 import { getWrittenContentDiskSignature } from '../../../../src/shared/file-write/disk-baseline-signature'
+import { mobileChatFileFailure, type MobileChatFileFailure } from './mobile-chat-file-failure'
 
 export type MobileChatFileSaveStatus =
   | { state: 'saving' }
   | { state: 'saved'; merged?: ChatFileWriter }
-  | { state: 'offline' }
-  | { state: 'failed'; reason: 'disk' | 'access' | 'original' | 'other' }
+  | MobileChatFileFailure
   | { state: 'conflict'; by: ChatFileWriter }
   | { state: 'deleted' }
 
@@ -53,12 +52,16 @@ type State = {
 const PAUSE_MS = 1_000
 const RETRY_MS = 30_000
 
+export const isOriginalLost = (status: MobileChatFileSaveStatus | null): boolean =>
+  status?.state === 'failed' && status.reason === 'original'
+
 export type MobileChatFileEditing = ReturnType<typeof createMobileChatFileEditing>
 
 export function createMobileChatFileEditing({
   hostText,
   draft,
   save,
+  era,
   connected,
   keepDraft,
   onSaved
@@ -68,6 +71,8 @@ export function createMobileChatFileEditing({
   /** Edits this phone still held for the file, whatever version they started from. */
   draft: MobileChatFileDraft | null
   save: Save
+  /** What the chat last said its saves must name. */
+  era?: () => string | undefined
   connected: () => boolean
   keepDraft: (draft: MobileChatFileDraft | null) => void
   onSaved: (revision: number) => void
@@ -130,7 +135,8 @@ export function createMobileChatFileEditing({
           holdDraft()
         },
         untouched: chatFileUntouchedBy,
-        aside: request.aside === true
+        aside: request.aside === true,
+        era: era?.()
       }
     )
   const answered = (next: MobileChatFileSaveStatus | null): void => {
@@ -143,13 +149,15 @@ export function createMobileChatFileEditing({
     answered(next)
   }
   const attemptSave = async (say?: 'mine' | 'revive'): Promise<void> => {
+    // Said until a save gets through: no reconnecting brings the original back, only a copy helps.
+    const lost = isOriginalLost(state.status) ? state.status : null
     if (!connected()) {
       // A choice still to be made stays on the screen.
-      show({ status: waitsForPerson() ? unresolved : { state: 'offline' } })
+      show({ status: waitsForPerson() ? unresolved : (lost ?? { state: 'offline' }) })
       return
     }
     const sent = state.text
-    show({ status: { state: 'saving' } })
+    show({ status: lost ?? { state: 'saving' } })
     let result: ChatFileSettledResult
     try {
       result = await send({
@@ -159,7 +167,9 @@ export function createMobileChatFileEditing({
         ...(say === 'mine' ? { overwrite: true } : say ? { revive: true } : {})
       })
     } catch (error) {
-      const failure = connected() ? saveFailure(error) : ({ state: 'offline' } as const)
+      const said = mobileChatFileFailure(error)
+      const failure =
+        connected() && said.state !== 'offline' ? said : (lost ?? ({ state: 'offline' } as const))
       // What was typed since may do, where this text never will.
       const other = chatFileUntouchedBy(error) && state.text !== sent && !say
       show({ status: other ? null : failure })
@@ -293,7 +303,7 @@ export function createMobileChatFileEditing({
             return 'kept'
           }
           // Read after the answer, so whatever landed before is in it.
-          attempts.known = attempts.n
+          settleChatFileAttempts(attempts)
           settle(latest, { text: latest, status: null })
           return 'taken'
         } catch {
@@ -310,26 +320,5 @@ export function createMobileChatFileEditing({
     },
     /** The draft stays kept; only the waiting timer goes. */
     dispose: (): void => clearTimeout(timer)
-  }
-}
-
-function saveFailure(error: unknown): MobileChatFileSaveStatus {
-  const message = errorMessage(error)
-  if (
-    /offline|disconnect|not connected|timed? ?out|connection (closed|lost|changed)|unreachable/i.test(
-      message
-    )
-  ) {
-    return { state: 'offline' }
-  }
-  return {
-    state: 'failed',
-    reason: isChatFileNoOriginalError(message)
-      ? 'original'
-      : /ENOSPC|EDQUOT|disk (space|full)|no space/i.test(message)
-        ? 'disk'
-        : /EACCES|EPERM|EROFS|permission|access denied|unauthorized|forbidden/i.test(message)
-          ? 'access'
-          : 'other'
   }
 }

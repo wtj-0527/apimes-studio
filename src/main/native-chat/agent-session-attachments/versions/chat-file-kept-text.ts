@@ -75,11 +75,10 @@ export async function versionText(folder: string, version: KeptVersion): Promise
 export async function baseVersionOf(
   folder: string,
   manifest: ChatFileManifest,
-  base: ChatFileBase | undefined,
-  oldest = false
+  base: ChatFileBase | undefined
 ): Promise<KeptVersion | undefined> {
   const head = headOf(manifest)
-  const inOrder = oldest ? manifest.versions : [head, ...manifest.versions.toReversed()]
+  const inOrder = [head, ...manifest.versions.toReversed()]
   if (!base) {
     return undefined
   }
@@ -132,6 +131,7 @@ export async function keepFirstText(
     await renameFileWithWindowsRetryAsync(part, file)
     await commitChatFileManifest(target.folder, {
       v: 1,
+      era: randomUUID(),
       name: target.name,
       head: 0,
       versions: [original],

@@ -10,7 +10,8 @@ const host = vi.hoisted(() => ({
 vi.mock('./mobile-chat-file-client', () => ({
   saveMobileChatFile: (client: unknown, request: Save) => host.save(client, request),
   hostOffersChatFiles: () => host.offers(),
-  listMobileChatFileVersions: () => host.versions()
+  listMobileChatFileVersions: () => host.versions(),
+  mobileChatFileEraOf: () => 'era'
 }))
 import { getDocumentEditDraftSnapshot } from '../../drafts/document-edit-draft-rows'
 import {

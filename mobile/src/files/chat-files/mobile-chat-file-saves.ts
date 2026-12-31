@@ -9,6 +9,7 @@ import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import {
   hostOffersChatFiles,
   listMobileChatFileVersions,
+  mobileChatFileEraOf,
   saveMobileChatFile
 } from './mobile-chat-file-client'
 import {
@@ -86,6 +87,7 @@ export function openMobileChatFile({
   const editing = createMobileChatFileEditing({
     hostText,
     draft,
+    era: () => mobileChatFileEraOf(path),
     connected: () => current.getState() === 'connected',
     keepDraft: (kept) => saveDocumentEditDraft(draftKey, kept && { ...kept, savedAt: Date.now() }),
     onSaved: () =>

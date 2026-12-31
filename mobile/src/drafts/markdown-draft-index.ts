@@ -1,4 +1,8 @@
 import * as z from 'zod'
+import {
+  ChatFileAttemptsSchema,
+  type ChatFileAttempts
+} from '../../../src/shared/chat-files/chat-file-attempt'
 import { decodeDeviceStoreValue } from '../device-store/device-store-value-codec'
 import { readPageDeviceStore } from '../mobile-web-shell/bridge/page-storage/page-device-store'
 import {
@@ -15,7 +19,7 @@ export type DocumentEditDraft = {
   baseHash: string
   savedAt: number
   /** Which saves of a chat file's edits were sent, and the last one known to have landed or not. */
-  attempts?: { key: string; n: number; known: number } | undefined
+  attempts?: ChatFileAttempts | undefined
   /** The host refused these edits, over someone else's or for a deleted file, and nobody has chosen yet. */
   unresolved?: true | undefined
 }
@@ -24,7 +28,7 @@ export const documentEditDraftSchema = z.object({
   content: z.string(),
   baseHash: z.string(),
   savedAt: z.number(),
-  attempts: z.object({ key: z.string(), n: z.number(), known: z.number() }).optional(),
+  attempts: ChatFileAttemptsSchema.optional(),
   unresolved: z.literal(true).optional()
 })
 

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import {
   mkdirSync,
   mkdtempSync,
@@ -405,6 +406,8 @@ async function streamStatus(): Promise<string[]> {
   return streamed
 }
 
+const eraIn = (reply: object): string | undefined =>
+  /"era":"([^"]+)"/.exec(JSON.stringify(reply))?.[1]
 const errorCode = (response: Awaited<ReturnType<typeof call>>) =>
   response.ok ? null : response.error.code
 
@@ -569,18 +572,9 @@ describe('the share guard', () => {
         throw new Error('installed')
       }
     )
-    const save = (path: string) =>
+    const asPerson = (method: string, params: object) =>
       dispatcher.dispatch(
-        {
-          id: 'r1',
-          authToken: '',
-          method: 'agentSessionAttachment.saveVersion',
-          params: {
-            path,
-            base: { revision: 0 },
-            contentBase64: Buffer.from('new').toString('base64')
-          }
-        },
+        { id: 'r1', authToken: '', method, params },
         {
           callerScope: SCOPE,
           pairedDeviceId: 'share-device',
@@ -589,13 +583,21 @@ describe('the share guard', () => {
           clientCapabilities: [STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY]
         }
       )
+    const save = (path: string, era?: string) =>
+      asPerson('agentSessionAttachment.saveVersion', {
+        path,
+        base: { revision: 0 },
+        contentBase64: Buffer.from('new').toString('base64'),
+        attempt: { key: randomUUID(), n: 1, era }
+      })
     const originals = new AgentSessionAttachmentStore(root, { hasSession: () => true }).versions
     for (const path of [theirs, otherBots]) {
       mkdirSync(dirname(path), { recursive: true })
       writeFileSync(path, 'old')
       await originals.keepOriginal(path)
     }
-    expect(await save(theirs)).toMatchObject({
+    const listed = await asPerson('agentSessionAttachment.versions', { path: theirs })
+    expect(await save(theirs, eraIn(listed))).toMatchObject({
       ok: true,
       result: { status: 'saved', revision: 1 }
     })
@@ -631,7 +633,12 @@ describe('the share guard', () => {
     // Links the agent made in a chat's own folder: to another chat's file, and to its whole folder.
     symlinkSync(secret, join(root, mine, 'link.md'))
     symlinkSync(dirname(secret), join(root, mine, 'folder'), 'junction')
-    const change = { contentBase64: Buffer.from('new').toString('base64'), overwrite: true }
+    const attempt = { key: randomUUID(), n: 1 }
+    const change = {
+      contentBase64: Buffer.from('new').toString('base64'),
+      overwrite: true,
+      attempt
+    }
     const calls: [string, object][] = [
       ['agentSessionAttachment.readTextChunk', { offset: 0, length: 10 }],
       ['agentSessionAttachment.versions', {}],
@@ -639,7 +646,7 @@ describe('the share guard', () => {
       ['agentSessionAttachment.cover', { maxEdge: 64 }],
       ['agentSessionAttachment.saveVersion', change],
       ['agentSessionAttachment.saveVersion', { ...change, aside: true }],
-      ['agentSessionAttachment.restoreVersion', { revision: 0 }]
+      ['agentSessionAttachment.restoreVersion', { revision: 0, attempt }]
     ]
     const send = (method: string, params: object) =>
       dispatcher.dispatch(
@@ -679,8 +686,13 @@ describe('the share guard', () => {
     }
     expect(readFileSync(secret, 'utf8')).toBe('old')
     expect(await store.versions.list(secret)).toHaveLength(1)
+    const era = eraIn(await send('agentSessionAttachment.versions', { path: own }))
     expect(
-      await send('agentSessionAttachment.saveVersion', { path: own, ...change })
+      await send('agentSessionAttachment.saveVersion', {
+        path: own,
+        ...change,
+        attempt: { ...attempt, era }
+      })
     ).toMatchObject({ ok: true, result: { status: 'saved' } })
   })
 

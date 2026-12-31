@@ -81,6 +81,11 @@ export async function chatFileRefusalOf(
   return null
 }
 
+/** What saves of each listed file must name, as its chat last said. */
+const eras = new Map<string, string>()
+export const chatFileEraOf = (target: RuntimeClientTarget, path: string): string | undefined =>
+  eras.get(originalKey(target, path))
+
 const originalKey = (target: RuntimeClientTarget, path: string): string =>
   JSON.stringify([chatFileEnvironmentId(target), path])
 
@@ -171,7 +176,11 @@ export async function listChatFileVersions(
     { path },
     callOptions(target)
   )
-  return ChatFileVersionsSchema.parse(listed).versions
+  const { versions, era } = ChatFileVersionsSchema.parse(listed)
+  if (era !== undefined) {
+    eras.set(originalKey(target, path), era)
+  }
+  return versions
 }
 
 export async function readChatFileVersion(

@@ -81,9 +81,10 @@ export const CHAT_FILE_EDIT_METHODS = [
     params: AttachmentReadParams,
     handler: async ({ path }, ctx) => {
       const { store } = await requireAttachmentStore(ctx)
-      const versions = await store.versions.list(path)
+      const { versions, ...era } = await store.versions.listFor(path, typedByOf(ctx))
       const naming = ownerWriterNaming(ctx)
       return {
+        ...era,
         versions: naming
           ? versions.map((version) => ({ ...version, by: naming(version.by) }))
           : versions

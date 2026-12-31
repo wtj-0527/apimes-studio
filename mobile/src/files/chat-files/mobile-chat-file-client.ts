@@ -186,11 +186,21 @@ export async function saveMobileChatFile(
   )
 }
 
+/** What saves of each listed file must name, as its chat last said. */
+const eras = new Map<string, string>()
+export const mobileChatFileEraOf = (path: string): string | undefined => eras.get(path)
+
 export async function listMobileChatFileVersions(
   client: RpcClient,
   path: string
 ): Promise<ChatFileVersion[]> {
-  return versionList.interpret(await versionList.request(client, { path }, OPTIONS)).versions
+  const { versions, era } = versionList.interpret(
+    await versionList.request(client, { path }, OPTIONS)
+  )
+  if (era !== undefined) {
+    eras.set(path, era)
+  }
+  return versions
 }
 
 export async function readMobileChatFileVersion(

@@ -9,6 +9,7 @@ import nacl from 'tweetnacl'
 import { afterEach, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { BOTS_SHARE_WORKSPACES_CAPABILITY } from '../../../shared/bot-runtime-capabilities'
+import { ChatFileVersionsSchema } from '../../../shared/chat-files/chat-file-edit'
 import { ShareAcceptDelivery } from '../../../shared/connector-share-contract'
 import { ELECTRON_REMOTE_RUNTIME_CLIENT_CAPABILITIES } from '../../../shared/remote-runtime/protocol/electron-remote-runtime-client-capabilities'
 import { remoteRuntimeClientCapabilities } from '../../../shared/remote-runtime/remote-runtime-client-capabilities'
@@ -265,13 +266,19 @@ it('stops reads, edits and restores of a chat’s files the moment sharing stops
   mkdirSync(dirname(path), { recursive: true })
   writeFileSync(path, 'sent')
   await files.versions.keepOriginal(path)
-  const save = (text: string) => ({
+  const attempt = { key: randomUUID(), n: 1 }
+  const save = (text: string, era?: string) => ({
     path,
+    attempt: { ...attempt, era },
     overwrite: true,
     contentBase64: Buffer.from(text).toString('base64')
   })
   for (const [index, call] of open.entries()) {
-    expect(await call('agentSessionAttachment.saveVersion', save(`edit ${index}`))).toMatchObject({
+    const listed = await call('agentSessionAttachment.versions', { path })
+    const { era } = ChatFileVersionsSchema.parse(listed.result)
+    expect(
+      await call('agentSessionAttachment.saveVersion', save(`edit ${index}`, era))
+    ).toMatchObject({
       ok: true,
       result: { status: 'saved' }
     })
@@ -286,7 +293,7 @@ it('stops reads, edits and restores of a chat’s files the moment sharing stops
       ['agentSessionAttachment.cover', { path, maxEdge: 64 }],
       ['agentSessionAttachment.saveStart', { path, byteLength: 1 }],
       ['agentSessionAttachment.saveVersion', save('after')],
-      ['agentSessionAttachment.restoreVersion', { path, revision: 0 }]
+      ['agentSessionAttachment.restoreVersion', { path, revision: 0, attempt }]
     ] as const) {
       expect([method, (await call(method, params)).error?.code]).toEqual([method, 'unauthorized'])
     }

@@ -217,6 +217,40 @@ describe('editor save queue: a chat file saved into its chat', () => {
     return { ...rest, text: atob(contentBase64) }
   }
 
+  const edits = (text: string) => ({
+    content: new TextEncoder().encode(text),
+    base: { signature: file().lastKnownDiskSignature! }
+  })
+  /** What all windows of one app share: its storage, and the locks each holds until it closes. */
+  const sharedByWindows = () => {
+    const kept = new Map<string, string>()
+    const held = new Set<string>()
+    vi.stubGlobal('localStorage', {
+      get length() {
+        return kept.size
+      },
+      key: (at: number) => [...kept.keys()][at] ?? null,
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => kept.set(key, value),
+      removeItem: (key: string) => kept.delete(key)
+    })
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      locks: {
+        request: async (name: string, _: object, take: (lock: object | null) => unknown) => {
+          const free = !held.has(name)
+          held.add(name)
+          return take(free ? { name } : null)
+        }
+      }
+    })
+    return { kept, closeWindows: () => held.clear() }
+  }
+  const openWindow = () => {
+    vi.resetModules()
+    return import('@/lib/files/access/chat-file-save-attempts')
+  }
+
   beforeEach(async () => {
     disk = createFakeEditorDisk({ [CHAT_FILE]: 'as sent' })
     Object.assign(disk.fs, { isChatAttachmentStoreFile: async () => true })
@@ -291,27 +325,55 @@ describe('editor save queue: a chat file saved into its chat', () => {
   })
 
   it('asks with the next save, also after a restart, what became of one whose answer was lost', async () => {
-    const kept = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (key: string) => kept.get(key) ?? null,
-      setItem: (key: string, value: string) => kept.set(key, value),
-      removeItem: (key: string) => kept.delete(key)
-    })
+    const { kept, closeWindows } = sharedByWindows()
     chatHost.save.mockRejectedValueOnce(new Error('connection lost'))
     await expect(queue.queueSave(file(), 'mine')).rejects.toThrow('connection lost')
     expect(chatFileSaveUnanswered(file())).toBe(true)
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: what this app's own first save sent.
     const { key, n } = (sent(0) as { attempt: { key: string; n: number } }).attempt
 
-    vi.resetModules()
-    const restarted = await import('@/lib/files/access/chat-file-save-attempts')
+    closeWindows()
+    const restarted = await openWindow()
+    // The tab got its draft back, and more is typed before the next save.
+    restarted.noteChatFileTyping(file(), 'mine', 'mine 2')
     expect(restarted.chatFileSaveUnanswered(file())).toBe(true)
 
     chatHost.save.mockResolvedValue({ status: 'saved', revision: 5 })
-    expect(await queue.queueSave(file(), 'mine 2', 'user')).toBe('written')
+    await restarted.saveOpenChatFile(file(), edits('mine 2'))
     expect(sent(1)).toMatchObject({ attempt: { key, n: n + 1, since: n - 1 } })
-    expect(chatFileSaveUnanswered(file())).toBe(false)
+    expect(restarted.chatFileSaveUnanswered(file())).toBe(false)
     expect(kept.size).toBe(0)
+  })
+
+  it('counts each window’s edits of one file by themselves, and leaves the other’s record alone', async () => {
+    const { kept } = sharedByWindows()
+    const first = await openWindow()
+    chatHost.save.mockRejectedValueOnce(new Error('connection lost'))
+    await expect(first.saveOpenChatFile(file(), edits('mine'))).rejects.toThrow('connection lost')
+    const left = [...kept]
+    expect(left).toHaveLength(1)
+
+    const other = await openWindow()
+    chatHost.save.mockResolvedValue({ status: 'saved', revision: 5 })
+    // Other words, then the very same: neither goes on from what the first window sent.
+    for (const text of ['theirs', 'mine']) {
+      other.noteChatFileTyping(file(), undefined, text)
+      expect(other.chatFileSaveUnanswered(file())).toBe(false)
+      await other.saveOpenChatFile(file(), edits(text))
+    }
+    const third = await openWindow()
+    // This one was given the same draft, whose window is still open.
+    third.noteChatFileTyping(file(), 'mine', 'mine 3')
+    await third.saveOpenChatFile(file(), edits('mine 3'))
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: what this app's own saves sent.
+    const attempts = [0, 1, 2, 3].map((call) => (sent(call) as { attempt: object }).attempt)
+    expect(attempts.slice(1)).toEqual([
+      { key: expect.any(String), n: 1 },
+      { key: expect.any(String), n: 2 },
+      { key: expect.any(String), n: 1 }
+    ])
+    expect(new Set(attempts.map((attempt) => Reflect.get(attempt, 'key'))).size).toBe(3)
+    expect([...kept]).toEqual(left)
   })
 
   it('keeps the edit while its computer is away, and never writes the file itself', async () => {

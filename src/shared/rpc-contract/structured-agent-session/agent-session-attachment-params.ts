@@ -77,7 +77,7 @@ export const ChatFileSaveParams = lazyZodSchema(() =>
     base: ChatFileBaseParam.optional(),
     contentBase64: AttachmentUploadAppendParams.shape.contentBase64.optional(),
     uploadId: UploadId.optional(),
-    attempt: ChatFileAttemptSchema.optional(),
+    attempt: ChatFileAttemptSchema,
     overwrite: z.literal(true).optional(),
     revive: z.literal(true).optional(),
     aside: z.literal(true).optional(),
@@ -101,7 +101,7 @@ export const ChatFileRestoreParams = lazyZodSchema(() =>
   AttachmentReadParams.extend({
     revision: z.number().int().nonnegative(),
     base: ChatFileBaseParam.optional(),
-    attempt: ChatFileAttemptSchema.optional()
+    attempt: ChatFileAttemptSchema
   }).strict()
 )
 

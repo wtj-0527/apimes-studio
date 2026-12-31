@@ -40,9 +40,14 @@ export type ChatFileSaveResult =
   | { status: 'not-utf8' }
   /** A newer attempt of the same editor was here first; nothing was written. */
   | { status: 'superseded'; seen: number }
+  /** The host can't tell of this editor's earlier attempts; nothing was written. */
+  | { status: 'resync'; era: string }
 
 /** What a numbered attempt ends in. */
-export type ChatFileSettledResult = Exclude<ChatFileSaveResult, { status: 'superseded' }>
+export type ChatFileSettledResult = Exclude<
+  ChatFileSaveResult,
+  { status: 'superseded' } | { status: 'resync' }
+>
 
 const text = () => z.string().max(512)
 const WriterSchema = lazyZodSchema(() =>
@@ -93,7 +98,7 @@ const VersionSchema = lazyZodSchema(() =>
   })
 )
 export const ChatFileVersionsSchema = lazyZodSchema(() =>
-  z.object({ versions: z.array(VersionSchema) })
+  z.object({ versions: z.array(VersionSchema), era: z.string().optional() })
 )
 
 export const ChatFileSaveResultSchema = lazyZodSchema(() =>
@@ -107,7 +112,8 @@ export const ChatFileSaveResultSchema = lazyZodSchema(() =>
     z.object({ status: z.literal('conflict'), revision: z.number().int(), by: WriterSchema }),
     z.object({ status: z.literal('missing') }),
     z.object({ status: z.literal('not-utf8') }),
-    z.object({ status: z.literal('superseded'), seen: z.number().int() })
+    z.object({ status: z.literal('superseded'), seen: z.number().int() }),
+    z.object({ status: z.literal('resync'), era: z.string() })
   ])
 )
 

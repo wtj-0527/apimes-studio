@@ -3334,7 +3334,13 @@
       "failedAccess": "没能保存：没有写入权限。",
       "failed": "没能保存。",
       "updateHost": "更新“{{computer}}”上的 APIMes Studio 后，才能在这里编辑。",
-      "thatComputer": "聊天所在的电脑"
+      "thatComputer": "聊天所在的电脑",
+      "originalLost": "这个聊天没有存好原件，不能直接改。下载的副本会带上你的修改。",
+      "copyText": "复制文字",
+      "downloadUnsaved": "下载（含未保存的修改）",
+      "copyDiskFull": "聊天所在的电脑磁盘满了，副本暂时存不下。清出空间后再试。",
+      "copyOffline": "连不上聊天所在的电脑。副本要先存到那台电脑，连上后再试。",
+      "copyNotOnPhone": "副本没能存到手机上，请重试。"
     }
   },
   "home": {

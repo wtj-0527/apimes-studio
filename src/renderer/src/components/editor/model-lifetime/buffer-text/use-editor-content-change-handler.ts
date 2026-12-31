@@ -1,7 +1,10 @@
 import { useCallback, useLayoutEffect, useRef } from 'react'
 import { useAppStore } from '@/store/index'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
-import { chatFileSaveUnanswered } from '@/lib/files/access/chat-file-save-attempts'
+import {
+  chatFileSaveUnanswered,
+  noteChatFileTyping
+} from '@/lib/files/access/chat-file-save-attempts'
 import type { DiffContent, FileContent } from '../../loading/editor-panel-content-types'
 import { isEditorContentAtBaseline } from './editor-content-dirty-state'
 import { applyEditorBufferText } from './editor-buffer-adapter'
@@ -33,6 +36,7 @@ export function useEditorContentChangeHandler({
       ) {
         return
       }
+      noteChatFileTyping(file, useAppStore.getState().editorDrafts[file.id], content)
       setEditorDraft(file.id, content)
       applyEditorBufferText(useAppStore.getState(), file, content)
       const ignoreTrailingWhitespace = file.language === 'markdown'

@@ -3492,7 +3492,13 @@
       "failedAccess": "Não foi possível salvar: sem permissão de gravação.",
       "failed": "Não foi possível salvar.",
       "updateHost": "Atualize o APIMes Studio em “{{computer}}” para editar aqui.",
-      "thatComputer": "o computador do chat"
+      "thatComputer": "o computador do chat",
+      "originalLost": "Este chat não tem uma cópia segura do original, por isso não é possível editá-lo aqui. A cópia baixada inclui suas alterações.",
+      "copyText": "Copiar texto",
+      "downloadUnsaved": "Baixar com minhas edições",
+      "copyDiskFull": "O disco do computador do chat está cheio e a cópia não pode ser criada. Libere espaço e tente novamente.",
+      "copyOffline": "Não foi possível acessar o computador do chat, que precisa criar a cópia. Tente novamente quando houver conexão.",
+      "copyNotOnPhone": "Não foi possível salvar a cópia neste telefone. Tente novamente."
     }
   },
   "home": {

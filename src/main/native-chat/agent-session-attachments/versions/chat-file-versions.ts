@@ -1,6 +1,7 @@
 // Edits of a chat's file: its path always holds the newest text, and every text it held before is
 // kept beside the store, out of the folders agents are given.
 import { mkdir, readdir, rm } from 'node:fs/promises'
+import { randomUUID } from 'node:crypto'
 import { basename, dirname, join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { isUtf8 } from 'node:buffer'
@@ -18,10 +19,12 @@ import type {
 import type { ChatFileAttempt } from '#shared/chat-files/chat-file-attempt'
 import { runKeyedSerializedOperation } from '#shared/concurrency/keyed-serialized-operations'
 import { isDefinitiveAbsence } from '#shared/errors/definitive-filesystem-absence'
+import { hasErrorCode } from '#shared/errors/errno-code'
 import { isBinaryBuffer } from '#shared/file-preview/binary-buffer'
 import { isAgentSessionAttachmentUploadId } from '../agent-session-attachment-references'
 import {
   type ChatFileManifest,
+  type DiskMark,
   commitChatFileManifest,
   type KeptVersion,
   hasChatFileHistory,
@@ -40,7 +43,8 @@ import {
   versionOf,
   versionText
 } from './chat-file-kept-text'
-import { baseOfAttempt, supersededBy, withAttempt } from './chat-file-attempts'
+import { attemptEraOf, attemptRefusal, baseOfAttempt, withAttempt } from './chat-file-attempts'
+import { keepAside, refuse, unchanged } from './chat-file-save-answers'
 import {
   type ChatFileTarget,
   chatFileTargetOf,
@@ -136,54 +140,62 @@ export class ChatFileVersions {
         throw new Error('file_too_large')
       }
       const { manifest, disk } = await this.open(target)
-      const { attempt } = request
-      const seen = supersededBy(manifest, attempt)
-      if (seen !== null) {
-        return { status: 'superseded', seen }
+      const refusal = attemptRefusal(manifest, request)
+      if (refusal) {
+        return refusal
       }
       if (request.aside) {
-        const { revision } = await this.keepAside(target, manifest, request)
+        const { revision } = await keepAside(target.folder, manifest, request)
         return { status: 'saved', revision }
       }
       // Only the person's word brings a deleted file back.
       if (disk === null && !request.overwrite && !request.revive) {
-        return this.refuse(target, manifest, attempt, { status: 'missing' })
+        return refuse(target.folder, manifest, request, { status: 'missing' })
       }
       const head = headOf(manifest)
       if (disk !== null && sha256(request.content) === head.sha256) {
-        return this.unchanged(target, manifest, attempt)
+        return unchanged(target.folder, manifest, request)
       }
       if (disk === null || request.overwrite) {
-        return this.publish(target, manifest, request, { alone: true })
+        return this.publish(target, manifest, request, { alone: true, revives: disk === null })
       }
       const base = request.revive
         ? undefined
-        : await baseOfAttempt(target.folder, manifest, request.base, attempt)
+        : await baseOfAttempt(target.folder, manifest, request.base, request)
       if (base?.revision !== head.revision) {
         return this.mergeOrRefuse(target, manifest, request, base, disk)
       }
       const typed = request.base && 'signature' in request.base
       if (typed && !request.convert && (!isUtf8(disk) || isBinaryBuffer(disk))) {
-        return this.refuse(target, manifest, attempt, { status: 'not-utf8' })
+        return refuse(target.folder, manifest, request, { status: 'not-utf8' })
       }
       return this.publish(target, manifest, request)
     })
   }
 
   /** Newest first, the file as it was sent last; none for a file that can't be edited in place. */
-  list(path: string): Promise<ChatFileVersion[]> {
+  async list(path: string): Promise<ChatFileVersion[]> {
+    return (await this.listFor(path)).versions
+  }
+
+  /** The same, with what this reader's own saves must name. */
+  listFor(
+    path: string,
+    by?: ChatFileWriter
+  ): Promise<{ versions: ChatFileVersion[]; era?: string }> {
     return this.within(path, async (target) => {
       const opened = await this.openKept(target)
       if (!opened) {
-        return []
+        return { versions: [] }
       }
       const { manifest } = opened
-      return manifest.versions
+      const versions = manifest.versions
         .filter((version) => !version.folded)
         .map((version) => shownVersion(manifest, version))
         .toSorted(
           (a, b) => Number(b.current ?? 0) - Number(a.current ?? 0) || b.revision - a.revision
         )
+      return { versions, ...(by ? { era: attemptEraOf(manifest, by) } : {}) }
     })
   }
 
@@ -203,23 +215,30 @@ export class ChatFileVersions {
   }): Promise<ChatFileSaveResult> {
     return this.within(request.path, async (target) => {
       const { manifest, disk } = await this.open(target)
-      const { attempt } = request
-      const seen = supersededBy(manifest, attempt)
-      if (seen !== null) {
-        return { status: 'superseded', seen }
+      const refusal = attemptRefusal(manifest, request)
+      if (refusal) {
+        return refusal
       }
       const head = headOf(manifest)
       if (disk !== null && request.base) {
-        const base = await baseOfAttempt(target.folder, manifest, request.base, attempt)
+        const base = await baseOfAttempt(target.folder, manifest, request.base, request)
         if (base?.revision !== head.revision) {
-          return this.refuse(target, manifest, attempt, conflictWith(head))
+          return refuse(target.folder, manifest, request, conflictWith(head))
         }
       }
       const content = await versionText(target.folder, versionOf(manifest, request.revision))
       if (disk !== null && sha256(content) === head.sha256) {
-        return this.unchanged(target, manifest, attempt)
+        return unchanged(target.folder, manifest, request)
       }
-      return this.publish(target, manifest, { ...request, content }, { alone: true })
+      return this.publish(
+        target,
+        manifest,
+        { ...request, content },
+        {
+          alone: true,
+          revives: disk === null
+        }
+      )
     })
   }
 
@@ -364,14 +383,12 @@ export class ChatFileVersions {
       // Not in the file: the person's text stays a version, since nobody was told it was saved.
       const landed = disk !== null && sha256(disk) === pending.sha256
       manifest = landed
-        ? withAttempt(
-            withNewVersion(settled, pending),
-            attempt,
-            attempt && { mine: attempt.mine, at: pending.revision }
-          )
+        ? withAttempt(withNewVersion(settled, pending), { attempt, by: pending.by }, attempt?.mine)
         : { ...settled, versions: [...settled.versions, { ...pending, aside: true }] }
       manifest = await commitChatFileManifest(target.folder, manifest)
     }
+    const known = manifest.era !== undefined
+    manifest = { ...manifest, era: manifest.era ?? randomUUID() }
     if (disk !== null && sha256(disk) !== headOf(manifest).sha256) {
       const version = await keepText(target.folder, manifest, disk, { by: 'outside' })
       manifest = await commitChatFileManifest(target.folder, {
@@ -379,36 +396,13 @@ export class ChatFileVersions {
         disk: latest?.mark
       })
       this.changed(target, manifest)
-    } else if (latest && !isDeepStrictEqual(latest.mark, manifest.disk)) {
-      manifest = await commitChatFileManifest(target.folder, { ...manifest, disk: latest.mark })
+    } else if (!known || (latest && !isDeepStrictEqual(latest.mark, manifest.disk))) {
+      const mark = latest?.mark ?? manifest.disk
+      manifest = await commitChatFileManifest(target.folder, { ...manifest, disk: mark })
     } else {
       manifest = await tidyChatFileVersions(target.folder, manifest)
     }
     return { manifest, disk }
-  }
-
-  private async keepAside(
-    target: ChatFileTarget,
-    manifest: ChatFileManifest,
-    { content, by, attempt }: ChatFileSave
-  ): Promise<KeptVersion> {
-    const digest = sha256(content)
-    const held = manifest.versions.find((version) => version.sha256 === digest && !version.folded)
-    if (held) {
-      if (attempt) {
-        await commitChatFileManifest(target.folder, withAttempt(manifest, attempt))
-      }
-      return held
-    }
-    const version = {
-      ...(await keepText(target.folder, manifest, content, by)),
-      aside: true as const
-    }
-    await commitChatFileManifest(target.folder, {
-      ...withAttempt(manifest, attempt),
-      versions: [...manifest.versions, version]
-    })
-    return version
   }
 
   private async mergeOrRefuse(
@@ -428,7 +422,7 @@ export class ChatFileVersions {
         ? mergeChatFileText(old.toString(), disk.toString(), request.content.toString())
         : null
     if (merged === null) {
-      return this.refuse(target, manifest, request.attempt, conflictWith(head))
+      return refuse(target.folder, manifest, request, conflictWith(head))
     }
     // An editor typed in during this save goes on from its own text, so that stays a known base.
     const known = manifest.versions.find(
@@ -442,10 +436,7 @@ export class ChatFileVersions {
     const content = Buffer.from(merged)
     if (sha256(content) === head.sha256) {
       // Nothing in it that isn't there already.
-      await commitChatFileManifest(
-        target.folder,
-        withAttempt(withMine, request.attempt, { mine: mine.revision, at: head.revision })
-      )
+      await commitChatFileManifest(target.folder, withAttempt(withMine, request, mine.revision))
       return {
         status: 'saved',
         revision: head.revision,
@@ -462,49 +453,17 @@ export class ChatFileVersions {
         mine: mine.revision
       }
     )
-    return { ...saved, merged: { content: merged, by: head.by } }
-  }
-
-  /** Notes the attempt before it is answered, so an older one still on its way changes nothing. */
-  private async refuse(
-    target: ChatFileTarget,
-    manifest: ChatFileManifest,
-    attempt: ChatFileAttempt | undefined,
-    refusal: Exclude<ChatFileSaveResult, { status: 'saved' }>
-  ): Promise<ChatFileSaveResult> {
-    if (attempt) {
-      await commitChatFileManifest(target.folder, withAttempt(manifest, attempt))
-    }
-    return refusal
-  }
-
-  private async unchanged(
-    target: ChatFileTarget,
-    manifest: ChatFileManifest,
-    attempt: ChatFileAttempt | undefined
-  ): Promise<ChatFileSaveResult> {
-    const { revision } = headOf(manifest)
-    if (attempt) {
-      await commitChatFileManifest(
-        target.folder,
-        withAttempt(manifest, attempt, { mine: revision, at: revision })
-      )
-    }
-    return { status: 'saved', revision, unchanged: true }
+    return saved.status === 'saved' ? { ...saved, merged: { content: merged, by: head.by } } : saved
   }
 
   /** Keeps the new text, says it is coming, then puts it at the path in one step. */
   private async publish(
     target: ChatFileTarget,
     manifest: ChatFileManifest,
-    {
-      content,
-      by,
-      sessionId,
-      attempt
-    }: Pick<ChatFileSave, 'content' | 'by' | 'sessionId' | 'attempt'>,
-    options: { alone?: boolean; mine?: number } = {}
-  ): Promise<Extract<ChatFileSaveResult, { status: 'saved' }>> {
+    request: Pick<ChatFileSave, 'content' | 'by' | 'sessionId' | 'attempt'>,
+    options: { alone?: boolean; mine?: number; revives?: boolean } = {}
+  ): Promise<ChatFileSaveResult> {
+    const { content, by, sessionId, attempt } = request
     const version = await keepText(target.folder, manifest, content, by)
     const mine = options.mine ?? version.revision
     await commitChatFileManifest(target.folder, {
@@ -518,17 +477,25 @@ export class ChatFileVersions {
     await mkdir(folder, { recursive: true })
     await dropLeftoverParts(folder)
     const before = headOf(manifest).sha256
-    const disk = await writeDurably(folder, basename(target.path), content, async () => {
-      const now = await readLatestChatFile(this.storeRoot, target)
-      // A program wrote it since: the next open keeps its text, and this save is refused.
-      if (now !== null && sha256(now.bytes) !== before) {
-        throw new Error('Attachment changed. Close it and try again.')
+    let disk: DiskMark
+    try {
+      disk = await writeDurably(folder, basename(target.path), content, {
+        onlyIfAbsent: options.revives === true,
+        beforeRename: async () => {
+          const now = options.revives ? null : await readLatestChatFile(this.storeRoot, target)
+          // Written or deleted since: the next open sees to that, and this save is refused.
+          if (!options.revives && (now === null || sha256(now.bytes) !== before)) {
+            throw new Error('Attachment changed. Close it and try again.')
+          }
+        }
+      })
+    } catch (error) {
+      if (options.revives && hasErrorCode(error, 'EEXIST')) {
+        return this.alreadyThere(target, request)
       }
-    })
-    const next = withAttempt(withNewVersion(manifest, version, options), attempt, {
-      mine,
-      at: version.revision
-    })
+      throw error
+    }
+    const next = withAttempt(withNewVersion(manifest, version, options), request, mine)
     const settled = await commitChatFileManifest(target.folder, {
       ...next,
       disk,
@@ -536,6 +503,20 @@ export class ChatFileVersions {
     })
     this.changed(target, settled)
     return { status: 'saved', revision: version.revision }
+  }
+
+  /** The deleted file turned up while it was being put back: whoever did that is compared with. */
+  private async alreadyThere(
+    target: ChatFileTarget,
+    request: Pick<ChatFileSave, 'content' | 'by' | 'attempt'>
+  ): Promise<ChatFileSaveResult> {
+    const { manifest, disk } = await this.open(target)
+    if (disk === null) {
+      return refuse(target.folder, manifest, request, { status: 'missing' })
+    }
+    return disk.equals(request.content)
+      ? unchanged(target.folder, manifest, request)
+      : refuse(target.folder, manifest, request, conflictWith(headOf(manifest)))
   }
 
   private changed(target: ChatFileTarget, manifest: ChatFileManifest): void {

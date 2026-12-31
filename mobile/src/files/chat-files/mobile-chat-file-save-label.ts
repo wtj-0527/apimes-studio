@@ -12,6 +12,13 @@ export const mobileChatFileNoOriginalWords = (t: ChatFileWords['t']): string =>
     'This chat has no safe copy of the original, so edits can’t go into it. Download a copy to edit.'
   )
 
+/** Said over edits that are here while the original isn't. */
+export const mobileChatFileOriginalLostWords = (t: ChatFileWords['t']): string =>
+  t(
+    'files.chatFile.originalLost',
+    'This chat has no safe copy of the original, so edits can’t go into it. A downloaded copy includes your changes.'
+  )
+
 /** Why the page's edit button can't edit, and what would help. */
 export function mobileChatFileRefusalWords(
   t: ChatFileWords['t'],
@@ -31,12 +38,17 @@ export function mobileChatFileRefusalWords(
       })
 }
 
-/** The save's one or two words for the bar over the file; null when there is nothing to say. */
+/** The save's one or two words for the bar over the file; null when there is nothing to say.
+ *  `isDraft`: the file itself couldn't be opened, so nothing is being saved into it. */
 export function mobileChatFileSaveLabel(
   shown: { unsaved: boolean; status: MobileChatFileSaveStatus | null } | null,
-  words: ChatFileWords
+  words: ChatFileWords,
+  isDraft = false
 ): string | null {
   const { t } = words
+  if (isDraft) {
+    return t('files.chatFile.notSaved', 'Not saved')
+  }
   const status = shown?.status
   const settled = !shown?.unsaved
   if (status?.state === 'saving' || (!settled && (!status || status.state === 'saved'))) {
