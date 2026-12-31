@@ -29,7 +29,8 @@ const MERGED_SHARED_CHUNK_MAX_BYTES = 22 * 1024
 
 // A chunk most routes already load merges past the size cap while bytes x (routes not loading it) / routes stays under this;
 // a hard cap alone un-merges every chunk importing it once it crosses.
-const MERGED_WIDELY_SHARED_UNUSED_MAX_BYTES = 4 * 1024
+// 10 KiB (was 4): the native-verbs chunk 22 of 34 routes load outgrew 22 KiB and un-merged 9 more.
+const MERGED_WIDELY_SHARED_UNUSED_MAX_BYTES = 10 * 1024
 
 // Small or widely loaded route-shared chunks whose static imports already load at boot or merge too, so merging adds only their own bytes.
 // ESM only: a bare import runs a CommonJS module's body at route load, not where its importer first needs it.
@@ -86,7 +87,8 @@ export function sharedModulesToMerge(metafile, entryOutputPath) {
 // Small code left over because it imports a chunk too big to merge joins that chunk: every route loading it loads both anyway.
 const ABSORBED_CHUNK_MAX_BYTES = 8 * 1024
 // Mean bytes per route that absorbing one chunk may add, for routes loading the host but not the chunk.
-const ABSORBED_UNUSED_MAX_BYTES = 1024
+// 1.5 KiB (was 1): leaves the page room under the phone's 256 files.
+const ABSORBED_UNUSED_MAX_BYTES = 1536
 
 /** Module groups that should each be one chunk: a shared chunk plus the small chunks it absorbs. */
 export function chunksToAbsorb(metafile, entryOutputPath, mergedModules) {
