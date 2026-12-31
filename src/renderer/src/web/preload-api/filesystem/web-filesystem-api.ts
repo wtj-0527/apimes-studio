@@ -1,3 +1,4 @@
+import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import { callAbortableRuntimeEnvironment } from '../../../runtime/rpc/calls/abortable-runtime-environment-call'
 import { unwrapRuntimeRpcResult } from '../../../runtime/rpc/calls/runtime-rpc-result'
 import type { PreloadApi } from '../../../../../preload/api-types'
@@ -92,7 +93,8 @@ export function createFileApi(): NonNullable<Partial<PreloadApi>['fs']> {
     saveDownloadedFile: async () => {
       throw new Error('Remote file download is unavailable in paired web clients.')
     },
-    isChatAttachmentStoreFile: async () => true,
+    isChatAttachmentStoreFile: async ({ filePath }) =>
+      isCommittedAgentSessionAttachmentPath(filePath),
     startDownloadedFile: async () => {
       throw new Error('Remote file download is unavailable in paired web clients.')
     },

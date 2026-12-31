@@ -1,7 +1,7 @@
 import { EventEmitter } from 'node:events'
 import * as fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { basename, join, win32 } from 'node:path'
+import { basename, dirname, join, win32 } from 'node:path'
 import { Readable } from 'node:stream'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -355,11 +355,15 @@ it("knows a chat's file by the store it is in, whatever its database or the path
   await fs.writeFile(join(root, 'project', 'agent-session-domain.db'), '')
   expect(await isStored(other)).toBe(true)
 
-  for (const path of [own, other]) {
-    const otherLetters = path.replace(CHAT_FOLDER[0]!, 'Agent-Session-Attachments')
-    const sameFile = await fs.stat(otherLetters).then(Boolean, () => false)
-    expect(await isStored(otherLetters)).toBe(sameFile)
-  }
+  const inOtherLetters = own.replace(CHAT_FOLDER[0]!, 'Agent-Session-Attachments')
+  const ignoresCase = await fs.stat(inOtherLetters).then(Boolean, () => false)
+  // The same file where letters' case is ignored; elsewhere nothing is there, which can't be told.
+  expect(await isStored(inOtherLetters)).toBe(true)
+  await fs.mkdir(dirname(inOtherLetters), { recursive: true })
+  await fs.writeFile(inOtherLetters, 'mine')
+  // Where case counts, that is now a folder of its own, not the store.
+  expect(await isStored(inOtherLetters)).toBe(ignoresCase)
+  expect(await isStored(own)).toBe(true)
 })
 
 it('finds the images of a chat document from the paths a Windows page names', () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
@@ -9,7 +9,12 @@ import {
 } from '@/components/native-chat/media/files/bot-file-download-store'
 import { openLocalDocuments } from '@/components/floating-terminal/workspace/open-document-in-floating-workspace'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
-import { hasUnsavedChatOriginalEdits, isRemoteChatOriginal } from './chat-original-copy'
+import { subscribeChatStoreFiles } from '@/lib/files/access/chat-store-file'
+import {
+  askWhetherChatOriginal,
+  hasUnsavedChatOriginalEdits,
+  isRemoteChatOriginal
+} from './chat-original-copy'
 
 /** What a chat's file needs said above it: its edits aren't saved yet, or why it can't be edited. */
 export function ChatOriginalNotice({
@@ -19,7 +24,16 @@ export function ChatOriginalNotice({
   file: OpenFile
   onSaveCopy: () => Promise<unknown>
 }): React.JSX.Element | null {
-  if (hasUnsavedChatOriginalEdits(file)) {
+  const { worktreeId, filePath, runtimeEnvironmentId, mode, readOnly } = file
+  const unsaved = useSyncExternalStore(subscribeChatStoreFiles, () =>
+    hasUnsavedChatOriginalEdits(file)
+  )
+  useEffect(() => {
+    if (mode === 'edit' && !readOnly) {
+      askWhetherChatOriginal({ worktreeId, filePath, runtimeEnvironmentId })
+    }
+  }, [worktreeId, filePath, runtimeEnvironmentId, mode, readOnly])
+  if (unsaved) {
     return <UnsavedNotice onSaveCopy={onSaveCopy} />
   }
   const environmentId = file.runtimeEnvironmentId?.trim()

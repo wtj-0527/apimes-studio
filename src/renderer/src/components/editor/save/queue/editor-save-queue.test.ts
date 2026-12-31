@@ -347,6 +347,30 @@ describe('editor save queue: a file kept with a chat message', () => {
     }
   )
 
+  it.each(['autosave', 'user'] as const)(
+    'leaves an original opened through a folder of another name as it was sent (%s)',
+    async (trigger) => {
+      const linked = `/${trigger}/linked/0b6f2c1e-1a2b-4c3d-8e9f-0a1b2c3d4e5f/notes.md`
+      const isChatAttachmentStoreFile = vi.fn(async () => true)
+      Object.assign(disk.fs, { isChatAttachmentStoreFile })
+      disk.files.clear()
+      disk.files.set(linked, 'as sent')
+      store.setState({ openFiles: [tab('m', { filePath: linked, relativePath: linked })] })
+      withLoadedBaselines(store, disk)
+      store.getState().setEditorDraft('m', 'edited')
+      store.getState().markFileDirty('m', true)
+
+      const saved = await queue.queueSave(file(), 'edited', trigger)
+      expect(isChatAttachmentStoreFile).toHaveBeenCalledWith({ filePath: linked })
+      expect(disk.files.get(linked)).toBe('as sent')
+      expect(saved).toBe(trigger === 'user' ? 'written' : 'failed')
+      expect(disk.files.get(COPY)).toBe(trigger === 'user' ? 'edited' : undefined)
+      if (trigger === 'autosave') {
+        expect(hasUnsavedChatOriginalEdits(file())).toBe(true)
+      }
+    }
+  )
+
   it('leaves an image added to a saved document alone when its tab closes', async () => {
     queue.dispose()
     const notes = ORIGINAL.replace('0b6f2c1e', '2b6f2c1e')

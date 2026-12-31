@@ -47,6 +47,7 @@ import { EditorSaveDiscardedError } from '../flush/editor-discard-epoch'
 import { isEditDroppedOnClose } from '@/store/slices/editor/closing/edits-dropped-on-close'
 import { hasEditorBytesDraft, saveEditorBytesDraft } from '../bytes/editor-bytes-documents'
 import { isChatStoreFileNow } from '@/lib/files/access/chat-store-file'
+import { canClientOsOpenWorkspaceFile } from '@/runtime/files/workspace-file-host-routing'
 import { saveChatOriginalCopy } from '../originals/chat-original-copy'
 import { insertFinalNewlineBeforeSave } from '../transforms/editor-final-newline'
 
@@ -129,7 +130,10 @@ export function createEditorSaveQueue(store: AppStoreApi): EditorSaveQueue {
       }
       return current
     }
-    const keepsOriginal = await isChatStoreFileNow(liveFile)
+    const keepsOriginal = await isChatStoreFileNow(
+      liveFile,
+      canClientOsOpenWorkspaceFile(fileContext)
+    )
     if (keepsOriginal && (trigger === 'autosave' || trigger === 'restart')) {
       return 'failed'
     }

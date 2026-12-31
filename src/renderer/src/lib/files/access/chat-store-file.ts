@@ -3,23 +3,37 @@ import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/age
 type StoredFile = { filePath: string; runtimeEnvironmentId?: string | null }
 
 /** Main's last answers, for showing a tab only: a chat's database can come back, so writes ask again. */
-const ordinary = new Set<string>()
+const answers = new Map<string, boolean>()
 const asked = new Set<string>()
+const listeners = new Set<() => void>()
+
+export function subscribeChatStoreFiles(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+function remember(filePath: string, stored: boolean | undefined): void {
+  if (answers.get(filePath) === stored) {
+    return
+  }
+  if (stored === undefined) {
+    answers.delete(filePath)
+  } else {
+    answers.set(filePath, stored)
+  }
+  listeners.forEach((listener) => listener())
+}
 
 function askMain(filePath: string): Promise<boolean> {
   asked.add(filePath)
   return window.api.fs.isChatAttachmentStoreFile({ filePath }).then(
     (stored) => {
-      if (stored) {
-        ordinary.delete(filePath)
-      } else {
-        ordinary.add(filePath)
-      }
+      remember(filePath, stored)
       return stored
     },
     () => {
       asked.delete(filePath)
-      ordinary.delete(filePath)
+      remember(filePath, undefined)
       return true
     }
   )
@@ -27,25 +41,28 @@ function askMain(filePath: string): Promise<boolean> {
 
 /**
  * A file kept with a chat message, which everyone in the chat reads: it is never written.
- * One in a folder that only has the store's name counts too, until this computer says it is not.
+ * One in a folder that only has the store's name counts too, until this computer says it is not;
+ * one reached through another name counts once this computer says it is.
  */
 export function isChatStoreFile(file: StoredFile): boolean {
   const { filePath } = file
-  if (!isCommittedAgentSessionAttachmentPath(filePath)) {
-    return false
-  }
+  const named = isCommittedAgentSessionAttachmentPath(filePath)
   if (file.runtimeEnvironmentId?.trim()) {
-    return true
+    return named
   }
-  if (!asked.has(filePath)) {
+  if (named && !asked.has(filePath)) {
     void askMain(filePath)
   }
-  return !ordinary.has(filePath)
+  return answers.get(filePath) ?? named
 }
 
-/** The same question right before a write, answered by what is on the disk now. */
-export async function isChatStoreFileNow(file: StoredFile): Promise<boolean> {
-  return isCommittedAgentSessionAttachmentPath(file.filePath) && !file.runtimeEnvironmentId?.trim()
+/** The same question answered by what is on the disk now, whatever a file on this computer is named. */
+export async function isChatStoreFileNow(
+  file: StoredFile,
+  onThisComputer: boolean
+): Promise<boolean> {
+  const named = isCommittedAgentSessionAttachmentPath(file.filePath)
+  return onThisComputer || (named && !file.runtimeEnvironmentId?.trim())
     ? askMain(file.filePath)
-    : isChatStoreFile(file)
+    : named
 }

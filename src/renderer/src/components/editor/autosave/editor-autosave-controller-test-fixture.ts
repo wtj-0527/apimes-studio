@@ -18,6 +18,7 @@ export type FakeEditorDisk = {
     writeFile: ReturnType<typeof vi.fn>
     deletePath: ReturnType<typeof vi.fn>
     stat: ReturnType<typeof vi.fn>
+    isChatAttachmentStoreFile: (args: { filePath: string }) => Promise<boolean>
   }
 }
 
@@ -50,6 +51,7 @@ export function createFakeEditorDisk(initialFiles: Record<string, string> = {}):
           return { ok: true }
         }
       ),
+      isChatAttachmentStoreFile: async () => false,
       deletePath: vi.fn(async ({ targetPath }: { targetPath: string }) => {
         files.delete(targetPath)
       }),

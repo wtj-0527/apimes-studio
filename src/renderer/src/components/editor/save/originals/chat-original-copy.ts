@@ -7,12 +7,16 @@ import { flushPendingEditorBuffer } from '@/store/slices/editor/buffers/editor-p
 import { editorMoveOwnerFromContext } from '@/lib/editor/file-operations/open-editor-move-owner'
 import { remapOpenEditorTabsForPathChange } from '@/lib/editor/file-operations/remap-open-editor-tabs-for-path-change'
 import { saveEditedBotFile } from '@/components/native-chat/media/files/bot-file-download-store'
-import { isChatStoreFile } from '@/lib/files/access/chat-store-file'
+import { isChatStoreFile, isChatStoreFileNow } from '@/lib/files/access/chat-store-file'
 import { notifyEditorFileCacheStale } from '@/lib/editor/autosave/editor-autosave'
 import { getWrittenContentDiskSignature } from '#shared/file-write/disk-baseline-signature'
 import { imagesOfDocument, withCopiedImageNames } from './chat-original-image-links'
 import { basename } from '@/lib/path'
 import { contentRekeyOutcome } from '@/runtime/workspace-layout/intents/layout-owner-content-rekeys'
+import {
+  buildWorkspaceFileContextForFile,
+  canClientOsOpenWorkspaceFile
+} from '@/runtime/files/workspace-file-host-routing'
 import { translate } from '@/i18n/i18n'
 import { toast } from 'sonner'
 
@@ -21,6 +25,25 @@ export class EditorSaveCanceledError extends Error {
   constructor() {
     super('The save was canceled.')
     this.name = 'EditorSaveCanceledError'
+  }
+}
+
+/** Learns early that a tab shows a chat's original under another name, so its first edit says so. */
+export function askWhetherChatOriginal(
+  file: Pick<OpenFile, 'worktreeId' | 'filePath' | 'runtimeEnvironmentId'>
+): void {
+  try {
+    const context = buildWorkspaceFileContextForFile(
+      file.worktreeId,
+      '',
+      file.filePath,
+      file.runtimeEnvironmentId
+    )
+    if (canClientOsOpenWorkspaceFile(context)) {
+      void isChatStoreFileNow(file, true)
+    }
+  } catch {
+    // Its host isn't known yet; saving asks again.
   }
 }
 

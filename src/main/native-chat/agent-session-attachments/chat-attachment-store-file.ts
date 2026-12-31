@@ -1,7 +1,10 @@
+import { realpath as walkedRealpath } from 'node:fs'
 import { access, realpath, stat } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
+import { promisify } from 'node:util'
 import { isCommittedAgentSessionAttachmentPath } from '#shared/agent-session/agent-session-attachments'
 import { isENOENT } from '../../filesystem/local-file-io/filesystem-path-containment'
+import { windowsFsPath } from '../../wsl/filesystem/wsl-unc-drive-fs-path'
 import { getProfileUserDataPath } from '../../orca-profiles/profile-storage-paths'
 import { agentSessionAttachmentStoreRoot } from './agent-session-attachment-references'
 
@@ -16,45 +19,61 @@ const missingAs =
     throw error
   }
 
+// Some Windows volumes, such as RAM disks, refuse the native call.
+const linksResolved = (path: string): Promise<string> =>
+  realpath(path).catch((error: unknown) => {
+    if (isENOENT(error)) {
+      throw error
+    }
+    return promisify(walkedRealpath)(path)
+  })
+
 /** The path with links resolved; a file not there yet is named through its folder. */
 async function canonicalPath(path: string): Promise<string> {
-  const found = await realpath(path).catch(missingAs(null))
+  const found = await linksResolved(path).catch(missingAs(null))
   if (found !== null) {
     return found
   }
-  const folder = await realpath(dirname(path)).catch(missingAs(dirname(path)))
+  const folder = await linksResolved(dirname(path)).catch(missingAs(dirname(path)))
   return join(folder, basename(path))
 }
 
+/** Null when the folder is missing or its volume numbers no files. */
 const folderId = async (path: string): Promise<string | null> =>
-  stat(path, { bigint: true }).then(({ dev, ino }) => `${dev}:${ino}`, missingAs(null))
+  stat(path, { bigint: true }).then(
+    ({ dev, ino }) => (ino === 0n ? null : `${dev}:${ino}`),
+    missingAs(null)
+  )
 
-/** Whether this is a chat's stored file, not one in a folder that only has the store's name. */
+const hasChatDatabase = async (folder: string): Promise<boolean> => {
+  const found = await Promise.all(
+    CHAT_DATABASES.map((name) => access(join(folder, name)).then(() => true, missingAs(false)))
+  )
+  return found.includes(true)
+}
+
+/** Whether this is a chat's stored file, by the folder it is really in. What can't be told counts as one. */
 export async function isChatAttachmentStoreFile(filePath: string): Promise<boolean> {
-  const path = resolve(filePath)
+  const path = windowsFsPath(resolve(filePath))
   try {
-    // By identity, since a volume may take the store's folder in other letters or through a link.
+    // By identity, since a path may reach the store in other letters or through a link.
     const ownStore = await folderId(agentSessionAttachmentStoreRoot(getProfileUserDataPath()))
     for (const named of new Set([path, await canonicalPath(path)])) {
       const store = dirname(dirname(named))
-      if (ownStore !== null && (await folderId(store)) === ownStore) {
+      const storeId = await folderId(store)
+      if (storeId !== null && storeId === ownStore) {
         return true
       }
-      // Another profile's chats keep their database beside their store.
-      if (isCommittedAgentSessionAttachmentPath(named)) {
-        const missing = await Promise.all(
-          CHAT_DATABASES.map((name) =>
-            access(join(dirname(store), name)).then(() => false, missingAs(true))
-          )
-        )
-        if (!missing.every(Boolean)) {
-          return true
-        }
+      if (
+        isCommittedAgentSessionAttachmentPath(named) &&
+        // Another profile's chats keep their database beside their store; a missing store can't be told.
+        (storeId === null || (await hasChatDatabase(dirname(store))))
+      ) {
+        return true
       }
     }
     return false
   } catch {
-    // Unreadable, so a file that looks like a chat's counts as one.
-    return isCommittedAgentSessionAttachmentPath(path)
+    return true
   }
 }
