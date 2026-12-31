@@ -12,6 +12,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { isImeCompositionKeyDown } from '@/lib/text-input/ime/ime-composition-keyboard-event'
+import { ChatFileName } from '@/components/native-chat/media/files/ChatFileName'
+import { cn } from '@/lib/class-names'
+import { isChatStoreFile } from '@/lib/files/access/chat-store-file'
 import { useTranslate } from '@/i18n/use-translate'
 import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import { isVirtualEditorFile } from '@/store/slices/editor/tabs/editor-tab-content-type'
@@ -66,8 +69,11 @@ export function EditorPanelHeaderPath({
     return () => window.removeEventListener(CLOSE_ALL_CONTEXT_MENUS_EVENT, closeMenu)
   }, [pathMenuOpen])
 
+  // Where a chat keeps its files means nothing to the person reading one.
+  const nameOnly = isChatStoreFile(activeFile)
+
   return (
-    <div className="editor-header-text">
+    <div className={cn('editor-header-text', nameOnly && 'flex-[1_1_10rem]!')}>
       <div
         className="editor-header-path-row"
         onContextMenuCapture={(event) => {
@@ -117,10 +123,16 @@ export function EditorPanelHeaderPath({
             className={`editor-header-path${canCopyHeaderPath ? '' : ' editor-header-path--static'}`}
             onClick={canCopyHeaderPath ? onCopyPath : undefined}
             disabled={!canCopyHeaderPath}
-            title={headerCopyState.pathTitle}
+            title={nameOnly ? currentFileName : headerCopyState.pathTitle}
           >
-            <span className="editor-header-path-prefix">{displayPath.prefix}</span>
-            <span className="editor-header-path-file">{displayPath.fileName}</span>
+            {nameOnly ? (
+              <ChatFileName name={currentFileName} />
+            ) : (
+              <>
+                <span className="editor-header-path-prefix">{displayPath.prefix}</span>
+                <span className="editor-header-path-file">{displayPath.fileName}</span>
+              </>
+            )}
           </button>
         )}
         {executableBitChange && (
@@ -137,7 +149,7 @@ export function EditorPanelHeaderPath({
           </span>
         )}
         {/* Unmount opacity-hidden toast while renaming or it reserves ~100px for an impossible message. */}
-        {!isRenaming && (
+        {!isRenaming && (!nameOnly || copiedPathVisible) && (
           <span
             className={`editor-header-copy-toast${copiedPathVisible ? ' is-visible' : ''}`}
             aria-live="polite"

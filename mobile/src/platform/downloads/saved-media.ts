@@ -53,6 +53,7 @@ export async function readSavedMedia(
   request: {
     attachmentPath: string
     executionHost?: `runtime:${string}`
+    revision?: number
     offset: number
     length: number
   }

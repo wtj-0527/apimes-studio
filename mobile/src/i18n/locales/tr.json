@@ -457,7 +457,6 @@
     },
     "botImage": {
       "save": "Kaydet",
-      "cancel": "İptal",
       "saving": "Kaydediliyor…"
     },
     "card": {
@@ -1795,7 +1794,6 @@
       "retry": "İndirmeyi yeniden dene",
       "cancel": "İndirmeyi iptal et",
       "file": "Dosya",
-      "progress": "%{{percent}} · {{bytes}} / {{total}} · {{speed}}/sn",
       "starting": "İndirme başlatılıyor…",
       "saved": "Kaydedildi · {{size}}",
       "failed": "İndirilemedi. Bağlantı kurulunca yeniden deneyin.",
@@ -1823,7 +1821,22 @@
       "enlargeVideo": "Tam ekran",
       "openNeedsDownload": "Açmak için yeniden indirin",
       "openNeedsUpdate": "Dosyaları açmak için uygulamayı güncelleyin",
-      "openFailed": "Dosya açılamadı"
+      "openFailed": "Dosya açılamadı",
+      "restored": "Geri yüklendi. Bunu sürüm geçmişinden geri alabilirsiniz.",
+      "changedMeanwhile": "Bu dosya az önce değiştirildi. Önce yeni sürüme bakın.",
+      "restoreFailed": "Geri yüklenemedi. Bağlandığınızda yeniden deneyin.",
+      "restore": "Geri yükle",
+      "versions": "Sürüm geçmişi",
+      "versionsFailed": "Sürümler yüklenemedi.",
+      "view": "Görüntüle",
+      "pause": "Duraklat",
+      "tapToPlay": "{{size}} · Oynatmak için dokunun",
+      "seek": "Oynatma konumu",
+      "audioTooLarge": "Bu kayıt burada oynatılamayacak kadar büyük. Dinlemek için indirin.",
+      "saveOrShare": "Kaydet veya paylaş…",
+      "more": "Diğer",
+      "downloading": "İndiriliyor: %{{percent}}",
+      "external": "{{app}} uygulamasına gönderilen kopya değişmez."
     }
   },
   "common": {

@@ -1,76 +1,131 @@
-import { useState, type ReactNode } from 'react'
-import { Text } from 'react-native'
+import { useContext, useState } from 'react'
+import { Text, View } from 'react-native'
+import { chatFileBaseName } from '../../../../../../src/shared/native-chat/attachments/chat-file-name'
+import { isAgentInlineImagePath } from '../../../../../../src/shared/native-chat/input/composer/agent-inline-image-types'
+import { botChatFilePath } from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
+import type { NativeChatBlock } from '../../../../../../src/shared/native-chat/native-chat-types'
 import { Download } from '../../../../components/icons/app-icons'
+import type { ActionSheetAction } from '../../../../components/sheets/ActionSheetModal'
 import type { Translate } from '../../../../i18n/mobile-i18n'
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
-import { ActionSheetModal } from '../../../../components/sheets/ActionSheetModal'
 import { useImageActions } from '../../../../platform/image-actions/image-actions'
 import { ImageActionRefusedError } from '../../../../platform/image-actions/image-actions-contract'
-import { useFileSharer } from '../../../../platform/file-sharing/file-sharer'
-import { FileShareRefusedError } from '../../../../platform/file-sharing/file-sharer-contract'
-import {
-  startMobileBotFileDownload,
-  useMobileBotFileState,
-  type MobileBotFileState
-} from '../../../../files/attachments/mobile-bot-file-downloads'
-import { type } from '../../../../theme/mobile-theme'
+import { spacing, type } from '../../../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../../../theme/themed-styles'
+import { readHostChatImage } from '../../visual/mobile-native-chat-image-preview'
+import { MobileNativeChatRowOverlaysContext } from '../message-actions/mobile-native-chat-row-overlays'
+import { MobileBotFileCard } from './MobileBotFileCard'
+import { MobileChatFileSheets } from './MobileChatFileSheets'
+import { ImageAttachmentContent } from './MobileNativeChatImageAttachment'
+import { useMobileChatFileCard } from './use-mobile-chat-file-card'
 
-/** A picture a bot sent: long press offers Save, to Photos where the shell can, else as its file. */
-export function MobileBotImage({
+/** The pictures drawn in one row from `block` on: empty for one an earlier block's row already holds,
+ *  null when `block` is no picture. */
+export function mobileBotPictureRow(
+  blocks: readonly NativeChatBlock[],
+  block: NativeChatBlock
+): string[] | null {
+  const picture = (at: NativeChatBlock | undefined): string | null => {
+    const path = at ? botChatFilePath(at) : null
+    return path && isAgentInlineImagePath(path) ? path : null
+  }
+  const own = picture(block)
+  if (!own) {
+    return null
+  }
+  const from = blocks.indexOf(block)
+  if (picture(blocks[from - 1])) {
+    return []
+  }
+  const paths = [own]
+  for (let next = from + 1; from !== -1; next += 1) {
+    const path = picture(blocks[next])
+    if (!path) {
+      break
+    }
+    paths.push(path)
+  }
+  return paths
+}
+
+type Press = { fontScale: number; onLongPress?: (() => void) | undefined }
+
+/** Pictures a bot sent, side by side as on desktop. */
+export function MobileBotImages({
+  paths,
+  ...press
+}: Press & { paths: readonly string[] }): React.JSX.Element {
+  const styles = useThemedStyles(stylesSheet)
+  return (
+    <View style={styles.row}>
+      {[...new Set(paths)].map((path) => (
+        <MobileBotImage key={path} path={path} {...press} />
+      ))}
+    </View>
+  )
+}
+
+/** A long press offers what a file's ⋯ does, with Photos in place of a download where the phone can. */
+function MobileBotImage({
   path,
-  renderImage
-}: {
-  path: string
-  /** Draws the picture; `onSave` is absent when this phone can't save it. */
-  renderImage: (onSave: ((uri: string) => void) | undefined) => ReactNode
-}): React.JSX.Element {
+  fontScale,
+  onLongPress
+}: Press & { path: string }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
   const actionsFor = useImageActions()
-  const sharer = useFileSharer()
-  const fileState = useMobileBotFileState(path)
-  const [asking, setAsking] = useState<string | null>(null)
+  const { imageSource } = useContext(MobileNativeChatRowOverlaysContext)
+  const controls = useMobileChatFileCard(path)
   const [photoNote, setPhotoNote] = useState<string | null>(null)
-  // The fallback card shows its own progress: only a save started here is told under the picture.
-  const [savingFile, setSavingFile] = useState(false)
-  const save = (uri: string): void => {
-    setPhotoNote(null)
-    const act = actionsFor?.(uri)
-    if (act) {
-      act('save').then(
-        () => setPhotoNote(t('chat.nativeChatImageViewer.imageSaved', 'Image saved')),
-        (error: unknown) => setPhotoNote(photoRefusal(t, error))
-      )
-    } else if (sharer) {
-      setSavingFile(true)
-      startMobileBotFileDownload(sharer, path)
+  const saveToPhotos = async (): Promise<void> => {
+    if (!imageSource || !actionsFor) {
+      return
+    }
+    setPhotoNote(t('chat.botImage.saving', 'Saving…'))
+    try {
+      // The tile may hold only a small preview.
+      const uri = await readHostChatImage(imageSource, path, new AbortController().signal)
+      const act = uri === null ? null : actionsFor(uri)
+      if (!act) {
+        throw new Error('The picture could not be read.')
+      }
+      await act('save')
+      setPhotoNote(t('chat.nativeChatImageViewer.imageSaved', 'Image saved'))
+    } catch (error) {
+      setPhotoNote(photoRefusal(t, error))
     }
   }
-  const note = photoNote ?? (savingFile ? fileNote(fileState, t) : null)
-  return (
-    <>
-      {renderImage(actionsFor || sharer ? setAsking : undefined)}
-      {note ? (
-        <Text style={styles.note} accessibilityLiveRegion="polite">
-          {note}
-        </Text>
-      ) : null}
-      <ActionSheetModal
-        visible={asking !== null}
-        onClose={() => setAsking(null)}
-        actions={[
+  const actions: ActionSheetAction[] =
+    actionsFor && imageSource
+      ? [
           {
             id: 'save',
             label: t('chat.botImage.save', 'Save'),
             icon: Download,
-            // Photos and the save picker are system UI, which must wait for the sheet to leave.
             closeBeforePress: true,
-            onPress: () => asking && save(asking)
-          }
-        ]}
-        cancelLabel={t('chat.botImage.cancel', 'Cancel')}
+            onPress: () => void saveToPhotos()
+          },
+          ...controls.actions.filter(({ id }) => id !== 'download')
+        ]
+      : controls.actions
+  const note = photoNote ?? controls.news
+  return (
+    <>
+      <ImageAttachmentContent
+        block={{ type: 'image-ref', path, alt: chatFileBaseName(path) }}
+        fontScale={fontScale}
+        tile
+        onLongPress={actions.length > 0 ? () => controls.setSheet('menu') : onLongPress}
+        unavailable={<MobileBotFileCard path={path} />}
+        note={
+          note ? (
+            <Text style={styles.note} numberOfLines={3} accessibilityLiveRegion="polite">
+              {note}
+            </Text>
+          ) : null
+        }
       />
+      <MobileChatFileSheets path={path} controls={{ ...controls, actions }} />
     </>
   )
 }
@@ -84,25 +139,7 @@ function photoRefusal(t: Translate, error: unknown): string {
   return t('chat.nativeChatImageViewer.saveFailed', "Couldn't save image")
 }
 
-function fileNote(state: MobileBotFileState, t: Translate): string | null {
-  switch (state.status) {
-    case 'running':
-      return t('chat.botImage.saving', 'Saving…')
-    case 'done':
-      return t('chat.nativeChatImageViewer.imageSaved', 'Image saved')
-    case 'failed':
-      return state.error instanceof FileShareRefusedError
-        ? state.error.message
-        : t('chat.nativeChatImageViewer.saveFailed', "Couldn't save image")
-    case 'idle':
-      return null
-  }
-}
-
 const stylesSheet = themedStyleSheet((colors) => ({
-  note: {
-    ...type.chatMeta,
-    color: colors.textMuted,
-    marginTop: 2
-  }
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  note: { ...type.chatMeta, color: colors.textMuted, marginTop: 2, maxWidth: 160 }
 }))

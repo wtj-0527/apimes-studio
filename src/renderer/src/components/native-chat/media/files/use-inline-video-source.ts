@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { userNamedFileAccess } from '@/lib/files/access/local-file-access'
+import { chatFileEnvironmentId } from '@/runtime/files/chat-files/chat-file-client'
 import { captureRuntimeEnvironmentRequestRevision } from '@/runtime/rpc/environment-revisions/runtime-environment-revision'
 import type { RuntimeClientTarget } from '../../../../../../shared/remote-runtime/host-catalog/runtime-client-target'
 import { probeAttachmentSize } from '../../../../../../shared/attachment-text/download-progress'
@@ -58,23 +59,25 @@ function unreadable(error: unknown, target: RuntimeClientTarget): InlineVideoPro
   }
 }
 
-/** The video's playable URL. A browser can't stream from a paired computer, so there it loads whole,
- *  and only once `wanted`. */
+/** The player's URL. A browser can't stream from a paired computer, so there it loads whole. */
 export function useInlineVideoSource({
   path,
   target,
+  kind,
   wanted,
   onProblem
 }: {
   path: string
   target: RuntimeClientTarget
+  kind: 'audio' | 'video'
+  /** Pressed; a file on another computer isn't read before. */
   wanted: boolean
   onProblem: (problem: InlineVideoProblem) => void
 }): { src: string | null; progress: LoadProgress | null } {
   const [src, setSrc] = useState<string | null>(null)
   const [progress, setProgress] = useState<LoadProgress | null>(null)
   const whole = isWebClientLocation()
-  const load = !whole || wanted
+  const load = wanted || chatFileEnvironmentId(target) === null
   useEffect(() => {
     if (!load) {
       return
@@ -83,7 +86,7 @@ export function useInlineVideoSource({
     const { signal } = controller
     let blobUrl: string | null = null
     const read = whole
-      ? loadStoredAttachment(path, 'video', target, signal, (bytes, total) => {
+      ? loadStoredAttachment(path, kind, target, signal, (bytes, total) => {
           if (!signal.aborted) {
             setProgress({ bytes, total })
           }
@@ -111,6 +114,6 @@ export function useInlineVideoSource({
         URL.revokeObjectURL(blobUrl)
       }
     }
-  }, [load, onProblem, path, target, whole])
+  }, [kind, load, onProblem, path, target, whole])
   return { src, progress }
 }

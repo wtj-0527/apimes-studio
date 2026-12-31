@@ -5,7 +5,7 @@ import { NativeChatFileCard } from './files/NativeChatFileCard'
 import { NativeChatMarkdown } from './markdown/NativeChatMarkdown'
 import { NativeChatImageAttachments } from './media/images/NativeChatImageAttachments'
 import { NativeChatMarkdownImageOwnerContext } from './media/images/native-chat-markdown-image-owner'
-import { AttachmentButton } from './media/text/NativeChatTextAttachments'
+import { BotFileCard } from './media/files/BotFileCard'
 
 /** What a bot sent to its chat app mid-turn: its words, then the files as cards. */
 export function NativeChatSentFilesCard({ sent }: { sent: BotSentFiles }): React.JSX.Element {
@@ -19,9 +19,15 @@ export function NativeChatSentFilesCard({ sent }: { sent: BotSentFiles }): React
       {images.length > 0 ? (
         <NativeChatImageAttachments blocks={images} runtimeContext={runtimeContext} enablePreview />
       ) : null}
-      {files.map(({ key, name, path }) =>
+      {files.map(({ key, name, path, app }) =>
         path ? (
-          <AttachmentButton key={key} path={path} sentName={name} runtimeContext={runtimeContext} />
+          <BotFileCard
+            key={key}
+            path={path}
+            sentName={name}
+            sentTo={app}
+            runtimeContext={runtimeContext}
+          />
         ) : (
           <NativeChatFileCard
             key={key}

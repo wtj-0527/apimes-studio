@@ -496,7 +496,6 @@
     },
     "botImage": {
       "save": "Speichern",
-      "cancel": "Abbrechen",
       "saving": "Wird gespeichert…"
     },
     "card": {
@@ -1956,7 +1955,6 @@
       "retry": "Download wiederholen",
       "cancel": "Download abbrechen",
       "file": "Datei",
-      "progress": "{{percent}} % · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "Download wird gestartet…",
       "saved": "Gespeichert · {{size}}",
       "failed": "Download fehlgeschlagen. Versuche es erneut, sobald du verbunden bist.",
@@ -1984,7 +1982,22 @@
       "enlargeVideo": "Vollbild",
       "openNeedsDownload": "Lade die Datei erneut herunter, um sie zu öffnen",
       "openNeedsUpdate": "Aktualisiere die App, um Dateien zu öffnen",
-      "openFailed": "Datei konnte nicht geöffnet werden"
+      "openFailed": "Datei konnte nicht geöffnet werden",
+      "restored": "Wiederhergestellt. Im Versionsverlauf kannst du das rückgängig machen.",
+      "changedMeanwhile": "Diese Datei wurde gerade geändert. Sieh dir zuerst die neue Version an.",
+      "restoreFailed": "Wiederherstellen fehlgeschlagen. Versuche es erneut, wenn du verbunden bist.",
+      "restore": "Wiederherstellen",
+      "versions": "Versionsverlauf",
+      "versionsFailed": "Die Versionen konnten nicht geladen werden.",
+      "view": "Ansehen",
+      "pause": "Pause",
+      "tapToPlay": "{{size}} · Zum Abspielen tippen",
+      "seek": "Wiedergabeposition",
+      "audioTooLarge": "Diese Aufnahme ist zu groß, um sie hier abzuspielen. Lade sie zum Anhören herunter.",
+      "saveOrShare": "Sichern oder teilen …",
+      "more": "Mehr",
+      "downloading": "Wird heruntergeladen: {{percent}} %",
+      "external": "Die an {{app}} gesendete Kopie ändert sich nicht."
     }
   },
   "common": {

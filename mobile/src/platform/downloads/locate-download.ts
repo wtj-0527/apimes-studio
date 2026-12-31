@@ -84,6 +84,8 @@ export async function locateDownload(
   if (
     Platform.OS !== 'android' ||
     !('attachmentPath' in request) ||
+    // A copy of another version can match this one's size and samples.
+    request.revision ||
     (recorded.status !== 'unrecorded' && recorded.status !== 'missing')
   ) {
     return recorded

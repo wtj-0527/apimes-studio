@@ -504,7 +504,6 @@
     },
     "botImage": {
       "save": "Guardar",
-      "cancel": "Cancelar",
       "saving": "Guardando…"
     },
     "card": {
@@ -2012,7 +2011,6 @@
       "retry": "Reintentar descarga",
       "cancel": "Cancelar descarga",
       "file": "Archivo",
-      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "Iniciando descarga…",
       "saved": "Guardado · {{size}}",
       "failed": "No se pudo descargar. Reinténtalo cuando tengas conexión.",
@@ -2040,7 +2038,22 @@
       "enlargeVideo": "Pantalla completa",
       "openNeedsDownload": "Descárgalo de nuevo para abrirlo",
       "openNeedsUpdate": "Actualiza la app para abrir archivos",
-      "openFailed": "No se pudo abrir el archivo"
+      "openFailed": "No se pudo abrir el archivo",
+      "restored": "Restaurado. Puedes deshacerlo en el historial de versiones.",
+      "changedMeanwhile": "Alguien acaba de cambiar este archivo. Revisa primero la nueva versión.",
+      "restoreFailed": "No se pudo restaurar. Inténtalo de nuevo cuando haya conexión.",
+      "restore": "Restaurar",
+      "versions": "Historial de versiones",
+      "versionsFailed": "No se pudieron cargar las versiones.",
+      "view": "Ver",
+      "pause": "Pausar",
+      "tapToPlay": "{{size}} · Toca para reproducir",
+      "seek": "Posición de reproducción",
+      "audioTooLarge": "Esta grabación es demasiado grande para reproducirla aquí. Descárgala para escucharla.",
+      "saveOrShare": "Guardar o compartir…",
+      "more": "Más",
+      "downloading": "Descargando {{percent}} %",
+      "external": "La copia enviada a {{app}} no cambiará."
     }
   },
   "common": {

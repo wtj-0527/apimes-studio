@@ -12,7 +12,9 @@ import { isChatAttachmentStorePath } from '../../../../../src/shared/native-chat
 export const fileOpenSavedParamsSchema = z.strictObject({
   action: z.literal('openSaved'),
   attachmentPath: z.string().refine(isChatAttachmentStorePath),
-  executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional()
+  executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional(),
+  // The file's version once it was edited in its chat; older shells refuse it as params.
+  revision: z.number().int().positive().optional()
 })
 
 // `folder` shows the file in its folder; older shells refuse it as params.

@@ -3,7 +3,11 @@ import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import { randomUUID } from 'node:crypto'
 import { open, writeFile } from 'node:fs/promises'
 import { SshHostNotServedError } from '../../../providers/ssh-host-not-served-error'
-import { downloadDialogPath, rememberDownloadFolder } from './last-download-folder'
+import {
+  downloadDialogPath,
+  freeDownloadsPath,
+  rememberDownloadFolder
+} from './last-download-folder'
 import { translateMain } from '../../../i18n/main-i18n'
 import { sanitizeLocalDownloadFilename } from './local-download-filename'
 import { abortWhenRendererGone } from '../../renderer-requests/renderer-lifetime-abort'
@@ -112,7 +116,7 @@ export function registerFilesystemDownloadHandlers(
     'fs:startDownloadedFile',
     async (
       event,
-      args: { suggestedName?: string; besideImages?: unknown }
+      args: { suggestedName?: string; besideImages?: unknown; toDownloads?: unknown }
     ): Promise<
       | { canceled: true }
       | {
@@ -144,7 +148,10 @@ export function registerFilesystemDownloadHandlers(
       let handle: Awaited<ReturnType<typeof open>> | null = null
       const besideFiles: PlacedImage[] = []
       try {
-        const destinationPath = await pickDestination(event.sender, suggestedName)
+        const destinationPath =
+          args?.toDownloads === true
+            ? await freeDownloadsPath(suggestedName)
+            : await pickDestination(event.sender, suggestedName)
         if (lifetime.signal.aborted || !destinationPath) {
           return { canceled: true }
         }

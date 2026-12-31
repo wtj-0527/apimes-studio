@@ -29,7 +29,10 @@ export function chatFileWriterName(
   if (by.by === 'sent' || by.by === 'agent') {
     return { name: agentName ?? t('components.native-chat.botFile.agent', 'The agent') }
   }
-  const other = typistOtherThanViewer(personTypistOf(by), viewer)
+  const typist = personTypistOf(by)
+  // Nobody can tell whether it was the viewer: the name they gave is safer than "you".
+  const unsure = !viewer && typist?.own === undefined && typist?.name ? typist : undefined
+  const other = typistOtherThanViewer(typist, viewer) ?? unsure
   return other ? { name: otherPersonTypistWords(other, t).name } : { you: true }
 }
 

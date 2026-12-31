@@ -46,7 +46,12 @@ async function keptCopy(
 /** Shows files a chat app took in the assistant's own chat. They went either way, so it never throws. */
 export async function noteSentFiles(
   sessionId: string,
-  { id, text, files }: { id: string; text?: string; files: readonly SendingFile[] }
+  {
+    id,
+    text,
+    files,
+    app
+  }: { id: string; text?: string; files: readonly SendingFile[]; app?: string | undefined }
 ): Promise<void> {
   const host = getStructuredAgentSessionHost()
   const store = getAgentSessionAttachmentStore()
@@ -54,11 +59,11 @@ export async function noteSentFiles(
   if (!host || !store || files.length === 0 || isBotGroupMemberSession(sessionId)) {
     return
   }
-  const shown: { name: string; path?: string }[] = []
+  const shown: { name: string; path?: string; app?: string }[] = []
   // One at a time: ten 50 MB copies at once would crowd out the chat's own writes.
   for (const file of files) {
     const path = await keptCopy(store, sessionId, file).catch(() => null)
-    shown.push({ name: basename(file.path), ...(path ? { path } : {}) })
+    shown.push({ name: basename(file.path), ...(path ? { path, ...(app ? { app } : {}) } : {}) })
   }
   // Older builds refuse a chat with a field they don't know, so the files ride in a frame they keep.
   const payload = bounds.boundPayload(JSON.stringify(shown), bounds.PROVIDER_FRAME_PAYLOAD_LIMITS)

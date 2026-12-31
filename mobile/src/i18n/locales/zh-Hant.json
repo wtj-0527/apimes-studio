@@ -1865,7 +1865,6 @@
     },
     "botImage": {
       "save": "儲存",
-      "cancel": "取消",
       "saving": "正在儲存…"
     },
     "botFile": {
@@ -1876,7 +1875,6 @@
       "retry": "重試下載",
       "cancel": "取消下載",
       "file": "檔案",
-      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "正在開始下載…",
       "saved": "已儲存 · {{size}}",
       "failed": "下載失敗，連線正常後重試",
@@ -1895,7 +1893,22 @@
       "noAppToOpen": "手機上沒有可開啟這類檔案的 App",
       "openNeedsDownload": "請重新下載後再開啟",
       "openNeedsUpdate": "更新應用程式後才能開啟檔案",
-      "openFailed": "無法開啟檔案"
+      "openFailed": "無法開啟檔案",
+      "restored": "已還原，可在版本記錄中復原",
+      "changedMeanwhile": "剛剛有人改了這個檔案，請先查看新版本。",
+      "restoreFailed": "無法還原。請在連線後重試。",
+      "restore": "還原",
+      "versions": "版本記錄",
+      "versionsFailed": "無法載入歷史版本。",
+      "view": "檢視",
+      "pause": "暫停",
+      "tapToPlay": "{{size}} · 點一下播放",
+      "seek": "播放進度",
+      "audioTooLarge": "這段錄音太大，無法在這裡播放。請下載後收聽。",
+      "saveOrShare": "另存或分享…",
+      "more": "更多",
+      "downloading": "正在下載 {{percent}}%",
+      "external": "已傳到 {{app}} 的那份不會變。"
     }
   },
   "common": {

@@ -6,9 +6,9 @@ import { isAgentInlineImagePath } from '../../native-chat/input/composer/agent-i
 
 export const BOT_SENT_FILES_FRAME_KIND = 'bot-sent-files.v1'
 
-/** `path` is the chat's own copy; a file it couldn't keep has only its name. */
+/** `path` is the chat's own copy; a file it couldn't keep has only its name. `app` got its own. */
 const SentFilesSchema = lazyZodSchema(() =>
-  z.array(z.object({ name: z.string(), path: z.string().optional() }))
+  z.array(z.object({ name: z.string(), path: z.string().optional(), app: z.string().optional() }))
 )
 type SentFiles = z.infer<typeof SentFilesSchema>
 export type BotSentFiles = { words: string; files: SentFiles }

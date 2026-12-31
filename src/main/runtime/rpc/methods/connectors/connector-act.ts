@@ -131,7 +131,7 @@ async function noteReplyFiles({ sessionId, args, localPath }: ActRequest, queued
     await stageSentFile(`${sessionId}:${args.postId}`, localPath, args.upload)
   } else if (args.postId && args.files && !queued) {
     const files = takeStagedFiles(args.files.map((id) => `${sessionId}:${id}`))
-    await noteSentFiles(sessionId, { id: args.postId, text: args.text, files })
+    await noteSentFiles(sessionId, { id: args.postId, text: args.text, files, app: 'Slack' })
   }
 }
 

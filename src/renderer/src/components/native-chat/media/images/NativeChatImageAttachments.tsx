@@ -30,6 +30,8 @@ import {
   useNativeChatStagedScopePaths
 } from '@/store/native-chat/drafts/native-chat-draft-attachment-staging'
 import { useNativeChatImagePreviews } from './native-chat-image-original'
+import { isChatAttachmentStorePath } from '../../../../../../shared/native-chat/attachments/native-chat-text-attachment-references'
+import { ChatImageFileMenu } from './ChatImageFileMenu'
 import { NativeChatImageTile } from './NativeChatImageTile'
 import { useMovedChatImageFiles } from './use-moved-chat-image-files'
 import { NativeChatStartHostToLoad } from '../../host-access/NativeChatStartHostToLoad'
@@ -385,23 +387,38 @@ export function NativeChatImageAttachments({
       data-native-chat-gallery-item={gallery ? '' : undefined}
       className={cn('mb-2 flex flex-wrap gap-1.5', className)}
     >
-      {tiles.map(({ block: image, key, eligible }, index) => (
-        <NativeChatImageTile
-          key={key}
-          preview={{ key, register }}
-          block={image}
-          unavailable={renderUnavailable?.(image)}
-          runtimeContext={contextOf(image)}
-          remoteLoaded={eligible}
-          onRemoteImageLoaded={markRemoteLoaded}
-          swapVersion={swapVersion}
-          onOpen={() => {
-            if (!(group.current && gallery?.tryOpen(group.current, image))) {
-              setViewing(index)
-            }
-          }}
-        />
-      ))}
+      {tiles.map(({ block: image, key, eligible }, index) => {
+        const open = (): void => {
+          if (!(group.current && gallery?.tryOpen(group.current, image))) {
+            setViewing(index)
+          }
+        }
+        const tile = (
+          <NativeChatImageTile
+            key={key}
+            preview={{ key, register }}
+            block={image}
+            unavailable={renderUnavailable?.(image)}
+            runtimeContext={contextOf(image)}
+            remoteLoaded={eligible}
+            onRemoteImageLoaded={markRemoteLoaded}
+            swapVersion={swapVersion}
+            onOpen={open}
+          />
+        )
+        return image.path && !image.url && isChatAttachmentStorePath(image.path) ? (
+          <ChatImageFileMenu
+            key={key}
+            path={image.path}
+            runtimeContext={contextOf(image)}
+            onOpen={open}
+          >
+            {tile}
+          </ChatImageFileMenu>
+        ) : (
+          tile
+        )
+      })}
       {moved.hold && images.some(moved.waits) ? (
         <NativeChatStartHostToLoad hold={moved.hold} />
       ) : null}

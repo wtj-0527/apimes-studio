@@ -8,7 +8,7 @@ import {
   usePluginPanelsStore
 } from '../catalog/plugin-contribution-catalog'
 import { pluginFramesIsolated, usePluginFramesIsolated } from '../frames/plugin-frame-isolation'
-import { hasBuiltInFileView } from './built-in-file-view'
+import { hasBuiltInFileView, opensAsText } from './built-in-file-view'
 import {
   collectActivePluginCustomEditors,
   customEditorsForFile,
@@ -20,6 +20,8 @@ import {
 export type FileOpenWith = {
   editors: readonly ActivePluginCustomEditor[]
   builtIn: boolean
+  /** The built-in view is an editor, not only a preview. */
+  builtInEdits: boolean
   /** Set when an enabled editor needs an isolated frame this window lacks. */
   frameUnavailable: ActivePluginCustomEditor | undefined
 }
@@ -44,6 +46,7 @@ function resolveFileOpenWith(
   return {
     editors: matching.filter(runs),
     builtIn: hasBuiltInFileView(filePath),
+    builtInEdits: !readOnly && opensAsText(filePath),
     frameUnavailable: matching.find((editor) => !runs(editor))
   }
 }

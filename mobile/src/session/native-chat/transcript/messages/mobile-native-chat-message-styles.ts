@@ -167,6 +167,14 @@ export const stylesSheet = themedStyleSheet((colors) => ({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderSubtle
   },
+  imageTile: {
+    width: 80,
+    height: 80,
+    borderRadius: radii.surface,
+    backgroundColor: colors.bgRaised,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderSubtle
+  },
   imageRetry: {
     color: colors.textMuted,
     fontSize: typography.metaSize

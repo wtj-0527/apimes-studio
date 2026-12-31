@@ -41,6 +41,22 @@ export const inlineVideoStylesSheet = themedStyleSheet((colors) => ({
     fontSize: typography.metaSize,
     fontVariant: ['tabular-nums']
   },
+  cover: { ...fill, width: '100%', height: '100%' },
+  // A film with no picture to show keeps the look of a file, not of a black screen.
+  plain: { backgroundColor: colors.composerControl },
+  length: {
+    position: 'absolute',
+    right: spacing.sm,
+    bottom: spacing.sm,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 6,
+    overflow: 'hidden',
+    color: '#ffffff',
+    backgroundColor: OVER_PICTURE,
+    fontSize: typography.metaSize,
+    fontVariant: ['tabular-nums']
+  },
   actions: {
     position: 'absolute',
     top: 0,

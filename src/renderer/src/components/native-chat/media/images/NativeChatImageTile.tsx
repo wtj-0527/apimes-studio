@@ -12,6 +12,7 @@ import {
   useNativeChatImageThumbnail
 } from './native-chat-image-thumbnail'
 import { useOtherImageVersion } from './transcript-image-saved-copy'
+import { useRemoteImageCover } from './use-remote-image-cover'
 import { observeTranscriptVisibility } from './native-chat-image-visibility'
 import {
   classifyRemoteImageRefBlock,
@@ -167,7 +168,9 @@ function NativeChatImageTileContent({
     : block.path && wasStagedPath === block.path
       ? null
       : runtimeContext
-  const read = useTranscriptImageSrc(block, effectiveContext, active)
+  const remote = useRemoteImageCover(ref, block, effectiveContext)
+  const coverSrc = remote.show === 'cover' ? remote.src : undefined
+  const read = useTranscriptImageSrc(block, effectiveContext, active && remote.show === 'original')
   const { source, cacheKey } = read
   const failed =
     !useOtherImageVersion(block, effectiveContext, active, read.failed, swapVersion) && read.failed
@@ -177,13 +180,13 @@ function NativeChatImageTileContent({
     measuredTileSize
   )
   const thumbnail = useNativeChatImageThumbnail(
-    read.displaySrc,
+    coverSrc ?? read.displaySrc,
     active && !read.failed,
     thumbnailGeometry,
-    cacheKey
+    coverSrc ? null : cacheKey
   )
   // A retained thumbnail validates only its own original, never the replacement still being checked.
-  const displaySrc = thumbnail.previousSrc ?? read.displaySrc
+  const displaySrc = thumbnail.previousSrc ?? coverSrc ?? read.displaySrc
   const originalSrc = thumbnail.previousSrc ? undefined : read.originalSrc
   const renderedSrc =
     thumbnail.src && fallbackToOriginalSrc === displaySrc ? displaySrc : thumbnail.src
@@ -234,7 +237,8 @@ function NativeChatImageTileContent({
   const { register, key } = preview ?? {}
   // A failed read may just be cache pressure. The viewer gets its own attempt when selected.
   const rejected = thumbnail.blocked || displaySrc === thumbnailErrorSrc
-  const verdict = rejected ? null : showPreview ? displaySrc : undefined
+  // The viewer reads the original itself; a cover says nothing about it.
+  const verdict = coverSrc ? undefined : rejected ? null : showPreview ? displaySrc : undefined
   useLayoutEffect(() => {
     if (register && key && verdict !== undefined) {
       return register(key, verdict)
@@ -287,6 +291,14 @@ function NativeChatImageTileContent({
           <ImageIcon className="size-4 shrink-0" />
         )}
         <span className="max-w-full truncate">{unavailableLabel ?? label}</span>
+        {remote.show === 'none' ? (
+          <button
+            type="button"
+            aria-label={`${viewImageLabel}: ${label}`}
+            onClick={onOpen}
+            className="absolute inset-0 cursor-zoom-in rounded-md hover:border hover:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        ) : null}
         {uploadOverlay}
       </div>
     )

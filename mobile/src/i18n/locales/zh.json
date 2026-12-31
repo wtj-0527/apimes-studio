@@ -1870,7 +1870,6 @@
     },
     "botImage": {
       "save": "保存",
-      "cancel": "取消",
       "saving": "正在保存…"
     },
     "botFile": {
@@ -1881,7 +1880,6 @@
       "retry": "重试下载",
       "cancel": "取消下载",
       "file": "文件",
-      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "正在开始下载…",
       "saved": "已保存 · {{size}}",
       "failed": "下载失败，连接正常后重试",
@@ -1906,7 +1904,22 @@
       "unavailable": "暂时无法读取已保存的文件",
       "openNeedsDownload": "请重新下载后再打开",
       "openNeedsUpdate": "更新应用后才能打开文件",
-      "openFailed": "无法打开文件"
+      "openFailed": "无法打开文件",
+      "restored": "已恢复，可在历史版本里撤回",
+      "changedMeanwhile": "刚刚有人改了这个文件，请先看看新版本。",
+      "restoreFailed": "没能恢复。请在连接后重试。",
+      "restore": "恢复",
+      "versions": "历史版本",
+      "versionsFailed": "没能载入历史版本。",
+      "view": "查看",
+      "pause": "暂停",
+      "tapToPlay": "{{size}} · 点按播放",
+      "seek": "播放进度",
+      "audioTooLarge": "这段录音太大，这里放不了。请下载后收听。",
+      "saveOrShare": "另存或分享…",
+      "more": "更多",
+      "downloading": "正在下载 {{percent}}%",
+      "external": "已发到 {{app}} 的那份不会变。"
     }
   },
   "common": {

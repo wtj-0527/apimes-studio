@@ -1,4 +1,4 @@
-import { ImageAttachment, ImageAttachmentContent } from './MobileNativeChatImageAttachment'
+import { ImageAttachment } from './MobileNativeChatImageAttachment'
 import { useNativeChatProseText } from '../../preferences/native-chat-text-settings'
 import { mobileNativeChatMarkdownImageBlock } from './mobile-native-chat-markdown-image-block'
 import { useCallback } from 'react'
@@ -6,9 +6,8 @@ import { Text } from 'react-native'
 import { INLINE_TEXT_SELECTION } from '../../../../platform/text-selection/inline-text-selection'
 import { MobileNativeChatMarkdown } from './MobileNativeChatMarkdown'
 import { MobileBotFileCard } from './MobileBotFileCard'
-import { MobileBotImage } from './MobileBotImage'
+import { MobileBotImages } from './MobileBotImage'
 import { isAgentInlineImagePath } from '../../../../../../src/shared/native-chat/input/composer/agent-inline-image-types'
-import { chatFileBaseName } from '../../../../../../src/shared/native-chat/attachments/chat-file-name'
 import { MobileMarkdownRemoteImageGate } from '../../../../components/markdown/blocks/MobileMarkdownRemoteImageGate'
 import { classifyRemoteChatImageUrl } from '../../../../../../src/shared/native-chat/media/remote-chat-image-url'
 import {
@@ -115,19 +114,7 @@ export function Prose({
     const path = botChatFilePath(block)
     if (path) {
       return isAgentInlineImagePath(path) ? (
-        <MobileBotImage
-          key={path}
-          path={path}
-          renderImage={(onSave) => (
-            <ImageAttachmentContent
-              block={{ type: 'image-ref', path, alt: chatFileBaseName(path) }}
-              fontScale={fontScale}
-              onLongPress={onLongPress}
-              onLongPressImage={onSave}
-              unavailable={<MobileBotFileCard path={path} />}
-            />
-          )}
-        />
+        <MobileBotImages paths={[path]} fontScale={fontScale} onLongPress={onLongPress} />
       ) : (
         <MobileBotFileCard key={path} path={path} />
       )

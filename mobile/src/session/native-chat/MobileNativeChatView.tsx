@@ -45,6 +45,7 @@ import {
   type ComposerTrayProps
 } from './composer/menus/use-mobile-native-chat-composer-tray'
 import { MobileNativeChatScrollRootsBoundary } from './transcript/viewport/MobileNativeChatScrollRootsBoundary'
+import { useNoteMobileChatFileEdits } from './transcript/message-content/use-note-mobile-chat-file-edits'
 import { MobileNativeChatRowList } from './transcript/MobileNativeChatRowList'
 import { useMobileNativeChatRowRenderer } from './transcript/projection/use-mobile-native-chat-row-renderer'
 import { MobileNativeChatOpenFileContext } from './links/mobile-native-chat-open-file-context'
@@ -228,6 +229,7 @@ export function MobileNativeChatView({
     [loadEarlierNearTop, scrollMayLoadEarlier, recordScrollMetrics]
   )
 
+  useNoteMobileChatFileEdits(messages)
   const turnBot = useContext(MobileNativeChatBotIdentityContext)
   const firstScreen = useMobileBotFirstScreen(
     messages,

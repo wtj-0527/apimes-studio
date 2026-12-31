@@ -42,7 +42,9 @@ export function ChatFileSaveLabel({ file }: { file: OpenFile }): React.JSX.Eleme
     <span
       role="status"
       aria-live="polite"
-      className="flex min-w-0 shrink items-center gap-1 text-xs text-muted-foreground"
+      // In a narrow pane the words give way to the file's name.
+      title={label}
+      className="flex min-w-3.5 shrink-[99] items-center gap-1 text-xs text-muted-foreground"
     >
       {Icon ? <Icon aria-hidden className="size-3.5 shrink-0" /> : null}
       <span className="truncate">{label}</span>

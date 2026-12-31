@@ -30,7 +30,9 @@ export function downloadKey(hostId: string, r: HostFileRequest) {
     hostId,
     r.executionHost,
     'attachmentPath' in r ? null : r.worktreeId,
-    hostFileRequestPath(r)
+    hostFileRequestPath(r),
+    // A copy of an earlier version is another file.
+    ...('attachmentPath' in r && r.revision ? [r.revision] : [])
   ])
 }
 function root() {

@@ -135,7 +135,8 @@ function chatAttachmentOpenSchema(isType: (path: string) => boolean) {
   return z.strictObject({
     action: z.literal('open'),
     attachmentPath: z.string().refine((path) => isChatAttachmentStorePath(path) && isType(path)),
-    executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional()
+    executionHost: z.templateLiteral(['runtime:', z.string().min(1)]).optional(),
+    revision: z.number().int().positive().optional()
   })
 }
 

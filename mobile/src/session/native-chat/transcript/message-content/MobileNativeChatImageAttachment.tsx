@@ -8,9 +8,13 @@ import {
   MobileNativeChatRowOverlaysContext,
   type MobileNativeChatViewedImage
 } from '../message-actions/mobile-native-chat-row-overlays'
+import { useMobileChatFileEdit } from '../../../../files/chat-files/mobile-chat-file-edits'
+import {
+  readMobileChatPicture,
+  type MobileChatPicture
+} from '../../visual/mobile-chat-picture-preview'
 import {
   isRenderableImageUri,
-  readHostChatImage,
   type MobileNativeChatImageSource
 } from '../../visual/mobile-native-chat-image-preview'
 import { mobileNativeChatImageLabel } from './mobile-native-chat-image-label'
@@ -57,8 +61,8 @@ type HostRead = {
   source: MobileNativeChatImageSource
   path: string
   round: number
-  uri: string | null
-  /** Whether the file itself could not be read, even when `uri` is its saved copy. */
+  picture: MobileChatPicture | null
+  /** Whether the file itself could not be read, even when `picture` is its saved copy. */
   fileFailed: boolean
   /** The connection the read went out on, so a failure from a since-replaced one retries. */
   connectedAt: number | null
@@ -70,14 +74,18 @@ export function ImageAttachmentContent({
   block,
   fontScale,
   onLongPress,
-  onLongPressImage,
-  unavailable: fallback
+  tile = false,
+  unavailable: fallback,
+  note
 }: {
   block: NativeChatViewedImage
   fontScale: number
   onLongPress?: () => void
-  onLongPressImage?: (uri: string) => void
+  /** Small and square, to stand beside others. */
+  tile?: boolean
   unavailable?: React.ReactNode
+  /** Goes under the picture, not under what stands in for it. */
+  note?: React.ReactNode
 }): React.JSX.Element {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
@@ -94,6 +102,7 @@ export function ImageAttachmentContent({
       ? block.path
       : null
   const { fallbackPath } = block
+  const revision = useMobileChatFileEdit(hostPath ?? '')?.revision ?? 0
   const [hostRead, setHostRead] = useState<HostRead | null>(null)
   useEffect(() => {
     if (!imageSource || !hostPath) {
@@ -102,28 +111,35 @@ export function ImageAttachmentContent({
     const unmounted = new AbortController()
     const connectedAt = imageSource.client.getLastConnectedAt()
     const readHost = async (): Promise<void> => {
-      const file = await readHostChatImage(imageSource, hostPath, unmounted.signal)
+      const file = await readMobileChatPicture(imageSource, hostPath, revision, unmounted.signal)
       const fileFailed = file === null
-      const uri =
+      const picture =
         fileFailed && fallbackPath
-          ? await readHostChatImage(imageSource, fallbackPath, unmounted.signal)
+          ? await readMobileChatPicture(imageSource, fallbackPath, 0, unmounted.signal)
           : file
       if (!unmounted.signal.aborted) {
-        setHostRead({ source: imageSource, path: hostPath, round, uri, fileFailed, connectedAt })
+        setHostRead({
+          source: imageSource,
+          path: hostPath,
+          round,
+          picture,
+          fileFailed,
+          connectedAt
+        })
       }
     }
     void readHost()
     return () => unmounted.abort()
-  }, [imageSource, hostPath, fallbackPath, round])
+  }, [imageSource, hostPath, fallbackPath, revision, round])
   // A retry keeps drawing the copy it hopes to replace.
   const read =
     hostPath &&
     hostRead?.path === hostPath &&
     hostRead.source === imageSource &&
-    (hostRead.round === round || hostRead.uri !== null)
+    (hostRead.round === round || hostRead.picture !== null)
       ? hostRead
       : null
-  const hostReadFailed = read !== null && read.uri === null
+  const hostReadFailed = read !== null && read.picture === null
   const failedOn = read?.fileFailed && read.round === round ? read.connectedAt : undefined
   useEffect(() => {
     if (failedOn === undefined || !imageSource) {
@@ -143,7 +159,8 @@ export function ImageAttachmentContent({
       }
     })
   }, [failedOn, imageSource])
-  const uri = renderable ?? read?.uri ?? null
+  const uri = renderable ?? read?.picture?.uri ?? null
+  const readOriginal = renderable ? undefined : read?.picture?.readOriginal
   const label = block.alt?.trim() || t('chat.nativeChatProse.attachedImage', 'Attached image')
   // Keyed by the block, not the URI drawn, so a preview falling back to the host keeps an open viewer's place.
   const source = renderable || hostPath || failedDirect ? (block.path ?? direct ?? null) : null
@@ -151,8 +168,8 @@ export function ImageAttachmentContent({
   const row = useContext(MobileNativeChatImageRowContext)
   const slot = useMemo(() => (source ? { row, source } : null), [source, row])
   const viewed = useMemo<MobileNativeChatViewedImage | null>(
-    () => (slot ? { uri, label, slot, ...(failed ? { failed: true } : {}) } : null),
-    [slot, uri, label, failed]
+    () => (slot ? { uri, label, slot, readOriginal, ...(failed ? { failed: true } : {}) } : null),
+    [slot, uri, label, readOriginal, failed]
   )
   // Joins before it loads, so the viewer can step to it and show it once it arrives.
   useEffect(
@@ -161,9 +178,10 @@ export function ImageAttachmentContent({
   )
   // Never the host's path (another person's folders on a shared agent): the desktop's label.
   const placeholder = `🖼 ${block.path ? mobileNativeChatImageLabel(block, t) : label}`
+  const thumbStyle = tile ? styles.imageTile : styles.imageThumb
   if (hostPath && !read) {
     if (round === 0) {
-      return <View ref={thumb} style={styles.imageThumb} accessibilityLabel={label} />
+      return <View ref={thumb} style={thumbStyle} accessibilityLabel={label} />
     }
     // A retry keeps the row's place and says it is working; the read can wait up to 15 s.
     const loading = t('chat.nativeChatProse.imageLoading', 'Loading image…')
@@ -233,17 +251,30 @@ export function ImageAttachmentContent({
     }
   }
 
-  return (
+  const image = (
     <Pressable
       ref={thumb}
       style={({ pressed }) => pressed && pressedStyle}
       onPress={() => openImage?.(viewed)}
-      onLongPress={onLongPressImage ? () => onLongPressImage(uri) : onLongPress}
+      onLongPress={onLongPress}
       accessibilityRole="imagebutton"
       accessibilityLabel={label}
       accessibilityHint={t('chat.nativeChatProse.openImageHint', 'Opens the image full size')}
     >
-      <Image source={{ uri }} style={styles.imageThumb} resizeMode="contain" onError={onError} />
+      <Image
+        source={{ uri }}
+        style={thumbStyle}
+        resizeMode={tile ? 'cover' : 'contain'}
+        onError={onError}
+      />
     </Pressable>
+  )
+  return note ? (
+    <View>
+      {image}
+      {note}
+    </View>
+  ) : (
+    image
   )
 }

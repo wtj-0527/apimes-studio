@@ -504,7 +504,6 @@
     },
     "botImage": {
       "save": "Enregistrer",
-      "cancel": "Annuler",
       "saving": "Enregistrement…"
     },
     "card": {
@@ -2012,7 +2011,6 @@
       "retry": "Réessayer le téléchargement",
       "cancel": "Annuler le téléchargement",
       "file": "Fichier",
-      "progress": "{{percent}} % · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "Démarrage du téléchargement…",
       "saved": "Enregistré · {{size}}",
       "failed": "Échec du téléchargement. Réessayez une fois connecté.",
@@ -2040,7 +2038,22 @@
       "enlargeVideo": "Plein écran",
       "openNeedsDownload": "Téléchargez-le à nouveau pour l’ouvrir",
       "openNeedsUpdate": "Mettez à jour l’app pour ouvrir les fichiers",
-      "openFailed": "Impossible d’ouvrir le fichier"
+      "openFailed": "Impossible d’ouvrir le fichier",
+      "restored": "Version restaurée. Vous pouvez annuler depuis l’historique des versions.",
+      "changedMeanwhile": "Ce fichier vient d’être modifié. Consultez d’abord la nouvelle version.",
+      "restoreFailed": "Restauration impossible. Réessayez une fois connecté.",
+      "restore": "Restaurer",
+      "versions": "Historique des versions",
+      "versionsFailed": "Impossible de charger les versions.",
+      "view": "Afficher",
+      "pause": "Pause",
+      "tapToPlay": "{{size}} · Touchez pour lire",
+      "seek": "Position de lecture",
+      "audioTooLarge": "Cet enregistrement est trop volumineux pour être lu ici. Téléchargez-le pour l’écouter.",
+      "saveOrShare": "Enregistrer ou partager…",
+      "more": "Plus",
+      "downloading": "Téléchargement : {{percent}} %",
+      "external": "La copie envoyée à {{app}} ne changera pas."
     }
   },
   "common": {

@@ -3,7 +3,10 @@ import {
   botSentFileKinds,
   type BotSentFiles
 } from '../../../../../../src/shared/bots/connectors/bot-sent-files'
-import { nativeChatFileType } from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
+import {
+  isChatAttachmentStorePath,
+  nativeChatFileType
+} from '../../../../../../src/shared/native-chat/attachments/native-chat-text-attachment-references'
 import { FileText } from '../../../../components/icons/app-icons'
 import { pressedStyle, spacing } from '../../../../theme/mobile-theme'
 import { useThemedStyles } from '../../../../theme/themed-styles'
@@ -11,6 +14,7 @@ import { useMobileColors } from '../../../../theme/use-mobile-color-scheme'
 import { composerAttachmentStylesSheet } from '../../composer/attachments/composer-attachment-styles'
 import { useMobileNativeChatOpenFile } from '../../links/mobile-native-chat-open-file-context'
 import { ImageAttachment } from '../message-content/MobileNativeChatImageAttachment'
+import { MobileBotFileCard } from '../message-content/MobileBotFileCard'
 import { Prose } from '../message-content/MobileNativeChatProse'
 import type { MobileBotCardContext } from './mobile-native-chat-bot-cards'
 
@@ -44,7 +48,10 @@ export function MobileBotSentFilesCard({
       {images.map((image) => (
         <ImageAttachment key={image.key} block={image} {...press} />
       ))}
-      {files.map(({ key, name, path }) => {
+      {files.map(({ key, name, path, app }) => {
+        if (path && isChatAttachmentStorePath(path)) {
+          return <MobileBotFileCard key={key} path={path} sentTo={app} />
+        }
         const open = path && openFile ? () => openFile(path) : undefined
         return (
           <Pressable

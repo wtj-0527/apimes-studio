@@ -25766,7 +25766,6 @@
         "retry": "重試下載",
         "cancel": "取消下載",
         "file": "檔案",
-        "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
         "starting": "正在開始下載…",
         "savedToDownloads": "已儲存到「下載」 · {{size}}",
         "savedToFolder": "已儲存到「{{folder}}」 · {{size}}",
@@ -25776,7 +25775,33 @@
         "overLimit": "超過 {{size}} MiB 檔案上限",
         "failed": "下載失敗，連線正常後重試",
         "pluginsUnread": "外掛清單讀取失敗，暫時無法在這裡開啟此檔案。",
-        "pluginNeedsIsolation": "「{{plugin}}」可以開啟此檔案，但它需要隔離框架，而外掛隔離框架已關閉。"
+        "pluginNeedsIsolation": "「{{plugin}}」可以開啟此檔案，但它需要隔離框架，而外掛隔離框架已關閉。",
+        "more": "更多",
+        "versions": "版本記錄",
+        "clickToPlay": "{{size}} · 按一下播放",
+        "seek": "播放進度",
+        "downloading": "正在下載 {{percent}}%",
+        "external": "已傳到 {{app}} 的那份不會變。",
+        "audioUnsupported": "這裡無法播放這種格式的錄音，請下載後用其他應用程式開啟。",
+        "audioUnreadable": "無法讀取這段錄音，可能已被移動或刪除。",
+        "restored": "已還原，可在版本記錄中復原",
+        "changedMeanwhile": "剛剛有人改了這個檔案，請先查看新版本。",
+        "view": "檢視",
+        "restore": "還原",
+        "agent": "智慧代理",
+        "yesterday": "昨天 {{time}}",
+        "edited": "改過 · {{time}}",
+        "editedByYou": "你改過 · {{time}}",
+        "editedBy": "{{name}} 改過 · {{time}}",
+        "lineUnknown": "「{{file}}」被改過 · {{time}}",
+        "lineYou": "你改了「{{file}}」 · {{time}}",
+        "lineOther": "{{name}} 改了「{{file}}」 · {{time}}",
+        "unknownWriter": "在別處改動",
+        "you": "你",
+        "sentBy": "{{name}} 傳送 · {{time}}",
+        "sentAt": "傳送 · {{time}}",
+        "original": "原始版本",
+        "current": "目前版本"
       }
     },
     "tab": {
@@ -27104,11 +27129,30 @@
         "failed": "無法格式化 {{file}}。將不經格式化直接儲存：{{reason}}"
       },
       "chatOriginal": {
-        "unsaved": "變更尚未儲存，聊天中的原始檔案不會改變。",
         "saveCopy": "另存副本…",
         "imagesNotCopied": "有圖片沒能隨副本一起儲存：{{names}}",
-        "remoteReadOnly": "這個聊天檔案在另一台電腦上，無法在這裡編輯。",
-        "downloadCopy": "下載副本後編輯…"
+        "downloadCopy": "下載副本後編輯…",
+        "compareTitle": "比較版本",
+        "compareSides": "左邊是聊天裡的最新版，右邊是你的版本。",
+        "useLatest": "使用最新版本",
+        "useMine": "使用我的版本",
+        "retry": "重試",
+        "compare": "比較",
+        "restoreFile": "還原檔案",
+        "offline": "連線中斷了。更動已保留在這台電腦上，連上後會自動儲存。",
+        "deleted": "聊天裡的檔案被刪除了。你的更動還在。",
+        "conflict": "{{name}} 也改了這個檔案，有幾處和你的更動重疊。",
+        "conflictUnknown": "這個檔案在別處被改過，有幾處和你的更動重疊。",
+        "failedDisk": "無法儲存：磁碟空間不足。",
+        "failedAccess": "無法儲存：沒有寫入權限。",
+        "failed": "無法儲存。",
+        "notSaved": "未儲存",
+        "saving": "正在儲存…",
+        "merged": "已合併 {{name}} 的更動",
+        "saved": "已儲存到聊天",
+        "notKept": "無法保留你的版本，所以什麼都沒改。請重試。",
+        "savesCopy": "更動還沒儲存，請另存為副本。",
+        "updateHost": "更新「{{computer}}」上的 APIMes Studio 後，才能在這裡編輯。"
       }
     },
     "tabGroup": {
@@ -27377,7 +27421,8 @@
     },
     "fileOpenWith": {
       "title": "開啟方式",
-      "builtIn": "內建預覽"
+      "builtIn": "內建預覽",
+      "builtInEditor": "內建編輯器"
     }
   },
   "dashboardPopout": {

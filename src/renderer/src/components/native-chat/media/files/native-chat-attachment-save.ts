@@ -15,7 +15,9 @@ export async function saveNativeChatAttachment(
   name: string,
   chunks: SaveChunks | ((besideNames: Readonly<Record<string, string>>) => SaveChunks),
   assertCurrent: () => void = () => {},
-  besideImages: string[] = []
+  besideImages: string[] = [],
+  /** Straight to Downloads, without asking where. */
+  toDownloads = false
 ): Promise<NativeChatAttachmentSave> {
   if (isWebClientLocation()) {
     const parts: Uint8Array<ArrayBuffer>[] = []
@@ -28,7 +30,8 @@ export async function saveNativeChatAttachment(
   }
   const output = await window.api.fs.startDownloadedFile({
     suggestedName: name,
-    ...(besideImages.length > 0 ? { besideImages } : {})
+    ...(besideImages.length > 0 ? { besideImages } : {}),
+    ...(toDownloads ? { toDownloads } : {})
   })
   if (output.canceled) {
     return { canceled: true }

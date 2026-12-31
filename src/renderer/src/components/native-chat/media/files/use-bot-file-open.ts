@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { openLocalDocuments } from '@/components/floating-terminal/workspace/open-document-in-floating-workspace'
+import { savesIntoChat, savesIntoChatNow } from '@/lib/files/access/chat-store-file'
 import {
   OPEN_WITH_BUILT_IN,
   OPEN_WITH_DEFAULT_APP
@@ -8,26 +10,29 @@ import {
   currentFileOpenWith,
   fileOpenTarget,
   loadFileOpenWith,
-  offersOpenWith,
   tabPickFor,
   type FileOpenWith
 } from '@/store/plugins/file-editors/file-open-with'
-import { isOfficeFile } from '@/store/plugins/file-editors/built-in-file-view'
+import { isOfficeFile, opensAsText } from '@/store/plugins/file-editors/built-in-file-view'
 import type { RuntimeClientTarget } from '#shared/remote-runtime/host-catalog/runtime-client-target'
 import { useNativeChatFileOpen } from '../../links/actions/native-chat-link-click-context'
 import { forgetSavedBotFile, startBotFileDownload } from './bot-file-download-store'
 import { openSavedBotFile } from './saved-bot-file-open'
 import type { ChatFileOpenWith } from './chat-file-card-menu'
 
-/** Opens a card's file with the plugin, preview or app its format uses, asking each time several plugins could. */
+/** Opens a card's file with the plugin, editor, preview or app its format uses, asking each time
+ *  several plugins could. An editor gets the chat's own file, so its edits go back into the chat. */
 export function useBotFileOpen({
   path,
   target,
+  revision,
   savedPath,
   showPreview
 }: {
   path: string
   target: RuntimeClientTarget | null
+  revision: number
+  /** The copy on this computer, once it holds the newest version. */
   savedPath: string | null
   /** Null for a file the chat cannot preview. */
   showPreview: (() => void) | null
@@ -36,37 +41,62 @@ export function useBotFileOpen({
   const [ask, setAsk] = useState<{ openWith: FileOpenWith; button: HTMLElement } | null>(null)
   /** An Office file no plugin opened; `BotFileNoPluginNote` says why, while that is still so. */
   const [needsPlugin, setNeedsPlugin] = useState(false)
-  const readOnly = (): boolean => editor?.clientFileReadOnly() ?? false
-
-  // Only this computer's apps can show it, so it is saved here first.
-  const openOutside = async (): Promise<void> => {
-    const copy = savedPath ?? (await startBotFileDownload(path, target))
-    if (copy) {
-      await openSavedBotFile({ path, target, savedPath: copy })
-    }
+  const file = {
+    filePath: path,
+    runtimeEnvironmentId: target?.kind === 'environment' ? target.environmentId : null
   }
+  const readOnly = (): boolean => savesIntoChat(file) !== true && target?.kind === 'environment'
+  const saveCopy = (): Promise<string | null> =>
+    startBotFileDownload(path, target, { toDownloads: true, revision })
 
-  /** The file on this computer: the saved copy while it is there, else the original or a new copy. */
-  const localFile = async (): Promise<string | null> => {
+  /** The saved copy while it is still there, else a new one. */
+  const localCopy = async (): Promise<string | null> => {
     if (savedPath) {
       if (await window.api.shell.pathExists(savedPath).catch(() => true)) {
         return savedPath
       }
       forgetSavedBotFile(path, target, savedPath)
     }
-    return target?.kind === 'environment' ? startBotFileDownload(path, target) : path
+    return saveCopy()
+  }
+
+  // Only this computer's apps can show it, so it is saved here first.
+  const openOutside = async (): Promise<void> => {
+    const copy = savedPath ?? (await saveCopy())
+    if (copy) {
+      await openSavedBotFile({ path, target, savedPath: copy })
+    }
   }
 
   const openInEditor = async (customEditor?: string): Promise<void> => {
-    const file = await localFile()
-    if (file) {
-      editor?.openClientFile(file, customEditor)
+    if (!editor) {
+      return
+    }
+    if (target?.kind !== 'environment') {
+      // A tab beside a chat on another computer would be read-only.
+      await (editor.clientFileReadOnly()
+        ? openLocalDocuments([{ filePath: path, relativePath: path }], undefined, customEditor)
+        : editor.openClientFile(path, customEditor))
+      return
+    }
+    if (await savesIntoChatNow(file).catch(() => false)) {
+      editor.openChatFile(path, customEditor)
+      return
+    }
+    // Its computer runs an older version that takes no edits.
+    const copy = await localCopy()
+    if (copy) {
+      editor.openClientFile(copy, customEditor)
     }
   }
 
   const openUnclaimed = async (): Promise<void> => {
     if (showPreview) {
-      showPreview()
+      if (opensAsText(path) && editor && !isWebClientLocation() && !readOnly()) {
+        await openInEditor(OPEN_WITH_BUILT_IN)
+      } else {
+        showPreview()
+      }
     } else if (isOfficeFile(path) && editor) {
       setNeedsPlugin(true)
     } else {
@@ -113,21 +143,18 @@ export function useBotFileOpen({
     if (!editor || isWebClientLocation()) {
       return null
     }
-    const openWith = currentFileOpenWith(path, readOnly())
-    return offersOpenWith(openWith) ? { openWith, pick: (choice) => void pick(choice) } : null
+    return {
+      openWith: currentFileOpenWith(path, readOnly()),
+      pick: (choice) => void pick(choice)
+    }
   }
 
   return {
-    /** Whether a plugin takes a file the chat otherwise opens as text. */
-    opensElsewhere: () => openWithMenu() !== null,
-    /** Whether this chat can open the file in an editor tab at all. */
-    hasEditor: editor !== undefined,
     ask,
     closeAsk: () => setAsk(null),
     needsPlugin,
     readOnly,
     open,
-    openInEditor,
     openOutside,
     openWithMenu,
     pick

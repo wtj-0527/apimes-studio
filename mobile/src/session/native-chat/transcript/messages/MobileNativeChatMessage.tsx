@@ -45,6 +45,7 @@ import { MobileNativeChatVisualContext } from '../../visual/mobile-native-chat-v
 import { useMobileTranslation } from '../../../../i18n/use-mobile-translation'
 import { MobileNativeChatAnswerProse } from '../message-content/MobileNativeChatAnswerProse'
 import { Prose, userProseText } from '../message-content/MobileNativeChatProse'
+import { MobileBotImages, mobileBotPictureRow } from '../message-content/MobileBotImage'
 import { mobileNativeChatViewedImages } from './mobile-native-chat-viewed-images'
 import * as Marks from './MobileNativeChatUserMessageMarks'
 import * as Terminal from '../../apimes-terminal-look'
@@ -342,7 +343,18 @@ function MobileNativeChatMessageImpl({
                     paced={message.role === 'assistant'}
                     fontScale={fontScale}
                   >
-                    {(block, index, shown) => proseRow(block, index, shown.text, shown.revealing)}
+                    {(block, index, shown) => {
+                      const pictures = mobileBotPictureRow(drawnProse, block)
+                      return pictures
+                        ? pictures.length > 0 && (
+                            <MobileBotImages
+                              key={index}
+                              paths={pictures}
+                              {...{ fontScale, onLongPress }}
+                            />
+                          )
+                        : proseRow(block, index, shown.text, shown.revealing)
+                    }}
                   </MobileNativeChatAnswerProse>
                 )}
                 {showFull && !isUser ? showFull : null}

@@ -19,7 +19,8 @@ import { attachmentSaveChunks, saveNativeChatAttachment } from './native-chat-at
 export type BotFileDownloadState =
   | { status: 'idle' }
   | { status: 'running'; bytes: number; total: number; speed: number }
-  | { status: 'done'; savedPath: string | null }
+  /** `revision`: which edit of the chat's file the copy holds. */
+  | { status: 'done'; savedPath: string | null; revision?: number }
   | { status: 'failed'; reason: string; detail: string }
 
 const IDLE: BotFileDownloadState = { status: 'idle' }
@@ -58,9 +59,11 @@ export function useBotFileDownloadState(
 /** The file's size from a one-byte read, once per file and host; null when the host can't say. */
 export function botFileSize(
   path: string,
-  target: RuntimeClientTarget | null
+  target: RuntimeClientTarget | null,
+  /** Tells one edit of the file from the next. */
+  revision = 0
 ): Promise<number | null> {
-  const key = fileKey(path, target)
+  const key = JSON.stringify([fileKey(path, target), revision])
   let size = sizes.get(key)
   if (!size) {
     size = probeAttachmentSize(createChatAttachmentReader(target), path).catch(() => {
@@ -119,10 +122,12 @@ export function forgetSavedBotFile(
   }
 }
 
-/** Saves the file where the user picks; resolves to that path, or null when nothing was saved here. */
+/** Saves the file in Downloads, or where the user picks; resolves to that path, or null when
+ *  nothing was saved here. */
 export async function startBotFileDownload(
   path: string,
-  target: RuntimeClientTarget | null
+  target: RuntimeClientTarget | null,
+  { toDownloads = false, revision = 0 }: { toDownloads?: boolean; revision?: number } = {}
 ): Promise<string | null> {
   const key = fileKey(path, target)
   if (jobs.has(key)) {
@@ -158,15 +163,21 @@ export async function startBotFileDownload(
   }
   publish(key, { status: 'running', bytes: 0, total: 0, speed: 0 })
   try {
-    const save = await saveNativeChatAttachment(chatFileBaseName(path), chunks(), () => {
-      controller.signal.throwIfAborted()
-      read.assertCurrent?.()
-    })
+    const save = await saveNativeChatAttachment(
+      chatFileBaseName(path),
+      chunks(),
+      () => {
+        controller.signal.throwIfAborted()
+        read.assertCurrent?.()
+      },
+      [],
+      toDownloads
+    )
     if (!live()) {
       return null
     }
     jobs.delete(key)
-    publish(key, save.canceled ? before : { status: 'done', savedPath: save.savedPath })
+    publish(key, save.canceled ? before : { status: 'done', savedPath: save.savedPath, revision })
     return save.canceled ? null : save.savedPath
   } catch (error) {
     if (live()) {

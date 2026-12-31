@@ -504,7 +504,6 @@
     },
     "botImage": {
       "save": "Salvar",
-      "cancel": "Cancelar",
       "saving": "Salvando…"
     },
     "card": {
@@ -2012,7 +2011,6 @@
       "retry": "Baixar novamente",
       "cancel": "Cancelar download",
       "file": "Arquivo",
-      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "Iniciando download…",
       "saved": "Salvo · {{size}}",
       "failed": "Não foi possível baixar. Tente novamente quando houver conexão.",
@@ -2040,7 +2038,22 @@
       "enlargeVideo": "Tela cheia",
       "openNeedsDownload": "Baixe novamente para abrir",
       "openNeedsUpdate": "Atualize o app para abrir arquivos",
-      "openFailed": "Não foi possível abrir o arquivo"
+      "openFailed": "Não foi possível abrir o arquivo",
+      "restored": "Restaurado. Você pode desfazer isso no histórico de versões.",
+      "changedMeanwhile": "Alguém acabou de alterar este arquivo. Confira primeiro a nova versão.",
+      "restoreFailed": "Não foi possível restaurar. Tente novamente quando houver conexão.",
+      "restore": "Restaurar",
+      "versions": "Histórico de versões",
+      "versionsFailed": "Não foi possível carregar as versões.",
+      "view": "Ver",
+      "pause": "Pausar",
+      "tapToPlay": "{{size}} · Toque para reproduzir",
+      "seek": "Posição da reprodução",
+      "audioTooLarge": "Esta gravação é grande demais para tocar aqui. Baixe-a para ouvir.",
+      "saveOrShare": "Salvar ou compartilhar…",
+      "more": "Mais",
+      "downloading": "Baixando {{percent}}%",
+      "external": "A cópia enviada ao {{app}} não vai mudar."
     }
   },
   "common": {

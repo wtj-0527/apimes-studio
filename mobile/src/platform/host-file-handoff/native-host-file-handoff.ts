@@ -42,7 +42,12 @@ export type HostFileRequest =
       /** Keep the file, as a chat attachment's save does, rather than share it. */
       save?: true
     }
-  | { attachmentPath: string; executionHost?: `runtime:${string}` }
+  | {
+      attachmentPath: string
+      executionHost?: `runtime:${string}`
+      /** The version of a chat's file, once it was edited there. */
+      revision?: number
+    }
 
 /** The host-side name of the requested file: its workspace path or its attachment store path. */
 export function hostFileRequestPath(request: HostFileRequest): string {

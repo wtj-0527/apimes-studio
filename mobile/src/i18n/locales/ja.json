@@ -495,7 +495,6 @@
     },
     "botImage": {
       "save": "保存",
-      "cancel": "キャンセル",
       "saving": "保存中…"
     },
     "card": {
@@ -1950,7 +1949,6 @@
       "retry": "ダウンロードを再試行",
       "cancel": "ダウンロードをキャンセル",
       "file": "ファイル",
-      "progress": "{{percent}}% · {{bytes}} / {{total}} · {{speed}}/s",
       "starting": "ダウンロードを開始中…",
       "saved": "保存済み · {{size}}",
       "failed": "ダウンロードできませんでした。接続後に再試行してください。",
@@ -1978,7 +1976,22 @@
       "enlargeVideo": "全画面表示",
       "openNeedsDownload": "開くにはもう一度ダウンロードしてください",
       "openNeedsUpdate": "ファイルを開くにはアプリを更新してください",
-      "openFailed": "ファイルを開けませんでした"
+      "openFailed": "ファイルを開けませんでした",
+      "restored": "復元しました。変更履歴から元に戻せます。",
+      "changedMeanwhile": "このファイルは変更されたばかりです。先に新しいバージョンを確認してください。",
+      "restoreFailed": "復元できませんでした。接続後にもう一度お試しください。",
+      "restore": "復元",
+      "versions": "変更履歴",
+      "versionsFailed": "バージョン履歴を読み込めませんでした。",
+      "view": "表示",
+      "pause": "一時停止",
+      "tapToPlay": "{{size}} · タップして再生",
+      "seek": "再生位置",
+      "audioTooLarge": "この録音は大きすぎてここでは再生できません。ダウンロードしてお聴きください。",
+      "saveOrShare": "保存または共有…",
+      "more": "その他",
+      "downloading": "ダウンロード中 {{percent}}%",
+      "external": "{{app}} に送信済みのファイルは変わりません。"
     }
   },
   "common": {

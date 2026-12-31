@@ -14,7 +14,11 @@ export function hasBuiltInFileView(filePath: string): boolean {
   )
 }
 
+export function opensAsText(filePath: string): boolean {
+  return hasBuiltInFileView(filePath) && nativeChatAttachmentPreviewKind(filePath) === 'text'
+}
+
 /** Pictures, PDFs and media: the app shows them itself, so a plugin takes over only when picked. */
 export function prefersBuiltInFileView(filePath: string): boolean {
-  return hasBuiltInFileView(filePath) && nativeChatAttachmentPreviewKind(filePath) !== 'text'
+  return hasBuiltInFileView(filePath) && !opensAsText(filePath)
 }

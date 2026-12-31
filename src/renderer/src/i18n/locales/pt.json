@@ -26874,7 +26874,33 @@
         "pluginSettings": "Configurações de plugins",
         "needsPlugin": "Nenhum plugin ativado consegue abrir este arquivo aqui. Abra-o com o aplicativo padrão ou ative um plugin compatível.",
         "pluginsUnread": "Não foi possível carregar seus plugins, então este arquivo ainda não pode ser aberto aqui.",
-        "pluginNeedsIsolation": "{{plugin}} consegue abrir este arquivo, mas somente em um quadro isolado, e os quadros isolados de plugins estão desativados."
+        "pluginNeedsIsolation": "{{plugin}} consegue abrir este arquivo, mas somente em um quadro isolado, e os quadros isolados de plugins estão desativados.",
+        "more": "Mais",
+        "versions": "Histórico de versões",
+        "clickToPlay": "{{size}} · Clique para reproduzir",
+        "seek": "Posição da reprodução",
+        "downloading": "Baixando {{percent}}%",
+        "external": "A cópia enviada ao {{app}} não vai mudar.",
+        "audioUnsupported": "O formato desta gravação não pode ser reproduzido aqui. Baixe-a para abrir em outro aplicativo.",
+        "audioUnreadable": "Não foi possível ler esta gravação. Ela pode ter sido movida ou excluída.",
+        "restored": "Restaurado. Você pode desfazer isso no histórico de versões.",
+        "changedMeanwhile": "Alguém acabou de alterar este arquivo. Confira primeiro a nova versão.",
+        "view": "Ver",
+        "restore": "Restaurar",
+        "agent": "O agente",
+        "yesterday": "Ontem, {{time}}",
+        "edited": "Editado · {{time}}",
+        "editedByYou": "Editado por você · {{time}}",
+        "editedBy": "Editado por {{name}} · {{time}}",
+        "lineUnknown": "“{{file}}” foi editado · {{time}}",
+        "lineYou": "Você editou “{{file}}” · {{time}}",
+        "lineOther": "{{name}} editou “{{file}}” · {{time}}",
+        "unknownWriter": "Alterado em outro lugar",
+        "you": "Você",
+        "sentBy": "Enviado por {{name}} · {{time}}",
+        "sentAt": "Enviado · {{time}}",
+        "original": "Original",
+        "current": "Versão atual"
       }
     },
     "tab": {
@@ -28194,11 +28220,30 @@
         "failed": "Não foi possível formatar {{file}}. Salvando sem formatação: {{reason}}"
       },
       "chatOriginal": {
-        "unsaved": "Suas alterações ainda não foram salvas, e o arquivo no chat não mudará.",
         "saveCopy": "Salvar uma cópia…",
         "imagesNotCopied": "Algumas imagens não foram salvas com a cópia: {{names}}",
-        "remoteReadOnly": "Este arquivo do chat está em outro computador, então não pode ser editado aqui.",
-        "downloadCopy": "Baixar uma cópia para editar…"
+        "downloadCopy": "Baixar uma cópia para editar…",
+        "compareTitle": "Comparar versões",
+        "compareSides": "À esquerda, a mais recente do chat; à direita, a sua.",
+        "useLatest": "Usar a mais recente",
+        "useMine": "Usar a minha",
+        "retry": "Tentar novamente",
+        "compare": "Comparar",
+        "restoreFile": "Restaurar arquivo",
+        "offline": "Você está offline. Suas alterações ficam neste computador e serão salvas quando você se reconectar.",
+        "deleted": "O arquivo deste chat foi excluído. Suas alterações ainda estão aqui.",
+        "conflict": "{{name}} também editou este arquivo, e algumas alterações coincidem com as suas.",
+        "conflictUnknown": "Este arquivo foi alterado em outro lugar, e algumas alterações coincidem com as suas.",
+        "failedDisk": "Não foi possível salvar: o disco está cheio.",
+        "failedAccess": "Não foi possível salvar: sem permissão de gravação.",
+        "failed": "Não foi possível salvar.",
+        "notSaved": "Não salvo",
+        "saving": "Salvando…",
+        "merged": "Mesclado com as alterações de {{name}}",
+        "saved": "Salvo no chat",
+        "notKept": "Não foi possível manter sua versão, então nada mudou. Tente novamente.",
+        "savesCopy": "Suas alterações ainda não foram salvas. Salve-as como cópia.",
+        "updateHost": "Atualize o APIMes Studio em “{{computer}}” para editar aqui."
       }
     },
     "tabGroup": {
@@ -28487,7 +28532,8 @@
     },
     "fileOpenWith": {
       "title": "Abrir com",
-      "builtIn": "Pré-visualização integrada"
+      "builtIn": "Pré-visualização integrada",
+      "builtInEditor": "Editor integrado"
     }
   },
   "csv": {

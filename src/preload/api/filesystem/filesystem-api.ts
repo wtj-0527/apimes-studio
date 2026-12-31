@@ -121,6 +121,8 @@ export type FilesystemApi = {
       suggestedName: string
       /** Images a chat document shows, copied beside its saved copy; `besideNames` maps each to its name there. */
       besideImages?: string[]
+      /** Saves in Downloads under a free name, without asking where. */
+      toDownloads?: boolean
     }) => Promise<
       | { canceled: true }
       | {

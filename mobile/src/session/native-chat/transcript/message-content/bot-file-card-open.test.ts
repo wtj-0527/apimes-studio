@@ -1,7 +1,6 @@
 import { createElement } from 'react'
 import { act, create } from 'react-test-renderer'
 import { expect, it, vi } from 'vitest'
-import { FileShareRefusedError } from '../../../../platform/file-sharing/file-sharer-contract'
 import { MobileNativeChatOpenFileContext } from '../../links/mobile-native-chat-open-file-context'
 import { MobileDocumentPreview } from '../../../../files/media/MobileDocumentPreview'
 import { createMobileFilePreviewHref } from '../../../../files/preview/mobile-file-preview-route'
@@ -11,7 +10,6 @@ const phone = vi.hoisted(() => {
   const openedOutside: unknown[] = []
   return {
     saved: true,
-    missing: false,
     openedOutside,
     pdfInApp: false,
     pdfRefused: false,
@@ -28,10 +26,12 @@ vi.mock('react-native', () => ({
 }))
 vi.mock('../../../../components/icons/app-icons', () => ({
   Download: 'Icon',
-  Eye: 'Icon',
-  FolderOpen: 'Icon',
+  Ellipsis: 'Icon',
+  ExternalLink: 'Icon',
+  History: 'Icon',
   Play: 'Icon',
   RotateCw: 'Icon',
+  Share: 'Icon',
   X: 'Icon'
 }))
 vi.mock('../../../../files/attachments/mobile-file-type-icon', () => ({
@@ -43,6 +43,11 @@ vi.mock('../../../../components/feedback/MobileStateView', () => ({
   MobileStateButton: 'MobileStateButton'
 }))
 vi.mock('./MobileInlineVideo', () => ({ MobileInlineVideo: 'MobileInlineVideo' }))
+vi.mock('./MobileInlineAudio', () => ({ MobileInlineAudio: 'MobileInlineAudio' }))
+vi.mock('../messages/MobileNativeChatUserMessageMarks', async () => ({
+  MobileChatViewerAccountContext: (await import('react')).createContext(null)
+}))
+vi.mock('./MobileChatFileSheets', () => ({ MobileChatFileSheets: 'MobileChatFileSheets' }))
 vi.mock('../../../../theme/themed-styles', () => ({
   themedStyleSheet: () => ({}),
   useThemedStyles: () => ({})
@@ -60,9 +65,6 @@ const sharer = {
   cancel: () => {},
   status: async () => (phone.saved ? { state: 'done', bytes: 0, total: 0 } : undefined),
   open: async (file: unknown) => {
-    if (phone.missing) {
-      throw new FileShareRefusedError('Download it again to open it', true)
-    }
     phone.openedOutside.push(file)
   }
 }
@@ -95,7 +97,7 @@ vi.mock('../../../../platform/document-viewing/document-opener', () => ({
 const stored = (name: string) =>
   `/data/agent-session-attachments/11111111-1111-4111-8111-111111111111/${name}`
 
-/** Taps the card, then its Open; says where each went. */
+/** Taps the card; says where it went. */
 async function tap(name: string, saved: boolean) {
   phone.saved = saved
   phone.openedOutside = []
@@ -111,51 +113,48 @@ async function tap(name: string, saved: boolean) {
       )
     )
   })
-  const [card] = page.root.findAll((node) => String(node.type) === 'Pressable')
-  const open = page.root.findAll(
-    (node) => String(node.type) === 'Pressable' && node.props.testID === 'bot-file-open'
-  )[0]
-  const went = async (button: typeof open) => {
+  const card = page.root.findByProps({ testID: 'bot-file-open' })
+  const went = async () => {
     previewed.length = 0
     phone.openedOutside.length = 0
     viewed.length = 0
-    await act(async () => button?.props.onPress?.())
+    await act(async () => card.props.onPress?.())
     if (viewed.length) {
       return 'viewer'
     }
     return previewed[0] === path ? 'preview' : phone.openedOutside.length ? 'other app' : null
   }
-  const result = { card: await went(card), open: open ? await went(open) : 'no button' }
+  const result = await went()
   act(() => page.unmount())
   return result
 }
 
 it('opens a file this app can show in this app, before and after it is saved', async () => {
-  expect(await tap('notes.md', false)).toEqual({ card: 'preview', open: 'preview' })
-  expect(await tap('notes.md', true)).toEqual({ card: 'preview', open: 'preview' })
-  expect(await tap('app.ts', true)).toEqual({ card: 'preview', open: 'preview' })
-  expect(await tap('scan.bmp', true)).toEqual({ card: 'preview', open: 'preview' })
+  expect(await tap('notes.md', false)).toBe('preview')
+  expect(await tap('notes.md', true)).toBe('preview')
+  expect(await tap('app.ts', true)).toBe('preview')
+  expect(await tap('scan.bmp', true)).toBe('preview')
   // Only another app shows these on Android, and an APK only its folder.
-  expect(await tap('paper.pdf', true)).toEqual({ card: 'other app', open: 'other app' })
-  expect(await tap('report.docx', true)).toEqual({ card: 'other app', open: 'other app' })
-  expect(await tap('files.zip', true)).toEqual({ card: 'other app', open: 'other app' })
-  expect(await tap('app.apk', true)).toEqual({ card: 'other app', open: 'no button' })
+  expect(await tap('paper.pdf', true)).toBe('other app')
+  expect(await tap('report.docx', true)).toBe('other app')
+  expect(await tap('files.zip', true)).toBe('other app')
+  expect(await tap('app.apk', true)).toBe('other app')
 })
 
 it('opens a file that was never saved in one tap', async () => {
-  expect(await tap('report.docx', false)).toEqual({ card: 'viewer', open: 'viewer' })
+  expect(await tap('report.docx', false)).toBe('viewer')
   phone.shared = 0
-  expect(await tap('bundle.zip', false)).toEqual({ card: 'other app', open: 'other app' })
+  expect(await tap('bundle.zip', false)).toBe('other app')
   expect(phone.shared).toBe(1)
-  expect(await tap('setup.apk', false)).toMatchObject({ open: 'no button' })
+  expect(await tap('setup.apk', false)).toBe(null)
 })
 
 it('opens a PDF in the viewer where the phone app has one, and its reason page when that fails', async () => {
   phone.pdfInApp = true
-  expect(await tap('paper.pdf', false)).toEqual({ card: 'viewer', open: 'viewer' })
-  expect(await tap('paper.pdf', true)).toEqual({ card: 'viewer', open: 'viewer' })
+  expect(await tap('paper.pdf', false)).toBe('viewer')
+  expect(await tap('paper.pdf', true)).toBe('viewer')
   phone.pdfRefused = true
-  expect(await tap('paper.pdf', true)).toEqual({ card: 'preview', open: 'preview' })
+  expect(await tap('paper.pdf', true)).toBe('preview')
   phone.pdfRefused = false
   phone.pdfInApp = false
 })
@@ -183,20 +182,4 @@ it('opens a linked document once for its tap, and never on a page restored later
   createMobileFilePreviewHref({ hostId: 'h1', worktreeId: 'w1', relativePath: 'docs/plan.docx' })
   expect(await visit()).toEqual({ opened: 1, left: 1 })
   expect(await visit()).toEqual({ opened: 0, left: 0 })
-})
-
-it('offers a saved file that was moved or deleted as a download again', async () => {
-  phone.saved = true
-  phone.missing = true
-  let page = create(createElement('View'))
-  await act(async () => {
-    page = create(createElement(MobileBotFileCard, { path: stored('gone.zip') }))
-  })
-  const action = () => page.root.findByProps({ testID: 'bot-file-action' })
-  expect(action().props.accessibilityLabel).toBe('Open folder: gone.zip')
-  await act(async () => action().props.onPress())
-  expect(action().props.accessibilityLabel).toBe('Retry download: gone.zip')
-  expect(JSON.stringify(page.toJSON())).toContain('Download it again to open it')
-  act(() => page.unmount())
-  phone.missing = false
 })
